@@ -16,13 +16,14 @@ import * as MetadataService from "../../bindings/reflib/internal/app/metadataser
 export type { MetadataChoices, MetadataCounts, MetadataFailure, MetadataPlan, MetadataResult, MetadataScope };
 
 /** Why a metadata file was not written (api.MetaReadOnly, ...). */
-export type MetadataReason = "read_only" | "disk_full" | "too_long" | "missing" | "changed" | "failed";
+export type MetadataReason = "read_only" | "disk_full" | "too_long" | "missing" | "changed" | "not_xmp" | "failed";
 export const METADATA_REASONS: readonly MetadataReason[] = [
   "read_only",
   "disk_full",
   "too_long",
   "missing",
   "changed",
+  "not_xmp",
   "failed",
 ];
 /** A reason Go sent, as one of the list; one the UI does not know is "failed". */

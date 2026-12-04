@@ -2,50 +2,78 @@ package sqlitelib
 
 import (
 	"context"
+	"path/filepath"
 	"slices"
 
 	"github.com/uptrace/bun"
 
+	"reflib/internal/conv"
+
 	c "reflib/internal/contracts"
 )
 
-// The metadata files the app wrote (ADR 0061 §5.4), by the key of their
-// path.
+// The metadata files the app wrote (ADR 0061 §5.4), by what they describe:
+// a picture's sidecar or XMP file by the picture, a sequence's file by its
+// UID; found by path too, for an undo.
 
 type writtenRow struct {
 	bun.BaseModel `bun:"table:written_files,alias:wf"`
 
-	PathKey   string `bun:"path_key,pk"`
-	Path      string `bun:"path"`
-	MD5       string `bun:"md5"`
-	Size      int64  `bun:"size"`
-	Modified  int64  `bun:"modified"`
-	WrittenAt int64  `bun:"written_at"`
-	StepID    int64  `bun:"step_id"`
-	Before    []byte `bun:"before"`
+	ID          int64   `bun:"id,pk,autoincrement"`
+	Kind        string  `bun:"kind"`
+	FileID      *int64  `bun:"file_id"`
+	SequenceUID *string `bun:"sequence_uid"`
+	PathKey     string  `bun:"path_key"`
+	Path        string  `bun:"path"`
+	MD5         string  `bun:"md5"`
+	Size        int64   `bun:"size"`
+	Modified    int64   `bun:"modified"`
+	WrittenAt   int64   `bun:"written_at"`
+	StepID      int64   `bun:"step_id"`
+	Before      []byte  `bun:"before"`
 }
 
 // writtenChunk is how many paths one statement names.
 const writtenChunk = 500
+
+// writtenRowOf is a record as its row.
+func writtenRowOf(f c.WrittenFile) writtenRow {
+	r := writtenRow{
+		Kind: string(f.Kind), PathKey: c.PathKey(f.Path), Path: f.Path, MD5: f.MD5, Size: f.Size,
+		Modified: nanos(f.Modified), WrittenAt: nanos(f.WrittenAt), StepID: int64(f.Step), Before: f.Before,
+	}
+	if f.Kind == c.WrittenSequence {
+		uid := f.Sequence
+		r.SequenceUID = &uid
+	} else {
+		id := int64(f.File)
+		r.FileID = &id
+	}
+	return r
+}
+
+// record is a row as its record.
+func (r writtenRow) record() c.WrittenFile {
+	out := c.WrittenFile{
+		Kind: c.WrittenKind(r.Kind), Path: r.Path, MD5: r.MD5, Size: r.Size, Modified: fromNanos(r.Modified),
+		WrittenAt: fromNanos(r.WrittenAt), Step: c.StepID(r.StepID), Before: r.Before,
+	}
+	if r.FileID != nil {
+		out.File = c.FileID(*r.FileID)
+	}
+	if r.SequenceUID != nil {
+		out.Sequence = *r.SequenceUID
+	}
+	return out
+}
 
 func (l *Library) RecordWritten(ctx context.Context, files []c.WrittenFile) error {
 	if len(files) == 0 {
 		return nil
 	}
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		for part := range slices.Chunk(files, writtenChunk) {
-			rows := make([]writtenRow, 0, len(part))
-			for _, f := range part {
-				rows = append(rows, writtenRow{
-					PathKey: c.PathKey(f.Path), Path: f.Path, MD5: f.MD5, Size: f.Size, Modified: nanos(f.Modified),
-					WrittenAt: nanos(f.WrittenAt), StepID: int64(f.Step), Before: f.Before,
-				})
-			}
-			_, err := tx.NewInsert().Model(&rows).On("CONFLICT (path_key) DO UPDATE").
-				Set("path = EXCLUDED.path, md5 = EXCLUDED.md5, size = EXCLUDED.size, modified = EXCLUDED.modified").
-				Set("written_at = EXCLUDED.written_at, step_id = EXCLUDED.step_id, before = EXCLUDED.before").
-				Exec(ctx)
-			if err != nil {
+		for _, f := range files {
+			if err := recordOne(ctx, tx, writtenRowOf(f)); err != nil {
 				return err
 			}
 		}
@@ -53,21 +81,90 @@ func (l *Library) RecordWritten(ctx context.Context, files []c.WrittenFile) erro
 	})
 }
 
+// recordOne replaces the record of the row's identity.
+func recordOne(ctx context.Context, tx bun.Tx, row writtenRow) error {
+	q := tx.NewDelete().Model((*writtenRow)(nil))
+	if row.SequenceUID != nil {
+		q = q.Where("sequence_uid = ?", *row.SequenceUID)
+	} else {
+		q = q.Where("file_id = ? AND kind = ?", *row.FileID, row.Kind)
+	}
+	if _, err := q.Exec(ctx); err != nil {
+		return err
+	}
+	_, err := tx.NewInsert().Model(&row).Exec(ctx)
+	return err
+}
+
 func (l *Library) WrittenFiles(ctx context.Context, paths []string) (map[string]c.WrittenFile, error) {
 	out := map[string]c.WrittenFile{}
 	for part := range slices.Chunk(keysOf(paths), writtenChunk) {
 		var rows []writtenRow
-		if err := l.db.NewSelect().Model(&rows).Where("path_key IN (?)", bun.List(part)).Scan(ctx); err != nil {
+		if err := l.db.NewSelect().Model(&rows).Where("path_key IN (?)", bun.List(part)).Order("written_at").Scan(ctx); err != nil {
 			return nil, err
 		}
 		for _, r := range rows {
-			out[r.PathKey] = c.WrittenFile{
-				Path: r.Path, MD5: r.MD5, Size: r.Size, Modified: fromNanos(r.Modified), WrittenAt: fromNanos(r.WrittenAt),
-				Step: c.StepID(r.StepID), Before: r.Before,
-			}
+			out[r.PathKey] = r.record()
 		}
 	}
 	return out, nil
+}
+
+func (l *Library) WrittenOf(ctx context.Context, kind c.WrittenKind, files []c.FileID) (map[c.FileID]c.WrittenFile, error) {
+	out := map[c.FileID]c.WrittenFile{}
+	for part := range slices.Chunk(conv.Plain(files), writtenChunk) {
+		var rows []writtenRow
+		err := l.db.NewSelect().Model(&rows).Where("kind = ? AND file_id IN (?)", string(kind), bun.List(part)).Scan(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range rows {
+			out[c.FileID(*r.FileID)] = r.record()
+		}
+	}
+	return out, nil
+}
+
+func (l *Library) WrittenSequencesOf(ctx context.Context, uids []string) (map[string]c.WrittenFile, error) {
+	out := map[string]c.WrittenFile{}
+	for part := range slices.Chunk(uids, writtenChunk) {
+		var rows []writtenRow
+		if err := l.db.NewSelect().Model(&rows).Where("sequence_uid IN (?)", bun.List(part)).Scan(ctx); err != nil {
+			return nil, err
+		}
+		for _, r := range rows {
+			out[*r.SequenceUID] = r.record()
+		}
+	}
+	return out, nil
+}
+
+func (l *Library) RepathWritten(ctx context.Context, from, to string) error {
+	fromKey := c.PathKey(from)
+	below := fromKey + string(filepath.Separator)
+	if fromKey == "" || fromKey == c.PathKey(to) {
+		return nil
+	}
+	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		var rows []writtenRow
+		err := tx.NewSelect().Model(&rows).
+			Where("path_key = ? OR instr(path_key, ?) = 1", fromKey, below).Scan(ctx)
+		if err != nil {
+			return err
+		}
+		for _, r := range rows {
+			path := to + r.Path[min(len(from), len(r.Path)):]
+			if c.PathKey(r.Path) == fromKey {
+				path = to
+			}
+			_, err := tx.NewUpdate().Model((*writtenRow)(nil)).Set("path = ?, path_key = ?", path, c.PathKey(path)).
+				Where("id = ?", r.ID).Exec(ctx)
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 func (l *Library) ForgetWritten(ctx context.Context, paths []string) error {

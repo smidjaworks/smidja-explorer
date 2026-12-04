@@ -1,0 +1,50 @@
+# 0064: One model of a file's facts
+
+Status: Accepted by recommendation (2026-12-04), from the review of 2026-12-04 (C19); built with the XMP sidecar (boards 132, 133).
+
+## Context
+
+Four formats carry "my tags outside the app" ([review](../review-2026-12-04.md) C19): the export (`.jsonl`, [0046](0046-phase-3b-views-undo-export-and-update-path.md) §4), the JSON sidecar `picture.png.reflib.json` ([0061](0061-sequences-and-metadata-files.md) §5), the XMP sidecar (planned there) and `rl --json` with MCP's `get_file` (the public shape, [0062](0062-the-public-json-shape.md)). Each was made from its own reads: the export from `ExportFiles` with tags as IDs, the sidecar from per-file assignments with tags by name, the assistant from `Assignments` and the viewer's detail. They held different things (the sidecar the description and the sequence, the export neither, `get_file` no sequence), and a fact added to one did not reach the others.
+
+## Decision
+
+### One model, built once
+
+`internal/facts` is the model of what the library knows of a file that is the owner's work: where and what it is (path, size, MD5, dimensions, times), its tags (ID, name, kind, the owner's answer, `by`: `hand` or `accepted`, a character's series by name), its description (text, `by`: `owner` or `model`, the model), note, turn, sources (the posts), the recorded origin, its batch, and its place in a confirmed sequence (UID, name, state, step of steps, role, every step's file and name). Pure: no reads.
+
+The app builds it in one place, `internal/app/facts.go`: `factsOf(ids, want)` reads what every view needs with the export's one read (`Lib.ExportFiles`) and the file rows, and reads the other parts only when a view asks (`factsWant`: the tags' names and how each was put on, the owner's description, the model's where the owner wrote none, the sequence's place).
+
+### Each format a view of it
+
+| Fact                        | Export (`reflib-export` 2)                       | JSON sidecar (`reflib-sidecar` 1)               | XMP sidecar                                                        | `rl --json`, MCP `get_file` (shape 1)          |
+|-----------------------------|--------------------------------------------------|-------------------------------------------------|--------------------------------------------------------------------|------------------------------------------------|
+| Tags                        | by ID with the answer, confirmed and rejected    | confirmed, by name, kind, `by`, series           | `dc:subject` (names), `lr:hierarchicalSubject` (`Kind\|Name`)     | confirmed, as the sidecar (never-send ones left out for an assistant) |
+| Description                 | not yet (the owner's decision on C18)            | the owner's, or the model's when ticked, with `by` | `dc:description` (x-default), `reflib:descriptionBy`, `reflib:descriptionModel` | the description part, with its state           |
+| Note                        | `note`                                           | `note`                                           | `reflib:note`                                                      | `note`                                         |
+| Sources, origin             | `sources`, `origin`                              | `sources`, `origin`                              | `dc:source` (the first post's address, else the page it was saved from) | `sources` (posts, origin, batch)               |
+| Sequence                    | the export's `sequence` line when built (plan)   | `sequence` (uid, name, state, step, steps, role, previous, next) | `dc:relation` (the other steps' names), `reflib:sequence`, `sequenceName`, `step`, `steps`, `role` | `sequence` (name, step, of, role, others; only the steps an assistant may see) |
+| Collections, answers, look-alike groups | from the vocabulary's reads          | no                                               | no                                                                 | no                                             |
+
+- The views: `exchange.FileLineOf` (the export's file line, without its place and the vocabulary's parts) and `exchange.SidecarOf`, `xmp.Of`, and `facts.ShapeTags`, `ShapeSources`, `ShapeSequence` for the public shape. The metadata files keep only what the dialog ticked (`metaContent.ticked`).
+- **A fact added to the model is added to every view whose format carries its kind**, in the same change, by each format's versioning rule: a field added keeps the version, a change of meaning raises it ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §4, [0062](0062-the-public-json-shape.md)). The golden files hold each format: `internal/exchange/testdata`, `internal/xmp/testdata`, `internal/shape/testdata/v1`.
+- `FileDetail` gained `sequence` (shape 1, optional) and MCP's `get_file` the part `sequence`; `rl info` prints it.
+- What the export does not carry yet (the owner's descriptions, pins, Duplicates answers) waits for the owner's decision on C18; once decided, it is a field of the model and a field of the export's line.
+
+### The XMP view
+
+`internal/xmp` writes the XMP sidecar from a picture's facts and merges into another tool's: their elements, attributes, comments and processing instructions are kept as read (names with their prefixes, namespaces resolved by the declarations in scope, never by the prefix); `dc:subject`, `lr:hierarchicalSubject` and `dc:relation` get the app's items added, never theirs removed; `dc:description` and `dc:source` are set only where the file has none; the app's namespace is replaced. What the app put in the shared properties is listed in its namespace (`reflib:addedSubject`, `addedHierarchicalSubject`, `addedRelation`, and `reflib:owned`, the shared properties it made), so writing the file again takes back only that: the same facts give the same bytes, and a tag taken off in the app leaves the file without taking anything of theirs. A packet that is not namespace-well-formed XMP is not merged (`ErrNotXMP`), and is left as it is. Held by golden files (a new sidecar; digiKam's sidecar merged) and a fuzz test (never a panic; merging the result again gives the same bytes).
+
+- **The namespace** is `http://reflib.invalid/ns/1.0/`, prefix `reflib`. The URI never changes, whatever the app is called: `.invalid` is reserved and resolves for no one, so no one else can own it; the prefix may follow the app's name, as a reader goes by the URI (board 133, D1). The JSON files already carry `reflib` in their format names and suffix for the same reason.
+
+## Alternatives considered
+
+- **Each format kept its own reads**: what C19 found; a fact reached one format and not the others.
+- **The JSON sidecar dropped once XMP exists** (the review's question): kept. It is the app's own lossless format (series, `by`, the sequence's state, previous and next), read by scripts and a later import; XMP is what other tools read. Both are views of one model, so they cannot drift.
+- **The model in `internal/contracts`**: it is no contract between implementations, and the views (`exchange`, `xmp`) and the shape's view are its only users; a package of its own keeps contracts to interfaces and shared structs.
+- **A namespace URI under a domain**: none is owned, and the app's name is not chosen; a URI naming a domain someone else may register later could be theirs.
+
+## Consequences
+
+- The sidecar's content and the export's file line come from the same model; MCP and `rl` gained the sequence.
+- A new fact is one change to `internal/facts`, the builder and each view, with each format's golden files.
+- Reading other tools' `.xmp` as evidence of tags is later ([plan](../plan.md)).

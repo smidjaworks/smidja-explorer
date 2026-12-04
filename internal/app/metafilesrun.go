@@ -41,7 +41,7 @@ const maxOwnFile = 4 << 20
 
 // startMetadata checks there is something to write and starts the job.
 func (k *Core) startMetadata(scope api.MetadataScope, choices api.MetadataChoices) error {
-	if !choices.Sidecars && !choices.SequenceFiles {
+	if !choices.Sidecars && !choices.SequenceFiles && !choices.XMP {
 		return errMetadataNothing()
 	}
 	asked := c.Acting(context.Background(), c.ByMetadata, api.JobMetadata)
@@ -69,6 +69,9 @@ type metaRun struct {
 	records []c.WrittenFile
 	// steps are the pictures of the sequences' steps, read with the rest.
 	steps map[c.FileID]metaPicture
+	// mergeTheirs merges into another program's XMP files: ticked, and
+	// deleting allowed (ADR 0033).
+	mergeTheirs bool
 	// progress says how far it is; nil says nothing (a redo).
 	progress func(done int)
 	// turn waits between two chunks while the work is held; false once
@@ -85,7 +88,8 @@ func (k *Core) newMetaRun(ctx context.Context, t metaTargets, choices api.Metada
 	return &metaRun{
 		k: k, choices: choices, look: newMetaLook(k), content: content,
 		result: api.MetadataResult{Failures: []api.MetadataFailure{}}, steps: map[c.FileID]metaPicture{},
-		turn: func(ctx context.Context) bool { return ctx.Err() == nil },
+		turn:        func(ctx context.Context) bool { return ctx.Err() == nil },
+		mergeTheirs: choices.XMP && choices.MergeXMP && k.deleteAllowed(ctx),
 	}, nil
 }
 
@@ -98,6 +102,9 @@ func (k *Core) runMetadata(ctx context.Context, t metaTargets, choices api.Metad
 	}
 	total := 0
 	if choices.Sidecars {
+		total += len(t.pictures)
+	}
+	if choices.XMP {
 		total += len(t.pictures)
 	}
 	if choices.SequenceFiles {
@@ -145,29 +152,46 @@ func (r *metaRun) writePictures(ctx context.Context, ids []c.FileID, seqs []c.Se
 				r.steps[p.id] = p
 			}
 		}
-		if r.choices.Sidecars {
-			if err := r.writeSidecars(ctx, pics); err != nil {
-				return err
-			}
+		if err := r.writeChunk(ctx, pics); err != nil {
+			return err
 		}
 	}
 	return nil
 }
 
-// writeSidecars writes the sidecars of one chunk.
-func (r *metaRun) writeSidecars(ctx context.Context, pics []metaPicture) error {
+// writeChunk writes the files beside one chunk's pictures, their facts
+// read once for both kinds.
+func (r *metaRun) writeChunk(ctx context.Context, pics []metaPicture) error {
+	if !r.choices.Sidecars && !r.choices.XMP {
+		return nil
+	}
 	if err := r.content.readChunk(ctx, r.k, pics); err != nil {
 		return err
 	}
-	if err := r.look.records(ctx, conv.Map(pics, func(p metaPicture) string { return p.sidecar() })); err != nil {
+	if r.choices.Sidecars {
+		if err := r.writeSidecars(ctx, pics); err != nil {
+			return err
+		}
+	}
+	if r.choices.XMP {
+		return r.writeXMPs(ctx, pics)
+	}
+	return nil
+}
+
+// writeSidecars writes the JSON sidecars of one chunk, whose facts are
+// read.
+func (r *metaRun) writeSidecars(ctx context.Context, pics []metaPicture) error {
+	targets := conv.Map(pics, func(p metaPicture) metaTarget { return p.target(c.WrittenSidecar) })
+	if err := r.look.records(ctx, targets); err != nil {
 		return err
 	}
-	for _, p := range pics {
+	for i, p := range pics {
 		data, err := exchange.MarshalMeta(r.content.sidecarOf(p))
 		if err != nil {
 			return err
 		}
-		r.put(ctx, p.sidecar(), data, p.missing)
+		r.put(ctx, targets[i], data)
 		r.advance()
 	}
 	return nil
@@ -191,7 +215,11 @@ func (r *metaRun) writeSequences(ctx context.Context, seqs []c.Sequence) error {
 	if err != nil {
 		return err
 	}
-	if err := r.look.records(ctx, paths); err != nil {
+	targets := make([]metaTarget, len(seqs))
+	for i, s := range seqs {
+		targets[i] = sequenceTarget(s, paths[i], r.steps[s.Steps[0].File].missing)
+	}
+	if err := r.look.records(ctx, targets); err != nil {
 		return err
 	}
 	for i, s := range seqs {
@@ -202,7 +230,7 @@ func (r *metaRun) writeSequences(ctx context.Context, seqs []c.Sequence) error {
 		if err != nil {
 			return err
 		}
-		r.put(ctx, paths[i], data, r.steps[s.Steps[0].File].missing)
+		r.put(ctx, targets[i], data)
 		r.advance()
 	}
 	return nil
@@ -226,68 +254,70 @@ func (r *metaRun) readSteps(ctx context.Context, seqs []c.Sequence) error {
 }
 
 // put writes one file at its place, as what is there allows.
-func (r *metaRun) put(ctx context.Context, target string, data []byte, missing bool) {
-	place := r.look.place(ctx, target, missing)
+func (r *metaRun) put(ctx context.Context, t metaTarget, data []byte) {
+	place := r.look.place(ctx, t)
 	switch {
 	case place.state == metaMissing:
-		r.failed(target, api.MetaMissing, nil)
+		r.failed(t.path, api.MetaMissing, nil)
 	case place.state == metaReadOnly:
-		r.failed(target, api.MetaReadOnly, nil)
+		r.failed(t.path, api.MetaReadOnly, nil)
 	case place.state == metaTheirs, place.state == metaOurs && !r.choices.Again:
 		r.result.Skipped++
 	case place.state == metaOurs:
-		r.rewrite(ctx, target, data, place.rec)
+		r.rewrite(ctx, t, data, place.rec)
 	default:
-		r.create(ctx, target, data)
+		r.create(ctx, t, data)
 	}
 }
 
 // create writes a new file.
-func (r *metaRun) create(ctx context.Context, target string, data []byte) {
-	err := writeNew(ctx, r.k.Files, target, data)
+func (r *metaRun) create(ctx context.Context, t metaTarget, data []byte) {
+	err := writeNew(ctx, r.k.Files, t.path, data)
 	switch {
 	case errors.Is(err, c.ErrNameTaken):
 		r.result.Skipped++
 	case err != nil:
-		r.failed(target, metaReason(err), err)
+		r.failed(t.path, metaReason(err), err)
 	default:
-		r.written(ctx, target, data, nil)
+		r.written(ctx, t, data, nil)
 		r.result.Written++
 	}
 }
 
 // rewrite writes a file of the app's own again, keeping what it held for
 // an undo; one changed since is skipped.
-func (r *metaRun) rewrite(ctx context.Context, target string, data []byte, rec c.WrittenFile) {
-	old, err := readOwn(ctx, r.k.Files, target, rec.MD5)
+func (r *metaRun) rewrite(ctx context.Context, t metaTarget, data []byte, rec c.WrittenFile) {
+	old, err := readOwn(ctx, r.k.Files, t.path, rec.MD5)
 	if err == nil {
-		err = writeOwn(ctx, r.k.Files, target, rec.MD5, data)
+		err = writeOwn(ctx, r.k.Files, t.path, rec.MD5, data)
 	}
 	switch {
 	case errors.Is(err, c.ErrChangedSince), errors.Is(err, fs.ErrNotExist):
 		r.result.Skipped++
 	case err != nil:
-		r.failed(target, metaReason(err), err)
+		r.failed(t.path, metaReason(err), err)
 	default:
-		r.written(ctx, target, data, old)
+		r.written(ctx, t, data, old)
 		r.result.Again++
 	}
 }
 
-// written notes a file written: its record, and its change for the step.
-func (r *metaRun) written(ctx context.Context, target string, data, before []byte) {
-	e, err := r.k.Files.Stat(ctx, target)
+// written notes a file written: its record, by what it describes, and its
+// change for the step.
+func (r *metaRun) written(ctx context.Context, t metaTarget, data, before []byte) {
+	e, err := r.k.Files.Stat(ctx, t.path)
 	if err != nil {
-		log.Printf("metadata files: %s was written but cannot be read: %v", target, err)
+		log.Printf("metadata files: %s was written but cannot be read: %v", t.path, err)
 		return
 	}
 	now := time.Now()
-	rec := c.WrittenFile{Path: target, MD5: md5Hex(data), Size: e.Size, Modified: e.Changed, WrittenAt: now, Before: before}
+	rec := t.id.record(t.path)
+	rec.MD5, rec.Size, rec.Modified, rec.WrittenAt, rec.Before = md5Hex(data), e.Size, e.Changed, now, before
 	r.records = append(r.records, rec)
 	r.look.noted(rec, e)
-	change := c.PathChange{Kind: c.PathFile, After: target, Size: e.Size, Modified: e.Changed, At: now}
+	change := c.PathChange{Kind: c.PathFile, After: t.path, Size: e.Size, Modified: e.Changed, At: now}
 	if before != nil {
-		change.Before = target
+		change.Before = t.path
 	}
 	r.changes = append(r.changes, change)
 }
@@ -399,6 +429,7 @@ var choiceNames = []struct {
 	{"model", func(ch *api.MetadataChoices) *bool { return &ch.ModelDescription }},
 	{"note", func(ch *api.MetadataChoices) *bool { return &ch.Note }},
 	{"sequence", func(ch *api.MetadataChoices) *bool { return &ch.Sequence }},
+	{"mergeXmp", func(ch *api.MetadataChoices) *bool { return &ch.MergeXMP }},
 }
 
 // choicesArg is what went in the files as the step keeps it: the names

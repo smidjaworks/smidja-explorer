@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Write metadata files, with XMP</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Board 118's dialog with the XMP row built (ADR 0061 §5), and one file's facts in four formats (review C19, ADR 0064). Another branch may hide the disabled XMP row on board 118; this board is the built row. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The owner asked to go with the recommendations (2026-12-04): D1 to D6 below, decided by recommendation; built on feat/file-facts (review C19, the XMP file). Another branch may hide the disabled XMP row on board 118; this board is the built row." style="display: flex">Agreed by recommendation</x-import></div>
+
+<!-- 1. The dialog -->
+<div style="flex: 1 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Write metadata files, with the XMP file (board 118's dialog)</span>
+<div style="display: flex; justify-content: center; padding: 16px; border-radius: 8px; background: var(--bg)">
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Write metadata files beside 5 pictures" confirm="Write 10 files" cancel="Cancel" width="{{dialogWidth}}" style="display: block"><span style="display: flex; flex-direction: column; gap: 14px">
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{scope}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Files" style="display: block"></x-import>
+<span style="display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="A file beside each picture, for this app and scripts (picture.png.reflib.json)"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="A file for the 1 sequence, its steps in order (name.sequence.reflib.json)"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="An XMP file beside each picture, for digiKam, darktable and exiftool (picture.png.xmp)"></x-import>
+<span style="display: flex; flex-direction: column; gap: 4px; padding-left: 24px">
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="Add to XMP files another program wrote, keeping everything of theirs"></x-import>
+<span style="font-size: 12px; color: var(--mute)">Their file goes to the recycle bin and the merged one takes its place.</span>
+</span>
+</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="What goes in them" style="display: block"></x-import>
+<span style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px">
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="Confirmed tags, with their kinds"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="Where it came from"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="Your description"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{no}}" label="The model's description, where you wrote none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="Note"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="The sequence and the step"></x-import>
+</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="A file of that name already there" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Skip it,Write it again" value="Skip it" aria-label="A file of that name already there"></x-import>
+<span style="font-size: 12px; color: var(--mute)">Only a file this app wrote, unchanged since, is written again, in its place. A file another program wrote, or one changed since, is always skipped.</span>
+<x-import component-from-global-scope="AtelierPaper.Facts" items="{{facts}}" columns="{{three}}" style="display: block"></x-import>
+</span></x-import>
+</div>
+<span style="color: var(--mute)">The XMP row is built: ticked, each picture gets picture.png.xmp beside it. The tick under it is for an XMP file another program wrote: on, ours is merged into theirs (D2); off, theirs is skipped and counted under Already there. The counts are Go's, by kind of file.</span>
+</div>
+
+<!-- 2. Deleting off -->
+<div style="flex: 1 1 600px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. While deleting is off in Settings</span>
+<span style="display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="An XMP file beside each picture, for digiKam, darktable and exiftool (picture.png.xmp)"></x-import>
+<span style="display: flex; flex-direction: column; gap: 4px; padding-left: 24px">
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{no}}" disabled="{{yes}}" label="Add to XMP files another program wrote, keeping everything of theirs"></x-import>
+<span style="font-size: 12px; color: var(--mute)">Deleting is off in Settings, so XMP files another program wrote are skipped.</span>
+</span>
+</span>
+<span style="color: var(--mute)">Merging sends their file to the recycle bin (ADR 0033), so it needs deleting to be allowed. Go checks the switch again at the write.</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. The XMP file written (picture.png.xmp)</span>
+<x-import component-from-global-scope="AtelierPaper.Snippet" label="knight_03.png.xmp" style="display: flex">{{xmp}}</x-import>
+<span style="color: var(--mute)">Standard properties wherever a standard has one; the steps' order and roles in the app's own namespace (D1). Golden files in internal/xmp hold it byte for byte.</span>
+</div>
+
+<!-- 4. Four formats -->
+<div style="flex: 1 1 100%; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. One file's facts, four formats (ADR 0064)</span>
+<x-import component-from-global-scope="AtelierPaper.Table" columns="{{formatColumns}}" rows="{{formatRows}}" aria-label="One file's facts, four formats" style="display: block"></x-import>
+<span style="color: var(--mute)">The facts of a file are read once from the library (internal/facts) and each format is a view of them, so the four cannot drift apart. Each keeps its public shape, its golden files and its own version; a field added keeps the version.</span>
+</div>
+
+<div style="flex: 1 1 100%; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation 2026-12-04</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Chosen:</span> {{q.rec}}</span></sc-for>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2300}}'>
+class Component extends DCLogic {
+renderVals() {
+const scope = [
+  { label: 'For', value: 'The sequence knight, 5 pictures' },
+  { label: 'Where', value: 'Beside each picture, in D:\\Refs\\Armor', mono: false },
+];
+const facts = [
+  { label: 'To write', value: '10', mono: true, note: '5 beside the pictures, 4 XMP, 1 for sequences' },
+  { label: 'Already there', value: '1', mono: true, note: '1 XMP of another program\'s: merged' },
+  { label: 'Cannot be written', value: '0', mono: true },
+];
+const xmp = [
+  '<x:xmpmeta xmlns:x="adobe:ns:meta/">',
+  ' <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">',
+  '  <rdf:Description rdf:about=""',
+  '    xmlns:dc="http://purl.org/dc/elements/1.1/"',
+  '    xmlns:lr="http://ns.adobe.com/lightroom/1.0/"',
+  '    xmlns:reflib="http://reflib.invalid/ns/1.0/">',
+  '   <dc:subject><rdf:Bag><rdf:li>rim light</rdf:li><rdf:li>Shen He</rdf:li></rdf:Bag></dc:subject>',
+  '   <lr:hierarchicalSubject><rdf:Bag><rdf:li>General|rim light</rdf:li><rdf:li>Character|Shen He</rdf:li></rdf:Bag></lr:hierarchicalSubject>',
+  '   <dc:description><rdf:Alt><rdf:li xml:lang="x-default">A knight lit from behind at dusk.</rdf:li></rdf:Alt></dc:description>',
+  '   <dc:source>https://www.pixiv.net/artworks/123</dc:source>',
+  '   <dc:relation><rdf:Bag><rdf:li>knight_01.png</rdf:li><rdf:li>knight_02.png</rdf:li><rdf:li>knight_04.png</rdf:li><rdf:li>knight_05.png</rdf:li></rdf:Bag></dc:relation>',
+  '   <reflib:sequence>5f0c2a7e-…</reflib:sequence>',
+  '   <reflib:sequenceName>knight</reflib:sequenceName>',
+  '   <reflib:step>3</reflib:step>',
+  '   <reflib:steps>5</reflib:steps>',
+  '   <reflib:role>shading</reflib:role>',
+  '   <reflib:note>Fold direction for the back panel.</reflib:note>',
+  '  </rdf:Description>',
+  ' </rdf:RDF>',
+  '</x:xmpmeta>',
+].join('\n');
+const formatColumns = [
+  { key: 'fact', label: 'Fact', width: 'minmax(0, 1fr)' },
+  { key: 'export', label: 'Export (.jsonl)', width: 'minmax(0, 1.4fr)' },
+  { key: 'sidecar', label: 'JSON sidecar', width: 'minmax(0, 1.4fr)' },
+  { key: 'xmp', label: 'XMP sidecar', width: 'minmax(0, 1.6fr)' },
+  { key: 'rl', label: 'rl --json, MCP get_file', width: 'minmax(0, 1.4fr)' },
+];
+const formatRows = [
+  { key: 'tags', cells: ['Tags with kinds', 'By the file\'s tag IDs, with their state', 'Name, kind, by, series', 'dc:subject; lr:hierarchicalSubject as Kind|Name', 'Name, kind, by, series'] },
+  { key: 'desc', cells: ['Description', 'Not yet', 'Yours; the model\'s when ticked, marked', 'dc:description, x-default, only when theirs has none', 'With the model and its state'] },
+  { key: 'note', cells: ['Note', 'Note', 'Note', 'reflib:note', 'Note'] },
+  { key: 'source', cells: ['Source: site, post, artist', 'Sources', 'Sources', 'dc:source, the post\'s address', 'Posts, with the batch'] },
+  { key: 'origin', cells: ['Origin', 'Origin', 'Origin', '—', 'Origin\'s address'] },
+  { key: 'seq', cells: ['Sequence and step', 'A sequence line, where built', 'Sequence: uid, name, step of steps, role, before and after', 'dc:relation (the other steps); reflib:sequence, sequenceName, step, steps, role', 'Sequence, a new optional part'] },
+  { key: 'col', cells: ['Collections, answers', 'Collections, answers, not alike', '—', '—', '—'] },
+];
+const rules = [
+  { n: '1', text: 'Written only when asked, like the JSON files; never in the background; the pictures themselves never written.' },
+  { n: '2', text: 'Every XMP file through the gateway and the file log: a new one by Files.CreateNew, the app\'s own unchanged one in place by Files.ReplaceOwn.' },
+  { n: '3', text: 'Another program\'s XMP is never replaced unasked: merged only with the tick, their file to the recycle bin, only while deleting is allowed.' },
+  { n: '4', text: 'Merged means kept: every element and property the app does not own stays as it was.' },
+  { n: '5', text: 'Undo: a new file to the bin; the app\'s own given back what it held; a merged one to the bin and theirs restored from it.' },
+  { n: '6', text: 'The app never reads its own XMP back; other programs\' XMP as evidence is later.' },
+];
+const decide = [
+  { n: 'D1', text: 'The app\'s XMP namespace, before the app\'s name?', rec: 'http://reflib.invalid/ns/1.0/ with the prefix reflib: the address never changes (.invalid is never anyone\'s); the prefix may follow the app\'s name, as readers go by the address.' },
+  { n: 'D2', text: 'How is ours merged into theirs?', rec: 'theirs read; everything we do not own kept; dc:subject and lr:hierarchicalSubject get ours added, never removed; dc:description only when theirs has none; the reflib: properties replaced.' },
+  { n: 'D3', text: 'The app\'s own XMP, unchanged since?', rec: 'written again in place, like the JSON sidecar (Write it again), merged with what it holds.' },
+  { n: 'D4', text: 'Reading other programs\' XMP as evidence for tags?', rec: 'later, in the plan.' },
+  { n: 'D5', text: 'The merge asked in a dialog after Write (board 118, panel 10), or a tick in the dialog?', rec: 'a tick under the XMP row, on by default while deleting is allowed: the counts show it before anything is written.' },
+  { n: 'D6', text: 'The note in XMP?', rec: 'in the app\'s namespace (reflib:note): no standard property means a private note.' },
+];
+return { yes: true, no: false, three: 3, dialogWidth: 560, scope, facts, xmp, formatColumns, formatRows, rules, decide };
+}
+}
+</script>
+</body>
+</html>

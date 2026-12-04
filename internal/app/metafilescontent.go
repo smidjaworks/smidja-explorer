@@ -3,20 +3,19 @@ package app
 import (
 	"context"
 	"encoding/json"
-	"path/filepath"
 	"time"
 
 	"reflib/internal/api"
-	"reflib/internal/conv"
 	"reflib/internal/exchange"
-	"reflib/internal/shape"
+	"reflib/internal/facts"
 
 	c "reflib/internal/contracts"
 )
 
-// What the metadata files hold (ADR 0061 §5.3): the formats and their
-// shared parts are internal/exchange's; the tag is the public shape's.
-// Only confirmed tags, the owner's description (a model's only when
+// What the metadata files hold (ADR 0061 §5.3, ADR 0064): each picture's
+// facts, built once per chunk, and viewed by each file: the JSON sidecar
+// (exchange.SidecarOf) and the XMP sidecar (xmp.Of). Only what the owner
+// ticked: confirmed tags, the owner's description (a model's only when
 // ticked, marked as the model's), the note, the sources and the sequence.
 
 // metaContent makes the files' contents for a chunk of pictures.
@@ -24,31 +23,19 @@ type metaContent struct {
 	choices api.MetadataChoices
 	app     string
 	at      time.Time
-	vocab   map[c.TagID]c.Tag
-	model   string // the description model in use
-	// steps are the sequences' places of the pictures, by file.
-	steps map[c.FileID]exchange.SequencePlace
-	// tags and descriptions of the chunk being written, by file.
-	tags  map[c.FileID][]shape.FileTag
-	descs map[c.FileID]*exchange.Description
+	// places are the sequences' places of the pictures, by file.
+	places map[c.FileID]facts.Place
+	// facts are the chunk's pictures', by file, with only the ticked parts.
+	facts map[c.FileID]facts.File
 }
 
 // newMetaContent reads what every chunk shares.
 func (k *Core) newMetaContent(ctx context.Context, choices api.MetadataChoices, t metaTargets) (*metaContent, error) {
-	vocab, err := k.vocabulary(ctx)
+	places, err := k.placesOf(ctx, t.seqs)
 	if err != nil {
 		return nil, err
 	}
-	m := &metaContent{
-		choices: choices, app: k.Version, at: time.Now(), vocab: vocab, model: k.captionerID(),
-		steps: map[c.FileID]exchange.SequencePlace{},
-	}
-	for _, s := range t.seqs {
-		if err := m.placeSteps(ctx, k, s); err != nil {
-			return nil, err
-		}
-	}
-	return m, nil
+	return &metaContent{choices: choices, app: k.Version, at: time.Now(), places: places}, nil
 }
 
 // head is the first fields of a file of the format.
@@ -56,84 +43,49 @@ func (m *metaContent) head(format string, version int) exchange.Head {
 	return exchange.Head{Format: format, Version: version, App: m.app, WrittenAt: m.at.UnixMilli()}
 }
 
-// placeSteps notes each step's place in the sequence.
-func (m *metaContent) placeSteps(ctx context.Context, k *Core, s c.Sequence) error {
-	names := make([]string, len(s.Steps))
-	for i, st := range s.Steps {
-		path, err := k.Lib.Path(ctx, st.File)
-		if err != nil {
-			return err
-		}
-		names[i] = filepath.Base(path)
+// want are the parts of the facts the ticks ask for.
+func (m *metaContent) want() factsWant {
+	return factsWant{
+		names: m.choices.Tags, description: m.choices.Description,
+		modelDescription: m.choices.ModelDescription, sequence: m.choices.Sequence,
 	}
-	for i, st := range s.Steps {
-		p := exchange.SequencePlace{
-			UID: s.UID, Name: s.Name, State: string(s.State), Step: i + 1, Steps: len(s.Steps), Role: string(st.Role),
-		}
-		if i > 0 {
-			p.Previous = names[i-1]
-		}
-		if i+1 < len(names) {
-			p.Next = names[i+1]
-		}
-		m.steps[st.File] = p
-	}
-	return nil
 }
 
-// readChunk reads the tags and descriptions of a chunk's pictures.
+// readChunk builds the facts of a chunk's pictures, keeping only what is
+// ticked.
 func (m *metaContent) readChunk(ctx context.Context, k *Core, pics []metaPicture) error {
-	ids := conv.Map(pics, func(p metaPicture) c.FileID { return p.id })
-	m.tags, m.descs = map[c.FileID][]shape.FileTag{}, map[c.FileID]*exchange.Description{}
-	if m.choices.Tags {
-		for _, id := range ids {
-			as, err := k.Lib.Assignments(ctx, id)
-			if err != nil {
-				return err
-			}
-			m.tags[id] = fileTags(m.vocab, as)
-		}
+	fs := make([]facts.File, len(pics))
+	for i, p := range pics {
+		fs[i] = metaFacts(p)
 	}
-	if m.choices.Description || m.choices.ModelDescription {
-		return m.readDescriptions(ctx, k, ids)
+	if err := k.addFacts(ctx, fs, m.want(), m.places); err != nil {
+		return err
+	}
+	m.facts = make(map[c.FileID]facts.File, len(fs))
+	for _, f := range fs {
+		m.facts[f.ID] = m.ticked(f)
 	}
 	return nil
 }
 
-// readDescriptions reads the owner's descriptions, and the model's where
-// they are asked for and the owner wrote none.
-func (m *metaContent) readDescriptions(ctx context.Context, k *Core, ids []c.FileID) error {
-	own, err := k.Lib.EvidenceOf(ctx, c.ProducerManual, ids)
-	if err != nil {
-		return err
-	}
-	made, err := k.Lib.EvidenceOf(ctx, c.ProducerCaptioner, ids)
-	if err != nil {
-		return err
-	}
-	for _, id := range ids {
-		m.descs[id] = m.descriptionOf(own[id], made[id])
-	}
-	return nil
-}
+// metaFacts are a picture's facts as the export's read gives them.
+func metaFacts(p metaPicture) facts.File { return baseFacts(p.export, p.file) }
 
-// descriptionOf is a picture's description as its sidecar has it; nil
-// for none, or none ticked.
-func (m *metaContent) descriptionOf(own, made []c.Evidence) *exchange.Description {
-	if e, ok := ownCaptionOf(own); ok && m.choices.Description {
-		if text := captionText(e); text != "" {
-			return &exchange.Description{Text: text, By: exchange.ByOwner}
-		}
+// ticked are the facts with what is not ticked left out.
+func (m *metaContent) ticked(f facts.File) facts.File {
+	if !m.choices.Tags {
+		f.Tags = nil
 	}
-	if !m.choices.ModelDescription {
-		return nil
+	if !m.choices.Note {
+		f.Note = ""
 	}
-	if e, ok := currentCaption(made, m.model); ok {
-		if text := captionText(e); text != "" {
-			return &exchange.Description{Text: text, By: exchange.ByModel, Model: e.Model}
-		}
+	if !m.choices.Sources {
+		f.Sources, f.Origin = nil, nil
 	}
-	return nil
+	if !m.choices.Sequence {
+		f.Sequence = nil
+	}
+	return f
 }
 
 // captionText is the text of a caption row; empty when it does not read.
@@ -143,34 +95,17 @@ func captionText(e c.Evidence) string {
 	return cp.Text
 }
 
-// sidecarOf is a picture's sidecar.
+// sidecarOf is a picture's JSON sidecar.
 func (m *metaContent) sidecarOf(p metaPicture) exchange.Sidecar {
-	out := exchange.Sidecar{Head: m.head(exchange.FormatSidecar, exchange.SidecarVersion), File: fileRefOf(p.export, p.file)}
-	if m.choices.Tags {
-		out.Tags = m.tags[p.id]
-	}
-	out.Description = m.descs[p.id]
-	if m.choices.Note {
-		out.Note = p.export.Note
-	}
-	if m.choices.Sources {
-		out.Sources = conv.Map(p.export.Sources, sourceLine)
-		if o := p.export.Origin; o != nil {
-			out.Origin = &exchange.Origin{Zone: o.Zone, HostURL: o.HostURL, ReferrerURL: o.ReferrerURL}
-		}
-	}
-	if place, ok := m.steps[p.id]; ok && m.choices.Sequence {
-		out.Sequence = &place
-	}
-	return out
+	return exchange.SidecarOf(m.head(exchange.FormatSidecar, exchange.SidecarVersion), m.factsOf(p))
 }
 
-// fileRefOf is a picture as the metadata files name it.
-func fileRefOf(e c.ExportFile, f c.File) exchange.FileRef {
-	return exchange.FileRef{
-		Name: filepath.Base(e.Path), Size: e.Size, MD5: e.MD5, Width: f.Width, Height: f.Height,
-		Created: ms(e.Created), Modified: ms(e.Modified),
+// factsOf are a picture's facts as read with its chunk.
+func (m *metaContent) factsOf(p metaPicture) facts.File {
+	if f, ok := m.facts[p.id]; ok {
+		return f
 	}
+	return m.ticked(metaFacts(p))
 }
 
 // sequenceFileOf is a sequence's file: its steps in order, each read from
@@ -181,8 +116,7 @@ func (m *metaContent) sequenceFileOf(s c.Sequence, pics map[c.FileID]metaPicture
 		Steps: make([]exchange.SequenceStep, 0, len(s.Steps)),
 	}
 	for _, st := range s.Steps {
-		p := pics[st.File]
-		out.Steps = append(out.Steps, exchange.SequenceStep{FileRef: fileRefOf(p.export, p.file), Role: string(st.Role)})
+		out.Steps = append(out.Steps, exchange.SequenceStep{FileRef: exchange.FileRefOf(metaFacts(pics[st.File])), Role: string(st.Role)})
 	}
 	return out
 }

@@ -244,7 +244,7 @@ func TestMetadataSidecarNamesACharactersSeries(t *testing.T) {
 
 // The step keeps what went in the files.
 func TestMetadataChoicesReadBack(t *testing.T) {
-	for _, ch := range []api.MetadataChoices{{}, {Tags: true, Note: true}, {Sources: true, Description: true, ModelDescription: true, Sequence: true}} {
+	for _, ch := range []api.MetadataChoices{{}, {Tags: true, Note: true}, {Sources: true, Description: true, ModelDescription: true, Sequence: true, MergeXMP: true}} {
 		if got := choicesOf(choicesArg(ch)); got != ch {
 			t.Errorf("%+v read back as %+v", ch, got)
 		}

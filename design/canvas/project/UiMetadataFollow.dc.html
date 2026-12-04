@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Metadata files follow their picture</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2200px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Review 2026-12-04, C22: the files describing a picture did not follow it. ADR 0061 §5.4, ADR 0064. A behaviour board: no new interface text. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The owner asked to go with the recommendations (2026-12-04): D1 to D5 below, decided by recommendation; built on feat/file-facts (review C22)" style="display: flex">Agreed by recommendation</x-import></div>
+
+<div style="flex: 1 1 100%; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start">
+<sc-for list="{{cases}}" as="k" hint-placeholder-count="6">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">{{k.title}}</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Snippet" label="Before" style="display: flex">{{k.before}}</x-import>
+<x-import component-from-global-scope="AtelierPaper.Snippet" label="After" style="display: flex">{{k.after}}</x-import>
+</div>
+<span style="color: var(--mute)">{{k.text}}</span>
+</div>
+</sc-for>
+</div>
+
+<div style="flex: 1 1 100%; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. A companion that cannot follow</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Snippet" label="Before" style="display: flex">{{blockedBefore}}</x-import>
+<x-import component-from-global-scope="AtelierPaper.Snippet" label="After" style="display: flex">{{blockedAfter}}</x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Table" columns="{{logColumns}}" rows="{{logRows}}" aria-label="The file log" style="display: block"></x-import>
+<span style="color: var(--mute)">The picture moves; its sidecar's new name is taken by another file, so the sidecar stays where it was, and the file log has a line for it. Nothing is written over, renamed to another free name or deleted (D3). The picture's move is not undone for it.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">8. The record follows the picture</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{record}}" style="display: block"></x-import>
+<span style="color: var(--mute)">The app's record of a metadata file it wrote (written_files in library.db) is kept by the picture it describes, or the sequence, not by its path. After a move or a rename, Write it again still knows the sidecar as this app's own and writes it again in place (board 118, panel 7).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation 2026-12-04</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Chosen:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2200}}'>
+class Component extends DCLogic {
+renderVals() {
+const cases = [
+  {
+    title: '1. Move to a folder',
+    before: ['D:\\Refs\\Inbox', '  knight_03.png', '  knight_03.png.reflib.json', '  knight_03.png.xmp', 'D:\\Refs\\Armor', '  (empty)'].join('\n'),
+    after: ['D:\\Refs\\Inbox', '  (empty)', 'D:\\Refs\\Armor', '  knight_03.png', '  knight_03.png.reflib.json', '  knight_03.png.xmp'].join('\n'),
+    text: 'The files that describe a picture, picture.png.reflib.json and picture.png.xmp, move with it. Picked with it as well, they move once.',
+  },
+  {
+    title: '2. Rename',
+    before: ['D:\\Refs\\Armor', '  IMG_2041.png', '  IMG_2041.png.reflib.json'].join('\n'),
+    after: ['D:\\Refs\\Armor', '  knight sketch.png', '  knight sketch.png.reflib.json'].join('\n'),
+    text: 'Renamed with it, keeping the picture\'s full name before the suffix.',
+  },
+  {
+    title: '3. Copy, with a name clash',
+    before: ['D:\\Refs\\Inbox', '  sketch.png', '  sketch.png.reflib.json', 'D:\\Refs\\Armor', '  sketch.png', '  sketch.png.reflib.json'].join('\n'),
+    after: ['D:\\Refs\\Armor', '  sketch.png', '  sketch.png.reflib.json', '  sketch (2).png', '  sketch (2).png.reflib.json'].join('\n'),
+    text: 'Kept both: the copy becomes sketch (2).png and its files take that name. A sidecar is never left describing another picture. A copy\'s files are copied as they are (D2).',
+  },
+  {
+    title: '4. To the recycle bin',
+    before: ['D:\\Refs\\Armor', '  knight_03.png', '  knight_03.png.reflib.json', '  knight_03.png.xmp'].join('\n'),
+    after: ['D:\\Refs\\Armor', '  (empty)', 'Recycle bin', '  knight_03.png', '  knight_03.png.reflib.json', '  knight_03.png.xmp'].join('\n'),
+    text: 'By hand or from Duplicates: one trip to the bin, in one step. Undo brings all three back. Only while deleting is allowed, as before.',
+  },
+  {
+    title: '5. Copy from subfolders',
+    before: ['D:\\Refs\\Armor\\a', '  sketch.png', '  sketch.png.reflib.json', 'D:\\Refs\\Armor\\b', '  sketch.png', '  sketch.png.reflib.json'].join('\n'),
+    after: ['D:\\Refs\\Armor', '  sketch.png', '  sketch.png.reflib.json', '  sketch (2).png', '  sketch (2).png.reflib.json'].join('\n'),
+    text: 'Carried with their picture under its final name; not counted as files of their own.',
+  },
+  {
+    title: '6. Import from a folder, with its tags',
+    before: ['E:\\Downloads\\Shen He', '  a.png', '  a.png.reflib.json', '  a.png.xmp'].join('\n'),
+    after: ['D:\\Refs\\Shen He', '  a.png          tag: Shen He', '  a.png.reflib.json', '  a.png.xmp'].join('\n'),
+    text: 'Carried with their picture; never counted as pictures and never given the folder\'s tags.',
+  },
+];
+const blockedBefore = ['D:\\Refs\\Inbox', '  fox.png', '  fox.png.reflib.json', 'D:\\Refs\\Armor', '  fox.png.reflib.json   (another\'s)'].join('\n');
+const blockedAfter = ['D:\\Refs\\Inbox', '  fox.png.reflib.json   (stays)', 'D:\\Refs\\Armor', '  fox.png', '  fox.png.reflib.json   (another\'s)'].join('\n');
+const logColumns = [
+  { key: 'what', label: 'Change', width: 'minmax(0, 1fr)' },
+  { key: 'path', label: 'File', width: 'minmax(0, 2fr)', mono: true },
+];
+const logRows = [
+  { key: 'a', cells: ['Moved', 'D:\\Refs\\Armor\\fox.png'] },
+  { key: 'b', cells: ['Not moved: the name is taken', 'D:\\Refs\\Inbox\\fox.png.reflib.json'] },
+];
+const record = [
+  { label: 'A sidecar', value: 'By the picture and the kind (sidecar or XMP)' },
+  { label: 'A sequence\'s file', value: 'By the sequence' },
+  { label: 'Its path', value: 'Kept with it, brought along when the picture moves' },
+  { label: 'Undo', value: 'Still by path, as the step recorded it' },
+];
+const rules = [
+  { n: '1', text: 'The files describing a picture are picture.png.reflib.json and picture.png.xmp, beside it; they follow it through every file operation of the app.' },
+  { n: '2', text: 'All through the gateway (contracts.Files) and the file log, by the same actor as the picture\'s change.' },
+  { n: '3', text: 'Never written over, never deleted for good: to the recycle bin only with their picture, only while deleting is allowed.' },
+  { n: '4', text: 'A name taken: the companion stays, the file log says so; the picture\'s own change goes on.' },
+  { n: '5', text: 'Copy from subfolders and Import from a folder carry them, never as pictures and never with the folder\'s tags.' },
+  { n: '6', text: 'The record of what the app wrote follows the picture, not the path.' },
+  { n: '7', text: 'A file moved outside the app (in Explorer) is not followed: the app sees it as the watch reports it.' },
+];
+const decide = [
+  { n: 'D1', text: 'Does an .xmp beside a picture follow it, whoever wrote it?', rec: 'yes: it describes that picture whichever program wrote it, as digiKam and darktable expect.' },
+  { n: 'D2', text: 'A copy\'s sidecar: copied, and this app\'s own for the copy?', rec: 'copied as it is; it becomes this app\'s own for the copy only when written again (its picture differs, so the plan counts it as another\'s).' },
+  { n: 'D3', text: 'A companion\'s new name taken: rename it to another free name, or leave it?', rec: 'leave it where it was, with a line in the file log: a renamed sidecar would no longer name its picture.' },
+  { n: 'D4', text: 'Carry the companions in Copy from subfolders and Import from a folder, or skip them?', rec: 'carry them under the picture\'s final name; never treat them as pictures.' },
+  { n: 'D5', text: 'The record keyed by path, updated on each move, or by the picture?', rec: 'by the picture (and the sequence for a sequence\'s file): a move outside the app still leaves it right.' },
+];
+return { cases, blockedBefore, blockedAfter, logColumns, logRows, record, rules, decide };
+}
+}
+</script>
+</body>
+</html>

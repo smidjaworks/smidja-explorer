@@ -105,7 +105,7 @@ func (k *Core) putBackOwn(ctx context.Context, r *api.UndoResult, again []c.Path
 			leave(r, p.After, why)
 			continue
 		}
-		back = append(back, k.rewritten(ctx, p.After, rec.Before))
+		back = append(back, k.rewritten(ctx, rec, p.After, rec.Before))
 		r.Done++
 	}
 	return storeError(k.Lib.RecordWritten(ctx, back), errStepUnknown())
@@ -124,9 +124,11 @@ func ownError(err error) string {
 	return api.UndoFileFailed
 }
 
-// rewritten is the record of a file of the app's own written back.
-func (k *Core) rewritten(ctx context.Context, path string, data []byte) c.WrittenFile {
-	rec := c.WrittenFile{Path: path, MD5: md5Hex(data), Size: int64(len(data))}
+// rewritten is the record of a file of the app's own written back: what
+// it describes is the record's it had.
+func (k *Core) rewritten(ctx context.Context, was c.WrittenFile, path string, data []byte) c.WrittenFile {
+	rec := idOf(was).record(path)
+	rec.MD5, rec.Size = md5Hex(data), int64(len(data))
 	if e, err := k.Files.Stat(ctx, path); err == nil {
 		rec.Size, rec.Modified = e.Size, e.Changed
 	}
@@ -171,7 +173,9 @@ func (k *Core) rewriteMeta(ctx context.Context, st c.Step, paths []c.PathChange)
 		return api.UndoResult{}, storeError(err, errStepUnknown())
 	}
 	choices := choicesOf(st.Args[metaChoicesArg])
-	choices.Sidecars, choices.SequenceFiles, choices.Again = len(t.pictures) > 0, len(seqFiles) > 0, true
+	sidecars, xmps := writtenKinds(paths)
+	choices.Sidecars, choices.XMP = sidecars && len(t.pictures) > 0, xmps && len(t.pictures) > 0
+	choices.SequenceFiles, choices.Again = len(seqFiles) > 0, true
 	run, err := k.newMetaRun(ctx, t, choices)
 	if err != nil {
 		return api.UndoResult{}, storeError(err, errStepUnknown())
@@ -201,7 +205,7 @@ func (k *Core) rewriteMeta(ctx context.Context, st c.Step, paths []c.PathChange)
 func (k *Core) metaTargetsOf(ctx context.Context, paths []c.PathChange) (metaTargets, []c.Sequence, []string, error) {
 	var t metaTargets
 	var seqFiles []c.Sequence
-	var pictures, left []string
+	var pictures, companions, left []string
 	for _, p := range paths {
 		if strings.HasSuffix(c.NameKey(p.After), c.SequenceFileSuffix) {
 			seq, ok, err := k.sequenceAt(ctx, p.After)
@@ -215,7 +219,9 @@ func (k *Core) metaTargetsOf(ctx context.Context, paths []c.PathChange) (metaTar
 			}
 			continue
 		}
-		pictures = append(pictures, p.After[:len(p.After)-len(c.AppMetaSuffix)])
+		if picture, _, ok := c.CompanionOf(p.After); ok {
+			pictures, companions = append(pictures, picture), append(companions, p.After)
+		}
 	}
 	found, err := k.Lib.FilesAt(ctx, pictures)
 	if err != nil {
@@ -223,22 +229,35 @@ func (k *Core) metaTargetsOf(ctx context.Context, paths []c.PathChange) (metaTar
 	}
 	t.pictures = conv.Map(found, func(f c.FileAt) c.FileID { return f.ID })
 	if len(found) < len(pictures) {
-		left = append(left, missingOf(pictures, found)...)
+		left = append(left, missingOf(pictures, companions, found)...)
 	}
 	t.seqs, err = k.metaSequences(ctx, t.pictures)
 	return t, seqFiles, left, err
 }
 
-// missingOf are the sidecars of the pictures not found.
-func missingOf(pictures []string, found []c.FileAt) []string {
+// missingOf are the files written for the pictures not found: each
+// picture's companion, by the same index.
+func missingOf(pictures, companions []string, found []c.FileAt) []string {
 	at := conv.Set(conv.Map(found, func(f c.FileAt) string { return c.PathKey(f.Path) }))
 	var out []string
-	for _, p := range pictures {
+	for i, p := range pictures {
 		if !at[c.PathKey(p)] {
-			out = append(out, p+c.AppMetaSuffix)
+			out = append(out, companions[i])
 		}
 	}
 	return out
+}
+
+// writtenKinds say which kinds of a picture's files a step wrote: JSON
+// sidecars, XMP files.
+func writtenKinds(paths []c.PathChange) (sidecars, xmps bool) {
+	for _, p := range paths {
+		if _, suffix, ok := c.CompanionOf(p.After); ok {
+			sidecars = sidecars || suffix == c.AppMetaSuffix
+			xmps = xmps || suffix == c.XMPSuffix
+		}
+	}
+	return sidecars, xmps
 }
 
 // sequenceAt is the confirmed sequence whose file is at path: one with a

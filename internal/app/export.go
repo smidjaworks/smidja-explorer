@@ -142,37 +142,22 @@ func (k *Core) writeFiles(ctx context.Context, w *exportWriter, ids []c.FileID) 
 	return w.body.Flush()
 }
 
-// fileLine is a file as the export writes it, and notes the tags and the
-// batch it names.
+// fileLine is a file as the export writes it, a view of its facts (ADR
+// 0064) with its place and the vocabulary's parts, and notes the tags and
+// the batch it names.
 func (w *exportWriter) fileLine(f c.ExportFile) exchange.File {
 	root, rel := w.vocab.roots.place(f.Path)
 	w.vocab.roots.count(root)
-	line := exchange.File{
-		Type: exchange.TypeFile, Root: root, Path: rel, Size: f.Size, MD5: f.MD5,
-		Created: ms(f.Created), Modified: ms(f.Modified), Note: f.Note, Turn: f.Turn,
-		Collections: w.vocab.places[f.ID], Batch: int(f.Batch), Answers: w.vocab.answers[f.ID], NotAlike: w.vocab.notAlike[f.ID],
-	}
+	line := exchange.FileLineOf(baseFacts(f, c.File{}))
+	line.Root, line.Path = root, rel
+	line.Collections, line.Answers, line.NotAlike = w.vocab.places[f.ID], w.vocab.answers[f.ID], w.vocab.notAlike[f.ID]
 	for _, t := range f.Tags {
-		line.Tags = append(line.Tags, exchange.TagMark{Tag: int(t.Tag), State: string(t.State)})
 		w.tags[t.Tag] = true
 	}
 	if f.Batch != 0 {
 		w.batches[f.Batch] = true
 	}
-	for _, s := range f.Sources {
-		line.Sources = append(line.Sources, sourceLine(s))
-	}
-	if f.Origin != nil {
-		line.Origin = &exchange.Origin{Zone: f.Origin.Zone, HostURL: f.Origin.HostURL, ReferrerURL: f.Origin.ReferrerURL}
-	}
 	return line
-}
-
-func sourceLine(s c.Source) exchange.Source {
-	return exchange.Source{
-		Site: s.Site, PostURL: s.PostURL, MediaURL: s.MediaURL, Author: s.Author, AuthorHandle: s.AuthorHandle,
-		Caption: s.Caption, Hashtags: s.Hashtags, PostedAt: ms(s.PostedAt),
-	}
 }
 
 // finishExport writes the header and the vocabulary, then the file lines,

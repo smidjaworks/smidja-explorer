@@ -237,6 +237,7 @@ func partsOf(a FileAnswer) []string {
 	add(len(a.Metadata) > 0, PartMetadata)
 	add(a.Sources != nil, PartSources)
 	add(a.Note != "", PartNote)
+	add(a.Sequence != nil, PartSequence)
 	return parts
 }
 

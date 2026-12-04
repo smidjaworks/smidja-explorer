@@ -145,7 +145,9 @@ func errMetadataNothing() error {
 
 // metaPlan counts what writing the files would meet.
 func (k *Core) metaPlan(ctx context.Context, t metaTargets) (api.MetadataPlan, error) {
-	plan := api.MetadataPlan{Pictures: len(t.pictures), SequenceName: t.name, Sequences: len(t.seqs)}
+	plan := api.MetadataPlan{
+		Pictures: len(t.pictures), SequenceName: t.name, Sequences: len(t.seqs), DeleteAllowed: k.deleteAllowed(ctx),
+	}
 	look := newMetaLook(k)
 	folders := map[string]string{}
 	for part := range slices.Chunk(t.pictures, metaChunk) {
@@ -153,13 +155,14 @@ func (k *Core) metaPlan(ctx context.Context, t metaTargets) (api.MetadataPlan, e
 		if err != nil {
 			return plan, err
 		}
-		targets := conv.Map(pics, func(p metaPicture) string { return p.sidecar() })
-		if err := look.records(ctx, targets); err != nil {
+		if err := countPictures(ctx, look, pics, c.WrittenSidecar, &plan.Sidecars); err != nil {
+			return plan, err
+		}
+		if err := countPictures(ctx, look, pics, c.WrittenXMP, &plan.XMP); err != nil {
 			return plan, err
 		}
 		for _, p := range pics {
 			folders[c.PathKey(filepath.Dir(p.path))] = filepath.Dir(p.path)
-			countPlace(&plan.Sidecars, look.place(ctx, p.sidecar(), p.missing))
 		}
 	}
 	if err := k.planSequences(ctx, look, t.seqs, &plan.SequenceFiles); err != nil {
@@ -174,17 +177,33 @@ func (k *Core) metaPlan(ctx context.Context, t metaTargets) (api.MetadataPlan, e
 	return plan, nil
 }
 
+// countPictures counts what the pictures' files of a kind would meet.
+func countPictures(ctx context.Context, look *metaLook, pics []metaPicture, kind c.WrittenKind, into *api.MetadataCounts) error {
+	targets := conv.Map(pics, func(p metaPicture) metaTarget { return p.target(kind) })
+	if err := look.records(ctx, targets); err != nil {
+		return err
+	}
+	for _, t := range targets {
+		countPlace(into, look.place(ctx, t))
+	}
+	return nil
+}
+
 // planSequences counts what the sequences' files would meet.
 func (k *Core) planSequences(ctx context.Context, look *metaLook, seqs []c.Sequence, into *api.MetadataCounts) error {
 	paths, err := k.sequencePaths(ctx, seqs)
 	if err != nil {
 		return err
 	}
-	if err := look.records(ctx, paths); err != nil {
+	targets := make([]metaTarget, len(seqs))
+	for i, s := range seqs {
+		targets[i] = sequenceTarget(s, paths[i], false)
+	}
+	if err := look.records(ctx, targets); err != nil {
 		return err
 	}
-	for _, p := range paths {
-		countPlace(into, look.place(ctx, p, p == ""))
+	for _, t := range targets {
+		countPlace(into, look.place(ctx, t))
 	}
 	return nil
 }
