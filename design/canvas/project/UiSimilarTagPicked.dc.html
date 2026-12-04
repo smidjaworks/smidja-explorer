@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Find similar, palette and look-alike results: tagging the picked</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2080px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner's ideas of 2026-12-03: "Find similar: the picked results can be tagged". ADR 0060 §4: Find similar, Palette like and the look-alikes have no SelectionBar -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Drawn 2026-12-04 from the owner's ideas of 2026-12-03 and ADR 0060 §4; nothing built" style="display: flex">To be agreed</x-import></div>
+
+<!-- 1. Find similar with three picked -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="sim" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
+</div>
+<div style="box-sizing: border-box; padding: 16px; margin-top: -8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; min-height: 900px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="#6b7f93" state="default" style="flex: 0 0 56px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Similar to knight_study_04.jpg" count="200 files" style="flex: 1 1 480px; display: block">Most alike first, by the image similarity model. The file itself is left out.</x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="In" value="The whole library" aria-label="Where to look"></x-import>
+</div>
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 16px 12px"><sc-for list="{{simTiles}}" as="t" hint-placeholder-count="24"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" state="{{t.state}}" name="{{t.name}}" title="{{t.name}}" style="display: block"></x-import></sc-for></div>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 selected" aria-label="Files found, selected" style="display: block; margin-top: auto"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Find images like these</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="tag">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="heart">Add to favourites</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Add to a collection</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Describe now</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Copy path</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+</div>
+<span style="color: var(--mute); padding: 0 4px">Ctrl and a click picked the 2nd, 5th and 6th files found. The bar at the foot of the results is the browse grid's own (SelectionActions), from one file picked: the same buttons in the same order and words. Show in Explorer joins it for one file, as in the browser.</span>
+</div>
+
+<!-- 2. The tag editor opened from the bar, then the toast -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; min-height: 940px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Tags, T, or Tags in the menu: the tag editor of board 24" style="display: block">The same dialog the browse grid opens, over the results, the cursor in the tag field. A tag added goes on all three; a tag on some is put on all by a click on it; the cross takes it off every one. Each change is one step of undo with one toast. Done or Esc closes it; the three stay picked.</x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<div style="flex: 0 0 440px">
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Tags of 3 files" confirm="Done" cancel="none" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Field" ground="panel" icon="plus" value="rim li" focused="{{yes}}" key-hint="T" style="display: block"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{fieldItems}}" aria-label="Tags"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">On all 3</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" kind="medium">digital painting</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">plate armor</x-import></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">On some</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" count="2" removable="{{yes}}">helmet</x-import><x-import component-from-global-scope="AtelierPaper.Chip" count="1" removable="{{yes}}" kind="character">Sir Aldric</x-import></div></div>
+</div>
+</x-import>
+</div>
+<div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">After Enter on rim light</span>
+<x-import component-from-global-scope="AtelierPaper.Toast" action="Undo" style="display: block">Added rim light to 3 files</x-import>
+<span style="color: var(--mute)">One toast per change, as the browse grid's editor gives; Ctrl+Z takes it back. The results do not move: tagging never changes what is alike, so the order, the picked files and the scroll stay.</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Several picked, the menu</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{simMenu}}" aria-label="File found"></x-import></div>
+<span style="color: var(--mute)">A right click on a picked file: the picture's first lines (board 71), then Tags… after a rule, as the browse grid's menu has it. On a file not picked it picks that one alone first (ADR 0060 §2).</span>
+</div>
+</div>
+</div>
+</div>
+
+<!-- 3. Palette like, the same bar -->
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Palette like ember_valley_study.jpg" count="200 files" style="display: block">Board 80 with two picked. The same bar, the same buttons: the results are files like any others.</x-import>
+<div style="max-width: 420px"><x-import component-from-global-scope="AtelierPaper.Palette" colors="{{source}}" aria-label="Palette of ember_valley_study.jpg" style="display: block"></x-import></div>
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 16px 12px"><sc-for list="{{palTiles}}" as="t" hint-placeholder-count="16"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 2" tone="{{t.tone}}" state="{{t.state}}" name="{{t.name}}" style="display: block"></x-import></sc-for></div>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="2 selected" aria-label="Files found, selected" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Find images like these</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="tag">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="heart">Add to favourites</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Add to a collection</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Copy path</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<span style="color: var(--mute)">Describe now is left out here: no description model is in use in this picture, so the bar does as the browse grid does and hides it.</span>
+</div>
+
+<!-- 4. A look-alike group, the same bar with the group's own button -->
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="9 files alike" meta="named by harbour_dusk_02.jpg" style="flex: 1 1 360px; display: block">Tag them all at once, or take out the ones that don't belong.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm">Open as a view</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Not alike</x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Field" ground="panel" icon="plus" placeholder="Tags for the whole group" style="flex: 1 1 320px; display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm">Tag all</x-import>
+</div>
+<div style="display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 16px 12px"><sc-for list="{{lkTiles}}" as="t" hint-placeholder-count="9"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" state="{{t.state}}" name="{{t.name}}" style="display: block"></x-import></sc-for></div>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="2 selected" aria-label="Files of the group, selected" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Find images like these</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="tag">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="heart">Add to favourites</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Add to a collection</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Take these 2 out of the group</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<span style="color: var(--mute)">Board 64's group panel. Tag all keeps its place for the whole group; the bar acts on the picked only. Take out, today one file at a time from the menu, takes the picked out together, one step of undo; greyed with its reason when one of them names the group. Select all goes: Ctrl+A does it, and the bar shows the count.</span>
+</div>
+
+<!-- Rules and decisions -->
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0060 §1 and §2, boards 24, 41, 71)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">To be agreed with the owner</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2080}}'>
+class Component extends DCLogic {
+renderVals() {
+const tabs = [
+  { value: 'refs', label: 'Refs' },
+  { value: 'sim', label: 'Similar to knight_study_04.jpg' },
+];
+const tones = ['#6b7f93', '#8c7767', '#7d6a85', '#4f5d72', '#85665c', '#5f7c80', '#7a7a6a', '#6a7f74'];
+const tone = (i) => tones[i % tones.length];
+const picked = (set, cursor) => (i) => (set.includes(i) ? 'selected' : i === cursor ? 'focus' : 'default');
+const simState = picked([1, 4, 5], 5);
+const simTiles = Array.from({ length: 24 }, (_, i) => ({ tone: tone(i), name: 'knight_' + String(i + 1).padStart(2, '0') + '.jpg', state: simState(i) }));
+const palState = picked([0, 3], 3);
+const warm = ['#c9a27a', '#b8835a', '#d8b48a', '#a86f4a', '#c99a6a', '#e0c08f', '#9c6a48', '#bf8f62'];
+const palTiles = Array.from({ length: 16 }, (_, i) => ({ tone: warm[i % warm.length], name: 'valley_' + String(i + 1).padStart(2, '0') + '.jpg', state: palState(i) }));
+const pct = (share) => (share / 10).toFixed(0) + '%';
+const source = [['#e9d8b4', 340], ['#2f3b4a', 230], ['#7a8f6a', 200], ['#f4f1ea', 140], ['#b3402a', 90]].map(([hex, share]) => ({ hex, share, shareText: pct(share), title: hex + ' · ' + pct(share) }));
+const lkState = picked([6, 7], 7);
+const lkTiles = Array.from({ length: 9 }, (_, i) => ({ tone: tone(i + 2), name: 'harbour_dusk_' + String(i + 1).padStart(2, '0') + '.jpg', state: lkState(i) }));
+const fieldItems = [
+  { value: 'rim', label: 'rim light', hint: '1,204' },
+  { value: 'rimn', label: 'Add "rim li" as a new tag' },
+];
+const simMenu = [
+  { value: 'open', label: 'Open', hint: 'Enter' },
+  { value: 'similar', label: 'Find images like these', hint: 'Shift S' },
+  { value: 'reveal', label: 'Show in Explorer' },
+  '-',
+  { value: 'tags', label: 'Tags…', hint: 'T' },
+  { value: 'fav', label: 'Add to favourites' },
+  { value: 'coll', label: 'Add to a collection…' },
+];
+const rules = [
+  { n: '1', text: 'Find similar, Palette like and a look-alike group pick as the browse grid does (ADR 0060 §1: a selection); this board adds what acts on the picked, nothing about how they are picked.' },
+  { n: '2', text: 'The bar is the browse grid\'s bar, one view (SelectionActions) handed the picked files: the same buttons, order and words on all four screens. A screen adds its own button before Clear (the look-alikes\' Take out), never a second bar.' },
+  { n: '3', text: 'The bar shows from one picked, as in the browse grid: a click picks one alone there too, and a tile has no buttons of its own but Find similar and the heart.' },
+  { n: '4', text: 'Tags (T) opens the tag editor of board 24 on the picked: on all, on some, the tag field with its floating list. Each change is one step of undo with one toast.' },
+  { n: '5', text: 'The results stay as they are while tagging: the order, the picked, the scroll. A tag does not change how alike two pictures are.' },
+  { n: '6', text: 'A file hidden by a never-send rule or not in the library never shows here (board 25), so every picked file can be tagged; nothing is greyed for that reason.' },
+  { n: '7', text: 'Esc: the first clears the picked and hides the bar, the next goes back (ADR 0060 §2, as built).' },
+];
+const decide = [
+  { n: 'D1', text: 'Find similar, Palette like and a look-alike group get the browse grid\'s SelectionBar, the same buttons in the same order, rather than a bar of their own with Add tags alone?', rec: 'yes: one pattern for picked files; Find images like these, favourites, collections and Describe now are as wanted on results as in a folder, and the code is one view.' },
+  { n: 'D2', text: 'Tagging opens the tag editor dialog of board 24 (on all, on some, the field), rather than a tag field inside the bar?', rec: 'the editor: it shows what is on some and lets a tag come off, which a field in the bar cannot; the browse grid already does it so, with T.' },
+  { n: 'D3', text: 'The bar shows from one picked, as in the browse grid, not from two?', rec: 'from one: a result tile has no buttons of its own to repeat (ADR 0060 §2\'s rule for from two), and one result is often the one to tag.' },
+  { n: 'D4', text: 'In a look-alike group, Take out acts on all the picked at once (one step of undo), a button on the bar; Tag all stays for the whole group; the Select all button goes, Ctrl+A doing it?', rec: 'yes to all three: taking out the few that don\'t belong is the group\'s other job; Select all duplicated Ctrl+A only to reach the menu, which the bar replaces.' },
+  { n: 'D5', text: 'The picture menu on picked results gains Tags…, Add to favourites and Add to a collection after its first lines, as the browse grid\'s menu?', rec: 'yes: the menu and the bar offer the same things everywhere; the first lines (board 71) stay first.' },
+  { n: 'D6', text: 'After a tag is added the results, the picked and the scroll stay as they were, and the editor stays open for the next tag?', rec: 'yes: tagging several in a row is the use; nothing in the results depends on tags.' },
+  { n: 'D7', text: 'Later, Find similar by the descriptions\' vectors (plan, 2026-12-04) uses the same bar without change?', rec: 'yes, nothing to decide then: it is the same tab with other results.' },
+];
+return { yes: true, tabs, simTiles, palTiles, source, lkTiles, fieldItems, simMenu, rules, decide };
+}
+}
+</script>
+</body>
+</html>

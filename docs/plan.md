@@ -343,7 +343,7 @@ The MCP server's scope is in phase 7 below.
 
 From the owner's `ideas.md` (2026-12-03), what no phase or board covers yet; each is design-first, a board agreed before code:
 
-- [ ] Find similar: the picked results can be tagged (the owner, 2026-12-03). Picking several works but nothing acts on them; a SelectionBar with Add tags (the tag field, one step of undo) as the browse grid has, and the same for the palette and look-alike results ([0060](adr/0060-selecting-several-items.md) §4: they have no SelectionBar).
+- [ ] Find similar: the picked results can be tagged (the owner, 2026-12-03). Picking several works but nothing acts on them; a SelectionBar with Add tags (the tag field, one step of undo) as the browse grid has, and the same for the palette and look-alike results ([0060](adr/0060-selecting-several-items.md) §4: they have no SelectionBar). Drawn on board 112 (Search › Find similar, `UiSimilarTagPicked`): the browse grid's bar and its tag editor (board 24) on Find similar, Palette like and a look-alike group, Take out for several there; D1 to D7 to be agreed.
 - [ ] Search by a picture's size: `width:`, `height:`, `ratio:` and orientation in the search line and as a filter; the probe already stores the dimensions.
 - [ ] The browse grid nearer the comparison screen's look (Duplicates' cards side by side): what "nearer" means to be drawn and agreed first.
 - [ ] Sequences: pictures that are steps of one drawing (work in progress to the finished piece), found by name pattern, time gap and likeness, stepped through in the viewer; a board and an ADR. A sequence also writes a metadata file other tools can read, describing it (its pictures in order, their roles such as sketch, lines, colour, final, the dates): the format chosen from the existing standards before inventing one, likely an IIIF Presentation 3 manifest (JSON-LD, an ordered list of images that IIIF viewers open) beside XMP sidecars per picture (`dc:relation`, `xmpMM:DerivedFrom`), with the app's own fields in its own namespace; written through the gateway, only when asked, as the metadata files below.
@@ -355,7 +355,7 @@ From the owner's `ideas.md` (2026-12-03), what no phase or board covers yet; eac
 Left from 2026-12-03:
 
 - [x] Board 111 (tag context; tags suggested from tag descriptions), agreed 2026-12-03 with every recommendation and built (branch `design/tag-context`); left: the owner's check on test folders with the real text model, and the calibration on the owner's answers (D9, above).
-- [ ] The eight ways screens still select differently ([0060](adr/0060-selecting-several-items.md) §4): a board with a recommendation for each.
+- [ ] The eight ways screens still select differently ([0060](adr/0060-selecting-several-items.md) §4): a board with a recommendation for each. Drawn on board 113 (Browse › Keyboard and selecting several, `UiSelectingAlike`): D1 to D8, each with options and a recommendation, to be agreed.
 - [ ] Board 110, D12: "Only what needs you" in the Queue, once the owner has used the list of sections.
 - [ ] The classifier's fitting and scoring ignore a quit (`internal/classify`); `disk.List` ignores cancellation.
 - [ ] `wails3 task lint` runs golangci-lint with the 32-bit Go first on `PATH` (one govet issue in `filedrop_windows_test.go`); set `GOARCH`/the 64-bit Go as the build tasks do.
