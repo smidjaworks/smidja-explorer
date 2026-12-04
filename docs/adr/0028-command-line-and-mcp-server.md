@@ -1,6 +1,6 @@
 # 0028: A command line and an MCP server over the same core
 
-Status: Accepted (2026-12-03), phase 7. The owner set MCP's scope: "only allow for tagging, reading tags, reading descriptions, palettes etc ... not actual file movement or manipulation, only the stuff that is specific to our app", and accepted every answer under [Decided](#decided) with boards 105 and 106 ("Settings and system"). Built: the pipe, the MCP server in the app, `rl mcp`, Settings › Assistants (MCP) and Privacy, `rl`'s other commands, and `rl restore` ([0058](0058-release-installer-updates-and-languages.md), board 122).
+Status: Accepted (2026-12-03), phase 7. The owner set MCP's scope: "only allow for tagging, reading tags, reading descriptions, palettes etc ... not actual file movement or manipulation, only the stuff that is specific to our app", and accepted every answer under [Decided](#decided) with boards 105 and 106 ("Settings and system"). Built: the pipe, the MCP server in the app, `rl mcp`, Settings › Assistants (MCP) and Privacy, `rl`'s other commands, and `rl restore` ([0058](0058-release-installer-updates-and-languages.md), board 122). On 2026-12-04 the owner set how `rl` and MCP differ: "RL -> is a separate command line utility, that can be used, it should not respect mcp -> mcp is for agents to do agents things rl is a CLI like curl for users to use from terminal, there should be a global definition of capabilities json or yaml -> mcp can only use some meanwhile RL can use more (not all but the most important, as all dont make sense)" ([rl and MCP: one capabilities file](#rl-and-mcp-one-capabilities-file), board 105). Built: `internal/capabilities`.
 
 ## Context
 
@@ -13,6 +13,35 @@ What MCP must reach is the app's own data: tags and their kinds, suggestions, re
 ### One extra program
 
 `rl.exe`, a console program from the same Go module (`reflib.exe` is a window program and cannot write to a terminal cleanly). The MCP server is a mode of it: `rl mcp`.
+
+### rl and MCP: one capabilities file
+
+**`rl` is the owner's command-line tool, like `curl` at a terminal; MCP is for assistants.** They are two surfaces over the same reads and writes, with different rules:
+
+- **MCP** follows Settings › Assistants (MCP) and Privacy: the access level, each tool's switch, the never-send rules, the sent list and the call log ([Privacy](#privacy)). `rl mcp`, the relay an assistant's client starts, is MCP: refused while MCP is off.
+- **`rl`'s own commands** are not governed by any of that: they work with MCP off, at any level, see what is never sent and leave nothing in the sent list. What the app does for safety whatever asks still holds: a write goes through the window's own library methods, names only files in the library and tags the library has, is one step of undo (the owner's, as from the window) and marks its counts; no command moves, renames, trashes, deletes or writes a file of the owner's; the pipe takes the current user only.
+
+**What each surface may use is one file**, `internal/capabilities/capabilities.json`, embedded and checked when the package loads (a version, each operation once by a stable name, `read` or `write`, a line about it, and the surfaces that may use it with their own names there). MCP gets the agent's subset; `rl` gets more, but only the operations that make sense at a terminal. Tests hold both to it: the MCP server's tools are exactly those given `mcp`, each reading or writing as declared, and a tool not given `mcp` is never put on the server; `rl`'s commands are exactly those given `rl`, `rl help` lists each with its line from the file, and the app's command handler refuses any command not given `rl`.
+
+| Capability            | Access | MCP tool              | rl command   |
+|-----------------------|--------|-----------------------|--------------|
+| library.info          | read   | `library_info`        |              |
+| status                | read   |                       | `status`     |
+| files.list            | read   |                       | `ls`         |
+| search                | read   | `search`              | `find`       |
+| file.info             | read   | `get_file`            | `info`       |
+| file.thumbnail        | read   | `get_thumbnail`       |              |
+| tags.list             | read   | `list_tags`           | `tags`       |
+| tag.info              | read   | `get_tag`             |              |
+| similar               | read   | `find_similar`        | `similar`    |
+| suggestions.list      | read   | `list_suggestions`    |              |
+| tags.add              | write  | `add_tags`            | `tag add`    |
+| tags.remove           | write  | `remove_tags`         | `tag rm`     |
+| suggestions.answer    | write  | `answer_suggestions`  |              |
+| description.request   | write  | `request_description` |              |
+| library.restore       | write  |                       | `restore`    |
+
+Left out of both: everything under [Not offered](#not-offered). Moving the owner's files to the recycle bin stays in the window, behind its switch ([0033](0033-deleting-is-an-option-with-guards.md)). A new operation for either surface is a row in the file first.
 
 ### Commands, first set
 
@@ -27,7 +56,7 @@ What MCP must reach is the app's own data: tags and their kinds, suggestions, re
 | `rl status`               | Background work: what runs, what is paused and why                                                                                         |
 | `rl restore [copy]`       | Lists the copies of the library; with a name or local time, sets that copy to be restored at the next start; `--cancel` clears it. Through the pipe when the app runs, else in the data folder; never starts the app ([0058](0058-release-installer-updates-and-languages.md), board 122) |
 
-Every command takes `--json` and prints the app's answer in the public shape of [0062](0062-the-public-json-shape.md), made from what the window shows. Plain output is one full path per line, first, with `--long` and `--tags` columns after it split by tabs, so it pipes into another command (`rl find cat | rl tag add pets -`). Files and folders are named by path, relative ones from the current folder; IDs are internal. `rl help` lists the commands.
+These are the capabilities the file gives `rl` ([above](#rl-and-mcp-one-capabilities-file)). Every command takes `--json` and prints the app's answer in the public shape of [0062](0062-the-public-json-shape.md), made from what the window shows. Plain output is one full path per line, first, with `--long` and `--tags` columns after it split by tabs, so it pipes into another command (`rl find cat | rl tag add pets -`). Files and folders are named by path, relative ones from the current folder; IDs are internal. `rl help` lists the commands.
 
 Exit codes: 0 done; 1 failed (the app could not be reached, or failed); 2 wrong use, an unknown order or a tag name several kinds share; 3 assistants are off (`rl mcp` only); 4 a file, folder or tag not in the library; 5 not available yet (no image similarity model for `similar`, a palette not read).
 
@@ -108,7 +137,7 @@ The MCP server counts as a remote producer ([0016](0016-privacy-local-and-remote
 - **While MCP is on**, the tray's menu has a line naming the program connected, which opens Settings › Assistants, and the section list marks Assistants "On".
 - MCP's writes change only `library.db`; no file of the owner's is touched, so the file log gets no line from MCP.
 
-The command line has none of these limits: it is the owner at a terminal. Its commands run on the assistant's reads and writes (`app.CommandLine` over `app.Assistant` in the owner's scope), so a write names only files in the library and tags the library has (an unknown name is refused with the closest names) and is one step of undo, the owner's, as from the window; but no access level, tool switch or never-send rule applies, nothing goes into the sent list, hidden files are shown as the browser shows them, and paths are full (`fullPath`). No command touches a file of the owner's.
+The command line has none of these limits: it is the owner at a terminal ([rl and MCP](#rl-and-mcp-one-capabilities-file)). Its commands run on the assistant's reads and writes (`app.CommandLine` over `app.Assistant` in the owner's scope), so a write names only files in the library and tags the library has (an unknown name is refused with the closest names) and is one step of undo, the owner's, as from the window; but no access level, tool switch or never-send rule applies, nothing goes into the sent list, hidden files are shown as the browser shows them, and paths are full (`fullPath`). No command touches a file of the owner's.
 
 ### The SDK
 
@@ -155,3 +184,7 @@ The owner's answers, 2026-12-03, each as recommended:
 12. **Phase order**: MCP goes ahead before the app's name and icon; the name is in one constant.
 13. **The SDK**: the official Go SDK (MIT and Apache 2.0).
 14. **`rl ls` on a folder outside the library** is refused.
+
+The owner's decision, 2026-12-04:
+
+15. **`rl` does not follow MCP's settings**: it is the owner's command-line tool, MCP is for assistants; one capabilities file says what each may use, `rl` more than MCP but not everything; Settings › Assistants (MCP) says so in one line (board 105).

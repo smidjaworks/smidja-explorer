@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/capabilities"
+	"reflib/internal/conv"
 	"reflib/internal/instance"
 	"reflib/internal/mcp"
 	"reflib/internal/platform"
@@ -166,6 +168,34 @@ func TestTheCommandLineAnswersOverThePipe(t *testing.T) {
 	must(t, json.NewDecoder(br).Decode(&reply))
 	if !a.OK || reply.Shape != shape.Version || reply.Data.File.Path != "Refs/a.png" {
 		t.Fatalf("answer %+v, reply %+v", a, reply)
+	}
+}
+
+// The command line answers exactly the commands capabilities.json gives
+// rl, and refuses another surface's, whatever MCP's access is.
+func TestTheCommandLineAnswersOnlyWhatRLIsGiven(t *testing.T) {
+	cmds := []string{
+		instance.CmdList, instance.CmdFind, instance.CmdInfo, instance.CmdTags, instance.CmdSimilar,
+		instance.CmdTagAdd, instance.CmdTagRm, instance.CmdStatus, instance.CmdRestore,
+	}
+	given := conv.Map(capabilities.For(capabilities.RL), func(c capabilities.Capability) string { return c.Surfaces[capabilities.RL] })
+	slices.Sort(cmds)
+	slices.Sort(given)
+	if !slices.Equal(cmds, given) {
+		t.Fatalf("the commands %v, capabilities.json gives rl %v", cmds, given)
+	}
+	r := newAssistantRig(t)
+	must(t, NewAssistantService(r.k).SetAccess(mcp.AccessOff))
+	cl := NewCommandLine(r.k)
+	for _, cmd := range []string{"get_thumbnail", "answer_suggestions", "trash", ""} {
+		if _, err := cl.Run(tctx, instance.Request{Command: cmd}); mcp.ErrorOf(err).Code != mcp.CodeInvalid {
+			t.Errorf("%q: %v", cmd, err)
+		}
+	}
+	s := runCmd[shape.Status](t, cl, instance.Request{Command: instance.CmdStatus})
+	w := runCmd[mcp.WriteAnswer](t, cl, instance.Request{Command: instance.CmdTagAdd, Tag: "dog", Files: []string{filepath.Join(r.root, "a.png")}})
+	if s.Library.Files == 0 || w.Files != 1 {
+		t.Fatalf("with MCP off: status %+v, tag add %+v", s, w)
 	}
 }
 

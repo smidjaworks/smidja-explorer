@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "capabilities": [
+    {
+      "name": "library.info",
+      "access": "read",
+      "about": "The library folders with their counts, what the models have read, the tag kinds, the access allowed and the app's version.",
+      "surfaces": { "mcp": "library_info" }
+    },
+    {
+      "name": "status",
+      "access": "read",
+      "about": "The library and its background work: what runs, what is paused and why.",
+      "surfaces": { "rl": "status" }
+    },
+    {
+      "name": "files.list",
+      "access": "read",
+      "about": "A library folder as the browser shows it with no filter: its subfolders, then its files in the folder's order.",
+      "surfaces": { "rl": "ls" }
+    },
+    {
+      "name": "search",
+      "access": "read",
+      "about": "The files matching a search line, in the search bar's syntax.",
+      "surfaces": { "mcp": "search", "rl": "find" }
+    },
+    {
+      "name": "file.info",
+      "access": "read",
+      "about": "One file: its facts, tags, suggestions, description, palette, metadata, sources and note.",
+      "surfaces": { "mcp": "get_file", "rl": "info" }
+    },
+    {
+      "name": "file.thumbnail",
+      "access": "read",
+      "about": "A file's stored thumbnail, at most 512 pixels on the long side; never the file itself.",
+      "surfaces": { "mcp": "get_thumbnail" }
+    },
+    {
+      "name": "tags.list",
+      "access": "read",
+      "about": "The library's tags with their kinds and counts; with a name, that tag and the files carrying it.",
+      "surfaces": { "mcp": "list_tags", "rl": "tags" }
+    },
+    {
+      "name": "tag.info",
+      "access": "read",
+      "about": "One tag: its kind, other names, description, series, related tags and waiting suggestions.",
+      "surfaces": { "mcp": "get_tag" }
+    },
+    {
+      "name": "similar",
+      "access": "read",
+      "about": "The files most like a file, by look or by palette.",
+      "surfaces": { "mcp": "find_similar", "rl": "similar" }
+    },
+    {
+      "name": "suggestions.list",
+      "access": "read",
+      "about": "The tags the models suggest that the owner has not answered, with their confidence.",
+      "surfaces": { "mcp": "list_suggestions" }
+    },
+    {
+      "name": "tags.add",
+      "access": "write",
+      "about": "Puts a tag the library has on files; one step of undo.",
+      "surfaces": { "mcp": "add_tags", "rl": "tag add" }
+    },
+    {
+      "name": "tags.remove",
+      "access": "write",
+      "about": "Takes a confirmed tag off files; the tag stays. One step of undo.",
+      "surfaces": { "mcp": "remove_tags", "rl": "tag rm" }
+    },
+    {
+      "name": "suggestions.answer",
+      "access": "write",
+      "about": "Accepts or rejects a suggested tag on files; one step of undo.",
+      "surfaces": { "mcp": "answer_suggestions" }
+    },
+    {
+      "name": "description.request",
+      "access": "write",
+      "about": "Puts files first in the local description model's line.",
+      "surfaces": { "mcp": "request_description" }
+    },
+    {
+      "name": "library.restore",
+      "access": "write",
+      "about": "Lists the copies of the library, and sets one to be restored at the next start or cancels that.",
+      "surfaces": { "rl": "restore" }
+    }
+  ]
+}

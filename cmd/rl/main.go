@@ -1,7 +1,11 @@
-// Command rl is reflib's command-line program (ADR 0028). It holds no
-// database code: every command asks the running app over its local
-// channel, starting the app in the tray when no copy runs. rl help lists
-// the commands; --json prints the app's answer in the shape of ADR 0062.
+// Command rl is reflib's command-line program (ADR 0028): the owner's own
+// tool at a terminal, and the relay of the assistants' MCP server. It
+// holds no database code: every command asks the running app over its
+// local channel, starting the app in the tray when no copy runs. Its
+// commands are those internal/capabilities gives rl, and are not governed
+// by Settings › Assistants (MCP); only rl mcp is. rl help lists the
+// commands with their lines from the capabilities file; --json prints the
+// app's answer in the shape of ADR 0062.
 //
 // Exit codes: 0 done, 1 failed (the app could not be reached, or failed),
 // 2 wrong use, 3 assistants are off in Settings › Assistants (MCP) (rl mcp
@@ -16,6 +20,7 @@ import (
 	"os"
 	"strings"
 
+	"reflib/internal/capabilities"
 	"reflib/internal/platform"
 )
 
@@ -39,9 +44,13 @@ func usage() string {
 	b.WriteString("Usage: rl <command>\n\nCommands:\n")
 	for _, cmd := range commands {
 		b.WriteString("  " + cmd.usage + "\n")
+		if c, ok := capabilities.Named(capabilities.RL, cmd.name); ok {
+			b.WriteString("      " + c.About + "\n")
+		}
 	}
-	b.WriteString("  rl mcp    serve the library to an MCP client over standard input and output\n")
-	b.WriteString("  rl help   this list\n\n")
+	b.WriteString("  rl mcp\n      Serves the library to an assistant over standard input and output, as\n")
+	b.WriteString("      Settings > Assistants (MCP) allows. The other commands are yours: it does not govern them.\n")
+	b.WriteString("  rl help\n      This list.\n\n")
 	b.WriteString("Files and folders are named by their paths. Plain output is one full path a line;\n")
 	b.WriteString("--json prints the app's answer as JSON. Exit codes: 0 done, 1 failed, 2 wrong use,\n")
 	b.WriteString("3 assistants off (rl mcp), 4 not in the library, 5 not available yet.\n")

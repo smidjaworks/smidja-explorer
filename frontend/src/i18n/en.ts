@@ -5600,6 +5600,8 @@ export const en = defineMessages({
   "assistants.other.value": "Start this program with the argument mcp; it speaks MCP over standard input and output.",
   "assistants.program": "Program",
   "assistants.argument": "Argument",
+  "assistants.commandLine":
+    "rl.exe is also your own command-line tool. Its commands, such as rl find and rl tag add, are yours at a terminal: Access, Tools and Never send do not govern them, only rl mcp.",
   "assistants.sees": "What assistants see",
   "assistants.sees.files": "Files",
   "assistants.sees.files.value":

@@ -172,6 +172,7 @@ function Connect({ c }: ConnectProps): JSX.Element {
           { label: t("assistants.argument"), value: c.arg, mono: true },
         ]}
       />
+      <p class="hint">{t("assistants.commandLine")}</p>
     </div>
   );
 }

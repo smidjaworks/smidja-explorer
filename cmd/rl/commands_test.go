@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"reflib/internal/capabilities"
 	"reflib/internal/instance"
 	"reflib/internal/shape"
 )
@@ -148,5 +149,27 @@ func TestFindOfATagTheLibraryLacksSaysSo(t *testing.T) {
 	code, out, errs, _ := rlRun(t, shape.Reply{Shape: shape.Version, Data: shape.Hits{Files: []shape.File{}, UnknownTags: []string{"dogs"}}}, "", "find", "tag:dogs")
 	if code != exitNotFound || out != "" || !strings.Contains(errs, "dogs") {
 		t.Fatalf("exit %d, out %q, errs %q", code, out, errs)
+	}
+}
+
+// rl's commands are exactly those capabilities.json gives rl, and rl help
+// lists each with its line from the file.
+func TestTheCommandsAreThoseTheCapabilitiesGiveRL(t *testing.T) {
+	help := usage()
+	for _, cmd := range commands {
+		c, ok := capabilities.Named(capabilities.RL, cmd.name)
+		if !ok {
+			t.Errorf("rl %s is not declared for rl in capabilities.json", cmd.name)
+			continue
+		}
+		if !strings.Contains(help, c.About) {
+			t.Errorf("rl help lacks the line of %s", cmd.name)
+		}
+	}
+	for _, c := range capabilities.For(capabilities.RL) {
+		name := c.Surfaces[capabilities.RL]
+		if _, _, ok := commandOf(strings.Fields(name)); !ok {
+			t.Errorf("capabilities.json gives rl %q (%s), which is no command", name, c.Name)
+		}
 	}
 }
