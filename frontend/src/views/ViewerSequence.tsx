@@ -1,7 +1,7 @@
 // The viewer's Sequence (board 117): a part of the panel like every other
-// (board 88), drawn only for a picture in a sequence. Its heading names the
-// sequence; folded, it says which step this is. A suggested sequence says
-// so, with how it was found in the tooltip, and offers Confirm and Not a
+// (board 88), drawn only for a picture in a sequence; folded, it says which
+// step this is. A suggested sequence says so, with how it was found after
+// it, and offers Confirm and Not a
 // sequence; a confirmed one with steps offered to it offers Confirm. The
 // steps are a ReorderList in their order, each one's note its role, the
 // one shown current: a press shows it, a drag or Ctrl+Shift+Up and Down
@@ -43,7 +43,7 @@ function stepNote(step: api.SequenceStep): string {
   return role === "" ? t("sequence.role.offeredNone") : t("sequence.role.offered", { role: roleText(role) });
 }
 
-/** How the sequence was found, for the Status's tooltip. */
+/** How the sequence was found, after its Status. */
 export function foundByText(sequence: api.Sequence): string {
   if (sequence.foundBy.includes("owner")) return t("sequence.foundBy.owner");
   const signals = sequence.foundBy.map((s) => textFor(`sequence.signal.${s}`) ?? s);
@@ -63,8 +63,13 @@ const stepItems = (sequence: api.Sequence, file: number): MenuEntry<StepCommand>
       items: api.STEP_ROLES.map((r) => ({ value: `role.${r}` as const, label: roleText(r), checked: r === role })),
     },
     "-",
-    { value: "earlier", label: t("sequence.menu.earlier"), disabled: at <= 0 },
-    { value: "later", label: t("sequence.menu.later"), disabled: at >= sequence.steps.length - 1 },
+    { value: "earlier", label: t("sequence.menu.earlier"), hint: t("sequence.menu.earlierKey"), disabled: at <= 0 },
+    {
+      value: "later",
+      label: t("sequence.menu.later"),
+      hint: t("sequence.menu.laterKey"),
+      disabled: at >= sequence.steps.length - 1,
+    },
     "-",
     { value: "notStep", label: t("sequence.menu.notStep"), danger: true },
   ];
@@ -113,27 +118,36 @@ function SequenceSteps({ sequence, id }: SequenceStepsProps): JSX.Element {
   );
 }
 
-/** Suggested with how it was found, or the steps offered, with Confirm and Not a sequence; nothing for a confirmed one with none offered. */
-function SequenceAnswers({ sequence }: SequenceAnswersProps): JSX.Element | null {
-  const suggested = sequence.state === "suggested";
-  const offered = sequence.steps.filter((st) => st.offered).length;
-  if (!suggested && offered === 0) return null;
+/** Whether the sequence waits for an answer: suggested, or with steps offered to it. */
+const offeredOf = (sequence: api.Sequence): number => sequence.steps.filter((st) => st.offered).length;
+const waits = (sequence: api.Sequence): boolean => sequence.state === "suggested" || offeredOf(sequence) > 0;
+
+/** Suggested, or how many steps are offered, with how it was found; nothing for a confirmed one with none offered. */
+function SequenceState({ sequence }: SequenceAnswersProps): JSX.Element | null {
+  if (!waits(sequence)) return null;
+  const said =
+    sequence.state === "suggested" ? t("sequence.suggested") : t("sequence.offered", { count: offeredOf(sequence) });
   return (
-    <>
-      <span title={foundByText(sequence)}>
-        <Status tone="warn">{suggested ? t("sequence.suggested") : t("sequence.offered", { count: offered })}</Status>
-      </span>
-      <div class="viewer__actions">
-        <Button size="sm" variant="primary" onClick={() => void seq.confirm()}>
-          {t("sequence.confirm")}
+    <Status tone="idle" detail={foundByText(sequence)}>
+      {said}
+    </Status>
+  );
+}
+
+/** Confirm, and Not a sequence for a suggested one; nothing for a confirmed one with none offered. */
+function SequenceAnswers({ sequence }: SequenceAnswersProps): JSX.Element | null {
+  if (!waits(sequence)) return null;
+  return (
+    <div class="viewer__actions">
+      <Button size="sm" variant="primary" onClick={() => void seq.confirm()}>
+        {t("sequence.confirm")}
+      </Button>
+      {sequence.state === "suggested" ? (
+        <Button size="sm" onClick={() => void seq.notSequence()}>
+          {t("sequence.not")}
         </Button>
-        {suggested ? (
-          <Button size="sm" onClick={() => void seq.notSequence()}>
-            {t("sequence.not")}
-          </Button>
-        ) : null}
-      </div>
-    </>
+      ) : null}
+    </div>
   );
 }
 
@@ -145,13 +159,13 @@ export function ViewerSequence({ id }: ViewerSequenceProps): JSX.Element | null 
   return (
     <Disclosure
       title={t("sequence.title")}
-      meta={sequence.name}
       open={meta.isOpen("sequence")}
       onToggle={(open) => meta.setOpen("sequence", open)}
-      summary={t("sequence.summary", { name: sequence.name, step: at + 1, steps: sequence.steps.length })}
+      summary={t("sequence.summary", { step: at + 1, steps: sequence.steps.length })}
     >
-      <SequenceAnswers sequence={sequence} />
+      <SequenceState sequence={sequence} />
       <SequenceSteps sequence={sequence} id={id} />
+      <SequenceAnswers sequence={sequence} />
     </Disclosure>
   );
 }

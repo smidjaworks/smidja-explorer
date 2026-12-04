@@ -30,9 +30,9 @@ type Sequences struct {
 	core *Core
 
 	mu    sync.Mutex
-	all   bool               // every folder is due
-	dirs  map[c.DirID]bool   // the folders due
-	files map[c.FileID]bool  // files whose folder is due, from the vectors written
+	all   bool              // every folder is due
+	dirs  map[c.DirID]bool  // the folders due
+	files map[c.FileID]bool // files whose folder is due, from the vectors written
 
 	jobParts
 	jobLoop
@@ -62,9 +62,13 @@ func (s *Sequences) Start() {
 	s.start(func(ctx context.Context) { s.passes(ctx, "sequences", s.Line, s.Held, s.pass, s.Kick) })
 }
 
-// Due has the folders looked at again.
+// Due has the folders looked at again; nil, as a walk of a whole library
+// folder reports it, has every folder looked at.
 func (s *Sequences) Due(dirs []c.DirID) {
 	s.mu.Lock()
+	if dirs == nil {
+		s.all = true
+	}
 	for _, d := range dirs {
 		s.dirs[d] = true
 	}

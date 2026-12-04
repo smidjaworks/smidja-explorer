@@ -36,7 +36,11 @@ describe("the viewer's sequence", () => {
     const { api, part } = await opened();
     expect(within(part).getByText("Suggested")).toBeTruthy();
     const steps = within(part).getByRole("list", { name: "The steps" });
-    expect(within(steps).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+    expect(
+      within(steps)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual([
       expect.stringContaining("file_250.png"),
       expect.stringContaining("file_252.png"),
       expect.stringMatching(/file_255\.png.*Final/),

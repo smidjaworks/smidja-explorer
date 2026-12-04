@@ -139,7 +139,10 @@ func (k *Core) switchesOut(ctx context.Context, s *api.Settings) error {
 		},
 		func() (err error) { s.ShowHidden, err = readSetting[bool](ctx, k.Lib, keyShowHidden); return err },
 		func() (err error) { s.DateGroups, err = readSettingOr(ctx, k.Lib, keyDateGroups, true); return err },
-		func() (err error) { s.SuggestedSequences, err = readSetting[bool](ctx, k.Lib, keySuggestedSeq); return err },
+		func() (err error) {
+			s.SuggestedSequences, err = readSetting[bool](ctx, k.Lib, keySuggestedSeq)
+			return err
+		},
 	)
 }
 

@@ -72,7 +72,13 @@ describe("the answers", () => {
     await seq.moveBy(250, 1);
     expect(api.moveStep).toHaveBeenCalledWith(1, 250, 1);
     await seq.setRole(255, "final");
-    await vi.waitFor(() => expect(seq.shown.value?.steps.map((st) => [st.row.id, st.role])).toEqual([[252, ""], [250, ""], [255, "final"]]));
+    await vi.waitFor(() =>
+      expect(seq.shown.value?.steps.map((st) => [st.row.id, st.role])).toEqual([
+        [252, ""],
+        [250, ""],
+        [255, "final"],
+      ]),
+    );
     await seq.notStep(250);
     expect(api.notStep).toHaveBeenCalledWith(1, 250);
     await vi.waitFor(() => expect(seq.shown.value?.steps).toHaveLength(2));

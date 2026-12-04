@@ -11,12 +11,12 @@ import (
 // Sequences (ADR 0061).
 
 var sequenceTests = map[string]func(*testing.T, Store){
-	"SequencesAreMadeAndRead":             testSequencesAreMadeAndRead,
-	"APictureIsInOneSequenceAtMost":       testAPictureIsInOneSequenceAtMost,
-	"SequenceAnswersAreRemembered":        testSequenceAnswersAreRemembered,
-	"FoundSequencesLeaveConfirmedOnes":    testFoundSequencesLeaveConfirmedOnes,
-	"SequenceInputsAreTheFolderImages":    testSequenceInputsAreTheFolderImages,
-	"SequenceStepsFollowTheirFiles":       testSequenceStepsFollowTheirFiles,
+	"SequencesAreMadeAndRead":              testSequencesAreMadeAndRead,
+	"APictureIsInOneSequenceAtMost":        testAPictureIsInOneSequenceAtMost,
+	"SequenceAnswersAreRemembered":         testSequenceAnswersAreRemembered,
+	"FoundSequencesLeaveConfirmedOnes":     testFoundSequencesLeaveConfirmedOnes,
+	"SequenceInputsAreTheFolderImages":     testSequenceInputsAreTheFolderImages,
+	"SequenceStepsFollowTheirFiles":        testSequenceStepsFollowTheirFiles,
 	"BadSequencesAreRefusedWritingNothing": testBadSequencesAreRefusedWritingNothing,
 	"SequenceStepsAreUndoneAndDoneAgain":   testSequenceStepsAreUndoneAndDoneAgain,
 }

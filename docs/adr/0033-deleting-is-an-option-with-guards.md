@@ -14,6 +14,8 @@ A bug in an app that can delete may destroy files that cannot be made again. The
 - If Windows cannot put a file in the bin, the delete fails and the file stays. There is no fallback.
 - Later features are bound too: removing a duplicate recycles the copy, one file at a time through the guards below, and moves its tags and note to the copy kept only once the bin has it; a copy or move that replaces a file recycles what it replaces.
 
+**One narrow exception: the app's own sidecar files.** A metadata file the app wrote itself beside a picture (`picture.png.reflib.json`, [0061](0061-sequences-and-metadata-files.md) §5.4), recorded with its MD5 when written and unchanged since, may be overwritten in place when the owner asks to write it again, through a gateway operation that replaces only such a recorded file, with the file log's line before and after. It is never a file anyone else wrote, nor one changed since the app wrote it: those are skipped, and another tool's `.xmp` is replaced only by a trip to the bin as below. This keeps thousands of the app's own sidecars out of the bin on a "Write again"; nothing of the owner's is lost by it.
+
 **Deleting is off until the owner turns it on**: Settings › "Files" › "Allow deleting files". While off, no delete command shows and Go refuses the call.
 
 ### The guards

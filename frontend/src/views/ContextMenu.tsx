@@ -94,7 +94,9 @@ function pictureMenu(own: readonly MenuEntry<MenuCommand>[]): MenuEntry<MenuComm
 
 /** "Make a sequence", while two or more files are picked (board 117). */
 const sequenceItems = (): MenuEntry<MenuCommand>[] =>
-  act.canMakeSequence() ? [{ value: "makeSequence", label: t("action.makeSequence") }] : [];
+  act.canMakeSequence()
+    ? [{ value: "makeSequence", label: t("action.makeSequenceOf", { count: act.selectedFiles().length }) }]
+    : [];
 
 /** "Describe now", while a description model is in use (board 83). */
 const describeItems = (): MenuEntry<MenuCommand>[] =>

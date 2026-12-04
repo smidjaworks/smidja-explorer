@@ -120,6 +120,17 @@ func TestTheJobSuggestsAndLeavesWhatTheOwnerSaid(t *testing.T) {
 	}
 }
 
+func TestAWalkOfAWholeFolderHasEveryFolderLookedAt(t *testing.T) {
+	s := newSeqLib(t)
+	s.job.all = false
+	s.images(t, map[string]int{"knight_01.png": 0, "knight_02.png": 1})
+	s.job.Due(nil)
+	must(t, s.job.pass(tctx))
+	if s.of(t, "knight_01.png") == nil {
+		t.Error("a walk that names no folders looked at none")
+	}
+}
+
 func TestTheJobReadsTheImageVectors(t *testing.T) {
 	s := newSeqLib(t)
 	s.core.Vectors = vectors.NewMemory()

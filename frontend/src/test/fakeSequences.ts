@@ -19,7 +19,13 @@ export interface SequenceHooks {
 }
 
 /** A sequence of the files, in order, as Go sends it. */
-export const sequenceOf = (id: number, name: string, files: readonly number[], row: (id: number) => FileRow, suggested = false): Sequence => ({
+export const sequenceOf = (
+  id: number,
+  name: string,
+  files: readonly number[],
+  row: (id: number) => FileRow,
+  suggested = false,
+): Sequence => ({
   id,
   uid: `uid-${id}`,
   name,

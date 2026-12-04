@@ -53,7 +53,7 @@ type Settings struct {
 	// too, not only a confirmed one's (ADR 0061, board 117 D5). Off until
 	// the owner turns it on.
 	SuggestedSequences bool `json:"suggestedSequences"`
-	RemoteOn   bool `json:"remoteOn"`
+	RemoteOn           bool `json:"remoteOn"`
 	// Panel is which parts of the viewer's panel are open (board 31).
 	Panel Panel `json:"panel"`
 	// CloseAction is what closing the window does: CloseToTray (the

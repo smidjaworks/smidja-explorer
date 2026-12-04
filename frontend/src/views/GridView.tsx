@@ -305,11 +305,14 @@ function badgeProps(r: FileRow): { medium?: string; mediumState?: "confirmed" | 
 function sequenceBadge(r: FileRow): { badge?: string; title?: string } {
   const mark = seq.tileMark(r.sequence, seq.suggestedShown());
   if (!mark) return {};
-  const values = { file: r.name, name: mark.name, step: mark.step, steps: mark.steps };
+  const values = { name: mark.name, step: mark.step, steps: mark.steps };
   const role = seq.roleOf(mark.role);
   return {
     badge: t("sequence.badge", { step: mark.step, steps: mark.steps }),
-    title: role === "" ? t("sequence.badge.title", values) : t("sequence.badge.titleRole", { ...values, role: roleText(role) }),
+    title:
+      role === ""
+        ? t("sequence.badge.title", values)
+        : t("sequence.badge.titleRole", { ...values, role: roleText(role) }),
   };
 }
 
