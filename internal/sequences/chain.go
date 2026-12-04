@@ -9,9 +9,10 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// chains joins the candidate pairs into chains of two to MaxSequenceSteps
-// pictures, each put in order, named, and with the signals that found it.
-func chains(items []item, pairs map[[2]int]signals, not func(a, b c.FileID) bool) []Found {
+// chains joins the strong pairs into chains of two to MaxSequenceSteps
+// pictures, each put in order, named, with the signals that found it and
+// how sure it is.
+func chains(items []item, pairs map[[2]int]evidence, not func(a, b c.FileID) bool) []Found {
 	parent := make([]int, len(items))
 	for i := range parent {
 		parent[i] = i
@@ -25,10 +26,11 @@ func chains(items []item, pairs map[[2]int]signals, not func(a, b c.FileID) bool
 	}
 	keys := slices.SortedFunc(maps.Keys(pairs), func(a, b [2]int) int { return cmp.Or(cmp.Compare(a[0], b[0]), cmp.Compare(a[1], b[1])) })
 	for _, k := range keys {
-		if pairs[k].candidate() && !not(items[k[0]].ID, items[k[1]].ID) {
+		if pairs[k].strong() && !not(items[k[0]].ID, items[k[1]].ID) {
 			parent[find(k[0])] = find(k[1])
 		}
 	}
+	named := namedCounts(items)
 	groups := map[int][]int{}
 	for i := range items {
 		groups[find(i)] = append(groups[find(i)], i)
@@ -39,7 +41,7 @@ func chains(items []item, pairs map[[2]int]signals, not func(a, b c.FileID) bool
 		if len(g) < 2 || len(g) > c.MaxSequenceSteps {
 			continue
 		}
-		out = append(out, found(items, pairs, g))
+		out = append(out, found(items, pairs, g, named))
 	}
 	slices.SortFunc(out, func(a, b Found) int { return cmp.Compare(a.Steps[0].File, b.Steps[0].File) })
 	return out
@@ -82,14 +84,17 @@ func sortSteps(items []item, g []int) {
 }
 
 // found is a chain as Found: its steps with the roles the names give, its
-// name and its signals.
-func found(items []item, pairs map[[2]int]signals, g []int) Found {
+// name, its signals and its confidence.
+func found(items []item, pairs map[[2]int]evidence, g []int, named map[string]int) Found {
 	var seen signals
+	var sum float64
+	n := 0
 	for x, i := range g {
 		for _, j := range g[x+1:] {
-			s := pairs[[2]int{min(i, j), max(i, j)}]
-			if s.candidate() {
-				seen |= s
+			if e := pairs[[2]int{min(i, j), max(i, j)}]; e.strong() {
+				seen |= e.sig
+				sum += e.score()
+				n++
 			}
 		}
 	}
@@ -97,7 +102,54 @@ func found(items []item, pairs map[[2]int]signals, g []int) Found {
 	for x, i := range g {
 		steps[x] = c.SequenceStep{File: items[i].ID, Role: items[i].tok.Role}
 	}
-	return Found{Name: nameOf(items, g), FoundBy: seen.codes(), Steps: steps}
+	sure := sum / float64(max(1, n)) * min(1, coverageFloor+coverage(items, g, named))
+	return Found{Name: nameOf(items, g), FoundBy: seen.codes(), Confidence: sure, Steps: steps}
+}
+
+// coverageFloor is what a chain's confidence keeps however little of its
+// post or stem it holds; a chain holding 60 % of it or more keeps all.
+const coverageFloor = 0.4
+
+// namedKeys are the post and the stem a picture's name gives.
+func namedKeys(it item) []string {
+	var out []string
+	if it.hasPage {
+		out = append(out, "post "+it.post)
+	}
+	if it.hasTok {
+		out = append(out, "stem "+it.tok.Key)
+	}
+	return out
+}
+
+// namedCounts are how many pictures of the folder each post and stem has.
+func namedCounts(items []item) map[string]int {
+	out := map[string]int{}
+	for _, it := range items {
+		for _, k := range namedKeys(it) {
+			out[k]++
+		}
+	}
+	return out
+}
+
+// coverage is how much of its post or stem a chain holds: the steps of
+// one drawing are the whole post, or every picture of the stem, while a
+// few alike pictures among many of one post or stem are a set.
+func coverage(items []item, g []int, named map[string]int) float64 {
+	in := map[string]int{}
+	for _, i := range g {
+		for _, k := range namedKeys(items[i]) {
+			in[k]++
+		}
+	}
+	best := 0.0
+	for _, k := range slices.Sorted(maps.Keys(in)) {
+		if in[k] >= 2 {
+			best = max(best, float64(in[k])/float64(named[k]))
+		}
+	}
+	return best
 }
 
 // nameOf is the stem most of the chain's names share, else the first

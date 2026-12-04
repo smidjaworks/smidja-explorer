@@ -187,10 +187,17 @@ func testFoundSequencesLeaveConfirmedOnes(t *testing.T, l Store) {
 	if !marks[e].Offered || marks[e].Step != 4 {
 		t.Errorf("the mark of an offered step: %+v", marks[e])
 	}
+	must(t, l.SaveFoundSequences(ctx, []c.SequenceID{mine}, []c.Sequence{{ID: mine, Steps: steps(e)}}))
+	s, err = l.Sequence(ctx, mine)
+	must(t, err)
+	want = []c.SequenceStep{{File: a}, {File: b}, {File: e, Offered: true}}
+	if !reflect.DeepEqual(s.Steps, want) {
+		t.Errorf("a confirmed sequence in drop loses its offered steps, its own stay: %+v", s.Steps)
+	}
 	must(t, l.ConfirmSequence(ctx, 0, mine))
 	s, err = l.Sequence(ctx, mine)
 	must(t, err)
-	if s.Steps[3].Offered {
+	if s.Steps[2].Offered {
 		t.Error("confirming kept the step offered")
 	}
 }
@@ -216,10 +223,11 @@ func testSequenceInputsAreTheFolderImages(t *testing.T, l Store) {
 	in, err := l.SequenceInputs(ctx, d.ID)
 	must(t, err)
 	want := []c.SequenceInput{
-		{ID: a, Name: "knight_01.png", CreatedAt: t0, MD5: "m1"},
+		{ID: a, Name: "knight_01.png", CreatedAt: t0, MD5: "m1", Width: 4, Height: 3},
 		{ID: b, Name: "knight_02.png", CreatedAt: t0, MD5: "m2", Batch: batch},
 	}
-	if len(in) != 2 || in[0].ID != want[0].ID || in[1].Batch != batch || in[0].MD5 != "m1" || !in[0].CreatedAt.Equal(t0) {
+	if len(in) != 2 || in[0].ID != want[0].ID || in[1].Batch != batch || in[0].MD5 != "m1" || !in[0].CreatedAt.Equal(t0) ||
+		in[0].Width != 4 || in[0].Height != 3 {
 		t.Errorf("inputs: %+v; want %+v", in, want)
 	}
 }

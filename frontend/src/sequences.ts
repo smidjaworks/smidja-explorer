@@ -1,11 +1,13 @@
-// Sequences (ADR 0061, board 117): the pictures that are the steps of one
-// drawing. The viewer's strip and part draw the sequence of the file
-// shown; Up and Down step through it. The grid's tile says "2 / 5" for a
-// confirmed sequence, and for a suggested one too while "Suggested
-// sequences" is on. Every change is one step of undo, whose toast says it
-// and offers Undo; Go sends sequences.changed after it.
+// Sequences (ADR 0061, boards 117 and 124): the pictures that are the
+// steps of one drawing. The viewer's strip and part draw the sequence of
+// the file shown; Up and Down step through it. The open folder's
+// suggestions are listed in the sidebar (board 124), each opened alone in
+// the viewer as a film. The grid's tile says "2 / 5" for a confirmed
+// sequence, and for a suggested one too while "Suggested sequences" is
+// on. Every change is one step of undo, whose toast says it and offers
+// Undo; Go sends sequences.changed after it.
 
-import { signal } from "@preact/signals";
+import { computed, effect, signal, untracked } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
 import { updateSettings } from "./settings";
@@ -37,13 +39,79 @@ export function read(id: number | undefined): void {
   );
 }
 
-/** Files' steps changed (sequences.changed): their rows are read again, and the viewer's sequence when it holds one of them. */
+/** Files' steps changed (sequences.changed): their rows are read again, the viewer's sequence when it holds one of them, the film's and the open folder's list. */
 export function changed(files: readonly number[], all: boolean): void {
   if (all) s.rereadAll();
   else s.reread(files);
   const steps = shown.value?.steps.map((st) => st.row.id) ?? [];
   if (all || files.some((f) => f === file || steps.includes(f))) read(file);
+  const filmed = film.value;
+  if (filmed) readFilm(filmed.id);
+  readFolder(folder);
 }
+
+// ---- the open folder's sequences, for the sidebar (board 124) ----
+
+/** The sequences with a step in the open folder, suggested and confirmed. */
+export const inFolder = signal<readonly api.SequenceBrief[]>([]);
+/** The open folder's suggestions: "This might be a sequence". */
+export const suggestedHere = computed(() => inFolder.value.filter((b) => b.state === "suggested"));
+
+let folder: string | undefined; // the folder whose sequences are listed
+const folderReads = latest();
+
+/** Reads the sequences of the folder at the path; undefined forgets them. */
+export function readFolder(path: string | undefined): void {
+  if (path !== folder) inFolder.value = [];
+  folder = path;
+  if (path === undefined) {
+    folderReads.drop();
+    return;
+  }
+  void folderReads.read(
+    () => api.sequencesIn(path),
+    (list) => {
+      if (folder === path) inFolder.value = list;
+    },
+  );
+}
+
+effect(() => {
+  const path = s.location.value?.dir.path;
+  untracked(() => readFolder(path));
+});
+
+// ---- the film: one sequence alone in the viewer (board 124) ----
+
+/** The sequence the viewer walks alone; null when it walks another list. */
+export const film = signal<api.Sequence | null>(null);
+const filmReads = latest();
+
+/** Reads the film's sequence again by its ID; one gone leaves the film empty, which closes the viewer. */
+export function readFilm(id: number): void {
+  void filmReads.read(
+    () => api.sequenceById(id),
+    (seq) => {
+      if (film.value?.id === id) film.value = seq;
+    },
+    s.complain,
+  );
+}
+
+/** Reads a sequence to show as the film; null when it went. */
+export async function filmOf(id: number): Promise<api.Sequence | null> {
+  filmReads.drop();
+  try {
+    film.value = await api.sequenceById(id);
+  } catch (err) {
+    s.complain(err);
+    film.value = null;
+  }
+  return film.value;
+}
+
+/** The film's files in order, as the viewer walks them. */
+export const filmIds = (): readonly number[] => film.value?.steps.map((st) => st.row.id) ?? [];
 
 /** Listens to sequences.changed. Returns the call that stops it. */
 export const listen = (): (() => void) => api.onSequencesChanged(changed);
@@ -97,6 +165,16 @@ function onShown(call: (seq: api.Sequence) => Promise<void>): Promise<boolean> {
   return seq ? change(() => call(seq)) : Promise.resolve(false);
 }
 
+/** Confirm: a sequence by its ID, with any step offered to it. */
+export const confirmOf = (id: number): Promise<boolean> => change(() => api.confirmSequence(id));
+/** "Not a sequence" for a sequence by its ID. */
+export const notSequenceOf = (id: number): Promise<boolean> => change(() => api.notSequence(id));
+/** "Not a step of this": a picture leaves the sequence of the ID, remembered. */
+export const notStepOf = (id: number, file: number): Promise<boolean> => change(() => api.notStep(id, file));
+/** Puts pictures at the end of the sequence of the ID. */
+export const addTo = (id: number, files: readonly number[]): Promise<boolean> =>
+  files.length === 0 ? Promise.resolve(false) : change(() => api.addToSequence(id, files));
+
 /** Confirm: the sequence shown, with any step offered to it. */
 export const confirm = (): Promise<boolean> => onShown((seq) => api.confirmSequence(seq.id));
 /** "Not a sequence": the sequence shown goes, and its pictures are not suggested together again. */
@@ -121,4 +199,52 @@ export function moveBy(id: number, by: -1 | 1): Promise<boolean> {
 export function moveTo(id: number, to: number): Promise<boolean> {
   if (placeOf(id) === to) return Promise.resolve(false);
   return onShown((seq) => api.moveStep(seq.id, id, to));
+}
+
+// ---- Add a picture… (board 124) ----
+
+/** The question of "Add a picture…": the sequence, the other pictures of its folder (null while read), those picked. */
+export interface Picking {
+  id: number;
+  name: string;
+  rows: readonly api.FileRow[] | null;
+  picked: readonly number[];
+}
+
+/** "Add a picture…" open; null when not. */
+export const picking = signal<Picking | null>(null);
+
+/** Opens "Add a picture…" for a sequence and reads what it offers. */
+export function askPick(id: number, name: string): void {
+  picking.value = { id, name, rows: null, picked: [] };
+  api.pickableFor(id).then(
+    (rows) => {
+      const now = picking.value;
+      if (now?.id === id) picking.value = { ...now, rows };
+    },
+    (err: unknown) => {
+      picking.value = null;
+      s.complain(err);
+    },
+  );
+}
+
+/** A click on a picture of "Add a picture…": picked, or left again. */
+export function togglePick(file: number): void {
+  const now = picking.value;
+  if (!now) return;
+  const picked = now.picked.includes(file) ? now.picked.filter((f) => f !== file) : [...now.picked, file];
+  picking.value = { ...now, picked };
+}
+
+/** Cancel: nothing is added. */
+export function cancelPick(): void {
+  picking.value = null;
+}
+
+/** Adds the pictures picked at the end of the sequence, in the order picked, as one step of undo. */
+export function confirmPick(): Promise<boolean> {
+  const now = picking.value;
+  picking.value = null;
+  return now ? addTo(now.id, now.picked) : Promise.resolve(false);
 }

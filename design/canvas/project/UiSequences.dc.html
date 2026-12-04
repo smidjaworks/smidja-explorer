@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2500px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner's ideas for 2026-12-04 (docs/plan.md): pictures that are steps of one drawing, found by name, time and likeness, stepped through in the viewer. ADR 0061 (Accepted). Agreed and built 2026-12-04 (feat/sequences). -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-04 with every recommendation (D1 to D10) and built 2026-12-04: the job, the strip and Up and Down, the part, the badge and its switch, Make a sequence. Write metadata files… on a confirmed sequence built with board 118. Later: Add to a sequence…, renaming from the part, the Sequences list (D8)" style="display: flex">Agreed and built</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-04 with every recommendation (D1 to D10) and built 2026-12-04: the job, the strip and Up and Down, the part, the badge and its switch, Make a sequence. Write metadata files… on a confirmed sequence built with board 118. Later: renaming from the part. Board 124 replaces D2 (only the sure ones are suggested), D8 and state 6 (the open folder's suggestions in the sidebar, opened as a film) and adds Add a picture…" style="display: flex">Agreed and built</x-import></div>
 
 <!-- A. The viewer: the sequence's strip over the folder's, and the panel's part Sequence -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -103,7 +103,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. How it was found, after the Status</span>
 <x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="found by the post's pages, the names, the time saved" style="display: flex">Suggested</x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{found}}"></x-import>
-<span style="color: var(--mute)">The Status names the signals that joined the steps (ADR 0061 §2); the list is what each one read. A candidate needs the post alone, the name with one more, or likeness with the time (D2). The order: the post's pages, else the names' numbers, else the roles, else the time saved.</span>
+<span style="color: var(--mute)">The Status names the signals that joined the steps (ADR 0061 §2); the list is what each one read. What is sure enough to suggest is board 124's: the name or the post with the likeness of steps, or two role words, on one canvas. The order: the post's pages, else the names' numbers, else the roles, else the time saved.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -116,7 +116,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Made by hand, from the grid</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{pickMenu}}" aria-label="3 picked"></x-import></div>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Sequence knight made from 3 pictures</x-import></div>
-<span style="color: var(--mute)">The right-click menu of the picked pictures, after Add to a collection, and the SelectionBar's button after Add to a collection, in the browse grid's bar only (board 112's FilesBar): Find similar, Palette like and a look-alike group rank pictures from many folders by likeness, not a folder's steps in its order, so their bars leave it out. Confirmed at once. Its name is the shared part of the names; the roles those the names say. A picture already in a sequence is moved out of it, said in the toast. Add to a sequence… and renaming from the part's heading come later.</span>
+<span style="color: var(--mute)">The right-click menu of the picked pictures, after Add to a collection, and the SelectionBar's button after Add to a collection, in the browse grid's bar only (board 112's FilesBar): Find similar, Palette like and a look-alike group rank pictures from many folders by likeness, not a folder's steps in its order, so their bars leave it out. Confirmed at once. Its name is the shared part of the names; the roles those the names say. A picture already in a sequence is moved out of it, said in the toast. Add a picture… is board 124's; renaming from the part's heading comes later.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -133,9 +133,8 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Where suggestions are answered</span>
-<x-import component-from-global-scope="AtelierPaper.Tabs" items="Duplicates,Look-alikes,Sequences" value="Sequences" aria-label="Duplicates and look-alikes" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.EmptyState" icon="layers" title="A list of suggested sequences" plain="{{yes}}">Beside the look-alike groups, each with Confirm and Not a sequence. Drawn as its own board once this one is agreed (D8).</x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Where suggestions are answered (board 124)</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" icon="layers" title="In the sidebar, as a film" plain="{{yes}}">Replaced by board 124: the open folder's suggestions are a row of To sort out, "This might be a sequence", each opened alone in the viewer with Confirm sequence, Not a sequence, Add a picture… and Not a step of this. No list beside the look-alikes.</x-import>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -264,13 +263,13 @@ const goSide = [
 ];
 const decide = [
   { n: 'D1', text: 'A sequence is its own thing, found and suggested, with roles, a picture in one at most; not a collection with an order? (Q1)', rec: 'yes: collections stay the owner\'s free lists; the strip and Up and Down need one sequence per picture.' },
-  { n: 'D2', text: 'A candidate needs the post alone, or the name with one more signal, or likeness with the time; the cosine at 0.80 to start? (Q2)', rec: 'yes: camera names alone and look-alikes alone are not sequences; 0.80 fitted later on the owner\'s answers.' },
+  { n: 'D2', text: 'A candidate needs the post alone, or the name with one more signal, or likeness with the time; the cosine at 0.80 to start? (Q2)', rec: 'yes then; replaced by board 124, D1, as the owner saw too many: now the name or the post with the likeness of steps (0.85), or two role words, on one canvas, at 0.75 confidence or more; the weights fitted later on the owner\'s answers.' },
   { n: 'D3', text: 'A near duplicate can be a step, and Duplicates keeps listing the pair? (Q3)', rec: 'yes: a WIP and its final can be a few bits apart; answers in one place leave the other alone.' },
   { n: 'D4', text: 'Roles from a fixed list: Sketch, Lines, Flat colour, Shading, Final, none? (Q4)', rec: 'yes for now: it orders and names the strip; an owner\'s own role later if missed.' },
   { n: 'D5', text: 'Only confirmed sequences get the tile badge, unless Show suggested sequences is on? (Q5)', rec: 'yes: the grid stays calm; the viewer shows a suggested one, marked Suggested.' },
   { n: 'D6', text: 'A sequence folded into one tile in the grid? (Q6)', rec: 'later: the badge first, a fold if the grid feels crowded.' },
   { n: 'D7', text: 'Up and Down step through the sequence; or [ and ], or Page Up and Page Down? (Q7)', rec: 'Up and Down: free in the viewer today and the second axis of the strip.' },
-  { n: 'D8', text: 'Suggestions answered in the viewer\'s part and in a Sequences list beside Look-alikes? (Q8)', rec: 'yes, that list drawn as its own board on the Duplicates and look-alikes page once this is agreed.' },
+  { n: 'D8', text: 'Suggestions answered in the viewer\'s part and in a Sequences list beside Look-alikes? (Q8)', rec: 'replaced by board 124, D2: a row of To sort out for the open folder, each suggestion opened as a film; no list beside the look-alikes.' },
   { n: 'D9', text: 'The sequence\'s strip as a second row over the folder\'s; or the folder\'s strip marking the steps; or the sequence\'s strip in place of the folder\'s while in a sequence? (Q19)', rec: 'a second row: both ways of stepping stay in sight, and it shows only for a picture in a sequence; hidden with the folder\'s in look-only mode and full screen.' },
   { n: 'D10', text: 'Making one by hand from two or more picked pictures, in the grid\'s order, then ordered in the part? (Q1)', rec: 'yes: the same picking as everywhere (ADR 0060), the order fixed where the steps are seen.' },
 ];

@@ -108,7 +108,13 @@ describe("the rows of the sidebar's sections (board 123)", () => {
     const block = await insideTheSections();
     const work = openSection(block, "To sort out");
     const list = within(work).getByRole("list", { name: "The rows of To sort out" });
-    expect(rowNames(list)).toEqual(["To review", "Duplicates", "Look-alikes", "Missing files"]);
+    expect(rowNames(list)).toEqual([
+      "To review",
+      "Duplicates",
+      "Look-alikes",
+      "This might be a sequence",
+      "Missing files",
+    ]);
     fireEvent.keyDown(within(list).getByRole("button", { name: /Missing files/ }), {
       key: "ArrowUp",
       ctrlKey: true,
@@ -117,7 +123,7 @@ describe("the rows of the sidebar's sections (board 123)", () => {
     await vi.waitFor(() =>
       expect(api.saveItemOrder).toHaveBeenLastCalledWith("work", {
         sort: "own",
-        keys: ["review", "dupes", "missing", "lookalikes"],
+        keys: ["review", "dupes", "lookalikes", "missing", "sequences"],
       }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Back to the defaults" }));

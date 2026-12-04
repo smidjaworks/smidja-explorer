@@ -216,7 +216,7 @@ export function ViewerStage({ id, index }: OpenViewerProps): JSX.Element {
         {row ? <Navigator row={row} /> : null}
       </div>
       <SequenceStrip id={id} />
-      <Strip index={index} />
+      {v.filming() ? null : <Strip index={index} />}
     </div>
   );
 }

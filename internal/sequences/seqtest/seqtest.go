@@ -34,25 +34,30 @@ func Run(t *testing.T, open func(t *testing.T) c.SequenceFinder) {
 		"ThePicturesGivenAreNotChanged":  testThePicturesGivenAreNotChanged,
 		"SequencesAreListedByTheirFirst": testSequencesAreListedByTheirFirst,
 		"AFolderOfVariantsIsNotOneChain": testAFolderOfVariantsIsNotOneChain,
+		"OneBatchAloneIsNotSure":         testOneBatchAloneIsNotSure,
 	})
 }
 
 var t0 = time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)
 
-// pic is a picture saved minutes after t0, with a vector when vec is given.
+// pic is a picture of one canvas saved minutes after t0, with a vector
+// when vec is given.
 func pic(id c.FileID, name string, minutes int, vec ...float32) c.SequencePicture {
 	return c.SequencePicture{
-		SequenceInput: c.SequenceInput{ID: id, Name: name, CreatedAt: t0.Add(time.Duration(minutes) * time.Minute), MD5: fmt.Sprintf("md5-%d", id)},
-		Vec:           vec,
+		SequenceInput: c.SequenceInput{
+			ID: id, Name: name, CreatedAt: t0.Add(time.Duration(minutes) * time.Minute), MD5: fmt.Sprintf("md5-%d", id),
+			Width: 1200, Height: 1600,
+		},
+		Vec: vec,
 	}
 }
 
-// folder is a folder with a post's pages, a stem's steps saved together,
-// look-alikes saved together, a camera's names saved hours apart and
-// pictures alike to none.
+// folder is a folder with a post's pages alike as steps, a stem's steps
+// saved together, look-alikes saved together, a camera's names saved
+// hours apart and pictures alike to none.
 func folder() []c.SequencePicture {
 	return []c.SequencePicture{
-		pic(1, "123456789_p2.png", 0), pic(2, "123456789_p0.png", 500), pic(3, "123456789_p1.png", 900),
+		pic(1, "123456789_p2.png", 0, 0.62, 0.78), pic(2, "123456789_p0.png", 500, 1, 0), pic(3, "123456789_p1.png", 900, 0.9, 0.436),
 		pic(4, "knight_rough.png", 0), pic(5, "knight_final.png", 3), pic(6, "knight_02.png", 5), pic(7, "knight_01.png", 4),
 		pic(8, "a.png", 60, 1, 0.1), pic(9, "b.png", 62, 1, 0.3), pic(10, "c.png", 400, 1, 0.2),
 		pic(11, "photo_01.jpg", 0), pic(12, "photo_02.jpg", 600),
@@ -103,6 +108,9 @@ func testEachSequenceIsWellMade(t *testing.T, f c.SequenceFinder) {
 	for _, s := range find(t, f, folder(), never) {
 		if err := c.CheckSequence(s.Name, s.Steps); err != nil {
 			t.Errorf("%+v: %v", s, err)
+		}
+		if s.Confidence <= 0 || s.Confidence > 1 {
+			t.Errorf("%+v: a confidence above 0 and at most 1", s)
 		}
 		for _, st := range s.Steps {
 			if !given[st.File] || st.Offered {
@@ -188,6 +196,23 @@ func testAFolderOfVariantsIsNotOneChain(t *testing.T, f c.SequenceFinder) {
 	for _, s := range find(t, f, pics, never) {
 		if len(s.Steps) > c.MaxSequenceSteps {
 			t.Errorf("a sequence of %d steps", len(s.Steps))
+		}
+	}
+}
+
+// testOneBatchAloneIsNotSure: pictures saved in one batch, of other
+// canvases, with names that say no step and no vectors, are nothing the
+// owner is shown (ADR 0061 §2: one weak signal never suggests).
+func testOneBatchAloneIsNotSure(t *testing.T, f c.SequenceFinder) {
+	var pics []c.SequencePicture
+	for i := range 10 {
+		p := pic(c.FileID(101+i), fmt.Sprintf("F%xaQAE.jpg", 0x3f00+i*31), 0)
+		p.Batch, p.Width, p.Height = 4, 1000+100*i, 1000
+		pics = append(pics, p)
+	}
+	for _, s := range find(t, f, pics, never) {
+		if s.Confidence >= c.SequenceSureAt {
+			t.Errorf("one batch alone is sure: %+v", s)
 		}
 	}
 }

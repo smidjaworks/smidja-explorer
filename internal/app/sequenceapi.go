@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
@@ -32,6 +33,66 @@ func (s *SequenceService) Of(file int64) (*api.Sequence, error) {
 	}
 	out, err := s.core.sequenceOut(ctx, seq)
 	return &out, err
+}
+
+// Get is a sequence by its ID, with its steps' rows; nil when it went.
+func (s *SequenceService) Get(id int64) (*api.Sequence, error) {
+	ctx := context.Background()
+	seq, err := s.core.Lib.Sequence(ctx, c.SequenceID(id))
+	if errors.Is(err, c.ErrNoRow) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, sequenceError(err)
+	}
+	out, err := s.core.sequenceOut(ctx, seq)
+	return &out, err
+}
+
+// In lists the sequences with a step in the folder, by ID; none for a
+// folder not in the library.
+func (s *SequenceService) In(dir string) ([]api.SequenceBrief, error) {
+	ctx := context.Background()
+	d, err := s.core.Lib.DirByPath(ctx, c.CleanDirPath(dir))
+	if errors.Is(err, c.ErrNoRow) {
+		return []api.SequenceBrief{}, nil
+	}
+	if err != nil {
+		return nil, storeError(err, errFileUnknown())
+	}
+	seqs, err := s.core.Lib.SequencesIn(ctx, d.ID)
+	if err != nil {
+		return nil, sequenceError(err)
+	}
+	return conv.Map(seqs, func(q c.Sequence) api.SequenceBrief {
+		return api.SequenceBrief{ID: int64(q.ID), Name: q.Name, State: string(q.State), Steps: len(q.Steps), First: int64(q.Steps[0].File)}
+	}), nil
+}
+
+// Pickable lists the pictures of the folder of the sequence's first step
+// that are not steps of it, by name.
+func (s *SequenceService) Pickable(id int64) ([]api.FileRow, error) {
+	ctx := context.Background()
+	seq, err := s.core.Lib.Sequence(ctx, c.SequenceID(id))
+	if err != nil {
+		return nil, sequenceError(err)
+	}
+	first, err := s.core.Lib.Files(ctx, []c.FileID{seq.Steps[0].File})
+	if err != nil || len(first) == 0 {
+		return nil, storeError(err, errSequenceUnknown())
+	}
+	in, err := s.core.Lib.SequenceInputs(ctx, first[0].Dir)
+	if err != nil {
+		return nil, storeError(err, errFileUnknown())
+	}
+	in = slices.DeleteFunc(in, func(p c.SequenceInput) bool {
+		return slices.ContainsFunc(seq.Steps, func(st c.SequenceStep) bool { return st.File == p.ID })
+	})
+	rows, err := s.core.rows(ctx, conv.Map(in, func(p c.SequenceInput) c.FileID { return p.ID }))
+	slices.SortFunc(rows, func(a, b api.FileRow) int {
+		return cmp.Or(strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)), cmp.Compare(a.ID, b.ID))
+	})
+	return rows, err
 }
 
 // sequenceOut is a sequence as the UI gets it.

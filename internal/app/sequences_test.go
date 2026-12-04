@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"path/filepath"
 	"reflect"
 	"testing"
 	"time"
@@ -95,55 +96,88 @@ func stepNames(seq *api.Sequence) []string {
 
 func TestTheJobSuggestsAndLeavesWhatTheOwnerSaid(t *testing.T) {
 	s := newSeqLib(t)
-	s.images(t, map[string]int{"knight_02.png": 1, "knight_01.png": 0, "knight_final.png": 3, "123_p1.png": 400, "123_p0.png": 900, "photo.png": 0})
+	s.images(t, map[string]int{
+		"knight_lines.png": 1, "knight_rough.png": 0, "knight_final.png": 3, "elf_sketch.png": 50, "elf_final.png": 52,
+		"123_p1.png": 400, "123_p0.png": 900, "photo.png": 0,
+	})
 	s.pass(t)
-	knight := s.of(t, "knight_01.png")
+	knight := s.of(t, "knight_rough.png")
 	if knight == nil || knight.State != api.SequenceSuggested || knight.Name != "knight" {
 		t.Fatalf("knight: %+v", knight)
 	}
-	if got := stepNames(knight); !reflect.DeepEqual(got, []string{"knight_01.png", "knight_02.png", "knight_final.png"}) {
+	if got := stepNames(knight); !reflect.DeepEqual(got, []string{"knight_rough.png", "knight_lines.png", "knight_final.png"}) {
 		t.Errorf("knight's steps: %v", got)
 	}
 	if !reflect.DeepEqual(knight.FoundBy, []string{"name", "time"}) || knight.Steps[2].Role != api.RoleFinal {
 		t.Errorf("knight: %+v", knight)
 	}
-	post := s.of(t, "123_p0.png")
-	if post == nil || !reflect.DeepEqual(stepNames(post), []string{"123_p0.png", "123_p1.png"}) {
-		t.Fatalf("the post's pages: %+v", post)
+	if s.of(t, "123_p0.png") != nil {
+		t.Error("a post's pages alone are suggested")
 	}
 	s.pass(t)
-	if again := s.of(t, "knight_01.png"); again.ID != knight.ID {
+	if again := s.of(t, "knight_rough.png"); again.ID != knight.ID {
 		t.Errorf("a pass that finds the same made it again: %d, was %d", again.ID, knight.ID)
 	}
-	must(t, s.api.NotSequence(post.ID))
+	elf := s.of(t, "elf_sketch.png")
+	must(t, s.api.NotSequence(elf.ID))
 	must(t, s.api.Confirm(knight.ID))
-	s.images(t, map[string]int{"knight_03.png": 2})
+	s.images(t, map[string]int{"knight_flats.png": 2})
 	s.pass(t)
-	if s.of(t, "123_p0.png") != nil {
+	if s.of(t, "elf_sketch.png") != nil {
 		t.Error("Not a sequence was suggested again")
 	}
-	knight = s.of(t, "knight_01.png")
-	if knight.State != api.SequenceConfirmed || len(knight.Steps) != 4 || !knight.Steps[3].Offered || knight.Steps[3].Row.Name != "knight_03.png" {
+	knight = s.of(t, "knight_rough.png")
+	if knight.State != api.SequenceConfirmed || len(knight.Steps) != 4 || !knight.Steps[3].Offered || knight.Steps[3].Row.Name != "knight_flats.png" {
 		t.Errorf("a picture that fits a confirmed sequence is offered after its steps: %+v", knight)
+	}
+}
+
+func TestAPassReplacesWhatItIsNoLongerSureOf(t *testing.T) {
+	s := newSeqLib(t)
+	s.images(t, map[string]int{"photo_01.png": 0, "photo_02.png": 1, "mine_a.png": 5, "mine_b.png": 6, "stray.png": 7})
+	old := []c.FinderRef{{Name: "rules", Version: 1}}
+	id := func(n string) c.FileID { return s.ids[n] }
+	must(t, s.core.Lib.SaveFoundSequences(tctx, nil, []c.Sequence{{Name: "photo", FoundBy: "name,time", FoundWith: old, Steps: []c.SequenceStep{{File: id("photo_01.png")}, {File: id("photo_02.png")}}}}))
+	mine, err := s.core.Lib.MakeSequence(tctx, 0, c.Sequence{Name: "mine", State: c.SequenceConfirmed, FoundBy: c.FoundByOwner, Steps: []c.SequenceStep{{File: id("mine_a.png")}, {File: id("mine_b.png")}}})
+	must(t, err)
+	must(t, s.core.Lib.SaveFoundSequences(tctx, nil, []c.Sequence{{ID: mine, Steps: []c.SequenceStep{{File: id("stray.png")}}}}))
+	must(t, s.job.pass(tctx)) // at start: the folder was looked at by rules@1
+	if s.of(t, "photo_01.png") != nil {
+		t.Error("a weak suggestion of an older version is kept")
+	}
+	got := s.of(t, "mine_a.png")
+	if got == nil || got.State != api.SequenceConfirmed || !reflect.DeepEqual(stepNames(got), []string{"mine_a.png", "mine_b.png"}) {
+		t.Errorf("a confirmed sequence keeps its steps, and loses one offered no longer found: %+v", got)
+	}
+}
+
+func TestAFolderDroppedMeanwhileDoesNotStopTheJob(t *testing.T) {
+	s := newSeqLib(t)
+	s.job.stale = false
+	s.images(t, map[string]int{"knight_rough.png": 0, "knight_final.png": 1})
+	s.job.Due([]c.DirID{9999, s.dirID(t)})
+	must(t, s.job.pass(tctx))
+	if s.of(t, "knight_rough.png") == nil {
+		t.Error("the folder after a dropped one was not looked at")
 	}
 }
 
 func TestAWalkOfAWholeFolderHasEveryFolderLookedAt(t *testing.T) {
 	s := newSeqLib(t)
 	s.job.stale = false
-	s.images(t, map[string]int{"knight_01.png": 0, "knight_02.png": 1})
+	s.images(t, map[string]int{"knight_rough.png": 0, "knight_final.png": 1})
 	s.job.Due(nil)
 	must(t, s.job.pass(tctx))
-	if s.of(t, "knight_01.png") == nil {
+	if s.of(t, "knight_rough.png") == nil {
 		t.Error("a walk that names no folders looked at none")
 	}
 }
 
 func TestAFolderIsLookedAtAgainWhenAFinderChanges(t *testing.T) {
 	s := newSeqLib(t)
-	s.images(t, map[string]int{"knight_01.png": 0, "knight_02.png": 1})
+	s.images(t, map[string]int{"knight_rough.png": 0, "knight_final.png": 1})
 	must(t, s.job.pass(tctx)) // at start: every folder, none looked at yet
-	got, err := s.core.Lib.Sequence(tctx, c.SequenceID(s.of(t, "knight_01.png").ID))
+	got, err := s.core.Lib.Sequence(tctx, c.SequenceID(s.of(t, "knight_rough.png").ID))
 	must(t, err)
 	rules := []c.FinderRef{{Name: "rules", Version: sequences.RulesVersion}}
 	if !reflect.DeepEqual(got.FoundWith, rules) {
@@ -160,17 +194,17 @@ func TestAFolderIsLookedAtAgainWhenAFinderChanges(t *testing.T) {
 
 func TestTheFindersAreJoined(t *testing.T) {
 	s := newSeqLibWith(t)
-	s.images(t, map[string]int{"knight_01.png": 0, "knight_02.png": 1, "other.png": 300, "more.png": 600})
+	s.images(t, map[string]int{"knight_rough.png": 0, "knight_final.png": 1, "other.png": 300, "more.png": 600})
 	fake := seqtest.Fake{Called: "fake", At: 3, Signals: "likeness", Sets: [][]c.FileID{
-		{s.ids["knight_02.png"], s.ids["knight_01.png"]}, {s.ids["other.png"], s.ids["more.png"]},
+		{s.ids["knight_final.png"], s.ids["knight_rough.png"]}, {s.ids["other.png"], s.ids["more.png"]},
 	}}
 	s.job.finders, s.job.with = []c.SequenceFinder{sequences.Rules{}, fake}, sequences.Refs([]c.SequenceFinder{sequences.Rules{}, fake})
 	s.pass(t)
-	knight, other := s.of(t, "knight_01.png"), s.of(t, "other.png")
+	knight, other := s.of(t, "knight_rough.png"), s.of(t, "other.png")
 	if knight == nil || other == nil {
 		t.Fatalf("knight %+v, other %+v", knight, other)
 	}
-	if !reflect.DeepEqual(knight.FoundBy, []string{"name", "time", "likeness"}) || !reflect.DeepEqual(stepNames(knight), []string{"knight_01.png", "knight_02.png"}) {
+	if !reflect.DeepEqual(knight.FoundBy, []string{"name", "time", "likeness"}) || !reflect.DeepEqual(stepNames(knight), []string{"knight_rough.png", "knight_final.png"}) {
 		t.Errorf("the same set by both: the first's order, the signals of both: %+v", knight)
 	}
 	seq, err := s.core.Lib.Sequence(tctx, c.SequenceID(knight.ID))
@@ -180,7 +214,7 @@ func TestTheFindersAreJoined(t *testing.T) {
 	}
 	s.job.finders, s.job.with = s.job.finders[:1], s.job.with[:1]
 	s.pass(t)
-	if again := s.of(t, "knight_01.png"); again.ID != knight.ID || !reflect.DeepEqual(again.FoundBy, []string{"name", "time"}) {
+	if again := s.of(t, "knight_rough.png"); again.ID != knight.ID || !reflect.DeepEqual(again.FoundBy, []string{"name", "time"}) {
 		t.Errorf("found again by one: the same sequence, its signals now: %+v", again)
 	}
 	if s.of(t, "other.png") != nil {
@@ -193,14 +227,14 @@ func TestTheJobReadsTheImageVectors(t *testing.T) {
 	s.core.Vectors = vectors.NewMemory()
 	must(t, s.core.Lib.PutModel(tctx, c.InstalledModel{ID: "siglip", Role: c.RoleEmbedderImage, Manifest: json.RawMessage(`{}`), State: c.ModelReady}))
 	must(t, s.core.Lib.SetActive(tctx, c.RoleEmbedderImage, "siglip"))
-	s.images(t, map[string]int{"a.png": 0, "b.png": 2, "c.png": 3})
-	for name, v := range map[string][]float32{"a.png": {1, 0.1}, "b.png": {1, 0.2}, "c.png": {0.1, 1}} {
+	s.images(t, map[string]int{"k_01.png": 0, "k_02.png": 2, "k_03.png": 3})
+	for name, v := range map[string][]float32{"k_01.png": {1, 0}, "k_02.png": {0.95, 0.312}, "k_03.png": {0.1, 1}} {
 		must(t, s.core.Vectors.PutVector(tctx, "siglip", s.ids[name], c.ViewRef{}, v))
 	}
 	s.pass(t)
-	got := s.of(t, "a.png")
-	if got == nil || !reflect.DeepEqual(stepNames(got), []string{"a.png", "b.png"}) || !reflect.DeepEqual(got.FoundBy, []string{"time", "likeness"}) {
-		t.Fatalf("by likeness and time: %+v", got)
+	got := s.of(t, "k_01.png")
+	if got == nil || !reflect.DeepEqual(stepNames(got), []string{"k_01.png", "k_02.png"}) || !reflect.DeepEqual(got.FoundBy, []string{"name", "time", "likeness"}) {
+		t.Fatalf("by the name and likeness: %+v", got)
 	}
 }
 
@@ -254,5 +288,34 @@ func TestMadeNames(t *testing.T) {
 		if got := madeName(tc.names); got != tc.want {
 			t.Errorf("%v: %q; want %q", tc.names, got, tc.want)
 		}
+	}
+}
+
+func TestTheSidebarListsAFoldersSequencesAndTheFilmPicks(t *testing.T) {
+	s := newSeqLib(t)
+	s.images(t, map[string]int{"knight_rough.png": 0, "knight_final.png": 1, "Other.png": 2, "another.png": 3})
+	s.pass(t)
+	got, err := s.api.In(s.dir)
+	must(t, err)
+	knight := s.of(t, "knight_rough.png")
+	want := []api.SequenceBrief{{ID: knight.ID, Name: "knight", State: api.SequenceSuggested, Steps: 2, First: int64(s.ids["knight_rough.png"])}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("in the folder: %+v; want %+v", got, want)
+	}
+	if none, err := s.api.In(filepath.Join(s.dir, "nowhere")); err != nil || len(none) != 0 {
+		t.Errorf("a folder not in the library: %+v %v", none, err)
+	}
+	rows, err := s.api.Pickable(knight.ID)
+	must(t, err)
+	if len(rows) != 2 || rows[0].Name != "another.png" || rows[1].Name != "Other.png" {
+		t.Errorf("pickable: %+v", rows)
+	}
+	must(t, s.api.Add(knight.ID, []int64{rows[0].ID}))
+	if again, err := s.api.Get(knight.ID); err != nil || len(again.Steps) != 3 {
+		t.Errorf("after Add: %+v %v", again, err)
+	}
+	must(t, s.api.NotSequence(knight.ID))
+	if gone, err := s.api.Get(knight.ID); err != nil || gone != nil {
+		t.Errorf("a sequence gone: %+v %v", gone, err)
 	}
 }

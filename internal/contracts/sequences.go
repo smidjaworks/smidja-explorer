@@ -99,6 +99,8 @@ type SequenceInput struct {
 	CreatedAt time.Time
 	MD5       string
 	Batch     BatchID // 0 for none
+	// Width and Height are the picture's, 0 when not probed yet.
+	Width, Height int
 }
 
 // SequencePicture is one picture as a finder reads it: what the library
@@ -113,8 +115,16 @@ type SequencePicture struct {
 type FoundSequence struct {
 	Name    string
 	FoundBy string // the signals as codes, "post,name"
-	Steps   []SequenceStep
+	// Confidence is how sure the finder is that these are the steps of
+	// one piece of work, above 0 and at most 1. Only those at SequenceSureAt
+	// or above are suggested (ADR 0061 §2).
+	Confidence float64
+	Steps      []SequenceStep
 }
+
+// SequenceSureAt is the confidence a found sequence needs to be
+// suggested: the owner sees only those the app is almost sure of.
+const SequenceSureAt = 0.75
 
 // SequenceFinder finds the sequences among the pictures of one folder
 // (ADR 0061 §2). Every finder passes internal/sequences/seqtest: what it
@@ -281,7 +291,8 @@ type SequenceStore interface {
 	// one step goes. A file not a step of it is ErrNoRow.
 	NotStep(ctx context.Context, step StepID, id SequenceID, file FileID) error
 	// SaveFoundSequences is the finding's write, no step of undo: the
-	// suggested sequences of drop go (a confirmed one stays), then each of
+	// suggested sequences of drop go (a confirmed one stays, without the
+	// steps offered to it), then each of
 	// add is made suggested, with its FoundBy and FoundWith; one of add
 	// with the ID of a confirmed sequence has its steps offered to it,
 	// after its own; one with the ID of a suggested sequence has its

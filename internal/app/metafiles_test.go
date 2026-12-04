@@ -262,3 +262,33 @@ func TestSequenceFileName(t *testing.T) {
 		}
 	}
 }
+
+// Two confirmed sequences of one name in one folder each get a file: the
+// second its UID's start after the name, and each file leads back to its
+// own sequence.
+func TestTwoSequencesOfOneNameGetAFileEach(t *testing.T) {
+	r := newMetaRig(t)
+	other, err := r.core.Lib.MakeSequence(tctx, 0, c.Sequence{
+		Name: "knight", State: c.SequenceConfirmed, FoundBy: c.FoundByOwner,
+		Steps: []c.SequenceStep{{File: r.ids[r.rels[8]]}, {File: r.ids[r.rels[12]]}},
+	})
+	must(t, err)
+	var seqs []c.Sequence
+	for _, id := range []c.SequenceID{r.seq, other} {
+		s, err := r.core.Lib.Sequence(tctx, id)
+		must(t, err)
+		seqs = append(seqs, s)
+	}
+	paths, err := r.core.sequencePaths(tctx, seqs)
+	must(t, err)
+	if len(paths) != 2 || paths[0] == paths[1] || filepath.Base(paths[1]) != sequenceFileApart(seqs[1]) {
+		t.Fatalf("paths %v", paths)
+	}
+	for i, p := range paths {
+		s, ok, err := r.core.sequenceAt(tctx, p)
+		must(t, err)
+		if !ok || s.ID != seqs[i].ID {
+			t.Errorf("%s leads to %+v", p, s)
+		}
+	}
+}

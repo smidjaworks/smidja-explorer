@@ -120,3 +120,80 @@ describe("the tile's mark", () => {
     expect(seq.tileMark(null, true)).toBeNull();
   });
 });
+
+describe("the open folder's suggestions (board 124)", () => {
+  it("are listed for the sidebar, and leave it once confirmed", async () => {
+    const { api, seq } = await started();
+    await vi.waitFor(() => expect(seq.suggestedHere.value.map((b) => [b.name, b.steps])).toEqual([["knight", 3]]));
+    expect(api.sequencesIn).toHaveBeenCalled();
+    await seq.confirmOf(1);
+    await vi.waitFor(() => expect(seq.suggestedHere.value).toEqual([]));
+    expect(seq.inFolder.value.map((b) => b.state)).toEqual(["confirmed"]);
+  });
+});
+
+describe("the film (board 124)", () => {
+  it("walks the sequence alone, Left and Right through its steps, and says so in the counter", async () => {
+    const { v, seq } = await started();
+    await v.openFilm(1);
+    expect(v.filming()).toBe(true);
+    expect(v.ids()).toEqual([250, 252, 255]);
+    expect(v.file()).toBe(250);
+    expect(v.list.value.name).toBe("knight");
+    v.run("next");
+    expect(v.file()).toBe(252);
+    v.close();
+    expect(seq.film.value).toBeNull();
+    expect(v.filming()).toBe(false);
+  });
+
+  it("shows the next step when one is taken out, and closes when it is not a sequence", async () => {
+    const { api, v, seq } = await started();
+    await v.openFilm(1, 252);
+    await seq.notStepOf(1, 252);
+    expect(api.notStep).toHaveBeenCalledWith(1, 252);
+    await vi.waitFor(() => expect(v.ids()).toEqual([250, 255]));
+    expect(v.file()).toBe(255);
+    await seq.notSequenceOf(1);
+    await vi.waitFor(() => expect(v.isOpen()).toBe(false));
+  });
+
+  it("adds the pictures picked, in the order picked", async () => {
+    const { api, fake, v, seq } = await started();
+    fake.sequences.pickable = [240, 241, 252];
+    await v.openFilm(1);
+    seq.askPick(1, "knight");
+    await vi.waitFor(() => expect(seq.picking.value?.rows?.map((r) => r.id)).toEqual([240, 241]));
+    seq.togglePick(241);
+    seq.togglePick(240);
+    seq.togglePick(241);
+    seq.togglePick(241);
+    expect(seq.picking.value?.picked).toEqual([240, 241]);
+    await seq.confirmPick();
+    expect(api.addToSequence).toHaveBeenCalledWith(1, [240, 241]);
+    expect(seq.picking.value).toBeNull();
+    await vi.waitFor(() => expect(v.ids()).toEqual([250, 252, 255, 240, 241]));
+  });
+
+  it("opens on a step the viewer's list leaves out", async () => {
+    const { fake, s, v, seq } = await started();
+    fake.sequences.sequences = [sequenceOf(2, "far", [252, 9001], fileRow, true)];
+    seq.changed([252], false);
+    await vi.waitFor(() => expect(seq.shown.value?.name).toBe("far"));
+    expect(s.ids.value).not.toContain(9001);
+    v.run("stepDown");
+    await vi.waitFor(() => expect(v.file()).toBe(9001));
+    expect(v.filming()).toBe(true);
+  });
+});
+
+describe("Up and Down", () => {
+  it("are left to the panel for a picture in no sequence", async () => {
+    const { v, seq } = await started();
+    const up = { key: "ArrowUp", ctrlKey: false, shiftKey: false, altKey: false, metaKey: false };
+    expect(v.commandFor(up)).toBe("stepUp");
+    v.open(240);
+    await vi.waitFor(() => expect(seq.shown.value).toBeNull());
+    expect(v.commandFor(up)).toBeUndefined();
+  });
+});

@@ -147,15 +147,23 @@ func (l *metaLook) noted(rec c.WrittenFile, e c.Entry) {
 }
 
 // sequencePaths are the paths of the sequences' files, in the folder of
-// each one's first step; "" for one whose first step is not on disk.
+// each one's first step. A sequence whose name another one before it in
+// the folder has gets its UID's start after its name (sequenceFileApart),
+// so each has a file of its own.
 func (k *Core) sequencePaths(ctx context.Context, seqs []c.Sequence) ([]string, error) {
 	out := make([]string, 0, len(seqs))
+	taken := map[string]bool{}
 	for _, s := range seqs {
 		path, err := k.Lib.Path(ctx, s.Steps[0].File)
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, filepath.Join(filepath.Dir(path), sequenceFileName(s)))
+		at := filepath.Join(filepath.Dir(path), sequenceFileName(s))
+		if taken[c.PathKey(at)] {
+			at = filepath.Join(filepath.Dir(path), sequenceFileApart(s))
+		}
+		taken[c.PathKey(at)] = true
+		out = append(out, at)
 	}
 	return out, nil
 }
@@ -164,6 +172,18 @@ func (k *Core) sequencePaths(ctx context.Context, seqs []c.Sequence) ([]string, 
 // character a file name cannot hold as "_", then ".sequence.reflib.json";
 // a name left empty is the sequence's UID.
 func sequenceFileName(s c.Sequence) string {
+	return sequenceStem(s) + c.SequenceFileSuffix
+}
+
+// sequenceFileApart is the name of the file of a sequence whose name
+// another sequence of its folder has: its name and its UID's first eight
+// characters.
+func sequenceFileApart(s c.Sequence) string {
+	return sequenceStem(s) + " " + s.UID[:min(8, len(s.UID))] + c.SequenceFileSuffix
+}
+
+// sequenceStem is a sequence's name as a file name holds it.
+func sequenceStem(s c.Sequence) string {
 	name := strings.Map(func(r rune) rune {
 		if r < ' ' || strings.ContainsRune(`<>:"/\|?*`, r) {
 			return '_'
@@ -174,5 +194,5 @@ func sequenceFileName(s c.Sequence) string {
 	if name == "" {
 		name = s.UID
 	}
-	return name + c.SequenceFileSuffix
+	return name
 }

@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"maps"
 	"slices"
 	"sync"
@@ -95,25 +96,38 @@ func (s *Sequences) embedded(files []c.FileID) {
 	s.Kick()
 }
 
-// take is the folders due, and forgets them.
+// take is the folders due, and forgets them; when a read fails, they are
+// due again.
 func (s *Sequences) take(ctx context.Context) ([]c.DirID, error) {
 	s.mu.Lock()
 	all, stale, dirs, files := s.all, s.stale, s.dirs, s.files
 	s.all, s.stale, s.dirs, s.files = false, false, map[c.DirID]bool{}, map[c.FileID]bool{}
 	s.mu.Unlock()
-	switch {
-	case all:
+	out, err := s.due(ctx, all, stale, dirs, files)
+	if err != nil {
+		s.mu.Lock()
+		s.all, s.stale = s.all || all, s.stale || stale
+		maps.Copy(s.dirs, dirs)
+		maps.Copy(s.files, files)
+		s.mu.Unlock()
+	}
+	return out, err
+}
+
+// due reads the folders due: every one, those the finders of today did
+// not look at last, those given and those of the files given.
+func (s *Sequences) due(ctx context.Context, all, stale bool, dirs map[c.DirID]bool, files map[c.FileID]bool) ([]c.DirID, error) {
+	if all {
 		return s.core.Lib.SequenceDirs(ctx)
-	case stale:
+	}
+	out := maps.Clone(dirs)
+	if stale {
 		due, err := s.core.Lib.SequenceDirsDue(ctx, s.with)
 		if err != nil {
-			s.mu.Lock()
-			s.stale = true
-			s.mu.Unlock()
 			return nil, err
 		}
 		for _, d := range due {
-			dirs[d] = true
+			out[d] = true
 		}
 	}
 	if len(files) > 0 {
@@ -122,10 +136,10 @@ func (s *Sequences) take(ctx context.Context) ([]c.DirID, error) {
 			return nil, err
 		}
 		for _, f := range rows {
-			dirs[f.Dir] = true
+			out[f.Dir] = true
 		}
 	}
-	return slices.Sorted(maps.Keys(dirs)), nil
+	return slices.Sorted(maps.Keys(out)), nil
 }
 
 // pass looks at each folder due. A folder left when the pass stops is due
@@ -150,7 +164,9 @@ func (s *Sequences) pass(ctx context.Context) error {
 	return nil
 }
 
-// folder finds the sequences of one folder and writes what changed.
+// folder finds the sequences of one folder and writes what changed; only
+// those the finders are almost sure of are suggested. A folder dropped
+// from the library meanwhile is done with.
 func (s *Sequences) folder(ctx context.Context, dir c.DirID) error {
 	lib := s.core.Lib
 	in, err := lib.SequenceInputs(ctx, dir)
@@ -161,19 +177,7 @@ func (s *Sequences) folder(ctx context.Context, dir c.DirID) error {
 	if err != nil {
 		return err
 	}
-	pics, err := s.pictures(ctx, in)
-	if err != nil {
-		return err
-	}
-	nots, err := lib.SequenceNots(ctx, conv.Map(in, func(p c.SequenceInput) c.FileID { return p.ID }))
-	if err != nil {
-		return err
-	}
-	apart := map[c.DuplicatePair]bool{}
-	for _, p := range nots {
-		apart[p] = true
-	}
-	found, err := sequences.FindAll(ctx, s.finders, pics, func(a, b c.FileID) bool { return apart[c.PairOf(a, b)] })
+	found, err := s.find(ctx, in)
 	if err != nil {
 		return err
 	}
@@ -183,7 +187,29 @@ func (s *Sequences) folder(ctx context.Context, dir c.DirID) error {
 		}
 		s.core.SequencesChanged.Add(conv.Plain(planFiles(have, add))...)
 	}
-	return lib.LookedAtSequences(ctx, dir, s.with)
+	if err := lib.LookedAtSequences(ctx, dir, s.with); !errors.Is(err, c.ErrNoRow) {
+		return err
+	}
+	return nil
+}
+
+// find runs the finders over a folder's pictures, keeping apart those
+// the owner answered are, and keeps what they are sure of.
+func (s *Sequences) find(ctx context.Context, in []c.SequenceInput) ([]sequences.Joined, error) {
+	pics, err := s.pictures(ctx, in)
+	if err != nil {
+		return nil, err
+	}
+	nots, err := s.core.Lib.SequenceNots(ctx, conv.Map(in, func(p c.SequenceInput) c.FileID { return p.ID }))
+	if err != nil {
+		return nil, err
+	}
+	apart := map[c.DuplicatePair]bool{}
+	for _, p := range nots {
+		apart[p] = true
+	}
+	found, err := sequences.FindAll(ctx, s.finders, pics, func(a, b c.FileID) bool { return apart[c.PairOf(a, b)] })
+	return slices.DeleteFunc(found, func(j sequences.Joined) bool { return j.Confidence < c.SequenceSureAt }), err
 }
 
 // pictures are the folder's pictures with their image vectors, when the
@@ -225,25 +251,39 @@ func wholeVector(views []c.ViewVector) []float32 {
 // suggested unless one with the same pictures is there, which is kept,
 // with the chain's signals and finders when they changed. A chain that
 // meets one confirmed sequence offers it the chain's other pictures; one
-// that meets two is left.
+// that meets two is left. A confirmed sequence whose offered steps are
+// no longer those found is in drop, which takes them off, and offered
+// those found again.
 func foundPlan(have []c.Sequence, found []sequences.Joined) (drop []c.SequenceID, add []c.Sequence) {
 	confirmed := map[c.FileID]c.SequenceID{}
+	offered := map[c.SequenceID][]c.SequenceStep{}
 	suggested := map[string]c.Sequence{}
 	for _, s := range have {
-		if s.State == c.SequenceConfirmed {
-			for _, st := range s.Steps {
+		if s.State != c.SequenceConfirmed {
+			suggested[sequences.SetKey(s.Steps)] = s
+			continue
+		}
+		offered[s.ID] = nil
+		for _, st := range s.Steps {
+			if st.Offered {
+				offered[s.ID] = append(offered[s.ID], st)
+			} else {
 				confirmed[st.File] = s.ID
 			}
-		} else {
-			suggested[sequences.SetKey(s.Steps)] = s
 		}
 	}
 	kept := map[c.SequenceID]bool{}
+	offers := map[c.SequenceID][]c.SequenceStep{}
 	for _, f := range found {
-		if s, ok := chainPlan(f, confirmed, suggested, kept); ok {
+		s, offer, ok := chainPlan(f, confirmed, suggested, kept)
+		switch {
+		case offer:
+			offers[s.ID] = append(offers[s.ID], s.Steps...)
+		case ok:
 			add = append(add, s)
 		}
 	}
+	drop, add = offerPlan(offered, offers, add)
 	for _, s := range have {
 		if s.State == c.SequenceSuggested && !kept[s.ID] {
 			drop = append(drop, s.ID)
@@ -252,8 +292,27 @@ func foundPlan(have []c.Sequence, found []sequences.Joined) (drop []c.SequenceID
 	return drop, add
 }
 
-// chainPlan is what one chain adds; ok is false for nothing.
-func chainPlan(f sequences.Joined, confirmed map[c.FileID]c.SequenceID, suggested map[string]c.Sequence, kept map[c.SequenceID]bool) (c.Sequence, bool) {
+// offerPlan adds to the plan the confirmed sequences whose offered steps
+// change: their old ones go (drop), the ones found now are offered (add).
+func offerPlan(offered, offers map[c.SequenceID][]c.SequenceStep, add []c.Sequence) (drop []c.SequenceID, _ []c.Sequence) {
+	for _, id := range slices.Sorted(maps.Keys(offered)) {
+		now := offers[id]
+		if sequences.SetKey(now) == sequences.SetKey(offered[id]) {
+			continue
+		}
+		if len(offered[id]) > 0 {
+			drop = append(drop, id)
+		}
+		if len(now) > 0 {
+			add = append(add, c.Sequence{ID: id, Steps: now})
+		}
+	}
+	return drop, add
+}
+
+// chainPlan is what one chain adds: a suggested sequence, new or kept,
+// or steps offered to a confirmed one (offer); ok is false for nothing.
+func chainPlan(f sequences.Joined, confirmed map[c.FileID]c.SequenceID, suggested map[string]c.Sequence, kept map[c.SequenceID]bool) (_ c.Sequence, offer, ok bool) {
 	var free []c.SequenceStep
 	met := map[c.SequenceID]bool{}
 	for _, st := range f.Steps {
@@ -265,18 +324,18 @@ func chainPlan(f sequences.Joined, confirmed map[c.FileID]c.SequenceID, suggeste
 	}
 	switch {
 	case len(met) > 1 || len(free) == 0:
-		return c.Sequence{}, false
+		return c.Sequence{}, false, false
 	case len(met) == 1:
 		for id := range met {
-			return c.Sequence{ID: id, Steps: free}, true
+			return c.Sequence{ID: id, Steps: free}, true, true
 		}
 	}
 	if had, ok := suggested[sequences.SetKey(f.Steps)]; ok {
 		kept[had.ID] = true
 		same := had.FoundBy == f.FoundBy && c.FindersKey(had.FoundWith) == c.FindersKey(f.With)
-		return c.Sequence{ID: had.ID, FoundBy: f.FoundBy, FoundWith: f.With}, !same
+		return c.Sequence{ID: had.ID, FoundBy: f.FoundBy, FoundWith: f.With}, false, !same
 	}
-	return c.Sequence{Name: f.Name, FoundBy: f.FoundBy, FoundWith: f.With, State: c.SequenceSuggested, Steps: f.Steps}, true
+	return c.Sequence{Name: f.Name, FoundBy: f.FoundBy, FoundWith: f.With, State: c.SequenceSuggested, Steps: f.Steps}, false, true
 }
 
 // planFiles are the files whose step a plan may change: those of the

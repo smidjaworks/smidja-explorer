@@ -2,7 +2,8 @@
 // (board 88), drawn only for a picture in a sequence; folded, it says which
 // step this is. A suggested sequence says so, with how it was found after
 // it, and offers Confirm and Not a
-// sequence; a confirmed one with steps offered to it offers Confirm. The
+// sequence; a confirmed one with steps offered to it offers Confirm; any
+// offers Add a picture… (board 124). The
 // steps are a ReorderList in their order, each one's note its role, the
 // one shown current: a press shows it, a drag or Ctrl+Shift+Up and Down
 // moves it, and its menu opens it, gives its role, moves it or takes it
@@ -121,7 +122,7 @@ function SequenceSteps({ sequence, id }: SequenceStepsProps): JSX.Element {
 
 /** Whether the sequence waits for an answer: suggested, or with steps offered to it. */
 const offeredOf = (sequence: api.Sequence): number => sequence.steps.filter((st) => st.offered).length;
-const waits = (sequence: api.Sequence): boolean => sequence.state === "suggested" || offeredOf(sequence) > 0;
+export const waits = (sequence: api.Sequence): boolean => sequence.state === "suggested" || offeredOf(sequence) > 0;
 
 /** Suggested, or how many steps are offered, with how it was found; nothing for a confirmed one with none offered. */
 function SequenceState({ sequence }: SequenceAnswersProps): JSX.Element | null {
@@ -135,19 +136,24 @@ function SequenceState({ sequence }: SequenceAnswersProps): JSX.Element | null {
   );
 }
 
-/** Confirm, and Not a sequence for a suggested one; nothing for a confirmed one with none offered. */
-function SequenceAnswers({ sequence }: SequenceAnswersProps): JSX.Element | null {
-  if (!waits(sequence)) return null;
+/** Confirm, and Not a sequence for a suggested one, while it waits for an answer; then Add a picture… (board 124). */
+function SequenceAnswers({ sequence }: SequenceAnswersProps): JSX.Element {
+  const waiting = waits(sequence);
   return (
     <div class="viewer__actions">
-      <Button size="sm" variant="primary" onClick={() => void seq.confirm()}>
-        {t("sequence.confirm")}
-      </Button>
-      {sequence.state === "suggested" ? (
+      {waiting ? (
+        <Button size="sm" variant="primary" onClick={() => void seq.confirm()}>
+          {t("sequence.confirm")}
+        </Button>
+      ) : null}
+      {waiting && sequence.state === "suggested" ? (
         <Button size="sm" onClick={() => void seq.notSequence()}>
           {t("sequence.not")}
         </Button>
       ) : null}
+      <Button size="sm" icon="plus" onClick={() => seq.askPick(sequence.id, sequence.name)}>
+        {t("sequence.add")}
+      </Button>
     </div>
   );
 }
