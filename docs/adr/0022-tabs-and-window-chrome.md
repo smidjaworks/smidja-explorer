@@ -4,7 +4,7 @@ Status: Accepted; built in phase 1a.
 
 ## Context
 
-The design ([plan](../plan.md#ui-design)) has no menu bar or title bar, only a strip of tabs: folders and the tool screens (Queue, Settings, Review, Tags, Duplicates, Look-alikes, Models, History, the file log and the others).
+The design ([design/README.md](../../design/README.md)) has no menu bar or title bar, only a strip of tabs: folders and the tool screens (Queue, Settings, Review, Tags, Duplicates, Look-alikes, Models, History, the file log and the others).
 
 ## Decision
 

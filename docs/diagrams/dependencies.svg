@@ -93,7 +93,7 @@ text{fill:#e7ebf3}
 <text x="1365" y="439" class="s" text-anchor="middle">prebuilt, with decoders</text>
 <rect x="815" y="530" width="220" height="70" rx="6" class="node"/>
 <text x="925" y="561" class="t" text-anchor="middle">Package</text>
-<text x="925" y="579" class="s" text-anchor="middle">portable folder; installer later</text>
+<text x="925" y="579" class="s" text-anchor="middle">portable folder; NSIS installer</text>
 
 <!-- run-time sources -->
 <rect x="30" y="630" width="220" height="50" rx="25" class="ext"/>

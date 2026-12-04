@@ -8,11 +8,12 @@ Explorer is slow because it enumerates and reads files every time. The app needs
 
 ## Decision
 
-Three SQLite files in the data folder ([0017](0017-storage-layout-and-query-strategy.md)):
+Four SQLite files in the data folder ([0017](0017-storage-layout-and-query-strategy.md)):
 
 - **`library.db`**: everything except image bytes and embeddings: file index, folders, sources, batches, evidence, tags, aliases, captions, jobs and the full-text index (FTS5).
 - **`thumbs.db`**: thumbnails only ([0004](0004-thumbnail-cache-and-asset-handler.md)). Disposable.
-- **`vectors.db`**: embeddings ([0027](0027-embeddings-in-their-own-file.md)).
+- **`vectors.db`**: the images' embeddings and the look-alike groups ([0027](0027-embeddings-in-their-own-file.md)).
+- **`textvectors.db`**: the descriptions' embeddings by the text model, same schema ([0027](0027-embeddings-in-their-own-file.md), [0059](0059-model-contracts-and-search-by-meaning.md)).
 
 Rules:
 
@@ -21,7 +22,7 @@ Rules:
 - WAL mode; bulk writes in large transactions.
 - Similarity search is a brute-force scan in Go over vectors held in memory.
 
-Schema principles are in [0017](0017-storage-layout-and-query-strategy.md); the table list is in the [plan](../plan.md#data-model).
+Schema principles are in [0017](0017-storage-layout-and-query-strategy.md); the table list is in [build.md](../build.md#the-databases).
 
 ## Alternatives considered
 

@@ -1,6 +1,6 @@
 # UI components
 
-The design system "Atelier Paper" ported to Preact ([ADR 0023](../../../docs/adr/0023-ui-foundation-and-design-system.md)). The source is `design/system/project/` (version 2 of `tokens.json`; the 51 components and 56 icons of design rounds A, B, 4c, 4d, 4 and 4e, of the owner's feedback of 2026-12-03, of review round 4, boards 100 and 101, and of board 104). A component keeps the design system's name, props and class names, so its stylesheet applies unchanged.
+The design system "Atelier Paper" ported to Preact ([ADR 0023](../../../docs/adr/0023-ui-foundation-and-design-system.md)). The source is `design/system/project/` (version 2 of `tokens.json`; the 53 components and 56 icons of design rounds A, B, 4c, 4d, 4 and 4e, of the owner's feedback of 2026-12-03, of review round 4, boards 100 and 101, and of board 104). A component keeps the design system's name, props and class names, so its stylesheet applies unchanged.
 
 ## Files
 
@@ -110,6 +110,7 @@ Where the port differs from the design system (whose typings list every prop nam
 - `Menu` stops the keys pressed on its items, so the keys of the window (Delete, letters, Ctrl+A) do not act on what lies under an open menu.
 - `Checkbox` is a native `input` under the design system's box and `Dialog` a native modal `dialog`, where the design system has a `button` and a `div`; their rules are in `extra.css`.
 - `ListRow` belongs inside an element with `role="table"`; its header cells are column headers.
+- `DragHint` takes the pointer as one `at` point where the design system takes `x` and `y`; `Popover` adds `at`, where it floats (the pointer or under its control); `ListRow` adds `place` and `rowIndex`, its place in a `Table` and in a virtual one.
 - `SegmentedControl` takes its options as `SegmentOption`s only, without the design system's plain strings and `defaultValue`. Every other prop named here is in the design system's typings and component pages.
 
 ## Rules
