@@ -1,4 +1,4 @@
-// Import from a folder as it is drawn (design board 54), over a fake API:
+// Import from a folder as it is drawn (design boards 54 and 116), over a fake API:
 // the first dialog with the kinds of the levels, a refusal, the files already
 // there asked about once, the preview that waits for every name's answer,
 // the result, and the question before an undo.
@@ -59,12 +59,14 @@ describe("import from a folder", () => {
     fake.pick("E:\\Downloads\\gallery-dl");
     fake.fileWork.levels = {
       from: "",
-      levels: [{ names: ["ixy", "mori_k", "sakimichan", "a", "b"], kind: "artist" }],
+      levels: [{ names: ["ixy", "mori_k", "sakimichan", "wlop", "krenz", "ruan_jia", "a", "b"], kind: "artist" }],
       byNames: true,
     };
     draw();
     await fi.begin("D:\\Refs\\Artists", "pick");
-    await vi.waitFor(() => expect(screen.getByText("ixy, mori_k, sakimichan and 2 more")).toBeDefined());
+    await vi.waitFor(() =>
+      expect(screen.getByText("ixy, mori_k, sakimichan, wlop, krenz, ruan_jia and 2 more")).toBeDefined(),
+    );
     fireEvent.submit(screen.getByRole("textbox", { name: "Tags for every file" }).closest("form") ?? document.body);
     fireEvent.input(screen.getByRole("textbox", { name: "Tags for every file" }), {
       target: { value: "series:Genshin Impact" },
@@ -97,6 +99,24 @@ describe("import from a folder", () => {
       ).toBeDefined(),
     );
     expect(fi.choices.value).not.toBeNull();
+    // Under Into, the picker it is about (board 116, D4)
+    const error = screen.getByText("Choose a folder in the library. Files imported elsewhere would not be tagged.");
+    expect(error.closest(".ap-inline-error, [role='alert']")?.previousElementSibling?.textContent).toContain("Into");
+  });
+
+  it("says why From was refused under From, in a dialog at the measure in two groups a side (board 116)", async () => {
+    fake.pick("E:\\Downloads\\gallery-dl");
+    fake.fileWork.planRefusal = "import_from_into";
+    draw();
+    await fi.begin("E:\\Sorted", "pick");
+    const dialog = screen.getByRole("dialog", { name: "Import a folder, with tags" });
+    expect(dialog.style.width).toBe("820px");
+    const headings = [...dialog.querySelectorAll(".folder-import__column")].map((c) => c.textContent);
+    expect(headings[0]).toContain("From and into");
+    expect(headings[1]).toContain("Tags for every file");
+    fireEvent.click(button("Look through the folder"));
+    const error = await screen.findByText("This folder is inside Into, or holds it. Choose another.");
+    expect(error.closest(".ap-inline-error, [role='alert']")?.previousElementSibling?.textContent).toContain("From");
   });
 
   it("asks once about the files already there, then waits for every name's answer", async () => {
@@ -109,6 +129,12 @@ describe("import from a folder", () => {
     expect(within(sameTable).getAllByRole("columnheader")[2]?.className).toContain("is-end");
     fireEvent.click(button("Import them too"));
     await vi.waitFor(() => expect(screen.getByText("Import 10 files into Artists?")).toBeDefined());
+    // The four counts lead as Facts, the names beside the folders made (board 116, D5)
+    const preview = screen.getByRole("dialog", { name: "Import 10 files into Artists?" });
+    expect(preview.style.width).toBe("820px");
+    const facts = [...preview.querySelectorAll(".ap-fact dt")].map((d) => d.textContent);
+    expect(facts).toEqual(["Found", "Skipped", "Copied", "Free on D:"]);
+    expect(preview.querySelector(".folder-import__side .folder-import__scroll [role='table']")).not.toBeNull();
     expect(screen.getByText("ixy, a character tag")).toBeDefined();
     expect(screen.getByText("Needs your answer: a series tag has this name")).toBeDefined();
     expect(button("Import 10 files").hasAttribute("disabled")).toBe(true);

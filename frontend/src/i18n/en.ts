@@ -229,6 +229,11 @@ export const en = defineMessages({
 
   // The three ways to draw a folder
   "view.grid": "Grid",
+  "view.cards": "Cards",
+  "card.facts": "{width} × {height} · {type} · {size}",
+  "card.facts.noPixels": "{type} · {size}",
+  "card.added": "Added {date}",
+  "card.changed": "Changed {date}",
   "view.list": "List",
   "view.details": "Details",
 
@@ -1560,7 +1565,7 @@ export const en = defineMessages({
   "key.fullScreen": "F11, Enter",
   "key.navigator": "N",
   "key.back": "Esc",
-  "key.views": "Ctrl 1, Ctrl 2, Ctrl 3",
+  "key.views": "Ctrl 1, Ctrl 2, Ctrl 3, Ctrl 4",
   "key.size": "Ctrl +, Ctrl -",
   "key.settings": "Ctrl ,",
   "key.descriptions": "Ctrl Shift D",
@@ -1826,7 +1831,7 @@ export const en = defineMessages({
   "help.tag": "Add a tag",
   "help.confirmAll": "Confirm all suggested on the file",
   "help.back": "Leave full screen, then back to the grid",
-  "help.views": "Grid, list, details",
+  "help.views": "Grid, list, details, cards",
   "help.size": "Bigger, smaller thumbnails",
   "help.settings": "Settings",
   "help.descriptions": "Descriptions",
@@ -2258,6 +2263,9 @@ export const en = defineMessages({
   "folderImport.copies":
     "The files are copied; the folder you import from stays as it is. Its subfolders come along: the files go to {path}\\…",
   "folderImport.same": "Files already in {path}",
+  "folderImport.same.hint":
+    "The same size and MD5. Skipped, they are listed when the import ends; Ask me shows the list once, before anything is copied.",
+  "folderImport.places": "From and into",
   "folderImport.same.skip": "Skip them",
   "folderImport.same.ask": "Ask me",
   "folderImport.tags": "Tags for every file",
@@ -2294,26 +2302,18 @@ export const en = defineMessages({
   "folderImport.preview.go": { one: "Import {count} file", other: "Import {count} files" },
   "folderImport.batchLabel": "Imported from {name}",
   "folderImport.plan.found": "Found",
-  "folderImport.plan.foundValue": {
-    one: "{count} file in {folders} folders, {size}",
-    other: "{count} files in {folders} folders, {size}",
-  },
   "folderImport.plan.skipped": "Skipped",
-  "folderImport.plan.same": {
-    one: "{count} file already in {path}, the same size and MD5",
-    other: "{count} files already in {path}, the same size and MD5",
-  },
+  "folderImport.fact.foundNote": { one: "in {count} folder, {size}", other: "in {count} folders, {size}" },
+  "folderImport.fact.skippedNote": "already in {path}",
+  "folderImport.fact.freeOn": "Free on {drive}",
+  "folderImport.fact.free": "Free space",
+  "folderImport.fact.freeNote": "after the copy {size}",
   "folderImport.plan.twinsLabel": "Twins",
   "folderImport.plan.twins": {
     one: "{count} file twice in {name}: the first is copied",
     other: "{count} files twice in {name}: the first is copied",
   },
   "folderImport.plan.copiedLabel": "Copied",
-  "folderImport.plan.copied": { one: "{count} file, {size}", other: "{count} files, {size}" },
-  "folderImport.plan.copiedFree": {
-    one: "{count} file, {size}. The drive has {free} free",
-    other: "{count} files, {size}. The drive has {free} free",
-  },
   "folderImport.plan.into": { one: "{path}, with {count} folder made", other: "{path}, with {count} folders made" },
   "folderImport.plan.forAll": "On every file",
   "folderImport.plan.fromNames": "From the names",

@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner's ideas of 2026-12-03 (docs/plan.md, "for 2026-12-04"): the browse grid nearer the comparison screen's look, Duplicates' cards side by side. Three readings of "nearer", side by side. Drawn 2026-12-04 -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Drawn 2026-12-04 from the owner's ideas: what &quot;the browse grid nearer the comparison screen's look&quot; could mean, three options side by side, with a recommendation. Nothing built" style="display: flex">To be agreed</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Drawn 2026-12-04 from the owner's ideas; agreed with the owner 2026-12-04, every recommendation (A, a Cards view; C later), and built 2026-12-04: CardsView.tsx, FileCard.tsx, cards.ts, FoundTiles.tsx, foundview.ts. Ctrl+4 chooses Cards, after the three keys the views had; the results take a View of Grid and Cards above them, one choice for the three screens. A card says the date of the order's first date field, else Added" style="display: flex">Agreed and built</x-import></div>
 
 <!-- What the comparison look is, and the grid today -->
 <div style="flex: 1 1 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px; align-items: start">
@@ -109,8 +109,8 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="To be agreed with the owner" style="display: block"></x-import>
-<sc-for list="{{decide}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed with the owner 2026-12-04, every recommendation" style="display: block"></x-import>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Agreed:</span> {{q.rec}}</span></sc-for>
 </div>
 </div>
 
@@ -169,14 +169,14 @@ const cmpRows = [
   { key: 'c', cells: ['C. Compare picked', 'Yes, for the picked files only', 'The grid unchanged', 'Most'] },
 ];
 const rules = [
-  { n: '1', text: 'Cards is a fourth view in the toolbar\'s View, after Grid; kept per folder as the view is (ADR 0020), and in a saved view.' },
+  { n: '1', text: 'Cards is a fourth view in the toolbar\'s View, after Grid; kept per folder as the view is (ADR 0020), and in a saved view. Ctrl+4 chooses it, after Ctrl+1 to Ctrl+3 for Grid, List and Details.' },
   { n: '2', text: 'A card is the design system\'s Card: raised, radius-md, space-3 padding, space-2 between what it holds; cards side by side space-2 apart, no shadow.' },
   { n: '3', text: 'In it: the picture as the grid draws it (GridTile, 4:3 at the tile size, the medium badge, the heart and Find similar in its corner), the name, one line of facts in count type (pixels · type · bytes), the date of the sort\'s field (Added, Changed, Taken), and the tags as Settings › Tags says for the tiles.' },
   { n: '4', text: 'The tile-size slider and Ctrl+ and Ctrl− size the picture; a card is the picture\'s width plus its padding, as many to a row as fit.' },
   { n: '5', text: 'Picking is the grid\'s: the ring of a picked card is drawn round the card, not the picture, as Duplicates\' picked copies (board 107); the keys, Shift and Ctrl, the selection bar and the menus as the grid (ADR 0060).' },
   { n: '6', text: 'Folders keep their FolderTiles above the cards, as in the grid; date groups (board 30) group cards the same way.' },
   { n: '7', text: 'No buttons at a card\'s foot: what a file offers is in its menu and the selection bar, as in the grid.' },
-  { n: '8', text: 'Find similar, palette and look-alike results take Cards too, once agreed, since they share the grid (board 66).' },
+  { n: '8', text: 'Find similar, palette and look-alike results take Cards too, since they share the grid (board 66): a View of Grid and Cards above the results, one choice for the three screens, kept for the session; a card there says when the file was added, its caption (the likeness and reason, or the palette\'s strip) under its words.' },
 ];
 const decide = [
   { n: 'D1', text: 'Which reading of "nearer the comparison\'s look": A, a Cards view; B, facts under the grid\'s pictures; C, Compare the picked files; or more than one?', rec: 'A: it is the comparison\'s look for any folder, one press away, while the dense grid stays the default for finding by eye; built from Card, GridTile and Chip with nothing new.' },

@@ -5,7 +5,7 @@ A question that must be answered before going on.
 - Buttons sit bottom right: Cancel (quiet), then the action (primary) named after what it does.
 - Only for actions that cannot be undone from a toast, or that touch many files.
 - A wide dialog (`width`) holds a reference rather than a question, such as the keyboard help: its body in `text`, `Close` as its one button (`cancel`), no primary (round 4c).
-- A form dialog (`width` at `measure`, 820px) holds a form of several groups that would be cramped at 440px, such as the folder import (board 116, to be agreed): each group under a level 4 Heading, the groups in two columns of at least `column-md`, `space-4` apart, one column under `narrow`. Its buttons stay those of a question: Cancel, then the action named after what it does.
+- A form dialog (`width` at `measure`, 820px) holds a form of several groups that would be cramped at 440px, such as the folder import (board 116): each group under a level 4 Heading, the groups in two columns of at least `column-md`, `space-4` apart, one column under `narrow`. Its buttons stay those of a question: Cancel, then the action named after what it does.
 
 ## Props
 

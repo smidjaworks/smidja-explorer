@@ -396,6 +396,7 @@ const commands: Readonly<Record<Command, () => void>> = {
   "view.grid": () => s.setView("grid"),
   "view.list": () => s.setView("list"),
   "view.details": () => s.setView("details"),
+  "view.cards": () => s.setView("cards"),
   groupPrevious: () => stepGroup(-1),
   groupNext: () => stepGroup(1),
   togglePin: () => void pins.togglePinned(pinTargets()),
