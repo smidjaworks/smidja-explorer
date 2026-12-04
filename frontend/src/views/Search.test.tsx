@@ -60,7 +60,7 @@ describe("the strip, the order and the results", () => {
     fireEvent.input(field, { target: { value: "file" } });
     const strip = await screen.findByRole("group", { name: "Where to search" });
     expect(screen.queryByRole("group", { name: "Which files" })).toBeNull(); // the expanded view's choice gives way
-    expect(within(strip).getByRole("button", { name: "And below" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(strip).getByRole("button", { name: "With subfolders" }).getAttribute("aria-pressed")).toBe("true");
     expect(await screen.findByText("64 files match in Pictures and the folders below it")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Search the whole library/ })).toBeNull(); // it would find no more
     fireEvent.click(within(strip).getByRole("button", { name: "This folder" }));
@@ -90,7 +90,7 @@ describe("the strip, the order and the results", () => {
   it("says nothing matches where it looked, with the way to the whole library", async () => {
     const { s, field } = await drawn();
     fireEvent.input(field, { target: { value: "nothing" } });
-    expect(await screen.findByText("Nothing matches in Pictures and below")).toBeTruthy();
+    expect(await screen.findByText("Nothing matches in Pictures and its subfolders")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Search the whole library" }));
     await vi.waitFor(() => expect(s.searched.value.search.scope).toBe("library"));
     expect(await screen.findByText("Nothing matches in the library")).toBeTruthy();

@@ -20,11 +20,11 @@ describe("Make a sequence in the browse grid's bar", () => {
     s.selection.value = sel.only(count() - 1); // the last entry, a file
     render(<SelectionActions />);
     const names = (): (string | null)[] => screen.getAllByRole("button").map((x) => x.textContent);
-    expect(names()).not.toContain("Make a sequence");
+    const sequence = (): number => names().findIndex((n) => n?.startsWith("Make a sequence") ?? false);
+    expect(sequence()).toBe(-1);
     s.selection.value = sel.all(sel.none, count());
-    await vi.waitFor(() => expect(names()).toContain("Make a sequence"));
-    const shown = names();
-    expect(shown.indexOf("Make a sequence")).toBe(shown.indexOf("Add to a collection") + 1);
+    await vi.waitFor(() => expect(sequence()).toBeGreaterThan(-1));
+    expect(sequence()).toBe(names().indexOf("Add to a collection") + 1);
   });
 });
 

@@ -83,7 +83,7 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Nothing has the colour</span>
-<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="palette" title="No images with these colours in Environments and below" action="Search the whole library" style="display: block">Near shades count already. Try one colour fewer, or one picked from a picture.</x-import>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="palette" title="No images with these colours in Environments and its subfolders" action="Search the whole library" style="display: block">Near shades count already. Try one colour fewer, or one picked from a picture.</x-import>
 <span style="color: var(--mute)">Board 37's empty state with the palette icon; in the whole library the button is gone and the title says "in the library".</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -104,7 +104,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" title="8. The results: the browser's grid, each tile with its palette under it" style="display: block">The search stays where every search is: the browser, board 37's scope strip and sort. A colour narrows like a tag. While a colour is in the line, each tile shows its palette as a thin strip under its name, the band of the colour found marked, so it is plain why it matched.</x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 10px; background: var(--raised)">
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,And below,Whole library" default-value="And below" aria-label="Where to search"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,With subfolders,Whole library" default-value="With subfolders" aria-label="Where to search"></x-import>
 <span style="color: var(--mute)">318 images have both colours in Environments and the folders below it</span>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" style="margin-left: auto">Search the whole library: 2,904</x-import>
 </div>

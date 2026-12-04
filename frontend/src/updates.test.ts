@@ -3,7 +3,17 @@
 import { describe, expect, it, vi } from "vitest";
 import * as api from "./api";
 import { updateStatusOf } from "./test/fakeApi";
-import { downloadFailedText, failedInstallText, failedText, offered, read, refused, rowText, start, status } from "./updates";
+import {
+  downloadFailedText,
+  failedInstallText,
+  failedText,
+  offered,
+  read,
+  refused,
+  rowText,
+  start,
+  status,
+} from "./updates";
 import { t } from "./i18n";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());

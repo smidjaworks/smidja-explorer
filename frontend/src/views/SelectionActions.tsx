@@ -1,38 +1,65 @@
 // The bar at the foot of a grid of files while something is picked (boards
 // 41, 83, 112): how many of how many, Show in Explorer for one, with files
-// among it Find similar, Tags, Add to favourites, Add to a collection and
-// Make a sequence of two or more in the browse grid (board 117), and
-// Describe now while a description model is in use, then Copy path, the
-// screen's own buttons, and Clear. One view for the browse grid, Find
-// similar, Palette like and a look-alike group, handed the files picked.
+// among it Find similar (with images among them, greyed with the reason
+// while it cannot run, as the menu has it), Tags, Add to favourites, Add to
+// a collection and Make a sequence of two or more in the browse grid
+// (board 117), Suggest tags while an image similarity model is in use and
+// Describe now while a description model is, then Copy path, the screen's
+// own buttons, and Clear. One view for the browse grid, Find similar,
+// Palette like and a look-alike group, handed the files picked.
 
 import type { ComponentChildren, JSX } from "preact";
 import * as act from "../actions";
+import type { FileRow } from "../api";
 import * as describing from "../describing";
 import * as meta from "../metafiles";
 import { t } from "../i18n";
 import * as picked from "../pickedfiles";
 import { size } from "../selection";
 import * as s from "../state";
+import * as suggesting from "../suggesting";
 import { Button, SelectionBar } from "../ui";
 import { PickerButton } from "./CollectionPicker";
+import { similarOffer } from "./pictureLines";
 
 export interface FileButtonsProps {
   /** The files picked, by ID. */
   files: readonly number[];
+  /** The rows of those the screen has, to tell images from other files. */
+  rows: readonly FileRow[];
   onFindSimilar: () => void;
   /** Make a sequence of the files picked, in the grid's order; only the browse grid gives it (board 117). */
   onMakeSequence?: (() => void) | undefined;
 }
 
-/** Find similar or Find images like these (board 25), Tags, Add to favourites (or take out, when every one is in), Add to a collection, Describe now (board 83) and Write metadata files… (board 118). */
-function FileButtons({ files, onFindSimilar, onMakeSequence }: FileButtonsProps): JSX.Element {
+export interface SimilarButtonProps {
+  files: readonly number[];
+  rows: readonly FileRow[];
+  onFindSimilar: () => void;
+}
+
+/** Find similar or Find images like these (board 25), by the images picked: none with no image, greyed with the reason while it cannot run, as the menu's line. */
+function SimilarButton({ files, rows, onFindSimilar }: SimilarButtonProps): JSX.Element | null {
+  const offer = similarOffer(files, rows);
+  if (!offer) return null;
+  return (
+    <Button
+      size="sm"
+      disabled={offer.off !== undefined}
+      {...(offer.off ? { title: offer.off } : {})}
+      onClick={onFindSimilar}
+    >
+      {offer.label}
+    </Button>
+  );
+}
+
+/** Find similar, Tags, Add to favourites (or take out, when every one is in), Add to a collection, Make a sequence of {count}, Suggest tags (boards 27, 91), Describe now (board 83) and Write metadata files… (board 118), as the menu offers them. */
+function FileButtons({ files, rows, onFindSimilar, onMakeSequence }: FileButtonsProps): JSX.Element {
   const every = picked.allFavourite(files);
   return (
     <>
-      <Button size="sm" onClick={onFindSimilar}>
-        {files.length > 1 ? t("action.findLikeThese") : t("action.findSimilar")}
-      </Button>
+      <SimilarButton files={files} rows={rows} onFindSimilar={onFindSimilar} />
       <Button size="sm" icon="tag" onClick={() => picked.editTags(files)}>
         {t("tags.title")}
       </Button>
@@ -42,7 +69,12 @@ function FileButtons({ files, onFindSimilar, onMakeSequence }: FileButtonsProps)
       <PickerButton label={t("action.addToCollection")} files={() => files} />
       {onMakeSequence && files.length >= 2 ? (
         <Button size="sm" onClick={onMakeSequence}>
-          {t("action.makeSequence")}
+          {t("action.makeSequenceOf", { count: files.length })}
+        </Button>
+      ) : null}
+      {suggesting.offered() ? (
+        <Button size="sm" onClick={() => void suggesting.suggestTags(files)}>
+          {t("action.suggestTags")}
         </Button>
       ) : null}
       {describing.inUse() ? (
@@ -63,6 +95,8 @@ export interface FilesBarProps {
   "aria-label": string;
   /** The files picked, by ID; the file buttons show while there is one. */
   files: readonly number[];
+  /** The rows of the files picked the screen has, to tell images from other files. */
+  rows: readonly FileRow[];
   onFindSimilar: () => void;
   /** Make a sequence, from two files picked; only the browse grid gives it. */
   onMakeSequence?: (() => void) | undefined;
@@ -79,6 +113,7 @@ export function FilesBar({
   summary,
   "aria-label": ariaLabel,
   files,
+  rows,
   onFindSimilar,
   onMakeSequence,
   onReveal,
@@ -94,7 +129,7 @@ export function FilesBar({
         </Button>
       ) : null}
       {files.length > 0 ? (
-        <FileButtons files={files} onFindSimilar={onFindSimilar} onMakeSequence={onMakeSequence} />
+        <FileButtons files={files} rows={rows} onFindSimilar={onFindSimilar} onMakeSequence={onMakeSequence} />
       ) : null}
       <Button size="sm" onClick={onCopyPath}>
         {t("action.copyPath")}
@@ -111,11 +146,13 @@ export function FilesBar({
 export function SelectionActions(): JSX.Element | null {
   const count = size(s.selection.value);
   if (count === 0) return null;
+  const asked = act.similarAsked(act.selectedFiles());
   return (
     <FilesBar
       summary={t("selection.count", { count, total: act.count() })}
       aria-label={t("selection.label")}
-      files={act.selectedFiles()}
+      files={asked.files}
+      rows={asked.rows}
       onFindSimilar={act.findSimilar}
       onMakeSequence={act.makeSequence}
       onReveal={count === 1 ? act.reveal : undefined}

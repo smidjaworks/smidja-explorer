@@ -39,7 +39,7 @@ body{margin:0}
 </div>
 
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 10px; background: var(--panel)">
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,And below,Whole library" default-value="And below" aria-label="Where to search"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,With subfolders,Whole library" default-value="With subfolders" aria-label="Where to search"></x-import>
 <span style="color: var(--mute)">214 files match in Armor and the folders below it</span>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" style="margin-left: auto">Search the whole library: 1,086</x-import>
 </div>
@@ -98,7 +98,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Nothing matches</span>
-<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="search" title="Nothing matches in Armor and below" action="Search the whole library" style="display: block; margin: auto 0">Try fewer words, or arm* for words that start with arm.</x-import>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="search" title="Nothing matches in Armor and its subfolders" action="Search the whole library" style="display: block; margin: auto 0">Try fewer words, or arm* for words that start with arm.</x-import>
 <span style="color: var(--mute)">In the whole library the button is gone and the title says "in the library".</span>
 </div>
 

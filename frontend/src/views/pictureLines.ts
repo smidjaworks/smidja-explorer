@@ -27,17 +27,30 @@ function paletteLine(asked: readonly number[], rows: readonly api.FileRow[]): Me
   return [{ value: "palette", label: t("action.likePalette"), hint: t("key.palette") }];
 }
 
-/** "Find similar" on one, "Find images like these" on several; disabled with the reason as its hint while it cannot run; none for files that are not images. */
-function similarLine(asked: readonly number[], rows: readonly api.FileRow[]): MenuEntry<PictureCommand>[] {
+/** Find similar as the menu and the selection bar offer it: its label by the images among the files, and why it cannot run (the reason) while it cannot. */
+export interface SimilarOffer {
+  label: string;
+  /** Why it cannot run now; undefined while it can. */
+  off: string | undefined;
+}
+
+/** "Find similar" on one image, "Find images like these" on several; with the reason while it cannot run; null for files that are not images. */
+export function similarOffer(asked: readonly number[], rows: readonly api.FileRow[]): SimilarOffer | null {
   const files = fs.findable(asked, rows);
-  if (files.length === 0) return [];
-  const label = t(files.length > 1 ? "action.findLikeThese" : "action.findSimilar");
+  if (files.length === 0) return null;
   const block = fs.blockOf(files);
-  if (block) {
-    const hint = offHint(block);
-    return [{ value: "similar", label, hint, disabled: true }];
-  }
-  return [{ value: "similar", label, hint: t("key.similar") }];
+  return {
+    label: t(files.length > 1 ? "action.findLikeThese" : "action.findSimilar"),
+    off: block ? offHint(block) : undefined,
+  };
+}
+
+/** Find similar as a line of the menu: disabled with the reason as its hint while it cannot run; none for files that are not images. */
+function similarLine(asked: readonly number[], rows: readonly api.FileRow[]): MenuEntry<PictureCommand>[] {
+  const offer = similarOffer(asked, rows);
+  if (!offer) return [];
+  if (offer.off !== undefined) return [{ value: "similar", label: offer.label, hint: offer.off, disabled: true }];
+  return [{ value: "similar", label: offer.label, hint: t("key.similar") }];
 }
 
 /**

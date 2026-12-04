@@ -10,8 +10,8 @@ const copy = (path: string, madeMs: number) => ({ path, kind: "scheduled", madeM
 
 describe("startup", () => {
   it("leaves the copies that failed their check out of the other copies", () => {
-    const all = [copy("C:\d\a.bak", 3), copy("C:\d\b.bak", 2), copy("C:\d\c.bak", 1)];
-    expect(otherCopies(all, new Set(["C:\d\a.bak"])).map((c) => c.path)).toEqual(["C:\d\b.bak", "C:\d\c.bak"]);
-    expect(otherCopies(all, new Set(["C:\d\a.bak", "C:\d\b.bak"])).map((c) => c.path)).toEqual(["C:\d\c.bak"]);
+    const all = [copy("D:/data/a.bak", 3), copy("D:/data/b.bak", 2), copy("D:/data/c.bak", 1)];
+    expect(otherCopies(all, new Set(["D:/data/a.bak"])).map((c) => c.path)).toEqual(["D:/data/b.bak", "D:/data/c.bak"]);
+    expect(otherCopies(all, new Set(["D:/data/a.bak", "D:/data/b.bak"])).map((c) => c.path)).toEqual(["D:/data/c.bak"]);
   });
 });

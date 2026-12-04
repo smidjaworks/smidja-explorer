@@ -50,7 +50,12 @@ function TagFinder(): JSX.Element {
         <div class="choosetags__list" role="group" aria-label={t("tags.choose.found")}>
           {found.length === 0 ? <span class="hint">{t("tags.choose.none")}</span> : null}
           {found.map((tag) => (
-            <Checkbox key={tag.id} label={shownTagName(tag)} checked={false} onChange={() => void show.togglePin(tag.id)} />
+            <Checkbox
+              key={tag.id}
+              label={shownTagName(tag)}
+              checked={false}
+              onChange={() => void show.togglePin(tag.id)}
+            />
           ))}
         </div>
       )}

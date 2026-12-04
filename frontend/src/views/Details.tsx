@@ -148,10 +148,12 @@ const blanks = (): ListCell[] => {
 
 /** The names of the owner's tags on a file as the app shows them (a shipped medium in the app's language), A to Z. */
 export function tagNames(r: FileRow): string {
-  const names = (r.tags ?? []).map((id) => {
-    const tag = tagging.tagById(id);
-    return tag ? shownTagName(tag) : "";
-  }).filter((n) => n !== "");
+  const names = (r.tags ?? [])
+    .map((id) => {
+      const tag = tagging.tagById(id);
+      return tag ? shownTagName(tag) : "";
+    })
+    .filter((n) => n !== "");
   return t("tags.list", { names: formatList(names.sort((a, b) => a.localeCompare(b))) });
 }
 

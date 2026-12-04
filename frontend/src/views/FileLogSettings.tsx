@@ -64,7 +64,7 @@ function FileLogWhere({ info }: FileLogWhereProps): JSX.Element {
         {t("settings.fileLog.open")}
       </Button>
       <Button variant="plain" size="sm" onClick={fl.reveal}>
-        {t("settings.fileLog.show")}
+        {t("action.reveal")}
       </Button>
     </div>
   );
