@@ -76,6 +76,7 @@ Past tense: `byl přesunut` / `byly přesunuty` / `bylo přesunuto` / `bylo pře
 | site                            | web                                     | sites: weby                                                      |
 | post                            | příspěvek                               |                                                                  |
 | batch                           | dávka                                   | a batch's label: popisek dávky                                   |
+| sequence, step                  | sekvence, krok                          | the roles of a step: skica, linie, základní barvy, stínování, finální |
 | collection                      | kolekce                                 |                                                                  |
 | saved view                      | uložené zobrazení                       |                                                                  |
 | pin, pinned                     | připnout, připnuté                      |                                                                  |

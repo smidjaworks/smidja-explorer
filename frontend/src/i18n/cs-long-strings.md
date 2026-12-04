@@ -59,6 +59,7 @@ The labels and buttons of `cs.ts` (three words or fewer in English) whose Czech 
 | `key.name.up`                  | Up                      | Šipka nahoru                        | 600 %  |
 | `key.pinUp`                    | Ctrl Shift Up           | Ctrl Shift Šipka nahoru             | 177 %  |
 | `key.stepImage`                | Left, Right             | Šipka vlevo, Šipka vpravo           | 227 %  |
+| `key.stepSequence`             | Up, Down                | Šipka nahoru, Šipka dolů            | 300 %  |
 | `key.up`                       | Alt Up                  | Alt Šipka nahoru                    | 267 %  |
 | `lines.unused.detail`          | No model chosen         | Není zvolen žádný model             | 153 %  |
 | `lookalikes.fact.model`        | Made with               | Vytvořeno modelem                   | 189 %  |
@@ -112,6 +113,9 @@ The labels and buttons of `cs.ts` (three words or fewer in English) whose Czech 
 | `search.field.keyword`         | Keyword                 | Klíčové slovo                       | 186 %  |
 | `search.field.sidecar_artist`  | Sidecar artist          | Autor z doprovodného souboru        | 200 %  |
 | `search.field.sidecar_tag`     | Sidecar                 | Doprovodný soubor                   | 243 %  |
+| `sequence.foundBy.owner`       | made by you             | vytvořili jste ji vy                | 182 %  |
+| `sequence.menu.earlierKey`     | Ctrl+Shift+Up           | Ctrl+Shift+Šipka nahoru             | 177 %  |
+| `sequence.menu.later`          | Move later              | Posunout později                    | 160 %  |
 | `settings.background.battery`  | Pause on battery        | Pozastavit při napájení z baterie   | 206 %  |
 | `settings.fileLog`             | File log                | Protokol souborů                    | 200 %  |
 | `settings.fileLog.show`        | Show in Explorer        | Zobrazit v Průzkumníkovi            | 150 %  |
