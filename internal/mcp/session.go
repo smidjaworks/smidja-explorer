@@ -71,7 +71,7 @@ func (ss *session) guard(ctx context.Context, t Tool, args any, run func(context
 	call.Files, call.Values = filesOf(out, named), valuesOf(out)
 	call.Result = "ok"
 	if err != nil {
-		e := codeOf(err)
+		e := ErrorOf(err)
 		call.Result, call.Values = e.Code, refusalValues(e)
 		err = wireError{e}
 		if e.Code == CodeOff {

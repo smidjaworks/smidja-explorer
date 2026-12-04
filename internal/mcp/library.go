@@ -9,6 +9,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/instance"
+	"reflib/internal/shape"
 )
 
 // Library is all the tools reach: the app's own data about the files of
@@ -68,22 +69,15 @@ const (
 	CodeOff         = instance.CodeOff
 	CodeReadOnly    = "read_only"
 	CodeToolOff     = "tool_off"
-	CodeNotFound    = "not_found"
-	CodeUnknownTag  = "unknown_tag"
-	CodeInvalid     = "invalid"
-	CodeUnavailable = "unavailable"
-	CodeInternal    = "internal"
+	CodeNotFound    = shape.CodeNotFound
+	CodeUnknownTag  = shape.CodeUnknownTag
+	CodeInvalid     = shape.CodeInvalid
+	CodeUnavailable = shape.CodeUnavailable
+	CodeInternal    = shape.CodeInternal
 )
 
 // Error is a refusal or a failure as the client gets it.
-type Error struct {
-	Code    string   `json:"error"`
-	Message string   `json:"message"`
-	Name    string   `json:"name,omitempty"`    // the file or tag it is about
-	Closest []string `json:"closest,omitempty"` // unknown_tag: the nearest names the library has
-}
-
-func (e *Error) Error() string { return e.Code + ": " + e.Message }
+type Error = shape.Error
 
 // Fail is an Error.
 func Fail(code, message string) *Error { return &Error{Code: code, Message: message} }
@@ -94,8 +88,9 @@ func NotFound(name string) *Error {
 	return &Error{Code: CodeNotFound, Message: "no such file or tag", Name: name}
 }
 
-// codeOf is an error's code; internal for one that is not an Error.
-func codeOf(err error) *Error {
+// ErrorOf is an error as a client is told it: its code, internal for one
+// that is neither an Error nor one of the app's codes a client is told.
+func ErrorOf(err error) *Error {
 	var e *Error
 	if errors.As(err, &e) {
 		return e

@@ -1,6 +1,6 @@
 # 0028: A command line and an MCP server over the same core
 
-Status: Accepted (2026-12-03), phase 7. The owner set MCP's scope: "only allow for tagging, reading tags, reading descriptions, palettes etc ... not actual file movement or manipulation, only the stuff that is specific to our app", and accepted every answer under [Decided](#decided) with boards 105 and 106 ("Settings and system"). Built: the pipe, the MCP server in the app, `rl mcp`, Settings › Assistants (MCP) and Privacy. Later: `rl`'s other commands.
+Status: Accepted (2026-12-03), phase 7. The owner set MCP's scope: "only allow for tagging, reading tags, reading descriptions, palettes etc ... not actual file movement or manipulation, only the stuff that is specific to our app", and accepted every answer under [Decided](#decided) with boards 105 and 106 ("Settings and system"). Built: the pipe, the MCP server in the app, `rl mcp`, Settings › Assistants (MCP) and Privacy, and `rl`'s other commands (branch `feat/rl-commands`).
 
 ## Context
 
@@ -18,7 +18,7 @@ What MCP must reach is the app's own data: tags and their kinds, suggestions, re
 
 | Command                   | Does                                                                                                                                       |
 |---------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
-| `rl ls [folder]`          | Lists a library folder: name, kind, size, date, tags. `-r`, `--tags`, `--long`, `--sort`. A folder outside the library is refused, for now |
+| `rl ls [folder]`          | Lists a library folder as the browser shows it with no filter: its subfolders in the library, then its files in the folder's order. `-r` (the files below too), `--tags`, `--long` (kind, size, date), `--sort`. A folder outside the library is refused, for now |
 | `rl find <query>`         | Search with the search bar's filter syntax                                                                                                 |
 | `rl info <file>`          | Facts, tags with origin, description, palette, sources, note                                                                               |
 | `rl tags [name]`          | Tags with counts; with a name, the files carrying it                                                                                       |
@@ -26,7 +26,9 @@ What MCP must reach is the app's own data: tags and their kinds, suggestions, re
 | `rl tag add`, `rl tag rm` | Adds or removes a tag on files                                                                                                             |
 | `rl status`               | Background work: what runs, what is paused and why                                                                                         |
 
-Every command takes `--json` and prints the same DTOs the UI gets, a stable, documented shape. Plain output is one full path per line. Files are named by path; IDs are internal.
+Every command takes `--json` and prints the app's answer in the public shape of [0062](0062-the-public-json-shape.md), made from what the window shows. Plain output is one full path per line, first, with `--long` and `--tags` columns after it split by tabs, so it pipes into another command (`rl find cat | rl tag add pets -`). Files and folders are named by path, relative ones from the current folder; IDs are internal. `rl help` lists the commands.
+
+Exit codes: 0 done; 1 failed (the app could not be reached, or failed); 2 wrong use, an unknown order or a tag name several kinds share; 3 assistants are off (`rl mcp` only); 4 a file, folder or tag not in the library; 5 not available yet (no image similarity model for `similar`, a palette not read).
 
 ### MCP: the app's own data, never the owner's files
 
@@ -74,9 +76,9 @@ Moving, copying, renaming, deleting, trashing or restoring files; new folders, i
 
 - **The pipe** is `\\.\pipe\` and the app's instance ID (made from the data folder, as the single-instance lock is), created by `internal/platform` with a DACL for the current user only and `PIPE_REJECT_REMOTE_CLIENTS`, with `golang.org/x/sys/windows`, already a dependency. A Unix socket in the data folder on Linux, behind the same `contracts.Platform` call. Nothing listens on the network.
 - **The hello.** `rl` reads the client's first line (its `initialize`), takes the client's name from it, and opens the connection with one line of its own, `{"mode":"mcp","client":…}`; the app answers `{"ok":true}` or a code. Then the bytes flow both ways untouched, the first line included.
-- **When the app is not running**, `rl mcp` starts `reflib.exe --tray` beside it ([0040](0040-the-app-keeps-running-in-the-tray.md)) and tries the pipe every 250 ms for up to 30 seconds. With MCP switched off, the app refuses the session (`mcp_off`), notes the attempt for Settings' banner and the call log: `rl` writes why on its standard error and exits with code 3, and the client shows the server as failed. Exit codes: 0 done, 1 the app could not be reached, 2 wrong use, 3 MCP off.
+- **When the app is not running**, `rl mcp` starts `reflib.exe --tray` beside it ([0040](0040-the-app-keeps-running-in-the-tray.md)) and tries the pipe every 250 ms for up to 30 seconds. With MCP switched off, the app refuses the session (`mcp_off`), notes the attempt for Settings' banner and the call log: `rl` writes why on its standard error and exits with code 3, and the client shows the server as failed. Exit codes as under [Commands, first set](#commands-first-set).
 - **Access is read on every call**, not once per session: switching to Off or a tool off takes effect at the next call of a connected client.
-- **Nothing but the app opens `library.db`, `thumbs.db` or `vectors.db`.** The command line goes through the same pipe with its own small protocol, so there is one path, one writer, one version check.
+- **Nothing but the app opens `library.db`, `thumbs.db` or `vectors.db`.** The command line goes through the same pipe with its own small protocol, so there is one path, one writer, one version check: its hello is `{"mode":"cli"}`, then one request line (`instance.Request`: the command, the full paths, the flags) and one reply line (`{"shape":1,"data":…}` or `{"shape":1,"error":…}`), and the connection closes. `rl` starts the app in the tray as for MCP.
 
 Why not read `library.db` directly from `rl`, read-only, as WAL allows:
 
@@ -105,7 +107,7 @@ The MCP server counts as a remote producer ([0016](0016-privacy-local-and-remote
 - **While MCP is on**, the tray's menu has a line naming the program connected, which opens Settings › Assistants, and the section list marks Assistants "On".
 - MCP's writes change only `library.db`; no file of the owner's is touched, so the file log gets no line from MCP.
 
-The command line has none of these limits: it is the owner at a terminal.
+The command line has none of these limits: it is the owner at a terminal. Its commands run on the assistant's reads and writes (`app.CommandLine` over `app.Assistant` in the owner's scope), so a write names only files in the library and tags the library has (an unknown name is refused with the closest names) and is one step of undo, the owner's, as from the window; but no access level, tool switch or never-send rule applies, nothing goes into the sent list, hidden files are shown as the browser shows them, and paths are full (`fullPath`). No command touches a file of the owner's.
 
 ### The SDK
 

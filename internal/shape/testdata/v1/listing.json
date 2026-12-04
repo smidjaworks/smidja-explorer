@@ -1,0 +1,37 @@
+{
+  "shape": 1,
+  "data": {
+    "folder": {
+      "path": "Refs",
+      "name": "Refs",
+      "fullPath": "C:\\Pictures\\Refs"
+    },
+    "below": false,
+    "folders": [
+      {
+        "path": "Refs/cats",
+        "name": "cats",
+        "fullPath": "C:\\Pictures\\Refs\\cats"
+      }
+    ],
+    "files": [
+      {
+        "ref": 42,
+        "path": "Refs/cats/a.png",
+        "name": "a.png",
+        "folder": "Refs/cats",
+        "fullPath": "C:\\Pictures\\Refs\\cats\\a.png",
+        "kind": "image",
+        "size": 123456,
+        "added": "2026-12-01T09:30:00Z",
+        "modified": "2026-11-30T18:05:00Z",
+        "width": 1920,
+        "height": 1080,
+        "tags": [
+          "cat",
+          "sketch"
+        ]
+      }
+    ]
+  }
+}
