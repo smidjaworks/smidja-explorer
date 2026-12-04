@@ -56,7 +56,7 @@ Eight requests with the worker and five for the backlog ([ADR 0026](adr/0026-thu
 Notes:
 
 - The single thumbnail with the backlog running was faster than idle: the worker's decoders were warm, and the route does not wait behind the backlog.
-- The synthetic images are simpler than photographs, so `thumbs.db` (2.6 KB a thumbnail) is smaller than the 1.5 to 2 GB estimate of [plan.md](plan.md#sizing-at-150k-images) would give for real images. That estimate is still to be checked on the real folder.
+- The synthetic images are simpler than photographs, so `thumbs.db` (2.6 KB a thumbnail) is smaller than the 1.5 to 2 GB estimate of [build.md](build.md#sizes-at-150k-images) would give for real images. That estimate is still to be checked on the real folder.
 
 Still to do for the phase 1a "Done when": the same run on the real 150k folder, by the owner only (agents do not touch the owner's folders), and the two targets that need the window.
 

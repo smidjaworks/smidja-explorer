@@ -1,4 +1,4 @@
-// The bar of the viewer (boards 5, 35, 41 and 79): back to the folder, which
+// The bar of the viewer (boards 3, 35, 41 and 79): back to the folder, which
 // file this is, the zoom, the turn and flips, grey and full screen, the
 // heart of favourites and "Add to a collection", Find similar and Like this
 // palette after it.

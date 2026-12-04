@@ -4,7 +4,7 @@ Status: Accepted. Sequences (§1 to §4) are built; of the metadata files (§5, 
 
 ## Context
 
-Two of the owner's ideas for 2026-12-04 ([plan](../plan.md#the-owners-ideas-and-what-is-left-for-2026-12-04)):
+Two of the owner's ideas for 2026-12-04 (what is left of them: [plan](../plan.md#sequences-and-metadata-files)):
 
 - **Sequences.** Many references are the steps of one drawing: a sketch, the lines, flat colour, the render, the finished piece. Artists post them as one post of several pages (pixiv's `123_p0` to `123_p4`), or save them as `knight_01.png` to `knight_05.png`, `knight_wip.png` and `knight_final.png`. Today they are separate files; the viewer steps through the folder, not through the drawing. The owner wants them found by name pattern, time and likeness, stepped through in the viewer, and described in a metadata file other tools can read.
 - **Metadata files beside the pictures.** A sidecar of a picture's tags, description and source that other programs read, written only when asked, its format and versioning shared with the export ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §4, `internal/exchange`) and phase 7's JSON shape. "XMP, later" in the plan (the owner, 2026-12-03) is the same wish for the photo tools' format.

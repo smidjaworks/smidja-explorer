@@ -83,10 +83,10 @@ function folderTab(path: string, name: string): Tab {
 
 const toolTab = (kind: ToolKind): Tab => ({ id: nextId++, kind, path: "", name: "", state: null });
 
-/** The queue is on screen: its tab is the one shown (design board 29). */
+/** The queue is on screen: its tab is the one shown (design boards 61 and 110). */
 export const queueShown = (): boolean => activeTab()?.kind === "queue";
 
-/** The tag manager is on screen (design board 32). */
+/** The tag manager is on screen (design board 38). */
 export const tagsShown = (): boolean => activeTab()?.kind === "tags";
 
 /** The duplicates are on screen (design board 12). */
@@ -216,7 +216,7 @@ export function openSettingsAt(section: set.Section, sub: set.Subpage | null = n
   openTool("settings");
 }
 
-/** Shows the queue, in its own tab (design board 29); the tray then stops asking for attention for what failed (board 33). */
+/** Shows the queue, in its own tab (design boards 61 and 110); the tray then stops asking for attention for what failed (board 33). */
 export function openQueue(): void {
   openTool("queue");
   void api.queueSeen().catch(() => undefined); // the tray stops asking for attention
@@ -234,7 +234,7 @@ export function openQueueAt(section: queuenav.Section): void {
   openQueue();
 }
 
-/** Shows the tag manager in its own tab, on a tag when one is given (design board 32). */
+/** Shows the tag manager in its own tab, on a tag when one is given (design board 38). */
 export function openTags(tag = 0): void {
   tagman.openOn(tag);
   openTool("tags");
