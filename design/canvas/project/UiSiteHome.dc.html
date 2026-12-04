@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The site: home page</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 3800px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner, 2026-12-04: "design the UI for that and the site for the app/the product". The public site's home page; the app's name and icon are not chosen, so every place it lands is the Wordmark placeholder. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Design only: the home page at 1,440 and 390 px, from Atelier Paper with the new SiteHeader, FeatureBlock, DownloadButton, Wordmark and SiteFooter" style="display: flex">Decided by recommendation, not built</x-import></div>
+
+<div style="flex: 0 0 1440px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Home, at 1,440 px (D1 to D6)</span><div lang="en" style="width: 1440px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{links}}" nav-label="Pages" language-label="Čeština" language-lang="cs" download-label="Download" style="display: block"></x-import><div style=" padding: 64px 24px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.FeatureBlock" level="hero" kicker="For artists with big reference libraries" title="Every reference you saved, found in a moment" points="{{heroPoints}}" actions="{{heroActions}}" side="end" figure="{{heroFigure}}" style="display: block">A file explorer and picture library for Windows, made for 150,000 references: tags, search by words, colour and meaning, duplicates and the steps of a drawing. On your own computer.</x-import></div></div><div style="background: var(--panel); padding: 64px 24px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Why it exists" style="display: block"></x-import><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Card" level="2" title="Made for big folders" lead="Measured on a library of 150,000 pictures: the grid stays smooth and the work waits for you, not the other way round." style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Card" level="2" title="Local and private" lead="No account, no upload. The models that tag and describe run on your own graphics card." style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Card" level="2" title="Your folders stay yours" lead="It works on your folders as they are. Every change can be undone, and a deleted file goes to the recycle bin." style="display: flex"></x-import>
+</div></div></div><div style=" padding: 64px 24px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.FeatureBlock" kicker="Browsing" title="Browse like File Explorer, only faster" points="{{pBrowse}}" side="end" figure="{{figBrowse}}" style="display: block">Folders, tabs and a sidebar you already know, with thumbnails that keep up, including PSD, Clip Studio and camera raw files.</x-import></div></div><div style="background: var(--panel); padding: 64px 24px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.FeatureBlock" kicker="Tags and review" title="Tags suggested, you decide" points="{{pTags}}" side="start" figure="{{figTags}}" style="display: block">Models trained on illustration and on photos suggest tags. You accept or reject them in Review, a screenful at a time, with the keys.</x-import></div></div><div style=" padding: 64px 24px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.FeatureBlock" kicker="Search" title="Find it by words, colour, meaning or size" points="{{pSearch}}" side="end" figure="{{figSearch}}" style="display: block">Type a tag, a word or a whole sentence; pick a colour; or ask for pictures like this one.</x-import></div></div><div style="background: var(--panel); padding: 64px 24px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.FeatureBlock" kicker="Sorting out" title="Duplicates, look-alikes and the steps of a drawing" points="{{pSort}}" side="start" figure="{{figSort}}" style="display: block">Exact and near copies with the one to keep suggested, groups of pictures that look alike, and the sketch, lines and final of one drawing put in order.</x-import></div></div><div style=" padding: 64px 24px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Private by design" style="display: block">What the app does with your pictures, and what it never does.</x-import><x-import component-from-global-scope="AtelierPaper.Facts" columns="4" items="{{privacy}}" style="display: block"></x-import></div></div><div style="background: var(--panel); padding: 64px 24px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><div style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Try it on your own folders" style="display: block">Free. Windows 11, 64-bit. An NVIDIA graphics card for the features that use models.</x-import><x-import component-from-global-scope="AtelierPaper.DownloadButton" label="Download for Windows" detail="Version 0.1.0 · installer" style="display: inline-flex"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">System requirements and release notes</x-import></div></div></div><x-import component-from-global-scope="AtelierPaper.SiteFooter" wordmark="{{wordmark}}" about="{{footAbout}}" columns="{{footCols}}" note="{{footNote}}" style="display: block"></x-import></div></div>
+<div style="flex: 0 0 390px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Home, at 390 px: the header folds, every block stacks; Search and Sorting out are behind Features (D7)</span><div lang="en" style="width: 390px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{links}}" nav-label="Pages" language-label="Čeština" language-lang="cs" download-label="Download" narrow="{{yes}}" menu-label="Pages" style="display: block"></x-import><div style=" padding: 24px 16px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.FeatureBlock" level="hero" kicker="For artists with big reference libraries" title="Every reference you saved, found in a moment" points="{{heroPoints}}" actions="{{heroActions}}" side="end" figure="{{heroFigureN}}" stacked="{{yes}}" style="display: block">A file explorer and picture library for Windows, made for 150,000 references: tags, search by words, colour and meaning, duplicates and the steps of a drawing. On your own computer.</x-import></div></div><div style="background: var(--panel); padding: 24px 16px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Why it exists" style="display: block"></x-import><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Card" level="2" title="Made for big folders" lead="Measured on a library of 150,000 pictures: the grid stays smooth and the work waits for you, not the other way round." style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Card" level="2" title="Local and private" lead="No account, no upload. The models that tag and describe run on your own graphics card." style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Card" level="2" title="Your folders stay yours" lead="It works on your folders as they are. Every change can be undone, and a deleted file goes to the recycle bin." style="display: flex"></x-import>
+</div></div></div><div style=" padding: 24px 16px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.FeatureBlock" kicker="Browsing" title="Browse like File Explorer, only faster" points="{{pBrowse}}" side="end" figure="{{figBrowseN}}" stacked="{{yes}}" style="display: block">Folders, tabs and a sidebar you already know, with thumbnails that keep up, including PSD, Clip Studio and camera raw files.</x-import></div></div><div style="background: var(--panel); padding: 24px 16px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.FeatureBlock" kicker="Tags and review" title="Tags suggested, you decide" points="{{pTags}}" side="start" figure="{{figTagsN}}" stacked="{{yes}}" style="display: block">Models trained on illustration and on photos suggest tags. You accept or reject them in Review, a screenful at a time, with the keys.</x-import></div></div><div style=" padding: 24px 16px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Private by design" style="display: block">What the app does with your pictures, and what it never does.</x-import><x-import component-from-global-scope="AtelierPaper.Facts" columns="4" items="{{privacy}}" style="display: block"></x-import></div></div><div style="background: var(--panel); padding: 24px 16px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><div style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Try it on your own folders" style="display: block">Free. Windows 11, 64-bit. An NVIDIA graphics card for the features that use models.</x-import><x-import component-from-global-scope="AtelierPaper.DownloadButton" label="Download for Windows" detail="Version 0.1.0 · installer" style="display: inline-flex"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">System requirements and release notes</x-import></div></div></div><x-import component-from-global-scope="AtelierPaper.SiteFooter" wordmark="{{wordmark}}" about="{{footAbout}}" columns="{{footCols}}" note="{{footNote}}" style="display: block"></x-import></div></div>
+<div style="flex: 1 1 900px; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div style="flex: 0 0 auto; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Where the name lands (it is not chosen: a placeholder everywhere, D8)</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Where the name lands" columns="{{nameCols}}" rows="{{nameRows}}" wrap="{{yes}}" style="display: flex"></x-import><span style="color: var(--mute); max-width: 820px">Every place on the site names the app through the Wordmark component or the one site setting it reads, so the name and the icon are one change. Until then the Wordmark is drawn as a placeholder: a dashed empty mark and a dashed underline under App name, never a made-up name or logo.</span>
+</div>
+<div style="flex: 0 0 auto; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. What each claim rests on</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{claims}}" style="display: block"></x-import><span style="color: var(--mute); max-width: 820px">A feature on the site is one the app has in the version offered; something planned is never on the site. Each claim is checked against the guide's article before a release.</span>
+</div>
+</div>
+<div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation (the owner, 2026-12-04: "go with your recommendations"; change any by its number)</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Decided:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3800}}'>
+class Component extends DCLogic {
+renderVals() {
+const A = window.AtelierPaper;
+const R = window.React;
+const el = (c, p, ...k) => (A && A[c] ? R.createElement(A[c], p, ...k) : null);
+
+const wordmark = el('Wordmark', { placeholder: true, name: 'App name', title: 'Placeholder: the app\'s name and icon are not chosen yet' });
+const links = [ { label: 'Features' }, { label: 'Guide' }, { label: 'Download' }, { label: 'Privacy' } ];
+const linksCs = [ { label: 'Funkce' }, { label: 'Příručka' }, { label: 'Stažení' }, { label: 'Soukromí' } ];
+const cur = (list, i) => list.map((l, j) => Object.assign({}, l, { current: i === j }));
+const linksFeatures = cur(links, 0), linksGuide = cur(links, 1), linksDownload = cur(links, 2), linksPrivacy = cur(links, 3);
+const footAbout = 'A file explorer and reference library for artists, on your own Windows computer.';
+const footAboutCs = 'Průzkumník souborů a knihovna referencí pro umělce, na vašem vlastním počítači s Windows.';
+const footCols = [
+  { title: 'Product', links: ['Features', 'Download', 'Release notes', 'System requirements'] },
+  { title: 'Guide', links: ['Getting started', 'Searching', 'Tags and review', 'Keyboard shortcuts'] },
+  { title: 'About', links: ['Privacy', 'Licences', 'Čeština'] },
+];
+const footColsCs = [
+  { title: 'Aplikace', links: ['Funkce', 'Stažení', 'Co je nového', 'Systémové požadavky'] },
+  { title: 'Příručka', links: ['Začínáme', 'Hledání', 'Štítky a kontrola', 'Klávesové zkratky'] },
+  { title: 'O projektu', links: ['Soukromí', 'Licence', 'English'] },
+];
+const footNote = 'The app\'s code is under the MIT licence. Nothing you keep in the app leaves your computer.';
+const footNoteCs = 'Kód aplikace je pod licencí MIT. Nic, co v aplikaci máte, neopustí váš počítač.';
+const side = [
+  { icon: 'pin', label: 'Poses', count: '' },
+  { icon: 'folder', label: 'Library folders', count: '' },
+  { icon: 'folder', label: 'Armor', count: '1,204', level: 1, current: true },
+  { icon: 'folder', label: 'Pixiv', count: '38,410', level: 1 },
+  { icon: 'folder', label: 'Photos', count: '9,876', level: 1 },
+  { icon: 'tag', label: 'To review', count: '38' },
+  { icon: 'images', label: 'Duplicates', count: '6' },
+  { icon: 'film', label: 'This might be a sequence', count: '14' },
+  { icon: 'home', label: 'This PC', count: '' },
+];
+const tiles = ['#8c7767','#6b7f93','#a59a87','#3f4a55','#c9b79c','#74866d','#5d4b44','#b8c2cc','#927a6a','#2f3a44','#d9cbb4','#7b8f9e','#a3835f','#556270','#c2b8a3','#6e5a4c','#9aa7ad','#46525c'];
+
+const box = (style, ...k) => R.createElement('div', { style }, ...k);
+const tileTones = ['#8c7767','#6b7f93','#a59a87','#3f4a55','#c9b79c','#74866d','#5d4b44','#b8c2cc','#927a6a','#2f3a44','#d9cbb4','#7b8f9e','#a3835f','#556270','#c2b8a3','#6e5a4c','#9aa7ad','#46525c'];
+const sideRows = (cur) => [
+  ['pin', 'Poses', '', 0], ['folder', 'Library folders', '', 0], ['folder', 'Armor', '1,204', 1], ['folder', 'Pixiv', '38,410', 1], ['folder', 'Photos', '9,876', 1],
+  ['tag', 'To review', '38', 0], ['images', 'Duplicates', '6', 0], ['film', 'This might be a sequence', '14', 0], ['home', 'This PC', '', 0],
+].map((r, i) => el('SidebarRow', { key: i, icon: r[0], label: r[1], count: r[2], level: r[3], current: r[1] === cur }));
+function shot(o) {
+  const n = o.tiles || 18;
+  const grid = o.body || box({ flex: 1, boxSizing: 'border-box', padding: 12, borderRadius: 10, background: 'var(--panel)', display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 8, alignContent: 'start' },
+    tileTones.slice(o.shift || 0).concat(tileTones).slice(0, n).map((t, i) => el('GridTile', { key: i, ratio: '3 / 4', tone: t, label: o.labels ? o.labels[i] : undefined })));
+  const screen = box({ width: 1440, height: 860, boxSizing: 'border-box', padding: 8, background: 'var(--bg)', display: 'flex', flexDirection: 'column', gap: 8 },
+    el('Tabs', { items: o.tabs || ['Armor', 'Pixiv'], value: o.tab || 'Armor' }),
+    box({ display: 'flex', alignItems: 'center', gap: 8, padding: 8, borderRadius: 10, background: 'var(--panel)' },
+      el('Field', { 'aria-label': 'Folder path', value: 'D:\\Refs\\Armor', style: { flex: '1 1 300px' } }),
+      el('Field', { search: true, 'aria-label': 'Search', value: o.search || '', placeholder: 'Search names, tags and text', style: { flex: '1 1 380px' } }),
+      el('SegmentedControl', { options: ['Grid', 'Cards', 'List', 'Details'], value: 'Grid', 'aria-label': 'View' })),
+    box({ flex: 1, display: 'flex', gap: 8, minHeight: 0 },
+      box({ flex: '0 0 240px', boxSizing: 'border-box', padding: 8, borderRadius: 10, background: 'var(--panel)', display: 'flex', flexDirection: 'column', gap: 2 }, ...sideRows(o.cur || 'Armor')),
+      grid));
+  return el('Figure', { zoom: o.zoom, ratio: '1440 / 860', alt: o.alt, caption: o.caption }, screen);
+}
+const reviewBody = () => box({ flex: 1, boxSizing: 'border-box', padding: 12, borderRadius: 10, background: 'var(--panel)', display: 'flex', flexDirection: 'column', gap: 12 },
+  el('Heading', { level: 2, title: 'To review', count: '38' }, 'Suggested tags on 38 pictures. Accept or reject them, a page at a time.'),
+  box({ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12 }, ...tileTones.slice(0, 8).map((t, i) => box({ key: i, display: 'flex', flexDirection: 'column', gap: 6 },
+    el('GridTile', { ratio: '4 / 3', tone: t }),
+    box({ display: 'flex', flexWrap: 'wrap', gap: 4 }, el('Chip', { variant: 'suggested' }, ['armor', 'knight', 'horse', 'dusk', 'sword', 'cape', 'helmet', 'banner'][i]), el('Chip', { variant: 'suggested' }, ['full body', 'sketch', 'lineart', 'rim light', 'cloak', 'gauntlet', 'shield', 'castle'][i]))))),
+  el('KeyHints', { items: [{ keys: ['Y'], text: 'Accept' }, { keys: ['N'], text: 'Reject' }, { keys: ['Space'], text: 'Pick or unpick' }] }));
+const dupesBody = () => box({ flex: 1, boxSizing: 'border-box', padding: 12, borderRadius: 10, background: 'var(--panel)', display: 'flex', flexDirection: 'column', gap: 12 },
+  el('Heading', { level: 2, title: 'Duplicates', count: '6' }, '3 copies of knight_final.png'),
+  box({ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }, ...['Copy 1 of 3', 'Copy 2 of 3', 'Copy 3 of 3'].map((t, i) => el('Card', { key: i, title: t, note: i === 0 ? 'Suggested to keep' : undefined },
+    el('GridTile', { ratio: '4 / 3', tone: '#85665c' }),
+    el('PropertyList', { items: [{ label: 'Size', value: ['4.1 MB', '2.4 MB', '2.4 MB'][i] }, { label: 'Folder', value: ['D:\\Refs\\Armor', 'D:\\Downloads', 'D:\\Refs\\Old'][i], mono: true }] })))));
+const figs = (zoom) => ({
+  hero: shot({ zoom, alt: 'The app\'s window: the sidebar and a library folder\'s pictures in a grid', caption: 'A library folder of 1,204 pictures.' }),
+  browse: shot({ zoom, tabs: ['Armor', 'Poses', 'Pixiv'], tab: 'Poses', cur: 'Poses', shift: 5, alt: 'Folders in tabs, a pinned folder open' }),
+  tags: shot({ zoom, cur: 'To review', tabs: ['Armor', 'To review'], tab: 'To review', body: reviewBody(), alt: 'Review: suggested tags under each picture' }),
+  search: shot({ zoom, search: 'a knight on a horse at dusk', shift: 9, tiles: 12, alt: 'Search by a sentence: the pictures that match' }),
+  sort: shot({ zoom, cur: 'Duplicates', tabs: ['Armor', 'Duplicates'], tab: 'Duplicates', body: dupesBody(), alt: 'Duplicates: three copies, the one to keep suggested' }),
+});
+
+const F = figs(0.39), FN = figs(0.245);
+const heroFigure = F.hero, figBrowse = F.browse, figTags = F.tags, figSearch = F.search, figSort = F.sort;
+const heroFigureN = FN.hero, figBrowseN = FN.browse, figTagsN = FN.tags;
+const heroPoints = ['Thumbnails, tags and search for every picture', 'Nothing uploaded, no account', 'English and Czech'];
+const heroActions = [
+  el('DownloadButton', { key: 'd', label: 'Download for Windows', detail: 'Version 0.1.0 · Windows 11, 64-bit · free' }),
+  el('Button', { key: 'g', variant: 'plain', icon: 'book' }, 'Read the guide'),
+];
+const pBrowse = ['Tabs, pinned folders, favourites and collections', 'Grid, cards, list and details, sorted by up to three keys', 'Copy, move and rename with undo'];
+const pTags = ['Character, series, artist, subject and more', 'Your own tags are never touched by a model', 'Needs an NVIDIA graphics card'];
+const pSearch = ['tag:, site: and words, with minus to leave out', 'A sentence: a knight on a horse at dusk', 'A colour, a palette, a size, a picture like this'];
+const pSort = ['Exact and near duplicates, the copy to keep suggested', 'Look-alike groups across every folder', 'Sequences: sketch to final, stepped through in the viewer'];
+const privacy = [
+  { label: 'Your pictures', value: 'Never uploaded', note: 'Not to us, not to a model service' },
+  { label: 'Account', value: 'None', note: 'Nothing to sign in to' },
+  { label: 'Models', value: 'On your graphics card', note: 'Downloaded once, when you choose' },
+  { label: 'Updates', value: 'When you ask', note: 'Checked and installed only with your yes' },
+];
+const nameCols = [ { key: 'where', label: 'Where', width: 'minmax(0, 1fr)' }, { key: 'how', label: 'How it is drawn', width: 'minmax(0, 1fr)' } ];
+const nameRows = [
+  ['The site\'s header and footer', 'Wordmark, placeholder'],
+  ['The page titles and the address', 'App name, from the site\'s one setting; the domain waits for the name'],
+  ['The download\'s file', 'The installer\'s name, reflib-0.1.0-amd64-installer.exe today (reflib is a working name)'],
+  ['The guide\'s head and About in the app', 'Wordmark, placeholder'],
+  ['The app icon', 'The placeholder mark; design/icons\' print stack is the app\'s working icon, not a brand'],
+  ['The Czech pages', 'The same name, not translated'],
+].map((c, i) => ({ key: 'n' + i, cells: c }));
+const claims = [
+  { label: '150,000 pictures', value: 'The phase 0 targets and the synthetic library they were measured on (docs/measured-targets.md).' },
+  { label: 'Nothing uploaded', value: 'ADR 0016 and 0032: no remote producer, no reverse lookup; the network is used only for downloads you start and updates you ask for.' },
+  { label: 'Models on your card', value: 'ADR 0007 and 0047: CUDA only, no CPU fallback; without an NVIDIA card the model features say why they are off.' },
+  { label: 'PSD, Clip Studio, camera raw', value: 'ADR 0056: their embedded or merged previews.' },
+  { label: 'Undo, recycle bin', value: 'ADR 0046 (undo) and 0033 (deleting only to the recycle bin).' },
+  { label: 'English and Czech', value: 'ADR 0030, board 119.' },
+];
+const decide = [
+  { n: 'D1', text: 'The site\'s look?', rec: 'Atelier Paper, as the app: the bg ground, white panels, black emphasis; the only colour is the pictures. The site is the app\'s first screen, so it should look like it.' },
+  { n: 'D2', text: 'Who is it for, said first?', rec: 'artists with big reference libraries, in the hero\'s kicker; the title says the one thing they want (found in a moment), the text the features in one line.' },
+  { n: 'D3', text: 'The hero\'s action?', rec: 'one DownloadButton naming version, system and price; Read the guide beside it, plain.' },
+  { n: 'D4', text: 'Why it exists?', rec: 'three level 2 Cards: big folders, local and private, your folders stay yours; each a promise the app keeps today.' },
+  { n: 'D5', text: 'The features on the home page?', rec: 'four FeatureBlocks, the figure changing side: browsing, tags and review, search, sorting out; the rest on Features (board 144).' },
+  { n: 'D6', text: 'Privacy on the home page?', rec: 'four Facts (pictures, account, models, updates), with the whole story on the Privacy page (board 145).' },
+  { n: 'D7', text: 'The narrow page?', rec: 'the SiteHeader folds its pages into a menu; every block stacks, the figure under its words; only two features, then the privacy facts and the download.' },
+  { n: 'D8', text: 'The name and the icon?', rec: 'not chosen: the Wordmark placeholder (dashed mark, dashed underline, App name) everywhere, one component and one setting, so choosing them is one change; the table lists every place.' },
+];
+return { yes: true, wordmark, links, linksCs, linksFeatures, linksGuide, linksDownload, linksPrivacy, footAbout, footAboutCs, footCols, footColsCs, footNote, footNoteCs, side, tiles,
+  heroPoints, heroActions, heroFigure, figBrowse, figTags, figSearch, figSort, heroFigureN, figBrowseN, figTagsN, pBrowse, pTags, pSearch, pSort, privacy, nameCols, nameRows, claims, decide };
+}
+}
+</script>
+</body>
+</html>

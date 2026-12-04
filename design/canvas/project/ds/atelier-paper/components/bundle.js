@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -91,7 +91,12 @@
     minimise: [['path', { d: 'M3 8h10' }]],
     maximise: [['path', { d: 'M3.5 3.5h9v9h-9z' }]],
     // A picture's size (board 114): a portrait frame and a landscape frame, overlapping.
-    dimensions: [['rect', { x: 2.5, y: 2.5, width: 6, height: 11, rx: 1 }], ['rect', { x: 5.5, y: 7.5, width: 8, height: 6, rx: 1 }]]
+    dimensions: [['rect', { x: 2.5, y: 2.5, width: 6, height: 11, rx: 1 }], ['rect', { x: 5.5, y: 7.5, width: 8, height: 6, rx: 1 }]],
+    // The guide and the site (boards 138 to 145): a question mark in a ring opens the guide, three lines a narrow
+    // page's menu, an arrow out of a box a page that opens outside the app.
+    help: [['circle', { cx: 8, cy: 8, r: 5.5 }], ['path', { d: 'M6.4 6.4a1.7 1.7 0 1 1 2.4 1.5c-.5.3-.8.6-.8 1.2v.3M8 11.3v.01' }]],
+    menu: [['path', { d: 'M2.5 4.5h11M2.5 8h11M2.5 11.5h11' }]],
+    external: [['path', { d: 'M9.5 2.5h4v4M13.5 2.5 7.5 8.5M11.5 9.5v4h-9v-9h4' }]]
   };
 
   function Icon(p) {
@@ -1185,6 +1190,125 @@
           copied ? (p.copiedLabel || 'Copied') : (p.copyLabel || 'Copy'))));
   }
 
+  // The guide and the site (boards 138 to 145) ----------------------------------------------------------------------
+
+  // A long text to read: the guide's articles in the app and on the web, the site's pages of words. Its head (where
+  // it sits, the title, the lead, a line of facts) and its body at the reading measure; the body's headings, lists,
+  // code and key Badges take the article's own type, so a screen writes plain markup inside it.
+  function Article(p) {
+    return h('article', { className: cx('ap-article', p.className), 'aria-label': p['aria-label'] },
+      h('header', { className: 'ap-article__head' },
+        has(p.kicker) ? h('span', { className: 'ap-article__kicker' }, p.kicker) : null,
+        h('h1', { className: 'ap-article__title' }, p.title),
+        has(p.lead) ? h('p', { className: 'ap-article__lead' }, p.lead) : null,
+        has(p.meta) ? h('span', { className: 'ap-article__meta' }, p.meta) : null),
+      h('div', { className: 'ap-article__body' }, p.children),
+      p.end ? h('footer', { className: 'ap-article__end' }, p.end) : null);
+  }
+
+  var CALLOUT_ICON = { note: 'info', tip: 'sparkle', caution: 'alert' };
+  // A box beside the text of an article: a note, a tip or a caution, its kind said in a word as well as by the icon.
+  function Callout(p) {
+    var tone = CALLOUT_ICON[p.tone] ? p.tone : 'note';
+    return h('aside', { className: cx('ap-callout', 'ap-callout--' + tone, p.className), role: 'note' },
+      h(Icon, { name: CALLOUT_ICON[tone] }),
+      h('div', { className: 'ap-callout__text' },
+        h('span', { className: 'ap-callout__label' }, p.label || tone),
+        has(p.title) ? h('span', { className: 'ap-callout__title' }, p.title) : null,
+        h('div', { className: 'ap-callout__body' }, p.children)));
+  }
+
+  // A picture of the app in an article or on the site: a framed screen with numbered marks and a caption under it.
+  // The screen is the children (a board's own components, shown at zoom) or, while there is none, a placeholder tone.
+  function Figure(p) {
+    var marks = Array.isArray(p.marks) ? p.marks : [];
+    var zoom = parseFloat(p.zoom) || 1;
+    var inner = p.children ? h('div', { className: 'ap-figure__screen', style: zoom !== 1 ? { zoom: zoom } : undefined }, p.children)
+      : h('div', { className: 'ap-figure__blank', style: { background: p.tone || 'var(--thumb-cool, #6b7f93)' } });
+    return h('figure', { className: cx('ap-figure', p.frame === 'plain' && 'ap-figure--plain', p.className) },
+      h('div', { className: 'ap-figure__frame', role: 'img', 'aria-label': p.alt, style: has(p.ratio) ? { aspectRatio: p.ratio } : undefined },
+        inner,
+        marks.map(function (m, i) {
+          return h('span', { key: i, className: 'ap-figure__mark', style: { left: m.x + '%', top: m.y + '%' }, 'aria-hidden': true }, m.n || i + 1);
+        })),
+      has(p.caption) ? h('figcaption', { className: 'ap-figure__caption' }, p.caption) : null);
+  }
+
+  // The foot of an article: the one before and the one after, each its word (Previous, Next) over its title.
+  function PageNav(p) {
+    function side(it, which, on) {
+      if (!it) return h('span', { key: which });
+      return h('button', { key: which, type: 'button', className: cx('ap-pagenav__link', 'ap-pagenav__link--' + which), onClick: on },
+        h(Icon, { name: which === 'prev' ? 'chevron-left' : 'chevron-right' }),
+        h('span', { className: 'ap-pagenav__words' }, h('span', { className: 'ap-pagenav__label' }, it.label), h('span', { className: 'ap-pagenav__title' }, it.title)));
+    }
+    return h('nav', { className: cx('ap-pagenav', p.className), 'aria-label': p['aria-label'] }, side(p.prev, 'prev', p.onPrev), side(p.next, 'next', p.onNext));
+  }
+
+  // The app's name and mark, wherever the product names itself. Until the name and the icon are chosen it is a
+  // placeholder: a dashed empty mark and the words the screen gives, so every place the name lands is one component.
+  function Wordmark(p) {
+    var lg = p.size === 'lg';
+    return h('span', { className: cx('ap-wordmark', lg && 'ap-wordmark--lg', p.placeholder && 'is-placeholder', p.className), title: p.title },
+      h('span', { className: 'ap-wordmark__mark', 'aria-hidden': true }, p.placeholder ? null : p.mark),
+      h('span', { className: 'ap-wordmark__name' }, p.name || 'App name'));
+  }
+
+  // The site's top bar: the wordmark, the pages, the other language, and Download. Narrow, the pages fold into a
+  // menu button and open under the bar.
+  function SiteHeader(p) {
+    var links = Array.isArray(p.links) ? p.links : [];
+    var st = useValue(p.open, false, p.onToggle);
+    var nav = h('nav', { className: 'ap-site-head__nav', 'aria-label': p.navLabel }, links.map(function (l, i) {
+      return h('a', { key: i, href: l.href || '#', className: cx('ap-site-head__link', l.current && 'is-current'), 'aria-current': l.current ? 'page' : undefined }, l.label);
+    }));
+    return h('header', { className: cx('ap-site-head', p.narrow && 'ap-site-head--narrow', p.narrow && st[0] && 'is-open', p.className) },
+      h('div', { className: 'ap-site-head__bar' },
+        p.wordmark,
+        p.narrow ? null : nav,
+        h('span', { className: 'ap-site-head__end' },
+          has(p.languageLabel) ? h('a', { href: p.languageHref || '#', className: 'ap-site-head__link', lang: p.languageLang }, p.languageLabel) : null,
+          has(p.downloadLabel) && !p.narrow ? h(Button, { variant: 'primary', icon: 'download', onClick: p.onDownload }, p.downloadLabel) : null,
+          p.narrow ? h(Button, { variant: 'plain', icon: st[0] ? 'close' : 'menu', iconOnly: true, 'aria-label': p.menuLabel, onClick: function () { st[1](!st[0]); } }) : null)),
+      p.narrow && st[0] ? nav : null);
+  }
+
+  // The site's foot: columns of links under their labels, then one line (the licence, the language).
+  function SiteFooter(p) {
+    var cols = Array.isArray(p.columns) ? p.columns : [];
+    return h('footer', { className: cx('ap-site-foot', p.className) },
+      h('div', { className: 'ap-site-foot__cols' },
+        p.wordmark ? h('div', { className: 'ap-site-foot__col' }, p.wordmark, has(p.about) ? h('p', { className: 'ap-site-foot__about' }, p.about) : null) : null,
+        cols.map(function (c, i) {
+          return h('div', { key: i, className: 'ap-site-foot__col' },
+            h('span', { className: 'ap-site-foot__label' }, c.title),
+            h('ul', null, list(c.links).map(function (l, j) { return h('li', { key: j }, h('a', { href: '#' }, l)); })));
+        })),
+      has(p.note) ? h('div', { className: 'ap-site-foot__note' }, p.note) : null);
+  }
+
+  // One feature on the site: a few words and their points beside a Figure, the side chosen; under the narrow
+  // breakpoint the figure goes under the words. Level hero is the home page's first block: the hero type and actions.
+  function FeatureBlock(p) {
+    var hero = p.level === 'hero';
+    var points = list(p.points);
+    var words = h('div', { className: 'ap-feature__words' },
+      has(p.kicker) ? h('span', { className: 'ap-feature__kicker' }, p.kicker) : null,
+      h(hero ? 'h1' : 'h2', { className: 'ap-feature__title' }, p.title),
+      has(p.children) ? h('div', { className: 'ap-feature__text' }, p.children) : null,
+      points.length ? h('ul', { className: 'ap-feature__points' }, points.map(function (t, i) { return h('li', { key: i }, h(Icon, { name: 'check' }), h('span', null, t)); })) : null,
+      p.actions ? h('div', { className: 'ap-feature__actions' }, p.actions) : null);
+    return h('section', { className: cx('ap-feature', hero && 'ap-feature--hero', p.side === 'start' && 'ap-feature--start', p.stacked && 'ap-feature--stacked', p.className) },
+      words, p.figure ? h('div', { className: 'ap-feature__figure' }, p.figure) : null);
+  }
+
+  // The one way to download the app: the accent fill, the download icon, what it is over its version and size.
+  function DownloadButton(p) {
+    return h('a', { href: p.href || '#', className: cx('ap-dlbutton', p.size === 'md' && 'ap-dlbutton--md', p.className), onClick: p.onClick },
+      h(Icon, { name: 'download', size: p.size === 'md' ? 16 : 20 }),
+      h('span', { className: 'ap-dlbutton__words' }, h('span', { className: 'ap-dlbutton__label' }, p.label), has(p.detail) ? h('span', { className: 'ap-dlbutton__detail' }, p.detail) : null));
+  }
+
   window.AtelierPaper = {
     Button: Button, SegmentedControl: SegmentedControl, Switch: Switch, Checkbox: Checkbox, Slider: Slider, Picker: Picker, Field: Field, Chip: Chip,
     Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, IconPicker: IconPicker, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow, Table: Table, Marked: Marked,
@@ -1193,6 +1317,7 @@
     StatusBar: StatusBar, Heading: Heading, DownloadRow: DownloadRow, LicenceBlock: LicenceBlock, RelationList: RelationList,
     ToastHost: ToastHost, Popover: Popover, MenuButton: MenuButton, MediumBadge: MediumBadge, SourceChip: SourceChip, JobCard: JobCard,
     DropTarget: DropTarget, DragHint: DragHint, TabState: TabState, LoadFailed: LoadFailed, Swatch: Swatch, PaletteStrip: PaletteStrip, Palette: Palette,
-    InlineError: InlineError, KeyHints: KeyHints, ReorderList: ReorderList, Card: Card, Facts: Facts, Snippet: Snippet
+    InlineError: InlineError, KeyHints: KeyHints, ReorderList: ReorderList, Card: Card, Facts: Facts, Snippet: Snippet,
+    Article: Article, Callout: Callout, Figure: Figure, PageNav: PageNav, Wordmark: Wordmark, SiteHeader: SiteHeader, SiteFooter: SiteFooter, FeatureBlock: FeatureBlock, DownloadButton: DownloadButton
   };
 })();

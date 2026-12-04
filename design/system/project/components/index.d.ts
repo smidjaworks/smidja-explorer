@@ -1,7 +1,7 @@
 // Atelier Paper components: window.AtelierPaper
 import type { ReactNode } from 'react';
 
-export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'play' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'heart-filled' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen' | 'alert' | 'file' | 'find-similar' | 'mask' | 'target' | 'info' | 'minimise' | 'maximise' | 'dimensions';
+export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'play' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'heart-filled' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen' | 'alert' | 'file' | 'find-similar' | 'mask' | 'target' | 'info' | 'minimise' | 'maximise' | 'dimensions' | 'help' | 'menu' | 'external';
 
 /** The one shape of an action handed to a component (Toast, JobCard). */
 export interface UiAction {
@@ -221,7 +221,7 @@ export interface SidebarRowProps {
   level?: number;
   /** Show the count as something that needs attention. */
   alert?: boolean;
-  /** Short word at the right, such as offline. */
+  /** Short word at the right, such as offline; when the row is too narrow, it and the label are both cut short. */
   note?: string;
   /** For a place that cannot be opened now. */
   muted?: boolean;
@@ -392,7 +392,7 @@ export interface ProgressProps {
 export declare function Progress(props: ProgressProps): JSX.Element;
 
 export interface IconProps {
-  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, play, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen, alert, file, find-similar, mask, target, info, minimise, maximise, dimensions. */
+  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, play, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen, alert, file, find-similar, mask, target, info, minimise, maximise, dimensions, help, menu, external. */
   name?: IconName;
   /** Default 16. */
   size?: number;
@@ -1093,3 +1093,151 @@ export interface SnippetProps {
   onCopy?: () => void;
 }
 export declare function Snippet(props: SnippetProps): JSX.Element;
+
+export interface ArticleProps {
+  /** The article's title, in the display style (28/34). */
+  title?: string;
+  /** Over the title in label type: where the article sits, such as the guide's section (Sequences). */
+  kicker?: string;
+  /** One or two sentences under the title, in reading type in mute: what the article lets you do. */
+  lead?: string;
+  /** A line of facts under the lead in count size: the version it was written for, how long it takes. */
+  meta?: string;
+  /** The body, as plain markup: h2, h3, p, ul, ol, a, code, key Badges, and Callout, Figure, Snippet and KeyHints between the paragraphs. */
+  children?: ReactNode;
+  /** Under the body, over a hairline: the PageNav, a Was this page useful line, the date. */
+  end?: ReactNode;
+  /** Names the article when its title does not say enough. */
+  'aria-label'?: string;
+}
+export declare function Article(props: ArticleProps): JSX.Element;
+
+export interface CalloutProps {
+  /** note (the info icon): something worth knowing. tip (sparkle): a quicker way. caution (alert, the icon and the word in warn): something that cannot be undone or costs a lot. Default note. */
+  tone?: 'note' | 'tip' | 'caution';
+  /** The kind in a word, first, in 600: Note, Tip, Caution (the screen's text, so it translates). */
+  label?: string;
+  /** A few words after the label, in 600, when the box says one thing with a name. */
+  title?: string;
+  /** One to three sentences. */
+  children?: ReactNode;
+}
+export declare function Callout(props: CalloutProps): JSX.Element;
+
+export interface FigureProps {
+  /** The screen shown: the board's own components laid out as the screen, shown at zoom; in the built guide an image of the app. */
+  children?: ReactNode;
+  /** How small the screen inside is drawn, such as 0.5 for a 1440px screen in a 720px frame. */
+  zoom?: number;
+  /** The frame's aspect ratio, 16 / 10 for a window; what does not fit is cut at the frame. */
+  ratio?: string;
+  /** The placeholder's fill while there is no screen (var(--thumb-cool)). */
+  tone?: string;
+  /** Numbered marks over the screen, x and y in percent of the frame; numbered 1, 2, 3 in order unless n is given. The caption or the text says what each number is. */
+  marks?: {n?, x, y}[];
+  /** window (default): a 1px line edge on the bg ground, as the app's window. plain: no edge, for a picture that is not a screen. */
+  frame?: 'window' | 'plain';
+  /** Under the frame in mute: what to look at. */
+  caption?: string;
+  /** What the picture shows, for a screen reader. */
+  alt?: string;
+}
+export declare function Figure(props: FigureProps): JSX.Element;
+
+export interface PageNavProps {
+  /** The article before: its word (Previous) over its title. Leave out on the first. */
+  prev?: {label, title};
+  /** The article after, at the right. Leave out on the last. */
+  next?: {label, title};
+  onPrev?: () => void;
+  onNext?: () => void;
+  /** Names the navigation: Other articles. */
+  'aria-label'?: string;
+}
+export declare function PageNav(props: PageNavProps): JSX.Element;
+
+export interface WordmarkProps {
+  /** The product's name. Until it is chosen, App name. */
+  name?: string;
+  /** The icon beside the name, 24px (40px at lg). */
+  mark?: ReactNode;
+  /** The name and the icon are not chosen: the mark is a dashed empty square and the name has a dashed underline, so nobody takes it for the brand. */
+  placeholder?: boolean;
+  /** sm (default): title type, in the site's bar and the guide's head. lg: display type, the home page and About. */
+  size?: 'sm' | 'lg';
+  /** Tooltip. */
+  title?: string;
+}
+export declare function Wordmark(props: WordmarkProps): JSX.Element;
+
+export interface SiteHeaderProps {
+  /** A Wordmark, at the left; it links to the home page. */
+  wordmark?: ReactNode;
+  /** The site's pages: Features, Guide, Download, Privacy. The page you are on is current: a chip fill and 600, and aria-current. */
+  links?: {label, href?, current?}[];
+  /** Names the pages' list. */
+  navLabel?: string;
+  /** The other language in its own words (Čeština on an English page, English on a Czech one); a link to the same page in it. */
+  languageLabel?: string;
+  languageHref?: string;
+  /** The other language's code, for the link's lang. */
+  languageLang?: string;
+  /** The one primary button, Download, at the right; left out on the download page itself. */
+  downloadLabel?: string;
+  onDownload?: () => void;
+  /** Below the narrow breakpoint: the pages fold into a menu button at the right, opened under the bar; Download moves into the page. */
+  narrow?: boolean;
+  /** The narrow menu open, for a still board; leave out to let it keep its own. */
+  open?: boolean;
+  onToggle?: (open: boolean) => void;
+  /** Names the menu button: Pages. */
+  menuLabel?: string;
+}
+export declare function SiteHeader(props: SiteHeaderProps): JSX.Element;
+
+export interface SiteFooterProps {
+  /** A Wordmark, over a line about the app. */
+  wordmark?: ReactNode;
+  /** One sentence under the wordmark. */
+  about?: string;
+  /** Columns of links under their labels: Product, Guide, Project. */
+  columns?: {title, links: string[]}[];
+  /** The last line over a hairline: the licence, the source, the language. */
+  note?: ReactNode;
+}
+export declare function SiteFooter(props: SiteFooterProps): JSX.Element;
+
+export interface FeatureBlockProps {
+  /** What the feature lets you do, in the display style (28/34); hero 40/48. */
+  title?: string;
+  /** Over the title in label type: the feature's name when the title is a sentence. */
+  kicker?: string;
+  /** One or two sentences in reading type, mute. */
+  children?: ReactNode;
+  /** Up to four short points, each with the check icon. */
+  points?: string[];
+  /** A Figure of the app doing it. */
+  figure?: ReactNode;
+  /** Where the figure sits; the site alternates them down a page. Default end. */
+  side?: 'start' | 'end';
+  /** hero: the first block of the home page, the title h1 in hero type and actions under the points. */
+  level?: 'section' | 'hero';
+  /** Hero only: the DownloadButton and one plain link. */
+  actions?: ReactNode;
+  /** The figure under the words whatever the width: a narrow board, or a block in one column. */
+  stacked?: boolean;
+}
+export declare function FeatureBlock(props: FeatureBlockProps): JSX.Element;
+
+export interface DownloadButtonProps {
+  /** What you get: Download for Windows. */
+  label?: string;
+  /** Under it, smaller: the version, the kind of file and its size (Version 0.9 · installer · 41 MB). */
+  detail?: string;
+  /** The file's address. */
+  href?: string;
+  /** lg (default): the hero and the download page. md: in a release's notes. */
+  size?: 'lg' | 'md';
+  onClick?: () => void;
+}
+export declare function DownloadButton(props: DownloadButtonProps): JSX.Element;
