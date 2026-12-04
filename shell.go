@@ -18,6 +18,7 @@ import (
 	"reflib/internal/contracts"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/models"
+	"reflib/internal/sequences"
 	"reflib/internal/thumbs/sqlitethumbs"
 	"reflib/internal/vectors"
 	"reflib/internal/vectors/sqlitevec"
@@ -333,9 +334,15 @@ func (sh *shell) useModels(core *app.Core) {
 	}
 	core.UseSuggest()
 	core.UseLookalikes(app.NewLookalikes(core))
-	core.UseSequences(app.NewSequences(core)) // after the descriptions: their vectors make a folder due
+	core.UseSequences(app.NewSequences(core, sequenceFinders()...)) // after the descriptions: their vectors make a folder due
 	core.UseOutside(sh.emit)
 	sh.useLines(core)
+}
+
+// sequenceFinders are the finders of sequences (ADR 0061 §2), the one
+// place they are listed; what an earlier one finds wins where two meet.
+func sequenceFinders() []contracts.SequenceFinder {
+	return []contracts.SequenceFinder{sequences.Rules{}}
 }
 
 // useLines gives the Queue its lines (board 6): a download's from the

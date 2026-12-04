@@ -1,6 +1,7 @@
 package sequences
 
 import (
+	"context"
 	"reflect"
 	"testing"
 	"time"
@@ -16,6 +17,15 @@ func pic(id c.FileID, name string, minutes int) Picture {
 }
 
 func never(a, b c.FileID) bool { return false }
+
+// Find is what Rules finds, with no cancel.
+func Find(pics []Picture, not func(a, b c.FileID) bool) []Found {
+	got, err := Rules{}.Find(context.Background(), pics, not)
+	if err != nil {
+		panic(err)
+	}
+	return got
+}
 
 // files are the files of each sequence found.
 func files(found []Found) [][]c.FileID {
