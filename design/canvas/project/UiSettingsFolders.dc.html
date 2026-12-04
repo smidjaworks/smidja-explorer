@@ -47,6 +47,7 @@ button{font:inherit;cursor:pointer}
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><span style="flex: 1 1 240px; font-family: 'Geist Mono', monospace; font-size: 12px">D:\Scans</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">0 files</span><x-import component-from-global-scope="AtelierPaper.Status">Waiting to be scanned</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Remove</x-import></div>
 <span style="font-size: 12px; color: var(--mute)">A folder is scanned when it is added and at every start. "Watching" is shown once changes on disk are followed as they happen; until then a scanned folder shows no state.</span>
 <label style="display: flex; align-items: center; gap: 10px; padding-top: 4px"><x-import component-from-global-scope="AtelierPaper.Checkbox"></x-import><span>Show hidden and system files</span></label>
+<label style="display: flex; align-items: center; gap: 10px; padding-top: 4px"><x-import component-from-global-scope="AtelierPaper.Checkbox"></x-import><span>Show this app's metadata files (.reflib.json)</span></label>
 </div>
 
 <div id="exclusions" style="max-width: 820px; display: flex; flex-direction: column; gap: 10px">

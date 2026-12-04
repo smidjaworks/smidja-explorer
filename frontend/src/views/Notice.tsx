@@ -259,6 +259,15 @@ function metadataActions(r: MetadataResult): UiAction[] {
   return out;
 }
 
+/** The buttons after an export, an import of one, or metadata files written; null for any other toast. */
+function exchangeActions(told: Told): UiAction[] | null {
+  if (told.kind === "exported") return [{ label: t("exchange.showInExplorer"), onClick: ex.reveal }];
+  if (told.kind === "metadataWritten") return metadataActions(told.result);
+  if (told.kind !== "exportImported") return null;
+  const step = told.step;
+  return [{ label: t("exchange.undo"), onClick: () => void ex.undoImport(step) }];
+}
+
 /** The buttons a toast has: Undo, Redo, or the way to the history. Files copied or moved somewhere have Undo and Show, which opens that folder (board 23); an import has Undo and Show the result (board 63). */
 export function actionsOf(told: Told): readonly UiAction[] {
   if (isSuggest(told)) return suggestActions(told);
@@ -267,12 +276,8 @@ export function actionsOf(told: Told): readonly UiAction[] {
     return [undoAction(), { label: t("toast.show"), onClick: () => void s.openDir(dir) }];
   }
   if (told.kind === "imported") return [undoAction(), { label: t("folderImport.result.show"), onClick: fi.showLast }];
-  if (told.kind === "exported") return [{ label: t("exchange.showInExplorer"), onClick: ex.reveal }];
-  if (told.kind === "metadataWritten") return metadataActions(told.result);
-  if (told.kind === "exportImported") {
-    const step = told.step;
-    return [{ label: t("exchange.undo"), onClick: () => void ex.undoImport(step) }];
-  }
+  const exchanged = exchangeActions(told);
+  if (exchanged) return exchanged;
   if (told.kind === "imageSaved") {
     const { folder, dir } = told;
     return [{ label: t("toast.show"), onClick: () => outside.showSaved(folder, dir) }];

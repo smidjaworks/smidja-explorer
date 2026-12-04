@@ -128,6 +128,7 @@ describe("the files found", () => {
       "Tags",
       "Add to favourites",
       "Add to a collection",
+      "Write metadata files…",
       "Copy path",
       "Clear",
     ]);

@@ -121,8 +121,9 @@ describe("the ways into the import with tags", () => {
     expect(folderCommandItems(here).map(named)).toEqual([
       ["Import a folder here, with tags…", "Ctrl I"],
       ["Copy files from subfolders here…", undefined],
+      ["Write metadata files…", undefined],
     ]);
-    expect(folderCommandItems({ ...here, library: false }).map(valued)).toEqual(["copyUp"]);
+    expect(folderCommandItems({ ...here, library: false }).map(valued)).toEqual(["copyUp", "metadataDir"]);
   });
 
   it("has Library folders' menu: the import, adding a library folder, and the library folders in Settings", async () => {

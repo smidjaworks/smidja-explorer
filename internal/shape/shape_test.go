@@ -35,9 +35,10 @@ var tagDetail = TagDetail{
 }
 
 var detail = FileDetail{
-	File:        file,
+	File: file,
 	Tags: []FileTag{
-		{Name: "cat", Kind: "general", By: "hand"}, {Name: "sketch", Kind: "meta", By: "accepted"},
+		{Name: "cat", Kind: "general", By: "hand"},
+		{Name: "sketch", Kind: "meta", By: "accepted"},
 		{Name: "Shen He", Kind: "character", By: "hand", Series: []string{"Genshin Impact"}},
 	},
 	Suggestions: []Suggested{{Name: "dog", Kind: "general", Confidence: 0.42, Producers: []string{"wd14"}}},

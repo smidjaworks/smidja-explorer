@@ -17,8 +17,8 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
-<!-- The owner's ideas for 2026-12-04 (docs/plan.md): metadata files beside the pictures that other tools read, and a sequence's file; "XMP, later" (2026-12-03). ADR 0061 §5 (Proposed). Nothing built. -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Drawn 2026-12-04 from the owner's ideas; ADR 0061 §5 (Proposed), decisions D1 to D10 below; nothing built" style="display: flex">To be agreed</x-import></div>
+<!-- The owner's ideas for 2026-12-04 (docs/plan.md): metadata files beside the pictures that other tools read, and a sequence's file. ADR 0061 §5 (Accepted). The JSON files are built (feat/metadata-files); XMP is later. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-04 with every recommendation, D8 as the in-place write of the app's own files (ADR 0061 §5.4); built 2026-12-04: the dialog, the job, the JSON sidecar and the sequence file, the toast, the failures, the switch in Settings › Library. Later: the XMP file (panels 3 and 10), IIIF (panel 11)" style="display: flex">Agreed and built</x-import></div>
 
 <!-- 1. The dialog -->
 <div style="flex: 1 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
@@ -29,9 +29,9 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Files" style="display: block"></x-import>
 <span style="display: flex; flex-direction: column; gap: 6px">
 <x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="A file beside each picture, for this app and scripts (picture.png.reflib.json)"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="The sequence's file, its steps in order (123456789.sequence.reflib.json)"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="A file for the 1 sequence, its steps in order (name.sequence.reflib.json)"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Checkbox" disabled="{{yes}}" label="An XMP file beside each picture, for digiKam, darktable and exiftool (picture.png.xmp)"></x-import>
-<span style="padding-left: 26px; font-size: 12px; color: var(--mute)">Comes after the JSON files (D1).</span>
+<span style="font-size: 12px; color: var(--mute)">Comes in a later version.</span>
 </span>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="What goes in them" style="display: block"></x-import>
 <span style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px">
@@ -44,11 +44,11 @@ body{margin:0}
 </span>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="A file of that name already there" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Skip it,Write it again" value="Skip it" aria-label="A file of that name already there"></x-import>
-<span style="font-size: 12px; color: var(--mute)">Only a file this app wrote is written again; the old one goes to the recycle bin. A file another program wrote is always skipped.</span>
+<span style="font-size: 12px; color: var(--mute)">Only a file this app wrote, unchanged since, is written again, in its place. A file another program wrote, or one changed since, is always skipped.</span>
 <x-import component-from-global-scope="AtelierPaper.Facts" items="{{facts}}" columns="{{three}}" style="display: block"></x-import>
 </span></x-import>
 </div>
-<span style="color: var(--mute)">From the picked pictures (the grid's menu and SelectionBar), a folder's menu (this folder, or with its subfolders), or a sequence. Nothing is written until the button; each file is in the file log. The counts are Go's, read before the dialog opens: what will be written, what is there, what cannot be.</span>
+<span style="color: var(--mute)">From the picked pictures (the grid's menu and SelectionBar), a folder's menu (this folder, or with its subfolders by a tick), or a confirmed sequence (the viewer's part). Nothing is written until the button; each file is in the file log. The counts are Go's, read before the dialog opens and again when the subfolders' tick changes: what will be written, what is there, what cannot be. Write is greyed while no file or nothing to go in it is ticked.</span>
 </div>
 
 <!-- 2. What is written -->
@@ -56,12 +56,12 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. What is written: the app's own files (built first)</span>
 <x-import component-from-global-scope="AtelierPaper.Snippet" label="123456789_p2.png.reflib.json" style="display: flex">{{sidecar}}</x-import>
 <x-import component-from-global-scope="AtelierPaper.Snippet" label="123456789.sequence.reflib.json" style="display: flex">{{sequence}}</x-import>
-<span style="color: var(--mute)">One JSON object a file, versioned by the export's rule: format and version first, unknown fields ignored, a field added keeps the version, a change of meaning raises it (D2). Tags by name and kind, the shape of phase 7's JSON; sources and origin as the export writes them, from one definition in internal/exchange. Only confirmed tags; no suggestions, evidence or vectors.</span>
+<span style="color: var(--mute)">One JSON object a file, versioned by the export's rule: format and version first, unknown fields ignored, a field added keeps the version, a change of meaning raises it (D2). Tags by name, kind, who gave them and a character's series, the shape of phase 7's JSON; the file, sources and origin as the export writes them, from one definition in internal/exchange. Only confirmed tags; no suggestions, evidence or vectors.</span>
 </div>
 
 <!-- 3. XMP, later -->
 <div style="flex: 1 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. The XMP file, after the JSON ones (ADR 0061 §5.1 and 5.2)</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. The XMP file, later (ADR 0061 §5.1 and 5.2)</span>
 <x-import component-from-global-scope="AtelierPaper.Snippet" label="123456789_p2.png.xmp" style="display: flex">{{xmp}}</x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{xmpWho}}"></x-import>
 <span style="color: var(--mute)">Standard properties wherever a standard has one: dc for keywords, description, source and the other steps, lr:hierarchicalSubject for the kinds (D4), xmpMM:DerivedFrom for the step before. The steps' order and roles have no standard, so they are in the app's own namespace, whose address waits for the app's name (D6). Which tool reads a sidecar for which format is to be checked on each before building.</span>
@@ -73,7 +73,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. From a folder's menu</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{folderMenu}}" aria-label="Armor"></x-import></div>
-<span style="color: var(--mute)">The dialog's title then says the folder and how many pictures: "Write metadata files beside 212 pictures in Armor". With subfolders, a tick in the dialog.</span>
+<span style="color: var(--mute)">On any folder but a drive. The dialog's title then says the folder and how many pictures: "Write metadata files beside 212 pictures in Armor". With subfolders, a tick in the dialog, off at first.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -86,27 +86,27 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Written</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" actions="{{doneActions}}">Wrote 6 metadata files</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{result}}"></x-import>
-<span style="color: var(--mute)">Undo sends the new files to the recycle bin, and brings back any file written again, while deleting is allowed (ADR 0033), as undoing a copy does.</span>
+<span style="color: var(--mute)">Undo sends the new files to the recycle bin, while deleting is allowed (ADR 0033), as undoing a copy does, and writes back in place what a file written again held. A file changed since is left and said. Redo writes them again from the library as it is then.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. Write it again, while deleting is off</span>
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{againOff}}" value="Skip it" aria-label="A file of that name already there"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Banner" tone="info" action="Open Settings" title="Files are not written again while deleting is off.">The old file would go to the recycle bin. New files are still written.</x-import>
-<span style="color: var(--mute)">Write it again greyed with its reason as the tooltip; the 1 file there is skipped and counted. Undo of new files is offered only while deleting is allowed.</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. Write it again: only this app's own files, in place</span>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Skip it,Write it again" value="Write it again" aria-label="A file of that name already there"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Facts" items="{{againFacts}}" columns="{{three}}" style="display: block"></x-import>
+<span style="color: var(--mute)">Written over in place, not through the recycle bin, and not tied to deleting being allowed (D8): only a file the app recorded when it wrote it, whose MD5 is still the same at the write (Files.ReplaceOwn). Anyone else's file is skipped and counted.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">8. Some could not be written</span>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" tone="danger" action="Show the 3">Wrote 209 metadata files; 3 could not be written</x-import></div>
-<x-import component-from-global-scope="AtelierPaper.InlineError">The folder Armor\Locked is read-only.</x-import>
-<span style="color: var(--mute)">A read-only folder, a full disk, a name too long: skipped, counted, listed with the reason as the export lists its failures. Nothing else stops.</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" tone="danger" actions="{{failActions}}">Wrote 209 metadata files; 3 could not be written</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Table" columns="{{failColumns}}" rows="{{failRows}}" aria-label="3 metadata files could not be written" style="display: block"></x-import>
+<span style="color: var(--mute)">A read-only folder, a full disk, a name too long: skipped, counted, listed with the reason in a dialog from the toast's Show, as the import lists its files not found. Nothing else stops.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">9. The files in the grid</span>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{viewMenu}}" aria-label="View"></x-import></div>
-<span style="color: var(--mute)">The app's own metadata files are hidden in the grid, as hidden files are, unless shown (D7). They are never read back as sidecars: the reader of gallery-dl's picture.png.json skips names ending .reflib.json.</span>
+<span style="display: flex; flex-direction: column; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Checkbox" label="Show hidden and system files"></x-import><x-import component-from-global-scope="AtelierPaper.Checkbox" label="Show this app's metadata files (.reflib.json)"></x-import></span>
+<span style="color: var(--mute)">The app's own metadata files are hidden in the grid, as hidden files are, unless shown: a switch in Settings › Library under the one for hidden files (D7; there is no View menu). They are never read back as sidecars: the reader of gallery-dl's picture.png.json skips names ending .reflib.json.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -132,8 +132,8 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, to be agreed (ADR 0061's questions in brackets)</span>
-<sc-for list="{{decide}}" as="q" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, agreed 2026-12-04 (ADR 0061's questions in brackets)</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Agreed:</span> {{q.rec}}</span></sc-for>
 </div>
 
 </div>
@@ -147,28 +147,46 @@ const scope = [
   { label: 'Where', value: 'Beside each picture, in D:\\Refs\\Armor', mono: false },
 ];
 const facts = [
-  { label: 'To write', value: '6', mono: true, note: '5 beside the pictures, 1 for the sequence' },
-  { label: 'Already there', value: '1', mono: true, note: 'written by this app, unchanged' },
+  { label: 'To write', value: '5', mono: true, note: '4 beside the pictures, 1 for sequences' },
+  { label: 'Already there', value: '1', mono: true, note: 'Skipped' },
   { label: 'Cannot be written', value: '0', mono: true },
+];
+const againFacts = [
+  { label: 'To write', value: '6', mono: true, note: '5 beside the pictures, 1 for sequences' },
+  { label: 'Already there', value: '2', mono: true, note: "1 of this app's, unchanged: written again" },
+  { label: 'Cannot be written', value: '0', mono: true },
+];
+const failActions = [{ label: 'Undo' }, { label: 'Show the 3' }];
+const failColumns = [
+  { key: 'path', label: 'File', width: 'minmax(0, 2fr)', mono: true },
+  { key: 'why', label: 'Why', width: 'minmax(0, 1fr)' },
+];
+const failRows = [
+  { key: 'a', cells: ['D:\\Refs\\Armor\\Locked\\a.png.reflib.json', 'The folder or the file is read-only'] },
+  { key: 'b', cells: ['D:\\Refs\\Armor\\Locked\\b.png.reflib.json', 'The folder or the file is read-only'] },
+  { key: 'c', cells: ['D:\\Refs\\Armor\\Locked\\c.png.reflib.json', 'The folder or the file is read-only'] },
 ];
 const sidecar = [
   '{"format": "reflib-sidecar", "version": 1, "app": "0.4.0", "writtenAt": 1796342400000,',
-  ' "file": {"name": "123456789_p2.png", "size": 3204118, "md5": "9b2f…c41e", "width": 2480, "height": 3508},',
-  ' "tags": [{"name": "plate armor", "kind": "general"}, {"name": "flat colour", "kind": "medium"}],',
+  ' "file": {"name": "123456789_p2.png", "size": 3204118, "md5": "9b2f…c41e", "width": 2480, "height": 3508,',
+  '          "created": 1796256000000, "modified": 1796169600000},',
+  ' "tags": [{"name": "plate armor", "kind": "general", "by": "hand"}, {"name": "flat colour", "kind": "medium", "by": "accepted"}],',
+  ' "description": {"text": "Base colours before the shading.", "by": "owner"},',
   ' "note": "Base colours before the shading.",',
-  ' "sources": [{"site": "pixiv", "post": "https://www.pixiv.net/artworks/123456789", "author": "painter"}],',
-  ' "sequence": {"uid": "5f0c2a7e-…", "name": "123456789", "step": 3, "steps": 5, "role": "flats",',
+  ' "sources": [{"site": "pixiv", "postUrl": "https://www.pixiv.net/artworks/123456789", "author": "painter"}],',
+  ' "origin": {"zone": 3, "hostUrl": "https://i.pximg.net/…/123456789_p2.png", "referrerUrl": "https://www.pixiv.net/artworks/123456789"},',
+  ' "sequence": {"uid": "5f0c2a7e-…", "name": "123456789", "state": "confirmed", "step": 3, "steps": 5, "role": "flats",',
   '              "previous": "123456789_p1.png", "next": "123456789_p3.png"}}',
 ].join('\n');
 const sequence = [
   '{"format": "reflib-sequence", "version": 1, "app": "0.4.0", "writtenAt": 1796342400000,',
   ' "uid": "5f0c2a7e-…", "name": "123456789", "state": "confirmed",',
   ' "steps": [',
-  '  {"file": "123456789_p0.png", "md5": "1a7c…", "role": "sketch", "width": 2480, "height": 3508},',
-  '  {"file": "123456789_p1.png", "md5": "77e0…", "role": "lines"},',
-  '  {"file": "123456789_p2.png", "md5": "9b2f…", "role": "flats"},',
-  '  {"file": "123456789_p3.png", "md5": "c3d1…", "role": "shading"},',
-  '  {"file": "123456789_p4.png", "md5": "04ab…", "role": "final"}]}',
+  '  {"name": "123456789_p0.png", "size": 2911004, "md5": "1a7c…", "width": 2480, "height": 3508, "role": "sketch"},',
+  '  {"name": "123456789_p1.png", "size": 3001877, "md5": "77e0…", "role": "lines"},',
+  '  {"name": "123456789_p2.png", "size": 3204118, "md5": "9b2f…", "role": "flats"},',
+  '  {"name": "123456789_p3.png", "size": 3388120, "md5": "c3d1…", "role": "shading"},',
+  '  {"name": "123456789_p4.png", "size": 3410556, "md5": "04ab…", "role": "final"}]}',
 ].join('\n');
 const xmp = [
   '<x:xmpmeta xmlns:x="adobe:ns:meta/">',
@@ -197,7 +215,7 @@ const xmpWho = [
 ];
 const folderMenu = [
   { label: 'Open in a new tab' },
-  { label: 'Describe the pictures' },
+  { label: 'Describe this folder…' },
   { label: 'Write metadata files…', active: true },
   '-',
   { label: 'Show in Explorer' },
@@ -206,16 +224,7 @@ const doneActions = [{ label: 'Undo' }, { label: 'Show in the file log' }];
 const result = [
   { label: 'Written', value: '6 files in D:\\Refs\\Armor' },
   { label: 'Skipped', value: '1 already there' },
-  { label: 'In the file log', value: '6 entries, one action' },
-];
-const againOff = [
-  { value: 'Skip it', label: 'Skip it' },
-  { value: 'Write it again', label: 'Write it again', disabled: true, title: 'Writing a file again sends the old one to the recycle bin, and deleting is off in Settings' },
-];
-const viewMenu = [
-  { label: 'Date groups', toggle: true, checked: false },
-  { label: 'Hidden files', toggle: true, checked: false },
-  { label: 'This app\'s metadata files', toggle: true, checked: false },
+  { label: 'In the file log', value: '6 entries, by You: metadata files' },
 ];
 const iiif = [
   { label: 'What it is', value: 'IIIF Presentation 3: a Manifest, one Canvas per picture, in order' },
@@ -226,20 +235,20 @@ const rules = [
   { n: '1', text: 'Written only when asked, for the picked pictures, a folder or a sequence; never in the background, never kept in step by itself.' },
   { n: '2', text: 'Every file through the gateway (Files.CreateNew, a part named only when whole) and the file log.' },
   { n: '3', text: 'The pictures themselves are never written: their MD5 is their identity (ADR 0043).' },
-  { n: '4', text: 'A file there already: skipped, unless it is one this app wrote, unchanged, and Write it again was chosen; the old one to the recycle bin, only while deleting is allowed.' },
+  { n: '4', text: 'A file there already: skipped, unless it is one this app wrote, unchanged, and Write it again was chosen; then written over in place (Files.ReplaceOwn), its MD5 checked at the write.' },
   { n: '5', text: 'A file another program wrote is never replaced; an XMP is merged only on Add ours, keep theirs (with XMP, later).' },
-  { n: '6', text: 'The run is one step of undo: the new files to the recycle bin, the old ones back from it.' },
+  { n: '6', text: 'The run is one step of undo: the new files to the recycle bin while deleting is allowed, the files written again given back what they held, in place.' },
   { n: '7', text: 'Only confirmed tags, the owner\'s words, the note, the sources and the sequence; the model\'s description only when ticked.' },
   { n: '8', text: 'Each format has its name and its version, by the export\'s rule; the shared parts are defined once.' },
   { n: '9', text: 'The app never reads its own files back as sidecars.' },
 ];
 const goSide = [
   { n: '1', text: 'internal/exchange: Sidecar and Sequence beside the export\'s lines, FormatSidecar = "reflib-sidecar" and FormatSequence = "reflib-sequence" at version 1; Tag {name, kind, series} shared with phase 7\'s JSON.' },
-  { n: '2', text: 'library.db: written_files (path, md5, written_at), so a file the app wrote and nobody changed is known; a migration pair.' },
-  { n: '3', text: 'internal/app: MetadataFilesAPI Plan(scope) (the counts of the dialog) and Write(scope, choices), a job in the Queue, the undo step of kind written.' },
-  { n: '4', text: 'internal/sources: names ending .reflib.json skipped, with a test; the scanner leaves them out of the grid unless shown.' },
+  { n: '2', text: 'library.db: written_files (path, md5, size, modified, written_at, step, before), so a file the app wrote and nobody changed is known and an undo can give back what it held; a migration pair.' },
+  { n: '3', text: 'internal/app: MetadataAPI Plan(scope) (the counts of the dialog) and Write(scope, choices), an exchange of kind metadata in the Queue, the undo step file.metadata.' },
+  { n: '4', text: 'internal/sources: names ending .reflib.json skipped, with a test; the library's queries leave them out of the grid unless the setting shows them (Query.AppFiles).' },
   { n: '5', text: 'XMP (later): a reader and writer over encoding/xml or a dependency with a licence MIT can ship, in THIRD-PARTY-NOTICES.md and docs/build.md.' },
-  { n: '6', text: 'Files.CreateNew as it is; no new gateway operation (D8).' },
+  { n: '6', text: 'Files.CreateNew for new files; Files.ReplaceOwn(path, md5), a new gateway operation, for the app's own files written again (D8), in filestest.' },
 ];
 const decide = [
   { n: 'D1', text: 'The app\'s JSON files first, the XMP file after? (Q12)', rec: 'yes: the JSON has no hard part and fixes the shared shape; XMP needs a merge into files other programs own.' },
@@ -249,11 +258,11 @@ const decide = [
   { n: 'D5', text: 'Your description when there is one; the model\'s only when ticked, marked by whom? (Q14)', rec: 'yes: the owner\'s words go out by default, a model\'s guess only when asked.' },
   { n: 'D6', text: 'The XMP namespace\'s address: urn:reflib:xmp:1.0/ now, or wait for the app\'s name? (Q15)', rec: 'decide with the name; no XMP is written before it, so no file names an address that changes.' },
   { n: 'D7', text: 'The app\'s own metadata files hidden in the grid unless shown? (Q16)', rec: 'yes: 150,000 pictures would show as many files again.' },
-  { n: 'D8', text: 'Write it again, and Add ours, keep theirs, send the old file to the recycle bin, only while deleting is allowed; or a new gateway operation that replaces without the bin? (Q17)', rec: 'the bin, as ADR 0033 says; writing again is rare, and the dialog says how many go.' },
+  { n: 'D8', text: 'Write it again: the app's own file through the recycle bin, only while deleting is allowed, or written over in place by a gateway operation that replaces only a file the app recorded? (Q17)', rec: 'in place, only the app's own unchanged file, in the file log (ADR 0033's one exception); anyone else's file never. Add ours, keep theirs (XMP, later) keeps the bin.' },
   { n: 'D9', text: 'Any folder you can write to, not only library folders? (Q18)', rec: 'yes: it is asked picture by picture; a read-only folder is skipped and said.' },
   { n: 'D10', text: 'IIIF later, and only if you use an IIIF viewer? (Q10)', rec: 'yes: local addresses are not conforming and browser viewers do not open files from disk.' },
 ];
-return { yes: true, no: false, three: 3, dialogWidth: 560, scope, facts, sidecar, sequence, xmp, xmpWho, folderMenu, doneActions, result, againOff, viewMenu, iiif, rules, goSide, decide };
+return { yes: true, no: false, three: 3, dialogWidth: 560, scope, facts, sidecar, sequence, xmp, xmpWho, folderMenu, doneActions, result, againFacts, failActions, failColumns, failRows, iiif, rules, goSide, decide };
 }
 }
 </script>
