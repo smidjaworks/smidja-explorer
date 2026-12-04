@@ -551,6 +551,7 @@ export const en = defineMessages({
 
   // The selection
   "selection.label": "Selection",
+  "selection.more": "More",
   "selection.count": { one: "{count} of {total} selected", other: "{count} of {total} selected" },
   "selection.status": { one: "{count} selected", other: "{count} selected" },
   "selection.clear": "Clear",
@@ -2739,10 +2740,10 @@ export const en = defineMessages({
     one: "{count} file goes back first in its line",
     other: "{count} files go back first in their lines",
   },
-  "toast.deleted": { one: "{count} file moved to the recycle bin", other: "{count} files moved to the recycle bin" },
+  "toast.deleted": { one: "Moved {count} file to the recycle bin", other: "Moved {count} files to the recycle bin" },
   "toast.duplicates": {
-    one: "{count} copy moved to the recycle bin",
-    other: "{count} copies moved to the recycle bin",
+    one: "Moved {count} copy to the recycle bin",
+    other: "Moved {count} copies to the recycle bin",
   },
   "toast.confirmedTag": { one: "{name} confirmed on {count} file", other: "{name} confirmed on {count} files" },
   "toast.unignored": '"{name}" is no longer ignored. The library is merged again in the background.',

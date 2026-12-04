@@ -250,7 +250,11 @@ function Picked({ name }: PickedProps): JSX.Element | null {
     );
   }
   return (
-    <SelectionBar summary={t("tagmatch.picked", { count, total })} aria-label={t("tagmatch.bar")}>
+    <SelectionBar
+      moreLabel={t("selection.more")}
+      summary={t("tagmatch.picked", { count, total })}
+      aria-label={t("tagmatch.bar")}
+    >
       <Button size="sm" onClick={() => void findSimilarOf(tm.pickedRows())}>
         {count > 1 ? t("action.findLikeThese") : t("action.findSimilar")}
       </Button>

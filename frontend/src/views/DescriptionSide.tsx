@@ -228,6 +228,7 @@ export function PickedBar(): JSX.Element | null {
   const files = [...dv.picked.value];
   return (
     <SelectionBar
+      moreLabel={t("selection.more")}
       summary={t("descriptions.picked", { count, total: dv.total.value ?? count })}
       aria-label={t("descriptions.picked.label")}
     >

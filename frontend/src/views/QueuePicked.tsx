@@ -38,7 +38,7 @@ export function QueuePickedBar({
   if (count < 2) return null;
   const label = list === "failed" ? t("queue.picked.failedLabel") : t("queue.picked.doneLabel");
   return (
-    <SelectionBar summary={t("queue.picked", { count, total })} aria-label={label}>
+    <SelectionBar moreLabel={t("selection.more")} summary={t("queue.picked", { count, total })} aria-label={label}>
       <Button
         size="sm"
         disabled={retry.why !== ""}

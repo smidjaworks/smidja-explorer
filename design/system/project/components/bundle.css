@@ -232,7 +232,11 @@
 .ap-selbar{display:flex;align-items:center;gap:12px;height:44px;padding:0 8px 0 14px;border-radius:var(--radius-lg, 10px);background:var(--accent, #151515);color:var(--on-accent, var(--on, #ffffff));box-sizing:border-box}
 .ap-selbar__summary{font-weight:600;white-space:nowrap}
 .ap-selbar .ap-mono{opacity:.75}
-.ap-selbar__actions{display:flex;align-items:center;gap:6px;margin-left:auto}
+.ap-selbar__actions{display:flex;align-items:center;gap:6px;margin-left:auto;min-width:0}
+.ap-selbar__actions > *{flex:none}
+.ap-selbar__actions > [data-over]{display:none}
+.ap-selbar__more{display:inline-flex}
+.ap-selbar__more--idle{position:absolute;visibility:hidden;pointer-events:none}
 .ap-selbar .ap-btn{height:var(--control-sm, 28px);padding:0 10px;background:transparent;color:var(--on-accent, var(--on, #ffffff));box-shadow:inset 0 0 0 1px var(--on-accent, var(--on, #ffffff))}
 .ap-selbar .ap-btn--primary{background:var(--on-accent, var(--on, #ffffff));color:var(--accent, #151515);box-shadow:none}
 

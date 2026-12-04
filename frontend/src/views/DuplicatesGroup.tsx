@@ -230,6 +230,7 @@ function PickedBar({ group }: PickedBarProps): JSX.Element | null {
   const size = picked.reduce((sum, c) => sum + c.row.size, 0);
   return (
     <SelectionBar
+      moreLabel={t("selection.more")}
       summary={t("dupes.pick.summary", { count, total: group.copies.length })}
       detail={formatSize(size)}
       aria-label={t("dupes.pick.label")}

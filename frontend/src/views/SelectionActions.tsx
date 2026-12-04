@@ -122,7 +122,7 @@ export function FilesBar({
   children,
 }: FilesBarProps): JSX.Element {
   return (
-    <SelectionBar summary={summary} aria-label={ariaLabel}>
+    <SelectionBar moreLabel={t("selection.more")} summary={summary} aria-label={ariaLabel}>
       {onReveal ? (
         <Button size="sm" onClick={onReveal}>
           {t("action.reveal")}

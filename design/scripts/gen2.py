@@ -948,15 +948,19 @@ add("FolderTile", "Content", 100, [
      "Selected is a 2px `accent` ring, the same as an image tile. Cut is the `opacity-cut` token, as an image tile's.",
      "With `onClick` it is a button. Without, it is a plain element, like an image tile: in a grid that takes the clicks and the arrow keys itself, the tab key does not stop on every folder."])
 
-add("SelectionBar", "Feedback", 90, [
+add("SelectionBar", "Feedback", 150, [
     ("summary", "string", "How many items are selected."),
     ("detail", "string", "Their total size, in mono type."),
     ("aria-label", "string", "Names the toolbar. Default `Selection`."),
-    ("children", "ReactNode", "Buttons for what can be done with the selection."),
+    ("moreLabel", "string", "The More button's words; the buttons that do not fit go into it, at the bar's end."),
+    ("overflow", "number", "For a still board: how many buttons before the last are drawn moved into More. The app measures."),
+    ("moreOpen", "boolean", "For a still board: More's menu drawn open."),
+    ("children", "ReactNode", "Buttons for what can be done with the selection; the last (Clear) always stays."),
 ], """h('div',{style:{width:640}},h(A.SelectionBar,{summary:'3 selected',detail:'7.9 MB'},h(A.Button,{size:'sm'},'Add tags'),h(A.Button,{size:'sm'},'Move to'),h(A.Button,{size:'sm'},'Delete'),h(A.Button,{size:'sm',variant:'plain',icon:'close',iconOnly:true,'aria-label':'Clear selection'})))""",
     "A bar that appears at the bottom of the grid while items are selected.",
     ["`accent` fill with `on-accent` text. Buttons inside are outlined.",
      "It replaces nothing: the grid stays usable above it. Esc clears the selection and hides the bar.",
+     "**When the buttons do not fit** (board 119): those that do not fit move, in their order from the end, into a More button (`moreLabel`) at the bar's end, after Clear; the last button, Clear, always stays in the bar. The room is measured (a ResizeObserver on the bar, and again when a button's words change); a button moved keeps its words, its greyed state and its reason, as a line of More's menu, which the keys open (Down) and walk as every Menu. The bar never wraps and never scrolls.",
      "It sits at the foot of whatever holds the picked items: the browse grid, a list of files (Missing), a Table that picks several (the Queue's failed and processed files, board 108), a group's copies on Duplicates (board 107). One bar for one list; a screen with two lists shows the bar of the one picked in.",
      "Where an item has buttons of its own (a copy's card on Duplicates), the bar shows from two picked, so it never repeats the card's own buttons; elsewhere from one.",
      "The summary counts the picked against the list when the list is short or a filter applies (`3 of 37 picked`); the buttons say what they act on with the count (`Try these 3 again`). A button that cannot act on the picked stays, greyed, its reason as its tooltip; Clear comes last, `primary`."])
@@ -1133,7 +1137,7 @@ add("Toast", "Feedback", 150, [
     ("onTimeout", "() => void", "Called when it leaves by itself: after 6 s, or 10 s with an action, counted again once the pointer leaves it. Never for a `danger` toast."),
     ("closable", "boolean", "For a board only: draws the close button without `onClose`."),
     ("closeLabel", "string", "Names the close button. Default `Close`."),
-], """col(h(A.Toast,{action:'Undo'},'4 files moved to the recycle bin'),h(A.Toast,{actions:[{label:'Undo'},{label:'Show the result'}],onClose:function(){}},'212 files imported from Downloads\\\\refs'),h(A.Toast,{tone:'danger',actions:[{label:'Show'}],onClose:function(){}},'3 files could not be moved'))""",
+], """col(h(A.Toast,{action:'Undo'},'Moved 4 files to the recycle bin'),h(A.Toast,{actions:[{label:'Undo'},{label:'Show the result'}],onClose:function(){}},'212 files imported from Downloads\\\\refs'),h(A.Toast,{tone:'danger',actions:[{label:'Show'}],onClose:function(){}},'3 files could not be moved'))""",
     "What just happened, in one line, with at most two actions. Always inside the one ToastHost.",
     ["`accent` fill, `on-accent` text, `radius-md`, the shadow of things that float. Actions are small `on-accent` buttons.",
      "At most two actions: Undo first where the app can undo it, then one more (`Show`, `Show the result`). Ctrl+Z does what Undo does.",

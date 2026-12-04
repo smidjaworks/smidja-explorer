@@ -579,6 +579,7 @@ export const cs = defineLanguage({
   "kind.plain.text": "Textový soubor",
   "kind.plain.other": "Soubor",
   "selection.label": "Výběr",
+  "selection.more": "Další",
   "selection.count": {
     one: "Vybráno: {count} z {total}",
     few: "Vybráno: {count} z {total}",
@@ -3349,16 +3350,16 @@ export const cs = defineLanguage({
     other: "{count} souborů se vrací na začátek svých front",
   },
   "toast.deleted": {
-    one: "{count} soubor přesunut do koše",
-    few: "{count} soubory přesunuty do koše",
-    many: "{count} souboru přesunuto do koše",
-    other: "{count} souborů přesunuto do koše",
+    one: "Do koše přesunut {count} soubor",
+    few: "Do koše přesunuty {count} soubory",
+    many: "Do koše přesunuto {count} souboru",
+    other: "Do koše přesunuto {count} souborů",
   },
   "toast.duplicates": {
-    one: "{count} kopie přesunuta do koše",
-    few: "{count} kopie přesunuty do koše",
-    many: "{count} kopie přesunuto do koše",
-    other: "{count} kopií přesunuto do koše",
+    one: "Do koše přesunuta {count} kopie",
+    few: "Do koše přesunuty {count} kopie",
+    many: "Do koše přesunuto {count} kopie",
+    other: "Do koše přesunuto {count} kopií",
   },
   "toast.confirmedTag": {
     one: "Štítek {name} potvrzen u {count} souboru",

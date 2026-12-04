@@ -140,7 +140,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Look again" style="display: block">The drive D: is not connected. Thumbnails still show.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" action="Show them" style="display: block">3 files could not be moved.</x-import>
 <span class="cl">Toast</span>
-<div class="cr"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">4 files moved to the recycle bin</x-import><x-import component-from-global-scope="AtelierPaper.Toast" action="Show">Saved 12 images to References</x-import></div>
+<div class="cr"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Moved 4 files to the recycle bin</x-import><x-import component-from-global-scope="AtelierPaper.Toast" action="Show">Saved 12 images to References</x-import></div>
 </section>
 
 <section class="cs">
@@ -275,7 +275,7 @@ body{margin:0}
 
 <section class="cs">
 <span class="cl">ToastHost</span>
-<x-import component-from-global-scope="AtelierPaper.ToastHost" inline="{{yes}}" style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">4 files moved to the recycle bin</x-import><x-import component-from-global-scope="AtelierPaper.Toast" tone="danger" closable="{{yes}}">3 files could not be moved</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.ToastHost" inline="{{yes}}" style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Moved 4 files to the recycle bin</x-import><x-import component-from-global-scope="AtelierPaper.Toast" tone="danger" closable="{{yes}}">3 files could not be moved</x-import></x-import>
 <span class="cn">Toasts stack at the foot of the window, newest last; a toast with Undo stays until it times out or is closed.</span>
 </section>
 </div>
