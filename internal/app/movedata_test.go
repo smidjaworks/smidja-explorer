@@ -115,10 +115,15 @@ func TestAMoveIsRefusedWhereItCannotGo(t *testing.T) {
 		t.Fatal(err)
 	}
 	holding := dataFolderWith(t)
+	owners, folders := t.TempDir(), t.TempDir() // the owner's: an updates folder, a file like a scratch
+	write(t, filepath.Join(owners, "pasted-1.png"))
+	write(t, filepath.Join(folders, "updates", "notes.txt"))
 	cases := map[string]string{
 		core.DataDir: api.ReasonMoveSameFolder,
 		inside:       api.ReasonMoveInside,
 		holding:      api.ReasonMoveHasLibrary,
+		owners:       api.ReasonMoveNotEmpty,
+		folders:      api.ReasonMoveNotEmpty,
 	}
 	for path, want := range cases {
 		if got := reason(core.checkMoveTarget(path, 100)); got != want {
@@ -135,6 +140,11 @@ func TestAMoveIsRefusedWhereItCannotGo(t *testing.T) {
 	plat.FreeBytes = 110
 	if err := core.checkMoveTarget(t.TempDir(), 100); err != nil {
 		t.Errorf("room enough: %v", err)
+	}
+	failed := t.TempDir() // only the copies an earlier move set aside: the app's
+	write(t, filepath.Join(failed, "library.db"+failedSuffix))
+	if err := core.checkMoveTarget(failed, 100); err != nil {
+		t.Errorf("a folder of the app's set-aside copies: %v", err)
 	}
 }
 

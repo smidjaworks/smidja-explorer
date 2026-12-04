@@ -13,7 +13,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 )
 
 // Found is what one folder holds of the app's: its files, the folders
@@ -85,29 +84,6 @@ func (c collector) file(path string) {
 	c.f.Bytes += info.Size()
 }
 
-// tree adds a folder that is the app's with everything below it. A link
-// inside is neither followed nor taken, so its folder stays.
-func (c collector) tree(dir string) {
-	info, err := os.Lstat(dir)
-	if err != nil || !info.IsDir() {
-		return
-	}
-	_ = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return filepath.SkipDir // a folder that cannot be read is left as it is
-		}
-		switch {
-		case d.Type()&fs.ModeSymlink != 0 || d.Type()&fs.ModeIrregular != 0:
-			return skip(d)
-		case d.IsDir():
-			c.f.Dirs = append(c.f.Dirs, path)
-		default:
-			c.file(path)
-		}
-		return nil
-	})
-}
-
 // skip does not go into a folder link.
 func skip(d fs.DirEntry) error {
 	if d.IsDir() {
@@ -124,6 +100,3 @@ func names(dir string) []fs.DirEntry {
 	}
 	return entries
 }
-
-// lower is a name as compared: Windows' names are not case-sensitive.
-func lower(name string) string { return strings.ToLower(name) }

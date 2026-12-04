@@ -79,6 +79,10 @@ type LibraryHealth struct {
 	// RestoredMs is when the copy that replaced a damaged file was made,
 	// on the first start after; 0 otherwise.
 	RestoredMs int64 `json:"restoredMs"`
+	// RestoreDroppedMs is when the copy of a restore the owner chose was
+	// made, on the first start after the restore was dropped because the
+	// copy was gone (board 122); 0 otherwise.
+	RestoreDroppedMs int64 `json:"restoreDroppedMs"`
 	// ThumbsRemade is set on a start that set a damaged thumbs.db aside.
 	ThumbsRemade bool `json:"thumbsRemade"`
 }

@@ -164,3 +164,24 @@ func TestAScheduledCopyIsKeptWhateverTheCount(t *testing.T) {
 		t.Errorf("copies %v, want %s", all, name)
 	}
 }
+
+// The scheduled copy a restore waits for is never pruned, however many
+// newer ones are made (review 2026-12-04, A2).
+func TestPruningKeepsTheCopyARestoreWaitsFor(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "test.db")
+	db, err := sqlitedb.Open(ctx, path, schema(true, true))
+	dbtest.Must(t, err)
+	t.Cleanup(func() { _ = db.Close() })
+	chosen, err := sqlitedb.BackUpAs(ctx, db, path, dbcopy.Scheduled, 2)
+	dbtest.Must(t, err)
+	dbtest.Must(t, dbcopy.WritePending(filepath.Dir(path), dbcopy.Pending{Path: chosen}))
+	for range 3 {
+		_, err = sqlitedb.BackUpAs(ctx, db, path, dbcopy.Scheduled, 2)
+		dbtest.Must(t, err)
+	}
+	all, err := sqlitedb.ScheduledCopies(path)
+	dbtest.Must(t, err)
+	if len(all) != 2 || all[0] != chosen {
+		t.Errorf("copies %v, want the chosen %s and the newest", all, chosen)
+	}
+}

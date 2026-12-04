@@ -1,12 +1,15 @@
 package app
 
 import (
+	"context"
 	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/sqlitedb"
 	"reflib/internal/sqlitedb/dbcopy"
 	"reflib/internal/sqlitedb/dbtest"
 )
@@ -15,7 +18,7 @@ import (
 func restoreWindow(t *testing.T, dir, path, copyPath string) checkWindow {
 	t.Helper()
 	dbtest.Must(t, dbcopy.WritePending(dir, dbcopy.Pending{Path: copyPath}))
-	if got := PendingRestore(dir, path); got != copyPath {
+	if got := PendingRestore(dir, path, nil); got != copyPath {
 		t.Fatalf("pending %q, want %q", got, copyPath)
 	}
 	restarted := make(chan struct{})
@@ -52,7 +55,7 @@ func TestARestoreAtTheNextStartPutsTheCopyInPlace(t *testing.T) {
 	if s, _ := ReadSession(dir); s.RestoredMs != made.UnixMilli() {
 		t.Errorf("session %+v", s)
 	}
-	if PendingRestore(dir, path) != "" {
+	if PendingRestore(dir, path, nil) != "" {
 		t.Error("the next start restores again")
 	}
 }
@@ -104,5 +107,54 @@ func TestKeepingTheLibraryDropsTheRestore(t *testing.T) {
 	<-w.restarted
 	if p, _ := dbcopy.ReadPending(dir); p.Waiting() {
 		t.Errorf("the restore still waits: %+v", p)
+	}
+}
+
+// A restore whose copy went before the start is dropped, and the start
+// says so: the owner does not believe the library was rolled back (review
+// 2026-12-04, A2).
+func TestARestoreDroppedAtTheStartIsTold(t *testing.T) {
+	dir := t.TempDir()
+	path := libraryIn(t, dir, "0.0.9")
+	made := time.Date(2026, 12, 3, 9, 12, 0, 0, time.UTC)
+	gone := dbcopy.Name(path, dbcopy.Scheduled, made)
+	dbtest.Must(t, dbcopy.WritePending(dir, dbcopy.Pending{Path: gone, AskedMs: 5}))
+	sessions := OpenSessions(dir)
+	if got := PendingRestore(dir, path, sessions); got != "" {
+		t.Fatalf("pending %q", got)
+	}
+	if s := sessions.Now(); s.RestoreDroppedMs != made.UnixMilli() {
+		t.Errorf("session %+v", s)
+	}
+	g := NewIntegrity(path, sessions)
+	if h := g.Health(); h.RestoreDroppedMs != made.UnixMilli() {
+		t.Errorf("health %+v", h)
+	}
+}
+
+// After an older copy takes the library's place, the next file it adds
+// gets an ID no row of vectors.db is keyed by (A5).
+func TestARestoreKeepsFileIDsAheadOfTheVectors(t *testing.T) {
+	dir := t.TempDir()
+	path := libraryIn(t, dir, "0.0.9")
+	copyPath := dbcopy.Name(path, dbcopy.Scheduled, time.Date(2026, 12, 3, 9, 12, 0, 0, time.UTC))
+	whole, err := os.ReadFile(path)
+	dbtest.Must(t, err)
+	dbtest.Must(t, os.WriteFile(copyPath, whole, 0o644))
+	vec, err := sqlitedb.Connect(filepath.Join(dir, vectorsFile))
+	dbtest.Must(t, err)
+	_, err = vec.ExecContext(context.Background(), "CREATE TABLE vectors (file_id INTEGER); INSERT INTO vectors VALUES (500)")
+	dbtest.Must(t, err)
+	dbtest.Must(t, vec.Close())
+	w := restoreWindow(t, dir, path, copyPath)
+	w.svc.BeginCheck()
+	<-w.restarted
+	lib, err := sqlitedb.ConnectReadOnly(path)
+	dbtest.Must(t, err)
+	defer lib.Close()
+	var seq int64
+	dbtest.Must(t, lib.QueryRowContext(context.Background(), "SELECT seq FROM sqlite_sequence WHERE name = 'files'").Scan(&seq))
+	if seq < 500 {
+		t.Errorf("the next file ID follows %d, want 500 or more", seq)
 	}
 }

@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/datafiles"
 	"reflib/internal/instance"
 
 	c "reflib/internal/contracts"
@@ -146,7 +147,7 @@ func (d DataFolder) save() error {
 // LanguageName is the file in the default data folder that holds the
 // language the owner chose (ADR 0030): there, not in library.db, so the
 // start-up window reads it while the data folder cannot be reached.
-const LanguageName = "language.json"
+const LanguageName = datafiles.LanguageName
 
 // storedLanguage is what the language file holds.
 type storedLanguage struct {

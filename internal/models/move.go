@@ -20,8 +20,9 @@ import (
 // go to the recycle bin, while deleting is on; otherwise they stay and
 // are listed. A copy that fails leaves the old folder in use.
 
-// subfolders are what the app keeps in the models folder.
-var subfolders = []string{"models", "runtime"}
+// subfolders are what the app keeps in the models folder: one list with
+// the uninstaller's, so a move refuses, carries and leaves the same three.
+var subfolders = OwnFolders
 
 // MoveFolder makes to the models folder, taking what is installed along.
 func (m *Manager) MoveFolder(ctx context.Context, to string) (api.ModelsMove, error) {
@@ -214,7 +215,8 @@ func (m *Manager) switchTo(ctx context.Context, to string) error {
 	return nil
 }
 
-// holdsModels says whether dir holds a models or runtime folder.
+// holdsModels says whether dir holds a models, runtime or llama-server
+// folder.
 func holdsModels(dir string) bool {
 	return len(existingSubfolders(dir)) > 0
 }
