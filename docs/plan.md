@@ -17,7 +17,7 @@ Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7's
 
 ## The review of 2026-12-04
 
-The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked, with the suggested order: A1 to A6, B8 and B9 (data folder, restore, uninstall list, metadata in read-only folders); B12 (the updates at quit) to B16 and E30; D23 is done but for the export's line; the design catch-up (E33, E34); C19 to C22 and D23 to D29 each with a board first.
+The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked, with the suggested order: A1 to A6, B8 and B9 (data folder, restore, uninstall list, metadata in read-only folders); B12 (the updates at quit) to B16 and E30; the design catch-up (E33, E34); C19 to C22 and D24 to D29 each with a board first.
 
 ## Open work
 
