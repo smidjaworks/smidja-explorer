@@ -32,19 +32,21 @@ type memSeqStep struct {
 	Offered  bool
 }
 
-// seqTables are the four tables.
+// seqTables are the five tables.
 type seqTables struct {
 	sequences map[c.SequenceID]memSequence
 	seqSteps  map[c.FileID]memSeqStep
 	seqNot    map[c.DuplicatePair]bool
 	seqDirs   map[c.DirID]string // the finders that last looked at a folder
+	seqLabels map[labelKey]c.SequenceLabel
 	nextSeq   c.SequenceID
+	nextLabel int64
 }
 
 func newSeqTables() seqTables {
 	return seqTables{
 		sequences: map[c.SequenceID]memSequence{}, seqSteps: map[c.FileID]memSeqStep{}, seqNot: map[c.DuplicatePair]bool{},
-		seqDirs: map[c.DirID]string{},
+		seqDirs: map[c.DirID]string{}, seqLabels: map[labelKey]c.SequenceLabel{},
 	}
 }
 
@@ -52,6 +54,7 @@ func newSeqTables() seqTables {
 func (l *Library) dropSeqFile(id c.FileID) {
 	delete(l.seqSteps, id)
 	maps.DeleteFunc(l.seqNot, func(p c.DuplicatePair, _ bool) bool { return p.A == id || p.B == id })
+	maps.DeleteFunc(l.seqLabels, func(k labelKey, _ c.SequenceLabel) bool { return k.a == id || k.b == id })
 }
 
 // ---- reads ----
@@ -168,7 +171,7 @@ func (l *Library) SequenceInputs(_ context.Context, dir c.DirID) ([]c.SequenceIn
 		if f.Dir == dir && seqImage(f) {
 			out = append(out, c.SequenceInput{
 				ID: f.ID, Name: f.Name, CreatedAt: fromNanos(nanos(f.CreatedAt)), MD5: f.MD5, Batch: l.inBatch[f.ID],
-				Width: f.Width, Height: f.Height,
+				Width: f.Width, Height: f.Height, Bytes: f.Size, PHash: f.PHash,
 			})
 		}
 	}

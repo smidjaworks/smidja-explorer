@@ -211,6 +211,7 @@ func testSequenceInputsAreTheFolderImages(t *testing.T, l Store) {
 	scanOne(t, l, "/outside", "x.png", 1, "")
 	scanOne(t, l, "/outside", "y.png", 2, "")
 	must(t, l.MarkMissing(ctx, []c.FileID{gone}))
+	must(t, l.SetProbe(ctx, a, c.ProbeInfo{Width: 4, Height: 3, MD5: "m1", PHash: 0xF0F0_0000_0000_0001}))
 	batch, err := l.CreateBatch(ctx, c.Batch{Site: "pixiv", Dir: lib, StartedAt: t0}, []c.FileID{b})
 	must(t, err)
 	d, err := l.DirByPath(ctx, p("/lib/s"))
@@ -223,11 +224,11 @@ func testSequenceInputsAreTheFolderImages(t *testing.T, l Store) {
 	in, err := l.SequenceInputs(ctx, d.ID)
 	must(t, err)
 	want := []c.SequenceInput{
-		{ID: a, Name: "knight_01.png", CreatedAt: t0, MD5: "m1", Width: 4, Height: 3},
+		{ID: a, Name: "knight_01.png", CreatedAt: t0, MD5: "m1", Width: 4, Height: 3, Bytes: 1, PHash: 0xF0F0_0000_0000_0001},
 		{ID: b, Name: "knight_02.png", CreatedAt: t0, MD5: "m2", Batch: batch},
 	}
 	if len(in) != 2 || in[0].ID != want[0].ID || in[1].Batch != batch || in[0].MD5 != "m1" || !in[0].CreatedAt.Equal(t0) ||
-		in[0].Width != 4 || in[0].Height != 3 {
+		in[0].Width != 4 || in[0].Height != 3 || in[0].Bytes != 1 || in[0].PHash != 0xF0F0_0000_0000_0001 || in[1].Bytes != 2 {
 		t.Errorf("inputs: %+v; want %+v", in, want)
 	}
 }

@@ -17,7 +17,8 @@ import (
 // Sequences (ADR 0061 §2): the job that finds the steps of one drawing in
 // each folder of the library, from what library.db and vectors.db hold:
 // the post and its page, the names' step tokens, the batch or the time
-// saved, the image vectors. No picture is read. The finders are given in
+// saved, the image vectors, the perceptual hashes, the palettes and the
+// sizes. No picture is read. The finders are given in
 // one place, the shell's wiring; what they find is joined. A folder is
 // looked at at start when the finders that last looked at it were others
 // or of another version, and again when a listing finds it changed or
@@ -213,24 +214,9 @@ func (s *Sequences) find(ctx context.Context, in []c.SequenceInput) ([]sequences
 }
 
 // pictures are the folder's pictures with their image vectors, when the
-// embedder in its role wrote any.
+// embedder in its role wrote any, and their palettes.
 func (s *Sequences) pictures(ctx context.Context, in []c.SequenceInput) ([]sequences.Picture, error) {
-	pics := conv.Map(in, func(p c.SequenceInput) sequences.Picture { return sequences.Picture{SequenceInput: p} })
-	if s.core.Vectors == nil || len(in) < 2 {
-		return pics, nil
-	}
-	model, err := s.core.embedder(ctx)
-	if err != nil || model == "" {
-		return pics, err
-	}
-	vecs, err := s.core.Vectors.GetVectors(ctx, model, conv.Map(in, func(p c.SequenceInput) c.FileID { return p.ID }))
-	if err != nil {
-		return nil, err
-	}
-	for i := range pics {
-		pics[i].Vec = wholeVector(vecs[pics[i].ID])
-	}
-	return pics, nil
+	return s.core.sequencePictures(ctx, in)
 }
 
 // wholeVector is the vector of the whole picture, else the first.

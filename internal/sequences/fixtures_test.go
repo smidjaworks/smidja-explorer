@@ -114,6 +114,7 @@ func fixtures() []fixFolder {
 	return []fixFolder{
 		oneBatchOfDownloads(m), aPostThatIsASet(m), numberedWallpapers(m), lookAlikesSavedTogether(m),
 		reDownloads(m), cameraPhotos(m), trueSteps(m), stepsAmongOthers(m),
+		theOwnersSteps(m), theOwnersOtherKnight(m), clueSteps(m), theOwnersNonSequences(m),
 	}
 }
 
@@ -317,5 +318,22 @@ func TestPrecisionOnTheFixtures(t *testing.T) {
 	// time each made one.
 	if precision < 0.95 || recall < 0.85 {
 		t.Errorf("precision %.2f, recall %.2f; want at least 0.95 and 0.85", precision, recall)
+	}
+}
+
+// TestEachClueOnTheFixtures logs what each clue does on the fixtures:
+// the precision and recall with its weight at 0. The image clues an
+// image model is not needed for, the layout and the palette, each find a
+// sequence the names alone do not.
+func TestEachClueOnTheFixtures(t *testing.T) {
+	all, _ := score(t, Rules{})
+	for f, name := range FeatureNames {
+		w := Default
+		w.W[f] = 0
+		s, _ := score(t, Rules{Table: w})
+		t.Logf("without %-10s precision %.2f, recall %.2f", name, float64(s.right)/float64(max(1, s.suggested)), float64(s.recalled)/float64(s.truth))
+		if (Feature(f) == FeatureLayout || Feature(f) == FeaturePalette) && s.recalled >= all.recalled {
+			t.Errorf("without %s the rules still find %d of %d", name, s.recalled, all.recalled)
+		}
 	}
 }

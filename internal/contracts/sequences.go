@@ -101,13 +101,17 @@ type SequenceInput struct {
 	Batch     BatchID // 0 for none
 	// Width and Height are the picture's, 0 when not probed yet.
 	Width, Height int
+	Bytes         int64  // the file's size
+	PHash         uint64 // the perceptual hash; 0 for none or a plain picture
 }
 
 // SequencePicture is one picture as a finder reads it: what the library
-// holds of it, and its image vector, nil without one.
+// holds of it, its image vector, nil without one, and its colour palette,
+// without swatches when it has none yet (ADR 0057).
 type SequencePicture struct {
 	SequenceInput
-	Vec []float32
+	Vec     []float32
+	Palette Palette
 }
 
 // FoundSequence is a chain of pictures a finder found to be the steps of
@@ -243,6 +247,34 @@ func NewSequenceUID() string {
 	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
 }
 
+// SequenceLabelSource is the owner's answer a labelled pair came from
+// (ADR 0061 §3).
+type SequenceLabelSource string
+
+const (
+	LabelConfirm      SequenceLabelSource = "confirm"      // Confirm: every two steps are steps of one
+	LabelNotSequence  SequenceLabelSource = "not_sequence" // Not a sequence: no two are
+	LabelNotStep      SequenceLabelSource = "not_step"     // Not a step of this: that picture and each other step are not
+	LabelAdd          SequenceLabelSource = "add"          // Add a picture: it and each step are
+	LabelMakeSequence SequenceLabelSource = "make"         // Make a sequence from the selection: every two are
+)
+
+// SequenceLabel is one pair of pictures the owner answered about, kept to
+// fit the rules' weights on later (ADR 0061 §3): whether the two are steps
+// of one piece of work, the answer it came from, whether the finder had
+// missed it (a sequence the owner made of pictures not suggested
+// together), when, the finder at its version, and what the finder read of
+// the pair then, as JSON.
+type SequenceLabel struct {
+	A, B     FileID // A < B
+	Same     bool
+	Source   SequenceLabelSource
+	Missed   bool
+	At       time.Time
+	Finder   string // FinderRef.String
+	Features string
+}
+
 // SequenceStore keeps the sequences (ADR 0061 §3). Every write marks
 // AreaSequences; a write with a step is one step of undo.
 type SequenceStore interface {
@@ -304,4 +336,12 @@ type SequenceStore interface {
 	// folder last; no step of undo, no count. A folder not known is
 	// ErrNoRow.
 	LookedAtSequences(ctx context.Context, dir DirID, with []FinderRef) error
+
+	// SequenceLabels lists the labelled pairs, in the order recorded.
+	SequenceLabels(ctx context.Context) ([]SequenceLabel, error)
+	// RecordSequenceLabels keeps the labelled pairs as part of the step of
+	// the answer they came from, so undoing it takes them away; no count.
+	// Each pair is put A before B; a file not known is ErrNoRow, a pair of
+	// one file ErrBadSequence, and nothing is kept.
+	RecordSequenceLabels(ctx context.Context, step StepID, labels []SequenceLabel) error
 }

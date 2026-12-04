@@ -58,6 +58,8 @@ var writeAreas = map[string]c.Area{
 	"NotStep": aQ, "SaveFoundSequences": aQ,
 	// the folders the finders of sequences last looked at (no count)
 	"LookedAtSequences": 0,
+	// the labelled pairs of the owner's answers about sequences (no count)
+	"RecordSequenceLabels": 0,
 	// the classifier's rules, which the classifier holds (no count)
 	"PutClassifierRule": aU, "DeleteClassifierRule": aU,
 	// no count changes
@@ -103,7 +105,7 @@ var reads = []string{
 	"SourcesOf", "SourcesUnread", "StepPaths", "Steps", "SuggestedCounts", "SuggestedTagsOf", "TableSpace", "TagLinks", "Tags", "TagsOf",
 	"Unhashed", "Descriptions", "CountDescriptions",
 	"UnhashedTwins", "Views", "Palettes", "Unpaletted", "CountUnpaletted", "PalettesLike",
-	"Sequence", "SequenceOf", "SequenceMarks", "SequencesIn", "SequenceNots", "SequenceInputs", "SequenceDirs", "SequenceDirsDue", "CountSequences",
+	"Sequence", "SequenceOf", "SequenceMarks", "SequencesIn", "SequenceNots", "SequenceInputs", "SequenceDirs", "SequenceDirsDue", "CountSequences", "SequenceLabels",
 	"WrittenFiles",
 }
 

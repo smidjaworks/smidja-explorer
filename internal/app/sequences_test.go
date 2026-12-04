@@ -179,14 +179,14 @@ func TestAFolderIsLookedAtAgainWhenAFinderChanges(t *testing.T) {
 	must(t, s.job.pass(tctx)) // at start: every folder, none looked at yet
 	got, err := s.core.Lib.Sequence(tctx, c.SequenceID(s.of(t, "knight_rough.png").ID))
 	must(t, err)
-	rules := []c.FinderRef{{Name: "rules", Version: sequences.RulesVersion}}
+	rules := []c.FinderRef{{Name: "rules", Version: sequences.Rules{}.Version()}}
 	if !reflect.DeepEqual(got.FoundWith, rules) {
 		t.Errorf("found with %+v; want %+v", got.FoundWith, rules)
 	}
 	if due, err := s.core.Lib.SequenceDirsDue(tctx, rules); err != nil || len(due) != 0 {
 		t.Errorf("due after a pass with the same finders: %v %v", due, err)
 	}
-	next := []c.FinderRef{{Name: "rules", Version: sequences.RulesVersion + 1}}
+	next := []c.FinderRef{{Name: "rules", Version: sequences.Rules{}.Version() + 1}}
 	if due, err := s.core.Lib.SequenceDirsDue(tctx, next); err != nil || !reflect.DeepEqual(due, []c.DirID{s.dirID(t)}) {
 		t.Errorf("due with a new version: %v %v", due, err)
 	}

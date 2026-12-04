@@ -146,8 +146,13 @@ func (s *SequenceService) Make(files []int64) (api.SequenceMade, error) {
 	if len(marks) > 0 {
 		info = stepOf("sequence.make_moved", len(files), "name", name, "moved", strconv.Itoa(len(marks)))
 	}
+	plan := labelPlan{source: c.LabelMakeSequence, same: true, pairs: allPairs(ids), together: togetherIn(ids, marks)}
 	made, err := asStep(ctx, s.core, info, func(step c.StepID) (c.SequenceID, error) {
-		return s.core.Lib.MakeSequence(ctx, step, c.Sequence{Name: name, State: c.SequenceConfirmed, FoundBy: c.FoundByOwner, Steps: steps})
+		made, err := s.core.Lib.MakeSequence(ctx, step, c.Sequence{Name: name, State: c.SequenceConfirmed, FoundBy: c.FoundByOwner, Steps: steps})
+		if err == nil {
+			s.core.recordLabels(ctx, step, plan)
+		}
+		return made, err
 	})
 	if err != nil {
 		return api.SequenceMade{}, sequenceError(err)
@@ -208,16 +213,22 @@ func commonPrefix(names []string) string {
 	return string(p)
 }
 
-// Add puts the files at the end of the sequence.
+// Add puts the files at the end of the sequence; each is labelled a step
+// with each step it had.
 func (s *SequenceService) Add(id int64, files []int64) error {
+	var plan labelPlan
 	return s.edit(id, "sequence.add", len(files), func(steps []c.SequenceStep) ([]c.SequenceStep, error) {
+		var added []c.FileID
+		had := stepFiles(steps)
 		for _, f := range conv.Typed[c.FileID](files) {
 			if !slices.ContainsFunc(steps, func(st c.SequenceStep) bool { return st.File == f }) {
 				steps = append(steps, c.SequenceStep{File: f})
+				added = append(added, f)
 			}
 		}
+		plan = labelPlan{source: c.LabelAdd, same: true, pairs: pairsWith(added, had)}
 		return steps, nil
-	})
+	}, &plan)
 }
 
 // Move puts a step at another position.
@@ -231,7 +242,7 @@ func (s *SequenceService) Move(id, file int64, to int) error {
 		steps = slices.Delete(steps, at, at+1)
 		to = min(max(to, 0), len(steps))
 		return slices.Insert(steps, to, st), nil
-	})
+	}, nil)
 }
 
 // SetRole gives a step a role.
@@ -243,7 +254,7 @@ func (s *SequenceService) SetRole(id, file int64, role string) error {
 		}
 		steps[at].Role = c.StepRole(role)
 		return steps, nil
-	}, "role", role)
+	}, nil, "role", role)
 }
 
 // stepAt is the place of a file among the steps; -1 for none.
@@ -251,8 +262,9 @@ func stepAt(steps []c.SequenceStep, file int64) int {
 	return slices.IndexFunc(steps, func(st c.SequenceStep) bool { return int64(st.File) == file })
 }
 
-// edit changes a sequence's steps as one step of undo.
-func (s *SequenceService) edit(id int64, action string, files int, change func([]c.SequenceStep) ([]c.SequenceStep, error), pairs ...string) error {
+// edit changes a sequence's steps as one step of undo, with the labelled
+// pairs of plan when it is given, as change leaves it.
+func (s *SequenceService) edit(id int64, action string, files int, change func([]c.SequenceStep) ([]c.SequenceStep, error), plan *labelPlan, pairs ...string) error {
 	ctx := context.Background()
 	seq, err := s.core.Lib.Sequence(ctx, c.SequenceID(id))
 	if err != nil {
@@ -264,7 +276,11 @@ func (s *SequenceService) edit(id int64, action string, files int, change func([
 	}
 	info := stepOf(action, files, append([]string{"name", seq.Name}, pairs...)...)
 	_, err = asStep(ctx, s.core, info, func(step c.StepID) (struct{}, error) {
-		return struct{}{}, s.core.Lib.SetSequenceSteps(ctx, step, seq.ID, steps)
+		err := s.core.Lib.SetSequenceSteps(ctx, step, seq.ID, steps)
+		if err == nil && plan != nil {
+			s.core.recordLabels(ctx, step, *plan)
+		}
+		return struct{}{}, err
 	})
 	if err != nil {
 		return sequenceError(err)
@@ -278,40 +294,56 @@ func (s *SequenceService) Rename(id int64, name string) error {
 	name = strings.TrimSpace(name)
 	return s.answer(id, "sequence.rename", func(ctx context.Context, step c.StepID) error {
 		return s.core.Lib.RenameSequence(ctx, step, c.SequenceID(id), name)
-	}, "newName", name)
+	}, nil, "newName", name)
 }
 
-// Confirm confirms a sequence and the steps offered to it.
+// Confirm confirms a sequence and the steps offered to it: every two of
+// them are labelled steps of one.
 func (s *SequenceService) Confirm(id int64) error {
 	return s.answer(id, "sequence.confirm", func(ctx context.Context, step c.StepID) error {
 		return s.core.Lib.ConfirmSequence(ctx, step, c.SequenceID(id))
+	}, func(seq c.Sequence) labelPlan {
+		files := stepFiles(seq.Steps)
+		return labelPlan{source: c.LabelConfirm, same: true, pairs: allPairs(files), together: conv.Set(allPairs(files))}
 	})
 }
 
-// NotSequence answers "Not a sequence".
+// NotSequence answers "Not a sequence": no two of its steps are.
 func (s *SequenceService) NotSequence(id int64) error {
 	return s.answer(id, "sequence.not_sequence", func(ctx context.Context, step c.StepID) error {
 		return s.core.Lib.RejectSequence(ctx, step, c.SequenceID(id))
+	}, func(seq c.Sequence) labelPlan {
+		return labelPlan{source: c.LabelNotSequence, pairs: allPairs(stepFiles(seq.Steps))}
 	})
 }
 
-// NotStep answers "Not a step of this" for one step.
+// NotStep answers "Not a step of this" for one step: it and each other
+// step are not.
 func (s *SequenceService) NotStep(id, file int64) error {
 	return s.answer(id, "sequence.not_step", func(ctx context.Context, step c.StepID) error {
 		return s.core.Lib.NotStep(ctx, step, c.SequenceID(id), c.FileID(file))
+	}, func(seq c.Sequence) labelPlan {
+		return labelPlan{source: c.LabelNotStep, pairs: pairsWith([]c.FileID{c.FileID(file)}, stepFiles(seq.Steps))}
 	}, "file", strconv.FormatInt(file, 10))
 }
 
 // answer runs one change of a sequence as a step whose label names it,
+// with the labelled pairs plan makes of the sequence as it was, if any,
 // then says its files changed.
-func (s *SequenceService) answer(id int64, action string, do func(ctx context.Context, step c.StepID) error, pairs ...string) error {
+func (s *SequenceService) answer(id int64, action string, do func(ctx context.Context, step c.StepID) error, plan func(c.Sequence) labelPlan, pairs ...string) error {
 	ctx := context.Background()
 	seq, err := s.core.Lib.Sequence(ctx, c.SequenceID(id))
 	if err != nil {
 		return sequenceError(err)
 	}
 	info := stepOf(action, len(seq.Steps), append([]string{"name", seq.Name}, pairs...)...)
-	_, err = asStep(ctx, s.core, info, func(step c.StepID) (struct{}, error) { return struct{}{}, do(ctx, step) })
+	_, err = asStep(ctx, s.core, info, func(step c.StepID) (struct{}, error) {
+		err := do(ctx, step)
+		if err == nil && plan != nil {
+			s.core.recordLabels(ctx, step, plan(seq))
+		}
+		return struct{}{}, err
+	})
 	if err != nil {
 		return sequenceError(err)
 	}

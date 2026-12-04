@@ -13,7 +13,7 @@ func TestStepOfReadsTheEndOfAName(t *testing.T) {
 		ok   bool
 	}{
 		{"knight_01.png", Token{Stem: "knight", Key: "knight", Number: 1, HasNumber: true}, true},
-		{"Knight (2).jpg", Token{Stem: "Knight", Key: "knight", Number: 2, HasNumber: true}, true},
+		{"Knight (2).jpg", Token{Stem: "Knight", Key: "knight", Number: 2, HasNumber: true, Paren: true}, true},
 		{"knight-v3.png", Token{Stem: "knight", Key: "knight", Number: 3, HasNumber: true}, true},
 		{"knight_step2.png", Token{Stem: "knight", Key: "knight", Number: 2, HasNumber: true}, true},
 		{"123456789_p0.png", Token{Stem: "123456789", Key: "123456789", Number: 0, HasNumber: true}, true},

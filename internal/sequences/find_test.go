@@ -65,7 +65,7 @@ func TestAPostsPagesAlikeAreASequenceInTheirOrder(t *testing.T) {
 	if !reflect.DeepEqual(files(got), [][]c.FileID{{1, 2, 3}}) {
 		t.Fatalf("found %v", files(got))
 	}
-	if got[0].Name != "123456789" || got[0].FoundBy != "post,name,likeness" || got[0].Confidence < c.SequenceSureAt {
+	if got[0].Name != "123456789" || got[0].FoundBy != "post,likeness" || got[0].Confidence < c.SequenceSureAt {
 		t.Errorf("found %+v", got[0])
 	}
 }
@@ -90,18 +90,26 @@ func TestRoleWordsAreEnough(t *testing.T) {
 		pics[i].Width, pics[i].Height = 1200, 1600
 	}
 	got := Find(pics, never)
-	if !reflect.DeepEqual(files(got), [][]c.FileID{{1, 2}}) {
-		t.Fatalf("found %v; want the knight's sketch and final only", files(got))
+	if !reflect.DeepEqual(files(got), [][]c.FileID{{1, 2}, {4, 3}}) {
+		t.Fatalf("found %v; want the knight's sketch and final, and its numbered steps", files(got))
 	}
 	if got[0].Steps[0].Role != c.RoleSketch || got[0].Steps[1].Role != c.RoleFinal || got[0].Confidence < c.SequenceSureAt {
 		t.Errorf("found %+v", got[0])
 	}
 }
 
-func TestNumberedStepsNeedLikeness(t *testing.T) {
+func TestNumberedStepsAreFoundByTheirNames(t *testing.T) {
 	got := Find(drawn(pic(1, "knight_01.png", 0), pic(2, "knight_02.png", 60), pic(3, "knight_03.png", 900)), never)
 	if !reflect.DeepEqual(files(got), [][]c.FileID{{1, 2, 3}}) || got[0].FoundBy != "name,likeness" {
 		t.Fatalf("found %+v", got)
+	}
+	plain := []Picture{pic(1, "knight 01.png", 0), pic(2, "knight 02.png", 60), pic(3, "knight 04.png", 900)}
+	for i := range plain {
+		plain[i].Width, plain[i].Height = 1200, 1600
+	}
+	got = Find(plain, never)
+	if !reflect.DeepEqual(files(got), [][]c.FileID{{1, 2, 3}}) || got[0].FoundBy != "name" || got[0].Confidence < c.SequenceSureAt {
+		t.Fatalf("with no vectors: %+v", got)
 	}
 }
 
@@ -152,5 +160,86 @@ func TestTooManyStepsAreAFolderOfVariants(t *testing.T) {
 	}
 	if got := Find(pics, never); len(got) != 0 {
 		t.Errorf("a chain of %d: %v", len(pics), files(got))
+	}
+}
+
+// canvas gives the pictures one canvas.
+func canvas(pics ...Picture) []Picture {
+	for i := range pics {
+		pics[i].Width, pics[i].Height = 1200, 1600
+	}
+	return pics
+}
+
+func TestANameAndItsNumberInBracketsAreSteps(t *testing.T) {
+	got := Find(canvas(pic(1, "drawing (2).png", 9), pic(2, "drawing.png", 0), pic(3, "drawing (1).png", 5)), never)
+	if !reflect.DeepEqual(files(got), [][]c.FileID{{2, 3, 1}}) || got[0].Name != "drawing" || got[0].Confidence < c.SequenceSureAt {
+		t.Fatalf("found %+v", got)
+	}
+}
+
+func TestNamesAProgramOrACameraGivesAreNoSteps(t *testing.T) {
+	for _, names := range [][2]string{
+		{"image (1).png", "image (2).png"},
+		{"download (3).jpg", "download (4).jpg"},
+		{"IMG_2041.JPG", "IMG_2042.JPG"},
+		{"Untitled-1.png", "Untitled-2.png"},
+		{"Screenshot 2026-12-04 at 10.22.31.png", "Screenshot 2026-12-04 at 10.22.32.png"},
+		{"DSC_0001.jpg", "DSC_0002.jpg"},
+		{"20261204_01.png", "20261204_02.png"},
+		{"0a1b2c3d4e5f60718293_1.png", "0a1b2c3d4e5f60718293_2.png"},
+	} {
+		if got := Find(canvas(pic(1, names[0], 0), pic(2, names[1], 1)), never); len(got) != 0 {
+			t.Errorf("%v: found %v", names, files(got))
+		}
+	}
+	for _, stem := range []string{"new drawing", "knight", "photo of a fox"} {
+		if Generic(stem) {
+			t.Errorf("%q is generic", stem)
+		}
+	}
+}
+
+func TestACopyIsNeverAStepWhateverTheNames(t *testing.T) {
+	same := canvas(pic(1, "x.png", 0), pic(2, "x (1).png", 1))
+	same[1].MD5 = same[0].MD5
+	near := canvas(pic(3, "y_1.png", 0), pic(4, "y_2.png", 1))
+	near[0].PHash, near[1].PHash = 0xF0F0_F0F0_F0F0_F0F0, 0xF0F0_F0F0_F0F0_F0F3
+	for _, set := range [][]Picture{same, near} {
+		if got := Find(set, never); len(got) != 0 {
+			t.Errorf("a copy: %v", files(got))
+		}
+	}
+}
+
+func TestAnotherCanvasOrNumbersFarApartAreNoSteps(t *testing.T) {
+	sizes := canvas(pic(1, "name (1).png", 0), pic(2, "name (2).png", 1))
+	sizes[1].Width, sizes[1].Height = 1920, 1080
+	far := canvas(pic(3, "tree 3.png", 0), pic(4, "tree 200.png", 1))
+	unknown := []Picture{pic(5, "fox 1.png", 0), pic(6, "fox 2.png", 1)}
+	for _, set := range [][]Picture{sizes, far, unknown} {
+		if got := Find(set, never); len(got) != 0 {
+			t.Errorf("found %v", files(got))
+		}
+	}
+}
+
+func TestTheVersionFollowsTheTable(t *testing.T) {
+	w := Default
+	w.W[FeaturePalette] = 1.5
+	if (Rules{}).Version() != (Rules{Table: Default}).Version() || (Rules{}).Version() == (Rules{Table: w}).Version() {
+		t.Error("the version does not follow the table")
+	}
+	if (Rules{}).Version()/1_000_000 != RulesVersion {
+		t.Errorf("version %d", (Rules{}).Version())
+	}
+}
+
+func TestExplainRecordsTheFeaturesInTheirOrder(t *testing.T) {
+	pics := canvas(pic(1, "knight_01.png", 0), pic(2, "knight_02.png", 1))
+	r := (Rules{}).Explain(pics[0], pics[1])
+	if len(r.Features) != len(FeatureNames) || r.Features[FeatureNumber] != 1 || r.Features[FeatureSameSize] != 1 ||
+		r.Gap != 1 || r.Cosine != -1 || r.Confidence < c.SequenceSureAt || r.Version != RulesVersion {
+		t.Errorf("explained %+v", r)
 	}
 }

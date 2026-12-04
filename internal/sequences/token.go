@@ -1,7 +1,9 @@
 // Package sequences finds the pictures of one folder that are the steps of
-// one piece of work (ADR 0061 §2). Rules is the finder of the ADR: by the
-// post and its page, the step token at the end of the names, the batch or
-// the time saved, and the likeness of the image vectors. FindAll runs
+// one piece of work (ADR 0061 §2). Rules is the finder of the ADR: the
+// clues between two pictures (the post and its page, the step token at the
+// end of the names, the canvas, the image vectors, the perceptual hash,
+// the palette, the sizes, the batch and the time) weighed by one table,
+// Weights, with two hard rules (a copy, a generic name). FindAll runs
 // several finders and joins what they found. It reads no picture and no
 // store; it is pure and deterministic. seqtest holds the tests every
 // contracts.SequenceFinder passes.
@@ -22,7 +24,10 @@ type Token struct {
 	Key       string // the stem folded, to compare
 	Number    int
 	HasNumber bool
-	Role      c.StepRole
+	// Paren says the number is in brackets, "knight (2)", as a program
+	// numbers a name taken: the name without one is the step before.
+	Paren bool
+	Role  c.StepRole
 	// Rank orders the role words in the order a drawing takes, 0 for
 	// none; "wip" has a rank and no role.
 	Rank int
@@ -73,9 +78,9 @@ func StepOf(name string) (Token, bool) {
 		base = base[:i]
 	}
 	var tok Token
-	stem, n, ok := numberOf(base)
+	stem, n, paren, ok := numberOf(base)
 	if ok {
-		tok.Number, tok.HasNumber = n, true
+		tok.Number, tok.HasNumber, tok.Paren = n, true, paren
 		base = stem
 	}
 	if stem, word, ok := roleOf(base); ok {
@@ -93,15 +98,28 @@ func StepOf(name string) (Token, bool) {
 	return tok, true
 }
 
-// numberOf takes a step number off the end of a name.
-func numberOf(base string) (stem string, n int, ok bool) {
+// numberOf takes a step number off the end of a name; paren says it was
+// in brackets.
+func numberOf(base string) (stem string, n int, paren, ok bool) {
 	for _, re := range []*regexp.Regexp{reParen, reNumber} {
 		if m := re.FindStringSubmatch(base); m != nil {
 			n, err := strconv.Atoi(m[2])
-			return m[1], n, err == nil
+			return m[1], n, re == reParen, err == nil
 		}
 	}
-	return base, 0, false
+	return base, 0, false, false
+}
+
+// bareStep is the token of a name with no step token beside one of the
+// same stem with a number in brackets: "knight.png" beside "knight
+// (1).png" is step 0.
+func bareStep(name string) Token {
+	base := name
+	if i := strings.LastIndex(base, "."); i > 0 {
+		base = base[:i]
+	}
+	stem := strings.Trim(base, " _.-")
+	return Token{Stem: stem, Key: strings.ToLower(stem), HasNumber: true, Paren: true}
 }
 
 // roleOf takes a role word off the end of a name.

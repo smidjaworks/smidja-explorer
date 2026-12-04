@@ -136,7 +136,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. How sure is sure (ADR 0061 §2)</span>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{sure}}"></x-import>
-<span style="color: var(--mute)">Measured on fixtures like the owner's folders (internal/sequences): the rules of board 117 suggested 20 there, 6 right (precision 0.30); these suggest 7, all right (precision 1.00), and find every true one (recall 1.00, 0.86 before).</span>
+<span style="color: var(--mute)">Rules version 3: each clue a feature from 0 to 1 times its weight, summed with a bias and turned into a confidence (a logistic); one table (sequences.Weights) holds every weight and both thresholds, to be fitted on the owner's answers. Measured on fixtures like the owner's folders and names (internal/sequences): 15 true sequences; version 2 found 7 (recall 0.47: no name sequence without vectors), version 3 all 15, none wrong (precision 1.00, recall 1.00).</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -230,10 +230,11 @@ const workCs = [
 ];
 const seqMenuCs = [{ label: 'rytíř_v_zbroji_s_dlouhým_jménem: 4 obrázky' }, { label: '22222222: 5 obrázků' }];
 const sure = [
-  { label: 'Sure', value: 'The name or the post with the likeness of steps; or two role words of one stem' },
-  { label: 'One canvas', value: 'The same width to height; another is no step' },
-  { label: 'Never alone', value: 'The time or batch; a number in the name; a post\'s pages; likeness' },
-  { label: 'Likeness', value: '0.85 to 0.985; above is one picture saved twice' },
+  { label: 'Sure', value: 'The same name with (1), (2) or numbers a step to three apart, on one canvas; two role words of one stem; the post with the likeness of steps' },
+  { label: 'Clues', value: 'The names, the post, the canvas, the image vectors, the layout (perceptual hash), the palette, the sizes in bytes, the batch and the time, each weighed' },
+  { label: 'One canvas', value: 'The same width and height; another width to height counts strongly against' },
+  { label: 'Never', value: 'One picture saved twice (the same bytes, vectors at 0.985, hashes within 6 bits); names a program or a camera gives (image, download, Untitled, IMG_, a number, a hash)' },
+  { label: 'Never alone', value: 'The time or batch; a post\'s pages; likeness; a palette' },
   { label: 'A set', value: 'A few alike among a post\'s or stem\'s many are less sure' },
   { label: 'Shown at', value: '0.75 confidence or more' },
 ];

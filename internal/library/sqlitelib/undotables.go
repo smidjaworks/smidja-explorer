@@ -17,7 +17,7 @@ import (
 // after them that track a table or change its columns
 // (20261202000010_tag_identity, 20261207000010_tag_media,
 // 20261217000010_tag_links, 20261218000010_sequences,
-// 20261220000010_sequence_finders) write their
+// 20261220000010_sequence_finders, 20261228000010_sequence_labels) write their
 // rows as JSON objects of these columns, in this order; undo reads a row
 // the same way, so a row as the step left it is the same text.
 
@@ -84,6 +84,10 @@ func init() {
 		{
 			name: "sequence_not", keys: []string{"file_a", "file_b"}, files: []string{"file_a", "file_b"},
 			cols: []string{"file_a", "file_b"},
+		},
+		{
+			name: "sequence_labels", keys: []string{"id", "file_a", "file_b"}, files: []string{"file_a", "file_b"},
+			cols: []string{"id", "file_a", "file_b", "same", "source", "missed", "answered_at", "finder", "features"},
 		},
 	} {
 		undoTables[t.name] = t
