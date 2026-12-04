@@ -35,6 +35,11 @@ type Server struct {
 	Changed func()
 	Refused func(client string, at time.Time)
 	Now     func() time.Time
+	// Commands answers the command line (instance.ModeCLI) on the rest of
+	// the connection; nil refuses it. The command line is the owner at a
+	// terminal: the access, the never-send rules and the sent list are
+	// not its (ADR 0028).
+	Commands func(ctx context.Context, r *bufio.Reader, w io.Writer)
 
 	mu       sync.Mutex
 	sessions []*session
@@ -130,6 +135,12 @@ func (s *Server) handle(ctx context.Context, conn io.ReadWriteCloser) {
 	r := bufio.NewReader(conn)
 	var hello instance.Hello
 	if err := instance.ReadLine(r, &hello); err != nil {
+		return
+	}
+	if hello.Mode == instance.ModeCLI && s.Commands != nil {
+		if instance.WriteLine(conn, instance.Answer{OK: true}) == nil {
+			s.Commands(ctx, r, conn)
+		}
 		return
 	}
 	if hello.Mode != instance.ModeMCP {

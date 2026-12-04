@@ -1,0 +1,46 @@
+{
+  "shape": 1,
+  "data": {
+    "library": {
+      "app": "reflib",
+      "version": "1.0.0",
+      "shape": 1,
+      "folders": [
+        {
+          "name": "Refs",
+          "files": 3
+        }
+      ],
+      "files": 3,
+      "ready": {
+        "vectors": 1,
+        "descriptions": 0.667,
+        "palettes": 1
+      },
+      "tagKinds": [
+        "general",
+        "artist"
+      ]
+    },
+    "light": "run",
+    "heavy": "paused",
+    "heavyReason": "game",
+    "until": "2026-12-04T12:00:00Z",
+    "pausedKinds": [
+      "palette"
+    ],
+    "jobs": [
+      {
+        "kind": "describe",
+        "model": "qwen3-vl-8b",
+        "state": "held",
+        "reason": "game",
+        "done": 10,
+        "total": 40,
+        "pending": 30,
+        "failed": 1,
+        "paused": false
+      }
+    ]
+  }
+}

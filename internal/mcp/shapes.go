@@ -1,6 +1,6 @@
 package mcp
 
-import "reflib/internal/api"
+import "reflib/internal/shape"
 
 // The JSON the tools take and answer (ADR 0028): a public shape, versioned
 // by Shape. A file is named by its path from its library folder down,
@@ -8,7 +8,7 @@ import "reflib/internal/api"
 // the drive and the folders above are never sent.
 
 // Shape is the version of the JSON below; a change to it is a new number.
-const Shape = 1
+const Shape = shape.Version
 
 // The limits every answer keeps to.
 const (
@@ -96,102 +96,41 @@ type DescribeArgs struct {
 	Files []string `json:"files" jsonschema:"the files to describe sooner, by path or ref"`
 }
 
-// ---- answers ----
+// ---- answers: the shared shape (ADR 0062), and what only MCP says ----
 
-// FileRef is a file as a list names it.
-type FileRef struct {
-	Ref      int64    `json:"ref"`
-	Path     string   `json:"path"`
-	Name     string   `json:"name"`
-	Folder   string   `json:"folder"`
-	Kind     string   `json:"kind"`
-	Size     int64    `json:"size"`
-	Added    string   `json:"added"`    // RFC 3339
-	Modified string   `json:"modified"` // RFC 3339
-	Width    int      `json:"width,omitempty"`
-	Height   int      `json:"height,omitempty"`
-	Tags     []string `json:"tags"`
-}
-
-type FolderCount struct {
-	Name  string `json:"name"`
-	Files int    `json:"files"`
-}
-
-// Ready is how much of the library each model has read, as shares of
-// the files from 0 to 1.
-type Ready struct {
-	Vectors      float64 `json:"vectors"`
-	Descriptions float64 `json:"descriptions"`
-	Palettes     float64 `json:"palettes"`
-}
+type (
+	FileRef       = shape.File
+	SearchAnswer  = shape.Hits
+	FileTag       = shape.FileTag
+	Suggested     = shape.Suggested
+	Description   = shape.Description
+	Swatch        = shape.Swatch
+	Sources       = shape.Sources
+	FileAnswer    = shape.FileDetail
+	TagInfo       = shape.Tag
+	TagPage       = shape.Tags
+	Related       = shape.Related
+	TagAnswer     = shape.TagDetail
+	TagLink       = shape.TagLink
+	SimilarFile   = shape.SimilarFile
+	SimilarAnswer = shape.Similar
+	WriteAnswer   = shape.Write
+	FolderCount   = shape.FolderCount
+	Ready         = shape.Ready
+)
 
 type Limits struct {
 	Page      int `json:"page"`
 	Thumbnail int `json:"thumbnail"`
 }
 
+// LibraryInfo is the shared library's part, with what the owner allows
+// the assistant.
 type LibraryInfo struct {
-	App      string        `json:"app"`
-	Version  string        `json:"version"`
-	Shape    int           `json:"shape"`
-	Access   string        `json:"access"`
-	Tools    []string      `json:"tools"`
-	Limits   Limits        `json:"limits"`
-	Folders  []FolderCount `json:"folders"`
-	Files    int           `json:"files"`
-	Ready    Ready         `json:"ready"`
-	TagKinds []string      `json:"tagKinds"`
-}
-
-type SearchAnswer struct {
-	Total       int       `json:"total"`
-	Offset      int       `json:"offset"`
-	Files       []FileRef `json:"files"`
-	UnknownTags []string  `json:"unknownTags,omitempty"`
-}
-
-type FileTag struct {
-	Name string `json:"name"`
-	Kind string `json:"kind"`
-	By   string `json:"by"` // "hand" or "accepted"
-}
-
-type Suggested struct {
-	Name       string   `json:"name"`
-	Kind       string   `json:"kind"`
-	Confidence float64  `json:"confidence"`
-	Producers  []string `json:"producers"`
-}
-
-type Description struct {
-	Text   string                 `json:"text"`
-	Fields []api.DescriptionField `json:"fields,omitempty"`
-	Model  string                 `json:"model,omitempty"`
-	State  string                 `json:"state"`
-}
-
-type Swatch struct {
-	Hex   string  `json:"hex"`
-	Share float64 `json:"share"`
-}
-
-type Sources struct {
-	Origin  string       `json:"origin,omitempty"`
-	Posts   []api.Source `json:"posts"`
-	Batch   string       `json:"batch,omitempty"`
-	Sidecar []string     `json:"sidecar,omitempty"`
-}
-
-type FileAnswer struct {
-	File        FileRef            `json:"file"`
-	Tags        []FileTag          `json:"tags,omitempty"`
-	Suggestions []Suggested        `json:"suggestions,omitempty"`
-	Description *Description       `json:"description,omitempty"`
-	Palette     []Swatch           `json:"palette,omitempty"`
-	Metadata    []api.MetadataPart `json:"metadata,omitempty"`
-	Sources     *Sources           `json:"sources,omitempty"`
-	Note        string             `json:"note,omitempty"`
+	shape.Library
+	Access string   `json:"access"`
+	Tools  []string `json:"tools"`
+	Limits Limits   `json:"limits"`
 }
 
 // Picture is a thumbnail as get_thumbnail sends it.
@@ -199,52 +138,6 @@ type Picture struct {
 	File FileRef
 	MIME string
 	Data []byte
-}
-
-type TagInfo struct {
-	Name        string   `json:"name"`
-	Kind        string   `json:"kind"`
-	Aliases     []string `json:"aliases,omitempty"`
-	Description string   `json:"description,omitempty"`
-	Uses        int      `json:"uses"`
-}
-
-type TagPage struct {
-	Total  int       `json:"total"`
-	Offset int       `json:"offset"`
-	Tags   []TagInfo `json:"tags"`
-}
-
-type Related struct {
-	Name string `json:"name"`
-	Kind string `json:"kind"`
-	Both int    `json:"both"` // files carrying both
-}
-
-type TagAnswer struct {
-	TagInfo
-	Series    []string  `json:"series,omitempty"`
-	Related   []Related `json:"related,omitempty"`
-	Suggested int       `json:"suggested"`
-	// Links are the web pages the owner keeps about the tag (board 111):
-	// the owner's words about it, as the description is.
-	Links []TagLink `json:"links,omitempty"`
-}
-
-// TagLink is a web page about a tag: its address and the owner's title.
-type TagLink struct {
-	URL   string `json:"url"`
-	Title string `json:"title,omitempty"`
-}
-
-type SimilarFile struct {
-	FileRef
-	Likeness float64 `json:"likeness"` // 0 to 1, 1 the same
-}
-
-type SimilarAnswer struct {
-	By    string        `json:"by"`
-	Files []SimilarFile `json:"files"`
 }
 
 type Suggestion struct {
@@ -258,13 +151,6 @@ type SuggestionPage struct {
 	Total       int          `json:"total"`
 	Offset      int          `json:"offset"`
 	Suggestions []Suggestion `json:"suggestions"`
-}
-
-// WriteAnswer is what a write did: the files it changed and the tags.
-type WriteAnswer struct {
-	Files   int      `json:"files"`
-	Tags    []string `json:"tags"`
-	Changed int      `json:"changed"`
 }
 
 type DescribeAnswer struct {

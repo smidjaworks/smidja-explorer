@@ -1,0 +1,18 @@
+{
+  "shape": 1,
+  "data": {
+    "total": 1,
+    "offset": 0,
+    "tags": [
+      {
+        "name": "cat",
+        "kind": "general",
+        "aliases": [
+          "kitty"
+        ],
+        "description": "Felines.",
+        "uses": 2
+      }
+    ]
+  }
+}

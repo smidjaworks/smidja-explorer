@@ -1,0 +1,24 @@
+{
+  "shape": 1,
+  "data": {
+    "app": "reflib",
+    "version": "1.0.0",
+    "shape": 1,
+    "folders": [
+      {
+        "name": "Refs",
+        "files": 3
+      }
+    ],
+    "files": 3,
+    "ready": {
+      "vectors": 1,
+      "descriptions": 0.667,
+      "palettes": 1
+    },
+    "tagKinds": [
+      "general",
+      "artist"
+    ]
+  }
+}
