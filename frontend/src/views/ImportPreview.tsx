@@ -1,7 +1,8 @@
-// The preview of an import from a folder (design board 54, panels 4 and 5):
-// what will be copied and skipped, where to, the tags; every subfolder name
-// with what it becomes and its menu; the folders it copies into. Nothing is
-// written before Import. The only markup written here is layout.
+// The preview of an import from a folder (design board 54, panels 4 and 5;
+// board 116, panel 4): the four counts as Facts, then where to and the tags;
+// every subfolder name with what it becomes and its menu, beside the folders
+// it copies into. Nothing is written before Import. The only markup written
+// here is layout.
 
 import type { JSX } from "preact";
 import { useRef, useState } from "preact/hooks";
@@ -9,12 +10,14 @@ import type { FolderImport, FolderImportPlan, FolderName, FolderNameAnswer } fro
 import * as fi from "../folderimport";
 import { formatList, formatNumber, formatSize, t } from "../i18n";
 import { kindOf } from "../kinds";
-import type { Point } from "../ui";
+import type { FactItem, Point } from "../ui";
 import {
   Chip,
   Dialog,
   EmptyState,
+  Facts,
   Field,
+  FORM_WIDTH,
   Heading,
   PropertyList,
   SidebarRow,
@@ -46,11 +49,15 @@ export function ImportPreview({ now, plan }: ImportPreviewProps): JSX.Element {
       cancel={t("folderImport.back")}
       onConfirm={() => void fi.start(t("folderImport.batchLabel", { name: plan.fromName }))}
       onCancel={fi.back}
+      width={FORM_WIDTH}
     >
       <div class="folder-import">
-        <PropertyList items={planItems(plan, importSame, count)} />
-        <Names plan={plan} waiting={waiting} />
-        <Tree plan={plan} into={now.intoName} />
+        <Facts columns={4} items={planFacts(plan, importSame, count)} />
+        <PropertyList items={planItems(plan, importSame)} />
+        <div class="folder-import__side">
+          <Names plan={plan} waiting={waiting} />
+          <Tree plan={plan} into={now.intoName} />
+        </div>
       </div>
     </Dialog>
   );
@@ -78,33 +85,50 @@ function bytesCopied(plan: FolderImportPlan, importSame: boolean): number {
   return plan.bytes - plan.twinsBytes - (importSame ? 0 : plan.sameBytes);
 }
 
-/** The plan line by line. */
-function planItems(
-  plan: FolderImportPlan,
-  importSame: boolean,
-  count: number,
-): { label: string; value: string; mono?: boolean }[] {
-  const size = formatSize(bytesCopied(plan, importSame));
-  const copied =
-    plan.free >= 0
-      ? t("folderImport.plan.copiedFree", { count, size, free: formatSize(plan.free) })
-      : t("folderImport.plan.copied", { count, size });
-  const items = [
+/** The four counts that are checked first (board 116, D5): found, skipped, copied, and the free space while it is known. */
+export function planFacts(plan: FolderImportPlan, importSame: boolean, count: number): FactItem[] {
+  const bytes = bytesCopied(plan, importSame);
+  const skipped = importSame ? 0 : plan.same.length;
+  const facts: FactItem[] = [
     {
       label: t("folderImport.plan.found"),
-      value: t("folderImport.plan.foundValue", {
-        count: plan.files,
-        folders: plan.folders,
-        size: formatSize(plan.bytes),
-      }),
+      value: formatNumber(plan.files),
+      note: t("folderImport.fact.foundNote", { count: plan.folders, size: formatSize(plan.bytes) }),
+      mono: true,
     },
-    ...skippedItems(plan, importSame),
-    { label: t("folderImport.plan.copiedLabel"), value: copied },
+    {
+      label: t("folderImport.plan.skipped"),
+      value: formatNumber(skipped),
+      note: t("folderImport.fact.skippedNote", { path: plan.library }),
+      mono: true,
+    },
+    { label: t("folderImport.plan.copiedLabel"), value: formatNumber(count), note: formatSize(bytes), mono: true },
+  ];
+  return plan.free >= 0 ? [...facts, freeFact(plan, bytes)] : facts;
+}
+
+/** The free space on Into's drive, and what is left after the copy; warned when the copy would not fit. */
+function freeFact(plan: FolderImportPlan, bytes: number): FactItem {
+  const drive = /^[A-Za-z]:/.exec(plan.dest)?.[0];
+  const after = plan.free - bytes;
+  return {
+    label: drive ? t("folderImport.fact.freeOn", { drive }) : t("folderImport.fact.free"),
+    value: formatSize(plan.free),
+    note: t("folderImport.fact.freeNote", { size: formatSize(Math.max(after, 0)) }),
+    mono: true,
+    ...(after < 0 ? { tone: "warn" as const } : {}),
+  };
+}
+
+/** The rest of the plan line by line: where to, twins in From, the tags. */
+function planItems(plan: FolderImportPlan, importSame: boolean): { label: string; value: string; mono?: boolean }[] {
+  const items = [
     {
       label: t("folderImport.into"),
       value: t("folderImport.plan.into", { path: plan.dest, count: importSame ? plan.newFoldersAll : plan.newFolders }),
       mono: true,
     },
+    ...twinItems(plan),
   ];
   if (plan.tags.length > 0)
     items.push({ label: t("folderImport.plan.forAll"), value: formatList(plan.tags.map(typedName)) });
@@ -112,21 +136,15 @@ function planItems(
   return items;
 }
 
-/** The files skipped: already there, and twins in From. */
-function skippedItems(plan: FolderImportPlan, importSame: boolean): { label: string; value: string }[] {
-  const out: { label: string; value: string }[] = [];
-  if (plan.same.length > 0 && !importSame) {
-    out.push({
-      label: t("folderImport.plan.skipped"),
-      value: t("folderImport.plan.same", { count: plan.same.length, path: plan.library }),
-    });
-  }
-  if (plan.twins > 0)
-    out.push({
+/** The files twice in From: the first is copied, the others skipped. */
+function twinItems(plan: FolderImportPlan): { label: string; value: string }[] {
+  if (plan.twins <= 0) return [];
+  return [
+    {
       label: t("folderImport.plan.twinsLabel"),
       value: t("folderImport.plan.twins", { count: plan.twins, name: plan.fromName }),
-    });
-  return out;
+    },
+  ];
 }
 
 /** A tag for every file: its name, and its kind in words. */
@@ -159,17 +177,20 @@ function Names({ plan, waiting }: NamesProps): JSX.Element | null {
   return (
     <div class="folder-import__table">
       <Heading
+        level={4}
         title={t("folderImport.names.title")}
         count={t("folderImport.names.count", { count: plan.names.length })}
       >
         {waiting > 0 ? t("folderImport.names.waiting", { count: waiting }) : t("folderImport.names.hint")}
       </Heading>
-      <Table
-        aria-label={t("folderImport.names.title")}
-        columns={nameColumns()}
-        rows={plan.names}
-        draw={(n) => nameRow(n, fi.answers.value.get(fi.nameKey(n)))}
-      />
+      <div class="folder-import__scroll">
+        <Table
+          aria-label={t("folderImport.names.title")}
+          columns={nameColumns()}
+          rows={plan.names}
+          draw={(n) => nameRow(n, fi.answers.value.get(fi.nameKey(n)))}
+        />
+      </div>
     </div>
   );
 }
@@ -326,7 +347,7 @@ function Tree({ plan, into }: TreeProps): JSX.Element | null {
   if (plan.tree.length === 0) return null;
   return (
     <div class="folder-import__tree">
-      <span class="hint">{t("folderImport.tree.in", { name: into })}</span>
+      <Heading level={4} title={t("folderImport.tree.in", { name: into })} />
       {plan.tree.map((f, i) => (
         <SidebarRow
           key={i}

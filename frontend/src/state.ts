@@ -24,7 +24,7 @@ import * as tree from "./treeState";
 import * as walking from "./walking";
 import { WAIT_SLOW_MS } from "./ui/wait";
 
-export type ViewMode = "grid" | "list" | "details";
+export type ViewMode = "grid" | "cards" | "list" | "details";
 
 /** One stop in the history: a folder, and how far down it was scrolled when it was left. */
 export interface Visit {

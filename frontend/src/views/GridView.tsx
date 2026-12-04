@@ -27,7 +27,7 @@ import { tileTurn, turnBadge } from "./look";
 import { tileAction } from "./TileFind";
 import { NameField } from "./NameField";
 import { groupSections } from "./DateHeader";
-import { FILES, FOLDERS, type CellProps, type Files, type Item } from "./sections";
+import { FILES, FOLDERS, type CellProps, type Files, type Item, type Measure } from "./sections";
 
 const rowOf = (picture: number): number => picture + 6 + 20 + 12; // picture, the tile's own gap, one line of name, the space under it
 const CAPTION = 20; // the line under the name that says where a search matched (board 37)
@@ -37,10 +37,8 @@ const TAG_LINES = 4 + 24 + 4 + 24; // the space above, and two lines of tag chip
 
 /** A tile's height in the grid: one line more while words are searched, for where each file matched, or a sentence, for the sources that found it (board 86); the palette's strip while a colour is; a line for its size while a size is (board 114); two lines of chips more while the tiles show tags. */
 const rowFor = (picture: number): number => {
-  const { words, colours, sentence, size: sized } = searched.value.search;
-  const chips = show.tilesHaveChips(show.display()) ? TAG_LINES : 0;
-  const line = words || sentence.sources.length > 1 ? CAPTION : 0;
-  return rowOf(picture) + line + (colours ? STRIP : 0) + (sized.asked ? CAPTION : 0) + chips;
+  const { line, strip, size: sized, chips } = extraLines();
+  return rowOf(picture) + (line ? CAPTION : 0) + (strip ? STRIP : 0) + (sized ? CAPTION : 0) + (chips ? TAG_LINES : 0);
 };
 
 /** Where a file matched the words searched; nothing while not known or not searched, nor for a sentence, whose sources show as chips (board 86). */
@@ -87,11 +85,11 @@ function sizeLine(r: FileRow): JSX.Element | null {
   return <span class="tile-size">{t("size.tile", { width: shown.width, height: shown.height })}</span>;
 }
 
-/** The lines under a tile's name: where the words matched or which sources found it by a sentence, the palette while a colour is searched, and the size while a size is. */
-function caption(r: FileRow): { label?: JSX.Element } {
+/** The lines under a tile's name: where the words matched or which sources found it by a sentence, the palette while a colour is searched, and the size while a size is (left out on a card, whose facts give it). */
+export function caption(r: FileRow, withSize = true): { label?: JSX.Element } {
   const words = matchLine(r.id) ?? fitsLine(r.id);
   const strip = stripLine(r.id, r.name);
-  const pixels = sizeLine(r);
+  const pixels = withSize ? sizeLine(r) : null;
   if (!words && !strip && !pixels) return {};
   return {
     label: (
@@ -123,6 +121,8 @@ export interface FileTileProps {
   cut: boolean;
   /** Its library folder cannot be reached: a gone tile, without words, for the banner says it once. */
   gone: boolean;
+  /** No name and no caption under the picture: a card draws them (board 115). */
+  bare?: boolean;
 }
 
 /** The title of a section with how many it holds. */
@@ -134,10 +134,29 @@ function SectionHead({ title, count }: SectionHeadProps): JSX.Element {
   );
 }
 
-/** Folders and files as sections of tiles: the folders under their heading, the files under theirs or under their date groups' headers. */
-export function gridSections(dirs: readonly DirNode[], files: Files): GridSection<Item>[] {
+/** How the grid measures a file's tile at the size chosen. */
+const tileMeasure = (): Measure => {
   const picture = size.value;
-  const tiles = { cellWidth: cellWidth(picture), fixed: true, rowHeight: rowFor(picture) };
+  return { cellWidth: cellWidth(picture), fixed: true, rowHeight: rowFor(picture) };
+};
+
+/** The lines a tile has under its name: where a search matched, the palette's strip, the tags' chips; what a card adds under its facts too (board 115). */
+export function extraLines(): { line: boolean; strip: boolean; size: boolean; chips: boolean } {
+  const { words, colours, sentence, size } = searched.value.search;
+  return {
+    line: words || sentence.sources.length > 1,
+    strip: colours,
+    size: size.asked,
+    chips: show.tilesHaveChips(show.display()),
+  };
+}
+
+/** Folders and files as sections of tiles: the folders under their heading, the files under theirs or under their date groups' headers; measured as tiles unless told otherwise (Cards, board 115). */
+export function gridSections(
+  dirs: readonly DirNode[],
+  files: Files,
+  tiles: Measure = tileMeasure(),
+): GridSection<Item>[] {
   const folders: GridSection<Item> = {
     key: FOLDERS,
     items: dirs,
@@ -170,7 +189,7 @@ function cutChips(box: HTMLElement): number {
 }
 
 /** A file's tags under its tile (board 59): filled when confirmed, dashed when suggested, two lines at most; the rest named in the tooltip. */
-function TileTags({ tags }: TileTagsProps): JSX.Element {
+export function TileTags({ tags }: TileTagsProps): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
   const [cut, setCut] = useState(0);
   useLayoutEffect(() => {
@@ -350,12 +369,12 @@ const failedText = (code: string): string => textFor(`tile.failed.${code}`) ?? t
  * preview is the plain tile of its type (board 81). No name while it is
  * renamed.
  */
-function FileTile({ id, selected, editing, cut, gone }: FileTileProps): JSX.Element {
+export function FileTile({ id, selected, editing, cut, gone, bare = false }: FileTileProps): JSX.Element {
   const r = row(id);
   const height = size.value;
   if (!r) return <GridTile state="loading" height={height} />;
   const { state, reason } = lookOf(r, { selected, cut, gone });
-  const named: { name?: string; label?: JSX.Element } = editing ? {} : { name: r.name, ...caption(r) };
+  const named: { name?: string; label?: JSX.Element } = editing || bare ? {} : { name: r.name, ...caption(r) };
   const heart = controlsOf(r);
   if (r.thumbFailed && !hasNoPreview(r) && state === "default") {
     return (
@@ -365,7 +384,7 @@ function FileTile({ id, selected, editing, cut, gone }: FileTileProps): JSX.Elem
   const why = reason === undefined ? {} : { reason };
   const src = hasNoPreview(r) ? undefined : pictureUrl(r, failedPictures.value, wantsLargeAt(height));
   if (src !== undefined) {
-    const tile = { row: r, heart, label: named.label, src, state, reason, height, named: !editing };
+    const tile = { row: r, heart, label: named.label, src, state, reason, height, named: !editing && !bare };
     return <PictureTile {...tile} />;
   }
   const icon = iconUrl(r, iconWidth(height) * (window.devicePixelRatio || 1), failedPictures.value);

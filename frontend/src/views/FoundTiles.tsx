@@ -6,15 +6,21 @@
 // Ctrl adds, with Shift stretches; the arrow keys move the cursor; a double
 // click or Enter (the screen's key) opens; a right click opens the menu of the files selected,
 // at the pointer; the menu key or Shift+F10, that of the file under the cursor, at its tile.
-// The selection is the screen's own, in its state module.
+// The selection is the screen's own, in its state module. Above the grid,
+// View draws the files as tiles or as cards (board 115, D7), one choice for
+// every result screen.
 
 import type { JSX } from "preact";
 import type { FileRow, SimilarFolder } from "../api";
+import { foundView, foundViews, setFoundView } from "../foundview";
+import { t } from "../i18n";
 import { pictureProps } from "../picture";
 import type { Point } from "../ui";
 import * as sel from "../selection";
 import { cellWidth, size, wantsLargeAt } from "../tilesize";
-import { GridTile, middleOf, pointOf, VirtualGrid } from "../ui";
+import { GridTile, middleOf, pointOf, SegmentedControl, VirtualGrid, type GridSection } from "../ui";
+import { CardWords, cardCellWidth, cardRowHeight, FileCard } from "./FileCard";
+import { segments } from "./segments";
 import { tileAction } from "./TileFind";
 
 /** The row a tile sits in at a picture height (the one size, board 66), with the gap under it. */
@@ -23,6 +29,38 @@ const rowOf = (tile: number): number => tile + 8;
 const captionedRowOf = (tile: number): number => tile + 6 + 20 + 6 + 20 + 12;
 /** With palettes: the name, then the 8px strip with the space above it (board 80). */
 const stripRowOf = (tile: number): number => tile + 6 + 20 + 4 + 8 + 12;
+/** A card's caption: the likeness and reason on one line, or the palette's strip with the space above it. */
+const cardCaption = (kind: CaptionKind): number => (kind === "strip" ? 4 + 8 : 20);
+/** The results are drawn as cards. */
+const asCards = (): boolean => foundView.value === "cards";
+/** No date field sorts these files: a card says when each was added. */
+const ADDED = [] as const;
+
+/** How a row of the results is measured: a tile and its caption, or a card and its caption. */
+function measureOf(
+  tile: number,
+  captioned: boolean,
+  kind: CaptionKind,
+): Pick<GridSection<FileRow>, "cellWidth" | "rowHeight"> {
+  if (asCards())
+    return { cellWidth: cardCellWidth(tile), rowHeight: cardRowHeight(tile, captioned ? [cardCaption(kind)] : []) };
+  const rowHeight = captioned ? (kind === "strip" ? stripRowOf : captionedRowOf)(tile) : rowOf(tile);
+  return { cellWidth: cellWidth(tile), rowHeight };
+}
+
+/** Grid or Cards, for every result screen. */
+function FoundViewChoice(): JSX.Element {
+  return (
+    <div class="found__bar">
+      <SegmentedControl
+        aria-label={t("toolbar.view.label")}
+        options={segments(foundViews, "view")}
+        value={foundView.value}
+        onChange={setFoundView}
+      />
+    </div>
+  );
+}
 
 /** What is under a tile, with the whole sentence as its tooltip: words, or a palette's strip. */
 export interface TileCaption {
@@ -89,18 +127,13 @@ export function FoundTiles({
     e.preventDefault();
     onMenu(at, middleOf(e.currentTarget, `[data-file="${row.id}"]`) ?? pointOf(e));
   };
+  const measure = measureOf(tile, captions !== undefined, captionKind);
   return (
     <div class="found__files grid-fill" onContextMenu={onGridMenu}>
+      <FoundViewChoice />
       <VirtualGrid
-        sections={[
-          {
-            key: "files",
-            items: rows,
-            cellWidth: cellWidth(tile),
-            fixed: true,
-            rowHeight: captions ? (captionKind === "strip" ? stripRowOf : captionedRowOf)(tile) : rowOf(tile),
-          },
-        ]}
+        key={foundView.value}
+        sections={[{ key: "files", items: rows, fixed: true, ...measure }]}
         listKey={listKey}
         itemKey={(r) => r.id}
         cursor={selection.cursor}
@@ -114,6 +147,7 @@ export function FoundTiles({
             badge={badges?.[i] ?? ""}
             caption={captions?.[i]}
             folder={folder}
+            rowHeight={measure.rowHeight}
             selected={sel.has(selection, i)}
             onClick={(held) => onClick(i, held)}
             onOpen={() => onOpen(r)}
@@ -134,25 +168,17 @@ export interface FoundTileProps {
   caption: TileCaption | undefined;
   /** The scope's folder of its Find similar. */
   folder: SimilarFolder | undefined;
+  /** The height of its row, for a card's height. */
+  rowHeight: number;
   selected: boolean;
   onClick: (held: Held) => void;
   onOpen: () => void;
   onMenu: (at: Point) => void;
 }
 
-/** One file: its picture, its badge, selected or not; the grid rings the one under the cursor. A double click opens it. */
-function FoundTile({
-  row,
-  height,
-  badge,
-  caption,
-  folder,
-  selected,
-  onClick,
-  onOpen,
-  onMenu,
-}: FoundTileProps): JSX.Element {
-  const picture = pictureProps(row, wantsLargeAt(height));
+/** One file: its picture, its badge, selected or not, as a tile or a card; the grid rings the one under the cursor. A double click opens it. */
+function FoundTile(props: FoundTileProps): JSX.Element {
+  const { row, onClick, onMenu } = props;
   const onContextMenu = (e: MouseEvent): void => {
     e.preventDefault();
     onMenu(pointOf(e));
@@ -164,17 +190,48 @@ function FoundTile({
       onClick={(e) => onClick({ ctrlKey: e.ctrlKey, shiftKey: e.shiftKey })}
       onContextMenu={onContextMenu}
     >
-      <GridTile
-        state={selected ? "selected" : "default"}
-        height={height}
-        title={caption?.title ?? row.name}
-        alt={row.name}
-        {...(caption ? { name: row.name, label: caption.label } : {})}
-        onDblClick={onOpen}
-        {...(badge === "" ? {} : { badge })}
-        {...tileAction(row, folder)}
-        {...picture}
-      />
+      {asCards() ? <FoundCard {...props} /> : <FoundPicture {...props} picked={props.selected} named />}
     </div>
+  );
+}
+
+export interface FoundPictureProps extends FoundTileProps {
+  /** Drawn picked: the ring on the picture; a card rings itself. */
+  picked: boolean;
+  /** The name and caption under the picture; a card draws its own. */
+  named: boolean;
+}
+
+/** A file's picture as the grid draws it, with its badge and Find similar. */
+function FoundPicture({ row, height, badge, caption, folder, picked, named, onOpen }: FoundPictureProps): JSX.Element {
+  const picture = pictureProps(row, wantsLargeAt(height));
+  return (
+    <GridTile
+      state={picked ? "selected" : "default"}
+      height={height}
+      title={caption?.title ?? row.name}
+      alt={row.name}
+      {...(caption && named ? { name: row.name, label: caption.label } : {})}
+      onDblClick={onOpen}
+      {...(badge === "" ? {} : { badge })}
+      {...tileAction(row, folder)}
+      {...picture}
+    />
+  );
+}
+
+/** A file as a card (board 115): its picture, its name, facts and the day it was added, then its caption; picked, ringed whole. */
+function FoundCard(props: FoundTileProps): JSX.Element {
+  const { row, caption, selected, rowHeight } = props;
+  return (
+    <FileCard name={row.name} picked={selected} rowHeight={rowHeight}>
+      <FoundPicture {...props} picked={false} named={false} />
+      <CardWords row={row} order={ADDED} />
+      {caption ? (
+        <div class="file-card__caption" title={caption.title}>
+          {caption.label}
+        </div>
+      ) : null}
+    </FileCard>
   );
 }

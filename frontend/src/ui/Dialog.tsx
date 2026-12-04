@@ -20,9 +20,12 @@ export interface DialogProps {
   onCancel?: () => void;
   /** Called on Escape. The parent takes the dialog away. Default: onCancel. */
   onClose?: () => void;
-  /** Width in px, for a dialog that holds a reference rather than a question, such as the keyboard help: it may pass 440px, never the window, and its body is in text. */
+  /** Width in px, past 440px: for a dialog that holds a reference rather than a question, such as the keyboard help, its body in text; and for a form of several groups at FORM_WIDTH (board 116). Never past the window. */
   width?: number;
 }
+
+/** The width of a form dialog of several groups (the folder import, board 116): the `measure` token; its groups in two columns that stack under `narrow`. */
+export const FORM_WIDTH = 820;
 
 const modals = signal(0);
 

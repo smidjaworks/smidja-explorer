@@ -28,6 +28,10 @@ export interface Choices {
 export const choices = signal<Choices | null>(null);
 /** Why Go refused the choices. */
 export const refused = signal<api.ApiError | null>(null);
+
+/** The picker a refusal is about, which it shows under (board 116, D4): From for From inside Into or holding it, Into for anything else. */
+export const refusalPlace = (err: api.ApiError): "from" | "into" =>
+  err.reason === "import_from_into" ? "from" : "into";
 /** The import that runs or ran last, as Go told it. */
 export const now = signal<api.FolderImport | null>(null);
 /** The look's dialog is open; Hide closes it and the preview opens when the plan is made. */

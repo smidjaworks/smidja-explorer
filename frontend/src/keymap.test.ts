@@ -83,7 +83,8 @@ describe("commandFor", () => {
     expect(commandFor(press("k", ctrl))).toBe("filter");
     expect(commandFor(press("2", ctrl))).toBe("view.list");
     expect(commandFor(press("3", ctrl))).toBe("view.details");
-    expect(commandFor(press("4", ctrl))).toBeUndefined();
+    expect(commandFor(press("4", ctrl))).toBe("view.cards"); // after the three it had before Cards (board 115)
+    expect(commandFor(press("5", ctrl))).toBeUndefined();
   });
 
   it("asks to delete with Delete, and knows no Shift+Delete", () => {

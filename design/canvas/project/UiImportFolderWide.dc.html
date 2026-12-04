@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 3300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
 
 <!-- The owner's ideas of 2026-12-03 (docs/plan.md, "for 2026-12-04"): the import dialog wider and less cramped. Board 54 again, with 63 and 90; board 54 moves to Earlier versions. Drawn 2026-12-04 -->
-<div style="grid-column: span 4; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Drawn 2026-12-04 from the owner's ideas: board 54's import with room, its form dialogs at measure (820px) in two columns; board 54 is on Earlier versions, boards 90 (ways in) and 63 (the result again) stay. Nothing built" style="display: flex">To be agreed</x-import></div>
+<div style="grid-column: span 4; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Drawn 2026-12-04 from the owner's ideas: board 54's import with room, its form dialogs at measure (820px) in two columns; board 54 is on Earlier versions, boards 90 (ways in) and 63 (the result again) stay. Agreed with the owner 2026-12-04, every recommendation, and built 2026-12-04: FolderImport.tsx, ImportPreview.tsx, ImportResult.tsx, Dialog's FORM_WIDTH. The result's pictures stay at the one tile size (board 66), as many to a row as the wider dialog holds; the twins in From stay a line of the PropertyList" style="display: flex">Agreed and built</x-import></div>
 
 <!-- 1 The dialog, with room -->
 <div style="grid-column: span 3; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
@@ -193,8 +193,8 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">To be agreed with the owner</span>
-<sc-for list="{{decide}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner 2026-12-04, every recommendation</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Agreed:</span> {{q.rec}}</span></sc-for>
 </div>
 
 <div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
@@ -330,7 +330,7 @@ const decide = [
   { n: 'D4', text: 'In the first dialog: From and Into with the same-files choice at the left, the tags at the right, each group under a heading, each hint under its control, a refusal under its own picker?', rec: 'yes: it reads in the order the choices are made, left then right.' },
   { n: 'D5', text: 'In the preview: the four counts as Facts at the top, the names table and the folders made side by side?', rec: 'yes: the counts are what is checked first, and the folders made were out of sight under the table.' },
   { n: 'D6', text: 'A level shows up to 6 of its names, not 3?', rec: 'yes: the wider row has room, and the names are how a level is recognised.' },
-  { n: 'D7', text: 'The design system\'s Dialog: width also for a form of several groups, at measure, two columns that stack under narrow (added to Dialog\'s README on this branch)?', rec: 'yes: one rule for wide forms, so the next form that needs room follows it rather than a width of its own.' },
+  { n: 'D7', text: 'The design system\'s Dialog: width also for a form of several groups, at measure, two columns that stack under narrow (in Dialog\'s README)?', rec: 'yes: one rule for wide forms, so the next form that needs room follows it rather than a width of its own.' },
 ];
 const questions = [
   { n: 'Q1', text: 'Where it starts: "Import a folder here, with tags…" (Ctrl+I) in the menu of a folder in the library, and "Import a folder, with tags…" in Settings › Data under "Import an export"; the other ways in are on board 90.' },
