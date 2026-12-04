@@ -1,4 +1,4 @@
-// The stage of the viewer (boards 5 and 35): the picture, zoomed, panned,
+// The stage of the viewer (boards 3 and 35): the picture, zoomed, panned,
 // turned and flipped, with previous and next over it, the line that says
 // what the view changes, and the navigator; under it the strip of the
 // sequence's steps when the file is one (board 117), then the strip of the

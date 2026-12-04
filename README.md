@@ -19,20 +19,21 @@ Browse any folder like in Explorer, and keep 150,000 images within reach: newest
 - **Suggested tags** from local models (SigLIP 2, PixAI, JoyTag for photos) and from what you confirm, a review screen, search with its own syntax, and a tag manager.
 - **Find similar** from any picture, from an image pasted or dropped in from outside, or from a sentence; groups of look-alikes.
 - **Saved views, collections, undo** and an export of your work.
+- **PSD, Clip Studio Paint and camera raw** shown through their embedded previews; **colour palettes** and search by colour.
+- **Descriptions** of every image by a local model in `llama-server`, searchable by words and by meaning; sequences of one drawing's steps.
+- **A command line and an MCP server** (`rl`), so a script or an assistant can search, read and tag the library.
 - **A library that remembers.** Library folders are indexed into local SQLite files and watched. Files that disappear are marked missing, not forgotten.
 - **A separate worker process** decodes images; a crash loses no job.
 
 ## Planned
 
-[docs/phases.md](docs/phases.md) has the short version, [docs/plan.md](docs/plan.md) the full one.
+[docs/phases.md](docs/phases.md) has where each phase stands, [docs/plan.md](docs/plan.md) what is open.
 
-| Phase    | You get                                                                           |
-|----------|-----------------------------------------------------------------------------------|
-| 1a to 4d | Built: see [What works today](#what-works-today)                                  |
-| 4e       | PSD, Clip Studio Paint and camera raw files; colour palettes and search by colour |
-| 5        | A description of every image by a local model, searchable by words and meaning    |
-| 7        | The app's own name; a command line and an MCP server                              |
-| 8        | The release: an installer, updates, a Linux package, a second interface language  |
+| Phase   | You get                                                                                        |
+|---------|------------------------------------------------------------------------------------------------|
+| 1a to 5 | Built: see [What works today](#what-works-today)                                               |
+| 7       | Built: a command line (`rl`) and an MCP server. Left: the app's own name and icon              |
+| 8       | The release: updates, copies of the library and Czech built; the installer written, not built  |
 
 ## Getting started
 
@@ -58,7 +59,7 @@ wails3 dev          # development, with hot reload of the UI
 | `wails3 task lint`                            | The Go linters, the UI format check and the type check                                                                                                                                 |
 | `wails3 task fmt`                             | Formats Go and UI code                                                                                                                                                                 |
 | `wails3 task portable`                        | Builds, then makes `bin/portable/reflib/` and its zip, with the licences                                                                                                               |
-| `wails3 task db:status`                       | The library file's migrations, applied and pending; `CLI_ARGS="-store thumbs"` (or `vectors`) for the other two                                                                        |
+| `wails3 task db:status`                       | The library file's migrations, applied and pending; `CLI_ARGS="-store thumbs"` (or `vectors`) for the others                                                                           |
 | `wails3 task synthlib`, `wails3 task measure` | The synthetic library and the measured targets ([docs/measured-targets.md](docs/measured-targets.md)); on request only ([ADR 0039](docs/adr/0039-measuring-performance-on-request.md)) |
 
 [docs/build.md](docs/build.md) has the toolchains in detail. To run the app on test folders only, set `REFLIB_DATA` and `REFLIB_PLACES`: see [docs/build.md](docs/build.md#running-the-app-on-test-folders-only).
@@ -85,8 +86,8 @@ Each decision has a record with its reasons: [docs/adr](docs/adr/README.md).
 
 | What                                                                                          | Where                                                |
 |-----------------------------------------------------------------------------------------------|------------------------------------------------------|
-| The library (`library.db`), the thumbnails (`thumbs.db`) and the image vectors (`vectors.db`) | `%LocalAppData%\reflib\`                             |
-| The copies made before a schema change, the last three                                        | `library.db.before-migration-<time>.bak`, beside it  |
+| The library (`library.db`), the thumbnails (`thumbs.db`), the image vectors (`vectors.db`) and the descriptions' vectors (`textvectors.db`) | `%LocalAppData%\reflib\`                             |
+| The copies made before a schema change (the last three), and the scheduled copies               | `library.db.before-migration-<time>.bak`, `library.db.scheduled-<time>.bak`, beside it |
 | The log, and the file log of every change to your files                                       | `logs\reflib.log` and `logs\files.jsonl`, beside it  |
 | The models and the GPU pack                                                                   | `models\` beside the app, unless changed in Settings |
 | Your images                                                                                   | Where they already are                               |
@@ -97,9 +98,9 @@ Settings › Data and thumbnails moves the data folder; `data-folder.json` in th
 
 | Document                                                                                             | Holds                                                            |
 |------------------------------------------------------------------------------------------------------|------------------------------------------------------------------|
-| [docs/plan.md](docs/plan.md), [docs/phases.md](docs/phases.md)                                       | The full plan; the phases in brief                               |
+| [docs/plan.md](docs/plan.md), [docs/phases.md](docs/phases.md)                                       | What is open; the phases in brief                                |
 | [docs/adr](docs/adr/README.md)                                                                       | Decision records                                                 |
-| [docs/build.md](docs/build.md)                                                                       | Toolchains, dependencies, the build, what is on disk             |
+| [docs/build.md](docs/build.md)                                                                       | Toolchains, dependencies, the build, what is on disk, the tables |
 | [docs/wails.md](docs/wails.md), [docs/worker.md](docs/worker.md)                                     | The shell and the worker in detail                               |
 | [docs/measured-targets.md](docs/measured-targets.md), [docs/failure-paths.md](docs/failure-paths.md) | The targets as measured; what the code does when something fails |
 | [docs/diagrams](docs/diagrams)                                                                       | Architecture, pipeline and dependency diagrams                   |
