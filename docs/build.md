@@ -242,7 +242,8 @@ A check that drives the app adds `REFLIB_BACKGROUND=1` and works through UI Auto
   LICENSE, THIRD-PARTY-NOTICES.md
   uninstall.exe              the installer's copy only
 
-<data folder>/               %LOCALAPPDATA%\reflib, or REFLIB_DATA; movable from the settings; best on an SSD
+<data folder>/               %LOCALAPPDATA%\reflib, or REFLIB_DATA; movable from the settings, only into an empty folder; best on an SSD.
+                             Every name below is in internal/datafiles; the app removes only those names, never a whole folder
   data-folder.json           in the default folder only: names the data folder after a move
   library.db
   library.db.before-migration-<UTC time>.bak   the copies made before a schema change, the last three
