@@ -1109,8 +1109,10 @@ textarea {
 }
 
 /* Every ordered list in Settings (the sidebar's sections and their rows, the viewer's parts, the kinds, the tags shown
-   first) stops at the reading length, so a row's own control stays near its name on a wide window (board 123, rule 10). */
-.settings__section .ap-reorder {
+   first), and the folds that hold them, stop at the reading length, so a row's own control or a fold's summary stays near
+   its name on a wide window (board 123, rule 10). */
+.settings__section .ap-reorder,
+.settings__section .settings__block > .ap-disclosure {
   max-width: var(--measure);
 }
 
@@ -1130,17 +1132,25 @@ textarea {
   overflow: auto;
 }
 
+/* Every section has one width (board 98, rule 9): the content area's whole width, its padding the same on
+   every page; tables, lists, cards and rows stretch with it. */
 .settings__section {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   gap: var(--space-3);
+}
+
+/* Only running text keeps a reading length: a paragraph, a heading's lead, a hint on a line of its own.
+   A hint inside a row or a box runs with it, so the row's action stays at its end. */
+.settings__section :is(p, .ap-heading__body),
+:is(.settings__section, .settings__part, .settings__block, .storage__part) > .hint {
   max-width: var(--measure);
 }
 
-/* A section whose rows take the whole width. */
-.settings__section--wide {
-  align-items: stretch;
+/* A button, a box or a switch on its own keeps its own width. */
+.settings__section > :is(.ap-btn, .ap-check, .ap-switch) {
+  align-self: flex-start;
 }
 
 .settings__head {
@@ -1169,8 +1179,11 @@ textarea {
   background: none;
 }
 
+/* A setting's label in its column, the control right after it, so the two stay together on a wide
+   window; under that the control wraps beneath its label (board 98, rule 9). */
 .settings__label {
-  flex: 1 1 var(--column-sm);
+  flex: 0 1 var(--setting-label);
+  min-width: var(--column-xs);
 }
 
 .settings__path {
@@ -1649,7 +1662,6 @@ textarea {
 /* ---- storage (board 70) ---- */
 
 .storage {
-  max-width: none;
   gap: var(--space-6);
 }
 
@@ -1698,10 +1710,6 @@ textarea {
 }
 
 /* ---- about and diagnostics (board UiAbout) ---- */
-
-.about {
-  max-width: none;
-}
 
 .about__grid {
   display: grid;
@@ -2380,10 +2388,9 @@ textarea {
 
 /* ---- the models, the GPU pack and the comparison of the taggers (boards 9, 45, 46, 47, 87) ---- */
 
-/* Settings › Models and its sub-page take the whole width: the roles side by side (board 99). */
+/* Settings › Models and its sub-page: the roles side by side (board 99). */
 .settings__section.models__page {
   gap: var(--space-4);
-  max-width: none;
 }
 
 .models__top {
@@ -3252,19 +3259,10 @@ textarea {
   gap: var(--space-2);
 }
 
-/* Settings › Tags (board 59): one row per kind under the table's header, the pinned tags under it; as wide as the board draws it. */
-.settings__section.tagshow__section {
-  max-width: var(--measure-wide);
-}
-
+/* Settings › Tags (board 59): one row per kind under the table's header, the pinned tags under it. */
 .tagshow {
   display: flex;
   flex-direction: column;
-  max-width: var(--measure-wide);
-}
-
-.tagshow__hint {
-  max-width: var(--measure-wide);
 }
 
 .tagshow__pins {
@@ -3272,7 +3270,6 @@ textarea {
   flex-direction: column;
   align-self: stretch;
   gap: var(--space-2);
-  max-width: var(--measure-wide);
   padding-top: var(--space-4);
   border-top: var(--stroke) solid var(--line);
 }

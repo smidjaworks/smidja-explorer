@@ -52,6 +52,7 @@ func NewIntegrity(path string, sessions *Sessions) *Integrity {
 		quick: sqlitedb.QuickCheckReadOnly, full: sqlitedb.IntegrityCheck,
 		now: api.LibraryHealth{
 			CheckedMs: s.CheckedMs, CheckKind: s.CheckKind, CheckOK: s.CheckOK, RestoredMs: s.RestoredMs,
+			RestoreDroppedMs: s.RestoreDroppedMs,
 		},
 	}
 }
@@ -64,7 +65,7 @@ func (g *Integrity) Start() {
 	if s.OpenAnyway || s.Damaged {
 		g.markDamaged(s.Problem)
 	}
-	g.record(func(r *Session) { r.OpenAnyway, r.RestoredMs = false, 0 })
+	g.record(func(r *Session) { r.OpenAnyway, r.RestoredMs, r.RestoreDroppedMs = false, 0, 0 })
 	if s.Damaged || time.Since(time.UnixMilli(s.CheckedMs)) < checkedLately {
 		return
 	}

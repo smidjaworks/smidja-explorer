@@ -27,7 +27,7 @@ Board 103 put the sidebar's sections in the owner's order, set in Settings › S
 5. **The kinds of tags have one order**, set in Settings › Tags under the table of kinds (a ReorderList with each kind's icon and its own Default order), and followed everywhere kinds are listed: the viewer's tags and suggestions, Review's groups, the tag manager, the kind menus, the tiles' chips and the table itself (`kinds.ts`, `kindOrder`).
 6. **Stored in the settings**, not a table: `Settings.ItemOrders`, by list (`work`, `library`, `medium`, `sites`, `pc`, `tags`, `kinds`), a sort (`""` for the default, `name`, `count`, `own`) and the keys in the owner's order, kept while another sort is chosen. `SaveItemOrder(list, order)` has a call of its own, like `SaveList`; Go refuses a list or a sort `api.ItemOrderLists` does not name (`item_order`), reads one no longer offered as the default, keeps at most 1,000 keys, and an order with no sort and no keys takes the entry away. `Set` leaves it.
 7. **Back to the defaults** in Settings › Sidebar also puts every section's rows back, but not the pins, collections and saved views, whose order is what the owner made; no step of undo, as the sections.
-8. **An ordered list in Settings stops at the reading length** (`measure`): the sections and their rows, the viewer's parts, the kinds and the tags shown first, so a row's own control stays near its name while the section takes the window's width.
+8. **An ordered list in Settings stops at the reading length** (`measure`): the sections and their rows, the viewer's parts, the kinds and the tags shown first, and Inside the sections' folds, so a row's own control or a fold's summary stays near its name while the section takes the window's width.
 
 ## Consequences
 

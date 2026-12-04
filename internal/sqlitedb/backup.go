@@ -16,9 +16,9 @@ import (
 // Copies of a file are kept beside it, named by dbcopy: the copy made
 // before a schema change, the last KeepBackups kept; the scheduled copy,
 // made while the app runs, as many kept as the setting says (board 122);
-// and the file as it was before a restore, the newest only. The start-up
-// window offers the newest sound copy of the first two kinds when the file
-// is damaged.
+// and the file as it was before a restore, as KeepBeforeRestore says. The
+// start-up window offers the newest sound copy of the first two kinds when
+// the file is damaged. The copy a restore waits for is never pruned.
 
 // KeepBackups is how many copies made before a schema change are kept for
 // each file.
@@ -125,17 +125,26 @@ func writeCopy(ctx context.Context, db *bun.DB, path, kind string) (string, erro
 }
 
 // pruneCopies drops the oldest copies of the kind until keep are left.
-// These are files the app made itself.
+// These are files the app made itself. The copy a restore waits for is
+// never dropped (review 2026-12-04, A2); it counts among those kept.
 func pruneCopies(path, kind string, keep int) error {
 	all, err := dbcopy.List(path, kind)
 	if err != nil {
 		return err
 	}
-	for len(all) > keep {
-		if err := removeIfThere(all[0].Path); err != nil {
+	pending := pendingCopy(path)
+	extra := len(all) - keep
+	for _, c := range all {
+		if extra <= 0 {
+			break
+		}
+		if strings.EqualFold(c.Path, pending) {
+			continue
+		}
+		if err := removeIfThere(c.Path); err != nil {
 			return err
 		}
-		all = all[1:]
+		extra--
 	}
 	return nil
 }

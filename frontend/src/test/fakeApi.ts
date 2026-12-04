@@ -1548,6 +1548,7 @@ function fakeEvents() {
       done: 0,
       total: 0,
       restoredMs: 0,
+      restoreDroppedMs: 0,
       thumbsRemade: false,
     })),
     checkLibrary: vi.fn(async () => undefined),

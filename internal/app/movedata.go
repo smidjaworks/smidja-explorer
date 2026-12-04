@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/datafiles"
 	"reflib/internal/sqlitedb"
 
 	c "reflib/internal/contracts"
@@ -21,11 +22,13 @@ import (
 // app starts again, and before it opens a database the start-up window
 // copies the databases, checks every copy and only then switches to them.
 // The old folder is kept as it is; the app names it until the owner hides
-// the note, and never deletes it.
+// the note, and never deletes it. The folder chosen must be empty: the app
+// removes some files of its data folder by name, and none of the owner's
+// may ever carry one.
 
 // failedSuffix marks the copies of a move that did not pass: renamed, so
 // the folder no longer holds a library, and never deleted.
-const failedSuffix = ".failed-copy"
+const failedSuffix = datafiles.FailedCopySuffix
 
 // ChooseDataFolder asks for a folder to move the data folder to and checks
 // it. Nothing is recorded yet.
@@ -106,7 +109,10 @@ func (s *AppService) HideKeptCopy() error {
 
 // checkMoveTarget refuses a folder the data folder cannot move to: the one
 // in use, one inside it, one that holds databases already, one that is not
-// a folder, and one on a drive without room for need and a tenth more.
+// a folder, one that holds anything not the app's, and one on a drive
+// without room for need and a tenth more. The data folder holds only the
+// app's files: some it removes by name, and a folder of the owner's must
+// never hold such a name (ADR 0033).
 func (k *Core) checkMoveTarget(to string, need int64) error {
 	at := map[string]string{api.ValuePath: to}
 	switch {
@@ -117,19 +123,41 @@ func (k *Core) checkMoveTarget(to string, need int64) error {
 	case len(databaseFiles(to)) > 0:
 		return fail(api.APIInvalid, api.ReasonMoveHasLibrary, "This folder holds a library already: "+to, at)
 	}
-	if info, err := os.Stat(to); err != nil || !info.IsDir() {
-		if err == nil {
+	if err := emptyFolder(to); err != nil {
+		return err
+	}
+	return k.checkMoveRoom(to, need)
+}
+
+// emptyFolder refuses a path that is not a folder, and a folder that holds
+// anything but files of the app's, such as the copies a failed move set
+// aside.
+func emptyFolder(to string) error {
+	entries, err := os.ReadDir(to)
+	if err != nil {
+		if info, serr := os.Stat(to); serr == nil && !info.IsDir() {
 			err = fmt.Errorf("%s is not a folder", to)
 		}
 		return diskError(to, err)
 	}
+	for _, e := range entries {
+		if e.IsDir() || datafiles.Of(e.Name()) == datafiles.Foreign {
+			return fail(api.APIInvalid, api.ReasonMoveNotEmpty, "This folder is not empty: "+to, map[string]string{api.ValuePath: to})
+		}
+	}
+	return nil
+}
+
+// checkMoveRoom refuses a drive without room for need and a tenth more; a
+// drive whose room cannot be read is taken.
+func (k *Core) checkMoveRoom(to string, need int64) error {
 	free, err := k.Plat.FreeSpace(to)
 	if err != nil {
 		log.Printf("data folder: free space on %s: %v", to, err)
 		return nil
 	}
 	if free < need+need/10 {
-		return fail(api.APIInvalid, api.ReasonMoveNoSpace, "Not enough free space for the data folder: "+to, at)
+		return fail(api.APIInvalid, api.ReasonMoveNoSpace, "Not enough free space for the data folder: "+to, map[string]string{api.ValuePath: to})
 	}
 	return nil
 }

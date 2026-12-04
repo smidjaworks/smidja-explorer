@@ -93,6 +93,12 @@ export interface Restored {
   atMs: number;
 }
 
+/** A restore the owner chose was dropped at the start: the copy made at atMs was gone (board 122). */
+export interface RestoreDropped {
+  kind: "restoreDropped";
+  atMs: number;
+}
+
 /** A damaged thumbs.db was set aside and the thumbnails are made again (board 44). */
 export interface ThumbsRemade {
   kind: "thumbsRemade";
@@ -295,6 +301,7 @@ export type Notice =
   | Reviewed
   | Unignored
   | Restored
+  | RestoreDropped
   | ThumbsRemade
   | StepMade
   | Added

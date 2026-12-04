@@ -35,7 +35,7 @@ import { kindName } from "./kindText";
 export function TagsSection(): JSX.Element {
   const d = show.display();
   return (
-    <section class="settings__section settings__section--wide tagshow__section">
+    <section class="settings__section">
       <div class="settings__head">
         <Heading level={1} title={t("settings.section.tags")}>
           {t("settings.tags.lead")}
@@ -45,7 +45,7 @@ export function TagsSection(): JSX.Element {
         </Button>
       </div>
       <KindTable display={d} />
-      <p class="hint tagshow__hint">{t("settings.tags.hint")}</p>
+      <p class="hint">{t("settings.tags.hint")}</p>
       <KindsOrder />
       <PinnedTags />
       <LeftOutTags />
@@ -60,13 +60,14 @@ export interface KindTableProps {
 /**
  * Kind, sidebar, tiles and viewer (board 68): a table of settings, the kinds
  * in the kind order and nothing sorts. The choices' columns as wide as
- * their widest choice, the same in every row.
+ * their widest choice, the same in every row; the room left over goes after
+ * the last, so each choice stays near its kind (board 98, rule 9).
  */
 const kindColumns = (): readonly TableColumn<"kind" | "sidebar" | "tiles" | "viewer">[] => [
   { key: "kind", label: t("settings.tags.head.kind"), width: "140px" },
-  { key: "sidebar", label: t("settings.tags.head.sidebar"), width: "minmax(200px, 1fr)" },
+  { key: "sidebar", label: t("settings.tags.head.sidebar"), width: "minmax(200px, max-content)" },
   { key: "tiles", label: t("settings.tags.head.tiles"), width: "300px" },
-  { key: "viewer", label: t("settings.tags.head.viewer"), width: "max-content" },
+  { key: "viewer", label: t("settings.tags.head.viewer"), width: "minmax(max-content, 1fr)" },
 ];
 
 export interface SidebarCheckProps {

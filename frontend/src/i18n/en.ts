@@ -2692,6 +2692,7 @@ export const en = defineMessages({
   "toast.dataMoved": "The data folder was moved. The old one was kept.",
   "toast.dataNotMoved": "The data folder was not moved. The settings say why.",
   "toast.restored": "Started from the copy of {date}. Changes since then are not in it",
+  "toast.restoreDropped": "The library was not restored: the copy of {date} was no longer there. It opened as it was",
   "toast.thumbsRemade": "The thumbnails were damaged. They are being made again",
   "toast.copiedTo": { one: "{count} file copied to {dest}", other: "{count} files copied to {dest}" },
   "toast.movedTo": { one: "{count} file moved to {dest}", other: "{count} files moved to {dest}" },
@@ -2932,6 +2933,7 @@ export const en = defineMessages({
   "error.move_inside": "{path} is inside the data folder. Choose a folder outside it.",
   "error.move_has_library": "{path} already holds a library. Choose an empty folder.",
   "error.move_no_space": "There is not enough free space on the drive of {path}.",
+  "error.move_not_empty": "{path} is not empty. Choose an empty folder, or make a new one in the folder dialog.",
   "error.not_in_library": "{path} is not inside a library folder, so there is nothing to exclude it from.",
   "error.is_library_root": "{path} is a library folder. Remove it from the library folders instead.",
   "error.pattern_has_path":

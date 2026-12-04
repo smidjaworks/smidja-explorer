@@ -43,7 +43,7 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 8px">
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Settings › Sidebar" style="display: block">A new section in the Library group (board 98), drawn as Settings › Viewer (board 102): one ReorderList, a section's fold at its row's end, its cross to hide it, the hidden ones ticked back under it.</x-import>
-<div style="box-sizing: border-box; padding: 20px; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 20px; max-width: 720px">
+<div style="box-sizing: border-box; padding: 20px; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 20px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Sidebar" style="display: block">The sections of the sidebar, in the order they show. Each choice is saved at once.</x-import>
 <div style="display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="The sidebar's sections" items="{{sections}}" on-remove="{{noop}}" remove-label="Hide {name}" move-hint="Drag, or Ctrl+Shift+Up and Down, to order" style="display: block"></x-import>

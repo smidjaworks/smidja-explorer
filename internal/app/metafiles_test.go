@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -183,9 +184,11 @@ func (r *metaRig) undoBack(t *testing.T, before []byte, theirs string) {
 	}
 }
 
-// A read-only folder is skipped and listed; the pictures picked elsewhere
-// are written, and the model's description goes only when ticked.
-func TestMetadataFilesSkipAReadOnlyFolder(t *testing.T) {
+// A folder Windows marks read-only, as Explorer marks Pictures, Downloads
+// and a folder with a custom icon, still takes the files: the attribute
+// does not stop a write (review 2026-12-04, B8). Only a refused write is
+// read-only.
+func TestMetadataFilesWriteInAFolderMarkedReadOnly(t *testing.T) {
 	r := newMetaRig(t)
 	sub1 := filepath.Join(r.root, "sub1")
 	must(t, os.Chmod(sub1, 0o555))
@@ -193,13 +196,24 @@ func TestMetadataFilesSkipAReadOnlyFolder(t *testing.T) {
 	if e, err := r.core.Files.Stat(tctx, sub1); err != nil || !e.ReadOnly {
 		t.Skipf("this system does not mark the folder read-only: %+v %v", e, err)
 	}
+	if probe := filepath.Join(sub1, "probe.txt"); os.WriteFile(probe, []byte("x"), 0o644) != nil {
+		t.Skip("on this system the attribute stops a write")
+	} else {
+		must(t, os.Remove(probe))
+	}
 	picked := []int64{int64(r.ids[r.rels[1]]), int64(r.ids[r.rels[2]])}
-	if p := r.plan(t, api.MetadataScope{Files: picked}); p.Sidecars.Cannot != 1 || p.Sidecars.New != 1 || p.Folders != 2 {
+	if p := r.plan(t, api.MetadataScope{Files: picked}); p.Sidecars.Cannot != 0 || p.Sidecars.New != 2 {
 		t.Fatalf("the plan: %+v", p)
 	}
-	res := r.write(t, api.MetadataScope{Files: picked}, every)
-	if res.Written != 1 || res.Failed != 1 || res.Failures[0].Reason != api.MetaReadOnly {
+	if res := r.write(t, api.MetadataScope{Files: picked}, every); res.Written != 2 || res.Failed != 0 {
 		t.Fatalf("written: %+v", res)
+	}
+}
+
+// A write the system refuses is a read-only place.
+func TestARefusedWriteIsReadOnly(t *testing.T) {
+	if got := metaReason(fmt.Errorf("create: %w", c.ErrDenied)); got != api.MetaReadOnly {
+		t.Errorf("reason %q", got)
 	}
 }
 

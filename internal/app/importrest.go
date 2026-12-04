@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/datafiles"
 	"reflib/internal/exchange"
 )
 
@@ -99,7 +100,7 @@ func (k *Core) lastRest() string {
 	if path != "" || k.DataDir == "" {
 		return path
 	}
-	found, _ := filepath.Glob(filepath.Join(k.DataDir, "import-*-unmatched.jsonl"))
+	found, _ := filepath.Glob(filepath.Join(k.DataDir, datafiles.UnmatchedPattern))
 	if len(found) == 0 {
 		return ""
 	}

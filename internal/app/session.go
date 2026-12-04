@@ -35,6 +35,10 @@ type Session struct {
 	// RestoredMs is when the copy that took the damaged file's place was
 	// made, until the first start after says so.
 	RestoredMs int64 `json:"restoredMs"`
+	// RestoreDroppedMs is when the copy of a restore the owner chose was
+	// made, when the restore was dropped at the start because the copy was
+	// gone, until the first start after says so (board 122).
+	RestoreDroppedMs int64 `json:"restoreDroppedMs,omitempty"`
 	// The last check that ended: when, its kind, and whether it passed.
 	CheckedMs int64  `json:"checkedMs"`
 	CheckKind string `json:"checkKind"`

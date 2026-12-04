@@ -17,7 +17,10 @@ import (
 // aside or deleted, so at start each model's markers are counted against
 // its vectors; when the counts differ, the two lists of files are walked
 // side by side a page at a time: a marker without a vector is deleted, so
-// the file is due again, and a vector without a marker gets its marker.
+// the file is due again, and a vector without a marker gets its marker when
+// library.db has its file; the vector of a file it does not have goes, as
+// one keyed by a file ID an older library never had (review 2026-12-04,
+// A5): it is never taken for embedded.
 
 // repairPage is how many files of each side one step reads.
 const repairPage = 5_000
@@ -34,6 +37,8 @@ type EmbeddingMarkers interface {
 	MarkedFiles(ctx context.Context, model string, after c.FileID, limit int) ([]c.FileID, error)
 	DeleteEvidenceOf(ctx context.Context, files []c.FileID, producer, model string) error
 	PutEvidence(ctx context.Context, e []c.Evidence) error
+	// ExistingFiles returns those of the files library.db has.
+	ExistingFiles(ctx context.Context, ids []c.FileID) ([]c.FileID, error)
 }
 
 // VectorRepair runs the repair once, in the background. The zero value is
@@ -209,18 +214,23 @@ func (w *walker) unmark(ctx context.Context) error {
 	return err
 }
 
-// flush writes the markers of the vectors gathered so far, one per view.
+// flush writes the markers of the vectors gathered so far, one per view,
+// for the files library.db has; the vectors of the others go.
 func (w *walker) flush(ctx context.Context) error {
 	if len(w.toMark) == 0 {
 		return nil
 	}
-	views, err := w.r.store.GetVectors(ctx, w.model, w.toMark)
+	files, err := w.known(ctx)
+	if err != nil {
+		return err
+	}
+	views, err := w.r.store.GetVectors(ctx, w.model, files)
 	if err != nil {
 		return err
 	}
 	at := time.Now()
 	var rows []c.Evidence
-	for _, file := range w.toMark {
+	for _, file := range files {
 		for _, v := range views[file] {
 			rows = append(rows, embeddingMarker(file, v.View, w.model, at))
 		}
@@ -228,6 +238,27 @@ func (w *walker) flush(ctx context.Context) error {
 	w.marked += len(rows)
 	w.toMark = w.toMark[:0]
 	return w.r.marks.PutEvidence(ctx, rows)
+}
+
+// known are the files of toMark library.db has; the vectors of the rest
+// are deleted.
+func (w *walker) known(ctx context.Context) ([]c.FileID, error) {
+	existing, err := w.r.marks.ExistingFiles(ctx, w.toMark)
+	if err != nil {
+		return nil, err
+	}
+	have := make(map[c.FileID]bool, len(existing))
+	for _, id := range existing {
+		have[id] = true
+	}
+	gone := slices.DeleteFunc(slices.Clone(w.toMark), func(id c.FileID) bool { return have[id] })
+	if len(gone) > 0 {
+		log.Printf("repair: %s: %d vectors of files the library does not have deleted", w.model, len(gone))
+		if err := w.r.store.DeleteFileVectors(ctx, gone); err != nil {
+			return nil, err
+		}
+	}
+	return existing, nil
 }
 
 // markerPayload is what a marker row holds: nothing, the vector is in

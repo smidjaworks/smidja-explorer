@@ -25,7 +25,7 @@ const (
 	// many are kept as the setting says.
 	Scheduled = "scheduled"
 	// BeforeRestore is the file as it was before a restore took its place;
-	// only the newest is kept.
+	// the newest few are kept, and always the oldest (sqlitedb.KeepBeforeRestore).
 	BeforeRestore = "before_restore"
 )
 
@@ -130,6 +130,9 @@ func described(path, kind string, made time.Time) Copy {
 	}
 	return c
 }
+
+// Infix is a kind's part of a copy's name: <file><infix><when>.bak.
+func Infix(kind string) string { return infixes[kind] }
 
 // Newest is the last of a list; the zero Copy when it is empty.
 func Newest(all []Copy) Copy {

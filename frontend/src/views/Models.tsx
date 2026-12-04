@@ -46,7 +46,7 @@ export function ModelsPage(): JSX.Element {
   const st = models.state.value;
   const failed = models.failed.value;
   return (
-    <section class="settings__section settings__section--wide models__page" aria-label={t("models.title")}>
+    <section class="settings__section models__page" aria-label={t("models.title")}>
       <Top />
       {failed ? (
         <TabFailed

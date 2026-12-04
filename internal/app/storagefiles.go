@@ -10,6 +10,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/audit"
+	"reflib/internal/datafiles"
 	"reflib/internal/sqlitedb"
 )
 
@@ -144,47 +145,34 @@ func dirFiles(dir string, deep bool) map[string]int64 {
 	return out
 }
 
-// dataKind is the item a file at the top of the data folder belongs to.
-func dataKind(name string) string {
-	lower := strings.ToLower(name)
-	switch {
-	case strings.Contains(lower, ".damaged-") || strings.Contains(lower, sqlitedb.FailedInfix):
-		return api.StorageSetAside
-	case strings.Contains(lower, ".before-migration") && strings.HasSuffix(lower, ".bak"):
-		return api.StorageBackups
-	case strings.Contains(lower, ".scheduled-") && strings.Contains(lower, ".bak"):
-		return api.StorageScheduled
-	case strings.Contains(lower, ".before-restore-") && strings.Contains(lower, ".bak"):
-		return api.StorageRestore
-	case isDatabase(lower, libraryFile):
-		return api.StorageLibrary
-	case isDatabase(lower, thumbsFile):
-		return api.StorageThumbs
-	case isDatabase(lower, vectorsFile):
-		return api.StorageVectorsFile
-	default:
-		return api.StorageOther
-	}
+// storageKinds are the items of Settings › Storage by the kind of the
+// data folder's files, as datafiles names them: the one list the
+// uninstaller reads too. A kind not here is Other.
+var storageKinds = map[datafiles.Kind]string{
+	datafiles.Library:       api.StorageLibrary,
+	datafiles.UpdateCopy:    api.StorageBackups,
+	datafiles.Scheduled:     api.StorageScheduled,
+	datafiles.BeforeRestore: api.StorageRestore,
+	datafiles.Thumbs:        api.StorageThumbs,
+	datafiles.Vectors:       api.StorageVectorsFile,
+	datafiles.SetAside:      api.StorageSetAside,
+	datafiles.FileLog:       api.StorageFileLog,
+	datafiles.AppLog:        api.StorageAppLog,
 }
 
-// isDatabase says whether a lower-case name is the database file or one of
-// its journals.
-func isDatabase(name, file string) bool {
-	return name == file || name == file+"-wal" || name == file+"-shm"
+// storageKind is the item of a kind of file; Other for one not listed.
+func storageKind(k datafiles.Kind) string {
+	if kind, ok := storageKinds[k]; ok {
+		return kind
+	}
+	return api.StorageOther
 }
+
+// dataKind is the item a file at the top of the data folder belongs to.
+func dataKind(name string) string { return storageKind(datafiles.Of(name)) }
 
 // logKind is the item a file of the logs folder belongs to.
-func logKind(name string) string {
-	lower := strings.ToLower(name)
-	switch {
-	case strings.HasPrefix(lower, "files.") && strings.HasSuffix(lower, ".jsonl"):
-		return api.StorageFileLog
-	case lower == LogName || lower == OldLogName || lower == CrashName:
-		return api.StorageAppLog
-	default:
-		return api.StorageOther
-	}
-}
+func logKind(name string) string { return storageKind(datafiles.In(datafiles.LogsFolder, name)) }
 
 // sortedItems is the items largest first, then by kind and name.
 func sortedItems(items map[string]*api.StorageItem) []api.StorageItem {

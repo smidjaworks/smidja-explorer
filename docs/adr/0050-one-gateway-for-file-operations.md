@@ -150,6 +150,8 @@ The gateway is for the owner's files. The app's own:
 | The metadata files beside the pictures ([0061](0061-sequences-and-metadata-files.md) §5) | **Yes, area `owner`**, through `CreateNew` and, for the app's own files written again, `ReplaceOwn` | They write into the owner's folders, when asked |
 | The export and "Save the list"                                                                                                                              | **Yes, area `owner`**, through `CreateNew`                                                                                                                                                                                  | They write into a folder the owner chose                                                                                                  |
 
+Every name the app gives a file in the data folder is in `internal/datafiles`, the one list Settings › Storage sorts the folder by and the uninstaller removes by; the app's own clean-ups at the start (an update's installers, the stand-ins, the scratch files) remove only the names it gives, and a test fails when a constant in `internal/app` names a file that list does not know. The copy a restore waits for (`restore.json`) is never pruned or removed.
+
 The gateway is told the data folder and the models folder (`audit.Options.Own`); a call whose every path is inside them is not recorded, and a path inside neither is `owner`. The models folder's own moves, copies and trash go through the same `Files`, unrecorded by this rule.
 
 ### 7. Enforcement

@@ -37,7 +37,7 @@ const hiddenNote = (key: order.Section): string | undefined =>
 /** The section: the list, the hidden ones, and Back to the defaults. */
 export function SidebarSettings(): JSX.Element {
   return (
-    <section class="settings__section settings__section--wide">
+    <section class="settings__section">
       <Heading level={1} title={t("settings.section.sidebar")}>
         {t("settings.sidebar.lead")}
       </Heading>
