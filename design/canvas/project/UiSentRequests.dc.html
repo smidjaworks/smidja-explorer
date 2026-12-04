@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Every request to the internet in the sent list; the file log where folders overlap</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1800px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Review 2026-12-04, D28 second half: Privacy › Sent listed only the update check and the installer (board 120, D14), and showed only the newest; the catalogue, the signature and every model download were missing. And the file log skipped every path inside the data or models folder, the owner's pictures in a library folder there too. Replaces the "Update checks and downloads" part of board 106. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The owner asked to go with the recommendations (2026-12-04): D1 to D5 below; built on fix/dead-ends" style="display: flex">Agreed by recommendation</x-import></div>
+
+<div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 0 4px">1. Settings › Privacy, the sent list</span>
+<div style="box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Sent list" style="display: block">What was sent, to which program and when, is kept with each file for 90 days and shown in the viewer's info panel.</x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{assist}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Requests to the internet" count="9" style="display: block">Every request the app made in the last 90 days for no file of yours: update checks and downloads, the list of models and their files. Each names only the app; none carries a file, path, tag or number of yours.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Requests to the internet" columns="{{cols}}" rows="{{rows}}" style="display: flex"></x-import>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. None yet</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Requests to the internet" columns="{{cols}}" rows="{{none}}" empty="{{empty}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">Under the header, as every empty Table. Updates off and no model downloaded: nothing has left.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. What Got says</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{got}}"></x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. The file log where a library folder and the app's folders overlap</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{overlap}}"></x-import>
+<span style="color: var(--mute)">The innermost folder decides (ADR 0050 §6). Before, every path inside the data or models folder went unrecorded, the owner's pictures in a library folder there too. Refusing such an overlap is another change.</span>
+</div>
+</div>
+</div>
+
+<div style="flex: 1 1 800px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Decisions, by recommendation" style="display: block"></x-import>
+<sc-for list="{{decisions}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="color: var(--mute)">Chosen: {{q.rec}}</span></span></sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1800}}'>
+class Component extends DCLogic {
+renderVals() {
+const assist = [
+  { label: 'Last 90 days', value: '42 files to Claude Desktop' },
+  { label: 'Kept', value: 'In library.db with each file; older rows go with the cleanup' },
+];
+const cols = [
+  { key: 'when', label: 'When', width: '18ch' },
+  { key: 'what', label: 'What', width: 'minmax(0, 1fr)' },
+  { key: 'host', label: 'To', width: 'minmax(0, 1.4fr)', mono: true },
+  { key: 'got', label: 'Got', width: 'minmax(0, 1fr)' },
+];
+const r = (key, when, what, host, got, tone) => Object.assign({ key, cells: [when, what, host, got] }, tone ? { tone } : {});
+const rows = [
+  r('1', '4 Dec, 14:02', 'A model\'s file', 'huggingface.co, answered by cdn-lfs.hf.co', 'model.onnx'),
+  r('2', '4 Dec, 14:01', 'A model\'s file', 'huggingface.co, answered by cdn-lfs.hf.co', 'selected_tags.csv'),
+  r('3', '4 Dec, 13:58', 'A model\'s file', 'huggingface.co, answered by cdn-lfs.hf.co', 'Stopped before the end', 'warn'),
+  r('4', '4 Dec, 09:12', 'The list of models', 'raw.githubusercontent.com', 'The list'),
+  r('5', '3 Dec, 18:40', 'The update\'s installer', 'github.com', 'reflib-0.3.0-amd64-installer.exe'),
+  r('6', '3 Dec, 18:39', 'The update\'s signed list', 'github.com', 'SHA256SUMS.sig'),
+  r('7', '3 Dec, 18:39', 'The update\'s signed list', 'github.com', 'SHA256SUMS'),
+  r('8', '3 Dec, 18:38', 'Update check', 'api.github.com', 'The newest release: 0.3.0'),
+  r('9', '2 Dec, 18:38', 'Update check', 'api.github.com', 'Not reached', 'warn'),
+];
+const none = [];
+const empty = { title: 'No request in the last 90 days.' };
+const got = [
+  { label: 'Update check', value: 'The newest release: 0.3.0 · No release yet · No release of this app' },
+  { label: 'A file', value: 'Its name, as downloaded' },
+  { label: 'The list of models', value: 'The list' },
+  { label: 'A failure (warn)', value: 'Not reached · Asked to wait · Not the file asked for · No room for the download · A file that did not pass its check · Stopped before the end' },
+];
+const overlap = [
+  { label: 'D:\\reflib-data\\pictures is a library folder', value: 'Inside the data folder: the owner\'s; trash, rename and move are in the file log' },
+  { label: 'D:\\art holds D:\\art\\.reflib', value: 'The data folder inside a library folder: the app\'s own; not in the file log' },
+  { label: 'D:\\reflib-data\\thumbs.db', value: 'The app\'s own, as before' },
+];
+const rules = [
+  { n: '1', text: 'Every request the app makes to the internet is in the list, as it ends: the update\'s check, its SHA256SUMS and signature, its installer; the models\' list; each file of a model, the runtime pack and llama-server, each request of a resumed download apart. Newest first, the last 200, those of the last 90 days shown.' },
+  { n: '2', text: 'To is the host asked; after a redirect to another host, "answered by" names the host the bytes came from.' },
+  { n: '3', text: 'Every request names the app (User-Agent reflib) and nothing else; the models\' downloads too, which said Go-http-client before.' },
+  { n: '4', text: 'A row that failed is in warn, as a Table row\'s tone; nothing is asked or offered from here.' },
+  { n: '5', text: 'Go records them in one SentList (internal/app/sentlist.go): the updates call it, the model manager is told through Manager.Sent; the list is kept in library.db\'s settings as before.' },
+];
+const decisions = [
+  { n: 'D1', text: 'The newest request alone (board 120, D14), or a list?', rec: 'a Table of every request in the 90 days, newest first: one row says nothing about Hugging Face.' },
+  { n: 'D2', text: 'One row per file of a model, or one per model?', rec: 'per request: what left the computer, as it left; a resumed download shows its pieces.' },
+  { n: 'D3', text: 'Record at the transport (every hop), or where each request is made?', rec: 'where it is made, with the host that answered after redirects: the row can say what it was for and what it got.' },
+  { n: 'D4', text: 'The file log where a library folder and the data or models folder overlap?', rec: 'the innermost folder decides, in the gateway (audit.ownOnly); refusing the overlap is left to the change that checks the folders.' },
+  { n: 'D5', text: "The update's installer and signed list: the host that answered?", rec: "not yet: they are fetched through the updates' own reader and recorded with the host asked, github.com; the models' requests name it." },
+];
+return { assist, cols, rows, none, empty, got, overlap, rules, decisions };
+}
+}
+</script>
+</body>
+</html>

@@ -255,12 +255,15 @@ func (m *Manager) fetchCatalogue(ctx context.Context, addr string) (body []byte,
 	req.Header.Set("User-Agent", userAgent)
 	resp, err := m.http.Do(req)
 	if err != nil {
+		m.tellSent(api.SentCatalogue, addr, "", api.UpdateUnreachable)
 		return nil, api.ReasonCatalogueNetwork, err.Error()
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
+		m.tellSent(api.SentCatalogue, addr, resp.Request.URL.String(), api.UpdateBadReply)
 		return nil, api.ReasonCatalogueStatus, strconv.Itoa(resp.StatusCode)
 	}
+	m.tellSent(api.SentCatalogue, addr, resp.Request.URL.String(), "")
 	data, err := io.ReadAll(io.LimitReader(resp.Body, maxCatalogue+1))
 	switch {
 	case err != nil:

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tools: every tool from the window strip, with its key</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Review 2026-12-04, D26: no list of the tools. Descriptions had a key, Review, Tags, Duplicates and History none; the tag manager opened only from tag menus, Batches only from Sources, the file log from Settings or a toast. One menu in the window strip reaches each. MenuButton and Menu as they are: no new component. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The owner asked to go with the recommendations (2026-12-04): D1 to D6 below; built on fix/dead-ends" style="display: flex">Agreed by recommendation</x-import></div>
+
+<div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 0 4px">1. The window strip: Tools at the right, before the window's buttons, open</span>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--bg); display: flex; align-items: flex-end; gap: 4px; padding: 8px 0 0 8px; min-height: 420px; position: relative">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="pics" style="align-self: flex-start"></x-import>
+<span style="flex: 1"></span>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause" style="align-self: flex-start; display: flex">Thumbnails 1,240 of 3,900</x-import>
+<div style="align-self: flex-start; display: flex; flex-direction: column; align-items: flex-end; gap: 4px">
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" pressed="{{yes}}">Tools</x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{tools}}" aria-label="Open a tool" style="display: block; width: 300px"></x-import>
+</div>
+<div style="align-self: flex-start; display: flex; gap: 0; margin-top: -8px"><span style="width: 46px; height: 32px; display: inline-flex; align-items: center; justify-content: center; color: var(--mute)">—</span><span style="width: 46px; height: 32px; display: inline-flex; align-items: center; justify-content: center; color: var(--mute)">☐</span><span style="width: 46px; height: 32px; display: inline-flex; align-items: center; justify-content: center; color: var(--mute)">✕</span></div>
+</div>
+<span style="font-size: 12px; color: var(--mute); padding: 0 4px">Pictures is in front, so no row is the active one; with Duplicates in front, Duplicates would be the active row and where the focus starts. The pills come and go to the left of Tools; Tools never moves.</span>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. The keyboard help, View (board 13)</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{keys}}"></x-import>
+<span style="color: var(--mute)">The four new keys join Settings, Descriptions and the Queue. Each works on every tab, as Ctrl+J; none while a question is asked.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Czech, the longest</span>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="align-self: flex-start">Nástroje</x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{toolsCs}}" aria-label="Otevřít nástroj" style="display: block; width: 300px"></x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. The ways in that stay</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{ways}}"></x-import>
+<span style="color: var(--mute)">Tools is one more way in, not the only one: every place that opened a tool still does.</span>
+</div>
+</div>
+</div>
+
+<div style="flex: 1 1 800px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Decisions, by recommendation" style="display: block"></x-import>
+<sc-for list="{{decisions}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="color: var(--mute)">Chosen: {{q.rec}}</span></span></sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2000}}'>
+class Component extends DCLogic {
+renderVals() {
+const tabs = [{ value: 'pics', label: 'Pictures' }, { value: 'refs', label: 'Refs' }, { value: 'review', label: 'Review' }];
+const tools = [
+  { label: 'Review', hint: 'Ctrl Shift R' },
+  { label: 'Tags', hint: 'Ctrl Shift T' },
+  { label: 'Duplicates', hint: 'Ctrl Shift U' },
+  { label: 'Look-alikes' },
+  { label: 'Sequences' },
+  { label: 'Batches' },
+  { label: 'Descriptions', hint: 'Ctrl Shift D' },
+  '-',
+  { label: 'Queue', hint: 'Ctrl J' },
+  { label: 'History', hint: 'Ctrl H' },
+  { label: 'File log' },
+  '-',
+  { label: 'Settings', hint: 'Ctrl ,' },
+];
+const toolsCs = [
+  { label: 'Kontrola', hint: 'Ctrl Shift R' },
+  { label: 'Štítky', hint: 'Ctrl Shift T' },
+  { label: 'Duplikáty', hint: 'Ctrl Shift U' },
+  { label: 'Podobné obrázky' },
+  { label: 'Sekvence' },
+  { label: 'Dávky' },
+  { label: 'Popisy', hint: 'Ctrl Shift D' },
+  '-',
+  { label: 'Fronta', hint: 'Ctrl J' },
+  { label: 'Historie', hint: 'Ctrl H' },
+  { label: 'Protokol souborů' },
+  '-',
+  { label: 'Nastavení', hint: 'Ctrl ,' },
+];
+const keys = [
+  { label: 'Settings', value: 'Ctrl ,' },
+  { label: 'Review', value: 'Ctrl Shift R' },
+  { label: 'The tag manager', value: 'Ctrl Shift T' },
+  { label: 'Duplicates', value: 'Ctrl Shift U' },
+  { label: 'Descriptions', value: 'Ctrl Shift D' },
+  { label: 'The Queue', value: 'Ctrl J' },
+  { label: 'History', value: 'Ctrl H' },
+];
+const ways = [
+  { label: 'Review', value: 'To review in the sidebar; a tag\'s menu' },
+  { label: 'Tags', value: 'A tag\'s menu; Tags in this view\'s heading; Settings › Tags' },
+  { label: 'Duplicates, Sequences', value: 'To sort out in the sidebar' },
+  { label: 'Batches', value: 'All batches in Sources' },
+  { label: 'History, File log', value: 'Toasts; Settings › Data, Settings › Files' },
+  { label: 'Queue', value: 'The status bar and the pills' },
+];
+const rules = [
+  { n: '1', text: 'Tools lists every tool that opens in a tab of its own, by its tab\'s title, with its key where it has one: the tools of sorting the library, then the work and what was done, then Settings. Images for a tag is left out: it belongs to one tag.' },
+  { n: '2', text: 'Choosing one opens its tab, or goes to it when it is open; never a second one (tabs.ts openTool). Each opens on its first page, as from the sidebar.' },
+  { n: '3', text: 'The tool whose tab is in front is the active row, where the focus starts.' },
+  { n: '4', text: 'MenuButton (quiet, sm, menu aligned at the end) and Menu with key hints, as they are: no new component.' },
+  { n: '5', text: 'The keys are on every tab and in the keyboard help\'s View group; a text field keeps none of them.' },
+];
+const decisions = [
+  { n: 'D1', text: 'A menu, or a command palette with a find?', rec: 'a menu: eleven tools fit one, and a palette would be a new component for one use.' },
+  { n: 'D2', text: 'Where: the sidebar\'s foot, the left of the tabs, or the right of the strip?', rec: 'the right, before the window\'s buttons, where a browser keeps its menu; it is on every tab, the tools\' included, and never moves with the tabs.' },
+  { n: 'D3', text: 'Which tools get a key?', rec: 'Review (Ctrl Shift R), the tag manager (Ctrl Shift T), Duplicates (Ctrl Shift U, D being Descriptions) and History (Ctrl H), as the review proposed; Look-alikes, Sequences, Batches and the file log through Tools.' },
+  { n: 'D4', text: 'Counts in the menu (to review, groups)?', rec: 'no: the sidebar\'s To sort out has them; the menu stays a list of places.' },
+  { n: 'D5', text: 'A key for Tools itself?', rec: 'none for now: Tab reaches it, and Alt is kept for the pins.' },
+  { n: 'D6', text: 'Images for a tag in the list?', rec: 'no: it opens from a tag.' },
+];
+return { tabs, tools, toolsCs, keys, ways, rules, decisions };
+}
+}
+</script>
+</body>
+</html>

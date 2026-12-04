@@ -251,7 +251,7 @@ func (m *Manager) fetchAll(ctx context.Context, id string, e CatalogueEntry, dir
 	prog := m.newProgress(ctx, id, e.Size())
 	defer prog.flush()
 	for _, f := range e.Files {
-		d := &fetcher{client: m.http, progress: func(n int64) { prog.at(n) }, stall: m.stallAfter}
+		d := &fetcher{client: m.http, progress: func(n int64) { prog.at(n) }, stall: m.stallAfter, sent: m.sentDownload}
 		var err error
 		switch {
 		case len(f.Extract) > 0:

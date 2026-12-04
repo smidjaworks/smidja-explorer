@@ -1,5 +1,6 @@
 // The strip at the top of the window (design boards 10 and 11): the tabs,
-// the background work's pill, and the window's own buttons. The window has
+// the background work's pill, the Tools menu (board 130), and the window's
+// own buttons. The window has
 // no system title bar (ADR 0022): the empty part of the strip drags it, and
 // the three buttons are marked so that Windows treats them as its own, with
 // the snap layouts on the maximise button. The marks are CSS in style.css.
@@ -20,8 +21,6 @@ import * as views from "../savedviews";
 import * as tabs from "../tabs";
 import * as undo from "../undo";
 import { nameOf } from "./Collections";
-import * as tagmatch from "../tagmatch";
-import { tagName } from "./reviewText";
 import { similarTitle } from "./similarText";
 import { Icon, Status, Tabs, type TabItem, useWindowKey } from "../ui";
 import { questionOpen } from "./takesKeys";
@@ -31,6 +30,8 @@ import { WorkPill } from "./WorkPill";
 import { ResumeAsk } from "./ResumeAsk";
 import { CheckPill } from "./CheckPill";
 import { SuggestAsk } from "./SuggestAsk";
+import { ToolsMenu } from "./ToolsMenu";
+import { TOOL_TITLES } from "./toolTitles";
 
 /** While the search index is first filled and no other background work shows (board 37): how far it is, with the pause button. */
 function IndexPill(): JSX.Element | null {
@@ -67,6 +68,7 @@ export function WindowStrip(): JSX.Element {
       <ResumeAsk />
       <SuggestAsk />
       <IndexPill />
+      <ToolsMenu />
       <WindowButtons />
     </header>
   );
@@ -118,22 +120,6 @@ function similarLabel(tab: tabs.Tab): string | undefined {
   return search ? similarTitle(search) : t("tabs.starting");
 }
 
-/** The title of each tool's tab; Images for a tag names its tag. */
-const TOOL_TITLES: Readonly<Record<tabs.ToolKind, () => string>> = {
-  settings: () => t("settings.title"),
-  queue: () => t("queue.title"),
-  tags: () => t("tagman.title"),
-  duplicates: () => t("dupes.title"),
-  review: () => t("review.title"),
-  history: () => t("history.title"),
-  filelog: () => t("filelog.title"),
-  batches: () => t("batches.title"),
-  descriptions: () => t("descriptions.title"),
-  tagmatch: () => t("tagmatch.tab", { name: tagName(tagmatch.tag.value) }),
-  lookalikes: () => t("lookalikes.tab"),
-  sequences: () => t("sequences.title"),
-};
-
 /** What a tab shows: the tool's title, the search's, the collection's or the view's name, or the folder's name; the open folder's for the active tab. */
 function labelOf(tab: tabs.Tab): string {
   if (tab.kind !== "folder" && tab.kind !== "similar") return TOOL_TITLES[tab.kind]();
@@ -155,12 +141,16 @@ const tabActions: Readonly<Record<TabCommand, () => void>> = {
   "tab.settings": () => tabs.openSettings(),
   "tab.descriptions": () => tabs.openDescriptions(),
   "tab.queue": () => tabs.openQueue(),
+  "tab.review": () => tabs.openReview(),
+  "tab.tags": () => tabs.openTags(),
+  "tab.duplicates": () => tabs.openDuplicates(),
+  "tab.history": () => tabs.openHistory(),
   "app.quit": () => void closing.quit(),
   "tab.next": () => tabs.step(1),
   "tab.previous": () => tabs.step(-1),
 };
 
-/** Ctrl+T, Ctrl+W, Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+, Ctrl+Shift+D, Ctrl+J and Ctrl+Q, and Ctrl+Z and Ctrl+Y outside a text field, on every tab, unless a question is asked. */
+/** Ctrl+T, Ctrl+W, Ctrl+Tab, Ctrl+Shift+Tab, the tools' keys (board 130), Ctrl+Q, and Ctrl+Z and Ctrl+Y outside a text field, on every tab, unless a question is asked. */
 function onTabKey(event: KeyboardEvent): void {
   if (event.defaultPrevented || questionOpen()) return;
   const command = tabCommandAt(event, event.target);

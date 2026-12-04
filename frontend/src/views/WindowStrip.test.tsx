@@ -100,4 +100,34 @@ describe("the strip at the top of the window", () => {
     expect(api.toggleMaximiseWindow).toHaveBeenCalledOnce();
     expect(api.closeWindow).toHaveBeenCalledOnce();
   });
+
+  it("lists every tool in the Tools menu with its key, and opens the one chosen (board 130)", async () => {
+    await drawn();
+    fireEvent.click(screen.getByRole("button", { name: "Tools" }));
+    const menu = await screen.findByRole("menu", { name: "Open a tool" });
+    const items = [...menu.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent);
+    expect(items).toEqual([
+      "ReviewCtrl Shift R",
+      "TagsCtrl Shift T",
+      "DuplicatesCtrl Shift U",
+      "Look-alikes",
+      "Sequences",
+      "Batches",
+      "DescriptionsCtrl Shift D",
+      "QueueCtrl J",
+      "HistoryCtrl H",
+      "File log",
+      "SettingsCtrl ,",
+    ]);
+    fireEvent.click(screen.getByRole("menuitem", { name: /Duplicates/ }));
+    expect(await screen.findByRole("tab", { name: "Duplicates" })).toBeTruthy();
+  });
+
+  it("opens Review with Ctrl+Shift+R and History with Ctrl+H (board 130)", async () => {
+    await drawn();
+    fireEvent.keyDown(window, { key: "R", ctrlKey: true, shiftKey: true });
+    expect(await screen.findByRole("tab", { name: "Review" })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "h", ctrlKey: true });
+    expect(await screen.findByRole("tab", { name: "History" })).toBeTruthy();
+  });
 });

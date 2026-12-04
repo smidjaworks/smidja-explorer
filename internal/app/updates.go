@@ -6,7 +6,6 @@ import (
 	"errors"
 	"log"
 	"net/http"
-	"net/url"
 	"sync"
 	"time"
 
@@ -30,8 +29,6 @@ type Updates struct {
 	work group
 	// revs numbers the statuses sent, so the UI drops an older one.
 	revs sequence
-	// sentMu keeps two writers of the sent list from losing an entry.
-	sentMu sync.Mutex
 
 	mu       sync.Mutex
 	st       api.UpdateStatus
@@ -68,6 +65,8 @@ type UpdatesConfig struct {
 	// Quit ends the app as the tray's Quit does.
 	Quit func()
 	Emit Emit
+	// Sent is the core's sent list; NewUpdates makes one over Store when nil.
+	Sent *SentList
 	Now  func() time.Time
 	// Every is how long the daily check waits; a day when zero.
 	Every time.Duration
@@ -97,6 +96,9 @@ func NewUpdates(cfg UpdatesConfig) *Updates {
 	}
 	if cfg.Every <= 0 {
 		cfg.Every = updateEvery
+	}
+	if cfg.Sent == nil {
+		cfg.Sent = NewSentList(cfg.Store, cfg.Now)
 	}
 	u := &Updates{cfg: cfg}
 	u.st = api.UpdateStatus{
@@ -207,7 +209,7 @@ func (u *Updates) checked(ctx context.Context, rel update.Release, err error, as
 		got = failCode(err)
 		log.Printf("updates: the check: %v", err)
 	}
-	u.recordSent(ctx, api.SentUpdateCheck, u.cfg.Address, got)
+	u.recordSent(api.SentUpdateCheck, u.cfg.Address, got)
 	_ = writeSetting(ctx, u.cfg.Store, keyUpdateTried, now.UnixMilli())
 	u.mu.Lock()
 	defer u.mu.Unlock()
@@ -271,12 +273,4 @@ func waitMs(err error) int64 {
 		return wait.Until.UnixMilli()
 	}
 	return 0
-}
-
-// requestHost is the host of an address, as the sent list names it.
-func requestHost(address string) string {
-	if u, err := url.Parse(address); err == nil && u.Host != "" {
-		return u.Host
-	}
-	return address
 }

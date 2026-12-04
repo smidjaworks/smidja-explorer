@@ -150,37 +150,51 @@ export interface RequestsProps {
   days: number;
 }
 
-/** What a request got, in words: a failure, the version found, none, or the file downloaded. */
+type RequestColumn = "when" | "what" | "host" | "got";
+
+const requestColumns = (): readonly TableColumn<RequestColumn>[] => [
+  { key: "when", label: t("privacy.requests.col.when"), width: "18ch" },
+  { key: "what", label: t("privacy.requests.col.what"), width: "minmax(0, 1fr)" },
+  { key: "host", label: t("privacy.requests.col.host"), width: "minmax(0, 1.4fr)", mono: true },
+  { key: "got", label: t("privacy.requests.col.got"), width: "minmax(0, 1fr)" },
+];
+
+/** What a request got, in words: a failure, the version found, the catalogue, or the file downloaded. */
 function gotText(r: SentRequest): string {
-  const failure = r.got === "" ? undefined : textFor(`privacy.sent.update.got.${r.got}`);
+  if (r.got === "bad_reply" && r.what === "update_check") return t("privacy.requests.got.noReleaseOfApp");
+  const failure = r.got === "" ? undefined : textFor(`privacy.requests.got.${r.got}`);
   if (failure) return failure;
-  if (r.what === "update_download") return r.got;
-  return r.got === "" ? t("privacy.sent.update.noRelease") : t("privacy.sent.update.gotVersion", { version: r.got });
+  if (r.what === "update_check") {
+    return r.got === "" ? t("privacy.requests.got.noRelease") : t("privacy.requests.got.version", { version: r.got });
+  }
+  return r.what === "catalogue" ? t("privacy.requests.got.catalogue") : r.got;
 }
 
-/** The update checks and downloads (board 120, 12): the newest in full, and how many in the last days; nothing when there were none. */
-function Requests({ requests, days }: RequestsProps): JSX.Element | null {
-  const last = requests[0];
-  if (!last) return null;
-  const got = gotText(last);
+/** The host asked, and the one that answered after a redirect. */
+const hostText = (r: SentRequest): string => (r.via ? t("privacy.requests.via", { host: r.host, via: r.via }) : r.host);
+
+/** A request as a row: when, what, to whom, what it got. */
+const requestRow = (r: SentRequest, i: number): TableRow => ({
+  key: `${r.atMs}-${i}`,
+  cells: [formatDateTime(r.atMs), textFor(`privacy.requests.what.${r.what}`) ?? r.what, hostText(r), gotText(r)],
+  ...(r.got !== "" && textFor(`privacy.requests.got.${r.got}`) ? { tone: "warn" as const } : {}),
+});
+
+/** Every request to the internet in the last days (board 131): update checks and downloads, the models' list and files, newest first. */
+function Requests({ requests, days }: RequestsProps): JSX.Element {
+  const rows = requests.map((r, i) => ({ r, i }));
   return (
     <>
-      <Heading level={3} flush title={t("privacy.sent.updates")} count={formatNumber(requests.length)} />
-      <PropertyList
-        items={[
-          { label: t("privacy.sent.update.when"), value: formatDateTime(last.atMs) },
-          { label: t("privacy.sent.update.to"), value: t("privacy.sent.update.toValue", { host: last.host }) },
-          {
-            label: t("privacy.sent.update.what"),
-            value:
-              last.what === "update_download"
-                ? t("privacy.sent.update.what.download")
-                : t("privacy.sent.update.what.check"),
-          },
-          { label: t("privacy.sent.update.got"), value: got },
-        ]}
+      <Heading level={3} flush title={t("privacy.requests")} count={formatNumber(requests.length)}>
+        {t("privacy.requests.lead", { days })}
+      </Heading>
+      <Table
+        aria-label={t("privacy.requests")}
+        columns={requestColumns()}
+        rows={rows}
+        draw={({ r, i }) => requestRow(r, i)}
+        empty={{ title: t("privacy.requests.none", { days }) }}
       />
-      <span class="hint">{t("privacy.sent.updates.count", { count: requests.length, days })}</span>
     </>
   );
 }

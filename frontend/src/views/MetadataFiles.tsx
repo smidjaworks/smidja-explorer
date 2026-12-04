@@ -59,7 +59,7 @@ export interface MetaPartProps {
   plan: api.MetadataPlan;
 }
 
-/** Which files: beside each picture, the sequences', and XMP, which comes later. */
+/** Which files: beside each picture, and the sequences'. */
 function FileBoxes({ a, plan }: MetaPartProps): JSX.Element {
   const ch = a.choices;
   return (
@@ -75,8 +75,6 @@ function FileBoxes({ a, plan }: MetaPartProps): JSX.Element {
         label={t("metafiles.files.sequences", { count: plan.sequences })}
         onChange={(on) => meta.setChoice("sequenceFiles", on)}
       />
-      <Checkbox checked={false} disabled label={t("metafiles.files.xmp")} />
-      <span class="metafiles__note">{t("metafiles.files.xmpLater")}</span>
     </div>
   );
 }
