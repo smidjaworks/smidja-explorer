@@ -17,7 +17,7 @@ Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7's
 
 ## The review of 2026-12-04
 
-The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked, with the suggested order: A1 to A6 and B7 to B9 (data folder, restore, uninstall list, sequences stuck, metadata in read-only folders); B10 to B16 and E30; the design catch-up (E33, E34); C19 to C22 and D23 to D29 each with a board first.
+The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked, with the suggested order: A1 to A6, B8 and B9 (data folder, restore, uninstall list, metadata in read-only folders); B12 (the updates at quit) to B16 and E30; D23 is done but for the export's line; the design catch-up (E33, E34); C19 to C22 and D23 to D29 each with a board first.
 
 ## Open work
 
@@ -34,7 +34,8 @@ The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked, with t
 
 ### Sequences and metadata files
 
-- The Sequences list beside the look-alike groups, its own board first ([0061](adr/0061-sequences-and-metadata-files.md) §4); Add to a sequence… from a picture's menu; renaming from the part's heading (the service has `Rename`); the export's `sequence` line; `sequence:` in search; a sequence folded into one tile.
+- Fitting the sequence finder's weights and its 0.75 threshold on the owner's answers ([0061](adr/0061-sequences-and-metadata-files.md) §2).
+- Add to a sequence… from a picture's menu in the grid; renaming from the part's heading (the service has `Rename`); the export's `sequence` line; `sequence:` in search; a sequence folded into one tile.
 - The XMP sidecar after the JSON one ([0061](adr/0061-sequences-and-metadata-files.md) §5): tags as `dc:subject` and `lr:hierarchicalSubject`, the description, the source, a sequence as `dc:relation`, the app's fields in its own namespace; only when asked, through the gateway; another tool's `.xmp` merged, never replaced. Later still: other tools' `.xmp` read as evidence.
 
 ### Phase 8: the release
