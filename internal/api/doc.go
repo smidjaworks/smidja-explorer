@@ -114,6 +114,7 @@ const (
 	ReasonCopiesUnread       = "copies_unread"         // values: detail; the copies beside library.db could not be listed
 	ReasonRestoreNotRemoved  = "restore_not_removed"   // values: detail; the library as it was before a restore could not be removed
 	ReasonTileSize           = "tile_size"             // values: size; a tile size the grids do not offer (board 66)
+	ReasonItemOrder          = "item_order"            // values: list, sort; an order of rows the settings do not keep (board 123)
 	ReasonNotColour          = "not_colour"            // values: value; a colour that is not a hex code (board 78)
 	ReasonTagDisplaySetting  = "tag_display_setting"   // values: kind, sidebar, tiles, viewer; where tags show, a value the settings do not offer (ADR 0054)
 	ReasonTagNameTaken       = "tag_name_taken"        // values: tag (the other tag's ID), name, kind; the UI offers to merge into it

@@ -1136,6 +1136,26 @@ textarea {
   gap: var(--space-2);
 }
 
+/* A section's rows in Settings › Sidebar (board 123): the choice, the rows, the lines in mute, Default order. */
+.settings__rows {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.settings__rows > .ap-reorder {
+  align-self: stretch;
+}
+
+/* Every ordered list in Settings (the sidebar's sections and their rows, the viewer's parts, the kinds, the tags shown
+   first), and the folds that hold them, stop at the reading length, so a row's own control or a fold's summary stays near
+   its name on a wide window (board 123, rule 10). */
+.settings__section .ap-reorder,
+.settings__section .settings__block > .ap-disclosure {
+  max-width: var(--measure);
+}
+
 /* A hidden part: its box to tick it back, and a note in mute beside it. */
 .settings__hidden {
   display: flex;

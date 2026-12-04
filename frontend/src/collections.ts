@@ -230,6 +230,15 @@ export async function moveBy(id: number, by: -1 | 1): Promise<void> {
   await change(() => api.moveCollection(id, at + by));
 }
 
+/** Moves a collection to position `to` among the owner's own, by a drag or the keys (board 123); Favourites stays first. */
+export async function moveTo(id: number, to: number): Promise<void> {
+  const at = list.value.findIndex((c) => c.id === id);
+  const own = list.value.filter((c) => !isFavourites(c)).length;
+  const first = list.value.length - own;
+  if (at < first || to < 0 || to >= own || at === to + first) return;
+  await change(() => api.moveCollection(id, to + first));
+}
+
 /** Deletes a collection, never its files; it does not ask: the toast has Undo. */
 export async function remove(id: number): Promise<void> {
   await change(() => api.deleteCollection(id));

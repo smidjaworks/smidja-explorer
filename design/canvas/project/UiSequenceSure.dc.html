@@ -25,6 +25,7 @@ body{margin:0}
 <div style="flex: 0 0 260px; box-sizing: border-box; padding: 12px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 4px; box-shadow: inset 0 0 0 2px var(--text)">
 <x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Pinned" toggle-label="Hide pinned" open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="folder" label="Armor" style="display: block"></x-import></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="To sort out" toggle-label="Hide to sort out" open="{{yes}}" style="display: block; margin-top: 16px"><sc-for list="{{work}}" as="r" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" current="{{r.current}}" title="{{r.title}}" style="display: block"></x-import></sc-for></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{seqMenu}}" aria-label="Open one of the suggestions" style="display: block; margin: 4px 0 0 24px; width: 220px"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Library folders" toggle-label="Hide library folders" open="{{yes}}" style="display: block; margin-top: 16px"><sc-for list="{{lib}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" current="{{r.current}}" style="display: block"></x-import></sc-for></x-import>
 </div>
 <div style="flex: 1 1 600px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
@@ -32,7 +33,7 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px">
 <sc-for list="{{tiles}}" as="t" hint-placeholder-count="10"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.bg}}" state="{{t.state}}" badge="{{t.badge}}" title="{{t.title}}" style="display: block"></x-import></sc-for>
 </div>
-<span style="font-size: 12px; color: var(--mute)">Outlined: what is new. The open folder's suggestions in To sort out, after Look-alikes (D2): the row names them as a question, its count how many the folder has. With one, the row opens it; with two or more, a row for each under it (level 1), its name and how many pictures. Nothing is drawn in the grid: suggested steps get no badge unless Show suggested sequences is on (board 117, D5). A confirmed sequence leaves the row; its tiles get the badge.</span>
+<span style="font-size: 12px; color: var(--mute)">Outlined: what is new. The open folder's suggestions in To sort out, after Look-alikes (D2): the row names them as a question, its count how many the folder has. The row is one of the list's rows in the owner's order (board 123, ADR 0063): a drag or Ctrl+Shift+Up and Down moves it, and Settings › Sidebar lists it. A press opens the first suggestion; with two or more, the row's own menu (a chevron at its end, drawn open here) names each with how many pictures and opens the one chosen. Nothing is drawn in the grid: suggested steps get no badge unless Show suggested sequences is on (board 117, D5). A confirmed sequence leaves the row; its tiles get the badge.</span>
 </div>
 </div>
 
@@ -127,9 +128,9 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Czech, the longest</span>
-<div style="width: 244px"><sc-for list="{{workCs}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" style="display: block"></x-import></sc-for></div>
+<div style="width: 244px"><sc-for list="{{workCs}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" style="display: block"></x-import></sc-for><x-import component-from-global-scope="AtelierPaper.Menu" items="{{seqMenuCs}}" aria-label="Otevřít jeden z návrhů" style="display: block; margin: 4px 0 0 24px; width: 220px"></x-import></div>
 <div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Potvrdit sekvenci</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Není sekvence</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="plus">Přidat obrázek…</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Není krokem této sekvence</x-import></div>
-<span style="color: var(--mute)">"Možná jde o sekvenci" fits the sidebar's 244 px with a count; a long sequence name is cut with an ellipsis and given whole in the tooltip. The film's buttons wrap under its heading when narrow.</span>
+<span style="color: var(--mute)">"Možná jde o sekvenci" fits the sidebar's 244 px with a count; a long sequence name in the row's menu is cut with an ellipsis. The film's buttons wrap under its heading when narrow.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -163,10 +164,9 @@ renderVals() {
 const work = [
   { icon: 'tag', label: 'To review', count: '38' },
   { icon: 'images', label: 'Duplicates', count: '6' },
-  { icon: 'film', label: 'This might be a sequence', count: '2', title: 'Pictures in Armor that look like the steps of one drawing' },
-  { label: 'knight', count: '4', level: 1, current: true, title: 'knight: 4 pictures' },
-  { label: '22222222', count: '5', level: 1, title: '22222222: 5 pictures' },
+  { icon: 'film', label: 'This might be a sequence', count: '2', current: true, title: 'Pictures in Armor that look like the steps of one drawing' },
 ];
+const seqMenu = [{ label: 'knight: 4 pictures', active: true }, { label: '22222222: 5 pictures' }];
 const lib = [
   { icon: 'folder', label: 'References', level: 0 },
   { icon: 'folder', label: 'Armor', count: '212', level: 1, current: true },
@@ -227,9 +227,8 @@ const workNone = [
 ];
 const workCs = [
   { icon: 'film', label: 'Možná jde o sekvenci', count: '12' },
-  { label: 'rytíř_v_zbroji_s_dlouhým_jménem', count: '4', level: 1 },
-  { label: '22222222', count: '5', level: 1 },
 ];
+const seqMenuCs = [{ label: 'rytíř_v_zbroji_s_dlouhým_jménem: 4 obrázky' }, { label: '22222222: 5 obrázků' }];
 const sure = [
   { label: 'Sure', value: 'The name or the post with the likeness of steps; or two role words of one stem' },
   { label: 'One canvas', value: 'The same width to height; another is no step' },
@@ -248,7 +247,7 @@ const goSide = [
 ];
 const decide = [
   { n: 'D1', text: 'What is sure: two independent signals, the name or the post with the likeness of steps, on one canvas; two role words of one stem alone; never the time, a number or a post alone; 0.75 or more?', rec: 'yes; the weights are starting values, to be fitted on the owner\'s answers as the likeness is.' },
-  { n: 'D2', text: 'Where: a row of To sort out for the open folder, or a section of its own, or a list beside Look-alikes (board 117, D8)?', rec: 'a row of To sort out, after Look-alikes, for the open folder: where the owner looks for what waits, and the review\'s item 23 asked for one. The list beside Look-alikes is dropped.' },
+  { n: 'D2', text: 'Where: a row of To sort out for the open folder, or a section of its own, or a list beside Look-alikes (board 117, D8)?', rec: 'a row of To sort out, after Look-alikes, for the open folder: where the owner looks for what waits, and the review\'s item 23 asked for one. The list beside Look-alikes is dropped. With two or more, the row's menu opens each: To sort out is a reorderable list of flat rows (board 123), so rows under it would not move with it.' },
   { n: 'D3', text: 'Opened, the sequence alone in the viewer (the film), or the folder with its strip?', rec: 'alone: the counter, Left and Right and the strip are the sequence\'s, so nothing else distracts from the question.' },
   { n: 'D4', text: 'Add a picture from the folder: a dialog of tiles, or dragging from the grid?', rec: 'a dialog of the folder\'s other pictures (any number picked, added at the end); dragging into a sequence later if missed.' },
   { n: 'D5', text: 'Remove a step: remembered (Not a step of this) or only taken out?', rec: 'remembered, as built: a picture the owner took out is never suggested with those steps again.' },
@@ -258,7 +257,7 @@ const decide = [
   { n: 'D9', text: 'Show how sure, as a number?', rec: 'no: only what is sure is shown, and the Status names the signals.' },
   { n: 'D10', text: 'Older suggestions after the change?', rec: 'raising RulesVersion looks at every folder again and drops what is no longer sure; confirmed ones and the owner\'s answers are never touched.' },
 ];
-return { yes: true, dialogWidth: 640, work, lib, tiles, film, filmDone, stepRows, keys, keysFolder, pick, workNone, workCs, sure, goSide, decide };
+return { yes: true, dialogWidth: 640, work, lib, tiles, film, filmDone, stepRows, keys, keysFolder, pick, workNone, workCs, seqMenu, seqMenuCs, sure, goSide, decide };
 }
 }
 </script>

@@ -5,13 +5,15 @@
 // a click on one chosen takes it out. With no medium in view yet, the
 // groups stay at 0 under a short note. Shown, as the sites and batches
 // are, while a library folder is open: only library files have tags. The
-// heading folds, and the fold is kept. Files dragged onto a medium take it
+// heading folds, and the fold is kept. The groups come in the owner's
+// order, set in Settings › Sidebar (board 123). Files dragged onto a medium take it
 // as their medium, in place of what it was; Art, a group of several kinds,
 // says to drop on one of them (board 104, tagdrop.ts). The only markup
 // written here is layout.
 
 import type { JSX } from "preact";
 import { formatNumber, t } from "../i18n";
+import * as rows from "../itemorder";
 import * as medium from "../medium";
 import type { MediumKey } from "../searchterms";
 import { applies } from "../sources";
@@ -24,7 +26,7 @@ import { cx } from "../ui/cx";
 import { SidebarSection } from "./SidebarHeading";
 
 /** Each group's icon, as board 58 draws it. */
-const ICONS: Readonly<Record<MediumKey, IconName>> = {
+export const MEDIUM_ICONS: Readonly<Record<MediumKey, IconName>> = {
   photo: "camera",
   art: "brush",
   ai: "sparkle",
@@ -90,7 +92,7 @@ function MediumGroupRows({ group }: MediumGroupRowsProps): JSX.Element {
         value={group.key}
         label={name}
         count={group.count}
-        icon={ICONS[group.key]}
+        icon={MEDIUM_ICONS[group.key]}
         {...(drop ? { drop } : {})}
       />
       {tags.map((use) => {
@@ -104,13 +106,17 @@ function MediumGroupRows({ group }: MediumGroupRowsProps): JSX.Element {
   );
 }
 
+/** The groups in the owner's order (Settings › Sidebar, board 123); the default Photo, Art, AI-generated, Screenshot. */
+export const groupsInOrder = (list: readonly medium.MediumGroup[]): medium.MediumGroup[] =>
+  rows.rowsOf("medium", list, { key: (g) => g.key, name: (g) => medium.groupName(g.key) });
+
 /** The Medium section: its heading, then the groups, and the note while no file in view has a medium; nothing outside the library. */
 export function SidebarMedium(): JSX.Element | null {
   const list = medium.groups.value;
   if (!applies()) return null;
   return (
     <SidebarSection heading="medium" title={t("sidebar.medium")}>
-      {list.map((group) => (
+      {groupsInOrder(list).map((group) => (
         <MediumGroupRows key={group.key} group={group} />
       ))}
       {medium.noneYet(list) ? (

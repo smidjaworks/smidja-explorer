@@ -34,7 +34,9 @@ describe("the sites and batches in the sidebar", () => {
   it("list the sites with their counts, Not known last, and a click filters across the library", async () => {
     const { api, s } = await drawn();
     const sites = within(await screen.findByRole("region", { name: "Sites" }));
-    const rows = sites.getAllByRole("button").filter((b) => b.classList.contains("ap-row"));
+    const rows = sites
+      .getAllByRole("button")
+      .filter((b) => b.classList.contains("ap-row") || b.classList.contains("ap-reorder__press"));
     expect(rows.map((r) => r.textContent)).toEqual(["Pixiv41,208", "Not known61,032"]);
     const unknown = sites.getByRole("button", { name: /Not known/ });
     fireEvent.click(unknown);

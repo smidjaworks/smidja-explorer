@@ -195,4 +195,44 @@ describe("ReorderList", () => {
     expect(onMiddle).toHaveBeenCalledWith(1);
     expect(screen.getByRole("textbox", { name: "Name" })).toBeTruthy();
   });
+
+  it("draws a pressed row as current with aria-pressed, and an alert count as a Badge", () => {
+    const rows: ReorderItem<string>[] = [
+      { key: "a", label: "Pixiv", pressed: true },
+      { key: "b", label: "Missing files", count: "3", alert: true },
+    ];
+    render(<ReorderList items={rows} onMove={vi.fn()} aria-label="Rows" />);
+    expect(press("Pixiv").getAttribute("aria-pressed")).toBe("true");
+    expect(press("Pixiv").className).toContain("is-current");
+    expect(screen.getByText("3").className).toContain("ap-badge--alert");
+  });
+
+  it("does not drag its rows without onMove", () => {
+    render(<ReorderList items={tags} aria-label="Most used" />);
+    const row = press("zeronis").closest("li");
+    expect(row?.getAttribute("draggable")).not.toBe("true");
+    expect(row?.className).toContain("is-fixed");
+  });
+
+  it("gives a row's own drop what is not a row of the list, and keeps a row dragged within for the order", () => {
+    const onDrop = vi.fn();
+    const onMove = vi.fn();
+    const rows: ReorderItem<string>[] = tags.map((t) => ({
+      ...t,
+      drop: { over: t.key === "cos", onDragOver: vi.fn(), onDrop },
+    }));
+    render(<ReorderList items={rows} onMove={onMove} aria-label="Collections" />);
+    const cos = press("cosplay").closest("li");
+    expect(cos?.className).toContain("is-over");
+    if (!cos) throw new Error("no row");
+    dragAt("drop", cos, 10);
+    expect(onDrop).toHaveBeenCalledTimes(1);
+    const yae = press("Yae Miko").closest("li");
+    if (!yae) throw new Error("no row");
+    fireEvent.dragStart(yae);
+    dragAt("dragOver", cos, 30);
+    dragAt("drop", cos, 30);
+    expect(onMove).toHaveBeenCalledWith("yae", 2);
+    expect(onDrop).toHaveBeenCalledTimes(1);
+  });
 });

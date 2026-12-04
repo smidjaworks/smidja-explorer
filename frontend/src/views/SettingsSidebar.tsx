@@ -1,7 +1,8 @@
 // Settings › Sidebar (board 103), drawn as Settings › Viewer: the
 // sidebar's sections in the owner's order, each open or folded (the same
 // fold as its heading's), each hidden by its cross and ticked back from
-// Hidden; Back to the defaults. Each choice is saved at once. The only
+// Hidden; then the rows inside each section (board 123); Back to the
+// defaults. Each choice is saved at once. The only
 // markup written here is layout.
 
 import type { JSX } from "preact";
@@ -10,6 +11,7 @@ import { t } from "../i18n";
 import * as order from "../sidebarorder";
 import { Button, Heading } from "../ui";
 import { PartsOrder, type Part, type ShownPart } from "./PartsOrder";
+import { SidebarRowsSettings } from "./SidebarRowsSettings";
 import { sectionName } from "./SidebarSectionMenu";
 
 /** When a section is drawn only at times, in mute (rule 2). */
@@ -53,6 +55,7 @@ export function SidebarSettings(): JSX.Element {
           onShow={(key) => void order.show(key)}
         />
       </div>
+      <SidebarRowsSettings />
       <span>
         <Button size="sm" onClick={() => void order.reset()}>
           {t("settings.defaults")}

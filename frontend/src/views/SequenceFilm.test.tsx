@@ -1,6 +1,6 @@
 // Board 124 as drawn, over a fake API in the app on Pictures: "This might
-// be a sequence" in To sort out, with a row for each suggestion when there
-// are two; a click opens the suggestion alone in the viewer as a film,
+// be a sequence" in To sort out, with a menu of the suggestions when
+// there are two; a click opens the suggestion alone in the viewer as a film,
 // whose head confirms it, says it is not one, takes a step out or opens
 // "Add a picture…", which adds the pictures picked.
 
@@ -36,9 +36,10 @@ describe("This might be a sequence", () => {
     expect(work.queryByRole("button", { name: /^knight/ })).toBeNull();
   });
 
-  it("has a row for each when there are two", async () => {
+  it("has a menu of each when there are two", async () => {
     const { v, work } = await drawn(["knight", "dragon"]);
-    fireEvent.click(await work.findByRole("button", { name: /dragon/ }));
+    fireEvent.click(await work.findByRole("button", { name: "Open one of the suggestions" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: /dragon/ }));
     await vi.waitFor(() => expect(v.ids()).toEqual([103, 104]));
   });
 });

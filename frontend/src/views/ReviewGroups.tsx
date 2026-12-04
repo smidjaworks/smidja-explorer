@@ -7,7 +7,7 @@
 
 import type { JSX } from "preact";
 import type { ReviewGroup, ReviewKind } from "../api";
-import { KINDS } from "../kinds";
+import { kindOrder } from "../kinds";
 import { formatList, formatNumber, formatPercent, t } from "../i18n";
 import * as review from "../review";
 import { Banner, Table, type ListCell, type SortDir, type TableColumn, type TableEmpty, type TableRow } from "../ui";
@@ -92,7 +92,7 @@ function reviewFilters(): FindFilter[] {
       value: f.type,
       options: [
         { value: "", label: t("review.filter.anyKind") },
-        ...KINDS.map((k) => ({ value: k, label: kindName(k) })),
+        ...kindOrder().map((k) => ({ value: k, label: kindName(k) })),
       ],
       onChange: (v) => void review.setFilter("type", v),
     },

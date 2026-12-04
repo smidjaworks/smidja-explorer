@@ -13,7 +13,7 @@ import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import type { TagKind } from "../api";
 import { t } from "../i18n";
-import { KIND_ICONS, KINDS, kindOf } from "../kinds";
+import { KIND_ICONS, kindOf, kindOrder } from "../kinds";
 import { openSettingsAt } from "../tabs";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
@@ -26,8 +26,8 @@ export function openKindSettings(kind: TagKind | null): void {
   openSettingsAt("tags");
 }
 
-/** The kinds that can be among the most used: every one but the medium. */
-export const LISTED_KINDS: readonly TagKind[] = KINDS.filter((k) => k !== "medium");
+/** The kinds that can be among the most used, in the kind order: every one but the medium. */
+export const listedKinds = (): TagKind[] => kindOrder().filter((k) => k !== "medium");
 
 /** How many tags the find lists. */
 const FOUND = 6;
@@ -135,7 +135,7 @@ function KindChecks(): JSX.Element {
     <>
       <Heading level={3} flush title={t("tags.choose.kinds")} />
       <div class="choosetags__kinds">
-        {LISTED_KINDS.map((kind) => (
+        {listedKinds().map((kind) => (
           <KindCheck key={kind} kind={kind} />
         ))}
       </div>

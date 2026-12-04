@@ -10,7 +10,7 @@ import { useState } from "preact/hooks";
 import type { FolderImport, FolderImportPlan, FolderLevel } from "../api";
 import { errorText, formatSize, namesAndMore, t } from "../i18n";
 import * as fi from "../folderimport";
-import { isKind, KINDS } from "../kinds";
+import { isKind, kindOrder } from "../kinds";
 import {
   Button,
   Checkbox,
@@ -255,7 +255,7 @@ export interface KindPickerProps {
 /** A level's kind: a kind of tag, or Not a tag. */
 function KindPicker({ kind, onPick }: KindPickerProps): JSX.Element {
   const items: MenuEntry<string>[] = [
-    ...KINDS.map((k) => ({ value: k, label: t(`tags.kind.${k}`), checked: k === kind })),
+    ...kindOrder().map((k) => ({ value: k, label: t(`tags.kind.${k}`), checked: k === kind })),
     "-",
     { value: "", label: t("folderImport.notATag"), checked: kind === "" },
   ];
