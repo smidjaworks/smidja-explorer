@@ -1,6 +1,7 @@
 package classify
 
 import (
+	"context"
 	"time"
 
 	c "reflib/internal/contracts"
@@ -36,18 +37,22 @@ type Fitting struct {
 // Fit fits a tag's rule (ADR 0044): linear with enough negatives, a
 // centroid from MinPositives positives, the phrase without them; ok is
 // false for a tag with neither examples enough nor a phrase, which is not
-// scored.
-func Fit(f Fitting, ex Examples) (c.ClassifierRule, bool) {
+// scored. It stops with ctx's error when ctx ends.
+func Fit(ctx context.Context, f Fitting, ex Examples) (c.ClassifierRule, bool, error) {
+	if err := ctx.Err(); err != nil {
+		return c.ClassifierRule{}, false, err
+	}
 	rule := c.ClassifierRule{
 		Tag: f.Tag, Model: f.Model, Positives: len(ex.Positives), Negatives: len(ex.Negatives),
 		Version: Version, FittedAt: f.At,
 	}
 	r := newRivalry(f.Tag, ex.Rivals)
 	var k calibration
+	var err error
 	switch {
 	case len(ex.Positives) >= MinPositives && linearReady(len(ex.Positives), len(ex.Negatives)):
 		rule.Kind = c.RuleLinear
-		rule.Weights, rule.Bias, k = fitLinear(ex, r)
+		rule.Weights, rule.Bias, k, err = fitLinear(ctx, ex, r)
 	case len(ex.Positives) >= MinPositives:
 		rule.Kind = c.RuleCentroid
 		rule.Weights, k = fitCentroid(ex, r)
@@ -56,16 +61,16 @@ func Fit(f Fitting, ex Examples) (c.ClassifierRule, bool) {
 		rule.Weights, _ = vectors.Normalised(ex.Phrase)
 		rule.CalibA, rule.CalibB = f.Scale.Logit, f.Scale.Bias
 	default:
-		return c.ClassifierRule{}, false
+		return c.ClassifierRule{}, false, nil
 	}
-	if rule.Weights == nil {
-		return c.ClassifierRule{}, false
+	if err != nil || rule.Weights == nil {
+		return c.ClassifierRule{}, false, err
 	}
 	if rule.Kind != c.RulePhrase {
 		rule.CalibA, rule.CalibB = k.a, k.b
 		rule = r.fold(rule, k.w)
 	}
-	return rule, true
+	return rule, true, nil
 }
 
 // linearReady says whether there are negatives enough for the linear rule.

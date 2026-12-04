@@ -30,7 +30,7 @@ func (a *Assistant) Thumbnail(ctx context.Context, args mcp.ThumbnailArgs) (mcp.
 	if size != mcp.ThumbnailMax && size != mcp.ThumbnailLess {
 		return mcp.Picture{}, mcp.Fail(mcp.CodeInvalid, "the size is 256 or 512")
 	}
-	s, err := a.k.scope(ctx)
+	s, err := a.scope(ctx)
 	if err != nil {
 		return mcp.Picture{}, err
 	}

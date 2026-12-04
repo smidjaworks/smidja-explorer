@@ -30,7 +30,7 @@ func (s *PrivacyService) NeverSend() (api.NeverSend, error) {
 	if err != nil {
 		return api.NeverSend{}, err
 	}
-	scope, err := k.scope(ctx)
+	scope, err := k.scope(ctx, false)
 	if err != nil {
 		return api.NeverSend{}, err
 	}

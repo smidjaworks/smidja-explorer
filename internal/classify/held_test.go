@@ -36,7 +36,7 @@ func TestHeldViewsFollowTheWrites(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := Rank(Held(held), []float32{1, 0}, 10)
+	got := rank(Held(held), []float32{1, 0}, 10)
 	if len(got) != 2 || got[0].File != 1 || got[0].Cosine < 0.99 || got[1].File != 3 {
 		t.Errorf("ranked %+v; want file 1 by its new vector, then 3, and not 2", got)
 	}
