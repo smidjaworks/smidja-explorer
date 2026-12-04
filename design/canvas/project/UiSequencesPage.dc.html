@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sequences: a page of their own, like Duplicates and Review</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner, 2026-12-04: "this might be a sequence should get its own page like the review, or duplicates as it is difficult to navigate as is". ADR 0061 §4 edited in place. Replaces board 124's sidebar menu; the film of board 124 stays, opened from here. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The owner asked to go with the recommendations (2026-12-04): D1 to D8 below, decided by recommendation; built on feat/sequences-page" style="display: flex">Agreed by recommendation</x-import></div>
+
+<!-- The screen: a tool tab of its own, laid out as Duplicates (board 12) -->
+<div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Armor,Sequences" default-value="Sequences"></x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Sequences" style="display: block"></x-import>
+<span style="color: var(--mute)">14 suggested in the library folders, the surest first</span>
+<x-import component-from-global-scope="AtelierPaper.Status" style="margin-left: auto; display: flex">Still looking: 212 of 940 folders</x-import>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch">
+<div style="flex: 0 1 420px; min-width: 0; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Find a sequence or a folder" placeholder="Find a sequence or a folder" style="flex: 1 1 200px; min-width: 0"></x-import><x-import component-from-global-scope="AtelierPaper.Picker" label="Folder" value="Any folder"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Suggested sequences" columns="{{cols}}" rows="{{rows}}" chosen="knight" sticky="{{yes}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" style="align-self: flex-start; margin: 0 0 0 4px">Show 20 more</x-import>
+</div>
+
+<div style="flex: 999 1 900px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; box-shadow: inset 0 0 0 2px var(--text)">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="This might be a sequence: knight" style="display: block">4 pictures that look like the steps of one drawing, in their order.</x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{facts}}"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start" aria-label="The steps">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="4"><div style="flex: 0 0 180px; display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 8px; box-shadow: {{s.ring}}"><x-import component-from-global-scope="AtelierPaper.GridTile" height="220" tone="{{s.bg}}" state="{{s.state}}" name="{{s.name}}" label="{{s.role}}" title="{{s.name}}" corner="{{s.remove}}" corner-shown="{{s.shown}}" style="display: block"></x-import></div></sc-for>
+</div>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{keys}}" aria-label="Keys" style="display: block"></x-import>
+<div style="margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<span style="flex: 1 1 300px; color: var(--mute)">Confirm keeps the 4 as one sequence. Not a sequence: they are not suggested together again. Each answer is one step of undo.</span>
+<x-import component-from-global-scope="AtelierPaper.Button" icon="film">Open as film</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button">Not a sequence</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Confirm sequence</x-import>
+</div>
+</div>
+</div>
+<span style="font-size: 12px; color: var(--mute); padding: 0 4px">Outlined: the sequence chosen. As Duplicates: the list at the left on the Table, the one chosen at the right. The list is every suggestion in the library folders, the surest first, then by name; each row its name, its folder's name in mono (a column, not group headings, since the surest first mixes the folders; the full path at the right), how many steps and how sure, every header sorting; the Folder picker keeps one folder. The right: the question as its heading, the facts (the folder, what found it, how sure in a word), the steps as tiles in their order with each one's role, the × in a tile's corner (shown on the step under the keys, and on any under the pointer) is Not a step of this. The answers at the bottom, as Duplicates' Keep all and the move.</span>
+</div>
+
+<!-- States and rules -->
+<div style="flex: 1 1 2900px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Where it opens</span>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="To sort out" toggle-label="Hide to sort out" open="{{yes}}" style="display: block"><sc-for list="{{work}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" label="{{r.label}}" count="{{r.count}}" current="{{r.current}}" title="{{r.title}}" style="display: block"></x-import></sc-for></x-import>
+<span style="color: var(--mute)">"This might be a sequence" opens this tab, as To review and Duplicates open theirs; never two of it. Its count is every suggestion in the library folders, not the open folder's; the row's menu of board 124 is gone. The row shows only while there is one to answer.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Still looking, nothing yet</span>
+<x-import component-from-global-scope="AtelierPaper.TabState" state="loading" title="Looking for sequences in the library folders" style="display: block; margin: auto 0">212 of 940 folders so far. Suggestions show here as they are found.</x-import>
+<span style="color: var(--mute)">While the Sequences line of the Queue works and none is suggested yet. With some found, the list shows and the bar's Status says "Still looking: 212 of 940 folders" until the line is idle.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Nothing to answer</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="film" title="No sequences to answer" style="display: block; margin: auto 0">Only pictures the app is almost sure are the steps of one drawing are suggested. Sequences you answered are not shown again.</x-import>
+<span style="color: var(--mute)">After the last answer, or when the looking ends with none. The sidebar row is gone by then.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. After an answer</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Sequence knight confirmed</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">knight is not a sequence. It will not be suggested again.</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Took a picture out of the sequence knight</x-import></div>
+<span style="color: var(--mute)">The toasts are the film's (board 124). Confirm and Not a sequence take the row away and choose the next at its place, the keys staying on the list; Not a step of this keeps the row with the steps left and moves the keys to the next step. Undo puts it back where it was.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. The Folder picker</span>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{folderMenu}}" aria-label="Folder" style="display: block; width: 100%"></x-import>
+<span style="color: var(--mute)">Any folder, then each folder that has a suggestion, by path, with how many; the one chosen is a chip in the find, its × taking it off (board 50). A find matches the name and the folder's path. No Confirmed tab: Duplicates and Review list only what waits; a confirmed sequence is in its folder, its tiles badged.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Nothing the find keeps</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" title="No sequence matches “dragon”" action="Clear the find" style="display: block; margin: auto 0">Try another word, or another folder.</x-import>
+<span style="color: var(--mute)">Under the Table's header, as every list's find (board 50).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. Czech, the longest</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" icon="film">Otevřít jako film</x-import><x-import component-from-global-scope="AtelierPaper.Button">Není sekvence</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Potvrdit sekvenci</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{factsCs}}"></x-import>
+<span style="color: var(--mute)">The buttons wrap under the note when narrow; the Table's How sure column is 12ch, so "Téměř jistě" fits.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">8. How sure, in a word</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{sure}}"></x-import>
+<span style="color: var(--mute)">Only what is 0.75 or more is suggested (board 124), so two words are enough. The number is never shown (board 124, D9).</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<sc-for list="{{goSide}}" as="r" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation (the owner, 2026-12-04: "go with your recommendations")</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Decided:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2000}}'>
+class Component extends DCLogic {
+renderVals() {
+// The list as built (Sequences.tsx): one Table, Name, Folder, Steps and How sure, each sorting; the surest first at first, no arrow shown.
+const cols = [
+  { key: 'name', label: 'Name', width: 'minmax(0, 1fr)', sortable: true },
+  { key: 'folder', label: 'Folder', width: 'minmax(0, 1fr)', mono: true, sortable: true },
+  { key: 'steps', label: 'Steps', width: '8ch', align: 'end', mono: true, sortable: true, first: 'descending' },
+  { key: 'sure', label: 'How sure', width: '12ch', sortable: true, first: 'descending' },
+];
+const rows = [
+  ['knight', 'Armor', '4', 'Almost sure'],
+  ['drawing', 'Sketches', '3', 'Almost sure'],
+  ['wolf_study', 'Animals', '5', 'Almost sure'],
+  ['gauntlet', 'Armor', '3', 'Almost sure'],
+  ['128450007', 'Pixiv', '6', 'Almost sure'],
+  ['portrait_wip', 'Faces', '2', 'Likely'],
+  ['harbour', 'Places', '3', 'Likely'],
+  ['coat_folds', 'Cloth', '2', 'Likely'],
+  ['hands', 'Anatomy', '4', 'Likely'],
+].map((c) => ({ key: c[0], cells: c }));
+const facts = [
+  { label: 'Folder', value: 'D:\\Refs\\Armor', mono: true },
+  { label: 'Found by', value: 'the names and the likeness' },
+  { label: 'How sure', value: 'Almost sure' },
+];
+const factsCs = [
+  { label: 'Složka', value: 'D:\\Refs\\Armor', mono: true },
+  { label: 'Nalezeno podle', value: 'jmen a podobnosti' },
+  { label: 'Jak jisté', value: 'Téměř jistě' },
+];
+const A = window.AtelierPaper;
+const remove = (A && A.Button ? window.React.createElement(A.Button, {
+  variant: 'plain', size: 'xs', icon: 'close', iconOnly: true,
+  'aria-label': 'Not a step of this', title: 'Not a step of this (Delete)',
+}) : null);
+const steps = [
+  { bg: '#d8d2c6', state: 'default', role: 'Sketch', name: 'knight_sketch.png', remove, shown: false, ring: 'none' },
+  { bg: '#e9e4da', state: 'default', role: 'Lines', name: 'knight_lines.png', remove, shown: true, ring: 'inset 0 0 0 2px var(--text)' },
+  { bg: '#9a8d7b', state: 'default', role: 'Flat colour', name: 'knight_flats.png', remove, shown: false, ring: 'none' },
+  { bg: '#85665c', state: 'default', role: 'Final', name: 'knight_final.png', remove, shown: false, ring: 'none' },
+];
+const keys = [
+  { keys: ['Up', 'Down'], text: 'Choose a sequence' },
+  { keys: ['Left', 'Right'], text: 'Choose a step' },
+  { keys: ['A'], text: 'Confirm' },
+  { keys: ['R'], text: 'Not a sequence' },
+  { keys: ['Delete'], text: 'Not a step of this' },
+  { keys: ['Enter'], text: 'Open as film' },
+  { keys: ['Ctrl', 'Z'], text: 'Undo' },
+];
+const work = [
+  { icon: 'tag', label: 'To review', count: '38' },
+  { icon: 'images', label: 'Duplicates', count: '6' },
+  { icon: 'film', label: 'This might be a sequence', count: '14', current: true, title: 'Pictures that look like the steps of one drawing' },
+];
+const folderMenu = [
+  { label: 'Any folder', active: true },
+  { label: 'D:\\Refs\\Armor  ·  2' },
+  { label: 'D:\\Refs\\Animals  ·  1' },
+  { label: 'D:\\Refs\\Anatomy  ·  1' },
+  { label: 'D:\\Refs\\Sketches  ·  1' },
+];
+const sure = [
+  { label: 'Almost sure', value: 'A confidence of 0.9 or more' },
+  { label: 'Likely', value: '0.75 to 0.9' },
+];
+const goSide = [
+  { n: '1', text: 'The confidence is kept: sequences.confidence (a migration), set by the finding on a new suggestion and on one found again; the migration has every folder looked at again, so the suggestions there get theirs.' },
+  { n: '2', text: 'The store: SuggestedSequences, every suggested sequence of two or more steps on disk, the surest first; SQLite, memlib and libtest.' },
+  { n: '3', text: 'SequenceAPI: Suggested(query, offset, n), a page with the total and each folder\'s count, the sort and the find in Go as Duplicates\'; SuggestedCount for the sidebar. A suggestion carries its folder and how sure as a code ("almost", "likely"). In, the open folder\'s list for board 124\'s row, is gone.' },
+  { n: '4', text: 'The answers are SequenceService\'s Confirm, NotSequence and NotStep, the film\'s calls, so the labelled pairs are recorded the same.' },
+];
+const decide = [
+  { n: 'D1', text: 'Layout: a row per sequence with its strip, or the Duplicates layout, the list at the left and the one chosen at the right?', rec: 'the Duplicates layout: the same Table, find and keys as Duplicates and Review, and the steps big enough to judge. The list names each sequence, its folder, steps and how sure.' },
+  { n: 'D2', text: 'The sidebar row: the open folder\'s suggestions or the whole library?', rec: 'the whole library, as Duplicates and To review count; the Folder picker narrows to one.' },
+  { n: 'D3', text: 'Keys?', rec: 'as Review answers (A confirm, R reject) and Duplicates moves: Up and Down a sequence, Left and Right a step, Delete Not a step of this, Enter the film.' },
+  { n: 'D4', text: 'Remove a step from here?', rec: 'the × in the tile\'s corner (GridTile\'s corner control, as the heart), and Delete on the step under the keys; remembered, as in the film.' },
+  { n: 'D5', text: 'How sure: a number, a meter or words?', rec: 'two words, Almost sure and Likely; the list sorts by the number behind them.' },
+  { n: 'D6', text: 'A Confirmed tab?', rec: 'no: neither Duplicates nor Review keep one.' },
+  { n: 'D7', text: 'After an answer?', rec: 'the next sequence at the same place, the keys on the list, as Duplicates.' },
+  { n: 'D8', text: 'The film from here: back to where?', rec: 'Esc in the film comes back to this tab, the sequence still chosen; Add a picture… is the film\'s.' },
+];
+return { yes: true, cols, rows, facts, factsCs, steps, keys, work, folderMenu, sure, goSide, decide };
+}
+}
+</script>
+</body>
+</html>

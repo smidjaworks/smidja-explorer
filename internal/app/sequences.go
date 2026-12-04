@@ -297,7 +297,8 @@ func offerPlan(offered, offers map[c.SequenceID][]c.SequenceStep, add []c.Sequen
 }
 
 // chainPlan is what one chain adds: a suggested sequence, new or kept,
-// or steps offered to a confirmed one (offer); ok is false for nothing.
+// or steps offered to a confirmed one (offer); ok is false for nothing. A
+// suggested one kept takes the chain's signals, finders and confidence.
 func chainPlan(f sequences.Joined, confirmed map[c.FileID]c.SequenceID, suggested map[string]c.Sequence, kept map[c.SequenceID]bool) (_ c.Sequence, offer, ok bool) {
 	var free []c.SequenceStep
 	met := map[c.SequenceID]bool{}
@@ -318,10 +319,12 @@ func chainPlan(f sequences.Joined, confirmed map[c.FileID]c.SequenceID, suggeste
 	}
 	if had, ok := suggested[sequences.SetKey(f.Steps)]; ok {
 		kept[had.ID] = true
-		same := had.FoundBy == f.FoundBy && c.FindersKey(had.FoundWith) == c.FindersKey(f.With)
-		return c.Sequence{ID: had.ID, FoundBy: f.FoundBy, FoundWith: f.With}, false, !same
+		same := had.FoundBy == f.FoundBy && c.FindersKey(had.FoundWith) == c.FindersKey(f.With) && had.Confidence == f.Confidence
+		return c.Sequence{ID: had.ID, FoundBy: f.FoundBy, FoundWith: f.With, Confidence: f.Confidence}, false, !same
 	}
-	return c.Sequence{Name: f.Name, FoundBy: f.FoundBy, FoundWith: f.With, State: c.SequenceSuggested, Steps: f.Steps}, false, true
+	return c.Sequence{
+		Name: f.Name, FoundBy: f.FoundBy, FoundWith: f.With, Confidence: f.Confidence, State: c.SequenceSuggested, Steps: f.Steps,
+	}, false, true
 }
 
 // planFiles are the files whose step a plan may change: those of the

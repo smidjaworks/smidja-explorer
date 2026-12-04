@@ -1,0 +1,136 @@
+// The suggestion chosen on the Sequences tab (design board 125): the
+// question as its heading, the facts (the folder, what found it, how sure),
+// the steps as tiles in their order with each one's role, the × in a
+// tile's corner being "Not a step of this", the keys, and the answers:
+// Open as film, Not a sequence, Confirm sequence. A click on a step puts
+// the keys on it; a double click opens the film there.
+
+import type { JSX } from "preact";
+import type * as api from "../api";
+import { formatList, t, textFor } from "../i18n";
+import { pictureProps } from "../picture";
+import * as sl from "../seqlist";
+import * as seq from "../sequences";
+import * as tiles from "../tilesize";
+import { Button, GridTile, Heading, KeyHints, PropertyList, type PropertyItem } from "../ui";
+import * as v from "../viewer";
+import { roleText } from "./ViewerSequence";
+
+export interface ChosenPanelProps {
+  suggestion: api.SuggestedSequence;
+}
+
+/** How sure, in a word. */
+export const sureText = (sure: api.Sure): string =>
+  t(sure === "almost" ? "sequences.sure.almost" : "sequences.sure.likely");
+
+/** Opens the film of the suggestion shown, on the step under the keys (board 124). */
+export function openFilmAt(): void {
+  const g = sl.current();
+  if (g) void v.openFilm(sl.keyOf(g), sl.cursorStep(g));
+}
+
+/** The suggestion chosen: the question, its facts, its steps, the keys and the answers. */
+export function ChosenPanel({ suggestion }: ChosenPanelProps): JSX.Element {
+  const seq = suggestion.sequence;
+  const title = t("sequences.chosen.title", { name: seq.name });
+  return (
+    <section class="panel tool__main dupes__group" aria-label={title}>
+      <Heading title={title}>{t("sequences.chosen.body", { count: seq.steps.length })}</Heading>
+      <PropertyList items={facts(suggestion)} />
+      <div class="seqs__steps" style={`--tile: ${tiles.size.value}px`} aria-label={t("sequence.steps")}>
+        {seq.steps.map((st) => (
+          <StepTile key={st.row.id} suggestion={suggestion} step={st} />
+        ))}
+      </div>
+      <StepKeys />
+      <Answers count={seq.steps.length} />
+    </section>
+  );
+}
+
+/** The folder, what found it, how sure. */
+function facts(g: api.SuggestedSequence): PropertyItem[] {
+  const signals = g.sequence.foundBy.map((s) => textFor(`sequence.signal.${s}`) ?? s);
+  return [
+    { label: t("sequences.fact.folder"), value: g.folder, mono: true },
+    { label: t("sequences.fact.foundBy"), value: formatList(signals) },
+    { label: t("sequences.fact.sure"), value: sureText(g.sure) },
+  ];
+}
+
+export interface StepTileProps {
+  suggestion: api.SuggestedSequence;
+  step: api.SequenceStep;
+}
+
+/** One step: its picture, name and role; the keys' ring when under them; the × in its corner takes it out. */
+function StepTile({ suggestion, step }: StepTileProps): JSX.Element {
+  const id = step.row.id;
+  const under = id === sl.cursorStep(suggestion);
+  const height = tiles.size.value;
+  const remove = (
+    <Button
+      variant="plain"
+      size="xs"
+      icon="close"
+      iconOnly
+      aria-label={t("sequence.menu.notStep")}
+      title={t("sequences.notStep.title")}
+      onClick={() => void sl.notStep(id)}
+    />
+  );
+  return (
+    <div
+      class={`seqs__step ap-ring-inset${under ? " is-focus" : ""}`}
+      aria-current={under ? "step" : undefined}
+      onClick={() => (sl.cursor.value = id)}
+    >
+      <GridTile
+        height={height}
+        {...pictureProps(step.row, tiles.wantsLargeAt(height))}
+        name={step.row.name}
+        {...(seq.roleOf(step.role) === "" ? {} : { label: roleText(step.role) })}
+        title={step.row.name}
+        corner={remove}
+        cornerShown={under}
+        onDblClick={() => void v.openFilm(sl.keyOf(suggestion), id)}
+      />
+    </div>
+  );
+}
+
+/** The keys of the tab (board 125). */
+function StepKeys(): JSX.Element {
+  const items = [
+    { keys: [t("key.name.up"), t("key.name.down")], text: t("sequences.keys.choose") },
+    { keys: [t("key.name.left"), t("key.name.right")], text: t("sequences.keys.step") },
+    { keys: [t("key.name.a")], text: t("sequences.keys.confirm") },
+    { keys: [t("key.name.r")], text: t("sequences.keys.reject") },
+    { keys: [t("key.delete")], text: t("sequences.keys.notStep") },
+    { keys: [t("key.name.enter")], text: t("sequences.keys.film") },
+    { keys: [t("key.name.ctrl"), t("key.name.z")], text: t("sequences.keys.undo") },
+  ];
+  return <KeyHints items={items} aria-label={t("sequences.keys.label")} />;
+}
+
+export interface AnswersProps {
+  /** How many steps the suggestion has. */
+  count: number;
+}
+
+/** What the answers do, then Open as film, Not a sequence and Confirm sequence. */
+function Answers({ count }: AnswersProps): JSX.Element {
+  return (
+    <div class="dupes__actions">
+      <span class="hint dupes__footer">{t("sequences.footer", { count })}</span>
+      <Button icon="film" onClick={openFilmAt}>
+        {t("sequences.openFilm")}
+      </Button>
+      <Button onClick={() => void sl.reject()}>{t("sequence.not")}</Button>
+      <Button variant="primary" onClick={() => void sl.confirm()}>
+        {t("sequence.film.confirm")}
+      </Button>
+    </div>
+  );
+}

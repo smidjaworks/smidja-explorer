@@ -2149,6 +2149,28 @@ textarea {
   flex: 1 1 var(--column-md);
 }
 
+/* ---- the Sequences tab (board 125): laid out as the duplicates, with their list, panel and actions;
+   the steps as tiles of the one size, in their order, as many as fit ---- */
+
+.seqs__steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, min(100%, calc(var(--tile) * 3 / 4 + var(--space-3))));
+  gap: var(--space-3);
+}
+
+/* The list is as wide as Review's, so the find's words and the four columns fit. */
+.seqs__list {
+  flex-basis: var(--column-lg);
+}
+
+/* A step: the inset ring when the keys are on it, as a duplicate's copy. */
+.seqs__step {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+}
+
 /* ---- the review screen (board 4): laid out as the duplicates ---- */
 
 .review__groups {

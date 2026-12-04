@@ -131,6 +131,7 @@ const TOOL_TITLES: Readonly<Record<tabs.ToolKind, () => string>> = {
   descriptions: () => t("descriptions.title"),
   tagmatch: () => t("tagmatch.tab", { name: tagName(tagmatch.tag.value) }),
   lookalikes: () => t("lookalikes.tab"),
+  sequences: () => t("sequences.title"),
 };
 
 /** What a tab shows: the tool's title, the search's, the collection's or the view's name, or the folder's name; the open folder's for the active tab. */

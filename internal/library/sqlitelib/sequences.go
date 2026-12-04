@@ -21,14 +21,15 @@ import (
 type sequenceRow struct {
 	bun.BaseModel `bun:"table:sequences,alias:sq"`
 
-	ID        int64  `bun:"id,pk,autoincrement"`
-	UID       string `bun:"uid"`
-	Name      string `bun:"name"`
-	State     string `bun:"state"`
-	FoundBy   string `bun:"found_by"`
-	FoundWith string `bun:"found_with"`
-	CreatedAt int64  `bun:"created_at"`
-	ChangedAt int64  `bun:"changed_at"`
+	ID         int64   `bun:"id,pk,autoincrement"`
+	UID        string  `bun:"uid"`
+	Name       string  `bun:"name"`
+	State      string  `bun:"state"`
+	FoundBy    string  `bun:"found_by"`
+	FoundWith  string  `bun:"found_with"`
+	Confidence float64 `bun:"confidence"`
+	CreatedAt  int64   `bun:"created_at"`
+	ChangedAt  int64   `bun:"changed_at"`
 }
 
 // sequenceDirRow is the finders that last looked at a folder.
@@ -59,7 +60,8 @@ type sequenceNotRow struct {
 func (r sequenceRow) sequence(steps []c.SequenceStep) c.Sequence {
 	return c.Sequence{
 		ID: c.SequenceID(r.ID), UID: r.UID, Name: r.Name, State: c.SequenceState(r.State), FoundBy: r.FoundBy,
-		FoundWith: c.ParseFinders(r.FoundWith), CreatedAt: fromNanos(r.CreatedAt), ChangedAt: fromNanos(r.ChangedAt), Steps: steps,
+		FoundWith: c.ParseFinders(r.FoundWith), Confidence: r.Confidence, CreatedAt: fromNanos(r.CreatedAt),
+		ChangedAt: fromNanos(r.ChangedAt), Steps: steps,
 	}
 }
 
@@ -203,16 +205,28 @@ func (l *Library) SequenceDirsDue(ctx context.Context, with []c.FinderRef) ([]c.
 	return conv.Typed[c.DirID](ids), err
 }
 
+func (l *Library) SuggestedSequences(ctx context.Context) ([]c.Sequence, error) {
+	got, err := readSequences(ctx, l.db, func(q *bun.SelectQuery) *bun.SelectQuery {
+		return q.Where("sq.state = ?", string(c.SequenceSuggested)).Where("sq.id IN (?)", onDisk(l.db))
+	})
+	slices.SortStableFunc(got, func(a, b c.Sequence) int { return cmp.Compare(b.Confidence, a.Confidence) })
+	return got, err
+}
+
+// onDisk selects the sequences with two or more steps of files on disk.
+func onDisk(db bun.IDB) *bun.SelectQuery {
+	return db.NewSelect().TableExpr("sequence_steps AS s").ColumnExpr("s.sequence_id").
+		Join("JOIN files AS f ON f.id = s.file_id").Where("f.deleted_at = 0").Where("NOT f.missing").
+		Group("s.sequence_id").Having("count(*) >= 2")
+}
+
 func (l *Library) CountSequences(ctx context.Context) (c.SequenceCounts, error) {
 	var rows []struct {
 		State string `bun:"state"`
 		N     int    `bun:"n"`
 	}
-	steps := l.db.NewSelect().TableExpr("sequence_steps AS s").ColumnExpr("s.sequence_id").
-		Join("JOIN files AS f ON f.id = s.file_id").Where("f.deleted_at = 0").Where("NOT f.missing").
-		Group("s.sequence_id").Having("count(*) >= 2")
 	err := l.db.NewSelect().Model((*sequenceRow)(nil)).ColumnExpr("sq.state, count(*) AS n").
-		Where("sq.id IN (?)", steps).Group("sq.state").Scan(ctx, &rows)
+		Where("sq.id IN (?)", onDisk(l.db)).Group("sq.state").Scan(ctx, &rows)
 	var out c.SequenceCounts
 	for _, r := range rows {
 		if r.State == string(c.SequenceConfirmed) {
@@ -234,7 +248,7 @@ func (l *Library) MakeSequence(ctx context.Context, step c.StepID, s c.Sequence)
 	now := nanos(l.clock())
 	row := sequenceRow{
 		UID: s.UID, Name: s.Name, State: string(s.State), FoundBy: s.FoundBy, FoundWith: c.FindersKey(s.FoundWith),
-		CreatedAt: now, ChangedAt: now,
+		Confidence: s.Confidence, CreatedAt: now, ChangedAt: now,
 	}
 	if row.UID == "" {
 		row.UID = c.NewSequenceUID()
@@ -392,7 +406,7 @@ func (l *Library) saveFound(ctx context.Context, tx bun.Tx, s c.Sequence) error 
 	now := nanos(l.clock())
 	row := sequenceRow{
 		UID: c.NewSequenceUID(), Name: s.Name, State: string(c.SequenceSuggested), FoundBy: s.FoundBy,
-		FoundWith: c.FindersKey(s.FoundWith), CreatedAt: now, ChangedAt: now,
+		FoundWith: c.FindersKey(s.FoundWith), Confidence: s.Confidence, CreatedAt: now, ChangedAt: now,
 	}
 	if _, err := tx.NewInsert().Model(&row).Exec(ctx); err != nil {
 		return err
@@ -400,11 +414,11 @@ func (l *Library) saveFound(ctx context.Context, tx bun.Tx, s c.Sequence) error 
 	return insertSteps(ctx, tx, row.ID, 0, free)
 }
 
-// refound sets the signals and the finders of a suggested sequence found
-// again; a confirmed one keeps its own.
+// refound sets the signals, the finders and the confidence of a suggested
+// sequence found again; a confirmed one keeps its own.
 func refound(ctx context.Context, tx bun.Tx, s c.Sequence) error {
 	_, err := tx.NewUpdate().Model((*sequenceRow)(nil)).Set("found_by = ?", s.FoundBy).
-		Set("found_with = ?", c.FindersKey(s.FoundWith)).
+		Set("found_with = ?", c.FindersKey(s.FoundWith)).Set("confidence = ?", s.Confidence).
 		Where("id = ?", int64(s.ID)).Where("state = ?", string(c.SequenceSuggested)).Exec(ctx)
 	return err
 }

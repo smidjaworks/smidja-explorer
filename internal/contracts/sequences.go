@@ -74,9 +74,13 @@ type Sequence struct {
 	// FoundWith are the finders that found it, at their versions; none for
 	// one the owner made.
 	FoundWith []FinderRef
-	CreatedAt time.Time
-	ChangedAt time.Time
-	Steps     []SequenceStep
+	// Confidence is how sure the finders were of a suggested sequence,
+	// as FoundSequence's, when they last found it; 0 for one the owner
+	// made. It orders the Sequences tab (board 125).
+	Confidence float64
+	CreatedAt  time.Time
+	ChangedAt  time.Time
+	Steps      []SequenceStep
 }
 
 // SequenceMark is what a file's tile and the viewer need of its sequence:
@@ -129,6 +133,10 @@ type FoundSequence struct {
 // SequenceSureAt is the confidence a found sequence needs to be
 // suggested: the owner sees only those the app is almost sure of.
 const SequenceSureAt = 0.75
+
+// SequenceAlmostSureAt is the confidence the Sequences tab calls almost
+// sure; below it, from SequenceSureAt, likely (board 125).
+const SequenceAlmostSureAt = 0.9
 
 // SequenceFinder finds the sequences among the pictures of one folder
 // (ADR 0061 §2). Every finder passes internal/sequences/seqtest: what it
@@ -302,6 +310,10 @@ type SequenceStore interface {
 	SequenceDirsDue(ctx context.Context, with []FinderRef) ([]DirID, error)
 	// CountSequences counts the sequences of two or more steps on disk.
 	CountSequences(ctx context.Context) (SequenceCounts, error)
+	// SuggestedSequences lists the suggested sequences of two or more
+	// steps on disk, as CountSequences counts them, the surest first, then
+	// by ID (board 125).
+	SuggestedSequences(ctx context.Context) ([]Sequence, error)
 
 	// MakeSequence makes a sequence of the steps, in their order, and
 	// returns it. A picture in another sequence is taken out of it, which
@@ -328,7 +340,7 @@ type SequenceStore interface {
 	// add is made suggested, with its FoundBy and FoundWith; one of add
 	// with the ID of a confirmed sequence has its steps offered to it,
 	// after its own; one with the ID of a suggested sequence has its
-	// FoundBy and FoundWith set, its steps left. A picture in a sequence
+	// FoundBy, FoundWith and Confidence set, its steps left. A picture in a sequence
 	// by then is left out of a new one, which is skipped below two steps.
 	// Sequences left with fewer than two steps go.
 	SaveFoundSequences(ctx context.Context, drop []SequenceID, add []Sequence) error

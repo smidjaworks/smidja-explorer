@@ -75,7 +75,7 @@ func init() {
 		},
 		{
 			name: "sequences", keys: []string{"id"},
-			cols: []string{"id", "uid", "name", "state", "found_by", "created_at", "changed_at", "found_with"},
+			cols: []string{"id", "uid", "name", "state", "found_by", "created_at", "changed_at", "found_with", "confidence"},
 		},
 		{
 			name: "sequence_steps", keys: []string{"file_id"}, files: []string{"file_id"},

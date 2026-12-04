@@ -21,6 +21,7 @@ var sequenceTests = map[string]func(*testing.T, Store){
 	"SequenceStepsAreUndoneAndDoneAgain":   testSequenceStepsAreUndoneAndDoneAgain,
 	"FoundSequencesNameTheirFinders":       testFoundSequencesNameTheirFinders,
 	"FoldersAreDueForOtherFinders":         testFoldersAreDueForOtherFinders,
+	"SuggestedSequencesAreTheSurestFirst":  testSuggestedSequencesAreTheSurestFirst,
 }
 
 // steps are the files as steps without roles.
@@ -354,5 +355,38 @@ func testFoldersAreDueForOtherFinders(t *testing.T, l Store) {
 	}
 	if err := l.LookedAtSequences(ctx, 9999, rules); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("an unknown folder: %v", err)
+	}
+}
+
+func testSuggestedSequencesAreTheSurestFirst(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	d := scanOne(t, l, "/lib/b", "d.png", 5, "")
+	e := scanOne(t, l, "/lib/b", "e.png", 6, "")
+	f := scanOne(t, l, "/lib/b", "f.png", 7, "")
+	g := scanOne(t, l, "/lib/b", "g.png", 8, "")
+	must(t, l.SaveFoundSequences(ctx, nil, []c.Sequence{
+		{Name: "likely", FoundBy: "name", Confidence: 0.8, Steps: steps(a, b)},
+		{Name: "sure", FoundBy: "name,likeness", Confidence: 0.95, Steps: steps(d, e)},
+		{Name: "gone", FoundBy: "name", Confidence: 0.99, Steps: steps(f, g)},
+	}))
+	makeSeq(t, l, "mine", steps(cc, scanOne(t, l, "/lib/b", "h.png", 9, "")))
+	must(t, l.MarkMissing(ctx, []c.FileID{g}))
+	got, err := l.SuggestedSequences(ctx)
+	must(t, err)
+	names := make([]string, len(got))
+	for i, s := range got {
+		names[i] = s.Name
+	}
+	if !reflect.DeepEqual(names, []string{"sure", "likely"}) || got[0].Confidence != 0.95 || !reflect.DeepEqual(seqFiles(got[0]), []c.FileID{d, e}) {
+		t.Fatalf("suggested %v (%+v); want sure then likely, without the one off disk or the owner's", names, got)
+	}
+	if n := counts(t, l); n.Suggested != len(got) {
+		t.Errorf("counted %d suggested; listed %d", n.Suggested, len(got))
+	}
+	must(t, l.SaveFoundSequences(ctx, nil, []c.Sequence{{ID: got[1].ID, FoundBy: "name,time", Confidence: 0.97}}))
+	again, err := l.SuggestedSequences(ctx)
+	must(t, err)
+	if len(again) != 2 || again[0].Name != "likely" || again[0].Confidence != 0.97 {
+		t.Errorf("found again surer: %+v; want it first", again)
 	}
 }

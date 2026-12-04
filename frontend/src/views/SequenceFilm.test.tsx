@@ -1,8 +1,8 @@
-// Board 124 as drawn, over a fake API in the app on Pictures: "This might
-// be a sequence" in To sort out, with a menu of the suggestions when
-// there are two; a click opens the suggestion alone in the viewer as a film,
-// whose head confirms it, says it is not one, takes a step out or opens
-// "Add a picture…", which adds the pictures picked.
+// Boards 124 and 125 as drawn, over a fake API in the app on Pictures:
+// "This might be a sequence" in To sort out opens the Sequences tab, which
+// lists every suggestion; Open as film shows one alone in the viewer, whose
+// head confirms it, takes a step out or opens "Add a picture…", which adds
+// the pictures picked.
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
@@ -18,49 +18,80 @@ async function drawn(names: readonly string[]) {
   app.fake.sequences.sequences = names.map((n, i) => sequenceOf(i + 1, n, [101 + 2 * i, 102 + 2 * i], fileRow, true));
   app.fake.sequences.pickable = [120, 121];
   const seq = await import("../sequences");
+  const seqlist = await import("../seqlist");
+  const tabs = await import("../tabs");
   const v = await import("../viewer");
   seq.listen();
-  seq.changed([], true);
+  seqlist.listen(tabs.sequencesShown);
   const { App } = await import("./App");
   render(<App />);
   const work = within(await screen.findByRole("region", { name: "To sort out" }));
   return { ...app, seq, v, work };
 }
 
+/** Opens the Sequences tab from the sidebar; its list once drawn. */
+async function openTab(work: ReturnType<typeof within>) {
+  fireEvent.click(await work.findByRole("button", { name: /This might be a sequence/ }));
+  return within(await screen.findByRole("region", { name: "Suggested sequences" }));
+}
+
+/** Opens the Sequences tab and the film of the suggestion chosen; the film's head once drawn. */
+async function openFilm(work: ReturnType<typeof within>, name: string) {
+  await openTab(work);
+  fireEvent.click(await screen.findByRole("button", { name: "Open as film" }));
+  return screen.findByRole("group", { name: `The steps of ${name}` });
+}
+
 describe("This might be a sequence", () => {
-  it("is one row for one suggestion, which opens it as a film", async () => {
-    const { v, work } = await drawn(["knight"]);
-    fireEvent.click(await work.findByRole("button", { name: /This might be a sequence/ }));
-    await vi.waitFor(() => expect(v.filming()).toBe(true));
-    expect(v.ids()).toEqual([101, 102]);
-    expect(work.queryByRole("button", { name: /^knight/ })).toBeNull();
+  it("counts every suggestion and opens the Sequences tab, which lists them", async () => {
+    const { work } = await drawn(["knight", "dragon"]);
+    expect(await work.findByRole("button", { name: /This might be a sequence/ })).toBeTruthy();
+    const list = await openTab(work);
+    expect(await list.findByText("knight")).toBeTruthy();
+    expect(list.getByText("dragon")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "This might be a sequence: knight" })).toBeTruthy();
   });
 
-  it("has a menu of each when there are two", async () => {
-    const { v, work } = await drawn(["knight", "dragon"]);
-    fireEvent.click(await work.findByRole("button", { name: "Open one of the suggestions" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: /dragon/ }));
-    await vi.waitFor(() => expect(v.ids()).toEqual([103, 104]));
+  it("confirms from the tab, and the next is shown", async () => {
+    const { api, work } = await drawn(["knight", "dragon"]);
+    await openTab(work);
+    fireEvent.click(await screen.findByRole("button", { name: "Confirm sequence" }));
+    await vi.waitFor(() => expect(api.confirmSequence).toHaveBeenCalledWith(1));
+    expect(await screen.findByRole("heading", { name: "This might be a sequence: dragon" })).toBeTruthy();
+  });
+
+  it("takes a step out by the × on its tile", async () => {
+    const { api, work } = await drawn(["knight", "dragon"]);
+    await openTab(work);
+    const steps = await screen.findAllByRole("button", { name: "Not a step of this" });
+    const second = steps[1];
+    if (!second) throw new Error("no second step");
+    fireEvent.click(second);
+    await vi.waitFor(() => expect(api.notStep).toHaveBeenCalledWith(1, 102));
+  });
+
+  it("answers with the keys: A confirms", async () => {
+    const { api, work } = await drawn(["knight"]);
+    await openTab(work);
+    fireEvent.keyDown(window, { key: "a" });
+    await vi.waitFor(() => expect(api.confirmSequence).toHaveBeenCalledWith(1));
   });
 });
 
 describe("the film's head", () => {
   it("confirms the sequence and then leaves the question", async () => {
     const { api, work } = await drawn(["knight"]);
-    fireEvent.click(await work.findByRole("button", { name: /This might be a sequence/ }));
-    const film = await screen.findByRole("group", { name: "The steps of knight" });
+    const film = await openFilm(work, "knight");
     expect(within(film).getByText("This might be a sequence: knight")).toBeTruthy();
     fireEvent.click(within(film).getByRole("button", { name: "Confirm sequence" }));
     await vi.waitFor(() => expect(api.confirmSequence).toHaveBeenCalledWith(1));
     await vi.waitFor(() => expect(within(film).getByText("Sequence: knight")).toBeTruthy());
     expect(within(film).queryByRole("button", { name: "Not a sequence" })).toBeNull();
-    await vi.waitFor(() => expect(screen.queryByRole("button", { name: /This might be a sequence/ })).toBeNull());
   });
 
   it("adds the pictures picked in Add a picture…", async () => {
     const { api, v, work } = await drawn(["knight"]);
-    fireEvent.click(await work.findByRole("button", { name: /This might be a sequence/ }));
-    const film = await screen.findByRole("group", { name: "The steps of knight" });
+    const film = await openFilm(work, "knight");
     fireEvent.click(within(film).getByRole("button", { name: "Add a picture…" }));
     const dialog = await screen.findByRole("dialog", { name: "Add pictures to knight" });
     const add = within(dialog).getByRole("button", { name: "Add 0 pictures" });
@@ -76,8 +107,7 @@ describe("the film's head", () => {
 
   it("takes the step shown out", async () => {
     const { api, v, work } = await drawn(["knight"]);
-    fireEvent.click(await work.findByRole("button", { name: /This might be a sequence/ }));
-    const film = await screen.findByRole("group", { name: "The steps of knight" });
+    const film = await openFilm(work, "knight");
     fireEvent.click(within(film).getByRole("button", { name: "Not a step of this" }));
     await vi.waitFor(() => expect(api.notStep).toHaveBeenCalledWith(1, 101));
     await vi.waitFor(() => expect(v.isOpen()).toBe(false)); // one step left: it went

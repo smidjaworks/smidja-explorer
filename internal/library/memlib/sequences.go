@@ -15,13 +15,14 @@ import (
 
 // memSequence is a sequence's row, without its steps.
 type memSequence struct {
-	UID       string
-	Name      string
-	State     c.SequenceState
-	FoundBy   string
-	FoundWith string // as sqlitelib stores it, contracts.FindersKey
-	CreatedAt int64  // Unix nanoseconds, as sqlitelib keeps them
-	ChangedAt int64
+	UID        string
+	Name       string
+	State      c.SequenceState
+	FoundBy    string
+	FoundWith  string // as sqlitelib stores it, contracts.FindersKey
+	Confidence float64
+	CreatedAt  int64 // Unix nanoseconds, as sqlitelib keeps them
+	ChangedAt  int64
 }
 
 // memSeqStep is a step's row.
@@ -84,7 +85,7 @@ func (l *Library) readSeq(id c.SequenceID) (c.Sequence, bool) {
 	})
 	s := c.Sequence{
 		ID: id, UID: row.UID, Name: row.Name, State: row.State, FoundBy: row.FoundBy, FoundWith: c.ParseFinders(row.FoundWith),
-		CreatedAt: fromNanos(row.CreatedAt), ChangedAt: fromNanos(row.ChangedAt),
+		Confidence: row.Confidence, CreatedAt: fromNanos(row.CreatedAt), ChangedAt: fromNanos(row.ChangedAt),
 	}
 	for _, p := range steps {
 		s.Steps = append(s.Steps, c.SequenceStep{File: p.file, Role: p.step.Role, Offered: p.step.Offered})
@@ -219,15 +220,35 @@ func (l *Library) LookedAtSequences(_ context.Context, dir c.DirID, with []c.Fin
 	return nil
 }
 
-func (l *Library) CountSequences(_ context.Context) (c.SequenceCounts, error) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
+// onDisk counts each sequence's steps of files on disk. mu is held.
+func (l *Library) onDisk() map[c.SequenceID]int {
 	n := map[c.SequenceID]int{}
 	for f, st := range l.seqSteps {
 		if file := l.files[f]; file != nil && !file.Missing && file.DeletedAt.IsZero() {
 			n[st.Seq]++
 		}
 	}
+	return n
+}
+
+func (l *Library) SuggestedSequences(_ context.Context) ([]c.Sequence, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	n := l.onDisk()
+	out := []c.Sequence{}
+	for _, id := range slices.Sorted(maps.Keys(l.sequences)) {
+		if s, ok := l.readSeq(id); ok && n[id] >= 2 && s.State == c.SequenceSuggested {
+			out = append(out, s)
+		}
+	}
+	slices.SortStableFunc(out, func(a, b c.Sequence) int { return cmp.Compare(b.Confidence, a.Confidence) })
+	return out, nil
+}
+
+func (l *Library) CountSequences(_ context.Context) (c.SequenceCounts, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	n := l.onDisk()
 	var out c.SequenceCounts
 	for id, k := range n {
 		if k < 2 {
@@ -266,7 +287,7 @@ func (l *Library) MakeSequence(_ context.Context, step c.StepID, s c.Sequence) (
 		now := nanos(l.Clock())
 		row := memSequence{
 			UID: s.UID, Name: s.Name, State: s.State, FoundBy: s.FoundBy, FoundWith: c.FindersKey(s.FoundWith),
-			CreatedAt: now, ChangedAt: now,
+			Confidence: s.Confidence, CreatedAt: now, ChangedAt: now,
 		}
 		if row.UID == "" {
 			row.UID = c.NewSequenceUID()
@@ -460,7 +481,7 @@ func (l *Library) saveFound(s c.Sequence) {
 	})
 	if s.ID != 0 {
 		if row, ok := l.sequences[s.ID]; ok && row.State == c.SequenceSuggested {
-			row.FoundBy, row.FoundWith = s.FoundBy, c.FindersKey(s.FoundWith)
+			row.FoundBy, row.FoundWith, row.Confidence = s.FoundBy, c.FindersKey(s.FoundWith), s.Confidence
 			l.sequences[s.ID] = row
 		}
 		l.offerSteps(s.ID, free)
@@ -473,7 +494,7 @@ func (l *Library) saveFound(s c.Sequence) {
 	l.nextSeq++
 	l.sequences[l.nextSeq] = memSequence{
 		UID: c.NewSequenceUID(), Name: s.Name, State: c.SequenceSuggested, FoundBy: s.FoundBy,
-		FoundWith: c.FindersKey(s.FoundWith), CreatedAt: now, ChangedAt: now,
+		FoundWith: c.FindersKey(s.FoundWith), Confidence: s.Confidence, CreatedAt: now, ChangedAt: now,
 	}
 	for i, st := range free {
 		l.seqSteps[st.File] = memSeqStep{Seq: l.nextSeq, Position: i, Role: st.Role}

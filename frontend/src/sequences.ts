@@ -1,13 +1,13 @@
 // Sequences (ADR 0061, boards 117 and 124): the pictures that are the
 // steps of one drawing. The viewer's strip and part draw the sequence of
-// the file shown; Up and Down step through it. The open folder's
-// suggestions are listed in the sidebar (board 124), each opened alone in
-// the viewer as a film. The grid's tile says "2 / 5" for a confirmed
+// the file shown; Up and Down step through it. The suggestions are listed
+// in the Sequences tab (board 125, seqlist.ts), each opened alone in the
+// viewer as a film (board 124). The grid's tile says "2 / 5" for a confirmed
 // sequence, and for a suggested one too while "Suggested sequences" is
 // on. Every change is one step of undo, whose toast says it and offers
 // Undo; Go sends sequences.changed after it.
 
-import { computed, effect, signal, untracked } from "@preact/signals";
+import { signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
 import { updateSettings } from "./settings";
@@ -39,7 +39,7 @@ export function read(id: number | undefined): void {
   );
 }
 
-/** Files' steps changed (sequences.changed): their rows are read again, the viewer's sequence when it holds one of them, the film's and the open folder's list. */
+/** Files' steps changed (sequences.changed): their rows are read again, the viewer's sequence when it holds one of them, and the film's. */
 export function changed(files: readonly number[], all: boolean): void {
   if (all) s.rereadAll();
   else s.reread(files);
@@ -47,39 +47,7 @@ export function changed(files: readonly number[], all: boolean): void {
   if (all || files.some((f) => f === file || steps.includes(f))) read(file);
   const filmed = film.value;
   if (filmed) readFilm(filmed.id);
-  readFolder(folder);
 }
-
-// ---- the open folder's sequences, for the sidebar (board 124) ----
-
-/** The sequences with a step in the open folder, suggested and confirmed. */
-export const inFolder = signal<readonly api.SequenceBrief[]>([]);
-/** The open folder's suggestions: "This might be a sequence". */
-export const suggestedHere = computed(() => inFolder.value.filter((b) => b.state === "suggested"));
-
-let folder: string | undefined; // the folder whose sequences are listed
-const folderReads = latest();
-
-/** Reads the sequences of the folder at the path; undefined forgets them. */
-export function readFolder(path: string | undefined): void {
-  if (path !== folder) inFolder.value = [];
-  folder = path;
-  if (path === undefined) {
-    folderReads.drop();
-    return;
-  }
-  void folderReads.read(
-    () => api.sequencesIn(path),
-    (list) => {
-      if (folder === path) inFolder.value = list;
-    },
-  );
-}
-
-effect(() => {
-  const path = s.location.value?.dir.path;
-  untracked(() => readFolder(path));
-});
 
 // ---- the film: one sequence alone in the viewer (board 124) ----
 

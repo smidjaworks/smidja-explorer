@@ -3,13 +3,52 @@
 // announced and sequences.changed sent with the files whose step changed.
 
 import { vi } from "vitest";
-import type { FileRow, Sequence, SequenceBrief, SequenceMade, StepRole } from "../api";
+import type {
+  FileRow,
+  Sequence,
+  SequenceMade,
+  SequenceQuery,
+  StepRole,
+  SuggestedPage,
+  SuggestedSequence,
+  Sure,
+} from "../api";
 
 /** What the fake holds, set by a test. */
 export interface SequenceData {
   sequences: Sequence[];
   /** The files "Add a picture" offers (board 124). */
   pickable: number[];
+  /** Each sequence's folder by its ID, for the Sequences tab (board 125); "C:\\lib" when not set. */
+  folders: Record<number, string>;
+  /** How sure each suggestion is by its ID; almost when not set. */
+  sure: Record<number, Sure>;
+}
+
+/** The suggestions as the Sequences tab lists them: the find on the name and folder, the folder, the sort by name or steps. */
+function suggested(data: SequenceData, q: SequenceQuery): SuggestedSequence[] {
+  const find = q.find.toLowerCase();
+  const kept = data.sequences
+    .filter((s) => s.state === "suggested")
+    .map((s) => ({
+      sequence: structuredClone(s),
+      folder: data.folders[s.id] ?? "C:\\lib",
+      sure: data.sure[s.id] ?? "almost",
+    }))
+    .filter((g) => q.folder === "" || g.folder === q.folder)
+    .filter((g) => find === "" || `${g.sequence.name} ${g.folder}`.toLowerCase().includes(find));
+  const by = (g: SuggestedSequence): string | number =>
+    q.sort === "steps" ? g.sequence.steps.length : g.sequence.name;
+  if (q.sort === "name" || q.sort === "steps")
+    kept.sort((a, b) => (by(a) < by(b) ? -1 : by(a) > by(b) ? 1 : 0) * (q.desc ? -1 : 1));
+  return kept;
+}
+
+/** The folders with a suggestion, and how many. */
+function foldersOf(all: readonly SuggestedSequence[]): { path: string; count: number }[] {
+  const n = new Map<string, number>();
+  for (const g of all) n.set(g.folder, (n.get(g.folder) ?? 0) + 1);
+  return [...n].map(([path, count]) => ({ path, count }));
 }
 
 /** What the fake needs of the rest: a call's turn, a refusal, a step made, a file's row. */
@@ -38,7 +77,7 @@ export const sequenceOf = (
 
 /** The sequences of the fake: the reads, the changes and sequences.changed. */
 export function fakeSequences({ act, reject, made, row }: SequenceHooks) {
-  const data: SequenceData = { sequences: [], pickable: [] };
+  const data: SequenceData = { sequences: [], pickable: [], folders: {}, sure: {} };
   const listeners = new Set<(files: number[], all: boolean) => void>();
   const send = (files: number[], all = false): void => listeners.forEach((fn) => fn(files, all));
   const find = (id: number): Sequence => {
@@ -69,15 +108,20 @@ export function fakeSequences({ act, reject, made, row }: SequenceHooks) {
       const found = data.sequences.find((s) => s.id === id);
       return found ? structuredClone(found) : null;
     }),
-    sequencesIn: vi.fn(async (_dir: string): Promise<SequenceBrief[]> => {
+    suggestedSequences: vi.fn(async (q: SequenceQuery, offset: number, limit: number): Promise<SuggestedPage> => {
       await Promise.resolve();
-      return data.sequences.map((s) => ({
-        id: s.id,
-        name: s.name,
-        state: s.state,
-        steps: s.steps.length,
-        first: s.steps[0]?.row.id ?? 0,
-      }));
+      const kept = suggested(data, q);
+      const all = suggested(data, { find: "", folder: "", sort: "", desc: false });
+      return {
+        groups: kept.slice(offset, offset + limit),
+        total: kept.length,
+        all: all.length,
+        folders: foldersOf(all),
+      };
+    }),
+    suggestedCount: vi.fn(async (): Promise<number> => {
+      await Promise.resolve();
+      return data.sequences.filter((s) => s.state === "suggested").length;
     }),
     pickableFor: vi.fn(async (id: number): Promise<FileRow[]> => {
       await Promise.resolve();
@@ -128,6 +172,8 @@ export function fakeSequences({ act, reject, made, row }: SequenceHooks) {
   const reset = (): void => {
     data.sequences = [];
     data.pickable = [];
+    data.folders = {};
+    data.sure = {};
   };
   return { spies, data, send, reset };
 }
