@@ -121,17 +121,6 @@ describe("the tile's mark", () => {
   });
 });
 
-describe("the open folder's suggestions (board 124)", () => {
-  it("are listed for the sidebar, and leave it once confirmed", async () => {
-    const { api, seq } = await started();
-    await vi.waitFor(() => expect(seq.suggestedHere.value.map((b) => [b.name, b.steps])).toEqual([["knight", 3]]));
-    expect(api.sequencesIn).toHaveBeenCalled();
-    await seq.confirmOf(1);
-    await vi.waitFor(() => expect(seq.suggestedHere.value).toEqual([]));
-    expect(seq.inFolder.value.map((b) => b.state)).toEqual(["confirmed"]);
-  });
-});
-
 describe("the film (board 124)", () => {
   it("walks the sequence alone, Left and Right through its steps, and says so in the counter", async () => {
     const { v, seq } = await started();

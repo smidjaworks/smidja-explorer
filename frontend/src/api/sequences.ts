@@ -5,18 +5,22 @@ import { SequencesChanged as SequencesChangedEvent } from "../../bindings/events
 import type {
   FileRow,
   Sequence as SequenceDTO,
-  SequenceBrief,
   SequenceMade,
   SequenceMark,
   SequenceStep,
+  SequenceFolder,
+  SequenceQuery,
+  SuggestedPage as SuggestedPageDTO,
+  SuggestedSequence as SuggestedDTO,
 } from "../../bindings/reflib/internal/api/models";
 import * as SequenceService from "../../bindings/reflib/internal/app/sequenceservice";
+import type { Stoppable } from "./core";
 import { on } from "./internal";
 
 // Every change is one step of undo; Go sends sequences.changed and
 // undo.changed after it.
 
-export type { SequenceBrief, SequenceMade, SequenceMark, SequenceStep };
+export type { SequenceFolder, SequenceMade, SequenceMark, SequenceQuery, SequenceStep };
 
 /** A step's role, in the order a drawing takes; "" is none (api.RoleNone, ...). */
 export type StepRole = "" | "sketch" | "lines" | "flats" | "shading" | "final";
@@ -42,8 +46,43 @@ export const sequenceOfFile = (file: number): Promise<Sequence | null> =>
 /** A sequence by its ID; null once it went. */
 export const sequenceById = (id: number): Promise<Sequence | null> =>
   SequenceService.Get(id).then((s) => (s ? sequenceOf(s) : null));
-/** The sequences with a step in the folder at the path, suggested and confirmed (board 124); none outside the library. */
-export const sequencesIn = (dir: string): Promise<SequenceBrief[]> => SequenceService.In(dir).then((l) => l ?? []);
+/** How sure a suggestion is, in a word (api.SureAlmost, ...); board 125. */
+export type Sure = "almost" | "likely";
+/** A code Go sent, as one of the words; one the UI does not know is likely. */
+const sureOf = (code: string): Sure => (code === "almost" ? "almost" : "likely");
+
+/** A suggestion as the Sequences tab lists it (board 125): the sequence, its first step's folder, how sure. */
+export interface SuggestedSequence {
+  sequence: Sequence;
+  folder: string;
+  sure: Sure;
+}
+
+/** A page of the Sequences tab: the suggestions, how many the query keeps, how many in all, the folders with one. */
+export interface SuggestedPage {
+  groups: SuggestedSequence[];
+  total: number;
+  all: number;
+  folders: SequenceFolder[];
+}
+
+/** A suggestion with its lists never null. */
+const suggestedOf = (g: SuggestedDTO): SuggestedSequence => ({
+  sequence: sequenceOf(g.sequence),
+  folder: g.folder,
+  sure: sureOf(g.sure),
+});
+
+/** A page of the suggested sequences the query keeps, in its order (board 125). */
+export const suggestedSequences = (q: SequenceQuery, offset: number, limit: number): Stoppable<SuggestedPage> =>
+  SequenceService.Suggested(q, offset, limit).then((p: SuggestedPageDTO) => ({
+    groups: (p.groups ?? []).map(suggestedOf),
+    total: p.total,
+    all: p.all,
+    folders: p.folders ?? [],
+  }));
+/** How many suggested sequences there are: the sidebar's count. */
+export const suggestedCount = (): Promise<number> => SequenceService.SuggestedCount();
 /** The other pictures of a sequence's folder, by name: what "Add a picture" offers (board 124). */
 export const pickableFor = (id: number): Promise<FileRow[]> => SequenceService.Pickable(id).then((r) => r ?? []);
 /** Makes a sequence of two or more files, in the order given; a file in another sequence leaves it. */

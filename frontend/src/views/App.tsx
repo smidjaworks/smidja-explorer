@@ -27,6 +27,7 @@ import { Duplicates } from "./Duplicates";
 import { History } from "./History";
 import { FileLog } from "./FileLog";
 import { Lookalikes } from "./Lookalikes";
+import { Sequences } from "./Sequences";
 import { Similar } from "./Similar";
 import { KeysHelp } from "./KeysHelp";
 import { Notice } from "./Notice";
@@ -67,6 +68,7 @@ export function App(): JSX.Element {
         <Descriptions />
         <TagMatch />
         <Lookalikes />
+        <Sequences />
         <Similar />
         <Viewer />
       </div>

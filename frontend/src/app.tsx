@@ -23,6 +23,7 @@ import * as jobs from "./jobs";
 import * as queuelines from "./queuelines";
 import * as library from "./library";
 import * as lookalikes from "./lookalikes";
+import * as seqlist from "./seqlist";
 import * as outside from "./outside";
 import * as medium from "./medium";
 import * as metadata from "./metadata";
@@ -104,6 +105,7 @@ function listenToWork(): void {
   models.listen();
   findsimilar.listen();
   sequences.listen(); // the steps on the tiles, the viewer's strip and part (board 117)
+  seqlist.listen(tabs.sequencesShown); // the Sequences tab, and the count of its row in the sidebar (board 125)
 }
 
 /** Listens to the events that say what changed: stored thumbnails, changed tags, changed sources, and a missed event of any kind. */
@@ -167,6 +169,8 @@ export function readShownAgain(): void {
   void models.load();
   findsimilar.forget();
   lookalikes.changed();
+  void seqlist.recount();
+  if (tabs.sequencesShown()) void seqlist.load();
   if (tabs.batchesShown()) void batchlist.load();
   void updates.read();
   copies.reread();

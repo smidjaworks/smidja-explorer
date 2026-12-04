@@ -1,6 +1,6 @@
 // The open tabs (ADR 0022). A tab is a folder, with its own history,
 // filter, selection and place in the list, or a tool: the settings, the
-// queue, the tag manager, the duplicates, the review or the batches, at most one tab of each. The
+// queue, the tag manager, the duplicates, the review, the sequences or the batches, at most one tab of each. The
 // active folder tab lives in the signals of state.ts; a tab that is left keeps its part as a TabState and gets it back,
 // read again from the disk, when it is shown. The list of tabs, with each
 // one's folder, is stored and comes back at the next start. The order of a
@@ -17,6 +17,7 @@ import * as fv from "./filelogview";
 import * as lookalikes from "./lookalikes";
 import * as queuenav from "./queuenav";
 import * as review from "./review";
+import * as seqlist from "./seqlist";
 import * as set from "./settings";
 import * as similar from "./similar";
 import * as sources from "./sources";
@@ -37,6 +38,7 @@ export type ToolKind =
   | "history"
   | "filelog"
   | "lookalikes"
+  | "sequences"
   | "tagmatch"
   | "batches"
   | "descriptions";
@@ -107,6 +109,9 @@ export const fileLogShown = (): boolean => activeTab()?.kind === "filelog";
 /** The look-alike groups are on screen (board 11). */
 export const lookalikesShown = (): boolean => activeTab()?.kind === "lookalikes";
 
+/** The Sequences tab is on screen (board 125). */
+export const sequencesShown = (): boolean => activeTab()?.kind === "sequences";
+
 /** The Batches tab is on screen (board 52). */
 export const batchesShown = (): boolean => activeTab()?.kind === "batches";
 
@@ -158,6 +163,7 @@ function show(t: Tab): Promise<void> {
   if (t.kind === "filelog") void fv.load();
   if (t.kind === "batches") void batchlist.load();
   if (t.kind === "descriptions") void dv.open();
+  if (t.kind === "sequences") void seqlist.open();
   if (t.kind === "lookalikes") void lookalikes.open();
   else lookalikes.hide();
   if (t.kind !== "folder") return Promise.resolve();
@@ -328,6 +334,15 @@ export const openLookalikes = (): void => openTool("lookalikes");
 /** Closes the look-alike groups' tab. */
 export function closeLookalikes(): void {
   const open = tabs.value.find((t) => t.kind === "lookalikes");
+  if (open) close(open.id);
+}
+
+/** Shows the suggested sequences in their own tab (board 125), from "This might be a sequence" in the sidebar. */
+export const openSequences = (): void => openTool("sequences");
+
+/** Closes the Sequences tab. */
+export function closeSequences(): void {
+  const open = tabs.value.find((t) => t.kind === "sequences");
   if (open) close(open.id);
 }
 
@@ -542,6 +557,7 @@ const tabKinds: readonly TabKind[] = [
   "history",
   "filelog",
   "lookalikes",
+  "sequences",
   "batches",
   "descriptions",
 ];

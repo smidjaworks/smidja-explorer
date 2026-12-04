@@ -1,5 +1,7 @@
 package api
 
+import "context"
+
 // Sequences (ADR 0061, board 117): pictures that are the steps of one
 // piece of work. Every change by the owner is one step of undo; every
 // change, the finding's too, sends sequences.changed with the files whose
@@ -59,17 +61,6 @@ type Sequence struct {
 	Steps   []SequenceStep `json:"steps"`
 }
 
-// SequenceBrief is a sequence of the open folder as the sidebar lists it
-// (board 124): its name, state, how many steps, and the file of its first
-// step.
-type SequenceBrief struct {
-	ID    int64  `json:"id"`
-	Name  string `json:"name"`
-	State string `json:"state"`
-	Steps int    `json:"steps"`
-	First int64  `json:"first"`
-}
-
 // SequenceMade says what Make made: the sequence, its name, and how many
 // of the pictures were taken out of another sequence.
 type SequenceMade struct {
@@ -79,15 +70,70 @@ type SequenceMade struct {
 	Moved int    `json:"moved"`
 }
 
+// SequenceQuery is what the Sequences tab lists (board 125): the find
+// text, matched against the name and the folder's path as search folds
+// them; a folder, by its path, that the first step is in; and the sort.
+type SequenceQuery struct {
+	Find   string `json:"find"`
+	Folder string `json:"folder"`
+	// Sort is SequenceSortName, SequenceSortFolder, SequenceSortSteps,
+	// SequenceSortSure, or "" for the surest first, then by ID.
+	Sort string `json:"sort"`
+	Desc bool   `json:"desc"`
+}
+
+// The sort keys of a SequenceQuery.
+const (
+	SequenceSortName   = "name"
+	SequenceSortFolder = "folder"
+	SequenceSortSteps  = "steps"
+	SequenceSortSure   = "sure"
+)
+
+// How sure a suggestion is, in a word the UI names (board 125): almost sure
+// from contracts.SequenceAlmostSureAt, likely below it.
+const (
+	SureAlmost = "almost"
+	SureLikely = "likely"
+)
+
+// SuggestedSequence is one row of the Sequences tab: the sequence with its
+// steps' rows, the folder of its first step, and how sure, a Sure constant.
+type SuggestedSequence struct {
+	Sequence Sequence `json:"sequence"`
+	Folder   string   `json:"folder"`
+	Sure     string   `json:"sure"`
+}
+
+// SequenceFolder is a folder with suggestions, by path, and how many: a
+// choice of the tab's Folder picker.
+type SequenceFolder struct {
+	Path  string `json:"path"`
+	Count int    `json:"count"`
+}
+
+// SuggestedPage is a page of the Sequences tab: the suggestions, how many
+// the query keeps (Total), how many there are in all (All), and every
+// folder with one, by path.
+type SuggestedPage struct {
+	Groups  []SuggestedSequence `json:"groups"`
+	Total   int                 `json:"total"`
+	All     int                 `json:"all"`
+	Folders []SequenceFolder    `json:"folders"`
+}
+
 // SequenceAPI is the sequences as the UI calls them.
 type SequenceAPI interface {
 	// Of is the sequence a file is a step of; nil for none.
 	Of(file int64) (*Sequence, error)
 	// Get is a sequence by its ID, with its steps' rows; nil when it went.
 	Get(id int64) (*Sequence, error)
-	// In lists the sequences with a step in the folder at dir, suggested
-	// and confirmed, by ID; none for a folder not in the library.
-	In(dir string) ([]SequenceBrief, error)
+	// Suggested lists a page of the suggested sequences the query keeps, in
+	// its order (board 125).
+	Suggested(ctx context.Context, q SequenceQuery, offset, limit int) (SuggestedPage, error)
+	// SuggestedCount is how many suggested sequences there are: the
+	// sidebar's count.
+	SuggestedCount() (int, error)
 	// Pickable lists the pictures of the folder of a sequence's first step
 	// that are not steps of it, by name: what "Add a picture" offers.
 	Pickable(id int64) ([]FileRow, error)

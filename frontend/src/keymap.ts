@@ -387,6 +387,32 @@ const dupesKeys: Readonly<Record<string, DupesCommand>> = {
 export const dupesCommandFor = (press: KeyPress): DupesCommand | undefined =>
   withoutWindows(lookup(dupesKeys, press), press);
 
+/**
+ * What a key asks of the Sequences tab (board 125): Up and Down, or J and
+ * K as in Review, choose a sequence, Left and Right a step; A and R answer
+ * as Review's confirm and reject; Delete is Not a step of this for the
+ * step under the keys; Enter opens the film.
+ */
+export type SequencesCommand =
+  "previous" | "next" | "previousStep" | "nextStep" | "confirm" | "reject" | "notStep" | "open";
+
+const sequencesKeys: Readonly<Record<string, SequencesCommand>> = {
+  ArrowUp: "previous",
+  ArrowDown: "next",
+  k: "previous",
+  j: "next",
+  ArrowLeft: "previousStep",
+  ArrowRight: "nextStep",
+  a: "confirm",
+  r: "reject",
+  Delete: "notStep",
+  Enter: "open",
+};
+
+/** The command a key asks of the Sequences tab: a key alone; none with the Windows key. */
+export const sequencesCommandFor = (press: KeyPress): SequencesCommand | undefined =>
+  withoutWindows(lookup(sequencesKeys, press), press);
+
 /** What a key asks of the look-alike groups (board 11): select all, Space and Ctrl+Space pick the file under the cursor (board 113, D2), open the file, find similar, why it is here (board 64), Tags and favourites on the files picked (board 112). */
 export type LookalikesCommand = "selectAll" | "toggle" | "open" | "similar" | "why" | "tags" | "favourite";
 

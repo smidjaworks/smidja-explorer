@@ -49,26 +49,6 @@ func (s *SequenceService) Get(id int64) (*api.Sequence, error) {
 	return &out, err
 }
 
-// In lists the sequences with a step in the folder, by ID; none for a
-// folder not in the library.
-func (s *SequenceService) In(dir string) ([]api.SequenceBrief, error) {
-	ctx := context.Background()
-	d, err := s.core.Lib.DirByPath(ctx, c.CleanDirPath(dir))
-	if errors.Is(err, c.ErrNoRow) {
-		return []api.SequenceBrief{}, nil
-	}
-	if err != nil {
-		return nil, storeError(err, errFileUnknown())
-	}
-	seqs, err := s.core.Lib.SequencesIn(ctx, d.ID)
-	if err != nil {
-		return nil, sequenceError(err)
-	}
-	return conv.Map(seqs, func(q c.Sequence) api.SequenceBrief {
-		return api.SequenceBrief{ID: int64(q.ID), Name: q.Name, State: string(q.State), Steps: len(q.Steps), First: int64(q.Steps[0].File)}
-	}), nil
-}
-
 // Pickable lists the pictures of the folder of the sequence's first step
 // that are not steps of it, by name.
 func (s *SequenceService) Pickable(id int64) ([]api.FileRow, error) {

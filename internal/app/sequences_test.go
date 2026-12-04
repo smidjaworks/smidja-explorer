@@ -291,20 +291,11 @@ func TestMadeNames(t *testing.T) {
 	}
 }
 
-func TestTheSidebarListsAFoldersSequencesAndTheFilmPicks(t *testing.T) {
+func TestTheFilmPicksAndAnswers(t *testing.T) {
 	s := newSeqLib(t)
 	s.images(t, map[string]int{"knight_rough.png": 0, "knight_final.png": 1, "Other.png": 2, "another.png": 3})
 	s.pass(t)
-	got, err := s.api.In(s.dir)
-	must(t, err)
 	knight := s.of(t, "knight_rough.png")
-	want := []api.SequenceBrief{{ID: knight.ID, Name: "knight", State: api.SequenceSuggested, Steps: 2, First: int64(s.ids["knight_rough.png"])}}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("in the folder: %+v; want %+v", got, want)
-	}
-	if none, err := s.api.In(filepath.Join(s.dir, "nowhere")); err != nil || len(none) != 0 {
-		t.Errorf("a folder not in the library: %+v %v", none, err)
-	}
 	rows, err := s.api.Pickable(knight.ID)
 	must(t, err)
 	if len(rows) != 2 || rows[0].Name != "another.png" || rows[1].Name != "Other.png" {
@@ -317,5 +308,45 @@ func TestTheSidebarListsAFoldersSequencesAndTheFilmPicks(t *testing.T) {
 	must(t, s.api.NotSequence(knight.ID))
 	if gone, err := s.api.Get(knight.ID); err != nil || gone != nil {
 		t.Errorf("a sequence gone: %+v %v", gone, err)
+	}
+}
+
+func TestTheSequencesTabListsEverySuggestionTheSurestFirst(t *testing.T) {
+	s := newSeqLib(t)
+	s.images(t, map[string]int{
+		"knight_rough.png": 0, "knight_lines.png": 1, "knight_final.png": 3, "elf_sketch.png": 50, "elf_final.png": 52, "photo.png": 0,
+	})
+	s.pass(t)
+	page, err := s.api.Suggested(tctx, api.SequenceQuery{}, 0, 0)
+	must(t, err)
+	if page.Total != 2 || page.All != 2 || len(page.Groups) != 2 || !reflect.DeepEqual(page.Folders, []api.SequenceFolder{{Path: s.dir, Count: 2}}) {
+		t.Fatalf("the page: %+v", page)
+	}
+	for _, g := range page.Groups {
+		if g.Folder != s.dir || (g.Sure != api.SureAlmost && g.Sure != api.SureLikely) || len(g.Sequence.Steps) < 2 {
+			t.Errorf("a suggestion: %+v", g)
+		}
+	}
+	if n, err := s.api.SuggestedCount(); err != nil || n != 2 {
+		t.Errorf("the count: %d %v", n, err)
+	}
+	byName, err := s.api.Suggested(tctx, api.SequenceQuery{Sort: api.SequenceSortName, Desc: true}, 0, 1)
+	must(t, err)
+	if byName.Total != 2 || len(byName.Groups) != 1 || byName.Groups[0].Sequence.Name != "knight" {
+		t.Errorf("by name, the last first, one: %+v", byName)
+	}
+	found, err := s.api.Suggested(tctx, api.SequenceQuery{Find: "ELF"}, 0, 0)
+	must(t, err)
+	if found.Total != 1 || found.All != 2 || found.Groups[0].Sequence.Name != "elf" {
+		t.Errorf("found elf: %+v", found)
+	}
+	none, err := s.api.Suggested(tctx, api.SequenceQuery{Folder: filepath.Join(s.dir, "nowhere")}, 0, 0)
+	must(t, err)
+	if none.Total != 0 || len(none.Groups) != 0 || none.All != 2 {
+		t.Errorf("another folder: %+v", none)
+	}
+	must(t, s.api.Confirm(page.Groups[0].Sequence.ID))
+	if n, _ := s.api.SuggestedCount(); n != 1 {
+		t.Errorf("after Confirm, %d left; want 1", n)
 	}
 }
