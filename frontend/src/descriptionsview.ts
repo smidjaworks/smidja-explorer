@@ -215,12 +215,6 @@ export const setFolder = (dir: number, dirPath: string): Promise<void> => requer
 export const clearAll = (): Promise<void> =>
   requery({ ...DEFAULT, sort: query.value.sort === "best" ? "newest" : query.value.sort });
 
-/** "Find descriptions like this tag" (board 111): the tab in Meaning, the tag's passage as the sentence, the best match first. */
-export function beginLike(sentence: string): void {
-  query.value = { ...DEFAULT, text: sentence, by: "meaning", sort: "best" };
-  findFocus.value++;
-}
-
 /** "Search in the descriptions" from the search field's menu, or "All descriptions" from the viewer: the tab with a search typed, or as it was. */
 export function begin(text?: string): void {
   if (text !== undefined) query.value = { ...query.value, text, sort: text.trim() === "" ? query.value.sort : "best" };

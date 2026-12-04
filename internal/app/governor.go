@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"log"
+	"slices"
 	"sync"
 	"time"
 
@@ -349,6 +350,9 @@ func (g *Governor) Fill(st *api.BackgroundState) {
 		st.Heavy, st.HeavyReason = api.BackgroundPaused, g.heavy
 	} else if st.Heavy == api.BackgroundPaused {
 		st.HeavyReason = st.Reason
+	}
+	if g.heavyRules().Mode == ModeManual && !slices.Contains(st.PausedKinds, api.JobDescribe) {
+		st.PausedKinds = slices.Sorted(slices.Values(append(slices.Clone(st.PausedKinds), api.JobDescribe)))
 	}
 	in := g.overrideAt(now)
 	st.Override, st.OverrideHolds, st.OverriddenReason, st.UntilMs = in.override, in.holds, in.past, 0

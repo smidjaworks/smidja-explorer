@@ -289,12 +289,14 @@ export function reviewCommandFor(press: KeyPress): ReviewCommand | undefined {
 
 // ---- Images for a tag (board 27) ----
 
-/** What a key asks of Images for a tag, as of Review's files (board 113, D5): tick the file under the cursor, tick every file, open it, find similar. */
-export type TagMatchCommand = "tick" | "tickAll" | "open" | "similar";
+/** What a key asks of Images for a tag, as of Review's files (board 113, D5, board 134): tick the file under the cursor, tick every file, confirm or reject, open it, find similar. */
+export type TagMatchCommand = "tick" | "tickAll" | "confirm" | "reject" | "open" | "similar";
 
 const tagMatchKeys: Readonly<Record<string, TagMatchCommand>> = {
   " ": "tick",
   "ctrl+a": "tickAll",
+  a: "confirm",
+  r: "reject",
   Enter: "open",
   "shift+s": "similar",
 };

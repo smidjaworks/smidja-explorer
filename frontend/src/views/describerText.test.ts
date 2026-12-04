@@ -117,11 +117,11 @@ describe("the description model in review (board 92)", () => {
 describe("the description model's lines of the Queue (board 93)", () => {
   it("names the cards and their failures", () => {
     const match = lineOf({ kind: "match", model: QWEN, role: "captioner:image" });
-    expect(cardName(match)).toBe("Tag checks");
+    expect(cardName(match)).toBe("Suggesting tags");
     expect(cardDetail(match)).toBe("Qwen3.5 2B");
     expect(cardName(lineOf({ kind: "resolve", model: QWEN }))).toBe("New names");
     expect(failKey(match)).toBe("match:qwen3.5-2b");
-    expect(stepText("match:qwen3.5-2b")).toBe("Tag checks");
+    expect(stepText("match:qwen3.5-2b")).toBe("Suggesting tags");
     expect(stepText("resolve:qwen3.5-2b")).toBe("New names");
   });
 

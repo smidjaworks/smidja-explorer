@@ -55,12 +55,12 @@ body{margin:0}
 <span style="color: var(--mute)">The work goes on two minutes after the full-screen program has gone, and as soon as the power is back. The status at the right of the tabs says when it is paused, and why.</span>
 <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 8px; box-shadow: 0 0 0 2px var(--text)">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Tags with a description" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Switch" label="Check the whole library against your described tags" checked="{{no}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Switch" label="Suggest tags for the whole library in the background" checked="{{no}}"></x-import>
 <span style="color: var(--mute)">When the descriptions are done and nothing else waits, the description model looks at every picture with the described tags that may fit it, as Suggest tags does. About 9 hours of the graphics card for the 46,210 pictures with a tag to check, at today's pace; then new pictures as they arrive. Off, only what you ask for is checked.</span>
 </div>
 <span style="font-size: 12px; color: var(--mute)">Outlined here only: the new part, after the pauses and before "When the window is closed" (not drawn).</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="The part's other states" style="display: block"></x-import>
-<sc-for list="{{switchStates}}" as="w" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><x-import component-from-global-scope="AtelierPaper.Switch" label="Check the whole library against your described tags" checked="{{w.on}}" disabled="{{w.disabled}}"></x-import><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 280px; min-width: 0; color: var(--mute)">{{w.text}}</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">{{w.action}}</x-import></div></div></sc-for>
+<sc-for list="{{switchStates}}" as="w" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><x-import component-from-global-scope="AtelierPaper.Switch" label="Suggest tags for the whole library in the background" checked="{{w.on}}" disabled="{{w.disabled}}"></x-import><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 280px; min-width: 0; color: var(--mute)">{{w.text}}</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">{{w.action}}</x-import></div></div></sc-for>
 </div>
 </div>
 
@@ -69,7 +69,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Could not be processed, and recent activity</span>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Could not be processed" columns="{{failCols}}" rows="{{failRows}}" style="display: flex"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Recent activity" columns="{{actCols}}" rows="{{actRows}}" style="display: flex"></x-import>
-<span style="color: var(--mute)">The failures' step picker gains Tag checks and New names, beside Descriptions. The reasons are board 85's: cut at the token limit, could not be read, refused. A server that does not answer stops all three cards, not the pictures.</span>
+<span style="color: var(--mute)">The failures' step picker gains Suggesting tags and New names, beside Descriptions. The reasons are board 85's: cut at the token limit, could not be read, refused. A server that does not answer stops all three cards, not the pictures.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The alternative: lines in the Descriptions card</span>
@@ -121,14 +121,14 @@ const models = [
   card('Tags', 'idle', 'Up to date', { detail: 'PixAI tagger v0.9', count: 'Last finished 20:05', actions: [F(6)] }),
   card('Descriptions', 'idle', 'Up to date', { detail: Q, count: 'Last finished 21:10' }),
   card('Descriptions for search by meaning', 'idle', 'Up to date', { detail: 'Qwen3 Embedding', count: '12,040 of 12,040 described' }),
-  card('Tag checks', 'working', 'Working', { detail: Q, count: '36 of 312', value: 36, max: 312, now: 'Suggest tags on the 420 files you picked', actions: [F(2)], edge: true }),
+  card('Suggesting tags', 'working', 'Working', { detail: Q, count: '36 of 312', value: 36, max: 312, now: 'Suggest tags on the 420 files you picked', actions: [F(2)], edge: true }),
   card('New names', 'idle', 'Up to date', { detail: Q, count: 'Last finished 19:40', edge: true }),
 ];
 const states = [
-  card('Tag checks', 'working', 'Working', { detail: Q, count: '36 of 312', value: 36, max: 312, now: 'Suggest tags on the 420 files you picked', actions: [F(2)], note: 'Suggest tags: Done of Total as suggest.progress counts them; the line says what asked.' }),
-  card('Tag checks', 'working', 'Working', { detail: Q, count: '80 of 214', value: 80, max: 214, now: 'Find images for "rim light": its best 214', note: 'Find images for this tag; several runs in a row add up, the line names the last.' }),
-  card('Tag checks', 'working', 'Working', { detail: Q, count: '12,400 of 46,210', value: 12400, max: 46210, now: 'The whole library, as nothing else waits · 41 described tags', note: 'Only with the switch on (Settings › Background work), after the descriptions.' }),
-  card('Tag checks', 'idle', 'Nothing asked', { detail: Q, count: 'Last finished 21:40', note: 'The switch off and nothing asked: "Nothing asked", not "Up to date", since the library is not checked.' }),
+  card('Suggesting tags', 'working', 'Working', { detail: Q, count: '36 of 312', value: 36, max: 312, now: 'Suggest tags on the 420 files you picked', actions: [F(2)], note: 'Suggest tags: Done of Total as suggest.progress counts them; the line says what asked.' }),
+  card('Suggesting tags', 'working', 'Working', { detail: Q, count: '80 of 214', value: 80, max: 214, now: 'Find images for "rim light": its best 214', note: 'Find images for this tag; several runs in a row add up, the line names the last.' }),
+  card('Suggesting tags', 'working', 'Working', { detail: Q, count: '12,400 of 46,210', value: 12400, max: 46210, now: 'The whole library, as nothing else waits · 41 described tags', note: 'Only with the switch on (Settings › Background work), after the descriptions.' }),
+  card('Suggesting tags', 'idle', 'Nothing asked', { detail: Q, count: 'Last finished 21:40', note: 'The switch off and nothing asked: "Nothing asked", not "Up to date", since the library is not checked.' }),
   card('New names', 'working', 'Working', { detail: Q, count: '1,204 of 3,310', value: 1204, max: 3310, now: 'Files with a new name not asked about; new files as they arrive', actions: [F(1)], note: 'The resolver\'s cursor over the library: files whose new names the model has not answered.' }),
   card('New names', 'waiting', 'Waiting for the model server to start', { detail: Q, count: '2,106 due', now: 'Loading the model; up to two minutes', note: 'The server\'s waits show on all three cards of the model alike (board 85).' }),
   card('New names', 'held', held, { detail: Q, reason: 'since 20:14', count: '1,204 of 3,310', value: 1204, max: 3310, actions: [RN], note: 'Held and paused with the description model: the models\' one pause, Run now asks first.' }),
@@ -138,18 +138,18 @@ const side = ['Folders', 'Files', 'Tags', 'Data and thumbnails', 'Storage', 'Mod
 const switchStates = [
   { on: false, disabled: true, text: 'Needs a description model.', action: 'Open Models' },
   { on: false, disabled: true, text: 'No tag has a description yet. A described tag is checked against its description.', action: 'Manage tags' },
-  { on: true, disabled: false, text: '12,400 of 46,210 pictures checked. The Queue\'s Tag checks card shows how far.', action: 'Open the Queue' },
+  { on: true, disabled: false, text: '12,400 of 46,210 pictures looked at. The Queue\'s Suggesting tags card shows how far.', action: 'Open the Queue' },
 ];
 const col = (key, label, o) => Object.assign({ key, label }, o || {});
 const failCols = [col('file', 'File', { width: 'minmax(0, 1fr)' }), col('step', 'Step', { width: '96px' }), col('reason', 'Reason', { width: 'minmax(0, 1.2fr)' })];
 const failRows = [
-  { key: 'a', cells: ['crowd_market_11.jpg', 'Tag checks', 'The answer was cut at the token limit'] },
-  { key: 'b', cells: ['noise_test.png', 'Tag checks', 'The answer could not be read'] },
+  { key: 'a', cells: ['crowd_market_11.jpg', 'Suggesting tags', 'The answer was cut at the token limit'] },
+  { key: 'b', cells: ['noise_test.png', 'Suggesting tags', 'The answer could not be read'] },
   { key: 'c', cells: ['scan_0412.jpg', 'New names', 'The answer could not be read'] },
 ];
 const actCols = [col('ended', 'Ended', { width: '56px', mono: true }), col('work', 'Work', { width: '96px' }), col('what', 'What happened', { width: 'minmax(0, 1fr)' })];
 const actRows = [
-  { key: 'a', cells: ['21:40', 'Tag checks', '312 pictures; 2 failed'] },
+  { key: 'a', cells: ['21:40', 'Suggesting tags', '312 pictures; 2 failed'] },
   { key: 'b', cells: ['19:40', 'New names', '640 files; 1 failed'] },
 ];
 const rules = [
@@ -171,7 +171,7 @@ const goSide = [
 ];
 const decide = [
   { n: 'Q1', text: 'Two cards of their own, rather than lines in the Descriptions card?', rec: 'two cards: they count and fail apart, one card per kind of work (board 61), and Descriptions keeps its one count.' },
-  { n: 'Q2', text: 'Named "Tag checks" and "New names"?', rec: 'yes: short nouns, as Tags and Descriptions are.' },
+  { n: 'Q2', text: 'Named "Tag checks" and "New names"?', rec: 'yes: short nouns, as Tags and Descriptions are. Renamed Suggesting tags on board 134, D4, with the switch, so asking the description model has one name.' },
   { n: 'Q3', text: 'Shown only while a description model is in use?', rec: 'yes.' },
   { n: 'Q4', text: 'The whole-library switch in Settings › Background work, under its own heading "Tags with a description"?', rec: 'yes: it is about the card\'s time, beside the pauses; not in Settings › Tags nor in Models.' },
   { n: 'Q5', text: 'Its words: "Check the whole library against your described tags", off at first, the time for the library in its line?', rec: 'yes (ADR 0036).' },

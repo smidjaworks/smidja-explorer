@@ -45,7 +45,7 @@ function columns(meaning: boolean): TableColumn<Column>[] {
     { key: "model", label: t("descriptions.col.model"), width: "110px" },
     { key: "made", label: t("descriptions.col.made"), width: "110px", align: "end", mono: true },
   ];
-  if (meaning) cols.push({ key: "score", label: t("descriptions.col.score"), width: "64px", align: "end", mono: true });
+  if (meaning) cols.push({ key: "score", label: t("descriptions.col.score"), width: "96px", align: "end", mono: true });
   return cols;
 }
 const PICTURE = 24; // the height of a row's picture (board 96)

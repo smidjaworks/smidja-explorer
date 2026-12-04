@@ -3,6 +3,7 @@ package libtest
 import (
 	"errors"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -220,5 +221,34 @@ func testTagMediaAndTheFileKind(t *testing.T, l Store) {
 	must(t, err)
 	if len(in) != 2 || in[0].Kind != c.KindImage || in[1].Kind != c.KindVideo {
 		t.Errorf("the merge read the kinds %+v", in)
+	}
+}
+
+func testAnswersByProducer(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	knight, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "knight"})
+	snow, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "snow"})
+	for _, f := range []c.FileID{a, b, cc} {
+		must(t, saveMerge(l, f, c.MergeResult{Assignments: []c.TagAssignment{
+			{File: f, Tag: knight, State: c.TagSuggested, Confidence: 0.6, Producers: []string{c.ProducerCaptionMatch, "tagger"}},
+		}}))
+	}
+	must(t, l.SetState(ctx, 0, []c.FileID{a}, knight, c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, []c.FileID{b}, knight, c.TagRejected))
+	must(t, l.SetState(ctx, 0, []c.FileID{a}, snow, c.TagConfirmed)) // by hand: not the producer's
+	got, err := l.AnsweredBy(ctx, c.ProducerCaptionMatch)
+	must(t, err)
+	if len(got) != 2 || got[0].File != a || got[0].State != c.TagConfirmed || got[1].File != b || got[1].State != c.TagRejected {
+		t.Fatalf("got %+v, want knight confirmed on a and rejected on b (cc only suggested, snow by hand)", got)
+	}
+	if got[0].Tag != knight || !slices.Contains(got[1].Producers, c.ProducerCaptionMatch) {
+		t.Errorf("got %+v, want the tag and its producers", got)
+	}
+	must(t, l.MarkDeleted(ctx, []c.FileID{b}, time.Unix(100, 0)))
+	if got, err = l.AnsweredBy(ctx, c.ProducerCaptionMatch); err != nil || len(got) != 1 {
+		t.Errorf("after a deletion: got %+v, %v, want a's alone", got, err)
+	}
+	if got, err = l.AnsweredBy(ctx, c.ProducerSidecar); err != nil || len(got) != 0 {
+		t.Errorf("another producer: got %+v, %v, want none", got, err)
 	}
 }

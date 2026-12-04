@@ -59,11 +59,3 @@ export function drop(tag: number): void {
   const now = suggested.value;
   if (now) suggested.value = { ...now, tags: { ...now.tags, tags: now.tags.tags.filter((l) => l.tag !== tag) } };
 }
-
-/** The passage of a tag as the text model reads it (Go's tagtext.Passage): "name (other names): description". */
-export function passageOf(tag: api.Tag): string {
-  const others = tag.aliases ?? [];
-  const head = others.length > 0 ? `${tag.name} (${others.join(", ")})` : tag.name;
-  const text = tag.description.trim();
-  return text === "" ? head : `${head}: ${text}`;
-}
