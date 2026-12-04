@@ -172,7 +172,22 @@ func (w *audited) CreateNew(ctx context.Context, path string) (out c.NewFile, er
 	return &newFile{w: w, ctx: ctx, inner: out, path: path}, nil
 }
 
-// newFile records the commit or abandon of a file CreateNew made.
+// ReplaceOwn is recorded as a create is, under its own op: its commit is
+// the line before and after the app's own file is written over (ADR 0061
+// §5.4).
+func (w *audited) ReplaceOwn(ctx context.Context, path, md5 string) (out c.NewFile, err error) {
+	err = w.change(ctx, "replace", at{path: path}, false, func() (int64, error) {
+		out, err = w.inner.ReplaceOwn(ctx, path, md5)
+		return 0, err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &newFile{w: w, ctx: ctx, inner: out, path: path}, nil
+}
+
+// newFile records the commit or abandon of a file CreateNew or ReplaceOwn
+// made.
 type newFile struct {
 	w     *audited
 	ctx   context.Context

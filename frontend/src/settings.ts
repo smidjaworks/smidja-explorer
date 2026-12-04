@@ -127,6 +127,16 @@ export async function setShowHidden(on: boolean): Promise<void> {
   });
 }
 
+/** Whether this app's own metadata files (picture.png.reflib.json) are listed (board 118, panel 9). Off until the settings have been read. */
+export function showAppFiles(): boolean {
+  return s.info.value?.settings?.showAppFiles ?? false;
+}
+
+/** Stores the switch for this app's metadata files; once the Go side has it, the open folder is read again. */
+export async function setShowAppFiles(on: boolean): Promise<void> {
+  await updateSettings({ showAppFiles: on }, () => s.reloadShown());
+}
+
 /** Stores the switch. It shows the new state only once the Go side has it. */
 export async function setAllowDelete(on: boolean): Promise<void> {
   await updateSettings({ allowDelete: on });

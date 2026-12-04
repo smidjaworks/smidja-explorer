@@ -28,6 +28,14 @@
         "name": "sketch",
         "kind": "meta",
         "by": "accepted"
+      },
+      {
+        "name": "Shen He",
+        "kind": "character",
+        "by": "hand",
+        "series": [
+          "Genshin Impact"
+        ]
       }
     ],
     "suggestions": [

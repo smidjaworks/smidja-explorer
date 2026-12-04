@@ -37,6 +37,9 @@ func MarkHidden(string) error { return ErrNotImplemented }
 // Hidden reports whether a listing entry is a dot file.
 func Hidden(info fs.FileInfo) bool { return strings.HasPrefix(info.Name(), ".") }
 
+// ReadOnly reports whether the owner may not write the entry.
+func ReadOnly(info fs.FileInfo) bool { return info.Mode().Perm()&0o200 == 0 }
+
 func (native) Places() ([]contracts.Place, error) {
 	return append(knownDirs(), contracts.Place{Kind: "drive", Name: "/", Path: "/"}), nil
 }
@@ -262,3 +265,59 @@ func (native) ClipboardImage() ([]byte, error) { return nil, nil }
 // TakeFileDrops does nothing here: elsewhere the web view takes the files
 // dragged over it itself.
 func TakeFileDrops(uintptr, FileDrag) (stop func(), err error) { return func() {}, nil }
+
+// ReplaceOwn writes a part as CreateNew does; its Commit checks the MD5 of
+// the file at path and renames the part over it. These systems have no
+// rename by handle, so the check and the rename are two steps.
+func (disk) ReplaceOwn(_ context.Context, path, md5 string) (contracts.NewFile, error) {
+	part, err := partName(path)
+	if err != nil {
+		return nil, err
+	}
+	f, err := os.OpenFile(part, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if err != nil {
+		return nil, err
+	}
+	return &ownFile{newFile: newFile{f: f, path: path}, md5: md5}, nil
+}
+
+// ownFile is a part that replaces a file of the app's own on Commit.
+type ownFile struct {
+	newFile
+	md5 string
+}
+
+func (n *ownFile) Commit() error {
+	if n.done {
+		return errors.New("replace: the file was committed or abandoned")
+	}
+	n.done = true
+	err := n.f.Sync()
+	if cerr := n.f.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil {
+		err = sameMD5(n.path, n.md5)
+	}
+	if err == nil {
+		err = os.Rename(n.f.Name(), n.path)
+	}
+	if err != nil {
+		_ = os.Remove(n.f.Name()) // the part this call made
+		return fmt.Errorf("replace %s: %w", n.path, err)
+	}
+	return nil
+}
+
+// sameMD5 checks the file at path has the MD5 want.
+func sameMD5(path, want string) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = f.Close() }()
+	if sum, err := md5Of(f); err != nil || sum != want {
+		return errors.Join(contracts.ErrChangedSince, err)
+	}
+	return nil
+}

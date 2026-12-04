@@ -466,7 +466,7 @@ func TestSeqCarriesOverARestart(t *testing.T) {
 var opOf = map[string]string{
 	"List": "list", "Stat": "stat", "Walk": "walk", "Open": "open", "ReadOrigin": "origin", "Watch": "watch",
 	"HandOver": "hand-over", "MakeDir": "mkdir", "Rename": "rename", "CopyFile": "copy", "MoveFile": "move",
-	"RemoveEmptyDir": "rmdir", "Trash": "trash", "Restore": "restore", "CreateNew": "create",
+	"RemoveEmptyDir": "rmdir", "Trash": "trash", "Restore": "restore", "CreateNew": "create", "ReplaceOwn": "replace",
 	"OpenWithSystem": "open-with", "Reveal": "reveal", "Icon": "icon",
 }
 

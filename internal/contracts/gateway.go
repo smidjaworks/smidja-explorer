@@ -82,6 +82,14 @@ type Files interface {
 	// CreateNew writes a new file at path: under a part name of its own,
 	// made only if free, and given path on Commit only if path is free.
 	CreateNew(ctx context.Context, path string) (NewFile, error)
+	// ReplaceOwn writes a file over one the app wrote itself and recorded
+	// (a metadata file, ADR 0061 §5.4; the one exception to ADR 0033): the
+	// part is written as CreateNew writes it, and Commit gives it path only
+	// while the file there still has the MD5 given, the one the app
+	// recorded when it wrote it. The file replaced is gone, not in the bin.
+	// Commit says ErrChangedSince when the file there differs, and an error
+	// for fs.ErrNotExist when nothing is there; the part is then dropped.
+	ReplaceOwn(ctx context.Context, path, md5 string) (NewFile, error)
 
 	// OpenWithSystem opens a file with the program the system has for its
 	// type, as a double click in the file manager does. A file that is not
@@ -113,6 +121,9 @@ type Entry struct {
 	// anything else, or when it cannot be read.
 	Target string
 	Hidden bool // hidden or a system entry (ADR 0020)
+	// ReadOnly says the system marks it read-only: the app writes no
+	// metadata file into such a folder nor over such a file (ADR 0061 §5).
+	ReadOnly bool
 }
 
 // ReadFile is a file open to read.
@@ -156,6 +167,7 @@ const (
 	ByDrop      = "ui.drop"   // files dragged in from Explorer
 	ByBrowse    = "ui.browse" // what a screen reads: a folder's listing, a pin, an icon, a preview
 	ByExport    = "ui.export"
+	ByMetadata  = "ui.metadata-files" // metadata files written beside the pictures (ADR 0061 §5)
 	BySaveList  = "ui.save-list"
 	BySaveImage = "ui.save-image" // an image searched with from outside the library, saved to a folder (ADR 0055)
 	ByImport    = "job.import"

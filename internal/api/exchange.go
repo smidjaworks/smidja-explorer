@@ -36,7 +36,7 @@ const (
 	ReasonExportInLibrary = "export_in_library" // values: path; the export is not written into a library folder
 	ReasonExportUnread    = "export_unread"     // values: path, detail
 	ReasonExportUnwritten = "export_unwritten"  // values: path, detail
-	ReasonExchangeBusy    = "exchange_busy"     // an export or an import runs
+	ReasonExchangeBusy    = "exchange_busy"     // an export, an import or a writing of metadata files runs
 	ReasonNoUnmatched     = "no_unmatched"      // no import left files not found
 )
 
@@ -109,8 +109,9 @@ type Exchange struct {
 	Held      string `json:"held"` // why it waits: a BackgroundState reason; empty while it runs
 	StartedMs int64  `json:"startedMs"`
 	// The result, once done or stopped.
-	Export *ExportResult `json:"export"`
-	Import *ImportResult `json:"import"`
+	Export   *ExportResult   `json:"export"`
+	Import   *ImportResult   `json:"import"`
+	Metadata *MetadataResult `json:"metadata"`
 	// Failure is why it failed: an error the UI words as any other.
 	Failure *APIError `json:"failure"`
 }

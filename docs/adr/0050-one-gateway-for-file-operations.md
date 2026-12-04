@@ -48,6 +48,11 @@ type Files interface {
 	// CreateNew writes a new file at path: under a part name of its own,
 	// made only if free, and given path on Commit only if path is free.
 	CreateNew(ctx context.Context, path string) (NewFile, error)
+	// ReplaceOwn writes over a file of the app's own (its metadata files,
+	// 0061 §5.4): on Commit, only while the file at path still has the MD5
+	// the app recorded when it wrote it (ErrChangedSince), and is no
+	// read-only file, folder or link.
+	ReplaceOwn(ctx context.Context, path, md5 string) (NewFile, error)
 
 	// Hand-offs to the system.
 	OpenWithSystem(ctx context.Context, path string) error
@@ -55,7 +60,7 @@ type Files interface {
 	Icon(ctx context.Context, name string, size int) ([]byte, error)
 }
 
-// NewFile is a file being written by CreateNew.
+// NewFile is a file being written by CreateNew or ReplaceOwn.
 type NewFile interface {
 	io.Writer
 	Commit() error // ErrNameTaken when path was taken meanwhile; the part is dropped
@@ -68,6 +73,7 @@ type NewFile interface {
 - **`ErrAuditUnwritten`** is in `contracts` beside the other errors of the gateway. The sources take `Files` itself: they read the origin, the folder and the sidecars through it.
 - **The guards of 0033 move with the methods**, unchanged: the bin checked per volume, the shell's questions never answered with yes, no replace on copy, move or rename, the source checked after a move.
 - **`CreateNew` closes the holes the export's old part file had** (emptying an owner's `<name>.part`, and a rename that replaced): the part's name is new for each call (`<name>.<random>.part`) and made with `CREATE_NEW`, held open without sharing, so an owner's file is never emptied; `Commit` flushes it and renames it by its handle (`SetFileInformationByHandle`, `FileRenameInfo` with `ReplaceIfExists` false), so nothing that took the name is replaced; `Abandon` marks the part deleted by the same handle (`FileDispositionInfo`), never by name. Other systems make the part with `O_EXCL` and commit it with a hard link, which fails rather than replace.
+- **`ReplaceOwn` is the one change that writes over a file**, and only a file of the app's own ([0033](0033-deleting-is-an-option-with-guards.md)'s one exception): its part file is made as `CreateNew`'s; `Commit` opens the file at the path for itself alone (no sharing, `FILE_FLAG_OPEN_REPARSE_POINT`), refuses a folder, a link or a read-only file (`ErrDenied`) and a file whose MD5 is no longer the one the caller recorded (`ErrChangedSince`), then renames that file aside and the part to its name, both by handle, and marks the old one deleted by its handle; a rename that fails puts the old one back. It is logged as `replace`, then `commit`.
 - **The actor** rides on the context: `contracts.WithActor(ctx, Actor{By, Action, Job})`, or `contracts.Acting(ctx, by, job)` with a new action; `contracts.ActorOf` reads it, `By` `unknown` when there is none. `By` names the caller, one of the `contracts.By…` names: `ui.rename`, `ui.new-folder`, `ui.delete`, `ui.undo`, `ui.open` (open with the system's program, show in Explorer), `ui.drop`, `ui.browse` (what a screen reads: listings, pins, icons, thumbnails asked for), `ui.export`, `ui.save-list`, `job.scan`, `job.watch`, `job.transfer`, `job.thumbnail`, `job.sources`, `job.hash`, `job.describe`, `job.compare`, `job.import`, `job.models` (the models folder, unrecorded by §6), `app.start`. `Action` is one ID for everything one owner's action or one job's pass does, `a<the run's start in Unix ms>-<a count>`; `Job` is the job's kind from the Queue (0048). A UI service makes the actor where the call arrives; a job makes one per pass (a walk, a batch of the thumbnails, a turn of the describe jobs, a pass of the sources or the hashing, a batch of a watch's changes). Work an action hands to a goroutine of its own (a thumbnail made for a screen, an export, a transfer) carries the action's actor there; a transfer started by undo runs under the undo's action. A change without an actor is written as `unknown` and said once per op in `reflib.log`.
 - **What stays out**: `CheckName` stays on `Platform` (it touches no file). `FreeSpace` and `DriveKind` stay on `Platform`; they read a drive, not a file.
 
@@ -112,7 +118,7 @@ One JSON object per line, in `logs/files.jsonl` in the data folder:
 
 | Class     | Methods                                                                                                                    | Recorded                                                                   |
 |-----------|----------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------|
-| Changes   | `MakeDir`, `Rename`, `CopyFile`, `MoveFile`, `RemoveEmptyDir`, `Trash`, `Restore`, `CreateNew` with `Commit` and `Abandon` | **Always.** Not a setting                                                  |
+| Changes   | `MakeDir`, `Rename`, `CopyFile`, `MoveFile`, `RemoveEmptyDir`, `Trash`, `Restore`, `CreateNew` and `ReplaceOwn` with `Commit` and `Abandon` | **Always.** Not a setting                                                  |
 | Hand-offs | `OpenWithSystem`, `Reveal`                                                                                                 | Always (a program opened on a file may change it). `Icon` counts as a read |
 | Reads     | `List`, `Stat`, `Walk`, `Open`, `ReadOrigin`, `Watch`, `HandOver`, `Icon`                                                  | A setting: **Off** (default), **Counted**, **Every read**                  |
 
@@ -141,6 +147,7 @@ The gateway is for the owner's files. The app's own:
 | The export's scratch: its file lines, gathered before the header that counts them                                                                           | No: a file made new in the data folder (`app/scratch.go`) and removed when the export ends; a scratch left by an export the app ended in the middle of is removed at the next start                                         | The app's own, never in the owner's folder                                                                                                |
 | The stand-ins ([0056](0056-stand-in-images-for-more-formats.md)): the picture an adapter makes of a file the worker does not decode, for the worker to read | No: written to the data folder's `standins\` (`app/scratch.go`), removed a minute after their last use, at shutdown and at the next start. The original they are made from is read through the gateway's `Open`             | The app's own, never in the owner's folder                                                                                                |
 | Moving the models folder (`models/move.go`), old model files to the bin (`models/files.go:100`), moving the data folder (`app/movedata.go`)                 | No, as now                                                                                                                                                                                                                  | The owner's choice: these are the app's own folders, moved or cleared at the owner's request, and are not recorded with the owner's files |
+| The metadata files beside the pictures ([0061](0061-sequences-and-metadata-files.md) §5) | **Yes, area `owner`**, through `CreateNew` and, for the app's own files written again, `ReplaceOwn` | They write into the owner's folders, when asked |
 | The export and "Save the list"                                                                                                                              | **Yes, area `owner`**, through `CreateNew`                                                                                                                                                                                  | They write into a folder the owner chose                                                                                                  |
 
 The gateway is told the data folder and the models folder (`audit.Options.Own`); a call whose every path is inside them is not recorded, and a path inside neither is `owner`. The models folder's own moves, copies and trash go through the same `Files`, unrecorded by this rule.
@@ -172,7 +179,7 @@ The existing `os.Remove`, `os.RemoveAll`, `windows.DeleteFile` and bin patterns 
 
 ### 8. Testing
 
-- **A conformance suite**, `internal/platform/filestest` (shared code, not `_test` files, as `libtest`): every method's behaviour (no replace, `CreateNew` never empties a file of the part's name, `Commit` refuses a taken name, `RemoveEmptyDir` refuses a full folder, a walk sees links without following them), run against the real implementation in `t.TempDir()` and against the fake.
+- **A conformance suite**, `internal/platform/filestest` (shared code, not `_test` files, as `libtest`): every method's behaviour (no replace, `CreateNew` never empties a file of the part's name, `Commit` refuses a taken name, `ReplaceOwn` refuses a file changed since and makes none, `RemoveEmptyDir` refuses a full folder, a walk sees links without following them), run against the real implementation in `t.TempDir()` and against the fake.
 - **The fake**, `platform.FakeFiles`, keeps a tree in memory and records every call with its actor. Tests of the code that reads and changes the owner's files may use it; most use `platform.Fake`, which answers `Files` on the real disk of a test's temporary folder, with the recycle bin, watches, origins and hand-offs played from its fields, and records each call with its actor as `FakeFiles` does.
 - **The audit's tests**: every change writes `begin` and `end`; a log that cannot be written refuses the change and leaves the files as they were; levels; the counted reads; rotation at the limit with ten kept; `seq` carries over a restart. The reader (§11) on logs that cross rotations, with a partial last line, and while the log rotates. One test walks the methods of `contracts.Files` by reflection and fails when the decorator does not record one, so a new method cannot skip the log.
 - **A test without an actor fails**: both fakes, `FakeFiles` and `Fake`, refuse a call whose context names none (`platform.ErrNoActor`; a hand-over, which returns no error, stops the test), and record every call with its actor, so every caller is named.

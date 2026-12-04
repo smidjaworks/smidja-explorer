@@ -7,6 +7,7 @@ import type { JSX } from "preact";
 import * as act from "../actions";
 import { canPaste } from "../clipboard";
 import * as describing from "../describing";
+import * as meta from "../metafiles";
 import * as suggesting from "../suggesting";
 import { listsCollection } from "../filter";
 import { t } from "../i18n";
@@ -55,6 +56,7 @@ type MenuCommand =
   | "describe"
   | "suggest"
   | "makeSequence"
+  | "metadataFiles"
   | FolderCommand
   | UndoCommand
   | CollectionPick
@@ -106,7 +108,7 @@ const describeItems = (): MenuEntry<MenuCommand>[] =>
 const suggestItems = (): MenuEntry<MenuCommand>[] =>
   suggesting.offered() ? [{ value: "suggest", label: t("action.suggestTags") }] : [];
 
-/** Tags, Add to favourites and Add to a collection ›, Suggest tags and Describe now, while a file is selected (boards 41, 83, 91). */
+/** Tags, Add to favourites and Add to a collection ›, Suggest tags, Describe now and Write metadata files…, while a file is selected (boards 41, 83, 91, 118). */
 function tagItems(): MenuEntry<MenuCommand>[] {
   if (act.selectedFiles().length === 0) return [];
   return [
@@ -117,6 +119,7 @@ function tagItems(): MenuEntry<MenuCommand>[] {
     ...sequenceItems(),
     ...suggestItems(),
     ...describeItems(),
+    { value: "metadataFiles", label: t("metafiles.menu") },
   ];
 }
 
@@ -231,6 +234,7 @@ function choose(command: MenuCommand, onEntry: boolean): void {
   else if (command === "describe") void describing.describeNow(act.selectedFiles());
   else if (command === "suggest") void suggesting.suggestTags(act.selectedFiles());
   else if (command === "makeSequence") act.makeSequence();
+  else if (command === "metadataFiles") meta.openFiles(act.selectedFiles());
   else act.run(command);
 }
 

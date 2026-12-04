@@ -35,6 +35,7 @@ export type Caller =
   | "ui.undo"
   | "ui.drop"
   | "ui.export"
+  | "ui.metadata-files"
   | "ui.save-list"
   | "job.transfer"
   | "job.import"
@@ -50,6 +51,7 @@ export const CALLERS: readonly Caller[] = [
   "ui.undo",
   "ui.drop",
   "ui.export",
+  "ui.metadata-files",
   "ui.save-list",
   "job.transfer",
   "job.import",

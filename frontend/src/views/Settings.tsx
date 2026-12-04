@@ -168,6 +168,11 @@ function Folders(): JSX.Element {
         checked={set.showHidden()}
         onChange={(on) => void set.setShowHidden(on)}
       />
+      <Checkbox
+        label={t("settings.showAppFiles")}
+        checked={set.showAppFiles()}
+        onChange={(on) => void set.setShowAppFiles(on)}
+      />
     </section>
   );
 }

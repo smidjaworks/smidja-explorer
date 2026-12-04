@@ -44,11 +44,7 @@ func (k *Core) turnFiles(ctx context.Context, st c.Step, back bool) (api.UndoRes
 	if err != nil {
 		return api.UndoResult{}, storeError(err, errStepUnknown())
 	}
-	turn, ok := fileTurns[st.Action]
-	if !ok {
-		return api.UndoResult{}, errStepUnknown()
-	}
-	r, err := turn(k, ctx, paths, back)
+	r, err := k.turnStep(ctx, st, paths, back)
 	if err != nil {
 		return r, err
 	}
@@ -66,6 +62,18 @@ func (k *Core) turnFiles(ctx context.Context, st c.Step, back bool) (api.UndoRes
 	}
 	r.Step, r.State = stepOut(st), string(st.State)
 	return r, nil
+}
+
+// turnStep undoes or does again a file step by its action.
+func (k *Core) turnStep(ctx context.Context, st c.Step, paths []c.PathChange, back bool) (api.UndoResult, error) {
+	if st.Action == stepMetadata {
+		return k.turnMetadata(ctx, st, paths, back)
+	}
+	turn, ok := fileTurns[st.Action]
+	if !ok {
+		return api.UndoResult{}, errStepUnknown()
+	}
+	return turn(k, ctx, paths, back)
 }
 
 // ends is where a path is now and where it goes.
