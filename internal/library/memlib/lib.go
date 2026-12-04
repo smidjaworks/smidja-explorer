@@ -102,7 +102,8 @@ type Library struct {
 	taggings    map[string]map[c.TagID]bool // the copies of imports waiting for their tags (ADR 0052); made on first use
 	palettes    map[c.FileID]c.Palette      // each file's palette (ADR 0057); made on first use
 
-	phase4 // the models, their roles and the classifier's tables (ADR 0047); models.go
+	phase4    // the models, their roles and the classifier's tables (ADR 0047); models.go
+	seqTables // the sequences (ADR 0061); sequences.go
 
 	changes changes.Teller // tells each write's areas (ADR 0051)
 }
@@ -150,6 +151,7 @@ func New() *Library {
 		views:       map[c.ViewID]memView{},
 	}
 	l.phase4 = newPhase4()
+	l.seqTables = newSeqTables()
 	l.seedMedia()
 	return l
 }
@@ -527,6 +529,7 @@ func (l *Library) dropFile(id c.FileID) {
 	maps.DeleteFunc(l.inColl, func(k member, _ memberRow) bool { return k.file == id })
 	delete(l.reads, id)
 	l.dropAnswers(id)
+	l.dropSeqFile(id)
 	l.dropPhase4File(id)
 	l.dropFileRows(id)
 }

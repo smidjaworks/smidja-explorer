@@ -117,6 +117,8 @@ type FileRow struct {
 	// file the worker read itself. The tile shows the format on its badge
 	// (board 81, ADR 0056).
 	StandIn string `json:"standIn"`
+	// Sequence is the file's step of a sequence (ADR 0061); nil for none.
+	Sequence *SequenceMark `json:"sequence"`
 }
 
 type Source struct {

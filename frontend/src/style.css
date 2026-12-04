@@ -900,6 +900,32 @@ textarea {
   width: 100%;
 }
 
+/* The sequence's strip (board 117): its heading over the steps, hidden in full screen as the folder's. */
+.viewer__sequence {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+
+.viewer__steps {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  overflow: hidden;
+}
+
+.viewer--full-screen .viewer__sequence {
+  display: none;
+}
+
+/* A step only suggested for a confirmed sequence (board 117): dashed, as a suggested chip. */
+.viewer__thumb.is-offered .ap-tile__img {
+  outline: 1px dashed var(--mute);
+  outline-offset: 2px;
+}
+
 .viewer__info {
   display: flex;
   flex: 0 0 var(--panel-side);

@@ -32,6 +32,7 @@ const (
 	aI = c.AreaSites
 	aB = c.AreaBatches
 	aU = c.AreaRules
+	aQ = c.AreaSequences
 )
 
 // writeAreas is every write of contracts.Library with the areas it must
@@ -52,6 +53,9 @@ var writeAreas = map[string]c.Area{
 	"SaveSourceRead": aI, "LinkSource": aI, "ResetSourceReads": aI, "SaveBatches": aB, "CreateBatch": aB, "LabelBatch": aB,
 	// every area
 	"MergeDuplicate": c.AreaAll, "UndoStep": c.AreaAll, "RedoStep": c.AreaAll, "ImportFiles": c.AreaAll,
+	// sequences
+	"MakeSequence": aQ, "SetSequenceSteps": aQ, "RenameSequence": aQ, "ConfirmSequence": aQ, "RejectSequence": aQ,
+	"NotStep": aQ, "SaveFoundSequences": aQ,
 	// the classifier's rules, which the classifier holds (no count)
 	"PutClassifierRule": aU, "DeleteClassifierRule": aU,
 	// no count changes
@@ -95,6 +99,7 @@ var reads = []string{
 	"SourcesOf", "SourcesUnread", "StepPaths", "Steps", "SuggestedCounts", "SuggestedTagsOf", "TableSpace", "TagLinks", "Tags", "TagsOf",
 	"Unhashed", "Descriptions", "CountDescriptions",
 	"UnhashedTwins", "Views", "Palettes", "Unpaletted", "CountUnpaletted", "PalettesLike",
+	"Sequence", "SequenceOf", "SequenceMarks", "SequencesIn", "SequenceNots", "SequenceInputs", "SequenceDirs", "CountSequences",
 }
 
 // A new method of the Library is a write in the table or a read, so a new
@@ -483,6 +488,63 @@ func aRule(tag c.TagID) c.ClassifierRule {
 	return c.ClassifierRule{Tag: tag, Model: siglip, Kind: c.RulePhrase, Weights: []float32{1}, CalibA: 1, Version: 1, FittedAt: t0}
 }
 
+// sequenceWrites are the writes of the sequences.
+var sequenceWrites = []markedWrite{
+	{"MakeSequence", func(t *testing.T, l Store, s *marksSeed) error {
+		a, b := s.file(t, l), s.file(t, l)
+		s.start()
+		_, err := l.MakeSequence(ctx, 0, c.Sequence{Name: "s", Steps: steps(a, b)})
+		return err
+	}},
+	{"SaveFoundSequences", func(t *testing.T, l Store, s *marksSeed) error {
+		a, b := s.file(t, l), s.file(t, l)
+		s.start()
+		return l.SaveFoundSequences(ctx, nil, []c.Sequence{{Name: "found", Steps: steps(a, b)}})
+	}},
+	{"SetSequenceSteps", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.sequence(t, l)
+		seq, err := l.Sequence(ctx, id)
+		must(t, err)
+		s.start()
+		return l.SetSequenceSteps(ctx, 0, id, []c.SequenceStep{seq.Steps[1], seq.Steps[0]})
+	}},
+	{"RenameSequence", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.sequence(t, l)
+		s.start()
+		return l.RenameSequence(ctx, 0, id, "renamed")
+	}},
+	{"ConfirmSequence", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.sequence(t, l)
+		s.start()
+		return l.ConfirmSequence(ctx, 0, id)
+	}},
+	{"NotStep", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.sequence(t, l)
+		seq, err := l.Sequence(ctx, id)
+		must(t, err)
+		s.start()
+		return l.NotStep(ctx, 0, id, seq.Steps[0].File)
+	}},
+	{"RejectSequence", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.sequence(t, l)
+		s.start()
+		return l.RejectSequence(ctx, 0, id)
+	}},
+}
+
+// sequence makes a suggested sequence of two new files.
+func (s *marksSeed) sequence(t *testing.T, l Store) c.SequenceID {
+	t.Helper()
+	a, b := s.file(t, l), s.file(t, l)
+	must(t, l.SaveFoundSequences(ctx, nil, []c.Sequence{{Name: "found", Steps: steps(a, b)}}))
+	seq, ok, err := l.SequenceOf(ctx, a)
+	must(t, err)
+	if !ok {
+		t.Fatal("no sequence found")
+	}
+	return seq.ID
+}
+
 // unmarkedWrites are some of the writes that mark nothing: no count may
 // change by them.
 var unmarkedWrites = []markedWrite{
@@ -534,7 +596,7 @@ var unmarkedWrites = []markedWrite{
 }
 
 // markedWrites are the writes in the order the tests call them.
-var markedWrites = slices.Concat(fileWrites, tagWrites, vocabularyWrites, siteWrites, stepWrites, ruleWrites, unmarkedWrites)
+var markedWrites = slices.Concat(fileWrites, tagWrites, vocabularyWrites, siteWrites, stepWrites, ruleWrites, sequenceWrites, unmarkedWrites)
 
 // recheck is a Recheck item of a tag on a file.
 func recheck(file c.FileID, tag c.TagID) c.ReviewItem {
@@ -581,6 +643,8 @@ func heldCounts(t *testing.T, l Store, s *marksSeed) map[string]heldCount {
 	}
 	suggested, err := l.SuggestedCounts(ctx)
 	put("suggested", c.SuggestedAreas, suggested, err)
+	sequences, err := l.CountSequences(ctx)
+	put("sequences", c.SequenceCountAreas, sequences, err)
 	for i, q := range heldViews(s) {
 		uses, err := l.CountTagUsesIn(ctx, q)
 		put(fmt.Sprintf("in view %d", i), c.InViewAreas(q), uses, err)

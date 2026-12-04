@@ -28,6 +28,7 @@ export * from "./pins";
 export * from "./review";
 export * from "./roles";
 export * from "./search";
+export * from "./sequences";
 export * from "./settings";
 export * from "./similar";
 export * from "./sources";

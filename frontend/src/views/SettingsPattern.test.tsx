@@ -62,6 +62,7 @@ describe("Settings › Viewer (board 102)", () => {
       "Metadata",
       "Description",
       "Source",
+      "Sequence",
       "Tags",
       "Collections",
       "Colours",

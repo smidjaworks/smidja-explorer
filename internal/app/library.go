@@ -126,6 +126,9 @@ func (k *Core) rows(ctx context.Context, ids []c.FileID) ([]api.FileRow, error) 
 	if err := k.withFailures(ctx, rows); err != nil {
 		return nil, err
 	}
+	if err := k.withSequences(ctx, rows); err != nil {
+		return nil, err
+	}
 	return rows, k.withTags(ctx, rows)
 }
 

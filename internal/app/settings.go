@@ -26,6 +26,7 @@ const (
 	keyTheme        = "theme"
 	keyShowHidden   = "showHidden"
 	keyDateGroups   = "dateGroups"
+	keySuggestedSeq = "suggestedSequences"
 )
 
 // themes are the themes the settings offer; the first is the default.
@@ -126,7 +127,7 @@ func runSteps(steps ...settingsStep) error {
 }
 
 // switchesOut adds the switches: deleting, the tabs, the reads in the file
-// log, hidden files and the date groups.
+// log, hidden files, the date groups and the suggested sequences' badges.
 func (k *Core) switchesOut(ctx context.Context, s *api.Settings) error {
 	return runSteps(
 		func() (err error) { s.AllowDelete, err = readSetting[bool](ctx, k.Lib, keyAllowDelete); return err },
@@ -138,6 +139,10 @@ func (k *Core) switchesOut(ctx context.Context, s *api.Settings) error {
 		},
 		func() (err error) { s.ShowHidden, err = readSetting[bool](ctx, k.Lib, keyShowHidden); return err },
 		func() (err error) { s.DateGroups, err = readSettingOr(ctx, k.Lib, keyDateGroups, true); return err },
+		func() (err error) {
+			s.SuggestedSequences, err = readSetting[bool](ctx, k.Lib, keySuggestedSeq)
+			return err
+		},
 	)
 }
 
@@ -280,6 +285,7 @@ func (s *SettingsService) Set(next api.Settings) error {
 		func() error { return k.putFileLog(ctx, next.FileLog) },
 		func() error { return k.put(ctx, keyTheme, themeOf(next.Theme)) },
 		func() error { return k.put(ctx, keyDateGroups, next.DateGroups) },
+		func() error { return k.put(ctx, keySuggestedSeq, next.SuggestedSequences) },
 		func() error { return k.putCloseAction(ctx, next.CloseAction) },
 		func() error { return k.putTagDisplay(ctx, display) },
 		func() error { return k.put(ctx, keySidebarFill, fillOf(next.SidebarTagsFill)) },
@@ -339,6 +345,7 @@ type keptPanel struct {
 	MergeHelp         bool     `json:"mergeHelp"`
 	Taggers           bool     `json:"taggers"`
 	Note              bool     `json:"note"`
+	SequenceFolded    bool     `json:"sequenceFolded,omitempty"`
 	Order             []string `json:"order,omitempty"`
 	Hidden            []string `json:"hidden,omitempty"`
 	Version           int      `json:"version,omitempty"`
@@ -359,7 +366,7 @@ func (p keptPanel) open() api.Panel {
 		File: p.File, View: p.View, Metadata: p.Metadata, Source: !p.SourceFolded, Tags: !p.TagsFolded,
 		Collections: p.Collections, Colours: !p.ColoursFolded, Description: !p.DescriptionFolded,
 		Navigator: !p.NavigatorOff, Why: p.Why, MergeHelp: p.MergeHelp, Taggers: p.Taggers, Note: p.Note,
-		Order: namesOf(p.Order), Hidden: namesOf(p.Hidden),
+		Sequence: !p.SequenceFolded, Order: namesOf(p.Order), Hidden: namesOf(p.Hidden),
 	}
 }
 
@@ -369,7 +376,7 @@ func keptOf(p api.Panel) keptPanel {
 		File: p.File, View: p.View, Metadata: p.Metadata, SourceFolded: !p.Source, TagsFolded: !p.Tags,
 		Collections: p.Collections, ColoursFolded: !p.Colours, DescriptionFolded: !p.Description,
 		NavigatorOff: !p.Navigator, Why: p.Why, MergeHelp: p.MergeHelp, Taggers: p.Taggers, Note: p.Note,
-		Order: namesOf(p.Order), Hidden: namesOf(p.Hidden), Version: panelVersion,
+		SequenceFolded: !p.Sequence, Order: namesOf(p.Order), Hidden: namesOf(p.Hidden), Version: panelVersion,
 	}
 }
 

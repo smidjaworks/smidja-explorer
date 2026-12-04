@@ -61,6 +61,7 @@ describe("reading", () => {
       mergeHelp: false,
       taggers: false,
       note: false,
+      sequence: true,
       order: [],
       hidden: [],
     };

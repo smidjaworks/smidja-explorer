@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1020" width="2000" height="1020" role="img" aria-label="Twenty parts of the Go core run in the background. Change notices, the owner and the state of the machine wake them; they list folders into library.db, make thumbnails through the worker into thumbs.db, read where files came from and group them into batches, read the MD5 of the files the worker does not read, take each image's palette, merge the evidence into tag suggestions and review items, keep the search index and the counts in step, and clear out what is no longer needed. Below them the model work: a line per model on the worker or llama-server, the census, the classifier and the tags matched against the descriptions, the look-alike groups, the repair of the vector files and the downloads. Each has a number in the order the shell stops it.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1020" width="2000" height="1020" role="img" aria-label="Twenty parts of the Go core run in the background. Change notices, the owner and the state of the machine wake them; they list folders into library.db, make thumbnails through the worker into thumbs.db, read where files came from and group them into batches, read the MD5 of the files the worker does not read, take each image's palette, merge the evidence into tag suggestions and review items, keep the search index and the counts in step, and clear out what is no longer needed. Below them the model work: a line per model on the worker or llama-server, the census, the classifier and the tags matched against the descriptions, the look-alike groups and the sequences, the repair of the vector files and the downloads. Each has a number in the order the shell stops it.">
 <title>Reference library: Background work</title>
 <style>
 .bg{fill:#fbfbfd}
@@ -61,7 +61,7 @@ text{fill:#e7ebf3}
 <text x="445" y="198" class="t" text-anchor="middle">Library watch</text>
 <text x="445" y="218" class="s" text-anchor="middle">one per library folder</text>
 <text x="445" y="236" class="s" text-anchor="middle">dirs.changed, files.changed</text>
-<text x="552" y="186" class="s" text-anchor="end">stop 12</text>
+<text x="552" y="186" class="s" text-anchor="end">stop 13</text>
 <rect x="610" y="170" width="230" height="80" rx="6" class="node inner"/>
 <text x="725" y="198" class="t" text-anchor="middle">Open-folder watch</text>
 <text x="725" y="218" class="s" text-anchor="middle">the open folder, if outside</text>
@@ -71,17 +71,17 @@ text{fill:#e7ebf3}
 <text x="1005" y="198" class="t" text-anchor="middle">Walks</text>
 <text x="1005" y="218" class="s" text-anchor="middle">the expanded view, with Stop</text>
 <text x="1005" y="236" class="s" text-anchor="middle">walk.progress</text>
-<text x="1112" y="186" class="s" text-anchor="end">stop 13</text>
+<text x="1112" y="186" class="s" text-anchor="end">stop 14</text>
 <rect x="1170" y="170" width="230" height="80" rx="6" class="node inner"/>
 <text x="1285" y="198" class="t" text-anchor="middle">Counts and refills</text>
 <text x="1285" y="218" class="s" text-anchor="middle">counts.changed after writes;</text>
 <text x="1285" y="236" class="s" text-anchor="middle">refills after a thumbnail setting</text>
-<text x="1392" y="186" class="s" text-anchor="end">stop 15</text>
+<text x="1392" y="186" class="s" text-anchor="end">stop 16</text>
 <rect x="1450" y="170" width="230" height="80" rx="6" class="node inner"/>
 <text x="1565" y="198" class="t" text-anchor="middle">Search indexer</text>
 <text x="1565" y="218" class="s" text-anchor="middle">due files, 64 at a time</text>
 <text x="1565" y="236" class="s" text-anchor="middle">search.index; held as the backlog</text>
-<text x="1672" y="186" class="s" text-anchor="end">stop 11</text>
+<text x="1672" y="186" class="s" text-anchor="end">stop 12</text>
 <rect x="1730" y="170" width="230" height="80" rx="6" class="node inner"/>
 <text x="1845" y="198" class="t" text-anchor="middle">Merge</text>
 <text x="1845" y="218" class="s" text-anchor="middle">evidence into suggestions</text>
@@ -93,22 +93,22 @@ text{fill:#e7ebf3}
 <text x="165" y="368" class="t" text-anchor="middle">Thumbnail backlog</text>
 <text x="165" y="388" class="s" text-anchor="middle">16 jobs taken, 5 with the worker</text>
 <text x="165" y="406" class="s" text-anchor="middle">jobs.progress</text>
-<text x="272" y="356" class="s" text-anchor="end">stop 18</text>
+<text x="272" y="356" class="s" text-anchor="end">stop 19</text>
 <rect x="330" y="340" width="230" height="80" rx="6" class="node inner"/>
 <text x="445" y="368" class="t" text-anchor="middle">Thumbnails</text>
 <text x="445" y="388" class="s" text-anchor="middle">the screen first; previews apart</text>
 <text x="445" y="406" class="s" text-anchor="middle">thumbs.ready</text>
-<text x="552" y="356" class="s" text-anchor="end">stop 22</text>
+<text x="552" y="356" class="s" text-anchor="end">stop 23</text>
 <rect x="610" y="340" width="230" height="80" rx="6" class="node inner"/>
 <text x="725" y="368" class="t" text-anchor="middle">Thumbnail clean-up</text>
 <text x="725" y="388" class="s" text-anchor="middle">every day, week or month</text>
 <text x="725" y="406" class="s" text-anchor="middle">thumbs.cleanup</text>
-<text x="832" y="356" class="s" text-anchor="end">stop 19</text>
+<text x="832" y="356" class="s" text-anchor="end">stop 20</text>
 <rect x="890" y="340" width="230" height="80" rx="6" class="node inner"/>
 <text x="1005" y="368" class="t" text-anchor="middle">Pruner and purge</text>
 <text x="1005" y="388" class="s" text-anchor="middle">daily: unopened, deleted 30 days,</text>
 <text x="1005" y="406" class="s" text-anchor="middle">undo past 50 steps; rows only</text>
-<text x="1112" y="356" class="s" text-anchor="end">stop 14</text>
+<text x="1112" y="356" class="s" text-anchor="end">stop 15</text>
 <rect x="1170" y="340" width="230" height="80" rx="6" class="node inner"/>
 <text x="1285" y="368" class="t" text-anchor="middle">Sources</text>
 <text x="1285" y="388" class="s" text-anchor="middle">origin, name, sidecars; sites</text>
@@ -118,20 +118,20 @@ text{fill:#e7ebf3}
 <text x="1565" y="368" class="t" text-anchor="middle">MD5 hasher</text>
 <text x="1565" y="388" class="s" text-anchor="middle">files the worker does not read</text>
 <text x="1565" y="406" class="s" text-anchor="middle">read only; held as the backlog</text>
-<text x="1672" y="356" class="s" text-anchor="end">stop 9</text>
+<text x="1672" y="356" class="s" text-anchor="end">stop 10</text>
 <rect x="1730" y="340" width="230" height="80" rx="6" class="node inner"/>
 <text x="1845" y="368" class="t" text-anchor="middle">Palettes</text>
 <text x="1845" y="388" class="s" text-anchor="middle">from the normal thumbnail</text>
 <text x="1845" y="406" class="s" text-anchor="middle">light; held as the backlog</text>
-<text x="1952" y="356" class="s" text-anchor="end">stop 10</text>
+<text x="1952" y="356" class="s" text-anchor="end">stop 11</text>
 
 <!-- worker, llama-server and stores -->
 <rect x="50" y="560" width="230" height="60" rx="6" class="node"/>
 <text x="165" y="586" class="t" text-anchor="middle">rlworker.exe</text>
-<text x="165" y="604" class="s" text-anchor="middle">decode, embed, tag; stop 24</text>
+<text x="165" y="604" class="s" text-anchor="middle">decode, embed, tag; stop 25</text>
 <rect x="295" y="566" width="160" height="50" rx="25" class="ext"/>
 <text x="375" y="587" class="t" text-anchor="middle">llama-server</text>
-<text x="375" y="605" class="s" text-anchor="middle">per model; stop 24</text>
+<text x="375" y="605" class="s" text-anchor="middle">per model; stop 25</text>
 <path class="store" d="M470 566 A115 6 0 0 1 700 566 V634 A115 6 0 0 1 470 634 Z"/>
 <path class="lip" d="M470 566 A115 6 0 0 0 700 566"/>
 <text x="585" y="600" class="s strong" text-anchor="middle">thumbs.db</text>
@@ -201,7 +201,7 @@ text{fill:#e7ebf3}
 <text x="305" y="788" class="t" text-anchor="middle">Model lines</text>
 <text x="305" y="808" class="s" text-anchor="middle">one per model in a role: embed, tag, describe, text vectors,</text>
 <text x="305" y="826" class="s" text-anchor="middle">tag checks, new names; the taggers' comparison on request</text>
-<text x="552" y="776" class="s" text-anchor="end">stops 16, 17</text>
+<text x="552" y="776" class="s" text-anchor="end">stops 17, 18</text>
 <rect x="610" y="760" width="230" height="80" rx="6" class="node inner"/>
 <text x="725" y="788" class="t" text-anchor="middle">Census</text>
 <text x="725" y="808" class="s" text-anchor="middle">the taggers' unknown names</text>
@@ -213,20 +213,20 @@ text{fill:#e7ebf3}
 <text x="1005" y="826" class="s" text-anchor="middle">on the CPU; held as the models</text>
 <text x="1112" y="776" class="s" text-anchor="end">stop 7</text>
 <rect x="1170" y="760" width="230" height="80" rx="6" class="node inner"/>
-<text x="1285" y="788" class="t" text-anchor="middle">Look-alike groups</text>
-<text x="1285" y="808" class="s" text-anchor="middle">cells, neighbours, groups</text>
-<text x="1285" y="826" class="s" text-anchor="middle">once the embedder is quiet</text>
-<text x="1392" y="776" class="s" text-anchor="end">stop 8</text>
+<text x="1285" y="788" class="t" text-anchor="middle">Look-alikes, sequences</text>
+<text x="1285" y="808" class="s" text-anchor="middle">groups once the embedder is quiet;</text>
+<text x="1285" y="826" class="s" text-anchor="middle">steps of a drawing per folder</text>
+<text x="1392" y="776" class="s" text-anchor="end">stops 8, 9</text>
 <rect x="1450" y="760" width="230" height="80" rx="6" class="node inner"/>
 <text x="1565" y="788" class="t" text-anchor="middle">Vector repair</text>
 <text x="1565" y="808" class="s" text-anchor="middle">markers against vectors,</text>
 <text x="1565" y="826" class="s" text-anchor="middle">at start, both files</text>
-<text x="1672" y="776" class="s" text-anchor="end">stop 20</text>
+<text x="1672" y="776" class="s" text-anchor="end">stop 21</text>
 <rect x="1730" y="760" width="230" height="80" rx="6" class="node inner"/>
 <text x="1845" y="788" class="t" text-anchor="middle">Model downloads</text>
 <text x="1845" y="808" class="s" text-anchor="middle">parts kept, checked by hash</text>
 <text x="1845" y="826" class="s" text-anchor="middle">models.changed</text>
-<text x="1952" y="776" class="s" text-anchor="end">stop 21</text>
+<text x="1952" y="776" class="s" text-anchor="end">stop 22</text>
 
 <!-- model work: up to the worker, the server and library.db -->
 <path d="M165 760 V621" class="edge" marker-end="url(#arr-background)"/>
@@ -254,7 +254,7 @@ text{fill:#e7ebf3}
 <path d="M1050 920 V841" class="edge" marker-end="url(#arr-background)"/>
 <text x="1058" y="890" class="l">vectors</text>
 <path d="M1285 840 V920" class="edge" marker-end="url(#arr-background)"/>
-<text x="1277" y="890" class="l" text-anchor="end">neighbours, groups</text>
+<text x="1277" y="890" class="l" text-anchor="end">neighbours, groups; vectors read</text>
 <path d="M1565 840 V885 H1360 V920" class="edge" marker-end="url(#arr-background)"/>
 <text x="1462" y="902" class="l" text-anchor="middle">repair</text>
 <path d="M1845 840 V920" class="edge" marker-end="url(#arr-background)"/>

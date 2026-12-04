@@ -35,6 +35,7 @@ import * as review from "./review";
 import * as savedviews from "./savedviews";
 import * as palettes from "./palettes";
 import * as searching from "./searching";
+import * as sequences from "./sequences";
 import * as sources from "./sources";
 import * as state from "./state";
 import * as suggestions from "./suggestions";
@@ -99,6 +100,7 @@ function listenToWork(): void {
   void tagscoring.load();
   models.listen();
   findsimilar.listen();
+  sequences.listen(); // the steps on the tiles, the viewer's strip and part (board 117)
 }
 
 /** Listens to the events that say what changed: stored thumbnails, changed tags, changed sources, and a missed event of any kind. */
@@ -144,6 +146,7 @@ export function readShownAgain(): void {
   viewer.tagsChanged([], true);
   suggestions.tagsChanged([], true);
   filemodels.tagsChanged([], true);
+  sequences.changed([], true);
   if (tabs.tagsShown()) void tagman.load();
   if (tabs.duplicatesShown()) void dupes.load();
   dupes.recountSoon();

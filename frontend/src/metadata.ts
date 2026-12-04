@@ -30,6 +30,7 @@ export const defaultPanel = (): api.Panel => ({
   mergeHelp: false,
   taggers: false,
   note: false,
+  sequence: true,
   order: [],
   hidden: [],
 });

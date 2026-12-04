@@ -89,7 +89,7 @@ func TestMatch(t *testing.T) {
 			"referrer, host and name agree",
 			contracts.Origin{Zone: 3, ReferrerURL: "https://www.pixiv.net/", HostURL: "https://i.pximg.net/img-original/123456789_p0.png"},
 			"123456789_p0.png",
-			Result{Site: "pixiv", PostURL: pixivPost, MediaURL: "https://i.pximg.net/img-original/123456789_p0.png", From: FromReferrer | FromHost | FromName, Confidence: 1 - 0.1*0.2*0.3},
+			Result{Site: "pixiv", PostURL: pixivPost, Page: "0", MediaURL: "https://i.pximg.net/img-original/123456789_p0.png", From: FromReferrer | FromHost | FromName, Confidence: 1 - 0.1*0.2*0.3},
 		},
 		{
 			"a recorded origin beats the name",
@@ -119,7 +119,7 @@ func TestMatch(t *testing.T) {
 			"a copy suffix and a folder are cut",
 			contracts.Origin{},
 			`C:\Downloads\art\123456789_p0 (1).png`,
-			Result{Site: "pixiv", PostURL: pixivPost, From: FromName, Confidence: 0.7},
+			Result{Site: "pixiv", PostURL: pixivPost, Page: "0", From: FromName, Confidence: 0.7},
 		},
 		{
 			"a DeviantArt name with its CDN",
@@ -159,7 +159,7 @@ func TestMatch(t *testing.T) {
 			conf := got.Confidence
 			got.Confidence, tt.want.Confidence = 0, roundTo(tt.want.Confidence)
 			got.OriginConfidence, got.NameConfidence = 0, 0
-			if got != (Result{Site: tt.want.Site, PostURL: tt.want.PostURL, Artist: tt.want.Artist, Tag: tt.want.Tag, MediaURL: tt.want.MediaURL, MD5: tt.want.MD5, From: tt.want.From}) || roundTo(conf) != tt.want.Confidence {
+			if got != (Result{Site: tt.want.Site, PostURL: tt.want.PostURL, Artist: tt.want.Artist, Tag: tt.want.Tag, MediaURL: tt.want.MediaURL, MD5: tt.want.MD5, Page: tt.want.Page, From: tt.want.From}) || roundTo(conf) != tt.want.Confidence {
 				t.Errorf("got %+v (confidence %v), want %+v", got, conf, tt.want)
 			}
 		})
