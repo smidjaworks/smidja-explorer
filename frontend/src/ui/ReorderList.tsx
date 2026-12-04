@@ -2,6 +2,7 @@ import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useEffect, useId, useRef, useState } from "preact/hooks";
 import { Button } from "./Button";
 import { cx, has } from "./cx";
+import { useDrop, type DropBinding, type DropProps } from "./drop";
 import { Icon, type IconName } from "./Icon";
 
 /** One row of a ReorderList. */
@@ -15,14 +16,20 @@ export interface ReorderItem<K extends string | number> {
   readonly tint?: "cool" | "warm";
   /** After the label, in count type. */
   readonly count?: string;
+  /** Show the count as something that needs attention, an alert Badge, as SidebarRow's. */
+  readonly alert?: boolean;
   /** A short word at the right, such as Not found. */
   readonly note?: string;
   /** Tooltip, such as the full path. */
   readonly title?: string;
   /** The place the owner is in: drawn as a current row, aria-current. */
   readonly current?: boolean;
+  /** A filter turned on, such as a tag or a site of the sidebar: aria-pressed, drawn as a current row. */
+  readonly pressed?: boolean;
   /** Cannot be opened now: in mute. */
   readonly muted?: boolean;
+  /** The row also takes a drop, as a DropTarget: a collection takes files, a tag tags them; a row of the list dragged over it is never that drop. */
+  readonly drop?: DropProps;
   /** The row's own control, after its press and before its cross, such as a MenuButton for how a part opens. */
   readonly end?: ComponentChildren;
 }
@@ -36,7 +43,7 @@ export interface ReorderEditing<K extends string | number> {
 export interface ReorderListProps<K extends string | number> {
   /** The rows in the owner's order. */
   items: readonly ReorderItem<K>[];
-  /** A drop or Ctrl+Shift+Up or Down: the row `key` goes to position `to`. The screen stores the order. */
+  /** A drop or Ctrl+Shift+Up or Down: the row `key` goes to position `to`. The screen stores the order. Without it the rows are not dragged. */
   onMove?: (key: K, to: number) => void;
   /** A click, Enter or Space on a row, such as opening a pin. */
   onPress?: (key: K, event: MouseEvent) => void;
@@ -168,12 +175,13 @@ function ReorderPress<K extends string | number>({ item, at, x }: ReorderPressPr
       type="button"
       class={cx(
         "ap-reorder__press",
-        item.current && "is-current",
+        (item.current === true || item.pressed === true) && "is-current",
         item.muted && "is-muted",
         item.tint && `ap-reorder__press--${item.tint}`,
       )}
       title={item.title}
       aria-current={item.current ? "page" : undefined}
+      aria-pressed={item.pressed}
       aria-describedby={x.hint}
       onKeyDown={(e) => x.keyMove(at, e)}
       onClick={onPress ? (e) => onPress(item.key, e) : undefined}
@@ -184,7 +192,9 @@ function ReorderPress<K extends string | number>({ item, at, x }: ReorderPressPr
       {item.icon ? <Icon name={item.icon} /> : null}
       <span class="ap-reorder__label">{item.label}</span>
       {has(item.note) ? <span class="ap-reorder__note">{item.note}</span> : null}
-      {has(item.count) ? <span class="ap-mono ap-reorder__count">{item.count}</span> : null}
+      {has(item.count) ? (
+        <span class={item.alert ? "ap-badge ap-badge--alert" : "ap-mono ap-reorder__count"}>{item.count}</span>
+      ) : null}
     </button>
   );
 }
@@ -195,20 +205,48 @@ export interface ReorderRowProps<K extends string | number> {
   x: RowContext<K>;
 }
 
-/** One row: dragged by itself, its press, its own control, and its cross when rows can go. */
+/** What a row does with a drag. */
+interface RowHandlers {
+  onDragStart: ((event: DragEvent) => void) | undefined;
+  onDragEnter: (event: DragEvent) => void;
+  onDragOver: (event: DragEvent) => void;
+  onDragLeave: (event: DragEvent) => void;
+  onDrop: (event: DragEvent) => void;
+  onDragEnd: () => void;
+}
+
+/** The drag's handlers of a row: a row of the list dragged moves among them, anything else is the row's own drop. */
+function rowHandlers<K extends string | number>(
+  at: number,
+  label: string,
+  x: RowContext<K>,
+  own: DropBinding<HTMLLIElement>,
+): RowHandlers {
+  const mine = (): boolean => x.drag.from !== null;
+  return {
+    onDragStart: x.props.onMove ? (e: DragEvent) => x.drag.start(at, e, label) : undefined,
+    onDragEnter: (e: DragEvent) => (mine() ? undefined : own.handlers.onDragEnter?.(e)),
+    onDragOver: (e: DragEvent) => (mine() ? x.drag.over(at, e) : own.handlers.onDragOver?.(e)),
+    onDragLeave: (e: DragEvent) => (mine() ? undefined : own.handlers.onDragLeave?.(e)),
+    onDrop: (e: DragEvent) => (mine() ? x.drag.drop(e) : own.handlers.onDrop?.(e)),
+    onDragEnd: x.drag.end,
+  };
+}
+
+/** One row: dragged by itself when the list moves rows, its press, its own control, its cross when rows can go, its own drop. */
 function ReorderRow<K extends string | number>({ item, at, x }: ReorderRowProps<K>): JSX.Element {
-  const { onRemove, removeLabel, editing } = x.props;
+  const { onRemove, removeLabel, editing, onMove } = x.props;
+  const own = useDrop<HTMLLIElement>(item.drop);
   if (editing && editing.key === item.key) return <li class="ap-reorder__edit">{editing.field}</li>;
   const name = removeLabel?.(item.label);
   return (
     <li
-      class={cx("ap-reorder__row", x.drag.from === at && "is-dragged")}
+      ref={own.ref}
+      {...own.attributes}
+      class={cx("ap-reorder__row", !onMove && "is-fixed", own.classes, x.drag.from === at && "is-dragged")}
       data-reorder-index={at}
-      draggable
-      onDragStart={(e) => x.drag.start(at, e, item.label)}
-      onDragOver={(e) => x.drag.over(at, e)}
-      onDrop={x.drag.drop}
-      onDragEnd={x.drag.end}
+      draggable={onMove !== undefined}
+      {...rowHandlers(at, item.label, x, own)}
     >
       <ReorderPress item={item} at={at} x={x} />
       {item.end !== undefined && item.end !== null ? <span class="ap-reorder__end">{item.end}</span> : null}

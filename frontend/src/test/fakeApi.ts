@@ -58,6 +58,7 @@ import type {
   Removed,
   Roots,
   ScanStatus,
+  ItemOrder,
   Settings,
   SortBy,
   SortKey,
@@ -1074,6 +1075,7 @@ function fakeSettings({ act }: Refusals) {
     null; // which tags show where, once a test has stored it
   let tileSize = 0; // the size of the tiles, once a test has stored one
   let recentColours: string[] = []; // the colours searched by, newest first (board 78)
+  let itemOrders: Record<string, ItemOrder> = {}; // the rows' orders (board 123), once a test has stored one
   const changed = new Set<number>(); // files changed on disk since they were listed: skipped
   // The tabs and the switch for hidden files come only once a test has stored them, so the other settings compare as before.
   const settings = (): Pick<Settings, "allowDelete"> &
@@ -1096,6 +1098,7 @@ function fakeSettings({ act }: Refusals) {
         | "sidebarTagsFill"
         | "tileSize"
         | "recentColours"
+        | "itemOrders"
         | BackgroundRuleKey
       >
     > => ({
@@ -1112,6 +1115,7 @@ function fakeSettings({ act }: Refusals) {
     ...(tagShown ?? {}),
     ...(tileSize ? { tileSize } : {}),
     ...(recentColours.length > 0 ? { recentColours } : {}),
+    ...(Object.keys(itemOrders).length > 0 ? { itemOrders } : {}),
     defaultOrder,
   });
   const spies = {
@@ -1165,6 +1169,11 @@ function fakeSettings({ act }: Refusals) {
       await act();
       tagShown = { ...tagShown, sidebarTagsOut: [...new Set(tags)] };
     }),
+    saveItemOrder: vi.fn(async (list: string, order: ItemOrder): Promise<void> => {
+      await act();
+      const { [list]: _was, ...others } = itemOrders;
+      itemOrders = order.sort === "" && (order.keys ?? []).length === 0 ? others : { ...others, [list]: order };
+    }),
     saveTileSize: vi.fn(async (px: number): Promise<void> => {
       await act();
       tileSize = px;
@@ -1204,6 +1213,7 @@ function fakeSettings({ act }: Refusals) {
     gpuRules = {};
     tagShown = null;
     recentColours = [];
+    itemOrders = {};
     changed.clear();
   };
   const askAtBoot = (kinds: string[]): void => {

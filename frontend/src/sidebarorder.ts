@@ -3,6 +3,7 @@
 // sidebar. Each is kept with a call of its own, as the folds are.
 
 import * as api from "./api";
+import * as rows from "./itemorder";
 import { arranged, canMove, hiddenOf, movedAmongShown, movedBy, shownAgain } from "./arranged";
 import type * as folds from "./folds";
 import * as s from "./state";
@@ -68,9 +69,10 @@ export function hide(key: Section): Promise<void> {
 /** Shows a hidden section again, at the end of the order. */
 export const show = (key: Section): Promise<void> => keep(shownAgain(order(), hidden(), key));
 
-/** Back to the defaults (rule 6): today's order, every section shown, every fold open; no step of undo. */
+/** Back to the defaults (rule 6): today's order, every section shown, every fold open, the rows inside them in their default order (board 123); no step of undo. */
 export async function reset(): Promise<void> {
   await keep({ order: [], hidden: [] });
+  await rows.resetSidebar();
   const boot = s.info.value;
   if (!boot || (boot.settings.folded ?? []).length === 0) return;
   s.info.value = { ...boot, settings: { ...boot.settings, folded: [] } };

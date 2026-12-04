@@ -4,7 +4,10 @@
 // shows; the kind and the split of the count are in its tooltip. The tags
 // the owner chose come first, in the owner's order; an 8px gap, then the
 // most used here up to 10 rows in all, from the kinds among the most used,
-// unless the owner asked for only the chosen ones. Show all lists every tag
+// unless the owner asked for only the chosen ones. The chosen tags are
+// dragged among themselves (or Ctrl+Shift+Up and Down), the same order as
+// Settings › Tags and Settings › Sidebar; the rest come by count or by name
+// (board 123). Show all lists every tag
 // here; the media are never listed, having their own section, Medium. A
 // press shows only the files with the tag confirmed or suggested, a second
 // press all again; a right click opens the tag's menu; files dragged onto
@@ -23,8 +26,7 @@ import { openTags } from "../tabs";
 import * as show from "../tagdisplay";
 import * as tagdrop from "../tagdrop";
 import * as tagging from "../tagging";
-import { Button, MenuButton, SidebarRow, type MenuEntry, type Point, under, useDrop } from "../ui";
-import { cx } from "../ui/cx";
+import { Button, MenuButton, ReorderList, type MenuEntry, type Point, type ReorderItem, under } from "../ui";
 import { ChooseTagsPopover, openKindSettings } from "./ChooseTags";
 import { kindName } from "./kindText";
 import { SidebarSection } from "./SidebarHeading";
@@ -42,12 +44,16 @@ export const tipOf = (use: TagInView): string =>
 /** Gives the row its tooltip, with the whole name first while the name is cut short. */
 function titleRow(row: HTMLElement, name: string, tip: string): void {
   const button = row.querySelector("button");
-  const label = row.querySelector<HTMLElement>(".ap-row__label");
+  const label = row.querySelector<HTMLElement>(".ap-reorder__label");
   if (button && label) button.title = isCut(label) ? t("sidebar.tags.tipCut", { name, tip }) : tip;
 }
 
-export interface InViewRowProps {
-  use: TagInView;
+/** The pointer came onto a row of a list of `rows`: its tooltip, the whole name first when it is cut short. */
+function retitle(event: PointerEvent, rows: readonly TagInView[]): void {
+  const row = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-reorder-index]") : null;
+  const use = row ? rows[Number(row.dataset["reorderIndex"])] : undefined;
+  const known = use ? tagging.tagById(use.tag) : undefined;
+  if (row && use && known) titleRow(row, known.name, tipOf(use));
 }
 
 /** The tag of a row as a place that takes files (board 104): a tag only suggested here is confirmed by a drop. */
@@ -59,28 +65,40 @@ const placeOf = (use: TagInView, name: string): tagdrop.TagPlace => ({
   suggested: use.count === 0,
 });
 
-/** One tag: its kind's icon, its name and the files a press shows; a press filters on it or takes it off; a right click opens its menu; files dropped on it get it. */
-function InViewRow({ use }: InViewRowProps): JSX.Element | null {
+/** One tag as a row: its kind's icon, its name and the files a press shows, pressed while it filters; files dropped on it get it. */
+function itemOf(use: TagInView): ReorderItem<number> | [] {
   const known = tagging.tagById(use.tag);
-  const drop = useDrop<HTMLDivElement>(known ? tagdrop.tagDrop(placeOf(use, known.name)) : undefined);
-  if (!known) return null;
-  const tip = tipOf(use);
+  if (!known) return [];
+  return {
+    key: use.tag,
+    label: known.name,
+    icon: KIND_ICONS[kindOf(use.kind)],
+    count: formatNumber(show.filesOf(use)),
+    pressed: s.filter.value.tags.includes(use.tag),
+    title: tipOf(use),
+    drop: tagdrop.tagDrop(placeOf(use, known.name)),
+  };
+}
+
+export interface TagRowsProps {
+  rows: readonly TagInView[];
+  label: string;
+  /** A drag or Ctrl+Shift+Up and Down: the owner's tags move among themselves (board 123); the most used are not moved. */
+  onMove?: (tag: number, to: number) => void;
+}
+
+/** Tags as rows: a press filters on one or takes it off, a right click opens its menu. */
+function TagRows({ rows, label, onMove }: TagRowsProps): JSX.Element | null {
+  const known = rows.filter((u) => tagging.tagById(u.tag) !== undefined);
+  if (known.length === 0) return null;
   return (
-    <div
-      ref={drop.ref}
-      {...drop.attributes}
-      {...drop.handlers}
-      class={cx("sidebar__tagrow", drop.classes)}
-      onPointerEnter={(e) => titleRow(e.currentTarget, known.name, tip)}
-    >
-      <SidebarRow
-        icon={KIND_ICONS[kindOf(use.kind)]}
-        label={known.name}
-        count={formatNumber(show.filesOf(use))}
-        pressed={s.filter.value.tags.includes(use.tag)}
-        title={tip}
-        onClick={() => s.toggleTagFilter(use.tag, true)}
-        onContextMenu={onTagContextMenu(use.tag)}
+    <div onPointerOver={(e) => retitle(e, known)}>
+      <ReorderList
+        aria-label={label}
+        items={known.flatMap(itemOf)}
+        onPress={(tag) => s.toggleTagFilter(tag, true)}
+        onContextMenu={(tag, e) => onTagContextMenu(tag)(e)}
+        {...(onMove ? { onMove } : {})}
       />
     </div>
   );
@@ -140,13 +158,19 @@ function InViewList({ layout, all, onAll }: InViewListProps): JSX.Element {
   const noneOfMine = !all && layout.chosen.length === 0 && layout.rest.length === 0 && layout.total > 0;
   return (
     <div class="sidebar__tags" role="group" aria-label={t("sidebar.tagsInView")}>
-      {layout.chosen.map((use) => (
-        <InViewRow key={use.tag} use={use} />
-      ))}
+      <TagRows
+        rows={layout.chosen}
+        label={t("sidebar.tags.mine")}
+        onMove={(tag, to) =>
+          void show.movePinnedAmong(
+            layout.chosen.map((u) => u.tag),
+            tag,
+            to,
+          )
+        }
+      />
       {layout.chosen.length > 0 && layout.rest.length > 0 ? <div class="sidebar__tagsgap" /> : null}
-      {layout.rest.map((use) => (
-        <InViewRow key={use.tag} use={use} />
-      ))}
+      <TagRows rows={layout.rest} label={t("sidebar.tags.rest")} />
       {noneOfMine ? <span class="hint sidebar__tagsnone">{t("sidebar.tags.noneOfMine")}</span> : null}
       {layout.more || all ? (
         <span class="sidebar__more">
@@ -172,7 +196,10 @@ function InViewSection({ list }: InViewSectionProps): JSX.Element {
   const [all, setAll] = useState(false);
   const [chosen, setChosen] = useState<Point | null>(null);
   const anchor = useRef<HTMLSpanElement>(null);
-  const layout = show.inViewLayout(list, show.choices(all));
+  const layout = show.inViewLayout(
+    list,
+    show.choices(all, (id) => tagging.tagById(id)?.name ?? ""),
+  );
   const title = t(s.searched.value.search.active ? "search.tagsInResults" : "sidebar.tagsInView");
   const end = (
     <span ref={anchor}>

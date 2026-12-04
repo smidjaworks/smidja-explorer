@@ -1,5 +1,5 @@
 // Settings › Tags (boards 59 and 89, ADR 0054): one row per kind, in the
-// kind order, with whether it is among the most used of the sidebar's
+// kind order, which the owner sets under the table (board 123), with whether it is among the most used of the sidebar's
 // "Tags in this view" (the medium never is: it has its own section), and
 // its choices for the tiles and the viewer; "Back to the defaults"; the
 // tags shown first in "Tags in this view" in their order (a ReorderList,
@@ -11,7 +11,8 @@ import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { TagKind } from "../api";
 import { t } from "../i18n";
-import { KINDS } from "../kinds";
+import * as rows from "../itemorder";
+import { KIND_ICONS, kindOrder } from "../kinds";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
 import {
@@ -19,6 +20,7 @@ import {
   Checkbox,
   Chip,
   Heading,
+  ReorderList,
   SegmentedControl,
   Table,
   type Point,
@@ -44,6 +46,7 @@ export function TagsSection(): JSX.Element {
       </div>
       <KindTable display={d} />
       <p class="hint">{t("settings.tags.hint")}</p>
+      <KindsOrder />
       <PinnedTags />
       <LeftOutTags />
     </section>
@@ -56,7 +59,7 @@ export interface KindTableProps {
 
 /**
  * Kind, sidebar, tiles and viewer (board 68): a table of settings, the kinds
- * in their fixed order and nothing sorts. The choices' columns as wide as
+ * in the kind order and nothing sorts. The choices' columns as wide as
  * their widest choice, the same in every row; the room left over goes after
  * the last, so each choice stays near its kind (board 98, rule 9).
  */
@@ -123,7 +126,7 @@ function useFocusAsked(): { current: HTMLDivElement | null } {
   const asked = show.focusKind.value;
   useEffect(() => {
     if (asked === null) return;
-    const row = table.current?.querySelector<HTMLElement>(`[data-row="${KINDS.indexOf(asked)}"]`);
+    const row = table.current?.querySelector<HTMLElement>(`[data-row="${kindOrder().indexOf(asked)}"]`);
     row?.scrollIntoView({ block: "center" });
     row?.querySelector<HTMLElement>("input, button")?.focus();
     show.focusKind.value = null;
@@ -136,7 +139,30 @@ function KindTable({ display }: KindTableProps): JSX.Element {
   const table = useFocusAsked();
   return (
     <div class="tagshow" ref={table}>
-      <Table aria-label={t("settings.tags.table")} columns={kindColumns()} rows={KINDS} draw={kindRow(display)} />
+      <Table aria-label={t("settings.tags.table")} columns={kindColumns()} rows={kindOrder()} draw={kindRow(display)} />
+    </div>
+  );
+}
+
+/** The kinds in the order every list grouped by kind follows (board 123): a drag or Ctrl+Shift+Up and Down; Default order. */
+function KindsOrder(): JSX.Element {
+  const kinds = kindOrder();
+  return (
+    <div class="tagshow__pins">
+      <Heading title={t("settings.tags.kinds.title")}>{t("settings.tags.kinds.lead")}</Heading>
+      <div class="tagshow__first">
+        <ReorderList
+          aria-label={t("settings.tags.kinds.title")}
+          items={kinds.map((k) => ({ key: k, label: kindName(k), icon: KIND_ICONS[k] }))}
+          onMove={(key, to) => void rows.moveTo("kinds", kinds, kinds, key, to)}
+          moveHint={t("settings.parts.move")}
+        />
+      </div>
+      <span>
+        <Button size="sm" variant="plain" disabled={rows.isDefault("kinds")} onClick={() => void rows.reset("kinds")}>
+          {t("settings.rows.reset")}
+        </Button>
+      </span>
     </div>
   );
 }

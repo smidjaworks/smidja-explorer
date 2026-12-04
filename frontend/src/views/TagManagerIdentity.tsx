@@ -10,7 +10,7 @@ import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { ApiError, OtherName as AliasDTO, Relation, Tag, TagKind } from "../api";
 import { errorText, formatNumber, t, textFor } from "../i18n";
-import { KINDS } from "../kinds";
+import { kindOrder } from "../kinds";
 import { showTaggedWith } from "../tabs";
 import * as tm from "../tagmanager";
 import { Button, Chip, Dialog, Field, RelationList, type MenuEntry, MenuButton, type Point, under } from "../ui";
@@ -260,7 +260,7 @@ export interface SplitFormProps {
 function SplitForm({ open }: SplitFormProps): JSX.Element {
   const [name, setName] = useState(open.alias);
   const [kind, setKind] = useState<TagKind>(open.kind);
-  const items = KINDS.map((k): MenuEntry<TagKind> => ({ value: k, label: kindName(k), checked: k === kind }));
+  const items = kindOrder().map((k): MenuEntry<TagKind> => ({ value: k, label: kindName(k), checked: k === kind }));
   return (
     <Dialog
       title={t("tagman.split.title", { alias: open.alias })}

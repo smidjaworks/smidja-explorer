@@ -325,6 +325,13 @@ export async function moveBy(id: number, by: -1 | 1): Promise<void> {
   await change(() => api.moveView(id, at + by));
 }
 
+/** Moves a view to position `to`, by a drag or the keys (board 123). */
+export async function moveTo(id: number, to: number): Promise<void> {
+  const at = list.value.findIndex((v) => v.id === id);
+  if (at < 0 || to < 0 || to >= list.value.length || at === to) return;
+  await change(() => api.moveView(id, to));
+}
+
 /** Deletes a view, never a file; it does not ask: the toast has Undo. */
 export async function remove(id: number): Promise<void> {
   await change(() => api.deleteView(id));

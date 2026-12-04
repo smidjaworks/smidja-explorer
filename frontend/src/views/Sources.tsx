@@ -1,34 +1,50 @@
 // The sites and the batches in the sidebar (design board 36), shown only
 // while the open folder is in the library. A click filters the view by one
 // across the library, a click on the one shown takes it off; a right click
-// on a batch opens its menu. The latest 8 batches are listed, then "All
+// on a batch opens its menu. The sites come by count, by name or in the
+// owner's order, Not known last (board 123): a drag of a site or
+// Ctrl+Shift+Up and Down moves it. The latest 8 batches are listed, then "All
 // batches", which opens the Batches tab (board 52).
 
 import type { JSX } from "preact";
 import { SITE_UNKNOWN, type Batch, type SiteCount } from "../api";
 import { formatNumber, t } from "../i18n";
+import * as rows from "../itemorder";
 import * as s from "../state";
 import * as src from "../sources";
 import { batchesShown, openBatches } from "../tabs";
-import { pointOf, SidebarRow } from "../ui";
+import { pointOf, ReorderList, SidebarRow, type ReorderItem } from "../ui";
 import { SidebarSection } from "./SidebarHeading";
-
-export interface SiteRowProps {
-  site: SiteCount;
-}
 
 export interface BatchRowProps {
   batch: Batch;
 }
 
-/** One site with its count; "Not known" is muted. */
-function SiteRow({ site }: SiteRowProps): JSX.Element {
+/** The sites known, in the order in force; Not known is not among them. */
+export function sitesInOrder(list: readonly SiteCount[]): SiteCount[] {
+  const known = list.filter((k) => k.site !== SITE_UNKNOWN);
+  return rows.rowsOf("sites", known, { key: (k) => k.site, name: src.siteName, count: (k) => k.files });
+}
+
+/** A site as a row: its count, current while the view is filtered by it. */
+const siteItem = (site: SiteCount): ReorderItem<string> => ({
+  key: site.site,
+  label: src.siteName(site),
+  icon: "cloud",
+  count: formatNumber(site.files),
+  current: s.filter.value.site === site.site,
+});
+
+/** "Not known", always last and muted: files no site was found for. */
+function UnknownSite(): JSX.Element | null {
+  const site = src.sites.value.find((k) => k.site === SITE_UNKNOWN);
+  if (!site) return null;
   return (
     <SidebarRow
       icon="cloud"
       label={src.siteName(site)}
       count={formatNumber(site.files)}
-      muted={site.site === SITE_UNKNOWN}
+      muted
       current={s.filter.value.site === site.site}
       onClick={() => src.toggleSite(site.site)}
     />
@@ -39,11 +55,17 @@ function SiteRow({ site }: SiteRowProps): JSX.Element {
 export function SitesGroup(): JSX.Element | null {
   const list = src.sites.value;
   if (!src.applies() || list.length === 0) return null;
+  const known = sitesInOrder(list);
+  const keys = known.map((k) => k.site);
   return (
     <SidebarSection heading="sites" title={t("sources.sites")}>
-      {list.map((site) => (
-        <SiteRow key={site.site} site={site} />
-      ))}
+      <ReorderList
+        aria-label={t("sources.sites")}
+        items={known.map(siteItem)}
+        onMove={(key, to) => void rows.moveTo("sites", keys, keys, key, to)}
+        onPress={(key) => src.toggleSite(key)}
+      />
+      <UnknownSite />
     </SidebarSection>
   );
 }

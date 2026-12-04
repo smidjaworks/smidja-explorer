@@ -1106,20 +1106,24 @@
     var rows = [];
     items.forEach(function (it, i) {
       if (at === i) rows.push(h('li', { key: '|line', className: 'ap-drop-line', 'aria-hidden': true }));
-      rows.push(h('li', {
-        key: it.key, className: cx('ap-reorder__row', (drag[0] === i || (p.dragging !== undefined && p.dragging === it.key)) && 'is-dragged'), draggable: true,
-        onDragStart: function (e) { drag[1](i); if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(it.label)); } },
-        onDragOver: function (e) { onDragOver(e, i); }, onDrop: onDrop, onDragEnd: end
-      },
-        h('button', { type: 'button', className: cx('ap-reorder__press', it.current && 'is-current', it.muted && 'is-muted', it.tint && 'ap-reorder__press--' + it.tint),
-          title: it.title, 'aria-current': it.current ? 'page' : undefined, 'aria-describedby': has(p.moveHint) ? hint : undefined,
+      var dr = it.drop || null;
+      var mine = function () { return drag[0] !== null; };
+      rows.push(h('li', Object.assign({}, dr && dr.files ? dr.files : {}, {
+        key: it.key, className: cx('ap-reorder__row', !p.onMove && 'is-fixed', dr && 'ap-drop', dr && dr.over && 'is-over', (drag[0] === i || (p.dragging !== undefined && p.dragging === it.key)) && 'is-dragged'), draggable: !!p.onMove,
+        onDragStart: p.onMove ? function (e) { drag[1](i); if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(it.label)); } } : undefined,
+        onDragOver: function (e) { if (mine()) onDragOver(e, i); else if (dr && dr.onDragOver) dr.onDragOver(e); },
+        onDragLeave: function (e) { if (!mine() && dr && dr.onDragLeave) dr.onDragLeave(e); },
+        onDrop: function (e) { if (mine()) onDrop(e); else if (dr && dr.onDrop) dr.onDrop(e); }, onDragEnd: end
+      }),
+        h('button', { type: 'button', className: cx('ap-reorder__press', (it.current || it.pressed) && 'is-current', it.muted && 'is-muted', it.tint && 'ap-reorder__press--' + it.tint),
+          title: it.title, 'aria-current': it.current ? 'page' : undefined, 'aria-pressed': it.pressed === undefined ? undefined : !!it.pressed, 'aria-describedby': has(p.moveHint) ? hint : undefined,
           onKeyDown: function (e) { onKeyDown(e, i); }, onClick: p.onPress ? function (e) { p.onPress(it.key, e); } : undefined,
           onContextMenu: p.onContextMenu ? function (e) { p.onContextMenu(it.key, e); } : undefined,
           onAuxClick: p.onMiddleClick ? function (e) { if (e.button === 1) p.onMiddleClick(it.key); } : undefined },
           has(it.icon) ? h(Icon, { name: it.icon }) : null,
           h('span', { className: 'ap-reorder__label' }, it.label),
           has(it.note) ? h('span', { className: 'ap-reorder__note' }, it.note) : null,
-          has(it.count) ? h('span', { className: 'ap-mono ap-reorder__count' }, it.count) : null),
+          has(it.count) ? h('span', { className: it.alert ? 'ap-badge ap-badge--alert' : 'ap-mono ap-reorder__count' }, it.count) : null),
         it.end ? h('span', { className: 'ap-reorder__end' }, it.end) : null,
         p.onRemove ? remove(it) : null));
     });

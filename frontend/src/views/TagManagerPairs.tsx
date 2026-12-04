@@ -68,7 +68,7 @@ const pairColumns = (): TableColumn<pairing.PairSort>[] => [
 function pairFilters(): FindFilter[] {
   const kinds = [
     { value: "", label: t("tagman.pairs.anyKind") },
-    ...tm.KINDS.map((k) => ({ value: k, label: kindName(k) })),
+    ...tm.kindOrder().map((k) => ({ value: k, label: kindName(k) })),
   ];
   return [
     {

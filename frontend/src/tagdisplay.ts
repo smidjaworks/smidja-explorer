@@ -11,7 +11,8 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
-import { KINDS, kindOf } from "./kinds";
+import { byName, sortIn } from "./itemorder";
+import { KINDS, kindOf, kindOrder } from "./kinds";
 import { updateSettings } from "./settings";
 import * as s from "./state";
 
@@ -126,6 +127,13 @@ export function togglePin(tag: number): Promise<void> {
   return setPinned(now.includes(tag) ? now.filter((t) => t !== tag) : [...now, tag]);
 }
 
+/** Moves a chosen tag to the place of the one at position `to` among those drawn (`drawn`), as a drag in the sidebar does; those not drawn keep their places. */
+export function movePinnedAmong(drawn: readonly number[], tag: number, to: number): Promise<void> {
+  const there = drawn[to];
+  if (there === undefined || there === tag) return Promise.resolve();
+  return movePinnedTo(tag, pinned().indexOf(there));
+}
+
 /** Moves a chosen tag to position `to`, as a drag or Ctrl+Shift+Up and Down in the list of the chosen do; nothing past the ends. */
 export function movePinnedTo(tag: number, to: number): Promise<void> {
   const now = pinned();
@@ -188,15 +196,21 @@ export interface InViewChoices {
   leftOut: readonly number[];
   /** Show all: every tag here, most used first. */
   all: boolean;
+  /** How the rest is ordered once taken (board 123): the most used first, the default, or by name. */
+  restBy?: "count" | "name";
+  /** A tag's name, for the rest by name. */
+  nameOf?: (tag: number) => string;
 }
 
 /** The choices in force, all or not. */
-export const choices = (all: boolean): InViewChoices => ({
+export const choices = (all: boolean, nameOf?: (tag: number) => string): InViewChoices => ({
   display: display(),
   chosen: pinned(),
   fill: fill(),
   leftOut: leftOut(),
   all,
+  restBy: sortIn("tags") === "name" ? "name" : "count",
+  ...(nameOf ? { nameOf } : {}),
 });
 
 /**
@@ -204,14 +218,17 @@ export const choices = (all: boolean): InViewChoices => ({
  * their own section. The chosen tags here come first, in the owner's
  * order; then, unless only they are asked for, the most used here up to
  * MOST_USED rows in all, from the kinds among the most used and not left
- * out. Show all lists every other tag here, most used first.
+ * out. Show all lists every other tag here, most used first. The rest is
+ * then by name when the owner asked (board 123).
  */
 export function inViewLayout(list: readonly api.TagInView[], c: InViewChoices): InViewLayout {
   const here = list.filter((u) => kindOf(u.kind) !== "medium");
   const byTag = new Map(here.map((u) => [u.tag, u]));
   const chosen = c.chosen.flatMap((id) => byTag.get(id) ?? []);
   const others = here.filter((u) => !c.chosen.includes(u.tag)).sort((a, b) => filesOf(b) - filesOf(a));
-  const rest = c.all ? others : mostUsed(others, c, MOST_USED - chosen.length);
+  const taken = c.all ? others : mostUsed(others, c, MOST_USED - chosen.length);
+  const name = c.nameOf;
+  const rest = c.restBy === "name" && name ? taken.sort((a, b) => byName(name(a.tag), name(b.tag))) : taken;
   return { chosen, rest, total: here.length, more: chosen.length + rest.length < here.length };
 }
 
@@ -242,6 +259,7 @@ export function tileTags(
   row: Pick<api.FileRow, "tags" | "suggested">,
   tagOf: (id: number) => api.Tag | undefined,
   d: Display,
+  order: readonly api.TagKind[] = kindOrder(),
 ): TileTag[] {
   const known = (ids: readonly number[] | null): api.Tag[] => (ids ?? []).flatMap((id) => tagOf(id) ?? []);
   const lists = [
@@ -249,9 +267,11 @@ export function tileTags(
     { suggested: true, tags: known(row.suggested) },
   ];
   return lists.flatMap(({ suggested, tags }) =>
-    KINDS.filter((kind) => chipsOf(d, kind, suggested)).flatMap((kind) =>
-      tags.filter((tag) => kindOf(tag.type) === kind).map((tag) => ({ id: tag.id, name: tag.name, suggested })),
-    ),
+    order
+      .filter((kind) => chipsOf(d, kind, suggested))
+      .flatMap((kind) =>
+        tags.filter((tag) => kindOf(tag.type) === kind).map((tag) => ({ id: tag.id, name: tag.name, suggested })),
+      ),
   );
 }
 

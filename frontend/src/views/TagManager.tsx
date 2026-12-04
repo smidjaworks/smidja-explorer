@@ -129,7 +129,10 @@ const kindShown = (): string => (tm.isKind(tm.shown.value) ? tm.shown.value : ""
 
 /** The Kind and Files filters of the tag list: a kind here and the kind at the left are one filter, "On no file" and its line too. */
 function tagFilters(): FindFilter[] {
-  const kinds = [{ value: "", label: t("tagman.all") }, ...tm.KINDS.map((k) => ({ value: k, label: kindName(k) }))];
+  const kinds = [
+    { value: "", label: t("tagman.all") },
+    ...tm.kindOrder().map((k) => ({ value: k, label: kindName(k) })),
+  ];
   const files = tm.FILES_FILTERS.map(filesText);
   return [
     {
@@ -186,7 +189,7 @@ function Kinds(): JSX.Element {
     <nav class="panel tagman__kinds" aria-label={t("tagman.kinds")}>
       <RailSection part="kinds">
         <KindRow which="all" label={t("tagman.all")} count={counts.all} />
-        {tm.KINDS.map((kind) => (
+        {tm.kindOrder().map((kind) => (
           <KindRow key={kind} which={kind} label={kindName(kind)} count={counts[kind]} />
         ))}
       </RailSection>

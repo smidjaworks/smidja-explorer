@@ -2,7 +2,8 @@
 // owner's collections in their order, then "New collection", under a
 // heading that folds. Files dragged onto a row go to that collection's end,
 // and the row under the pointer is drawn as current (board 41). A right
-// click opens the row's menu; F2 renames, Ctrl+Shift+Up and Down move.
+// click opens the row's menu; F2 renames; a drag of a collection or
+// Ctrl+Shift+Up and Down move it (a ReorderList, board 123).
 
 import type { JSX } from "preact";
 import type { Collection } from "../api";
@@ -11,7 +12,15 @@ import * as drag from "../dragging";
 import * as ex from "../exchange";
 import { formatNumber, t } from "../i18n";
 import * as tabs from "../tabs";
-import { pointOf, SidebarRow, type MenuEntry } from "../ui";
+import {
+  pointOf,
+  ReorderList,
+  SidebarRow,
+  type DropProps,
+  type MenuEntry,
+  type ReorderEditing,
+  type ReorderItem,
+} from "../ui";
 import { MenuAt } from "./MenuAt";
 import { SidebarSection } from "./SidebarHeading";
 import { SidebarNameField } from "./SidebarNameField";
@@ -20,17 +29,79 @@ export interface CollectionLineProps {
   collection: Collection;
 }
 
+export interface OwnCollectionsProps {
+  list: readonly Collection[];
+}
+
 /** Favourites, the owner's collections and "New collection"; nothing until they have been read. */
 export function Collections(): JSX.Element | null {
   const list = coll.list.value;
   if (list.length === 0) return null;
   return (
     <SidebarSection heading="collections" title={t("collections.title")}>
-      {list.map((c) => (
+      {list.filter(coll.isFavourites).map((c) => (
         <CollectionLine key={c.id} collection={c} />
       ))}
+      <OwnCollections list={list.filter((c) => !coll.isFavourites(c))} />
       <SidebarRow icon="plus" label={t("collections.new")} muted onClick={() => coll.askNew([])} />
     </SidebarSection>
+  );
+}
+
+/** What a collection's row takes: files of the app, to its end. */
+const collectionDrop = (id: number): DropProps => ({
+  onDragOver: (e) => onOver(e, id),
+  onDragLeave: onLeave,
+  onDrop: (e) => onDrop(e, id),
+});
+
+/** A collection as a row of the list: current while it is shown or files are held over it. */
+const itemOf = (c: Collection): ReorderItem<number> => ({
+  key: c.id,
+  label: nameOf(c),
+  icon: "images",
+  count: formatNumber(c.files),
+  current: coll.dropOn.value === c.id || coll.shown()?.id === c.id,
+  drop: collectionDrop(c.id),
+});
+
+/** The field of the collection being renamed, in place of its row. */
+function renameField(list: readonly Collection[]): ReorderEditing<number> | undefined {
+  const c = list.find((x) => x.id === coll.renaming.value);
+  if (!c) return undefined;
+  const field = (
+    <SidebarNameField
+      name={c.name}
+      label={t("collections.rename.label")}
+      onKeep={(name) => void coll.rename(c.id, name)}
+      onCancel={() => (coll.renaming.value = 0)}
+    />
+  );
+  return { key: c.id, field };
+}
+
+/** The owner's collections in their order: a click opens one, a middle click in a new tab, a right click its menu, F2 renames; a drag or Ctrl+Shift+Up and Down moves it. */
+function OwnCollections({ list }: OwnCollectionsProps): JSX.Element | null {
+  if (list.length === 0) return null;
+  const editing = renameField(list);
+  return (
+    <ReorderList
+      aria-label={t("collections.title")}
+      items={list.map(itemOf)}
+      onMove={(id, to) => void coll.moveTo(id, to)}
+      onPress={(id) => void tabs.showCollection(id)}
+      onMiddleClick={(id) => void tabs.showCollectionInNewTab(id)}
+      onContextMenu={(id, e) => {
+        e.preventDefault();
+        coll.openMenu({ id }, pointOf(e));
+      }}
+      onKeyDown={(id, e) => {
+        if (e.key !== "F2") return;
+        e.preventDefault();
+        coll.renaming.value = id;
+      }}
+      {...(editing ? { editing } : {})}
+    />
   );
 }
 

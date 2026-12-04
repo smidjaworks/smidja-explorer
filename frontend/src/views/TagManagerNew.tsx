@@ -10,7 +10,7 @@ import type { JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Tag, TagKind } from "../api";
 import { errorText, t, type MessageKey } from "../i18n";
-import { isKind, KINDS } from "../kinds";
+import { isKind, kindOrder } from "../kinds";
 import { aliasKey } from "../newname";
 import { completeTag, normal } from "../tagging";
 import * as tm from "../tagmanager";
@@ -82,7 +82,7 @@ export interface KindChoiceProps {
 
 /** The kind, a picker whose list opens under it, in the kind order. */
 function KindChoice({ kind, onSelect }: KindChoiceProps): JSX.Element {
-  const items = KINDS.map((k): MenuEntry<TagKind> => ({ value: k, label: kindName(k), checked: k === kind }));
+  const items = kindOrder().map((k): MenuEntry<TagKind> => ({ value: k, label: kindName(k), checked: k === kind }));
   return (
     <div class="tagman__choice">
       <span class="tagman__note">{t("tagman.new.kind")}</span>

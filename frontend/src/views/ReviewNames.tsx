@@ -15,7 +15,7 @@ import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import type { ReviewGroup, Tag, TagKind } from "../api";
 import { formatNumber, t } from "../i18n";
-import { KINDS, kindOf } from "../kinds";
+import { kindOf, kindOrder } from "../kinds";
 import { keepAllowed, mapRefused, pairOffer, proposedSeries, takenBy } from "../newname";
 import * as review from "../review";
 import * as answers from "../reviewAnswers";
@@ -212,7 +212,7 @@ export interface KindChoiceProps {
 
 /** The kind of the tag to make: a picker whose list opens under it, in the kind order. */
 function KindChoice({ kind, onSelect }: KindChoiceProps): JSX.Element {
-  const items = KINDS.map((k): MenuEntry<TagKind> => ({ value: k, label: kindName(k), checked: k === kind }));
+  const items = kindOrder().map((k): MenuEntry<TagKind> => ({ value: k, label: kindName(k), checked: k === kind }));
   return (
     <span class="review__kind">
       <MenuButton label={t("review.name.kind")} value={kindName(kind)} items={items} onSelect={onSelect} />
