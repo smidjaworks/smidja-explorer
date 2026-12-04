@@ -16,17 +16,25 @@ export type MessageArgs<K extends MessageKey> = ArgsOf<English[K]>;
 /** Every key of the English catalogue, each with a message of the same form. */
 export type Catalogue = { readonly [K in MessageKey]: English[K] extends string ? string : PluralForms };
 
-/** Fails a message that names a value the English one does not take, and a key English does not have. */
+/**
+ * Fails a message that names a value the English one does not take, one
+ * that leaves out a value English names, and a key English does not have.
+ */
 export type Checked<T extends Catalogue> = {
   readonly [K in keyof T]: K extends MessageKey
     ? [NamesOf<T[K]>] extends [keyof MessageValues<K>]
-      ? T[K]
+      ? [NamesOf<English[K]>] extends [NamesOf<T[K]>]
+        ? T[K]
+        : `A value "${K}" names in English is left out here`
       : `A value named here is not one "${K}" takes`
     : "This key is not in the English catalogue";
 };
 
-/** Declares another language. A missing key, an extra key or an unknown value name does not compile. */
-export function defineLanguage<const T extends Catalogue>(messages: T & Checked<T>): Catalogue {
+/**
+ * Declares another language. A missing key, an extra key, an unknown value
+ * name or a value left out does not compile. Keeps the exact text, as `en` does.
+ */
+export function defineLanguage<const T extends Catalogue>(messages: T & Checked<T>): T {
   return messages;
 }
 
