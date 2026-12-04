@@ -1,0 +1,110 @@
+// The sequences of the fake API (ADR 0061, board 117): the sequences a
+// test sets, each change made on them as Go makes it, a step of undo
+// announced and sequences.changed sent with the files whose step changed.
+
+import { vi } from "vitest";
+import type { FileRow, Sequence, SequenceMade, StepRole } from "../api";
+
+/** What the fake holds, set by a test. */
+export interface SequenceData {
+  sequences: Sequence[];
+}
+
+/** What the fake needs of the rest: a call's turn, a refusal, a step made, a file's row. */
+export interface SequenceHooks {
+  act: () => Promise<void>;
+  reject: (code: string, reason: string) => Error;
+  made: (step: { action: string; files: number }) => void;
+  row: (id: number) => FileRow;
+}
+
+/** A sequence of the files, in order, as Go sends it. */
+export const sequenceOf = (
+  id: number,
+  name: string,
+  files: readonly number[],
+  row: (id: number) => FileRow,
+  suggested = false,
+): Sequence => ({
+  id,
+  uid: `uid-${id}`,
+  name,
+  state: suggested ? "suggested" : "confirmed",
+  foundBy: suggested ? ["name", "time"] : ["owner"],
+  steps: files.map((f) => ({ row: row(f), role: "", offered: false })),
+});
+
+/** The sequences of the fake: the reads, the changes and sequences.changed. */
+export function fakeSequences({ act, reject, made, row }: SequenceHooks) {
+  const data: SequenceData = { sequences: [] };
+  const listeners = new Set<(files: number[], all: boolean) => void>();
+  const send = (files: number[], all = false): void => listeners.forEach((fn) => fn(files, all));
+  const find = (id: number): Sequence => {
+    const found = data.sequences.find((s) => s.id === id);
+    if (!found) throw reject("not_found", "sequence_unknown");
+    return found;
+  };
+  const filesOf = (s: Sequence): number[] => s.steps.map((st) => st.row.id);
+  /** Changes a sequence as one step of undo, then says which files changed. */
+  const change = async (id: number, action: string, edit: (s: Sequence) => void): Promise<void> => {
+    await act();
+    const s = find(id);
+    const before = filesOf(s);
+    edit(s);
+    data.sequences = data.sequences.filter((x) => x.steps.length >= 2);
+    made({ action, files: before.length });
+    send([...before, ...filesOf(s)]);
+  };
+  const at = (s: Sequence, file: number): number => s.steps.findIndex((st) => st.row.id === file);
+  const spies = {
+    sequenceOfFile: vi.fn(async (file: number): Promise<Sequence | null> => {
+      await Promise.resolve();
+      const found = data.sequences.find((s) => s.steps.some((st) => st.row.id === file));
+      return found ? structuredClone(found) : null; // a copy, as Go sends a new one each time
+    }),
+    makeSequence: vi.fn(async (files: readonly number[]): Promise<SequenceMade> => {
+      await act();
+      if (files.length < 2) throw reject("invalid", "sequence_bad");
+      const id = Math.max(0, ...data.sequences.map((s) => s.id)) + 1;
+      for (const s of data.sequences) s.steps = s.steps.filter((st) => !files.includes(st.row.id));
+      data.sequences = [...data.sequences.filter((s) => s.steps.length >= 2), sequenceOf(id, "made", files, row)];
+      made({ action: "sequence.make", files: files.length });
+      send([], true);
+      return { id, name: "made", steps: files.length, moved: 0 };
+    }),
+    addToSequence: vi.fn((id: number, files: readonly number[]) =>
+      change(id, "sequence.add", (s) => s.steps.push(...files.map((f) => ({ row: row(f), role: "", offered: false })))),
+    ),
+    moveStep: vi.fn((id: number, file: number, to: number) =>
+      change(id, "sequence.move", (s) => {
+        const [st] = s.steps.splice(at(s, file), 1);
+        if (st) s.steps.splice(to, 0, st);
+      }),
+    ),
+    setStepRole: vi.fn((id: number, file: number, role: StepRole) =>
+      change(id, "sequence.role", (s) => {
+        const st = s.steps[at(s, file)];
+        if (st) st.role = role;
+      }),
+    ),
+    renameSequence: vi.fn((id: number, name: string) => change(id, "sequence.rename", (s) => (s.name = name))),
+    confirmSequence: vi.fn((id: number) =>
+      change(id, "sequence.confirm", (s) => {
+        s.state = "confirmed";
+        for (const st of s.steps) st.offered = false;
+      }),
+    ),
+    notSequence: vi.fn((id: number) => change(id, "sequence.not_sequence", (s) => (s.steps = []))),
+    notStep: vi.fn((id: number, file: number) =>
+      change(id, "sequence.not_step", (s) => (s.steps = s.steps.filter((st) => st.row.id !== file))),
+    ),
+    onSequencesChanged: vi.fn((fn: (files: number[], all: boolean) => void): (() => void) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    }),
+  };
+  const reset = (): void => {
+    data.sequences = [];
+  };
+  return { spies, data, send, reset };
+}

@@ -124,6 +124,20 @@ var undoTables = []undoTable{
 		set:    setIn(func(l *Library) map[c.LookalikePair]bool { return l.lookalikes }),
 		fileOf: func(k c.LookalikePair) []c.FileID { return []c.FileID{k.File, k.Anchor} },
 	},
+	table[c.SequenceID, memSequence]{
+		tbl: "sequences", rows: func(l *Library) map[c.SequenceID]memSequence { return maps.Clone(l.sequences) },
+		set: setIn(func(l *Library) map[c.SequenceID]memSequence { return l.sequences }),
+	},
+	table[c.FileID, memSeqStep]{
+		tbl: "sequence_steps", rows: func(l *Library) map[c.FileID]memSeqStep { return maps.Clone(l.seqSteps) },
+		set:    setIn(func(l *Library) map[c.FileID]memSeqStep { return l.seqSteps }),
+		fileOf: func(k c.FileID) []c.FileID { return []c.FileID{k} },
+	},
+	table[c.DuplicatePair, bool]{
+		tbl: "sequence_not", rows: func(l *Library) map[c.DuplicatePair]bool { return maps.Clone(l.seqNot) },
+		set:    setIn(func(l *Library) map[c.DuplicatePair]bool { return l.seqNot }),
+		fileOf: func(k c.DuplicatePair) []c.FileID { return []c.FileID{k.A, k.B} },
+	},
 	table[c.FileID, c.BatchID]{
 		tbl: "batch_files", rows: func(l *Library) map[c.FileID]c.BatchID { return maps.Clone(l.inBatch) },
 		set:    setIn(func(l *Library) map[c.FileID]c.BatchID { return l.inBatch }),

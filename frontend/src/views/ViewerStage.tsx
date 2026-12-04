@@ -1,6 +1,7 @@
 // The stage of the viewer (boards 5 and 35): the picture, zoomed, panned,
 // turned and flipped, with previous and next over it, the line that says
 // what the view changes, and the navigator; under it the strip of the
+// sequence's steps when the file is one (board 117), then the strip of the
 // files near this one.
 
 import type { CSSProperties, JSX, RefObject } from "preact";
@@ -19,6 +20,7 @@ import { SHARP_ABOVE, type Size } from "../zoom";
 import { plainTitle, tileType } from "./kind";
 import { changesText, tileTurn } from "./look";
 import { Navigator } from "./Navigator";
+import { SequenceStrip } from "./SequenceStrip";
 import { usePointer } from "./stagePointer";
 import type { OpenViewerProps } from "./Viewer";
 
@@ -213,6 +215,7 @@ export function ViewerStage({ id, index }: OpenViewerProps): JSX.Element {
         <Changes />
         {row ? <Navigator row={row} /> : null}
       </div>
+      <SequenceStrip id={id} />
       <Strip index={index} />
     </div>
   );

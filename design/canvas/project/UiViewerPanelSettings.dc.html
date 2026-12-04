@@ -31,6 +31,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Tags" summary="3 tags · 1 not sure" default-open="{{yes}}" style="display: block"><div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">Yae Miko</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">Genshin Impact</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">long hair</x-import></div></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Description" summary="A knight in silver armour stands in a misty forest." default-open="{{yes}}" style="display: block"><span style="color: var(--mute)">The description (board 83).</span></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Source" summary="Twitter/X · 98%" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Sequence" summary="Step 2 of 4" default-open="{{yes}}" style="display: block"><span style="color: var(--mute)">The sequence's steps and answers (board 117).</span></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Colours" summary="5 colours" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="View" summary="As the file is" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Metadata" summary="Camera (EXIF)" style="display: block"></x-import>
@@ -100,6 +101,7 @@ const parts = [
   part('tags', 'Tags', true),
   part('description', 'Description', true, 'Images'),
   part('source', 'Source', false),
+  part('sequence', 'Sequence', true, 'Pictures in a sequence'),
   part('colours', 'Colours', false, 'Images'),
   part('view', 'View', false, 'Images'),
   part('metadata', 'Metadata', false),
@@ -113,10 +115,10 @@ const facts = [
 ];
 const keys = [{ keys: ['Left', 'Right'], text: 'Step through the folder' }, { keys: ['T'], text: 'Add a tag' }, { keys: ['Esc'], text: 'Back' }];
 const rules = [
-  { n: '1', text: 'Every part of the viewer\'s panel (board 88) has one row in Settings › Viewer: its name, a note where it shows only on some files (Images; Open on a file with a note), its fold at the end, its cross to hide it.' },
+  { n: '1', text: 'Every part of the viewer\'s panel (board 88) has one row in Settings › Viewer: its name, a note where it shows only on some files (Images; Pictures in a sequence; Open on a file with a note), its fold at the end, its cross to hide it.' },
   { n: '2', text: 'The fold in Settings and the fold in the viewer are one value: folding Source in the viewer shows Folded here, and the next file opens so. No second "default" to keep apart from it.' },
-  { n: '3', text: 'Open at first, from this change: File, Tags and Description. Folded: Source, Colours, View, Metadata, Collections, Note (a note shows open on a file that has one, as today).' },
-  { n: '4', text: 'The order is the owner\'s; the default is board 88\'s: File, View, Metadata, Description, Source, Tags, Collections, Colours, Note. The look-only viewer (board 57) keeps the same order for the parts it has.' },
+  { n: '3', text: 'Open at first, from this change: File, Tags and Description, and Sequence (board 117), drawn only on a picture in a sequence. Folded: Source, Colours, View, Metadata, Collections, Note (a note shows open on a file that has one, as today).' },
+  { n: '4', text: 'The order is the owner\'s; the default is board 88\'s with Sequence after Source (board 117): File, View, Metadata, Description, Source, Sequence, Tags, Collections, Colours, Note. The look-only viewer (board 57) keeps the same order for the parts it has.' },
   { n: '5', text: 'A hidden part is not drawn at all. A key that needs it (T, Add a tag, with Tags hidden) shows it for that file, open, and says nothing else; the setting stays.' },
   { n: '6', text: 'Groups inside a part (Taggers on this file, Batch, Not sure, Why) are not in the list: they fold in place, kept as today.' },
   { n: '7', text: 'Back to the defaults puts the order, the folds and the hidden parts back, without asking; it is no step of undo, as every setting.' },

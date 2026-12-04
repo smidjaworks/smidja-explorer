@@ -28,7 +28,7 @@ const keyJobsLast = "jobs.last"
 // boardKinds are the lines in the order of the Queue.
 var boardKinds = []string{
 	api.JobScan, api.JobThumbnail, api.JobSources, api.JobHash, api.JobPalette, api.JobDescribe,
-	api.JobClassify, api.JobCaptionMatch, api.JobMerge, api.JobCensus, api.JobLookalike,
+	api.JobClassify, api.JobCaptionMatch, api.JobMerge, api.JobCensus, api.JobLookalike, api.JobSequences,
 	api.JobSearch, api.JobCleanup, api.JobCheck, api.JobPrune,
 	api.JobExport, api.JobImport, api.JobDownload, api.JobTransfer, api.JobCompare,
 }

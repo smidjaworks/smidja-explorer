@@ -11,6 +11,7 @@ import {
   LibraryScan as LibraryScanEvent,
   LookalikesChanged as LookalikesChangedEvent,
   ModelsChanged as ModelsChangedEvent,
+  SequencesChanged as SequencesChangedEvent,
   PinsChanged as PinsChangedEvent,
   SourcesChanged as SourcesChangedEvent,
   TagsChanged as TagsChangedEvent,
@@ -103,6 +104,7 @@ export function onMissedEvent(fn: () => void): () => void {
     on(DescriptionsChangedEvent, (d) => check(DescriptionsChangedEvent, d.rev)),
     on(ModelsChangedEvent, (d) => check(ModelsChangedEvent, d.rev)),
     on(LookalikesChangedEvent, (d) => check(LookalikesChangedEvent, d.rev)),
+    on(SequencesChangedEvent, (d) => check(SequencesChangedEvent, d.rev)),
   ];
   return () => stops.forEach((stop) => stop());
 }

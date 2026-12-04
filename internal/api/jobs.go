@@ -86,6 +86,7 @@ const (
 	JobMerge        = "merge"     // suggestions for review
 	JobCensus       = "census"    // counting new tag names
 	JobLookalike    = "lookalike" // look-alike groups
+	JobSequences    = "sequences" // the steps of one drawing, found per folder (ADR 0061)
 	JobSearch       = "search"    // the search index
 	JobCleanup      = "cleanup"   // clean-up of thumbnails and image similarity
 	JobCheck        = "check"     // the library check

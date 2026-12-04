@@ -1,6 +1,7 @@
 // The bar at the foot of a grid of files while something is picked (boards
 // 41, 83, 112): how many of how many, Show in Explorer for one, with files
 // among it Find similar, Tags, Add to favourites, Add to a collection and
+// Make a sequence of two or more in the browse grid (board 117), and
 // Describe now while a description model is in use, then Copy path, the
 // screen's own buttons, and Clear. One view for the browse grid, Find
 // similar, Palette like and a look-alike group, handed the files picked.
@@ -19,10 +20,12 @@ export interface FileButtonsProps {
   /** The files picked, by ID. */
   files: readonly number[];
   onFindSimilar: () => void;
+  /** Make a sequence of the files picked, in the grid's order; only the browse grid gives it (board 117). */
+  onMakeSequence?: (() => void) | undefined;
 }
 
 /** Find similar or Find images like these (board 25), Tags, Add to favourites (or take out, when every one is in), Add to a collection, and Describe now (board 83). */
-function FileButtons({ files, onFindSimilar }: FileButtonsProps): JSX.Element {
+function FileButtons({ files, onFindSimilar, onMakeSequence }: FileButtonsProps): JSX.Element {
   const every = picked.allFavourite(files);
   return (
     <>
@@ -36,6 +39,11 @@ function FileButtons({ files, onFindSimilar }: FileButtonsProps): JSX.Element {
         {every ? t("action.unfavourite") : t("action.favourite")}
       </Button>
       <PickerButton label={t("action.addToCollection")} files={() => files} />
+      {onMakeSequence && files.length >= 2 ? (
+        <Button size="sm" onClick={onMakeSequence}>
+          {t("action.makeSequence")}
+        </Button>
+      ) : null}
       {describing.inUse() ? (
         <Button size="sm" onClick={() => picked.describeNow(files)}>
           {t("action.describeNow")}
@@ -52,6 +60,8 @@ export interface FilesBarProps {
   /** The files picked, by ID; the file buttons show while there is one. */
   files: readonly number[];
   onFindSimilar: () => void;
+  /** Make a sequence, from two files picked; only the browse grid gives it. */
+  onMakeSequence?: (() => void) | undefined;
   /** Show in Explorer, while one item is picked; none leaves it out. */
   onReveal?: (() => void) | undefined;
   onCopyPath: () => void;
@@ -66,6 +76,7 @@ export function FilesBar({
   "aria-label": ariaLabel,
   files,
   onFindSimilar,
+  onMakeSequence,
   onReveal,
   onCopyPath,
   onClear,
@@ -78,7 +89,9 @@ export function FilesBar({
           {t("action.reveal")}
         </Button>
       ) : null}
-      {files.length > 0 ? <FileButtons files={files} onFindSimilar={onFindSimilar} /> : null}
+      {files.length > 0 ? (
+        <FileButtons files={files} onFindSimilar={onFindSimilar} onMakeSequence={onMakeSequence} />
+      ) : null}
       <Button size="sm" onClick={onCopyPath}>
         {t("action.copyPath")}
       </Button>
@@ -100,6 +113,7 @@ export function SelectionActions(): JSX.Element | null {
       aria-label={t("selection.label")}
       files={act.selectedFiles()}
       onFindSimilar={act.findSimilar}
+      onMakeSequence={act.makeSequence}
       onReveal={count === 1 ? act.reveal : undefined}
       onCopyPath={() => void act.copyPath()}
       onClear={act.clearSelection}

@@ -13,15 +13,16 @@ const (
 	AreaReview                       // review items
 	AreaSites                        // the site read of each file
 	AreaBatches                      // batches and their files
+	AreaSequences                    // sequences, their steps and the owner's answers (ADR 0061)
 	// AreaRules is the classifier's rules, which no count reads: the
 	// classifier keeps them in memory and reads them again when it is
 	// marked (ADR 0051 §1, 0044). It is not part of AreaAll.
 	AreaRules
-	AreaAll = AreaFiles | AreaTags | AreaSuggestions | AreaReview | AreaSites | AreaBatches
+	AreaAll = AreaFiles | AreaTags | AreaSuggestions | AreaReview | AreaSites | AreaBatches | AreaSequences
 )
 
 // areaNames are the areas' names, in the order of their bits.
-var areaNames = []string{"files", "tags", "suggestions", "review", "sites", "batches", "rules"}
+var areaNames = []string{"files", "tags", "suggestions", "review", "sites", "batches", "sequences", "rules"}
 
 // String names the areas, joined by "|"; "none" for none.
 func (a Area) String() string {

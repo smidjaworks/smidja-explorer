@@ -49,7 +49,11 @@ type Settings struct {
 	// while the first sort key is a date (board 30). One switch for every
 	// folder and tab; on until the owner turns it off.
 	DateGroups bool `json:"dateGroups"`
-	RemoteOn   bool `json:"remoteOn"`
+	// SuggestedSequences shows a suggested sequence's step on the tiles
+	// too, not only a confirmed one's (ADR 0061, board 117 D5). Off until
+	// the owner turns it on.
+	SuggestedSequences bool `json:"suggestedSequences"`
+	RemoteOn           bool `json:"remoteOn"`
 	// Panel is which parts of the viewer's panel are open (board 31).
 	Panel Panel `json:"panel"`
 	// CloseAction is what closing the window does: CloseToTray (the
@@ -150,8 +154,10 @@ type ListView struct {
 // (board 49). Taggers is "Taggers on this file", a group of Tags closed at
 // first (boards 39, 48 and 88). Note is the note's fold for a file without
 // a note, closed at first; a file with a note shows it open (board 20).
-// Order is the parts' keys in the owner's order (board 102): file, view,
-// metadata, description, source, tags, collections, colours and note;
+// Sequence is the part of a picture in a sequence, open at first (board
+// 117). Order is the parts' keys in the owner's order (board 102): file,
+// view, metadata, description, source, sequence, tags, collections, colours
+// and note;
 // empty for the default, board 88's. The UI puts a key missing from it at
 // its default place and drops one it does not know. Hidden are the parts
 // not drawn; none by default.
@@ -169,6 +175,7 @@ type Panel struct {
 	MergeHelp   bool     `json:"mergeHelp"`
 	Taggers     bool     `json:"taggers"`
 	Note        bool     `json:"note"`
+	Sequence    bool     `json:"sequence"`
 	Order       []string `json:"order"`
 	Hidden      []string `json:"hidden"`
 }

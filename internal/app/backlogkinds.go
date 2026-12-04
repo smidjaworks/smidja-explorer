@@ -17,7 +17,8 @@ import (
 // held by a pause; the work started elsewhere has its own controls.
 var pausableKinds = []string{
 	api.JobThumbnail, api.JobSources, api.JobHash, api.JobPalette, api.JobDescribe, api.JobClassify,
-	api.JobCaptionMatch, api.JobMerge, api.JobCensus, api.JobLookalike, api.JobSearch, api.JobCleanup, api.JobCompare,
+	api.JobCaptionMatch, api.JobMerge, api.JobCensus, api.JobLookalike, api.JobSequences, api.JobSearch, api.JobCleanup,
+	api.JobCompare,
 }
 
 // errNotPausable refuses a kind without a pause of its own.

@@ -1,0 +1,291 @@
+package libtest
+
+import (
+	"errors"
+	"reflect"
+	"testing"
+
+	c "reflib/internal/contracts"
+)
+
+// Sequences (ADR 0061).
+
+var sequenceTests = map[string]func(*testing.T, Store){
+	"SequencesAreMadeAndRead":              testSequencesAreMadeAndRead,
+	"APictureIsInOneSequenceAtMost":        testAPictureIsInOneSequenceAtMost,
+	"SequenceAnswersAreRemembered":         testSequenceAnswersAreRemembered,
+	"FoundSequencesLeaveConfirmedOnes":     testFoundSequencesLeaveConfirmedOnes,
+	"SequenceInputsAreTheFolderImages":     testSequenceInputsAreTheFolderImages,
+	"SequenceStepsFollowTheirFiles":        testSequenceStepsFollowTheirFiles,
+	"BadSequencesAreRefusedWritingNothing": testBadSequencesAreRefusedWritingNothing,
+	"SequenceStepsAreUndoneAndDoneAgain":   testSequenceStepsAreUndoneAndDoneAgain,
+}
+
+// steps are the files as steps without roles.
+func steps(files ...c.FileID) []c.SequenceStep {
+	out := make([]c.SequenceStep, len(files))
+	for i, f := range files {
+		out[i] = c.SequenceStep{File: f}
+	}
+	return out
+}
+
+// files of a sequence's steps, in order.
+func seqFiles(s c.Sequence) []c.FileID {
+	out := make([]c.FileID, len(s.Steps))
+	for i, st := range s.Steps {
+		out[i] = st.File
+	}
+	return out
+}
+
+func makeSeq(t *testing.T, l Store, name string, st []c.SequenceStep) c.SequenceID {
+	t.Helper()
+	id, err := l.MakeSequence(ctx, 0, c.Sequence{Name: name, FoundBy: c.FoundByOwner, Steps: st})
+	must(t, err)
+	return id
+}
+
+func seqOf(t *testing.T, l Store, file c.FileID) (c.Sequence, bool) {
+	t.Helper()
+	s, ok, err := l.SequenceOf(ctx, file)
+	must(t, err)
+	return s, ok
+}
+
+func counts(t *testing.T, l Store) c.SequenceCounts {
+	t.Helper()
+	n, err := l.CountSequences(ctx)
+	must(t, err)
+	return n
+}
+
+func testSequencesAreMadeAndRead(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	id := makeSeq(t, l, "knight", []c.SequenceStep{{File: b, Role: c.RoleSketch}, {File: a}, {File: cc, Role: c.RoleFinal}})
+	s, err := l.Sequence(ctx, id)
+	must(t, err)
+	if s.Name != "knight" || s.State != c.SequenceConfirmed || s.FoundBy != c.FoundByOwner || len(s.UID) != 36 {
+		t.Errorf("made: %+v", s)
+	}
+	if !reflect.DeepEqual(s.Steps, []c.SequenceStep{{File: b, Role: c.RoleSketch}, {File: a}, {File: cc, Role: c.RoleFinal}}) {
+		t.Errorf("steps: %+v", s.Steps)
+	}
+	if got, ok := seqOf(t, l, cc); !ok || got.ID != id {
+		t.Errorf("the sequence of a step: %+v %v", got, ok)
+	}
+	marks, err := l.SequenceMarks(ctx, []c.FileID{a, cc, 999})
+	must(t, err)
+	want := map[c.FileID]c.SequenceMark{
+		a:  {Sequence: id, Name: "knight", Step: 2, Steps: 3, State: c.SequenceConfirmed},
+		cc: {Sequence: id, Name: "knight", Step: 3, Steps: 3, Role: c.RoleFinal, State: c.SequenceConfirmed},
+	}
+	if !reflect.DeepEqual(marks, want) {
+		t.Errorf("marks: %+v", marks)
+	}
+	must(t, l.RenameSequence(ctx, 0, id, "rider"))
+	must(t, l.SetSequenceSteps(ctx, 0, id, []c.SequenceStep{{File: a, Role: c.RoleLines}, {File: b}}))
+	s, err = l.Sequence(ctx, id)
+	must(t, err)
+	if s.Name != "rider" || !reflect.DeepEqual(s.Steps, []c.SequenceStep{{File: a, Role: c.RoleLines}, {File: b}}) {
+		t.Errorf("after the edits: %+v", s)
+	}
+	if _, ok := seqOf(t, l, cc); ok {
+		t.Error("a step left out is still in the sequence")
+	}
+	if got := counts(t, l); got != (c.SequenceCounts{Confirmed: 1}) {
+		t.Errorf("counts: %+v", got)
+	}
+}
+
+func testAPictureIsInOneSequenceAtMost(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	d := scanOne(t, l, "/lib/a", "d.png", 5, "")
+	first := makeSeq(t, l, "one", steps(a, b))
+	second := makeSeq(t, l, "two", steps(cc, d, a))
+	if _, err := l.Sequence(ctx, first); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("a sequence left with one step: %v; want it gone", err)
+	}
+	if s, _ := seqOf(t, l, a); s.ID != second {
+		t.Errorf("a is in %d; want the later %d", s.ID, second)
+	}
+	if _, ok := seqOf(t, l, b); ok {
+		t.Error("b kept a sequence of one step")
+	}
+	third := makeSeq(t, l, "three", steps(b, d))
+	s, err := l.Sequence(ctx, second)
+	must(t, err)
+	if !reflect.DeepEqual(seqFiles(s), []c.FileID{cc, a}) {
+		t.Errorf("second after d left: %v", seqFiles(s))
+	}
+	if got := counts(t, l); got != (c.SequenceCounts{Confirmed: 2}) {
+		t.Errorf("counts: %+v (third %d)", got, third)
+	}
+}
+
+func testSequenceAnswersAreRemembered(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	must(t, l.SaveFoundSequences(ctx, nil, []c.Sequence{{Name: "found", FoundBy: "post,name", Steps: steps(a, b, cc)}}))
+	s, ok := seqOf(t, l, a)
+	if !ok || s.State != c.SequenceSuggested || s.FoundBy != "post,name" {
+		t.Fatalf("found: %+v %v", s, ok)
+	}
+	if got := counts(t, l); got != (c.SequenceCounts{Suggested: 1}) {
+		t.Errorf("counts: %+v", got)
+	}
+	must(t, l.NotStep(ctx, 0, s.ID, cc))
+	if err := l.NotStep(ctx, 0, s.ID, cc); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("not a step twice: %v", err)
+	}
+	nots, err := l.SequenceNots(ctx, []c.FileID{a, b, cc})
+	must(t, err)
+	if !reflect.DeepEqual(nots, []c.DuplicatePair{c.PairOf(a, cc), c.PairOf(b, cc)}) {
+		t.Errorf("after not a step: %v", nots)
+	}
+	must(t, l.ConfirmSequence(ctx, 0, s.ID))
+	if got, _ := seqOf(t, l, a); got.State != c.SequenceConfirmed {
+		t.Errorf("confirmed: %+v", got)
+	}
+	must(t, l.RejectSequence(ctx, 0, s.ID))
+	if _, ok := seqOf(t, l, a); ok {
+		t.Error("a sequence answered Not a sequence is still there")
+	}
+	nots, err = l.SequenceNots(ctx, []c.FileID{a, b})
+	must(t, err)
+	if !reflect.DeepEqual(nots, []c.DuplicatePair{c.PairOf(a, b)}) {
+		t.Errorf("after not a sequence: %v", nots)
+	}
+	if err := l.ConfirmSequence(ctx, 0, s.ID); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("confirming one gone: %v", err)
+	}
+}
+
+func testFoundSequencesLeaveConfirmedOnes(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	d := scanOne(t, l, "/lib/a", "d.png", 5, "")
+	e := scanOne(t, l, "/lib/a", "e.png", 6, "")
+	mine := makeSeq(t, l, "mine", steps(a, b))
+	must(t, l.SaveFoundSequences(ctx, nil, []c.Sequence{{Name: "found", Steps: steps(b, cc, d)}}))
+	found, ok := seqOf(t, l, cc)
+	if !ok || !reflect.DeepEqual(seqFiles(found), []c.FileID{cc, d}) {
+		t.Fatalf("a found sequence takes no step of a confirmed one: %+v", found)
+	}
+	must(t, l.SaveFoundSequences(ctx, []c.SequenceID{found.ID, mine}, []c.Sequence{{ID: mine, Steps: steps(cc, e)}}))
+	s, err := l.Sequence(ctx, mine)
+	must(t, err)
+	want := []c.SequenceStep{{File: a}, {File: b}, {File: cc, Offered: true}, {File: e, Offered: true}}
+	if !reflect.DeepEqual(s.Steps, want) {
+		t.Errorf("a confirmed sequence offered steps: %+v", s.Steps)
+	}
+	if _, ok := seqOf(t, l, d); ok {
+		t.Error("the suggested one dropped kept d")
+	}
+	marks, err := l.SequenceMarks(ctx, []c.FileID{e})
+	must(t, err)
+	if !marks[e].Offered || marks[e].Step != 4 {
+		t.Errorf("the mark of an offered step: %+v", marks[e])
+	}
+	must(t, l.ConfirmSequence(ctx, 0, mine))
+	s, err = l.Sequence(ctx, mine)
+	must(t, err)
+	if s.Steps[3].Offered {
+		t.Error("confirming kept the step offered")
+	}
+}
+
+func testSequenceInputsAreTheFolderImages(t *testing.T, l Store) {
+	lib := markLibrary(t, l, "/lib")
+	a := scanOne(t, l, "/lib/s", "knight_01.png", 1, "m1")
+	b := scanOne(t, l, "/lib/s", "knight_02.png", 2, "m2")
+	gone := scanOne(t, l, "/lib/s", "knight_03.png", 3, "")
+	scanOne(t, l, "/lib/one", "alone.png", 1, "")
+	scanOne(t, l, "/outside", "x.png", 1, "")
+	scanOne(t, l, "/outside", "y.png", 2, "")
+	must(t, l.MarkMissing(ctx, []c.FileID{gone}))
+	batch, err := l.CreateBatch(ctx, c.Batch{Site: "pixiv", Dir: lib, StartedAt: t0}, []c.FileID{b})
+	must(t, err)
+	d, err := l.DirByPath(ctx, p("/lib/s"))
+	must(t, err)
+	dirs, err := l.SequenceDirs(ctx)
+	must(t, err)
+	if !reflect.DeepEqual(dirs, []c.DirID{d.ID}) {
+		t.Errorf("dirs: %v; want only /lib/s", dirs)
+	}
+	in, err := l.SequenceInputs(ctx, d.ID)
+	must(t, err)
+	want := []c.SequenceInput{
+		{ID: a, Name: "knight_01.png", CreatedAt: t0, MD5: "m1"},
+		{ID: b, Name: "knight_02.png", CreatedAt: t0, MD5: "m2", Batch: batch},
+	}
+	if len(in) != 2 || in[0].ID != want[0].ID || in[1].Batch != batch || in[0].MD5 != "m1" || !in[0].CreatedAt.Equal(t0) {
+		t.Errorf("inputs: %+v; want %+v", in, want)
+	}
+}
+
+func testSequenceStepsFollowTheirFiles(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	id := makeSeq(t, l, "s", steps(a, b, cc))
+	gone(t, l, cc)
+	if got := counts(t, l); got != (c.SequenceCounts{Confirmed: 1}) {
+		t.Errorf("with a step missing: %+v", got)
+	}
+	if s, err := l.Sequence(ctx, id); err != nil || len(s.Steps) != 3 {
+		t.Errorf("a missing step keeps its place: %+v %v", s, err)
+	}
+	_, err := l.RemoveMissing(ctx, []c.FileID{cc})
+	must(t, err)
+	must(t, l.MarkDeleted(ctx, []c.FileID{b}, t0))
+	if _, err := l.Sequence(ctx, id); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("a sequence of one step left on disk: %v", err)
+	}
+	if got := counts(t, l); got != (c.SequenceCounts{}) {
+		t.Errorf("counts with one step left: %+v", got)
+	}
+}
+
+func testBadSequencesAreRefusedWritingNothing(t *testing.T, l Store) {
+	a, b, _ := fill(t, l)
+	for _, bad := range []c.Sequence{
+		{Name: "", Steps: steps(a, b)},
+		{Name: "one", Steps: steps(a)},
+		{Name: "twice", Steps: steps(a, a)},
+		{Name: "role", Steps: []c.SequenceStep{{File: a, Role: "colour"}, {File: b}}},
+	} {
+		if _, err := l.MakeSequence(ctx, 0, bad); !errors.Is(err, c.ErrBadSequence) {
+			t.Errorf("%+v: %v; want ErrBadSequence", bad, err)
+		}
+	}
+	if _, err := l.MakeSequence(ctx, 0, c.Sequence{Name: "x", Steps: steps(a, 999)}); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("an unknown file: %v", err)
+	}
+	if got := counts(t, l); got != (c.SequenceCounts{}) {
+		t.Errorf("a refused sequence was written: %+v", got)
+	}
+	if err := l.RenameSequence(ctx, 0, 999, "x"); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("renaming none: %v", err)
+	}
+}
+
+func testSequenceStepsAreUndoneAndDoneAgain(t *testing.T, l Store) {
+	f := undoSetUp(t, l)
+	a, b, cc := f.files[0], f.files[1], f.files[2]
+	roundTrip(t, l, f.files, "sequence.make", func(s c.StepID) error {
+		_, err := l.MakeSequence(ctx, s, c.Sequence{Name: "coat", Steps: steps(a, b, cc)})
+		return err
+	})
+	roundTrip(t, l, f.files, "sequence.steps", func(s c.StepID) error {
+		return l.SetSequenceSteps(ctx, s, sequenceID(t, l, a), []c.SequenceStep{{File: cc, Role: c.RoleSketch}, {File: a}, {File: b, Role: c.RoleFinal}})
+	})
+	roundTrip(t, l, f.files, "sequence.rename", func(s c.StepID) error { return l.RenameSequence(ctx, s, sequenceID(t, l, a), "cape") })
+	roundTrip(t, l, f.files, "sequence.make", func(s c.StepID) error {
+		_, err := l.MakeSequence(ctx, s, c.Sequence{Name: "pair", Steps: steps(b, a)}) // cc's sequence goes
+		return err
+	})
+	must(t, l.SaveFoundSequences(ctx, []c.SequenceID{sequenceID(t, l, a)}, nil))
+	must(t, l.RejectSequence(ctx, 0, sequenceID(t, l, a)))
+	must(t, l.SaveFoundSequences(ctx, nil, []c.Sequence{{Name: "found", Steps: steps(a, cc)}}))
+	roundTrip(t, l, f.files, "sequence.confirm", func(s c.StepID) error { return l.ConfirmSequence(ctx, s, sequenceID(t, l, a)) })
+	roundTrip(t, l, f.files, "sequence.notStep", func(s c.StepID) error { return l.NotStep(ctx, s, sequenceID(t, l, a), cc) })
+	makeSeq(t, l, "again", steps(a, b, cc))
+	roundTrip(t, l, f.files, "sequence.reject", func(s c.StepID) error { return l.RejectSequence(ctx, s, sequenceID(t, l, a)) })
+}
