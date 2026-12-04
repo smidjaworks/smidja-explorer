@@ -23,11 +23,14 @@ var (
 )
 
 // UseLines gives the lines of the Queue to the parts built beside the
-// core (the clean-up, the library check) and reads when each line last
+// core (the clean-up, the copies, the library check) and reads when each line last
 // finished. Call it once they are set, before the jobs start.
 func (k *Core) UseLines(ctx context.Context) error {
 	if k.Cleanup != nil {
 		k.Cleanup.Line = k.Jobs.Line(api.JobCleanup, "")
+	}
+	if k.Copies != nil {
+		k.Copies.Line = k.Jobs.Line(api.JobCopy, "")
 	}
 	if k.Integrity != nil {
 		k.Integrity.Line = k.Jobs.Line(api.JobCheck, "")

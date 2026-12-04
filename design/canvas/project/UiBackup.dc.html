@@ -18,8 +18,8 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
-<!-- Phase 8 (docs/plan.md, "The way there"): a scheduled copy of library.db and a restore the owner starts from Settings, half built on the branch feat/scheduled-backup (commit 77e301fb: internal/app/copies.go, api.LibraryCopies, CopySettings, CopyIntervals day, week, month, off, keep 1 to 30, default 7). Nothing of it merged -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Drawn 2026-12-04 for phase 8 from the plan's way there and the WIP on feat/scheduled-backup; decisions D1 to D15 below; nothing built" style="display: flex">To be agreed</x-import></div>
+<!-- Phase 8 (docs/plan.md): scheduled copies of library.db and a restore the owner starts from Settings or rl restore, done at the next start. Agreed 2026-12-04 (D1 to D15) and built on feat/library-copies, which took what was useful from feat/scheduled-backup -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-04, D1 to D15 as recommended; built on feat/library-copies" style="display: flex">Agreed and built</x-import></div>
 
 <!-- 1. Settings › Data and thumbnails -->
 <div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
@@ -109,13 +109,13 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side, and what the branch feat/scheduled-backup already has</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">As built on the Go side</span>
 <sc-for list="{{goSide}}" as="r" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
 </div>
 
 <div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, to be agreed</span>
-<sc-for list="{{decide}}" as="q" hint-placeholder-count="15"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, agreed 2026-12-04</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="15"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Agreed:</span> {{q.rec}}</span></sc-for>
 </div>
 
 </div>
@@ -131,9 +131,9 @@ const copyRows = [
   { key: 'c0', cells: ['Today, 09:12', 'Scheduled', '412 MB'] },
   { key: 'c1', cells: ['Yesterday, 09:05', 'Scheduled', '411 MB'] },
   { key: 'c2', cells: ['3 Dec, 09:12', 'Scheduled', '410 MB'], selected: true },
-  { key: 'c3', cells: ['2 Dec, 21:40', 'Before the update to 1.1.0', '409 MB'] },
+  { key: 'c3', cells: ['2 Dec, 21:40', 'Before a database update', '409 MB'] },
   { key: 'c4', cells: ['2 Dec, 09:01', 'Scheduled', '409 MB'] },
-  { key: 'c5', cells: ['28 Nov, 08:58', 'Before the update to 1.0.0', '398 MB'] },
+  { key: 'c5', cells: ['28 Nov, 08:58', 'Before a database update', '398 MB'] },
 ];
 const rowStates = [
   { name: 'Copying', line: 'Copying library.db… 180 of 412 MB', held: true },
@@ -152,9 +152,9 @@ const jobs = [
 const stCols = [col('what', 'What', { width: 'minmax(0, 1.5fr)' }), col('size', 'Size', { width: '80px', align: 'end', mono: true }), col('note', 'Note', { width: 'minmax(0, 1.3fr)' })];
 const stRows = [
   { key: 'a', cells: ['Library database', '412 MB', ''] },
-  { key: 'b', cells: ['Scheduled copies of the database', '2.8 GB', '7 kept, one a day'] },
+  { key: 'b', cells: ['Scheduled copies of the database', '2.8 GB', '7 kept, as Settings says'] },
   { key: 'c', cells: ['Copies made before a database update', '807 MB', 'The last 3 are kept'] },
-  { key: 'd', cells: ['The library before a restore', '411 MB', 'From 4 Dec, 10:15; kept until you remove it'] },
+  { key: 'd', cells: ['The library before a restore', '411 MB', 'Kept until you remove it'] },
 ];
 const won = [
   { label: 'Keep 3 copies', value: '1.6 GB, in Settings › Data and thumbnails' },
@@ -172,11 +172,11 @@ const choices = [
 ];
 const rlText = [
   'rl restore --list',
-  '  2026-12-04 09:12  scheduled             412 MB',
-  '  2026-12-03 09:12  scheduled             410 MB',
-  '  2026-12-02 21:40  before update 1.1.0   409 MB',
+  '2026-12-04T09:12:00  scheduled          412 MB',
+  '2026-12-03T09:12:00  scheduled          410 MB',
+  '2026-12-02T21:40:00  before an update   409 MB',
   'rl restore 2026-12-03T09:12',
-  '  The copy of 3 Dec 09:12 is used at the next start.',
+  'the copy of 2026-12-03T09:12:00 is used at the next start',
 ].join('\n');
 const rules = [
   { n: '1', text: 'A copy is made only of a library.db that passes its quick check; a failed check copies nothing and keeps every older copy.' },
@@ -186,17 +186,17 @@ const rules = [
   { n: '5', text: 'The copy is checked before it is used; a copy that fails changes nothing.' },
   { n: '6', text: 'The library as it was is kept beside it (.before-restore-<when>.bak); only the newest such file is kept.' },
   { n: '7', text: 'thumbs.db and vectors.db are not copied: they are made again from the files, and are keyed by the files\' content, so an older library.db matches them.' },
-  { n: '8', text: 'These are the app\'s own files, through internal/ownfiles; never the owner\'s files, never the file log.' },
+  { n: '8', text: 'These are the app\'s own files, through internal/sqlitedb (backup.go, restore.go, dbcopy); never the owner\'s files, never the file log.' },
   { n: '9', text: 'The copy waits while background work is paused, as the clean-up; a copy already running finishes.' },
 ];
 const goSide = [
-  { n: '1', text: 'Has: internal/app/copies.go (the schedule on Cleanup\'s pattern, first look 5 min after the first screen, then hourly), api.LibraryCopies {every, keep, running, lastMs, lastPath}, CopySettings, CopyLibraryNow, CopiesKeepDefault = 7; sqlitedb/backup.go with both names; startcheck and about touched. Not checked, not for merging as it is.' },
-  { n: '2', text: 'To add: api Restore: Copies() (both kinds, newest first, size, kind, the update\'s version), RestoreAtNextStart(path, restart bool), CancelRestore(); the choice in the session file, read by the start-up window.' },
-  { n: '3', text: 'sqlitedb.UseCopy as board 44 uses it, with the before-restore name; Backups, BackupGlob and SoundBackup take both names.' },
-  { n: '4', text: 'The Queue: a line kind copy in the Upkeep group (lines.name.copy: "Copy of the library"), its off state as board 110.' },
-  { n: '5', text: 'Storage: two items, scheduled copies and before a restore, each with its note and Can be won back.' },
-  { n: '6', text: 'failure-paths.md: a copy that fails (disk full, check failed), a restore whose copy fails, a crash during a restore (library.db untouched until the copy is in place).' },
-  { n: '7', text: 'cmd/rl: restore --list and restore <when> write the same session choice (the plan\'s next item).' },
+  { n: '1', text: 'internal/sqlitedb: BackUpAs(ctx, db, path, kind, keep) writes VACUUM INTO a .tmp file and renames it; sqlitelib.Library.ScheduledCopy(ctx, keep). dbcopy names, parses and lists the three kinds (update, scheduled, before_restore), each pruned on its own.' },
+  { n: '2', text: 'internal/app/copies.go: the schedule on Cleanup\'s pattern (first look a few minutes after the first screen, then hourly), the quick check first, the failure recorded (check_failed, disk_full, write_failed); api.LibraryCopies on the event library.copies.' },
+  { n: '3', text: 'SettingsService: LibraryCopies, SetLibraryCopies, CopyLibraryNow, CopyList (both kinds and the library before a restore, newest first), RestoreAtNextStart(path, restart), CancelRestore. The choice is written to restore.json in the data folder, its own file so rl can write it while the app is closed.' },
+  { n: '4', text: 'The start-up window: reason restore; CheckCopy, then sqlitedb.Restore (the copy to library.db.restoring, the library as it was to .before-restore-<when>.bak, then the rename); FinishRestore completes one cut short. copy_failed offers the library as it was, another copy, or Quit.' },
+  { n: '5', text: 'The Queue: a line kind copy in Upkeep, held by the owner\'s pause and its kind\'s (Backlog.PausedFor), not by the GPU holds; reason off while the setting is off.' },
+  { n: '6', text: 'Storage: scheduled copies and the library before a restore, with Open the setting and Remove; Can be won back offers keeping 3 copies and removing the library before a restore.' },
+  { n: '7', text: 'cmd/rl: rl restore [--list] [<time>|<copy>] [--cancel] [--json], through the pipe when the app runs, else in the data folder; the shape copies (ADR 0062).' },
 ];
 const decide = [
   { n: 'D1', text: 'Where: a part Copies of the library in Settings › Data and thumbnails, after Clean up thumbnails (the plan: beside the clean-up); or a section Backups of its own.', rec: 'the part: the same pattern as the clean-up, one place for the data folder\'s upkeep.' },

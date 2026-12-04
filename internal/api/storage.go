@@ -18,6 +18,9 @@ type StorageAPI interface {
 	// MeasureStorage measures again: the quick part now, the slow part in
 	// the background ("Measure again").
 	MeasureStorage() (Storage, error)
+	// RemoveBeforeRestore removes the library as it was before a restore
+	// (board 122): a file the app made, removed only at the owner's word.
+	RemoveBeforeRestore() (Storage, error)
 }
 
 // Storage is the page.
@@ -69,23 +72,25 @@ type StorageItem struct {
 
 // The kinds of a StorageItem.
 const (
-	StorageLibrary      = "library"       // library.db with its journals
-	StorageBackups      = "backups"       // copies made before a database update
-	StorageThumbs       = "thumbs"        // thumbs.db, while its parts are measured
-	StorageThumbsNormal = "thumbs_normal" // the thumbnails of the normal size
-	StorageThumbsLarge  = "thumbs_large"  // the large ones
-	StoragePreviews     = "previews"      // the viewer's previews
-	StorageThumbsRest   = "thumbs_rest"   // the rest of thumbs.db: free room, keys
-	StorageVectorsFile  = "vectors_file"  // vectors.db, while its parts are measured
-	StorageVectors      = "vectors"       // one model's vectors
-	StorageVectorsRest  = "vectors_rest"  // the rest of vectors.db: look-alike groups, free room
-	StorageFileLog      = "file_log"      // logs\files*.jsonl
-	StorageAppLog       = "app_log"       // logs\reflib.log, reflib.old.log, crash.log
-	StorageSetAside     = "set_aside"     // damaged and failed-update files, never deleted
-	StorageOther        = "other"         // the folder's settings and anything else
-	StoragePack         = "pack"          // runtime\<version>
-	StorageModel        = "model"         // models\<id>, its downloads left out
-	StoragePart         = "part"          // a download not finished, *.part
+	StorageLibrary      = "library"        // library.db with its journals
+	StorageBackups      = "backups"        // copies made before a database update
+	StorageScheduled    = "scheduled"      // the scheduled copies of library.db (board 122)
+	StorageRestore      = "before_restore" // the library as it was before a restore, with its journal
+	StorageThumbs       = "thumbs"         // thumbs.db, while its parts are measured
+	StorageThumbsNormal = "thumbs_normal"  // the thumbnails of the normal size
+	StorageThumbsLarge  = "thumbs_large"   // the large ones
+	StoragePreviews     = "previews"       // the viewer's previews
+	StorageThumbsRest   = "thumbs_rest"    // the rest of thumbs.db: free room, keys
+	StorageVectorsFile  = "vectors_file"   // vectors.db, while its parts are measured
+	StorageVectors      = "vectors"        // one model's vectors
+	StorageVectorsRest  = "vectors_rest"   // the rest of vectors.db: look-alike groups, free room
+	StorageFileLog      = "file_log"       // logs\files*.jsonl
+	StorageAppLog       = "app_log"        // logs\reflib.log, reflib.old.log, crash.log
+	StorageSetAside     = "set_aside"      // damaged and failed-update files, never deleted
+	StorageOther        = "other"          // the folder's settings and anything else
+	StoragePack         = "pack"           // runtime\<version>
+	StorageModel        = "model"          // models\<id>, its downloads left out
+	StoragePart         = "part"           // a download not finished, *.part
 )
 
 // StorageTable is one table of library.db.

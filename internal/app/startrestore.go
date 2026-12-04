@@ -1,0 +1,148 @@
+package app
+
+import (
+	"context"
+	"log"
+	"path/filepath"
+	"slices"
+	"time"
+
+	"reflib/internal/api"
+	"reflib/internal/sqlitedb"
+	"reflib/internal/sqlitedb/dbcopy"
+)
+
+// The restore chosen in Settings or with rl restore (board 122), done by
+// the start-up window before library.db is opened: the copy is checked;
+// when it passes it takes the library's place, the library as it was kept
+// beside it, and the app starts again; when it fails nothing is changed and
+// the owner chooses another copy, the library as it was, or quitting.
+
+// PendingRestore is the restore waiting in the data folder dir for this
+// start: the copy, or "" when none waits. A restore of a copy no longer
+// beside the library is dropped, and one cut short is finished first.
+func PendingRestore(dir, lib string) string {
+	if done, err := sqlitedb.FinishRestore(lib); err != nil {
+		log.Printf("start-up: finish the restore cut short: %v", err)
+	} else if done {
+		log.Printf("start-up: a restore cut short was finished")
+	}
+	p, err := dbcopy.ReadPending(dir)
+	if err != nil {
+		log.Printf("start-up: read %s: %v", dbcopy.PendingFile, err)
+		return ""
+	}
+	if !p.Waiting() {
+		return ""
+	}
+	if _, ok := dbcopy.Of(lib, p.Path, dbcopy.Kinds...); !ok {
+		log.Printf("start-up: the copy to restore, %s, is no longer there; the library opens as it is", p.Path)
+		clearPending(dir)
+		return ""
+	}
+	return p.Path
+}
+
+// clearPending clears the restore that waited; a failure is logged.
+func clearPending(dir string) {
+	if err := dbcopy.WritePending(dir, dbcopy.Pending{}); err != nil {
+		log.Printf("start-up: clear %s: %v", dbcopy.PendingFile, err)
+	}
+}
+
+// restoring sets the check's progress for the restore of copyPath.
+func restoring(p *api.LibraryCheck, lib, copyPath string) {
+	k, _ := dbcopy.Of(lib, copyPath, dbcopy.Kinds...)
+	p.State, p.Problem, p.Done = api.CheckRunning, "", 0
+	p.RestorePath, p.RestoreMs, p.RestoreKind, p.Total = k.Path, ms(k.Made), k.Kind, k.Bytes
+}
+
+// runRestore checks the copy; when it passes, puts it in the library's
+// place and starts the app again.
+func (s *StartupService) runRestore() {
+	c := s.check
+	now := c.now.get()
+	log.Printf("restore: checking %s", now.RestorePath)
+	stop := c.follow()
+	err := sqlitedb.CheckCopy(context.Background(), now.RestorePath)
+	stop()
+	if err != nil {
+		log.Printf("restore: %s failed its check: %v", now.RestorePath, err)
+		c.now.update(func(p *api.LibraryCheck) { p.State, p.Problem = api.CheckCopyFailed, sqlitedb.FirstProblem(err) })
+		return
+	}
+	kept, err := sqlitedb.Restore(now.Path, now.RestorePath, time.Now())
+	if err != nil {
+		log.Printf("restore: put %s in place: %v", now.RestorePath, err)
+		c.now.update(func(p *api.LibraryCheck) { p.State, p.Problem = api.CheckCopyFailed, err.Error() })
+		return
+	}
+	log.Printf("restore: %s is the library now; the library as it was is %s", filepath.Base(now.RestorePath), kept)
+	clearPending(filepath.Dir(now.Path))
+	c.record(func(r *Session) { *r = Session{RestoredMs: now.RestoreMs} })
+	c.now.update(func(p *api.LibraryCheck) { p.State = api.CheckPassed })
+	s.folders.restart()
+}
+
+// copyFailedNow is the restore whose copy failed, or an error when there is
+// none: the choices are for that case only.
+func (s *StartupService) copyFailedNow() (api.LibraryCheck, error) {
+	now := s.CheckProgress()
+	if now.State != api.CheckCopyFailed {
+		return now, errNotCopyFailed
+	}
+	return now, nil
+}
+
+var errNotCopyFailed = notReplaced("No copy failed its check", nil)
+
+// RestoreCopies is every copy of library.db a restore can go back to,
+// newest first.
+func (s *StartupService) RestoreCopies() ([]api.LibraryCopy, error) {
+	if s.check == nil {
+		return nil, errNotBuilt()
+	}
+	all, err := dbcopy.List(s.check.plan.Path, dbcopy.Kinds...)
+	if err != nil {
+		return nil, withDetail(api.APIFileSystem, api.ReasonCopiesUnread, "Could not list the copies", err)
+	}
+	out := make([]api.LibraryCopy, 0, len(all))
+	for _, k := range slices.Backward(all) {
+		out = append(out, copyOut(k))
+	}
+	return out, nil
+}
+
+// RestoreFrom checks the copy at path and puts it in the library's place,
+// after the copy chosen first failed its check.
+func (s *StartupService) RestoreFrom(path string) error {
+	now, err := s.copyFailedNow()
+	if err != nil {
+		return err
+	}
+	if _, ok := dbcopy.Of(now.Path, path, dbcopy.Kinds...); !ok {
+		return errNoSuchCopy(path)
+	}
+	dir := filepath.Dir(now.Path)
+	if err := dbcopy.WritePending(dir, dbcopy.Pending{Path: path, AskedMs: time.Now().UnixMilli()}); err != nil {
+		return withDetail(api.APIFileSystem, api.ReasonRestoreNotWritten, "Could not write the restore", err)
+	}
+	s.check.now.update(func(p *api.LibraryCheck) { restoring(p, now.Path, path) })
+	go s.runRestore()
+	return nil
+}
+
+// KeepLibrary drops the restore and starts the app with the library as it
+// was.
+func (s *StartupService) KeepLibrary() error {
+	now, err := s.copyFailedNow()
+	if err != nil {
+		return err
+	}
+	if err := dbcopy.WritePending(filepath.Dir(now.Path), dbcopy.Pending{}); err != nil {
+		return withDetail(api.APIFileSystem, api.ReasonRestoreNotWritten, "Could not cancel the restore", err)
+	}
+	log.Printf("restore: dropped; the library opens as it was")
+	s.folders.restart()
+	return nil
+}

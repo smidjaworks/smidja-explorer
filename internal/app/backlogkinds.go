@@ -17,7 +17,7 @@ import (
 // held by a pause; the work started elsewhere has its own controls.
 var pausableKinds = []string{
 	api.JobThumbnail, api.JobSources, api.JobHash, api.JobPalette, api.JobDescribe, api.JobClassify,
-	api.JobCaptionMatch, api.JobMerge, api.JobCensus, api.JobLookalike, api.JobSequences, api.JobSearch, api.JobCleanup,
+	api.JobCaptionMatch, api.JobMerge, api.JobCensus, api.JobLookalike, api.JobSequences, api.JobSearch, api.JobCleanup, api.JobCopy,
 	api.JobCompare,
 }
 
@@ -42,6 +42,18 @@ func (b *Backlog) HeldFor(kind string) func() bool {
 		b.mu.Lock()
 		defer b.mu.Unlock()
 		return b.pausedLocked() || b.kinds[kind]
+	}
+}
+
+// PausedFor says whether work of a kind is held by the owner: the pause of
+// all work or of the kind, a failed write that stopped the backlog, or a
+// damaged library; not the governor's holds. The copies of the library
+// wait only for these (board 122).
+func (b *Backlog) PausedFor(kind string) func() bool {
+	return func() bool {
+		b.mu.Lock()
+		defer b.mu.Unlock()
+		return b.paused || b.stopped != "" || b.damaged || b.kinds[kind]
 	}
 }
 

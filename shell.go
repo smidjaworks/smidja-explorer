@@ -19,6 +19,7 @@ import (
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/models"
 	"reflib/internal/sequences"
+	"reflib/internal/sqlitedb"
 	"reflib/internal/thumbs/sqlitethumbs"
 	"reflib/internal/vectors"
 	"reflib/internal/vectors/sqlitevec"
@@ -155,6 +156,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 	sh.backlog = core.StartThumbWork(sh.thumbs, sh.host, sh.gw.files, sh.emit)
 	sh.useBackground(plat, core)
 	core.UseCleanup(app.NewCleanup(sh.lib, sh.thumbs, sh.backlog.HeldFor(api.JobCleanup)))
+	sh.useCopies(core)
 	if err := sh.useVectors(plat, core); err != nil {
 		return err
 	}
@@ -168,6 +170,14 @@ func (sh *shell) build(plat contracts.Platform) error {
 	sh.core = core
 	sh.registerServices(core)
 	return nil
+}
+
+// useCopies makes the scheduled copies of library.db (board 122): checked
+// first, held only by the owner's pause.
+func (sh *shell) useCopies(core *app.Core) {
+	path := filepath.Join(sh.dataDir, sqlitelib.FileName)
+	check := func(ctx context.Context) error { return sqlitedb.QuickCheckReadOnly(ctx, path) }
+	core.UseCopies(app.NewCopies(sh.lib, path, sh.lib.ScheduledCopy, check, sh.backlog.PausedFor(api.JobCopy)))
 }
 
 // openParts opens the stores, makes the worker's host and the core over

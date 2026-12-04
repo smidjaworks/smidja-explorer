@@ -235,6 +235,11 @@ func errCleanupSetting(every string) error {
 		map[string]string{"every": every})
 }
 
+func errCopySetting(s api.CopySettings) error {
+	return fail(api.APIInvalid, api.ReasonCopySetting, "The settings do not offer this interval or count of library copies",
+		map[string]string{"every": s.Every, "keep": strconv.Itoa(s.Keep)})
+}
+
 func errThumbSetting(s ThumbSettings) error {
 	return fail(api.APIInvalid, api.ReasonThumbSetting, "The settings do not offer this thumbnail size or quality",
 		map[string]string{"size": strconv.Itoa(s.Size), "quality": strconv.Itoa(s.Quality)})
@@ -272,4 +277,8 @@ func errCompareNotTagger(id string) error {
 func errCompareFew(count, needed int) error {
 	return fail(api.APIInvalid, api.ReasonCompareFew, "Too few files have answers to compare",
 		map[string]string{api.ValueCount: strconv.Itoa(count), "needed": strconv.Itoa(needed)})
+}
+
+func errNoSuchCopy(path string) error {
+	return fail(api.APINotFound, api.ReasonNoSuchCopy, "This is no copy of the library", map[string]string{api.ValuePath: path})
 }

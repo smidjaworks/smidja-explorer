@@ -89,6 +89,7 @@ const (
 	JobSequences    = "sequences" // the steps of one drawing, found per folder (ADR 0061)
 	JobSearch       = "search"    // the search index
 	JobCleanup      = "cleanup"   // clean-up of thumbnails and image similarity
+	JobCopy         = "copy"      // the scheduled copies of the library (board 122)
 	JobCheck        = "check"     // the library check
 	JobPrune        = "prune"     // clearing out deleted files' records
 	JobExport       = "export"    // started elsewhere: sent only while it runs
@@ -125,6 +126,9 @@ const (
 	// JobNotInUse says an idle model's line stands for a role no model
 	// holds: its Model is empty, its Role the role (board 94, rule 4).
 	JobNotInUse = "not_in_use"
+	// JobOff says an idle upkeep line is off in Settings: the copies of
+	// the library (board 122, the off state of board 110).
+	JobOff = "off"
 )
 
 // The codes of JobNow.

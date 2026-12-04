@@ -3,10 +3,12 @@ package app
 import (
 	"context"
 	"log"
+	"path/filepath"
 	"sync"
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/sqlitedb"
 )
 
 // Settings › Storage (board 70): what the library takes on disk. The quick
@@ -16,7 +18,8 @@ import (
 // database: library.db by table, thumbs.db by size, vectors.db by model,
 // and the exact duplicates. It runs in the background and storage.measured
 // says when it is there; the page shows the rest at once. Nothing here walks
-// a library folder or changes a file.
+// a library folder; the one file it removes is the library as it was before
+// a restore, the app's own, at the owner's press (board 122).
 
 // StorageService is api.StorageAPI.
 type StorageService struct {
@@ -131,4 +134,20 @@ func (k *Core) measureSlow(ctx context.Context, gen int) {
 		}
 	}
 	k.storage.finish(gen, slow)
+}
+
+// RemoveBeforeRestore removes the library as it was before a restore, with
+// its journal (board 122), and measures again. Only the owner's press in
+// Settings › Storage removes it; the app's own file, never the owner's.
+func (s *StorageService) RemoveBeforeRestore() (api.Storage, error) {
+	lib := filepath.Join(s.core.DataDir, libraryFile)
+	n, err := sqlitedb.RemoveBeforeRestore(lib)
+	if err != nil {
+		return api.Storage{}, withDetail(api.APIFileSystem, api.ReasonRestoreNotRemoved, "Could not remove the library before the restore", err)
+	}
+	log.Printf("storage: %d copies of the library before a restore removed", n)
+	if s.core.Copies != nil {
+		s.core.Copies.changed()
+	}
+	return s.MeasureStorage()
 }

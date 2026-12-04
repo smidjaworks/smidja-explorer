@@ -11,6 +11,7 @@ import { formatSize, t } from "../i18n";
 import { Banner, Button, Dialog, Heading } from "../ui";
 import { ExchangeCards } from "./ExchangeSettings";
 import { RefusedBanner } from "./RefusedBanner";
+import { LibraryCopies } from "./LibraryCopies";
 import { ThumbSettings } from "./ThumbSettings";
 
 /** The data folder: its path and size, the ways to open and move it, what a move left, and the thumbnails. */
@@ -42,6 +43,7 @@ export function DataSection(): JSX.Element {
       {target ? <ConfirmMove target={target} /> : null}
       <ExchangeCards />
       <ThumbSettings />
+      <LibraryCopies />
     </section>
   );
 }

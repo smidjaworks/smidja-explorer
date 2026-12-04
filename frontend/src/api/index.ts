@@ -9,6 +9,7 @@ export * from "./collections";
 export * from "./compare";
 export * from "./core";
 export * from "./copyup";
+export * from "./copies";
 export * from "./describe";
 export * from "./descriptions";
 export * from "./duplicates";

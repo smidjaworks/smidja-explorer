@@ -90,6 +90,7 @@ export function stateText(l: api.JobStatus): string {
 function idleWords(l: api.JobStatus): string {
   if (l.reason === api.JOB_CHECK_PASSED) return t("lines.state.passed");
   if (l.reason === api.JOB_NOT_ASKED) return t("lines.state.notAsked");
+  if (l.reason === api.JOB_OFF) return t("lines.state.off");
   if (l.reason === api.JOB_WAIT_WATCHING) return t("lines.state.watching", { count: l.now.count });
   return t("lines.state.idle");
 }
@@ -243,6 +244,8 @@ function didWords(a: api.Activity): string {
       return t("lines.did.search", { count: a.files });
     case "check":
       return t("lines.did.check");
+    case "copy":
+      return t("lines.did.copy");
     case "match":
       return t("lines.did.match", { count: a.files });
     default:

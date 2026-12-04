@@ -1,0 +1,154 @@
+// Package dbcopy names and lists the copies of a database file kept beside
+// it, and keeps the restore the owner chose for the next start (board 122).
+// Standard library only: rl lists the copies and writes a restore with it
+// when the app is not running.
+package dbcopy
+
+import (
+	"cmp"
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+)
+
+// The kinds of copy, each named <file><infix><when>.bak beside the file,
+// <when> in UTC to the millisecond, so the names of a kind sort in the
+// order the copies were made.
+const (
+	// Update is the copy made before a schema change; the last few are kept.
+	Update = "update"
+	// Scheduled is the copy made on the schedule while the app runs; as
+	// many are kept as the setting says.
+	Scheduled = "scheduled"
+	// BeforeRestore is the file as it was before a restore took its place;
+	// only the newest is kept.
+	BeforeRestore = "before_restore"
+)
+
+// Kinds are every kind of copy, in the order of the table above.
+var Kinds = []string{Update, Scheduled, BeforeRestore}
+
+// infixes are the kinds' parts of a name.
+var infixes = map[string]string{
+	Update:        ".before-migration-",
+	Scheduled:     ".scheduled-",
+	BeforeRestore: ".before-restore-",
+}
+
+const (
+	ext    = ".bak"
+	layout = "20060102T150405.000Z"
+	// legacySuffix is the one copy before a schema change older builds
+	// made; it counts as the oldest of its kind.
+	legacySuffix = ".before-migration.bak"
+)
+
+// Copy is one copy of a file.
+type Copy struct {
+	Path  string
+	Kind  string
+	Made  time.Time // the time in its name; the modified time of the legacy copy
+	Bytes int64
+}
+
+// Name is the name of the copy of the file at path of a kind made at a time.
+func Name(path, kind string, at time.Time) string {
+	return path + infixes[kind] + at.UTC().Format(layout) + ext
+}
+
+// Parse says whether name, in the folder of the file at path, is a copy of
+// it, of which kind and when it was made. The legacy copy is not parsed.
+func Parse(path, name string) (kind string, made time.Time, ok bool) {
+	if filepath.Dir(name) != filepath.Dir(path) {
+		return "", time.Time{}, false
+	}
+	base, file := filepath.Base(path), filepath.Base(name)
+	for _, k := range Kinds {
+		if at, ok := stampIn(base, file, infixes[k]); ok {
+			return k, at, true
+		}
+	}
+	return "", time.Time{}, false
+}
+
+// stampIn is the time in name when it is <base><infix><when>.bak.
+func stampIn(base, name, infix string) (time.Time, bool) {
+	when, ok := strings.CutPrefix(name, base+infix)
+	if !ok {
+		return time.Time{}, false
+	}
+	when, ok = strings.CutSuffix(when, ext)
+	if !ok {
+		return time.Time{}, false
+	}
+	t, err := time.Parse(layout, when)
+	return t, err == nil
+}
+
+// List lists the copies of the file at path of the kinds named, the oldest
+// first: by the time in their names, the legacy copy first. A missing
+// folder holds none.
+func List(path string, kinds ...string) ([]Copy, error) {
+	entries, err := os.ReadDir(filepath.Dir(path))
+	if errors.Is(err, fs.ErrNotExist) {
+		return []Copy{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	legacy, stamped := []Copy{}, []Copy{}
+	for _, e := range entries {
+		if !e.Type().IsRegular() {
+			continue
+		}
+		name := filepath.Join(filepath.Dir(path), e.Name())
+		if e.Name() == filepath.Base(path)+legacySuffix && slices.Contains(kinds, Update) {
+			legacy = append(legacy, described(name, Update, time.Time{}))
+		} else if kind, at, ok := Parse(path, name); ok && slices.Contains(kinds, kind) {
+			stamped = append(stamped, described(name, kind, at))
+		}
+	}
+	slices.SortFunc(stamped, func(a, b Copy) int {
+		return cmp.Or(a.Made.Compare(b.Made), strings.Compare(a.Path, b.Path))
+	})
+	return append(legacy, stamped...), nil
+}
+
+// described is a copy with its size, and the modified time when its name
+// gives none.
+func described(path, kind string, made time.Time) Copy {
+	c := Copy{Path: path, Kind: kind, Made: made}
+	if info, err := os.Stat(path); err == nil {
+		c.Bytes = info.Size()
+		if made.IsZero() {
+			c.Made = info.ModTime()
+		}
+	}
+	return c
+}
+
+// Newest is the last of a list; the zero Copy when it is empty.
+func Newest(all []Copy) Copy {
+	if len(all) == 0 {
+		return Copy{}
+	}
+	return all[len(all)-1]
+}
+
+// Of is the copy at path, a copy of the file at file, of the kinds named;
+// false when there is no such copy.
+func Of(file, path string, kinds ...string) (Copy, bool) {
+	all, err := List(file, kinds...)
+	if err != nil {
+		return Copy{}, false
+	}
+	i := slices.IndexFunc(all, func(c Copy) bool { return strings.EqualFold(c.Path, path) })
+	if i < 0 {
+		return Copy{}, false
+	}
+	return all[i], true
+}

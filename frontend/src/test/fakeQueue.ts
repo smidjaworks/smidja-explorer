@@ -19,6 +19,7 @@ export const PAUSABLE_KINDS: readonly string[] = [
   "lookalike",
   "search",
   "cleanup",
+  "copy",
   "compare",
 ];
 
