@@ -342,12 +342,19 @@ describe("VirtualGrid with the keyboard", () => {
     expect(press("a")).toBe(true);
   });
 
-  it("leaves an arrow held with Alt or Ctrl to whoever else wants it", () => {
+  it("leaves an arrow held with Alt to whoever else wants it", () => {
     const onMove = vi.fn<OnMove>();
     render(<VirtualGrid {...props(100)} cursor={0} onMove={onMove} />);
     expect(press("ArrowLeft", { altKey: true })).toBe(true);
-    expect(press("ArrowDown", { ctrlKey: true })).toBe(true);
     expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it("moves with Ctrl and an arrow as with the arrow, handing on Ctrl (board 113, D3)", () => {
+    const onMove = vi.fn<OnMove>();
+    render(<VirtualGrid {...props(100)} cursor={0} onMove={onMove} />);
+    expect(press("ArrowRight", { ctrlKey: true })).toBe(false);
+    expect(onMove.mock.lastCall?.[0]).toBe(1);
+    expect(onMove.mock.lastCall?.[1].ctrlKey).toBe(true);
   });
 
   it("starts at the first item when there is no cursor", () => {

@@ -37,7 +37,11 @@ export function ReviewName({ group }: ReviewNameProps): JSX.Element {
   return (
     <>
       <PairBanner />
-      {picked.length > 1 ? <Picked count={picked.length} /> : <OneName key={group.key} group={group} />}
+      {picked.length > 1 ? (
+        <Picked count={picked.length} total={review.groups.value?.length ?? picked.length} />
+      ) : (
+        <OneName key={group.key} group={group} />
+      )}
     </>
   );
 }
@@ -60,19 +64,24 @@ function PairBanner(): JSX.Element | null {
 
 export interface PickedProps {
   count: number;
+  /** How many new names the list holds. */
+  total: number;
 }
 
-/** Several names picked: create them as their kinds, or ignore them all. */
-function Picked({ count }: PickedProps): JSX.Element {
+/** Several names picked: create them as their kinds, or ignore them all; Clear last, as on every bar (board 113, D4). */
+function Picked({ count, total }: PickedProps): JSX.Element {
   return (
     <div class="review__name">
-      <Heading title={t("review.names.picked", { count })}>{t("review.names.pickedBody")}</Heading>
+      <Heading title={t("review.names.picked", { count, total })}>{t("review.names.pickedBody")}</Heading>
       <div class="review__actions">
-        <Button size="sm" variant="primary" onClick={() => void answers.createPicked(kindOf)}>
+        <Button size="sm" onClick={() => void answers.createPicked(kindOf)}>
           {t("review.names.create", { count })}
         </Button>
         <Button size="sm" variant="quiet" onClick={() => void answers.notATag()}>
           {t("review.names.not")}
+        </Button>
+        <Button size="sm" variant="primary" onClick={() => void review.unpickNames()}>
+          {t("selection.clear")}
         </Button>
       </div>
     </div>

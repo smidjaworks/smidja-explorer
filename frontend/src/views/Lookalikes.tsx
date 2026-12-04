@@ -15,8 +15,8 @@ import { t } from "../i18n";
 import { lookalikesCommandFor, type LookalikesCommand } from "../keymap";
 import * as lk from "../lookalikes";
 import { lookInLookalikes } from "../looks";
+import * as picked from "../pickedfiles";
 import { pictureProps } from "../picture";
-import * as sel from "../selection";
 import { closeLookalikes, lookalikesShown } from "../tabs";
 import {
   Button,
@@ -37,8 +37,21 @@ import { toolKeys } from "./takesKeys";
 
 /** Escape clears the selection, then closes the tab. */
 function escape(): void {
-  if (sel.size(lk.selection.value) > 0) lk.selection.value = sel.clear(lk.selection.value);
-  else closeLookalikes();
+  if (!lk.clearSelection()) closeLookalikes();
+}
+
+/** The IDs of the files a command acts on: those selected, else the one under the cursor. */
+function targetIds(): number[] {
+  const picked = lk.selectedFiles();
+  const at = lk.files.value?.[lk.selection.value.cursor];
+  return (picked.length > 0 ? picked : at ? [at] : []).map((r) => r.id);
+}
+
+/** A command on the files selected, else the one under the cursor; false with none. */
+function onTargets(run: (files: readonly number[]) => void): boolean {
+  const files = targetIds();
+  if (files.length > 0) run(files);
+  return files.length > 0;
 }
 
 /** What each key does; true when it acted, and the key is used. Enter on a button is the button's. */
@@ -47,12 +60,19 @@ const commands: Readonly<Record<LookalikesCommand, (event: KeyboardEvent) => boo
     lk.selectAll();
     return true;
   },
+  toggle: (event) => {
+    if (event.target instanceof HTMLButtonElement) return false;
+    lk.toggleCursor();
+    return true;
+  },
+  tags: () => onTargets(picked.editTags),
+  favourite: () => onTargets(picked.toggleFavourite),
   open: (event) => !(event.target instanceof HTMLButtonElement) && openCursor(),
   similar: () => findFromCursor(),
   why: () => whyCursor(),
 };
 
-/** The keys of the tab: Escape clears the selection, then closes it; Ctrl+A selects the group's files; Enter opens the file under the cursor in the look-only viewer (board 57); Shift+S finds similar; I says why it is in the group; Ctrl+ and Ctrl- step the size of the tiles. */
+/** The keys of the tab: Escape clears the selection, then closes it; Ctrl+A selects the group's files; Space and Ctrl+Space pick the file under the cursor; T and S tag the files picked or put them in favourites; Enter opens the file under the cursor in the look-only viewer (board 57); Shift+S finds similar; I says why it is in the group; Ctrl+ and Ctrl- step the size of the tiles. */
 const onKey = toolKeys({
   close: escape,
   tiles: true,
