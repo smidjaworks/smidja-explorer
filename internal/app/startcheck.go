@@ -242,6 +242,7 @@ func (s *StartupService) UseCopy() error {
 		return notReplaced("Could not use the copy", err)
 	}
 	log.Printf("library check: the copy %s is in use; the damaged file is %s", filepath.Base(now.CopyPath), aside)
+	keepIDsAhead(filepath.Dir(now.Path))
 	s.check.record(func(r *Session) { *r = Session{RestoredMs: now.CopyMs} })
 	s.folders.restart()
 	return nil

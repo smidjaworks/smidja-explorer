@@ -72,7 +72,7 @@ type metaPlace struct {
 // whether it is read-only or could not be read.
 type metaDir struct {
 	entries  map[string]c.Entry
-	readOnly bool
+	readOnly bool // not a folder that can be read; a refused write says read-only
 }
 
 // metaLook finds what is at the places of metadata files.
@@ -102,7 +102,10 @@ func (l *metaLook) dir(ctx context.Context, path string) *metaDir {
 		return d
 	}
 	d := &metaDir{entries: map[string]c.Entry{}}
-	if e, err := l.k.Files.Stat(ctx, path); err != nil || !e.Dir || e.ReadOnly {
+	// A folder's read-only attribute does not stop a write on Windows:
+	// Explorer sets it on Pictures, Downloads and any folder with a custom
+	// icon. Only a write refused (c.ErrDenied) says the folder is read-only.
+	if e, err := l.k.Files.Stat(ctx, path); err != nil || !e.Dir {
 		d.readOnly = true
 	}
 	if entries, err := l.k.Files.List(ctx, path); err == nil {

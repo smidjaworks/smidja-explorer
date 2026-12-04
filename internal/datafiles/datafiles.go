@@ -1,0 +1,177 @@
+// Package datafiles names the app's own files in its data folder, the one
+// list read by Settings › Storage, by the uninstaller and by the app's own
+// clean-ups (ADR 0050 §6, 0058). The app removes a file of the data folder
+// only when this list names it, and never a whole folder: a data folder may
+// be one the owner chose, which holds files of theirs, and a folder of the
+// app's that holds a file it does not name is left as it is.
+//
+// Standard library only, besides dbcopy's names of the library's copies.
+package datafiles
+
+import (
+	"path/filepath"
+	"strings"
+
+	"reflib/internal/sqlitedb/dbcopy"
+)
+
+// Kind is what a file of the data folder is; Foreign is not the app's.
+type Kind string
+
+// The kinds of the app's files.
+const (
+	Foreign       Kind = ""
+	Library       Kind = "library"        // library.db and its journals
+	Thumbs        Kind = "thumbs"         // thumbs.db and its journals
+	Vectors       Kind = "vectors"        // vectors.db and its journals
+	TextVectors   Kind = "textvectors"    // textvectors.db and its journals
+	UpdateCopy    Kind = "update_copy"    // a database's copy before a schema change
+	Scheduled     Kind = "scheduled"      // library.db's scheduled copy
+	BeforeRestore Kind = "before_restore" // library.db as it was before a restore
+	Restoring     Kind = "restoring"      // a copy on its way into library.db's place
+	SetAside      Kind = "set_aside"      // damaged, a failed update, a failed move
+	Record        Kind = "record"         // the small files: settings, session, restore
+	Scratch       Kind = "scratch"        // an export's or a pasted image's scratch
+	FileLog       Kind = "file_log"       // logs\files.jsonl and its rotations
+	AppLog        Kind = "app_log"        // logs\reflib.log, the one before, crash.log
+	CallLog       Kind = "call_log"       // logs\mcp.jsonl and its rotations
+	Installer     Kind = "installer"      // updates\: an update's installer, whole or in part
+	StandIn       Kind = "stand_in"       // standins\: a stand-in for the worker
+	WebView       Kind = "web_view"       // webview\EBWebView\: a background run's web view
+)
+
+// The databases of the data folder, by kind.
+var databases = []struct {
+	name string
+	kind Kind
+}{
+	{"library.db", Library}, {"thumbs.db", Thumbs}, {"vectors.db", Vectors}, {"textvectors.db", TextVectors},
+}
+
+// journals end a database's name.
+var journals = []string{"-wal", "-shm", "-journal"}
+
+// The parts of a database's name that make it a copy or a file set aside,
+// after the database's name and maybe a journal's.
+const (
+	// FailedCopySuffix ends a copy a data-folder move made that did not
+	// pass; renamed, so the folder holds no library.
+	FailedCopySuffix = ".failed-copy"
+	// RestoringSuffix ends a copy on its way into library.db's place.
+	RestoringSuffix = ".restoring"
+	damagedMark     = ".damaged-"
+	failedMark      = ".failed-update-"
+	legacyUpdate    = ".before-migration.bak"
+)
+
+// marks are the parts of a database's name, past the database's own, that
+// make it one of the app's other files; the first that is in it counts.
+var marks = []struct {
+	mark string
+	kind Kind
+}{
+	{damagedMark, SetAside},
+	{failedMark, SetAside},
+	{FailedCopySuffix, SetAside},
+	{dbcopy.Infix(dbcopy.Update), UpdateCopy},
+	{legacyUpdate, UpdateCopy},
+	{dbcopy.Infix(dbcopy.Scheduled), Scheduled},
+	{dbcopy.Infix(dbcopy.BeforeRestore), BeforeRestore},
+}
+
+// The small files at the top of the data folder. Each may have ".new"
+// beside it, a write that did not finish.
+const (
+	WindowName       = "window.json"
+	SessionName      = "session.json"
+	LastExportName   = "last-export.json"
+	ComparisonName   = "tagger-comparison.json"
+	CatalogueName    = "models-catalogue.json"
+	BootstrapName    = "data-folder.json"
+	CrashName        = "crash.log"
+	InstallerResult  = "installer-result.json"
+	UpdatePending    = "update.json"
+	LanguageName     = "language.json"
+	RestorePending   = dbcopy.PendingFile
+	newSuffix        = ".new"
+	unmatchedPattern = "import-*-unmatched.jsonl"
+)
+
+// records are the small files.
+var records = []string{
+	WindowName, SessionName, LastExportName, ComparisonName, CatalogueName, BootstrapName,
+	CrashName, InstallerResult, UpdatePending, LanguageName, RestorePending,
+}
+
+// Of is the kind of a file at the top of the data folder, by its name.
+func Of(name string) Kind {
+	n := strings.ToLower(name)
+	if k := databaseKind(n); k != Foreign {
+		return k
+	}
+	base := strings.TrimSuffix(n, newSuffix)
+	switch {
+	case containsFold(records, base):
+		return Record
+	case unmatched(n):
+		return Record
+	case ScratchFile(n):
+		return Scratch
+	}
+	return Foreign
+}
+
+// databaseKind is the kind of a lower-case name that starts with a
+// database's: the database, a journal of it, or a copy or a file set
+// aside of either.
+func databaseKind(n string) Kind {
+	for _, db := range databases {
+		rest, ok := strings.CutPrefix(n, db.name)
+		if !ok {
+			continue
+		}
+		if rest == "" || containsFold(journals, rest) {
+			return db.kind
+		}
+		if strings.HasPrefix(rest, RestoringSuffix) && db.kind == Library {
+			return Restoring
+		}
+		for _, m := range marks {
+			if strings.Contains(rest, m.mark) {
+				return m.kind
+			}
+		}
+	}
+	return Foreign
+}
+
+// unmatched says whether a lower-case name is the list of the lines an
+// import did not match: import-<date>-<time>-unmatched.jsonl.
+func unmatched(n string) bool {
+	ok, _ := filepath.Match(unmatchedPattern, n)
+	if !ok {
+		return false
+	}
+	stamp := strings.TrimSuffix(strings.TrimPrefix(n, "import-"), "-unmatched.jsonl")
+	return digitsAnd(stamp, "-")
+}
+
+// UnmatchedPattern is the glob of the lists of lines an import did not
+// match.
+const UnmatchedPattern = unmatchedPattern
+
+// containsFold says whether list holds name, case ignored.
+func containsFold(list []string, name string) bool {
+	for _, s := range list {
+		if strings.EqualFold(s, name) {
+			return true
+		}
+	}
+	return false
+}
+
+// digitsAnd says whether s is not empty and holds only digits and the
+// characters of also.
+func digitsAnd(s, also string) bool {
+	return s != "" && strings.Trim(s, "0123456789"+also) == ""
+}

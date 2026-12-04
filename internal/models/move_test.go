@@ -48,6 +48,19 @@ func TestAMoveOnOneDriveRenamesTheFolders(t *testing.T) {
 	}
 }
 
+// llama-server's folder is the app's as the other two are: a move takes it.
+func TestAMoveCarriesLlamaServer(t *testing.T) {
+	d := installedTest(t)
+	writeFile(t, d.m.rootPath(context.Background()), "llama-server/b1/llama-server.exe", "ours")
+	to := filepath.Join(t.TempDir(), "elsewhere")
+	if _, err := d.m.MoveFolder(context.Background(), to); err != nil {
+		t.Fatal(err)
+	}
+	if !fileExists(filepath.Join(to, "llama-server", "b1", "llama-server.exe")) {
+		t.Fatal("llama-server stayed behind")
+	}
+}
+
 func TestAMoveToAnotherDriveLeavesTheOldCopiesWhileDeletingIsOff(t *testing.T) {
 	d := installedTest(t)
 	d.m.sameDrive = func(string, string) bool { return false }
@@ -101,11 +114,14 @@ func TestAMoveIsRefusedWhereItCannotGo(t *testing.T) {
 	root := d.m.rootPath(ctx)
 	taken := t.TempDir()
 	writeFile(t, taken, "models/x/model.onnx", "someone's")
+	server := t.TempDir() // the owner's own llama.cpp build
+	writeFile(t, server, "llama-server/b1/llama-server.exe", "someone's")
 	file := writeFile(t, t.TempDir(), "a file", "x")
 	cases := map[string]string{
 		root:                              api.ReasonModelsMoveSame,
 		filepath.Join(root, "inner"):      api.ReasonModelsMoveSame,
 		taken:                             api.ReasonModelsMoveTaken,
+		server:                            api.ReasonModelsMoveTaken,
 		filepath.Join(file, "below file"): api.ReasonModelsFolder,
 	}
 	for to, want := range cases {

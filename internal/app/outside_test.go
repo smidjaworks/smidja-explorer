@@ -329,15 +329,19 @@ func TestForgottenImagesAreGoneAndTheirPicturesToo(t *testing.T) {
 
 func TestPastedFilesLeftOverAreRemovedAtTheStart(t *testing.T) {
 	dir := t.TempDir()
-	left := filepath.Join(dir, "pasted-123.png")
+	left := filepath.Join(dir, "reflib-pasted-123.png")
 	must(t, os.WriteFile(left, []byte("x"), 0o644))
-	keep := filepath.Join(dir, "library.db")
-	must(t, os.WriteFile(keep, []byte("x"), 0o644))
+	keep := []string{filepath.Join(dir, "library.db"), filepath.Join(dir, "pasted-1.png")} // the second the owner's
+	for _, k := range keep {
+		must(t, os.WriteFile(k, []byte("x"), 0o644))
+	}
 	DropStaleScratch(dir)
 	if _, err := os.Stat(left); !os.IsNotExist(err) {
 		t.Error("a pasted image's file left over must be removed")
 	}
-	if _, err := os.Stat(keep); err != nil {
-		t.Error("nothing else may be removed")
+	for _, k := range keep {
+		if _, err := os.Stat(k); err != nil {
+			t.Errorf("%s was removed", k)
+		}
 	}
 }

@@ -1,0 +1,65 @@
+package datafiles
+
+import "testing"
+
+// Every name the app gives a file of the data folder is the app's, of its
+// kind; a name of the owner's like one of them is not.
+func TestOfNamesTheAppsFiles(t *testing.T) {
+	cases := map[string]Kind{
+		"library.db": Library, "Library.DB-wal": Library, "thumbs.db-shm": Thumbs,
+		"vectors.db": Vectors, "textvectors.db-wal": TextVectors,
+		"library.db.before-migration-20261201T100000.000Z.bak":   UpdateCopy,
+		"library.db.before-migration.bak":                        UpdateCopy,
+		"library.db.scheduled-20261201T100000.000Z.bak":          Scheduled,
+		"library.db.scheduled-20261201T100000.000Z.bak.tmp":      Scheduled,
+		"library.db.before-restore-20261201T100000.000Z.bak":     BeforeRestore,
+		"library.db.before-restore-20261201T100000.000Z.bak-wal": BeforeRestore,
+		"library.db.restoring":                                   Restoring,
+		"thumbs.db.damaged-20261201T100000Z-wal":                 SetAside,
+		"library.db.failed-update-20261201T100000Z":              SetAside,
+		"library.db-wal.failed-copy":                             SetAside,
+		"window.json":                                            Record, "window.json.new": Record, "restore.json": Record, "restore.json.new": Record,
+		"language.json": Record, "data-folder.json": Record, "update.json": Record, "installer-result.json": Record,
+		"import-20261204-101500-unmatched.jsonl": Record,
+		"reflib-export-123.scratch":              Scratch, "reflib-pasted-4567.png": Scratch,
+		// The owner's.
+		"notes.txt": Foreign, "library.db.mine": Foreign, "my-library.db": Foreign, "pasted-1.png": Foreign,
+		"export-1.scratch": Foreign, "reflib-pasted-me.png": Foreign, "import-mine-unmatched.jsonl": Foreign,
+		"window.json.old": Foreign,
+	}
+	for name, want := range cases {
+		if got := Of(name); got != want {
+			t.Errorf("Of(%q) = %q, want %q", name, got, want)
+		}
+	}
+}
+
+// Below the app's folders, only the names it writes are its.
+func TestInNamesOnlyWhatTheAppWrote(t *testing.T) {
+	cases := []struct {
+		folder, rel string
+		want        Kind
+	}{
+		{"updates", "reflib-1.2.0-amd64-installer.exe", Installer},
+		{"updates", "reflib-1.2.0-rc1-amd64-installer.exe.part", Installer},
+		{"updates", "notes.txt", Foreign},
+		{"updates", "sub/reflib-1.2.0-amd64-installer.exe", Foreign},
+		{"standins", "812-1a2b-kx3e9f0-psd2.jpg", StandIn},
+		{"standins", "812-1a2b--kx3e9f0-raw1.png", StandIn},
+		{"standins", "holiday.jpg", Foreign},
+		{"standins", "a/812-1a2b-kx3e9f0-psd2.jpg", Foreign},
+		{"webview", "EBWebView/Local State", WebView},
+		{"webview", "EBWebView", Foreign},
+		{"webview", "mine.txt", Foreign},
+		{"logs", "reflib.log", AppLog},
+		{"logs", "files.3.jsonl", FileLog},
+		{"logs", "mcp.12.jsonl", CallLog},
+		{"logs", "files.old.jsonl", Foreign},
+		{"pictures", "cat.png", Foreign},
+	}
+	for _, c := range cases {
+		if got := In(c.folder, c.rel); got != c.want {
+			t.Errorf("In(%q, %q) = %q, want %q", c.folder, c.rel, got, c.want)
+		}
+	}
+}

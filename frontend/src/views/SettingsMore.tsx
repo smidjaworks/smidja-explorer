@@ -61,7 +61,7 @@ export function BackgroundSection(): JSX.Element {
 export function KeyboardSection(): JSX.Element {
   const [search, setSearch] = useState("");
   return (
-    <section class="settings__section settings__section--wide">
+    <section class="settings__section">
       <div class="settings__head">
         <Heading level={1} title={t("settings.section.keyboard")} />
         <KeySearch value={search} onChange={setSearch} />

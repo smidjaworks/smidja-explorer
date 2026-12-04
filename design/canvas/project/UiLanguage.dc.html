@@ -27,18 +27,18 @@ body{margin:0}
 <nav style="box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px" aria-label="Sections of the settings">
 <sc-for list="{{railEn}}" as="g" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" style="display: block"></x-import><sc-for list="{{g.rows}}" as="r" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" current="{{r.current}}" note="{{r.note}}" style="display: block"></x-import></sc-for></div></sc-for>
 </nav>
-<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px; min-width: 0; max-width: 820px">
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px; min-width: 0">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Language" style="display: block">The language of the app's own words. The names you gave, folders, tags, collections and notes, stay as you wrote them.</x-import>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Language of the app <span style="color: var(--mute)">Windows is in English (United Kingdom), so the app is too.</span></span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Language of the app <span style="color: var(--mute); max-width: 820px">Windows is in English (United Kingdom), so the app is too.</span></span>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Same as Windows,English,Čeština" value="Same as Windows" aria-label="Language of the app"></x-import></div>
-<span style="color: var(--mute)">The change shows at once, in this window and in the tray's menu; the start-up window follows from the next start. Dates, numbers and sizes follow the language: 4 Dec 2026, 150,000, 1.2 GB.</span>
+<span style="color: var(--mute); max-width: 820px">The change shows at once, in this window and in the tray's menu; the start-up window follows from the next start. Dates, numbers and sizes follow the language: 4 Dec 2026, 150,000, 1.2 GB.</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Translated with the app" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{translatedEn}}" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Never translated" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{keptEn}}" style="display: block"></x-import>
 </div>
 </div>
-<span style="color: var(--mute)">The language names are written in their own language, so each is found by someone who cannot read the other. Same as Windows reads Windows's display language at every start: Czech gives Čeština, any other gives English. The section is new because a language is looked for by its name; Appearance keeps the theme and the tile sizes.</span>
+<span style="color: var(--mute); max-width: 820px">The language names are written in their own language, so each is found by someone who cannot read the other. Same as Windows reads Windows's display language at every start: Czech gives Čeština, any other gives English. The section is new because a language is looked for by its name; Appearance keeps the theme and the tile sizes.</span>
 </div>
 
 <!-- 2. The same section, in Czech -->
@@ -48,18 +48,18 @@ body{margin:0}
 <nav style="box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px" aria-label="Oddíly nastavení">
 <sc-for list="{{railCs}}" as="g" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" style="display: block"></x-import><sc-for list="{{g.rows}}" as="r" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" current="{{r.current}}" note="{{r.note}}" style="display: block"></x-import></sc-for></div></sc-for>
 </nav>
-<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px; min-width: 0; max-width: 820px">
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px; min-width: 0">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Jazyk" style="display: block">Jazyk textů aplikace. Názvy, které jste zadali vy, tedy složky, štítky, kolekce a poznámky, zůstávají tak, jak jste je napsali.</x-import>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Jazyk aplikace <span style="color: var(--mute)">Zvolili jste češtinu.</span></span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Jazyk aplikace <span style="color: var(--mute); max-width: 820px">Zvolili jste češtinu.</span></span>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Podle Windows,English,Čeština" value="Čeština" aria-label="Jazyk aplikace"></x-import></div>
-<span style="color: var(--mute)">Změna se projeví hned, v tomto okně i v nabídce ikony v oznamovací oblasti; úvodní okno až od příštího spuštění. Data, čísla a velikosti se řídí jazykem: 4. 12. 2026, 150 000, 1,2 GB.</span>
+<span style="color: var(--mute); max-width: 820px">Změna se projeví hned, v tomto okně i v nabídce ikony v oznamovací oblasti; úvodní okno až od příštího spuštění. Data, čísla a velikosti se řídí jazykem: 4. 12. 2026, 150 000, 1,2 GB.</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Přeloženo s aplikací" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{translatedCs}}" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Nikdy se nepřekládá" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{keptCs}}" style="display: block"></x-import>
 </div>
 </div>
-<span style="color: var(--mute)">The rail is about a third longer in Czech and still fits 220 px: "O aplikaci a diagnostika" is the longest row. The segmented control grows from 268 to 300 px. Formal address (vy), sentence case, as Windows writes Czech (D10).</span>
+<span style="color: var(--mute); max-width: 820px">The rail is about a third longer in Czech and still fits 220 px: "O aplikaci a diagnostika" is the longest row. The segmented control grows from 268 to 300 px. Formal address (vy), sentence case, as Windows writes Czech (D10).</span>
 </div>
 
 <!-- 3. A busy screen in Czech -->
@@ -95,7 +95,7 @@ body{margin:0}
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 10px; background: var(--panel)">
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Tato složka,I podsložky,Celá knihovna" default-value="I podsložky" aria-label="Kde hledat"></x-import>
-<span style="color: var(--mute)">Ve složce Environments a v jejích podsložkách odpovídá 86 souborů</span>
+<span style="color: var(--mute); max-width: 820px">Ve složce Environments a v jejích podsložkách odpovídá 86 souborů</span>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" style="margin-left: auto">Hledat v celé knihovně: 412</x-import>
 </div>
 <div style="display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 8px; align-items: start">
@@ -113,7 +113,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Stavový řádek" items="{{barCs}}" start="3 složky, 412 souborů, vybráno 12" end="0.9.4" style="display: block"></x-import>
 </div>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Where the Czech text is longer" columns="{{lenCols}}" rows="{{lenRows}}" wrap="{{yes}}" style="display: flex"></x-import>
-<span style="color: var(--mute)">Widths are estimates from Geist at 13 px, to be measured in the built UI at 1,280 and 1,440 px and at 100, 150 and 200 % scaling (phase 8's grid check). Folder and file names (Environments, harbour_dusk_04.jpg) are the owner's and stay as they are; the search word harbour is the owner's too.</span>
+<span style="color: var(--mute); max-width: 820px">Widths are estimates from Geist at 13 px, to be measured in the built UI at 1,280 and 1,440 px and at 100, 150 and 200 % scaling (phase 8's grid check). Folder and file names (Environments, harbour_dusk_04.jpg) are the owner's and stay as they are; the search word harbour is the owner's too.</span>
 </div>
 
 <!-- 4 to 7 -->
@@ -122,25 +122,25 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. What changes at once, and what later (D3)</span>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="When a change of language shows" columns="{{whenCols}}" rows="{{whenRows}}" wrap="{{yes}}" style="display: flex"></x-import>
-<span style="color: var(--mute)">No restart is asked for. The start-up window is the only text that waits, because it shows only at a start.</span>
+<span style="color: var(--mute); max-width: 820px">No restart is asked for. The start-up window is the only text that waits, because it shows only at a start.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Dates, numbers, sizes and counts (D4, D8)</span>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Formats in both languages" columns="{{fmtCols}}" rows="{{fmtRows}}" wrap="{{yes}}" style="display: flex"></x-import>
-<span style="color: var(--mute)">Through Intl for the app's language, in the one formatting module. Czech counts have four forms: one, few (2 to 4), many (fractions), other (5 and more).</span>
+<span style="color: var(--mute); max-width: 820px">Through Intl for the app's language, in the one formatting module. Czech counts have four forms: one, few (2 to 4), many (fractions), other (5 and more).</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. The shipped names: media, their groups, the tag kinds (D5, D6)</span>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Shipped names in Czech" columns="{{shipCols}}" rows="{{shipRows}}" wrap="{{yes}}" style="display: flex"></x-import>
-<span style="color: var(--mute)">A shipped medium tag is shown in Czech while it keeps its shipped name. Once you rename it, it is yours and is shown as you wrote it, in every language. The stored name and the classifier's phrase stay English; search finds either name.</span>
+<span style="color: var(--mute); max-width: 820px">A shipped medium tag is shown in Czech while it keeps its shipped name. Once you rename it, it is yours and is shown as you wrote it, in every language. The stored name and the classifier's phrase stay English; search finds either name.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. The words fixed once: the glossary (D9, D10)</span>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Glossary" columns="{{glCols}}" rows="{{glRows}}" wrap="{{yes}}" style="display: flex"></x-import>
-<span style="color: var(--mute)">Kept in frontend/src/i18n/cs-glossary.md; every change that adds an English key adds its Czech one in the same change, with these words.</span>
+<span style="color: var(--mute); max-width: 820px">Kept in frontend/src/i18n/cs-glossary.md; every change that adds an English key adds its Czech one in the same change, with these words.</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">

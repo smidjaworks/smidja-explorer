@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"reflib/internal/api"
+	"reflib/internal/datafiles"
 	"reflib/internal/models"
 	"reflib/internal/uninstall"
 )
@@ -14,11 +15,13 @@ import (
 // The app's own files of an update (ADR 0058), in the data folder: the
 // installer downloaded into updates\, and update.json, written before the
 // installer runs and read at the next start to say how it went. Both are
-// the app's; the folder is emptied at each start.
+// the app's; at each start the installers left in updates\ are removed,
+// by their names, and the folder too when that leaves it empty. A file of
+// anyone else's there stays, and the log says so.
 
 const (
-	updateDirName     = "updates"
-	updatePendingName = "update.json"
+	updateDirName     = datafiles.UpdatesFolder
+	updatePendingName = datafiles.UpdatePending
 	// installerResultName is what the installer writes (ADR 0058).
 	installerResultName = uninstall.ResultName
 	// uninstallerName is what the installer writes beside the app (ADR
@@ -65,13 +68,28 @@ func dropUpdatePart(path string) {
 	}
 }
 
-// clearUpdateFiles empties updates\ of what an earlier run left.
+// clearUpdateFiles removes from updates\ the installers an earlier run
+// left, whole or in part, and the folder when nothing else is in it.
 func clearUpdateFiles(dataDir string) {
 	if dataDir == "" {
 		return
 	}
-	if err := os.RemoveAll(filepath.Join(dataDir, updateDirName)); err != nil {
-		log.Printf("updates: emptying the folder of downloads: %v", err)
+	dir := filepath.Join(dataDir, updateDirName)
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	for _, e := range entries {
+		if e.IsDir() || datafiles.In(updateDirName, e.Name()) != datafiles.Installer {
+			log.Printf("updates: %s is not the app's; it stays", filepath.Join(dir, e.Name()))
+			continue
+		}
+		if err := os.Remove(filepath.Join(dir, e.Name())); err != nil {
+			log.Printf("updates: removing %s: %v", e.Name(), err)
+		}
+	}
+	if left, err := os.ReadDir(dir); err == nil && len(left) == 0 {
+		_ = os.Remove(dir) // empty: only a folder with nothing in it goes
 	}
 }
 

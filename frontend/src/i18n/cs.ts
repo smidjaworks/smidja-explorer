@@ -3246,6 +3246,7 @@ export const cs = defineLanguage({
   "toast.dataMoved": "Datová složka byla přesunuta. Původní zůstala zachována.",
   "toast.dataNotMoved": "Datová složka nebyla přesunuta. Důvod najdete v nastavení.",
   "toast.restored": "Spuštěno z kopie ze dne {date}. Změny od té doby v ní nejsou",
+  "toast.restoreDropped": "Knihovna nebyla obnovena: kopie ze dne {date} už neexistovala. Otevřela se tak, jak byla",
   "toast.thumbsRemade": "Náhledy byly poškozené. Vytvářejí se znovu",
   "toast.copiedTo": {
     one: "{count} soubor zkopírován do složky {dest}",
@@ -3565,6 +3566,7 @@ export const cs = defineLanguage({
   "error.move_inside": "Složka {path} je uvnitř datové složky. Vyberte složku mimo ni.",
   "error.move_has_library": "Složka {path} už obsahuje knihovnu. Vyberte prázdnou složku.",
   "error.move_no_space": "Na jednotce se složkou {path} není dost volného místa.",
+  "error.move_not_empty": "Složka {path} není prázdná. Vyberte prázdnou složku, nebo v dialogu složek vytvořte novou.",
   "error.not_in_library": "Cesta {path} není uvnitř složky knihovny, takže ji není z čeho vyloučit.",
   "error.is_library_root": "Složka {path} je složkou knihovny. Odeberte ji raději ze složek knihovny.",
   "error.pattern_has_path":

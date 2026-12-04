@@ -32,7 +32,7 @@ export function AssistantsSection(): JSX.Element {
   }, []);
   const s = as.state.value;
   return (
-    <section class="settings__section settings__section--wide">
+    <section class="settings__section">
       <Heading level={1} title={t("settings.section.assistants")}>
         {t("assistants.lead")}
       </Heading>

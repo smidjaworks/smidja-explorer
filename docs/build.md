@@ -242,14 +242,15 @@ A check that drives the app adds `REFLIB_BACKGROUND=1` and works through UI Auto
   LICENSE, THIRD-PARTY-NOTICES.md
   uninstall.exe              the installer's copy only
 
-<data folder>/               %LOCALAPPDATA%\reflib, or REFLIB_DATA; movable from the settings; best on an SSD
+<data folder>/               %LOCALAPPDATA%\reflib, or REFLIB_DATA; movable from the settings, only into an empty folder; best on an SSD.
+                             Every name below is in internal/datafiles; the app removes only those names, never a whole folder
   data-folder.json           in the default folder only: names the data folder after a move
   library.db
   library.db.before-migration-<UTC time>.bak   the copies made before a schema change, the last three
   library.db.failed-update-<UTC time>   a file whose update failed, set aside when the copy is put back; never replaced or deleted
   library.db.damaged-<UTC time>   a file that failed its check, set aside with its -wal and -shm; never deleted (ADR 0046)
   library.db.scheduled-<UTC time>.bak   the scheduled copies, as many as Settings keeps (ADR 0058, board 122)
-  library.db.before-restore-<UTC time>.bak   the library as it was before a restore, the newest only (board 122)
+  library.db.before-restore-<UTC time>.bak   the library as it was before a restore, its log folded in: the newest 3 and the oldest (board 122)
   library.db.restoring       a restore under way; finished at the next start when cut short
   restore.json               a restore asked for, done at the next start; written by the app or by `rl restore`
   <name>.db.failed-copy      a copy left in the new folder when a move of the data folder failed
@@ -265,10 +266,10 @@ A check that drives the app adds `REFLIB_BACKGROUND=1` and works through UI Auto
   update.json                an update under way: the versions, the installer run; read at the next start to say how it went (ADR 0058)
   last-export.json, tagger-comparison.json, models-catalogue.json   the last export, the taggers' comparison, a fetched catalogue
   import-<time>-unmatched.jsonl   the lines an import of the export could not match to a file (ADR 0046 §5)
-  export-*.scratch, pasted-*.png  scratch files of an export and of an image pasted into find similar; cleared at start
-  standins/                  the stand-in images the worker reads for PSD, .clip and camera raw (ADR 0056); emptied at start
-  updates/                   an update's downloaded installer (ADR 0058); emptied at start
-  webview/                   the web view's own data during a REFLIB_BACKGROUND run
+  reflib-export-<digits>.scratch, reflib-pasted-<digits>.png  scratch files of an export and of an image pasted into find similar; cleared at start
+  standins/                  the stand-in images the worker reads for PSD, .clip and camera raw (ADR 0056); the stand-ins removed at start, by name
+  updates/                   an update's downloaded installer (ADR 0058); the installers removed at start, by name, the folder when left empty
+  webview/                   the web view's own data during a REFLIB_BACKGROUND run (WebView2's EBWebView folder)
   installer-result.json      after an update the app started: the installer's exit code, read at the next start (ADR 0058)
 
 <models folder>/             models beside the app unless changed in Settings; can be large

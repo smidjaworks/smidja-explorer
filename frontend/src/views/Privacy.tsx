@@ -19,7 +19,7 @@ export function PrivacySection(): JSX.Element {
   const rules = as.rules.value;
   const sent = as.sent.value;
   return (
-    <section class="settings__section settings__section--wide">
+    <section class="settings__section">
       <Heading level={1} title={t("settings.section.privacy")}>
         {t("privacy.lead")}
       </Heading>

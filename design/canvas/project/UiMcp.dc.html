@@ -29,7 +29,7 @@ body{margin:0}
 </div>
 <div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 28px">
 
-<div style="max-width: 820px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px">
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Assistants (MCP)" style="display: block">An assistant such as Claude can search your library, read tags, descriptions and palettes, and tag files. It never moves, renames, deletes or changes a file.</x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; align-self: stretch"><span style="flex: 1 1 240px">Access</span>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Off,Read only,Read and tag" default-value="Read and tag" aria-label="What assistants may do"></x-import></div>
@@ -37,32 +37,32 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Claude Desktop, since 14:02">Connected</x-import>
 </div>
 
-<div style="max-width: 820px; display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line)">
+<div style="display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line)">
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Tools" summary="12 of 12 on" default-open="{{yes}}" style="display: block">
 <div style="display: flex; flex-direction: column; gap: 6px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Read" flush="{{yes}}"></x-import>
 <sc-for list="{{reads}}" as="r" hint-placeholder-count="8"><div style="display: flex; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="{{r.label}}" style="flex: 1 1 auto"></x-import><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.tool}}</span></div></sc-for>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Tag" flush="{{yes}}"></x-import>
 <sc-for list="{{writes}}" as="r" hint-placeholder-count="4"><div style="display: flex; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="{{r.label}}" style="flex: 1 1 auto"></x-import><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.tool}}</span></div></sc-for>
-<span style="color: var(--mute)">Never offered, whatever is set here: moving, copying, renaming or deleting files, writing to any file, changing settings, models or downloads.</span>
+<span style="color: var(--mute); max-width: 820px">Never offered, whatever is set here: moving, copying, renaming or deleting files, writing to any file, changing settings, models or downloads.</span>
 </div>
 </x-import>
 </div>
 
-<div style="max-width: 820px; display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line)">
+<div style="display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line)">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Connect a program" style="display: block">Add this to the program's settings and start it again. It opens reflib in the tray when reflib is not running.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Snippet" label="Claude Desktop: claude_desktop_config.json" style="display: flex">{{snipDesktop}}</x-import>
 <x-import component-from-global-scope="AtelierPaper.Snippet" label="Claude Code" copied="{{yes}}" style="display: flex">{{snipCode}}</x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{other}}" style="display: block"></x-import>
 </div>
 
-<div style="max-width: 820px; display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line)">
+<div style="display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line)">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="What assistants see" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{sees}}" style="display: block"></x-import>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">Open Privacy</x-import></div>
 </div>
 
-<div style="max-width: 820px; display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line)">
+<div style="display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line)">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Latest calls" action="Show in Explorer" style="display: block">Each call is written to logs\mcp.jsonl in the data folder. Every file an answer names is in that file's sent list (board 106).</x-import>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Latest calls" columns="{{callCols}}" rows="{{calls}}" sticky="{{yes}}" style="display: flex"></x-import>
 </div>
@@ -78,7 +78,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Off: the default</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Off,Read only,Read and tag" default-value="Off" aria-label="What assistants may do"></x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Status" tone="idle">Off</x-import>
-<span style="color: var(--mute)">Tools, Connect a program and What assistants see stay shown, so the owner can set them up before switching on. Latest calls keeps what was.</span>
+<span style="color: var(--mute); max-width: 820px">Tools, Connect a program and What assistants see stay shown, so the owner can set them up before switching on. Latest calls keeps what was.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -86,7 +86,7 @@ body{margin:0}
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Off,Read only,Read and tag" default-value="Read only" aria-label="What assistants may do"></x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Tag" flush="{{yes}}"></x-import>
 <sc-for list="{{writes}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.Checkbox" disabled="{{yes}}" label="{{r.label}}"></x-import></sc-for>
-<span style="color: var(--mute)">Unticked and disabled; each keeps its own tick for when Read and tag comes back.</span>
+<span style="color: var(--mute); max-width: 820px">Unticked and disabled; each keeps its own tick for when Read and tag comes back.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -98,7 +98,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">What the program is told, when refused</span>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{refusals}}"></x-import>
-<span style="color: var(--mute)">Codes and data from Go; the program's assistant words them. A refused call is a row of Latest calls with a warn bar.</span>
+<span style="color: var(--mute); max-width: 820px">Codes and data from Go; the program's assistant words them. A refused call is a row of Latest calls with a warn bar.</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">

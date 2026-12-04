@@ -61,7 +61,10 @@ type shell struct {
 	idle   *time.Timer
 	// quitting is set once the app ends: no window is shown or kept open.
 	quitting atomic.Bool
-	cleanup  sync.Once  // the clean-up of the thumbnails starts once
+	cleanup  sync.Once // the clean-up of the thumbnails starts once
+	// restored says a copy took library.db's place at this start: the
+	// clean-up runs at once, so no row of a file the library lacks is read.
+	restored bool
 	tray     trayIcon   // the icon by the clock and its menu (ADR 0040)
 	mcp      assistants // the MCP server and its local channel (ADR 0028)
 
@@ -383,6 +386,7 @@ func (sh *shell) useDialogs(core *app.Core) {
 func (sh *shell) useIntegrity(core *app.Core, thumbsRemade bool) {
 	core.Integrity = app.NewIntegrity(filepath.Join(sh.dataDir, sqlitelib.FileName), sh.sessions)
 	core.Integrity.Problems = core.Problems
+	sh.restored = sh.sessions.Now().RestoredMs != 0
 	if thumbsRemade {
 		core.Integrity.ThumbsRemade()
 	}

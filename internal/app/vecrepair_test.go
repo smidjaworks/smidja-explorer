@@ -14,7 +14,12 @@ import (
 type fakeMarkers struct {
 	rows    map[string]map[c.FileID][]c.Evidence
 	deleted []c.FileID
-	deletes int // calls of DeleteEvidenceOf
+	deletes int               // calls of DeleteEvidenceOf
+	gone    map[c.FileID]bool // files library.db does not have
+}
+
+func (f *fakeMarkers) ExistingFiles(_ context.Context, ids []c.FileID) ([]c.FileID, error) {
+	return slices.DeleteFunc(slices.Clone(ids), func(id c.FileID) bool { return f.gone[id] }), nil
 }
 
 func newFakeMarkers() *fakeMarkers {
@@ -118,6 +123,24 @@ func TestTheRepairMatchesMarkersAndVectors(t *testing.T) {
 	}
 	if marks.deletes != 2 {
 		t.Errorf("the markers without a vector were deleted in %d calls; want one a model", marks.deletes)
+	}
+}
+
+// A vector of a file library.db does not have, one an older library's file
+// IDs left after a restore, is deleted, never marked embedded (review
+// 2026-12-04, A5).
+func TestTheRepairDropsTheVectorsOfFilesTheLibraryLacks(t *testing.T) {
+	marks, store := newFakeMarkers(), vectors.NewMemory()
+	marks.gone = map[c.FileID]bool{9: true}
+	putVectors(t, store, "m", 4, 9)
+	if err := NewVectorRepair(marks, store, nil).Run(tctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := markedFiles(marks, "m"); !slices.Equal(got, []c.FileID{4}) {
+		t.Errorf("files marked: %v; want 4 only", got)
+	}
+	if has, _ := store.HasVectors(tctx, "m", []c.FileID{9}); has[9] {
+		t.Error("the vector of a file the library lacks stayed")
 	}
 }
 
