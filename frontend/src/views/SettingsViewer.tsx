@@ -77,7 +77,7 @@ function Picture(): JSX.Element {
 /** The section: the parts, the picture, and Back to the defaults. */
 export function ViewerSettings(): JSX.Element {
   return (
-    <section class="settings__section settings__section--wide">
+    <section class="settings__section">
       <Heading level={1} title={t("settings.section.viewer")}>
         {t("settings.viewer.lead")}
       </Heading>

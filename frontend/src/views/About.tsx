@@ -44,7 +44,7 @@ export function AboutPage(): JSX.Element {
   const failed = about.failed.value;
   const now = Date.now();
   return (
-    <section class="settings__section settings__section--wide about">
+    <section class="settings__section">
       <div class="settings__head">
         <Heading level={1} title={t("settings.section.about")} />
         <Button variant="primary" disabled={!info} onClick={() => void about.copyDetails()}>

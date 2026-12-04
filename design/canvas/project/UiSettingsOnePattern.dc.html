@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- The owner's feedback of 2026-12-03: "the settings UIs are inconsistent, some are full screen, some are not". Inventory of every place a choice is made today, and one pattern for all of them. Waits for the owner -->
 <div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: every recommendation agreed by the owner; built on feat/settings-one-pattern. Models and Compare the taggers live in Settings; the Models tab is gone" style="display: flex">Agreed and built</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: every recommendation agreed by the owner; built on feat/settings-one-pattern. Models and Compare the taggers live in Settings; the Models tab is gone" style="display: flex">Agreed and built</x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-04: one width for every section (rule 9, D7), agreed by recommendation; built on fix/settings-width" style="display: flex">One width: agreed by recommendation</x-import></div>
 
 <div style="display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.25fr) minmax(0, 0.8fr); gap: 8px; align-items: start">
 
@@ -70,6 +70,24 @@ body{margin:0}
 <span style="color: var(--mute)">Kept: it saves a trip for the choice made most often. Its foot always names the section that holds the same choices, as Choose tags does today.</span>
 </div>
 </div>
+<!-- One width for every section (2026-12-04) -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="One width for every section" style="display: block">The owner, 2026-12-04: "some pages are full screen some are not". Every section fills the content area, with space-6 around it on every page; none keeps a width of its own. Drawn here at 1920 px.</x-import>
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 8px; padding: 8px; border-radius: 10px; background: var(--bg)">
+<nav style="box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px" aria-label="Sections of the settings"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="App" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Appearance" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Language" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Background work" current="{{yes}}" style="display: block"></x-import></nav>
+<div style="box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; min-width: 0">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Background work" style="display: block"></x-import>
+<span style="color: var(--mute); max-width: 820px">The work that runs while you browse: thumbnails, the colours, the models. It stops on its own while a full-screen program runs or the laptop is on battery, and goes on by itself afterwards.</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 0 1 360px; min-width: 160px">When the window is closed</span><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Keep running in the tray,Quit" default-value="Keep running in the tray" aria-label="When the window is closed"></x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 0 1 360px; min-width: 160px">Size of the large thumbnails</span><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="256 px,384 px,512 px" default-value="384 px" aria-label="Size of the large thumbnails"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Programs that pause the work" columns="{{wCols}}" rows="{{wRows}}" style="display: flex"></x-import>
+<span style="color: var(--mute); max-width: 820px">A program in this list pauses the work while it runs, full screen or not.</span>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{widths}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
 </div>
 
 <!-- Rules and decisions -->
@@ -79,7 +97,7 @@ body{margin:0}
 <sc-for list="{{rules}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner 2026-12-03</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner 2026-12-03; D7 agreed by recommendation 2026-12-04</span>
 <sc-for list="{{decide}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -156,6 +174,7 @@ const rules = [
   { n: '6', text: 'A part too big for its section opens as a sub-page in the same place, with Breadcrumbs from Settings; the list keeps its section current. Back by a crumb, Alt+Left or Backspace.' },
   { n: '7', text: 'Every way in names its section: a tool tab\'s Settings button, a banner\'s Open Models, a popover\'s foot, a menu\'s Sidebar settings. Each opens the Settings tab at that section, or brings it to the front there.' },
   { n: '8', text: 'A popover may hold a copy of a section\'s most used choices (Choose tags); each choice saves at once, as in the section.' },
+  { n: '9', text: 'Every section has one width: it fills the content area, space-6 around it, on every page; no section keeps a width of its own and there is no wide variant. Tables, lists, cards and rows stretch with it. Only running text keeps a reading length, the measure token (820px): a paragraph, a heading's lead, a hint on a line of its own; a hint inside a row, a box or a banner runs with it, so the row's action stays at its end. A table of settings gives its last column the room left over, so each choice stays near its row's name. A row of a setting and its control gives the label the setting-label column (360px) and puts the control right after it, so the two stay together on a wide window; on a narrow one the control wraps under its label.' },
 ];
 const decide = [
   { n: 'D1', text: 'Models becomes Settings › Models, whole, and the Models tab goes; every Open Models opens that section. Agreed: one place for the models, no copy of the folder.' },
@@ -164,8 +183,16 @@ const decide = [
   { n: 'D4', text: 'Compare the taggers becomes a sub-page of Settings › Models with Breadcrumbs. Agreed: it is about choosing a model; it opens from Models and from the tag manager\'s Taggers.' },
   { n: 'D5', text: 'Queue, Tag manager and File log stay tabs, each with a plain Settings button that opens its section (Background work, Models, Files). Agreed.' },
   { n: 'D6', text: 'Choose tags stays as the popover near at hand, its foot naming Settings › Tags. Agreed.' },
+  { n: 'D7', text: 'One width for every section (rule 9): full width with running text at the measure, the control right after a label column of setting-label. Agreed by recommendation, 2026-12-04, after the owner asked whether every settings page should be full screen; Models, Storage, About and Tags no longer differ from Files or Background work.' },
 ];
-return { yes: true, invCols, invRows, findings, tabs, rail, glance, crumbs, popW, popFoot, rules, decide };
+const wCols = [col('program', 'Program', { mono: true }), col('pauses', 'Pauses', { width: 'minmax(0, 1fr)' }), col('act', '', { width: '88px' })];
+const wRows = [{ key: 1, cells: ['blender.exe', 'While it runs', 'Remove'] }, { key: 2, cells: ['krita.exe', 'While it runs', 'Remove'] }];
+const widths = [
+  { n: 'W1', text: 'The section: the content area's whole width, padding space-6, the same on every page. Tables, lists, cards and rows of raised ground stretch to it.' },
+  { n: 'W2', text: 'A setting's row: its label in the setting-label column (360px, at least column-xs), the control right after it, not at the far edge; under that the control wraps beneath its label.' },
+  { n: 'W3', text: 'Running text (a paragraph, a heading's lead, a hint on a line of its own) stops at the measure (820px), so a line stays readable at 1920px; a hint inside a row or a box runs with it, its action at the end.' },
+];
+return { yes: true, wCols, wRows, widths, invCols, invRows, findings, tabs, rail, glance, crumbs, popW, popFoot, rules, decide };
 }
 }
 </script>

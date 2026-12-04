@@ -21,7 +21,7 @@ export function DataSection(): JSX.Element {
   const refused = data.refused.value;
   const target = data.target.value;
   return (
-    <section class="settings__section settings__section--wide">
+    <section class="settings__section">
       <Heading level={1} title={t("settings.section.data")} />
       <div class="settings__row">
         <span class="settings__data">

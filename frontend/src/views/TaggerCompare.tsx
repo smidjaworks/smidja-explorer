@@ -65,7 +65,7 @@ export function ComparePage(): JSX.Element {
   const title = active && other ? t("compare.title", { active: active.name, other: other.name }) : t("compare.tab");
   const st = stateOf(answered.value, report.value, progress.value);
   return (
-    <section class="settings__section settings__section--wide models__page" aria-label={t("compare.tab")}>
+    <section class="settings__section models__page" aria-label={t("compare.tab")}>
       <Crumbs />
       {st.kind === "report" ? (
         <Report report={st.report} {...pair} />

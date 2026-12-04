@@ -82,7 +82,7 @@ export function StorageSection(): JSX.Element {
   const failed = storage.failed.value;
   const refused = storage.refused.value;
   return (
-    <section class="settings__section settings__section--wide storage">
+    <section class="settings__section storage">
       <div class="settings__head">
         <Heading
           level={1}
