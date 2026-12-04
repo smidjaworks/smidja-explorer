@@ -24,7 +24,7 @@ body{margin:0}
 
 <!-- One card per page, in the canvas's order -->
 <div style="column-count: 4; column-gap: 8px">
-<sc-for list="{{pages}}" as="p" hint-placeholder-count="13">
+<sc-for list="{{pages}}" as="p" hint-placeholder-count="14">
 <div style="break-inside: avoid; margin-bottom: 8px">
 <x-import component-from-global-scope="AtelierPaper.Card" level="2" title="{{p.title}}" lead="{{p.lead}}" note="{{p.note}}" style="display: flex">
 <sc-for list="{{p.flows}}" as="f" hint-placeholder-count="3"><div style="display: flex; flex-direction: column">
@@ -1528,6 +1528,111 @@ const pages = [
         "align": "end"
        },
        "The installer and uninstall"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "Guide and site",
+  "lead": "The user guide in the app (Help, F1, Learn more, the Guide tab, an article, search, Czech) and the product's public site (home, features, the guide on the web, download, privacy, Czech).",
+  "note": "8",
+  "flows": [
+   {
+    "name": "The user guide in the app",
+    "rows": [
+     {
+      "key": "UiGuideReach",
+      "cells": [
+       {
+        "text": "138",
+        "mono": true,
+        "align": "end"
+       },
+       "The user guide: how you reach it"
+      ]
+     },
+     {
+      "key": "UiGuideTab",
+      "cells": [
+       {
+        "text": "139",
+        "mono": true,
+        "align": "end"
+       },
+       "The user guide: the Guide tab"
+      ]
+     },
+     {
+      "key": "UiGuideArticle",
+      "cells": [
+       {
+        "text": "140",
+        "mono": true,
+        "align": "end"
+       },
+       "The user guide: an article with pictures, keys and callouts"
+      ]
+     },
+     {
+      "key": "UiGuideSearch",
+      "cells": [
+       {
+        "text": "141",
+        "mono": true,
+        "align": "end"
+       },
+       "The user guide: searching it"
+      ]
+     },
+     {
+      "key": "UiGuideCzech",
+      "cells": [
+       {
+        "text": "142",
+        "mono": true,
+        "align": "end"
+       },
+       "The user guide in Czech"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "The site",
+    "rows": [
+     {
+      "key": "UiSiteHome",
+      "cells": [
+       {
+        "text": "143",
+        "mono": true,
+        "align": "end"
+       },
+       "The site: home page"
+      ]
+     },
+     {
+      "key": "UiSiteFeatures",
+      "cells": [
+       {
+        "text": "144",
+        "mono": true,
+        "align": "end"
+       },
+       "The site: features and the guide on the web"
+      ]
+     },
+     {
+      "key": "UiSiteDownload",
+      "cells": [
+       {
+        "text": "145",
+        "mono": true,
+        "align": "end"
+       },
+       "The site: download, requirements, privacy, Czech"
       ]
      }
     ]

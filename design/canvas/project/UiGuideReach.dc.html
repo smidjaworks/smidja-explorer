@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The user guide: how you reach it</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1750px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner, 2026-12-04: "we should start preparing user guide, first design the UI for that and the site for the app". Design only. The guide's text: docs/guide/ (outline.md, style.md, en/). -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Design only: Help in the toolbar, F1, Learn more, the keyboard help, the first run and About lead into the guide; no code yet" style="display: flex">Decided by recommendation, not built</x-import></div>
+
+<div style="flex: 1 1 1700px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Help, at the end of the toolbar after Settings, on every folder tab (D1, D2)</span>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 10px; background: var(--bg)">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Armor,Sketches" value="Armor" aria-label="Open folders and tools" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-left" icon-only="{{yes}}" aria-label="Back"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-right" icon-only="{{yes}}" muted="{{yes}}" aria-label="Forward"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-up" icon-only="{{yes}}" aria-label="Up one folder"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" aria-label="Folder path" value="D:\Refs\Armor" style="flex: 1 1 300px; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" placeholder="Search names, tags and text" key-hint="Ctrl K" style="flex: 1 1 260px; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,Cards,List,Details" value="Grid" aria-label="View"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" icon="plus">New folder</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain">Settings</x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Help" icon="help" variant="plain" items="{{helpMenu}}" open="{{yes}}" align="end" aria-label="Help" menu-label="Help"></x-import>
+</div>
+<div style="height: 210px"></div>
+</div><span style="color: var(--mute); max-width: 820px">Help is a plain MenuButton with the help icon, the toolbar's last control: the place a Windows program keeps it, and Settings' neighbour, so both of the app's own places are found together. The menu: the guide (F1), the keyboard help of board 13 (?), what is new in this version, the same guide on the web (it opens the browser, so it carries the external icon and is last), About. In a narrow window Help stays and folds to its icon, as Settings folds to its words first (board 119's overflow).</span>
+</div>
+<div style="flex: 1 1 1100px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. F1 opens the guide at the article for where you are (D3)</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="What F1 opens" columns="{{f1Cols}}" rows="{{f1Rows}}" wrap="{{yes}}" style="display: flex"></x-import><span style="color: var(--mute); max-width: 820px">F1 anywhere: the Guide tab opens (or comes forward, never a second one) at the article for the tab, screen or Settings section that had the focus; with a dialog open, the dialog's own article. In the Guide tab itself F1 goes to How to use the guide. Each screen names its article by a stable id (guide.sequences, guide.settings.language), never by title, so a renamed article keeps its links.</span>
+</div>
+<div style="flex: 1 1 2900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Learn more: one plain button with the help icon, where a screen explains itself (D4, D5)</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; color: var(--mute)">A Settings section's heading (board 98)</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Assistants (MCP)" style="display: block">Programs such as Claude Desktop can read your library and add tags, only as far as you allow here.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="xs" icon="help" style="align-self: flex-start">Learn more</x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; color: var(--mute)">A tool tab's empty state (board 125)</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="film" title="No sequences to answer" action="Learn more" style="display: block">Only pictures the app is almost sure are the steps of one drawing are suggested.</x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; color: var(--mute)">A dialog (board 46): the button row's start</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Download the GPU pack" style="display: block">1.86 GB from NVIDIA and Microsoft, after their licences.</x-import>
+<div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="xs" icon="help">Learn more</x-import><span style="flex: 1"></span><x-import component-from-global-scope="AtelierPaper.Button">Cancel</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Download</x-import></div>
+</div>
+</div><span style="color: var(--mute); max-width: 820px">Learn more is a plain xs Button with the help icon, after the heading's lead, as an empty state's action, or at the start of a dialog's buttons; it opens the Guide tab at the section that answers that screen (guide.mcp#allow, guide.sequences#answer). Never a link inside a sentence: a sentence is translated whole (ADR 0030), and a link in it would split it. Only where a screen asks something the owner may not know: Settings sections, empty states, the first download of a model, Review, Duplicates, Sequences, Assistants, the file log. Not on every heading.</span>
+</div>
+<div style="flex: 1 1 1000px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. The keyboard help (? , board 13) leads to the guide's Keyboard article (D6)</span>
+<div style="display: flex; justify-content: center; padding: 16px; border-radius: 10px; background: var(--bg)">
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Keyboard shortcuts" cancel="none" confirm="Close" width="{{khWidth}}" style="display: block"><span style="display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Find a shortcut" placeholder="Find a shortcut by what it does or its key" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" layout="column" items="{{keysSample}}" aria-label="Keys" style="display: block"></x-import>
+<span style="display: flex; align-items: center; gap: 8px; color: var(--mute)">What each key does, with pictures, is in the guide. <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="xs" icon="help">Keyboard shortcuts in the guide</x-import></span>
+</span></x-import>
+</div><span style="color: var(--mute); max-width: 820px">The help stays the quick list it is; its foot adds the one way on, to Settings › Keyboard shortcuts' article, which explains the groups with pictures. F1 in the help opens the same article.</span>
+</div>
+<div style="flex: 1 1 1880px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. The first run and About (D7)</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; color: var(--mute)">The first run's last step (board 14)</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Ready" style="display: block">The thumbnails are being made in the background. You can browse already.</x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" icon="help">Read Getting started</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Start browsing</x-import></div>
+</div>
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; color: var(--mute)">Settings › About and diagnostics (board 17)</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{aboutRows}}" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" icon="help">Open the user guide</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="external">The guide on the web</x-import></div>
+</div>
+</div><span style="color: var(--mute); max-width: 820px">The first run ends with Getting started beside Start browsing; it opens the Guide tab beside the folder tab, so nothing is lost. About names the guide's version and language: the guide is the app's own, built into it, so it is always the version you run and needs no network.</span>
+</div>
+<div style="flex: 1 1 1000px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. A tool tab, as Duplicates and Review (D8)</span>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 10px; background: var(--bg)">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{guideTabs}}" value="guide" aria-label="Open folders and tools" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: var(--panel)"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Guide" style="display: block"></x-import><span style="color: var(--mute)">Finding sequences</span></div>
+</div><span style="color: var(--mute); max-width: 820px">The guide is a tool tab called Guide: one at most, beside the folders, closed like any tab and kept across starts with the others. Not a separate window (it would hide behind the app) and not a side panel (it would squeeze the grid). Ctrl+Tab goes between it and the folder, so you read a step and do it.</span>
+</div>
+
+<div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation (the owner, 2026-12-04: "go with your recommendations"; change any by its number)</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Decided:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1750}}'>
+class Component extends DCLogic {
+renderVals() {
+const A = window.AtelierPaper;
+const R = window.React;
+const el = (c, p, ...k) => (A && A[c] ? R.createElement(A[c], p, ...k) : null);
+
+const helpMenu = [
+  { label: 'User guide', value: 'guide', hint: 'F1' },
+  { label: 'Keyboard shortcuts', value: 'keys', hint: '?' },
+  { label: 'What is new in 0.1.0', value: 'new' },
+  '-',
+  { label: 'The guide on the web', value: 'web', title: 'Opens in your browser' },
+  { label: 'About and diagnostics', value: 'about' },
+];
+const f1Cols = [
+  { key: 'where', label: 'Where you are', width: 'minmax(0, 1fr)' },
+  { key: 'opens', label: 'F1 opens', width: 'minmax(0, 1fr)' },
+];
+const f1Rows = [
+  ['A folder of the library', 'Folders, tabs and the sidebar'],
+  ['A folder outside the library', 'Library folders and other folders'],
+  ['The viewer', 'The viewer'],
+  ['Review', 'Suggested tags and Review'],
+  ['Duplicates, Look-alikes', 'Duplicates; Look-alike groups'],
+  ['Sequences, or a sequence as a film', 'Finding sequences'],
+  ['The Queue', 'Background work and the Queue'],
+  ['Settings, any section', 'That section, in A tour of Settings'],
+  ['A dialog', 'Its own article, at its section'],
+].map((c, i) => ({ key: 'r' + i, cells: c }));
+const khWidth = 560;
+const keysSample = [
+  { keys: ['F1'], text: 'Open the guide at this screen' },
+  { keys: ['?'], text: 'This list of keys' },
+  { keys: ['Ctrl', 'K'], text: 'Search' },
+  { keys: ['Ctrl', 'Z'], text: 'Undo' },
+];
+const aboutRows = [
+  { label: 'Version', value: '0.1.0' },
+  { label: 'User guide', value: 'Built in, for 0.1.0, in English' },
+];
+const guideTabs = [ { value: 'armor', label: 'Armor' }, { value: 'guide', label: 'Guide' } ];
+const decide = [
+  { n: 'D1', text: 'Where is Help: a menu in the toolbar, a row in the sidebar, or only F1?', rec: 'a plain Help MenuButton with the help icon at the toolbar\'s end, after Settings, on every folder tab. F1 and ? stay as keys.' },
+  { n: 'D2', text: 'What is in it?', rec: 'User guide (F1), Keyboard shortcuts (?), What is new in this version, The guide on the web (last, with the external icon: it leaves the app), About and diagnostics.' },
+  { n: 'D3', text: 'What does F1 open?', rec: 'the article for the tab, screen, Settings section or dialog you are in, named by a stable id; in the Guide tab, How to use the guide.' },
+  { n: 'D4', text: 'How does a screen point into the guide?', rec: 'one pattern: a plain xs Button "Learn more" with the help icon, never a link inside a sentence (sentences are translated whole).' },
+  { n: 'D5', text: 'Where do Learn more buttons go?', rec: 'only where a screen asks something the owner may not know: each Settings section, empty states, a model\'s first download, Review, Duplicates, Sequences, Assistants, the file log.' },
+  { n: 'D6', text: 'The keyboard help and the guide?', rec: 'the help stays the quick list; its foot leads to the Keyboard shortcuts article.' },
+  { n: 'D7', text: 'First run and About?', rec: 'the first run ends with Read Getting started beside Start browsing; About names the guide\'s version and language and opens it here or on the web.' },
+  { n: 'D8', text: 'A tab, a window or a panel?', rec: 'a tool tab, Guide, one at most, kept across starts: you read a step and do it in the folder tab beside it.' },
+];
+return { yes: true, helpMenu, f1Cols, f1Rows, khWidth, keysSample, aboutRows, guideTabs, decide };
+}
+}
+</script>
+</body>
+</html>

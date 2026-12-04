@@ -50,6 +50,15 @@ The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked; each i
 - The grid at 100, 150 and 200% scaling and on several monitors.
 - NVIDIA's terms for fetching CUDA and cuDNN for another user, read; their files keep coming only from NVIDIA's addresses, no mirror, none in the installer.
 
+### The user guide and the site
+
+[0064](adr/0064-user-guide-and-product-site.md); boards 138 to 145 (canvas page Guide and site), decided by recommendation; the outline, the style and one sample article are in [docs/guide](guide/outline.md).
+
+- The guide's articles in English, then Czech, chapter by chapter as [outline.md](guide/outline.md) lists them; the pictures from the scratch library by one script.
+- The Guide tab, Help, F1 and Learn more in the app; the guide embedded, searched in Go; the test that holds both languages, the bold words and the linked ids in step. The nine components ported to `frontend/src/ui`.
+- The site: a static build from the same articles, in English and Czech; where it is hosted waits for the name and the public repository.
+- Graphics memory measured (on request) and Windows 10 tried, before the requirements claim either.
+
 ## Done
 
 Each line names the decisions that describe what was built.
