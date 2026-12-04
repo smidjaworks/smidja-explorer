@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sequences: learning from the answers, add, rename, search, one tile</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2200px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Round 2 of sequences (ADR 0061 §2, §4): the table fitted on the answers and its Settings line, Add to a sequence…, Rename, sequence: in search, the export line, and a sequence folded into one stack tile. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The owner asked to go with the recommendations (2026-12-04): the decisions below, decided by recommendation; built on feat/sequences-round2" style="display: flex">Agreed by recommendation</x-import></div>
+
+<!-- The screen: Settings › Files › Sequences, and the stack tile in the grid -->
+<div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start">
+<div style="flex: 0 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Files" style="display: block"></x-import>
+<span style="color: var(--mute)">… Allow moving to the recycle bin, the file log, the default order …</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Sequences" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="ok" style="display: flex">Using your answers</x-import>
+<span style="color: var(--mute)">Your answers so far: 64 pairs are steps of one, 41 are not.</span>
+<span style="color: var(--mute)">Last learned 4 December 2026 at 16:20.</span>
+<div><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Go back to the starting rules</x-import></div>
+</div>
+<div style="flex: 999 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Switch" label="Show suggested sequences"></x-import><x-import component-from-global-scope="AtelierPaper.Switch" label="Sequences as one tile" checked="{{yes}}"></x-import></div>
+<div style="display: grid; grid-template-columns: repeat(5, 160px); gap: 16px 12px; padding: 8px">
+<sc-for list="{{tiles}}" as="s" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.GridTile" height="200" tone="{{s.bg}}" name="{{s.name}}" badge="{{s.badge}}" stack="{{s.stack}}" style="display: block"></x-import></sc-for>
+</div>
+<span style="color: var(--mute)">With "Sequences as one tile" on, a confirmed sequence shows as its first step on disk, drawn as a stack, its count at the top left: a press opens the film on it (board 124). Off at first; the switch is in every view, and List and Details leave the later steps out too. A collection never folds: it is the owner's own list.</span>
+</div>
+</div>
+
+<!-- States and rules -->
+<div style="flex: 1 1 2900px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Too few answers</span>
+<x-import component-from-global-scope="AtelierPaper.Status" style="display: flex">Using the starting rules</x-import><span style="color: var(--mute)">Your answers so far: 12 pairs are steps of one, 7 are not.</span><span style="color: var(--mute)">The rules learn from your answers once there are 30 of each.</span>
+<span style="color: var(--mute)">No button: there is nothing to go back from.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Gone back</span>
+<x-import component-from-global-scope="AtelierPaper.Status" style="display: flex">Using the starting rules</x-import><div><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Use what your answers teach</x-import></div>
+<span style="color: var(--mute)">Kept across starts. Every library folder is looked at again with the rules chosen, as after a new fitting.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Not used</span>
+<x-import component-from-global-scope="AtelierPaper.Status" style="display: flex">Using the starting rules</x-import><span style="color: var(--mute)">What the last answers taught did no better than the starting rules, so they are kept.</span>
+<span style="color: var(--mute)">Also: "The last answers did not let the rules be right often enough, so the starting rules are kept."</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Add to a sequence…</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Add 1 picture to a sequence" confirm="Add to knight" cancel="Cancel" style="display: block"><x-import component-from-global-scope="AtelierPaper.Table" aria-label="The sequences of this folder" columns="{{addCols}}" rows="{{addRows}}" chosen="1" style="display: flex"></x-import></x-import>
+<span style="color: var(--mute)">From a picture's menu and the selection bar: the sequences with a step in its folder, by name; none yet says "Choose two or more pictures and Make a sequence of them."</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Rename</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="This might be a sequence: knight" note="Left and Right, or Up and Down, step through it" action="Rename" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Dialog" title="Rename sequence" confirm="Rename" cancel="Cancel" style="display: block"><x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="knight"></x-import></x-import>
+<span style="color: var(--mute)">Rename at the right of the film's heading and of the suggestion's in the Sequences tab; one step of undo.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Search and the export</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{search}}"></x-import>
+<span style="color: var(--mute)">sequence: takes a name in quotes, or any, confirmed or suggested; minus leaves them out. The export writes a sequence line per confirmed sequence, its steps by root, path and MD5; the import makes them again, one step of undo.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<sc-for list="{{goSide}}" as="r" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation (the owner, 2026-12-04: "go with your recommendations")</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Decided:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2200}}'>
+class Component extends DCLogic {
+renderVals() {
+const A = window.AtelierPaper;
+const R = window.React;
+const count = (n) => (A && A.Button ? R.createElement(A.Button, { variant: 'plain', size: 'xs', icon: 'film', 'aria-label': 'Open the ' + n + ' steps as film' }, String(n)) : null);
+const tiles = [
+ {
+  "bg": "#d8d2c6",
+  "name": "knight_sketch.png",
+  "badge": "1 / 4",
+  "stack": count(4)
+ },
+ {
+  "bg": "#9cb0c4",
+  "name": "tree.png",
+  "badge": "",
+  "stack": null
+ },
+ {
+  "bg": "#85665c",
+  "name": "wolf_rough.png",
+  "badge": "1 / 5",
+  "stack": count(5)
+ },
+ {
+  "bg": "#c9b79c",
+  "name": "harbour.png",
+  "badge": "",
+  "stack": null
+ },
+ {
+  "bg": "#6b7f93",
+  "name": "hands.png",
+  "badge": "",
+  "stack": null
+ }
+];
+const addCols = [
+ {
+  "key": "name",
+  "label": "Name"
+ },
+ {
+  "key": "state",
+  "label": "State"
+ },
+ {
+  "key": "steps",
+  "label": "Steps",
+  "align": "end",
+  "mono": true
+ }
+];
+const addRows = [
+ {
+  "key": 1,
+  "cells": [
+   "knight",
+   "Confirmed",
+   "4"
+  ]
+ },
+ {
+  "key": 2,
+  "cells": [
+   "wolf_study",
+   "Suggested",
+   "3"
+  ]
+ }
+];
+const search = [
+ {
+  "label": "sequence:any",
+  "value": "in a sequence"
+ },
+ {
+  "label": "sequence:confirmed",
+  "value": "in a confirmed one"
+ },
+ {
+  "label": "sequence:\"knight\"",
+  "value": "in the sequence named knight"
+ },
+ {
+  "label": "-sequence:any",
+  "value": "in none"
+ }
+];
+const goSide = [
+ {
+  "n": "1",
+  "text": "sequences.Fit: logistic regression in Go, L2 towards the starting table, Newton's method in a fixed order; a quarter of the pairs held out by their files; Sure the lowest at which the held-out links are 95% right; used only when no worse than the start."
+ },
+ {
+  "n": "2",
+  "text": "From 30 answers of each kind, fitted again after each 20 new; the record is sequence-rules.json in the data folder, and the finder's version follows the table's hash, so every folder is looked at again."
+ },
+ {
+  "n": "3",
+  "text": "SequenceAPI.Learning and SetLearning; InFolder for Add to a sequence…; Rename was there."
+ },
+ {
+  "n": "4",
+  "text": "Query.FoldSequences and Query.Sequences (sequence:), SQLite and memlib with a libtest; FileDetail.sequence in rl and MCP's file tool, additive (shape version 1); the export's sequence line."
+ }
+];
+const decide = [
+ {
+  "n": "D9",
+  "text": "Where does the line go?",
+  "rec": "Settings › Files, under the default order: it is about the files the app suggests, and short."
+ },
+ {
+  "n": "D10",
+  "text": "The fold: tiles only, or every view?",
+  "rec": "every view leaves the later steps out while it is on, the switch shown in every view; only the tiles draw the stack. A collection never folds."
+ },
+ {
+  "n": "D11",
+  "text": "Going back to the starting rules: until when?",
+  "rec": "until the owner turns the answers on again; a new fitting does not undo it."
+ },
+ {
+  "n": "D12",
+  "text": "Not-pairs in the export?",
+  "rec": "left out for now: the export carries confirmed sequences only; the answers stay in the library."
+ }
+];
+return { yes: true, tiles, addCols, addRows, search, goSide, decide };
+}
+}
+</script>
+</body>
+</html>

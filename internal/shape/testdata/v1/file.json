@@ -113,6 +113,13 @@
         "a.txt"
       ]
     },
-    "note": "The owner's note."
+    "note": "The owner's note.",
+    "sequence": {
+      "name": "knight",
+      "step": 2,
+      "steps": 4,
+      "role": "lines",
+      "state": "confirmed"
+    }
   }
 }

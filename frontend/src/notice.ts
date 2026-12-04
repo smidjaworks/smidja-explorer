@@ -164,6 +164,13 @@ export interface ModelsMoved {
   binned: boolean;
 }
 
+/** A folder looked at for sequences (board 126): how many it suggests, and how many of them as Maybe; Show them opens the Sequences tab. */
+export interface SequencesLooked {
+  kind: "sequencesLooked";
+  suggested: number;
+  maybe: number;
+}
+
 /** The look-alike groups made again by Tighter or Looser (board 11): the likeness now, how many groups and files. */
 export interface LookalikesMoved {
   kind: "lookalikes";
@@ -312,6 +319,7 @@ export type Notice =
   | PhotoRuleSet
   | ModelsMoved
   | LookalikesMoved
+  | SequencesLooked
   | TaggerChosen
   | Resumed
   | RunningNow;

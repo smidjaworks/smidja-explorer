@@ -186,6 +186,12 @@ func (l *Library) suggestedOrConfirmed(f c.FileID, tag c.TagID) bool {
 	return false
 }
 
+// sequenced: the sequence: terms, and a later step left out while the
+// sequences are folded.
+func (m *matcher) sequenced(id c.FileID) bool {
+	return m.l.inSequences(id, m.q.Sequences) && (!m.q.FoldSequences || !m.l.laterStep(id))
+}
+
 // rest: batch, site, review and words.
 func (m *matcher) rest(f *c.File) bool {
 	switch {
@@ -194,6 +200,7 @@ func (m *matcher) rest(f *c.File) bool {
 	case m.q.Batch != 0 && m.l.inBatch[f.ID] != m.q.Batch:
 	case m.q.Site != "" && !m.l.fromSite(f.ID, m.q.Site):
 	case m.q.NeedsReview && !m.l.needsReview(f.ID):
+	case !m.sequenced(f.ID):
 	case !m.l.matchesWords(f, m.q.Words):
 	case !m.l.colours(f.ID, m.q.Colours):
 	default:
@@ -336,6 +343,44 @@ func all[T any](xs []T, ok func(T) bool) bool {
 func anyOf[T any](xs []T, ok func(T) bool) bool {
 	for _, x := range xs {
 		if ok(x) {
+			return true
+		}
+	}
+	return false
+}
+
+// inSequences says the file fits each sequence: term, as sqlitelib's
+// bySequences.
+func (l *Library) inSequences(f c.FileID, terms []c.SequenceTerm) bool {
+	for _, t := range terms {
+		if l.inSequence(f, t) == t.Negated {
+			return false
+		}
+	}
+	return true
+}
+
+// inSequence says the file is a step, not only offered, of a sequence
+// that is not a maybe, of the term's state and name.
+func (l *Library) inSequence(f c.FileID, t c.SequenceTerm) bool {
+	st, ok := l.seqSteps[f]
+	if !ok || st.Offered {
+		return false
+	}
+	row := l.sequences[st.Seq]
+	return !row.Maybe && (t.State == "" || row.State == t.State) && (t.Name == "" || strings.EqualFold(row.Name, t.Name))
+}
+
+// laterStep says the file is a step of a confirmed sequence after another
+// of its steps on disk, neither offered, as sqlitelib's laterStep.
+func (l *Library) laterStep(f c.FileID) bool {
+	me, ok := l.seqSteps[f]
+	if !ok || me.Offered || l.sequences[me.Seq].State != c.SequenceConfirmed {
+		return false
+	}
+	for id, st := range l.seqSteps {
+		other := l.files[id]
+		if st.Seq == me.Seq && !st.Offered && st.Position < me.Position && other != nil && other.DeletedAt.IsZero() && !other.Missing {
 			return true
 		}
 	}

@@ -3,6 +3,8 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
+	"hash/fnv"
 	"maps"
 	"slices"
 	"sync"
@@ -29,15 +31,26 @@ import (
 
 // Sequences finds the sequences. Make it with NewSequences.
 type Sequences struct {
-	core    *Core
-	finders []c.SequenceFinder
-	with    []c.FinderRef // the finders' names and versions
+	core *Core
 
-	mu    sync.Mutex
-	all   bool              // every folder is due
-	stale bool              // the folders the finders did not look at last are due
-	dirs  map[c.DirID]bool  // the folders due
-	files map[c.FileID]bool // files whose folder is due, from the vectors written
+	// work holds one folder's finding at a time: the background's or a
+	// look the owner asked for.
+	work sync.Mutex
+
+	mu      sync.Mutex
+	finders []c.SequenceFinder
+	with    []c.FinderRef     // the finders' names and versions
+	table   tableRecord       // the fitted table's record (sequencetable.go)
+	refit   bool              // labelled pairs were recorded since the last fitting
+	all     bool              // every folder is due
+	stale   bool              // the folders the finders did not look at last are due
+	dirs    map[c.DirID]bool  // the folders due
+	files   map[c.FileID]bool // files whose folder is due, from the vectors written
+	// prints are what each folder's pictures were when last looked at
+	// with the finders of today (picturesPrint): a listing that changed
+	// none of them, as a metadata file written beside them, is no reason
+	// to look again.
+	prints map[c.DirID]uint64
 
 	jobParts
 	jobLoop
@@ -47,8 +60,8 @@ type Sequences struct {
 // are joined in (sequences.Join).
 func NewSequences(core *Core, finders ...c.SequenceFinder) *Sequences {
 	return &Sequences{
-		core: core, finders: finders, with: sequences.Refs(finders), stale: true,
-		dirs: map[c.DirID]bool{}, files: map[c.FileID]bool{}, jobLoop: newLoop(),
+		core: core, finders: finders, with: sequences.Refs(finders), stale: true, refit: true,
+		dirs: map[c.DirID]bool{}, files: map[c.FileID]bool{}, prints: map[c.DirID]uint64{}, jobLoop: newLoop(),
 	}
 }
 
@@ -69,6 +82,7 @@ func (k *Core) UseSequences(s *Sequences) {
 // Start looks at the folders the finders did not look at last, then at
 // those due after each kick.
 func (s *Sequences) Start() {
+	s.loadTable()
 	s.Kick()
 	s.start(func(ctx context.Context) { s.passes(ctx, "sequences", s.Line, s.Held, s.pass, s.Kick) })
 }
@@ -115,15 +129,26 @@ func (s *Sequences) take(ctx context.Context) ([]c.DirID, error) {
 	return out, err
 }
 
+// current are the finders and their names and versions.
+func (s *Sequences) current() ([]c.SequenceFinder, []c.FinderRef) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.finders, s.with
+}
+
 // due reads the folders due: every one, those the finders of today did
 // not look at last, those given and those of the files given.
 func (s *Sequences) due(ctx context.Context, all, stale bool, dirs map[c.DirID]bool, files map[c.FileID]bool) ([]c.DirID, error) {
 	if all {
 		return s.core.Lib.SequenceDirs(ctx)
 	}
-	out := maps.Clone(dirs)
+	out, err := s.changedOf(ctx, dirs)
+	if err != nil {
+		return nil, err
+	}
 	if stale {
-		due, err := s.core.Lib.SequenceDirsDue(ctx, s.with)
+		_, with := s.current()
+		due, err := s.core.Lib.SequenceDirsDue(ctx, with)
 		if err != nil {
 			return nil, err
 		}
@@ -143,9 +168,45 @@ func (s *Sequences) due(ctx context.Context, all, stale bool, dirs map[c.DirID]b
 	return slices.Sorted(maps.Keys(out)), nil
 }
 
+// changedOf keeps the folders whose pictures changed since they were last
+// looked at, or that were not looked at since the app started.
+func (s *Sequences) changedOf(ctx context.Context, dirs map[c.DirID]bool) (map[c.DirID]bool, error) {
+	out := map[c.DirID]bool{}
+	for d := range dirs {
+		s.mu.Lock()
+		was, ok := s.prints[d]
+		s.mu.Unlock()
+		if !ok {
+			out[d] = true
+			continue
+		}
+		in, err := s.core.Lib.SequenceInputs(ctx, d)
+		if err != nil {
+			return nil, err
+		}
+		if _, with := s.current(); picturesPrint(in, with) != was {
+			out[d] = true
+		}
+	}
+	return out, nil
+}
+
+// picturesPrint is a number for what the finders read of a folder's
+// pictures from library.db, and the finders; the vectors and palettes come
+// later and make a folder due by themselves.
+func picturesPrint(in []c.SequenceInput, with []c.FinderRef) uint64 {
+	h := fnv.New64a()
+	fmt.Fprint(h, c.FindersKey(with), ";")
+	for _, p := range in {
+		fmt.Fprintf(h, "%d|%s|%d|%s|%d|%d|%d|%d|%d;", p.ID, p.Name, p.CreatedAt.UnixNano(), p.MD5, p.Batch, p.Width, p.Height, p.Bytes, p.PHash)
+	}
+	return h.Sum64()
+}
+
 // pass looks at each folder due. A folder left when the pass stops is due
 // again.
 func (s *Sequences) pass(ctx context.Context) error {
+	s.fitIfDue(ctx)
 	dirs, err := s.take(ctx)
 	if err != nil {
 		return err
@@ -166,37 +227,62 @@ func (s *Sequences) pass(ctx context.Context) error {
 }
 
 // folder finds the sequences of one folder and writes what changed; only
-// those the finders are almost sure of are suggested. A folder dropped
-// from the library meanwhile is done with.
+// those the finders are almost sure of are suggested, and the maybes a
+// look of the owner's found stay while no sure one takes their pictures.
+// A folder dropped from the library meanwhile is done with.
 func (s *Sequences) folder(ctx context.Context, dir c.DirID) error {
-	lib := s.core.Lib
-	in, err := lib.SequenceInputs(ctx, dir)
-	if err != nil {
+	s.work.Lock()
+	defer s.work.Unlock()
+	finders, with := s.current()
+	if _, err := s.findIn(ctx, dir, finders, s.sure(), false); err != nil {
 		return err
 	}
-	have, err := lib.SequencesIn(ctx, dir)
-	if err != nil {
-		return err
-	}
-	found, err := s.find(ctx, in)
-	if err != nil {
-		return err
-	}
-	if drop, add := foundPlan(have, found); len(drop) > 0 || len(add) > 0 {
-		if err := lib.SaveFoundSequences(ctx, drop, add); err != nil {
-			return err
-		}
-		s.core.SequencesChanged.Add(conv.Plain(planFiles(have, add))...)
-	}
-	if err := lib.LookedAtSequences(ctx, dir, s.with); !errors.Is(err, c.ErrNoRow) {
+	if err := s.core.Lib.LookedAtSequences(ctx, dir, with); !errors.Is(err, c.ErrNoRow) {
 		return err
 	}
 	return nil
 }
 
+// findIn finds the sequences of a folder with the finders, keeps those
+// at least as sure as least, marks those below the table's Sure as
+// maybes, and writes what changed; look is a look the owner asked for,
+// which drops the maybes it does not find again. It returns the folder's
+// suggestions after.
+func (s *Sequences) findIn(ctx context.Context, dir c.DirID, finders []c.SequenceFinder, least float64, look bool) ([]c.Sequence, error) {
+	lib := s.core.Lib
+	in, err := lib.SequenceInputs(ctx, dir)
+	if err != nil {
+		return nil, err
+	}
+	if !look {
+		_, with := s.current()
+		s.mu.Lock()
+		s.prints[dir] = picturesPrint(in, with)
+		s.mu.Unlock()
+	}
+	have, err := lib.SequencesIn(ctx, dir)
+	if err != nil {
+		return nil, err
+	}
+	found, err := s.find(ctx, in, finders, least)
+	if err != nil {
+		return nil, err
+	}
+	drop, add := foundPlan(have, found, s.sure(), !look)
+	if len(drop) == 0 && len(add) == 0 {
+		return have, nil
+	}
+	if err := lib.SaveFoundSequences(ctx, drop, add); err != nil {
+		return nil, err
+	}
+	s.core.SequencesChanged.Add(conv.Plain(planFiles(have, add))...)
+	return lib.SequencesIn(ctx, dir)
+}
+
 // find runs the finders over a folder's pictures, keeping apart those
-// the owner answered are, and keeps what they are sure of.
-func (s *Sequences) find(ctx context.Context, in []c.SequenceInput) ([]sequences.Joined, error) {
+// the owner answered are, and keeps what they are at least as sure of as
+// least.
+func (s *Sequences) find(ctx context.Context, in []c.SequenceInput, finders []c.SequenceFinder, least float64) ([]sequences.Joined, error) {
 	pics, err := s.pictures(ctx, in)
 	if err != nil {
 		return nil, err
@@ -209,8 +295,36 @@ func (s *Sequences) find(ctx context.Context, in []c.SequenceInput) ([]sequences
 	for _, p := range nots {
 		apart[p] = true
 	}
-	found, err := sequences.FindAll(ctx, s.finders, pics, func(a, b c.FileID) bool { return apart[c.PairOf(a, b)] })
-	return slices.DeleteFunc(found, func(j sequences.Joined) bool { return j.Confidence < c.SequenceSureAt }), err
+	found, err := sequences.FindAll(ctx, finders, pics, func(a, b c.FileID) bool { return apart[c.PairOf(a, b)] })
+	return slices.DeleteFunc(found, func(j sequences.Joined) bool { return j.Confidence < least }), err
+}
+
+// Look looks at a folder again at the table's Candidate, as the owner
+// asked ("Look for sequences here", board 126): what it finds below Sure
+// is suggested as a maybe. It says how many are suggested there after,
+// and how many of them are maybes.
+func (s *Sequences) Look(ctx context.Context, dir c.DirID) (suggested, maybe int, err error) {
+	s.work.Lock()
+	defer s.work.Unlock()
+	finders, _ := s.current()
+	rules := s.rules()
+	looser := rules.Looser()
+	finders = slices.Clone(finders)
+	for i, f := range finders {
+		if _, ok := f.(sequences.Rules); ok {
+			finders[i] = looser
+		}
+	}
+	after, err := s.findIn(ctx, dir, finders, rules.InUse().Candidate, true)
+	for _, q := range after {
+		if q.State == c.SequenceSuggested {
+			suggested++
+			if q.Maybe {
+				maybe++
+			}
+		}
+	}
+	return suggested, maybe, err
 }
 
 // pictures are the folder's pictures with their image vectors, when the
@@ -240,7 +354,11 @@ func wholeVector(views []c.ViewVector) []float32 {
 // that meets two is left. A confirmed sequence whose offered steps are
 // no longer those found is in drop, which takes them off, and offered
 // those found again.
-func foundPlan(have []c.Sequence, found []sequences.Joined) (drop []c.SequenceID, add []c.Sequence) {
+//
+// A chain below sure is a maybe. With keepMaybes (the background's
+// passes) a maybe not found again stays while no chain takes one of its
+// pictures.
+func foundPlan(have []c.Sequence, found []sequences.Joined, sure float64, keepMaybes bool) (drop []c.SequenceID, add []c.Sequence) {
 	confirmed := map[c.FileID]c.SequenceID{}
 	offered := map[c.SequenceID][]c.SequenceStep{}
 	suggested := map[string]c.Sequence{}
@@ -261,7 +379,7 @@ func foundPlan(have []c.Sequence, found []sequences.Joined) (drop []c.SequenceID
 	kept := map[c.SequenceID]bool{}
 	offers := map[c.SequenceID][]c.SequenceStep{}
 	for _, f := range found {
-		s, offer, ok := chainPlan(f, confirmed, suggested, kept)
+		s, offer, ok := chainPlan(f, confirmed, suggested, kept, sure)
 		switch {
 		case offer:
 			offers[s.ID] = append(offers[s.ID], s.Steps...)
@@ -270,12 +388,30 @@ func foundPlan(have []c.Sequence, found []sequences.Joined) (drop []c.SequenceID
 		}
 	}
 	drop, add = offerPlan(offered, offers, add)
+	taken := foundFiles(found)
 	for _, s := range have {
-		if s.State == c.SequenceSuggested && !kept[s.ID] {
+		keepMaybe := keepMaybes && s.Maybe && !takes(taken, s.Steps)
+		if s.State == c.SequenceSuggested && !kept[s.ID] && !keepMaybe {
 			drop = append(drop, s.ID)
 		}
 	}
 	return drop, add
+}
+
+// foundFiles are the pictures of the chains found.
+func foundFiles(found []sequences.Joined) map[c.FileID]bool {
+	out := map[c.FileID]bool{}
+	for _, f := range found {
+		for _, st := range f.Steps {
+			out[st.File] = true
+		}
+	}
+	return out
+}
+
+// takes says whether one of the steps is among the files.
+func takes(files map[c.FileID]bool, steps []c.SequenceStep) bool {
+	return slices.ContainsFunc(steps, func(st c.SequenceStep) bool { return files[st.File] })
 }
 
 // offerPlan adds to the plan the confirmed sequences whose offered steps
@@ -299,7 +435,7 @@ func offerPlan(offered, offers map[c.SequenceID][]c.SequenceStep, add []c.Sequen
 // chainPlan is what one chain adds: a suggested sequence, new or kept,
 // or steps offered to a confirmed one (offer); ok is false for nothing. A
 // suggested one kept takes the chain's signals, finders and confidence.
-func chainPlan(f sequences.Joined, confirmed map[c.FileID]c.SequenceID, suggested map[string]c.Sequence, kept map[c.SequenceID]bool) (_ c.Sequence, offer, ok bool) {
+func chainPlan(f sequences.Joined, confirmed map[c.FileID]c.SequenceID, suggested map[string]c.Sequence, kept map[c.SequenceID]bool, sure float64) (_ c.Sequence, offer, ok bool) {
 	var free []c.SequenceStep
 	met := map[c.SequenceID]bool{}
 	for _, st := range f.Steps {
@@ -317,13 +453,16 @@ func chainPlan(f sequences.Joined, confirmed map[c.FileID]c.SequenceID, suggeste
 			return c.Sequence{ID: id, Steps: free}, true, true
 		}
 	}
+	maybe := f.Confidence < sure
 	if had, ok := suggested[sequences.SetKey(f.Steps)]; ok {
 		kept[had.ID] = true
-		same := had.FoundBy == f.FoundBy && c.FindersKey(had.FoundWith) == c.FindersKey(f.With) && had.Confidence == f.Confidence
-		return c.Sequence{ID: had.ID, FoundBy: f.FoundBy, FoundWith: f.With, Confidence: f.Confidence}, false, !same
+		same := had.FoundBy == f.FoundBy && c.FindersKey(had.FoundWith) == c.FindersKey(f.With) &&
+			had.Confidence == f.Confidence && had.Maybe == maybe
+		return c.Sequence{ID: had.ID, FoundBy: f.FoundBy, FoundWith: f.With, Confidence: f.Confidence, Maybe: maybe}, false, !same
 	}
 	return c.Sequence{
-		Name: f.Name, FoundBy: f.FoundBy, FoundWith: f.With, Confidence: f.Confidence, State: c.SequenceSuggested, Steps: f.Steps,
+		Name: f.Name, FoundBy: f.FoundBy, FoundWith: f.With, Confidence: f.Confidence, Maybe: maybe,
+		State: c.SequenceSuggested, Steps: f.Steps,
 	}, false, true
 }
 

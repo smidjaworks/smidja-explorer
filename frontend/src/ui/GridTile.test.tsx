@@ -246,6 +246,36 @@ describe("GridTile", () => {
     });
   });
 
+  describe("stack", () => {
+    it("draws a folded group as a stack whose count opens it, its presses kept from the grid", () => {
+      const opened = vi.fn<() => void>();
+      const tileOpened = vi.fn<() => void>();
+      const grid = vi.fn<(event: Event) => void>();
+      const count = (
+        <Button variant="plain" size="xs" icon="film" aria-label="Open the 5 steps" onClick={opened}>
+          5
+        </Button>
+      );
+      const { container, rerender } = render(
+        <div onMouseDown={grid} onClick={grid} onKeyDown={grid}>
+          <GridTile src="a.jpg" stack={count} onDblClick={tileOpened} />
+        </div>,
+      );
+      expect(container.querySelector(".ap-tile")?.className).toContain("ap-tile--stack");
+      const button = screen.getByRole("button", { name: "Open the 5 steps" });
+      fireEvent.mouseDown(button);
+      fireEvent.click(button);
+      fireEvent.dblClick(button);
+      fireEvent.keyDown(button, { key: "Enter" });
+      expect(opened).toHaveBeenCalledOnce();
+      expect(tileOpened).not.toHaveBeenCalled();
+      expect(grid).not.toHaveBeenCalled();
+      rerender(<GridTile src="a.jpg" />);
+      expect(container.querySelector(".ap-tile")?.className).not.toContain("ap-tile--stack");
+      expect(container.querySelector(".ap-tile__stack")).toBeNull();
+    });
+  });
+
   describe("turn", () => {
     it("draws a half turn turned and a quarter turn fitted to its box", () => {
       const { container, rerender } = render(<GridTile src="a.jpg" turn={180} />);

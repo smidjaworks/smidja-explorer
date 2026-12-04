@@ -34,6 +34,8 @@ type exportVocab struct {
 	roleRules   []c.RoleRule
 	notAlike    map[c.FileID][]exchange.Anchor // the look-alike groups each file was taken out of
 	lookalikes  []c.LookalikePair
+	sequences   []c.Sequence                           // the confirmed ones (ADR 0061 §3)
+	stepPlaces  map[c.FileID]exchange.SequenceLineStep // each step's file, by root and path
 }
 
 // readVocab reads the vocabulary; in, not 0, keeps only that collection
@@ -45,7 +47,7 @@ func (k *Core) readVocab(ctx context.Context, in c.CollectionID) (*exportVocab, 
 		return nil, err
 	}
 	for _, read := range []func(context.Context, *exportVocab, c.CollectionID) error{
-		k.readTagVocab, k.readCollections, k.readBatches, k.readAnswers, k.readRoleRules, k.readNotAlike,
+		k.readTagVocab, k.readCollections, k.readBatches, k.readAnswers, k.readRoleRules, k.readNotAlike, k.readSequences,
 	} {
 		if err := read(ctx, v, in); err != nil {
 			return nil, err
@@ -190,6 +192,56 @@ func (k *Core) readNotAlike(ctx context.Context, v *exportVocab, _ c.CollectionI
 		}
 	}
 	return nil
+}
+
+// readSequences reads the confirmed sequences and where each step's file
+// is.
+func (k *Core) readSequences(ctx context.Context, v *exportVocab, _ c.CollectionID) error {
+	var err error
+	if v.sequences, err = k.Lib.ConfirmedSequences(ctx); err != nil || len(v.sequences) == 0 {
+		return err
+	}
+	files, err := k.Lib.ExportFiles(ctx, v.stepFiles())
+	if err != nil {
+		return err
+	}
+	v.stepPlaces = map[c.FileID]exchange.SequenceLineStep{}
+	for _, f := range files {
+		root, rel := v.roots.place(f.Path)
+		v.stepPlaces[f.ID] = exchange.SequenceLineStep{Root: root, Path: rel, MD5: f.MD5}
+	}
+	return nil
+}
+
+// stepFiles are the files of the confirmed sequences' steps.
+func (v *exportVocab) stepFiles() []c.FileID {
+	var out []c.FileID
+	for _, s := range v.sequences {
+		out = append(out, stepFiles(s.Steps)...)
+	}
+	return out
+}
+
+// sequenceLines are the confirmed sequences whose every step the export
+// wrote, each step by the file line's root and path; offered steps are
+// left out, as everywhere the owner's work is written.
+func (v *exportVocab) sequenceLines(written map[c.FileID]bool) []any {
+	var out []any
+	for _, s := range v.sequences {
+		line := exchange.Sequence{Type: exchange.TypeSequence, UID: s.UID, Name: s.Name, State: string(s.State)}
+		for _, st := range s.Steps {
+			place, ok := v.stepPlaces[st.File]
+			if st.Offered || !ok || !written[st.File] {
+				continue
+			}
+			place.Role = string(st.Role)
+			line.Steps = append(line.Steps, place)
+		}
+		if len(line.Steps) >= 2 {
+			out = append(out, line)
+		}
+	}
+	return out
 }
 
 // rootSet is the roots of an export: the library folders, then the drives

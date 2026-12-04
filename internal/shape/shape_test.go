@@ -57,7 +57,8 @@ var detail = FileDetail{
 		Posts:  []Post{{Site: "example", Artist: "someone", URL: "https://example.com/post/1", Caption: "Cat", Posted: "2026-11-29T12:00:00Z"}},
 		Batch:  "2026-11-30 18:00", Sidecar: []string{"a.txt"},
 	},
-	Note: "The owner's note.",
+	Note:     "The owner's note.",
+	Sequence: &FileSequence{Name: "knight", Step: 2, Steps: 4, Role: "lines", State: "confirmed"},
 }
 
 // samples are every answer of the shape, filled in, by their golden

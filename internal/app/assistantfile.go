@@ -48,6 +48,8 @@ func (a *Assistant) fill(ctx context.Context, s *assistantScope, id c.FileID, pa
 		out.Metadata, err = a.metadataOf(id)
 	case mcp.PartSources:
 		out.Sources, err = a.sourcesOf(ctx, id)
+	case mcp.PartSequence:
+		out.Sequence, err = a.sequenceOf(ctx, id)
 	case mcp.PartNote:
 		var files []c.File
 		if files, err = a.k.Lib.Files(ctx, []c.FileID{id}); err == nil && len(files) > 0 {
@@ -143,4 +145,18 @@ func (a *Assistant) sourcesOf(ctx context.Context, id c.FileID) (*mcp.Sources, e
 		}
 	}
 	return out, err
+}
+
+// sequenceOf is the file's step of a sequence; nil for none, an offered
+// step and a maybe, which only the window shows (ADR 0061).
+func (a *Assistant) sequenceOf(ctx context.Context, id c.FileID) (*shape.FileSequence, error) {
+	marks, err := a.k.Lib.SequenceMarks(ctx, []c.FileID{id})
+	if err != nil {
+		return nil, err
+	}
+	m, ok := marks[id]
+	if !ok || m.Offered || m.Maybe {
+		return nil, nil
+	}
+	return &shape.FileSequence{Name: m.Name, Step: m.Step, Steps: m.Steps, Role: string(m.Role), State: string(m.State)}, nil
 }

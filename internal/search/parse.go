@@ -36,6 +36,9 @@ import (
 //	                    the same; several, or c1,c2, all of them
 //	width:>=1920        a picture's size as shown (size.go, board 114):
 //	                    width:, height:, long:, ratio: and orientation:
+//	sequence:any        a step of a sequence (ADR 0061 §4): any,
+//	                    confirmed, suggested, or the sequence's name,
+//	                    sequence:"knight"
 //
 // A minus counts before a word, a phrase and a tag. A key the syntax does
 // not know ("http:") is part of a word. A word without a letter or digit
@@ -63,13 +66,14 @@ type Parsed struct {
 	BadColours []string
 	Sizes      []c.SizeTerm // the size terms, in the order typed
 	BadSizes   []BadSize    // size values that cannot be read
+	Sequences  []c.SequenceTerm
 }
 
 // Empty says the text asks for nothing.
 func (p Parsed) Empty() bool {
 	return len(p.Words) == 0 && len(p.Tags) == 0 && len(p.Media) == 0 && p.Site == "" && p.Batch == "" &&
 		len(p.Kinds) == 0 && len(p.BadKind) == 0 && p.Like == "" && len(p.Colours) == 0 && len(p.BadColours) == 0 &&
-		len(p.Sizes) == 0 && len(p.BadSizes) == 0
+		len(p.Sizes) == 0 && len(p.BadSizes) == 0 && len(p.Sequences) == 0
 }
 
 // kindValues are the values of kind:, as the kind picker shows them.
@@ -141,6 +145,8 @@ func (p *Parsed) add(t term) {
 		}
 	case "color", "colour":
 		p.addColours(t)
+	case "sequence":
+		p.addSequence(t)
 	default:
 		p.addWord(t)
 	}
@@ -159,6 +165,26 @@ func (p *Parsed) addKind(value string) {
 			}
 		}
 	}
+}
+
+// sequenceStates are the values of sequence: that name a state; any
+// other names a sequence.
+var sequenceStates = map[string]c.SequenceState{
+	"any": "", "confirmed": c.SequenceConfirmed, "suggested": c.SequenceSuggested,
+}
+
+// addSequence reads a sequence: term: a state, or a name when quoted or
+// not one of the states.
+func (p *Parsed) addSequence(t term) {
+	value := strings.TrimSpace(t.value)
+	if value == "" {
+		return
+	}
+	term := c.SequenceTerm{Name: value, Negated: t.negated}
+	if state, ok := sequenceStates[strings.ToLower(value)]; ok && !t.quoted {
+		term = c.SequenceTerm{State: state, Negated: t.negated}
+	}
+	p.Sequences = append(p.Sequences, term)
 }
 
 // addColours reads the hex codes of a color: term, split at commas.
@@ -237,7 +263,9 @@ func readTerm(rs []rune, i int) (term, int) {
 }
 
 // plainKeys are the keys that name no tag.
-var plainKeys = map[string]bool{"site": true, "batch": true, "kind": true, "like": true, "color": true, "colour": true}
+var plainKeys = map[string]bool{
+	"site": true, "batch": true, "kind": true, "like": true, "color": true, "colour": true, "sequence": true,
+}
 
 // readKey reads "key:" at rs[i] when key is one the syntax knows.
 func readKey(rs []rune, i int) (key string, after int, ok bool) {

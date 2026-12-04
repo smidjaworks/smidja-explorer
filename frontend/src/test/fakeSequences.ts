@@ -6,6 +6,10 @@ import { vi } from "vitest";
 import type {
   FileRow,
   Sequence,
+  SequenceBrief,
+  SequenceExplain,
+  SequenceLearning,
+  SequenceLook,
   SequenceMade,
   SequenceQuery,
   StepRole,
@@ -23,7 +27,22 @@ export interface SequenceData {
   folders: Record<number, string>;
   /** How sure each suggestion is by its ID; almost when not set. */
   sure: Record<number, Sure>;
+  /** What "Look for sequences here" finds (board 126). */
+  look: SequenceLook;
+  /** How the rules learn from the answers (board 128). */
+  learning: SequenceLearning;
 }
+
+/** The learning before any answer: the starting rules. */
+const startLearning = (): SequenceLearning => ({
+  yes: 0,
+  no: 0,
+  needed: 30,
+  fittedAt: 0,
+  outcome: "",
+  using: "starting",
+  use: true,
+});
 
 /** The suggestions as the Sequences tab lists them: the find on the name and folder, the folder, the sort by name or steps. */
 function suggested(data: SequenceData, q: SequenceQuery): SuggestedSequence[] {
@@ -77,7 +96,14 @@ export const sequenceOf = (
 
 /** The sequences of the fake: the reads, the changes and sequences.changed. */
 export function fakeSequences({ act, reject, made, row }: SequenceHooks) {
-  const data: SequenceData = { sequences: [], pickable: [], folders: {}, sure: {} };
+  const data: SequenceData = {
+    sequences: [],
+    pickable: [],
+    folders: {},
+    sure: {},
+    look: { suggested: 0, maybe: 0 },
+    learning: startLearning(),
+  };
   const listeners = new Set<(files: number[], all: boolean) => void>();
   const send = (files: number[], all = false): void => listeners.forEach((fn) => fn(files, all));
   const find = (id: number): Sequence => {
@@ -164,6 +190,40 @@ export function fakeSequences({ act, reject, made, row }: SequenceHooks) {
     notStep: vi.fn((id: number, file: number) =>
       change(id, "sequence.not_step", (s) => (s.steps = s.steps.filter((st) => st.row.id !== file))),
     ),
+    lookHere: vi.fn(async (_dir: number): Promise<SequenceLook> => {
+      await Promise.resolve();
+      return { ...data.look };
+    }),
+    explainSequence: vi.fn(async (files: readonly number[]): Promise<SequenceExplain> => {
+      await Promise.resolve();
+      const pairs = files.slice(1).map((b, i) => ({
+        a: row(files[i] ?? b),
+        b: row(b),
+        clues: [{ code: "palette", value: 0.5, weight: 1, part: 0.5 }],
+        bias: -6,
+        total: -5.5,
+        confidence: 0.004,
+        linked: false,
+        never: "" as const,
+        cosine: -1,
+        layout: -1,
+        palette: 0.5,
+        gap: -1,
+      }));
+      return { pairs, sure: 0.75, candidate: 0.5, fitted: false };
+    }),
+    sequencesInFolder: vi.fn(async (_file: number): Promise<SequenceBrief[]> => {
+      await Promise.resolve();
+      return data.sequences.map((s) => ({ id: s.id, name: s.name, state: s.state, steps: s.steps.length }));
+    }),
+    sequenceLearning: vi.fn(async (): Promise<SequenceLearning> => {
+      await Promise.resolve();
+      return { ...data.learning };
+    }),
+    setSequenceLearning: vi.fn(async (use: boolean): Promise<void> => {
+      await Promise.resolve();
+      data.learning = { ...data.learning, use, using: use && data.learning.fittedAt > 0 ? "answers" : "starting" };
+    }),
     onSequencesChanged: vi.fn((fn: (files: number[], all: boolean) => void): (() => void) => {
       listeners.add(fn);
       return () => listeners.delete(fn);
@@ -174,6 +234,8 @@ export function fakeSequences({ act, reject, made, row }: SequenceHooks) {
     data.pickable = [];
     data.folders = {};
     data.sure = {};
+    data.look = { suggested: 0, maybe: 0 };
+    data.learning = startLearning();
   };
   return { spies, data, send, reset };
 }

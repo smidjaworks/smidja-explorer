@@ -80,6 +80,7 @@ func (k *Core) toQuery(f api.Filter) c.Query {
 	return c.Query{
 		ShowHidden:    k.showsHidden(),
 		AppFiles:      k.appFiles.Load(),
+		FoldSequences: k.foldSeq.Load() && f.Collection == 0,
 		Missing:       f.Missing,
 		Text:          f.Text,
 		Semantic:      f.Semantic,

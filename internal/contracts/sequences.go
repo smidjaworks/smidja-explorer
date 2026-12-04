@@ -78,9 +78,14 @@ type Sequence struct {
 	// as FoundSequence's, when they last found it; 0 for one the owner
 	// made. It orders the Sequences tab (board 125).
 	Confidence float64
-	CreatedAt  time.Time
-	ChangedAt  time.Time
-	Steps      []SequenceStep
+	// Maybe is a suggestion found only by a look the owner asked for
+	// ("Look for sequences here"), below the confidence the background
+	// suggests at: the Sequences tab names it Maybe; the tiles and the
+	// viewer leave it out (ADR 0061 §2, board 126).
+	Maybe     bool
+	CreatedAt time.Time
+	ChangedAt time.Time
+	Steps     []SequenceStep
 }
 
 // SequenceMark is what a file's tile and the viewer need of its sequence:
@@ -93,6 +98,7 @@ type SequenceMark struct {
 	Role     StepRole
 	State    SequenceState
 	Offered  bool
+	Maybe    bool // a suggestion of a look the owner asked for, below sure (Sequence.Maybe)
 }
 
 // SequenceInput is what the finding reads of one picture of a folder: no
@@ -128,6 +134,16 @@ type FoundSequence struct {
 	// or above are suggested (ADR 0061 §2).
 	Confidence float64
 	Steps      []SequenceStep
+}
+
+// SequenceTerm is one sequence: term of a search: a step, not only
+// offered, of a sequence of the state (any shown, when empty: confirmed,
+// or suggested and not a maybe) and, when Name is given, of that name,
+// in any case of its letters.
+type SequenceTerm struct {
+	State   SequenceState
+	Name    string
+	Negated bool
 }
 
 // SequenceSureAt is the confidence a found sequence needs to be
@@ -239,6 +255,7 @@ func MarksOf(seqs []Sequence, files []FileID) map[FileID]SequenceMark {
 			if want[st.File] {
 				out[st.File] = SequenceMark{
 					Sequence: s.ID, Name: s.Name, Step: i + 1, Steps: len(s.Steps), Role: st.Role, State: s.State, Offered: st.Offered,
+					Maybe: s.Maybe && s.State == SequenceSuggested,
 				}
 			}
 		}
@@ -314,6 +331,9 @@ type SequenceStore interface {
 	// steps on disk, as CountSequences counts them, the surest first, then
 	// by ID (board 125).
 	SuggestedSequences(ctx context.Context) ([]Sequence, error)
+	// ConfirmedSequences lists the confirmed sequences of two or more steps
+	// on disk, by ID: what the export writes (ADR 0061 §3).
+	ConfirmedSequences(ctx context.Context) ([]Sequence, error)
 
 	// MakeSequence makes a sequence of the steps, in their order, and
 	// returns it. A picture in another sequence is taken out of it, which

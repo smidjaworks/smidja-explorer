@@ -10,7 +10,7 @@ import type * as api from "../api";
 import { formatList, t, textFor } from "../i18n";
 import { pictureProps } from "../picture";
 import * as sl from "../seqlist";
-import * as seq from "../sequences";
+import * as sq from "../sequences";
 import * as tiles from "../tilesize";
 import { Button, GridTile, Heading, KeyHints, PropertyList, type PropertyItem } from "../ui";
 import * as v from "../viewer";
@@ -21,8 +21,7 @@ export interface ChosenPanelProps {
 }
 
 /** How sure, in a word. */
-export const sureText = (sure: api.Sure): string =>
-  t(sure === "almost" ? "sequences.sure.almost" : "sequences.sure.likely");
+export const sureText = (sure: api.Sure): string => t(`sequences.sure.${sure}`);
 
 /** Opens the film of the suggestion shown, on the step under the keys (board 124). */
 export function openFilmAt(): void {
@@ -36,7 +35,11 @@ export function ChosenPanel({ suggestion }: ChosenPanelProps): JSX.Element {
   const title = t("sequences.chosen.title", { name: seq.name });
   return (
     <section class="panel tool__main dupes__group" aria-label={title}>
-      <Heading title={title}>{t("sequences.chosen.body", { count: seq.steps.length })}</Heading>
+      <Heading title={title} action={t("sequences.rename.action")} onAction={() => sq.askRename(seq.id, seq.name)}>
+        {t(suggestion.sure === "maybe" ? "sequences.chosen.bodyMaybe" : "sequences.chosen.body", {
+          count: seq.steps.length,
+        })}
+      </Heading>
       <PropertyList items={facts(suggestion)} />
       <div class="seqs__steps" style={`--tile: ${tiles.size.value}px`} aria-label={t("sequence.steps")}>
         {seq.steps.map((st) => (
@@ -44,7 +47,7 @@ export function ChosenPanel({ suggestion }: ChosenPanelProps): JSX.Element {
         ))}
       </div>
       <StepKeys />
-      <Answers count={seq.steps.length} />
+      <Answers count={seq.steps.length} files={seq.steps.map((st) => st.row.id)} />
     </section>
   );
 }
@@ -90,7 +93,7 @@ function StepTile({ suggestion, step }: StepTileProps): JSX.Element {
         height={height}
         {...pictureProps(step.row, tiles.wantsLargeAt(height))}
         name={step.row.name}
-        {...(seq.roleOf(step.role) === "" ? {} : { label: roleText(step.role) })}
+        {...(sq.roleOf(step.role) === "" ? {} : { label: roleText(step.role) })}
         title={step.row.name}
         corner={remove}
         cornerShown={under}
@@ -117,13 +120,16 @@ function StepKeys(): JSX.Element {
 export interface AnswersProps {
   /** How many steps the suggestion has. */
   count: number;
+  /** Its steps' files in order, for Why this? (board 127). */
+  files: readonly number[];
 }
 
-/** What the answers do, then Open as film, Not a sequence and Confirm sequence. */
-function Answers({ count }: AnswersProps): JSX.Element {
+/** What the answers do, then Why this?, Open as film, Not a sequence and Confirm sequence. */
+function Answers({ count, files }: AnswersProps): JSX.Element {
   return (
     <div class="dupes__actions">
       <span class="hint dupes__footer">{t("sequences.footer", { count })}</span>
+      <Button onClick={() => sq.explain(files)}>{t("sequences.explain.why")}</Button>
       <Button icon="film" onClick={openFilmAt}>
         {t("sequences.openFilm")}
       </Button>

@@ -15,7 +15,7 @@ import * as outside from "../outside";
 import { dismiss, notice, noticeKey, type CopiedUp, type Counted, type Notice as Told } from "../notice";
 import * as s from "../state";
 import * as suggesting from "../suggesting";
-import { openFileLog, openHistory, openModels, openQueue, openSettingsAt } from "../tabs";
+import { openFileLog, openHistory, openModels, openQueue, openSequences, openSettingsAt } from "../tabs";
 import { Toast, type UiAction } from "../ui";
 import * as undo from "../undo";
 import * as updates from "../updates";
@@ -221,9 +221,17 @@ function otherSentence(told: OtherTold): string {
   if (told.kind === "renamed") return t("toast.renamed", { name: told.name });
   if (told.kind === "unignored") return t("toast.unignored", { name: told.name });
   if (told.kind === "lookalikes") return lookalikesText(told);
+  if (told.kind === "sequencesLooked") return lookedText(told);
   if (told.kind === "resumed") return t("toast.resumed", { name: told.name });
   if (told.kind === "runningNow") return t("toast.runningNow", { time: formatTime(told.untilMs) });
   return t(told.made ? "toast.taggerMade" : "toast.taggerKept", { name: told.name });
+}
+
+/** A folder looked at for sequences: how many suggested, and how many of them only maybe (board 126). */
+function lookedText(told: Extract<Told, { kind: "sequencesLooked" }>): string {
+  if (told.suggested === 0) return t("sequences.look.none");
+  if (told.maybe === 0) return t("sequences.look.found", { count: told.suggested });
+  return t("sequences.look.foundMaybe", { count: told.suggested, maybe: told.maybe });
 }
 
 /** What the toast says. */
@@ -273,10 +281,13 @@ const undoable: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>([
 /** Undo, the first button of a step that can be undone. */
 const undoAction = (): UiAction => ({ label: t("toast.undo"), onClick: () => void undo.undo() });
 
-/** The buttons of the toasts that have their own: after Suggest tags and the checks, and of an update; null for the others. */
+/** The buttons of the toasts that have their own: after Suggest tags and the checks, of an update, and after a look for sequences (Show them, board 126); null for the others. */
 function groupActions(told: Told): readonly UiAction[] | null {
   if (isSuggest(told)) return suggestActions(told);
   if (isUpdate(told)) return updateActions(told);
+  if (told.kind === "sequencesLooked") {
+    return told.suggested > 0 ? [{ label: t("toast.showThem"), onClick: openSequences }] : [];
+  }
   return null;
 }
 

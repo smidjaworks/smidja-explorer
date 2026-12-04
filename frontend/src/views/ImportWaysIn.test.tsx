@@ -121,6 +121,7 @@ describe("the ways into the import with tags", () => {
     expect(folderCommandItems(here).map(named)).toEqual([
       ["Import a folder here, with tags…", "Ctrl I"],
       ["Copy files from subfolders here…", undefined],
+      ["Look for sequences here", undefined],
       ["Write metadata files…", undefined],
     ]);
     expect(folderCommandItems({ ...here, library: false }).map(valued)).toEqual(["copyUp", "metadataDir"]);

@@ -28,11 +28,12 @@ const (
 	PartMetadata    = "metadata"
 	PartSources     = "sources"
 	PartNote        = "note"
+	PartSequence    = "sequence"
 	PartThumbnail   = "thumbnail"
 )
 
 // FileParts are the parts get_file gives, in order.
-var FileParts = []string{PartTags, PartSuggestions, PartDescription, PartPalette, PartMetadata, PartSources, PartNote}
+var FileParts = []string{PartTags, PartSuggestions, PartDescription, PartPalette, PartMetadata, PartSources, PartNote, PartSequence}
 
 // ---- arguments ----
 
@@ -48,7 +49,7 @@ type SearchArgs struct {
 
 type FileArgs struct {
 	File  string   `json:"file" jsonschema:"the file: its path from a search, such as Refs/cats/a.png, or its ref"`
-	Parts []string `json:"parts,omitempty" jsonschema:"the parts to send: tags, suggestions, description, palette, metadata, sources, note; all when not given"`
+	Parts []string `json:"parts,omitempty" jsonschema:"the parts to send: tags, suggestions, description, palette, metadata, sources, note, sequence; all when not given"`
 }
 
 type ThumbnailArgs struct {

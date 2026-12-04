@@ -88,6 +88,7 @@ const (
 	TypeBatch      = "batch"
 	TypeFile       = "file"
 	TypeRoleRule   = "roleRule"
+	TypeSequence   = "sequence"
 )
 
 // Tag is a tag of the library, numbered inside the file.
@@ -202,6 +203,26 @@ type RoleRule struct {
 	Path string `json:"path"`
 }
 
+// Sequence is a confirmed sequence (ADR 0061 §3): its UID, name and
+// state, and its steps in order, each a file of the export by its root
+// and path, with its MD5 and role. Added in version 2: a reader that does
+// not know it passes over it.
+type Sequence struct {
+	Type  string             `json:"type"`
+	UID   string             `json:"uid"`
+	Name  string             `json:"name"`
+	State string             `json:"state"`
+	Steps []SequenceLineStep `json:"steps"`
+}
+
+// SequenceLineStep is one step of a Sequence line.
+type SequenceLineStep struct {
+	Root int    `json:"root"`
+	Path string `json:"path"`
+	MD5  string `json:"md5,omitempty"`
+	Role string `json:"role,omitempty"`
+}
+
 // File is one file with something of the owner's. Its path is below its
 // root, with / between the parts.
 type File struct {
@@ -297,6 +318,7 @@ type Line struct {
 	Batch      *Batch
 	File       *File
 	RoleRule   *RoleRule
+	Sequence   *Sequence
 	Unknown    string
 }
 
@@ -435,6 +457,8 @@ func (line *Line) slot(typ string) (any, bool) {
 		return fresh(&line.File), true
 	case TypeRoleRule:
 		return fresh(&line.RoleRule), true
+	case TypeSequence:
+		return fresh(&line.Sequence), true
 	}
 	return nil, false
 }

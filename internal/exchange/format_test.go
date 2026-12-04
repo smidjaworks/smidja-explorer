@@ -20,7 +20,10 @@ func TestLinesComeBackAsWritten(t *testing.T) {
 	}
 	tag := Tag{Type: TypeTag, ID: 12, Kind: "general", Name: "coat", Aliases: []string{"coats"}}
 	rule := RoleRule{Type: TypeRoleRule, Role: "tagger:image:photo", Mode: "always", Root: 1, Path: "Cosplay"}
-	for _, v := range []any{h, tag, rule, file} {
+	seq := Sequence{Type: TypeSequence, UID: "5f0c", Name: "knight", State: "confirmed", Steps: []SequenceLineStep{
+		{Root: 1, Path: "Armor/knight_01.png", MD5: "1a7c", Role: "sketch"}, {Root: 1, Path: "Armor/knight_02.png", MD5: "9b2f"},
+	}}
+	for _, v := range []any{h, tag, rule, seq, file} {
 		if err := w.Write(v); err != nil {
 			t.Fatal(err)
 		}
@@ -42,6 +45,10 @@ func TestLinesComeBackAsWritten(t *testing.T) {
 	line, err = r.Next()
 	if err != nil || line.RoleRule == nil || !reflect.DeepEqual(*line.RoleRule, rule) {
 		t.Fatalf("role rule %+v, %v", line, err)
+	}
+	line, err = r.Next()
+	if err != nil || line.Sequence == nil || !reflect.DeepEqual(*line.Sequence, seq) {
+		t.Fatalf("sequence %+v, %v", line.Sequence, err)
 	}
 	line, err = r.Next()
 	if err != nil || line.File == nil || !reflect.DeepEqual(*line.File, file) {

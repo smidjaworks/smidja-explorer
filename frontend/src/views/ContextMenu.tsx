@@ -8,6 +8,7 @@ import * as act from "../actions";
 import { canPaste } from "../clipboard";
 import * as describing from "../describing";
 import * as meta from "../metafiles";
+import * as seq from "../sequences";
 import * as suggesting from "../suggesting";
 import { listsCollection } from "../filter";
 import { t } from "../i18n";
@@ -56,6 +57,8 @@ type MenuCommand =
   | "describe"
   | "suggest"
   | "makeSequence"
+  | "addToSequence"
+  | "explainSequence"
   | "metadataFiles"
   | FolderCommand
   | UndoCommand
@@ -94,11 +97,17 @@ function pictureMenu(own: readonly MenuEntry<MenuCommand>[]): MenuEntry<MenuComm
   return pictureItems<MenuCommand>(asked.rows, own, asked.files);
 }
 
-/** "Make a sequence", while two or more files are picked (board 117). */
-const sequenceItems = (): MenuEntry<MenuCommand>[] =>
-  act.canMakeSequence()
-    ? [{ value: "makeSequence", label: t("action.makeSequenceOf", { count: act.selectedFiles().length }) }]
-    : [];
+/** "Make a sequence" and "Why isn't this a sequence?" while two or more files are picked (boards 117, 127), "Add to a sequence…" from one (board 128). */
+function sequenceItems(): MenuEntry<MenuCommand>[] {
+  const add: MenuEntry<MenuCommand> = { value: "addToSequence", label: t("sequences.addTo.menu") };
+  if (!act.canMakeSequence()) return [add];
+  const count = act.selectedFiles().length;
+  return [
+    { value: "makeSequence", label: t("action.makeSequenceOf", { count }) },
+    add,
+    { value: "explainSequence", label: t("sequences.explain.menu") },
+  ];
+}
 
 /** "Describe now", while a description model is in use (board 83). */
 const describeItems = (): MenuEntry<MenuCommand>[] =>
@@ -234,6 +243,8 @@ function choose(command: MenuCommand, onEntry: boolean): void {
   else if (command === "describe") void describing.describeNow(act.selectedFiles());
   else if (command === "suggest") void suggesting.suggestTags(act.selectedFiles());
   else if (command === "makeSequence") act.makeSequence();
+  else if (command === "addToSequence") seq.askAdd(act.selectedFiles());
+  else if (command === "explainSequence") seq.explain(act.selectedFiles());
   else if (command === "metadataFiles") meta.openFiles(act.selectedFiles());
   else act.run(command);
 }

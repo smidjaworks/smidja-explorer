@@ -36,6 +36,7 @@ import { BackgroundSection, KeyboardSection } from "./SettingsMore";
 import { SidebarSettings } from "./SettingsSidebar";
 import { ViewerSettings } from "./SettingsViewer";
 import { OrderRows } from "./SortOrder";
+import { SequenceSettings } from "./SequenceSettings";
 import { TagsSection } from "./TagSettings";
 import { ComparePage } from "./TaggerCompare";
 import { toolKeys } from "./takesKeys";
@@ -276,6 +277,7 @@ function Files(): JSX.Element {
         <OrderRows order={set.defaultOrder()} onChange={(next) => void set.setDefaultOrder(next)} />
       </div>
       <p class="hint">{t("settings.defaultOrder.hint")}</p>
+      <SequenceSettings />
     </section>
   );
 }

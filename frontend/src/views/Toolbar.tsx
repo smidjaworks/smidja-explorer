@@ -58,6 +58,7 @@ export function Toolbar(): JSX.Element {
         <View />
         <TileSize />
         <SuggestedSequences />
+        <FoldSequences />
         {listsCollection(s.filter.value) ? null : (
           <Button icon="plus" onClick={() => void newFolder()}>
             {t("action.newFolder")}
@@ -345,6 +346,13 @@ function SuggestedSequences(): JSX.Element | null {
       checked={seq.suggestedShown()}
       onChange={(on) => void seq.setSuggestedShown(on)}
     />
+  );
+}
+
+/** The switch that folds each confirmed sequence into its first step (board 128, D10): off at first; in every view, as the later steps are left out of each. */
+function FoldSequences(): JSX.Element {
+  return (
+    <Switch label={t("toolbar.foldSequences")} checked={seq.foldShown()} onChange={(on) => void seq.setFoldShown(on)} />
   );
 }
 

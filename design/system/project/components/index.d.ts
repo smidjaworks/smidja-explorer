@@ -299,6 +299,8 @@ export interface GridTileProps {
   action?: ReactNode;
   /** Only suggested, not yet the owner's: a sequence's offered step (board 117). A 1px dashed mute edge inside the picture, as a suggested Chip or MediumBadge is dashed. */
   suggested?: boolean;
+  /** A group folded into this tile, such as a confirmed sequence (board 128): the tile drawn as a stack, two sheets' edges behind the picture at its top right, and this control at its top left, the smallest Button with the group's count that opens it. Its presses stay in it, as the corner's do. */
+  stack?: ReactNode;
   /** The owner's turn of the picture (ADR 0042), in degrees clockwise: the thumbnail is drawn turned, a quarter turn fitted to the tile's box; the thumbnail itself is not made again. */
   turn?: 0 | 90 | 180 | 270;
 }
