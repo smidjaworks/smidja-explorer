@@ -165,19 +165,21 @@ type sequenceInputRow struct {
 	BatchID   int64  `bun:"batch_id"`
 	Width     int    `bun:"width"`
 	Height    int    `bun:"height"`
+	Size      int64  `bun:"size"`
+	PHash     int64  `bun:"phash"`
 }
 
 func (l *Library) SequenceInputs(ctx context.Context, dir c.DirID) ([]c.SequenceInput, error) {
 	var rows []sequenceInputRow
 	err := l.db.NewSelect().Model((*fileRow)(nil)).
-		ColumnExpr("f.id, f.name, f.created_at, f.md5, coalesce(bf.batch_id, 0) AS batch_id, f.width, f.height").
+		ColumnExpr("f.id, f.name, f.created_at, f.md5, coalesce(bf.batch_id, 0) AS batch_id, f.width, f.height, f.size, f.phash").
 		Join("LEFT JOIN batch_files AS bf ON bf.file_id = f.id").
 		Where("f.dir_id = ?", int64(dir)).Where("f.kind = ?", string(c.KindImage)).
 		Where("NOT f.missing").Where("f.deleted_at = 0").Order("f.id").Scan(ctx, &rows)
 	return conv.Map(rows, func(r sequenceInputRow) c.SequenceInput {
 		return c.SequenceInput{
 			ID: c.FileID(r.ID), Name: r.Name, CreatedAt: fromNanos(r.CreatedAt), MD5: r.MD5, Batch: c.BatchID(r.BatchID),
-			Width: r.Width, Height: r.Height,
+			Width: r.Width, Height: r.Height, Bytes: r.Size, PHash: uint64(r.PHash),
 		}
 	}), err
 }

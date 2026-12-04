@@ -35,6 +35,7 @@ func Run(t *testing.T, open func(t *testing.T) c.SequenceFinder) {
 		"SequencesAreListedByTheirFirst": testSequencesAreListedByTheirFirst,
 		"AFolderOfVariantsIsNotOneChain": testAFolderOfVariantsIsNotOneChain,
 		"OneBatchAloneIsNotSure":         testOneBatchAloneIsNotSure,
+		"ACopyIsNeverAStep":              testACopyIsNeverAStep,
 	})
 }
 
@@ -213,6 +214,20 @@ func testOneBatchAloneIsNotSure(t *testing.T, f c.SequenceFinder) {
 	for _, s := range find(t, f, pics, never) {
 		if s.Confidence >= c.SequenceSureAt {
 			t.Errorf("one batch alone is sure: %+v", s)
+		}
+	}
+}
+
+// testACopyIsNeverAStep: one picture saved twice, the same bytes, named
+// as a program numbers a name taken, is never two steps (ADR 0061 §2).
+func testACopyIsNeverAStep(t *testing.T, f c.SequenceFinder) {
+	a, b := pic(201, "fox.png", 0, 1, 0), pic(202, "fox (1).png", 1, 1, 0)
+	b.MD5, b.Bytes, a.Bytes, a.PHash, b.PHash = a.MD5, 1000, 1000, 0xF0F0, 0xF0F0
+	pics := append(folder(), a, b)
+	for _, s := range find(t, f, pics, never) {
+		files := filesOf(s.Steps)
+		if slices.Contains(files, a.ID) && slices.Contains(files, b.ID) {
+			t.Errorf("a copy is two steps of %+v", s)
 		}
 	}
 }

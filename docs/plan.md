@@ -34,7 +34,10 @@ The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked, with t
 
 ### Sequences and metadata files
 
-- Fitting the sequence finder's weights and its 0.75 threshold on the owner's answers ([0061](adr/0061-sequences-and-metadata-files.md) §2).
+- Fitting the sequence finder's table (`sequences.Weights`: the weights, the bias, `Sure` 0.75) on the labelled pairs the owner's answers leave ([0061](adr/0061-sequences-and-metadata-files.md) §2, §3), with a line in Settings saying how many pairs there are and when the table was last fitted. Needs a board first.
+- "Look for sequences here": a button that looks at the open folder again at the table's `Candidate` (0.5), its finds shown as less sure. Needs a board first.
+- "Why isn't this a sequence?": for two or more pictures chosen, each clue the rules read and its part of the sum, from `Rules.Explain`. Needs a board first.
+- A layout-likeness clue: the pictures' structure at a low resolution, colour ignored (a sketch against its render), beside the perceptual hash. Needs a board first.
 - Add to a sequence… from a picture's menu in the grid; renaming from the part's heading (the service has `Rename`); the export's `sequence` line; `sequence:` in search; a sequence folded into one tile.
 - The XMP sidecar after the JSON one ([0061](adr/0061-sequences-and-metadata-files.md) §5): tags as `dc:subject` and `lr:hierarchicalSubject`, the description, the source, a sequence as `dc:relation`, the app's fields in its own namespace; only when asked, through the gateway; another tool's `.xmp` merged, never replaced. Later still: other tools' `.xmp` read as evidence.
 

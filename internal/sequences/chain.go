@@ -9,10 +9,10 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// chains joins the strong pairs into chains of two to MaxSequenceSteps
-// pictures, each put in order, named, with the signals that found it and
-// how sure it is.
-func chains(items []item, pairs map[[2]int]evidence, not func(a, b c.FileID) bool) []Found {
+// chains joins the pairs the table is sure of into chains of two to
+// MaxSequenceSteps pictures, each put in order, named, with the signals
+// that found it and how sure it is.
+func chains(items []item, pairs map[[2]int]evidence, not func(a, b c.FileID) bool, w Weights) []Found {
 	parent := make([]int, len(items))
 	for i := range parent {
 		parent[i] = i
@@ -26,7 +26,7 @@ func chains(items []item, pairs map[[2]int]evidence, not func(a, b c.FileID) boo
 	}
 	keys := slices.SortedFunc(maps.Keys(pairs), func(a, b [2]int) int { return cmp.Or(cmp.Compare(a[0], b[0]), cmp.Compare(a[1], b[1])) })
 	for _, k := range keys {
-		if pairs[k].strong() && !not(items[k[0]].ID, items[k[1]].ID) {
+		if linked(pairs[k], w) && !not(items[k[0]].ID, items[k[1]].ID) {
 			parent[find(k[0])] = find(k[1])
 		}
 	}
@@ -41,7 +41,7 @@ func chains(items []item, pairs map[[2]int]evidence, not func(a, b c.FileID) boo
 		if len(g) < 2 || len(g) > c.MaxSequenceSteps {
 			continue
 		}
-		out = append(out, found(items, pairs, g, named))
+		out = append(out, found(items, pairs, g, named, w))
 	}
 	slices.SortFunc(out, func(a, b Found) int { return cmp.Compare(a.Steps[0].File, b.Steps[0].File) })
 	return out
@@ -85,15 +85,15 @@ func sortSteps(items []item, g []int) {
 
 // found is a chain as Found: its steps with the roles the names give, its
 // name, its signals and its confidence.
-func found(items []item, pairs map[[2]int]evidence, g []int, named map[string]int) Found {
+func found(items []item, pairs map[[2]int]evidence, g []int, named map[string]int, w Weights) Found {
 	var seen signals
 	var sum float64
 	n := 0
 	for x, i := range g {
 		for _, j := range g[x+1:] {
-			if e := pairs[[2]int{min(i, j), max(i, j)}]; e.strong() {
-				seen |= e.sig
-				sum += e.score()
+			if e := pairs[[2]int{min(i, j), max(i, j)}]; linked(e, w) {
+				seen |= e.signals()
+				sum += e.p
 				n++
 			}
 		}
@@ -102,13 +102,12 @@ func found(items []item, pairs map[[2]int]evidence, g []int, named map[string]in
 	for x, i := range g {
 		steps[x] = c.SequenceStep{File: items[i].ID, Role: items[i].tok.Role}
 	}
-	sure := sum / float64(max(1, n)) * min(1, coverageFloor+coverage(items, g, named))
+	sure := sum / float64(max(1, n)) * min(1, w.CoverageFloor+coverage(items, g, named))
 	return Found{Name: nameOf(items, g), FoundBy: seen.codes(), Confidence: sure, Steps: steps}
 }
 
-// coverageFloor is what a chain's confidence keeps however little of its
-// post or stem it holds; a chain holding 60 % of it or more keeps all.
-const coverageFloor = 0.4
+// linked says whether the table is sure of a pair.
+func linked(e evidence, w Weights) bool { return !e.never && e.p >= w.Sure }
 
 // namedKeys are the post and the stem a picture's name gives.
 func namedKeys(it item) []string {
@@ -116,7 +115,7 @@ func namedKeys(it item) []string {
 	if it.hasPage {
 		out = append(out, "post "+it.post)
 	}
-	if it.hasTok {
+	if it.hasTok && !it.generic {
 		out = append(out, "stem "+it.tok.Key)
 	}
 	return out
