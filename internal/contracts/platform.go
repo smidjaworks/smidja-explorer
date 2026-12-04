@@ -305,6 +305,13 @@ type Platform interface {
 	// of the job object this one may be in: rl starting the app in the
 	// tray (ADR 0028).
 	StartApart(program string, args ...string) error
+	// UserPath is the current user's own PATH as stored, without the
+	// system's part; "" when there is none.
+	UserPath() (string, error)
+	// SetUserPath stores the current user's own PATH and tells running
+	// programs it changed. Only the installer's helper calls it, to put
+	// rl.exe's folder on it and take it off (ADR 0058).
+	SetUserPath(value string) error
 	// ClipboardImage is the picture on the system's clipboard, a bitmap
 	// such as a browser's "Copy image" or a screenshot puts there, as PNG;
 	// nil when the clipboard holds none. Files copied in the file manager

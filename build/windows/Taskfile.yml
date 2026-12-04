@@ -1,5 +1,5 @@
-# Windows build. Trimmed from the Wails v3.1.0 template: no installer, no
-# signing and no cross-compilation yet (docs/build.md: portable folder first).
+# Windows build. Trimmed from the Wails v3.1.0 template: no signing and no
+# cross-compilation yet; the installer is installer below (ADR 0058).
 version: '3'
 
 includes:
@@ -35,6 +35,16 @@ tasks:
     dir: build
     cmds:
       - wails3 generate syso -arch amd64 -icon windows/icon.ico -manifest windows/wails.exe.manifest -info windows/info.json -out ../wails_windows_amd64.syso
+
+  installer:
+    summary: Packs the portable folder's files into the NSIS installer, with rlsetup.exe, the installer's helper; run through the root task installer, which builds them first
+    cmds:
+      - go build -trimpath -buildvcs=false -ldflags="-w -s" -o "{{.BIN_DIR}}/rlsetup.exe" ./cmd/rlsetup
+      - makensis -V2 -DARG_WAILS_AMD64_BINARY="{{.ROOT_DIR}}/{{.BIN_DIR}}/portable/reflib/reflib.exe" -DPORTABLE_FILES="{{.ROOT_DIR}}/{{.BIN_DIR}}/portable/installer-files.nsh" -DRLSETUP="{{.ROOT_DIR}}/{{.BIN_DIR}}/rlsetup.exe" -DOUT_DIR="{{.ROOT_DIR}}/{{.BIN_DIR}}" build/windows/nsis/project.nsi
+    env:
+      GOOS: windows
+      GOARCH: amd64
+      CGO_ENABLED: '0'
 
   run:
     cmds:

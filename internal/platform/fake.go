@@ -70,10 +70,13 @@ type Fake struct {
 	Lowered  []int
 	Icons    []string // the names FileIcon was asked for, with the size: ".psd 48"
 	Bound    []int
-	Started  [][]string  // the programs StartApart was asked to start, each with its arguments
-	Renamed  [][2]string // from, to
-	Copied   [][2]string
-	Moved    [][2]string
+	Started  [][]string // the programs StartApart was asked to start, each with its arguments
+	// PathOfUser is the user's own PATH, which UserPath reads and
+	// SetUserPath writes.
+	PathOfUser string
+	Renamed    [][2]string // from, to
+	Copied     [][2]string
+	Moved      [][2]string
 	// The paths HandOver was told of.
 	HandedOver []string
 	// Every call of Files, with its actor; one whose context names none is
@@ -460,6 +463,24 @@ func (f *Fake) StartApart(program string, args ...string) error {
 	defer f.mu.Unlock()
 	f.Started = append(f.Started, append([]string{program}, args...))
 	return f.Err
+}
+
+// UserPath is PathOfUser, or Err.
+func (f *Fake) UserPath() (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.PathOfUser, f.Err
+}
+
+// SetUserPath sets PathOfUser unless Err is set.
+func (f *Fake) SetUserPath(value string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return f.Err
+	}
+	f.PathOfUser = value
+	return nil
 }
 
 // BindLifetime records the process ID in Bound and returns Err.
