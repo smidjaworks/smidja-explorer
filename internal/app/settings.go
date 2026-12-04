@@ -25,6 +25,7 @@ const (
 	keyDefaultOrder = "defaultOrder"
 	keyTheme        = "theme"
 	keyShowHidden   = "showHidden"
+	keyShowAppFiles = "showAppFiles"
 	keyDateGroups   = "dateGroups"
 	keySuggestedSeq = "suggestedSequences"
 )
@@ -138,6 +139,7 @@ func (k *Core) switchesOut(ctx context.Context, s *api.Settings) error {
 			return err
 		},
 		func() (err error) { s.ShowHidden, err = readSetting[bool](ctx, k.Lib, keyShowHidden); return err },
+		func() (err error) { s.ShowAppFiles, err = readSetting[bool](ctx, k.Lib, keyShowAppFiles); return err },
 		func() (err error) { s.DateGroups, err = readSettingOr(ctx, k.Lib, keyDateGroups, true); return err },
 		func() (err error) {
 			s.SuggestedSequences, err = readSetting[bool](ctx, k.Lib, keySuggestedSeq)
@@ -279,6 +281,7 @@ func (s *SettingsService) Set(next api.Settings) error {
 		func() error { return k.putThumbSettings(ctx, next) },
 		func() error { return k.putCleanupEvery(ctx, every) },
 		func() error { return k.putShowHidden(ctx, next.ShowHidden) },
+		func() error { return k.putShowAppFiles(ctx, next.ShowAppFiles) },
 		func() error { return k.putPauses(ctx, next) },
 		func() error { return k.PutBackgroundRules(ctx, rulesIn(next)) },
 		func() error { return k.put(ctx, keyAllowDelete, next.AllowDelete) },
@@ -300,6 +303,25 @@ func (k *Core) loadShowHidden(ctx context.Context) error {
 		k.Scan.SetShowHidden(on)
 	}
 	return err
+}
+
+// loadShowAppFiles reads the stored switch for the app's own metadata
+// files, which the browse queries follow.
+func (k *Core) loadShowAppFiles(ctx context.Context) error {
+	on, err := readSetting[bool](ctx, k.Lib, keyShowAppFiles)
+	if err == nil {
+		k.appFiles.Store(on)
+	}
+	return err
+}
+
+// putShowAppFiles stores the switch for the app's own metadata files.
+func (k *Core) putShowAppFiles(ctx context.Context, on bool) error {
+	if err := k.put(ctx, keyShowAppFiles, on); err != nil {
+		return err
+	}
+	k.appFiles.Store(on)
+	return nil
 }
 
 // putShowHidden stores the switch for hidden files. When it changes, the

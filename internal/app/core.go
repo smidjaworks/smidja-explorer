@@ -35,6 +35,9 @@ type Core struct {
 	// tests that do not need it.
 	fileLog *fileLog
 	Scan    *index.Scanner
+	// appFiles says the browse lists the app's own metadata files
+	// (settings' ShowAppFiles).
+	appFiles atomic.Bool
 	// Clip puts text on the clipboard and reports whether it worked. main.go
 	// passes the one of the window system; nil means there is no clipboard.
 	Clip func(text string) bool

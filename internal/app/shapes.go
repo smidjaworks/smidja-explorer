@@ -1,11 +1,15 @@
 package app
 
 import (
+	"slices"
+	"strings"
 	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/conv"
 	"reflib/internal/shape"
+
+	c "reflib/internal/contracts"
 )
 
 // The public shape (ADR 0062) made from the DTOs the window gets: the one
@@ -69,4 +73,29 @@ func shapeJob(j api.JobStatus) shape.Job {
 		Kind: j.Kind, Model: j.Model, State: j.State, Reason: j.Reason,
 		Done: j.Done, Total: j.Total, Pending: j.Pending, Failed: j.Failed, Paused: j.Paused,
 	}
+}
+
+// fileTag is a confirmed tag as the shape gives it, and as the metadata
+// files beside the pictures carry it (ADR 0061 §5.3): its name, kind, how
+// it was put on, and a character's series by name.
+func fileTag(vocab map[c.TagID]c.Tag, t c.Tag, producers []string) shape.FileTag {
+	out := shape.FileTag{Name: t.Name, Kind: string(t.Type), By: byOf(producers)}
+	for _, id := range t.Series {
+		if s, ok := vocab[id]; ok {
+			out.Series = append(out.Series, s.Name)
+		}
+	}
+	return out
+}
+
+// fileTags are a file's confirmed tags in the shape, by name.
+func fileTags(vocab map[c.TagID]c.Tag, as []c.TagAssignment) []shape.FileTag {
+	var out []shape.FileTag
+	for _, a := range as {
+		if t, ok := vocab[a.Tag]; ok && a.State == c.TagConfirmed {
+			out = append(out, fileTag(vocab, t, a.Producers))
+		}
+	}
+	slices.SortFunc(out, func(a, b shape.FileTag) int { return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) })
+	return out
 }

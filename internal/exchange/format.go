@@ -1,7 +1,8 @@
-// Package exchange is the export file (ADR 0046 §4): one JSON value per
-// line, a header first, then the vocabulary, then one line per file that
-// holds something of the owner's. It knows the shape of the lines and
-// their versions; what goes in them is the app's.
+// Package exchange is the app's own JSON files: the export (ADR 0046 §4),
+// one JSON value per line, a header first, then the vocabulary, then one
+// line per file that holds something of the owner's; and the metadata
+// files beside the pictures (ADR 0061 §5, metafiles.go). It knows the
+// shape of the files and their versions; what goes in them is the app's.
 package exchange
 
 import (
@@ -29,11 +30,17 @@ const (
 // ErrNotExport says the first line is not the header an export starts with.
 var ErrNotExport = errors.New("not an export of the library")
 
-// NewerError is an export made by a newer version, which this one does not read.
-type NewerError struct{ Version int }
+// NewerError is a file of the app's made by a newer version, which this
+// one does not read: an export, or a metadata file of Format. Supported
+// is the newest version of it this one reads.
+type NewerError struct {
+	Format    string
+	Version   int
+	Supported int
+}
 
 func (e *NewerError) Error() string {
-	return fmt.Sprintf("the export is format %d; this version reads up to %d", e.Version, Version)
+	return fmt.Sprintf("the file is %s version %d; this version reads up to %d", e.Format, e.Version, e.Supported)
 }
 
 // Header is the first line.
@@ -346,7 +353,7 @@ func NewReader(r io.Reader) (Header, *Reader, error) {
 		return Header{}, nil, ErrNotExport
 	}
 	if h.Version > Version {
-		return h, nil, &NewerError{Version: h.Version}
+		return h, nil, &NewerError{Format: Format, Version: h.Version, Supported: Version}
 	}
 	return h, rd, nil
 }

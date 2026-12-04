@@ -2,6 +2,7 @@ package platform
 
 import (
 	"context"
+	"crypto/md5"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
@@ -152,6 +153,8 @@ func entryOf(path string, info fs.FileInfo) contracts.Entry {
 		Link:    link,
 		Target:  linkTarget(path, link),
 		Hidden:  Hidden(info),
+		// ReadOnly is the system's mark on the entry.
+		ReadOnly: ReadOnly(info),
 	}
 }
 
@@ -181,4 +184,13 @@ func linkTarget(path string, link bool) string {
 		return ""
 	}
 	return t
+}
+
+// md5Of is the hex MD5 of what r reads.
+func md5Of(r io.Reader) (string, error) {
+	h := md5.New()
+	if _, err := io.Copy(h, r); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
 }

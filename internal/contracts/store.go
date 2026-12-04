@@ -80,11 +80,14 @@ type Query struct {
 	// Dirs: a search of the whole library.
 	WholeLibrary bool
 	ShowHidden   bool // include files marked hidden and, with Recursive, what is below a hidden folder
-	AllTags      []TagID
-	AnyTags      []TagID
-	NoTags       []TagID
-	TagSets      [][]TagID  // for each set, the file carries one of its tags: a tag: of a search that names several
-	TagStates    []TagState // which assignment states the tag filters match; empty = confirmed only
+	// AppFiles includes the app's own metadata files (IsAppMetaFile),
+	// which are left out otherwise (ADR 0061 §5.2).
+	AppFiles  bool
+	AllTags   []TagID
+	AnyTags   []TagID
+	NoTags    []TagID
+	TagSets   [][]TagID  // for each set, the file carries one of its tags: a tag: of a search that names several
+	TagStates []TagState // which assignment states the tag filters match; empty = confirmed only
 	// SuggestedTags are tags every file must carry confirmed, suggested or
 	// as a Not sure item, never rejected: the sidebar's "Tags in this view"
 	// (board 53). TagStates does not apply to them.
@@ -674,6 +677,7 @@ type Library interface {
 	PaletteStore
 	DescriptionStore
 	SequenceStore
+	WrittenStore
 }
 
 // SpaceStore tells what the library's pictures and its own tables take on

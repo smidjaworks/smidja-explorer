@@ -1,0 +1,204 @@
+package app
+
+import (
+	"context"
+	"path/filepath"
+	"slices"
+
+	"reflib/internal/api"
+	"reflib/internal/conv"
+
+	c "reflib/internal/contracts"
+)
+
+// Metadata files beside the pictures (ADR 0061 §5, board 118): the app's
+// JSON sidecar of each picture and the file of each confirmed sequence,
+// written only when the owner asks, through the gateway: a new file with
+// Files.CreateNew, and a file of the app's own, recorded and unchanged
+// since, written again in place with Files.ReplaceOwn when the owner chose
+// to (§5.4). Anything else there is skipped; nothing of the owner's is
+// replaced, and the pictures are never written.
+
+// MetadataService is api.MetadataAPI. Every exported method is callable
+// from the UI; the writing's progress and Stop are the ExportService's
+// Exchange and StopExchange.
+type MetadataService struct {
+	core *Core
+}
+
+var _ api.MetadataAPI = (*MetadataService)(nil)
+
+func NewMetadataService(core *Core) *MetadataService { return &MetadataService{core: core} }
+
+func (s *MetadataService) Plan(scope api.MetadataScope) (api.MetadataPlan, error) {
+	ctx := browse()
+	t, err := s.core.metaTargets(ctx, scope)
+	if err != nil {
+		return api.MetadataPlan{}, err
+	}
+	return s.core.metaPlan(ctx, t)
+}
+
+func (s *MetadataService) Write(scope api.MetadataScope, choices api.MetadataChoices) error {
+	return s.core.startMetadata(scope, choices)
+}
+
+// metaTargets are what a writing is for: the pictures, by ID in the order
+// of their paths once read, and the confirmed sequences with a step among
+// them, each with its confirmed steps only.
+type metaTargets struct {
+	pictures []c.FileID
+	seqs     []c.Sequence
+	name     string // the sequence of a sequence's scope
+}
+
+// metaTargets reads the scope's pictures and sequences.
+func (k *Core) metaTargets(ctx context.Context, scope api.MetadataScope) (metaTargets, error) {
+	var t metaTargets
+	var err error
+	switch {
+	case scope.Sequence != 0:
+		t, err = k.metaOfSequence(ctx, c.SequenceID(scope.Sequence))
+	case scope.Dir != 0:
+		t.pictures, err = k.Lib.QueryIDs(ctx, c.Query{
+			Dirs: []c.DirID{c.DirID(scope.Dir)}, Recursive: scope.Below, InLibrary: scope.Below,
+			Kinds: []c.MediaKind{c.KindImage}, ShowHidden: k.showsHidden(),
+		})
+	default:
+		t.pictures, err = k.picturesOf(ctx, conv.Typed[c.FileID](scope.Files))
+	}
+	if err != nil {
+		return t, storeError(err, errFileUnknown())
+	}
+	if scope.Sequence == 0 {
+		t.seqs, err = k.metaSequences(ctx, t.pictures)
+	}
+	return t, storeError(err, errFileUnknown())
+}
+
+// metaOfSequence is a confirmed sequence and its confirmed steps.
+func (k *Core) metaOfSequence(ctx context.Context, id c.SequenceID) (metaTargets, error) {
+	seq, err := k.Lib.Sequence(ctx, id)
+	if err != nil {
+		return metaTargets{}, storeError(err, errSequenceUnknown())
+	}
+	seq.Steps = confirmedSteps(seq.Steps)
+	if seq.State != c.SequenceConfirmed || len(seq.Steps) < 2 {
+		return metaTargets{}, errMetadataNothing()
+	}
+	files := conv.Map(seq.Steps, func(s c.SequenceStep) c.FileID { return s.File })
+	return metaTargets{pictures: files, seqs: []c.Sequence{seq}, name: seq.Name}, nil
+}
+
+// confirmedSteps are the steps not only offered.
+func confirmedSteps(steps []c.SequenceStep) []c.SequenceStep {
+	return slices.DeleteFunc(slices.Clone(steps), func(s c.SequenceStep) bool { return s.Offered })
+}
+
+// picturesOf are the images among the files, not deleted.
+func (k *Core) picturesOf(ctx context.Context, ids []c.FileID) ([]c.FileID, error) {
+	rows, err := k.Lib.Files(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]c.FileID, 0, len(rows))
+	for _, f := range rows {
+		if f.Kind == c.KindImage && f.DeletedAt.IsZero() {
+			out = append(out, f.ID)
+		}
+	}
+	return out, nil
+}
+
+// metaSequences are the confirmed sequences with a step among the
+// pictures, each with its confirmed steps, by ID.
+func (k *Core) metaSequences(ctx context.Context, pictures []c.FileID) ([]c.Sequence, error) {
+	marks, err := k.Lib.SequenceMarks(ctx, pictures)
+	if err != nil {
+		return nil, err
+	}
+	var ids []c.SequenceID
+	for _, m := range marks {
+		if m.State == c.SequenceConfirmed && !m.Offered {
+			ids = append(ids, m.Sequence)
+		}
+	}
+	slices.Sort(ids)
+	keys := slices.Compact(ids)
+	out := make([]c.Sequence, 0, len(keys))
+	for _, id := range keys {
+		seq, err := k.Lib.Sequence(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		if seq.Steps = confirmedSteps(seq.Steps); len(seq.Steps) >= 2 {
+			out = append(out, seq)
+		}
+	}
+	return out, nil
+}
+
+// errMetadataNothing says there is nothing to write metadata files for.
+func errMetadataNothing() error {
+	return fail(api.APIInvalid, api.ReasonMetadataNothing, "There is nothing to write metadata files for", nil)
+}
+
+// metaPlan counts what writing the files would meet.
+func (k *Core) metaPlan(ctx context.Context, t metaTargets) (api.MetadataPlan, error) {
+	plan := api.MetadataPlan{Pictures: len(t.pictures), SequenceName: t.name, Sequences: len(t.seqs)}
+	look := newMetaLook(k)
+	folders := map[string]string{}
+	for part := range slices.Chunk(t.pictures, metaChunk) {
+		pics, err := k.metaPictures(ctx, part)
+		if err != nil {
+			return plan, err
+		}
+		targets := conv.Map(pics, func(p metaPicture) string { return p.sidecar() })
+		if err := look.records(ctx, targets); err != nil {
+			return plan, err
+		}
+		for _, p := range pics {
+			folders[c.PathKey(filepath.Dir(p.path))] = filepath.Dir(p.path)
+			countPlace(&plan.Sidecars, look.place(ctx, p.sidecar(), p.missing))
+		}
+	}
+	if err := k.planSequences(ctx, look, t.seqs, &plan.SequenceFiles); err != nil {
+		return plan, err
+	}
+	plan.Folders = len(folders)
+	if len(folders) == 1 {
+		for _, f := range folders {
+			plan.Folder = f
+		}
+	}
+	return plan, nil
+}
+
+// planSequences counts what the sequences' files would meet.
+func (k *Core) planSequences(ctx context.Context, look *metaLook, seqs []c.Sequence, into *api.MetadataCounts) error {
+	paths, err := k.sequencePaths(ctx, seqs)
+	if err != nil {
+		return err
+	}
+	if err := look.records(ctx, paths); err != nil {
+		return err
+	}
+	for _, p := range paths {
+		countPlace(into, look.place(ctx, p, p == ""))
+	}
+	return nil
+}
+
+// countPlace counts one file by what is at its place.
+func countPlace(into *api.MetadataCounts, p metaPlace) {
+	switch p.state {
+	case metaNew:
+		into.New++
+	case metaOurs:
+		into.Ours++
+	case metaTheirs:
+		into.Theirs++
+	default:
+		into.Cannot++
+	}
+}

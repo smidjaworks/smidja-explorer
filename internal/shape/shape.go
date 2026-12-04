@@ -58,11 +58,14 @@ type Hits struct {
 	UnknownTags []string `json:"unknownTags,omitempty"`
 }
 
-// FileTag is a confirmed tag on a file.
+// FileTag is a confirmed tag on a file. The metadata files beside the
+// pictures carry tags in this shape too (ADR 0061 §5.3).
 type FileTag struct {
 	Name string `json:"name"`
 	Kind string `json:"kind"`
 	By   string `json:"by"` // "hand" or "accepted"
+	// Series are a character's series by name.
+	Series []string `json:"series,omitempty"`
 }
 
 // Suggested is a tag a model suggests on a file, not yet answered.

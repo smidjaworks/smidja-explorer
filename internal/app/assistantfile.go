@@ -75,7 +75,7 @@ func (a *Assistant) fillTags(ctx context.Context, s *assistantScope, id c.FileID
 		}
 		switch {
 		case part == mcp.PartTags && as.State == c.TagConfirmed:
-			out.Tags = append(out.Tags, mcp.FileTag{Name: t.Name, Kind: string(t.Type), By: byOf(as.Producers)})
+			out.Tags = append(out.Tags, fileTag(vocab, t, as.Producers))
 		case part == mcp.PartSuggestions && as.State == c.TagSuggested:
 			out.Suggestions = append(out.Suggestions, mcp.Suggested{
 				Name: t.Name, Kind: string(t.Type), Confidence: share(float64(as.Confidence)), Producers: as.Producers,

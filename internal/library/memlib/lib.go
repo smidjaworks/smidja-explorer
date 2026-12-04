@@ -46,6 +46,9 @@ type Library struct {
 	nextDir   c.DirID
 	nextFile  c.FileID
 
+	// written are the metadata files the app wrote, by PathKey.
+	written map[string]c.WrittenFile
+
 	origins map[c.FileID]c.Origin
 	sources map[c.SourceID]c.Source
 	links   map[c.FileID][]c.SourceID

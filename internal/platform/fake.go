@@ -647,6 +647,17 @@ func (f *Fake) CreateNew(ctx context.Context, path string) (contracts.NewFile, e
 	return disk{}.CreateNew(ctx, path)
 }
 
+// ReplaceOwn writes on the real disk, as the system's does.
+func (f *Fake) ReplaceOwn(ctx context.Context, path, md5 string) (contracts.NewFile, error) {
+	if err := f.acted(ctx, "replace", path, ""); err != nil {
+		return nil, err
+	}
+	if err := f.Error(); err != nil {
+		return nil, err
+	}
+	return disk{}.ReplaceOwn(ctx, path, md5)
+}
+
 // acted records a call of Files and refuses it when its context names no
 // actor.
 func (f *Fake) acted(ctx context.Context, op, path, to string) error {

@@ -79,6 +79,8 @@ var writeAreas = map[string]c.Area{
 	// MergeDue lists the files due and drops the marks of files the merge
 	// does not read: a write, though no count reads merge_due
 	"MergeDue": 0,
+	// the metadata files the app wrote (no count)
+	"RecordWritten": 0, "ForgetWritten": 0,
 }
 
 // reads are the methods that change nothing stored, and OnChange.
@@ -100,6 +102,7 @@ var reads = []string{
 	"Unhashed", "Descriptions", "CountDescriptions",
 	"UnhashedTwins", "Views", "Palettes", "Unpaletted", "CountUnpaletted", "PalettesLike",
 	"Sequence", "SequenceOf", "SequenceMarks", "SequencesIn", "SequenceNots", "SequenceInputs", "SequenceDirs", "CountSequences",
+	"WrittenFiles",
 }
 
 // A new method of the Library is a write in the table or a read, so a new

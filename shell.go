@@ -465,6 +465,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewOutsideService(core)),
 		application.NewService(app.NewPaletteService(core)),
 		application.NewService(app.NewSequenceService(core)),
+		application.NewService(app.NewMetadataService(core)),
 		application.NewService(app.NewDescribeService(core)),
 		application.NewService(app.NewDescriptionsService(core)),
 		application.NewService(app.NewSuggestService(core)),

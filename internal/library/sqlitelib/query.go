@@ -109,6 +109,9 @@ func byPlace(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 	if !q.ShowHidden {
 		sel = sel.Where("NOT f.hidden")
 	}
+	if !q.AppFiles {
+		sel = sel.Where("NOT (f.ext = 'json' AND f.name_key LIKE ?)", "%"+c.AppMetaSuffix)
+	}
 	return sel
 }
 

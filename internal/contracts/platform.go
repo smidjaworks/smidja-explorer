@@ -174,6 +174,9 @@ var (
 	ErrDiskFull   = errors.New("the drive is full")
 	ErrTooLong    = errors.New("the path would be longer than the system allows")
 	ErrNotEmpty   = errors.New("the folder is not empty")
+	// Why Files.ReplaceOwn did not replace: the file is not as the app
+	// wrote it.
+	ErrChangedSince = errors.New("the file changed since the app wrote it")
 	// Why Platform.OpenURL opened nothing.
 	ErrNotWebAddress = errors.New("only an http or https address is opened")
 )

@@ -79,6 +79,7 @@ func datedOut(dated []c.DatedFile) (ids, times []int64) {
 func (k *Core) toQuery(f api.Filter) c.Query {
 	return c.Query{
 		ShowHidden:    k.showsHidden(),
+		AppFiles:      k.appFiles.Load(),
 		Missing:       f.Missing,
 		Text:          f.Text,
 		Semantic:      f.Semantic,

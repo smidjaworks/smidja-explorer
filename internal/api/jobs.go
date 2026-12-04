@@ -93,6 +93,7 @@ const (
 	JobPrune        = "prune"     // clearing out deleted files' records
 	JobExport       = "export"    // started elsewhere: sent only while it runs
 	JobImport       = "import"
+	JobMetadata     = "metadata" // metadata files written beside the pictures (ADR 0061 §5)
 	JobDownload     = "download"
 	JobTransfer     = "transfer"
 	JobCompare      = "compare" // the comparison of the taggers (board 47)

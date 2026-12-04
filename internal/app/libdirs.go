@@ -139,6 +139,9 @@ func (k *Core) ScanLibrary(ctx context.Context) error {
 	if err := k.loadShowHidden(ctx); err != nil {
 		return err
 	}
+	if err := k.loadShowAppFiles(ctx); err != nil {
+		return err
+	}
 	marked, err := k.Lib.LibraryDirs(ctx)
 	if err != nil {
 		return err
