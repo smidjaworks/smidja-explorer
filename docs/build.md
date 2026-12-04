@@ -30,7 +30,7 @@ Zig 0.17 removed `@cImport`. libvips' API is variadic and macro-heavy on GObject
 | Wails CLI (`wails3`) | 3.1.0, pinned exactly                          | Bindings, build tasks (Taskfiles), dev mode, installer |                                                                                                                                                                                                |
 | Node and npm         | 22.12 or later (`.nvmrc`)                      | UI build (Vite 8)                                      | Build time only                                                                                                                                                                                |
 | Zig                  | 0.17.1, recorded as `zig` in `deps.lock.json`  | Worker and shims                                       | Pre-1.0; upgrading is a deliberate task. The build stops on another release (`go run ./cmd/fetchdeps -check-zig`)                                                                              |
-| NSIS                 | Any recent                                     | Installer                                              | Phase 8                                                                                                                                                                                        |
+| NSIS (`makensis`)    | 3.x                                            | Installer                                              | Build time only; zlib/libpng licence, with bzip2 and LZMA parts; its stub runs inside the installer, which the licence allows without a notice. Not on the development machine yet: `winget install NSIS.NSIS` (all users, asks for an administrator) or `scoop install nsis` (extras bucket, the current user); then a new shell|
 
 There is no CI; the checks run on the owner's machine.
 
@@ -73,7 +73,7 @@ There is no CI; the checks run on the owner's machine.
 | ONNX Runtime C header and CPU build | Compile the ONNX Runtime shim; the worker's tests on the CPU | NuGet `Microsoft.ML.OnnxRuntime` 1.32.0 (headers, `runtimes/win-x64/native`, licence) | Build, by `cmd/fetchdeps` into `worker/deps/onnxruntime` | Not shipped                                   |
 | ONNX Runtime with CUDA provider     | Inference                                                    | Same package, GPU build                                                               | Run                                                      | GPU pack                                      |
 | cuBLAS, cuBLASLt and cuDNN 9        | GPU maths                                                    | NVIDIA's redistributable archives                                                     | Run                                                      | GPU pack                                      |
-| WebView2 runtime                    | Renders the UI                                               | Preinstalled on Windows 11                                                            | Never                                                    | Present; the Wails installer can bootstrap it |
+| WebView2 runtime                    | Renders the UI                                               | Preinstalled on Windows 11                                                            | Never                                                    | Present; the installer ships no bootstrapper and, when it is missing, says where to get it from Microsoft|
 
 - **libvips.** The `web` variant has no GPL components; `all` adds them. The `-static` flavour is used: every decoder in one 19 MB `libvips-42.dll`, with headers and the import library `lib/libvips.lib`. It reads JPEG, PNG, WebP, GIF, AVIF, TIFF and SVG, not PSD or HEIC. It is built with llvm-mingw, the GNU ABI of Zig's `x86_64-windows-gnu` target.
 - **ONNX Runtime.** The `microsoft/onnxruntime` GitHub repository answers 404 (checked 2026-11-30). The NuGet package `Microsoft.ML.OnnxRuntime.Gpu.Windows` (a zip) holds the DLLs and the C headers and is the source; 1.32.0 is checked ([phase 4 spike](phase4-spike.md#2-the-runtime-pack)). GPU builds since 1.27 target CUDA 13.0 with cuDNN 9.
@@ -153,7 +153,8 @@ The header is `worker/src/ort_shim.h`, declared again for Zig in `shims.zig`; th
      go build (cgo off)   embeds frontend/dist             -> bin/reflib.exe
      go build ./cmd/rl    a console program                -> bin/rl.exe
 4. stage        no step of its own: step 2 installs into bin/
-5. cmd/portable bin/, LICENSE, notices, licence texts      -> bin/portable/reflib/ and its zip
+5. cmd/portable bin/, LICENSE, notices, licence texts      -> bin/portable/reflib/ and its zip, installer-files.nsh
+6. installer    go build ./cmd/rlsetup; makensis           -> bin/rlsetup.exe, bin/reflib-<version>-amd64-installer.exe
 ```
 
 `wails3 build` runs all of it: the task `build` depends on `worker`, which depends on `worker:deps` and first checks the Zig release.
@@ -162,7 +163,20 @@ The header is `worker/src/ort_shim.h`, declared again for Zig in `shims.zig`; th
 - **App.** Wails v3 builds through `Taskfile.yml` and the per-platform Taskfiles under `build/`; the Windows one sets `CGO_ENABLED=0` and `GOARCH=amd64`.
 - **Notices.** `cmd/notices` collects the Go modules compiled in, the UI's npm production packages, the libraries inside libvips' DLL and the fixed rows of `build/licenses/components.json`. Texts not found in a package are in `build/licenses/`: libvips' libraries in `vips/` (named in `vips/libraries.json`), `@wailsio/runtime` in `npm/`, the Go and Zig standard libraries and mingw-w64 at the top. A library added to libvips' build needs a row and a text there, or the generator stops.
 - **The models page.** `cmd/modeldocs` (`wails3 task models:docs`, also run by the build) writes [models.md](models.md) from `internal/models/catalogue.json`: each model by purpose, with its description, files, addresses, SHA-256, licences and how to get the files by hand; the licences' plain lines come from `frontend/src/i18n/en.ts`. Its test fails when the page differs from what it writes.
-- **Package.** `wails3 task portable` builds, writes its own files into `bin/portable/reflib/` over the last ones and writes `bin/portable/reflib-portable.zip` from those files only. It removes nothing, so a `models` folder the app made there stays and is not zipped ([ADR 0047](adr/0047-phase-4-fast-models.md) §4). Later, `wails3 package` builds an NSIS installer from a script under `build/windows/nsis` (Wails' template, with the WebView2 bootstrapper), edited to add the worker, the libvips DLL and the licences.
+- **Package.** `wails3 task portable` builds, writes its own files into `bin/portable/reflib/` over the last ones and writes `bin/portable/reflib-portable.zip` from those files only. It removes nothing, so a `models` folder the app made there stays and is not zipped ([ADR 0047](adr/0047-phase-4-fast-models.md) §4). It also writes `bin/portable/installer-files.nsh`, the same files by name for the installer.
+- **Installer.** `wails3 task installer` runs `portable`, builds `bin/rlsetup.exe` (the installer's helper, `cmd/rlsetup`) and runs `makensis` on `build/windows/nsis/project.nsi` ([ADR 0058](adr/0058-release-installer-updates-and-languages.md), board 121): Wails v3's template and `wails_tools.nsh` (made by `wails3 update build-assets`; it changes only with Wails), the texts in English and Czech in `languages.nsh`, the welcome picture `welcome.bmp` (the app's icon on ink, 328 by 628, made from `build/appicon.png`), the version and copyright read from `build/windows/info.json`. The installer holds the portable folder's files and nothing else: no NVIDIA file and no WebView2 bootstrapper. It stops before building when `makensis` is not on `PATH`. A Go test checks the script (`cmd/rlsetup`, `TestInstallerScript*`): every text in both languages, no recursive removal but WebView2's folder, signing off.
+
+### The installer
+
+```
+reflib-<version>-amd64-installer.exe   the wizard: Welcome, the folder, the components, installing, finished
+  /S                                   silent: no page, no question; a running app is asked to quit
+  /UPDATE                              the app's own update: only the progress; the app starts again at the end
+  /D=<folder>                          the program folder of a first install
+exit codes: 0 done, 1 cancelled, 2 the app did not close, 3 a newer version is installed, 4 the files could not be written
+```
+
+What it writes and what uninstall takes away is board 121's table: the program folder (by default `%LOCALAPPDATA%\Programs\Reference library`), the shortcuts, the uninstall entry under `HKCU\...\Uninstall\Reference library`, `rl` on the user's PATH, the `Run` value `reference-library` when ticked. The data folder and the models folder stay unless ticked at uninstall; then only the app's own files there go, by name (`internal/uninstall`). Try it only with `REFLIB_DATA` set to a scratch data folder and `/D=` a scratch program folder: the installer asks the app of that data folder to quit; the uninstall entry, the shortcuts and the PATH are the current user's own, so a trial adds them and its uninstall takes them away.
 
 ## Development loop
 
@@ -209,13 +223,14 @@ A check that drives the app adds `REFLIB_BACKGROUND=1` and works through UI Auto
 ## What is on disk at run time
 
 ```
-<program folder>/           the portable folder; the installer's folder later
+<program folder>/           the portable folder, or the installer's: %LOCALAPPDATA%\Programs\Reference library
   reflib.exe                 app, UI embedded
   rl.exe                     the command line; `rl mcp` connects an assistant (ADR 0028)
   rlworker.exe               worker
   libvips-42.dll             libvips with its decoders
   licenses/                  one text per component, from internal/notices
   LICENSE, THIRD-PARTY-NOTICES.md
+  uninstall.exe              the installer's copy only
 
 <data folder>/               %LOCALAPPDATA%\reflib, or REFLIB_DATA; movable from the settings; best on an SSD
   data-folder.json           in the default folder only: names the data folder after a move
@@ -231,6 +246,7 @@ A check that drives the app adds `REFLIB_BACKGROUND=1` and works through UI Auto
   logs/                      reflib.log, reflib.old.log, crash.log; files.jsonl, the file log of every change to the owner's files, and its older files (ADR 0050);
                              mcp.jsonl, every call of an assistant, 10 MB a file, ten kept (ADR 0028)
   window.json                where the window was
+  installer-result.json      after an update the app started: the installer's exit code, read at the next start (ADR 0058)
 
 <models folder>/             models beside the app unless changed in Settings; can be large
   runtime/<version>/         the GPU pack: onnxruntime.dll, CUDA provider, CUDA and cuDNN DLLs

@@ -15,6 +15,11 @@ import (
 // ModeMCP is the MCP server's mode.
 const ModeMCP = "mcp"
 
+// ModeQuit asks the app to quit, as the tray's Quit does: the installer's
+// helper sends it before files are replaced (ADR 0058). The answer names
+// the app's process, for the helper to wait until it has ended.
+const ModeQuit = "quit"
+
 // Hello is rl's first line.
 type Hello struct {
 	Mode string `json:"mode"`
@@ -31,6 +36,8 @@ const CodeOff = "mcp_off"
 type Answer struct {
 	OK   bool   `json:"ok"`
 	Code string `json:"code,omitempty"`
+	// PID is the app's process, in the answer to ModeQuit.
+	PID int `json:"pid,omitempty"`
 }
 
 // helloMax is the longest first line read: a hello is short.

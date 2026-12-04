@@ -39,6 +39,7 @@ func (sh *shell) useAssistants(plat contracts.Platform, core *app.Core) {
 	a.server.Changed = core.AssistantsChanged
 	a.server.Refused = core.AssistantRefused
 	a.server.Commands = app.NewCommandLine(core).Serve
+	a.server.Quit = sh.quit // the installer's helper, before it replaces the files (ADR 0058)
 	core.Assistants.Calls, core.Assistants.Sessions = calls, a.server
 	core.Assistants.Program, core.Assistants.Found = besideApp(instance.RL)
 	a.pipe = listenLocal(plat, sh.dataDir)
