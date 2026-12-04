@@ -23,7 +23,10 @@ import (
 // then finds nothing.
 func (k *Core) filterQuery(ctx context.Context, f api.Filter) (q c.Query, state api.SearchState, found bool, err error) {
 	q = k.toQuery(f)
-	state = api.SearchState{UnknownTags: []string{}, UnknownBatches: []string{}, UnknownKinds: []string{}, UnknownColours: []string{}}
+	state = api.SearchState{
+		UnknownTags: []string{}, UnknownBatches: []string{}, UnknownKinds: []string{}, UnknownColours: []string{},
+		UnknownSizes: []api.BadSize{},
+	}
 	state.Sentence.Ready, state.Sentence.Sources = len(k.meaningSources()) > 0, []string{}
 	if f.Semantic {
 		return q, state, true, nil
@@ -37,17 +40,21 @@ func (k *Core) filterQuery(ctx context.Context, f api.Filter) (q c.Query, state 
 		return q, state, false, err
 	}
 	k.applySentence(ctx, p.Like, &state.Sentence)
-	state.Active, state.Words, state.Colours = true, q.Ranked(), q.Coloured()
+	state.Active, state.Words, state.Colours, state.Size.Asked = true, q.Ranked(), q.Coloured(), q.Sized()
 	state.Scope = withScope(&q, f.Scope)
-	unknown := len(state.UnknownTags) + len(state.UnknownBatches) + len(state.UnknownKinds) + len(state.UnknownColours)
+	unknown := len(state.UnknownTags) + len(state.UnknownBatches) + len(state.UnknownKinds) + len(state.UnknownColours) +
+		len(state.UnknownSizes)
 	return q, state, unknown == 0 && !noKinds(q, f, p) && state.Sentence.Reason == "", nil
 }
 
 // applySearch puts what the text asks for into the query and what it
 // names that the library lacks into the state.
 func (k *Core) applySearch(ctx context.Context, q *c.Query, p search.Parsed, state *api.SearchState) error {
-	q.Words, q.Colours = p.Words, p.Colours
+	q.Words, q.Colours, q.Sizes = p.Words, p.Colours, p.Sizes
 	state.UnknownKinds = append(state.UnknownKinds, p.BadKind...)
+	for _, bad := range p.BadSizes {
+		state.UnknownSizes = append(state.UnknownSizes, api.BadSize{Code: bad.Code, Value: bad.Value})
+	}
 	state.UnknownColours = append(state.UnknownColours, p.BadColours...)
 	if len(p.Kinds) > 0 {
 		q.Kinds = kindsWithin(q.Kinds, p.Kinds)

@@ -53,6 +53,8 @@ export const searchState = (s: SearchStateDTO): SearchState => ({
   unknownBatches: s.unknownBatches ?? [],
   unknownKinds: s.unknownKinds ?? [],
   unknownColours: s.unknownColours ?? [],
+  unknownSizes: s.unknownSizes ?? [],
+  size: s.size,
   sentence: { ...s.sentence, sources: (s.sentence.sources ?? []).map(fitSourceOf) },
 });
 

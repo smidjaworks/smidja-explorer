@@ -1,6 +1,7 @@
 package classify
 
 import (
+	"context"
 	"math"
 	"slices"
 	"sync"
@@ -41,23 +42,28 @@ func trainingSet(ex Examples, r rivalry) []example {
 
 // fitLinear fits the logistic regression and calibrates its margin: by
 // cross-validation from CrossFrom examples, else on its own margins; for a
-// medium, in its rivals' softmax.
-func fitLinear(ex Examples, r rivalry) (weights []float32, bias float64, k calibration) {
+// medium, in its rivals' softmax. It stops with ctx's error when ctx ends.
+func fitLinear(ctx context.Context, ex Examples, r rivalry) (weights []float32, bias float64, k calibration, err error) {
 	set := trainingSet(ex, r)
-	weights, bias = logistic(set, len(ex.Positives[0]))
+	if weights, bias, err = logistic(ctx, set, len(ex.Positives[0])); err != nil {
+		return nil, 0, calibration{}, err
+	}
 	var samples []sample
 	if len(ex.Positives)+len(ex.Negatives) >= CrossFrom {
-		samples = crossMargins(set, len(ex.Positives[0]))
+		if samples, err = crossMargins(ctx, set, len(ex.Positives[0])); err != nil {
+			return nil, 0, calibration{}, err
+		}
 	} else {
 		samples = margins(nil, set, weights, bias)
 	}
-	return weights, bias, platt(samples, r.learnsPhrase())
+	return weights, bias, platt(samples, r.learnsPhrase()), nil
 }
 
 // crossMargins is each example's margin under the rule fitted on the other
 // folds; the folds are fitted at once.
-func crossMargins(set []example, dim int) []sample {
+func crossMargins(ctx context.Context, set []example, dim int) ([]sample, error) {
 	parts := make([][]sample, Folds)
+	errs := make([]error, Folds)
 	var wg sync.WaitGroup
 	for fold := range Folds {
 		wg.Go(func() {
@@ -69,12 +75,19 @@ func crossMargins(set []example, dim int) []sample {
 					train = append(train, e)
 				}
 			}
-			w, bias := logistic(train, dim)
-			parts[fold] = margins(nil, held, w, bias)
+			w, bias, err := logistic(ctx, train, dim)
+			if errs[fold] = err; err == nil {
+				parts[fold] = margins(nil, held, w, bias)
+			}
 		})
 	}
 	wg.Wait()
-	return slices.Concat(parts...)
+	for _, err := range errs {
+		if err != nil {
+			return nil, err
+		}
+	}
+	return slices.Concat(parts...), nil
 }
 
 // margins adds each example's margin under w and bias as a sample.
@@ -89,8 +102,9 @@ func margins(out []sample, set []example, w []float32, bias float64) []sample {
 
 // logistic fits an L2-regularised logistic regression by Nesterov's
 // accelerated gradient descent, the classes weighted to the same total, so
-// a handful of positives is not drowned by the background.
-func logistic(set []example, dim int) ([]float32, float64) {
+// a handful of positives is not drowned by the background. It looks at ctx
+// every round and stops with its error when it has ended.
+func logistic(ctx context.Context, set []example, dim int) ([]float32, float64, error) {
 	fw := balanced(set)
 	w, prev := make([]float32, dim), make([]float32, dim)
 	look := make([]float32, dim)
@@ -100,6 +114,9 @@ func logistic(set []example, dim int) ([]float32, float64) {
 	// constant is at most a quarter of 2, plus the penalty.
 	step := 1 / (0.5 + lambda)
 	for round := range linearRounds {
+		if err := ctx.Err(); err != nil {
+			return nil, 0, err
+		}
 		mom := float64(round) / float64(round+3)
 		for i := range w {
 			look[i] = w[i] + float32(mom)*(w[i]-prev[i])
@@ -119,7 +136,7 @@ func logistic(set []example, dim int) ([]float32, float64) {
 			break
 		}
 	}
-	return w, bias
+	return w, bias, nil
 }
 
 // classWeights are an example's weights in the fit as a positive and as

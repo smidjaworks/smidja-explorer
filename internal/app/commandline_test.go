@@ -1,0 +1,178 @@
+package app
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"fmt"
+	"path/filepath"
+	"slices"
+	"testing"
+	"time"
+
+	"reflib/internal/api"
+	"reflib/internal/instance"
+	"reflib/internal/mcp"
+	"reflib/internal/platform"
+	"reflib/internal/shape"
+
+	c "reflib/internal/contracts"
+)
+
+// The command line is the owner at a terminal: the assistant rig's
+// never-send folder and tag are there for it, files are named by their
+// full paths, and the access level does not concern it.
+
+func runCmd[T any](t *testing.T, cl *CommandLine, req instance.Request) T {
+	t.Helper()
+	got, err := cl.Run(tctx, req)
+	if err != nil {
+		t.Fatalf("%s: %v", req.Command, err)
+	}
+	out, ok := got.(T)
+	if !ok {
+		t.Fatalf("%s answered %T", req.Command, got)
+	}
+	return out
+}
+
+func fullPaths(files []shape.File) []string {
+	out := make([]string, len(files))
+	for i, f := range files {
+		out[i] = f.FullPath
+	}
+	return out
+}
+
+func TestLsBelowMatchesWhatTheBrowserShows(t *testing.T) {
+	r := newAssistantRig(t)
+	must(t, NewAssistantService(r.k).SetAccess(mcp.AccessOff))
+	cl := NewCommandLine(r.k)
+	l := runCmd[shape.Listing](t, cl, instance.Request{Command: instance.CmdList, Path: r.root, Below: true})
+	lib := NewLibraryService(r.k)
+	res, err := lib.Query(tctx, api.Filter{Dirs: []int64{int64(r.dirID(t, r.root))}, Recursive: true, Order: orderOut(c.DefaultOrder)})
+	must(t, err)
+	rows, err := lib.Rows(res.IDs)
+	must(t, err)
+	if len(rows) != 3 || len(l.Files) != len(rows) {
+		t.Fatalf("ls -r gave %v; the browser %d files", fullPaths(l.Files), len(rows))
+	}
+	vocab, err := r.k.vocabulary(tctx)
+	must(t, err)
+	for i, row := range rows {
+		f := l.Files[i]
+		names := []string{}
+		for _, id := range row.Tags {
+			names = append(names, vocab[c.TagID(id)].Name)
+		}
+		if f.Ref != row.ID || fmt.Sprint(f.Tags) != fmt.Sprint(names) || !filepath.IsAbs(f.FullPath) {
+			t.Errorf("file %d: ls %+v, browser %d %v", i, f, row.ID, names)
+		}
+	}
+}
+
+func TestLsOfAFolderListsItsSubfoldersAndRefusesOneOutsideTheLibrary(t *testing.T) {
+	r := newAssistantRig(t)
+	cl := NewCommandLine(r.k)
+	l := runCmd[shape.Listing](t, cl, instance.Request{Command: instance.CmdList, Path: r.root, Sort: "name"})
+	if len(l.Folders) != 1 || l.Folders[0].Name != "private" || fmt.Sprint(fullPaths(l.Files)) != fmt.Sprint([]string{
+		filepath.Join(r.root, "a.png"), filepath.Join(r.root, "b.png"),
+	}) {
+		t.Fatalf("ls: %+v", l)
+	}
+	if _, err := cl.Run(tctx, instance.Request{Command: instance.CmdList, Path: filepath.Dir(r.root)}); mcp.ErrorOf(err).Code != mcp.CodeNotFound {
+		t.Fatalf("a folder outside the library: %v", err)
+	}
+	if _, err := cl.Run(tctx, instance.Request{Command: instance.CmdList, Path: r.root, Sort: "colour"}); mcp.ErrorOf(err).Code != mcp.CodeInvalid {
+		t.Fatalf("an unknown order: %v", err)
+	}
+}
+
+func TestTheCommandLineSeesWhatIsNeverSentAndTagsAsTheOwner(t *testing.T) {
+	r := newAssistantRig(t)
+	must(t, NewAssistantService(r.k).SetAccess(mcp.AccessRead))
+	cl := NewCommandLine(r.k)
+	hits := runCmd[mcp.SearchAnswer](t, cl, instance.Request{Command: instance.CmdFind, Query: "tag:secret"})
+	if len(hits.Files) != 1 || hits.Files[0].FullPath != filepath.Join(r.root, "b.png") {
+		t.Fatalf("find tag:secret: %+v", hits)
+	}
+	c := filepath.Join(r.root, "private", "c.png")
+	w := runCmd[mcp.WriteAnswer](t, cl, instance.Request{Command: instance.CmdTagAdd, Tag: "secret", Files: []string{c}})
+	if w.Files != 1 {
+		t.Fatalf("tag add: %+v", w)
+	}
+	hist, err := NewUndoService(r.k).History(10)
+	if err != nil || hist.Undo.Args[StepBy] != "" {
+		t.Fatalf("the step is the owner's: %+v, %v", hist.Undo, err)
+	}
+	d := runCmd[mcp.FileAnswer](t, cl, instance.Request{Command: instance.CmdInfo, Path: c})
+	if fmt.Sprint(d.File.Tags) != "[dog secret]" {
+		t.Fatalf("info: %+v", d.File)
+	}
+	runCmd[mcp.WriteAnswer](t, cl, instance.Request{Command: instance.CmdTagRm, Tag: "secret", Files: []string{c}})
+	tf := runCmd[shape.TagFiles](t, cl, instance.Request{Command: instance.CmdTags, Tag: "secret"})
+	if tf.Tag.Name != "secret" || len(tf.Files) != 1 {
+		t.Fatalf("tags secret: %+v", tf)
+	}
+	detail, err := NewLibraryService(r.k).Detail(int64(r.ids["c.png"]))
+	if err != nil || len(detail.Sent) != 0 {
+		t.Fatalf("the command line sends nothing: %+v, %v", detail.Sent, err)
+	}
+}
+
+func TestAWriteNamesOnlyTagsTheLibraryHas(t *testing.T) {
+	r := newAssistantRig(t)
+	cl := NewCommandLine(r.k)
+	_, err := cl.Run(tctx, instance.Request{Command: instance.CmdTagAdd, Tag: "dogs", Files: []string{filepath.Join(r.root, "a.png")}})
+	if e := mcp.ErrorOf(err); e.Code != mcp.CodeUnknownTag || !slices.Contains(e.Closest, "dog") {
+		t.Fatalf("an unknown tag: %+v", e)
+	}
+	_, err = cl.Run(tctx, instance.Request{Command: instance.CmdTagAdd, Tag: "dog", Files: []string{filepath.Join(r.root, "nope.png")}})
+	if mcp.ErrorOf(err).Code != mcp.CodeNotFound {
+		t.Fatalf("a file not in the library: %v", err)
+	}
+}
+
+func TestStatusGivesTheLibraryAndTheQueue(t *testing.T) {
+	r := newAssistantRig(t)
+	s := runCmd[shape.Status](t, NewCommandLine(r.k), instance.Request{Command: instance.CmdStatus})
+	if s.Library.Files != 3 || s.Library.Shape != shape.Version || s.Light == "" || s.PausedKinds == nil {
+		t.Fatalf("status: %+v", s)
+	}
+}
+
+func TestTheCommandLineAnswersOverThePipe(t *testing.T) {
+	r := newAssistantRig(t)
+	plat := platform.New()
+	name := fmt.Sprintf("reflib-test-cli-%d", time.Now().UnixNano())
+	l, err := plat.ListenLocal(name)
+	must(t, err)
+	srv := mcp.NewServer(NewAssistant(r.k), &calls{}, "test")
+	srv.Commands = NewCommandLine(r.k).Serve
+	go func() { _ = srv.Serve(context.Background(), l) }()
+	t.Cleanup(func() { _ = l.Close(); srv.Close() })
+	conn, err := plat.DialLocal(name)
+	must(t, err)
+	defer conn.Close()
+	br := bufio.NewReader(conn)
+	must(t, instance.WriteLine(conn, instance.Hello{Mode: instance.ModeCLI}))
+	var a instance.Answer
+	must(t, instance.ReadLine(br, &a))
+	must(t, instance.WriteLine(conn, instance.Request{Command: instance.CmdInfo, Path: filepath.Join(r.root, "a.png")}))
+	var reply struct {
+		Shape int              `json:"shape"`
+		Data  shape.FileDetail `json:"data"`
+	}
+	must(t, json.NewDecoder(br).Decode(&reply))
+	if !a.OK || reply.Shape != shape.Version || reply.Data.File.Path != "Refs/a.png" {
+		t.Fatalf("answer %+v, reply %+v", a, reply)
+	}
+}
+
+// dirID is the folder of a path.
+func (r *assistantRig) dirID(t *testing.T, path string) c.DirID {
+	t.Helper()
+	d, err := r.k.Lib.DirByPath(tctx, path)
+	must(t, err)
+	return d.ID
+}

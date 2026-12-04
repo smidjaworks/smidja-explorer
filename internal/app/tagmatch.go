@@ -189,9 +189,11 @@ func (k *Classifier) RankForTag(ctx context.Context, tag c.TagID, n int) ([]clas
 	}
 	held := classify.Held(loaded)
 	if tags[tag].Type != c.TagMedium {
-		return classify.RankRule(held, rule, n), ruleSource(rule.Kind), nil
+		found, err := classify.RankRule(ctx, held, rule, n)
+		return found, ruleSource(rule.Kind), err
 	}
-	return classify.RankShare(held, mediaSet(rules, tags), tag, n), ruleSource(rule.Kind), nil
+	found, err := classify.RankShare(ctx, held, mediaSet(rules, tags), tag, n)
+	return found, ruleSource(rule.Kind), err
 }
 
 // mediaSet is the media's rules scored together: a medium's probability is

@@ -5,7 +5,7 @@
 import type { ListBy, SearchState, SortBy, SortKey } from "./api";
 
 /** Every key an order may use, in the order the panel lists them. */
-export const keys: readonly SortKey[] = ["created", "modified", "name", "size", "kind", "ext"];
+export const keys: readonly SortKey[] = ["created", "modified", "name", "size", "kind", "ext", "pixels"];
 
 /** The keys the toolbar shows one click away. */
 export const quickKeys = ["created", "modified", "name", "size"] as const;

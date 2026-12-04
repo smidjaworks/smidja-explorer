@@ -2,6 +2,7 @@ package classify
 
 import (
 	"cmp"
+	"context"
 	"iter"
 	"maps"
 	"slices"
@@ -71,9 +72,13 @@ type Result struct {
 	Watched map[c.TagID]map[c.FileID]float32
 }
 
+// checkEvery is how many files a scan or a ranking scores between two
+// looks at its context.
+const checkEvery = 1024
+
 // Scan scores every file's views with the set. A file's probability for a
-// rule is the best of its views'.
-func Scan(views Views, s Set, watch []c.TagID) Result {
+// rule is the best of its views'. It stops with ctx's error when ctx ends.
+func Scan(ctx context.Context, views Views, s Set, watch []c.TagID) (Result, error) {
 	res := Result{Hits: map[c.FileID][]Hit{}, Watched: map[c.TagID]map[c.FileID]float32{}}
 	watched := map[int]c.TagID{}
 	for _, tag := range watch {
@@ -83,7 +88,11 @@ func Scan(views Views, s Set, watch []c.TagID) Result {
 		}
 	}
 	p, view := make([]float64, len(s.Rules)), make([]float64, len(s.Rules))
+	n := 0
 	for file, vecs := range views {
+		if err := looked(ctx, &n); err != nil {
+			return Result{}, err
+		}
 		best(s, vecs, p, view)
 		if hits := s.Hits(p, nil); len(hits) > 0 {
 			res.Hits[file] = hits
@@ -92,7 +101,17 @@ func Scan(views Views, s Set, watch []c.TagID) Result {
 			res.Watched[tag][file] = float32(p[i])
 		}
 	}
-	return res
+	return res, nil
+}
+
+// looked counts a file scored and, every checkEvery files from the first,
+// is ctx's error.
+func looked(ctx context.Context, n *int) error {
+	*n++
+	if (*n-1)%checkEvery != 0 {
+		return nil
+	}
+	return ctx.Err()
 }
 
 // best writes into p each rule's best probability over the views; view is

@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -27,14 +28,41 @@ var _ contracts.Files = disk{}
 // it in the audit once (internal/audit) and hands only the wrapped one on.
 func NewFiles() contracts.Files { return disk{} }
 
+// listChunk is how many entries List reads between two looks at the
+// context: a folder of many thousands stops soon after a quit.
+const listChunk = 256
+
 // List reads dir's entries with what the listing holds: no call per entry.
-// An entry gone between the listing and its reading is left out.
-func (disk) List(_ context.Context, dir string) ([]contracts.Entry, error) {
-	des, err := os.ReadDir(dir)
+// An entry gone between the listing and its reading is left out. It reads
+// the folder a chunk at a time and stops with ctx's error when ctx ends.
+func (disk) List(ctx context.Context, dir string) ([]contracts.Entry, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	f, err := os.Open(dir)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]contracts.Entry, 0, len(des))
+	defer f.Close()
+	var out []contracts.Entry
+	for {
+		des, err := f.ReadDir(listChunk)
+		out = appendEntries(out, dir, des)
+		if errors.Is(err, io.EOF) {
+			return out, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
+}
+
+// appendEntries adds the entries of one chunk of a listing to out, an
+// entry gone since the listing left out.
+func appendEntries(out []contracts.Entry, dir string, des []os.DirEntry) []contracts.Entry {
 	for _, de := range des {
 		info, err := de.Info()
 		if err != nil {
@@ -42,7 +70,7 @@ func (disk) List(_ context.Context, dir string) ([]contracts.Entry, error) {
 		}
 		out = append(out, entryOf(filepath.Join(dir, de.Name()), info))
 	}
-	return out, nil
+	return out
 }
 
 // Stat reads path itself, a link as a link.

@@ -50,7 +50,7 @@ export interface FileCardCellProps extends CellProps {
 function FileCardCell({ id, selected, editing, cut = false, gone = false }: FileCardCellProps): JSX.Element {
   const r = row(id);
   if (!r) return <GridTile state="loading" height={size.value} />;
-  const below = caption(id, r.name).label;
+  const below = caption(r, false).label;
   return (
     <FileCard name={r.name} picked={selected} rowHeight={cardRow()}>
       <FileTile id={id} selected={false} editing={false} cut={cut} gone={gone} bare />

@@ -15,6 +15,7 @@ import { failedPictures, iconUrl, pictureFailed, pictureUrl } from "../picture";
 import { hasNoPreview } from "../standin";
 import { rowPalette, stripOf } from "../palettes";
 import { bothSources, captionLine, matchOf } from "../searching";
+import { shownSize } from "../sizes";
 import { location, row, searched } from "../state";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
@@ -34,10 +35,10 @@ const STRIP = 4 + 8; // the space above, and the palette's strip while a colour 
 
 const TAG_LINES = 4 + 24 + 4 + 24; // the space above, and two lines of tag chips (board 59)
 
-/** A tile's height in the grid: one line more while words are searched, for where each file matched, or a sentence, for the sources that found it (board 86); the palette's strip while a colour is; two lines of chips more while the tiles show tags. */
+/** A tile's height in the grid: one line more while words are searched, for where each file matched, or a sentence, for the sources that found it (board 86); the palette's strip while a colour is; a line for its size while a size is (board 114); two lines of chips more while the tiles show tags. */
 const rowFor = (picture: number): number => {
-  const { line, strip, chips } = extraLines();
-  return rowOf(picture) + (line ? CAPTION : 0) + (strip ? STRIP : 0) + (chips ? TAG_LINES : 0);
+  const { line, strip, size: sized, chips } = extraLines();
+  return rowOf(picture) + (line ? CAPTION : 0) + (strip ? STRIP : 0) + (sized ? CAPTION : 0) + (chips ? TAG_LINES : 0);
 };
 
 /** Where a file matched the words searched; nothing while not known or not searched, nor for a sentence, whose sources show as chips (board 86). */
@@ -76,16 +77,26 @@ function fitsLine(id: number): JSX.Element | null {
   );
 }
 
-/** The lines under a tile's name: where the words matched or which sources found it by a sentence, and the palette while a colour is searched. */
-export function caption(id: number, name: string): { label?: JSX.Element } {
-  const words = matchLine(id) ?? fitsLine(id);
-  const strip = stripLine(id, name);
-  if (!words && !strip) return {};
+/** A file's size in pixels as shown, width first, under its tile while a size is searched (board 114); nothing while not known. */
+function sizeLine(r: FileRow): JSX.Element | null {
+  if (!searched.value.search.size.asked) return null;
+  const shown = shownSize(r);
+  if (!shown) return null;
+  return <span class="tile-size">{t("size.tile", { width: shown.width, height: shown.height })}</span>;
+}
+
+/** The lines under a tile's name: where the words matched or which sources found it by a sentence, the palette while a colour is searched, and the size while a size is (left out on a card, whose facts give it). */
+export function caption(r: FileRow, withSize = true): { label?: JSX.Element } {
+  const words = matchLine(r.id) ?? fitsLine(r.id);
+  const strip = stripLine(r.id, r.name);
+  const pixels = withSize ? sizeLine(r) : null;
+  if (!words && !strip && !pixels) return {};
   return {
     label: (
       <>
         {words}
         {strip}
+        {pixels}
       </>
     ),
   };
@@ -130,11 +141,12 @@ const tileMeasure = (): Measure => {
 };
 
 /** The lines a tile has under its name: where a search matched, the palette's strip, the tags' chips; what a card adds under its facts too (board 115). */
-export function extraLines(): { line: boolean; strip: boolean; chips: boolean } {
-  const { words, colours, sentence } = searched.value.search;
+export function extraLines(): { line: boolean; strip: boolean; size: boolean; chips: boolean } {
+  const { words, colours, sentence, size } = searched.value.search;
   return {
     line: words || sentence.sources.length > 1,
     strip: colours,
+    size: size.asked,
     chips: show.tilesHaveChips(show.display()),
   };
 }
@@ -362,7 +374,7 @@ export function FileTile({ id, selected, editing, cut, gone, bare = false }: Fil
   const height = size.value;
   if (!r) return <GridTile state="loading" height={height} />;
   const { state, reason } = lookOf(r, { selected, cut, gone });
-  const named: { name?: string; label?: JSX.Element } = editing || bare ? {} : { name: r.name, ...caption(id, r.name) };
+  const named: { name?: string; label?: JSX.Element } = editing || bare ? {} : { name: r.name, ...caption(r) };
   const heart = controlsOf(r);
   if (r.thumbFailed && !hasNoPreview(r) && state === "default") {
     return (

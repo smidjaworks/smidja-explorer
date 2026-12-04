@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"math"
 	"slices"
 
 	"reflib/internal/api"
@@ -15,7 +16,12 @@ import (
 // Assistant is mcp.Library over the core: the reads and writes an
 // assistant may make (ADR 0028), each through the scope of what it may
 // see. It is never handed the owner's files or the platform.
-type Assistant struct{ k *Core }
+type Assistant struct {
+	k *Core
+	// owner is the command line's: the owner at a terminal, whom the
+	// never-send rules do not concern (ADR 0028).
+	owner bool
+}
 
 var _ mcp.Library = (*Assistant)(nil)
 
@@ -33,6 +39,15 @@ func page(offset, limit int) (int, int) {
 	return max(offset, 0), min(limit, mcp.PageMax)
 }
 
+// page is a list's page: the tools' pages, or for the command line, the
+// whole list when no limit is given.
+func (a *Assistant) page(offset, limit int) (int, int) {
+	if a.owner && limit <= 0 {
+		return max(offset, 0), math.MaxInt32
+	}
+	return page(offset, limit)
+}
+
 // window is the page of a list.
 func window[T any](all []T, offset, limit int) []T {
 	if offset >= len(all) {
@@ -43,7 +58,7 @@ func window[T any](all []T, offset, limit int) []T {
 
 // Info is the library as library_info gives it.
 func (a *Assistant) Info(ctx context.Context) (mcp.LibraryInfo, error) {
-	s, err := a.k.scope(ctx)
+	s, err := a.scope(ctx)
 	if err != nil {
 		return mcp.LibraryInfo{}, err
 	}
@@ -121,7 +136,7 @@ func (k *Core) captionerModel() string {
 
 // Search lists the files a search line finds, a page at a time.
 func (a *Assistant) Search(ctx context.Context, args mcp.SearchArgs) (mcp.SearchAnswer, error) {
-	s, err := a.k.scope(ctx)
+	s, err := a.scope(ctx)
 	if err != nil {
 		return mcp.SearchAnswer{}, err
 	}
@@ -141,7 +156,7 @@ func (a *Assistant) Search(ctx context.Context, args mcp.SearchArgs) (mcp.Search
 	if err != nil {
 		return empty, err
 	}
-	offset, limit := page(args.Offset, args.Limit)
+	offset, limit := a.page(args.Offset, args.Limit)
 	refs, err := s.refs(ctx, conv.Typed[c.FileID](window(ids, offset, limit)))
 	return mcp.SearchAnswer{Total: len(ids), Offset: offset, Files: refs, UnknownTags: state.UnknownTags}, err
 }
@@ -155,7 +170,7 @@ func (a *Assistant) inFolder(ctx context.Context, s *assistantScope, q c.Query, 
 		if err != nil {
 			return q, err
 		}
-		q.Dirs, q.Recursive = []c.DirID{dir}, true
+		q.Dirs, q.Recursive = []c.DirID{dir.ID}, true
 	}
 	return s.limited(q), nil
 }

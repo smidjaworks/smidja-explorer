@@ -260,6 +260,42 @@ textarea {
   color: var(--mute);
 }
 
+/* Search by a picture's size (board 114): the orientation, a row per key of
+   pixels (its name, at least, at most), the ratio's menu, the note. */
+.size-search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.size-search__part {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-1) + var(--space-half));
+}
+
+.size-search__rows {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.size-search__row {
+  display: contents;
+}
+
+.size-search__note {
+  color: var(--mute);
+}
+
+/* A tile's size in pixels under its name while a size is searched (board 114), in count type. */
+.tile-size {
+  display: block;
+  font: var(--type-count);
+  color: var(--mute);
+}
+
 /* A tile's palette under its name while a colour is searched (board 78). */
 .tile-strip {
   display: block;
@@ -291,6 +327,11 @@ textarea {
 
 .search-strip__found {
   color: var(--mute);
+}
+
+/* What a size search left out, after the count (board 114). */
+.search-strip__left-out {
+  margin-left: var(--space-3);
 }
 
 .search-strip__more {

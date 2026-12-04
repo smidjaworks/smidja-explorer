@@ -1,0 +1,150 @@
+package main
+
+import (
+	"bufio"
+	"path/filepath"
+	"strings"
+
+	"reflib/internal/instance"
+	"reflib/internal/shape"
+)
+
+// The flags several commands share.
+var (
+	flagJSON = flagSpec{names: []string{"--json"}}
+	flagTags = flagSpec{names: []string{"--tags", "-t"}}
+	flagLong = flagSpec{names: []string{"--long", "-l"}}
+	flagSort = flagSpec{names: []string{"--sort", "-s"}, valued: true}
+)
+
+// commands are rl's commands but mcp, in the order rl help lists them.
+var commands = []command{
+	{
+		name: "ls", usage: "rl ls [folder] [-r] [--tags] [--long] [--sort added|modified|name|size|kind|ext] [--json]",
+		flags: []flagSpec{{names: []string{"-r", "--recursive"}}, flagTags, flagLong, flagSort, flagJSON},
+		max:   1, run: runList,
+	},
+	{
+		name: "find", usage: "rl find <search line> [--folder <folder>] [--sort added|modified|name|size|match] [--tags] [--long] [--json]",
+		flags: []flagSpec{{names: []string{"--folder", "-f"}, valued: true}, flagSort, flagTags, flagLong, flagJSON},
+		min:   1, max: -1, loose: true, run: runFind,
+	},
+	{name: "info", usage: "rl info <file> [--json]", flags: []flagSpec{flagJSON}, min: 1, max: 1, run: runInfo},
+	{name: "tags", usage: "rl tags [name] [--tags] [--long] [--json]", flags: []flagSpec{flagTags, flagLong, flagJSON}, max: 1, run: runTags},
+	{
+		name: "similar", usage: "rl similar <file> [--by look|palette] [-n 50] [--tags] [--json]",
+		flags: []flagSpec{{names: []string{"--by"}, valued: true}, {names: []string{"-n", "--limit"}, valued: true}, flagTags, flagLong, flagJSON},
+		min:   1, max: 1, run: runSimilar,
+	},
+	{name: "tag add", usage: "rl tag add <tag> <file>... (- reads the files from standard input) [--json]", flags: []flagSpec{flagJSON}, min: 2, max: -1, run: runTagAdd},
+	{name: "tag rm", usage: "rl tag rm <tag> <file>... (- reads the files from standard input) [--json]", flags: []flagSpec{flagJSON}, min: 2, max: -1, run: runTagRm},
+	{name: "status", usage: "rl status [--json]", flags: []flagSpec{flagJSON}, run: runStatus},
+}
+
+// commandOf is the command the arguments name, and the arguments after
+// its name.
+func commandOf(args []string) (command, []string, bool) {
+	for _, cmd := range commands {
+		words := strings.Fields(cmd.name)
+		if len(args) >= len(words) && strings.Join(args[:len(words)], " ") == cmd.name {
+			return cmd, args[len(words):], true
+		}
+	}
+	return command{}, nil, false
+}
+
+// full is a path as the app takes it: full, from the current folder.
+func full(path string) string {
+	if abs, err := filepath.Abs(path); err == nil {
+		return abs
+	}
+	return path
+}
+
+func runList(c *call) int {
+	folder := "."
+	if len(c.words) == 1 {
+		folder = c.words[0]
+	}
+	req := instance.Request{Command: instance.CmdList, Path: full(folder), Below: c.has("-r"), Sort: c.value("--sort")}
+	return do(c, req, showListing)
+}
+
+func runFind(c *call) int {
+	req := instance.Request{Command: instance.CmdFind, Query: strings.Join(c.words, " "), Sort: c.value("--sort")}
+	if c.has("--folder") {
+		req.Path = full(c.value("--folder"))
+	}
+	return do(c, req, func(c *call, h shape.Hits) {
+		c.files(h.Files)
+		if len(h.UnknownTags) > 0 {
+			c.say("rl: the library has no tag %s\n", joinNames(h.UnknownTags))
+			c.code = exitNotFound
+		}
+	})
+}
+
+func runInfo(c *call) int {
+	return do(c, instance.Request{Command: instance.CmdInfo, Path: full(c.words[0])}, showDetail)
+}
+
+func runTags(c *call) int {
+	if len(c.words) == 0 {
+		return do(c, instance.Request{Command: instance.CmdTags}, showTags)
+	}
+	return do(c, instance.Request{Command: instance.CmdTags, Tag: c.words[0]}, showTagFiles)
+}
+
+func runSimilar(c *call) int {
+	n, err := c.number("-n", 50)
+	if err != nil {
+		c.say("rl: %v\n", err)
+		return exitUsage
+	}
+	req := instance.Request{Command: instance.CmdSimilar, Path: full(c.words[0]), By: c.value("--by"), Limit: n}
+	return do(c, req, showSimilar)
+}
+
+func runTagAdd(c *call) int { return c.tagWrite(instance.CmdTagAdd) }
+
+func runTagRm(c *call) int { return c.tagWrite(instance.CmdTagRm) }
+
+// tagWrite puts a tag on files or takes it off: one step of undo.
+func (c *call) tagWrite(cmd string) int {
+	files, err := c.filesNamed(c.words[1:])
+	if err != nil {
+		c.say("rl: %v\n", err)
+		return exitFailed
+	}
+	if len(files) == 0 {
+		c.say("rl: no files named\n")
+		return exitUsage
+	}
+	req := instance.Request{Command: cmd, Tag: c.words[0], Files: files}
+	return do(c, req, func(c *call, w shape.Write) { c.wrote(cmd, w) })
+}
+
+// filesNamed are the files of a write, full; "-" reads one a line from
+// standard input, as rl ls and rl find print them.
+func (c *call) filesNamed(words []string) ([]string, error) {
+	var out []string
+	for _, w := range words {
+		if w != "-" {
+			out = append(out, full(w))
+			continue
+		}
+		lines := bufio.NewScanner(c.in)
+		lines.Buffer(make([]byte, 64<<10), 1<<20)
+		for lines.Scan() {
+			if line := strings.TrimSpace(strings.SplitN(lines.Text(), "\t", 2)[0]); line != "" {
+				out = append(out, full(line))
+			}
+		}
+		if err := lines.Err(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+func runStatus(c *call) int { return do(c, instance.Request{Command: instance.CmdStatus}, showStatus) }

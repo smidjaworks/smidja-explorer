@@ -57,7 +57,7 @@ func newMediaAt(t *testing.T, twin float64) *media {
 			m.of[file] = tag
 			file++
 		}
-		rule, ok := classify.Fit(classify.Fitting{Tag: tag, Model: model, Scale: classify.Scale(SigLIP), At: time.Now()},
+		rule, ok := fitRule(classify.Fitting{Tag: tag, Model: model, Scale: classify.Scale(SigLIP), At: time.Now()},
 			classify.Examples{Phrase: g.Phrase(centre)})
 		if !ok {
 			t.Fatal("no phrase rule")
@@ -85,7 +85,7 @@ func TestTheMediaCompeteByASoftmax(t *testing.T) {
 		t.Errorf("the probabilities add up to %v", sum)
 	}
 
-	res := classify.Scan(classify.Held(m.lib), set, []c.TagID{1})
+	res := scan(classify.Held(m.lib), set, []c.TagID{1})
 	right := 0
 	for file, hits := range res.Hits {
 		if len(hits) != 1 {
@@ -190,7 +190,7 @@ func (m *media) mediumQuality(res classify.Result) map[c.TagID]quality {
 func TestAIGeneratedIsToldFromIllustration(t *testing.T) {
 	for _, twin := range []float64{aiTwin, 0.95, 0.97, 0.98} {
 		m := newMediaAt(t, twin)
-		q := m.mediumQuality(classify.Scan(classify.Held(m.lib), classify.NewSet(m.rules, isMedium), nil))
+		q := m.mediumQuality(scan(classify.Held(m.lib), classify.NewSet(m.rules, isMedium), nil))
 		for i, name := range mediumNames {
 			t.Logf("twin %.2f %-13s precision %.3f recall %.3f", twin, name, q[c.TagID(i+1)].precision, q[c.TagID(i+1)].recall)
 		}
