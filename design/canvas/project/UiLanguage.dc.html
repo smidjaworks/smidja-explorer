@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings: the language, and a busy screen in Czech</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Phase 8 (ADR 0058, 0030): Czech as the second interface language, the owner's choice of 2026-12-01; on 2026-12-04 the owner decided Claude translates it, the app's text and the shipped names, names the owner gave staying as they are. Nothing built -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Drawn 2026-12-04 for phase 8 (ADR 0058, ADR 0030): Czech, translated by Claude, the app's text and the shipped names; decisions D1 to D14 below; nothing built" style="display: flex">To be agreed</x-import></div>
+
+<!-- 1. The section, in English -->
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Settings › Language, a new section in the App group, after Appearance (D1 to D3)</span>
+<div style="display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 8px; padding: 8px; border-radius: 10px; background: var(--bg)">
+<nav style="box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px" aria-label="Sections of the settings">
+<sc-for list="{{railEn}}" as="g" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" style="display: block"></x-import><sc-for list="{{g.rows}}" as="r" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" current="{{r.current}}" note="{{r.note}}" style="display: block"></x-import></sc-for></div></sc-for>
+</nav>
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px; min-width: 0; max-width: 820px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Language" style="display: block">The language of the app's own words. The names you gave, folders, tags, collections and notes, stay as you wrote them.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Language of the app <span style="color: var(--mute)">Windows is in English (United Kingdom), so the app is too.</span></span>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Same as Windows,English,Čeština" value="Same as Windows" aria-label="Language of the app"></x-import></div>
+<span style="color: var(--mute)">The change shows at once, in this window and in the tray's menu. Dates, numbers and sizes follow the language: 4 Dec 2026, 150,000, 1.2 GB.</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Translated with the app" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{translatedEn}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Never translated" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{keptEn}}" style="display: block"></x-import>
+</div>
+</div>
+<span style="color: var(--mute)">The language names are written in their own language, so each is found by someone who cannot read the other. Same as Windows reads Windows's display language at every start: Czech gives Čeština, any other gives English. The section is new because a language is looked for by its name; Appearance keeps the theme and the tile sizes.</span>
+</div>
+
+<!-- 2. The same section, in Czech -->
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. The same section after Čeština is chosen: Nastavení › Jazyk</span>
+<div style="display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 8px; padding: 8px; border-radius: 10px; background: var(--bg)" lang="cs">
+<nav style="box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px" aria-label="Oddíly nastavení">
+<sc-for list="{{railCs}}" as="g" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" style="display: block"></x-import><sc-for list="{{g.rows}}" as="r" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" current="{{r.current}}" note="{{r.note}}" style="display: block"></x-import></sc-for></div></sc-for>
+</nav>
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px; min-width: 0; max-width: 820px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Jazyk" style="display: block">Jazyk textů aplikace. Názvy, které jste zadali vy, tedy složky, štítky, kolekce a poznámky, zůstávají tak, jak jste je napsali.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Jazyk aplikace <span style="color: var(--mute)">Zvolili jste češtinu.</span></span>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Podle Windows,English,Čeština" value="Čeština" aria-label="Jazyk aplikace"></x-import></div>
+<span style="color: var(--mute)">Změna se projeví hned, v tomto okně i v nabídce ikony na hlavním panelu. Data, čísla a velikosti se řídí jazykem: 4. 12. 2026, 150 000, 1,2 GB.</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Přeloženo s aplikací" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{translatedCs}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Nikdy se nepřekládá" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{keptCs}}" style="display: block"></x-import>
+</div>
+</div>
+<span style="color: var(--mute)">The rail is about a third longer in Czech and still fits 220 px: "O aplikaci a diagnostika" is the longest row. The segmented control grows from 268 to 300 px. Formal address (vy), sentence case, as Windows writes Czech (D10).</span>
+</div>
+
+<!-- 3. A busy screen in Czech -->
+<div style="flex: 1 1 100%; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. A busy screen to check the length of the text: Browse with a search, twelve picked, the sidebar's media and the status bar, at a 1,440 px window. English first, then Czech (D14)</span>
+
+<span style="font-size: 12px; color: var(--mute)">English, as built</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--bg)">
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="harbour" key-hint="Ctrl K" style="flex: 3 1 240px; min-width: 160px; max-width: 560px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">Landscape</x-import></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto">
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="All,Media,Images,Video,Other" value="Images" aria-label="Kind of file"></x-import>
+<div style="display: flex; align-items: center; gap: 4px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Best match,Added,Changed,Name,Size" value="Best match" aria-label="Sort by"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain">More</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,Cards,List,Details" value="Grid" aria-label="View"></x-import>
+</div>
+</div>
+
+<span style="font-size: 12px; color: var(--mute)">Čeština</span>
+<div lang="cs" style="display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 10px; background: var(--bg)">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabsCs}}" value="Environments" fit="shrink" aria-label="Otevřené karty" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--panel)">
+<div style="display: flex; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-left" icon-only="{{yes}}" aria-label="Zpět"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-right" icon-only="{{yes}}" muted="{{yes}}" aria-label="Vpřed"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-up" icon-only="{{yes}}" aria-label="O složku výš"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Field" rounded="{{yes}}" aria-label="Cesta ke složce" value="D:\Refs\Environments" style="flex: 1 1 160px; min-width: 120px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Hledat" value="harbour" key-hint="Ctrl K" style="flex: 3 1 240px; min-width: 160px; max-width: 560px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">Na šířku</x-import></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto">
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Vše,Média,Obrázky,Video,Ostatní" value="Obrázky" aria-label="Druh souboru"></x-import>
+<div style="display: flex; align-items: center; gap: 4px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Nejlepší shoda,Přidáno,Změněno,Název,Velikost" value="Nejlepší shoda" aria-label="Řadit podle"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain">Další</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Mřížka,Karty,Seznam,Podrobnosti" value="Mřížka" aria-label="Zobrazení"></x-import>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Tato složka,I podsložky,Celá knihovna" default-value="I podsložky" aria-label="Kde hledat"></x-import>
+<span style="color: var(--mute)">Ve složce Environments a v jejích podsložkách odpovídá 86 souborů</span>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" style="margin-left: auto">Hledat v celé knihovně: 412</x-import>
+</div>
+<div style="display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 8px; align-items: start">
+<nav style="box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px" aria-label="Postranní panel">
+<sc-for list="{{sideCs}}" as="g" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" style="display: block"></x-import><sc-for list="{{g.rows}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" count="{{r.count}}" current="{{r.current}}" style="display: block"></x-import></sc-for></div></sc-for>
+</nav>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="Vybráno 12 souborů" detail="38,4 MB" aria-label="Výběr" style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="tag">Přidat štítky</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Kopírovat do…</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Přesunout do…</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" icon="trash">Do koše</x-import></x-import>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px 10px; padding: 8px; border-radius: 10px; background: var(--panel)">
+<sc-for list="{{tilesCs}}" as="t" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="{{t.tone}}" state="{{t.state}}" name="{{t.name}}" medium="{{t.medium}}" medium-state="{{t.mstate}}" medium-state-label="{{t.mlabel}}" style="display: block"></x-import></sc-for>
+</div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" actions="{{toastCs}}">Přesunuto 12 souborů do složky Harbours</x-import></div>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Stavový řádek" items="{{barCs}}" start="3 složky, 412 souborů, vybráno 12" end="0.9.4" style="display: block"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Where the Czech text is longer" columns="{{lenCols}}" rows="{{lenRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">Widths are estimates from Geist at 13 px, to be measured in the built UI at 1,280 and 1,440 px and at 100, 150 and 200 % scaling (phase 8's grid check). Folder and file names (Environments, harbour_dusk_04.jpg) are the owner's and stay as they are; the search word harbour is the owner's too.</span>
+</div>
+
+<!-- 4 to 7 -->
+<div style="flex: 1 1 100%; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. What changes at once, and what later (D3)</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="When a change of language shows" columns="{{whenCols}}" rows="{{whenRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">No restart is asked for. The start-up window is the only text that waits, because it shows only at a start.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Dates, numbers, sizes and counts (D4, D8)</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Formats in both languages" columns="{{fmtCols}}" rows="{{fmtRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">Through Intl for the app's language, in the one formatting module. Czech counts have four forms: one, few (2 to 4), many (fractions), other (5 and more).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. The shipped names: media, their groups, the tag kinds (D5, D6)</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Shipped names in Czech" columns="{{shipCols}}" rows="{{shipRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">A shipped medium tag is shown in Czech while it keeps its shipped name. Once you rename it, it is yours and is shown as you wrote it, in every language. The stored name and the classifier's phrase stay English; search finds either name.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. The words fixed once: the glossary (D9, D10)</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Glossary" columns="{{glCols}}" rows="{{glRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">Kept in frontend/src/i18n/README.md; every change that adds an English key adds its Czech one in the same change, with these words.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the code's side</span>
+<sc-for list="{{goSide}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, to be agreed</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="14"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2700}}'>
+class Component extends DCLogic {
+renderVals() {
+const col = (key, label, o) => Object.assign({ key, label }, o || {});
+const rows = (list) => list.map((cells, i) => ({ key: i, cells }));
+const railEn = [
+  { title: 'Library', rows: [{ label: 'Folders' }, { label: 'Files' }, { label: 'Tags' }, { label: 'Sidebar' }, { label: 'Viewer' }] },
+  { title: 'Models and work', rows: [{ label: 'Models' }, { label: 'Background work' }] },
+  { title: 'Data', rows: [{ label: 'Data and thumbnails' }, { label: 'Storage' }] },
+  { title: 'App', rows: [{ label: 'Appearance' }, { label: 'Language', current: true, note: 'new' }, { label: 'Privacy' }, { label: 'Assistants (MCP)' }, { label: 'Keyboard' }, { label: 'About and diagnostics' }] },
+];
+const railCs = [
+  { title: 'Knihovna', rows: [{ label: 'Složky' }, { label: 'Soubory' }, { label: 'Štítky' }, { label: 'Postranní panel' }, { label: 'Prohlížeč' }] },
+  { title: 'Modely a práce', rows: [{ label: 'Modely' }, { label: 'Práce na pozadí' }] },
+  { title: 'Data', rows: [{ label: 'Data a náhledy' }, { label: 'Úložiště' }] },
+  { title: 'Aplikace', rows: [{ label: 'Vzhled' }, { label: 'Jazyk', current: true }, { label: 'Soukromí' }, { label: 'Asistenti (MCP)' }, { label: 'Klávesnice' }, { label: 'O aplikaci a diagnostika' }] },
+];
+const translatedEn = [
+  { label: 'The app', value: 'Menus, buttons, messages, the keyboard help, the tray\'s menu' },
+  { label: 'Shipped names', value: 'The media the app brought (photo, sketch) and their groups, while you have not renamed them' },
+  { label: 'Formats', value: 'Dates, numbers, sizes and counts' },
+];
+const keptEn = [
+  { label: 'Your names', value: 'Files, folders, tags, collections, notes, your descriptions' },
+  { label: 'The models\' words', value: 'Tags the taggers suggest and the descriptions the model writes, in English' },
+  { label: 'Search keys', value: 'tag:, kind:, width: and the rest, so a saved view works in either language' },
+];
+const translatedCs = [
+  { label: 'Aplikace', value: 'Nabídky, tlačítka, zprávy, nápověda ke klávesnici, nabídka ikony na hlavním panelu' },
+  { label: 'Dodané názvy', value: 'Média, která aplikace přinesla (fotografie, skica), a jejich skupiny, dokud je nepřejmenujete' },
+  { label: 'Formáty', value: 'Data, čísla, velikosti a počty' },
+];
+const keptCs = [
+  { label: 'Vaše názvy', value: 'Soubory, složky, štítky, kolekce, poznámky, vaše popisy' },
+  { label: 'Slova modelů', value: 'Štítky navržené taggery a popisy, které píše model, v angličtině' },
+  { label: 'Klíče hledání', value: 'tag:, kind:, width: a další, aby uložené zobrazení fungovalo v obou jazycích' },
+];
+const tabsCs = [{ value: 'Environments', label: 'Environments' }, { value: 'Fronta', label: 'Fronta' }, { value: 'Nastavení', label: 'Nastavení' }];
+const sideCs = [
+  { title: 'Knihovna', rows: [{ label: 'Vše', count: '148 212' }, { label: 'Přidáno tento týden', count: '611' }, { label: 'Zatím bez štítků', count: '116 252' }, { label: 'Ke kontrole', count: '12' }] },
+  { title: 'Médium', rows: [{ label: 'fotografie', count: '12 480' }, { label: 'ilustrace', count: '8 210', current: true }, { label: 'skica', count: '1 904' }, { label: '3D render', count: '640' }, { label: 'snímek obrazovky', count: '312' }, { label: 'pixel art', count: '98' }] },
+  { title: 'Postavy podle série', rows: [{ label: 'Bez série', count: '1 022' }] },
+];
+const tilesCs = [
+  { name: 'harbour_dusk_04.jpg', tone: 'cool', state: 'selected', medium: 'Fotografie', mstate: 'confirmed', mlabel: 'potvrzeno' },
+  { name: 'harbour_fog.png', tone: 'warm', state: 'selected', medium: 'Umění', mstate: 'suggested', mlabel: 'navrženo' },
+  { name: 'pier_study.jpg', tone: 'cool', state: 'selected', medium: 'Umění', mstate: 'confirmed', mlabel: 'potvrzeno' },
+  { name: 'cranes_night.webp', tone: 'warm', state: 'default', medium: 'Fotografie', mstate: 'confirmed', mlabel: 'potvrzeno' },
+  { name: 'boats_sketch.png', tone: 'cool', state: 'default', medium: 'Umění', mstate: 'confirmed', mlabel: 'potvrzeno' },
+  { name: 'Screenshot 2026-11-02.png', tone: 'warm', state: 'default', medium: 'Snímek obrazovky', mstate: 'suggested', mlabel: 'navrženo' },
+];
+const toastCs = [{ label: 'Zpět' }, { label: 'Zobrazit' }];
+let k = 0;
+const S = (tone, word, detail, icon) => ({ key: 's' + (k++), tone, label: word, detail: detail || undefined, icon: icon || undefined, onOpen: () => {} });
+const barCs = [S('ok', 'Náhledy a vložená metadata', '1 204 z 3 310'), S('warn', 'Modely pozdrženy', 'program na celou obrazovku', 'pause'), S('ok', 'Pracovní proces', 'načteny 2 modely'), S('idle', 'Modelový server', 'zastaven, uvolňuje kartu'), S('danger', '37 selhalo', '', 'alert')];
+const lenCols = [col('where', 'Where', { width: 'minmax(0, 1fr)' }), col('en', 'English', { width: 'minmax(0, 1fr)' }), col('cs', 'Čeština', { width: 'minmax(0, 1.2fr)' }), col('grow', 'Longer by', { width: '90px', align: 'end', mono: true }), col('then', 'What the layout does', { width: 'minmax(0, 1.6fr)' })];
+const lenRows = rows([
+  ['The sort', 'Best match, Added, Changed, Name, Size', 'Nejlepší shoda, Přidáno, Změněno, Název, Velikost', '+40 %', 'The toolbar\'s right group wraps under the search at 1,440 px, as it does in English at 1,180 px: no new rule'],
+  ['The view', 'Grid, Cards, List, Details', 'Mřížka, Karty, Seznam, Podrobnosti', '+30 %', 'Fits'],
+  ['The strip', '86 files match in Environments and the folders below it', 'Ve složce Environments a v jejích podsložkách odpovídá 86 souborů', '+15 %', 'Wraps to a second line under 1,100 px, as the English one under 960 px'],
+  ['The selection bar', 'Add tags, Copy to…, Move to…, Send to the recycle bin', 'Přidat štítky, Kopírovat do…, Přesunout do…, Do koše', '−5 %', '"Do koše" is shorter than English; fits'],
+  ['The status bar', 'Thumbnails and embedded metadata', 'Náhledy a vložená metadata', '−10 %', 'The segments shorten their detail first, as today'],
+  ['Medium badge on a tile', 'Screenshot', 'Snímek obrazovky', '+60 %', 'Truncates with the whole word in the tooltip, as a long tag does; the tile\'s width is the limit'],
+  ['Settings rail', 'About and diagnostics', 'O aplikaci a diagnostika', '+15 %', 'Fits 220 px'],
+]);
+const whenCols = [col('what', 'What', { width: 'minmax(0, 1.2fr)' }), col('when', 'When', { width: 'minmax(0, 1fr)' })];
+const whenRows = rows([
+  ['Everything in the window', 'At once'],
+  ['Dates, numbers, sizes, counts', 'At once'],
+  ['Shipped media and their groups', 'At once: sidebar, badges, filters'],
+  ['The tray\'s menu and its tooltip', 'At once: Go builds the menu again'],
+  ['The window\'s title in the taskbar', 'At once'],
+  ['Windows notifications', 'From the next one'],
+  ['The start-up window (boards 16, 44)', 'At the next start'],
+  ['Windows\'s own dialogs: Choose a folder, Save as', 'Always Windows\'s language'],
+  ['The installer and uninstaller', 'Windows\'s language, when run (board 121)'],
+  ['The logs, exports, rl and MCP', 'Never: English and codes'],
+]);
+const fmtCols = [col('what', 'What', { width: 'minmax(0, 0.9fr)' }), col('en', 'English', { width: 'minmax(0, 1fr)', mono: true }), col('cs', 'Čeština', { width: 'minmax(0, 1fr)', mono: true })];
+const fmtRows = rows([
+  ['Short date', '4 Dec 2026', '4. 12. 2026'],
+  ['Long date', '4 December 2026', '4. prosince 2026'],
+  ['Day and month', '26 Nov', '26. 11.'],
+  ['Time', '14:31', '14:31'],
+  ['Number', '150,000', '150 000'],
+  ['Size', '1.2 GB', '1,2 GB'],
+  ['Per cent', '41%', '41 %'],
+  ['1 file', '1 file', '1 soubor'],
+  ['3 files', '3 files', '3 soubory'],
+  ['12 files', '12 files', '12 souborů'],
+  ['1.5 GB of files', '1.5 GB', '1,5 GB'],
+]);
+const shipCols = [col('kind', 'What', { width: 'minmax(0, 0.8fr)' }), col('en', 'Stored, English', { width: 'minmax(0, 1fr)' }), col('cs', 'Shown in Czech', { width: 'minmax(0, 1fr)' })];
+const shipRows = rows([
+  ['Medium tag', 'photo', 'fotografie'],
+  ['Medium tag', 'illustration', 'ilustrace'],
+  ['Medium tag', 'sketch', 'skica'],
+  ['Medium tag', '3D render', '3D render'],
+  ['Medium tag', 'screenshot', 'snímek obrazovky'],
+  ['Medium tag', 'pixel art', 'pixel art'],
+  ['Medium group', 'Photo, Art', 'Fotografie, Umění'],
+  ['Medium group', 'AI-generated, Screenshot', 'Generováno AI, Snímek obrazovky'],
+  ['Tag kind', 'General, Character, Series', 'Obecné, Postava, Série'],
+  ['Tag kind', 'Artist, Medium, Subject', 'Autor, Médium, Námět'],
+  ['Tag kind', 'Person, Meta', 'Osoba, Meta'],
+  ['Renamed by you', 'pencil sketch', 'pencil sketch'],
+]);
+const glCols = [col('en', 'English', { width: 'minmax(0, 1fr)' }), col('cs', 'Čeština', { width: 'minmax(0, 1fr)' })];
+const glRows = rows([
+  ['library', 'knihovna'],
+  ['library folder', 'složka knihovny'],
+  ['tag, to tag', 'štítek, označit štítkem'],
+  ['thumbnail', 'náhled'],
+  ['suggestion, review', 'návrh, kontrola'],
+  ['look-alike', 'podobný obrázek'],
+  ['duplicate', 'duplikát'],
+  ['recycle bin', 'koš'],
+  ['data folder', 'datová složka'],
+  ['the worker', 'pracovní proces'],
+  ['the tray', 'ikona na hlavním panelu'],
+  ['Undo', 'Zpět'],
+]);
+const rules = [
+  { n: '1', text: 'Every word the app writes is in the catalogue in both languages; a missing Czech key fails the type check, as ADR 0030 set up.' },
+  { n: '2', text: 'Names the owner gave are never translated: files, folders, tags, aliases, collections, notes, the owner\'s descriptions, source text.' },
+  { n: '3', text: 'A shipped name is shown translated only while it is the shipped name; renamed, it is the owner\'s.' },
+  { n: '4', text: 'The models\' words stay as written: the taggers\' names and the model\'s descriptions, in English.' },
+  { n: '5', text: 'Search keys and values are the same syntax in every language; chips say them in the app\'s language.' },
+  { n: '6', text: 'Go sends codes and values, never sentences; the tray\'s menu is the one text Go shows, and it takes its words from the UI\'s catalogue at a change of language.' },
+  { n: '7', text: 'A control sizes to its text or truncates with the whole text as its tooltip; no width is set for English.' },
+  { n: '8', text: 'Logs, the export\'s file, rl and MCP stay English: they are read by tools and by whoever fixes a bug.' },
+];
+const goSide = [
+  { n: '1', text: 'frontend/src/i18n/cs.ts of the catalogue\'s type; the plural type takes the forms of each language (one, few, many, other for Czech), checked against Intl.PluralRules in the catalogue test.' },
+  { n: '2', text: 'Settings: language = system | en | cs, read before the first screen (ADR 0030); Same as Windows from Platform\'s display language.' },
+  { n: '3', text: 'The tray: SetTrayText(labels) from the UI at start and at a change; Go keeps no sentences of its own.' },
+  { n: '4', text: 'Shipped medium tags: a shipped key on the tag row (a migration pair) that a rename clears; the UI shows the translation by that key. Search folds both names.' },
+  { n: '5', text: 'The installer\'s two languages are NSIS language files (board 121), not the catalogue.' },
+  { n: '6', text: 'No library: t() as it is; the formatting module takes the language from the setting.' },
+];
+const decide = [
+  { n: 'D1', text: 'Where the choice lives: (a) a Language section in the App group after Appearance; (b) a row in Appearance; (c) the first-run window as well.', rec: '(a), found by its name; (c) not needed while Same as Windows is the default.' },
+  { n: 'D2', text: 'The choices: Same as Windows (the default, ADR 0030), English, Čeština, each language named in itself.', rec: 'yes.' },
+  { n: 'D3', text: 'A change shows at once everywhere, the tray\'s menu too; or the app asks for a restart.', rec: 'at once: the catalogue is already read by key at every render; the tray\'s menu is built again.' },
+  { n: 'D4', text: 'Dates, numbers and sizes follow (a) the app\'s language; or (b) Windows\'s regional format.', rec: '(a): one setting, and a Czech text with English dates reads wrong.' },
+  { n: 'D5', text: 'The shipped medium tags and groups shown in Czech while unrenamed; the stored name and the classifier\'s phrase stay English; search finds either name.', rec: 'yes, as the owner decided; renaming one makes it the owner\'s.' },
+  { n: 'D6', text: 'Tag kinds (Character, Artist) are the app\'s words, translated; search keys (kind:character) stay English.', rec: 'yes, as board 114 kept width: English.' },
+  { n: 'D7', text: 'The taggers\' tag names and the model\'s descriptions: (a) stay English; (b) tag names through a shipped dictionary; (c) the describer asked to write Czech.', rec: '(a) now: the vocabularies are English, and search by meaning is tuned on English text. (c) later, as a setting of the describer.' },
+  { n: 'D8', text: 'Czech plurals with four forms in the catalogue\'s type, one test over all keys.', rec: 'yes.' },
+  { n: 'D9', text: 'Claude translates, with a fixed glossary in the i18n README; each later change adds its Czech keys in the same change.', rec: 'yes; the owner reads the glossary and section 3 once.' },
+  { n: 'D10', text: 'Formal address (vy) and sentence case; or informal (ty).', rec: 'formal, as Windows and most Czech software write.' },
+  { n: 'D11', text: 'Names in lists sorted with Czech rules (ch after h, č after c); or the library\'s order as today.', rec: 'the library\'s order for now (ADR 0030 leaves it open); Czech order later if it is missed.' },
+  { n: 'D12', text: 'rl and MCP answer in English whatever the window\'s language.', rec: 'yes: their readers are tools and assistants.' },
+  { n: 'D13', text: 'The installer in English and Czech, from Windows\'s language, without a language dialog (board 121).', rec: 'yes.' },
+  { n: 'D14', text: 'The layout rule: text may grow by 40 % (ADR 0030 says a third); every board is checked once with the Czech text.', rec: 'yes: the sort line grows by 40 %.' },
+];
+return { yes: true, railEn, railCs, translatedEn, keptEn, translatedCs, keptCs, tabsCs, sideCs, tilesCs, toastCs, barCs, lenCols, lenRows, whenCols, whenRows, fmtCols, fmtRows, shipCols, shipRows, glCols, glRows, rules, goSide, decide };
+}
+}
+</script>
+</body>
+</html>

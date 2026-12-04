@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The installer and uninstall</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+/* Windows's own look for the NSIS wizard: these pages are drawn by NSIS, not by the app, so they are not made of the design system */
+.win{box-sizing:border-box;width:100%;max-width:520px;border-radius:6px;background:#f0f0f0;box-shadow:0 0 0 1px #b4b4b4,0 6px 18px rgba(0,0,0,.14);font-family:'Segoe UI',system-ui,sans-serif;font-size:12px;line-height:17px;color:#1a1a1a;overflow:hidden;display:flex;flex-direction:column}
+.win-title{display:flex;align-items:center;gap:8px;height:30px;padding:0 0 0 10px;background:#ffffff;border-bottom:1px solid #e0e0e0}
+.win-title span:first-of-type{flex:1}
+.win-x{width:44px;height:30px;display:flex;align-items:center;justify-content:center;color:#444}
+.win-head{display:flex;align-items:center;gap:12px;padding:10px 14px;background:#ffffff;border-bottom:1px solid #d6d6d6}
+.win-head b{display:block;font-weight:600}
+.win-body{flex:1;min-height:230px;padding:14px 22px;display:flex;flex-direction:column;gap:10px}
+.win-side{display:grid;grid-template-columns:150px minmax(0,1fr);min-height:300px;background:#ffffff}
+.win-side>div:first-child{background:linear-gradient(180deg,#151515,#3a3a3a);display:flex;align-items:flex-end;padding:14px}
+.win-side>div:last-child{padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.win-side h3{margin:0;font-size:16px;line-height:21px;font-weight:600}
+.win-foot{display:flex;align-items:center;gap:6px;padding:10px 12px;border-top:1px solid #d6d6d6}
+.win-brand{flex:1;color:#8a8a8a;font-size:11px}
+.win-btn{min-width:74px;padding:3px 10px;border-radius:4px;background:#fdfdfd;box-shadow:0 0 0 1px #b8b8b8;text-align:center}
+.win-btn.def{box-shadow:0 0 0 2px #1f5fbf}
+.win-btn.off{color:#9a9a9a}
+.win-field{display:flex;gap:6px;align-items:center}
+.win-field span:first-child{flex:1;padding:3px 6px;background:#fff;box-shadow:0 0 0 1px #b8b8b8;font-family:Consolas,monospace;font-size:11px}
+.win-check{display:flex;gap:8px;align-items:flex-start}
+.win-check i{flex:none;width:13px;height:13px;margin-top:2px;background:#fff;box-shadow:0 0 0 1px #6a6a6a;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:10px;line-height:13px}
+.win-bar{height:14px;background:#e6e6e6;box-shadow:0 0 0 1px #bcbcbc;overflow:hidden}
+.win-bar span{display:block;height:14px;background:#06b025}
+.win-log{height:96px;overflow:hidden;padding:4px 6px;background:#fff;box-shadow:0 0 0 1px #b8b8b8;font-family:Consolas,monospace;font-size:11px;line-height:15px;color:#333}
+.win-mute{color:#5a5a5a}
+.ss{background:#0063b1;color:#fff;max-width:520px;box-sizing:border-box;padding:22px 26px;font-family:'Segoe UI',system-ui,sans-serif;display:flex;flex-direction:column;gap:12px;border-radius:4px}
+.ss h3{margin:0;font-size:22px;font-weight:300;line-height:28px}
+.ss u{color:#fff}
+.ss-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+.ss-btn{padding:5px 16px;background:#fff;color:#000;font-size:12px}
+.ss-btn.alt{background:transparent;color:#fff;box-shadow:0 0 0 1px #fff}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Phase 8 (ADR 0058): the Windows installer, from the NSIS template Wails v3.1.0 ships (build_assets/windows/nsis/project.nsi.tmpl: MUI pages Welcome, Directory, InstFiles, Finish; uninstall InstFiles; per-user or per-machine). The owner's decision of 2026-12-04: unsigned for now, signing a later item. Uninstall keeps the data folder unless asked. Nothing built -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Drawn 2026-12-04 for phase 8 (ADR 0058): the NSIS installer Wails v3 makes, unsigned for now; uninstall keeps the data folder unless asked; decisions D1 to D14 below; nothing built" style="display: flex">To be agreed</x-import></div>
+
+<div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">How to read this board</span>
+<span style="color: var(--mute)">The installer and uninstaller are NSIS's Modern UI pages, drawn by Windows, not by the app: they are shown here in Windows's look, not with the design system, and their words come from NSIS's language files in English and Czech (board 119 D13). The app's name is a stand-in, "Reference library", until the owner gives it (ADR 0058). [YOU] is the Windows user's folder.</span>
+</div>
+
+<!-- Row 1: before and install pages -->
+<div style="flex: 1 1 100%; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">0. Unsigned: Windows warns first (D2)</span>
+<div class="ss"><h3>Windows protected your PC</h3><span>Microsoft Defender SmartScreen prevented an unrecognised app from starting. Running this app might put your PC at risk.</span><span><u>More info</u></span><span style="opacity: .85">App: reflib-1.0.0-amd64-installer.exe<br>Publisher: Unknown publisher</span><div class="ss-foot"><span class="ss-btn alt">Run anyway</span><span class="ss-btn">Don't run</span></div></div>
+<span style="color: var(--mute)">Windows's page, shown after More info. Until the installer is signed, the release page and the README say to press More info, then Run anyway, and give the SHA-256 to compare. An update the app downloads itself is not marked as from the internet, so it does not meet this page.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Welcome</span>
+<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>Reference library 1.0.0 Setup</span><span class="win-x">✕</span></div>
+<div class="win-side"><div><span style="width: 48px; height: 48px; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 8px #151515"></span></div><div><h3>Welcome to Reference library 1.0.0 Setup</h3><span>This installs Reference library for you only, without asking for an administrator.</span><span>Your pictures are never changed by installing. The app keeps its library in a data folder of its own, chosen at the first start.</span><span>Click Next to continue.</span></div></div>
+<div class="win-foot"><span class="win-brand">Reference library 1.0.0</span><span class="win-btn def">Next &gt;</span><span class="win-btn">Cancel</span></div></div>
+<span style="color: var(--mute)">MUI_PAGE_WELCOME with its text replaced. The left picture is the app's icon on ink (164 × 314 at 100 %, also at 150 and 200 %).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Where to install (D1, D4)</span>
+<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>Reference library 1.0.0 Setup</span><span class="win-x">✕</span></div>
+<div class="win-head"><div style="flex: 1"><b>Choose Install Location</b><span class="win-mute">Choose the folder in which to install Reference library.</span></div><span style="width: 32px; height: 32px; border-radius: 7px; background: #fff; box-shadow: inset 0 0 0 6px #151515"></span></div>
+<div class="win-body"><span>The program's files go here. Your library, thumbnails and models are kept elsewhere and are not moved.</span><span class="win-mute">Destination Folder</span><div class="win-field"><span>C:\Users\[YOU]\AppData\Local\Programs\Reference library</span><span class="win-btn">Browse…</span></div><span class="win-mute">Space required: 96.4 MB<br>Space available: 412.0 GB</span></div>
+<div class="win-foot"><span class="win-brand">Reference library 1.0.0</span><span class="win-btn">&lt; Back</span><span class="win-btn def">Next &gt;</span><span class="win-btn">Cancel</span></div></div>
+<span style="color: var(--mute)">MUI_PAGE_DIRECTORY. The per-user folder by default, as Wails's template does with the user scope.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Shortcuts and starting with Windows (D5, D6)</span>
+<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>Reference library 1.0.0 Setup</span><span class="win-x">✕</span></div>
+<div class="win-head"><div style="flex: 1"><b>Choose Components</b><span class="win-mute">Choose what Setup adds besides the program.</span></div><span style="width: 32px; height: 32px; border-radius: 7px; background: #fff; box-shadow: inset 0 0 0 6px #151515"></span></div>
+<div class="win-body"><div class="win-check"><i>✓</i><span>A shortcut in the Start menu</span></div><div class="win-check"><i></i><span>A shortcut on the desktop</span></div><div class="win-check"><i></i><span>Start with Windows, in the tray<br><span class="win-mute">The same choice as in the app's Settings › Background work; change it there later.</span></span></div><div class="win-check"><i>✓</i><span>rl, the command line, on the PATH for you<br><span class="win-mute">For rl mcp and scripts (ADR 0028).</span></span></div></div>
+<div class="win-foot"><span class="win-brand">Reference library 1.0.0</span><span class="win-btn">&lt; Back</span><span class="win-btn def">Install</span><span class="win-btn">Cancel</span></div></div>
+<span style="color: var(--mute)">MUI_PAGE_COMPONENTS, added to the template. The Start menu shortcut cannot be left out: it is how the uninstaller is found too.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. The app is running (D7)</span>
+<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>Reference library 1.0.0 Setup</span><span class="win-x">✕</span></div>
+<div class="win-body" style="min-height: 0; flex-direction: row; gap: 12px; background: #fff"><span style="flex: none; width: 28px; height: 28px; border-radius: 50%; background: #1f5fbf; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700">i</span><span>Reference library is running, perhaps only in the tray. Setup asks it to close: it finishes what it is writing and quits.</span></div>
+<div class="win-foot"><span class="win-brand"></span><span class="win-btn def">Close it and go on</span><span class="win-btn">Cancel</span></div></div>
+<span style="color: var(--mute)">Before the first page, when the single-instance lock is held. The request goes over the app's pipe, as the tray's Quit; Setup waits until the lock is free, at most a minute, then says it could not close it.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Installing</span>
+<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>Reference library 1.0.0 Setup</span><span class="win-x">✕</span></div>
+<div class="win-head"><div style="flex: 1"><b>Installing</b><span class="win-mute">Please wait while Reference library is being installed.</span></div><span style="width: 32px; height: 32px; border-radius: 7px; background: #fff; box-shadow: inset 0 0 0 6px #151515"></span></div>
+<div class="win-body"><span>Extract: rlworker.exe</span><div class="win-bar"><span style="width: 58%"></span></div><div class="win-log">Output folder: C:\Users\[YOU]\AppData\Local\Programs\Reference library<br>Extract: reflib.exe<br>Extract: rl.exe<br>Extract: libvips-42.dll<br>Extract: rlworker.exe<br></div></div>
+<div class="win-foot"><span class="win-brand">Reference library 1.0.0</span><span class="win-btn off">&lt; Back</span><span class="win-btn off">Next &gt;</span><span class="win-btn off">Cancel</span></div></div>
+<span style="color: var(--mute)">MUI_PAGE_INSTFILES as the template: the details shown. WebView2 is checked first; on Windows 11 it is always there.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Finished</span>
+<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>Reference library 1.0.0 Setup</span><span class="win-x">✕</span></div>
+<div class="win-side"><div><span style="width: 48px; height: 48px; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 8px #151515"></span></div><div><h3>Reference library is installed</h3><span>It is in the Start menu. The first start asks where to keep your library (board 14).</span><div class="win-check"><i>✓</i><span>Start Reference library now</span></div><div class="win-check"><i></i><span>Show the licences of the parts it ships</span></div></div></div>
+<div class="win-foot"><span class="win-brand">Reference library 1.0.0</span><span class="win-btn off">&lt; Back</span><span class="win-btn def">Finish</span><span class="win-btn off">Cancel</span></div></div>
+<span style="color: var(--mute)">MUI_PAGE_FINISH with a run box. The licences open THIRD-PARTY-NOTICES.md from the program folder; the same list is in About › Licences.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. Over an installed version (D10)</span>
+<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>Reference library 1.1.0 Setup</span><span class="win-x">✕</span></div>
+<div class="win-side"><div><span style="width: 48px; height: 48px; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 8px #151515"></span></div><div><h3>Update Reference library to 1.1.0</h3><span>Version 1.0.0 is installed in C:\Users\[YOU]\AppData\Local\Programs\Reference library. Setup replaces it there and keeps your choices.</span><span>Your library is copied before the app updates it, at its next start.</span></div></div>
+<div class="win-foot"><span class="win-brand">Reference library 1.1.0</span><span class="win-btn def">Update</span><span class="win-btn">Cancel</span></div></div>
+<span style="color: var(--mute)">Run by hand over an install: no folder or component pages. Run by the app (board 120), /S /UPDATE shows only the small progress window. An older installer over a newer install says so and stops.</span>
+</div>
+
+</div>
+
+<!-- Row 2: uninstall -->
+<div style="flex: 1 1 100%; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">8. In Windows: Settings › Apps (D11)</span>
+<div style="box-sizing: border-box; max-width: 520px; padding: 10px 14px; border-radius: 6px; background: #fbfbfb; box-shadow: 0 0 0 1px #d6d6d6; font-family: 'Segoe UI', system-ui, sans-serif; font-size: 12px; display: flex; align-items: center; gap: 12px"><span style="width: 28px; height: 28px; border-radius: 6px; background: #fff; box-shadow: inset 0 0 0 5px #151515"></span><span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 13px">Reference library</span><span style="color: #5a5a5a">1.0.0 · Reference library · 04/12/2026</span></span><span style="color: #5a5a5a">96.4 MB</span><span style="padding: 0 6px">···</span></div>
+<span style="color: var(--mute)">Name, version, publisher, date and size in the per-user uninstall key; Uninstall in its menu runs the uninstaller. The size is the program only: the data folder and the models are not counted, since they stay.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">9. Uninstall: what goes, what stays (D8, D9)</span>
+<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>Reference library Uninstall</span><span class="win-x">✕</span></div>
+<div class="win-head"><div style="flex: 1"><b>Uninstall Reference library</b><span class="win-mute">Remove Reference library from your computer.</span></div><span style="width: 32px; height: 32px; border-radius: 7px; background: #fff; box-shadow: inset 0 0 0 6px #151515"></span></div>
+<div class="win-body"><span>The program is removed. Your pictures are never touched.</span><span>Your library stays unless you tick it below, so installing again finds it as you left it.</span>
+<div class="win-check"><i></i><span>Also remove the library: tags, answers, thumbnails, search data and logs (3.8 GB)<br><span class="win-mute">The data folder C:\Users\[YOU]\AppData\Local\reflib</span></span></div>
+<div class="win-check"><i></i><span>Also remove the downloaded models and the GPU pack (14.2 GB)<br><span class="win-mute">The models folder D:\Models\reflib; they can be downloaded again</span></span></div>
+</div>
+<div class="win-foot"><span class="win-brand">Reference library 1.0.0</span><span class="win-btn">Cancel</span><span class="win-btn def">Uninstall</span></div></div>
+<span style="color: var(--mute)">MUI_UNPAGE_COMPONENTS-like page added before the template's UNPAGE_INSTFILES. Both boxes start empty. The folders and sizes are read from the app's settings file at uninstall; a folder that is not there is not offered.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">10. Ticked: one more question</span>
+<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>Reference library Uninstall</span><span class="win-x">✕</span></div>
+<div class="win-body" style="min-height: 0; flex-direction: row; gap: 12px; background: #fff"><span style="flex: none; width: 28px; height: 28px; border-radius: 50%; background: #c42b1c; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700">!</span><span>Remove the library for good? Its tags, your answers to suggestions, collections and notes cannot be brought back, unless you have an export. The library's files are deleted, not sent to the recycle bin (3.8 GB).</span></div>
+<div class="win-foot"><span class="win-brand"></span><span class="win-btn">Keep the library</span><span class="win-btn def">Remove it</span></div></div>
+<span style="color: var(--mute)">Only when the first box is ticked. The focus starts on Keep the library. The models alone are not asked again.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">11. Uninstalled</span>
+<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>Reference library Uninstall</span><span class="win-x">✕</span></div>
+<div class="win-head"><div style="flex: 1"><b>Uninstallation Complete</b><span class="win-mute">Uninstall was completed successfully.</span></div><span style="width: 32px; height: 32px; border-radius: 7px; background: #fff; box-shadow: inset 0 0 0 6px #151515"></span></div>
+<div class="win-body"><div class="win-log">Remove folder: C:\Users\[YOU]\AppData\Local\Programs\Reference library<br>Remove shortcut: Start menu\Reference library.lnk<br>Remove: rl from the PATH<br>Remove: start with Windows<br>Kept: C:\Users\[YOU]\AppData\Local\reflib<br>Kept: D:\Models\reflib</div><span>Your library was kept in C:\Users\[YOU]\AppData\Local\reflib. Installing again uses it.</span></div>
+<div class="win-foot"><span class="win-brand">Reference library 1.0.0</span><span class="win-btn def">Close</span></div></div>
+<span style="color: var(--mute)">The kept folders are named in the log and in the last line, so the owner knows where the library is.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">What the installer writes, and what uninstall takes away</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="What the installer writes" columns="{{whatCols}}" rows="{{whatRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the build's side</span>
+<sc-for list="{{buildSide}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, to be agreed</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="14"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2700}}'>
+class Component extends DCLogic {
+renderVals() {
+const col = (key, label, o) => Object.assign({ key, label }, o || {});
+const rows = (list) => list.map((cells, i) => ({ key: i, cells }));
+const whatCols = [col('what', 'What', { width: 'minmax(0, 1.2fr)' }), col('where', 'Where', { width: 'minmax(0, 1.4fr)' }), col('un', 'At uninstall', { width: 'minmax(0, 1fr)' })];
+const whatRows = rows([
+  ['The program: reflib.exe, rl.exe, rlworker.exe, libvips, the notices', '%LOCALAPPDATA%\\Programs\\Reference library', 'Removed'],
+  ['The Start menu shortcut; the desktop one if ticked', 'Your Start menu and desktop', 'Removed'],
+  ['The uninstall entry', 'HKCU\\…\\Uninstall\\Reference library', 'Removed'],
+  ['rl on the PATH, if ticked', 'Your user PATH', 'Removed'],
+  ['Start with Windows, if ticked or set in the app', 'HKCU\\…\\Run', 'Removed'],
+  ['WebView2\'s cache of the window', '%APPDATA%\\reflib.exe', 'Removed (the template\'s line)'],
+  ['The data folder: library.db, thumbs.db, vectors.db, logs, scratch', 'Chosen at the first start', 'Kept, unless ticked'],
+  ['The models folder: models and the GPU pack', 'Chosen in Settings › Models', 'Kept, unless ticked'],
+  ['Your pictures and library folders', 'Wherever they are', 'Never touched'],
+]);
+const rules = [
+  { n: '1', text: 'Installing never asks for an administrator: one user, one install, in the user\'s own folders.' },
+  { n: '2', text: 'Installing and uninstalling never touch a picture or a library folder.' },
+  { n: '3', text: 'The data folder and the models folder stay unless their box is ticked; the library\'s box asks once more.' },
+  { n: '4', text: 'Removing them deletes only the app\'s own files by name (the databases, their copies, logs, scratch, stand-ins, models, the pack), never the folder\'s other contents; a folder left empty is removed.' },
+  { n: '5', text: 'The app is closed through its pipe before files are replaced; never killed while it writes.' },
+  { n: '6', text: 'The first start after installing is board 14\'s: where the data folder is, or the one found from before.' },
+  { n: '7', text: 'Unsigned for now: the release gives the SHA-256 of each file, and signing is a later item of phase 8.' },
+];
+const buildSide = [
+  { n: '1', text: 'build/windows/nsis/project.nsi from Wails v3.1.0\'s template, with WAILS_INSTALL_SCOPE=user, the Components page, the uninstall page and English and Czech MUI language files; wails3 task windows:installer.' },
+  { n: '2', text: 'NSIS 3 (zlib/libpng licence) as a build tool only, not shipped; a row in docs/build.md.' },
+  { n: '3', text: 'The uninstaller reads the data and models folders from the app\'s settings file, the one file outside library.db that names them.' },
+  { n: '4', text: 'The release: the installer, the portable zip, SHA256SUMS and its signature (board 120 D4), from one task.' },
+  { n: '5', text: 'The signing lines stay commented in project.nsi (!finalize signtool) until a certificate exists.' },
+  { n: '6', text: 'Checked on a clean Windows 11 machine: install, update, uninstall keeping the library, install again finding it (the plan\'s Done when).' },
+];
+const decide = [
+  { n: 'D1', text: 'Install for (a) the current user only, in %LOCALAPPDATA%\\Programs, no administrator; (b) every user, in Program Files, with an administrator; (c) a choice page.', rec: '(a): updates then need no administrator (board 120 D15), and the data folder is per user anyway.' },
+  { n: 'D2', text: 'Unsigned for now, as the owner decided: the SmartScreen page is met once, at the first install; the release page says how to pass it and gives the SHA-256.', rec: 'yes; signing stays a later item of phase 8.' },
+  { n: 'D3', text: 'A licence page to agree to: (a) none, since MIT asks for no agreement, the notices shown on the last page and in About; (b) the MIT text with I agree.', rec: '(a): models\' licences are accepted one by one in the app, where they apply.' },
+  { n: 'D4', text: 'The folder page kept, with the per-user folder as the default.', rec: 'yes: some keep programs on another drive.' },
+  { n: 'D5', text: 'The components page: Start menu (always), desktop (off), start with Windows (off), rl on the PATH (on).', rec: 'yes; the template puts a desktop shortcut without asking, which this replaces.' },
+  { n: 'D6', text: 'The data folder is not asked by the installer; the first start does, as today (board 14).', rec: 'yes: one place for it, also for the portable copy.' },
+  { n: 'D7', text: 'A running app is asked to quit over its pipe; or Setup tells the owner to quit it.', rec: 'over the pipe: the tray app is easy to forget.' },
+  { n: 'D8', text: 'Uninstall offers two boxes, the library and the models, both empty; or one box for both.', rec: 'two: the models are large and come back by download, the library does not.' },
+  { n: 'D9', text: 'Removing the library deletes for good, after one more question; or sends it to the recycle bin.', rec: 'for good, the app\'s own files by name only: gigabytes of thumbnails would pass the bin\'s size and Windows would delete them anyway, without saying so. ADR 0033 is about the owner\'s files; these are the app\'s.' },
+  { n: 'D10', text: 'The same installer updates: over an install it shows one Update page, and /S /UPDATE for the app\'s own update.', rec: 'yes.' },
+  { n: 'D11', text: 'The publisher in Windows\'s Apps list: the app\'s name, or the owner\'s name.', rec: 'the app\'s name, until the owner says otherwise.' },
+  { n: 'D12', text: 'The portable zip stays as a second download beside the installer.', rec: 'yes: for a USB drive and for trying it without installing.' },
+  { n: 'D13', text: 'The installer\'s language from Windows\'s language (English or Czech), no language dialog.', rec: 'yes (board 119 D13).' },
+  { n: 'D14', text: 'Any CUDA or cuDNN file inside the installer: none. The GPU pack comes only from NVIDIA\'s own addresses after the owner accepts their licence in the app; no mirror (the owner, 2026-12-04).', rec: 'yes; NVIDIA\'s terms for fetching them for another user are read before the release.' },
+];
+return { yes: true, whatCols, whatRows, rules, buildSide, decide };
+}
+}
+</script>
+</body>
+</html>

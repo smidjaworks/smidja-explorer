@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Updates: checking, what is new, installing</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+.mono{font-family: 'Geist Mono', monospace; font-size: 12px}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2800px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Phase 8 (ADR 0058): updates from GitHub Releases of this repository, the owner's decision of 2026-12-04: checked only when asked or at most once a day while a setting allows, what is new shown, installed only with the owner's agreement per update; the address empty (off) until the repository is public with the app's name. Nothing built -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Drawn 2026-12-04 for phase 8 (ADR 0058): GitHub Releases, checked when asked or once a day, installed only when agreed; decisions D1 to D15 below; nothing built" style="display: flex">To be agreed</x-import></div>
+
+<!-- 1. Settings › About and diagnostics: the Updates part -->
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Settings › About and diagnostics: a part Updates at the top, beside the version (D1, D2)</span>
+<div style="display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: 10px; background: var(--bg)">
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px; max-width: 820px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="About and diagnostics" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Updates" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Version 1.0.0 <span style="color: var(--mute)">Checked today at 09:12: this is the newest version.</span></span>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Check for updates</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Look for updates <span style="color: var(--mute)">Only GitHub is asked, for the releases of this app. Nothing about your library is sent.</span></span>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="When I ask,Once a day" value="When I ask" aria-label="Look for updates"></x-import></div>
+<span style="color: var(--mute)">An update is installed only when you agree to it. Each check is listed in Privacy › Sent.</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="App" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{about}}" style="display: block"></x-import>
+<span style="color: var(--mute)">The rest of the section is board 17 as built.</span>
+</div>
+</div>
+<span style="color: var(--mute)">A part of the section that already shows the version, not a section of its own: there is one button and one choice. The row's line says the last result in words: newest, found, skipped, or why the check failed.</span>
+</div>
+
+<!-- 2. The found update -->
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. A newer version was found (D5 to D8)</span>
+<div style="display: flex; justify-content: center; padding: 16px; border-radius: 8px; background: var(--bg)">
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Version 1.1.0 is available" confirm="Install" cancel="Later" width="{{dialogWidth}}" style="display: block"><span style="display: flex; flex-direction: column; gap: 14px">
+<x-import component-from-global-scope="AtelierPaper.Facts" items="{{found}}" columns="{{three}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="What's new" style="display: block"></x-import>
+<span style="display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow: auto; padding: 10px 12px; border-radius: 8px; background: var(--raised)">
+<span style="font-weight: 600">New</span>
+<sc-for list="{{notesNew}}" as="n" hint-placeholder-count="3"><span>· {{n.t}}</span></sc-for>
+<span style="font-weight: 600">Fixed</span>
+<sc-for list="{{notesFixed}}" as="n" hint-placeholder-count="2"><span>· {{n.t}}</span></sc-for>
+</span>
+<span style="color: var(--mute)">Install downloads it, checks it and asks once more before the app restarts. Your library stays; the database is copied before it is updated.</span>
+<span style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Skip this version</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Open the release page</x-import></span>
+</span></x-import>
+</div>
+<span style="color: var(--mute)">Two actions in the foot, as every Dialog; Skip this version is a plain button in the body, as board 44 puts its other choices. The notes are the release's text in a small subset: headings, lists, emphasis; links are shown as text, and the release page opens in the browser. Later closes it and asks again at the next check; Skip this version stays skipped until a newer one comes.</span>
+</div>
+
+<!-- States -->
+<div style="flex: 1 1 100%; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Checking</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 160px">Version 1.0.0 <span style="color: var(--mute)">Asking GitHub…</span></span><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm" disabled="{{yes}}">Check for updates</x-import></div>
+<span style="color: var(--mute)">A few seconds; the button is held while it runs. Nothing else changes.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Found while checking once a day (D3)</span>
+<x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" items="{{barFound}}" start="3 folders, 412 files" end="1.0.0" style="display: block"></x-import>
+<span style="color: var(--mute)">Not a dialog over your work: a quiet segment of the status bar, and the About row says the same. A press opens the dialog of 2. A skipped version shows nothing.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Downloading: a line on the Queue (D9)</span>
+<x-import component-from-global-scope="AtelierPaper.JobCard" name="Download of version 1.1.0" state="working" status="Downloading" count="21 of 48 MB" value="21" max="48" actions="{{dlActions}}" style="display: block"></x-import>
+<span style="color: var(--mute)">As a model's download: on the Queue and the status bar, paused and resumed, never held by the governor. Stop throws the part away.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Checking the download (D4)</span>
+<x-import component-from-global-scope="AtelierPaper.JobCard" name="Download of version 1.1.0" state="working" status="Checking" now="SHA-256 and the release's signature" value="48" max="48" style="display: block"></x-import>
+<span style="color: var(--mute)">The file's SHA-256 against the release's list, and that list's signature against the key built into this app. A file that fails is deleted and never run.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. Ready: the second agreement, to restart (D10)</span>
+<div style="display: flex; justify-content: center; padding: 16px; border-radius: 8px; background: var(--bg)">
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Version 1.1.0 is ready to install" confirm="Restart and install" cancel="Not now" style="display: block; width: 520px"><span style="display: flex; flex-direction: column; gap: 10px"><span>The app closes, installs it and starts again, in about a minute. Background work goes on after the restart.</span><x-import component-from-global-scope="AtelierPaper.Banner" tone="info" title="An export is running." style="display: block">The update waits until it ends; then the app asks again.</x-import></span></x-import>
+</div>
+<span style="color: var(--mute)">Without running work, the banner is not there. With an export, an import, a copy or move, or a backup running, Restart and install is greyed with that reason, as board 7 greys a choice. Not now keeps the file: the status bar segment says "Version 1.1.0 is ready" and installs from there; it is installed at the next quit only if you choose that (D10).</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">8. Installing, and the start after it (D11)</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">The installer, without pages</span><div style="box-sizing: border-box; width: 100%; padding: 10px 12px; border-radius: 4px; background: #f3f3f3; box-shadow: 0 0 0 1px #c4c4c4; font-family: 'Segoe UI', system-ui, sans-serif; font-size: 12px; color: #1a1a1a; display: flex; flex-direction: column; gap: 6px"><span>Updating Reference library to 1.1.0…</span><span style="height: 6px; border-radius: 3px; background: #dcdcdc; overflow: hidden"><span style="display: block; width: 62%; height: 6px; background: #1f7a45"></span></span></div><span style="color: var(--mute)">The installer's own small window (Windows's look, not the app's), run silently with a progress line, so no wizard asks again.</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">The start-up window</span><x-import component-from-global-scope="AtelierPaper.Dialog" title="Updating the library" cancel="none" style="display: block"><span style="display: flex; flex-direction: column; gap: 8px"><span>A copy of the database was saved first. This takes a moment for a large library.</span><x-import component-from-global-scope="AtelierPaper.Progress" value="2" max="3" label="Step 2 of 3" style="display: block"></x-import></span></x-import><span style="color: var(--mute)">Board 16 as built, only when the new version changes the database; then board 44's check.</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">Started</span><div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" actions="{{newActions}}">Updated to 1.1.0</x-import></div><span style="color: var(--mute)">What's new opens the notes of 2 without the buttons. The toast leaves by itself.</span></div>
+</div>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">9. Updates are off: no address is set (D12)</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 160px">Version 1.0.0 <span style="color: var(--mute)">Updates are off in this build: it names no place to look for them.</span></span><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm" disabled="{{yes}}" title="This build names no place to look for updates">Check for updates</x-import></div>
+<span style="color: var(--mute)">Until the repository is public with the app's name, every build is like this. Look for updates is not shown, and nothing is ever asked of GitHub.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">10. A portable copy (D13)</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 160px">Version 1.0.0 <span style="color: var(--mute)">Version 1.1.0 is available. This copy runs from a folder, so replace it by hand with the new zip.</span></span><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Open the release page</x-import></div>
+<span style="color: var(--mute)">The portable folder is checked the same way but never changes its own files.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">11. Skipped</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 160px">Version 1.0.0 <span style="color: var(--mute)">You skipped 1.1.0. A newer version will be offered.</span></span><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">Show 1.1.0 again</x-import></div>
+<span style="color: var(--mute)">One skipped version is remembered; a newer one replaces it.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">12. In the sent list (D14)</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{sent}}" style="display: block"></x-import>
+<span style="color: var(--mute)">Privacy › Sent (board 106) lists each check and each download as it lists what assistants got.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">13. Failed: GitHub could not be reached</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 160px">Version 1.0.0</span><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Check for updates</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.InlineError">GitHub could not be reached. Check the connection, or try again later.</x-import>
+<span style="color: var(--mute)">Asked by you: said under the row. Once a day: nothing is shown; the next day it tries again, and the row says when it last succeeded. GitHub asking to wait (too many requests) says until when.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">14. Failed: the download stopped, or no room</span>
+<x-import component-from-global-scope="AtelierPaper.JobCard" name="Download of version 1.1.0" state="failed" status="Stopped" reason="The connection was lost at 21 of 48 MB." actions="{{resumeActions}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.InlineError">There is not enough room on C: for the download: 48 MB are needed.</x-import>
+<span style="color: var(--mute)">Resume goes on from where it stopped, as a model's download does.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">15. Failed: the download did not pass its check</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" tone="danger" action="Show the details">The download of 1.1.0 did not pass its check, so it was not installed</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{badCheck}}" style="display: block"></x-import>
+<span style="color: var(--mute)">The file is deleted at once (the app's own file, in its scratch folder). A danger toast does not leave by itself. Try again downloads it anew.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">16. Failed: the install did not finish</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Open the log folder" title="The update to 1.1.0 did not install." style="display: block">This is still version 1.0.0, and the library is as it was. The installer's log is in the data folder.</x-import>
+<span style="color: var(--mute)">Seen at the next start of the old version: the installer leaves the old files in place when it fails, and the app reads the installer's result. Try again from About.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<sc-for list="{{goSide}}" as="r" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, to be agreed</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="15"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2800}}'>
+class Component extends DCLogic {
+renderVals() {
+const about = [
+  { label: 'Version', value: '1.0.0, built 28 Nov 2026' },
+  { label: 'Database format', value: '62' },
+  { label: 'Windows', value: '24H2, build 26100' },
+];
+const found = [
+  { label: 'Version', value: '1.1.0', mono: true, note: 'You have 1.0.0' },
+  { label: 'Released', value: '2 Dec 2026' },
+  { label: 'Download', value: '48 MB', mono: true, note: 'The installer' },
+];
+const notesNew = [
+  'Search by a picture\'s size, and a Pixels sort',
+  'The Cards view in Browse',
+  'Czech as a second language (Settings › Language)',
+];
+const notesFixed = [
+  'The review saves at once after a long session',
+  'A folder with 6,000 batches opens without a pause',
+];
+let k = 0;
+const S = (tone, word, detail, icon) => ({ key: 's' + (k++), tone, label: word, detail: detail || undefined, icon: icon || undefined, onOpen: () => {} });
+const barFound = [S('idle', 'Up to date', 'last at 21:52'), S('idle', 'Worker', 'resting'), S('ok', 'Version 1.1.0 is available', '', 'download')];
+const dlActions = [{ label: 'Pause', onClick: () => {} }, { label: 'Stop', onClick: () => {} }];
+const resumeActions = [{ label: 'Resume', onClick: () => {} }, { label: 'Stop', onClick: () => {} }];
+const newActions = [{ label: 'What\'s new', onClick: () => {} }];
+const sent = [
+  { label: 'When', value: 'Today 09:12' },
+  { label: 'To', value: 'api.github.com, the list of this app\'s releases', mono: false },
+  { label: 'What', value: 'A request with the app\'s name; no file, path, tag or number of yours' },
+  { label: 'Got', value: 'The newest release: 1.1.0' },
+];
+const badCheck = [
+  { label: 'File', value: 'reflib-1.1.0-amd64-installer.exe' },
+  { label: 'Expected', value: 'SHA-256 6f1c…a90e, signed', mono: true },
+  { label: 'Got', value: 'SHA-256 02b7…4c11', mono: true },
+];
+const rules = [
+  { n: '1', text: 'Nothing is asked of GitHub while the address is empty; a build sets it, not a setting.' },
+  { n: '2', text: 'A check runs when the owner presses Check for updates, or once a day while Look for updates is Once a day; never at every start.' },
+  { n: '3', text: 'Two agreements per update: Install (download it) and Restart and install. Nothing installs by itself, and a found update never takes the window.' },
+  { n: '4', text: 'A file runs only after its SHA-256 matches the release\'s list and the list\'s signature matches the key built in.' },
+  { n: '5', text: 'Only full releases are offered: drafts and pre-releases never.' },
+  { n: '6', text: 'Never older: a version lower than or equal to this one is not offered; going back is by hand.' },
+  { n: '7', text: 'An update waits for running exports, imports, copies, moves and backups; the work held by the governor is only stopped, and goes on after.' },
+  { n: '8', text: 'The databases are copied before they are updated, and the start-up window of board 16 does it, as for any new build.' },
+  { n: '9', text: 'Each request is in the sent list; the request carries the app\'s name only.' },
+];
+const goSide = [
+  { n: '1', text: 'internal/update: Check(ctx) reads GET /repos/{owner}/{repo}/releases/latest (drafts and pre-releases are not returned), compares semantic versions, picks the installer asset by its name and SHA256SUMS with SHA256SUMS.sig.' },
+  { n: '2', text: 'The repository and the public key are build values (ldflags) beside the version; empty means off. The owner\'s Ed25519 key signs SHA256SUMS at release; crypto/ed25519 from the standard library.' },
+  { n: '3', text: 'The download through internal/models\' part files (resume, the part named only when whole), into the app\'s scratch folder; a job of kind download on the Queue.' },
+  { n: '4', text: 'Install: the app writes update.json (from, to, file) in the data folder, quits as the tray\'s Quit does, and starts the installer with /S /UPDATE detached; the installer waits for the single-instance lock to free, installs, and starts the app.' },
+  { n: '5', text: 'The next start reads update.json and the installer\'s exit code: the toast of 8, or the banner of 16.' },
+  { n: '6', text: 'Settings: updateEvery = ask | day, skippedVersion, lastCheck; api.Updates on the About service: Check, Download, Install, Skip, Unskip.' },
+  { n: '7', text: 'The "Not covered" row Telemetry in the plan names the update check as the third outbound connection.' },
+];
+const decide = [
+  { n: 'D1', text: 'Where: (a) a part Updates at the top of About and diagnostics; (b) a section Updates of its own; (c) the tray\'s menu as well.', rec: '(a): the version is there, and there is one button and one choice.' },
+  { n: 'D2', text: 'Look for updates: When I ask (the default) or Once a day.', rec: 'yes, When I ask by default, as the owner decided.' },
+  { n: 'D3', text: 'Found by the daily check: (a) a quiet status bar segment and the About row; (b) the dialog at once; (c) a Windows notification.', rec: '(a): it never takes the window from the owner\'s work.' },
+  { n: 'D4', text: 'Checking a download of an unsigned installer: (a) SHA-256 from SHA256SUMS signed with the owner\'s Ed25519 key, the public key built in; (b) SHA-256 only, from the same release; (c) nothing beyond HTTPS.', rec: '(a): (b) only catches a broken download, since a changed release changes both; (a) costs one key the owner keeps and one step at release.' },
+  { n: 'D5', text: 'The dialog: version, date, size, the notes; Install and Later in the foot; Skip this version and Open the release page in the body.', rec: 'yes: a Dialog has two actions (the plan does not do three).' },
+  { n: 'D6', text: 'The notes: the release\'s Markdown in a subset (headings, lists, emphasis), links as text; or the release page only.', rec: 'the subset: the owner reads what changed before agreeing.' },
+  { n: 'D7', text: 'Later asks again at the next check; Skip this version stays until a newer one.', rec: 'yes.' },
+  { n: 'D8', text: 'A notes line that the database is copied before an update (board 16).', rec: 'yes: it answers "is my library safe" where it is asked.' },
+  { n: 'D9', text: 'The download as a line on the Queue, as a model\'s download.', rec: 'yes: one place for every download, with pause and resume.' },
+  { n: 'D10', text: 'After the download: (a) ask once more, Restart and install or Not now; (b) install at the next quit without asking; (c) restart at once.', rec: '(a), with Install at the next quit as a choice in the status bar segment\'s menu; the owner said each update needs his agreement.' },
+  { n: 'D11', text: 'How it installs: (a) the release\'s installer run silently, which keeps one way of installing; (b) the app replaces its own files (a self-updater).', rec: '(a): the uninstaller and Windows\'s Apps list stay right, and nothing new is written to replace a running program.' },
+  { n: 'D12', text: 'While the address is empty, About says "Updates are off in this build" and hides Look for updates.', rec: 'yes.' },
+  { n: 'D13', text: 'A portable copy checks but never replaces its own files; it opens the release page.', rec: 'yes.' },
+  { n: 'D14', text: 'Each check and download in Privacy › Sent; the request sends the app\'s name as its User-Agent and no version.', rec: 'yes: GitHub needs a User-Agent; the version adds nothing the owner needs to send.' },
+  { n: 'D15', text: 'A per-user install, so an update needs no administrator\'s agreement (board 121 D1).', rec: 'yes.' },
+];
+return { yes: true, three: 3, dialogWidth: 560, about, found, notesNew: notesNew.map((t) => ({ t })), notesFixed: notesFixed.map((t) => ({ t })), barFound, dlActions, resumeActions, newActions, sent, badCheck, rules, goSide, decide };
+}
+}
+</script>
+</body>
+</html>

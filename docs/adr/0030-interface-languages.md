@@ -23,9 +23,7 @@ English is the only language shipped for now; a second language is a new file an
 
 ## Not decided here
 
-- Which languages, and who translates them.
 - Translations compiled in or loaded from user-added files.
-- Whether the app's shipped tag and category names ("Photo", "Art") are translated; decided with tags in phase 3.
 - Sorting names with `Intl.Collator` against SQLite's order; the library sorts by the lower-case key today.
 - The output language of the command line and MCP server ([0028](0028-command-line-and-mcp-server.md)).
 
@@ -37,4 +35,4 @@ Rejected: waiting until a language is wanted (everything touched later), a libra
 
 - Every piece of UI work adds a catalogue key instead of a string.
 - Designs are drawn in English; tight boards should be checked with longer labels.
-- The first translation, Czech, is planned for phase 8 ([0058](0058-release-installer-updates-and-languages.md)).
+- The first translation, Czech, is planned for phase 8 and made by Claude, the shipped names (media, their groups, tag kinds) with it while the owner has not renamed them ([0058](0058-release-installer-updates-and-languages.md), board 119).
