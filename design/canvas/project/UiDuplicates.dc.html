@@ -110,7 +110,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="1 of 3 copies was not moved." style="display: block">It is where it was, with its tags.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="What became of each copy" columns="{{resCols}}" rows="{{results}}" style="display: flex"></x-import>
 <span style="color: var(--mute)">The group is found again: a copy left over stays in it with the one kept. When all went well there is only a toast:</span>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">2 copies moved to the recycle bin</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Moved 2 copies to the recycle bin; their tags went to aemeath_fullbody_03.jpg</x-import></div>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">

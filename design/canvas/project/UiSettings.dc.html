@@ -25,16 +25,30 @@ button{font:inherit;cursor:pointer}
 
 <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: -8px">
 
-<div style="flex: 1 1 220px; box-sizing: border-box; padding: 12px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Folders" current="true" style="display: block"></x-import>
+<div style="flex: 1 1 220px; box-sizing: border-box; padding: 12px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Library" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Folders" current="{{yes}}" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Files" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Data and thumbnails" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Tags" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Sidebar" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Viewer" style="display: block"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Models and work" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Models" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Background work" style="display: block"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Data" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Data and thumbnails" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Storage" style="display: block"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="App" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Appearance" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Language" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Privacy" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Assistants (MCP)" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Keyboard" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="About and diagnostics" style="display: block"></x-import>
+</div>
 </div>
 
 <div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 28px">

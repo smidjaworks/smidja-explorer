@@ -66,6 +66,8 @@ export interface GridTileProps {
    * presses stay in it, as the corner's do.
    */
   action?: ComponentChildren;
+  /** Only suggested, not yet the owner's: a sequence's offered step (board 117), drawn with a dashed edge inside the picture. */
+  suggested?: boolean;
   /**
    * The owner's turn of the picture (ADR 0042), in degrees clockwise: the thumbnail is drawn turned, a quarter turn
    * fitted to the tile's box; the thumbnail itself is not made again.
@@ -234,11 +236,17 @@ function turnOf(turn: GridTileProps["turn"]): { classes: string; style: CSSPrope
 
 /** One image or file in the grid. */
 export function GridTile(props: GridTileProps): JSX.Element {
-  const { state = "default", kind, icon, name, label, title, onDblClick, turn } = props;
+  const { state = "default", suggested = false, kind, icon, name, label, title, onDblClick, turn } = props;
   const turned = turnOf(turn);
   return (
     <div
-      class={cx("ap-tile", `ap-tile--${state}`, isKind(kind, icon) && "ap-tile--kind", turned.classes)}
+      class={cx(
+        "ap-tile",
+        `ap-tile--${state}`,
+        suggested && "ap-tile--suggested",
+        isKind(kind, icon) && "ap-tile--kind",
+        turned.classes,
+      )}
       style={turned.style}
       title={title}
       onDblClick={onDblClick}

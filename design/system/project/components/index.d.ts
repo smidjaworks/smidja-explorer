@@ -297,6 +297,8 @@ export interface GridTileProps {
   cornerShown?: boolean;
   /** The tile's own action, left of the corner control in the same corner: Find similar, the smallest plain icon Button with the find-similar icon. Shown only while the pointer is over the tile or the focus is in it, never by cornerShown; its presses stay in it, as the corner's do. */
   action?: ReactNode;
+  /** Only suggested, not yet the owner's: a sequence's offered step (board 117). A 1px dashed mute edge inside the picture, as a suggested Chip or MediumBadge is dashed. */
+  suggested?: boolean;
   /** The owner's turn of the picture (ADR 0042), in degrees clockwise: the thumbnail is drawn turned, a quarter turn fitted to the tile's box; the thumbnail itself is not made again. */
   turn?: 0 | 90 | 180 | 270;
 }

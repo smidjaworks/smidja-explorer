@@ -174,7 +174,7 @@ const rules = [
   { n: '6', text: 'A part too big for its section opens as a sub-page in the same place, with Breadcrumbs from Settings; the list keeps its section current. Back by a crumb, Alt+Left or Backspace.' },
   { n: '7', text: 'Every way in names its section: a tool tab\'s Settings button, a banner\'s Open Models, a popover\'s foot, a menu\'s Sidebar settings. Each opens the Settings tab at that section, or brings it to the front there.' },
   { n: '8', text: 'A popover may hold a copy of a section\'s most used choices (Choose tags); each choice saves at once, as in the section.' },
-  { n: '9', text: 'Every section has one width: it fills the content area, space-6 around it, on every page; no section keeps a width of its own and there is no wide variant. Tables, lists, cards and rows stretch with it. Only running text keeps a reading length, the measure token (820px): a paragraph, a heading's lead, a hint on a line of its own; a hint inside a row, a box or a banner runs with it, so the row's action stays at its end. A table of settings gives its last column the room left over, so each choice stays near its row's name. A row of a setting and its control gives the label the setting-label column (360px) and puts the control right after it, so the two stay together on a wide window; on a narrow one the control wraps under its label.' },
+  { n: '9', text: 'Every section has one width: it fills the content area, space-6 around it, on every page; no section keeps a width of its own and there is no wide variant. Tables, lists, cards and rows stretch with it. Only running text keeps a reading length, the measure token (820px): a paragraph, a heading\'s lead, a hint on a line of its own; a hint inside a row, a box or a banner runs with it, so the row\'s action stays at its end. A table of settings gives its last column the room left over, so each choice stays near its row\'s name. A row of a setting and its control gives the label the setting-label column (360px) and puts the control right after it, so the two stay together on a wide window; on a narrow one the control wraps under its label.' },
 ];
 const decide = [
   { n: 'D1', text: 'Models becomes Settings › Models, whole, and the Models tab goes; every Open Models opens that section. Agreed: one place for the models, no copy of the folder.' },
@@ -188,9 +188,9 @@ const decide = [
 const wCols = [col('program', 'Program', { mono: true }), col('pauses', 'Pauses', { width: 'minmax(0, 1fr)' }), col('act', '', { width: '88px' })];
 const wRows = [{ key: 1, cells: ['blender.exe', 'While it runs', 'Remove'] }, { key: 2, cells: ['krita.exe', 'While it runs', 'Remove'] }];
 const widths = [
-  { n: 'W1', text: 'The section: the content area's whole width, padding space-6, the same on every page. Tables, lists, cards and rows of raised ground stretch to it.' },
-  { n: 'W2', text: 'A setting's row: its label in the setting-label column (360px, at least column-xs), the control right after it, not at the far edge; under that the control wraps beneath its label.' },
-  { n: 'W3', text: 'Running text (a paragraph, a heading's lead, a hint on a line of its own) stops at the measure (820px), so a line stays readable at 1920px; a hint inside a row or a box runs with it, its action at the end.' },
+  { n: 'W1', text: 'The section: the content area\'s whole width, padding space-6, the same on every page. Tables, lists, cards and rows of raised ground stretch to it.' },
+  { n: 'W2', text: 'A setting\'s row: its label in the setting-label column (360px, at least column-xs), the control right after it, not at the far edge; under that the control wraps beneath its label.' },
+  { n: 'W3', text: 'Running text (a paragraph, a heading\'s lead, a hint on a line of its own) stops at the measure (820px), so a line stays readable at 1920px; a hint inside a row or a box runs with it, its action at the end.' },
 ];
 return { yes: true, wCols, wRows, widths, invCols, invRows, findings, tabs, rail, glance, crumbs, popW, popFoot, rules, decide };
 }

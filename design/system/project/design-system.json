@@ -26,8 +26,8 @@
   },
   "lastChange": {
     "by": "Claude",
-    "at": "2026-12-04T14:00:00Z",
+    "at": "2026-12-04T18:00:00Z",
     "via": "Claude Code",
-    "note": "Board 98, rule 9, agreed by recommendation: one width for every settings section. New token setting-label (360px), the label column of a settings row; measure is now the length of running text only; measure-wide is gone."
+    "note": "GridTile gains suggested: a tile only suggested, not yet the owner's, such as a sequence's offered step in the viewer's strip (board 117), drawn with a 1px dashed mute edge inside the picture as a suggested Chip is; it replaces the stylesheet's one-off dashed outline. Before it, board 98's rule 9 (one width for every settings section, the token setting-label); boards 114 and 116 are agreed and built."
   }
 }

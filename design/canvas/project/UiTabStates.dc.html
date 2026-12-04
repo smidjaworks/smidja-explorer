@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- Round 4: one look for the states of every tool tab (design system: TabState, LoadFailed) -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Round 4, 2026-12-02: TabState and LoadFailed in the design system, then every tool tab on them" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Round 4: TabState and LoadFailed in the design system, every tool tab on them (About, Batches, Descriptions, File log, History, Licences, Models, Palette like, Storage, Similar); agreed and built 2026-12-02 on feat/round4a-ui and feat/round4b-views" style="display: flex">Agreed and built</x-import></div>
 
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
 <sc-for list="{{tabs}}" as="s" hint-placeholder-count="9">

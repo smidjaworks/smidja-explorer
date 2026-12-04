@@ -16,7 +16,6 @@ import * as seq from "../sequences";
 import * as si from "../standin";
 import { asTurn } from "../transform";
 import { Button, GridTile, Heading, Status } from "../ui";
-import { cx } from "../ui/cx";
 import * as v from "../viewer";
 import { plainTitle, tileType } from "./kind";
 import { tileTurn } from "./look";
@@ -41,6 +40,8 @@ export interface RowPictureProps {
   height: number;
   /** The caption under it: a step's role. */
   label?: string;
+  /** Only suggested: a sequence's offered step, dashed (board 117). */
+  suggested?: boolean;
 }
 
 export interface FilmProps {
@@ -50,17 +51,27 @@ export interface FilmProps {
 }
 
 /** A file's picture as a tile of a strip, or its kind when it has none to show. */
-export function RowPicture({ row, current, height, label }: RowPictureProps): JSX.Element {
+export function RowPicture({ row, current, height, label, suggested = false }: RowPictureProps): JSX.Element {
   const state = current ? "selected" : "default";
   const caption = label === undefined || label === "" ? {} : { label };
   const src = si.hasNoPreview(row) ? undefined : pictureUrl(row, failedPictures.value);
   if (src === undefined) {
-    return <GridTile kind={tileType(row)} state={state} height={height} title={plainTitle(row)} {...caption} />;
+    return (
+      <GridTile
+        kind={tileType(row)}
+        state={state}
+        suggested={suggested}
+        height={height}
+        title={plainTitle(row)}
+        {...caption}
+      />
+    );
   }
   return (
     <GridTile
       src={src}
       state={state}
+      suggested={suggested}
       height={height}
       title={row.name}
       onPictureError={() => pictureFailed(src)}
@@ -73,18 +84,21 @@ export function RowPicture({ row, current, height, label }: RowPictureProps): JS
 /** A step's picture, its role under it. */
 function StepPicture({ step, current }: StepTileProps): JSX.Element {
   const role = seq.roleOf(step.role);
-  return <RowPicture row={step.row} current={current} height={STRIP} label={role === "" ? "" : roleText(role)} />;
+  return (
+    <RowPicture
+      row={step.row}
+      current={current}
+      height={STRIP}
+      label={role === "" ? "" : roleText(role)}
+      suggested={step.offered}
+    />
+  );
 }
 
 /** One step of the strip. A click shows it in the stage. */
 function StepTile({ step, current }: StepTileProps): JSX.Element {
   return (
-    <button
-      type="button"
-      class={cx("viewer__thumb", step.offered && "is-offered")}
-      aria-current={current}
-      onClick={() => v.showFileOf(step.row.id)}
-    >
+    <button type="button" class="viewer__thumb" aria-current={current} onClick={() => v.showFileOf(step.row.id)}>
       <StepPicture step={step} current={current} />
     </button>
   );

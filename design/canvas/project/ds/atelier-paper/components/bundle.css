@@ -176,6 +176,7 @@
 .ap-tile--side .ap-tile__img>img:not(.ap-tile__icon){inset:auto;top:50%;left:50%;width:100cqh;height:100cqw;transform:translate(-50%, -50%) rotate(var(--tile-turn))}
 .ap-tile--gone .ap-tile__img{filter:grayscale(1)}
 .ap-tile--gone .ap-tile__img::before{content:"";position:absolute;inset:0;z-index:var(--layer-raised, 1);border:1px dashed var(--mute, #5a5a5a);border-radius:inherit;pointer-events:none}
+.ap-tile--suggested .ap-tile__img::before{content:"";position:absolute;inset:0;z-index:var(--layer-raised, 1);border:1px dashed var(--mute, #5a5a5a);border-radius:inherit;pointer-events:none}
 .ap-tile--gone .ap-tile__img::after{content:"";position:absolute;inset:0;background:var(--panel, #ffffff);opacity:.6;pointer-events:none}
 .ap-tile__gone{position:absolute;left:6px;top:6px;z-index:var(--layer-raised, 1);max-width:calc(100% - 12px);box-sizing:border-box;padding:1px 6px;border-radius:4px;background:var(--panel, #ffffff);color:var(--text, #151515);font-size:12px;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap-tile--gone .ap-tile__name,.ap-tile--gone .ap-tile__label{color:var(--mute, #5a5a5a)}

@@ -81,7 +81,7 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px">
 <sc-for list="{{picked}}" as="t" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="{{t.tone}}" state="{{t.state}}" style="display: block"></x-import></sc-for>
 </div>
-<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 files picked" detail="21.4 MB" aria-label="Files picked" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Compare</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 of 412 selected" detail="21.4 MB" aria-label="Selection" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Compare</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Compare: 3 files" style="display: block"></x-import>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
 <sc-for list="{{compare}}" as="f" hint-placeholder-count="3">

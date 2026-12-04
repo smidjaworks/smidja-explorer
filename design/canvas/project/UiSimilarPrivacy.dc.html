@@ -25,7 +25,7 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-top: 6px">
 <div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">From a file, the viewer, or a selection</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{fileMenu}}" aria-label="File"></x-import></div>
-<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="6 selected" detail="21.4 MB"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Find images like these</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Add tags</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="6 of 200 selected" detail="21.4 MB"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Find images like these</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Add tags</x-import></x-import>
 <span style="color: var(--mute)">In the viewer: the bar's button and Shift S (S alone is Favourites, board 41). A selection of 2 or more offers "Find images like these" in place of "Find similar".</span></div>
 <div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Images like these: several at once</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Like these 6 files" count="200 files">Alike to all of them together, not to any one.</x-import>

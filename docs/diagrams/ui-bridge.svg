@@ -64,7 +64,7 @@ text{fill:#e7ebf3}
 <text x="760" y="249" class="s" text-anchor="middle">gathers IDs, numbers each event</text>
 <rect x="650" y="320" width="220" height="70" rx="6" class="node inner"/>
 <text x="760" y="351" class="t" text-anchor="middle">Routes</text>
-<text x="760" y="369" class="s" text-anchor="middle">thumb, file, preview, icon</text>
+<text x="760" y="369" class="s" text-anchor="middle">thumb, file, preview, icon, outside</text>
 <rect x="940" y="80" width="220" height="70" rx="6" class="node inner"/>
 <text x="1050" y="111" class="t" text-anchor="middle">Core</text>
 <text x="1050" y="129" class="s" text-anchor="middle">library, scheduler, pipeline</text>
