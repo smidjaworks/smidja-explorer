@@ -1,7 +1,7 @@
 One kind of background work on the Queue: what it is, its state as a Status, how far, what it does now, and its own buttons.
 
 - A `raised` card, `radius-md`, like a DownloadRow: the name in the strong body weight, a few words in `mute` beside it, the buttons at the right.
-- Under the name the state as a Status: `ok` working, `idle` waiting or up to date, `warn` held by the machine, `warn` with the pause icon when paused by the owner, `danger` with the alert icon when it failed. The Status's detail says since or until when; the count sits at the right in count type.
+- Under the name the state as a Status: `ok` working, `idle` waiting or up to date, `warn` held by the machine, `warn` with the pause icon when paused by the owner, `danger` with the alert icon when it failed. The Status's detail says since or until when; the count sits at the right in count type, and a long one wraps there rather than past the card.
 - A bar while there is a total and the work is not idle or failed: `accent` while it works, `warn` while it waits, is held or is paused.
 - Paused by the owner and failed stand out with a 3px bar at the left, `warn` or `danger`; the words still say why.
 - At most three small buttons, the card's own: the pause toggle or Run now, the failed count, Open. The Queue's one primary button is in its summary; a card's button is primary only while it is the one thing to do.

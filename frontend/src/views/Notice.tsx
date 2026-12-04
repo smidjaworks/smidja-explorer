@@ -6,6 +6,7 @@
 // tools too. A failure has the danger bar; the close button takes it away.
 
 import type { JSX } from "preact";
+import type { MetadataResult } from "../api";
 import * as ex from "../exchange";
 import * as fi from "../folderimport";
 import { formatDate, formatPercent, formatTime, inside, t } from "../i18n";
@@ -14,9 +15,11 @@ import * as outside from "../outside";
 import { dismiss, notice, noticeKey, type CopiedUp, type Counted, type Notice as Told } from "../notice";
 import * as s from "../state";
 import * as suggesting from "../suggesting";
-import { openHistory, openModels, openQueue } from "../tabs";
+import { openFileLog, openHistory, openModels, openQueue, openSettingsAt } from "../tabs";
 import { Toast, type UiAction } from "../ui";
 import * as undo from "../undo";
+import * as updates from "../updates";
+import * as about from "../about";
 import { partlyText, refusedText, stepText } from "./stepText";
 import { offText } from "./similarText";
 
@@ -54,6 +57,7 @@ const FILE_WORK = [
   "exported",
   "exportImported",
   "importUndone",
+  "metadataWritten",
 ] as const;
 type FileWork = Extract<Told, { kind: (typeof FILE_WORK)[number] }>;
 const isFileWork = kindIn(FILE_WORK);
@@ -87,7 +91,7 @@ const SUGGEST = ["suggested", "checked"] as const;
 type SuggestTold = Extract<Told, { kind: (typeof SUGGEST)[number] }>;
 const isSuggest = kindIn(SUGGEST);
 
-type OtherTold = Exclude<Told, UndoTold | FileWork | Counted | ClipTold | DataTold | SuggestTold>;
+type OtherTold = Exclude<Told, UndoTold | FileWork | Counted | ClipTold | DataTold | SuggestTold | UpdateTold>;
 
 /** What a toast of undo says: a step made, undone, done again, undone in part, or refused. */
 function undoSentence(told: UndoTold): string {
@@ -159,6 +163,7 @@ function fileSentence(told: FileWork): string {
   if (told.kind === "imported") return t("toast.imported", { count: told.count, dest: told.dest });
   if (told.kind === "exported") return t("exchange.exported", { count: told.files, name: told.name });
   if (told.kind === "exportImported") return t("exchange.imported", { count: told.files });
+  if (told.kind === "metadataWritten") return metadataText(told.result);
   return t("exchange.importUndone");
 }
 
@@ -187,6 +192,26 @@ function askedSentence(told: Extract<Told, { kind: "asked" }>): string {
   return t("toast.asked", { count: told.count, name: told.name });
 }
 
+/** The toasts of the app's updates (board 120). */
+const UPDATES = ["updated", "updateNotInstalled", "updateCheckFailed"] as const;
+type UpdateTold = Extract<Told, { kind: (typeof UPDATES)[number] }>;
+const isUpdate = kindIn(UPDATES);
+
+/** What a toast of an update says. */
+function updateSentence(told: UpdateTold): string {
+  if (told.kind === "updated") return t("updates.toast.updated", { version: told.version });
+  if (told.kind === "updateNotInstalled") return t("updates.toast.notInstalled", { to: told.to, from: told.from });
+  return t("updates.toast.checkFailed", { version: told.version });
+}
+
+/** The button of a toast of an update: What's new, Open the log folder, Show the details. */
+function updateActions(told: UpdateTold): UiAction[] {
+  if (told.kind === "updated") return [{ label: t("updates.whatsNew"), onClick: () => updates.open("notes") }];
+  if (told.kind === "updateNotInstalled")
+    return [{ label: t("action.openLogFolder"), onClick: () => void about.openLogFolder() }];
+  return [{ label: t("updates.toast.details"), onClick: () => openSettingsAt("about") }];
+}
+
 /** What any other toast says. */
 function otherSentence(told: OtherTold): string {
   if (told.kind === "asked") return askedSentence(told);
@@ -202,6 +227,7 @@ function otherSentence(told: OtherTold): string {
 
 /** What the toast says. */
 export function sentence(told: Told): string {
+  if (isUpdate(told)) return updateSentence(told);
   if (isSuggest(told)) return suggestSentence(told);
   if (isUndo(told)) return undoSentence(told);
   if (isFileWork(told)) return fileSentence(told);
@@ -209,6 +235,16 @@ export function sentence(told: Told): string {
   if (isClip(told)) return clipSentence(told);
   if (isData(told)) return dataSentence(told);
   return otherSentence(told);
+}
+
+/** Metadata files written: how many, how many could not be, or that every one was there already (board 118). */
+function metadataText(r: MetadataResult): string {
+  const written = r.written + r.again;
+  if (r.failed > 0) {
+    return t("metafiles.toast.failed", { written: t("metafiles.toast.written", { count: written }), count: r.failed });
+  }
+  if (written === 0) return t("metafiles.toast.none", { count: r.skipped });
+  return t("metafiles.toast.written", { count: written });
 }
 
 /** Files copied from subfolders: from how many. */
@@ -236,19 +272,43 @@ const undoable: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>([
 /** Undo, the first button of a step that can be undone. */
 const undoAction = (): UiAction => ({ label: t("toast.undo"), onClick: () => void undo.undo() });
 
+/** The buttons of the toasts that have their own: after Suggest tags and the checks, and of an update; null for the others. */
+function groupActions(told: Told): readonly UiAction[] | null {
+  if (isSuggest(told)) return suggestActions(told);
+  if (isUpdate(told)) return updateActions(told);
+  return null;
+}
+
+/** The buttons after metadata files were written: Undo, and Show the failures or the file log's entries. */
+function metadataActions(r: MetadataResult): UiAction[] {
+  const step = r.step;
+  const out: UiAction[] = step ? [undoAction()] : [];
+  if (r.failed > 0)
+    out.push({ label: t("metafiles.toast.show", { count: r.failed }), onClick: () => ex.showMetaFailures(r) });
+  else if (step) out.push({ label: t("metafiles.toast.fileLog"), onClick: () => openFileLog(step) });
+  return out;
+}
+
+/** The buttons after an export, an import of one, or metadata files written; null for any other toast. */
+function exchangeActions(told: Told): UiAction[] | null {
+  if (told.kind === "exported") return [{ label: t("exchange.showInExplorer"), onClick: ex.reveal }];
+  if (told.kind === "metadataWritten") return metadataActions(told.result);
+  if (told.kind !== "exportImported") return null;
+  const step = told.step;
+  return [{ label: t("exchange.undo"), onClick: () => void ex.undoImport(step) }];
+}
+
 /** The buttons a toast has: Undo, Redo, or the way to the history. Files copied or moved somewhere have Undo and Show, which opens that folder (board 23); an import has Undo and Show the result (board 63). */
 export function actionsOf(told: Told): readonly UiAction[] {
-  if (isSuggest(told)) return suggestActions(told);
+  const own = groupActions(told);
+  if (own) return own;
   if (told.kind === "copiedTo" || told.kind === "movedTo") {
     const dir = told.dir;
     return [undoAction(), { label: t("toast.show"), onClick: () => void s.openDir(dir) }];
   }
   if (told.kind === "imported") return [undoAction(), { label: t("folderImport.result.show"), onClick: fi.showLast }];
-  if (told.kind === "exported") return [{ label: t("exchange.showInExplorer"), onClick: ex.reveal }];
-  if (told.kind === "exportImported") {
-    const step = told.step;
-    return [{ label: t("exchange.undo"), onClick: () => void ex.undoImport(step) }];
-  }
+  const exchanged = exchangeActions(told);
+  if (exchanged) return exchanged;
   if (told.kind === "imageSaved") {
     const { folder, dir } = told;
     return [{ label: t("toast.show"), onClick: () => outside.showSaved(folder, dir) }];
@@ -265,10 +325,18 @@ export function actionsOf(told: Told): readonly UiAction[] {
 }
 
 /** The toasts that say something failed: an undo refused, a move of the data folder that did not happen. */
-const failures: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>(["refused", "dataNotMoved"]);
+const failures: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>([
+  "refused",
+  "dataNotMoved",
+  "updateNotInstalled",
+  "updateCheckFailed",
+]);
 
 /** Whether a toast says something failed: the checks with files that could not be read too (board 91, 5). */
-const failed = (told: Told): boolean => failures.has(told.kind) || (told.kind === "checked" && told.failed > 0);
+const failed = (told: Told): boolean =>
+  failures.has(told.kind) ||
+  (told.kind === "checked" && told.failed > 0) ||
+  (told.kind === "metadataWritten" && told.result.failed > 0);
 
 /** The toast for the last thing done, or nothing. It goes in the one ToastHost. */
 export function Notice(): JSX.Element | null {

@@ -139,8 +139,8 @@
 .ap-row:hover,.ap-row.is-hover{background:var(--raised, #f2f2f2)}
 .ap-row.is-current{background:var(--chip, #e6e6e6);box-shadow:inset 3px 0 0 var(--accent, #151515);font-weight:600}
 .ap-row.is-muted{color:var(--mute, #5a5a5a)}
-.ap-row__note{color:var(--mute, #5a5a5a);font-weight:400;white-space:nowrap}
-.ap-row__label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-row__note{min-width:0;flex-shrink:1;color:var(--mute, #5a5a5a);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap-row__label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap-row__count{font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:12px;font-weight:400;color:var(--mute, #5a5a5a)}
 .ap-row--cool .ap-icon{color:var(--thumb-cool, #6b7f93)}
 .ap-row--warm .ap-icon{color:var(--thumb-warm, #8c7767)}
@@ -149,7 +149,8 @@
 .ap-menu{display:inline-flex;flex-direction:column;min-width:240px;padding:4px;border-radius:var(--radius-md, 8px);background:var(--panel, #ffffff);box-shadow:var(--shadow-float, 0 0 0 1px var(--line, #c4c4c4), 0 8px 24px rgba(0, 0, 0, 0.14))}
 .ap-menu button{display:flex;align-items:center;justify-content:space-between;gap:24px;height:30px;padding:0 10px;border:0;border-radius:var(--radius-sm, 6px);background:transparent;color:var(--text, #151515);font:inherit;text-align:left;cursor:pointer}
 .ap-menu button:hover,.ap-menu button.is-active{background:var(--chip, #e6e6e6)}
-.ap-menu kbd{font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:11px;font-weight:500;color:var(--mute, #5a5a5a)}
+.ap-menu button>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-menu kbd{flex:none;white-space:nowrap;font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:11px;font-weight:500;color:var(--mute, #5a5a5a)}
 .ap-menu button.is-danger,.ap-menu button.is-danger kbd{color:var(--danger, #b3261e)}
 .ap-menu button:disabled,.ap-menu button:disabled kbd{background:transparent;color:var(--mute, #5a5a5a);opacity:.55;cursor:default}
 .ap-menu hr{width:auto;height:1px;margin:4px 6px;border:0;background:var(--line, #c4c4c4)}
@@ -335,6 +336,9 @@
 .ap-heading__fold:hover{background:var(--raised, #f2f2f2)}
 .ap-heading__fold .ap-icon{color:var(--mute, #5a5a5a)}
 .ap-heading--l3 .ap-heading__fold{min-height:24px;margin:0;padding:4px 8px 4px 4px}
+.ap-heading--l3 .ap-heading__line{flex-wrap:nowrap}
+.ap-heading--l3 .ap-heading__fold{max-width:100%;box-sizing:border-box}
+.ap-heading--l3 .ap-heading__fold>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap-heading__end{display:flex;align-items:center;gap:8px;min-width:0;margin-left:auto}
 .ap-heading__note,.ap-heading__summary{min-width:0;color:var(--mute, #5a5a5a);font-size:13px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
@@ -415,7 +419,7 @@
 .ap-job__name{min-width:0;font-weight:600;overflow-wrap:anywhere}
 .ap-job__detail{min-width:0;color:var(--mute, #5a5a5a)}
 .ap-job__actions{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
-.ap-job__count{margin-left:auto;color:var(--mute, #5a5a5a);font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:12px;line-height:16px;white-space:nowrap}
+.ap-job__count{min-width:0;margin-left:auto;color:var(--mute, #5a5a5a);font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:12px;line-height:16px;text-align:right;overflow-wrap:anywhere}
 .ap-job__now{color:var(--mute, #5a5a5a);overflow-wrap:anywhere}
 .ap-job__body{color:var(--mute, #5a5a5a);overflow-wrap:anywhere}
 .ap-job--failed .ap-job__body{color:var(--danger, #b3261e)}

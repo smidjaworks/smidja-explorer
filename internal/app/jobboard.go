@@ -29,13 +29,13 @@ const keyJobsLast = "jobs.last"
 var boardKinds = []string{
 	api.JobScan, api.JobThumbnail, api.JobSources, api.JobHash, api.JobPalette, api.JobDescribe,
 	api.JobClassify, api.JobCaptionMatch, api.JobMerge, api.JobCensus, api.JobLookalike, api.JobSequences,
-	api.JobSearch, api.JobCleanup, api.JobCheck, api.JobPrune,
-	api.JobExport, api.JobImport, api.JobDownload, api.JobTransfer, api.JobCompare,
+	api.JobSearch, api.JobCleanup, api.JobCopy, api.JobCheck, api.JobPrune,
+	api.JobExport, api.JobImport, api.JobMetadata, api.JobDownload, api.JobUpdate, api.JobTransfer, api.JobCompare,
 }
 
 // startedElsewhere are the kinds sent only while they run.
 var startedElsewhere = map[string]bool{
-	api.JobExport: true, api.JobImport: true, api.JobDownload: true, api.JobTransfer: true,
+	api.JobExport: true, api.JobImport: true, api.JobMetadata: true, api.JobDownload: true, api.JobUpdate: true, api.JobTransfer: true,
 	api.JobCompare: true,
 }
 
@@ -342,6 +342,8 @@ func held(st *api.JobStatus, bg api.BackgroundState) {
 // when nothing holds it.
 func holdOf(kind string, bg api.BackgroundState) string {
 	switch {
+	case kind == api.JobUpdate: // a download of the app is never held (board 120, 5)
+		return ""
 	case bg.Light == api.BackgroundPaused:
 		return bg.Reason
 	case slices.Contains(bg.PausedKinds, pauseKindOf(kind)):

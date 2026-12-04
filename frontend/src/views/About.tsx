@@ -17,6 +17,7 @@ import { RefusedBanner } from "./RefusedBanner";
 import { TabFailed } from "./ToolTab";
 import { LibraryCheckCard } from "./LibraryCheck";
 import { LicencesCard } from "./Licences";
+import { UpdatesPart } from "./UpdatesPart";
 
 /** The columns of the recent problems: when, what kind, what happened; nothing sorts, newest first. */
 const problemColumns = (): TableColumn<"when" | "kind" | "what">[] => [
@@ -63,6 +64,7 @@ export function AboutPage(): JSX.Element {
         />
       ) : null}
       <RefusedBanner error={about.refused.value} onDismiss={about.dismiss} />
+      <UpdatesPart />
       {info ? (
         <>
           <div class="about__grid">

@@ -90,6 +90,16 @@ There is no CI; the checks run on the owner's machine.
 
 Downloaded at run time from Hugging Face per the catalogue ([ADR 0014](adr/0014-model-management.md)), each with its licence shown. ONNX exports with separate image and text models exist for SigLIP, SigLIP 2 and CLIP; the WD taggers ship as `model.onnx` with `selected_tags.csv`.
 
+### The updates' address and key
+
+The app's own updates (board 120, [ADR 0058](adr/0058-release-installer-updates-and-languages.md)) come from GitHub Releases. Two build values turn them on, **both empty by default, which is off**: `reflib/internal/update.ReleasesURL`, the API address of the newest release, and `reflib/internal/update.PublicKey`, the Ed25519 public key `SHA256SUMS.sig` is checked with (base64 or hex). `wails3 build` passes them from the environment:
+
+```
+REFLIB_UPDATES_URL=https://api.github.com/repos/<owner>/<repo>/releases/latest REFLIB_UPDATES_KEY=<base64 key> wails3 build
+```
+
+How a release is signed and published is in the ADR (Publishing a release). The key is `crypto/ed25519` from Go's standard library; no new dependency.
+
 ### The catalogue's address
 
 The catalogue (`internal/models/catalogue.json`) is built into the app and updates from **this project's repository for now**; a separate repository or service for it is planned later, and only the address will change. The address is `models.CatalogueURL`, **empty by default, which is off**: nothing is contacted. Once the repository is published, a build sets it to the raw address of `catalogue.json` on the branch `catalogue`:

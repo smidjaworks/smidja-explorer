@@ -5,13 +5,16 @@
 
 import * as api from "../api";
 import { holdWhy, stopWhy } from "../holds";
-import { formatList, formatTime, t, textFor } from "../i18n";
+import * as copies from "../copies";
+import { formatList, formatShortDateTime, formatTime, t, textFor } from "../i18n";
 import * as jobs from "../jobs";
 import { nameOf } from "../modelnames";
 import * as server from "../modelserver";
 import * as lines from "../queuelines";
 import type { Section } from "../queuenav";
 import * as s from "../state";
+import { openSettingsAt } from "../tabs";
+import * as updates from "../updates";
 import type { IconName, Tone } from "../ui";
 import { cardName } from "./linesText";
 
@@ -24,6 +27,8 @@ export interface Segment {
   detail?: string;
   title?: string;
   section: Section;
+  /** Opens something other than the Queue: the restore that waits opens Settings › Data and thumbnails, an update its dialog. */
+  open?: () => void;
 }
 
 /** "380 of 2,410", or nothing while the line has no total. */
@@ -227,6 +232,38 @@ export function elsewhereSegment(): Segment | null {
   return line ? working("elsewhere", line, "elsewhere") : null;
 }
 
+/** A version found by the daily check, or ready to install (board 120, 4, 7): a quiet segment that opens its dialog; a skipped version says nothing. */
+export function updateSegment(): Segment | null {
+  const st = updates.status.value;
+  const found = st?.found;
+  if (!st || !found) return null;
+  const base = { key: "update", tone: "ok" as const, icon: "download" as const, section: "elsewhere" as const };
+  if (st.download.state === "ready")
+    return {
+      ...base,
+      label: t("updates.bar.ready", { version: found.version }),
+      ...(st.atQuit ? { detail: t("updates.bar.atQuit") } : {}),
+      open: () => updates.open("ready"),
+    };
+  if (!updates.offered(st)) return null;
+  return { ...base, label: t("updates.bar.found", { version: found.version }), open: () => updates.open("found") };
+}
+
+/** A restore that waits for the next start (board 122, D10): it opens Settings › Data and thumbnails, where it can be cancelled. */
+export function restoreSegment(): Segment | null {
+  const waiting = copies.pending();
+  if (!waiting) return null;
+  return {
+    key: "restore",
+    tone: "warn",
+    icon: "alert",
+    label: t("bar.restore"),
+    detail: formatShortDateTime(waiting.madeMs),
+    section: "summary",
+    open: () => openSettingsAt("data"),
+  };
+}
+
 /** Every segment, in the bar's order, those with nothing to say left out. */
 export function segments(): Segment[] {
   return [
@@ -236,5 +273,7 @@ export function segments(): Segment[] {
     serverSegment(),
     failedSegment(),
     elsewhereSegment(),
+    restoreSegment(),
+    updateSegment(),
   ].filter((seg): seg is Segment => seg !== null);
 }

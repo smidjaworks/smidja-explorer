@@ -10,6 +10,7 @@ import { ToastHost } from "../ui";
 import { Batches } from "./Batches";
 import { Descriptions } from "./Descriptions";
 import { DescribeAsk } from "./DescribeAsk";
+import { MetadataDialog } from "./MetadataFiles";
 import { Browser } from "./Browser";
 import { NewCollectionDialog, SaveViewDialog } from "./CollectDialogs";
 import { CloseDialog, QuitDialog } from "./ClosingDialogs";
@@ -28,6 +29,7 @@ import { Lookalikes } from "./Lookalikes";
 import { Similar } from "./Similar";
 import { KeysHelp } from "./KeysHelp";
 import { Notice } from "./Notice";
+import { UpdateDialogs } from "./UpdateDialogs";
 import { PictureMenu } from "./PictureMenu";
 import { Queue } from "./Queue";
 import { EndingDialog } from "./RenameNotices";
@@ -89,10 +91,12 @@ export function App(): JSX.Element {
       <PictureMenu />
       <DescribeTag />
       <DescribeAsk />
+      <MetadataDialog />
       <MediaQuestion />
       <KeysHelp />
       <CloseDialog />
       <QuitDialog />
+      <UpdateDialogs />
     </div>
   );
 }

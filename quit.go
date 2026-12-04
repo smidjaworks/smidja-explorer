@@ -110,6 +110,7 @@ func (sh *shell) shutdownOnce() {
 		sh.killChildren()
 	}
 	sh.startAgainIfAsked() // once the databases are closed, while the log is open
+	sh.installIfAsked()    // the update's installer, which waits for this process to end
 	sh.gw.close()
 	sh.closeLog()
 }
@@ -169,7 +170,8 @@ func (sh *shell) closeLog() {
 // together, once nothing asks them anything.
 func (sh *shell) stop() {
 	halt(sh.halters())
-	timed("the assistants", sh.stopAssistants) // no call reads the library while it closes
+	timed("the updates", sh.core.Updates.Close) // the daily check and a download, before the library closes
+	timed("the assistants", sh.stopAssistants)  // no call reads the library while it closes
 	timed("the governor", sh.gov.Stop)
 	timed("the copies and moves", sh.core.Transfers.Close) // what it copies stops at a whole file
 	timed("the open folder's watch", sh.core.Open.Stop)    // the watches before the library closes under them
@@ -225,6 +227,7 @@ func (sh *shell) stopModelWork() {
 	timed("the comparison", sh.core.Comparison.Stop) // its batch dropped, before the worker
 	timed("the backlog", sh.backlog.Stop)            // before the worker, so the jobs with it end well
 	timed("the clean-up", sh.core.Cleanup.Stop)
+	timed("the library copies", sh.core.Copies.Stop) // a copy under way, before the library closes
 	timed("the vector repair", sh.repair.Stop)       // between two pages, before vectors.db closes
 	timed("the text vector repair", sh.textFix.Stop) // the same for textvectors.db
 	timed("the model manager", sh.manager.Stop)      // the downloads keep their parts; before the worker and the library
@@ -243,7 +246,7 @@ func (sh *shell) halters() []halter {
 	k := sh.core
 	return []halter{
 		k.Sources, k.Merge, k.Census, k.Classifier, k.Lookalikes, sh.hash, k.Palettes, k.Index,
-		sh.prune, sh.purge, k.Counts, k.Describe, k.Comparison, sh.backlog, k.Cleanup, sh.repair, sh.textFix,
+		sh.prune, sh.purge, k.Counts, k.Describe, k.Comparison, sh.backlog, k.Cleanup, k.Copies, sh.repair, sh.textFix,
 		k.Integrity,
 	}
 }

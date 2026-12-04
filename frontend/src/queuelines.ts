@@ -25,8 +25,8 @@ const KINDS: Readonly<Record<GroupId, readonly api.LineKind[]>> = {
   files: ["scan", "thumbnail", "palette", "sources", "hash"],
   models: ["describe", "match", "resolve"],
   found: ["classify", "caption_match", "merge", "census", "lookalike", "sequences"],
-  upkeep: ["search", "cleanup", "check", "prune"],
-  elsewhere: ["export", "import", "download", "transfer", "compare"],
+  upkeep: ["search", "cleanup", "copy", "check", "prune"],
+  elsewhere: ["export", "import", "metadata", "download", "update", "transfer", "compare"],
 };
 
 /** A group with its lines. */

@@ -2335,6 +2335,31 @@ textarea {
   flex: 1 1 var(--column-sm);
 }
 
+/* ---- metadata files beside the pictures (board 118) ---- */
+
+.metafiles__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.metafiles__files {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* What goes in the files: two columns of ticks. */
+.metafiles__content {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-3);
+}
+
+.metafiles__note {
+  color: var(--mute);
+}
+
 /* ---- the models, the GPU pack and the comparison of the taggers (boards 9, 45, 46, 47, 87) ---- */
 
 /* Settings › Models and its sub-page take the whole width: the roles side by side (board 99). */
@@ -3338,4 +3363,53 @@ textarea {
 .descriptions__like-label {
   margin-right: var(--space-1);
   color: var(--mute);
+}
+
+/* ---- the app's updates (board 120) ---- */
+
+.updates__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.updates__text {
+  flex: 1 1 var(--column-sm);
+}
+
+.updates__actions,
+.updates__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.updates__dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* The notes: a raised box that scrolls past the height of a thumbnail. */
+.updates__notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-height: var(--thumb-lg);
+  overflow: auto;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+}
+
+.updates__note--heading {
+  font: var(--type-body-strong);
+}
+
+/* The restore dialog of board 122: its parts one under the other. */
+.copies__dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }

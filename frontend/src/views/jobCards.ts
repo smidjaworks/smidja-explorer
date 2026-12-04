@@ -6,16 +6,18 @@
 // heading (Q1).
 
 import * as api from "../api";
+import * as copies from "../copies";
 import * as exchange from "../exchange";
 import { stoppedText } from "../holds";
-import { formatTime, t, textFor } from "../i18n";
+import { formatSize, formatTime, t, textFor } from "../i18n";
 import * as jobs from "../jobs";
 import * as queue from "../queue";
 import * as lines from "../queuelines";
 import * as resume from "../resumenow";
 import * as s from "../state";
-import { openCompare, openDescriptions, openModels } from "../tabs";
+import { openCompare, openDescriptions, openModels, openSettingsAt } from "../tabs";
 import * as transfers from "../transfers";
+import * as updates from "../updates";
 import type { UiAction, JobCardProps } from "../ui";
 import { barOf, cardDetail, cardName, countText, nowText, sinceText, stateText } from "./linesText";
 
@@ -25,9 +27,10 @@ const showThem = (l: api.JobStatus): UiAction | null =>
 
 /** The screen of work started elsewhere, for Open (rule 10 of board 6). */
 function openerOf(kind: string): (() => void) | null {
-  if (kind === "export" || kind === "import") return exchange.show;
+  if (kind === "export" || kind === "import" || kind === "metadata") return exchange.show;
   if (kind === "download") return openModels;
   if (kind === "compare") return openCompare;
+  if (kind === "update") return () => openSettingsAt("about");
   if (kind === "transfer") return () => void (transfers.listOpen.value = true);
   return null;
 }
@@ -87,9 +90,16 @@ function pauseAction(l: api.JobStatus, state: lines.CardState): UiAction | null 
   };
 }
 
+/** The copies of the library (board 122): Open Settings while they are off, Make a copy now while idle. */
+function copyAction(l: api.JobStatus, state: lines.CardState): UiAction | null {
+  if (l.kind !== "copy" || state !== "idle") return null;
+  if (l.reason === api.JOB_OFF) return { label: t("lines.openSettings"), onClick: () => openSettingsAt("data") };
+  return { label: t("copies.now"), onClick: () => void copies.copyNow() };
+}
+
 /** A card's own buttons, at most three: its pause or its way out, "N failed", Open. */
 export function actionsOf(l: api.JobStatus, state: lines.CardState): UiAction[] {
-  const own = state === "failed" ? failAction(l) : pauseAction(l, state);
+  const own = copyAction(l, state) ?? (state === "failed" ? failAction(l) : pauseAction(l, state));
   const failed: UiAction | null =
     l.failed > 0
       ? {
@@ -115,8 +125,49 @@ function unusedCard(l: api.JobStatus): JobCardProps {
   };
 }
 
+/** The buttons of an update's download (board 120, 5, 14): Pause or Resume, and Stop, which throws the part away. */
+function updateActions(state: string): UiAction[] {
+  const stop: UiAction = { label: t("updates.job.stop"), onClick: () => void updates.stop() };
+  if (state === "paused" || state === "failed")
+    return [{ label: t("updates.resume"), icon: "play", onClick: () => void updates.resume() }, stop];
+  if (state === "checking") return [stop];
+  return [{ label: t("jobs.pause"), icon: "pause", onClick: () => void updates.pause() }, stop];
+}
+
+/** The state of an update's card in the JobCard's words. */
+const updateState = (state: string): lines.CardState =>
+  state === "failed" ? "failed" : state === "paused" ? "paused" : "working";
+
+/** How far an update's download is, in sizes, with its bar; nothing before its size is known. */
+function updateCount(d: api.UpdateDownload | undefined): Partial<JobCardProps> {
+  const total = d?.total ?? 0;
+  if (!d || total <= 0) return {};
+  return {
+    count: t("updates.job.count", { done: formatSize(d.done), total: formatSize(total) }),
+    value: d.done,
+    max: total,
+  };
+}
+
+/** The card of an update's download, from the updates' own state: how far, paused, checking, or why it stopped. */
+function updateCard(l: api.JobStatus): JobCardProps {
+  const st = updates.status.value;
+  const state = st?.download.state || "downloading";
+  const failed = st ? updates.downloadFailedText(st) : "";
+  return {
+    name: cardName(l),
+    state: updateState(state),
+    status: textFor(`updates.job.${state}`) ?? t("updates.job.downloading"),
+    ...(failed ? { reason: failed } : {}),
+    ...updateCount(st?.download),
+    ...(state === "checking" ? { now: t("updates.job.checkingNow") } : {}),
+    actions: updateActions(state),
+  };
+}
+
 /** Everything one card shows. */
 export function cardOf(l: api.JobStatus): JobCardProps {
+  if (l.kind === "update") return updateCard(l);
   if (lines.notInUse(l)) return unusedCard(l);
   const state = lines.cardState(l, s.worker.value?.state);
   const bar = barOf(l);

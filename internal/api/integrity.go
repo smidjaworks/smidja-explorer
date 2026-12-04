@@ -7,6 +7,7 @@ const (
 	CheckUpdated = "updated" // the app is another version than the one that last opened the library
 	CheckUnclean = "unclean" // the app did not end properly last time
 	CheckDamaged = "damaged" // the last check found the file damaged
+	CheckRestore = "restore" // the owner chose a copy to go back to (board 122)
 )
 
 // Where the check in the start-up window is (LibraryCheck.State).
@@ -15,6 +16,9 @@ const (
 	CheckUpdating = "updating" // it passed; the update runs, as UpdateProgress says
 	CheckPassed   = "passed"   // it passed; the app starts again
 	CheckFailed   = "damaged"  // the file is damaged: the owner chooses
+	// CheckCopyFailed says the copy chosen for a restore failed its check:
+	// the library was not changed, and the owner chooses (board 122).
+	CheckCopyFailed = "copy_failed"
 )
 
 // LibraryCheck is the check of library.db in the start-up window (kind
@@ -28,10 +32,18 @@ type LibraryCheck struct {
 	Total   int64  `json:"total"`   // the file's size with its journal
 	// Problem is the first problem found, as SQLite says it.
 	Problem string `json:"problem"`
-	// CopyPath and CopyMs are the newest copy made before an update that
-	// passes the check; empty and 0 when there is none.
+	// CopyPath and CopyMs are the newest copy, made before an update or on
+	// the schedule, that passes the check; empty and 0 when there is none.
+	// CopyKind says which: a Copy constant.
 	CopyPath string `json:"copyPath"`
 	CopyMs   int64  `json:"copyMs"`
+	CopyKind string `json:"copyKind"`
+	// RestorePath, RestoreMs and RestoreKind are the copy a restore puts in
+	// the library's place, for reason CheckRestore; Done and Total are then
+	// the copy's, being checked.
+	RestorePath string `json:"restorePath"`
+	RestoreMs   int64  `json:"restoreMs"`
+	RestoreKind string `json:"restoreKind"`
 	// ExportPath and ExportMs are the owner's last export, which can fill a
 	// new library; empty and 0 when there is none.
 	ExportPath string `json:"exportPath"`

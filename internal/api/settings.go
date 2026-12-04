@@ -3,7 +3,10 @@ package api
 // Settings
 
 type Settings struct {
-	ShowHidden   bool     `json:"showHidden"` // list hidden and system files
+	ShowHidden bool `json:"showHidden"` // list hidden and system files
+	// ShowAppFiles lists the app's own metadata files (*.reflib.json), off
+	// until the owner turns it on (ADR 0061 §5.2).
+	ShowAppFiles bool     `json:"showAppFiles"`
 	LibraryDirs  []string `json:"libraryDirs"`
 	DataDir      string   `json:"dataDir"`
 	ThumbSize    int      `json:"thumbSize"` // the normal size; the large size is twice this (ADR 0026)

@@ -35,6 +35,9 @@ type Core struct {
 	// tests that do not need it.
 	fileLog *fileLog
 	Scan    *index.Scanner
+	// appFiles says the browse lists the app's own metadata files
+	// (settings' ShowAppFiles).
+	appFiles atomic.Bool
 	// Clip puts text on the clipboard and reports whether it worked. main.go
 	// passes the one of the window system; nil means there is no clipboard.
 	Clip func(text string) bool
@@ -71,6 +74,9 @@ type Core struct {
 	// Cleanup sweeps thumbs.db of the thumbnails of files the library no
 	// longer has. nil means there is none.
 	Cleanup *Cleanup
+	// Copies makes the scheduled copies of library.db. nil means there are
+	// none.
+	Copies *Copies
 
 	// Governor holds the background work for a full-screen program or the
 	// battery, as the settings say. nil means there is none.
@@ -119,6 +125,9 @@ type Core struct {
 	// Comparison compares the active tagger with another on the owner's
 	// answers (ADR 0047 §3); nil until UseComparison.
 	Comparison *Comparison
+	// Updates finds and installs a newer release of the app (ADR 0058);
+	// nil, or one without a source, is off: set it with UseUpdates.
+	Updates *Updates
 	// Classifier fits the tags' rules and scores the vectors (ADR 0044);
 	// nil means none: set it with UseClassifier.
 	Classifier *Classifier

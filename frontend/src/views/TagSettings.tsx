@@ -61,7 +61,7 @@ export interface KindTableProps {
  */
 const kindColumns = (): readonly TableColumn<"kind" | "sidebar" | "tiles" | "viewer">[] => [
   { key: "kind", label: t("settings.tags.head.kind"), width: "140px" },
-  { key: "sidebar", label: t("settings.tags.head.sidebar"), width: "200px" },
+  { key: "sidebar", label: t("settings.tags.head.sidebar"), width: "minmax(200px, 1fr)" },
   { key: "tiles", label: t("settings.tags.head.tiles"), width: "300px" },
   { key: "viewer", label: t("settings.tags.head.viewer"), width: "max-content" },
 ];

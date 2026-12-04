@@ -36,4 +36,17 @@ describe("Settings, hidden files", () => {
     );
     await vi.waitFor(() => expect(set.showHidden()).toBe(false));
   });
+
+  it("stores the switch for this app's metadata files and reads the open folder again (board 118)", async () => {
+    const { api, s } = await startedApp();
+    const set = await openSettingsAt();
+    const box = await screen.findByRole("checkbox", { name: "Show this app's metadata files (.reflib.json)" });
+    api.filesIn.mockClear();
+    fireEvent.click(box);
+    await vi.waitFor(() =>
+      expect(api.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ showAppFiles: true })),
+    );
+    await vi.waitFor(() => expect(set.showAppFiles()).toBe(true));
+    await vi.waitFor(() => expect(api.openDir).toHaveBeenCalledWith(s.location.value?.dir.id));
+  });
 });

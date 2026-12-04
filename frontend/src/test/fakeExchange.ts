@@ -2,7 +2,18 @@
 // over what a test sets; exchange.progress is sent by the test, as Go would.
 
 import { vi } from "vitest";
-import type { Exchange, ExportHeader, ExportPlan, LastExport, RootChoice, UnmatchedFile } from "../api";
+import type {
+  Exchange,
+  ExportHeader,
+  ExportPlan,
+  LastExport,
+  MetadataChoices,
+  MetadataPlan,
+  MetadataScope,
+  RootChoice,
+  UnmatchedFile,
+} from "../api";
+import * as metaApi from "../api/metadatafiles";
 
 /** What the fake answers, set by a test. */
 export interface ExchangeData {
@@ -18,6 +29,8 @@ export interface ExchangeData {
   pending: string;
   /** The step Ctrl+Z would undo. */
   undoable: number;
+  /** What writing metadata files would meet (board 118), for any scope. */
+  metaPlan: MetadataPlan;
 }
 
 /** What a rejected call throws: an error whose cause is the Go side's APIError. */
@@ -42,6 +55,15 @@ const freshData = (): ExchangeData => ({
   picked: "",
   pending: "",
   undoable: 0,
+  metaPlan: {
+    pictures: 5,
+    folder: "D:\\Refs\\Armor",
+    folders: 1,
+    sequenceName: "",
+    sequences: 1,
+    sidecars: { new: 4, ours: 1, theirs: 0, cannot: 0 },
+    sequenceFiles: { new: 1, ours: 0, theirs: 0, cannot: 0 },
+  },
 });
 
 /** A report of a job, with what is not given at its start. */
@@ -59,6 +81,7 @@ export const exchangeOf = (x: Partial<Exchange>): Exchange => ({
   startedMs: 0,
   export: null,
   import: null,
+  metadata: null,
   failure: null,
   ...x,
 });
@@ -93,6 +116,8 @@ export function fakeExchange() {
     saveUnmatched: vi.fn(async (_title: string, _name: string): Promise<string> => "C:\\list.txt"),
     revealExport: vi.fn(async (): Promise<void> => undefined),
     undoStep: vi.fn(async (step: number): Promise<boolean> => step === data.undoable),
+    metadataPlan: vi.fn(async (_scope: MetadataScope): Promise<MetadataPlan> => data.metaPlan),
+    writeMetadata: vi.fn(async (_scope: MetadataScope, _choices: MetadataChoices): Promise<void> => undefined),
     onExchange: vi.fn((fn: (x: Exchange) => void): (() => void) => {
       listeners.add(fn);
       return () => listeners.delete(fn);
@@ -108,3 +133,12 @@ export function fakeExchange() {
     },
   };
 }
+
+/** The pure helpers of api/metadatafiles.ts, as they are. */
+export const metadataConstants = {
+  filesScope: metaApi.filesScope,
+  dirScope: metaApi.dirScope,
+  sequenceScope: metaApi.sequenceScope,
+  metadataReasonOf: metaApi.metadataReasonOf,
+  METADATA_REASONS: metaApi.METADATA_REASONS,
+};

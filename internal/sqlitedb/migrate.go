@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"time"
 
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/migrate"
@@ -159,46 +158,6 @@ func refuseNewer(ctx context.Context, m *migrate.Migrator, known migrate.Migrati
 		if !names[mig.Name] {
 			return &NewerError{Name: mig.Name}
 		}
-	}
-	return nil
-}
-
-// backUp writes a complete, consistent copy of the file, whatever is still
-// in its write-ahead log, under a new name, then drops the copies older than
-// the last KeepBackups. The copy is written to a temporary name and renamed
-// only once it is whole, so a failed copy never takes an earlier one's place.
-func backUp(ctx context.Context, db *bun.DB, path string) error {
-	name, err := nextBackupName(path, time.Now())
-	if err != nil {
-		return err
-	}
-	tmp := name + ".tmp"
-	if err := removeIfThere(tmp); err != nil { // left by a copy that was stopped
-		return err
-	}
-	if _, err := db.ExecContext(ctx, "VACUUM INTO ?", tmp); err != nil {
-		_ = removeIfThere(tmp)
-		return fmt.Errorf("copy the file before changing its schema: %w", err)
-	}
-	if err := os.Rename(tmp, name); err != nil {
-		_ = removeIfThere(tmp)
-		return err
-	}
-	return pruneBackups(path)
-}
-
-// pruneBackups drops the copies of the file older than the last KeepBackups.
-// These are files the app made itself.
-func pruneBackups(path string) error {
-	all, err := Backups(path)
-	if err != nil {
-		return err
-	}
-	for len(all) > KeepBackups {
-		if err := removeIfThere(all[0]); err != nil {
-			return err
-		}
-		all = all[1:]
 	}
 	return nil
 }

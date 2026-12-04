@@ -5,6 +5,7 @@
 import type { JSX } from "preact";
 import type { Tag } from "../api";
 import { formatNumber, t } from "../i18n";
+import { shownTagName } from "../shipped";
 import * as tagging from "../tagging";
 import { Chip, Dialog, Heading } from "../ui";
 import { kindWord } from "./kindText";
@@ -21,11 +22,11 @@ export interface HeldTagProps {
 function HeldTag({ held, some = false }: HeldTagProps): JSX.Element {
   const { tag, count } = held;
   const remove = (): void => void tagging.takeOffAll(tag.id);
-  const label = t("tags.takeOffAll", { name: tag.name });
+  const label = t("tags.takeOffAll", { name: shownTagName(tag) });
   if (!some) {
     return (
       <Chip kind={kindWord(tag.type)} {...tipOf(tag.id)} onRemove={remove} removeLabel={label}>
-        {tag.name}
+        {shownTagName(tag)}
       </Chip>
     );
   }
@@ -35,11 +36,11 @@ function HeldTag({ held, some = false }: HeldTagProps): JSX.Element {
       {...tipOf(tag.id)}
       count={formatNumber(count)}
       onClick={() => void tagging.addToAll(tag)}
-      pressLabel={t("tags.putOnAll", { name: tag.name })}
+      pressLabel={t("tags.putOnAll", { name: shownTagName(tag) })}
       onRemove={remove}
       removeLabel={label}
     >
-      {tag.name}
+      {shownTagName(tag)}
     </Chip>
   );
 }

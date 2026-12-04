@@ -66,6 +66,14 @@ func Hidden(info fs.FileInfo) bool {
 	return false
 }
 
+// ReadOnly reports whether a listing entry carries the read-only mark.
+func ReadOnly(info fs.FileInfo) bool {
+	if d, ok := info.Sys().(*syscall.Win32FileAttributeData); ok {
+		return d.FileAttributes&windows.FILE_ATTRIBUTE_READONLY != 0
+	}
+	return false
+}
+
 func (native) Places() ([]contracts.Place, error) {
 	var out []contracts.Place
 	for _, k := range []struct {
@@ -252,6 +260,15 @@ func (native) DriveSpace(path string) (contracts.DriveSpace, error) {
 func (native) SystemVersion() (contracts.SystemVersion, error) {
 	v := windows.RtlGetVersion()
 	return contracts.SystemVersion{Major: int(v.MajorVersion), Minor: int(v.MinorVersion), Build: int(v.BuildNumber)}, nil
+}
+
+// DisplayLanguage is the first of the user's preferred display languages.
+func (native) DisplayLanguage() string {
+	langs, err := windows.GetUserPreferredUILanguages(windows.MUI_LANGUAGE_NAME)
+	if err != nil || len(langs) == 0 {
+		return ""
+	}
+	return langs[0]
 }
 
 // processMemoryCounters is PROCESS_MEMORY_COUNTERS.

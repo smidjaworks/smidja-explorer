@@ -26,11 +26,14 @@ export type LineKind =
   | "sequences"
   | "search"
   | "cleanup"
+  | "copy"
   | "check"
   | "prune"
   | "export"
   | "import"
+  | "metadata"
   | "download"
+  | "update"
   | "transfer"
   | "compare";
 export const LINE_KINDS: readonly LineKind[] = [
@@ -50,11 +53,14 @@ export const LINE_KINDS: readonly LineKind[] = [
   "sequences",
   "search",
   "cleanup",
+  "copy",
   "check",
   "prune",
   "export",
   "import",
+  "metadata",
   "download",
+  "update",
   "transfer",
   "compare",
 ];
@@ -72,6 +78,8 @@ export const JOB_CHECK_PASSED = "passed";
 export const JOB_NOT_ASKED = "not_asked";
 /** An idle model's line for a role no model holds (board 94, rule 4). */
 export const JOB_NOT_IN_USE = "not_in_use";
+/** An idle upkeep line that is off in Settings: the copies of the library (board 122). */
+export const JOB_OFF = "off";
 /** The results of a pass. */
 export type ActivityResult = "done" | "stopped" | "failed";
 /** How many passes Recent activity keeps. */

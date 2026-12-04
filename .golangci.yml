@@ -157,7 +157,7 @@ linters:
         linters: [forbidigo]
       - path: ^internal/uninstall/ # the uninstaller's removal of the app's own files by name, when the owner ticks them (ADR 0058)
         linters: [forbidigo]
-      - path: ^internal/app/(logfile|datafolder|movedata|session|windowplace|lastexport|comparisonrun|importrest|about|startcheck|scratch|storagefiles)\.go$ # the data folder; storagefiles: its sizes and the models folder's (board 70); scratch: the export's, and a pasted image's and the stand-ins' for the worker (ADR 0055, 0056)
+      - path: ^internal/app/(logfile|datafolder|movedata|session|windowplace|lastexport|comparisonrun|importrest|about|startcheck|scratch|storagefiles|updatefile)\.go$ # the data folder; updatefile: an update's download and update.json (ADR 0058); storagefiles: its sizes and the models folder's (board 70); scratch: the export's, and a pasted image's and the stand-ins' for the worker (ADR 0055, 0056)
         linters: [forbidigo]
       - path: ^internal/worker/(client|process)\.go$ # starting the worker, and llama-server beside it (ADR 0059)
         linters: [forbidigo]

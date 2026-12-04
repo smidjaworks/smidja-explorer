@@ -5,9 +5,9 @@
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
-import type { NeverSend, NeverSendFolder, SentSummary } from "../api";
+import type { NeverSend, NeverSendFolder, SentRequest, SentSummary } from "../api";
 import * as as from "../assistants";
-import { formatList, formatNumber, t } from "../i18n";
+import { formatDateTime, formatList, formatNumber, t, textFor } from "../i18n";
 import { Button, Chip, Heading, PropertyList, Table } from "../ui";
 import type { TableColumn, TableRow } from "../ui";
 import { RefusedBanner } from "./RefusedBanner";
@@ -139,6 +139,47 @@ function Sent({ sent }: SentProps): JSX.Element {
           { label: t("privacy.sent.kept"), value: t("privacy.sent.kept.value") },
         ]}
       />
+      <Requests requests={sent.requests} days={sent.days} />
     </div>
+  );
+}
+
+export interface RequestsProps {
+  requests: readonly SentRequest[];
+  days: number;
+}
+
+/** What a request got, in words: a failure, the version found, none, or the file downloaded. */
+function gotText(r: SentRequest): string {
+  const failure = r.got === "" ? undefined : textFor(`privacy.sent.update.got.${r.got}`);
+  if (failure) return failure;
+  if (r.what === "update_download") return r.got;
+  return r.got === "" ? t("privacy.sent.update.noRelease") : t("privacy.sent.update.gotVersion", { version: r.got });
+}
+
+/** The update checks and downloads (board 120, 12): the newest in full, and how many in the last days; nothing when there were none. */
+function Requests({ requests, days }: RequestsProps): JSX.Element | null {
+  const last = requests[0];
+  if (!last) return null;
+  const got = gotText(last);
+  return (
+    <>
+      <Heading level={3} flush title={t("privacy.sent.updates")} count={formatNumber(requests.length)} />
+      <PropertyList
+        items={[
+          { label: t("privacy.sent.update.when"), value: formatDateTime(last.atMs) },
+          { label: t("privacy.sent.update.to"), value: t("privacy.sent.update.toValue", { host: last.host }) },
+          {
+            label: t("privacy.sent.update.what"),
+            value:
+              last.what === "update_download"
+                ? t("privacy.sent.update.what.download")
+                : t("privacy.sent.update.what.check"),
+          },
+          { label: t("privacy.sent.update.got"), value: got },
+        ]}
+      />
+      <span class="hint">{t("privacy.sent.updates.count", { count: requests.length, days })}</span>
+    </>
   );
 }

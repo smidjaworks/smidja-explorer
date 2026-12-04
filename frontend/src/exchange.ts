@@ -1,6 +1,7 @@
-// The export and the import as the screens show them (design board 43): the
-// dialog open, the job that runs or ran last as Go reported it, whether its
-// dialog or only the pill shows it, and the toast at its end. Go does the
+// The export, the import and the writing of metadata files as the screens
+// show them (design boards 43 and 118): the dialog open, the job that runs
+// or ran last as Go reported it, whether its dialog or only the pill shows
+// it, and the toast at its end. Go does the
 // work and words nothing; this keeps the state between its events.
 
 import { signal } from "@preact/signals";
@@ -50,14 +51,23 @@ export interface NotFoundDialog {
   files: readonly api.UnmatchedFile[];
 }
 
+/** The kinds of job. */
+export type Job = "export" | "import" | "metadata";
+
 /** A job that failed, with Go's error. */
 export interface FailedDialog {
   kind: "failed";
-  job: "export" | "import";
+  job: Job;
   error: ApiError;
 }
 
-export type Dialog = ExportDialog | RootsDialog | RefusedDialog | NotFoundDialog | FailedDialog;
+/** The metadata files that could not be written (board 118, panel 8). */
+export interface MetaFailuresDialog {
+  kind: "metaFailures";
+  result: api.MetadataResult;
+}
+
+export type Dialog = ExportDialog | RootsDialog | RefusedDialog | NotFoundDialog | FailedDialog | MetaFailuresDialog;
 
 /** The dialog open, if one is. */
 export const dialog = signal<Dialog | null>(null);
@@ -77,7 +87,7 @@ export const running = (x: api.Exchange | null): boolean =>
 
 /** How far the job is, 0 to 1: the files written, or for an import its files read, matched and saved. */
 export function share(x: api.Exchange): number {
-  if (x.kind === "export") return x.total > 0 ? Math.min(x.done / x.total, 1) : 0;
+  if (x.kind !== "import") return x.total > 0 ? Math.min(x.done / x.total, 1) : 0;
   const part = (done: number, total: number): number => (total > 0 ? Math.min(done / total, 1) : 0);
   if (x.state === "reading" || x.state === "") return part(x.hashed, x.toHash) / 3;
   if (x.state === "matching") return 1 / 3 + part(x.done, x.total) / 3;
@@ -129,7 +139,12 @@ export function take(next: api.Exchange): void {
 function ended(x: api.Exchange): void {
   if (x.state === "failed" && x.failure) {
     shown.value = false;
-    dialog.value = { kind: "failed", job: x.kind === "export" ? "export" : "import", error: fromFailure(x.failure) };
+    dialog.value = { kind: "failed", job: jobOf(x.kind), error: fromFailure(x.failure) };
+    return;
+  }
+  if (x.kind === "metadata") {
+    shown.value = false;
+    if (x.metadata) say({ kind: "metadataWritten", result: x.metadata });
     return;
   }
   if (x.kind === "export") {
@@ -142,6 +157,9 @@ function ended(x: api.Exchange): void {
   // The result is shown even when the progress was hidden: it leads to the files not found.
   shown.value = x.state === "done";
 }
+
+/** The job of a report's kind. */
+export const jobOf = (kind: string): Job => (kind === "export" || kind === "metadata" ? kind : "import");
 
 /** Go's error in a report, as the screens word errors. */
 export function fromFailure(f: NonNullable<api.Exchange["failure"]>): ApiError {
@@ -286,6 +304,12 @@ export async function lookAgain(): Promise<void> {
 export const saveList = (title: string, name: string): void => void api.saveUnmatched(title, name).catch(s.complain);
 /** Shows the last export in Explorer. */
 export const reveal = (): void => void api.revealExport().catch(s.complain);
+
+/** Lists the metadata files the last writing could not write. */
+export function showMetaFailures(result: api.MetadataResult): void {
+  dismiss();
+  dialog.value = { kind: "metaFailures", result };
+}
 
 /** Undoes the import the toast is about, when it is still the last step. */
 export async function undoImport(step: number): Promise<void> {

@@ -11,6 +11,7 @@ import { t } from "../i18n";
 import * as meta from "../metadata";
 import * as sugg from "../suggestions";
 import { Chip, Disclosure } from "../ui";
+import { shownTagName } from "../shipped";
 import * as v from "../viewer";
 import { KindRows } from "./KindRows";
 import { TagField } from "./TagField";
@@ -33,10 +34,10 @@ function FileTag({ tag }: FileTagProps): JSX.Element {
     <Chip
       {...tipOf(tag.tag)}
       onRemove={() => void v.untag(tag.tag)}
-      removeLabel={t("tags.takeOff", { name: tag.name })}
+      removeLabel={t("tags.takeOff", { name: shownTagName(tag) })}
       onContextMenu={onTagContextMenu(tag.tag)}
     >
-      {tag.name}
+      {shownTagName(tag)}
     </Chip>
   );
 }

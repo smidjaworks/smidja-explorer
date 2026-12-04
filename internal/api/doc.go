@@ -107,6 +107,11 @@ const (
 	ReasonNothingToMove      = "nothing_to_move"       // no files or folders, or a drive among them
 	ReasonThumbSetting       = "thumb_setting"         // values: size, quality; a thumbnail size or quality the settings do not offer
 	ReasonCleanupSetting     = "cleanup_setting"       // values: every; an interval of the thumbnail clean-up the settings do not offer
+	ReasonCopySetting        = "copy_setting"          // values: every, keep; an interval or a count of the library's scheduled copies the settings do not offer
+	ReasonNoSuchCopy         = "no_such_copy"          // values: path; a restore of a file that is no copy of library.db beside it
+	ReasonRestoreNotWritten  = "restore_not_written"   // values: detail; the restore for the next start could not be written or cleared
+	ReasonCopiesUnread       = "copies_unread"         // values: detail; the copies beside library.db could not be listed
+	ReasonRestoreNotRemoved  = "restore_not_removed"   // values: detail; the library as it was before a restore could not be removed
 	ReasonTileSize           = "tile_size"             // values: size; a tile size the grids do not offer (board 66)
 	ReasonNotColour          = "not_colour"            // values: value; a colour that is not a hex code (board 78)
 	ReasonTagDisplaySetting  = "tag_display_setting"   // values: kind, sidebar, tiles, viewer; where tags show, a value the settings do not offer (ADR 0054)
@@ -128,6 +133,8 @@ const (
 	ReasonTagMergeKind       = "tag_merge_kind"        // values: tag, name, kind, into, intoName, intoKind; a merge of two kinds
 	ReasonAliasUnknown       = "alias_unknown"         // values: alias; an other name the tag no longer has
 	ReasonTrayText           = "tray_text"             // the text of the tray menu came without its items
+	ReasonLanguage           = "language"              // values: language; not a choice of Settings › Language
+	ReasonLanguageNotSaved   = "language_not_saved"    // values: detail; the language file could not be written
 	ReasonAutostartFailed    = "autostart_failed"      // values: detail; Windows refused to start the app with it, or to stop
 	ReasonPinUnknown         = "pin_unknown"           // a pin that was removed
 	ReasonPinIcon            = "pin_icon"              // values: icon, tint; one the sidebar does not offer

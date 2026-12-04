@@ -58,11 +58,14 @@ type Hits struct {
 	UnknownTags []string `json:"unknownTags,omitempty"`
 }
 
-// FileTag is a confirmed tag on a file.
+// FileTag is a confirmed tag on a file. The metadata files beside the
+// pictures carry tags in this shape too (ADR 0061 §5.3).
 type FileTag struct {
 	Name string `json:"name"`
 	Kind string `json:"kind"`
 	By   string `json:"by"` // "hand" or "accepted"
+	// Series are a character's series by name.
+	Series []string `json:"series,omitempty"`
 }
 
 // Suggested is a tag a model suggests on a file, not yet answered.
@@ -213,6 +216,24 @@ type Write struct {
 	Files   int      `json:"files"`
 	Tags    []string `json:"tags"`
 	Changed int      `json:"changed"`
+}
+
+// Copy is one copy of library.db beside it (board 122): when it was made,
+// its kind ("scheduled", "update" for one made before a database update,
+// "before_restore" for the library as it was before a restore), its size
+// and its file. rl restore.
+type Copy struct {
+	Made     string `json:"made"`
+	Kind     string `json:"kind"`
+	Bytes    int64  `json:"bytes"`
+	FullPath string `json:"fullPath"`
+}
+
+// Copies is the copies of library.db, newest first, and the restore that
+// waits for the next start, left out when none does. rl restore.
+type Copies struct {
+	Copies  []Copy `json:"copies"`
+	Pending *Copy  `json:"pending,omitempty"`
 }
 
 // Library is the library folders with their counts and how much of the

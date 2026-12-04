@@ -9,6 +9,7 @@
 import type { ComponentChildren, JSX } from "preact";
 import * as act from "../actions";
 import * as describing from "../describing";
+import * as meta from "../metafiles";
 import { t } from "../i18n";
 import * as picked from "../pickedfiles";
 import { size } from "../selection";
@@ -24,7 +25,7 @@ export interface FileButtonsProps {
   onMakeSequence?: (() => void) | undefined;
 }
 
-/** Find similar or Find images like these (board 25), Tags, Add to favourites (or take out, when every one is in), Add to a collection, and Describe now (board 83). */
+/** Find similar or Find images like these (board 25), Tags, Add to favourites (or take out, when every one is in), Add to a collection, Describe now (board 83) and Write metadata files… (board 118). */
 function FileButtons({ files, onFindSimilar, onMakeSequence }: FileButtonsProps): JSX.Element {
   const every = picked.allFavourite(files);
   return (
@@ -49,6 +50,9 @@ function FileButtons({ files, onFindSimilar, onMakeSequence }: FileButtonsProps)
           {t("action.describeNow")}
         </Button>
       ) : null}
+      <Button size="sm" onClick={() => meta.openFiles(files)}>
+        {t("metafiles.menu")}
+      </Button>
     </>
   );
 }

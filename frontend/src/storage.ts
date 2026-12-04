@@ -8,7 +8,7 @@ import * as api from "./api";
 import type { Model, Storage, StorageDrive, StorageFolder, StorageItem } from "./api";
 import { failure } from "./apiError";
 import { cleanUpNow } from "./cleanup";
-import { openDuplicates, openModels } from "./tabs";
+import { openDuplicates, openModels, openSettingsAt } from "./tabs";
 
 /** The measurement; null until it is read. */
 export const info = signal<Storage | null>(null);
@@ -44,6 +44,11 @@ export const openLogFolder = act(api.showLog);
 export const cleanUp = act(cleanUpNow);
 export const toModels = act(async () => openModels());
 export const toDuplicates = act(async () => openDuplicates());
+export const toCopies = act(async () => openSettingsAt("data"));
+/** Removes the library as it was before a restore, then shows the page measured again. */
+export const removeBeforeRestore = act(async () => {
+  info.value = await api.removeBeforeRestore();
+});
 
 /** Reads the page and reads it again after each slow part. Returns the function that stops it. */
 export function listen(): () => void {
@@ -147,7 +152,7 @@ const inNoRole = (m: Model | undefined): boolean =>
 
 /** A row of "What can be won back": what, how much, and whether its action exists today. */
 export interface WinRow {
-  key: "duplicates" | "vectors" | "models" | "backups" | "large";
+  key: "duplicates" | "vectors" | "models" | "backups" | "copies" | "restore" | "large";
   bytes: number;
   /** The action exists today; false: it is proposed (rule 5). */
   exists: boolean;
@@ -167,9 +172,21 @@ export function wins(s: Storage, catalogue: readonly Model[]): WinRow[] {
     { key: "vectors", bytes: sum(unheld), exists: true, count: unheld.length },
     { key: "models", bytes: sum(idle), exists: true, count: idle.length },
     { key: "backups", bytes: backups?.spare ?? 0, exists: false, count: Math.max(0, (backups?.files ?? 0) - 1) },
+    copiesWin(item(s, "scheduled")),
+    { key: "restore", bytes: item(s, "before_restore")?.bytes ?? 0, exists: true, count: 0 },
     { key: "large", bytes: item(s, "thumbs_large")?.bytes ?? 0, exists: false, count: 0 },
   ];
   return rows.filter((r) => r.bytes > 0).sort((a, b) => b.bytes - a.bytes);
+}
+
+/** The fewest scheduled copies Settings keeps below the default (board 122): keeping that many wins the rest, about. */
+export const KEEP_FEWER = 3;
+
+/** What keeping KEEP_FEWER scheduled copies would win, in Settings › Data and thumbnails. */
+function copiesWin(it: StorageItem | undefined): WinRow {
+  const files = it?.files ?? 0;
+  const spare = files > KEEP_FEWER ? Math.round(((it?.bytes ?? 0) * (files - KEEP_FEWER)) / files) : 0;
+  return { key: "copies", bytes: spare, exists: true, count: KEEP_FEWER };
 }
 
 /** The bytes of the rows, and of those whose action exists today. */

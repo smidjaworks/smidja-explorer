@@ -1,7 +1,7 @@
 // The toast: what just happened, shown for a few seconds.
 
 import { signal } from "@preact/signals";
-import type { Step, UndoLeft } from "./api";
+import type { MetadataResult, Step, UndoLeft } from "./api";
 import type { Block } from "./findsimilar";
 
 /** What just happened, for the toast: paths copied, files moved to the recycle bin, files left alone, missing files removed or found again, copies of a duplicate moved to the recycle bin, images put first in the description model's line (board 83), picked files no longer there or put back first in their lines (board 108). */
@@ -51,6 +51,12 @@ export interface ExportImported {
   kind: "exportImported";
   files: number;
   step: number;
+}
+
+/** Metadata files written (board 118): what the writing did, whose step the toast's Undo undoes. */
+export interface MetadataWritten {
+  kind: "metadataWritten";
+  result: MetadataResult;
 }
 
 /** The import of an export undone from its toast. */
@@ -243,7 +249,29 @@ export interface Asked {
   name: string;
 }
 
+/** The app was updated, at the first start after it (board 120, 8): What's new opens its notes. */
+export interface Updated {
+  kind: "updated";
+  version: string;
+}
+
+/** An install that did not finish, at the next start of the old version (board 120, 16). */
+export interface UpdateNotInstalled {
+  kind: "updateNotInstalled";
+  from: string;
+  to: string;
+}
+
+/** A downloaded update that did not pass its check (board 120, 15): it was thrown away. */
+export interface UpdateCheckFailed {
+  kind: "updateCheckFailed";
+  version: string;
+}
+
 export type Notice =
+  | Updated
+  | UpdateNotInstalled
+  | UpdateCheckFailed
   | Asked
   | ColourCopied
   | DescriptionCopied
@@ -260,6 +288,7 @@ export type Notice =
   | Imported
   | Exported
   | ExportImported
+  | MetadataWritten
   | ExportImportUndone
   | DataMoved
   | DataNotMoved

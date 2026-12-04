@@ -17,8 +17,8 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
-<!-- Phase 8 (ADR 0058, 0030): Czech as the second interface language, the owner's choice of 2026-12-01; on 2026-12-04 the owner decided Claude translates it, the app's text and the shipped names, names the owner gave staying as they are. Nothing built -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Drawn 2026-12-04 for phase 8 (ADR 0058, ADR 0030): Czech, translated by Claude, the app's text and the shipped names; decisions D1 to D14 below; nothing built" style="display: flex">To be agreed</x-import></div>
+<!-- Phase 8 (ADR 0058, 0030): Czech as the second interface language, the owner's choice of 2026-12-01; on 2026-12-04 the owner decided Claude translates it, the app's text and the shipped names, names the owner gave staying as they are. Agreed 2026-12-04 with every recommendation (D1 to D14) and built on feat/language: SettingsLanguage.tsx, uilanguage.ts, shipped.ts, internal/app/language.go, internal/search/shipped.go -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-04 with every recommendation (D1 to D14) and built 2026-12-04 (ADR 0030 edited): Settings › Language, Same as Windows from Windows's display language, the change at once with the tray's menu, the shipped media shown in Czech while unrenamed and found by either name, every screen checked in Czech" style="display: flex">Agreed and built</x-import></div>
 
 <!-- 1. The section, in English -->
 <div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
@@ -31,7 +31,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Language" style="display: block">The language of the app's own words. The names you gave, folders, tags, collections and notes, stay as you wrote them.</x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Language of the app <span style="color: var(--mute)">Windows is in English (United Kingdom), so the app is too.</span></span>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Same as Windows,English,Čeština" value="Same as Windows" aria-label="Language of the app"></x-import></div>
-<span style="color: var(--mute)">The change shows at once, in this window and in the tray's menu. Dates, numbers and sizes follow the language: 4 Dec 2026, 150,000, 1.2 GB.</span>
+<span style="color: var(--mute)">The change shows at once, in this window and in the tray's menu; the start-up window follows from the next start. Dates, numbers and sizes follow the language: 4 Dec 2026, 150,000, 1.2 GB.</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Translated with the app" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{translatedEn}}" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Never translated" style="display: block"></x-import>
@@ -52,7 +52,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Jazyk" style="display: block">Jazyk textů aplikace. Názvy, které jste zadali vy, tedy složky, štítky, kolekce a poznámky, zůstávají tak, jak jste je napsali.</x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Jazyk aplikace <span style="color: var(--mute)">Zvolili jste češtinu.</span></span>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Podle Windows,English,Čeština" value="Čeština" aria-label="Jazyk aplikace"></x-import></div>
-<span style="color: var(--mute)">Změna se projeví hned, v tomto okně i v nabídce ikony na hlavním panelu. Data, čísla a velikosti se řídí jazykem: 4. 12. 2026, 150 000, 1,2 GB.</span>
+<span style="color: var(--mute)">Změna se projeví hned, v tomto okně i v nabídce ikony v oznamovací oblasti; úvodní okno až od příštího spuštění. Data, čísla a velikosti se řídí jazykem: 4. 12. 2026, 150 000, 1,2 GB.</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Přeloženo s aplikací" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{translatedCs}}" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Nikdy se nepřekládá" style="display: block"></x-import>
@@ -140,7 +140,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. The words fixed once: the glossary (D9, D10)</span>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Glossary" columns="{{glCols}}" rows="{{glRows}}" wrap="{{yes}}" style="display: flex"></x-import>
-<span style="color: var(--mute)">Kept in frontend/src/i18n/README.md; every change that adds an English key adds its Czech one in the same change, with these words.</span>
+<span style="color: var(--mute)">Kept in frontend/src/i18n/cs-glossary.md; every change that adds an English key adds its Czech one in the same change, with these words.</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
@@ -154,7 +154,7 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, to be agreed</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, agreed 2026-12-04: every recommendation</span>
 <sc-for list="{{decide}}" as="q" hint-placeholder-count="14"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
 </div>
 
@@ -180,7 +180,7 @@ const railCs = [
 ];
 const translatedEn = [
   { label: 'The app', value: 'Menus, buttons, messages, the keyboard help, the tray\'s menu' },
-  { label: 'Shipped names', value: 'The media the app brought (photo, sketch) and their groups, while you have not renamed them' },
+  { label: 'Shipped names', value: 'The media the app brought (photo, sketch) and their groups, while you have not renamed them; the kinds of tags' },
   { label: 'Formats', value: 'Dates, numbers, sizes and counts' },
 ];
 const keptEn = [
@@ -189,13 +189,13 @@ const keptEn = [
   { label: 'Search keys', value: 'tag:, kind:, width: and the rest, so a saved view works in either language' },
 ];
 const translatedCs = [
-  { label: 'Aplikace', value: 'Nabídky, tlačítka, zprávy, nápověda ke klávesnici, nabídka ikony na hlavním panelu' },
-  { label: 'Dodané názvy', value: 'Média, která aplikace přinesla (fotografie, skica), a jejich skupiny, dokud je nepřejmenujete' },
+  { label: 'Aplikace', value: 'Nabídky, tlačítka, zprávy, nápověda ke klávesnici, nabídka ikony v oznamovací oblasti' },
+  { label: 'Dodané názvy', value: 'Média, která aplikace přinesla (fotografie, skica), a jejich skupiny, dokud je nepřejmenujete; druhy štítků' },
   { label: 'Formáty', value: 'Data, čísla, velikosti a počty' },
 ];
 const keptCs = [
   { label: 'Vaše názvy', value: 'Soubory, složky, štítky, kolekce, poznámky, vaše popisy' },
-  { label: 'Slova modelů', value: 'Štítky navržené taggery a popisy, které píše model, v angličtině' },
+  { label: 'Slova modelů', value: 'Štítky navržené štítkovacími modely a popisy, které píše model, v angličtině' },
   { label: 'Klíče hledání', value: 'tag:, kind:, width: a další, aby uložené zobrazení fungovalo v obou jazycích' },
 ];
 const tabsCs = [{ value: 'Environments', label: 'Environments' }, { value: 'Fronta', label: 'Fronta' }, { value: 'Nastavení', label: 'Nastavení' }];
@@ -261,9 +261,10 @@ const shipRows = rows([
   ['Medium tag', '3D render', '3D render'],
   ['Medium tag', 'screenshot', 'snímek obrazovky'],
   ['Medium tag', 'pixel art', 'pixel art'],
+  ['Medium tag', 'AI-generated', 'vytvořeno AI'],
   ['Medium group', 'Photo, Art', 'Fotografie, Umění'],
-  ['Medium group', 'AI-generated, Screenshot', 'Generováno AI, Snímek obrazovky'],
-  ['Tag kind', 'General, Character, Series', 'Obecné, Postava, Série'],
+  ['Medium group', 'AI-generated, Screenshot', 'Vytvořeno AI, Snímek obrazovky'],
+  ['Tag kind', 'General, Character, Series', 'Obecný, Postava, Série'],
   ['Tag kind', 'Artist, Medium, Subject', 'Autor, Médium, Námět'],
   ['Tag kind', 'Person, Meta', 'Osoba, Meta'],
   ['Renamed by you', 'pencil sketch', 'pencil sketch'],
@@ -280,7 +281,7 @@ const glRows = rows([
   ['recycle bin', 'koš'],
   ['data folder', 'datová složka'],
   ['the worker', 'pracovní proces'],
-  ['the tray', 'ikona na hlavním panelu'],
+  ['the tray', 'oznamovací oblast'],
   ['Undo', 'Zpět'],
 ]);
 const rules = [
@@ -295,9 +296,9 @@ const rules = [
 ];
 const goSide = [
   { n: '1', text: 'frontend/src/i18n/cs.ts of the catalogue\'s type; the plural type takes the forms of each language (one, few, many, other for Czech), checked against Intl.PluralRules in the catalogue test.' },
-  { n: '2', text: 'Settings: language = system | en | cs, read before the first screen (ADR 0030); Same as Windows from Platform\'s display language.' },
-  { n: '3', text: 'The tray: SetTrayText(labels) from the UI at start and at a change; Go keeps no sentences of its own.' },
-  { n: '4', text: 'Shipped medium tags: a shipped key on the tag row (a migration pair) that a rename clears; the UI shows the translation by that key. Search folds both names.' },
+  { n: '2', text: 'LanguageService: system | en | cs in language.json of the default data folder, so the start-up window reads it too; read before the first screen of either window (ADR 0030); Same as Windows from Platform.DisplayLanguage.' },
+  { n: '3', text: 'The tray: SetTray(text) from the UI at start and at a change of language; Go keeps no sentences of its own.' },
+  { n: '4', text: 'Shipped medium tags: no migration; a medium whose name is still a seeded name is shown by medium.shipped.* (shipped.ts), so a rename makes it the owner\'s. Search: internal/search/shipped.go adds the Czech names to tag: and medium: terms and to the index (search.Version 3), a test holding them to cs.ts.' },
   { n: '5', text: 'The installer\'s two languages are NSIS language files (board 121), not the catalogue.' },
   { n: '6', text: 'No library: t() as it is; the formatting module takes the language from the setting.' },
 ];

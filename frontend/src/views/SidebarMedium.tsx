@@ -17,6 +17,7 @@ import type { MediumKey } from "../searchterms";
 import { applies } from "../sources";
 import * as s from "../state";
 import * as tagdrop from "../tagdrop";
+import { shownTagName } from "../shipped";
 import * as tagging from "../tagging";
 import { EmptyState, SidebarRow, useDrop, type DropProps, type IconName } from "../ui";
 import { cx } from "../ui/cx";
@@ -93,10 +94,11 @@ function MediumGroupRows({ group }: MediumGroupRowsProps): JSX.Element {
         {...(drop ? { drop } : {})}
       />
       {tags.map((use) => {
-        const tag = tagging.tagById(use.tag)?.name;
+        const tag = tagging.tagById(use.tag);
         if (!tag) return null;
-        const at = tagdrop.tagDrop(placeOf(use.tag, tag));
-        return <MediumRow key={use.tag} value={tag} label={tag} count={use.count} level={1} drop={at} />;
+        const label = shownTagName(tag);
+        const at = tagdrop.tagDrop(placeOf(use.tag, label));
+        return <MediumRow key={use.tag} value={tag.name} label={label} count={use.count} level={1} drop={at} />;
       })}
     </>
   );

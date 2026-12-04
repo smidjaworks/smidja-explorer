@@ -7,6 +7,7 @@ import { formatChoices, formatList, formatPercent, t, textFor } from "../i18n";
 import type { PropertyItem } from "../ui";
 import { nameOf, shortNameOf } from "../modelnames";
 import { groupName } from "../review";
+import { shownTagName } from "../shipped";
 import { tagById } from "../tagging";
 import { kindName } from "./kindText";
 
@@ -73,7 +74,10 @@ export const foundFrom = (c: Candidate | undefined): string =>
   formatList([...new Set((c?.evidence ?? []).map(evidenceLabel))]);
 
 /** A tag by its ID, by name. */
-export const tagName = (id: number): string => tagById(id)?.name ?? "";
+export const tagName = (id: number): string => {
+  const tag = tagById(id);
+  return tag ? shownTagName(tag) : "";
+};
 
 /** The kind of an item, in a word: Suggested, Not sure, Conflict, New name, Ignored. */
 export function entryKind(kind: EntryKind): string {

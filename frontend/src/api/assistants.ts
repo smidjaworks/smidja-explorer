@@ -14,6 +14,7 @@ import type {
   NeverSendFolder,
   NeverSendTag,
   SentHost,
+  SentRequest,
   SentLine,
   SentSummary as SentSummaryDTO,
 } from "../../bindings/reflib/internal/api/models";
@@ -29,6 +30,7 @@ export type {
   NeverSendFolder,
   NeverSendTag,
   SentHost,
+  SentRequest,
   SentLine,
 };
 
@@ -93,8 +95,10 @@ export const addNeverSendTag = (tag: number): Promise<void> => PrivacyService.Ad
 export const removeNeverSendTag = (tag: number): Promise<void> => PrivacyService.RemoveNeverSendTag(tag);
 
 /** The files sent to each program in the last days. */
-export interface SentSummary extends Omit<SentSummaryDTO, "hosts"> {
+export interface SentSummary extends Omit<SentSummaryDTO, "hosts" | "requests"> {
   hosts: SentHost[];
+  /** The update checks and downloads, newest first (board 120, D14). */
+  requests: SentRequest[];
 }
 export const sentSummary = (): Promise<SentSummary> =>
-  PrivacyService.SentSummary().then((s) => ({ ...s, hosts: s.hosts ?? [] }));
+  PrivacyService.SentSummary().then((s) => ({ ...s, hosts: s.hosts ?? [], requests: s.requests ?? [] }));

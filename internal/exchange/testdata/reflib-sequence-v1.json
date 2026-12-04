@@ -1,0 +1,40 @@
+{
+  "format": "reflib-sequence",
+  "version": 1,
+  "app": "0.4.0",
+  "writtenAt": 1796342400000,
+  "uid": "5f0c2a7e-1b3d-4c5e-8f9a-0b1c2d3e4f50",
+  "name": "knight",
+  "state": "confirmed",
+  "steps": [
+    {
+      "name": "knight_01.png",
+      "size": 912003,
+      "md5": "1a7c00000000000000000000000000aa",
+      "width": 2480,
+      "height": 3508,
+      "created": 1796256000000,
+      "modified": 1796169600000,
+      "role": "sketch"
+    },
+    {
+      "name": "knight_02.png",
+      "size": 1201554,
+      "md5": "77e000000000000000000000000000bb",
+      "width": 2480,
+      "height": 3508,
+      "created": 1796256000000,
+      "modified": 1796169600000,
+      "role": "lines"
+    },
+    {
+      "name": "knight_wip.png",
+      "size": 1884210,
+      "md5": "9b2f6c0de1a24f7c8b9a0d1e2f3a4c41",
+      "width": 2480,
+      "height": 3508,
+      "created": 1796256000000,
+      "modified": 1796169600000
+    }
+  ]
+}

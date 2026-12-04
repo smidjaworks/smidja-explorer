@@ -63,6 +63,7 @@ func init() {
 	application.RegisterEvent[api.Transfer](api.EvTransfer)
 	application.RegisterEvent[api.ListingStatus](api.EvListingProgress)
 	application.RegisterEvent[api.ThumbCleanup](api.EvThumbsCleanup)
+	application.RegisterEvent[api.LibraryCopies](api.EvLibraryCopies)
 	application.RegisterEvent[api.WalkStatus](api.EvWalkProgress)
 	application.RegisterEvent[api.AppRequest](api.EvAppRequest)
 	application.RegisterEvent[api.FileDrag](api.EvFileDrag)
@@ -79,8 +80,14 @@ func init() {
 	application.RegisterEvent[api.FolderImportDrop](api.EvFolderImportDropped)
 	application.RegisterEvent[api.CountsChanged](api.EvCountsChanged)
 	application.RegisterEvent[api.SearchIndex](api.EvSearchIndex)
+}
+
+func init() {
+	// The models, the model server and the app's updates, then find similar and the look-alike
+	// groups: a second init only to keep each short.
 	application.RegisterEvent[api.ModelsChanged](api.EvModelsChanged)
 	application.RegisterEvent[api.ServerStatus](api.EvServerChanged)
+	application.RegisterEvent[api.UpdateStatus](api.EvUpdatesChanged)
 	// Find similar and the look-alike groups (WP11c)
 	application.RegisterEvent[api.Rev](api.EvLookalikesChanged)
 	application.RegisterEvent[api.OutsideDrop](api.EvOutsideImage)
@@ -107,10 +114,11 @@ func main() {
 	sessions := app.OpenSessions(folder.Path)
 	gw := newGateway(folder.Path)
 	defer gw.close()
-	if startupFirst(folder) || databasesFirst(folder, plat, gw.files, sessions) {
+	lang := app.NewLanguageService(defaultDir, plat)
+	if startupFirst(folder, lang) || databasesFirst(folder, plat, gw.files, sessions, lang) {
 		return
 	}
-	sh := &shell{dataDir: folder.Path, folder: folder, webView: webView, sessions: sessions, gw: gw}
+	sh := &shell{dataDir: folder.Path, folder: folder, webView: webView, sessions: sessions, gw: gw, lang: lang}
 	if err := sh.run(plat, placed); err != nil {
 		log.Fatal(err)
 	}

@@ -10,6 +10,7 @@
 // only when Go can read its value.
 
 import type { Tag } from "./api";
+import { shownTagName } from "./shipped";
 import { isSizeKey, readSize, sizeChoices, SIZE_KEYS, type SizeKey } from "./sizes";
 
 /** The keys that make a chip; a colour (color:, colour: the same, ADR 0057) is kept as "color". */
@@ -236,7 +237,8 @@ export const chipVariant = (term: SearchTerm): "filter" | "excluded" => (term.ne
 /** The name a tag chip shows: the tag's own, when the vocabulary has it; else the name typed, `_` as a space. */
 export function tagChipName(term: SearchTerm, vocabulary: readonly Tag[]): string {
   if (!isTagKey(term.key)) return term.value;
-  return tagsNamed(term.key, term.value, vocabulary)[0]?.name ?? shownName(term.value);
+  const tag = tagsNamed(term.key, term.value, vocabulary)[0];
+  return tag ? shownTagName(tag) : shownName(term.value);
 }
 
 /** The key a picked tag is written with: its kind's for an artist, a character or a series, tag: for any other. */

@@ -84,7 +84,7 @@ export function fakeAssistants() {
     removeNeverSendTag: vi.fn(async (tag: number): Promise<void> => {
       rules = { ...rules, tags: rules.tags.filter((t) => t.tag !== tag) };
     }),
-    sentSummary: vi.fn(async (): Promise<SentSummary> => ({ days: 90, hosts: [] })),
+    sentSummary: vi.fn(async (): Promise<SentSummary> => ({ days: 90, hosts: [], requests: [] })),
   };
   return {
     spies,

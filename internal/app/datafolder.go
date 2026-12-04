@@ -143,6 +143,43 @@ func (d DataFolder) save() error {
 	return writeReplace(d.Default, filepath.Join(d.Default, BootstrapName), text)
 }
 
+// LanguageName is the file in the default data folder that holds the
+// language the owner chose (ADR 0030): there, not in library.db, so the
+// start-up window reads it while the data folder cannot be reached.
+const LanguageName = "language.json"
+
+// storedLanguage is what the language file holds.
+type storedLanguage struct {
+	Chosen string `json:"chosen"`
+}
+
+// readLanguage is the choice stored in defaultDir; empty when there is
+// none or it cannot be read.
+func readLanguage(defaultDir string) string {
+	text, err := os.ReadFile(filepath.Join(defaultDir, LanguageName))
+	if err != nil {
+		return ""
+	}
+	var l storedLanguage
+	if json.Unmarshal(text, &l) != nil {
+		return ""
+	}
+	return l.Chosen
+}
+
+// saveLanguage stores the choice in defaultDir, which it makes when it is
+// missing.
+func saveLanguage(defaultDir, chosen string) error {
+	if err := os.MkdirAll(defaultDir, 0o755); err != nil {
+		return err
+	}
+	text, err := json.Marshal(storedLanguage{Chosen: chosen})
+	if err != nil {
+		return err
+	}
+	return writeReplace(defaultDir, filepath.Join(defaultDir, LanguageName), text)
+}
+
 // writeReplace writes a file of the app's own in its data folder dataDir
 // through a temporary one beside it, so a crash leaves the old file or the
 // new one, never half of one. It is the one writer of the data folder's

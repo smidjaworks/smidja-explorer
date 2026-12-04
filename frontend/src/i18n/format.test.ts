@@ -4,6 +4,7 @@ import {
   clockIn,
   dayRangeIn,
   durationIn,
+  languageNameIn,
   durationParts,
   longDayIn,
   momentIn,
@@ -160,5 +161,13 @@ describe("the file log's times", () => {
     expect(durationParts(59.5 * 60_000, "taken")).toEqual([{ unit: "h", value: 1 }]);
     expect(durationParts(23.99 * 3600_000, "left")).toEqual([{ unit: "d", value: 1 }]);
     expect(durationParts(-5, "taken")).toEqual([{ unit: "ms", value: 0 }]);
+  });
+});
+
+describe("languageNameIn", () => {
+  it("names a language in the language asked, and keeps a tag it cannot read", () => {
+    expect(languageNameIn("en", "en-GB")).toBe("English (United Kingdom)");
+    expect(languageNameIn("cs", "cs")).toBe("čeština");
+    expect(languageNameIn("en", "not a tag!")).toBe("not a tag!");
   });
 });
