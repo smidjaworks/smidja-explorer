@@ -1,0 +1,29 @@
+{
+  "shape": 1,
+  "data": {
+    "total": 1,
+    "offset": 0,
+    "files": [
+      {
+        "ref": 42,
+        "path": "Refs/cats/a.png",
+        "name": "a.png",
+        "folder": "Refs/cats",
+        "fullPath": "C:\\Pictures\\Refs\\cats\\a.png",
+        "kind": "image",
+        "size": 123456,
+        "added": "2026-12-01T09:30:00Z",
+        "modified": "2026-11-30T18:05:00Z",
+        "width": 1920,
+        "height": 1080,
+        "tags": [
+          "cat",
+          "sketch"
+        ]
+      }
+    ],
+    "unknownTags": [
+      "dgo"
+    ]
+  }
+}

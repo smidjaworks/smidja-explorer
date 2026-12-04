@@ -158,9 +158,13 @@ func (n *fakeNode) entry() contracts.Entry {
 	}
 }
 
+// List reads a folder's entries, or ctx's error once ctx has ended.
 func (f *FakeFiles) List(ctx context.Context, dir string) ([]contracts.Entry, error) {
 	err := f.begin(ctx, "list", dir, "")
 	defer f.mu.Unlock()
+	if err == nil {
+		err = ctx.Err()
+	}
 	if err != nil {
 		return nil, err
 	}

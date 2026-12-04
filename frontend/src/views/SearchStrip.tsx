@@ -11,6 +11,7 @@ import * as scope from "../scope";
 import { partlyText } from "../palettes";
 import * as field from "../searchfield";
 import { coverText, index, libraryCount } from "../searching";
+import * as sizes from "../sizesearch";
 import * as s from "../state";
 import { openModels } from "../tabs";
 import { Banner, Button, EmptyState, SegmentedControl, type SegmentOption } from "../ui";
@@ -67,13 +68,22 @@ export function ScopeStrip(): JSX.Element | null {
         value={scope.shownScope(s.filter.value)}
         onChange={s.setScope}
       />
-      <span class="search-strip__found">{field.foundText(search, s.ids.value.length, field.folderName())}</span>
+      <span class="search-strip__found">
+        {field.foundText(search, s.ids.value.length, field.folderName())}
+        <LeftOut />
+      </span>
       <span class="search-strip__more">
         <WholeLibraryButton />
         <SaveButtons />
       </span>
     </div>
   );
+}
+
+/** After the strip's count while a size is searched: how many files with no known size were left out (board 114). */
+function LeftOut(): JSX.Element | null {
+  const text = field.leftOutText(s.searched.value.search);
+  return text === undefined ? null : <span class="search-strip__left-out">{text}</span>;
 }
 
 /** Above the results while the index does not cover every library file yet. */
@@ -116,9 +126,35 @@ export function ColourBanner(): JSX.Element | null {
   return text === null ? null : <Banner>{text}</Banner>;
 }
 
-/** A search that found nothing: where it looked, a hint, and the way to the whole library unless it looked there; of a colour search, with the palette icon (board 78). */
+/** Above the results of a size search while the worker has files of the scope left to read (board 114). */
+export function SizeBanner(): JSX.Element | null {
+  const { size } = s.searched.value.search;
+  return size.asked && size.unread > 0 ? <Banner>{t("size.unread", { count: size.unread })}</Banner> : null;
+}
+
+/** A size search that found nothing (board 114): how many files the other terms allow, and "Clear the sizes". */
+function SizeEmpty(): JSX.Element {
+  const { search } = s.searched.value;
+  const others = search.size.others;
+  return (
+    <div class="state">
+      <EmptyState
+        plain
+        icon="dimensions"
+        title={field.emptyTitle(search, field.folderName())}
+        action={t("size.clear")}
+        onAction={sizes.clear}
+      >
+        {others > 0 ? t("size.empty.hint", { count: others }) : t("size.empty.none")}
+      </EmptyState>
+    </div>
+  );
+}
+
+/** A search that found nothing: where it looked, a hint, and the way to the whole library unless it looked there; of a colour search, with the palette icon (board 78); of a size search, its own (board 114). */
 export function SearchEmpty(): JSX.Element {
   const { search } = s.searched.value;
+  if (search.size.asked && !search.colours && field.unknownText(search) === undefined) return <SizeEmpty />;
   const narrower = search.scope !== "library";
   return (
     <div class="state">

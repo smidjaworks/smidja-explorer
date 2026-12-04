@@ -13,7 +13,7 @@ import * as NavService from "../../bindings/reflib/internal/app/navservice";
 import { fitSourceOf, inFolder, noFilter, searchState } from "./internal";
 import type { SearchState, SourceFit } from "./search";
 
-export type SortKey = "created" | "modified" | "name" | "size" | "kind" | "ext";
+export type SortKey = "created" | "modified" | "name" | "size" | "kind" | "ext" | "pixels";
 /** A key a listing may be sent in: a folder's keys, "match", best match, or "position", a collection's "Your order"; those two only first and never stored with a folder (ADR 0045, 0046). */
 export type ListKey = SortKey | "match" | "position";
 /** One key of the order a listing is sent in. */

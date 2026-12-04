@@ -1,0 +1,110 @@
+{
+  "shape": 1,
+  "data": {
+    "file": {
+      "ref": 42,
+      "path": "Refs/cats/a.png",
+      "name": "a.png",
+      "folder": "Refs/cats",
+      "fullPath": "C:\\Pictures\\Refs\\cats\\a.png",
+      "kind": "image",
+      "size": 123456,
+      "added": "2026-12-01T09:30:00Z",
+      "modified": "2026-11-30T18:05:00Z",
+      "width": 1920,
+      "height": 1080,
+      "tags": [
+        "cat",
+        "sketch"
+      ]
+    },
+    "tags": [
+      {
+        "name": "cat",
+        "kind": "general",
+        "by": "hand"
+      },
+      {
+        "name": "sketch",
+        "kind": "meta",
+        "by": "accepted"
+      }
+    ],
+    "suggestions": [
+      {
+        "name": "dog",
+        "kind": "general",
+        "confidence": 0.42,
+        "producers": [
+          "wd14"
+        ]
+      }
+    ],
+    "description": {
+      "text": "A cat asleep on a chair.",
+      "fields": [
+        {
+          "name": "subject",
+          "value": "a cat"
+        }
+      ],
+      "model": "qwen3-vl-8b",
+      "state": "done"
+    },
+    "palette": [
+      {
+        "hex": "#d8c3a5",
+        "share": 0.4
+      }
+    ],
+    "metadata": [
+      {
+        "code": "camera",
+        "fields": [
+          {
+            "code": "taken",
+            "origin": "exif",
+            "name": "DateTimeOriginal",
+            "text": "2026:11:30 18:05:00",
+            "at": "2026-11-30T18:05:00Z"
+          },
+          {
+            "code": "exposure",
+            "origin": "exif",
+            "name": "ExposureTime",
+            "exposure": {
+              "seconds": 0.004,
+              "fNumber": 2.8,
+              "iso": 200,
+              "focalMm": 35
+            }
+          },
+          {
+            "code": "location",
+            "origin": "exif",
+            "name": "GPS",
+            "lat": 50.08,
+            "lon": 14.42
+          }
+        ]
+      }
+    ],
+    "sources": {
+      "origin": "https://example.com/post/1",
+      "posts": [
+        {
+          "site": "example",
+          "artist": "someone",
+          "url": "https://example.com/post/1",
+          "caption": "Cat",
+          "posted": "2026-11-29T12:00:00Z"
+        }
+      ],
+      "batch": "2026-11-30 18:00",
+      "sidecar": [
+        "a.txt"
+      ]
+    },
+    "note": "The owner's note."
+  }
+}

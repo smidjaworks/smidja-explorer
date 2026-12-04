@@ -183,7 +183,8 @@ func (k *Classifier) Shortlist(ctx context.Context, files []c.FileID) (map[c.Fil
 	if err != nil {
 		return nil, err
 	}
-	return classify.Scan(classify.Given(vecs), classify.NewSet(rules, mediumOf(tags)), nil).Hits, nil
+	res, err := classify.Scan(ctx, classify.Given(vecs), classify.NewSet(rules, mediumOf(tags)), nil)
+	return res.Hits, err
 }
 
 // SuggestService is api.SuggestAPI.

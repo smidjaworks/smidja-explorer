@@ -16,6 +16,8 @@ const searched: SearchState = {
   unknownBatches: [],
   unknownKinds: [],
   unknownColours: [],
+  unknownSizes: [],
+  size: { asked: false, unknown: 0, unread: 0, others: 0 },
   sentence: { ready: false, asked: false, reason: "", tooLong: false, images: 0, read: 0, sources: [], described: 0 },
 };
 

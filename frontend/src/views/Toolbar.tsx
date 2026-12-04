@@ -25,6 +25,7 @@ import { Button, Chip, Field, SegmentedControl, Slider, Switch, type SegmentOpti
 import { ColourSearchButton } from "./ColourSearch";
 import { ImageSearchButton } from "./ImageSearch";
 import { SearchField } from "./SearchField";
+import { SizeSearchButton } from "./SizeSearch";
 import { TagFilterChips, TagFilterMenu } from "./TagFilterChips";
 import { segments } from "./segments";
 import { nameOf } from "./Collections";
@@ -48,6 +49,7 @@ export function Toolbar(): JSX.Element {
       <NameFilter />
       <ImageSearchButton />
       <ColourSearchButton />
+      <SizeSearchButton />
       <div class="toolbar__choices">
         <Scope />
         <KindFilterControl />

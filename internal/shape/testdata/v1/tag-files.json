@@ -1,0 +1,50 @@
+{
+  "shape": 1,
+  "data": {
+    "tag": {
+      "name": "cat",
+      "kind": "general",
+      "aliases": [
+        "kitty"
+      ],
+      "description": "Felines.",
+      "uses": 2,
+      "series": [
+        "animals"
+      ],
+      "related": [
+        {
+          "name": "sketch",
+          "kind": "meta",
+          "both": 1
+        }
+      ],
+      "suggested": 4,
+      "links": [
+        {
+          "url": "https://example.com/cats",
+          "title": "Cats"
+        }
+      ]
+    },
+    "files": [
+      {
+        "ref": 42,
+        "path": "Refs/cats/a.png",
+        "name": "a.png",
+        "folder": "Refs/cats",
+        "fullPath": "C:\\Pictures\\Refs\\cats\\a.png",
+        "kind": "image",
+        "size": 123456,
+        "added": "2026-12-01T09:30:00Z",
+        "modified": "2026-11-30T18:05:00Z",
+        "width": 1920,
+        "height": 1080,
+        "tags": [
+          "cat",
+          "sketch"
+        ]
+      }
+    ]
+  }
+}

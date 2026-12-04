@@ -371,3 +371,45 @@ func TestFindImagesForAMediumRanksByItsShare(t *testing.T) {
 		t.Error("every file ranked at its rule's own probability: the rivals do not count")
 	}
 }
+
+// quitAtDue is a library that ends the pass's context as soon as the
+// tags due are read: what a quit does while the rules are fitted.
+type quitAtDue struct {
+	*memlib.Library
+	quit context.CancelFunc
+}
+
+func (l *quitAtDue) ClassifierDue(ctx context.Context, limit int) ([]c.ClassifierTicket, error) {
+	l.quit()
+	return l.Library.ClassifierDue(ctx, limit)
+}
+
+// A quit while the rules are fitted stops the pass: no rule is written,
+// the tag stays due, and the next pass fits and scores it.
+func TestAQuitWhileFittingWritesNothing(t *testing.T) {
+	r := newClassifyRig(t)
+	r.pass(t)
+	must(t, r.lib.SetState(r.ctx, 0, r.files[:5], r.tag, c.TagConfirmed))
+	must(t, r.lib.SetState(r.ctx, 0, r.files[tagFiles:tagFiles+5], r.tag, c.TagRejected))
+	ctx, cancel := context.WithCancel(r.ctx)
+	r.k.lib = &quitAtDue{Library: r.lib, quit: cancel}
+	if err := r.k.pass(ctx); !errors.Is(err, context.Canceled) {
+		t.Fatalf("a quit while fitting: %v", err)
+	}
+	if rule, ok := r.rule(t, r.tag); ok {
+		t.Errorf("a %s rule written after a quit", rule.Kind)
+	}
+	due, err := r.lib.ClassifierDue(r.ctx, 100)
+	must(t, err)
+	if len(due) != 1 || due[0].Tag != r.tag {
+		t.Errorf("due after a quit: %+v", due)
+	}
+	r.k.lib = r.lib
+	r.pass(t)
+	if rule, _ := r.rule(t, r.tag); rule.Kind != c.RuleLinear {
+		t.Errorf("after the next pass: %+v", rule.Kind)
+	}
+	if found := r.scored(t, r.tag, c.RuleLinear); len(found) < tagFiles-5 {
+		t.Errorf("the linear rule found %d files", len(found))
+	}
+}
