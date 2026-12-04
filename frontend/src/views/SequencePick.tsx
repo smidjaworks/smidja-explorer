@@ -27,7 +27,7 @@ export interface PickBodyProps {
 /** One picture of the folder: a click picks it, or leaves it again. */
 function PickTile({ row, picked }: PickTileProps): JSX.Element {
   return (
-    <button type="button" class="viewer__thumb" aria-pressed={picked} onClick={() => seq.togglePick(row.id)}>
+    <button type="button" class="sequence-pick__tile" aria-pressed={picked} onClick={() => seq.togglePick(row.id)}>
       <RowPicture row={row} current={picked} height={TILE} />
     </button>
   );
