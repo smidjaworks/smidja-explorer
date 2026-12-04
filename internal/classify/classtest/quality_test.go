@@ -1,6 +1,7 @@
 package classtest
 
 import (
+	"context"
 	"fmt"
 	"testing"
 	"time"
@@ -76,7 +77,7 @@ type quality struct{ precision, recall float64 }
 
 func (w *world) measure(rule c.ClassifierRule) quality {
 	set := classify.NewSet([]c.ClassifierRule{rule}, func(c.TagID) bool { return false })
-	res := classify.Scan(classify.Held(w.lib), set, nil)
+	res := scan(classify.Held(w.lib), set, nil)
 	tp, fp := 0, 0
 	for file := range res.Hits {
 		if w.isTag[file] {
@@ -94,7 +95,7 @@ func (w *world) measure(rule c.ClassifierRule) quality {
 
 func fit(t *testing.T, ex classify.Examples) c.ClassifierRule {
 	t.Helper()
-	rule, ok := classify.Fit(classify.Fitting{Tag: tagID, Model: model, Scale: classify.Scale(SigLIP), At: time.Now()}, ex)
+	rule, ok := fitRule(classify.Fitting{Tag: tagID, Model: model, Scale: classify.Scale(SigLIP), At: time.Now()}, ex)
 	if !ok {
 		t.Fatal("no rule")
 	}
@@ -159,4 +160,22 @@ func TestPrecisionAndRecallOnGeneratedData(t *testing.T) {
 		}
 	}
 	t.Logf("a library of %d images, 1 in 500 of the tag and as many of its related tag:%s", map[bool]int{true: 20000, false: 150000}[testing.Short()], report)
+}
+
+// fitRule is classify.Fit with a context that never ends.
+func fitRule(f classify.Fitting, ex classify.Examples) (c.ClassifierRule, bool) {
+	rule, ok, err := classify.Fit(context.Background(), f, ex)
+	if err != nil {
+		panic(err) // a context that never ends has no error
+	}
+	return rule, ok
+}
+
+// scan is classify.Scan with a context that never ends.
+func scan(views classify.Views, s classify.Set, watch []c.TagID) classify.Result {
+	res, err := classify.Scan(context.Background(), views, s, watch)
+	if err != nil {
+		panic(err) // a context that never ends has no error
+	}
+	return res
 }

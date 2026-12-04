@@ -60,7 +60,7 @@ func (v vocabView) info(t c.Tag) mcp.TagInfo {
 
 // Tags lists the vocabulary, the most used first.
 func (a *Assistant) Tags(ctx context.Context, args mcp.ListTagsArgs) (mcp.TagPage, error) {
-	s, err := a.k.scope(ctx)
+	s, err := a.scope(ctx)
 	if err != nil {
 		return mcp.TagPage{}, err
 	}
@@ -76,7 +76,7 @@ func (a *Assistant) Tags(ctx context.Context, args mcp.ListTagsArgs) (mcp.TagPag
 	slices.SortFunc(picked, func(x, y c.Tag) int {
 		return cmp.Or(cmp.Compare(v.uses[y.ID].Confirmed, v.uses[x.ID].Confirmed), strings.Compare(strings.ToLower(x.Name), strings.ToLower(y.Name)))
 	})
-	offset, limit := page(args.Offset, args.Limit)
+	offset, limit := a.page(args.Offset, args.Limit)
 	return mcp.TagPage{Total: len(picked), Offset: offset, Tags: conv.Map(window(picked, offset, limit), v.info)}, nil
 }
 
@@ -118,7 +118,7 @@ func (a *Assistant) searched(ctx context.Context, s *assistantScope, line string
 // Tag is one tag with its series, the tags most often on the same files,
 // and its pending suggestions.
 func (a *Assistant) Tag(ctx context.Context, args mcp.TagArgs) (mcp.TagAnswer, error) {
-	s, err := a.k.scope(ctx)
+	s, err := a.scope(ctx)
 	if err != nil {
 		return mcp.TagAnswer{}, err
 	}
@@ -131,7 +131,7 @@ func (a *Assistant) Tag(ctx context.Context, args mcp.TagArgs) (mcp.TagAnswer, e
 		return mcp.TagAnswer{}, err
 	}
 	t := v.byID[id]
-	out := mcp.TagAnswer{TagInfo: v.info(t), Suggested: v.uses[id].Suggested}
+	out := mcp.TagAnswer{Tag: v.info(t), Suggested: v.uses[id].Suggested}
 	for _, sid := range t.Series {
 		if st, ok := v.byID[sid]; ok {
 			out.Series = append(out.Series, st.Name)

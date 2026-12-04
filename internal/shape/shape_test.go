@@ -1,0 +1,126 @@
+package shape
+
+import (
+	"bytes"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+// The golden files hold the shape byte for byte. A test that fails here
+// means the public JSON changed: a new optional field keeps the version
+// (run with -update); a field renamed, removed or meaning otherwise is a
+// new Version, its goldens in a new testdata/v<Version> folder, and a
+// line in ADR 0062.
+var update = flag.Bool("update", false, "write the golden files of this version")
+
+var file = File{
+	Ref: 42, Path: "Refs/cats/a.png", Name: "a.png", Folder: "Refs/cats", FullPath: `C:\Pictures\Refs\cats\a.png`,
+	Kind: "image", Size: 123456, Added: "2026-12-01T09:30:00Z", Modified: "2026-11-30T18:05:00Z",
+	Width: 1920, Height: 1080, Tags: []string{"cat", "sketch"},
+}
+
+var library = Library{
+	App: "reflib", Version: "1.0.0", Shape: Version, Folders: []FolderCount{{Name: "Refs", Files: 3}},
+	Files: 3, Ready: Ready{Vectors: 1, Descriptions: 0.667, Palettes: 1}, TagKinds: []string{"general", "artist"},
+}
+
+var tagDetail = TagDetail{
+	Tag:    Tag{Name: "cat", Kind: "general", Aliases: []string{"kitty"}, Description: "Felines.", Uses: 2},
+	Series: []string{"animals"}, Related: []Related{{Name: "sketch", Kind: "meta", Both: 1}}, Suggested: 4,
+	Links: []TagLink{{URL: "https://example.com/cats", Title: "Cats"}},
+}
+
+var detail = FileDetail{
+	File:        file,
+	Tags:        []FileTag{{Name: "cat", Kind: "general", By: "hand"}, {Name: "sketch", Kind: "meta", By: "accepted"}},
+	Suggestions: []Suggested{{Name: "dog", Kind: "general", Confidence: 0.42, Producers: []string{"wd14"}}},
+	Description: &Description{
+		Text: "A cat asleep on a chair.", Fields: []DescriptionField{{Name: "subject", Value: "a cat"}},
+		Model: "qwen3-vl-8b", State: "done",
+	},
+	Palette: []Swatch{{Hex: "#d8c3a5", Share: 0.4}},
+	Metadata: []MetadataPart{{Code: "camera", Fields: []MetadataField{
+		{Code: "taken", Origin: "exif", Name: "DateTimeOriginal", Text: "2026:11:30 18:05:00", At: "2026-11-30T18:05:00Z"},
+		{Code: "exposure", Origin: "exif", Name: "ExposureTime", Exposure: &Exposure{Seconds: 0.004, FNumber: 2.8, ISO: 200, FocalMm: 35}},
+		{Code: "location", Origin: "exif", Name: "GPS", Lat: 50.08, Lon: 14.42},
+	}}},
+	Sources: &Sources{
+		Origin: "https://example.com/post/1",
+		Posts:  []Post{{Site: "example", Artist: "someone", URL: "https://example.com/post/1", Caption: "Cat", Posted: "2026-11-29T12:00:00Z"}},
+		Batch:  "2026-11-30 18:00", Sidecar: []string{"a.txt"},
+	},
+	Note: "The owner's note.",
+}
+
+// samples are every answer of the shape, filled in, by their golden
+// file's name.
+var samples = map[string]any{
+	"listing":   Listing{Folder: Folder{Path: "Refs", Name: "Refs", FullPath: `C:\Pictures\Refs`}, Folders: []Folder{{Path: "Refs/cats", Name: "cats", FullPath: `C:\Pictures\Refs\cats`}}, Files: []File{file}},
+	"hits":      Hits{Total: 1, Offset: 0, Files: []File{file}, UnknownTags: []string{"dgo"}},
+	"file":      detail,
+	"tags":      Tags{Total: 1, Offset: 0, Tags: []Tag{tagDetail.Tag}},
+	"tag":       tagDetail,
+	"tag-files": TagFiles{Tag: tagDetail, Files: []File{file}},
+	"similar":   Similar{By: "look", Files: []SimilarFile{{File: file, Likeness: 0.913}}},
+	"write":     Write{Files: 2, Tags: []string{"cat"}, Changed: 2},
+	"library":   library,
+	"status": Status{
+		Library: library, Light: "run", Heavy: "paused", Reason: "", HeavyReason: "game", Until: "2026-12-04T12:00:00Z",
+		PausedKinds: []string{"palette"},
+		Jobs:        []Job{{Kind: "describe", Model: "qwen3-vl-8b", State: "held", Reason: "game", Done: 10, Total: 40, Pending: 30, Failed: 1, Paused: false}},
+	},
+}
+
+func golden(name string) string {
+	return filepath.Join("testdata", fmt.Sprintf("v%d", Version), name+".json")
+}
+
+func TestTheShapeIsItsGoldenFiles(t *testing.T) {
+	replies := map[string]Reply{
+		"error": {Shape: Version, Error: &Error{Code: CodeUnknownTag, Message: "no tag of that name", Name: "dogs", Closest: []string{"dog"}}},
+	}
+	for name, data := range samples {
+		replies[name] = Reply{Shape: Version, Data: data}
+	}
+	for name, reply := range replies {
+		got, err := json.MarshalIndent(reply, "", "  ")
+		if err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, '\n')
+		if *update {
+			if err := os.MkdirAll(filepath.Dir(golden(name)), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(golden(name), got, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			continue
+		}
+		want, err := os.ReadFile(golden(name))
+		if err != nil || !bytes.Equal(got, want) {
+			t.Errorf("%s differs from %s (%v): a change to the public shape; see the comment above\n%s", name, golden(name), err, got)
+		}
+	}
+}
+
+func TestEveryGoldenFileIsOfThisVersion(t *testing.T) {
+	dirs, err := os.ReadDir("testdata")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range dirs {
+		var v int
+		if _, err := fmt.Sscanf(d.Name(), "v%d", &v); err != nil || v > Version {
+			t.Errorf("testdata/%s: golden files of a version this package is not", d.Name())
+		}
+	}
+	files, err := os.ReadDir(filepath.Dir(golden("x")))
+	if err != nil || len(files) != len(samples)+1 {
+		t.Errorf("testdata/v%d holds %d files, want one for each sample and the error: %v", Version, len(files), err)
+	}
+}

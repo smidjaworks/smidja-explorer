@@ -1,0 +1,29 @@
+{
+  "shape": 1,
+  "data": {
+    "name": "cat",
+    "kind": "general",
+    "aliases": [
+      "kitty"
+    ],
+    "description": "Felines.",
+    "uses": 2,
+    "series": [
+      "animals"
+    ],
+    "related": [
+      {
+        "name": "sketch",
+        "kind": "meta",
+        "both": 1
+      }
+    ],
+    "suggested": 4,
+    "links": [
+      {
+        "url": "https://example.com/cats",
+        "title": "Cats"
+      }
+    ]
+  }
+}

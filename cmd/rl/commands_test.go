@@ -1,0 +1,152 @@
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"io"
+	"net"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"reflib/internal/instance"
+	"reflib/internal/shape"
+)
+
+// fakeCommands is an app that answers one command with reply and hands
+// the request it got to the test.
+func fakeCommands(t *testing.T, reply shape.Reply) (reach, chan instance.Request) {
+	t.Helper()
+	got := make(chan instance.Request, 1)
+	dial := func(string) (io.ReadWriteCloser, error) {
+		rl, app := net.Pipe()
+		go func() {
+			defer app.Close()
+			r := bufio.NewReader(app)
+			var h instance.Hello
+			if instance.ReadLine(r, &h) != nil || h.Mode != instance.ModeCLI {
+				return
+			}
+			if instance.WriteLine(app, instance.Answer{OK: true}) != nil {
+				return
+			}
+			var req instance.Request
+			if json.NewDecoder(r).Decode(&req) != nil {
+				return
+			}
+			got <- req
+			_ = instance.WriteLine(app, reply)
+		}()
+		return rl, nil
+	}
+	return reach{dataDir: func() (string, error) { return t.TempDir(), nil }, dial: dial, start: func() error { return nil }}, got
+}
+
+// rlRun runs rl with args against an app answering reply.
+func rlRun(t *testing.T, reply shape.Reply, stdin string, args ...string) (int, string, string, instance.Request) {
+	t.Helper()
+	r, got := fakeCommands(t, reply)
+	var out, errs bytes.Buffer
+	code := run(args, strings.NewReader(stdin), &out, &errs, r)
+	var req instance.Request
+	select {
+	case req = <-got:
+	default:
+	}
+	return code, out.String(), errs.String(), req
+}
+
+var sample = shape.File{
+	Ref: 7, Path: "Refs/cats/a.png", Name: "a.png", Folder: "Refs/cats", FullPath: `C:\Refs\cats\a.png`,
+	Kind: "image", Size: 1234, Added: "2026-12-01T10:00:00Z", Modified: "2026-12-01T10:00:00Z", Tags: []string{"cat", "sketch"},
+}
+
+func TestLsAsksForTheFolderBelowAndPrintsPathsWithTags(t *testing.T) {
+	listing := shape.Listing{Folder: shape.Folder{Path: "Refs"}, Below: true, Folders: []shape.Folder{}, Files: []shape.File{sample}}
+	code, out, errs, req := rlRun(t, shape.Reply{Shape: shape.Version, Data: listing}, "", "ls", "somewhere", "-r", "--tags")
+	if code != exitOK {
+		t.Fatalf("exit %d: %s", code, errs)
+	}
+	if want, _ := filepath.Abs("somewhere"); req.Command != instance.CmdList || req.Path != want || !req.Below {
+		t.Fatalf("request %+v", req)
+	}
+	if want := sample.FullPath + "\tcat, sketch\n"; out != want {
+		t.Fatalf("printed %q, want %q", out, want)
+	}
+}
+
+func TestJSONPrintsTheReplyAsItCame(t *testing.T) {
+	code, out, _, _ := rlRun(t, shape.Reply{Shape: shape.Version, Data: shape.Hits{Total: 1, Files: []shape.File{sample}}}, "", "find", "cat", "-sketch", "--json")
+	if code != exitOK {
+		t.Fatalf("exit %d", code)
+	}
+	var back struct {
+		Shape int        `json:"shape"`
+		Data  shape.Hits `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(out), &back); err != nil || back.Shape != shape.Version || back.Data.Files[0].FullPath != sample.FullPath {
+		t.Fatalf("printed %q: %v", out, err)
+	}
+}
+
+func TestFindKeepsALeftOutTermAsAWord(t *testing.T) {
+	_, _, _, req := rlRun(t, shape.Reply{Shape: shape.Version, Data: shape.Hits{}}, "", "find", "cat", "-tag:sketch", "--sort", "name")
+	if req.Query != "cat -tag:sketch" || req.Sort != "name" {
+		t.Fatalf("request %+v", req)
+	}
+}
+
+func TestTagAddReadsFilesFromStandardInput(t *testing.T) {
+	stdin := "C:\\Refs\\a.png\tcat\n\nC:\\Refs\\b.png\n"
+	code, out, errs, req := rlRun(t, shape.Reply{Shape: shape.Version, Data: shape.Write{Files: 2, Tags: []string{"cat"}, Changed: 2}}, stdin, "tag", "add", "cat", "-")
+	if code != exitOK {
+		t.Fatalf("exit %d: %s", code, errs)
+	}
+	if req.Command != instance.CmdTagAdd || req.Tag != "cat" || len(req.Files) != 2 || req.Files[0] != `C:\Refs\a.png` {
+		t.Fatalf("request %+v", req)
+	}
+	if !strings.Contains(out, "cat: added to 2 files") {
+		t.Fatalf("printed %q", out)
+	}
+}
+
+func TestARefusalGivesItsExitCode(t *testing.T) {
+	for code, e := range map[int]*shape.Error{
+		exitNotFound:    {Code: shape.CodeUnknownTag, Message: "no tag of that name", Name: "dogs", Closest: []string{"dog"}},
+		exitUsage:       {Code: shape.CodeInvalid, Message: "sort by"},
+		exitUnavailable: {Code: shape.CodeUnavailable, Message: "no image model"},
+		exitFailed:      {Code: shape.CodeInternal, Message: "internal"},
+	} {
+		got, out, errs, _ := rlRun(t, shape.Reply{Shape: shape.Version, Error: e}, "", "tag", "rm", "dogs", "a.png")
+		if got != code || out != "" || !strings.Contains(errs, e.Message) {
+			t.Errorf("%s: exit %d, out %q, errs %q; want exit %d", e.Code, got, out, errs, code)
+		}
+	}
+}
+
+func TestAnAnswerInAnotherShapeIsRefused(t *testing.T) {
+	code, _, errs, _ := rlRun(t, shape.Reply{Shape: shape.Version + 1, Data: shape.Status{}}, "", "status")
+	if code != exitFailed || !strings.Contains(errs, "shape") {
+		t.Fatalf("exit %d: %s", code, errs)
+	}
+}
+
+func TestHelpListsEveryCommand(t *testing.T) {
+	var out, errs bytes.Buffer
+	if code := run([]string{"help"}, strings.NewReader(""), &out, &errs, reach{}); code != exitOK {
+		t.Fatalf("exit %d", code)
+	}
+	for _, name := range []string{"ls", "find", "info", "tags", "similar", "tag add", "tag rm", "status", "mcp", "--json"} {
+		if !strings.Contains(out.String(), "rl "+name) && !strings.Contains(out.String(), name) {
+			t.Errorf("help lacks %s", name)
+		}
+	}
+}
+
+func TestFindOfATagTheLibraryLacksSaysSo(t *testing.T) {
+	code, out, errs, _ := rlRun(t, shape.Reply{Shape: shape.Version, Data: shape.Hits{Files: []shape.File{}, UnknownTags: []string{"dogs"}}}, "", "find", "tag:dogs")
+	if code != exitNotFound || out != "" || !strings.Contains(errs, "dogs") {
+		t.Fatalf("exit %d, out %q, errs %q", code, out, errs)
+	}
+}

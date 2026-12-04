@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 790" width="1700" height="790" role="img" aria-label="An MCP client reaches the app only through rl.exe and the app's pipe. The Go app owns the UI, the four databases (the descriptions' vectors in textvectors.db), the job queue and model downloads; all native image and model work runs in a separate Zig worker reached over stdin and stdout, and thumbnails reach the UI straight from the thumbnail file; embeddings have a file of their own.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 790" width="1700" height="790" role="img" aria-label="An MCP client and the command line reach the app only through rl.exe and the app's pipe. The Go app owns the UI, the four databases (the descriptions' vectors in textvectors.db), the job queue and model downloads; all native image and model work runs in a separate Zig worker reached over stdin and stdout, and thumbnails reach the UI straight from the thumbnail file; embeddings have a file of their own.">
 <title>Reference library: Processes and data</title>
 <style>
 .bg{fill:#fbfbfd}
@@ -51,13 +51,13 @@ text{fill:#e7ebf3}
 <text x="660" y="101" class="t" text-anchor="middle">Preact UI</text>
 <text x="660" y="119" class="s" text-anchor="middle">WebView2: tabs, grid, viewer, review</text>
 
-<!-- MCP (ADR 0028): the client starts rl.exe, which relays to the app's pipe -->
+<!-- MCP and the command line (ADR 0028): rl.exe relays an MCP client, or asks one command, over the app's pipe -->
 <rect x="200" y="80" width="200" height="60" rx="6" class="node inner"/>
-<text x="300" y="106" class="t" text-anchor="middle">MCP server</text>
-<text x="300" y="124" class="s" text-anchor="middle">12 tools; never a file</text>
+<text x="300" y="106" class="t" text-anchor="middle">MCP and commands</text>
+<text x="300" y="124" class="s" text-anchor="middle">12 tools, 8 commands</text>
 <rect x="15" y="80" width="140" height="60" rx="6" class="node"/>
-<text x="85" y="106" class="t" text-anchor="middle">rl.exe mcp</text>
-<text x="85" y="124" class="s" text-anchor="middle">relay; starts the app</text>
+<text x="85" y="106" class="t" text-anchor="middle">rl.exe</text>
+<text x="85" y="124" class="s" text-anchor="middle">mcp, ls, find, tag…</text>
 <rect x="15" y="200" width="140" height="50" rx="25" class="ext"/>
 <text x="85" y="221" class="t" text-anchor="middle">MCP client</text>
 <text x="85" y="239" class="s" text-anchor="middle">Claude Desktop, Code</text>

@@ -111,7 +111,7 @@ func TestMCPGivesUpWhenTheAppNeverAnswers(t *testing.T) {
 
 func TestWrongUse(t *testing.T) {
 	var out, errs bytes.Buffer
-	for _, args := range [][]string{nil, {"ls"}, {"mcp", "x"}} {
+	for _, args := range [][]string{nil, {"nope"}, {"mcp", "x"}, {"info"}, {"ls", "--bogus"}, {"tag", "add", "cat"}, {"similar", "a.png", "-n", "0"}} {
 		if code := run(args, strings.NewReader(""), &out, &errs, reach{}); code != exitUsage {
 			t.Fatalf("%v: exit %d", args, code)
 		}

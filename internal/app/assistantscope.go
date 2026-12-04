@@ -59,19 +59,35 @@ type assistantScope struct {
 	tags   map[c.TagID]bool
 	base   c.Query // every file the assistant may see
 	byName map[string]c.Dir
+	// owner is the command line's scope (ADR 0028): no never-send rule,
+	// hidden files as the browser shows them, and full paths too.
+	owner bool
+	// dirs are the folders' full paths, read once in a call.
+	dirs map[c.DirID]string
 }
 
-// scope reads the library folders and the rules once for a call.
-func (k *Core) scope(ctx context.Context) (*assistantScope, error) {
+// scope is the scope of the assistant's calls, or of the owner's.
+func (a *Assistant) scope(ctx context.Context) (*assistantScope, error) {
+	return a.k.scope(ctx, a.owner)
+}
+
+// scope reads the library folders and the rules once for a call; the
+// owner's has no rule.
+func (k *Core) scope(ctx context.Context, owner bool) (*assistantScope, error) {
 	roots, err := k.Lib.LibraryDirs(ctx)
 	if err != nil {
 		return nil, err
 	}
-	rules, err := k.neverSendRules(ctx)
-	if err != nil {
-		return nil, err
+	var rules neverSend
+	if !owner {
+		if rules, err = k.neverSendRules(ctx); err != nil {
+			return nil, err
+		}
 	}
-	s := &assistantScope{k: k, roots: roots, tags: conv.Set(rules.Tags), byName: map[string]c.Dir{}}
+	s := &assistantScope{
+		k: k, roots: roots, tags: conv.Set(rules.Tags), byName: map[string]c.Dir{},
+		owner: owner, dirs: map[c.DirID]string{},
+	}
 	for _, path := range rules.Folders {
 		if d, err := k.Lib.DirByPath(ctx, path); err == nil {
 			s.never = append(s.never, d.ID)
@@ -99,7 +115,7 @@ func (s *assistantScope) limited(q c.Query) c.Query {
 		q.Dirs = []c.DirID{-1} // no library folder: nothing
 	}
 	q.Recursive, q.InLibrary, q.WholeLibrary = true, true, false
-	q.ShowHidden, q.Missing, q.Collection = false, false, 0
+	q.ShowHidden, q.Missing, q.Collection = s.owner && s.k.showsHidden(), false, 0
 	q.TagStates = nil
 	q.NotUnder = append(slices.Clone(q.NotUnder), s.never...)
 	for tag := range s.tags {
@@ -169,17 +185,29 @@ func (s *assistantScope) fileNamed(ctx context.Context, name string) (c.FileID, 
 	return id, nil
 }
 
-// lookUp finds a file by ref or path, seen or not; 0 for none.
+// lookUp finds a file by ref or path, seen or not; 0 for none. The
+// owner's scope also takes a full path.
 func (s *assistantScope) lookUp(ctx context.Context, name string) (c.FileID, error) {
 	if ref, err := strconv.ParseInt(name, 10, 64); err == nil {
 		return c.FileID(ref), nil
 	}
+	if s.owner && filepath.IsAbs(name) {
+		return s.fileIn(ctx, filepath.Dir(name), filepath.Base(name))
+	}
 	parts := strings.Split(strings.ReplaceAll(name, `\`, "/"), "/")
 	root, ok := s.byName[strings.ToLower(parts[0])]
-	if !ok || len(parts) < 2 || slices.ContainsFunc(parts, func(p string) bool { return p == ".." || p == "." || p == "" }) {
+	if !ok || len(parts) < 2 || slices.ContainsFunc(parts, badPart) {
 		return 0, nil
 	}
-	dir, err := s.k.Lib.DirByPath(ctx, filepath.Join(append([]string{root.Path}, parts[1:len(parts)-1]...)...))
+	return s.fileIn(ctx, filepath.Join(append([]string{root.Path}, parts[1:len(parts)-1]...)...), parts[len(parts)-1])
+}
+
+// badPart is a part of a path that would leave the folder it names.
+func badPart(p string) bool { return p == ".." || p == "." || p == "" }
+
+// fileIn is the file of a name in a folder, by its full path; 0 for none.
+func (s *assistantScope) fileIn(ctx context.Context, dirPath, name string) (c.FileID, error) {
+	dir, err := s.k.Lib.DirByPath(ctx, dirPath)
 	if err != nil {
 		return 0, err
 	}
@@ -188,36 +216,47 @@ func (s *assistantScope) lookUp(ctx context.Context, name string) (c.FileID, err
 		return 0, err
 	}
 	for _, f := range names {
-		if strings.EqualFold(f.Name, parts[len(parts)-1]) {
+		if strings.EqualFold(f.Name, name) {
 			return f.ID, nil
 		}
 	}
 	return 0, nil
 }
 
-// folderNamed is a folder a search is kept to, by its path from a library
-// folder down: one in the library, not hidden and not below a hidden one.
-func (s *assistantScope) folderNamed(ctx context.Context, name string) (c.DirID, error) {
-	parts := strings.Split(strings.Trim(strings.ReplaceAll(name, `\`, "/"), "/"), "/")
-	root, ok := s.byName[strings.ToLower(parts[0])]
-	if !ok || slices.ContainsFunc(parts, func(p string) bool { return p == ".." || p == "." || p == "" }) {
-		return 0, mcp.NotFound(name)
-	}
-	d, err := s.k.Lib.DirByPath(ctx, filepath.Join(append([]string{root.Path}, parts[1:]...)...))
+// folderNamed is a folder a search or a listing is kept to, by its path
+// from a library folder down (or, the owner's, its full path): one in the
+// library, not hidden and not below a hidden one (unless the browser
+// shows hidden ones, for the owner).
+func (s *assistantScope) folderNamed(ctx context.Context, name string) (c.Dir, error) {
+	d, err := s.folderAt(ctx, name)
 	if err != nil {
-		return 0, notFoundOr(err, name)
+		return c.Dir{}, notFoundOr(err, name)
 	}
+	hiddenShown := s.owner && s.k.showsHidden()
 	for up := d; ; {
-		if !up.Library || up.Hidden || up.Missing {
-			return 0, mcp.NotFound(name)
+		if !up.Library || up.Missing || (up.Hidden && !hiddenShown) {
+			return c.Dir{}, mcp.NotFound(name)
 		}
-		if up.ID == root.ID {
-			return d.ID, nil
+		if slices.ContainsFunc(s.roots, func(r c.Dir) bool { return r.ID == up.ID }) {
+			return d, nil
 		}
 		if up, err = s.k.Lib.Dir(ctx, up.Parent); err != nil {
-			return 0, notFoundOr(err, name)
+			return c.Dir{}, notFoundOr(err, name)
 		}
 	}
+}
+
+// folderAt is the folder a name means, in the library or not.
+func (s *assistantScope) folderAt(ctx context.Context, name string) (c.Dir, error) {
+	if s.owner && filepath.IsAbs(name) {
+		return s.k.Lib.DirByPath(ctx, c.CleanDirPath(name))
+	}
+	parts := strings.Split(strings.Trim(strings.ReplaceAll(name, `\`, "/"), "/"), "/")
+	root, ok := s.byName[strings.ToLower(parts[0])]
+	if !ok || slices.ContainsFunc(parts, badPart) {
+		return c.Dir{}, c.ErrNoRow
+	}
+	return s.k.Lib.DirByPath(ctx, filepath.Join(append([]string{root.Path}, parts[1:]...)...))
 }
 
 // notFoundOr is not_found for a missing row, the error otherwise.
@@ -245,9 +284,30 @@ func (s *assistantScope) filesNamed(ctx context.Context, names []string) ([]int6
 	return firstOfEach(out), nil
 }
 
+// refsChunk is how many files refs reads at a time: a listing of the
+// command line may name every file of the library.
+const refsChunk = 2000
+
 // refs are the files as an answer names them, each checked again against
 // the rules, in order: a file the rules now leave out is dropped.
 func (s *assistantScope) refs(ctx context.Context, ids []c.FileID) ([]mcp.FileRef, error) {
+	vocab, err := s.k.vocabulary(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]mcp.FileRef, 0, len(ids))
+	for chunk := range slices.Chunk(ids, refsChunk) {
+		refs, err := s.refsOf(ctx, chunk, vocab)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, refs...)
+	}
+	return out, nil
+}
+
+// refsOf is refs of one chunk.
+func (s *assistantScope) refsOf(ctx context.Context, ids []c.FileID, vocab map[c.TagID]c.Tag) ([]mcp.FileRef, error) {
 	seen, err := s.visible(ctx, ids)
 	if err != nil {
 		return nil, err
@@ -257,10 +317,6 @@ func (s *assistantScope) refs(ctx context.Context, ids []c.FileID) ([]mcp.FileRe
 		return nil, err
 	}
 	on, err := s.k.Lib.TagsOf(ctx, seen)
-	if err != nil {
-		return nil, err
-	}
-	vocab, err := s.k.vocabulary(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -275,19 +331,36 @@ func (s *assistantScope) refs(ctx context.Context, ids []c.FileID) ([]mcp.FileRe
 	return out, nil
 }
 
-// ref is one file as an answer names it.
+// pathOf is a file's full path, its folder's read once in a call.
+func (s *assistantScope) pathOf(ctx context.Context, f c.File) (string, error) {
+	dir, ok := s.dirs[f.Dir]
+	if !ok {
+		d, err := s.k.Lib.Dir(ctx, f.Dir)
+		if err != nil {
+			return "", err
+		}
+		dir, s.dirs[f.Dir] = d.Path, d.Path
+	}
+	return filepath.Join(dir, f.Name), nil
+}
+
+// ref is one file as an answer names it; the owner's with its full path.
 func (s *assistantScope) ref(ctx context.Context, f c.File, tags []string) (mcp.FileRef, error) {
-	path, err := s.k.Lib.Path(ctx, f.ID)
+	path, err := s.pathOf(ctx, f)
 	if err != nil {
 		return mcp.FileRef{}, err
 	}
 	shown := s.shown(path)
 	folder := shown[:max(strings.LastIndex(shown, "/"), 0)]
-	return mcp.FileRef{
+	ref := mcp.FileRef{
 		Ref: int64(f.ID), Path: shown, Name: f.Name, Folder: folder, Kind: string(f.Kind), Size: f.Size,
 		Added: f.CreatedAt.UTC().Format(time.RFC3339), Modified: f.ModifiedAt.UTC().Format(time.RFC3339),
 		Width: f.Width, Height: f.Height, Tags: tags,
-	}, nil
+	}
+	if s.owner {
+		ref.FullPath = path
+	}
+	return ref, nil
 }
 
 // tagNames are the names of tags that may be named, sorted.

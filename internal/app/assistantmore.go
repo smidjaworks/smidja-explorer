@@ -28,7 +28,7 @@ func (a *Assistant) Similar(ctx context.Context, args mcp.SimilarArgs) (mcp.Simi
 	if by != similarByLook && by != similarByPalette {
 		return mcp.SimilarAnswer{}, &mcp.Error{Code: mcp.CodeInvalid, Message: "by is look or palette", Name: by}
 	}
-	s, err := a.k.scope(ctx)
+	s, err := a.scope(ctx)
 	if err != nil {
 		return mcp.SimilarAnswer{}, err
 	}
@@ -59,7 +59,7 @@ func (a *Assistant) similarAnswer(ctx context.Context, s *assistantScope, by str
 	}
 	out := mcp.SimilarAnswer{By: by, Files: []mcp.SimilarFile{}}
 	for _, r := range refs {
-		out.Files = append(out.Files, mcp.SimilarFile{FileRef: r, Likeness: share(likeness[c.FileID(r.Ref)])})
+		out.Files = append(out.Files, mcp.SimilarFile{File: r, Likeness: share(likeness[c.FileID(r.Ref)])})
 	}
 	return out, nil
 }
@@ -121,7 +121,7 @@ func (a *Assistant) byPalette(ctx context.Context, s *assistantScope, id c.FileI
 // of a search line, a page at a time.
 func (a *Assistant) Suggestions(ctx context.Context, args mcp.SuggestionArgs) (mcp.SuggestionPage, error) {
 	empty := mcp.SuggestionPage{Suggestions: []mcp.Suggestion{}}
-	s, err := a.k.scope(ctx)
+	s, err := a.scope(ctx)
 	if err != nil {
 		return empty, err
 	}
@@ -137,7 +137,7 @@ func (a *Assistant) Suggestions(ctx context.Context, args mcp.SuggestionArgs) (m
 	if err != nil {
 		return empty, err
 	}
-	offset, limit := page(args.Offset, args.Limit)
+	offset, limit := a.page(args.Offset, args.Limit)
 	out, err := a.suggestionsOf(ctx, s, v, window(pairs, offset, limit))
 	return mcp.SuggestionPage{Total: len(pairs), Offset: offset, Suggestions: out}, err
 }
@@ -214,10 +214,10 @@ const writeMax = mcp.PageMax
 // writeScope is the files and tags a write names, each one there for
 // the assistant; an unknown tag is refused with the closest names.
 func (a *Assistant) writeScope(ctx context.Context, names, tagNames []string) ([]int64, []int64, []string, error) {
-	if len(names) > writeMax {
+	if !a.owner && len(names) > writeMax {
 		return nil, nil, nil, mcp.Fail(mcp.CodeInvalid, "at most 100 files at a time")
 	}
-	s, err := a.k.scope(ctx)
+	s, err := a.scope(ctx)
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -289,7 +289,7 @@ func (a *Assistant) RequestDescription(ctx context.Context, args mcp.DescribeArg
 	if len(args.Files) > writeMax {
 		return mcp.DescribeAnswer{}, mcp.Fail(mcp.CodeInvalid, "at most 100 files at a time")
 	}
-	s, err := a.k.scope(ctx)
+	s, err := a.scope(ctx)
 	if err != nil {
 		return mcp.DescribeAnswer{}, err
 	}

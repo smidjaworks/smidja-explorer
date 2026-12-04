@@ -1,0 +1,11 @@
+{
+  "shape": 1,
+  "error": {
+    "error": "unknown_tag",
+    "message": "no tag of that name",
+    "name": "dogs",
+    "closest": [
+      "dog"
+    ]
+  }
+}

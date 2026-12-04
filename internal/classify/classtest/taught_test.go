@@ -54,7 +54,7 @@ const shareSlack = 0.01
 // blur gives the lesson's medium the phrase of the medium it rejects.
 func (m *media) blur(t *testing.T, l lesson) {
 	t.Helper()
-	rule, ok := classify.Fit(classify.Fitting{Tag: l.tag, Model: model, Scale: classify.Scale(SigLIP), At: time.Now()},
+	rule, ok := fitRule(classify.Fitting{Tag: l.tag, Model: model, Scale: classify.Scale(SigLIP), At: time.Now()},
 		classify.Examples{Phrase: m.g.Phrase(m.centres[l.rejected-1])})
 	if !ok {
 		t.Fatal("no phrase rule")
@@ -66,7 +66,7 @@ func (m *media) blur(t *testing.T, l lesson) {
 // cosine to its own.
 func (m *media) noise(t *testing.T, l lesson) {
 	t.Helper()
-	rule, ok := classify.Fit(classify.Fitting{Tag: l.tag, Model: model, Scale: classify.Scale(SigLIP), At: time.Now()},
+	rule, ok := fitRule(classify.Fitting{Tag: l.tag, Model: model, Scale: classify.Scale(SigLIP), At: time.Now()},
 		classify.Examples{Phrase: m.g.Phrase(m.g.At(m.centres[l.tag-1], l.noisy))})
 	if !ok {
 		t.Fatal("no phrase rule")
@@ -92,7 +92,7 @@ func (m *media) examples(l lesson) classify.Examples {
 // examples.
 func (m *media) taught(t *testing.T, l lesson) []c.ClassifierRule {
 	t.Helper()
-	rule, ok := classify.Fit(classify.Fitting{Tag: l.tag, Model: model, Scale: classify.Scale(SigLIP), At: time.Now()}, m.examples(l))
+	rule, ok := fitRule(classify.Fitting{Tag: l.tag, Model: model, Scale: classify.Scale(SigLIP), At: time.Now()}, m.examples(l))
 	if !ok || rule.Kind == c.RulePhrase {
 		t.Fatalf("%s: a %s rule", l.name, rule.Kind)
 	}
@@ -132,8 +132,8 @@ func TestTeachingAMediumMakesItWinMore(t *testing.T) {
 			m.noise(t, l)
 		}
 		watch := []c.TagID{l.tag}
-		before := classify.Scan(classify.Held(m.lib), classify.NewSet(m.rules, isMedium), watch)
-		after := classify.Scan(classify.Held(m.lib), classify.NewSet(m.taught(t, l), isMedium), watch)
+		before := scan(classify.Held(m.lib), classify.NewSet(m.rules, isMedium), watch)
+		after := scan(classify.Held(m.lib), classify.NewSet(m.taught(t, l), isMedium), watch)
 		qb, qa := m.mediumQuality(before), m.mediumQuality(after)
 		sb, sa := m.share(before, l.tag), m.share(after, l.tag)
 		report += fmt.Sprintf("%-23s | %12.3f %6.3f %9.3f | %12.3f %6.3f %9.3f\n", l.name,

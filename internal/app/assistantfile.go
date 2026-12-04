@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
-	"reflib/internal/api"
 	"reflib/internal/mcp"
+	"reflib/internal/shape"
 
 	c "reflib/internal/contracts"
 )
@@ -17,7 +17,7 @@ func (a *Assistant) File(ctx context.Context, args mcp.FileArgs) (mcp.FileAnswer
 	if err != nil {
 		return mcp.FileAnswer{}, err
 	}
-	s, err := a.k.scope(ctx)
+	s, err := a.scope(ctx)
 	if err != nil {
 		return mcp.FileAnswer{}, err
 	}
@@ -100,7 +100,7 @@ func (a *Assistant) descriptionOf(ctx context.Context, id c.FileID) (*mcp.Descri
 	if err != nil || (d.Text == "" && len(d.Fields) == 0) {
 		return nil, err
 	}
-	return &mcp.Description{Text: d.Text, Fields: d.Fields, Model: d.Model, State: d.State}, nil
+	return &mcp.Description{Text: d.Text, Fields: shapeFields(d.Fields), Model: d.Model, State: d.State}, nil
 }
 
 // paletteOf is a file's palette, the largest share first.
@@ -117,12 +117,12 @@ func (a *Assistant) paletteOf(id c.FileID) ([]mcp.Swatch, error) {
 }
 
 // metadataOf is a file's embedded metadata in the viewer panel's parts.
-func (a *Assistant) metadataOf(id c.FileID) ([]api.MetadataPart, error) {
+func (a *Assistant) metadataOf(id c.FileID) ([]shape.MetadataPart, error) {
 	m, err := (&LibraryService{core: a.k}).FileMetadata(int64(id))
 	if err != nil {
 		return nil, err
 	}
-	return m.Parts, nil
+	return shapeMetadata(m.Parts), nil
 }
 
 // sourcesOf is where a file came from: its recorded origin, the posts it
@@ -132,7 +132,7 @@ func (a *Assistant) sourcesOf(ctx context.Context, id c.FileID) (*mcp.Sources, e
 	if err != nil {
 		return nil, err
 	}
-	out := &mcp.Sources{Origin: d.OriginURL, Posts: d.Sources}
+	out := &mcp.Sources{Origin: d.OriginURL, Posts: shapePosts(d.Sources)}
 	if d.Batch == 0 {
 		return out, nil
 	}
