@@ -1,5 +1,5 @@
 // Package facts is the one model of what the library knows of a file that
-// is the owner's work (ADR 0064): where and what it is, its tags with
+// is the owner's work (ADR 0065): where and what it is, its tags with
 // their kinds, its description, note, sources and origin, its batch and
 // its place in a confirmed sequence. The app builds it once from the
 // library; each format that carries a file's facts outside the app is a

@@ -31,7 +31,7 @@ var knightFacts = facts.File{
 }
 
 // The sidecar is a view of the facts: the golden file's bytes, confirmed
-// tags only, in the order of their names (ADR 0064).
+// tags only, in the order of their names (ADR 0065).
 func TestTheSidecarIsAViewOfTheFacts(t *testing.T) {
 	head := Head{Format: FormatSidecar, Version: SidecarVersion, App: "0.4.0", WrittenAt: writtenAt}
 	got, err := MarshalMeta(SidecarOf(head, knightFacts))

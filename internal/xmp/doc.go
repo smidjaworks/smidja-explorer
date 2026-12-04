@@ -107,9 +107,9 @@ func scope(outer map[string]string, attrs []xml.Attr) map[string]string {
 // the default one; false when it declares none.
 func declared(a xml.Attr) (string, bool) {
 	switch {
-	case a.Name.Space == "xmlns":
+	case a.Name.Space == xmlnsPrefix:
 		return a.Name.Local, true
-	case a.Name.Space == "" && a.Name.Local == "xmlns":
+	case a.Name.Space == "" && a.Name.Local == xmlnsPrefix:
 		return "", true
 	}
 	return "", false
@@ -122,7 +122,7 @@ func (n *node) declares() bool {
 		return false
 	}
 	for _, a := range n.attr {
-		if _, ok := n.ns[a.Name.Space]; !ok && a.Name.Space != "" && a.Name.Space != "xmlns" {
+		if _, ok := n.ns[a.Name.Space]; !ok && a.Name.Space != "" && a.Name.Space != xmlnsPrefix {
 			return false
 		}
 	}
@@ -137,7 +137,7 @@ func (n *node) is(uri, local string) bool {
 // attrIs says the attribute's name is local in the namespace uri, read
 // in the scope of the element it is on.
 func (n *node) attrIs(a xml.Attr, uri, local string) bool {
-	return a.Name.Local == local && a.Name.Space != "" && a.Name.Space != "xmlns" && n.ns[a.Name.Space] == uri
+	return a.Name.Local == local && a.Name.Space != "" && a.Name.Space != xmlnsPrefix && n.ns[a.Name.Space] == uri
 }
 
 // child is the first element child of the name; nil for none.

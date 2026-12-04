@@ -143,7 +143,7 @@ func (k *Core) writeFiles(ctx context.Context, w *exportWriter, ids []c.FileID) 
 }
 
 // fileLine is a file as the export writes it, a view of its facts (ADR
-// 0064) with its place and the vocabulary's parts, and notes the tags and
+// 0065) with its place and the vocabulary's parts, and notes the tags and
 // the batch it names.
 func (w *exportWriter) fileLine(f c.ExportFile) exchange.File {
 	root, rel := w.vocab.roots.place(f.Path)

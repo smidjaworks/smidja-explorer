@@ -342,8 +342,8 @@ func (m *merger) prefixFor(uri, want string) string {
 	for i := 2; m.taken(prefix); i++ {
 		prefix = want + strconv.Itoa(i)
 	}
-	m.desc.attr = append(m.desc.attr, xml.Attr{Name: xml.Name{Space: "xmlns", Local: prefix}, Value: uri})
-	m.desc.ns = scope(m.desc.ns, []xml.Attr{{Name: xml.Name{Space: "xmlns", Local: prefix}, Value: uri}})
+	m.desc.attr = append(m.desc.attr, xml.Attr{Name: xml.Name{Space: xmlnsPrefix, Local: prefix}, Value: uri})
+	m.desc.ns = scope(m.desc.ns, []xml.Attr{{Name: xml.Name{Space: xmlnsPrefix, Local: prefix}, Value: uri}})
 	return prefix
 }
 

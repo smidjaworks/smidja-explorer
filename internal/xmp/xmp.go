@@ -1,5 +1,5 @@
 // Package xmp is the XMP sidecar beside a picture (ADR 0061 §5, ADR
-// 0064): a view of the picture's facts in the properties the photo tools
+// 0065): a view of the picture's facts in the properties the photo tools
 // share — tags as dc:subject and lr:hierarchicalSubject, the description
 // as dc:description, the post as dc:source, the other steps of its
 // sequence as dc:relation — and the app's own in its namespace. Another
@@ -30,6 +30,8 @@ const (
 	nsLR      = "http://ns.adobe.com/lightroom/1.0/"
 	nsXML     = "http://www.w3.org/XML/1998/namespace"
 	maxPacket = 4 << 20 // the largest .xmp read: a sidecar is a few kilobytes
+	// xmlnsPrefix is the prefix of an attribute declaring a namespace.
+	xmlnsPrefix = "xmlns"
 )
 
 // ErrNotXMP says the bytes are not an XMP packet the app can merge into.

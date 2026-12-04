@@ -12,7 +12,7 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// What the metadata files hold (ADR 0061 §5.3, ADR 0064): each picture's
+// What the metadata files hold (ADR 0061 §5.3, ADR 0065): each picture's
 // facts, built once per chunk, and viewed by each file: the JSON sidecar
 // (exchange.SidecarOf) and the XMP sidecar (xmp.Of). Only what the owner
 // ticked: confirmed tags, the owner's description (a model's only when

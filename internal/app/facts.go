@@ -9,7 +9,7 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// A file's facts (ADR 0064), built once from the library and viewed by each
+// A file's facts (ADR 0065), built once from the library and viewed by each
 // format that carries them outside the app: the export's file line, the
 // JSON and XMP sidecars, and the public shape of rl and MCP. What every
 // view needs is read with the export's one read (Lib.ExportFiles); the
