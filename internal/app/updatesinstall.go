@@ -2,12 +2,7 @@ package app
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
-	"io"
 	"log"
-	"os"
-	"strings"
 
 	"reflib/internal/api"
 )
@@ -111,25 +106,6 @@ func (u *Updates) AtEnd() (program string, args []string, ok bool) {
 	}
 	log.Printf("updates: installing %s over %s with %s", p.To, p.From, u.ready)
 	return u.ready, InstallerArgs, true
-}
-
-// checkInstaller hashes the installer again right before it runs: the
-// file sat in the data folder since its download was checked, maybe for
-// hours, and is run only when it still has the SHA-256 want.
-func checkInstaller(path, want string) error {
-	f, err := os.Open(path)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-	h := sha256.New()
-	if _, err := io.Copy(h, f); err != nil {
-		return err
-	}
-	if got := hex.EncodeToString(h.Sum(nil)); !strings.EqualFold(got, want) {
-		return &checkError{expected: want, got: got}
-	}
-	return nil
 }
 
 // Seen says the outcome of the last install was shown.
