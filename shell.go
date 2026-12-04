@@ -232,8 +232,9 @@ func (sh *shell) registerServices(core *app.Core) {
 // default, the worker it checks models with, the governor's word on the
 // card's memory, the check of the runtime pack's files before each
 // load_runtime, and the registry built again when a model's state or a
-// role changes.
-func (sh *shell) useModelManager(plat contracts.Platform) error {
+// role changes; every request it makes to the internet goes in the core's
+// sent list (board 131).
+func (sh *shell) useModelManager(plat contracts.Platform, core *app.Core) error {
 	exe, err := os.Executable()
 	if err != nil {
 		return err
@@ -243,6 +244,7 @@ func (sh *shell) useModelManager(plat contracts.Platform) error {
 		return err
 	}
 	mgr.Emit = sh.emit
+	mgr.Sent = core.Sent.Record
 	mgr.CanLoad = sh.gov.CanLoad
 	mgr.Runtime = func() models.Runtime {
 		if s := sh.host.Supervisor(); s != nil {
@@ -269,7 +271,7 @@ func (sh *shell) useModelManager(plat contracts.Platform) error {
 // the model manager and the models in their roles first, read through
 // the manager, which useModels fills.
 func (sh *shell) useVectors(plat contracts.Platform, core *app.Core) error {
-	if err := sh.useModelManager(plat); err != nil {
+	if err := sh.useModelManager(plat, core); err != nil {
 		return err
 	}
 	sh.servers = sh.modelServers(plat)

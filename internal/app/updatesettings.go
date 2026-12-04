@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"log"
-	"slices"
 	"time"
 
 	"reflib/internal/api"
@@ -12,9 +11,6 @@ import (
 // The owner's choices of the updates (board 120): Look for updates, the
 // skipped version, and the daily check they schedule; and the sent list
 // every request is recorded in (D14).
-
-// keptSent is how many requests the sent list keeps at most.
-const keptSent = 200
 
 // SetEvery is Look for updates: api.UpdateWhenAsked or api.UpdateDaily.
 func (u *Updates) SetEvery(ctx context.Context, every string) error {
@@ -125,28 +121,16 @@ func (u *Updates) daily() {
 	})
 }
 
-// recordSent adds a request to the sent list, the oldest past keptSent
-// dropped.
-func (u *Updates) recordSent(ctx context.Context, what, address, got string) {
-	u.sentMu.Lock()
-	defer u.sentMu.Unlock()
-	list, _ := readSetting[[]api.SentRequest](ctx, u.cfg.Store, keyUpdateSent)
-	list = append([]api.SentRequest{{AtMs: u.cfg.Now().UnixMilli(), What: what, Host: requestHost(address), Got: got}}, list...)
-	if len(list) > keptSent {
-		list = list[:keptSent]
-	}
-	if err := writeSetting(ctx, u.cfg.Store, keyUpdateSent, list); err != nil {
-		log.Printf("updates: the sent list: %v", err)
-	}
+// recordSent adds a request to the sent list: the address asked, and what
+// it got.
+func (u *Updates) recordSent(what, address, got string) {
+	u.cfg.Sent.Record(what, address, "", got)
 }
 
-// Sent is the requests since a time, newest first.
+// Sent is the requests of the sent list since a time, newest first.
 func (u *Updates) Sent(since time.Time) []api.SentRequest {
 	if u == nil {
 		return []api.SentRequest{}
 	}
-	list, _ := readSetting[[]api.SentRequest](context.Background(), u.cfg.Store, keyUpdateSent)
-	return slices.DeleteFunc(append([]api.SentRequest{}, list...), func(r api.SentRequest) bool {
-		return r.AtMs < since.UnixMilli()
-	})
+	return u.cfg.Sent.Since(since)
 }

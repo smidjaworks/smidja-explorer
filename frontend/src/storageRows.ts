@@ -1,6 +1,6 @@
 // The rows of Settings › Storage (board 70): each item Go measured in
-// words, with its note and the action that exists for it today, or that
-// action marked proposed (rule 5). Every list is largest first (rule 4)
+// words, with its note and the action that exists for it today; nothing
+// that is not built is offered (rule 5). Every list is largest first (rule 4)
 // and sorts by a press on a header (board 68): `sortRows` orders it by a
 // column's cells.
 
@@ -17,7 +17,7 @@ export type Cell =
   | { kind: "bytes"; bytes: number }
   | { kind: "count"; count: number }
   | { kind: "ok"; text: string }
-  | { kind: "action"; label: string; run?: () => void };
+  | { kind: "action"; label: string; run: () => void };
 
 /** One row, by a key that stays while the page is measured again. */
 export interface Row {
@@ -64,9 +64,8 @@ export function sortRows(rows: readonly Row[], at: number, dir: "ascending" | "d
 const mono = (text: string): Cell => ({ kind: "mono", text });
 const bytes = (n: number): Cell => ({ kind: "bytes", bytes: n });
 const count = (n: number): Cell => ({ kind: "count", count: n });
-/** An action that exists today, or, without run, one that is proposed. */
-const action = (label: string, run?: () => void): Cell =>
-  run ? { kind: "action", label, run } : { kind: "action", label };
+/** An action of a row, as it exists today. */
+const action = (label: string, run: () => void): Cell => ({ kind: "action", label, run });
 
 /** A model by its name in the catalogue, or its ID when the catalogue does not have it. */
 const modelName = (id: string): string => models.byId(id)?.name ?? id;
@@ -93,15 +92,11 @@ function dataNote(it: StorageItem): string {
   }
 }
 
-/** The action of an item of the data folder: the one that exists, a proposed one, or none. */
+/** The action of an item of the data folder that exists today, or none. */
 function dataAction(it: StorageItem): Cell {
   switch (it.kind) {
-    case "backups":
-      return it.spare > 0 ? action(t("storage.action.keepNewest")) : "";
     case "thumbs_normal":
       return action(t("storage.action.cleanUp"), storage.cleanUp);
-    case "thumbs_large":
-      return it.bytes > 0 ? action(t("storage.action.removeLarge")) : "";
     case "vectors":
       return it.held ? "" : action(t("storage.action.cleanUp"), storage.cleanUp);
     case "file_log":
@@ -254,8 +249,6 @@ function winWords(w: WinRow): [what: string, how: Cell, act: Cell] {
         ok(t("storage.win.modelsHow")),
         action(t("storage.action.openModels"), storage.toModels),
       ];
-    case "backups":
-      return [t("storage.win.backups"), t("storage.win.backupsHow"), action(t("storage.action.keepNewest"))];
     case "copies":
       return [
         t("storage.win.copies", { count: w.count }),
@@ -268,8 +261,6 @@ function winWords(w: WinRow): [what: string, how: Cell, act: Cell] {
         ok(t("storage.win.restoreHow")),
         action(t("storage.action.remove"), storage.removeBeforeRestore),
       ];
-    case "large":
-      return [t("storage.win.large"), t("storage.win.largeHow"), action(t("storage.action.removeLarge"))];
   }
 }
 

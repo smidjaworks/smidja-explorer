@@ -205,8 +205,18 @@ function FullBar({ id, index }: OpenViewerProps): JSX.Element {
         <FindButton id={id} />
         <LikeButton id={id} />
         <Button onClick={() => void s.revealFile(id)}>{t("action.reveal")}</Button>
-        {allowDelete() ? <Button onClick={v.askDelete}>{t("viewer.delete")}</Button> : null}
+        <DeleteButton />
       </div>
     </div>
+  );
+}
+
+/** Delete, greyed with "Switched off in Settings" while deleting is off (board 129), as Duplicates' bin; in a collection it takes the file out, which needs no switch. */
+function DeleteButton(): JSX.Element {
+  const off = !allowDelete() && s.filter.value.collection === 0;
+  return (
+    <Button disabled={off} {...(off ? { title: t("dupes.copy.binOff") } : {})} onClick={v.askDelete}>
+      {t("viewer.delete")}
+    </Button>
   );
 }

@@ -113,11 +113,11 @@ func (u *Updates) download(ctx context.Context, rel update.Release) (path, sum s
 // listed reads SHA256SUMS and its signature, checks the signature with the
 // key built in, and gives the installer's SHA-256 from it.
 func (u *Updates) listed(ctx context.Context, rel update.Release) (string, error) {
-	sums, err := u.cfg.Source.Get(ctx, rel.Sums.URL, update.MaxSums)
+	sums, err := u.getListed(ctx, rel.Sums, update.MaxSums)
 	if err != nil {
 		return "", err
 	}
-	sig, err := u.cfg.Source.Get(ctx, rel.Signature.URL, update.MaxSig)
+	sig, err := u.getListed(ctx, rel.Signature, update.MaxSig)
 	if err != nil {
 		return "", err
 	}
@@ -129,6 +129,18 @@ func (u *Updates) listed(ctx context.Context, rel update.Release) (string, error
 		return "", &checkError{expected: "", got: api.UpdateNotSigned}
 	}
 	return want, nil
+}
+
+// getListed reads SHA256SUMS or its signature, at most limit bytes, and
+// puts the request in the sent list (board 131).
+func (u *Updates) getListed(ctx context.Context, f update.Asset, limit int64) ([]byte, error) {
+	data, err := u.cfg.Source.Get(ctx, f.URL, limit)
+	got := f.Name
+	if err != nil {
+		got = failCode(err)
+	}
+	u.recordSent(api.SentUpdateSignature, f.URL, got)
+	return data, err
 }
 
 // room is a roomError when the data folder's drive cannot hold what is
@@ -170,7 +182,7 @@ func (u *Updates) downloaded(ctx context.Context, rel update.Release, path, sum 
 	cause := context.Cause(ctx)
 	switch {
 	case err == nil:
-		u.recordSent(context.Background(), api.SentUpdateDownload, rel.Installer.URL, rel.Installer.Name)
+		u.recordSent(api.SentUpdateDownload, rel.Installer.URL, rel.Installer.Name)
 		u.mu.Lock()
 		u.ready, u.sum = path, sum
 		u.mu.Unlock()
@@ -195,7 +207,7 @@ func (u *Updates) downloaded(ctx context.Context, rel update.Release, path, sum 
 // is thrown away; another keeps its part for Resume.
 func (u *Updates) failed(rel update.Release, err error) {
 	log.Printf("updates: the download of %s: %v", rel.Version, err)
-	u.recordSent(context.Background(), api.SentUpdateDownload, rel.Installer.URL, downloadFailCode(err))
+	u.recordSent(api.SentUpdateDownload, rel.Installer.URL, downloadFailCode(err))
 	var check *checkError
 	var room *roomError
 	u.setDownload(func(d *api.UpdateDownload) {

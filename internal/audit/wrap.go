@@ -111,7 +111,7 @@ func (w *audited) folders() ([]Root, []string) {
 // path it names is inside the app's own folders.
 func (w *audited) recordOf(ctx context.Context, op string, a at) *record {
 	roots, own := w.folders()
-	if ownOnly(a.all(), own) {
+	if ownOnly(a.all(), own, roots) {
 		return nil
 	}
 	actor := w.actorOf(ctx, op)
@@ -129,21 +129,44 @@ func (w *audited) recordOf(ctx context.Context, op string, a at) *record {
 	return r
 }
 
-// ownOnly says whether every path is inside one of the app's own folders.
-func ownOnly(paths []string, own []string) bool {
+// ownOnly says whether every path is the app's own: inside one of its
+// own folders, and not inside a library folder that lies within that
+// folder. Where a library folder and the data or models folder overlap,
+// the innermost decides: the owner's pictures in a library folder inside
+// the data folder are logged; the data folder inside a library folder
+// stays the app's own.
+func ownOnly(paths []string, own []string, roots []Root) bool {
 	if len(paths) == 0 {
 		return false
 	}
 	for _, p := range paths {
-		inside := false
-		for _, o := range own {
-			inside = inside || (o != "" && c.Within(p, o))
-		}
-		if !inside {
+		if deepest(p, own) <= deepestRoot(p, roots) {
 			return false
 		}
 	}
 	return true
+}
+
+// deepest is the length of the longest folder that holds p; 0 for none.
+func deepest(p string, folders []string) int {
+	n := 0
+	for _, f := range folders {
+		if f != "" && c.Within(p, f) {
+			n = max(n, len(f))
+		}
+	}
+	return n
+}
+
+// deepestRoot is deepest over the library folders.
+func deepestRoot(p string, roots []Root) int {
+	n := 0
+	for _, r := range roots {
+		if r.Path != "" && c.Within(p, r.Path) {
+			n = max(n, len(r.Path))
+		}
+	}
+	return n
 }
 
 // rootOf is the innermost library folder that holds every path.

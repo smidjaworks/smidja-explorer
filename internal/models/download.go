@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"reflib/internal/api"
 )
 
 // The downloader (ADR 0047 §4): each file through its part, resumed with
@@ -44,6 +46,9 @@ var errLong = errors.New("the server sent more than the file")
 // errRange is a part of the file other than the one asked for.
 var errRange = errors.New("the server sent another part of the file")
 
+// errStatus is an answer other than the file or a part of it.
+var errStatus = errors.New("the server answered")
+
 // errStalled is a download whose server sent nothing for the stall time.
 var errStalled = errors.New("the download stalled")
 
@@ -57,6 +62,10 @@ type fetcher struct {
 	client   *http.Client
 	progress func(done int64)
 	stall    time.Duration
+	// sent is told each request: the address asked, the one answered
+	// after redirects, and the file's name or a failure's code; nil tells
+	// none.
+	sent func(asked, answered, got string)
 }
 
 // fetch makes path the file f, resuming its part, and keeps it.
@@ -173,12 +182,25 @@ func (d *fetcher) stallTime() time.Duration {
 }
 
 // request asks for the bytes from have on and appends them to the part,
-// telling watch of each read.
+// telling watch of each read, and tells sent of the request.
 func (d *fetcher) request(ctx context.Context, f File, p *partFile, h hash.Hash, have int64, watch *stallWatch) error {
+	answered := ""
+	err := d.ask(ctx, f, p, h, have, watch, &answered)
+	if d.sent != nil && answered != "-" {
+		d.sent(f.URL, answered, sentGot(ctx, f.Name, err))
+	}
+	return err
+}
+
+// ask is request's work: answered is set to the address the answer came
+// from, or "-" when nothing was asked.
+func (d *fetcher) ask(ctx context.Context, f File, p *partFile, h hash.Hash, have int64, watch *stallWatch, answered *string) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, f.URL, nil)
 	if err != nil {
+		*answered = "-"
 		return err
 	}
+	req.Header.Set("User-Agent", userAgent)
 	if have > 0 {
 		req.Header.Set("Range", "bytes="+strconv.FormatInt(have, 10)+"-")
 	}
@@ -187,6 +209,7 @@ func (d *fetcher) request(ctx context.Context, f File, p *partFile, h hash.Hash,
 		return err
 	}
 	defer resp.Body.Close()
+	*answered = resp.Request.URL.String()
 	have, err = replyFrom(resp, f, p, h, have)
 	if err != nil {
 		return err
@@ -226,7 +249,7 @@ func replyFrom(resp *http.Response, f File, p *partFile, h hash.Hash, have int64
 		}
 		return 0, fmt.Errorf("%s: %w: %q, asked from %d", f.Name, errRange, resp.Header.Get("Content-Range"), have)
 	}
-	return 0, fmt.Errorf("%s: %s", f.Name, resp.Status)
+	return 0, fmt.Errorf("%s: %w: %s", f.Name, errStatus, resp.Status)
 }
 
 // rangeStart is the first byte of a Content-Range, "bytes 100-199/200".
@@ -296,4 +319,20 @@ func hashFile(path string) (string, int64, error) {
 		return "", 0, err
 	}
 	return hex.EncodeToString(h.Sum(nil)), n, nil
+}
+
+// sentGot is what a request got, as the sent list names it: the file's
+// name, api.SentStopped for one stopped (a pause, the app closing),
+// api.UpdateBadReply for an answer that was not the file, or
+// api.UpdateUnreachable.
+func sentGot(ctx context.Context, name string, err error) string {
+	switch {
+	case err == nil:
+		return name
+	case ctx.Err() != nil && !errors.Is(context.Cause(ctx), errStalled):
+		return api.SentStopped
+	case errors.Is(err, errStatus), errors.Is(err, errLong), errors.Is(err, errShort), errors.Is(err, errRange):
+		return api.UpdateBadReply
+	}
+	return api.UpdateUnreachable
 }
