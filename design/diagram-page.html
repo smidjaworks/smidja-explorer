@@ -403,17 +403,17 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="165" y="368" class="t" text-anchor="middle">Thumbnail backlog</text>
 <text x="165" y="388" class="s" text-anchor="middle">16 jobs taken, 5 with the worker</text>
 <text x="165" y="406" class="s" text-anchor="middle">jobs.progress</text>
-<text x="272" y="356" class="s" text-anchor="end">stop 19</text>
+<text x="272" y="356" class="s" text-anchor="end">stop 18</text>
 <rect x="330" y="340" width="230" height="80" rx="6" class="node inner"/>
 <text x="445" y="368" class="t" text-anchor="middle">Thumbnails</text>
 <text x="445" y="388" class="s" text-anchor="middle">the screen first; previews apart</text>
 <text x="445" y="406" class="s" text-anchor="middle">thumbs.ready</text>
-<text x="552" y="356" class="s" text-anchor="end">stop 23</text>
+<text x="552" y="356" class="s" text-anchor="end">stop 22</text>
 <rect x="610" y="340" width="230" height="80" rx="6" class="node inner"/>
 <text x="725" y="368" class="t" text-anchor="middle">Thumbnail clean-up</text>
 <text x="725" y="388" class="s" text-anchor="middle">every day, week or month</text>
 <text x="725" y="406" class="s" text-anchor="middle">thumbs.cleanup</text>
-<text x="832" y="356" class="s" text-anchor="end">stop 20</text>
+<text x="832" y="356" class="s" text-anchor="end">stop 19</text>
 <rect x="890" y="340" width="230" height="80" rx="6" class="node inner"/>
 <text x="1005" y="368" class="t" text-anchor="middle">Pruner and purge</text>
 <text x="1005" y="388" class="s" text-anchor="middle">daily: unopened, deleted 30 days,</text>
@@ -438,10 +438,10 @@ svg .l{font-size:12px;fill:var(--link)}
 <!-- worker, llama-server and stores -->
 <rect x="50" y="560" width="230" height="60" rx="6" class="node"/>
 <text x="165" y="586" class="t" text-anchor="middle">rlworker.exe</text>
-<text x="165" y="604" class="s" text-anchor="middle">decode, embed, tag; stop 25</text>
+<text x="165" y="604" class="s" text-anchor="middle">decode, embed, tag; stop 24</text>
 <rect x="295" y="566" width="160" height="50" rx="25" class="ext"/>
 <text x="375" y="587" class="t" text-anchor="middle">llama-server</text>
-<text x="375" y="605" class="s" text-anchor="middle">per model; stop 17</text>
+<text x="375" y="605" class="s" text-anchor="middle">per model; stop 24</text>
 <path class="store" d="M470 566 A115 6 0 0 1 700 566 V634 A115 6 0 0 1 470 634 Z"/>
 <path class="lip" d="M470 566 A115 6 0 0 0 700 566"/>
 <text x="585" y="600" class="s strong" text-anchor="middle">thumbs.db</text>
@@ -511,7 +511,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="305" y="788" class="t" text-anchor="middle">Model lines</text>
 <text x="305" y="808" class="s" text-anchor="middle">one per model in a role: embed, tag, describe, text vectors,</text>
 <text x="305" y="826" class="s" text-anchor="middle">tag checks, new names; the taggers' comparison on request</text>
-<text x="552" y="776" class="s" text-anchor="end">stops 16, 18</text>
+<text x="552" y="776" class="s" text-anchor="end">stops 16, 17</text>
 <rect x="610" y="760" width="230" height="80" rx="6" class="node inner"/>
 <text x="725" y="788" class="t" text-anchor="middle">Census</text>
 <text x="725" y="808" class="s" text-anchor="middle">the taggers' unknown names</text>
@@ -531,12 +531,12 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="1565" y="788" class="t" text-anchor="middle">Vector repair</text>
 <text x="1565" y="808" class="s" text-anchor="middle">markers against vectors,</text>
 <text x="1565" y="826" class="s" text-anchor="middle">at start, both files</text>
-<text x="1672" y="776" class="s" text-anchor="end">stop 21</text>
+<text x="1672" y="776" class="s" text-anchor="end">stop 20</text>
 <rect x="1730" y="760" width="230" height="80" rx="6" class="node inner"/>
 <text x="1845" y="788" class="t" text-anchor="middle">Model downloads</text>
 <text x="1845" y="808" class="s" text-anchor="middle">parts kept, checked by hash</text>
 <text x="1845" y="826" class="s" text-anchor="middle">models.changed</text>
-<text x="1952" y="776" class="s" text-anchor="end">stop 22</text>
+<text x="1952" y="776" class="s" text-anchor="end">stop 21</text>
 
 <!-- model work: up to the worker, the server and library.db -->
 <path d="M165 760 V621" class="edge" marker-end="url(#arr-background)"/>
@@ -570,7 +570,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M1845 840 V920" class="edge" marker-end="url(#arr-background)"/>
 <text x="1853" y="890" class="l">model files</text>
 </svg>
-<figcaption>Everything the app does on its own, what wakes each part and what it writes. The library watch lists a changed folder and queues its new images; the backlog hands the worker five thumbnail jobs at a time, the governor holds it while a full-screen program is in front, the machine runs on battery or another program uses the card, and what is on screen is made first all the same. The sources part reads, for each library file not read with this version of the site list, the origin Windows recorded, the name and the sidecar files, stores the site, the post and the evidence, and groups the files read into batches. The MD5 hasher reads each library file the worker does not read (videos, documents, the images it does not draw), only reading, then runs the match of file identity. The palettes part takes each image's colours from its normal thumbnail in <code>thumbs.db</code> into <code>library.db</code> (ADR 0057). The merge takes the library files whose evidence, vocabulary or rules changed, 64 at a time, and replaces the suggestions and review items it wrote before, never a tag the owner confirmed or rejected. The search indexer writes the full-text rows of the files marked due and says through <code>search.index</code> how many the index covers. The counts are counted again once a burst of writes settles and sent in <code>counts.changed</code> (ADR 0051). The sources, the hasher, the palettes, the merge and the indexer stop for the same pause and governor as the backlog. The clean-up, the pruner and the purge only remove rows, never a file of the owner's; the purge also drops the steps of undo past the last 50 or older than 30 days. Below, the model work (ADR 0047, 0048): a line per model in a role takes the library's files newest first in batches, the embedder and the taggers on the worker, the description model and the text model on <code>llama-server</code>, which the app starts for them and stops a minute after; it writes evidence to <code>library.db</code> and the vectors to <code>vectors.db</code> or <code>textvectors.db</code>, and the same lines run the tag checks, the new names' reading and, on request, the taggers' comparison. The census counts the taggers' unknown names for the 20-file gate; the classifier fits a rule per tag and scores the stored vectors, and beside it, stopped with it, the tags of a describing kind are read by the text model into <code>textvectors.db</code> and matched against each description, by its vector and by their words, as evidence for the merge (ADR 0036, board 111); the look-alike job groups the files once the embedder is quiet; the repair at start puts each vector file in step with the markers in <code>library.db</code>; the downloads keep their parts between runs. All model work is heavy: held by the owner's pause and by the governor, and the card is freed at once. <code>thumbs.ready</code> and <code>tags.changed</code> go through a hub that gathers file IDs; <code>sources.changed</code> through one that always says reset. At shutdown the shell first halts every background part at once, so their batches wind down together, then stops the parts in the numbered order, each waiting for what it ran, every part before what it uses: 2 is the transfers; 4 to 11, the readers of the library, stop before the scans and the hubs their work would wake, the merge before the indexer since it changes indexed tags; 16 to 23 the model work, the thumbnails being made last; 24 is the hubs, 25 the worker and <code>llama-server</code> together, 26 the stand-in images' files, 27 the library check, 28 the jobs' progress, and the databases close last, <code>library.db</code> after the others.</figcaption>
+<figcaption>Everything the app does on its own, what wakes each part and what it writes. The library watch lists a changed folder and queues its new images; the backlog hands the worker five thumbnail jobs at a time, the governor holds it while a full-screen program is in front, the machine runs on battery or another program uses the card, and what is on screen is made first all the same. The sources part reads, for each library file not read with this version of the site list, the origin Windows recorded, the name and the sidecar files, stores the site, the post and the evidence, and groups the files read into batches. The MD5 hasher reads each library file the worker does not read (videos, documents, the images it does not draw), only reading, then runs the match of file identity. The palettes part takes each image's colours from its normal thumbnail in <code>thumbs.db</code> into <code>library.db</code> (ADR 0057). The merge takes the library files whose evidence, vocabulary or rules changed, 64 at a time, and replaces the suggestions and review items it wrote before, never a tag the owner confirmed or rejected. The search indexer writes the full-text rows of the files marked due and says through <code>search.index</code> how many the index covers. The counts are counted again once a burst of writes settles and sent in <code>counts.changed</code> (ADR 0051). The sources, the hasher, the palettes, the merge and the indexer stop for the same pause and governor as the backlog. The clean-up, the pruner and the purge only remove rows, never a file of the owner's; the purge also drops the steps of undo past the last 50 or older than 30 days. Below, the model work (ADR 0047, 0048): a line per model in a role takes the library's files newest first in batches, the embedder and the taggers on the worker, the description model and the text model on <code>llama-server</code>, which the app starts for them and stops a minute after; it writes evidence to <code>library.db</code> and the vectors to <code>vectors.db</code> or <code>textvectors.db</code>, and the same lines run the tag checks, the new names' reading and, on request, the taggers' comparison. The census counts the taggers' unknown names for the 20-file gate; the classifier fits a rule per tag and scores the stored vectors, and beside it, stopped with it, the tags of a describing kind are read by the text model into <code>textvectors.db</code> and matched against each description, by its vector and by their words, as evidence for the merge (ADR 0036, board 111); the look-alike job groups the files once the embedder is quiet; the repair at start puts each vector file in step with the markers in <code>library.db</code>; the downloads keep their parts between runs. All model work is heavy: held by the owner's pause and by the governor, and the card is freed at once. <code>thumbs.ready</code> and <code>tags.changed</code> go through a hub that gathers file IDs; <code>sources.changed</code> through one that always says reset. At shutdown the shell first halts every background part at once, so their batches wind down together, then stops the parts in the numbered order, each waiting for what it ran, every part before what it uses: 2 is the transfers; 4 to 11, the readers of the library, stop before the scans and the hubs their work would wake, the merge before the indexer since it changes indexed tags; 16 to 22 the model work, the thumbnails being made last; 23 is the hubs, 24 the worker and <code>llama-server</code> together, 25 the stand-in images' files, 26 the library check, 27 the jobs' progress, and the databases close last, <code>library.db</code> after the others.</figcaption>
 </figure>
 
 <h2>Inside the worker</h2>

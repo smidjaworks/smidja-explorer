@@ -7,6 +7,7 @@ package filestest
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"path/filepath"
 	"slices"
@@ -34,6 +35,7 @@ func Run(t *testing.T, open func(t *testing.T) Subject) {
 	tests := map[string]func(*testing.T, Subject){
 		"MakeDirListAndStat":               testMakeDirListAndStat,
 		"MakeDirRefusesATakenName":         testMakeDirRefusesATakenName,
+		"ListStopsWhenCancelled":           testListStopsWhenCancelled,
 		"CreateNewWritesAndOpenReads":      testCreateNewWritesAndOpenReads,
 		"CreateNewRefusesATakenName":       testCreateNewRefusesATakenName,
 		"CreateNewNeverEmptiesAPartsName":  testCreateNewNeverEmptiesAPartsName,
@@ -143,6 +145,22 @@ func testMakeDirListAndStat(t *testing.T, s Subject) {
 	}
 	if _, err := s.Files.Stat(ctx, filepath.Join(s.Dir, "gone")); err == nil {
 		t.Errorf("stat of nothing: no error")
+	}
+}
+
+func testListStopsWhenCancelled(t *testing.T, s Subject) {
+	for i := range 600 { // more than one chunk of the real listing
+		put(t, s, filepath.Join(s.Dir, fmt.Sprintf("f%03d.txt", i)), "x")
+	}
+	if got := names(t, s, s.Dir); len(got) != 600 {
+		t.Fatalf("list: %d entries, want 600", len(got))
+	}
+	stopped, cancel := context.WithCancel(ctx)
+	cancel()
+	entries, err := s.Files.List(stopped, s.Dir)
+	wantErr(t, "list after a quit", err, context.Canceled)
+	if entries != nil {
+		t.Errorf("list after a quit: %d entries, want none", len(entries))
 	}
 }
 

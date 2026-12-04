@@ -77,7 +77,10 @@ func invoke(target *dropTarget, n int, args ...uintptr) {
 	_, _, _ = syscall.SyscallN(table[n], append([]uintptr{uintptr(unsafe.Pointer(target))}, args...)...)
 }
 
-func screenPoint(x, y int32) uintptr { return uintptr(uint32(x)) | uintptr(uint32(y))<<32 }
+// screenPoint is a POINTL as a 64-bit system passes it by value: in one
+// word, x in the low half. The drop target is built only there (the
+// tests skip elsewhere), so the word is shifted as a uint64.
+func screenPoint(x, y int32) uintptr { return uintptr(uint64(uint32(x)) | uint64(uint32(y))<<32) }
 
 // recorder keeps what the target told.
 type recorder struct {
@@ -99,6 +102,9 @@ func (r *recorder) drag() FileDrag {
 
 func registered(t *testing.T, r *recorder) *dropTarget {
 	t.Helper()
+	if unsafe.Sizeof(uintptr(0)) < 8 {
+		t.Skip("file drops are taken only by a 64-bit build")
+	}
 	runtime.LockOSThread()
 	t.Cleanup(runtime.UnlockOSThread)
 	hwnd := testWindow(t)

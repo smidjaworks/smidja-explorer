@@ -68,7 +68,7 @@ func TestTheRuleFollowsTheCounts(t *testing.T) {
 		if tc.phrase {
 			ex.Phrase = phrase
 		}
-		rule, ok := Fit(Fitting{Tag: 3, Model: "m", Scale: Scale{Logit: 100, Bias: -10}}, ex)
+		rule, ok := fit(Fitting{Tag: 3, Model: "m", Scale: Scale{Logit: 100, Bias: -10}}, ex)
 		if ok != (tc.want != "") || rule.Kind != tc.want {
 			t.Errorf("%d positives, %d negatives, phrase %v: %q %v, want %q", tc.pos, tc.neg, tc.phrase, rule.Kind, ok, tc.want)
 		}
@@ -82,7 +82,7 @@ func TestTheRuleFollowsTheCounts(t *testing.T) {
 func TestAPhraseRuleIsTheModelsSigmoid(t *testing.T) {
 	rng := rand.New(rand.NewPCG(3, 4))
 	phrase := randomUnit(rng, 32)
-	rule, _ := Fit(Fitting{Tag: 1, Model: "m", Scale: Scale{Logit: 100, Bias: -10}}, Examples{Phrase: phrase})
+	rule, _ := fit(Fitting{Tag: 1, Model: "m", Scale: Scale{Logit: 100, Bias: -10}}, Examples{Phrase: phrase})
 	v := randomUnit(rng, 32)
 	if got, want := Score(rule, v), sigmoid(100*dot(phrase, v)-10); got != want {
 		t.Errorf("score %v, want %v", got, want)
@@ -202,7 +202,7 @@ func TestRankIsNearestFirst(t *testing.T) {
 		2: {{Vec: []float32{0.6, 0.8}}, {Vec: []float32{1, 0}}}, // its best view counts
 		3: {{Vec: []float32{0.8, 0.6}}},
 	})
-	got := Rank(views, q, 2)
+	got := rank(views, q, 2)
 	if len(got) != 2 || got[0].File != 2 || got[1].File != 3 {
 		t.Errorf("ranked %+v", got)
 	}
@@ -215,14 +215,14 @@ func TestRankRuleIsMostProbableFirst(t *testing.T) {
 		2: {{Vec: []float32{0.6, 0.8}}, {Vec: []float32{1, 0}}},
 		3: {{Vec: []float32{0.8, 0.6}}},
 	})
-	got := RankRule(views, r, 2)
+	got := rankRule(views, r, 2)
 	if len(got) != 2 || got[0].File != 2 || got[1].File != 3 {
 		t.Fatalf("ranked %+v", got)
 	}
 	if got[0].Cosine <= got[1].Cosine || got[0].Cosine > 1 || got[1].Cosine < 0 {
 		t.Errorf("the scores are not probabilities, best first: %+v", got)
 	}
-	if RankRule(views, r, 0) != nil {
+	if rankRule(views, r, 0) != nil {
 		t.Error("none asked for")
 	}
 }
@@ -239,11 +239,11 @@ func TestRankShareRanksAMediumByItsShare(t *testing.T) {
 		2: {{Vec: []float32{0.995, -0.1}}}, // a's
 		3: {{Vec: []float32{0.97, 0.24}}},  // b's
 	})
-	if alone := RankRule(views, a, 3); alone[0].File == 2 || alone[2].Cosine < 0.99 {
+	if alone := rankRule(views, a, 3); alone[0].File == 2 || alone[2].Cosine < 0.99 {
 		t.Fatalf("a's rule alone should give every image nearly 1 and not put its own first: %+v", alone)
 	}
 	set := NewSet([]c.ClassifierRule{a, b}, func(c.TagID) bool { return true })
-	got := RankShare(views, set, 1, 3)
+	got := rankShare(views, set, 1, 3)
 	if len(got) != 3 || got[0].File != 2 {
 		t.Fatalf("a ranked by its share %+v", got)
 	}
@@ -252,10 +252,10 @@ func TestRankShareRanksAMediumByItsShare(t *testing.T) {
 	if math.Abs(got[0].Cosine-p[0]) > 1e-12 || got[2].Cosine > 0.5 {
 		t.Errorf("shares %+v, a's share on its image %v", got, p[0])
 	}
-	if mine := RankShare(views, set, 2, 3); mine[0].File == 2 || mine[2].File != 2 {
+	if mine := rankShare(views, set, 2, 3); mine[0].File == 2 || mine[2].File != 2 {
 		t.Errorf("b ranked by its share %+v", mine)
 	}
-	if RankShare(views, set, 9, 3) != nil {
+	if rankShare(views, set, 9, 3) != nil {
 		t.Error("a tag not in the set was ranked")
 	}
 }
@@ -286,7 +286,7 @@ func TestAMediumsRuleFoldsInItsPhrase(t *testing.T) {
 	var phrases []c.ClassifierRule
 	for tag := range c.TagID(3) {
 		scale.Tag = tag + 1
-		rule, _ := Fit(scale, Examples{Phrase: randomUnit(rng, 16)})
+		rule, _ := fit(scale, Examples{Phrase: randomUnit(rng, 16)})
 		phrases = append(phrases, rule)
 	}
 	r := newRivalry(1, phrases)
@@ -300,7 +300,7 @@ func TestAMediumsRuleFoldsInItsPhrase(t *testing.T) {
 		}
 	}
 	scale.Tag = 1
-	rule, _ := Fit(scale, Examples{Positives: ex.Positives, Background: ex.Background, Rivals: phrases})
+	rule, _ := fit(scale, Examples{Positives: ex.Positives, Background: ex.Background, Rivals: phrases})
 	if rule.Kind != c.RuleCentroid || rule.CalibA != 1 || rule.Bias != 0 {
 		t.Errorf("the medium's rule %+v", rule)
 	}

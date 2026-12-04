@@ -218,7 +218,10 @@ func mediumOf(tags map[c.TagID]c.Tag) func(c.TagID) bool {
 }
 
 // refitDue fits up to classifyFitBatch tags due and scores the library
-// against the rules that changed; it returns how many tickets it took.
+// against the rules that changed; it returns how many tickets it took. The
+// rules are stored after the evidence they changed and the tickets cleared
+// last, so a quit or a failure part way leaves the old rules and the
+// tickets, and the next pass does it all again.
 func (k *Classifier) refitDue(ctx context.Context, m ClassifierModel) (int, error) {
 	tickets, err := k.lib.ClassifierDue(ctx, classifyFitBatch)
 	if err != nil || len(tickets) == 0 {
@@ -243,6 +246,9 @@ func (k *Classifier) refitDue(ctx context.Context, m ClassifierModel) (int, erro
 		return 0, err
 	}
 	if err := k.rescore(ctx, model, loaded, tags, old, next, redone); err != nil {
+		return 0, err
+	}
+	if err := k.storeRules(ctx, model, tags, tickets, old, next); err != nil {
 		return 0, err
 	}
 	for _, tk := range tickets {
@@ -291,9 +297,9 @@ func (k *Classifier) rules(ctx context.Context, model string, tags map[c.TagID]c
 	return out, nil
 }
 
-// refit fits the tickets' tags and stores their rules: next is the rules
-// after, redone the tags whose scores are to be made again, every medium
-// when one of them changed, as they compete.
+// refit fits the tickets' tags, storing nothing: next is the rules after,
+// redone the tags whose scores are to be made again, every medium when one
+// of them changed, as they compete.
 func (k *Classifier) refit(ctx context.Context, m ClassifierModel, loaded *vectors.Loaded, tags map[c.TagID]c.Tag,
 	old map[c.TagID]c.ClassifierRule, tickets []c.ClassifierTicket,
 ) (map[c.TagID]c.ClassifierRule, map[c.TagID]bool, error) {
@@ -305,9 +311,6 @@ func (k *Classifier) refit(ctx context.Context, m ClassifierModel, loaded *vecto
 		}
 		rule, ok, err := k.fit(ctx, m, loaded, tags, tag)
 		if err != nil {
-			return nil, nil, err
-		}
-		if err := k.storeRule(ctx, tag.ID, loaded.Model, rule, ok, old); err != nil {
 			return nil, nil, err
 		}
 		delete(next, tag.ID)
@@ -322,6 +325,23 @@ func (k *Classifier) refit(ctx context.Context, m ClassifierModel, loaded *vecto
 		}
 	}
 	return next, redone, nil
+}
+
+// storeRules writes the tickets' tags' new rules, or deletes those they
+// had and lost.
+func (k *Classifier) storeRules(ctx context.Context, model string, tags map[c.TagID]c.Tag, tickets []c.ClassifierTicket,
+	old, next map[c.TagID]c.ClassifierRule,
+) error {
+	for _, tk := range tickets {
+		if _, ok := tags[tk.Tag]; !ok {
+			continue // deleted: its rule went with it
+		}
+		rule, ok := next[tk.Tag]
+		if err := k.storeRule(ctx, tk.Tag, model, rule, ok, old); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // storeRule writes a tag's new rule, or deletes the one it had.
@@ -364,8 +384,7 @@ func (k *Classifier) fit(ctx context.Context, m ClassifierModel, loaded *vectors
 		return c.ClassifierRule{}, false, err
 	}
 	f := classify.Fitting{Tag: tag.ID, Model: loaded.Model, Scale: m.Scale, At: k.clock()}
-	rule, ok := classify.Fit(f, ex)
-	return rule, ok, nil
+	return classify.Fit(ctx, f, ex)
 }
 
 // mediaPhrases are the phrase rules of the media with a description, from
@@ -389,7 +408,11 @@ func (k *Classifier) mediaPhrases(ctx context.Context, m ClassifierModel, model 
 	out := []c.ClassifierRule{}
 	for i, t := range media {
 		f := classify.Fitting{Tag: t.ID, Model: model, Scale: m.Scale, At: k.clock()}
-		if rule, ok := classify.Fit(f, classify.Examples{Phrase: vecs[i]}); ok {
+		rule, ok, err := classify.Fit(ctx, f, classify.Examples{Phrase: vecs[i]})
+		if err != nil {
+			return nil, err
+		}
+		if ok {
 			out = append(out, rule)
 		}
 	}
@@ -457,8 +480,14 @@ func (k *Classifier) rescore(ctx context.Context, model string, loaded *vectors.
 		}
 		return classify.NewSet(out, mediumOf(tags))
 	}
-	before := classify.Scan(classify.Held(loaded), pick(old), nil)
-	after := classify.Scan(classify.Held(loaded), pick(next), k.watchedTags(tags))
+	before, err := classify.Scan(ctx, classify.Held(loaded), pick(old), nil)
+	if err != nil {
+		return err
+	}
+	after, err := classify.Scan(ctx, classify.Held(loaded), pick(next), k.watchedTags(tags))
+	if err != nil {
+		return err
+	}
 	isRedone := func(id c.TagID) bool { return redone[id] }
 	if err := k.writeHits(ctx, model, classify.Changed(before.Hits, after.Hits), after.Hits, isRedone); err != nil {
 		return err
@@ -537,7 +566,10 @@ func (k *Classifier) scoreNew(ctx context.Context, m ClassifierModel) (int, erro
 	if err != nil {
 		return 0, err
 	}
-	res := classify.Scan(classify.Given(vecs), classify.NewSet(rules, mediumOf(tags)), k.watchedTags(tags))
+	res, err := classify.Scan(ctx, classify.Given(vecs), classify.NewSet(rules, mediumOf(tags)), k.watchedTags(tags))
+	if err != nil {
+		return 0, err
+	}
 	if err := k.writeHits(ctx, model, slices.Sorted(maps.Keys(vecs)), res.Hits, nil); err != nil {
 		return 0, err
 	}

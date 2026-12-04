@@ -159,7 +159,7 @@ export function Badge({ variant = "count", children }: BadgeProps): JSX.Element 
 
 ## Known limits of this machine
 
-- The 32-bit Go comes first on `PATH`; a 64-bit one is in `C:\Program Files\Go\bin`. The build tasks set `GOARCH=amd64`.
+- The 32-bit Go comes first on `PATH`; a 64-bit one is in `C:\Program Files\Go\bin`. The build, lint and test tasks set `GOARCH=amd64`.
 - Zig is 0.17.1, the pinned release; the worker does not build with an older one. It takes locks and file reads from the system in `worker/src/os.zig`, not from `std.Io`.
 - `golangci-lint` v2.15.0: `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0` with the 64-bit Go.
 - `wails3` v3.1.0: `go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0`.
