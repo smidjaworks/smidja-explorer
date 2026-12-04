@@ -51,8 +51,8 @@ body{margin:0}
 
 <div style="margin-top: auto; display: flex; flex-wrap: wrap; gap: 16px; color: var(--mute)">
 <span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Arrows</x-import> Choose a copy; with Shift, pick a run (board 107)</span>
-<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">K</x-import> Keep the picked</span>
-<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Del</x-import> The picked to the bin</span>
+<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">K</x-import> Keep the selected</span>
+<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Del</x-import> The selected to the bin</span>
 <span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">N</x-import> Not a duplicate</span>
 <span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Up</x-import> <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Down</x-import> Another group, in the list of groups</span>
 <span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Ctrl Z</x-import> Undo</span>
@@ -63,7 +63,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Button">Keep all</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="primary" icon="trash">Move the other 1 to the recycle bin</x-import>
 </div>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">image (14).webp moved to the recycle bin. Its 2 tags went to aemeath_fullbody_03.jpg</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Moved 1 copy to the recycle bin; its tags went to aemeath_fullbody_03.jpg</x-import></div>
 </div>
 </div>
 </div>
@@ -81,14 +81,14 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Each answer, with Undo</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">8841_p0_master1200.jpg is kept beside aemeath_fullbody_03.jpg</x-import></div>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">aemeath_crop.png is not a duplicate: taken out of the group</x-import></div>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">image (14).webp moved to the recycle bin. Its 2 tags went to aemeath_fullbody_03.jpg</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Moved 1 copy to the recycle bin; its tags went to aemeath_fullbody_03.jpg</x-import></div>
 <span style="color: var(--mute)">Each answer is one step of undo (ADR 0046). Undoing a move restores the file through the shell's own Restore and takes its tags back (board 42).</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">One copy left: the group closes</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" title="2 copies of the same file" count="hands_study_12.png" style="display: block"></x-import>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">hands_study_12 (1).png moved to the recycle bin. One copy is left, so the group is closed</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Moved 1 copy to the recycle bin; its tags went to hands_study_12.png</x-import></div>
 <span style="color: var(--mute)">When an answer leaves one copy in the group, the group leaves the list and the next one is chosen. The same when every copy left is kept: that is Keep all (Q4). Undo opens the group again.</span>
 </div>
 

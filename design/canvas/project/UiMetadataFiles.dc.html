@@ -153,7 +153,7 @@ const facts = [
 ];
 const againFacts = [
   { label: 'To write', value: '6', mono: true, note: '5 beside the pictures, 1 for sequences' },
-  { label: 'Already there', value: '2', mono: true, note: "1 of this app's, unchanged: written again" },
+  { label: 'Already there', value: '2', mono: true, note: "1 of this app\'s, unchanged: written again" },
   { label: 'Cannot be written', value: '0', mono: true },
 ];
 const failActions = [{ label: 'Undo' }, { label: 'Show the 3' }];
@@ -246,9 +246,9 @@ const goSide = [
   { n: '1', text: 'internal/exchange: Sidecar and Sequence beside the export\'s lines, FormatSidecar = "reflib-sidecar" and FormatSequence = "reflib-sequence" at version 1; Tag {name, kind, series} shared with phase 7\'s JSON.' },
   { n: '2', text: 'library.db: written_files (path, md5, size, modified, written_at, step, before), so a file the app wrote and nobody changed is known and an undo can give back what it held; a migration pair.' },
   { n: '3', text: 'internal/app: MetadataAPI Plan(scope) (the counts of the dialog) and Write(scope, choices), an exchange of kind metadata in the Queue, the undo step file.metadata.' },
-  { n: '4', text: 'internal/sources: names ending .reflib.json skipped, with a test; the library's queries leave them out of the grid unless the setting shows them (Query.AppFiles).' },
+  { n: '4', text: 'internal/sources: names ending .reflib.json skipped, with a test; the library\'s queries leave them out of the grid unless the setting shows them (Query.AppFiles).' },
   { n: '5', text: 'XMP (later): a reader and writer over encoding/xml or a dependency with a licence MIT can ship, in THIRD-PARTY-NOTICES.md and docs/build.md.' },
-  { n: '6', text: 'Files.CreateNew for new files; Files.ReplaceOwn(path, md5), a new gateway operation, for the app's own files written again (D8), in filestest.' },
+  { n: '6', text: 'Files.CreateNew for new files; Files.ReplaceOwn(path, md5), a new gateway operation, for the app\'s own files written again (D8), in filestest.' },
 ];
 const decide = [
   { n: 'D1', text: 'The app\'s JSON files first, the XMP file after? (Q12)', rec: 'yes: the JSON has no hard part and fixes the shared shape; XMP needs a merge into files other programs own.' },
@@ -258,7 +258,7 @@ const decide = [
   { n: 'D5', text: 'Your description when there is one; the model\'s only when ticked, marked by whom? (Q14)', rec: 'yes: the owner\'s words go out by default, a model\'s guess only when asked.' },
   { n: 'D6', text: 'The XMP namespace\'s address: urn:reflib:xmp:1.0/ now, or wait for the app\'s name? (Q15)', rec: 'decide with the name; no XMP is written before it, so no file names an address that changes.' },
   { n: 'D7', text: 'The app\'s own metadata files hidden in the grid unless shown? (Q16)', rec: 'yes: 150,000 pictures would show as many files again.' },
-  { n: 'D8', text: 'Write it again: the app's own file through the recycle bin, only while deleting is allowed, or written over in place by a gateway operation that replaces only a file the app recorded? (Q17)', rec: 'in place, only the app's own unchanged file, in the file log (ADR 0033's one exception); anyone else's file never. Add ours, keep theirs (XMP, later) keeps the bin.' },
+  { n: 'D8', text: 'Write it again: the app\'s own file through the recycle bin, only while deleting is allowed, or written over in place by a gateway operation that replaces only a file the app recorded? (Q17)', rec: 'in place, only the app\'s own unchanged file, in the file log (ADR 0033\'s one exception); anyone else\'s file never. Add ours, keep theirs (XMP, later) keeps the bin.' },
   { n: 'D9', text: 'Any folder you can write to, not only library folders? (Q18)', rec: 'yes: it is asked picture by picture; a read-only folder is skipped and said.' },
   { n: 'D10', text: 'IIIF later, and only if you use an IIIF viewer? (Q10)', rec: 'yes: local addresses are not conforming and browser viewers do not open files from disk.' },
 ];

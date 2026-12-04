@@ -21,8 +21,8 @@ body{margin:0}
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-02 and built in phase 4c; the scheduled backup's numbers (phase 8) have their place" style="display: flex">Built</x-import></div>
 <div style="display: flex; gap: 8px">
-<div style="flex: 0 0 220px; box-sizing: border-box; padding: 12px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
-<sc-for list="{{sections}}" as="s" hint-placeholder-count="10"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{s.label}}" current="{{s.current}}" style="display: block"></x-import></sc-for>
+<div style="flex: 0 0 220px; box-sizing: border-box; padding: 12px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{rail}}" as="g" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" style="display: block"></x-import><sc-for list="{{g.rows}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" current="{{r.current}}" style="display: block"></x-import></sc-for></div></sc-for>
 </div>
 <div style="flex: 1; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 20px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Storage" meta="Measured 2 minutes ago" style="display: block">What the library takes on disk, in one place: your pictures, the app's databases, the models, the copies and the logs. Measured in the background and kept; the page never waits for 150,000 files.</x-import>
@@ -103,11 +103,8 @@ const proposed = (label) => node(() => R.createElement(AP.Status, { tone: 'idle'
 const win = (words) => ({ text: words, tone: 'ok' });
 const col = (key, label, o) => Object.assign({ key, label }, o || {});
 const size = (key, label) => col(key, label, { width: '96px', align: 'end', mono: true, sortable: true, first: 'descending' });
-const sections = [
-  { label: 'Folders', current: false }, { label: 'Files', current: false }, { label: 'Tags', current: false }, { label: 'Data and thumbnails', current: false },
-  { label: 'Storage', current: true }, { label: 'Models', current: false }, { label: 'Background work', current: false },
-  { label: 'Appearance', current: false }, { label: 'Keyboard', current: false }, { label: 'About and diagnostics', current: false },
-];
+// The section list as built: board 98's four groups (settings.ts)
+const rail = [{ title: 'Library', rows: [{ label: 'Folders', current: false }, { label: 'Files', current: false }, { label: 'Tags', current: false }, { label: 'Sidebar', current: false }, { label: 'Viewer', current: false }] }, { title: 'Models and work', rows: [{ label: 'Models', current: false }, { label: 'Background work', current: false }] }, { title: 'Data', rows: [{ label: 'Data and thumbnails', current: false }, { label: 'Storage', current: true }] }, { title: 'App', rows: [{ label: 'Appearance', current: false }, { label: 'Language', current: false }, { label: 'Privacy', current: false }, { label: 'Assistants (MCP)', current: false }, { label: 'Keyboard', current: false }, { label: 'About and diagnostics', current: false }] }];
 const facts = [
   { label: 'Your pictures', value: '412 GB', detail: '148,212 files in 3 library folders' },
   { label: 'The app\'s own files', value: '16.7 GB', detail: 'Data folder 11.1 GB, models folder 5.66 GB' },
@@ -208,7 +205,7 @@ const questions = [
   { n: 'Q3', text: 'Decided 2026-12-02: Measure again only; the other two stay marked proposed. Which proposed actions to build in phase 4d: keep the newest copy only, remove the large thumbnails, measure again? Recommended: measure again only; the other two wait for the backup of phase 8.' },
   { n: 'Q4', text: 'Decided 2026-12-02: both, from sums in library.db. Your pictures by folder and by format (drawn), or by folder alone? Recommended: both; one SQL sum each.' },
 ];
-return { sections, facts, drives, cols, dataRows, modelRows, bySize, picCols, picRows, fmtCols, fmtRows, winCols, winRows, actCols, actRows, sources, rules, questions };
+return { rail, facts, drives, cols, dataRows, modelRows, bySize, picCols, picRows, fmtCols, fmtRows, winCols, winRows, actCols, actRows, sources, rules, questions };
 }
 }
 </script>

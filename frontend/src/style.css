@@ -960,12 +960,6 @@ textarea {
   display: none;
 }
 
-/* A step only suggested for a confirmed sequence (board 117): dashed, as a suggested chip. */
-.viewer__thumb.is-offered .ap-tile__img {
-  outline: 1px dashed var(--mute);
-  outline-offset: 2px;
-}
-
 .viewer__info {
   display: flex;
   flex: 0 0 var(--panel-side);

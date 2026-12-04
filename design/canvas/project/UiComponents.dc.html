@@ -21,6 +21,11 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1300px; box-sizing: border-box; padding: 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 8px; align-content: start; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px">
 
+<section class="cs" style="grid-column: 1 / -1">
+<span class="cl">Every component</span>
+<span class="cn">This board shows each of the design system's 53 components with a few of its states. Each one's props, variants and preview are in the design system: https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW</span>
+</section>
+
 <section class="cs">
 <span class="cl">Button</span>
 <div class="cr">
@@ -135,7 +140,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Look again" style="display: block">The drive D: is not connected. Thumbnails still show.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" action="Show them" style="display: block">3 files could not be moved.</x-import>
 <span class="cl">Toast</span>
-<div class="cr"><x-import component-from-global-scope="AtelierPaper.Toast">4 files moved to the recycle bin</x-import><x-import component-from-global-scope="AtelierPaper.Toast" action="Show">Saved 12 images to References</x-import></div>
+<div class="cr"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">4 files moved to the recycle bin</x-import><x-import component-from-global-scope="AtelierPaper.Toast" action="Show">Saved 12 images to References</x-import></div>
 </section>
 
 <section class="cs">
@@ -150,7 +155,7 @@ body{margin:0}
 <span class="cl">Status, pill</span>
 <div class="cr" style="padding: 10px; border-radius: 8px; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause">Tagging 62 of 140</x-import><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="warn" icon="pause" action="Run now">Paused while you work</x-import><x-import component-from-global-scope="AtelierPaper.Status" shape="pill">Nothing to do</x-import></div>
 <span class="cl">SelectionBar</span>
-<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 selected" detail="7.9 MB" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Move to</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Delete</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 of 37 selected" detail="7.9 MB" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Find images like these</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="tag">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="heart">Add to favourites</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Clear</x-import></x-import>
 </section>
 
 <section class="cs">
@@ -165,9 +170,117 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.EmptyState" title="No images match these filters" action="Clear filters" style="display: block">Remove a filter or search the whole library.</x-import>
 </section>
 
+
+<section class="cs">
+<span class="cl">Heading</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Library" count="4" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Folders" note="Where the library looks for pictures" action="Add a folder" style="display: block"></x-import>
+<span class="cl">Card</span>
+<x-import component-from-global-scope="AtelierPaper.Card" title="Scheduled copies" level="3" note="7 kept, as Settings says" actions="{{cardActs}}" style="display: flex">The library is copied every day at 03:00.</x-import>
+<span class="cl">Disclosure</span>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="File" summary="JPEG · 1.8 MB · 1600 × 2133" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Source" default-open="{{yes}}" style="display: block">Saved from a post on Pixiv, 12 Oct 2026.</x-import>
+</section>
+
+<section class="cs">
+<span class="cl">Facts</span>
+<x-import component-from-global-scope="AtelierPaper.Facts" items="{{facts}}" columns="3" style="display: block"></x-import>
+<span class="cl">PropertyList</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{props}}" style="display: block"></x-import>
+<span class="cl">RelationList</span>
+<x-import component-from-global-scope="AtelierPaper.RelationList" title="Drawn by" items="{{relations}}" more-label="and 14 more" style="display: block"></x-import>
+</section>
+
+<section class="cs">
+<span class="cl">KeyHints</span>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{keys}}" aria-label="Keys" style="display: block"></x-import>
+<span class="cl">InlineError</span>
+<x-import component-from-global-scope="AtelierPaper.InlineError" action="Try again">The tags could not be saved.</x-import>
+<span class="cl">LoadFailed</span>
+<x-import component-from-global-scope="AtelierPaper.LoadFailed" title="The batches could not be loaded" action="Try again" style="display: block">The library did not answer. Nothing was changed.</x-import>
+</section>
+
+<section class="cs">
+<span class="cl">TabState</span>
+<x-import component-from-global-scope="AtelierPaper.TabState" state="loading" title="Loading the batches" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.TabState" state="empty" title="No descriptions yet" style="display: block">Pictures are described as the queue reaches them.</x-import>
+<x-import component-from-global-scope="AtelierPaper.TabState" state="needs" title="Look-alike groups need the image similarity model" action="Open Models" style="display: block">Download it in Models; images are found once they are read.</x-import>
+</section>
+
+<section class="cs">
+<span class="cl">Table</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Copies of the library" columns="{{tableCols}}" rows="{{tableRows}}" sort="{{tableSort}}" chosen="b" style="display: flex"></x-import>
+<span class="cn">One sortable table for every list with columns; rows are picked with the keyboard as in Windows Explorer.</span>
+</section>
+
+<section class="cs">
+<span class="cl">StatusBar</span>
+<x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" items="{{bar}}" start="3 folders, 412 files, 2 of 412 selected" end="0.9.4" style="display: block"></x-import>
+<span class="cl">ReorderList</span>
+<x-import component-from-global-scope="AtelierPaper.ReorderList" items="{{order}}" remove-label="Unpin {name}" move-hint="Drag, or Ctrl+Shift+Up and Down, to order" on-remove="{{noop}}" aria-label="Pinned" style="display: block"></x-import>
+</section>
+
+<section class="cs">
+<span class="cl">MenuButton</span>
+<div class="cr"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Add to a collection" icon="images" items="{{collections}}"></x-import><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Copies kept" value="7" items="{{keepMenu}}" aria-label="Copies kept"></x-import></div>
+<span class="cl">Popover</span>
+<x-import component-from-global-scope="AtelierPaper.Popover" title="Search by colour" closable="{{yes}}" width="300" style="display: block">Pick a colour, or paste a hex code.</x-import>
+</section>
+
+<section class="cs">
+<span class="cl">Swatch</span>
+<div class="cr"><x-import component-from-global-scope="AtelierPaper.Swatch" color="#8c7767" size="sm"></x-import><x-import component-from-global-scope="AtelierPaper.Swatch" color="#6b7f93" size="md" selected="{{yes}}"></x-import><x-import component-from-global-scope="AtelierPaper.Swatch" color="#5d7568" size="lg" label="#5D7568" share="24%"></x-import></div>
+<span class="cl">Palette</span>
+<x-import component-from-global-scope="AtelierPaper.Palette" colors="{{palette}}" selected="#6b7f93" aria-label="Palette" style="display: block"></x-import>
+<span class="cl">PaletteStrip</span>
+<x-import component-from-global-scope="AtelierPaper.PaletteStrip" colors="{{palette}}" size="md" aria-label="Palette" style="display: block"></x-import>
+</section>
+
+<section class="cs">
+<span class="cl">IconPicker</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.IconPicker" icons="{{pickIcons}}" value="star" tint="warm" tints="{{tints}}" aria-label="Icon of the pin"></x-import></div>
+</section>
+
+<section class="cs">
+<span class="cl">Marked</span>
+<div><x-import component-from-global-scope="AtelierPaper.Marked" text="A girl in a long coat stands on a cliff above the sea at dusk." marks="{{marks}}"></x-import></div>
+<span class="cl">Snippet</span>
+<x-import component-from-global-scope="AtelierPaper.Snippet" label="rl restore" style="display: flex">rl restore --list</x-import>
+<span class="cl">SourceChip</span>
+<div class="cr" style="gap: 6px"><x-import component-from-global-scope="AtelierPaper.SourceChip" source="filename" label="File name"></x-import><x-import component-from-global-scope="AtelierPaper.SourceChip" source="tagger" label="Tagger" score="92%"></x-import><x-import component-from-global-scope="AtelierPaper.SourceChip" source="sidecar" label="Sidecar"></x-import><x-import component-from-global-scope="AtelierPaper.SourceChip" source="description" label="Description"></x-import></div>
+<span class="cl">MediumBadge</span>
+<div class="cr" style="gap: 6px"><x-import component-from-global-scope="AtelierPaper.MediumBadge" state="confirmed">illustration</x-import><x-import component-from-global-scope="AtelierPaper.MediumBadge" state="suggested" confidence="81">photo</x-import></div>
+</section>
+
+<section class="cs">
+<span class="cl">JobCard</span>
+<x-import component-from-global-scope="AtelierPaper.JobCard" name="Descriptions" detail="Qwen3.5-2B" state="working" status="Working" count="36 of 1,622 asked" value="36" max="1622" now="412 pictures you picked, then 2 more asks" actions="{{jobActs}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.JobCard" name="Tags" detail="PixAI tagger v0.9" state="held" status="Held" reason="A full-screen program is running" count="1,204 waiting" style="display: block"></x-import>
+<span class="cl">DownloadRow</span>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="cuBLAS 13.1" detail="404 MB · from NVIDIA" state="downloading" status="Downloading" value="38" progress="153 MB of 404 MB · about 20 s left" pause-label="Pause" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="ONNX Runtime 1.32.0" detail="155 MB · from NuGet" state="done" status="Ready" style="display: block"></x-import>
+</section>
+
+<section class="cs">
+<span class="cl">LicenceBlock</span>
+<x-import component-from-global-scope="AtelierPaper.LicenceBlock" name="PixAI tagger v0.9" licence="Apache-2.0" summary="Use, change and share it for anything, keeping its notices." source="deepghs/pixai-tagger-v0.9-onnx @ d8cf666" accepted="Accepted 30 Nov 2026" read-label="Read the licence" card-label="Model card" style="display: block"></x-import>
+</section>
+
+<section class="cs">
+<span class="cl">DragHint</span>
+<x-import component-from-global-scope="AtelierPaper.DragHint" what="Copy 14 items to Characters" how="Hold Shift to move them instead" style="display: block; justify-self: start"></x-import>
+<span class="cl">DropTarget</span>
+<x-import component-from-global-scope="AtelierPaper.DropTarget" over="{{yes}}" veil="Copy 14 items to Characters" how="Hold Shift to move them instead" style="display: block"><div style="height: 96px"></div></x-import>
+</section>
+
+<section class="cs">
+<span class="cl">ToastHost</span>
+<x-import component-from-global-scope="AtelierPaper.ToastHost" inline="{{yes}}" style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">4 files moved to the recycle bin</x-import><x-import component-from-global-scope="AtelierPaper.Toast" tone="danger" closable="{{yes}}">3 files could not be moved</x-import></x-import>
+<span class="cn">Toasts stack at the foot of the window, newest last; a toast with Undo stays until it times out or is closed.</span>
+</section>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1300}}'>
 class Component extends DCLogic {
 renderVals() {
 const warm = 'var(--thumb-warm)';
@@ -196,7 +309,29 @@ const menu = [
 '-',
 { label: 'Move to the recycle bin', hint: 'Del', danger: true }
 ];
-return { yes: true, tiles, head, rows, icons, menu };
+const noop = () => {};
+const act = (label, variant) => ({ label, variant, onClick: noop });
+const cardActs = [act('Copy now'), act('Restore…')];
+const facts = [{ label: 'Files', value: '148,212' }, { label: 'On disk', value: '2.4 TB', mono: true }, { label: 'Tagged', value: '91%', tone: 'ok' }];
+const props = [{ label: 'Path', value: 'D:\\Refs\\Characters\\aemeath_fullbody_03.jpg', mono: true, clamp: 1 }, { label: 'Size', value: '2.4 MB' }, { label: 'Dimensions', value: '1600 × 2133' }];
+const relations = [{ name: 'kurono', count: '212', detail: 'artist' }, { name: 'mizuki', count: '48', detail: 'artist' }];
+const keys = [{ keys: ['Shift', 'Click'], text: 'Select a run' }, { keys: ['Ctrl', 'A'], text: 'Select all' }, { keys: ['Esc'], text: 'Select none' }];
+const col = (key, label, o) => Object.assign({ key, label }, o || {});
+const tableCols = [col('when', 'Made', { sortable: true, first: 'descending' }), col('size', 'Size', { width: '88px', align: 'end', mono: true, sortable: true }), col('note', 'Note')];
+const tableRows = [{ key: 'a', cells: ['Today, 03:00', '412 MB', ''] }, { key: 'b', cells: ['Yesterday, 03:00', '411 MB', 'Before the import'] }, { key: 'c', cells: ['2 Dec, 03:00', '409 MB', ''], muted: true }];
+const tableSort = { key: 'when', dir: 'descending' };
+let k = 0;
+const S = (tone, word, detail, icon) => ({ key: 's' + (k++), tone, label: word, detail: detail || undefined, icon: icon || undefined, onOpen: noop });
+const bar = [S('ok', 'Thumbnails', '1,204 of 3,310'), S('ok', 'Worker', '2 models loaded'), S('danger', '37 failed', '', 'alert')];
+const order = [{ key: 'p1', label: 'Poses to study', icon: 'star', tint: 'warm', count: '214' }, { key: 'p2', label: 'Colour keys', icon: 'palette', tint: 'cool', count: '88', current: true }, { key: 'p3', label: 'Old sketchbook', icon: 'book', muted: true, note: 'Not found' }];
+const collections = [{ label: 'Coats and folds' }, { label: 'Night skies' }, '-', { label: 'New collection…' }];
+const keepMenu = [{ label: '3' }, { label: '7', active: true }, { label: '14' }, { label: '30' }];
+const palette = [['#8c7767', 340], ['#6b7f93', 240], ['#5d7568', 180], ['#d9cbb5', 140], ['#2e2a28', 100]].map(([hex, share]) => ({ hex, share, shareText: share / 10 + '%', title: hex + ' · ' + share / 10 + '%' }));
+const pickIcons = ['folder', 'star', 'heart', 'bookmark', 'pin', 'image', 'images', 'palette', 'brush', 'pencil', 'user', 'users', 'camera', 'film', 'book', 'flag', 'tag', 'box', 'home', 'download', 'cloud', 'sparkle', 'eye', 'layers'];
+const tints = [{ value: 'ink', label: 'Ink' }, { value: 'cool', label: 'Slate' }, { value: 'warm', label: 'Clay' }];
+const marks = [{ start: 16, end: 20 }, { start: 32, end: 37 }];
+const jobActs = [act('Pause')];
+return { yes: true, tiles, head, rows, icons, menu, noop, cardActs, facts, props, relations, keys, tableCols, tableRows, tableSort, bar, order, collections, keepMenu, palette, pickIcons, tints, marks, jobActs };
 }
 }
 </script>

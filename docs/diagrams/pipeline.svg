@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 870" width="1560" height="870" role="img" aria-label="Every producer writes raw evidence about a file; a separate, re-runnable merge turns that evidence into tag suggestions, which the owner confirms, and confirmed tags feed the classifier, which reads stored embeddings and adds more evidence.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 870" width="1560" height="870" role="img" aria-label="Every producer writes raw evidence about a file; a separate, re-runnable merge turns that evidence into tag suggestions, which the owner confirms, and confirmed tags feed the classifier, which reads stored embeddings and adds more evidence; the text model matches the tags against each description and adds evidence too.">
 <title>Reference library: description pipeline</title>
 <style>
 .bg{fill:#fbfbfd}
@@ -80,8 +80,8 @@ text{fill:#e7ebf3}
 <text x="1270" y="316" class="t" text-anchor="middle">Captioner</text>
 <text x="1270" y="334" class="s" text-anchor="middle">Qwen3.5-2B in llama-server</text>
 <rect x="1360" y="285" width="160" height="70" rx="6" class="node inner"/>
-<text x="1440" y="316" class="t" text-anchor="middle">Text model</text>
-<text x="1440" y="334" class="s" text-anchor="middle">Qwen3-Embedding; tag match</text>
+<text x="1440" y="316" class="t" text-anchor="middle">Tag match</text>
+<text x="1440" y="334" class="s" text-anchor="middle">Qwen3-Embedding; words</text>
 
 <!-- evidence store -->
 <path class="store" d="M650 446 A130 6 0 0 1 910 446 V514 A130 6 0 0 1 650 514 Z"/>
@@ -124,9 +124,9 @@ text{fill:#e7ebf3}
 <path d="M1100 240 V285" class="edge" marker-end="url(#arr)"/>
 <text x="1108" y="268" class="l">image view</text>
 <path d="M1270 240 V285" class="edge" marker-end="url(#arr)"/>
-<text x="1278" y="268" class="l">image view</text>
-<path d="M1440 240 V285" class="edge" marker-end="url(#arr)"/>
-<text x="1448" y="268" class="l">text view</text>
+<text x="1262" y="268" class="l" text-anchor="end">image view</text>
+<path d="M1310 285 V258 H1440 V285" class="edge" marker-end="url(#arr)"/>
+<text x="1448" y="268" class="l">description</text>
 
 <!-- edges: into evidence -->
 <path d="M415 280 V410 H730 V441" class="edge" marker-end="url(#arr)"/>

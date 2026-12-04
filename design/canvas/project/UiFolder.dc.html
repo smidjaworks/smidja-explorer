@@ -91,9 +91,7 @@ button{font:inherit;cursor:pointer}
 
 <div style="position: absolute; left: 46%; top: 330px"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{menu}}"></x-import></div>
 
-<div style="margin-top: auto;</div>
-
-<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 selected" detail="21.4 MB" style="display: block; margin-top: auto"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Move to</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Copy to</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Delete</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 of 415 selected" aria-label="Selection" style="display: block; margin-top: auto"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Find images like these</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="tag">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="heart">Add to favourites</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Add to a collection</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Make a sequence</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Write metadata files…</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Copy path</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
 </div>
 
 </div>
@@ -117,7 +115,7 @@ const files = Array.from({ length: 14 }, (_, i) => {
 const other = i === 6 ? 'PDF' : i === 12 ? 'ZIP' : '';
 return { bg: other ? '' : pal[(i * 3 + (i >> 1)) % pal.length], kind: other, icon: other ? docIcon : '', name: other ? (other === 'PDF' ? 'brush_notes.pdf' : 'texture_pack.zip') : 'concept_sheet_' + (i + 12) + '.png', state: sel[i] ? 'selected' : 'default' };
 });
-const menu = [{ label: 'Open', hint: 'Enter', active: true }, { label: 'Find similar', hint: 'Shift S' }, 'Show in Explorer', '-', { label: 'Copy path', hint: 'Ctrl Shift C' }, '-', { label: 'Rename', hint: 'F2' }, 'Move to', 'Copy to', '-', { label: 'Move to the recycle bin', hint: 'Del', danger: true }];
+const menu = [{ label: 'Open', hint: 'Enter', active: true }, { label: 'Find images like these', hint: 'Shift S' }, 'Show in Explorer', '-', { label: 'Copy path', hint: 'Ctrl Shift C' }, { label: 'Pin to sidebar', hint: 'Ctrl D' }, '-', { label: 'Cut', hint: 'Ctrl X' }, { label: 'Copy', hint: 'Ctrl C' }, { label: 'Rename', hint: 'F2' }, '-', { label: 'Tags', hint: 'T' }, { label: 'Add to favourites', hint: 'S' }, { label: 'Add to a collection', items: [] }, 'Make a sequence of 3', 'Write metadata files…', '-', { label: 'Move to the recycle bin', hint: 'Del', danger: true }];
 return { yes: true, folders, files, menu };
 }
 }
