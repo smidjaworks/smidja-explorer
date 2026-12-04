@@ -129,6 +129,17 @@ describe("tabCommandFor", () => {
     expect(tabCommandFor(press(",", ctrl))).toBe("tab.settings");
   });
 
+  it("opens Review, Tags, Duplicates and History with their keys (board 130), which no other map uses", () => {
+    const shift = { ctrlKey: true, shiftKey: true };
+    expect(tabCommandFor(press("R", shift))).toBe("tab.review");
+    expect(tabCommandFor(press("T", shift))).toBe("tab.tags");
+    expect(tabCommandFor(press("U", shift))).toBe("tab.duplicates");
+    expect(tabCommandFor(press("h", ctrl))).toBe("tab.history");
+    for (const p of [press("R", shift), press("T", shift), press("U", shift), press("h", ctrl)]) {
+      expect(commandFor(p)).toBeUndefined();
+    }
+  });
+
   it("opens the Queue with Ctrl and J, which no other key of the map uses (board 110)", () => {
     expect(tabCommandFor(press("j", ctrl))).toBe("tab.queue");
     expect(tabCommandFor(press("J", ctrl))).toBe("tab.queue");

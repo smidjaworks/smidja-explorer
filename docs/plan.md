@@ -17,7 +17,7 @@ Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7's
 
 ## The review of 2026-12-04
 
-The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked, with the suggested order: B12 to B16 and E30; the design catch-up (E33, E34); C19 to C22 and D24 to D29 each with a board first.
+The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked, with the suggested order: B12 to B16 and E30; the design catch-up (E33, E34); C19 to C22 and D24 to D29 each with a board first. D24 to D26 and the second half of D28 are built (boards 129 to 131): Delete explained while deleting is off, nothing unbuilt in Storage or the metadata dialog, the Tools menu with keys for Review, Tags, Duplicates and History, every request to the internet in the sent list, and the file log by the innermost folder where a library folder overlaps the app's. Left of D28: the update installer's and signed list's answering host (board 131, D5); refusing an overlap of the folders.
 
 ## Open work
 

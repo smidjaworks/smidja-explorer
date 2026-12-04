@@ -69,4 +69,24 @@ describe("Settings, privacy", () => {
       "1 file is never sent. A rule takes effect at the next call; what was sent before stays in each file's sent list.",
     );
   });
+
+  it("lists every request to the internet with the host that answered and what it got (board 131)", async () => {
+    const { api } = await startedApp();
+    vi.mocked(api.sentSummary).mockResolvedValueOnce({
+      days: 90,
+      hosts: [],
+      requests: [
+        { atMs: 2, what: "model_download", host: "huggingface.co", via: "cdn-lfs.hf.co", got: "model.onnx" },
+        { atMs: 1, what: "catalogue", host: "example.org", via: "", got: "unreachable" },
+      ],
+    });
+    await openSettingsAt("Privacy");
+    const table = await screen.findByRole("table", { name: "Requests to the internet" });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows[0]?.textContent).toContain("A model's file");
+    expect(rows[0]?.textContent).toContain("huggingface.co, answered by cdn-lfs.hf.co");
+    expect(rows[0]?.textContent).toContain("model.onnx");
+    expect(rows[1]?.textContent).toContain("The list of models");
+    expect(rows[1]?.textContent).toContain("Not reached");
+  });
 });
