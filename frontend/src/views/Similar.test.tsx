@@ -141,6 +141,25 @@ describe("the files found", () => {
     expect(screen.queryByRole("toolbar", { name: "Selection" })).toBeNull();
   });
 
+  it("shows the same bar when the results are drawn as cards (board 115)", async () => {
+    const { tabs } = await started();
+    const { setFoundView } = await import("../foundview");
+    ask(tabs);
+    const grid = await screen.findByLabelText("The files found");
+    act(() => setFoundView("cards"));
+    try {
+      fireEvent.click(within(grid).getByTitle("near.png"));
+      fireEvent.click(within(grid).getByTitle("close.png"), { ctrlKey: true });
+      const bar = screen.getByRole("toolbar", { name: "Selection" });
+      expect(within(bar).getByText("2 of 3 selected")).toBeTruthy();
+      expect(within(bar).getByRole("button", { name: "Tags" })).toBeTruthy();
+      fireEvent.click(within(bar).getByRole("button", { name: "Clear" }));
+      expect(screen.queryByRole("toolbar", { name: "Selection" })).toBeNull();
+    } finally {
+      act(() => setFoundView("grid"));
+    }
+  });
+
   it("picks the file under the cursor with Space and Ctrl+Space, and moves with Ctrl and an arrow (board 113, D2, D3)", async () => {
     const { tabs } = await started();
     const similar = await import("../similar");
