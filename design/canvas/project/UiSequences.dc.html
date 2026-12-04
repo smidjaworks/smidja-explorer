@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sequences: the steps of one drawing, in browse and the viewer</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2500px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner's ideas for 2026-12-04 (docs/plan.md): pictures that are steps of one drawing, found by name, time and likeness, stepped through in the viewer. ADR 0061 (Proposed). Nothing built. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Drawn 2026-12-04 from the owner's ideas; ADR 0061 (Proposed), decisions D1 to D10 below; nothing built" style="display: flex">To be agreed</x-import></div>
+
+<!-- A. The viewer: the sequence's strip over the folder's, and the panel's part Sequence -->
+<div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left" title="Back to Armor">Armor</x-import>
+<span style="font-weight: 600">123456789_p2.png</span>
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">43 of 212</span>
+<div style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="heart" title="Add to favourites (S)">Favourite</x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Fit,Fill,100%" value="Fit" aria-label="Size of the picture"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" title="Find similar (Shift+S)">Find similar</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" icon="palette" title="Images with a palette like this one (Shift+C)">Like this palette</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button">Show in Explorer</x-import>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch">
+<div style="flex: 999 1 900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<!-- The stage, as built (boards 3 and 35) -->
+<div style="min-height: 600px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-left" icon-only="{{yes}}" aria-label="Previous image"></x-import>
+<div style="position: relative; height: 540px; aspect-ratio: 0.72; border-radius: 4px; overflow: hidden; background: #ece6da">
+<div style="position: absolute; left: 22%; right: 22%; top: 10%; bottom: 8%; border-radius: 40% 40% 8% 8%; background: #9a8d7b"></div>
+<div style="position: absolute; left: 34%; right: 34%; top: 6%; height: 18%; border-radius: 50%; background: #8c7767"></div>
+<div style="position: absolute; left: 18%; width: 6%; top: 8%; bottom: 8%; background: #f4efe3"></div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-right" icon-only="{{yes}}" aria-label="Next image"></x-import>
+</div>
+
+<!-- New: the sequence's strip, only while the picture is a step of one -->
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; background: var(--panel); box-shadow: inset 0 0 0 2px var(--text)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Sequence: 123456789" meta="Suggested" note="Up and Down step through it" style="display: block"></x-import>
+<div style="display: flex; gap: 6px; align-items: flex-start">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="{{s.bg}}" state="{{s.state}}" label="{{s.role}}" title="{{s.name}}" style="flex: 0 0 {{s.w}}"></x-import></sc-for>
+</div>
+</div>
+
+<!-- The folder's strip, as built -->
+<div style="display: flex; gap: 6px; padding: 10px; border-radius: 10px; background: var(--panel); overflow: hidden"><sc-for list="{{strip}}" as="t" hint-placeholder-count="14"><x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="{{t.bg}}" state="{{t.state}}" style="flex: 0 0 {{t.w}}"></x-import></sc-for></div>
+<span style="font-size: 12px; color: var(--mute); padding: 0 4px">Outlined here only: what is new. The sequence's strip sits over the folder's strip (D9): its steps in order, each tile's caption its role, the step shown selected. A click shows that step; Up and Down step through the sequence (D7), Left and Right through the folder as today. The steps stay files of their folder: the folder's strip and its count do not change.</span>
+</div>
+
+<!-- The panel, with the part Sequence -->
+<div style="flex: 1 1 420px; min-width: 0; box-sizing: border-box; padding: 14px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="File" summary="PNG · 3.1 MB · 2480 × 3508" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Tags" summary="4 tags" style="display: block"></x-import>
+<div style="padding: 10px 12px 12px; margin: 0 -12px; border-radius: 8px; box-shadow: inset 0 0 0 2px var(--text)">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Sequence" summary="Step 3 of 5" default-open="{{yes}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="found by the post's pages and the names" style="display: flex">Suggested</x-import>
+<x-import component-from-global-scope="AtelierPaper.ReorderList" items="{{stepRows}}" move-hint="Drag, or Ctrl+Shift+Up and Down, to order" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Confirm</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm">Not a sequence</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Write metadata files…</x-import>
+</div>
+</div></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Source" summary="pixiv · painter" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Note" style="display: block"></x-import>
+<div style="margin-top: auto"><x-import component-from-global-scope="AtelierPaper.KeyHints" layout="column" items="{{keys}}" aria-label="Keys" style="display: block"></x-import></div>
+<span style="font-size: 12px; color: var(--mute)">A part like every other (board 88): in Settings › Viewer with the others (board 102), shown only for a picture in a sequence. Each step's row has its menu (state 2); its note is the role. Write metadata files opens board 118 for this sequence.</span>
+</div>
+</div>
+</div>
+
+<!-- B. Browse: the step on a tile, and making one by hand -->
+<div style="flex: 1 1 980px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Armor,Tags" value="Armor" aria-label="Open tabs" style="display: block; padding: 0 4px"></x-import>
+<div style="box-sizing: border-box; padding: 16px; margin-top: -8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Armor" count="212" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="10"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.bg}}" state="{{t.state}}" badge="{{t.badge}}" title="{{t.title}}" style="display: block"></x-import></sc-for>
+</div>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 picked" aria-label="Selection" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Make a sequence</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Write metadata files…</x-import></x-import>
+</div>
+<span style="font-size: 12px; color: var(--mute); padding: 0 4px">The tile's badge, bottom left, says the step and how many ("3 / 5"), as a page count; its tooltip names the sequence and the role. Only confirmed sequences show it unless Show suggested sequences is on (D5). Nothing else in the grid changes: each step is still a file of its folder; folding a sequence into one tile is later (D6). Two or more picked: Make a sequence, in the grid's order, then dragged in the viewer's part.</span>
+</div>
+
+<!-- States -->
+<div style="flex: 1 1 1900px; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. How it was found, from the Status's tooltip</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{found}}"></x-import>
+<span style="color: var(--mute)">The signals between neighbouring steps (ADR 0061 §2). A candidate needs the post alone, the name with one more, or likeness with the time (D2). The order: the post's pages, else the names' numbers, else the roles, else the time saved.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. A step's menu, in the part and on the strip</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{stepMenu}}" aria-label="123456789_p2.png"></x-import></div>
+<span style="color: var(--mute)">Role is one of a short fixed list (D4). Not a step of this takes the picture out and is remembered, so it is never suggested with these again; one step of undo.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Made by hand, from the grid</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{pickMenu}}" aria-label="3 picked"></x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Sequence knight made from 3 pictures</x-import></div>
+<span style="color: var(--mute)">The right-click menu of the picked pictures, and the SelectionBar's button. Its name is the shared part of the names, renamed in the part's heading menu. A picture already in a sequence is moved out of it, said in the toast.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Confirm, or Not a sequence</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Sequence 123456789 confirmed</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">123456789 is not a sequence. It will not be suggested again.</x-import></div>
+<span style="color: var(--mute)">Each one step of undo. A confirmed sequence is never changed by a later finding; a new picture that fits it is offered as a suggested step, dashed in the strip.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Suggested sequences on the tiles</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{viewMenu}}" aria-label="View"></x-import></div>
+<span style="color: var(--mute)">The grid's View menu. Off at first: only confirmed sequences get the badge, so the grid does not fill with guesses (D5). The viewer shows a suggested one either way, marked Suggested.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Where suggestions are answered</span>
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Duplicates,Look-alikes,Sequences" value="Sequences" aria-label="Duplicates and look-alikes" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" icon="layers" title="A list of suggested sequences" plain="{{yes}}">Beside the look-alike groups, each with Confirm and Not a sequence. Drawn as its own board once this one is agreed (D8).</x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. Without image vectors</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{noVectors}}"></x-import>
+<span style="color: var(--mute)">The post and the names with the batch still find most sequences; likeness joins when the vectors arrive and the folder is looked at again. No picture is read for this.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">8. The Queue's line</span>
+<x-import component-from-global-scope="AtelierPaper.JobCard" name="Sequences" state="idle" status="Up to date" reason="38 suggested to answer" style="display: block"></x-import>
+<span style="color: var(--mute)">Light work, held by the pause and the governor; a folder is looked at again when a file is added, renamed or removed in it.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<sc-for list="{{goSide}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, to be agreed (ADR 0061's questions in brackets)</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2500}}'>
+class Component extends DCLogic {
+renderVals() {
+const steps = [
+  { w: '51px', bg: '#d8d2c6', state: 'default', role: 'Sketch', name: '123456789_p0.png' },
+  { w: '51px', bg: '#e9e4da', state: 'default', role: 'Lines', name: '123456789_p1.png' },
+  { w: '51px', bg: '#9a8d7b', state: 'selected', role: 'Flat colour', name: '123456789_p2.png' },
+  { w: '51px', bg: '#8c7767', state: 'default', role: 'Shading', name: '123456789_p3.png' },
+  { w: '51px', bg: '#85665c', state: 'default', role: 'Final', name: '123456789_p4.png' },
+];
+const strip = [
+  { w: '50px', bg: '#6b7f93', state: 'default' }, { w: '54px', bg: '#7d6a85', state: 'default' }, { w: '96px', bg: '#85665c', state: 'default' },
+  { w: '51px', bg: '#d8d2c6', state: 'default' }, { w: '51px', bg: '#e9e4da', state: 'default' }, { w: '51px', bg: '#9a8d7b', state: 'selected' },
+  { w: '51px', bg: '#8c7767', state: 'default' }, { w: '51px', bg: '#85665c', state: 'default' }, { w: '128px', bg: '#5d7568', state: 'default' },
+  { w: '50px', bg: '#4f5d72', state: 'default' }, { w: '58px', bg: '#9a8d7b', state: 'default' }, { w: '96px', bg: '#7d6a85', state: 'default' },
+  { w: '50px', bg: '#85665c', state: 'default' }, { w: '54px', bg: '#8c7767', state: 'default' },
+];
+const stepRows = [
+  { key: 'p0', label: '123456789_p0.png', note: 'Sketch' },
+  { key: 'p1', label: '123456789_p1.png', note: 'Lines' },
+  { key: 'p2', label: '123456789_p2.png', note: 'Flat colour', current: true },
+  { key: 'p3', label: '123456789_p3.png', note: 'Shading' },
+  { key: 'p4', label: '123456789_p4.png', note: 'Final' },
+];
+const keys = [
+  { keys: ['Left', 'Right'], text: 'Step through the folder' },
+  { keys: ['Up', 'Down'], text: 'Step through the sequence' },
+  { keys: ['T'], text: 'Add a tag' },
+  { keys: ['Esc'], text: 'Back' },
+];
+const tiles = [
+  { bg: '#6b7f93', state: 'default', badge: '', title: 'plate_study.jpg' },
+  { bg: '#d8d2c6', state: 'default', badge: '1 / 5', title: 'Sequence 123456789, step 1 of 5: Sketch' },
+  { bg: '#e9e4da', state: 'default', badge: '2 / 5', title: 'Sequence 123456789, step 2 of 5: Lines' },
+  { bg: '#9a8d7b', state: 'focus', badge: '3 / 5', title: 'Sequence 123456789, step 3 of 5: Flat colour' },
+  { bg: '#8c7767', state: 'default', badge: '4 / 5', title: 'Sequence 123456789, step 4 of 5: Shading' },
+  { bg: '#85665c', state: 'default', badge: '5 / 5', title: 'Sequence 123456789, step 5 of 5: Final' },
+  { bg: '#5d7568', state: 'selected', badge: '', title: 'knight_rough.png' },
+  { bg: '#4f5d72', state: 'selected', badge: '', title: 'knight_lines.png' },
+  { bg: '#7d6a85', state: 'selected', badge: '', title: 'knight_final.png' },
+  { bg: '#85665c', state: 'default', badge: 'GIF', title: 'gauntlet_turn.gif' },
+];
+const found = [
+  { label: 'Post', value: 'pixiv 123456789, pages 0 to 4' },
+  { label: 'Names', value: '123456789_p0 to _p4, numbered', mono: true },
+  { label: 'Batch', value: 'One, saved 3 December 21:40' },
+  { label: 'Likeness', value: '0.84 to 0.91 between neighbours' },
+  { label: 'Order', value: 'By the post\'s pages' },
+  { label: 'Roles', value: 'Set by you; the names have none' },
+];
+const stepMenu = [
+  { label: 'Open', active: true },
+  { label: 'Role', open: true, items: [
+    { label: 'None', checked: false }, { label: 'Sketch', checked: false }, { label: 'Lines', checked: false },
+    { label: 'Flat colour', checked: true }, { label: 'Shading', checked: false }, { label: 'Final', checked: false },
+  ] },
+  { label: 'Move earlier', hint: 'Ctrl+Shift+Up' },
+  { label: 'Move later', hint: 'Ctrl+Shift+Down' },
+  '-',
+  { label: 'Not a step of this' },
+];
+const pickMenu = [
+  { label: 'Open' },
+  { label: 'Add tags', hint: 'T' },
+  { label: 'Make a sequence of 3', active: true },
+  { label: 'Add to a sequence…' },
+  { label: 'Write metadata files…' },
+  '-',
+  { label: 'Move to the recycle bin', danger: true },
+];
+const viewMenu = [
+  { label: 'Date groups', toggle: true, checked: false },
+  { label: 'Show suggested sequences', toggle: true, checked: false },
+  { label: 'Hidden files', toggle: true, checked: false },
+];
+const noVectors = [
+  { label: 'Post', value: 'Read' },
+  { label: 'Names', value: 'Read' },
+  { label: 'Batch', value: 'Read' },
+  { label: 'Likeness', value: 'Waits for image similarity' },
+];
+const rules = [
+  { n: '1', text: 'A sequence is two or more pictures in an order, each step with an optional role; a picture is in one sequence at most.' },
+  { n: '2', text: 'Found per folder, from what library.db and vectors.db hold: the post and its page, the name\'s step token, the batch, the image vectors. No picture is read.' },
+  { n: '3', text: 'Found sequences are suggested; the owner confirms, edits, or answers Not a sequence. Nothing is confirmed by itself.' },
+  { n: '4', text: 'A confirmed or hand-made sequence is never changed by a later finding; a picture that fits is offered as a suggested step.' },
+  { n: '5', text: 'Every make, confirm, edit and answer is one step of undo, with one toast.' },
+  { n: '6', text: 'The steps stay files of their folders: sort, filters and counts do not change. The badge and the strip only add.' },
+  { n: '7', text: 'Up and Down step through the sequence in the viewer; Left and Right stay the folder\'s.' },
+  { n: '8', text: 'A sequence of one step goes; a missing step keeps its place while its row is kept, a moved one is followed.' },
+  { n: '9', text: 'Sequences go into the export as a line of their own (an added line type: version 2 stays).' },
+];
+const goSide = [
+  { n: '1', text: 'internal/sequences (pure): the step token of a name, the signals, the chains, the order; tests on names from the site list\'s patterns.' },
+  { n: '2', text: 'library.db, a migration pair: sequences (uid, name, state, found_by), sequence_steps (position, file UNIQUE, role), sequence_not (the owner\'s pairs); undo triggers as tags\'.' },
+  { n: '3', text: 'Library: the reads and writes in sqlitelib, memlib and libtest, a new area sequences in changes.go; the count of suggested sequences kept with the others (ADR 0051).' },
+  { n: '4', text: 'internal/app: the job on the jobLoop (a Queue line), SequenceAPI (Get, Make, Confirm, NotSequence, NotStep, SetRole, Move), the event sequences.changed.' },
+  { n: '5', text: 'FileRow gets sequence (uid, step, steps, role, state) so the tile and the viewer need no extra call.' },
+  { n: '6', text: 'exchange: a line type sequence; the import matches its steps by MD5 as the file lines.' },
+];
+const decide = [
+  { n: 'D1', text: 'A sequence is its own thing, found and suggested, with roles, a picture in one at most; not a collection with an order? (Q1)', rec: 'yes: collections stay the owner\'s free lists; the strip and Up and Down need one sequence per picture.' },
+  { n: 'D2', text: 'A candidate needs the post alone, or the name with one more signal, or likeness with the time; the cosine at 0.80 to start? (Q2)', rec: 'yes: camera names alone and look-alikes alone are not sequences; 0.80 fitted later on the owner\'s answers.' },
+  { n: 'D3', text: 'A near duplicate can be a step, and Duplicates keeps listing the pair? (Q3)', rec: 'yes: a WIP and its final can be a few bits apart; answers in one place leave the other alone.' },
+  { n: 'D4', text: 'Roles from a fixed list: Sketch, Lines, Flat colour, Shading, Final, none? (Q4)', rec: 'yes for now: it orders and names the strip; an owner\'s own role later if missed.' },
+  { n: 'D5', text: 'Only confirmed sequences get the tile badge, unless Show suggested sequences is on? (Q5)', rec: 'yes: the grid stays calm; the viewer shows a suggested one, marked Suggested.' },
+  { n: 'D6', text: 'A sequence folded into one tile in the grid? (Q6)', rec: 'later: the badge first, a fold if the grid feels crowded.' },
+  { n: 'D7', text: 'Up and Down step through the sequence; or [ and ], or Page Up and Page Down? (Q7)', rec: 'Up and Down: free in the viewer today and the second axis of the strip.' },
+  { n: 'D8', text: 'Suggestions answered in the viewer\'s part and in a Sequences list beside Look-alikes? (Q8)', rec: 'yes, that list drawn as its own board on the Duplicates and look-alikes page once this is agreed.' },
+  { n: 'D9', text: 'The sequence\'s strip as a second row over the folder\'s; or the folder\'s strip marking the steps; or the sequence\'s strip in place of the folder\'s while in a sequence? (Q19)', rec: 'a second row: both ways of stepping stay in sight, and it shows only for a picture in a sequence; hidden with the folder\'s in look-only mode and full screen.' },
+  { n: 'D10', text: 'Making one by hand from two or more picked pictures, in the grid\'s order, then ordered in the part? (Q1)', rec: 'yes: the same picking as everywhere (ADR 0060), the order fixed where the steps are seen.' },
+];
+return { yes: true, steps, strip, stepRows, keys, tiles, found, stepMenu, pickMenu, viewMenu, noVectors, rules, goSide, decide };
+}
+}
+</script>
+</body>
+</html>

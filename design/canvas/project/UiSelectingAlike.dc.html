@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Selecting: the eight ways screens still differ</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- ADR 0060 §4 "Not yet alike": the eight ways, each with options and a recommendation -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Drawn 2026-12-04 from ADR 0060 §4; nothing built" style="display: flex">To be agreed</x-import></div>
+
+<div style="flex: 1 1 100%; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="The eight ways screens still select differently" count="8" style="display: block">ADR 0060 made every list a selection or ticks, and left eight differences for the owner. One rule settles most of them: where a click on an item also shows it (a Table's row beside its details, a copy's card on Duplicates) the arrows choose and the bar shows from two; in a grid of files the arrows move only the cursor and the bar shows from one. Each row: what is built, what is recommended, the decision below.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The eight differences" columns="{{cols}}" rows="{{rows}}" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+
+<!-- The keys after the recommendations, by kind of list -->
+<div style="flex: 1 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="A grid of files" note="browse grid, Find similar, Palette like, look-alikes" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{gridKeys}}" aria-label="Keys of a grid of files" style="display: block"></x-import>
+<span style="color: var(--mute)">After D1 to D3: the arrows move the cursor; Space and Ctrl+Space pick or unpick the file under it; Ctrl and an arrow moves as an arrow does, so the habit from a Table does no harm. In the browse grid Ctrl+Up and Ctrl+Down still step the date groups.</span>
+</div>
+
+<div style="flex: 1 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="A Table, and Duplicates' copies" note="the Queue, Descriptions, Missing, the tag manager, new names" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{tableKeys}}" aria-label="Keys of a table" style="display: block"></x-import>
+<span style="color: var(--mute)">As built and as Explorer's details: an arrow chooses the row alone, Ctrl and an arrow moves only the focus, Ctrl+Space then adds the row. Space chooses, as Windows' lists.</span>
+</div>
+
+<div style="flex: 1 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Ticks" note="Review's files, Images for a tag" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{tickKeys}}" aria-label="Keys of ticks" style="display: block"></x-import>
+<span style="color: var(--mute)">After D5 Images for a tag has the cursor and Ctrl+A that Review's files have. Its plain click keeps ticking: the tile there is the box, there is nothing else to show on a click.</span>
+</div>
+
+<!-- D4, D5 and D8 drawn -->
+<div style="flex: 1 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">D8: one summary, "N of total selected"</span>
+<span style="color: var(--mute)">Built, a count on some bars and N of total on others, two verbs:</span>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 selected" detail="21.4 MB" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="tag">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 of 6 copies picked" detail="1.6 MB" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Keep these</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<span style="color: var(--mute)">Recommended, every bar and panel:</span>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 of 1,204 selected" detail="21.4 MB" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="tag">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 of 6 copies selected" detail="1.6 MB" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Keep these</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+</div>
+
+<div style="flex: 1 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">D5: Images for a tag, the cursor and its Clear</span>
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px"><sc-for list="{{matchTiles}}" as="t" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" state="{{t.state}}" title="{{t.name}}" style="display: block"><div style="position: absolute; top: 4px; left: 4px; display: flex"><x-import component-from-global-scope="AtelierPaper.Checkbox" on-picture="{{yes}}" checked="{{t.ticked}}" aria-label="{{t.name}}"></x-import></div></x-import></sc-for></div>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 of 40 selected" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Find images like these</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Add "rim light"</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<span style="color: var(--mute)">Board 27 with the cursor on the 6th (the ring inside its cell) and three ticked. Pick none, a plain button, becomes Clear, sm and primary, last, as on every bar (ADR 0060 §2); Add moves before it.</span>
+</div>
+
+<div style="flex: 1 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">D4: a panel for picked tags and names, a bar for picked files</span>
+<x-import component-from-global-scope="AtelierPaper.Card" level="2" title="3 tags selected" lead="knight, knights, Knight (character)" style="display: flex">
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Merge the 3 selected…</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></div>
+</x-import>
+<span style="color: var(--mute)">The tag manager's panel and Review's new names keep their place beside the Table, where the chosen tag's details are: a merge lists the names and asks which stays, more than a bar holds. Its words follow the bar's: the summary as D8, Clear in place of Clear the picks, sm and primary, last.</span>
+</div>
+
+<div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">To be agreed with the owner</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Options:</span> {{q.opts}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+<span style="color: var(--mute)">Once agreed: ADR 0060 §3's table changes its rows, §4 empties, the keyboard help (board 13) lists the keys by kind of list, and the SelectionBar's README states D1 and D8 as its rules.</span>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1900}}'>
+class Component extends DCLogic {
+renderVals() {
+const cols = [
+  { key: 'n', label: '', width: '40px', mono: true },
+  { key: 'what', label: 'Difference', width: 'minmax(0, 1fr)' },
+  { key: 'now', label: 'Built', width: 'minmax(0, 1.6fr)' },
+  { key: 'rec', label: 'Recommended', width: 'minmax(0, 1.6fr)' },
+];
+const row = (n, what, now, rec) => ({ key: n, cells: [n, what, now, rec] });
+const rows = [
+  row('D1', 'Plain arrows', 'Move only the cursor in the browse grid, the look-alikes, Find similar and Review\'s files; pick the item alone in Duplicates and every Table.', 'Keep both, as one written rule: where the bar shows from two (Tables, Duplicates\' copies) an arrow chooses; in a grid of files it moves the cursor.'),
+  row('D2', 'Space and Ctrl+Space', 'Space toggles in the browse grid and Duplicates, chooses in a Table; Ctrl+Space not handled in the grids of files.', 'Space and Ctrl+Space toggle in every grid of files (look-alikes, Find similar, Palette like added); in a Table Space chooses, Ctrl+Space toggles, as built.'),
+  row('D3', 'Ctrl and the arrows', 'Move only the focus in Duplicates and the Tables; not handled in the other grids.', 'In a grid of files Ctrl and an arrow moves the cursor as the arrow does; Ctrl+Up and Down keep the browse grid\'s date groups.'),
+  row('D4', 'Bars and panels', 'The look-alikes and Find similar have no SelectionBar; the tag manager and Review\'s new names show a panel.', 'The bar on the look-alikes, Find similar and Palette like (board 112); the panels stay for picked tags and names, with the bar\'s words.'),
+  row('D5', 'Images for a tag', 'No cursor, no Ctrl+A, a plain click toggles; its clear button reads Pick none, plain.', 'The cursor (arrows, Space ticks, Enter opens, Shift and an arrow runs as D7 of board 109), Ctrl+A ticks all; the plain click keeps ticking; Clear, sm, primary, last.'),
+  row('D6', 'Descriptions\' Ctrl+A', 'Picks only the rows read so far.', 'Picks every row the filter matches: Go hands back their file IDs alone; the rows are still read as they come on screen.'),
+  row('D7', 'Escape on the Queue', 'No tab-level Escape: with nothing picked it does nothing; it unpicks only with the focus in a row.', 'As every tool tab: the first unpicks in whichever table has picks, wherever the focus is in the tab; the next closes the tab.'),
+  row('D8', 'The bar\'s summary', '"N of total" on Duplicates, the Queue and Missing; a count elsewhere; "picked" on some, "selected" on others.', '"N of total selected" on every bar and panel, the noun where the list has one ("3 of 6 copies selected"); Review keeps "ticked".'),
+];
+const gridKeys = [
+  { keys: ['Arrows'], text: 'Move the cursor' },
+  { keys: ['Shift', 'Arrows'], text: 'Select a run' },
+  { keys: ['Ctrl', 'Arrows'], text: 'Move the cursor' },
+  { keys: ['Space'], text: 'Select or unselect' },
+  { keys: ['Ctrl', 'Space'], text: 'Select or unselect' },
+  { keys: ['Ctrl', 'A'], text: 'Select all' },
+  { keys: ['Esc'], text: 'Select none' },
+];
+const tableKeys = [
+  { keys: ['Arrows'], text: 'Choose the row alone' },
+  { keys: ['Shift', 'Arrows'], text: 'Select a run' },
+  { keys: ['Ctrl', 'Arrows'], text: 'Move the focus only' },
+  { keys: ['Space'], text: 'Choose' },
+  { keys: ['Ctrl', 'Space'], text: 'Select or unselect' },
+  { keys: ['Ctrl', 'A'], text: 'Select all' },
+  { keys: ['Esc'], text: 'Select none' },
+];
+const tickKeys = [
+  { keys: ['Arrows'], text: 'Move the cursor' },
+  { keys: ['Space'], text: 'Tick or untick' },
+  { keys: ['Shift', 'Arrows'], text: 'Give the run the anchor\'s tick' },
+  { keys: ['Ctrl', 'A'], text: 'Tick all' },
+  { keys: ['Enter'], text: 'Open the file' },
+];
+const tones = ['#6b7f93', '#8c7767', '#7d6a85', '#4f5d72', '#85665c', '#5f7c80', '#7a7a6a', '#6a7f74'];
+const matchTiles = Array.from({ length: 8 }, (_, i) => ({ tone: tones[i], name: 'file ' + (i + 1), ticked: [1, 2, 5].includes(i), state: i === 5 ? 'focus' : 'default' }));
+const decide = [
+  { n: 'D1', text: 'Plain arrows: the browse grid, the look-alikes, Find similar and Review\'s files move only the cursor; Duplicates and every Table pick the item alone.',
+    opts: '(a) cursor only everywhere; (b) pick alone everywhere, as Explorer\'s icons; (c) keep both, by a written rule.',
+    rec: '(c): where a click also shows the item beside (a Table\'s row and its details, a copy\'s card) the arrows choose and the bar shows from two; in a grid of files the bar shows from one, so picking with every arrow would show and hide the bar at each step. Nothing to build; ADR 0060 and the SelectionBar\'s README state it.' },
+  { n: 'D2', text: 'Space and Ctrl+Space in the grids of files.',
+    opts: '(a) Space and Ctrl+Space toggle in every grid of files, Space chooses in a Table; (b) Space toggles everywhere, Tables too; (c) as built.',
+    rec: '(a): adds Space and Ctrl+Space to the look-alikes, Find similar and Palette like, and Ctrl+Space to the browse grid; a Table keeps Space to choose, as Windows\' lists, since its arrows already choose.' },
+  { n: 'D3', text: 'Ctrl and the arrows in the grids of files.',
+    opts: '(a) move the cursor as plain arrows (the browse grid\'s Ctrl+Up and Down still step the date groups); (b) not handled, as built.',
+    rec: '(a): the key from a Table never does nothing in a grid, and nothing is picked by it in either.' },
+  { n: 'D4', text: 'Bars and panels.',
+    opts: '(a) a SelectionBar on the look-alikes, Find similar and Palette like (board 112), the panels kept for picked tags and names, their words as the bar\'s; (b) the bar everywhere, the panels\' buttons moved onto it; (c) as built.',
+    rec: '(a): files picked get the bar; tags or names picked get the panel beside the Table, where the merge has room for its names and the one to keep.' },
+  { n: 'D5', text: 'Images for a tag: no cursor, no Ctrl+A, a plain click toggles, Pick none.',
+    opts: '(a) as Review\'s files in full, a plain click moving only the cursor; (b) the cursor and Ctrl+A added, the plain click still ticking, Clear as every bar; (c) as built.',
+    rec: '(b): the same keys as Review\'s files; the click stays a tick because the tile there has nothing else to show, and changing it would cost a click per file.' },
+  { n: 'D6', text: 'Descriptions\' Ctrl+A picks only the rows read so far.',
+    opts: '(a) every row the filter matches, Go handing back their file IDs alone (at 150,000 about 1 MB); (b) read every row first, then pick; (c) as built, the summary saying "of those read".',
+    rec: '(a): what Ctrl+A says it does, as the Queue\'s every row listed; the IDs are cheap, the rows still read as they scroll in.' },
+  { n: 'D7', text: 'The Queue has no tab-level Escape.',
+    opts: '(a) as every tool tab: the first unpicks wherever the focus is in the tab, the next closes the tab; (b) the first unpicks, it never closes; (c) as built.',
+    rec: '(a): the Queue is a tool tab like Duplicates and Descriptions, and Ctrl+J opens it again.' },
+  { n: 'D8', text: 'The bar\'s summary.',
+    opts: '(a) "N of total selected" on every bar and panel, with the list\'s noun when it has one; (b) a count alone everywhere; (c) as the SelectionBar\'s README says now, the total only when the list is short or filtered.',
+    rec: '(a) and one verb, selected (Review keeps ticked, D1 of board 109): the total is known on every screen, and one form is learnt once.' },
+];
+return { yes: true, cols, rows, gridKeys, tableKeys, tickKeys, matchTiles, decide };
+}
+}
+</script>
+</body>
+</html>
