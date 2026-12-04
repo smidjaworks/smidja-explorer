@@ -68,19 +68,19 @@ export interface PickedProps {
   total: number;
 }
 
-/** Several names picked: create them as their kinds, or ignore them all; Clear last, as on every bar (board 113, D4). */
+/** Several names picked: create them as their kinds, or ignore them all; the action primary, Clear quiet and last (board 113, D4). */
 function Picked({ count, total }: PickedProps): JSX.Element {
   return (
     <div class="review__name">
       <Heading title={t("review.names.picked", { count, total })}>{t("review.names.pickedBody")}</Heading>
       <div class="review__actions">
-        <Button size="sm" onClick={() => void answers.createPicked(kindOf)}>
+        <Button size="sm" variant="primary" onClick={() => void answers.createPicked(kindOf)}>
           {t("review.names.create", { count })}
         </Button>
         <Button size="sm" variant="quiet" onClick={() => void answers.notATag()}>
           {t("review.names.not")}
         </Button>
-        <Button size="sm" variant="primary" onClick={() => void review.unpickNames()}>
+        <Button size="sm" onClick={() => void review.unpickNames()}>
           {t("selection.clear")}
         </Button>
       </div>

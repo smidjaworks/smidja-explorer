@@ -1,6 +1,8 @@
 package sequences
 
 import (
+	"cmp"
+	"context"
 	"maps"
 	"math"
 	"slices"
@@ -38,20 +40,12 @@ const (
 // signalOrder is the order FoundBy lists them in.
 var signalOrder = []Signal{SignalPost, SignalName, SignalTime, SignalLikeness}
 
-// Picture is one picture of a folder, as the finding reads it.
-type Picture struct {
-	c.SequenceInput
-	// Vec is its image vector, nil without one.
-	Vec []float32
-}
+// Picture is one picture of a folder, as a finder reads it.
+type Picture = c.SequencePicture
 
 // Found is a chain of pictures found to be steps of one piece of work, in
 // order.
-type Found struct {
-	Name    string
-	FoundBy string // the signals as codes, "post,name"
-	Steps   []c.SequenceStep
-}
+type Found = c.FoundSequence
 
 // item is a picture with what its name says.
 type item struct {
@@ -89,20 +83,38 @@ func (s signals) codes() string {
 	return strings.Join(out, ",")
 }
 
+// Rules is the finder of ADR 0061 §2: the post, the name, the time and
+// the likeness between two pictures, joined into chains.
+type Rules struct{}
+
+// RulesVersion is raised whenever what Rules finds changes.
+const RulesVersion = 1
+
+func (Rules) Name() string { return "rules" }
+
+func (Rules) Version() int { return RulesVersion }
+
 // Find finds the sequences among the pictures of one folder. not says
 // whether the owner answered that two pictures are not steps of one
-// piece of work; they are never put in one chain.
-func Find(pics []Picture, not func(a, b c.FileID) bool) []Found {
+// piece of work; they are never put in one chain. A cancelled ctx stops
+// it between two blocks of pictures.
+func (Rules) Find(ctx context.Context, pics []Picture, not func(a, b c.FileID) bool) ([]Found, error) {
 	items := read(pics)
 	pairs := map[[2]int]signals{}
 	for _, group := range blocks(items) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		for x, i := range group {
 			for _, j := range group[x+1:] {
 				pair(items, pairs, i, j)
 			}
 		}
 	}
-	return chains(items, pairs, not)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return chains(items, pairs, not), nil
 }
 
 // read reads what each name says.
@@ -152,7 +164,9 @@ func timeBlocks(items []item) [][]int {
 	for i := range order {
 		order[i] = i
 	}
-	slices.SortStableFunc(order, func(a, b int) int { return items[a].CreatedAt.Compare(items[b].CreatedAt) })
+	slices.SortFunc(order, func(a, b int) int {
+		return cmp.Or(items[a].CreatedAt.Compare(items[b].CreatedAt), cmp.Compare(items[a].ID, items[b].ID))
+	})
 	var out [][]int
 	for x, i := range order {
 		end := min(len(order), x+1+neighbours)

@@ -82,6 +82,11 @@ func (native) HideConsole(*exec.Cmd) {}
 // the owner installs, so there is nothing to look for.
 func (native) WebViewVersion() (string, error) { return "system", nil }
 
+// UserPath and SetUserPath are the installer's, which is Windows only.
+func (native) UserPath() (string, error) { return "", errors.ErrUnsupported }
+
+func (native) SetUserPath(string) error { return errors.ErrUnsupported }
+
 func (native) SystemVersion() (contracts.SystemVersion, error) {
 	return contracts.SystemVersion{}, ErrNotImplemented
 }

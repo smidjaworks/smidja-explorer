@@ -26,8 +26,17 @@ type sequenceRow struct {
 	Name      string `bun:"name"`
 	State     string `bun:"state"`
 	FoundBy   string `bun:"found_by"`
+	FoundWith string `bun:"found_with"`
 	CreatedAt int64  `bun:"created_at"`
 	ChangedAt int64  `bun:"changed_at"`
+}
+
+// sequenceDirRow is the finders that last looked at a folder.
+type sequenceDirRow struct {
+	bun.BaseModel `bun:"table:sequence_dirs,alias:sd"`
+
+	DirID     int64  `bun:"dir_id,pk"`
+	FoundWith string `bun:"found_with"`
 }
 
 type sequenceStepRow struct {
@@ -50,7 +59,7 @@ type sequenceNotRow struct {
 func (r sequenceRow) sequence(steps []c.SequenceStep) c.Sequence {
 	return c.Sequence{
 		ID: c.SequenceID(r.ID), UID: r.UID, Name: r.Name, State: c.SequenceState(r.State), FoundBy: r.FoundBy,
-		CreatedAt: fromNanos(r.CreatedAt), ChangedAt: fromNanos(r.ChangedAt), Steps: steps,
+		FoundWith: c.ParseFinders(r.FoundWith), CreatedAt: fromNanos(r.CreatedAt), ChangedAt: fromNanos(r.ChangedAt), Steps: steps,
 	}
 }
 
@@ -177,6 +186,16 @@ func (l *Library) SequenceDirs(ctx context.Context) ([]c.DirID, error) {
 	return conv.Typed[c.DirID](ids), err
 }
 
+func (l *Library) SequenceDirsDue(ctx context.Context, with []c.FinderRef) ([]c.DirID, error) {
+	var ids []int64
+	err := l.db.NewSelect().Model((*fileRow)(nil)).ColumnExpr("f.dir_id").
+		Where("f.dir_id IN "+inLibraries).Where("f.kind = ?", string(c.KindImage)).
+		Where("NOT f.missing").Where("f.deleted_at = 0").
+		Where("NOT EXISTS (SELECT 1 FROM sequence_dirs AS sd WHERE sd.dir_id = f.dir_id AND sd.found_with = ?)", c.FindersKey(with)).
+		Group("f.dir_id").Having("count(*) >= 2").Order("f.dir_id").Scan(ctx, &ids)
+	return conv.Typed[c.DirID](ids), err
+}
+
 func (l *Library) CountSequences(ctx context.Context) (c.SequenceCounts, error) {
 	var rows []struct {
 		State string `bun:"state"`
@@ -206,7 +225,10 @@ func (l *Library) MakeSequence(ctx context.Context, step c.StepID, s c.Sequence)
 		return 0, err
 	}
 	now := nanos(l.clock())
-	row := sequenceRow{UID: s.UID, Name: s.Name, State: string(s.State), FoundBy: s.FoundBy, CreatedAt: now, ChangedAt: now}
+	row := sequenceRow{
+		UID: s.UID, Name: s.Name, State: string(s.State), FoundBy: s.FoundBy, FoundWith: c.FindersKey(s.FoundWith),
+		CreatedAt: now, ChangedAt: now,
+	}
 	if row.UID == "" {
 		row.UID = c.NewSequenceUID()
 	}
@@ -339,17 +361,44 @@ func (l *Library) saveFound(ctx context.Context, tx bun.Tx, s c.Sequence) error 
 		return err
 	}
 	if s.ID != 0 {
+		if err := refound(ctx, tx, s); err != nil {
+			return err
+		}
 		return offerSteps(ctx, tx, int64(s.ID), free)
 	}
 	if len(free) < 2 || s.Name == "" {
 		return nil
 	}
 	now := nanos(l.clock())
-	row := sequenceRow{UID: c.NewSequenceUID(), Name: s.Name, State: string(c.SequenceSuggested), FoundBy: s.FoundBy, CreatedAt: now, ChangedAt: now}
+	row := sequenceRow{
+		UID: c.NewSequenceUID(), Name: s.Name, State: string(c.SequenceSuggested), FoundBy: s.FoundBy,
+		FoundWith: c.FindersKey(s.FoundWith), CreatedAt: now, ChangedAt: now,
+	}
 	if _, err := tx.NewInsert().Model(&row).Exec(ctx); err != nil {
 		return err
 	}
 	return insertSteps(ctx, tx, row.ID, 0, free)
+}
+
+// refound sets the signals and the finders of a suggested sequence found
+// again; a confirmed one keeps its own.
+func refound(ctx context.Context, tx bun.Tx, s c.Sequence) error {
+	_, err := tx.NewUpdate().Model((*sequenceRow)(nil)).Set("found_by = ?", s.FoundBy).
+		Set("found_with = ?", c.FindersKey(s.FoundWith)).
+		Where("id = ?", int64(s.ID)).Where("state = ?", string(c.SequenceSuggested)).Exec(ctx)
+	return err
+}
+
+func (l *Library) LookedAtSequences(ctx context.Context, dir c.DirID, with []c.FinderRef) error {
+	row := sequenceDirRow{DirID: int64(dir), FoundWith: c.FindersKey(with)}
+	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		if err := mustExist(ctx, tx, "dirs", row.DirID); err != nil {
+			return err
+		}
+		_, err := tx.NewInsert().Model(&row).On("CONFLICT (dir_id) DO UPDATE").
+			Set("found_with = EXCLUDED.found_with").Exec(ctx)
+		return err
+	})
 }
 
 // offerSteps adds the steps to a confirmed sequence, after its own, offered.

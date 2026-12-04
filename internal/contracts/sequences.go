@@ -5,6 +5,8 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -68,7 +70,10 @@ type Sequence struct {
 	State SequenceState
 	// FoundBy are the signals that found it as codes ("post,name"), or
 	// FoundByOwner.
-	FoundBy   string
+	FoundBy string
+	// FoundWith are the finders that found it, at their versions; none for
+	// one the owner made.
+	FoundWith []FinderRef
 	CreatedAt time.Time
 	ChangedAt time.Time
 	Steps     []SequenceStep
@@ -94,6 +99,75 @@ type SequenceInput struct {
 	CreatedAt time.Time
 	MD5       string
 	Batch     BatchID // 0 for none
+}
+
+// SequencePicture is one picture as a finder reads it: what the library
+// holds of it, and its image vector, nil without one.
+type SequencePicture struct {
+	SequenceInput
+	Vec []float32
+}
+
+// FoundSequence is a chain of pictures a finder found to be the steps of
+// one piece of work, in order.
+type FoundSequence struct {
+	Name    string
+	FoundBy string // the signals as codes, "post,name"
+	Steps   []SequenceStep
+}
+
+// SequenceFinder finds the sequences among the pictures of one folder
+// (ADR 0061 §2). Every finder passes internal/sequences/seqtest: what it
+// finds is the same for the same pictures whatever their order; each
+// sequence passes CheckSequence, of the pictures given; a picture is in
+// one at most; no two pictures not says are apart are in one; they are
+// listed by their first step's file. A cancelled ctx stops it with
+// ctx's error.
+type SequenceFinder interface {
+	// Name names the finder in what it found: lower-case letters and
+	// digits, never changed.
+	Name() string
+	// Version is raised whenever what it finds changes, so the folders are
+	// looked at again; 1 or more.
+	Version() int
+	// Find finds the sequences among the pictures. not says whether the
+	// owner answered that two pictures are not steps of one piece of work.
+	Find(ctx context.Context, pics []SequencePicture, not func(a, b FileID) bool) ([]FoundSequence, error)
+}
+
+// FinderRef names a finder at a version.
+type FinderRef struct {
+	Name    string
+	Version int
+}
+
+// RefOf is a finder's name and version.
+func RefOf(f SequenceFinder) FinderRef { return FinderRef{Name: f.Name(), Version: f.Version()} }
+
+// String is the ref as stored, "rules@1".
+func (r FinderRef) String() string { return r.Name + "@" + strconv.Itoa(r.Version) }
+
+// FindersKey is the refs as stored, "rules@1,other@2", in their order; ""
+// for none.
+func FindersKey(refs []FinderRef) string {
+	parts := make([]string, len(refs))
+	for i, r := range refs {
+		parts[i] = r.String()
+	}
+	return strings.Join(parts, ",")
+}
+
+// ParseFinders reads FindersKey back; a part it cannot read is left out.
+func ParseFinders(s string) []FinderRef {
+	var out []FinderRef
+	for part := range strings.SplitSeq(s, ",") {
+		name, v, ok := strings.Cut(part, "@")
+		n, err := strconv.Atoi(v)
+		if ok && name != "" && err == nil {
+			out = append(out, FinderRef{Name: name, Version: n})
+		}
+	}
+	return out
 }
 
 // SequenceCounts are how many sequences there are of each state.
@@ -181,6 +255,9 @@ type SequenceStore interface {
 	// SequenceDirs lists the folders in the library holding two or more
 	// such images, by ID.
 	SequenceDirs(ctx context.Context) ([]DirID, error)
+	// SequenceDirsDue lists those of SequenceDirs not last looked at with
+	// the finders given (LookedAtSequences), by ID.
+	SequenceDirsDue(ctx context.Context, with []FinderRef) ([]DirID, error)
 	// CountSequences counts the sequences of two or more steps on disk.
 	CountSequences(ctx context.Context) (SequenceCounts, error)
 
@@ -205,9 +282,15 @@ type SequenceStore interface {
 	NotStep(ctx context.Context, step StepID, id SequenceID, file FileID) error
 	// SaveFoundSequences is the finding's write, no step of undo: the
 	// suggested sequences of drop go (a confirmed one stays), then each of
-	// add is made suggested; one of add with the ID of a confirmed
-	// sequence has its steps offered to it, after its own. A picture in a
-	// sequence by then is left out of one of add, which is skipped below
-	// two steps. Sequences left with fewer than two steps go.
+	// add is made suggested, with its FoundBy and FoundWith; one of add
+	// with the ID of a confirmed sequence has its steps offered to it,
+	// after its own; one with the ID of a suggested sequence has its
+	// FoundBy and FoundWith set, its steps left. A picture in a sequence
+	// by then is left out of a new one, which is skipped below two steps.
+	// Sequences left with fewer than two steps go.
 	SaveFoundSequences(ctx context.Context, drop []SequenceID, add []Sequence) error
+	// LookedAtSequences records that the finders given looked at the
+	// folder last; no step of undo, no count. A folder not known is
+	// ErrNoRow.
+	LookedAtSequences(ctx context.Context, dir DirID, with []FinderRef) error
 }

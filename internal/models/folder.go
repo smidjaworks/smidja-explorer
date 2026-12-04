@@ -73,15 +73,31 @@ func (m *Manager) FolderPath(ctx context.Context) string { return m.rootPath(ctx
 // rootPath is the folder as set, whatever its state: where the installed
 // files are looked for.
 func (m *Manager) rootPath(ctx context.Context) string {
-	chosen, err := m.chosenFolder(ctx)
+	return FolderFrom(ctx, m.store, m.ProgramDir)
+}
+
+func (m *Manager) chosenFolder(ctx context.Context) (string, error) {
+	return chosenIn(ctx, m.store)
+}
+
+// Settings reads the library's settings: the one models.folder is in.
+type Settings interface {
+	Setting(ctx context.Context, key string) (string, bool, error)
+}
+
+// FolderFrom is the models folder the settings name, whatever its state,
+// or the default one in programDir: the uninstaller's helper reads it from
+// library.db, opened for reading only (ADR 0058).
+func FolderFrom(ctx context.Context, s Settings, programDir string) string {
+	chosen, err := chosenIn(ctx, s)
 	if err != nil || chosen == "" {
-		return filepath.Join(m.ProgramDir, "models")
+		return filepath.Join(programDir, "models")
 	}
 	return chosen
 }
 
-func (m *Manager) chosenFolder(ctx context.Context) (string, error) {
-	text, ok, err := m.store.Setting(ctx, settingFolder)
+func chosenIn(ctx context.Context, s Settings) (string, error) {
+	text, ok, err := s.Setting(ctx, settingFolder)
 	if err != nil || !ok {
 		return "", err
 	}
@@ -166,6 +182,16 @@ const (
 	modelsDir  = "models"
 	runtimeDir = "runtime"
 )
+
+// OwnFolders are the folders the app makes in the models folder, each
+// holding one folder per model, pack or llama-server version: what the
+// uninstaller takes away when the owner ticks the models (ADR 0058).
+// Nothing else in the models folder is the app's but the write probe.
+var OwnFolders = []string{modelsDir, runtimeDir, llamaDir}
+
+// WriteProbe is the part file the write test leaves when it cannot take
+// it out.
+const WriteProbe = writeProbe + partSuffix
 
 // modelDir and packDir are where a model's and a pack's files go.
 func modelDir(root, id string) string { return filepath.Join(root, modelsDir, id) }
