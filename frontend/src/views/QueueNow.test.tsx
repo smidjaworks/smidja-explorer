@@ -196,8 +196,8 @@ describe("Processed files (board 95)", () => {
     };
     fireEvent.click(await rowOf("file201.jpg"));
     fireEvent.click(await rowOf("file202.jpg"), { ctrlKey: true });
-    const bar = within(done).getByRole("toolbar", { name: "The processed files picked" });
-    expect(within(bar).getByText("2 of 2 picked")).toBeTruthy();
+    const bar = within(done).getByRole("toolbar", { name: "The processed files selected" });
+    expect(within(bar).getByText("2 of 2 selected")).toBeTruthy();
     fireEvent.click(within(bar).getByRole("button", { name: "Try the 1 failed again" }));
     await vi.waitFor(() =>
       expect(api.retryWork).toHaveBeenCalledWith([{ file: 202, kind: "describe", model: "qwen" }]),

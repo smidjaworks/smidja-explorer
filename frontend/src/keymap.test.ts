@@ -11,6 +11,7 @@ import {
   queueCommandFor,
   reviewCommandFor,
   similarCommandFor,
+  tagMatchCommandFor,
   tabCommandAt,
   tabCommandFor,
   tagManagerCommandFor,
@@ -386,7 +387,26 @@ describe("the keys of the tool tabs", () => {
     expect(similarCommandFor(press("a", { ctrlKey: true, ...win }))).toBe("selectAll");
     expect(similarCommandFor(press("a", { ctrlKey: true, altKey: true }))).toBeUndefined();
     expect(similarCommandFor(press("S", { shiftKey: true, ...win }))).toBe("findAgain");
-    expect(similarCommandFor(press("s"))).toBeUndefined();
+  });
+
+  it("find similar and the look-alikes: Space and Ctrl+Space pick (board 113, D2), T tags and S puts in favourites (board 112)", () => {
+    for (const commandFor of [similarCommandFor, lookalikesCommandFor]) {
+      expect(commandFor(press(" "))).toBe("toggle");
+      expect(commandFor(press(" ", ctrl))).toBe("toggle");
+      expect(commandFor(press(" ", alt))).toBeUndefined();
+      expect(commandFor(press("t"))).toBe("tags");
+      expect(commandFor(press("s"))).toBe("favourite");
+      expect(commandFor(press("t", ctrl))).toBeUndefined();
+    }
+  });
+
+  it("images for a tag: Space ticks, Ctrl+A ticks all, Enter opens, Shift+S finds similar (board 113, D5)", () => {
+    expect(tagMatchCommandFor(press(" "))).toBe("tick");
+    expect(tagMatchCommandFor(press("A", ctrl))).toBe("tickAll");
+    expect(tagMatchCommandFor(press("Enter"))).toBe("open");
+    expect(tagMatchCommandFor(press("S", shift))).toBe("similar");
+    expect(tagMatchCommandFor(press("S", { shiftKey: true, ...win }))).toBeUndefined();
+    expect(tagMatchCommandFor(press("a"))).toBeUndefined();
   });
 });
 

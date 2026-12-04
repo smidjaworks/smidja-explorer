@@ -11,10 +11,12 @@ import { formatNumber, t } from "../i18n";
 import { queueCommandFor } from "../keymap";
 import * as lines from "../queuelines";
 import * as nav from "../queuenav";
+import * as picks from "../queuepicks";
 import * as s from "../state";
+import { closeQueue } from "../tabs";
 import { Heading, SidebarRow, useWindowKey } from "../ui";
 import * as work from "../worknow";
-import { questionOpen } from "./takesKeys";
+import { escapeCloses, questionOpen, unpickOrClose } from "./takesKeys";
 
 /** A part that is always there, not a kind of work. */
 type Part = Extract<nav.Section, "summary" | "now" | "failed" | "activity" | "processed" | "worker">;
@@ -141,9 +143,13 @@ function switchFocus(page: HTMLElement | null): void {
   list?.querySelector<HTMLElement>('[aria-current="page"]')?.focus();
 }
 
-/** Ctrl+Up and Ctrl+Down to the part before or after, F6 between the list and the page; not while a question is asked. */
+/** Escape on the tab: the first unpicks the rows picked in either list, the next closes it (board 113, D7). */
+const escape = escapeCloses(unpickOrClose(picks.clearAny, closeQueue));
+
+/** Escape, Ctrl+Up and Ctrl+Down to the part before or after, F6 between the list and the page; not while a question is asked. */
 export function useQueueKeys(page: RefObject<HTMLDivElement | null>): void {
   useWindowKey((event) => {
+    escape(event);
     if (event.defaultPrevented || questionOpen()) return;
     const command = queueCommandFor(event);
     if (command === undefined) return;

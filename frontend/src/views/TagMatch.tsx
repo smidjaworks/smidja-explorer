@@ -3,22 +3,26 @@
 // similarity has not read every image, or the tag can be found by neither
 // description nor examples. The images, most alike first, with their score;
 // under the heading, the description model's check of them (board 91);
-// a click picks one, and the bar adds the tag to those picked; "Find images
-// like these" comes first on it, and each picture has Find similar on its
-// tile, in its menu and with Shift+S (board 71). Escape closes it. The only
-// markup written here is layout.
+// each tile has its tick, a click ticks it, and the keys are Review's files'
+// (board 113, D5): the arrows move the cursor, Space ticks, Shift and an
+// arrow runs, Ctrl+A ticks all, Enter opens. The bar adds the tag to those
+// ticked; "Find images like these" comes first on it, Clear last, and each
+// picture has Find similar on its tile, in its menu and with Shift+S (board
+// 71). Escape unticks, then closes it. The only markup written here is
+// layout.
 
 import type { JSX } from "preact";
 import type { FileRow } from "../api";
-import { findSimilarOf, isFindKey } from "../findsimilar";
+import { findSimilarOf } from "../findsimilar";
 import { formatNumber, formatPercent, t } from "../i18n";
+import { tagMatchCommandFor, type TagMatchCommand } from "../keymap";
 import { pictureProps } from "../picture";
 import { showMenu } from "../picturemenu";
 import { pointOf } from "../ui";
 import { closeTagMatch, showFile, tagMatchShown } from "../tabs";
 import * as tagging from "../tagging";
 import * as tm from "../tagmatch";
-import { Banner, Button, GridTile, Heading, SelectionBar, TabState, VirtualGrid } from "../ui";
+import { Banner, Button, Checkbox, GridTile, Heading, SelectionBar, TabState, VirtualGrid } from "../ui";
 import { Problem } from "./Problem";
 import { NeedsModel, ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { tagName } from "./reviewText";
@@ -31,25 +35,48 @@ const TILE = 136;
 const CELL = 102 + 8;
 const ROW = TILE + 8;
 
-/** The file whose tile holds the focus, else those picked: what Shift+S finds similar to (board 71). */
-function focusedRows(): FileRow[] {
-  const tile = document.activeElement?.closest("[data-file]");
-  const id = Number(tile?.getAttribute("data-file"));
-  const row = tm.found.value?.files.find((f) => f.id === id);
-  return row ? [row] : tm.pickedRows();
+/** Those ticked, else the file under the cursor: what Shift+S finds similar to (board 71). */
+function similarRows(): FileRow[] {
+  const ticked = tm.pickedRows();
+  const at = tm.cursorRow();
+  return ticked.length > 0 ? ticked : at ? [at] : [];
 }
 
-/** Escape unpicks, then closes the tab; Shift+S finds similar to the file in focus, or to those picked. */
-const onKey = toolKeys({ close: unpickOrClose(tm.unpick, closeTagMatch), tiles: true, act: findFocused });
+/** What each key does; false when it did nothing, and the key goes on. Space and Enter on a button are the button's. */
+const commands: Readonly<Record<TagMatchCommand, (event: KeyboardEvent) => boolean>> = {
+  tick: (event) => !(event.target instanceof HTMLButtonElement) && tm.cursorRow() !== undefined && tickCursor(),
+  tickAll: () => {
+    tm.pickAll(true);
+    return true;
+  },
+  open: (event) => {
+    const at = tm.cursorRow();
+    if (!at || event.target instanceof HTMLButtonElement) return false;
+    void showFile(at.id);
+    return true;
+  },
+  similar: () => {
+    const rows = similarRows();
+    if (rows.length > 0) void findSimilarOf(rows);
+    return rows.length > 0;
+  },
+};
 
-/** Shift+S: finds similar to the file in focus, or to those picked. */
-function findFocused(event: KeyboardEvent): void {
-  if (!isFindKey(event)) return;
-  const rows = focusedRows();
-  if (rows.length === 0) return;
-  event.preventDefault();
-  void findSimilarOf(rows);
+/** Space: the file under the cursor ticked or unticked. */
+function tickCursor(): boolean {
+  tm.toggleCursor();
+  return true;
 }
+
+/** Escape unticks, then closes the tab; Space, Ctrl+A, Enter and Shift+S as the key map says. */
+const onKey = toolKeys({
+  close: unpickOrClose(tm.unpick, closeTagMatch),
+  tiles: true,
+  act: (event) => {
+    const command = tagMatchCommandFor(event);
+    if (command !== undefined && commands[command](event)) event.preventDefault();
+  },
+});
 
 /** The tab over the browser while it is shown, or nothing. */
 export function TagMatch(): JSX.Element | null {
@@ -136,6 +163,9 @@ function Images({ files, scores }: ImagesProps): JSX.Element {
         sections={[{ key: "found", items: rows, cellWidth: CELL, rowHeight: ROW }]}
         listKey={tm.tag.value}
         itemKey={(r) => r.file.id}
+        cursor={tm.cursor.value}
+        onMove={(i, e) => tm.moveTo(i, e.shiftKey)}
+        ring
         aria-label={t("tagmatch.grid", { name: tagName(tm.tag.value) })}
         renderItem={(r, i) => <Tile file={r.file} score={r.score} at={i} />}
       />
@@ -159,13 +189,23 @@ function openMenu(e: MouseEvent, file: FileRow): void {
   showMenu({ at: pointOf(e), rows, open: () => void showFile(file.id), own, onOwn });
 }
 
+/** A click on a tile's box ticks as a click on the tile does, once: the tile's own click does not follow. */
+function boxClick(at: number): (e: MouseEvent) => void {
+  return (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    tm.click(at, e);
+  };
+}
+
 /**
- * One image: a click picks it or takes it out of the pick, with Shift every image from the one clicked
- * last; a double click opens it in the viewer; Find similar on its tile.
+ * One image with its tick at the top left: a click ticks it or unticks it, with Shift every image from
+ * the one ticked last takes its tick; the cursor goes there; a double click opens it in the viewer; Find
+ * similar on its tile.
  */
 function Tile({ file, score, at }: TileProps): JSX.Element {
   const picture = pictureProps(file);
-  const picked = tm.picked.value.has(file.id);
+  const ticked = tm.picked.value.has(file.id);
   return (
     <div
       class="review__tile"
@@ -174,14 +214,17 @@ function Tile({ file, score, at }: TileProps): JSX.Element {
       onContextMenu={(e) => openMenu(e, file)}
     >
       <GridTile
-        state={picked ? "selected" : "default"}
         height={TILE}
         title={file.name}
         badge={formatPercent(score)}
         onDblClick={() => void showFile(file.id)}
         {...tileAction(file)}
         {...picture}
-      />
+      >
+        <span class="review__over" onClickCapture={boxClick(at)}>
+          <Checkbox onPicture checked={ticked} aria-label={file.name} />
+        </span>
+      </GridTile>
     </div>
   );
 }
@@ -190,10 +233,11 @@ export interface PickedProps {
   name: string;
 }
 
-/** The bar while images are picked: how many, and "Add 'tag'"; else "Pick all". */
+/** The bar while images are ticked: how many of how many, Find similar, "Add 'tag'" and Clear last (board 113, D5); else Select all. */
 function Picked({ name }: PickedProps): JSX.Element | null {
   const count = tm.picked.value.size;
-  if ((tm.found.value?.files.length ?? 0) === 0) return null;
+  const total = tm.found.value?.files.length ?? 0;
+  if (total === 0) return null;
   if (count === 0) {
     return (
       <div class="tagmatch__bar">
@@ -205,15 +249,15 @@ function Picked({ name }: PickedProps): JSX.Element | null {
     );
   }
   return (
-    <SelectionBar summary={t("tagmatch.picked", { count })} aria-label={t("tagmatch.bar")}>
+    <SelectionBar summary={t("tagmatch.picked", { count, total })} aria-label={t("tagmatch.bar")}>
       <Button size="sm" onClick={() => void findSimilarOf(tm.pickedRows())}>
         {count > 1 ? t("action.findLikeThese") : t("action.findSimilar")}
       </Button>
-      <Button size="sm" variant="primary" onClick={() => void tm.addToPicked()}>
+      <Button size="sm" onClick={() => void tm.addToPicked()}>
         {t("tagmatch.add", { name })}
       </Button>
-      <Button size="sm" variant="plain" onClick={() => tm.pickAll(false)}>
-        {t("tagmatch.pickNone")}
+      <Button size="sm" variant="primary" onClick={() => tm.pickAll(false)}>
+        {t("selection.clear")}
       </Button>
     </SelectionBar>
   );

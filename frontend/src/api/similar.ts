@@ -113,6 +113,7 @@ export const lookalikesLooser = (): Promise<number> => LookalikeService.Lookalik
 /** Says a group's files are not alike: the group goes. One step of undo. */
 export const notAlike = (id: number): Promise<void> => LookalikeService.NotAlike(id);
 /** Takes one file out of a group. One step of undo. */
-export const takeOutOfGroup = (id: number, file: number): Promise<void> => LookalikeService.TakeOutOfGroup(id, file);
+export const takeOutOfGroup = (id: number, files: readonly number[]): Promise<void> =>
+  LookalikeService.TakeOutOfGroup(id, [...files]);
 /** Calls back when the groups were made again. Returns the function that stops it. */
 export const onLookalikesChanged = (fn: () => void): (() => void) => on(LookalikesChangedEvent, () => fn());

@@ -222,6 +222,12 @@ export function openQueue(): void {
   void api.queueSeen().catch(() => undefined); // the tray stops asking for attention
 }
 
+/** Closes the queue's tab: its second Escape (board 113, D7). */
+export function closeQueue(): void {
+  const open = tabs.value.find((t) => t.kind === "queue");
+  if (open) close(open.id);
+}
+
 /** Shows the queue at a section (board 110): every segment of the status bar names its section. */
 export function openQueueAt(section: queuenav.Section): void {
   queuenav.goTo(section);
