@@ -393,7 +393,12 @@ The last phase ([0058](adr/0058-release-installer-updates-and-languages.md)).
 
 - [ ] A signed Windows installer; uninstall keeps the data folder unless asked.
 - [ ] Automatic updates, with the owner's agreement per update.
-- [ ] Czech as the second interface language: the choice in Settings, the translation, the layouts checked with the longer text, the text outside the web UI (tray menu, system dialogs), and whether the shipped tag and category names (media, subjects) are translated.
+- [ ] Czech as the second interface language:
+  - [x] The translation: `frontend/src/i18n/cs.ts`, every key of `en.ts` with the same values and the four Czech plural forms, held by `cs.test.ts`; the terms in `cs-glossary.md`. The tray's menu takes its text from the catalogue, and the system's file dialogs their titles from the UI, so both follow it.
+  - [ ] The choice in Settings (board 119) and `cs` in `language.ts` and `index.ts`.
+  - [ ] The layouts checked with the longer text: the labels and buttons more than a third longer than English are listed for board 119.
+  - [ ] Whether the shipped medium tags (photo, illustration, sketch, 3D render, screenshot, pixel art, AI-generated) are translated: they are tags in `library.db`, seeded in English by migrations and renamed by the owner like any tag, so they are the owner's names, not the catalogue's. Their groups and the tag kinds are in the catalogue and translated.
+  - [ ] What is still English outside the web UI: the program's name and description in the executable (`build/windows/info.json`, `main.go`), the output of `rl.exe`, and the MCP server's tool descriptions (the language of these is not decided, [0030](adr/0030-interface-languages.md)); logs stay English.
 - [ ] The grid at 100, 150 and 200% scaling and on several monitors.
 - [ ] NVIDIA's terms for fetching CUDA and cuDNN for another user, read.
 - [ ] A scheduled backup of `library.db`, with a restore the owner starts from Settings; half built on the branch `feat/scheduled-backup`, which is kept for it. Today a copy is made only before a schema change (the last few kept), and the start-up window restores the newest sound copy when the quick check fails (board 44). The way there:

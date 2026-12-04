@@ -1,10 +1,11 @@
 # Message catalogue
 
-Every string the app writes, in one place ([ADR 0030](../../../docs/adr/0030-interface-languages.md)). English is the only language; there is no setting to choose one and the language of Windows is not read.
+Every string the app writes, in one place ([ADR 0030](../../../docs/adr/0030-interface-languages.md)). English is the language on screen. Czech is translated (`cs.ts`) but not yet chosen anywhere: the setting comes with board 119, and the language of Windows is not read.
 
 | File             | Holds                                                                                                                                          |
 |------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
 | `en.ts`          | The English catalogue. Its keys and values are the type of every other language                                                                |
+| `cs.ts`          | The Czech catalogue; `cs.test.ts` holds it to the keys, values and plural forms, `cs-glossary.md` to its terms                                  |
 | `message.ts`     | What a message is, the types that read the values out of its text, and the pure `render`, `interpolate`, `chooseText`, `pluralForm`, `namesOf` |
 | `catalogue.ts`   | `MessageKey`, `MessageValues`, `Catalogue`, `defineLanguage`, and the pure lookups `translate` and `textIn`                                    |
 | `language.ts`    | The active language (a signal), `setLanguage`, `languages`                                                                                     |
@@ -37,6 +38,6 @@ Text chosen by a code from Go (an error code, a worker state, a file kind) has a
 
 ## Adding a language
 
-1. Write `cs.ts` beside `en.ts` (Czech, the first planned, phase 8): `export const cs = defineLanguage({ ... })`, with every key of `en.ts`, a sentence where English has one, and plural forms where English has them (with the forms the language needs: `one`, `few`, `many`, `other`). A missing or extra key, or an unknown value name, fails the type check.
+1. Write `<code>.ts` beside `en.ts` (Czech, `cs.ts`, is written): `export const cs = defineLanguage({ ... })`, with every key of `en.ts`, a sentence where English has one, and plural forms where English has them (with the forms the language needs: `one`, `few`, `many`, `other`). A missing or extra key, an unknown value name or a value English names left out fails the type check.
 2. In `language.ts`, add the code to `Language` and `languages`.
 3. In `index.ts`, add it to `catalogues`; the type check fails until it is there.
