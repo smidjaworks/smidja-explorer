@@ -1,6 +1,7 @@
 package dbcopy_test
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -81,5 +82,38 @@ func TestARestoreWaitsInItsRecord(t *testing.T) {
 	write(t, filepath.Join(dir, dbcopy.PendingFile), "{cut")
 	if got, err := dbcopy.ReadPending(dir); err != nil || got.Waiting() {
 		t.Errorf("cut short: %+v, %v", got, err)
+	}
+}
+
+// rl restore names a copy by its time in the local zone or by its file;
+// a time two copies share is refused, as one no copy has.
+func TestACopyIsFoundByItsTimeOrItsFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "library.db")
+	at := time.Date(2026, 12, 3, 9, 12, 0, 0, time.Local)
+	scheduled := dbcopy.Name(path, dbcopy.Scheduled, at)
+	write(t, scheduled, "s")
+	write(t, dbcopy.Name(path, dbcopy.Update, at.Add(30*time.Second)), "u")
+	if c, err := dbcopy.Find(path, "2026-12-03T09:12:00"); err != nil || c.Path != scheduled {
+		t.Errorf("by the second: %+v, %v", c, err)
+	}
+	if c, err := dbcopy.Find(path, filepath.Base(scheduled)); err != nil || c.Path != scheduled {
+		t.Errorf("by its name: %+v, %v", c, err)
+	}
+	if _, err := dbcopy.Find(path, "2026-12-03 09:12"); !errors.Is(err, dbcopy.ErrSeveral) {
+		t.Errorf("two in one minute: %v", err)
+	}
+	if _, err := dbcopy.Find(path, "2026-12-01T00:00"); !errors.Is(err, dbcopy.ErrNoCopy) {
+		t.Errorf("none: %v", err)
+	}
+	dbOK := func(err error) {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	dbOK(dbcopy.WritePending(filepath.Dir(path), dbcopy.Pending{Path: scheduled}))
+	got, err := dbcopy.Shaped(path)
+	dbOK(err)
+	if len(got.Copies) != 2 || got.Copies[0].Kind != dbcopy.Update || got.Pending == nil || got.Pending.FullPath != scheduled {
+		t.Errorf("shaped %+v", got)
 	}
 }

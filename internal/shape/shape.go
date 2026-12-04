@@ -215,6 +215,24 @@ type Write struct {
 	Changed int      `json:"changed"`
 }
 
+// Copy is one copy of library.db beside it (board 122): when it was made,
+// its kind ("scheduled", "update" for one made before a database update,
+// "before_restore" for the library as it was before a restore), its size
+// and its file. rl restore.
+type Copy struct {
+	Made     string `json:"made"`
+	Kind     string `json:"kind"`
+	Bytes    int64  `json:"bytes"`
+	FullPath string `json:"fullPath"`
+}
+
+// Copies is the copies of library.db, newest first, and the restore that
+// waits for the next start, left out when none does. rl restore.
+type Copies struct {
+	Copies  []Copy `json:"copies"`
+	Pending *Copy  `json:"pending,omitempty"`
+}
+
 // Library is the library folders with their counts and how much of the
 // library the models have read.
 type Library struct {

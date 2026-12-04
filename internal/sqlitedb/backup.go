@@ -40,7 +40,9 @@ func Backups(path string) ([]string, error) { return paths(dbcopy.List(path, sou
 
 // ScheduledCopies lists the scheduled copies of the file at path, the
 // oldest first.
-func ScheduledCopies(path string) ([]string, error) { return paths(dbcopy.List(path, dbcopy.Scheduled)) }
+func ScheduledCopies(path string) ([]string, error) {
+	return paths(dbcopy.List(path, dbcopy.Scheduled))
+}
 
 // paths are the copies' paths.
 func paths(all []dbcopy.Copy, err error) ([]string, error) {

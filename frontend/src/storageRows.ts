@@ -86,6 +86,8 @@ function dataNote(it: StorageItem): string {
       return it.held ? t("storage.note.vectorsHeld") : t("storage.note.vectorsUnheld");
     case "set_aside":
       return it.files === 0 ? t("storage.note.setAsideNone") : t("storage.note.set_aside");
+    case "scheduled":
+      return it.files === 0 ? t("storage.note.scheduledNone") : t("storage.note.scheduled", { count: it.files });
     default:
       return textFor(`storage.note.${it.kind}`) ?? "";
   }
@@ -106,6 +108,10 @@ function dataAction(it: StorageItem): Cell {
       return action(t("storage.action.showFileLog"), storage.showFileLog);
     case "app_log":
       return action(t("action.openLogFolder"), storage.openLogFolder);
+    case "scheduled":
+      return action(t("storage.action.openCopies"), storage.toCopies);
+    case "before_restore":
+      return action(t("storage.action.remove"), storage.removeBeforeRestore);
     default:
       return "";
   }
@@ -250,6 +256,18 @@ function winWords(w: WinRow): [what: string, how: Cell, act: Cell] {
       ];
     case "backups":
       return [t("storage.win.backups"), t("storage.win.backupsHow"), action(t("storage.action.keepNewest"))];
+    case "copies":
+      return [
+        t("storage.win.copies", { count: w.count }),
+        ok(t("storage.win.copiesHow")),
+        action(t("storage.action.openCopies"), storage.toCopies),
+      ];
+    case "restore":
+      return [
+        t("storage.win.restore"),
+        ok(t("storage.win.restoreHow")),
+        action(t("storage.action.remove"), storage.removeBeforeRestore),
+      ];
     case "large":
       return [t("storage.win.large"), t("storage.win.largeHow"), action(t("storage.action.removeLarge"))];
   }

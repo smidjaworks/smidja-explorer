@@ -37,6 +37,11 @@ func (c *call) ask(req instance.Request) (reply, error) {
 	if err != nil {
 		return reply{}, err
 	}
+	return askOn(conn, req)
+}
+
+// askOn sends one request on an open channel and reads the reply.
+func askOn(conn io.ReadWriteCloser, req instance.Request) (reply, error) {
 	defer conn.Close()
 	r := bufio.NewReader(conn)
 	if err := instance.WriteLine(conn, instance.Hello{Mode: instance.ModeCLI}); err != nil {
@@ -67,7 +72,12 @@ func (c *call) ask(req instance.Request) (reply, error) {
 // do runs a request and hands its data to show, or says why it failed:
 // with --json the reply as it came, the error too.
 func do[T any](c *call, req instance.Request, show func(c *call, data T)) int {
-	rep, err := c.ask(req)
+	return answered(c, req, c.ask, show)
+}
+
+// answered asks with ask and hands the data to show, as do.
+func answered[T any](c *call, req instance.Request, ask func(instance.Request) (reply, error), show func(c *call, data T)) int {
+	rep, err := ask(req)
 	if err != nil {
 		c.say("rl: %v\n", err)
 		return exitFailed

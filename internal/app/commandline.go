@@ -69,6 +69,8 @@ func (cl *CommandLine) Run(ctx context.Context, req instance.Request) (any, erro
 		return a.RemoveTags(ctx, mcp.TagWriteArgs{Files: req.Files, Tags: []string{req.Tag}})
 	case instance.CmdStatus:
 		return cl.status(ctx)
+	case instance.CmdRestore:
+		return cl.restore(req)
 	}
 	return nil, &mcp.Error{Code: mcp.CodeInvalid, Message: "no such command", Name: req.Command}
 }

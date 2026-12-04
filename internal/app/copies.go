@@ -97,10 +97,10 @@ type Copies struct {
 	wake  chan struct{}
 	looks periodic
 
-	revs                  sequence
-	mu                    sync.Mutex
-	running, paused       bool
-	done, total           int64
+	revs            sequence
+	mu              sync.Mutex
+	running, paused bool
+	done, total     int64
 }
 
 // NewCopies copies library.db at path and keeps its settings and last copy

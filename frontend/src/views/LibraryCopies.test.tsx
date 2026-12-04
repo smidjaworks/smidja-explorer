@@ -1,0 +1,69 @@
+// "Copies of the library" in Settings › Data and thumbnails (board 122),
+// over a fake API: the settings are stored as offered, a copy is made at a
+// press, the restore dialog lists every copy and writes the one chosen, and
+// a restore that waits shows its banner and status bar segment.
+
+import { fireEvent, screen, within } from "@testing-library/preact";
+import { describe, expect, it, vi } from "vitest";
+import { openSettingsAt, startedApp } from "../test/app";
+
+vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
+
+/** The settings open on "Data and thumbnails" at the copies. */
+async function opened() {
+  const { api, fake } = await startedApp();
+  await openSettingsAt("Data and thumbnails");
+  await screen.findByRole("group", { name: "Copy the library" });
+  return { api, fake };
+}
+
+describe("Settings, copies of the library", () => {
+  it("shows every day and 7 kept until others are stored, and stores a new interval", async () => {
+    const { api } = await opened();
+    const every = screen.getByRole("group", { name: "Copy the library" });
+    expect(within(every).getByRole("button", { name: "Every day" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("No copy yet. The first is made a few minutes after the app starts.")).toBeTruthy();
+    fireEvent.click(within(every).getByRole("button", { name: "Off" }));
+    await vi.waitFor(() => expect(api.setLibraryCopies).toHaveBeenCalledWith({ every: "off", keep: 7 }));
+    await screen.findByText("Copies are off. Only the copies before a database update are made, the last 3.");
+  });
+
+  it("makes a copy at a press and says the last one", async () => {
+    const { api } = await opened();
+    fireEvent.click(screen.getByRole("button", { name: "Make a copy now" }));
+    await vi.waitFor(() => expect(api.copyLibraryNow).toHaveBeenCalled());
+    await screen.findByText(/^Last copy .*1 copy takes/);
+  });
+
+  it("says why the last copy was not made", async () => {
+    const { fake } = await opened();
+    fake.copies({ failed: "check_failed", failedMs: Date.UTC(2026, 11, 4, 9) });
+    await screen.findByText(/library\.db failed its quick check/);
+  });
+
+  it("lists every copy newest first and writes the chosen one for the next start", async () => {
+    const { api } = await opened();
+    fireEvent.click(screen.getByRole("button", { name: "Restore a copy…" }));
+    const dialog = await screen.findByRole("dialog", { name: "Restore the library from a copy" });
+    const rows = within(dialog).getAllByRole("row");
+    expect(rows.length).toBe(4); // the header and three copies
+    expect(within(dialog).getByText("Before a database update")).toBeTruthy();
+    fireEvent.click(within(dialog).getByText("Before a database update"));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Restore at the next start instead" }));
+    await vi.waitFor(() =>
+      expect(api.restoreAtNextStart).toHaveBeenCalledWith("D:/data/library.db.update-2.bak", false),
+    );
+    await screen.findByRole("button", { name: "Cancel the restore" });
+    expect(screen.queryByRole("dialog", { name: "Restore the library from a copy" })).toBeNull();
+    const { restoreSegment } = await import("./statusSegments");
+    expect(restoreSegment()?.label).toBe("Restore at the next start"); // the status bar's segment
+  });
+
+  it("cancels a restore that waits", async () => {
+    const { api, fake } = await opened();
+    fake.copies({ pending: { path: "D:/x.bak", kind: "scheduled", madeMs: Date.UTC(2026, 11, 3, 9), bytes: 1 } });
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel the restore" }));
+    await vi.waitFor(() => expect(api.cancelRestore).toHaveBeenCalled());
+    await vi.waitFor(() => expect(screen.queryByRole("button", { name: "Cancel the restore" })).toBeNull());
+  });
+});

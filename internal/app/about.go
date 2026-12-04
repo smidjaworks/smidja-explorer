@@ -96,7 +96,7 @@ func (k *Core) aboutData() api.AboutData {
 	if free, err := k.Plat.FreeSpace(k.DataDir); err == nil {
 		data.FreeBytes = free
 	}
-	data.CopyMs, data.CopyKind = lastCopy(k.DataDir, data.Files)
+	data.CopyMs = lastCopy(k.DataDir, data.Files)
 	return data
 }
 
@@ -119,9 +119,8 @@ func databaseSizes(dir string) []api.AboutFile {
 }
 
 // lastCopy is when the newest copy of a database file in dir was made,
-// before a migration or on the schedule, and its kind; 0 and "" when there
-// is none. Only library.db is copied.
-func lastCopy(dir string, files []api.AboutFile) (int64, string) {
+// before a migration or on the schedule; 0 when there is none. Only library.db is copied.
+func lastCopy(dir string, files []api.AboutFile) int64 {
 	var last dbcopy.Copy
 	for _, f := range files {
 		all, err := dbcopy.List(filepath.Join(dir, f.Name), dbcopy.Update, dbcopy.Scheduled)
@@ -129,7 +128,7 @@ func lastCopy(dir string, files []api.AboutFile) (int64, string) {
 			last = newest
 		}
 	}
-	return ms(last.Made), last.Kind
+	return ms(last.Made)
 }
 
 // copyKind is the kind of a copy of the file at path: an api.Copy

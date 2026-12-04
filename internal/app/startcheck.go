@@ -16,8 +16,8 @@ import (
 // LibraryCheckPlan is what the start-up window checks and what it may do
 // after (ADR 0046 §6, board 44).
 type LibraryCheckPlan struct {
-	Path    string // library.db
-	Reason  string // an api.Check reason
+	Path   string // library.db
+	Reason string // an api.Check reason
 	// Restore is the copy to put in the library's place, for reason
 	// api.CheckRestore (board 122); "" otherwise.
 	Restore string

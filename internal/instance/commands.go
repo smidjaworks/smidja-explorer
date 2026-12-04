@@ -17,6 +17,10 @@ const (
 	CmdTagAdd  = "tag add"
 	CmdTagRm   = "tag rm"
 	CmdStatus  = "status"
+	// CmdRestore lists the copies of library.db, with Query names the one
+	// to restore at the next start, with Cancel clears that restore (board
+	// 122).
+	CmdRestore = "restore"
 )
 
 // Request is one command with its arguments. Files and folders are named
@@ -30,7 +34,7 @@ type Request struct {
 	// Sort is the order: added, modified, name, size, kind or ext; with a
 	// search also match. Empty: the folder's own order, or the default.
 	Sort string `json:"sort,omitempty"`
-	// Query is the search line of find.
+	// Query is the search line of find, the copy restore names.
 	Query string `json:"query,omitempty"`
 	// Tag is the tag of tags and of the writes.
 	Tag string `json:"tag,omitempty"`
@@ -39,6 +43,8 @@ type Request struct {
 	Limit int    `json:"limit,omitempty"`
 	// Files are the files of the writes.
 	Files []string `json:"files,omitempty"`
+	// Cancel clears the restore that waits (restore --cancel).
+	Cancel bool `json:"cancel,omitempty"`
 }
 
 // RequestMax is the longest request line the app reads.

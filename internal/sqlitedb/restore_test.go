@@ -72,4 +72,3 @@ func TestACopyIsCheckedBeforeItIsUsed(t *testing.T) {
 		t.Error("a missing copy passed")
 	}
 }
-

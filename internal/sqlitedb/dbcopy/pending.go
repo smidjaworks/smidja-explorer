@@ -37,7 +37,7 @@ func ReadPending(dir string) (Pending, error) {
 	}
 	var p Pending
 	if json.Unmarshal(data, &p) != nil {
-		return Pending{}, nil // a write cut short: no restore
+		p = Pending{} // a write cut short: no restore
 	}
 	return p, nil
 }

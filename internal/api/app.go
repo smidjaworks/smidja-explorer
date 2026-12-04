@@ -237,10 +237,8 @@ type AboutData struct {
 	Files     []AboutFile `json:"files"`     // library.db, thumbs.db and vectors.db, those present
 	FreeBytes int64       `json:"freeBytes"` // on the drive of the data folder; -1 when unknown
 	// CopyMs is when library.db was last copied, before a change of its
-	// schema or on the schedule; 0 when it never was. CopyKind says which:
-	// a Copy constant.
-	CopyMs   int64  `json:"copyMs"`
-	CopyKind string `json:"copyKind"`
+	// schema or on the schedule; 0 when it never was.
+	CopyMs int64 `json:"copyMs"`
 }
 
 // AboutFile is one database file, its journal counted in.

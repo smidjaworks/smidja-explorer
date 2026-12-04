@@ -80,6 +80,11 @@ func init() {
 	application.RegisterEvent[api.FolderImportDrop](api.EvFolderImportDropped)
 	application.RegisterEvent[api.CountsChanged](api.EvCountsChanged)
 	application.RegisterEvent[api.SearchIndex](api.EvSearchIndex)
+}
+
+func init() {
+	// The models and the model server, then find similar and the look-alike
+	// groups: a second init only to keep each short.
 	application.RegisterEvent[api.ModelsChanged](api.EvModelsChanged)
 	application.RegisterEvent[api.ServerStatus](api.EvServerChanged)
 	// Find similar and the look-alike groups (WP11c)

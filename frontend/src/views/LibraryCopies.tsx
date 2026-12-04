@@ -1,0 +1,150 @@
+// "Copies of the library" in Settings › Data and thumbnails, after Clean
+// up thumbnails (board 122): how often and how many, the last copy, Make a
+// copy now and Restore a copy…, the restore dialog, and the banner of a
+// restore that waits for the next start. The only markup written here is
+// layout.
+
+import type { JSX } from "preact";
+import { useEffect } from "preact/hooks";
+import * as copies from "../copies";
+import { formatDateTime, formatShortDateTime, formatSize, t, textFor } from "../i18n";
+import { Banner, Button, Dialog, Heading, InlineError, MenuButton, SegmentedControl, Table } from "../ui";
+import { copyColumns, copyRow } from "./copyText";
+import { segments } from "./segments";
+
+/** The part of the section: its heading, the settings, the last copy and its buttons. */
+export function LibraryCopies(): JSX.Element {
+  useEffect(() => copies.watch(), []);
+  const c = copies.copies.value;
+  const fail = copies.failure(c);
+  const busy = c?.running ?? false;
+  return (
+    <>
+      <Heading level={2} title={t("copies.title")} />
+      <p class="hint">{t("copies.intro")}</p>
+      <WaitingRestore />
+      <div class="settings__row settings__row--plain">
+        <span class="settings__label">
+          {t("copies.every")} <span class="hint">{t("copies.everyHint")}</span>
+        </span>
+        <SegmentedControl<copies.Interval>
+          aria-label={t("copies.every")}
+          options={segments(copies.intervals, "copies.every")}
+          value={copies.interval(c)}
+          onChange={(next) => void copies.setCopies(next, copies.keep(c))}
+        />
+      </div>
+      <div class="settings__row settings__row--plain">
+        <span class="settings__label">
+          {t("copies.keep")} <span class="hint">{t("copies.keepHint")}</span>
+        </span>
+        <MenuButton<number>
+          label={t("copies.keep")}
+          value={String(copies.keep(c))}
+          items={copies.keeps.map((n) => ({ value: n, label: String(n), checked: n === copies.keep(c) }))}
+          onSelect={(n) => void copies.setCopies(copies.interval(c), n)}
+        />
+      </div>
+      <div class="settings__row settings__row--plain">
+        <span class="settings__label hint">{lineText(copies.line(c))}</span>
+        <Button variant="quiet" size="sm" disabled={busy} onClick={() => void copies.copyNow()}>
+          {t("copies.now")}
+        </Button>
+        <Button variant="quiet" size="sm" onClick={() => void copies.openRestore()}>
+          {t("copies.restore")}
+        </Button>
+      </div>
+      <InlineError>{fail ? failText(fail, c?.failedMs ?? 0) : null}</InlineError>
+      <p class="hint">{t("copies.hint")}</p>
+      <RestoreDialog />
+    </>
+  );
+}
+
+/** The sentence of the row beside the buttons. */
+function lineText(line: copies.CopyLine): string {
+  switch (line.kind) {
+    case "copying":
+      return line.total > 0
+        ? t("copies.line.copyingOf", { done: formatSize(line.done), total: formatSize(line.total) })
+        : t("copies.line.copying");
+    case "paused":
+      return t("copies.line.paused");
+    case "off":
+      return t("copies.line.off");
+    case "never":
+      return t("copies.line.never");
+    default:
+      return t("copies.line.last", {
+        date: formatShortDateTime(line.at),
+        size: formatSize(line.bytes),
+        count: line.count,
+        total: formatSize(line.total),
+      });
+  }
+}
+
+/** Why the last copy was not made. */
+function failText(fail: string, at: number): string {
+  return textFor(`copies.failed.${fail}`, { date: formatShortDateTime(at) }) ?? fail;
+}
+
+/** A restore that waits for the next start (D10): the banner with Restart now, and Cancel the restore. */
+export function WaitingRestore(): JSX.Element | null {
+  const waiting = copies.pending();
+  if (!waiting) return null;
+  return (
+    <Banner
+      title={t("copies.waiting.title", { date: formatDateTime(waiting.madeMs) })}
+      action={t("copies.waiting.restart")}
+      onAction={() => void copies.restartNow()}
+    >
+      {t("copies.waiting.body")}{" "}
+      <Button variant="plain" size="sm" onClick={() => void copies.cancelRestore()}>
+        {t("copies.waiting.cancel")}
+      </Button>
+    </Banner>
+  );
+}
+
+/** Restore a copy… (D6 to D9): every copy, newest first, one chosen; Restart and restore, or at the next start. */
+function RestoreDialog(): JSX.Element | null {
+  const all = copies.choosing.value;
+  if (!all) return null;
+  const chosen = copies.chosenCopy();
+  return (
+    <Dialog
+      title={t("copies.dialog.title")}
+      confirm={t("copies.dialog.restart")}
+      confirmDisabled={!chosen}
+      cancel={t("copies.dialog.cancel")}
+      onConfirm={() => void copies.restore(true)}
+      onCancel={copies.closeRestore}
+      width={620}
+    >
+      <span class="copies__dialog">
+        <span>{t("copies.dialog.body")}</span>
+        <Table
+          aria-label={t("copies.dialog.list")}
+          columns={copyColumns()}
+          rows={all}
+          draw={copyRow}
+          chosen={copies.chosen.value}
+          onChoose={(c) => (copies.chosen.value = c.path)}
+          empty={{ title: t("copies.dialog.none") }}
+        />
+        {chosen ? (
+          <Banner tone="warn" title={t("copies.dialog.lost", { date: formatDateTime(chosen.madeMs) })}>
+            {t("copies.dialog.lostBody")}
+          </Banner>
+        ) : null}
+        <span class="hint">{t("copies.dialog.kept")}</span>
+        <span>
+          <Button size="sm" variant="plain" disabled={!chosen} onClick={() => void copies.restore(false)}>
+            {t("copies.dialog.later")}
+          </Button>
+        </span>
+      </span>
+    </Dialog>
+  );
+}

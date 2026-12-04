@@ -12,16 +12,20 @@ import * as up from "../startup";
 import type { DamagedChoices } from "../startup";
 import { Button, Dialog, InlineError, Progress, PropertyList } from "../ui";
 import type { PropertyItem } from "../ui";
+import { CopyFailed } from "./StartupRestore";
 import { Updating } from "./StartupUpdate";
 
 /** The check, then the update when one is due, or the choices for a damaged file. */
 export function Checking(): JSX.Element {
-  useEffect(() => up.followCheck(), []);
+  const round = up.round.value;
+  useEffect(() => up.followCheck(), [round]);
   const now = up.checking.value;
   if (now?.state === "updating") return <Updating />;
   if (now?.state === "damaged") return <Damaged check={now} />;
+  if (now?.state === "copy_failed") return <CopyFailed check={now} />;
+  const restoring = now?.reason === "restore";
   return (
-    <Dialog title={t("startup.check.title")} onClose={() => undefined}>
+    <Dialog title={t(restoring ? "startup.restore.title" : "startup.check.title")} onClose={() => undefined}>
       <span class="startup__body">
         <span>{now ? reasonText(now) : ""}</span>
         <Progress value={up.checkPercent(now)} label={now ? progressLabel(now) : ""} />
@@ -32,6 +36,7 @@ export function Checking(): JSX.Element {
 
 /** Why the file is checked first. */
 function reasonText(check: LibraryCheck): string {
+  if (check.reason === "restore") return t("startup.restore.body", { date: formatDateTime(check.restoreMs) });
   if (check.reason === "unclean") return t("startup.check.unclean");
   if (check.reason === "damaged") return t("startup.check.damaged");
   return t("startup.check.updated", { version: check.version });
@@ -39,7 +44,7 @@ function reasonText(check: LibraryCheck): string {
 
 /** The file and how much of it is read; its size alone when the system cannot say. */
 function progressLabel(check: LibraryCheck): string {
-  const file = up.fileName(check.path);
+  const file = up.fileName(check.reason === "restore" ? check.restorePath : check.path);
   if (check.done <= 0) return t("startup.check.size", { file, total: formatSize(check.total) });
   return t("startup.check.bytes", { file, done: formatSize(check.done), total: formatSize(check.total) });
 }

@@ -39,7 +39,15 @@ var commands = []command{
 	{name: "tag add", usage: "rl tag add <tag> <file>... (- reads the files from standard input) [--json]", flags: []flagSpec{flagJSON}, min: 2, max: -1, run: runTagAdd},
 	{name: "tag rm", usage: "rl tag rm <tag> <file>... (- reads the files from standard input) [--json]", flags: []flagSpec{flagJSON}, min: 2, max: -1, run: runTagRm},
 	{name: "status", usage: "rl status [--json]", flags: []flagSpec{flagJSON}, run: runStatus},
+	{
+		name: "restore", usage: restoreUsage,
+		flags: []flagSpec{{names: []string{"--list"}}, {names: []string{"--cancel"}}, flagJSON},
+		max:   1, run: runRestore,
+	},
 }
+
+// restoreUsage is rl restore's line in rl help.
+const restoreUsage = "rl restore [--list] [<time>|<copy>] [--cancel] [--json]   the library from a copy, at the next start"
 
 // commandOf is the command the arguments name, and the arguments after
 // its name.

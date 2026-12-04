@@ -71,6 +71,8 @@ import type {
   MediumInView,
   TagOnFile,
   ThumbCleanup,
+  LibraryCopies,
+  LibraryCopy,
   FileDragStep,
   TrayText,
   Transfer,
@@ -90,6 +92,7 @@ import { fakeModels, type HeavyState, type ModelsData } from "./fakeModels";
 import { fakeQueue, PAUSABLE_KINDS, type LimitsData } from "./fakeQueue";
 import { fakePins } from "./fakePins";
 import { fakeStorage } from "./fakeStorage";
+import { fakeCopies } from "./fakeCopies";
 import { fakeAssistants } from "./fakeAssistants";
 import { fakeWork, type WorkData } from "./fakeWork";
 import { fakeUndo, type Answer, type Made } from "./fakeUndo";
@@ -253,6 +256,10 @@ export interface Controls {
   unlisted: Set<number>;
   /** Sends a thumbs.cleanup event, as the Go side does when a run starts or ends. */
   cleanup: (status: Omit<ThumbCleanup, "rev">) => void;
+  /** Sends library.copies with these changes, as the Go side does. */
+  copies: (status: Partial<LibraryCopies>) => void;
+  /** Replaces the copies the list gives. */
+  copyList: (list: LibraryCopy[]) => void;
   /** Sends app.request, as the Go side does to ask a question or show the queue. */
   ask: (kind: string) => void;
   /** Sends window.filedrag, as the Go side does for each step of a drag of files from Explorer. */
@@ -1863,6 +1870,7 @@ export function fakeApi() {
   const renames = fakeRenames(refused, tags);
   const moves = fakeTransfers(refused);
   const cleanup = fakeCleanup();
+  const copies = fakeCopies();
   const tray = fakeTray();
   const pins = fakePins({ dir: node, file: fileAt, act: refused.act, reject: rejection });
   const sources = fakeSources(refused.act, rejection);
@@ -1899,6 +1907,7 @@ export function fakeApi() {
     renames,
     moves,
     cleanup,
+    copies,
     tray,
     pins,
     sources,
@@ -1925,6 +1934,7 @@ export function fakeApi() {
     ...renames.spies,
     ...moves.spies,
     ...cleanup.spies,
+    ...copies.spies,
     ...tray.spies,
     ...pins.spies,
     ...sources.spies,
@@ -1981,6 +1991,8 @@ export function fakeApi() {
     missedEvent: events.missedEvent,
     transfer: moves.send,
     cleanup: cleanup.send,
+    copies: copies.send,
+    copyList: copies.setList,
     ask: tray.ask,
     drag: tray.drag,
     askAtBoot: settings.askAtBoot,
@@ -2089,6 +2101,7 @@ export function fakeApi() {
     JOB_CHECK_PASSED: "passed",
     JOB_NOT_ASKED: "not_asked",
     JOB_NOT_IN_USE: "not_in_use",
+    JOB_OFF: "off",
     LANE_THUMBNAIL: "thumbnail",
     WORK_KEPT: 200,
     WORK_ALL_MODELS: "",
@@ -2136,6 +2149,7 @@ export function fakeApi() {
       "sequences",
       "search",
       "cleanup",
+      "copy",
       "check",
       "prune",
       "export",

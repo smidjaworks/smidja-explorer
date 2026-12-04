@@ -31,7 +31,7 @@ export interface Storage extends Omit<StorageDTO, "data" | "models" | "tables" |
   folders: StorageFolder[];
   drives: StorageDrive[];
 }
-const storageOf = (s: StorageDTO): Storage => ({
+export const storageOf = (s: StorageDTO): Storage => ({
   ...s,
   data: s.data ?? [],
   models: s.models ?? [],
