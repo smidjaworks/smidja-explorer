@@ -2,7 +2,7 @@
 
 What is built is described by its [ADRs](adr/README.md) and, file by file, in [AGENTS.md](../AGENTS.md#where-things-are); git keeps the work lists. This plan keeps only what is open. [phases.md](phases.md) is the one-table summary; [build.md](build.md) has the build and what is on disk, the databases among it. Each item is design-first: its board is agreed with the owner before code.
 
-Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7's MCP server and `rl` commands, and most of phase 8 are built. Next: the review of 2026-12-04, then the name and icon and the rest of phase 8.
+Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7's MCP server and `rl` commands, and most of phase 8 are built. The review of 2026-12-04's safety items, bugs and design and documents catch-up are fixed. Next: what is left of that review, then the name and icon and the rest of phase 8.
 
 ## Waiting on the owner
 
@@ -17,7 +17,7 @@ Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7's
 
 ## The review of 2026-12-04
 
-The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked, with the suggested order: B12 to B16 and E30; the design catch-up (E33, E34); C19 to C22 and D24 to D29 each with a board first.
+The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked; each item of its Part 1 says whether it is done and by which merge. Open, each with a board first: C19 to C22 (one model of a file's facts for the export and the metadata files; a tag's description paths joined, Images for a tag keeping its rejections; the searches by meaning, free texts and pauses; `.reflib.json` files following their picture), D24 to D26, D28 and D29 (Del while deleting is off, Storage's proposed actions and the disabled XMP row, a list of the tools, the sequence in the public JSON, Privacy's sent list, the file log inside the data folder, the sidecars making their folder due), the rest of E31 (Look alike, view, check, import) and E32 (the window's settings under Background work, Review's intro). C18 waits on the owner (above).
 
 ## Open work
 
@@ -49,11 +49,6 @@ The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked, with t
 - Code signing, later: the installer and uninstaller signed (the `!finalize` lines); until then the release page says how to pass SmartScreen and gives each file's SHA-256.
 - The grid at 100, 150 and 200% scaling and on several monitors.
 - NVIDIA's terms for fetching CUDA and cuDNN for another user, read; their files keep coming only from NVIDIA's addresses, no mirror, none in the installer.
-
-### Documents and design
-
-- The diagrams behind the code (review F38): `pipeline.svg` lacks the arrow from the text model's tag match (`caption_match`) into Evidence; `dependencies.svg` lacks `rl.exe` and `rlsetup`; `background.svg` lacks `copy`, `check`, `caption_match`, `metadata`, the daily update check and the stand-in sweep, and their stop badges. Then republish the diagram page (`design/diagram-page.html`), which also has the new shutdown order.
-- The design system's `lastChange` note (`design/system/project/design-system.json`) still calls boards 114 and 116 to be agreed: correct it with the next publish of the design system. The design findings E33 of the review wait for the canvas.
 
 ## Done
 
