@@ -110,6 +110,11 @@ export function listen(): () => void {
   return api.onExchange(take);
 }
 
+/** Reads the job again after a missed event: an end missed is told as it would have been. */
+export function reread(): void {
+  void api.exchange().then(take, s.complain);
+}
+
 /** Reads when the library was last exported. */
 export async function loadLast(): Promise<void> {
   try {

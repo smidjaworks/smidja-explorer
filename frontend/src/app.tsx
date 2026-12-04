@@ -10,6 +10,7 @@ import * as describing from "./describing";
 import * as dv from "./descriptionsview";
 import * as suggesting from "./suggesting";
 import * as dupes from "./duplicates";
+import * as copies from "./copies";
 import * as exchange from "./exchange";
 import * as filedrag from "./filedrag";
 import * as filelog from "./filelog";
@@ -167,4 +168,7 @@ export function readShownAgain(): void {
   findsimilar.forget();
   lookalikes.changed();
   if (tabs.batchesShown()) void batchlist.load();
+  void updates.read();
+  copies.reread();
+  exchange.reread();
 }

@@ -34,23 +34,39 @@ export const holding = computed<string | null>(
 );
 
 let stops: (() => void)[] = [];
+/** The revision of the status shown; an older one that arrives late is dropped. */
+let rev = -1;
+/** Whether the refusal shown is a read's that failed, let go once a read works. */
+let readFailed = false;
 
 /** Reads the updates, follows their changes, and tells how an install went. Returns the function that stops it. */
 export function start(): () => void {
   stops.forEach((stop) => stop());
+  rev = -1;
   stops = [api.onUpdatesChanged(changed)];
-  void api
-    .updateStatus()
-    .then((st) => {
-      changed(st);
-      announce(st);
-    })
-    .catch(() => undefined);
+  void read().then((st) => st && announce(st));
   return () => stops.forEach((stop) => stop());
 }
 
-/** A new status: a download that failed its check is told once. */
+/** Reads the status again, as at the start or after a missed event; a failed read is shown in About, not swallowed. */
+export async function read(): Promise<api.UpdateStatus | null> {
+  try {
+    const st = await api.updateStatus();
+    if (readFailed) refusal.dismiss();
+    readFailed = false;
+    changed(st);
+    return st;
+  } catch (err: unknown) {
+    readFailed = true;
+    refusal.fail(err);
+    return null;
+  }
+}
+
+/** A new status, unless older than the one shown: a download that failed its check is told once. */
 function changed(next: api.UpdateStatus): void {
+  if (next.rev < rev) return;
+  rev = next.rev;
   const before = status.value?.download;
   status.value = next;
   const d = next.download;
@@ -76,7 +92,7 @@ function announce(st: api.UpdateStatus): void {
 export async function check(): Promise<void> {
   await refusal.run(async () => {
     const st = await api.checkForUpdates();
-    status.value = st;
+    changed(st);
     if (offered(st)) dialog.value = "found";
   });
 }

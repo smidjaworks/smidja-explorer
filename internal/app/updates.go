@@ -28,6 +28,8 @@ type Updates struct {
 	// work runs the download and the daily check; Close waits for them, so
 	// neither writes to the library once it closes.
 	work group
+	// revs numbers the statuses sent, so the UI drops an older one.
+	revs sequence
 	// sentMu keeps two writers of the sent list from losing an entry.
 	sentMu sync.Mutex
 
@@ -143,11 +145,17 @@ func (u *Updates) Load(ctx context.Context) error {
 	return nil
 }
 
-// Status is the updates as the UI shows them.
+// Status is the updates as the UI shows them, with the revision of the
+// last status sent.
 func (u *Updates) Status() api.UpdateStatus {
 	if u == nil {
 		return api.UpdateStatus{Every: api.UpdateWhenAsked, Holds: []string{}}
 	}
+	return u.status(u.revs.last())
+}
+
+// status is Status with its revision.
+func (u *Updates) status(rev api.Rev) api.UpdateStatus {
 	holds := []string{}
 	if u.cfg.Busy != nil {
 		holds = append(holds, u.cfg.Busy()...)
@@ -155,7 +163,7 @@ func (u *Updates) Status() api.UpdateStatus {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	st := u.st
-	st.Holds = holds
+	st.Rev, st.Holds = rev, holds
 	if st.Found != nil {
 		found := *st.Found
 		st.Found = &found
@@ -165,9 +173,7 @@ func (u *Updates) Status() api.UpdateStatus {
 
 // changed sends the status to the UI.
 func (u *Updates) changed() {
-	if u.cfg.Emit != nil {
-		u.cfg.Emit(api.EvUpdatesChanged, u.Status())
-	}
+	u.revs.send(u.cfg.Emit, api.EvUpdatesChanged, func(rev api.Rev) (any, bool) { return u.status(rev), true })
 }
 
 // Check asks for the newest release. asked says the owner pressed Check

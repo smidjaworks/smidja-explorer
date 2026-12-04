@@ -19,6 +19,7 @@ import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
 import { Button, Checkbox, Field, Heading, Icon, Popover, ReorderList, SegmentedControl, type Point } from "../ui";
 import { kindName } from "./kindText";
+import { shownTagName } from "../shipped";
 
 /** Opens Settings › Tags at a kind's row: the row is brought into sight and its first choice focused. */
 export function openKindSettings(kind: TagKind | null): void {
@@ -49,7 +50,7 @@ function TagFinder(): JSX.Element {
         <div class="choosetags__list" role="group" aria-label={t("tags.choose.found")}>
           {found.length === 0 ? <span class="hint">{t("tags.choose.none")}</span> : null}
           {found.map((tag) => (
-            <Checkbox key={tag.id} label={tag.name} checked={false} onChange={() => void show.togglePin(tag.id)} />
+            <Checkbox key={tag.id} label={shownTagName(tag)} checked={false} onChange={() => void show.togglePin(tag.id)} />
           ))}
         </div>
       )}
@@ -73,7 +74,7 @@ export function ShownFirst({ empty }: ShownFirstProps): JSX.Element | null {
   return (
     <ReorderList
       aria-label={t("tags.shownFirst")}
-      items={tags.map((tag) => ({ key: tag.id, label: tag.name, icon: KIND_ICONS[kindOf(tag.type)] }))}
+      items={tags.map((tag) => ({ key: tag.id, label: shownTagName(tag), icon: KIND_ICONS[kindOf(tag.type)] }))}
       onMove={(tag, to) => void show.movePinnedTo(tag, to)}
       onRemove={(tag) => void show.togglePin(tag)}
       removeLabel={(name) => t("settings.tags.unpin", { name })}

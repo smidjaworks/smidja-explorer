@@ -1172,8 +1172,11 @@ export const en = defineMessages({
   "tags.describe.cancel": "Cancel",
   "tags.menu.manage": "Manage this tag",
   "tags.menu.about": "About this tag",
-  "tags.about.files": { one: "on {count} file", other: "on {count} files" },
-  "tags.about.also": "also {names}",
+  "tags.about.facts": { one: "{kind} · on {count} file", other: "{kind} · on {count} files" },
+  "tags.about.factsAlso": {
+    one: "{kind} · on {count} file · also {names}",
+    other: "{kind} · on {count} files · also {names}",
+  },
   "tags.about.noDescription": "No description yet.",
   "tags.about.close": "Close About this tag",
   "tags.manage": "Manage tags",

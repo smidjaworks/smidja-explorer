@@ -29,6 +29,7 @@ import { tagName } from "./reviewText";
 import { toolKeys, unpickOrClose } from "./takesKeys";
 import { tileAction } from "./TileFind";
 import { TagCheck } from "./TagCheck";
+import { shownTagName } from "../shipped";
 
 /** The height of a tile's picture, and the cell it sits in with the gap beside and under it. */
 const TILE = 136;
@@ -134,7 +135,7 @@ function Refused({ problem }: RefusedProps): JSX.Element {
     return (
       <div class="panel tagmatch__body">
         <Banner action={t("tagmatch.describe")} onAction={() => tagging.describe(tag)}>
-          {t("tagmatch.notDescribed", { name: tag.name })}
+          {t("tagmatch.notDescribed", { name: shownTagName(tag) })}
         </Banner>
       </div>
     );

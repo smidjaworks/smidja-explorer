@@ -13,6 +13,7 @@ import { useKeepChosen } from "../listview";
 import { Button, Heading, Table, type TableColumn, type TableEmpty, type TableRow } from "../ui";
 import { kindName } from "./kindText";
 import { ListFind, type FindFilter } from "./ListFind";
+import { shownTagName } from "../shipped";
 
 /** What a group of pairs is called. */
 const reasonName = (pair: TagPair["reason"]): string => {
@@ -146,7 +147,7 @@ export interface PairTagProps {
 function PairTag({ tag }: PairTagProps): JSX.Element {
   return (
     <div class="tagman__choice">
-      <Heading title={tag.name} />
+      <Heading title={shownTagName(tag)} />
       <span class="tagman__note">
         {t("tagman.pairs.tag", { kind: kindName(tag.type), count: tag.count, suggested: formatNumber(tag.suggested) })}
       </span>

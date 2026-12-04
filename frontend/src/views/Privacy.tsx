@@ -12,6 +12,7 @@ import { Button, Chip, Heading, PropertyList, Table } from "../ui";
 import type { TableColumn, TableRow } from "../ui";
 import { RefusedBanner } from "./RefusedBanner";
 import { TagField } from "./TagField";
+import { shownTagName } from "../shipped";
 
 /** The section: read when it opens. */
 export function PrivacySection(): JSX.Element {
@@ -50,9 +51,9 @@ function Never({ rules }: NeverProps): JSX.Element {
             kind={tag.kind}
             count={formatNumber(tag.files)}
             onRemove={() => void as.removeTag(tag.tag)}
-            removeLabel={t("privacy.tags.remove", { name: tag.name })}
+            removeLabel={t("privacy.tags.remove", { name: shownTagName({ name: tag.name, type: tag.kind }) })}
           >
-            {tag.name}
+            {shownTagName({ name: tag.name, type: tag.kind })}
           </Chip>
         ))}
       </div>
