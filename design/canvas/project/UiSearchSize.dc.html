@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner's ideas of 2026-12-03 (docs/plan.md, "for 2026-12-04"): search by a picture's size, in the search line and as a filter. Drawn 2026-12-04 -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Drawn 2026-12-04 from the owner's ideas: width:, height:, ratio: and orientation in the search line and as a filter (ADR 0045's syntax); the probe already stores each picture's size. Nothing built" style="display: flex">To be agreed</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Drawn 2026-12-04 from the owner's ideas; agreed 2026-12-04 with every recommendation (D1 to D12) and the syntax rules, and built 2026-12-04 (branch feat/size-search): internal/search/size.go, the stores' size filters and Pixels order, SizeSearch.tsx. As built: the empty state says how many files the other terms allow, not the sizes in words; the keyboard help has no search group to list the size lines in" style="display: flex">Agreed and built</x-import></div>
 
 <!-- The browser with sizes searched -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -43,7 +43,7 @@ body{margin:0}
 
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 10px; background: var(--panel)">
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,And below,Whole library" default-value="And below" aria-label="Where to search"></x-import>
-<span style="color: var(--mute)">86 files match in Environments and the folders below it. 12 with no known size are left out</span>
+<span style="color: var(--mute)">86 files match in Environments and the folders below it<span style="margin-left: 12px">12 with no known size are left out</span></span>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" style="margin-left: auto">Search the whole library: 412</x-import>
 </div>
 
@@ -107,7 +107,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Nothing has the size; sizes not known yet</span>
-<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="dimensions" title="No pictures of this size in Environments and below" action="Clear the sizes" style="display: block">412 files here, none landscape with the longer side at least 8,000 pixels.</x-import>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="dimensions" title="No pictures of this size in Environments and below" action="Clear the sizes" style="display: block">412 files here, none of the sizes searched.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Banner" style="display: block">The size of 3,212 files is not known yet: they are read in the background, and left out of a size search until then.</x-import>
 <span style="color: var(--mute)">The banner shows while the backlog still reads files of the scope, as the colour search's does. The strip counts the files with no known size left out, in its own words (D6).</span>
 </div>
@@ -151,8 +151,8 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="To be agreed with the owner" style="display: block"></x-import>
-<sc-for list="{{decide}}" as="q" hint-placeholder-count="12"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed with the owner, 2026-12-04" style="display: block"></x-import>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="12"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Agreed:</span> {{q.rec}}</span></sc-for>
 </div>
 
 </div>
@@ -250,11 +250,11 @@ const rules = [
   { n: '14', text: 'The keyboard help\'s search group and board 37\'s table list the size lines.' },
 ];
 const goSide = [
-  { label: 'Parse', value: 'internal/search: SizeTerm{Key, Op, From, To, Negated} in Parsed.Sizes, Orientation and ratio read into the same; BadSize, BadRatio and BadOrientation as BadKind is, codes for the UI' },
+  { label: 'Parse', value: 'internal/search/size.go: contracts.SizeTerm{Key, Low, High, Negated} in Parsed.Sizes, orientation read as a range of the ratio; Parsed.BadSizes with the codes size, ratio and orientation, as BadKind is (api.BadSize)' },
   { label: 'Query', value: 'sqlitelib: the shown width and height from width, height and turn (a quarter turn swaps them), in the query\'s WHERE as bound values; ratio as width * 100 against height * ratio * 100 with the 1% band, no division' },
   { label: 'Unknown', value: 'width = 0 or height = 0 is no known size: never matched; a count of them in the scope for the strip' },
   { label: 'Sort', value: 'A Pixels order (width × height as shown, largest first, unknown last) beside the others' },
-  { label: 'Index', value: 'None at first: the terms narrow a query already scoped to a folder tree; measured on the perf seed only when the owner asks (ADR 0039)' },
+  { label: 'Index', value: 'None: the plans read the files through files_dir_created as before, the terms narrow those rows; Pixels sorts in a temporary B-tree as Size does. Measured on the perf seed only when the owner asks (ADR 0039)' },
   { label: 'Shared', value: 'The same parser for the search line, saved views, MCP\'s search and rl find; memlib and libtest get the same terms' },
 ];
 const decide = [

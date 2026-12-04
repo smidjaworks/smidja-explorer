@@ -1,5 +1,5 @@
 // The details view (design boards 12 and 26): one row per entry with its
-// name, size, kind, tags and when it changed. A click on a column header sorts by
+// name, pixels (board 114), size, kind, tags and when it changed. A click on a column header sorts by
 // it alone; Shift and a click adds it as the next key (ADR 0035). While words
 // are searched, two columns say where each file matched (board 37); while a
 // sentence is, its best estimate, each source's, and the description's
@@ -14,16 +14,17 @@ import { bothSources, excerptLine, fieldName, fittingOf, matchKnown, matchOf } f
 import * as s from "../state";
 import * as tagging from "../tagging";
 import { ListRow, Marked, type GridSection, type ListCell } from "../ui";
+import { shownSize } from "../sizes";
 import { kindText } from "./kind";
 import { NameField } from "./NameField";
 import { twoSections, type CellProps, type Files, type Item } from "./sections";
 
-/** Name, size, kind, tags, changed. The header and every row share them. */
-const PLAIN = "minmax(0, 2fr) 90px 150px minmax(0, 1fr) 170px";
+/** Name, pixels, size, kind, tags, changed. The header and every row share them. */
+const PLAIN = "minmax(0, 2fr) 132px 90px 150px minmax(0, 1fr) 170px";
 /** The same, then where a search matched: the field, and the excerpt. */
-const SEARCHED = "minmax(0, 2fr) 90px 150px minmax(0, 1fr) 170px 100px minmax(0, 2fr)";
+const SEARCHED = "minmax(0, 2fr) 132px 90px 150px minmax(0, 1fr) 170px 100px minmax(0, 2fr)";
 /** The same, then a sentence's estimates: the best, by the picture, by the description, and the description's sentence that fits (board 86). */
-const BY_SENTENCE = "minmax(0, 2fr) 90px 150px minmax(0, 1fr) 170px 96px 112px 136px minmax(0, 2.4fr)";
+const BY_SENTENCE = "minmax(0, 2fr) 132px 90px 150px minmax(0, 1fr) 170px 96px 112px 136px minmax(0, 2.4fr)";
 
 /** Words are searched: the two columns of where each file matched are shown. */
 const whereShown = (): boolean => s.searched.value.search.words;
@@ -63,6 +64,7 @@ function headCell(label: HeadKey, key?: SortKey): ListCell {
 export function DetailsHead(): JSX.Element {
   const cells = [
     headCell("details.name", "name"),
+    headCell("details.pixels", "pixels"),
     headCell("details.size", "size"),
     headCell("details.kind", "kind"),
     headCell("details.tags"),
@@ -82,6 +84,7 @@ const time = (ms: number): string => (ms > 0 ? formatDateTime(ms) : "");
 function fileCells(r: FileRow): ListCell[] {
   return [
     { text: r.name },
+    { text: pixelsText(r), mono: true },
     { text: formatSize(r.size), mono: true },
     { text: kindText(r) },
     { text: tagNames(r) },
@@ -148,9 +151,16 @@ function tagNames(r: FileRow): string {
   return t("tags.list", { names: formatList(names.sort((a, b) => a.localeCompare(b))) });
 }
 
+/** A file's size in pixels as shown, width first; empty while not known (board 114). */
+function pixelsText(r: FileRow): string {
+  const shown = shownSize(r);
+  return shown ? t("size.tile", { width: shown.width, height: shown.height }) : "";
+}
+
 function folderCells(d: DirNode): ListCell[] {
   return [
     { text: d.name },
+    { text: "" },
     { text: "" },
     { text: t("kind.folder") },
     { text: "" },
@@ -167,7 +177,7 @@ function folderCells(d: DirNode): ListCell[] {
 export function DetailsRow({ item, selected, editing, cut = false, gone = false }: CellProps): JSX.Element {
   const r = typeof item === "number" ? s.row(item) : undefined;
   if (typeof item === "number" && !r) {
-    return <ListRow columns={columns()} selected={selected} muted cells={["", "", "", "", "", ...blanks()]} />;
+    return <ListRow columns={columns()} selected={selected} muted cells={["", "", "", "", "", "", ...blanks()]} />;
   }
   const cells = r ? fileCells(r) : typeof item === "number" ? [] : folderCells(item);
   if (editing) return <ListRow columns={columns()} selected cells={renamingCells(cells)} />;

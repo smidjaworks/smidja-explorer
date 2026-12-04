@@ -127,7 +127,7 @@ func (l *Library) newMatcher(q c.Query) *matcher {
 }
 
 func (m *matcher) matches(f *c.File) bool {
-	return m.place(f) && m.tags(f.ID) && m.media(f.ID) && m.rest(f)
+	return m.place(f) && m.tags(f.ID) && m.media(f.ID) && m.rest(f) && sizes(f, m.q)
 }
 
 // place: which folder, which kind, present or missing.
@@ -205,6 +205,12 @@ func (m *matcher) rest(f *c.File) bool {
 // direction of the last key, as the SQLite store does.
 func before(order []c.SortBy, scores map[c.FileID]float64, a, b *c.File) bool {
 	for _, by := range order {
+		if by.Key == c.SortPixels {
+			if n := comparePixels(a, b, by.Ascending); n != 0 {
+				return n < 0
+			}
+			continue
+		}
 		n := compare(by.Key, a, b)
 		if by.Key == c.SortMatch || by.Key == c.SortPosition {
 			n = cmp.Compare(scores[a.ID], scores[b.ID]) // no score sorts as the worst, as NULL does in SQLite

@@ -55,8 +55,43 @@ type SearchState struct {
 	// UnknownColours are color: values that are not hex codes, as typed
 	// (ADR 0057); they too make the search find nothing.
 	UnknownColours []string `json:"unknownColours"`
+	// UnknownSizes are size terms whose value cannot be read (board 114),
+	// each with a code; they too make the search find nothing.
+	UnknownSizes []BadSize `json:"unknownSizes"`
+	// Size is what a search by a picture's size left out (board 114).
+	Size SizeState `json:"size"`
 	// Sentence is search by a sentence, like:"…" (ADR 0059, board 73).
 	Sentence SentenceState `json:"sentence"`
+}
+
+// The codes of a size term that cannot be read (BadSize.Code): a size in
+// pixels, a ratio, an orientation. The UI words them (ADR 0030).
+const (
+	BadSizePixels      = "size"
+	BadSizeRatio       = "ratio"
+	BadSizeOrientation = "orientation"
+)
+
+// BadSize is a size term's value that cannot be read, as typed.
+type BadSize struct {
+	Code  string `json:"code"`
+	Value string `json:"value"`
+}
+
+// SizeState is a search by a picture's size (board 114): whether one is
+// asked, and how many files it leaves out because their size is not known.
+type SizeState struct {
+	// Asked says a size term is searched: the tiles say their sizes.
+	Asked bool `json:"asked"`
+	// Unknown is how many files the scope and the other terms allow whose
+	// size is not known: left out, the strip says how many.
+	Unknown int `json:"unknown"`
+	// Unread is how many of Unknown the worker has not read yet: the
+	// banner says they are read in the background.
+	Unread int `json:"unread"`
+	// Others is, when no file has the sizes, how many files the scope and
+	// the other terms allow: the empty state's count. 0 otherwise.
+	Others int `json:"others"`
 }
 
 // SentenceLimit is how many files a sentence finds at most: the best that

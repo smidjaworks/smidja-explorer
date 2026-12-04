@@ -4,6 +4,7 @@
 
 import { vi } from "vitest";
 import type { FitSource, ListBy, Listing, RowMatch, SearchIndex, SearchState, SortBy, SourceFit } from "../api";
+import { isSizeKey, readSize } from "../sizes";
 
 /** A sentence as the tests set it: whether a model reads it, cuts it, how well each file fits (board 73); the sources it is searched by, how many images the text model read, and each file's estimate by source (board 86), the pictures' alone when not given. */
 export interface SentenceData {
@@ -19,6 +20,8 @@ export interface SentenceData {
 export interface SearchData {
   matches: Map<number, RowMatch>;
   sentence: SentenceData;
+  /** What a size search leaves out (board 114): files with no known size, those not read yet, and the files the other terms allow when none fits. */
+  sizes?: { unknown: number; unread: number; others: number };
 }
 
 const KEYED = /^-?[a-z]+:/i;
@@ -80,7 +83,31 @@ export function searchStateOf(listing: Listing, known: (name: string) => boolean
     unknownBatches: [],
     unknownKinds: [],
     unknownColours: colours.map((c) => c.value).filter((v) => !HEX.test(v)),
+    ...sizeStateOf(text, data),
     sentence: sentenceStateOf(text, data),
+  };
+}
+
+/** What Go says of the size terms of a text (board 114): asked while one can be read, the others named back with their codes; what was left out as the data says. */
+function sizeStateOf(text: string, data: SearchData): Pick<SearchState, "size" | "unknownSizes"> {
+  const read = text
+    .split(/\s+/)
+    .map((w) => /^-?(width|height|long|ratio|orientation):(.+)$/i.exec(w))
+    .filter((m): m is RegExpExecArray => m !== null)
+    .map((m) => {
+      const key = (m[1] ?? "").toLowerCase();
+      const value = m[2] ?? "";
+      return { key, value, ok: isSizeKey(key) && readSize(key, value) !== undefined };
+    });
+  const unknownSizes = read
+    .filter((r) => !r.ok)
+    .map((r) => ({ code: r.key === "ratio" || r.key === "orientation" ? r.key : "size", value: r.value }));
+  const asked = read.length > 0 && unknownSizes.length === 0;
+  return {
+    unknownSizes,
+    size: asked
+      ? { asked, ...(data.sizes ?? { unknown: 0, unread: 0, others: 0 }) }
+      : { asked, unknown: 0, unread: 0, others: 0 },
   };
 }
 

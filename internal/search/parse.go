@@ -34,6 +34,8 @@ import (
 //	color:#c03030       a colour of the image's palette (ADR 0057): a hex
 //	                    code, # optional, three or six digits; colour: is
 //	                    the same; several, or c1,c2, all of them
+//	width:>=1920        a picture's size as shown (size.go, board 114):
+//	                    width:, height:, long:, ratio: and orientation:
 //
 // A minus counts before a word, a phrase and a tag. A key the syntax does
 // not know ("http:") is part of a word. A word without a letter or digit
@@ -59,12 +61,15 @@ type Parsed struct {
 	Colours []c.ColourTerm // the color: terms, each colour once
 	// BadColours are color: values that are not hex codes, as typed.
 	BadColours []string
+	Sizes      []c.SizeTerm // the size terms, in the order typed
+	BadSizes   []BadSize    // size values that cannot be read
 }
 
 // Empty says the text asks for nothing.
 func (p Parsed) Empty() bool {
 	return len(p.Words) == 0 && len(p.Tags) == 0 && len(p.Media) == 0 && p.Site == "" && p.Batch == "" &&
-		len(p.Kinds) == 0 && len(p.BadKind) == 0 && p.Like == "" && len(p.Colours) == 0 && len(p.BadColours) == 0
+		len(p.Kinds) == 0 && len(p.BadKind) == 0 && p.Like == "" && len(p.Colours) == 0 && len(p.BadColours) == 0 &&
+		len(p.Sizes) == 0 && len(p.BadSizes) == 0
 }
 
 // kindValues are the values of kind:, as the kind picker shows them.
@@ -117,6 +122,10 @@ func (p *Parsed) add(t term) {
 		if name := strings.TrimSpace(t.value); name != "" {
 			p.Tags = append(p.Tags, TagTerm{Name: name, Type: kind, Negated: t.negated})
 		}
+		return
+	}
+	if isSizeKey(t.key) {
+		p.addSize(t)
 		return
 	}
 	switch t.key {
@@ -237,7 +246,7 @@ func readKey(rs []rune, i int) (key string, after int, ok bool) {
 			continue
 		}
 		key = strings.ToLower(string(rs[i:j]))
-		if _, tag := tagKey(key); tag || plainKeys[key] {
+		if _, tag := tagKey(key); tag || plainKeys[key] || isSizeKey(key) {
 			return key, j + 1, true
 		}
 		return "", i, false
