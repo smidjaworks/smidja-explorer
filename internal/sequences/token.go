@@ -1,8 +1,10 @@
 // Package sequences finds the pictures of one folder that are the steps of
-// one piece of work (ADR 0061 §2): by the post and its page, the step
-// token at the end of the names, the batch or the time saved, and the
-// likeness of the image vectors. It reads no picture and no store; it is
-// pure and deterministic.
+// one piece of work (ADR 0061 §2). Rules is the finder of the ADR: by the
+// post and its page, the step token at the end of the names, the batch or
+// the time saved, and the likeness of the image vectors. FindAll runs
+// several finders and joins what they found. It reads no picture and no
+// store; it is pure and deterministic. seqtest holds the tests every
+// contracts.SequenceFinder passes.
 package sequences
 
 import (

@@ -19,6 +19,8 @@ var sequenceTests = map[string]func(*testing.T, Store){
 	"SequenceStepsFollowTheirFiles":        testSequenceStepsFollowTheirFiles,
 	"BadSequencesAreRefusedWritingNothing": testBadSequencesAreRefusedWritingNothing,
 	"SequenceStepsAreUndoneAndDoneAgain":   testSequenceStepsAreUndoneAndDoneAgain,
+	"FoundSequencesNameTheirFinders":       testFoundSequencesNameTheirFinders,
+	"FoldersAreDueForOtherFinders":         testFoldersAreDueForOtherFinders,
 }
 
 // steps are the files as steps without roles.
@@ -288,4 +290,60 @@ func testSequenceStepsAreUndoneAndDoneAgain(t *testing.T, l Store) {
 	roundTrip(t, l, f.files, "sequence.notStep", func(s c.StepID) error { return l.NotStep(ctx, s, sequenceID(t, l, a), cc) })
 	makeSeq(t, l, "again", steps(a, b, cc))
 	roundTrip(t, l, f.files, "sequence.reject", func(s c.StepID) error { return l.RejectSequence(ctx, s, sequenceID(t, l, a)) })
+}
+
+func testFoundSequencesNameTheirFinders(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	rules := []c.FinderRef{{Name: "rules", Version: 1}}
+	both := []c.FinderRef{{Name: "rules", Version: 2}, {Name: "other", Version: 1}}
+	must(t, l.SaveFoundSequences(ctx, nil, []c.Sequence{{Name: "found", FoundBy: "name", FoundWith: rules, Steps: steps(a, b)}}))
+	s, _ := seqOf(t, l, a)
+	if !reflect.DeepEqual(s.FoundWith, rules) {
+		t.Fatalf("found with %+v; want %+v", s.FoundWith, rules)
+	}
+	must(t, l.SaveFoundSequences(ctx, nil, []c.Sequence{{ID: s.ID, FoundBy: "name,time", FoundWith: both}}))
+	again, _ := seqOf(t, l, a)
+	if again.ID != s.ID || again.FoundBy != "name,time" || !reflect.DeepEqual(again.FoundWith, both) || !reflect.DeepEqual(seqFiles(again), []c.FileID{a, b}) {
+		t.Errorf("found again: %+v; want the signals and finders set, the steps left", again)
+	}
+	mine := makeSeq(t, l, "mine", steps(cc, scanOne(t, l, "/lib/a", "d.png", 5, "")))
+	must(t, l.SaveFoundSequences(ctx, nil, []c.Sequence{{ID: mine, FoundBy: "post", FoundWith: rules}}))
+	if got, err := l.Sequence(ctx, mine); err != nil || got.FoundBy != c.FoundByOwner || len(got.FoundWith) != 0 {
+		t.Errorf("a confirmed sequence took a finding's signals: %+v %v", got, err)
+	}
+}
+
+func testFoldersAreDueForOtherFinders(t *testing.T, l Store) {
+	markLibrary(t, l, "/lib")
+	scanOne(t, l, "/lib/s", "a.png", 1, "")
+	scanOne(t, l, "/lib/s", "b.png", 2, "")
+	scanOne(t, l, "/lib/t", "c.png", 1, "")
+	scanOne(t, l, "/lib/t", "d.png", 2, "")
+	s, err := l.DirByPath(ctx, p("/lib/s"))
+	must(t, err)
+	tt, err := l.DirByPath(ctx, p("/lib/t"))
+	must(t, err)
+	rules := []c.FinderRef{{Name: "rules", Version: 1}}
+	due := func(with []c.FinderRef) []c.DirID {
+		got, err := l.SequenceDirsDue(ctx, with)
+		must(t, err)
+		return got
+	}
+	if got := due(rules); !reflect.DeepEqual(got, []c.DirID{s.ID, tt.ID}) {
+		t.Errorf("none looked at: %v", got)
+	}
+	must(t, l.LookedAtSequences(ctx, s.ID, rules))
+	if got := due(rules); !reflect.DeepEqual(got, []c.DirID{tt.ID}) {
+		t.Errorf("one looked at: %v", got)
+	}
+	if got := due([]c.FinderRef{{Name: "rules", Version: 2}}); len(got) != 2 {
+		t.Errorf("a new version: %v; want both", got)
+	}
+	must(t, l.LookedAtSequences(ctx, s.ID, []c.FinderRef{{Name: "rules", Version: 2}}))
+	if got := due(rules); len(got) != 2 {
+		t.Errorf("looked at with another since: %v; want both", got)
+	}
+	if err := l.LookedAtSequences(ctx, 9999, rules); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("an unknown folder: %v", err)
+	}
 }

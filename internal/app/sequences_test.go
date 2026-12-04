@@ -9,6 +9,8 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform"
+	"reflib/internal/sequences"
+	"reflib/internal/sequences/seqtest"
 	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"
@@ -26,9 +28,15 @@ type seqLib struct {
 
 func newSeqLib(t *testing.T) *seqLib {
 	t.Helper()
+	return newSeqLibWith(t, sequences.Rules{})
+}
+
+// newSeqLibWith is newSeqLib with the finders given.
+func newSeqLibWith(t *testing.T, finders ...c.SequenceFinder) *seqLib {
+	t.Helper()
 	s := &seqLib{dir: t.TempDir(), ids: map[string]c.FileID{}}
 	s.core = NewCore(memlib.New(), platform.NewFake(), platform.NewFake())
-	s.job = NewSequences(s.core)
+	s.job = NewSequences(s.core, finders...)
 	s.core.UseSequences(s.job)
 	s.api = NewSequenceService(s.core)
 	d, err := s.core.Lib.EnsureDir(tctx, s.dir)
@@ -122,12 +130,61 @@ func TestTheJobSuggestsAndLeavesWhatTheOwnerSaid(t *testing.T) {
 
 func TestAWalkOfAWholeFolderHasEveryFolderLookedAt(t *testing.T) {
 	s := newSeqLib(t)
-	s.job.all = false
+	s.job.stale = false
 	s.images(t, map[string]int{"knight_01.png": 0, "knight_02.png": 1})
 	s.job.Due(nil)
 	must(t, s.job.pass(tctx))
 	if s.of(t, "knight_01.png") == nil {
 		t.Error("a walk that names no folders looked at none")
+	}
+}
+
+func TestAFolderIsLookedAtAgainWhenAFinderChanges(t *testing.T) {
+	s := newSeqLib(t)
+	s.images(t, map[string]int{"knight_01.png": 0, "knight_02.png": 1})
+	must(t, s.job.pass(tctx)) // at start: every folder, none looked at yet
+	got, err := s.core.Lib.Sequence(tctx, c.SequenceID(s.of(t, "knight_01.png").ID))
+	must(t, err)
+	rules := []c.FinderRef{{Name: "rules", Version: sequences.RulesVersion}}
+	if !reflect.DeepEqual(got.FoundWith, rules) {
+		t.Errorf("found with %+v; want %+v", got.FoundWith, rules)
+	}
+	if due, err := s.core.Lib.SequenceDirsDue(tctx, rules); err != nil || len(due) != 0 {
+		t.Errorf("due after a pass with the same finders: %v %v", due, err)
+	}
+	next := []c.FinderRef{{Name: "rules", Version: sequences.RulesVersion + 1}}
+	if due, err := s.core.Lib.SequenceDirsDue(tctx, next); err != nil || !reflect.DeepEqual(due, []c.DirID{s.dirID(t)}) {
+		t.Errorf("due with a new version: %v %v", due, err)
+	}
+}
+
+func TestTheFindersAreJoined(t *testing.T) {
+	s := newSeqLibWith(t)
+	s.images(t, map[string]int{"knight_01.png": 0, "knight_02.png": 1, "other.png": 300, "more.png": 600})
+	fake := seqtest.Fake{Called: "fake", At: 3, Signals: "likeness", Sets: [][]c.FileID{
+		{s.ids["knight_02.png"], s.ids["knight_01.png"]}, {s.ids["other.png"], s.ids["more.png"]},
+	}}
+	s.job.finders, s.job.with = []c.SequenceFinder{sequences.Rules{}, fake}, sequences.Refs([]c.SequenceFinder{sequences.Rules{}, fake})
+	s.pass(t)
+	knight, other := s.of(t, "knight_01.png"), s.of(t, "other.png")
+	if knight == nil || other == nil {
+		t.Fatalf("knight %+v, other %+v", knight, other)
+	}
+	if !reflect.DeepEqual(knight.FoundBy, []string{"name", "time", "likeness"}) || !reflect.DeepEqual(stepNames(knight), []string{"knight_01.png", "knight_02.png"}) {
+		t.Errorf("the same set by both: the first's order, the signals of both: %+v", knight)
+	}
+	seq, err := s.core.Lib.Sequence(tctx, c.SequenceID(knight.ID))
+	must(t, err)
+	if len(seq.FoundWith) != 2 || seq.FoundWith[1] != c.RefOf(fake) {
+		t.Errorf("found with %+v", seq.FoundWith)
+	}
+	s.job.finders, s.job.with = s.job.finders[:1], s.job.with[:1]
+	s.pass(t)
+	if again := s.of(t, "knight_01.png"); again.ID != knight.ID || !reflect.DeepEqual(again.FoundBy, []string{"name", "time"}) {
+		t.Errorf("found again by one: the same sequence, its signals now: %+v", again)
+	}
+	if s.of(t, "other.png") != nil {
+		t.Error("what only the finder taken away found is still suggested")
 	}
 }
 
