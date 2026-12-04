@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -108,6 +109,9 @@ type BackgroundRules struct {
 	// Programs hold heavy work while one of them runs: file names, with or
 	// without ".exe", in any case.
 	Programs []string `json:"programs"`
+	// Before is the mode before ModeManual, which "Resume the models" puts
+	// back (board 135); empty is ModeAuto.
+	Before string `json:"before,omitempty"`
 }
 
 // DefaultBackgroundRules are the rules until the owner changes them: no
@@ -125,16 +129,50 @@ func storedBackgroundRules(ctx context.Context, store c.SettingsStore) (Backgrou
 }
 
 // PutBackgroundRules stores the heavy work's rules and hands them to the
-// governor, which follows them at its next look.
+// governor, which follows them at its next look. Turning to ModeManual
+// keeps the mode before it, for "Resume the models".
 func (k *Core) PutBackgroundRules(ctx context.Context, r BackgroundRules) error {
 	r = r.sound()
+	if r.Mode == ModeManual {
+		was, err := storedBackgroundRules(ctx, k.Lib)
+		if err != nil {
+			return err
+		}
+		r.Before = was.Before
+		if was.Mode != ModeManual {
+			r.Before = was.Mode
+		}
+	}
 	if err := k.put(ctx, keyBackgroundRules, r); err != nil {
 		return err
 	}
 	if k.Governor != nil && k.Governor.SetRules(r) {
 		log.Printf("governor: heavy work %s, hours %d to %d, %d programs listed", r.Mode, r.Hours[0], r.Hours[1], len(r.Programs))
 	}
+	if k.Backlog != nil {
+		k.Backlog.Announce() // the models are paused by the mode (board 135)
+	}
 	return nil
+}
+
+// PauseModels is the models' one pause (board 135): on, the heavy work
+// waits for the owner, "Only when I say"; off, the mode before it comes
+// back, ModeAuto when there was none.
+func (k *Core) PauseModels(ctx context.Context, on bool) error {
+	r, err := storedBackgroundRules(ctx, k.Lib)
+	if err != nil {
+		return err
+	}
+	switch {
+	case on && r.Mode != ModeManual:
+		r.Mode = ModeManual
+	case !on && r.Mode == ModeManual:
+		r.Mode, r.Before = cmp.Or(r.Before, ModeAuto), ""
+	default:
+		return nil
+	}
+	log.Printf("backlog: the models paused %v by the owner", on)
+	return k.PutBackgroundRules(ctx, r)
 }
 
 // rulesIn are the rules the UI asks for.
@@ -157,6 +195,9 @@ func (r BackgroundRules) sound() BackgroundRules {
 	out := BackgroundRules{Mode: r.Mode, Hours: r.Hours}
 	if !slices.Contains([]string{ModeAuto, ModeScheduled, ModeManual}, r.Mode) {
 		out.Mode = ModeAuto
+	}
+	if out.Mode == ModeManual && slices.Contains([]string{ModeAuto, ModeScheduled}, r.Before) {
+		out.Before = r.Before
 	}
 	for _, h := range r.Hours {
 		if h < 0 || h > 23 {

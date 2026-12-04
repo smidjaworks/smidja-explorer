@@ -427,6 +427,21 @@ func (l *Library) FilesAnswered(ctx context.Context, t c.TagType) ([]c.FileID, e
 	return conv.Typed[c.FileID](ids), nil
 }
 
+// AnsweredBy lists the tags confirmed or rejected on files not deleted
+// whose producers include the producer, by file and then tag.
+func (l *Library) AnsweredBy(ctx context.Context, producer string) ([]c.TagAssignment, error) {
+	var rows []assignmentRow
+	if err := l.db.NewSelect().Model(&rows).
+		Join("JOIN files AS f ON f.id = a.file_id").
+		Where("a.state IN (?)", bun.List([]c.TagState{c.TagConfirmed, c.TagRejected})).
+		Where("f.deleted_at = 0").
+		Where("EXISTS (SELECT 1 FROM json_each(a.producers) WHERE json_each.value = ?)", producer).
+		OrderExpr("a.file_id, a.tag_id").Scan(ctx); err != nil {
+		return nil, err
+	}
+	return conv.Map(rows, assignmentRow.assignment), nil
+}
+
 // Aliases lists every alias, by text.
 func (l *Library) Aliases(ctx context.Context) ([]c.Alias, error) {
 	var rows []aliasRow

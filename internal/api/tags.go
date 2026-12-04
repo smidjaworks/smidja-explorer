@@ -354,6 +354,31 @@ type TagAPI interface {
 	// many files carry a tag of it the owner confirmed or rejected: what
 	// the comparison of taggers needs (board 47, ADR 0047 §3).
 	AnsweredFiles() (map[string]int, error)
+	// CaptionCalibration says what the tags from descriptions are scored
+	// by (board 134): the owner's answers, the model's own scale, or the
+	// cosine as it is.
+	CaptionCalibration() (CaptionCalibration, error)
+}
+
+// What the tags from descriptions are scored by (CaptionCalibration.Using).
+const (
+	CalibratedByAnswers = "answers" // a scale fitted on the owner's answers
+	CalibratedByModel   = "model"   // the text model's own scale, from its catalogue entry
+	CalibratedByCosine  = "cosine"  // the cosine kept to 0 to 1
+)
+
+// CaptionCalibration is how the tags matched against the descriptions are
+// scored (board 134). Using is one of the CalibratedBy values, "" while no
+// text model is in use. Answers is how many of the match's suggestions
+// the owner has confirmed or rejected, counted at the last look; Needed is
+// how many a fit wants. FittedOn and FittedMs are the answers the scale in
+// use was fitted on and when, 0 before a fit.
+type CaptionCalibration struct {
+	Using    string `json:"using"`
+	Answers  int    `json:"answers"`
+	Needed   int    `json:"needed"`
+	FittedOn int    `json:"fittedOn"`
+	FittedMs int64  `json:"fittedMs"`
 }
 
 // TagSuggestedBy is how a tag is suggested from the pictures' descriptions

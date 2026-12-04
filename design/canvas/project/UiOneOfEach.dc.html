@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One of each: search by meaning, the owner's two texts, the models' pause</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The review of 2026-12-04, C21: two searches by meaning, two free texts per file, three owner-set pauses. Board 96 (Descriptions), 86 (search by meaning), 83 (the viewer's description), 61 and 94 (the Queue), 13 (Background work). ADR 0059 §4 and 0021 edited in place. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The owner asked to go with the recommendations (2026-12-04): D1 to D7 below, decided by recommendation; built on feat/one-path-per-job" style="display: flex">Agreed by recommendation</x-import></div>
+
+<!-- 1. The map -->
+<div style="flex: 1 1 100%; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="1. Two of a kind, made one: before and after" style="display: block">Nothing the owner wrote is lost: both texts stay, each with what it is for; the pause kept from an earlier run becomes the mode.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Before and after" columns="{{mapCols}}" rows="{{mapRows}}" style="display: flex"></x-import>
+</div>
+
+<!-- 2. Descriptions: the search line's search by meaning -->
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="2. Descriptions, by Meaning: the search line's search" style="display: block">Board 96's tab stays the place to read, filter and edit the descriptions. Its Meaning is the search line's (board 86): the picture and the description, joined, so a sentence gives the same order in both.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search the descriptions" value="a knight in a snowy forest" style="flex: 1 1 320px; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Words,Meaning" value="Meaning" aria-label="Search by"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Picker" label="Sort by" value="Best match"></x-import>
+</div>
+<span style="color: var(--mute)">By what the pictures show, as the search line searches: by the picture and by the description.</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Descriptions" columns="{{descCols}}" rows="{{descRows}}" chosen="d0" style="display: flex"></x-import>
+<span style="font-size: 12px; color: var(--mute)">The line under the controls shows while Meaning is chosen. The column Score is now Best match, the search line's word, with its percentage: the higher of the two estimates. A picture not described yet can be found by its picture alone; it is shown only when Show is "Not described yet" or all.</span>
+</div>
+
+<!-- 3. Note and description -->
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="3. Description and Note: two texts, each saying what it is for" style="display: block">The viewer's panel (board 88), the two parts as built, with a hint under each.</x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 8px; background: var(--raised)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Description" note="Edited by you · 3 Dec" style="display: block"></x-import>
+<span>A knight in plate armour stands in a snowy forest at dusk, holding a lance.</span>
+<span style="font-size: 12px; color: var(--mute)">What the picture shows. Search by meaning and the tags from descriptions read it.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 8px; background: var(--raised)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Note" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" aria-label="Note" value="Use for the cover; ask Mira about the lance." style="display: block"></x-import>
+<span style="font-size: 12px; color: var(--mute)">For you. Search finds its words; no model reads it. Saved as you type.</span>
+</div>
+</div>
+<span style="font-size: 12px; color: var(--mute)">The edit dialog of a description (board 96) says the same: Your words are what search by meaning and the tags from descriptions read, in place of the model's; the model's stays under Earlier.</span>
+</div>
+
+<!-- 4. The models' pause is the mode -->
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="4. Pause the models is Only when I say" style="display: block">Two controls the owner sets, each for its own reason: Pause all stops all background work, for an hour or until resumed (the status pill); the mode says when the models may use the graphics card. The Queue's models pause sets the mode.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Models" note="On the graphics card. Waiting until you say: Only when I say, in Settings › Background work" action="Resume the models" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="When to work on the graphics card" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Automatic,Only at set hours,Only when I say" value="Only when I say" aria-label="When to work on the graphics card"></x-import>
+<span style="color: var(--mute)">Nothing runs on the card until Run now, or Resume the models in the Queue, which puts back the mode chosen before.</span>
+<x-import component-from-global-scope="AtelierPaper.StatusBar" items="{{bar}}" aria-label="Status" style="display: block"></x-import>
+<span style="font-size: 12px; color: var(--mute)">Pause the models (the Queue, Images for a tag's strip) stores Only when I say and remembers the mode before; Resume the models puts it back, Automatic when there was none. Choosing Only when I say in Settings shows the models paused in the Queue. A pause of the models kept from an earlier version becomes the mode at the start. Pause all is unchanged, and the pauses of the other cards stay theirs.</span>
+</div>
+
+<!-- 5. Decisions -->
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation (the owner, 2026-12-04: "go with your recommendations")</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Decided:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1900}}'>
+class Component extends DCLogic {
+renderVals() {
+const mapCols = [
+  { key: 'what', label: 'Of a kind', width: 'minmax(0, 0.8fr)' },
+  { key: 'before', label: 'Before', width: 'minmax(0, 1.6fr)' },
+  { key: 'after', label: 'After', width: 'minmax(0, 1.6fr)' },
+];
+const mapRows = [
+  ['Search by meaning', 'The search line: the picture and the description joined. The Descriptions tab\'s Meaning: the descriptions alone, another order.', 'One search: the Descriptions tab\'s Meaning is the search line\'s, the same order, Best match the same percentage.'],
+  ['The owner\'s texts', 'Note and your description, both free text on a file, neither saying what it is for.', 'Both kept as they are, no migration: Description, what the picture shows, read by the models; Note, for you, read by no model. A hint under each.'],
+  ['Pauses set by hand', 'Pause all; the Queue\'s Pause the models; Settings\' Only when I say: two of them the same state under two names.', 'Pause all, for all work; and the mode, with Pause the models setting Only when I say and Resume putting back the mode before.'],
+].map((c, i) => ({ key: 'm' + i, cells: c }));
+const descCols = [
+  { key: 'name', label: 'Name', width: 'minmax(0, 0.8fr)' },
+  { key: 'desc', label: 'Description', width: 'minmax(0, 2.4fr)' },
+  { key: 'folder', label: 'Folder', width: 'minmax(0, 0.8fr)', mono: true },
+  { key: 'score', label: 'Best match', width: '10ch', align: 'end', mono: true },
+];
+const descRows = [
+  ['knight_snow.jpg', 'A knight in plate armour stands in a snowy forest at dusk, holding a lance.', 'Armor', '81 %'],
+  ['winter_patrol.png', 'Two riders in mail cross a frozen river between pine trees.', 'Armor', '74 %'],
+  ['forest_study.jpg', 'Pencil study of bare trees in snow, a figure at the edge.', 'Sketches', '66 %'],
+  ['gauntlet_03.jpg', 'Close-up of a steel gauntlet on a wooden table.', 'Armor', '41 %'],
+].map((c, i) => ({ key: 'd' + i, cells: c }));
+const bar = [
+  { label: '12,408 files' },
+  { label: 'Models paused by you', tone: 'warn', icon: 'pause' },
+];
+const decide = [
+  { n: 'D1', text: 'One search by meaning: fold the Descriptions tab into the search results, or run its Meaning through the search line\'s?', rec: 'run it through the same search (meaning.Search over both sources): the tab stays the place to read and edit descriptions, and its sentence gives the search line\'s order.' },
+  { n: 'D2', text: 'Its score column?', rec: 'Best match, the search line\'s word and number (the higher estimate).' },
+  { n: 'D3', text: 'Note and description: merge or keep both?', rec: 'keep both, no migration: they do different jobs (the models read the description; the note is the owner\'s own). Each part says so in a hint.' },
+  { n: 'D4', text: 'Which owner-set pauses stay?', rec: 'Pause all (everything, for an hour or until resumed) and the mode (when the models may use the card). The Queue\'s models pause is the mode\'s Only when I say.' },
+  { n: 'D5', text: 'What does Resume the models choose?', rec: 'the mode before the pause, kept with the rules; Automatic when there was none.' },
+  { n: 'D6', text: 'A models pause kept from before this version?', rec: 'turned into Only when I say at the start, once, the mode stored until then kept as the one Resume puts back.' },
+  { n: 'D7', text: 'Where is it said why work waits?', rec: 'the status pill and the Queue\'s Models note name the one place to undo it: Settings › Background work, or Resume the models.' },
+];
+return { yes: true, mapCols, mapRows, descCols, descRows, bar, decide };
+}
+}
+</script>
+</body>
+</html>

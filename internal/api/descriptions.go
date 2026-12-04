@@ -225,8 +225,10 @@ const ModelByYou = "you"
 // DescriptionQuery is the tab's search and filters.
 type DescriptionQuery struct {
 	Text string `json:"text"`
-	// Meaning searches Text by its meaning, with the text model over the
-	// descriptions' vectors only; otherwise its words in the descriptions.
+	// Meaning searches Text by its meaning, as the search line does: the
+	// image model over the pictures and the text model over the
+	// descriptions, joined (board 135); otherwise its words in the
+	// descriptions.
 	Meaning bool   `json:"meaning"`
 	Model   string `json:"model"`   // "" all, a model's ID, or ModelByYou
 	SinceMs int64  `json:"sinceMs"` // 0 any time

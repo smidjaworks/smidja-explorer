@@ -1,6 +1,7 @@
 // The Queue's cards (boards 61 and 94): one JobCard per kind of background
 // work, in board 6's groups in the order the work flows, three to a row on
-// a wide window; the models' one pause on their heading. Every group and
+// a wide window; the models' one pause on their heading, which is the mode
+// "Only when I say" (board 135). Every group and
 // every card is drawn at every moment, in the same place: a card changes
 // only its words, its colour and its bar. The only markup written here is
 // layout.
@@ -35,9 +36,10 @@ function modelsAction(): { action: string; onAction: () => void } {
     : { action: t("lines.models.pause"), onAction: () => void jobs.pauseKind("describe") };
 }
 
-/** A group's note: Started elsewhere says when nothing in it runs (rule 3). */
+/** A group's note: Started elsewhere says when nothing in it runs (rule 3); the models, paused, where that is set (board 135). */
 function noteOf(group: lines.Group): string {
   if (group.id === "elsewhere" && group.lines.length === 0) return t("lines.group.elsewhere.none");
+  if (group.id === "models" && lines.modelsPaused()) return t("lines.group.models.paused");
   return t(`lines.group.${group.id}.note`);
 }
 

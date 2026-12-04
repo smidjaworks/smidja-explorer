@@ -1,8 +1,9 @@
 // The top of the Descriptions tab (board 96): the heading with how many
 // images are described, the one main search, Words or Meaning, the order,
 // and the four filters as menus with their values: Model, Described,
-// Folder, Show; then how many the list holds. And what the tab shows when
-// nothing is listed.
+// Folder, Show; then how many the list holds. Meaning is the search line's
+// search by meaning, and a line under the search says so (board 135). And
+// what the tab shows when nothing is listed.
 
 import type { JSX, RefObject } from "preact";
 import { useEffect, useRef } from "preact/hooks";
@@ -43,6 +44,7 @@ export function DescriptionsTop(): JSX.Element {
         <SortControl />
       </div>
       <TextModelHint away />
+      {dv.query.value.by === "meaning" ? <span class="hint">{t("descriptions.by.meaningHint")}</span> : null}
       <div class="descriptions__row">
         <ModelPicker />
         <WhenPicker />

@@ -220,7 +220,7 @@ function DescriptionMenu({ id, description: d }: DescriptionMenuProps): JSX.Elem
   );
 }
 
-/** The Description part, once the file's detail is read; nothing before, nor outside the library, whose files are never described (as Source). */
+/** The Description part, once the file's detail is read, with what it is for beside the Note (board 135); nothing before, nor outside the library, whose files are never described (as Source). */
 export function ViewerDescription({ id }: ViewerDescriptionProps): JSX.Element | null {
   const d = describing.of(id);
   if (!d || !(v.looking() || src.applies())) return null;
@@ -233,6 +233,7 @@ export function ViewerDescription({ id }: ViewerDescriptionProps): JSX.Element |
       end={<DescriptionMenu id={id} description={d} />}
     >
       <DescriptionBody id={id} description={d} />
+      <p class="hint">{t("description.hint")}</p>
       <EditDialog />
     </Disclosure>
   );

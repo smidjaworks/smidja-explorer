@@ -359,6 +359,32 @@ func (l *Library) FilesAnswered(_ context.Context, t c.TagType) ([]c.FileID, err
 	return out, nil
 }
 
+// AnsweredBy lists the tags confirmed or rejected on files not deleted
+// whose producers include the producer, by file and then tag.
+func (l *Library) AnsweredBy(_ context.Context, producer string) ([]c.TagAssignment, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []c.TagAssignment{}
+	for f, tags := range l.assigned {
+		if file := l.files[f]; file == nil || !file.DeletedAt.IsZero() {
+			continue
+		}
+		for _, a := range tags {
+			if (a.State == c.TagConfirmed || a.State == c.TagRejected) && slices.Contains(a.Producers, producer) {
+				a.Producers = slices.Clone(a.Producers)
+				out = append(out, a)
+			}
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].File != out[j].File {
+			return out[i].File < out[j].File
+		}
+		return out[i].Tag < out[j].Tag
+	})
+	return out, nil
+}
+
 // Aliases lists every alias, by text.
 func (l *Library) Aliases(_ context.Context) ([]c.Alias, error) {
 	l.mu.Lock()

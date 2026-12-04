@@ -5,11 +5,11 @@
 // under the heading, the description model's check of them (board 91);
 // each tile has its tick, a click ticks it, and the keys are Review's files'
 // (board 113, D5): the arrows move the cursor, Space ticks, Shift and an
-// arrow runs, Ctrl+A ticks all, Enter opens. The bar adds the tag to those
-// ticked; "Find images like these" comes first on it, Clear last, and each
-// picture has Find similar on its tile, in its menu and with Shift+S (board
-// 71). Escape unticks, then closes it. The only markup written here is
-// layout.
+// arrow runs, Ctrl+A ticks all, Enter opens, A confirms and R rejects. The
+// bar confirms or rejects the tag on those ticked, as Review (board 134);
+// "Find images like these" comes first on it, Clear last, and each picture
+// has Find similar on its tile, in its menu and with Shift+S (board 71).
+// Escape unticks, then closes it. The only markup written here is layout.
 
 import type { JSX } from "preact";
 import type { FileRow } from "../api";
@@ -50,6 +50,8 @@ const commands: Readonly<Record<TagMatchCommand, (event: KeyboardEvent) => boole
     tm.pickAll(true);
     return true;
   },
+  confirm: () => answerKey("confirm"),
+  reject: () => answerKey("reject"),
   open: (event) => {
     const at = tm.cursorRow();
     if (!at || event.target instanceof HTMLButtonElement) return false;
@@ -62,6 +64,13 @@ const commands: Readonly<Record<TagMatchCommand, (event: KeyboardEvent) => boole
     return rows.length > 0;
   },
 };
+
+/** A or R: the tag confirmed or rejected on those ticked, else the file under the cursor; false with none. */
+function answerKey(act: tm.Act): boolean {
+  if (tm.answerable().length === 0) return false;
+  void tm.answerTicked(act, tagName(tm.tag.value));
+  return true;
+}
 
 /** Space: the file under the cursor ticked or unticked. */
 function tickCursor(): boolean {
@@ -181,12 +190,21 @@ export interface TileProps {
   at: number;
 }
 
-/** The menu of a picture found (board 71): the first three lines, then Add the tag; on a picked file, for all picked. */
+/** The menu of a picture found (board 71): the first three lines, then Confirm and Reject the tag; on a picked file, for all picked. */
 function openMenu(e: MouseEvent, file: FileRow): void {
   e.preventDefault();
   const rows = tm.menuFiles(file);
-  const own = [{ value: "add", label: t("tagmatch.add", { name: tagName(tm.tag.value) }) }];
-  const onOwn = (): void => void tm.addTo(rows.map((r) => r.id));
+  const name = tagName(tm.tag.value);
+  const own = [
+    { value: "confirm", label: t("tagmatch.confirm", { name }) },
+    { value: "reject", label: t("tagmatch.reject", { name }) },
+  ];
+  const onOwn = (value: string): void =>
+    void tm.answer(
+      value === "reject" ? "reject" : "confirm",
+      rows.map((r) => r.id),
+      name,
+    );
   showMenu({ at: pointOf(e), rows, open: () => void showFile(file.id), own, onOwn });
 }
 
@@ -234,7 +252,7 @@ export interface PickedProps {
   name: string;
 }
 
-/** The bar while images are ticked: how many of how many, Find similar, "Add 'tag'" and Clear last (board 113, D5); else Select all. */
+/** The bar while images are ticked: how many of how many, Find similar, Confirm and Reject as Review's, and Clear last (board 134); else the hint. */
 function Picked({ name }: PickedProps): JSX.Element | null {
   const count = tm.picked.value.size;
   const total = tm.found.value?.files.length ?? 0;
@@ -242,10 +260,7 @@ function Picked({ name }: PickedProps): JSX.Element | null {
   if (count === 0) {
     return (
       <div class="tagmatch__bar">
-        <span class="hint">{t("tagmatch.pickHint")}</span>
-        <Button size="sm" variant="plain" onClick={() => tm.pickAll(true)}>
-          {t("tagmatch.pickAll")}
-        </Button>
+        <span class="hint">{t("tagmatch.pickHint", { name })}</span>
       </div>
     );
   }
@@ -258,8 +273,11 @@ function Picked({ name }: PickedProps): JSX.Element | null {
       <Button size="sm" onClick={() => void findSimilarOf(tm.pickedRows())}>
         {count > 1 ? t("action.findLikeThese") : t("action.findSimilar")}
       </Button>
-      <Button size="sm" onClick={() => void tm.addToPicked()}>
-        {t("tagmatch.add", { name })}
+      <Button size="sm" onClick={() => void tm.answerTicked("confirm", name)}>
+        {t("review.confirmTicked", { count })}
+      </Button>
+      <Button size="sm" onClick={() => void tm.answerTicked("reject", name)}>
+        {t("review.rejectTicked", { count })}
       </Button>
       <Button size="sm" variant="primary" onClick={() => tm.pickAll(false)}>
         {t("selection.clear")}

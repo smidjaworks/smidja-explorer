@@ -1,15 +1,15 @@
 // The tag manager's parts of a tag's context (board 111): its links, kept
 // in the owner's order and opened in the browser on a press (D1, D2), and
-// how it is suggested from the pictures' descriptions (D6 to D9, D13), with
-// "Find descriptions like this tag" (D12). The only markup written here is
-// layout.
+// how it is suggested from the pictures' descriptions (D6 to D9, D13);
+// board 134, D5 took "Find descriptions like this tag" away: Review by tag,
+// From descriptions, shows what they suggest. The only markup written here
+// is layout.
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import * as api from "../api";
 import { formatList, t } from "../i18n";
 import { nameOf } from "../modelnames";
-import { findDescriptionsLike } from "../tabs";
 import * as ctx from "../tagcontext";
 import * as tm from "../tagmanager";
 import { Button, Field, PropertyList, ReorderList } from "../ui";
@@ -93,7 +93,7 @@ function howRows(how: api.TagSuggestedBy): { label: string; value: string }[] {
   ];
 }
 
-/** How the tag is suggested from the descriptions, for a describing kind; and Find descriptions like this tag while the text model is in use. */
+/** How the tag is suggested from the descriptions, for a describing kind. */
 export function HowSuggested({ tag }: TagContextProps): JSX.Element | null {
   useEffect(() => void ctx.loadHow(tag.id), [tag.id, tag.name, tag.description, tag.aliases?.length]);
   const how = ctx.how.value;
@@ -102,11 +102,6 @@ export function HowSuggested({ tag }: TagContextProps): JSX.Element | null {
     <div class="tagman__counts tagman__scoring">
       <span class="tagman__note">{t("tagman.how")}</span>
       <PropertyList items={howRows(how)} />
-      {how.model === "" ? null : (
-        <Button size="sm" variant="quiet" onClick={() => findDescriptionsLike(tag)}>
-          {t("tagman.how.find")}
-        </Button>
-      )}
     </div>
   );
 }
