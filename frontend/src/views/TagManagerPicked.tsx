@@ -206,11 +206,11 @@ function MergeButton({ list, oneKind }: MergeButtonProps): JSX.Element {
   return (
     <div class="tagman__merge">
       <span class={BUTTON}>
-        <Button size="sm" disabled={blocked} onClick={() => void picks.mergePicked()}>
+        <Button size="sm" variant="primary" disabled={blocked} onClick={() => void picks.mergePicked()}>
           {label}
         </Button>
       </span>
-      <Button size="sm" variant="primary" onClick={picks.clear}>
+      <Button size="sm" onClick={picks.clear}>
         {t("selection.clear")}
       </Button>
       {oneKind ? <span class="tagman__note">{t("tagman.mergePicked.note", { count })}</span> : null}
