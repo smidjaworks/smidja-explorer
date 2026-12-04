@@ -41,6 +41,8 @@ describe("defineLanguage", () => {
       defineLanguage({ ...en, "toolbar.extra": "Extra" });
       // @ts-expect-error a value name English does not take
       defineLanguage({ ...en, "toolbar.back": "Places in {city}" });
+      // @ts-expect-error a value English names is left out
+      defineLanguage({ ...en, "files.count": { one: "A file", other: "Files" } });
       // @ts-expect-error a plural where English has a sentence
       defineLanguage({ ...en, "toolbar.back": { one: "Place", other: "Places" } });
     };
