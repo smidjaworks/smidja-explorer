@@ -10,6 +10,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/sqlitedb"
 	"reflib/internal/sqlitedb/dbcopy"
+	"reflib/internal/vectors/sqlitevec"
 )
 
 // The restore chosen in Settings or with rl restore (board 122), done by
@@ -20,8 +21,10 @@ import (
 
 // PendingRestore is the restore waiting in the data folder dir for this
 // start: the copy, or "" when none waits. A restore of a copy no longer
-// beside the library is dropped, and one cut short is finished first.
-func PendingRestore(dir, lib string) string {
+// beside the library is dropped, and the record says so, for the start to
+// tell the owner (board 122); one cut short is finished first. sessions
+// may be nil.
+func PendingRestore(dir, lib string, sessions *Sessions) string {
 	if done, err := sqlitedb.FinishRestore(lib); err != nil {
 		log.Printf("start-up: finish the restore cut short: %v", err)
 	} else if done {
@@ -38,9 +41,52 @@ func PendingRestore(dir, lib string) string {
 	if _, ok := dbcopy.Of(lib, p.Path, dbcopy.Kinds...); !ok {
 		log.Printf("start-up: the copy to restore, %s, is no longer there; the library opens as it is", p.Path)
 		clearPending(dir)
+		tellDropped(sessions, lib, p)
 		return ""
 	}
 	return p.Path
+}
+
+// tellDropped records a restore dropped because its copy is gone, with
+// when the copy was made (when it was chosen, for a name that does not
+// say), for the start to tell the owner.
+func tellDropped(sessions *Sessions, lib string, p dbcopy.Pending) {
+	if sessions == nil {
+		return
+	}
+	at := max(p.AskedMs, 1)
+	if _, made, ok := dbcopy.Parse(lib, p.Path); ok {
+		at = made.UnixMilli()
+	}
+	if err := sessions.Change(func(s *Session) { s.RestoreDroppedMs = at }); err != nil {
+		log.Printf("start-up: record the restore dropped: %v", err)
+	}
+}
+
+// keepIDsAhead raises the next file ID library.db in the data folder dir
+// hands out past every file ID thumbs.db, vectors.db and textvectors.db
+// still key rows by, after an older copy took the library's place: a file
+// added later never reads another picture's thumbnail, vector or
+// look-alike group (review 2026-12-04, A5). The rows of files the library
+// does not have go at the clean-up the start runs. A failure is logged.
+func keepIDsAhead(dir string) {
+	ctx := context.Background()
+	var floor int64
+	for _, name := range []string{thumbsFile, vectorsFile, sqlitevec.TextFileName} {
+		n, err := sqlitedb.HighestIn(ctx, filepath.Join(dir, name), "file_id")
+		if err != nil {
+			log.Printf("restore: the file IDs of %s: %v", name, err)
+			continue
+		}
+		floor = max(floor, n)
+	}
+	raised, err := sqlitedb.RaiseSequence(ctx, filepath.Join(dir, libraryFile), "files", floor)
+	switch {
+	case err != nil:
+		log.Printf("restore: raise the library's file IDs past %d: %v", floor, err)
+	case raised:
+		log.Printf("restore: the library's next file ID is past %d, the highest the files beside it use", floor)
+	}
 }
 
 // clearPending clears the restore that waited; a failure is logged.
@@ -78,6 +124,7 @@ func (s *StartupService) runRestore() {
 		return
 	}
 	log.Printf("restore: %s is the library now; the library as it was is %s", filepath.Base(now.RestorePath), kept)
+	keepIDsAhead(filepath.Dir(now.Path))
 	clearPending(filepath.Dir(now.Path))
 	c.record(func(r *Session) { *r = Session{RestoredMs: now.RestoreMs} })
 	c.now.update(func(p *api.LibraryCheck) { p.State = api.CheckPassed })
@@ -138,6 +185,9 @@ func (s *StartupService) KeepLibrary() error {
 	now, err := s.copyFailedNow()
 	if err != nil {
 		return err
+	}
+	if err := sqlitedb.CancelRestore(now.Path); err != nil {
+		return withDetail(api.APIFileSystem, api.ReasonRestoreNotWritten, "Could not put the library back as it was", err)
 	}
 	if err := dbcopy.WritePending(filepath.Dir(now.Path), dbcopy.Pending{}); err != nil {
 		return withDetail(api.APIFileSystem, api.ReasonRestoreNotWritten, "Could not cancel the restore", err)
