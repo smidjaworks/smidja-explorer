@@ -126,6 +126,17 @@ describe("merging several tags (board 74)", () => {
     expect(screen.getByRole("button", { name: "Merge 2 tags" })).toHaveProperty("disabled", true);
   });
 
+  it("keeps Merge the panel's primary button, Clear quiet and last (board 113, D4)", async () => {
+    await opened();
+    pick("rim light", "rim lite");
+    await screen.findByText(/^2 of \d+ tags selected$/);
+    const merge = screen.getByRole("button", { name: 'Merge 2 tags into "rim light"' });
+    const clear = screen.getByRole("button", { name: "Clear" });
+    expect(merge.classList.contains("ap-btn--primary")).toBe(true);
+    expect(clear.classList.contains("ap-btn--primary")).toBe(false);
+    expect(merge.compareDocumentPosition(clear) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("opens the menu of a picked row, and Escape clears the picks", async () => {
     await opened();
     pick("rim light", "rim lite");
