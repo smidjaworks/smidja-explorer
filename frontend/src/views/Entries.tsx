@@ -78,10 +78,10 @@ function indexAt(target: EventTarget | null): number {
   return box ? Number(box.dataset["index"]) : -1;
 }
 
-/** Enter opens the entry it was pressed on, else the one under the cursor; Space selects or clears it. */
+/** Enter opens the entry it was pressed on, else the one under the cursor; Space and Ctrl+Space select or clear it (board 113, D2). */
 function onKeyDown(event: KeyboardEvent): void {
-  if (event.ctrlKey || event.altKey || event.metaKey) return;
-  if (event.key === "Enter") {
+  if (event.altKey || event.metaKey) return;
+  if (event.key === "Enter" && !event.ctrlKey) {
     event.preventDefault();
     const at = indexAt(event.target);
     act.open(at >= 0 ? at : s.selection.value.cursor);
@@ -256,7 +256,7 @@ export function Entries(): JSX.Element {
         onScroll={s.scrolled}
         onRange={(drawn) => wanted(sections, drawn)}
         cursor={selection.cursor}
-        onMove={(index, event) => act.move(index, event.shiftKey)}
+        onMove={act.moveByKey}
         role={table ? "rowgroup" : "list"}
         ring
         {...(table ? {} : { "aria-label": t("files.label") })}

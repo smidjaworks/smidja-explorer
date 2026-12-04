@@ -3,7 +3,8 @@
 // heading, the one Palette at md as in the viewer's Colours (board 79); the files found, each with its palette under its name
 // and how close it is in the tooltip, no number; the banner while the
 // palette job has images left; and its states: loading, nothing alike, the
-// picture's colours not read yet, could not load.
+// picture's colours not read yet, could not load; the bar of the files
+// picked is find similar's (board 112).
 
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
@@ -14,6 +15,7 @@ import { readCoverage, readSoFar, shareText, stripOf } from "../palettes";
 import * as similar from "../similar";
 import { openQueue } from "../tabs";
 import { Banner, Palette, TabState } from "../ui";
+import { FoundBar } from "./FoundBar";
 import { FoundTiles, type TileCaption } from "./FoundTiles";
 import { TabFailed } from "./ToolTab";
 
@@ -115,6 +117,12 @@ export function PaletteBody({ tab, search, look, folder }: PaletteBodyProps): JS
           onMenu={(i, at) => similar.openMenu(tab, i, at)}
         />
       )}
+      <FoundBar
+        rows={similar.selectedFiles(tab)}
+        total={found.files.length}
+        folder={folder}
+        onClear={() => void similar.clearSelection(tab)}
+      />
     </>
   );
 }

@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{width:640}},h(A.SelectionBar,{summary:'3 selected',detail:'7.9 MB'},h(A.Button,{size:'sm'},'Add tags'),h(A.Button,{size:'sm'},'Move to'),h(A.Button,{size:'sm'},'Delete'),h(A.Button,{size:'sm',variant:'plain',icon:'close',iconOnly:true,'aria-label':'Clear selection'}))));
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{width:640}},h(A.SelectionBar,{summary:'3 of 37 selected',detail:'7.9 MB'},h(A.Button,{size:'sm'},'Find images like these'),h(A.Button,{size:'sm'},'Tags'),h(A.Button,{size:'sm'},'Add to favourites'),h(A.Button,{size:'sm'},'Copy path'),h(A.Button,{size:'sm',variant:'primary'},'Clear'))));
 })();
 </script>
 </body>

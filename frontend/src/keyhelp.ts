@@ -1,5 +1,5 @@
 // The keyboard help (design board 13): every key the app answers to, in the
-// six groups of the board and Mouse, the drags (board 104), and the search
+// groups of the board, selecting by kind of list (board 113), and Mouse, the drags (board 104), and the search
 // over them. The texts are in the catalogue, what each does under help.*
 // and its key under key.*; this module holds only their order.
 
@@ -8,7 +8,13 @@ import { signal } from "@preact/signals";
 export const groups = [
   { id: "move", rows: ["open", "up", "backForward", "address", "filter", "refresh", "pin", "openPin"] },
   { id: "tabs", rows: ["newTab", "closeTab", "stepTab", "middleClick"] },
-  { id: "select", rows: ["cursor", "groupStep", "toggle", "extend", "all", "clear"] },
+  // How each kind of list picks (ADR 0060, board 113)
+  { id: "grid", rows: ["cursor", "extend", "ctrlCursor", "groupStep", "toggle", "ctrlToggle", "all", "clear"] },
+  {
+    id: "table",
+    rows: ["tableChoose", "tableRun", "tableFocus", "tableSpace", "tableToggle", "tableAll", "tableClear"],
+  },
+  { id: "ticks", rows: ["tickCursor", "tick", "tickRun", "tickAll", "tickOpen"] },
   {
     id: "files",
     rows: [

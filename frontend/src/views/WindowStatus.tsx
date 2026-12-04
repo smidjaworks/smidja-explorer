@@ -42,7 +42,7 @@ function Counts(): JSX.Element | null {
     <>
       {folders > 0 ? <span>{t("folders.count", { count: folders })}</span> : null}
       <span>{t("files.count", { count: s.ids.value.length })}</span>
-      {selected > 0 ? <span>{t("selection.count", { count: selected })}</span> : null}
+      {selected > 0 ? <span>{t("selection.status", { count: selected })}</span> : null}
     </>
   );
 }

@@ -190,12 +190,12 @@ describe("the files that could not be processed", () => {
       return row;
     };
     fireEvent.click(await rowOf("pose.jpg"));
-    expect(screen.queryByRole("toolbar", { name: "The failed files picked" })).toBeNull();
+    expect(screen.queryByRole("toolbar", { name: "The failed files selected" })).toBeNull();
     fireEvent.click(await rowOf("scan.tif"), { ctrlKey: true });
-    const bar = screen.getByRole("toolbar", { name: "The failed files picked" });
-    expect(within(bar).getByText("2 of 2 picked")).toBeTruthy();
+    const bar = screen.getByRole("toolbar", { name: "The failed files selected" });
+    expect(within(bar).getByText("2 of 2 selected")).toBeTruthy();
     fireEvent.keyDown(await rowOf("scan.tif"), { key: "Escape" });
-    expect(screen.queryByRole("toolbar", { name: "The failed files picked" })).toBeNull();
+    expect(screen.queryByRole("toolbar", { name: "The failed files selected" })).toBeNull();
     fireEvent.click(await rowOf("pose.jpg"), { ctrlKey: true });
     fireEvent.click(await rowOf("scan.tif"), { ctrlKey: true });
     fireEvent.click(within(screen.getByRole("toolbar")).getByRole("button", { name: "Try these 2 again" }));
@@ -207,6 +207,26 @@ describe("the files that could not be processed", () => {
       ]),
     );
     expect(await screen.findByText("Every file was processed.")).toBeTruthy();
+  });
+
+  it("unpicks with Escape wherever the focus is in the tab, and the next Escape closes it (board 113, D7)", async () => {
+    const { fake, tabs } = await drawn();
+    fake.fail(rows);
+    await openFromPill(fake);
+    const grid = await screen.findByRole("grid", { name: "Could not be processed" });
+    const rowOf = async (name: string): Promise<HTMLElement> => {
+      const row = (await within(grid).findByText(name)).closest<HTMLElement>("[role=row]");
+      if (!row) throw new Error("no row");
+      return row;
+    };
+    fireEvent.click(await rowOf("pose.jpg"), { ctrlKey: true });
+    fireEvent.click(await rowOf("scan.tif"), { ctrlKey: true });
+    screen.getByRole("toolbar", { name: "The failed files selected" });
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("toolbar", { name: "The failed files selected" })).toBeNull();
+    expect(tabs.queueShown()).toBe(true);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(tabs.queueShown()).toBe(false);
   });
 
   it("acts on every picked row from the menu of a picked row (board 108)", async () => {

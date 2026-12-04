@@ -291,6 +291,9 @@ type DescriptionCounts struct {
 type DescriptionsAPI interface {
 	// List is a page of the pictures the query finds.
 	List(ctx context.Context, q DescriptionQuery, offset, limit int) (DescriptionPage, error)
+	// Files are the IDs of every picture the query finds, in the list's
+	// order: what Ctrl+A picks (board 113, D6).
+	Files(ctx context.Context, q DescriptionQuery) ([]int64, error)
 	// Counts are the heading's and the menus' counts.
 	Counts() (DescriptionCounts, error)
 	// Of is a file's description, for the side.

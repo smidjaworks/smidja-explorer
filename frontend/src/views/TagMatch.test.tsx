@@ -81,7 +81,7 @@ describe("images for a tag", () => {
     if (!tag) throw new Error("no tag");
     fake.models.matches.set(tag.id, matchesOf([201, 202].map(fileRow), [0.91, 0.84], "description", 412, 412));
     tabs.findImagesFor(tag.id);
-    fireEvent.click(await screen.findByText("Pick all"));
+    fireEvent.click(await screen.findByText("Select all"));
     const bar = screen.getByRole("toolbar", { name: /./ });
     expect(within(bar).getAllByRole("button")[0]?.textContent).toBe("Find images like these");
     await vi.waitFor(() => {
@@ -89,6 +89,37 @@ describe("images for a tag", () => {
       expect(api.findSimilar).toHaveBeenCalled();
     });
     expect(vi.mocked(api.findSimilar).mock.calls[0]?.[0].files).toEqual([201, 202]);
+  });
+
+  it("has Review's keys: the arrows move the cursor, Space ticks, Shift runs, Ctrl+A ticks all; Clear last (board 113, D5)", async () => {
+    const { fake, tabs, tagging } = await drawn();
+    const tm = await import("../tagmatch");
+    const tag = tagging.vocabulary.value[0];
+    if (!tag) throw new Error("no tag");
+    const rows = [201, 202, 203, 204].map(fileRow);
+    fake.models.matches.set(tag.id, matchesOf(rows, [0.9, 0.8, 0.7, 0.6], "description", 412, 412));
+    tabs.findImagesFor(tag.id);
+    await screen.findByText("90%");
+    const grid = screen.getByLabelText(`Images for ${tag.name}`, { selector: ".ap-vgrid" });
+    expect(within(grid).getAllByRole("checkbox")).toHaveLength(4);
+    fireEvent.keyDown(grid, { key: "ArrowRight" });
+    expect(tm.cursor.value).toBe(0);
+    await vi.waitFor(() => {
+      fireEvent.keyDown(window, { key: " " }); // once the tab listens to the keys
+      expect(tm.pickedFiles()).toEqual([201]);
+    });
+    fireEvent.keyDown(grid, { key: "ArrowRight", shiftKey: true });
+    fireEvent.keyDown(grid, { key: "ArrowRight", shiftKey: true });
+    expect(tm.cursor.value).toBe(2);
+    expect(tm.pickedFiles()).toEqual([201, 202, 203]);
+    const bar = screen.getByRole("toolbar", { name: "Images selected" });
+    expect(within(bar).getByText("3 of 4 selected")).toBeTruthy();
+    const buttons = within(bar).getAllByRole("button");
+    expect(buttons.map((b) => b.textContent)).toEqual(["Find images like these", `Add "${tag.name}"`, "Clear"]);
+    fireEvent.click(buttons[2] ?? bar);
+    expect(tm.pickedFiles()).toEqual([]);
+    fireEvent.keyDown(window, { key: "a", ctrlKey: true });
+    expect(tm.pickedFiles()).toEqual([201, 202, 203, 204]);
   });
 
   it("says when a tag has no description, and opens the description", async () => {

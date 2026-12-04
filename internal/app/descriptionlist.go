@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"math"
 	"slices"
 	"strings"
 
@@ -93,17 +94,53 @@ func (s *DescriptionsService) List(ctx context.Context, q api.DescriptionQuery, 
 	return api.DescriptionPage{Rows: rows, Total: page.Total}, storeError(err, errNotBuilt())
 }
 
+// Files are the IDs of every picture the query finds, in the list's
+// order: Ctrl+A picks them all, the rows still read as they come on
+// screen (board 113, D6).
+func (s *DescriptionsService) Files(ctx context.Context, q api.DescriptionQuery) ([]int64, error) {
+	k := s.core
+	scan := k.scanOf(q)
+	if q.Meaning && strings.TrimSpace(q.Text) != "" {
+		files, _, err := k.filesByMeaning(ctx, q, scan)
+		return conv.Plain(files), err
+	}
+	scan.Words, scan.Order = search.Parse(q.Text).Words, describedOrders[q.Sort]
+	scan.Limit = math.MaxInt32
+	page, err := k.Lib.Descriptions(ctx, scan)
+	if err != nil {
+		return nil, storeError(err, errNotBuilt())
+	}
+	return conv.Plain(page.Files), nil
+}
+
 // listByMeaning is a page of the files the text model finds the sentence
 // fits best, at most api.SentenceLimit, among those the filters keep:
 // best first, or newest first by the store's order.
 func (k *Core) listByMeaning(ctx context.Context, q api.DescriptionQuery, scan c.DescriptionScan, offset, limit int) (api.DescriptionPage, error) {
+	files, score, err := k.filesByMeaning(ctx, q, scan)
+	if err != nil {
+		return api.DescriptionPage{}, err
+	}
+	total := len(files)
+	files = files[min(offset, len(files)):min(offset+max(limit, 0), len(files))]
+	rows, err := k.descriptionRows(ctx, files, scan, nil)
+	for i := range rows {
+		rows[i].Score = score[c.FileID(rows[i].File)]
+	}
+	return api.DescriptionPage{Rows: rows, Total: total}, storeError(err, errNotBuilt())
+}
+
+// filesByMeaning are every file the text model finds the sentence fits,
+// at most api.SentenceLimit, among those the filters keep, in the list's
+// order, with each one's score.
+func (k *Core) filesByMeaning(ctx context.Context, q api.DescriptionQuery, scan c.DescriptionScan) ([]c.FileID, map[c.FileID]float64, error) {
 	src, ok := k.descriptionsSource()
 	if !ok {
-		return api.DescriptionPage{}, fail(api.APIUnavailable, api.ReasonNoEmbedder, "The text model is not in use", nil)
+		return nil, nil, fail(api.APIUnavailable, api.ReasonNoEmbedder, "The text model is not in use", nil)
 	}
 	found, err := src.Rank(ctx, strings.TrimSpace(q.Text), nil, api.SentenceLimit)
 	if err != nil {
-		return api.DescriptionPage{}, storeError(err, errNotBuilt())
+		return nil, nil, storeError(err, errNotBuilt())
 	}
 	score := make(map[c.FileID]float64, len(found))
 	scan.Only = make([]c.FileID, 0, len(found))
@@ -117,18 +154,13 @@ func (k *Core) listByMeaning(ctx context.Context, q api.DescriptionQuery, scan c
 	}
 	page, err := k.Lib.Descriptions(ctx, scan)
 	if err != nil {
-		return api.DescriptionPage{}, storeError(err, errNotBuilt())
+		return nil, nil, storeError(err, errNotBuilt())
 	}
 	files := page.Files
 	if q.Sort == api.SortBestMatch {
 		slices.SortStableFunc(files, func(a, b c.FileID) int { return cmp.Compare(score[b], score[a]) })
 	}
-	files = files[min(offset, len(files)):min(offset+max(limit, 0), len(files))]
-	rows, err := k.descriptionRows(ctx, files, scan, nil)
-	for i := range rows {
-		rows[i].Score = score[c.FileID(rows[i].File)]
-	}
-	return api.DescriptionPage{Rows: rows, Total: page.Total}, storeError(err, errNotBuilt())
+	return files, score, nil
 }
 
 // shownCaptions is what each file shows: the owner's words, else the

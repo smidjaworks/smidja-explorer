@@ -275,6 +275,22 @@ export function reviewCommandFor(press: KeyPress): ReviewCommand | undefined {
   return withoutWindows(lookup(reviewKeys, press), press, ["similar"]);
 }
 
+// ---- Images for a tag (board 27) ----
+
+/** What a key asks of Images for a tag, as of Review's files (board 113, D5): tick the file under the cursor, tick every file, open it, find similar. */
+export type TagMatchCommand = "tick" | "tickAll" | "open" | "similar";
+
+const tagMatchKeys: Readonly<Record<string, TagMatchCommand>> = {
+  " ": "tick",
+  "ctrl+a": "tickAll",
+  Enter: "open",
+  "shift+s": "similar",
+};
+
+/** The command a key asks of Images for a tag; none with the Windows key. */
+export const tagMatchCommandFor = (press: KeyPress): TagMatchCommand | undefined =>
+  withoutWindows(lookup(tagMatchKeys, press), press);
+
 // ---- the tool tabs ----
 
 /** The command, unless the Windows key is held and the command does not take it: those `refused`, or any when none are named. */
@@ -367,11 +383,13 @@ const dupesKeys: Readonly<Record<string, DupesCommand>> = {
 export const dupesCommandFor = (press: KeyPress): DupesCommand | undefined =>
   withoutWindows(lookup(dupesKeys, press), press);
 
-/** What a key asks of the look-alike groups (board 11): select all, open the file, find similar, why it is here (board 64). */
-export type LookalikesCommand = "selectAll" | "open" | "similar" | "why";
+/** What a key asks of the look-alike groups (board 11): select all, Space and Ctrl+Space pick the file under the cursor (board 113, D2), open the file, find similar, why it is here (board 64), Tags and favourites on the files picked (board 112). */
+export type LookalikesCommand = "selectAll" | "toggle" | "open" | "similar" | "why" | "tags" | "favourite";
 
 const lookalikesKeys: Readonly<Record<string, LookalikesCommand>> = {
   "ctrl+a": "selectAll",
+  " ": "toggle",
+  "ctrl+ ": "toggle",
   Enter: "open",
   "shift+Enter": "open",
   "alt+Enter": "open",
@@ -379,21 +397,27 @@ const lookalikesKeys: Readonly<Record<string, LookalikesCommand>> = {
   "shift+s": "similar",
   i: "why",
   "shift+i": "why",
+  t: "tags",
+  s: "favourite",
 };
 
 /** The command a key asks of the look-alike groups; Shift+S and I do not take the Windows key. */
 export const lookalikesCommandFor = (press: KeyPress): LookalikesCommand | undefined =>
-  withoutWindows(lookup(lookalikesKeys, press), press, ["similar", "why"]);
+  withoutWindows(lookup(lookalikesKeys, press), press, ["similar", "why", "tags", "favourite"]);
 
-/** What a key asks of a find similar tab (board 25): open the first file, select all, find again from those selected, like the palette of the first (board 80). */
-export type SimilarCommand = "open" | "selectAll" | "findAgain" | "palette";
+/** What a key asks of a find similar tab (board 25): open the first file, select all, Space and Ctrl+Space pick the file under the cursor (board 113, D2), find again from those selected, like the palette of the first (board 80), Tags and favourites on the files picked (board 112). */
+export type SimilarCommand = "open" | "selectAll" | "toggle" | "findAgain" | "palette" | "tags" | "favourite";
 
 const similarKeys: Readonly<Record<string, SimilarCommand>> = {
   Enter: "open",
   "shift+Enter": "open",
   "ctrl+a": "selectAll",
+  " ": "toggle",
+  "ctrl+ ": "toggle",
   "shift+s": "findAgain",
   "shift+c": "palette",
+  t: "tags",
+  s: "favourite",
 };
 
 /** The command a key asks of a find similar tab. */

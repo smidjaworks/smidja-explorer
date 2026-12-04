@@ -73,6 +73,21 @@ describe("date groups", () => {
     expect(s.selection.value.ranges).toEqual([]); // the cursor moves; nothing is selected
   });
 
+  it("keep Ctrl+Up and Ctrl+Down in the grid for the groups; Ctrl and Right moves the cursor, Ctrl+Space selects (board 113)", async () => {
+    const { s, view } = await started();
+    const grid = view.container.querySelector<HTMLElement>(".ap-vgrid");
+    if (!grid) throw new Error("no grid");
+    fireEvent.keyDown(grid, { key: "ArrowDown", ctrlKey: true });
+    expect(s.selection.value.cursor).toBe(2); // the first group's first file
+    fireEvent.keyDown(grid, { key: "ArrowRight", ctrlKey: true });
+    expect(s.selection.value.cursor).toBe(3);
+    expect(s.selection.value.ranges).toEqual([]);
+    fireEvent.keyDown(grid, { key: " ", ctrlKey: true });
+    expect(s.selection.value.ranges).toEqual([{ from: 3, to: 3 }]);
+    fireEvent.keyDown(grid, { key: " ", ctrlKey: true });
+    expect(s.selection.value.ranges).toEqual([]);
+  });
+
   it("go with a sort by name, and the switch with them", async () => {
     const { s } = await started();
     expect(screen.getByRole("switch", { name: "Groups" })).toBeTruthy();

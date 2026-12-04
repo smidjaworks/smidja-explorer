@@ -169,8 +169,30 @@ describe("the group", () => {
     fireEvent.keyDown(named, { key: "Escape" });
     fireEvent.contextMenu(within(grid).getByText("look12.png"));
     fireEvent.click(await screen.findByRole("menuitem", { name: /Take out of this group/ }));
-    await vi.waitFor(() => expect(api.takeOutOfGroup).toHaveBeenCalledWith(10, 12));
+    await vi.waitFor(() => expect(api.takeOutOfGroup).toHaveBeenCalledWith(10, [12]));
     await screen.findByText("Took 1 file out of the group");
+  });
+
+  it("takes the files picked out together from the bar, greyed while the named file is among them (board 112, D4)", async () => {
+    const { api } = await started([group(10, 5, 0.9)]);
+    await open();
+    const grid = await screen.findByLabelText("The files of the group");
+    expect(screen.queryByRole("button", { name: "Select all" })).toBeNull();
+    fireEvent.click(within(grid).getByText("look10.png"));
+    fireEvent.click(within(grid).getByText("look12.png"), { ctrlKey: true });
+    const bar = screen.getByRole("toolbar", { name: "Selection" });
+    expect(within(bar).getByText("2 of 5 selected")).toBeTruthy();
+    const out = within(bar).getByRole("button", { name: "Take these 2 out of the group" });
+    expect(out.hasAttribute("disabled")).toBe(true);
+    expect(out.getAttribute("title")).toBe(
+      "The file the group is named by stays in it. Leave it out of the selection.",
+    );
+    fireEvent.click(within(grid).getByText("look10.png"), { ctrlKey: true });
+    fireEvent.click(within(grid).getByText("look13.png"), { ctrlKey: true });
+    fireEvent.click(within(bar).getByRole("button", { name: "Take these 2 out of the group" }));
+    await vi.waitFor(() => expect(api.takeOutOfGroup).toHaveBeenCalledWith(10, [12, 13]));
+    expect(api.takeOutOfGroup).toHaveBeenCalledTimes(1);
+    await screen.findByText("Took 2 files out of the group");
   });
 
   it("shows copies of one picture as one tile with N copies, and opens them in Duplicates (round C)", async () => {

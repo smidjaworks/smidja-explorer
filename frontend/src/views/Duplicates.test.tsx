@@ -295,10 +295,10 @@ describe("several copies picked (board 107)", () => {
     await open();
     expect(card("aemeath.jpg").querySelector(".ap-tile--selected")).toBeNull();
     fireEvent.click(card("8841_p0.jpg"));
-    expect(screen.queryByRole("toolbar", { name: "The copies picked" })).toBeNull();
+    expect(screen.queryByRole("toolbar", { name: "The copies selected" })).toBeNull();
     fireEvent.click(card("image (14).webp"), { ctrlKey: true });
-    const bar = await screen.findByRole("toolbar", { name: "The copies picked" });
-    expect(within(bar).getByText("2 of 3 copies picked")).toBeTruthy();
+    const bar = await screen.findByRole("toolbar", { name: "The copies selected" });
+    expect(within(bar).getByText("2 of 3 copies selected")).toBeTruthy();
     expect(card("8841_p0.jpg").querySelector(".ap-tile--selected")).not.toBeNull();
     fireEvent.click(within(bar).getByRole("button", { name: "These 2 to the bin" }));
     const dialog = await screen.findByRole("dialog");
@@ -318,7 +318,7 @@ describe("several copies picked (board 107)", () => {
     const root = document.querySelector<HTMLElement>(".dupes");
     if (!root) throw new Error("no screen");
     fireEvent.keyDown(root, { key: "Escape" });
-    expect(screen.queryByRole("toolbar", { name: "The copies picked" })).toBeNull();
+    expect(screen.queryByRole("toolbar", { name: "The copies selected" })).toBeNull();
     expect(tabs.duplicatesShown()).toBe(true);
     fireEvent.keyDown(root, { key: "Escape" });
     expect(tabs.duplicatesShown()).toBe(false);

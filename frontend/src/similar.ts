@@ -358,6 +358,14 @@ export const moveTo = (tab: number, index: number, extend = false): void =>
     selection: extend ? sel.extendTo(now.selection, index) : sel.moveTo(now.selection, index),
   }));
 
+/** Space and Ctrl+Space (board 113, D2): the file under the cursor joins the selection or leaves it. */
+export function toggleCursor(tab: number): void {
+  change(tab, (now) => {
+    const at = now.selection.cursor;
+    return at >= 0 && at < countOf(now) ? { ...now, selection: sel.toggle(now.selection, at) } : now;
+  });
+}
+
 /** Ctrl+A: every file found. */
 export const selectAll = (tab: number): void =>
   change(tab, (now) => ({ ...now, selection: sel.all(now.selection, countOf(now)) }));
