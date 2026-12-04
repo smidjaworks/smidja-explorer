@@ -69,11 +69,11 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm">Not a step of this</x-import>
 </div>
 <div style="display: flex; gap: 6px; align-items: flex-start">
-<sc-for list="{{film}}" as="s" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.GridTile" height="96" tone="{{s.bg}}" state="{{s.state}}" label="{{s.role}}" title="{{s.name}}" style="flex: 0 0 {{s.w}}"></x-import></sc-for>
+<sc-for list="{{film}}" as="s" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="{{s.bg}}" state="{{s.state}}" label="{{s.role}}" title="{{s.name}}" style="flex: 0 0 {{s.w}}"></x-import></sc-for>
 </div>
 <x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="found by the names and the likeness" style="display: flex">Suggested</x-import>
 </div>
-<span style="font-size: 12px; color: var(--mute); padding: 0 4px">The viewer walks the sequence's steps alone (D3): the counter says "2 of 4 in knight", Left and Right and Up and Down go through the steps, and the film (the sequence's strip, its tiles 96 px) takes the place of the folder's strip. Its head asks the question and holds the answers: Confirm sequence, Not a sequence, Add a picture… and Not a step of this for the step shown. Back (Esc) returns to the folder with that step selected. The panel's part Sequence stays as board 117 draws it, for the order and the roles.</span>
+<span style="font-size: 12px; color: var(--mute); padding: 0 4px">The viewer walks the sequence's steps alone (D3): the counter says "2 of 4 in knight", Left and Right and Up and Down go through the steps, and the film (the sequence's strip, its tiles 72 px as the folder's) takes the place of the folder's strip. Its head asks the question and holds the answers: Confirm sequence, Not a sequence, Add a picture… and Not a step of this for the step shown. Back (Esc) returns to the folder with that step selected. The panel's part Sequence stays as board 117 draws it, for the order and the roles.</span>
 </div>
 <div style="flex: 1 1 420px; min-width: 0; box-sizing: border-box; padding: 14px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="File" summary="PNG · 1.9 MB · 1200 × 1600" style="display: block"></x-import>
@@ -99,15 +99,15 @@ body{margin:0}
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Add a picture…</span>
 <div style="display: flex; justify-content: center; padding: 12px; border-radius: 8px; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Dialog" title="Add pictures to knight" confirm="Add 2 pictures" cancel="Cancel" width="{{dialogWidth}}" style="display: block"><div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px"><sc-for list="{{pick}}" as="t" hint-placeholder-count="12"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.bg}}" state="{{t.state}}" title="{{t.title}}" style="display: block"></x-import></sc-for></div></x-import></div>
-<span style="color: var(--mute)">The other pictures of the sequence's folder, by name, as tiles (D4). A click picks one, another click leaves it; Ctrl and Shift as in the grid. The button counts what is picked and adds them at the end, as one step of undo; the order is then dragged in the part. Nothing to pick: the grid's empty state, "No other pictures in this folder".</span>
+<span style="color: var(--mute)">The other pictures of the sequence's folder, by name, as tiles (D4). A click picks one, another click leaves it. The button counts what is picked and adds them at the end, as one step of undo; the order is then dragged in the part. Nothing to pick: the grid's empty state, "No other pictures in this folder".</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Answers, each one step of undo</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Sequence knight confirmed</x-import></div>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">knight is not a sequence. It will not be suggested again.</x-import></div>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">knight_lines.png left knight</x-import></div>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">2 pictures added to knight</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Took a picture out of the sequence knight</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Added 2 pictures to the sequence knight</x-import></div>
 <span style="color: var(--mute)">Confirm: the film stays open, its heading "Sequence: knight" and no Suggested (D6). Not a sequence: the viewer goes back to the folder. Not a step of this: the next step is shown; with one step left, the sequence goes and the viewer goes back.</span>
 </div>
 
@@ -128,7 +128,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Czech, the longest</span>
 <div style="width: 244px"><sc-for list="{{workCs}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" style="display: block"></x-import></sc-for></div>
-<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Potvrdit sekvenci</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Není to sekvence</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="plus">Přidat obrázek…</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Nepatří sem</x-import></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Potvrdit sekvenci</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Není sekvence</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="plus">Přidat obrázek…</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Není krokem této sekvence</x-import></div>
 <span style="color: var(--mute)">"Možná jde o sekvenci" fits the sidebar's 244 px with a count; a long sequence name is cut with an ellipsis and given whole in the tooltip. The film's buttons wrap under its heading when narrow.</span>
 </div>
 
@@ -163,7 +163,7 @@ renderVals() {
 const work = [
   { icon: 'tag', label: 'To review', count: '38' },
   { icon: 'images', label: 'Duplicates', count: '6' },
-  { icon: 'layers', label: 'This might be a sequence', count: '2', title: 'Pictures in Armor that look like the steps of one drawing' },
+  { icon: 'film', label: 'This might be a sequence', count: '2', title: 'Pictures in Armor that look like the steps of one drawing' },
   { label: 'knight', count: '4', level: 1, current: true, title: 'knight: 4 pictures' },
   { label: '22222222', count: '5', level: 1, title: '22222222: 5 pictures' },
 ];
@@ -226,7 +226,7 @@ const workNone = [
   { icon: 'images', label: 'Duplicates', count: '6' },
 ];
 const workCs = [
-  { icon: 'layers', label: 'Možná jde o sekvenci', count: '12' },
+  { icon: 'film', label: 'Možná jde o sekvenci', count: '12' },
   { label: 'rytíř_v_zbroji_s_dlouhým_jménem', count: '4', level: 1 },
   { label: '22222222', count: '5', level: 1 },
 ];
