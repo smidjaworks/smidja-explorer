@@ -41,7 +41,7 @@ export function describe(order: readonly SortBy[]): string {
 /** The names of the two ways a key runs, named after what it sorts: A to Z, newest first, largest first. */
 function wayNames(key: SortKey): { up: WayKey; down: WayKey } {
   if (key === "created" || key === "modified") return { up: "sort.way.oldest", down: "sort.way.newest" };
-  if (key === "size") return { up: "sort.way.smallest", down: "sort.way.largest" };
+  if (key === "size" || key === "pixels") return { up: "sort.way.smallest", down: "sort.way.largest" };
   return { up: "sort.way.az", down: "sort.way.za" };
 }
 

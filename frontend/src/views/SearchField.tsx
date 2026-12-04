@@ -2,7 +2,8 @@
 // the text typed, the error for a name the library lacks, and while a tag
 // term or plain text is typed the list under it: the tags, the text, and
 // the text as a sentence (board 73); while color: is typed, the recent
-// colours and the way to the picker (board 78); last, while words are
+// colours and the way to the picker (board 78); while a size key is
+// typed, its values and the way to the popover (board 114); last, while words are
 // typed, "Search in the descriptions" (board 96). Escape empties it and
 // leaves it.
 
@@ -12,7 +13,8 @@ import { listsCollection } from "../filter";
 import { formatNumber, t } from "../i18n";
 import * as outside from "../outside";
 import * as field from "../searchfield";
-import type { SearchTerm, Suggestion } from "../searchterms";
+import type { SearchTerm, SizeTyping, Suggestion } from "../searchterms";
+import { isPixelKey, readSize } from "../sizes";
 import { asSentence, chipVariant, lastToken } from "../searchterms";
 import * as ask from "../describeask";
 import * as s from "../state";
@@ -47,8 +49,8 @@ function TermChip({ term }: TermChipProps): JSX.Element {
   );
 }
 
-/** What a line of the list stands for: a tag offered, by its place in the list, the text as it is, the text as a sentence, a recent colour, or the picker. */
-type Line = number | "text" | "sentence" | "descriptions" | "pick" | `#${string}`;
+/** What a line of the list stands for: a tag offered, by its place in the list, the text as it is, the text as a sentence, a recent colour, the picker, a size's value, or the size popover. */
+type Line = number | "text" | "sentence" | "descriptions" | "pick" | "pickSize" | `#${string}` | `size:${string}`;
 
 /** A line for a tag: as it would be typed, with its kind or the other name that found it, and how many files carry it. */
 function suggestionLine(sug: Suggestion, at: number): MenuEntry<Line> {
@@ -104,10 +106,37 @@ function colourLines(recent: readonly string[]): MenuEntry<Line>[] {
   ];
 }
 
-/** A line of the list picked: a tag, a sentence, a recent colour, the picker, or the text as typed. */
-function chooseLine(line: Line, found: readonly Suggestion[]): void {
+/** What a value offered after a size key means, in words: "At least 1,920", "Wider than tall"; none for most ratios. */
+function sizeHint(typing: SizeTyping, value: string): string | undefined {
+  if (typing.key === "orientation") {
+    if (value === "landscape" || value === "portrait" || value === "square") return t(`size.hint.${value}`);
+    return undefined;
+  }
+  if (typing.key === "ratio") return value === "1:1" ? t("size.hint.ratioSquare") : undefined;
+  const read = readSize(typing.key, value);
+  if (read?.form === "atLeast") return t("size.hint.atLeast", { n: Number(read.from) });
+  return read?.form === "under" ? t("size.hint.under", { n: Number(read.from) }) : undefined;
+}
+
+/** The list while a size key is typed (board 114): its values as they would be typed; then "Pick a size…" after a key of pixels, the text as typed after the others. */
+function sizeLines(typing: SizeTyping, text: string): MenuEntry<Line>[] {
+  const valueLine = (value: string): MenuEntry<Line> => {
+    const hint = sizeHint(typing, value);
+    const label = `${typing.negated ? "-" : ""}${typing.key}:${value}`;
+    return { value: `size:${value}`, label, ...(hint === undefined ? {} : { hint }) };
+  };
+  const last: MenuEntry<Line> = isPixelKey(typing.key)
+    ? { value: "pickSize", label: t("size.suggest.pick") }
+    : { value: "text", label: t("search.suggest.text", { text: lastToken(text) }), hint: t("search.suggest.enter") };
+  return [...typing.choices.map(valueLine), ...(typing.choices.length > 0 ? ["-" as const] : []), last];
+}
+
+/** A line of the list picked: a tag, a sentence, a recent colour, the picker, a size's value or its popover, or the text as typed. */
+function chooseLine(line: Line, found: readonly Suggestion[], typing: SizeTyping | undefined): void {
   const sug = typeof line === "number" ? found[line] : undefined;
-  if (sug) field.pickSuggestion(sug);
+  if (typeof line === "string" && line.startsWith("size:") && typing) field.pickSize(typing, line.slice(5));
+  else if (line === "pickSize") field.openSizePicker();
+  else if (sug) field.pickSuggestion(sug);
   else if (line === "sentence") field.pickSentence();
   else if (line === "descriptions") openDescriptions(s.filter.value.text.trim());
   else if (line === "pick") field.openColourPicker();
@@ -145,7 +174,7 @@ function onPaste(event: ClipboardEvent): void {
 /** The error under the field, in a library folder, while the search names something the library lacks or a sentence no model reads; else the hint of a long sentence. Outside the library, a color: typed is an error: palettes are kept for library files only. */
 function belowOf(library: boolean): { error?: string; hint?: string } {
   if (!library) {
-    const error = field.colourOutside();
+    const error = field.libraryOnlyError();
     return error === undefined ? {} : { error };
   }
   const error = field.unknownText(s.searched.value.search);
@@ -168,27 +197,40 @@ export interface SuggestMenuProps {
   onDone: () => void;
 }
 
-/** The list under the field while a tag term, plain text or a colour is typed; a line chosen goes back to the field, the picker aside. */
+/** The list's name and lines: the size's while a size key is typed, the colours' while color: is, else the tags' and the text's. */
+function listOf(
+  sizing: SizeTyping | undefined,
+  recent: readonly string[] | undefined,
+  found: readonly Suggestion[],
+  sentence: boolean,
+): { label: string; items: MenuEntry<Line>[] } {
+  const text = s.filter.value.text;
+  if (sizing) {
+    const label = t(sizing.key === "orientation" ? "size.suggest.orientations" : "size.suggest.label");
+    return { label, items: sizeLines(sizing, text) };
+  }
+  if (recent !== undefined) return { label: t("colour.suggest.label"), items: colourLines(recent) };
+  return { label: t("search.suggest.label"), items: lines(found, text, sentence) };
+}
+
+/** The list under the field while a tag term, plain text, a colour or a size key is typed; a line chosen goes back to the field, the pickers aside. */
 function SuggestMenu({ box, typing, onDone }: SuggestMenuProps): JSX.Element | null {
   const foot = useFoot(box);
   const found = field.suggestions();
+  const sizing = typing ? field.sizeSuggestions() : undefined;
   const recent = typing ? field.colourSuggestions() : undefined;
   const sentence = typing && field.offersSentence();
   const input = (): HTMLInputElement | null => box.current?.querySelector("input") ?? null;
-  if (recent === undefined && found.length === 0 && !sentence) return null;
+  if (sizing === undefined && recent === undefined && found.length === 0 && !sentence) return null;
   const choose = (line: Line): void => {
-    chooseLine(line, found);
+    chooseLine(line, found, sizing);
     onDone();
-    if (line !== "pick") input()?.focus();
+    if (line !== "pick" && line !== "pickSize") input()?.focus();
   };
+  const list = listOf(sizing, recent, found, sentence);
   return (
     <Floating at={foot.at} width={foot.width} onClose={onDone} passThrough>
-      <Menu
-        aria-label={t(recent === undefined ? "search.suggest.label" : "colour.suggest.label")}
-        items={recent === undefined ? lines(found, s.filter.value.text, sentence) : colourLines(recent)}
-        onSelect={choose}
-        onClose={() => input()?.focus()}
-      />
+      <Menu aria-label={list.label} items={list.items} onSelect={choose} onClose={() => input()?.focus()} />
     </Floating>
   );
 }

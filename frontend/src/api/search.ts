@@ -2,11 +2,17 @@
 // Only the files of this folder talk to Go (ADR 0019).
 
 import { SearchIndex as SearchIndexEvent } from "../../bindings/events";
-import type { RowMatch as RowMatchDTO, SearchIndex, SentenceState } from "../../bindings/reflib/internal/api/models";
+import type {
+  BadSize,
+  RowMatch as RowMatchDTO,
+  SearchIndex,
+  SentenceState,
+  SizeState,
+} from "../../bindings/reflib/internal/api/models";
 import * as LibraryService from "../../bindings/reflib/internal/app/libraryservice";
 import { on } from "./internal";
 
-export type { SearchIndex };
+export type { BadSize, SearchIndex, SizeState };
 
 /** A source of a sentence's estimates: the pictures, by the image similarity model, or their descriptions, by the text model (board 86). */
 export type FitSource = "image" | "caption";
@@ -34,6 +40,10 @@ export interface SearchState {
   unknownKinds: string[];
   /** color: values that are not hex codes, as typed. */
   unknownColours: string[];
+  /** Size terms whose value cannot be read, each with its code: "size", "ratio" or "orientation" (board 114). */
+  unknownSizes: BadSize[];
+  /** A search by a picture's size: asked, and what it left out (board 114). */
+  size: SizeState;
   sentence: Sentence;
 }
 /** No sentence asked for, and none can be. */
@@ -57,6 +67,8 @@ export const notSearched: SearchState = {
   unknownBatches: [],
   unknownKinds: [],
   unknownColours: [],
+  unknownSizes: [],
+  size: { asked: false, unknown: 0, unread: 0, others: 0 },
   sentence: noSentence,
 };
 /** Where a row matched the words: the field, as a code; a short excerpt, with text cut before or after it; the words in it by UTF-16 offsets. */

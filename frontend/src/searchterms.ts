@@ -5,17 +5,21 @@
 // whole text; the UI only cuts a finished term off the typed text, shows it
 // as a chip and writes it back in the syntax. A tag term becomes a chip
 // only when the vocabulary has the tag: a name no tag has stays in the
-// text, where Go names it back and the field shows the error.
+// text, where Go names it back and the field shows the error. A size term
+// (width:, height:, long:, ratio:, orientation:; board 114) becomes a chip
+// only when Go can read its value.
 
 import type { Tag } from "./api";
+import { isSizeKey, readSize, sizeChoices, SIZE_KEYS, type SizeKey } from "./sizes";
 
 /** The keys that make a chip; a colour (color:, colour: the same, ADR 0057) is kept as "color". */
-export type TermKey = "tag" | "artist" | "character" | "series" | "medium" | "site" | "batch" | "like" | "color";
+export type TermKey =
+  "tag" | "artist" | "character" | "series" | "medium" | "site" | "batch" | "like" | "color" | SizeKey;
 /** The keys of a tag; the other three name its kind. */
 export type TagKey = Extract<TermKey, "tag" | "artist" | "character" | "series">;
 
 const tagKeys: readonly TagKey[] = ["tag", "artist", "character", "series"];
-const termKeys: readonly TermKey[] = [...tagKeys, "medium", "site", "batch", "like", "color"];
+const termKeys: readonly TermKey[] = [...tagKeys, "medium", "site", "batch", "like", "color", ...SIZE_KEYS];
 
 /** A key as typed, as the chips keep it: colour: is color:. */
 const keyOf = (typed: string): string => (typed === "colour" ? "color" : typed);
@@ -139,10 +143,10 @@ export interface PartialTerm {
 
 const TERM = /^(-?)([a-z]+):("?)([^"]*)("?)$/i;
 
-/** A minus may stand before a tag, a medium or a colour, not before a site or a batch. */
-const takesMinus = (key: TermKey): boolean => isTagKey(key) || key === "medium" || key === "color";
+/** A minus may stand before a tag, a medium, a colour or a size, not before a site or a batch. */
+const takesMinus = (key: TermKey): boolean => isTagKey(key) || key === "medium" || key === "color" || isSizeKey(key);
 
-/** A piece of text read as a term of a chip key; undefined for any other. A minus counts only before a tag, a medium or a colour. */
+/** A piece of text read as a term of a chip key; undefined for any other. A minus counts only before a tag, a medium, a colour or a size. */
 export function readTerm(token: string): PartialTerm | undefined {
   const m = TERM.exec(token);
   if (!m) return undefined;
@@ -191,6 +195,7 @@ export function complete(text: string, vocabulary: readonly Tag[], space: boolea
   if (read.key === "color") return colourChips(read, body.slice(0, start));
   if (isTagKey(read.key) && tagsNamed(read.key, read.value, vocabulary).length === 0) return undefined;
   if (read.key === "medium" && !mediumKnown(read.value, vocabulary)) return undefined;
+  if (isSizeKey(read.key) && readSize(read.key, read.value) === undefined) return undefined;
   const term: SearchTerm = { key: read.key, value: read.value.trim(), negated: read.negated };
   return { term, text: body.slice(0, start) };
 }
@@ -225,7 +230,7 @@ export const removeTerm = (terms: readonly SearchTerm[], term: SearchTerm): Sear
 export const namesSource = (terms: readonly SearchTerm[]): boolean =>
   terms.some((t) => t.key === "site" || t.key === "batch");
 
-/** How a chip looks: crossed out for a tag, a medium or a colour the files must not have. */
+/** How a chip looks: crossed out for a tag, a medium, a colour or a size the files must not have. */
 export const chipVariant = (term: SearchTerm): "filter" | "excluded" => (term.negated ? "excluded" : "filter");
 
 /** The name a tag chip shows: the tag's own, when the vocabulary has it; else the name typed, `_` as a space. */
@@ -304,3 +309,31 @@ export function pickColour(text: string, hex: string): Completed {
   const read = readTerm(text.slice(start));
   return { term: colourTerm(hex, read?.negated ?? false), text: text.slice(0, start) };
 }
+
+/** A size key being typed and what is typed after it (board 114): the list offers its values; undefined for any other text. */
+export interface SizeTyping {
+  key: SizeKey;
+  negated: boolean;
+  choices: readonly string[];
+}
+
+/** The size key the last piece of the text is a term of, with the values the list offers for what is typed after it; undefined for any other text. */
+export function typingSize(text: string): SizeTyping | undefined {
+  const read = readTerm(lastToken(text));
+  if (!read || !isSizeKey(read.key) || read.quoted) return undefined;
+  return { key: read.key, negated: read.negated, choices: sizeChoices(read.key, read.value) };
+}
+
+/** The text and chip after a value is picked from the list while a size key is typed: the piece being typed goes, the term comes as a chip with its minus. */
+export function pickSize(text: string, key: SizeKey, value: string): Completed {
+  const start = lastTokenStart(text);
+  const read = readTerm(text.slice(start));
+  return { term: { key, value, negated: read?.negated ?? false }, text: text.slice(0, start) };
+}
+
+/** The text holds a size term, finished or being typed. */
+export const typesSize = (text: string): boolean =>
+  text.split(/\s+/).some((piece) => {
+    const key = readTerm(piece)?.key;
+    return key !== undefined && isSizeKey(key);
+  });

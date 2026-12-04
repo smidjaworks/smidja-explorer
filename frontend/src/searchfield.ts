@@ -10,6 +10,8 @@ import { listsCollection, searching, type Filter } from "./filter";
 import { t } from "./i18n";
 import * as scope from "./scope";
 import * as terms from "./searchterms";
+import { isSizeKey } from "./sizes";
+import * as sizes from "./sizesearch";
 import { termName } from "./medium";
 import * as src from "./sources";
 import * as s from "./state";
@@ -77,6 +79,23 @@ export function openColourPicker(): void {
   colours.open();
 }
 
+/** The size key being typed and the values the list offers for it (board 114); undefined while none is typed, or outside the library. */
+export const sizeSuggestions = (): terms.SizeTyping | undefined =>
+  inLibrary() ? terms.typingSize(s.filter.value.text) : undefined;
+
+/** A value picked from the list while a size key is typed: the piece being typed goes, the term comes as a chip. */
+export function pickSize(typing: terms.SizeTyping, value: string): void {
+  const f = s.filter.value;
+  s.changeFilter(withTerm(f, terms.pickSize(f.text, typing.key, value)));
+}
+
+/** "Pick a size…" in the list: the size key being typed goes, and the popover opens under its button. */
+export function openSizePicker(): void {
+  const text = s.filter.value.text;
+  s.setFilterText(text.slice(0, terms.lastTokenStart(text)));
+  sizes.open();
+}
+
 /** The recent colours the color: being typed may be meant as; undefined while no color: is typed, or outside the library. */
 export const colourSuggestions = (): string[] | undefined =>
   inLibrary() ? terms.suggestColours(s.filter.value.text, colours.recent()) : undefined;
@@ -123,6 +142,7 @@ export function chipName(term: terms.SearchTerm): string {
   if (term.key === "site") return src.siteNamed(term.value);
   if (term.key === "medium") return termName(term.value);
   if (term.key === "color") return t("search.chip.colour", { hex: term.value });
+  if (isSizeKey(term.key)) return sizes.chipName(term.key, term.value);
   return terms.tagChipName(term, tagging.vocabulary.value);
 }
 
@@ -136,12 +156,24 @@ export function unknownText(search: api.SearchState): string | undefined {
   const kind = search.unknownKinds[0];
   if (kind !== undefined) return t("search.unknown.kind", { name: kind });
   const colour = search.unknownColours[0];
-  return colour === undefined ? undefined : t("search.unknown.colour", { name: colour });
+  if (colour !== undefined) return t("search.unknown.colour", { name: colour });
+  return badSizeText(search.unknownSizes[0]);
 }
 
-/** The error under the field outside the library while a color: is typed: palettes are kept for library files only (board 78). */
-export const colourOutside = (): string | undefined =>
-  terms.typesColour(s.filter.value.text) ? t("colour.libraryOnly") : undefined;
+/** The error of a size term Go could not read, by its code; a code this UI does not know reads as a size. */
+function badSizeText(bad: api.BadSize | undefined): string | undefined {
+  if (bad === undefined) return undefined;
+  if (bad.code === "ratio") return t("size.unknown.ratio", { name: bad.value });
+  if (bad.code === "orientation") return t("size.unknown.orientation", { name: bad.value });
+  return t("size.unknown.size", { name: bad.value });
+}
+
+/** The error under the field outside the library while a color: or a size term is typed: palettes and sizes are searched in library files only (boards 78, 114). */
+export function libraryOnlyError(): string | undefined {
+  const text = s.filter.value.text;
+  if (terms.typesColour(text)) return t("colour.libraryOnly");
+  return terms.typesSize(text) ? t("size.libraryOnly") : undefined;
+}
 
 /** The hint under the field while the sentence is longer than the model reads. */
 export const sentenceHint = (search: api.SearchState): string | undefined =>
@@ -159,11 +191,16 @@ export function foundText(search: api.SearchState, count: number, folder: string
   return t(where === "folder" ? "search.found.folder" : "search.found.below", { count, folder });
 }
 
-/** The title of the empty state of a search, named after where it looked; of a colour search, naming the colours (board 78). */
+/** What a size search left out, for the strip: how many files with no known size; undefined when none or no size is searched (board 114). */
+export const leftOutText = (search: api.SearchState): string | undefined =>
+  search.size.asked && search.size.unknown > 0 ? t("size.leftOut", { count: search.size.unknown }) : undefined;
+
+/** The title of the empty state of a search, named after where it looked; of a colour search, naming the colours (board 78); of a size search, "No pictures of this size" (board 114). */
 export function emptyTitle(search: api.SearchState, folder: string): string {
   const where = usedScope(search);
   const count = colours.picked().length;
   if (search.colours && count > 0) return t(`colour.empty.${where}`, { count, folder });
+  if (search.size.asked) return t(`size.empty.${where}`, { folder });
   if (where === "library") return t("search.empty.library");
   return t(where === "folder" ? "search.empty.folder" : "search.empty.below", { folder });
 }
