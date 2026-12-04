@@ -48,19 +48,8 @@ func systemReach(plat contracts.Platform) reach {
 
 // dataFolder is the data folder the app uses, found as the app finds it.
 func dataFolder(plat contracts.Platform) (string, error) {
-	dir := os.Getenv("REFLIB_DATA")
-	if dir == "" {
-		var err error
-		if dir, err = plat.DataDir(); err != nil {
-			return "", fmt.Errorf("find the data folder: %w", err)
-		}
-	} else if abs, err := filepath.Abs(dir); err == nil {
-		dir = abs
-	}
-	if data, err := os.ReadFile(filepath.Join(dir, instance.BootstrapName)); err == nil {
-		return instance.FolderIn(data, dir), nil
-	}
-	return dir, nil // no bootstrap file: the default folder is the one
+	f, err := instance.FindFolders(plat.DataDir, os.ReadFile)
+	return f.Data, err
 }
 
 // connect opens the app's channel, starting the app in the tray when no
