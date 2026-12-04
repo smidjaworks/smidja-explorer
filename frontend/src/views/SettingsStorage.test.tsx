@@ -89,7 +89,7 @@ describe("Settings, storage", () => {
       within(rowOf("Data folder", "Thumbnails, normal size")).getByRole("button", { name: "Clean up now" }),
     );
     await vi.waitFor(() => expect(api.cleanUpThumbs).toHaveBeenCalled());
-    fireEvent.click(within(rowOf("Data folder", "File log")).getByRole("button", { name: "Show in folder" }));
+    fireEvent.click(within(rowOf("Data folder", "File log")).getByRole("button", { name: "Show in Explorer" }));
     await vi.waitFor(() => expect(api.revealFileLog).toHaveBeenCalled());
     fireEvent.click(screen.getByRole("button", { name: "Open the models folder" }));
     await vi.waitFor(() => expect(api.revealModelsFolder).toHaveBeenCalled());

@@ -74,7 +74,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">An open view, changed</span>
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" value="armor* backlit" style="display: block"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">tag:armor</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="excluded" removable="{{yes}}">tag:sketch</x-import></x-import>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--raised)"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,And below,Whole library" default-value="Whole library"></x-import><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">214</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="margin-left: auto">Save changes</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Save as a new view</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--raised)"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,With subfolders,Whole library" default-value="Whole library"></x-import><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">214</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="margin-left: auto">Save changes</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Save as a new view</x-import></div>
 <span style="color: var(--mute)">The strip of board 37. While the open tab is a view and its search, scope or sort differs from what is saved, the two buttons show; otherwise "Save as a view". The tab's title is the view's name.</span>
 </div>
 
@@ -133,8 +133,8 @@ const collections = [
 const views = [
   { label: 'Backlit armour', count: '214', muted: false, note: '', title: 'tag:armor -tag:sketch armor* backlit · whole library' },
   { label: 'Untagged this month', count: '1,930', muted: false, note: '', title: 'Not tagged yet, added this month · whole library' },
-  { label: 'Pixiv, not reviewed', count: '612', muted: false, note: '', title: 'site:pixiv, to review · Refs and below' },
-  { label: 'Sketchbook hands', count: '', muted: true, note: 'Not found', title: 'E:\\Scans\\Sketchbook 2019 and below' },
+  { label: 'Pixiv, not reviewed', count: '612', muted: false, note: '', title: 'site:pixiv, to review · Refs and its subfolders' },
+  { label: 'Sketchbook hands', count: '', muted: true, note: 'Not found', title: 'E:\\Scans\\Sketchbook 2019 and its subfolders' },
 ];
 const tiles = [
   { bg: '#6b7f93', state: 'default', name: 'coat_back_01.jpg', reason: '' },

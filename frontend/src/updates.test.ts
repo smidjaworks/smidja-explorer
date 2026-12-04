@@ -1,8 +1,19 @@
 // The Updates row in words, and what the found and ready states offer (board 120).
 
 import { describe, expect, it, vi } from "vitest";
+import * as api from "./api";
 import { updateStatusOf } from "./test/fakeApi";
-import { downloadFailedText, failedInstallText, failedText, offered, rowText } from "./updates";
+import {
+  downloadFailedText,
+  failedInstallText,
+  failedText,
+  offered,
+  read,
+  refused,
+  rowText,
+  start,
+  status,
+} from "./updates";
 import { t } from "./i18n";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
@@ -66,5 +77,30 @@ describe("failedInstallText", () => {
     expect(failedInstallText({ from: "0.1.0", reason: "" })).toBe(
       t("updates.failedInstall.body", { version: "0.1.0" }),
     );
+  });
+
+  it("drops a status older than the one shown", async () => {
+    let answer: (st: api.UpdateStatus) => void = () => undefined;
+    let send: (st: api.UpdateStatus) => void = () => undefined;
+    vi.mocked(api.updateStatus).mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    vi.mocked(api.onUpdatesChanged).mockImplementationOnce((fn) => {
+      send = fn;
+      return () => undefined;
+    });
+    const stop = start();
+    send(updateStatusOf({ rev: 2, checking: true }));
+    answer(updateStatusOf({ rev: 1 }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(status.value?.rev).toBe(2);
+    expect(status.value?.checking).toBe(true);
+    stop();
+  });
+
+  it("shows a failed read of the status, and lets it go once a read works", async () => {
+    vi.mocked(api.updateStatus).mockRejectedValueOnce(new Error("no answer"));
+    expect(await read()).toBeNull();
+    expect(refused.value).not.toBeNull();
+    expect(await read()).not.toBeNull();
+    expect(refused.value).toBeNull();
   });
 });

@@ -70,7 +70,11 @@ export interface MissingActionsProps {
 function MissingActions({ total }: MissingActionsProps): JSX.Element {
   const chosen = missing.chosen.value.size;
   return (
-    <SelectionBar summary={t("missing.chosen", { count: chosen, total })} aria-label={t("missing.label")}>
+    <SelectionBar
+      moreLabel={t("selection.more")}
+      summary={t("missing.chosen", { count: chosen, total })}
+      aria-label={t("missing.label")}
+    >
       <Button size="sm" onClick={missing.chooseAll}>
         {t("missing.chooseAll", { count: total })}
       </Button>

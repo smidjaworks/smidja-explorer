@@ -31,7 +31,7 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
 
 <x-import component-from-global-scope="AtelierPaper.Card" title="Description model" note="Qwen3.5-2B · model server" style="display: block">
-<x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="a batch of 4 · for D:\Refs\Armor and below, which you asked for" style="display: flex">Describing</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="a batch of 4 · for D:\Refs\Armor and its subfolders, which you asked for" style="display: flex">Describing</x-import>
 <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 54px)); grid-template-rows: 54px; height: 54px; gap: 2px; overflow: hidden"><sc-for list="{{descNow}}" as="t" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1 / 1" tone="{{t.tone}}" state="{{t.state}}" title="{{t.tip}}" style="display: block"></x-import></sc-for></div>
 <span style="color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">knight_02.png and 3 more, the first sent 2.4 s ago.</span>
 </x-import>

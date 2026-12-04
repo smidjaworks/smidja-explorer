@@ -528,7 +528,13 @@ export interface SelectionBarProps {
   detail?: string;
   /** Names the toolbar. Default Selection. */
   'aria-label'?: string;
-  /** Buttons for what can be done with the selection. */
+  /** The More button's words; the buttons that do not fit go into it, at the bar's end. */
+  moreLabel?: string;
+  /** For a still board: how many buttons before the last are drawn moved into More. The app measures. */
+  overflow?: number;
+  /** For a still board: More's menu drawn open. */
+  moreOpen?: boolean;
+  /** Buttons for what can be done with the selection; the last (Clear) always stays. */
   children?: ReactNode;
 }
 export declare function SelectionBar(props: SelectionBarProps): JSX.Element;

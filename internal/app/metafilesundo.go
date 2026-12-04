@@ -2,7 +2,10 @@ package app
 
 import (
 	"context"
+	"crypto/md5"
+	"encoding/hex"
 	"errors"
+	"io"
 	"io/fs"
 	"log"
 	"path/filepath"
@@ -55,16 +58,34 @@ func (k *Core) unwriteMeta(ctx context.Context, paths []c.PathChange) (api.UndoR
 }
 
 // asWritten says whether the file at path is as the app last wrote it, by
-// its record: a file another program changed since is left. A file an
+// the MD5 its record keeps: a file another program changed since is left,
+// even one of the same size changed within the same second. A file an
 // undo wrote back is the app's too, so the time the step recorded is not
 // asked for.
 func (k *Core) asWritten(ctx context.Context, path string, recs map[string]c.WrittenFile) string {
 	rec, ok := recs[c.PathKey(path)]
 	e, err := k.Files.Stat(ctx, path)
-	if !ok || err != nil || e.Dir || e.Link || e.Size != rec.Size || !e.Changed.Equal(rec.Modified) {
+	if !ok || err != nil || e.Dir || e.Link || e.Size != rec.Size {
+		return api.UndoFileChanged
+	}
+	if sum, err := k.fileMD5(ctx, path); err != nil || !strings.EqualFold(sum, rec.MD5) {
 		return api.UndoFileChanged
 	}
 	return ""
+}
+
+// fileMD5 reads a file through the gateway and gives its MD5.
+func (k *Core) fileMD5(ctx context.Context, path string) (string, error) {
+	f, err := k.Files.Open(ctx, path)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	h := md5.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
 // putBackOwn writes back what each file written again held, while it is

@@ -33,6 +33,7 @@ export function FoundBar({ rows, total, folder, onClear, children }: FoundBarPro
       summary={t("selection.count", { count: rows.length, total })}
       aria-label={t("selection.label")}
       files={files}
+      rows={rows}
       onFindSimilar={() => void findSimilarOf(rows, folder)}
       onReveal={one ? () => void s.revealFile(one.id) : undefined}
       onCopyPath={() => void picked.copyPaths(files)}

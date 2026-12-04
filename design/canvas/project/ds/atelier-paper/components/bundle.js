@@ -802,11 +802,21 @@
       p.action ? h(Button, { size: 'sm', variant: p.primary ? 'primary' : 'quiet', onClick: p.onAction }, p.action) : null);
   }
 
+  // The buttons that do not fit go, in order, into More at the bar's end; the last (Clear) always stays.
+  // The app measures the room (ResizeObserver); a board says how many moved with `overflow`.
   function SelectionBar(p) {
+    var kids = React.Children.toArray(p.children);
+    var n = Math.min(Number(p.overflow) || 0, Math.max(kids.length - 1, 0));
+    var cut = kids.length - 1 - n;
+    var over = n > 0 ? kids.slice(cut, kids.length - 1) : [];
+    var more = n > 0 ? h('span', { className: 'ap-selbar__more' }, h(MenuButton, {
+      label: p.moreLabel || 'More', size: 'sm', variant: 'plain', align: 'end', defaultOpen: !!p.moreOpen, onSelect: function () {},
+      items: over.map(function (k, i) { return { value: i, label: String(k.props && k.props.children), disabled: !!(k.props && k.props.disabled), hint: (k.props && k.props.title) || undefined }; })
+    })) : null;
     return h('div', { className: cx('ap-selbar', p.className), role: 'toolbar', 'aria-label': p['aria-label'] || 'Selection' },
       h('span', { className: 'ap-selbar__summary' }, p.summary),
       p.detail ? h('span', { className: 'ap-mono' }, p.detail) : null,
-      h('span', { className: 'ap-selbar__actions' }, p.children));
+      h('span', { className: 'ap-selbar__actions' }, n > 0 ? kids.slice(0, cut) : kids.slice(0, -1), kids.slice(-1), more));
   }
 
   // What just happened, in one line, with at most two actions (Undo, Show the result) and a close button.

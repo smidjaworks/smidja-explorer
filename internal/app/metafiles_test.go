@@ -292,3 +292,31 @@ func TestTwoSequencesOfOneNameGetAFileEach(t *testing.T) {
 		}
 	}
 }
+
+// A file another program changed after the writing, to the same size and
+// within the same second, is not the app's to undo: undo reads its MD5,
+// not its size and time (review 2026-12-04, B16).
+func TestUndoLeavesAFileChangedToTheSameSizeAndTime(t *testing.T) {
+	r := newMetaRig(t)
+	first := r.write(t, api.MetadataScope{Dir: int64(r.sub0)}, every)
+	if first.Written != 9 {
+		t.Fatalf("the writing: %+v", first)
+	}
+	path := filepath.Join(r.root, filepath.FromSlash(r.rels[0]+c.AppMetaSuffix))
+	info, err := os.Stat(path)
+	must(t, err)
+	data := r.read(t, r.rels[0]+c.AppMetaSuffix)
+	changed := append([]byte{}, data...)
+	changed[len(changed)-2] ^= 1
+	must(t, os.WriteFile(path, changed, 0o644))
+	must(t, os.Chtimes(path, info.ModTime(), info.ModTime()))
+	must(t, writeSetting(tctx, r.core.Lib, keyAllowDelete, true))
+	res, err := NewUndoService(r.core).Undo()
+	must(t, err)
+	if len(res.Left) != 1 || res.Left[0].Path != path || res.Done != 8 {
+		t.Fatalf("undo: %+v", res)
+	}
+	if got, err := os.ReadFile(path); err != nil || string(got) != string(changed) {
+		t.Fatalf("the changed file went: %v", err)
+	}
+}

@@ -97,6 +97,7 @@ func (sh *shell) shutdown() {
 
 func (sh *shell) shutdownOnce() {
 	sh.quitting.Store(true)
+	sh.core.Updates.Ending() // the work an install at the end waits for, before it stops
 	sh.savePlace()
 	began := time.Now()
 	if within(shutdownLimit, sh.stop) {

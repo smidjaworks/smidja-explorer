@@ -14,7 +14,7 @@ import { RefusedBanner } from "./RefusedBanner";
 /** The part at the top of About and diagnostics. */
 export function UpdatesPart(): JSX.Element | null {
   const st = up.status.value;
-  if (!st) return null;
+  if (!st) return <UnreadPart />;
   return (
     <div class="settings__part updates">
       <Heading level={2} title={t("updates.title")} />
@@ -25,6 +25,18 @@ export function UpdatesPart(): JSX.Element | null {
       {st.on ? <EveryRow every={st.every === "day" ? "day" : "ask"} /> : null}
       {st.on ? <span class="hint">{t("updates.agree")}</span> : null}
       <OutcomeBanner st={st} />
+    </div>
+  );
+}
+
+/** The part while the status could not be read: why, so the part never goes missing without a word. */
+function UnreadPart(): JSX.Element | null {
+  const error = up.refused.value;
+  if (!error) return null;
+  return (
+    <div class="settings__part updates">
+      <Heading level={2} title={t("updates.title")} />
+      <RefusedBanner error={error} onDismiss={up.dismiss} />
     </div>
   );
 }

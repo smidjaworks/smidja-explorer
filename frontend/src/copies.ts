@@ -37,6 +37,11 @@ export function watch(): () => void {
   return off;
 }
 
+/** Reads the copies again after a missed event; an older answer than the one shown is dropped. */
+export function reread(): void {
+  api.libraryCopies().then(take, s.complain);
+}
+
 /** The interval as the setting offers it. */
 export const interval = (c: api.LibraryCopies | null): Interval => intervals.find((i) => i === c?.every) ?? "day";
 

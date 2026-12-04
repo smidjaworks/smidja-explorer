@@ -46,7 +46,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" title="3. The results: the browser's grid, best fit first" style="display: block">Agreed 2026-12-02, round 4d. The search stays where every search is: the browser, with board 37's scope strip and sort. With a sentence, Best match is how well each picture fits it, and the badge says so. Built 2026-12-02: internal/meaning, the image-space source and the reciprocal rank fusion joiner (ADR 0059), and internal/app/sentence.go.</x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 10px; background: var(--raised)">
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,And below,Whole library" default-value="Whole library" aria-label="Where to search"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,With subfolders,Whole library" default-value="Whole library" aria-label="Where to search"></x-import>
 <span style="color: var(--mute)">The 200 that fit best, of 131,960 images read in the library</span>
 <div style="display: flex; align-items: center; gap: 4px; margin-left: auto"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Best match,Added,Changed,Name,Size" value="Best match" aria-label="Sort by"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain">More</x-import></div>
 </div>

@@ -105,7 +105,7 @@ function dataAction(it: StorageItem): Cell {
     case "vectors":
       return it.held ? "" : action(t("storage.action.cleanUp"), storage.cleanUp);
     case "file_log":
-      return action(t("storage.action.showFileLog"), storage.showFileLog);
+      return action(t("action.reveal"), storage.showFileLog);
     case "app_log":
       return action(t("action.openLogFolder"), storage.openLogFolder);
     case "scheduled":

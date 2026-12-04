@@ -36,7 +36,7 @@ body{margin:0}
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.MenuButton" label="Model" value="Qwen3.5-2B" items="{{modelItems}}" style="display: flex"></x-import>
 <x-import component-from-global-scope="AtelierPaper.MenuButton" label="Described" value="Any time" items="{{whenItems}}" style="display: flex"></x-import>
-<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Folder" value="D:\Refs and below" mono="{{yes}}" items="{{folderItems}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Folder" value="D:\Refs and its subfolders" mono="{{yes}}" items="{{folderItems}}" style="display: flex"></x-import>
 <x-import component-from-global-scope="AtelierPaper.MenuButton" label="Show" value="Described" items="{{stateItems}}" style="display: flex"></x-import>
 <span style="margin-left: auto; color: var(--mute)">214 descriptions with "torn" and "banner"</span>
 </div>
@@ -164,7 +164,7 @@ const descMenu = mk('MenuButton', { variant: 'plain', size: 'xs', iconOnly: true
 const editText = 'A knight in red lacquered armour on a hill at dusk, a torn banner of House Varn behind him. My study for the chapter 3 cover.';
 const modelItems = [{ label: 'All models' }, { label: 'Qwen3.5-2B', checked: true }, { label: 'Earlier: Qwen3-VL-2B' }, { label: 'Edited by you' }];
 const whenItems = [{ label: 'Any time', checked: true }, { label: 'Today' }, { label: 'The last 7 days' }, { label: 'The last 30 days' }];
-const folderItems = [{ label: 'All library folders' }, { label: 'D:\\Refs and below', checked: true }, { label: 'D:\\Refs\\Armor and below' }, '-', { label: 'Choose a folder…' }];
+const folderItems = [{ label: 'All library folders' }, { label: 'D:\\Refs and its subfolders', checked: true }, { label: 'D:\\Refs\\Armor and its subfolders' }, '-', { label: 'Choose a folder…' }];
 const stateItems = [{ label: 'Described', checked: true }, { label: 'By an earlier model' }, { label: 'Could not be described' }, { label: 'Not described yet' }];
 const colsShort = [col('pic', '', { width: '40px' }), col('name', 'Name'), col('desc', 'Description', { width: 'minmax(0, 2fr)' })];
 const noRows = [];

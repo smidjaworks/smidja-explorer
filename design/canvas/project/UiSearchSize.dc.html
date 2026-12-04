@@ -42,7 +42,7 @@ body{margin:0}
 </div>
 
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 10px; background: var(--panel)">
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,And below,Whole library" default-value="And below" aria-label="Where to search"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,With subfolders,Whole library" default-value="With subfolders" aria-label="Where to search"></x-import>
 <span style="color: var(--mute)">86 files match in Environments and the folders below it<span style="margin-left: 12px">12 with no known size are left out</span></span>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" style="margin-left: auto">Search the whole library: 412</x-import>
 </div>
@@ -107,7 +107,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Nothing has the size; sizes not known yet</span>
-<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="dimensions" title="No pictures of this size in Environments and below" action="Clear the sizes" style="display: block">412 files here, none of the sizes searched.</x-import>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="dimensions" title="No pictures of this size in Environments and its subfolders" action="Clear the sizes" style="display: block">412 files here, none of the sizes searched.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Banner" style="display: block">The size of 3,212 files is not known yet: they are read in the background, and left out of a size search until then.</x-import>
 <span style="color: var(--mute)">The banner shows while the backlog still reads files of the scope, as the colour search's does. The strip counts the files with no known size left out, in its own words (D6).</span>
 </div>
@@ -244,7 +244,7 @@ const rules = [
   { n: '8', text: 'Several size terms all apply; two of the same key make a range: width:>=1000 width:<2000 is width:1000..1999.' },
   { n: '9', text: 'A minus excludes: -width:<1000 keeps the files at least 1,000 wide whose width is known.' },
   { n: '10', text: 'A bad value stops the search with its own error under the field, as a tag no one has; a key the syntax does not know stays a word, as today (http:).' },
-  { n: '11', text: 'Size terms search where words search: the open folder and below, or the strip\'s choice; with a site or a batch, the library. Library folders only.' },
+  { n: '11', text: 'Size terms search where words search: the open folder and its subfolders, or the strip\'s choice; with a site or a batch, the library. Library folders only.' },
   { n: '12', text: 'Size terms alone, with no words, keep the folder\'s order; Best match is offered only while words are searched (board 37, rule 7).' },
   { n: '13', text: 'A saved view keeps its size terms with the rest of the line; MCP\'s search and rl find read the same syntax (phase 7).' },
   { n: '14', text: 'The keyboard help\'s search group and board 37\'s table list the size lines.' },

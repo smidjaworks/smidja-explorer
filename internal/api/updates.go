@@ -62,6 +62,7 @@ const ReasonUpdatesOff = "updates_off"
 // UpdateStatus is everything About, the dialogs and the status bar show of
 // updates.
 type UpdateStatus struct {
+	Rev
 	// On says the build names an address and a key; off, nothing is ever
 	// asked (D12).
 	On bool `json:"on"`

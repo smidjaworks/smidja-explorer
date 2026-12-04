@@ -113,7 +113,7 @@ describe("what the search says", () => {
     const { foundText } = await import("./searchfield");
     const sentence = { ...state().sentence, ready: true, asked: true, images: 696, read: 696 };
     expect(foundText(state({ sentence }), 200, "lib")).toBe(
-      "The 200 that fit best, of 696 images read in lib and below",
+      "The 200 that fit best, of 696 images read in lib and its subfolders",
     );
     expect(foundText(state({ sentence: { ...sentence, images: 0, read: 0 }, unknownTags: ["zzqq"] }), 0, "lib")).toBe(
       "0 files match in lib and the folders below it",
@@ -122,7 +122,7 @@ describe("what the search says", () => {
 
   it("titles the empty state after where the search looked", async () => {
     const { emptyTitle } = await import("./searchfield");
-    expect(emptyTitle(state(), "Armor")).toBe("Nothing matches in Armor and below");
+    expect(emptyTitle(state(), "Armor")).toBe("Nothing matches in Armor and its subfolders");
     expect(emptyTitle(state({ scope: "library" }), "Armor")).toBe("Nothing matches in the library");
   });
 });

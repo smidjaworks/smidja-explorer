@@ -35,6 +35,7 @@ import {
   type PropertyItem,
   type TableColumn,
 } from "../ui";
+import { shownTagName } from "../shipped";
 
 /** Copy, result. The header and every row share them. */
 /** The copy and what became of it; nothing sorts, the group's order. */
@@ -229,6 +230,7 @@ function PickedBar({ group }: PickedBarProps): JSX.Element | null {
   const size = picked.reduce((sum, c) => sum + c.row.size, 0);
   return (
     <SelectionBar
+      moreLabel={t("selection.more")}
       summary={t("dupes.pick.summary", { count, total: group.copies.length })}
       detail={formatSize(size)}
       aria-label={t("dupes.pick.label")}
@@ -370,7 +372,7 @@ function Gets({ group }: GetsProps): JSX.Element | null {
   const going = dupes.goes(group);
   if (!kept || going.length === 0 || !allowDelete()) return null;
   const g = dupes.gains(group);
-  const tagNames = g.tags.map((id) => tagById(id)?.name ?? "").filter((n) => n !== "");
+  const tagNames = g.tags.flatMap((id) => tagById(id) ?? []).map(shownTagName);
   const notes = formatList(g.notes.map((note) => t("dupes.note", { note })));
   const items: PropertyItem[] = [
     {

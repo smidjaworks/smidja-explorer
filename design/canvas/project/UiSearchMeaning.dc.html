@@ -40,7 +40,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" title="1. The grid: the best estimate on the badge, both sources under the name" style="display: block">The sentence is read by the image similarity model against the pictures and by the text model against the descriptions; the two rankings are joined by reciprocal rank fusion, so a file found by one only still counts. The badge keeps board 73's meaning: the best of the two estimates. Under the name, each source that found it, with its own estimate.</x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 10px; background: var(--raised)">
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,And below,Whole library" default-value="Whole library" aria-label="Where to search"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,With subfolders,Whole library" default-value="Whole library" aria-label="Where to search"></x-import>
 <span style="color: var(--mute)">The 200 that fit best, by the pictures and their descriptions, of 148,212 images</span>
 </div>
 <x-import component-from-global-scope="AtelierPaper.Banner" style="display: block">Descriptions are made for 12,040 of 148,212 images so far; the others are found by the picture alone.</x-import>

@@ -62,6 +62,10 @@ func (u *Updates) Download() error {
 		u.mu.Unlock()
 		return nil
 	}
+	if u.closed {
+		u.mu.Unlock()
+		return nil
+	}
 	rel := u.rel
 	ctx, cancel := context.WithCancelCause(context.Background())
 	u.cancel = cancel
@@ -69,7 +73,7 @@ func (u *Updates) Download() error {
 	u.mu.Unlock()
 	u.line(rel).Start(0)
 	u.changed()
-	go u.fetch(ctx, rel)
+	u.work.Go(func(context.Context) { u.fetch(ctx, rel) })
 	return nil
 }
 
@@ -83,27 +87,27 @@ func (u *Updates) line(rel update.Release) *JobLine {
 
 // fetch downloads and checks the installer, and says how it ended.
 func (u *Updates) fetch(ctx context.Context, rel update.Release) {
-	path, err := u.download(ctx, rel)
-	u.downloaded(ctx, rel, path, err)
+	path, sum, err := u.download(ctx, rel)
+	u.downloaded(ctx, rel, path, sum, err)
 }
 
 // download is the check of the list, the room, and the installer itself.
-func (u *Updates) download(ctx context.Context, rel update.Release) (string, error) {
+func (u *Updates) download(ctx context.Context, rel update.Release) (path, sum string, err error) {
 	want, err := u.listed(ctx, rel)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
-	path := updateFilePath(u.cfg.DataDir, rel.Installer.Name)
+	path = updateFilePath(u.cfg.DataDir, rel.Installer.Name)
 	if err := u.room(path, rel.Installer.Size); err != nil {
-		return "", err
+		return "", "", err
 	}
 	u.setDownload(func(d *api.UpdateDownload) { d.State = api.UpdateDownloading })
 	f := models.File{Name: rel.Installer.Name, URL: rel.Installer.URL, Size: rel.Installer.Size, SHA256: want}
 	err = models.FetchFile(ctx, u.cfg.Client, f, path, func(done int64) { u.progress(rel, done) })
 	if want, got, ok := models.WrongHash(err); ok {
-		return "", &checkError{expected: want, got: got}
+		return "", "", &checkError{expected: want, got: got}
 	}
-	return path, err
+	return path, want, err
 }
 
 // listed reads SHA256SUMS and its signature, checks the signature with the
@@ -162,13 +166,13 @@ func (u *Updates) setDownload(change func(d *api.UpdateDownload)) {
 }
 
 // downloaded records how the download ended.
-func (u *Updates) downloaded(ctx context.Context, rel update.Release, path string, err error) {
+func (u *Updates) downloaded(ctx context.Context, rel update.Release, path, sum string, err error) {
 	cause := context.Cause(ctx)
 	switch {
 	case err == nil:
 		u.recordSent(context.Background(), api.SentUpdateDownload, rel.Installer.URL, rel.Installer.Name)
 		u.mu.Lock()
-		u.ready = path
+		u.ready, u.sum = path, sum
 		u.mu.Unlock()
 		u.setDownload(func(d *api.UpdateDownload) {
 			*d = api.UpdateDownload{State: api.UpdateReady, Done: d.Total, Total: d.Total}

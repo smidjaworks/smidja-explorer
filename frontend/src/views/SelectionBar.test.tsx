@@ -1,0 +1,48 @@
+// The bar of the files picked offers what the menu offers on them (review
+// 2026-12-04, D27): Find similar only with images among them, Suggest tags
+// while an image similarity model is in use, and Make a sequence named as
+// the menu names it.
+
+import { render, screen } from "@testing-library/preact";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fileRow } from "../test/fakeApi";
+import * as scoring from "../tagscoring";
+import { FilesBar } from "./SelectionActions";
+
+vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
+
+/** The bar over these files, its buttons' names. */
+function barOver(ids: readonly number[], sequence = false): string[] {
+  render(
+    <FilesBar
+      summary=""
+      aria-label="Selection"
+      files={ids}
+      rows={ids.map(fileRow)}
+      onFindSimilar={() => undefined}
+      onMakeSequence={sequence ? () => undefined : undefined}
+      onCopyPath={() => undefined}
+      onClear={() => undefined}
+    />,
+  );
+  return screen.getAllByRole("button").map((b) => b.textContent ?? "");
+}
+
+describe("the selection bar", () => {
+  afterEach(() => (scoring.state.value = null));
+
+  it("offers Find similar only with an image among the files, as the menu", () => {
+    expect(barOver([301])).not.toContain("Find similar");
+    expect(barOver([101])).toContain("Find similar");
+  });
+
+  it("offers Suggest tags while an image similarity model is in use", () => {
+    expect(barOver([101])).not.toContain("Suggest tags");
+    scoring.state.value = { embedder: "siglip", minExamples: 3, tags: [] };
+    expect(barOver([101])).toContain("Suggest tags");
+  });
+
+  it("names Make a sequence as the menu does", () => {
+    expect(barOver([101, 102], true)).toContain("Make a sequence of 2");
+  });
+});

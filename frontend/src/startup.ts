@@ -112,14 +112,23 @@ export const copiesOffered = signal<readonly api.LibraryCopy[] | null>(null);
 /** The copy chosen among them: its path. */
 export const copyChosen = signal("");
 
-/** Lists the other copies a restore can go back to, the newest chosen. */
+/** The copies that failed their check at this start: never offered again. */
+const failedCopies = new Set<string>();
+
+/** Lists the other copies a restore can go back to, the newest chosen: not the one that just failed, nor one that failed before. */
 export async function chooseAnother(): Promise<void> {
+  const failedNow = checking.value?.restorePath ?? "";
+  if (failedNow !== "") failedCopies.add(failedNow);
   await steps.run(async () => {
-    const all = await api.startupRestoreCopies();
-    copyChosen.value = all.find((c) => c.path !== checking.value?.restorePath)?.path ?? "";
-    copiesOffered.value = all;
+    const others = otherCopies(await api.startupRestoreCopies(), failedCopies);
+    copyChosen.value = others[0]?.path ?? "";
+    copiesOffered.value = others;
   });
 }
+
+/** The copies but those that failed their check. */
+export const otherCopies = (all: readonly api.LibraryCopy[], failed: ReadonlySet<string>): readonly api.LibraryCopy[] =>
+  all.filter((c) => !failed.has(c.path));
 
 /** Checks the chosen copy and puts it in place; the window follows the check again. */
 export async function restoreFrom(): Promise<void> {

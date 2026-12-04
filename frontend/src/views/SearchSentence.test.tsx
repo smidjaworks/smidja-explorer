@@ -69,7 +69,9 @@ describe("the list's last line", () => {
     await vi.waitFor(() => expect(s.filter.value.terms.map((t) => t.key)).toEqual(["like"]));
     expect(await screen.findByText("97%")).toBeTruthy();
     expect(screen.getByText("8%")).toBeTruthy();
-    expect(await screen.findByText("The 3 that fit best, of 3 images read in Pictures and below")).toBeTruthy();
+    expect(
+      await screen.findByText("The 3 that fit best, of 3 images read in Pictures and its subfolders"),
+    ).toBeTruthy();
   });
 
   it("disables the line without the model, and a typed sentence is an error with the way to Models", async () => {

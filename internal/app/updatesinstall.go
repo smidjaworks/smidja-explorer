@@ -65,9 +65,24 @@ func (u *Updates) InstallAtQuit(on bool) error {
 	return nil
 }
 
+// Ending notes the work running as the app begins to end, before its
+// parts stop: an install at the end waits for it (rule 7) whether it was
+// Restart and install or Install at quit.
+func (u *Updates) Ending() {
+	if u == nil || u.cfg.Busy == nil {
+		return
+	}
+	held := u.cfg.Busy()
+	u.mu.Lock()
+	u.held = held
+	u.mu.Unlock()
+}
+
 // AtEnd is the installer the shell starts as the app ends, after Restart
 // and install or at a quit Install at quit was chosen for; update.json is
-// written first, for the next start to say how it went.
+// written first, for the next start to say how it went. None while work
+// the install waits for was running as the app began to end, nor when
+// the file no longer has the SHA-256 the signed list gave it.
 func (u *Updates) AtEnd() (program string, args []string, ok bool) {
 	if u == nil {
 		return "", nil, false
@@ -75,6 +90,14 @@ func (u *Updates) AtEnd() (program string, args []string, ok bool) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	if u.ready == "" || (!u.run && !u.st.AtQuit) {
+		return "", nil, false
+	}
+	if len(u.held) > 0 {
+		log.Printf("updates: not installing at this end: %v was running", u.held)
+		return "", nil, false
+	}
+	if err := checkInstaller(u.ready, u.sum); err != nil {
+		log.Printf("updates: not installing %s: %v", u.ready, err)
 		return "", nil, false
 	}
 	p := pendingUpdate{From: u.cfg.Version, To: u.rel.Version, File: u.ready, Notes: u.rel.Notes, StartedMs: u.cfg.Now().UnixMilli()}

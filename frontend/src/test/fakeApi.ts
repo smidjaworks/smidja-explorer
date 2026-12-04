@@ -2209,6 +2209,7 @@ export function controlsOf(mocked: object): Controls {
 /** The app's updates as a build without an address reports them: off, nothing found. */
 export function updateStatusOf(s: Partial<UpdateStatus> = {}): UpdateStatus {
   return {
+    rev: 0,
     on: false,
     portable: false,
     version: "0.1.0",

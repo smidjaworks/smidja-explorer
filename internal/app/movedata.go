@@ -7,11 +7,13 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"reflib/internal/api"
 	"reflib/internal/datafiles"
 	"reflib/internal/sqlitedb"
+	"reflib/internal/sqlitedb/dbcopy"
 
 	c "reflib/internal/contracts"
 	"reflib/internal/ownfiles"
@@ -44,7 +46,7 @@ func (s *AppService) ChooseDataFolder(title string) (api.MoveTarget, error) {
 		return api.MoveTarget{}, nil
 	}
 	path = c.CleanDirPath(path)
-	need := databaseBytes(s.core.DataDir)
+	need := movedBytes(s.core.DataDir)
 	if err := s.core.checkMoveTarget(path, need); err != nil {
 		return api.MoveTarget{}, err
 	}
@@ -58,7 +60,7 @@ func (s *AppService) MoveDataFolder(path string) error {
 		return errPathNotFull()
 	}
 	path = c.CleanDirPath(path)
-	if err := s.core.checkMoveTarget(path, databaseBytes(s.core.DataDir)); err != nil {
+	if err := s.core.checkMoveTarget(path, movedBytes(s.core.DataDir)); err != nil {
 		return err
 	}
 	err := s.core.changeFolder(func(now *DataFolder) error {
@@ -180,22 +182,75 @@ func MoveReason(err error) string {
 	return api.MoveCopyFailed
 }
 
-// CopyDataFolder copies the databases of from into to and checks every
-// copy. When a copy fails or does not pass its check, every copy made is
-// renamed with failedSuffix, so that to holds no library, and nothing is
-// deleted. Nothing in from is changed. progress is called as the copy goes.
+// CopyDataFolder copies the databases of from into to, with the library's
+// copies, and checks every database; then a restore waiting in from waits
+// in to, for the copy there. When a copy fails or does not pass its check,
+// every copy made is renamed with failedSuffix, so that to holds no
+// library, and nothing is deleted. Nothing in from is changed. progress is
+// called as the copy goes.
 func CopyDataFolder(ctx context.Context, from, to string, progress func(api.MoveProgress)) error {
-	files := databaseFiles(from)
+	files := movedFiles(from)
 	err := copyAll(from, to, files, progress)
 	if err != nil {
 		err = &moveError{api.MoveCopyFailed, err}
 	} else if err = checkAll(ctx, to, files, progress); err != nil {
 		err = &moveError{api.MoveCheckFailed, err}
+	} else if err = carryRestore(from, to, files); err != nil {
+		err = &moveError{api.MoveCopyFailed, err}
 	}
 	if err != nil {
 		setAside(to, files)
 	}
 	return err
+}
+
+// copyKinds are the library's copies a move carries with the databases:
+// those Settings › Library copies lists and a restore can choose.
+var copyKinds = []datafiles.Kind{datafiles.UpdateCopy, datafiles.Scheduled, datafiles.BeforeRestore}
+
+// movedFiles are the files a move copies: the databases with their
+// journals, and the library's finished copies, by internal/datafiles' list.
+func movedFiles(dir string) []dbFile {
+	files := databaseFiles(dir)
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return files
+	}
+	for _, e := range entries {
+		name := e.Name()
+		if !slices.Contains(copyKinds, datafiles.Of(name)) || strings.HasSuffix(strings.ToLower(name), ".tmp") {
+			continue
+		}
+		if info, err := e.Info(); err == nil && info.Mode().IsRegular() {
+			files = append(files, dbFile{name: name, size: info.Size()})
+		}
+	}
+	return files
+}
+
+// movedBytes adds up the files a move copies.
+func movedBytes(dir string) int64 {
+	var total int64
+	for _, f := range movedFiles(dir) {
+		total += f.size
+	}
+	return total
+}
+
+// carryRestore writes in to the restore waiting in from, its path made the
+// copy's in to; a restore of a copy that was not carried is not.
+func carryRestore(from, to string, files []dbFile) error {
+	p, err := dbcopy.ReadPending(from)
+	if err != nil || !p.Waiting() {
+		return err
+	}
+	name := filepath.Base(p.Path)
+	if c.PathKey(filepath.Dir(p.Path)) != c.PathKey(from) || !slices.ContainsFunc(files, func(f dbFile) bool { return strings.EqualFold(f.name, name) }) {
+		log.Printf("data folder: the restore of %s does not move with the folder", p.Path)
+		return nil
+	}
+	p.Path = filepath.Join(to, name)
+	return dbcopy.WritePending(to, p)
 }
 
 // copyAll copies the files one by one, counting the bytes for progress.

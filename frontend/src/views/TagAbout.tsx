@@ -16,12 +16,13 @@ import { kindName } from "./kindText";
 /** The width the popover takes. */
 const WIDTH = 340;
 
-/** The line under the title: the kind, the files, the other names. */
+/** The line under the title: the kind, the files, the other names, as one sentence of the catalogue. */
 function factsOf(tag: api.Tag): string {
-  const parts = [kindName(tag.type), t("tags.about.files", { count: tag.count })];
+  const kind = kindName(tag.type);
   const others = tag.aliases ?? [];
-  if (others.length > 0) parts.push(t("tags.about.also", { names: formatList(others) }));
-  return parts.join(" · ");
+  return others.length > 0
+    ? t("tags.about.factsAlso", { kind, count: tag.count, names: formatList(others) })
+    : t("tags.about.facts", { kind, count: tag.count });
 }
 
 export interface AboutLinksProps {

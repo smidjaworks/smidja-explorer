@@ -25,9 +25,13 @@ import (
 // silently. Every method may be called on nil, which does nothing.
 type Updates struct {
 	cfg UpdatesConfig
-	// base ends the daily check when the app ends.
-	base     context.Context
-	stopBase context.CancelFunc
+	// work runs the download and the daily check; Close waits for them, so
+	// neither writes to the library once it closes.
+	work group
+	// revs numbers the statuses sent, so the UI drops an older one.
+	revs sequence
+	// sentMu keeps two writers of the sent list from losing an entry.
+	sentMu sync.Mutex
 
 	mu       sync.Mutex
 	st       api.UpdateStatus
@@ -35,7 +39,9 @@ type Updates struct {
 	tried    time.Time      // the last check, whatever came of it
 	cancel   context.CancelCauseFunc
 	ready    string // the checked installer's path
+	sum      string // its SHA-256, from the signed list
 	run      bool   // Restart and install was agreed: run it at the end
+	held     []string
 	timer    *time.Timer
 	closed   bool
 	lastSent time.Time // of the download's progress
@@ -93,7 +99,6 @@ func NewUpdates(cfg UpdatesConfig) *Updates {
 		cfg.Every = updateEvery
 	}
 	u := &Updates{cfg: cfg}
-	u.base, u.stopBase = context.WithCancel(context.Background())
 	u.st = api.UpdateStatus{
 		On: cfg.Source != nil, Portable: cfg.Portable, Version: cfg.Version, Every: api.UpdateWhenAsked, Holds: []string{},
 	}
@@ -140,11 +145,17 @@ func (u *Updates) Load(ctx context.Context) error {
 	return nil
 }
 
-// Status is the updates as the UI shows them.
+// Status is the updates as the UI shows them, with the revision of the
+// last status sent.
 func (u *Updates) Status() api.UpdateStatus {
 	if u == nil {
 		return api.UpdateStatus{Every: api.UpdateWhenAsked, Holds: []string{}}
 	}
+	return u.status(u.revs.last())
+}
+
+// status is Status with its revision.
+func (u *Updates) status(rev api.Rev) api.UpdateStatus {
 	holds := []string{}
 	if u.cfg.Busy != nil {
 		holds = append(holds, u.cfg.Busy()...)
@@ -152,7 +163,7 @@ func (u *Updates) Status() api.UpdateStatus {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	st := u.st
-	st.Holds = holds
+	st.Rev, st.Holds = rev, holds
 	if st.Found != nil {
 		found := *st.Found
 		st.Found = &found
@@ -162,9 +173,7 @@ func (u *Updates) Status() api.UpdateStatus {
 
 // changed sends the status to the UI.
 func (u *Updates) changed() {
-	if u.cfg.Emit != nil {
-		u.cfg.Emit(api.EvUpdatesChanged, u.Status())
-	}
+	u.revs.send(u.cfg.Emit, api.EvUpdatesChanged, func(rev api.Rev) (any, bool) { return u.status(rev), true })
 }
 
 // Check asks for the newest release. asked says the owner pressed Check

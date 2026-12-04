@@ -45,13 +45,14 @@ export interface Asking {
 /** The dialog; null while none is open. */
 export const asking = signal<Asking | null>(null);
 
-/** Reads the plan of the scope open; an answer for a scope no longer open is dropped. */
+/** Reads the plan of the scope open; an answer or a failure for a scope no longer open is dropped. */
 async function plan(scope: api.MetadataScope): Promise<void> {
   try {
     const got = await api.metadataPlan(scope);
     const now = asking.value;
     if (now?.scope === scope) asking.value = { ...now, plan: got };
   } catch (err: unknown) {
+    if (asking.value?.scope !== scope) return; // a dialog opened since is not closed by an earlier one's failure
     asking.value = null;
     s.complain(err);
   }
