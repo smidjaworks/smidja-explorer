@@ -65,7 +65,7 @@ export function followCheck(): () => void {
   void api.startupBeginCheck();
   return poll(api.startupCheckProgress, (p) => (checking.value = p), {
     every: MOVE_POLL_MS,
-    last: (p) => p.state === "damaged" || p.state === "updating",
+    last: (p) => p.state === "damaged" || p.state === "updating" || p.state === "copy_failed",
   });
 }
 
@@ -103,6 +103,38 @@ export function checkPercent(check: api.LibraryCheck | null): number {
   if (!check) return 0;
   if (check.state !== "checking") return 100;
   return check.total > 0 ? Math.min(100, (check.done / check.total) * 100) : 0;
+}
+
+/** Each new round of the check: a restore from another copy follows the check again (board 122). */
+export const round = signal(0);
+/** The copies offered after the chosen one failed its check, newest first; null until asked for. */
+export const copiesOffered = signal<readonly api.LibraryCopy[] | null>(null);
+/** The copy chosen among them: its path. */
+export const copyChosen = signal("");
+
+/** Lists the other copies a restore can go back to, the newest chosen. */
+export async function chooseAnother(): Promise<void> {
+  await steps.run(async () => {
+    const all = await api.startupRestoreCopies();
+    copyChosen.value = all.find((c) => c.path !== checking.value?.restorePath)?.path ?? "";
+    copiesOffered.value = all;
+  });
+}
+
+/** Checks the chosen copy and puts it in place; the window follows the check again. */
+export async function restoreFrom(): Promise<void> {
+  const path = copyChosen.value;
+  if (path === "") return;
+  await steps.run(async () => {
+    await api.startupRestoreFrom(path);
+    copiesOffered.value = null;
+    round.value += 1;
+  });
+}
+
+/** Drops the restore and opens the library as it was; the app starts again. */
+export async function keepLibrary(): Promise<void> {
+  await steps.run(api.startupKeepLibrary);
 }
 
 /** Puts the copy from before the last update in place; the app starts again. */

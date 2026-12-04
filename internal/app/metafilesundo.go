@@ -1,0 +1,244 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"io/fs"
+	"log"
+	"path/filepath"
+	"strings"
+
+	"reflib/internal/api"
+	"reflib/internal/conv"
+
+	c "reflib/internal/contracts"
+)
+
+// Undoing a writing of metadata files (ADR 0061 §5.4): the new files go to
+// the recycle bin, which needs deleting to be allowed (ADR 0033), as the
+// copies of a copy do; a file of the app's own written again gets back
+// what it held, written in place over the app's own file once more. Doing
+// it again writes the files again from the library as it is then, with
+// what the step says went in them.
+
+// turnMetadata undoes a writing (back) or does it again.
+func (k *Core) turnMetadata(ctx context.Context, st c.Step, paths []c.PathChange, back bool) (api.UndoResult, error) {
+	if back {
+		return k.unwriteMeta(ctx, paths)
+	}
+	return k.rewriteMeta(ctx, st, paths)
+}
+
+// unwriteMeta sends the new files to the bin and writes back what the
+// files written again held.
+func (k *Core) unwriteMeta(ctx context.Context, paths []c.PathChange) (api.UndoResult, error) {
+	var made, again []c.PathChange
+	for _, p := range paths {
+		if p.Before == "" {
+			made = append(made, p)
+		} else {
+			again = append(again, p)
+		}
+	}
+	if len(made) > 0 && !k.deleteAllowed(ctx) {
+		return api.UndoResult{Reason: api.UndoDeleteOff}, nil
+	}
+	recs, err := k.Lib.WrittenFiles(ctx, conv.Map(paths, func(p c.PathChange) string { return p.After }))
+	if err != nil {
+		return api.UndoResult{}, storeError(err, errStepUnknown())
+	}
+	var r api.UndoResult
+	if err := k.putBackOwn(ctx, &r, again, recs); err != nil {
+		return r, err
+	}
+	return r, k.binMade(ctx, &r, made, recs)
+}
+
+// asWritten says whether the file at path is as the app last wrote it, by
+// its record: a file another program changed since is left. A file an
+// undo wrote back is the app's too, so the time the step recorded is not
+// asked for.
+func (k *Core) asWritten(ctx context.Context, path string, recs map[string]c.WrittenFile) string {
+	rec, ok := recs[c.PathKey(path)]
+	e, err := k.Files.Stat(ctx, path)
+	if !ok || err != nil || e.Dir || e.Link || e.Size != rec.Size || !e.Changed.Equal(rec.Modified) {
+		return api.UndoFileChanged
+	}
+	return ""
+}
+
+// putBackOwn writes back what each file written again held, while it is
+// as the writing left it.
+func (k *Core) putBackOwn(ctx context.Context, r *api.UndoResult, again []c.PathChange, recs map[string]c.WrittenFile) error {
+	var back []c.WrittenFile
+	for _, p := range again {
+		rec := recs[c.PathKey(p.After)]
+		why := k.asWritten(ctx, p.After, recs)
+		if why == "" && rec.Before == nil {
+			why = api.UndoFileChanged
+		}
+		if why == "" {
+			why = ownError(writeOwn(ctx, k.Files, p.After, rec.MD5, rec.Before))
+		}
+		if why != "" {
+			leave(r, p.After, why)
+			continue
+		}
+		back = append(back, k.rewritten(ctx, p.After, rec.Before))
+		r.Done++
+	}
+	return storeError(k.Lib.RecordWritten(ctx, back), errStepUnknown())
+}
+
+// ownError is why a file of the app's own was not written again; empty
+// when it was.
+func ownError(err error) string {
+	switch {
+	case err == nil:
+		return ""
+	case errors.Is(err, c.ErrChangedSince), errors.Is(err, fs.ErrNotExist):
+		return api.UndoFileChanged
+	}
+	log.Printf("undo: writing a metadata file back: %v", err)
+	return api.UndoFileFailed
+}
+
+// rewritten is the record of a file of the app's own written back.
+func (k *Core) rewritten(ctx context.Context, path string, data []byte) c.WrittenFile {
+	rec := c.WrittenFile{Path: path, MD5: md5Hex(data), Size: int64(len(data))}
+	if e, err := k.Files.Stat(ctx, path); err == nil {
+		rec.Size, rec.Modified = e.Size, e.Changed
+	}
+	rec.WrittenAt = rec.Modified
+	return rec
+}
+
+// binMade sends the new files to the bin, those still as written, and
+// forgets them.
+func (k *Core) binMade(ctx context.Context, r *api.UndoResult, made []c.PathChange, recs map[string]c.WrittenFile) error {
+	var going []doomed
+	for _, p := range made {
+		if why := k.asWritten(ctx, p.After, recs); why != "" {
+			leave(r, p.After, why)
+			continue
+		}
+		going = append(going, k.doomedAt(ctx, p.After))
+	}
+	moved, err := k.recycle(ctx, going)
+	r.Done += len(moved)
+	var gone []string
+	for _, d := range going {
+		if k.gone(ctx, d.path) {
+			gone = append(gone, d.path)
+		}
+	}
+	if ferr := k.Lib.ForgetWritten(ctx, gone); ferr != nil {
+		log.Printf("undo: forgetting %d metadata files: %v", len(gone), ferr)
+	}
+	if err != nil {
+		return trashError(err)
+	}
+	return nil
+}
+
+// rewriteMeta writes the step's files again: each sidecar from its
+// picture, each sequence's file from its sequence, as the library has
+// them now. A file whose picture or sequence is gone is left.
+func (k *Core) rewriteMeta(ctx context.Context, st c.Step, paths []c.PathChange) (api.UndoResult, error) {
+	t, seqFiles, left, err := k.metaTargetsOf(ctx, paths)
+	if err != nil {
+		return api.UndoResult{}, storeError(err, errStepUnknown())
+	}
+	choices := choicesOf(st.Args[metaChoicesArg])
+	choices.Sidecars, choices.SequenceFiles, choices.Again = len(t.pictures) > 0, len(seqFiles) > 0, true
+	run, err := k.newMetaRun(ctx, t, choices)
+	if err != nil {
+		return api.UndoResult{}, storeError(err, errStepUnknown())
+	}
+	if err := run.writePictures(ctx, t.pictures, t.seqs); err != nil {
+		return api.UndoResult{}, err
+	}
+	if len(seqFiles) > 0 {
+		if err := run.writeSequences(ctx, seqFiles); err != nil {
+			return api.UndoResult{}, err
+		}
+	}
+	run.record(ctx, st.ID)
+	r := api.UndoResult{Done: run.result.Written + run.result.Again}
+	for _, path := range left {
+		leave(&r, path, api.UndoFileChanged)
+	}
+	for _, f := range run.result.Failures {
+		leave(&r, f.Path, api.UndoFileFailed)
+	}
+	return r, nil
+}
+
+// metaTargetsOf finds what the step's files were written for: the
+// pictures of the sidecars and the sequences of the sequences' files; the
+// paths whose picture or sequence is gone are left.
+func (k *Core) metaTargetsOf(ctx context.Context, paths []c.PathChange) (metaTargets, []c.Sequence, []string, error) {
+	var t metaTargets
+	var seqFiles []c.Sequence
+	var pictures, left []string
+	for _, p := range paths {
+		if strings.HasSuffix(c.NameKey(p.After), c.SequenceFileSuffix) {
+			seq, ok, err := k.sequenceAt(ctx, p.After)
+			if err != nil {
+				return t, nil, nil, err
+			}
+			if ok {
+				seqFiles = append(seqFiles, seq)
+			} else {
+				left = append(left, p.After)
+			}
+			continue
+		}
+		pictures = append(pictures, p.After[:len(p.After)-len(c.AppMetaSuffix)])
+	}
+	found, err := k.Lib.FilesAt(ctx, pictures)
+	if err != nil {
+		return t, nil, nil, err
+	}
+	t.pictures = conv.Map(found, func(f c.FileAt) c.FileID { return f.ID })
+	if len(found) < len(pictures) {
+		left = append(left, missingOf(pictures, found)...)
+	}
+	t.seqs, err = k.metaSequences(ctx, t.pictures)
+	return t, seqFiles, left, err
+}
+
+// missingOf are the sidecars of the pictures not found.
+func missingOf(pictures []string, found []c.FileAt) []string {
+	at := conv.Set(conv.Map(found, func(f c.FileAt) string { return c.PathKey(f.Path) }))
+	var out []string
+	for _, p := range pictures {
+		if !at[c.PathKey(p)] {
+			out = append(out, p+c.AppMetaSuffix)
+		}
+	}
+	return out
+}
+
+// sequenceAt is the confirmed sequence whose file is at path: one with a
+// step in that folder and that file's name.
+func (k *Core) sequenceAt(ctx context.Context, path string) (c.Sequence, bool, error) {
+	d, err := k.Lib.DirByPath(ctx, filepath.Dir(path))
+	if errors.Is(err, c.ErrNoRow) {
+		return c.Sequence{}, false, nil
+	}
+	if err != nil {
+		return c.Sequence{}, false, err
+	}
+	seqs, err := k.Lib.SequencesIn(ctx, d.ID)
+	if err != nil {
+		return c.Sequence{}, false, err
+	}
+	for _, s := range seqs {
+		s.Steps = confirmedSteps(s.Steps)
+		if s.State == c.SequenceConfirmed && len(s.Steps) >= 2 && strings.EqualFold(sequenceFileName(s), filepath.Base(path)) {
+			return s, true, nil
+		}
+	}
+	return c.Sequence{}, false, nil
+}

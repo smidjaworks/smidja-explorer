@@ -5,6 +5,7 @@
 
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
+import * as copies from "../copies";
 import { t } from "../i18n";
 import * as missing from "../missing";
 import * as server from "../modelserver";
@@ -15,7 +16,7 @@ import { StatusBar, type StatusBarItem } from "../ui";
 import { isOpen as viewerOpen } from "../viewer";
 import { segments, type Segment } from "./statusSegments";
 
-/** A segment as the bar draws it: a press opens the Queue at its section. */
+/** A segment as the bar draws it: a press opens the Queue at its section, or what the segment opens. */
 const itemOf = ({ section, open, ...seg }: Segment): StatusBarItem => ({
   ...seg,
   onOpen: open ?? (() => openQueueAt(section)),
@@ -24,6 +25,7 @@ const itemOf = ({ section, open, ...seg }: Segment): StatusBarItem => ({
 /** The window's last line, under every tab. */
 export function WindowStatus(): JSX.Element {
   useEffect(() => server.follow(), []);
+  useEffect(() => copies.watch(), []);
   const browsing = !viewerOpen() && !toolShown();
   return (
     <StatusBar

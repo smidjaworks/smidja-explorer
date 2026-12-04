@@ -29,6 +29,8 @@ const (
 var dataWhere = map[string]string{
 	api.StorageLibrary:     "library.db, -wal, -shm",
 	api.StorageBackups:     "library.db.before-migration-*.bak",
+	api.StorageScheduled:   "library.db.scheduled-*.bak",
+	api.StorageRestore:     "library.db.before-restore-*.bak",
 	api.StorageThumbs:      "thumbs.db, -wal, -shm",
 	api.StorageVectorsFile: "vectors.db, -wal, -shm",
 	api.StorageFileLog:     `logs\` + audit.FileName + ", files.1 to 9",
@@ -37,7 +39,7 @@ var dataWhere = map[string]string{
 }
 
 // alwaysShown are the data folder's items listed even when they hold nothing.
-var alwaysShown = []string{api.StorageLibrary, api.StorageBackups, api.StorageFileLog, api.StorageAppLog, api.StorageSetAside}
+var alwaysShown = []string{api.StorageLibrary, api.StorageBackups, api.StorageScheduled, api.StorageFileLog, api.StorageAppLog, api.StorageSetAside}
 
 // dataItems sorts the data folder's files into their items. A folder that
 // cannot be read gives the items that are always shown, empty.
@@ -150,6 +152,10 @@ func dataKind(name string) string {
 		return api.StorageSetAside
 	case strings.Contains(lower, ".before-migration") && strings.HasSuffix(lower, ".bak"):
 		return api.StorageBackups
+	case strings.Contains(lower, ".scheduled-") && strings.Contains(lower, ".bak"):
+		return api.StorageScheduled
+	case strings.Contains(lower, ".before-restore-") && strings.Contains(lower, ".bak"):
+		return api.StorageRestore
 	case isDatabase(lower, libraryFile):
 		return api.StorageLibrary
 	case isDatabase(lower, thumbsFile):

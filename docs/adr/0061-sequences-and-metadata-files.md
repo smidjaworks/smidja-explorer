@@ -1,6 +1,6 @@
 # 0061: Sequences, and metadata files beside the pictures
 
-Status: Accepted. Sequences (§1 to §4) are built; the metadata files (§5, board 118) come next, over the public JSON shape of [0062](0062-the-public-json-shape.md).
+Status: Accepted. Sequences (§1 to §4) are built; of the metadata files (§5, board 118) the JSON sidecar and the sequence file are built, over the public JSON shape of [0062](0062-the-public-json-shape.md); the XMP sidecar is later.
 
 ## Context
 
@@ -111,9 +111,9 @@ CREATE TABLE sequence_dirs (                   -- the finders that last looked a
 
 ### 5. Metadata files (board 118)
 
-Not built yet: it comes after this branch, over the public JSON shape ([0062](0062-the-public-json-shape.md), `internal/shape`), which the sidecar's tags and file take their shape from.
+The JSON sidecar and the sequence file are built (`internal/exchange/metafiles.go`, `internal/app/metafiles*.go`, `frontend/src/metafiles.ts`, `views/MetadataFiles.tsx`); the sidecar's tags take their shape from the public JSON shape ([0062](0062-the-public-json-shape.md), `internal/shape`). The XMP sidecar is later (§6).
 
-Written **only when the owner asks**, for the pictures picked, a folder (with or without its subfolders), or a sequence; from the browse grid's menu, a folder's menu, the viewer's Sequence part. A job in the Queue like the export, with a Progress and Stop. Any folder the owner can write to; Go refuses a folder the system marks read-only. Every file through the gateway and the file log.
+Written **only when the owner asks**, for the pictures picked, a folder (with or without its subfolders), or a sequence; from the browse grid's menu, a folder's menu, the viewer's Sequence part. Its dialog shows Go's counts before anything is written (`MetadataAPI.Plan`): the files to write, those already there, those that cannot be. The writing is an exchange of kind `metadata` (`MetadataAPI.Write`), one at a time with the export and the import: a line in the Queue, held by the pause and the governor, with a Progress, Hide and Stop; stopped, what it wrote stays as one step. Any folder the owner can write to; a folder the system marks read-only (`Entry.ReadOnly`) is skipped and listed. Every file through the gateway and the file log, by `ui.metadata-files`. Only confirmed sequences, and only their confirmed steps, go into the files.
 
 #### 5.1 What other tools read, checked
 
@@ -140,42 +140,53 @@ From what is known of the standards (to be checked against their texts before bu
 - **The app's own namespace** for XMP: a URI the app owns for good, `reflib` as prefix. Which URI waits for the app's name (phase 7's last item); it is decided with the name; nothing XMP is built before it, so no file names a URI that changes.
 - **Never `dc:creator` or `xmpMM:DocumentID` invented**: the app writes what it knows; a step without a DocumentID is referred to by its file name.
 - **The app's own JSON sidecar is not read back as a sidecar.** `internal/sources` reads `picture.json` and `picture.png.json` (gallery-dl's); `picture.png.reflib.json` matches neither, and the reader skips names ending in `.reflib.json` explicitly, with a test. The app's own `.xmp` is not read either (reading other tools' `.xmp` is later, the plan's "XMP, later").
-- **In the grid**: the app's own sidecars are files of the folder like any other; a setting "Show the app's metadata files" (off) hides `*.reflib.json` and the `.xmp` the app wrote, as hidden files are hidden ([0020](0020-explorer-navigation.md)).
+- **In the grid**: the app's own files (`*.reflib.json`) are left out of every listing of the library (`Query.AppFiles`) unless the setting "Show this app's metadata files" in Settings › Library, under "Show hidden and system files", is on (off by default), as hidden files are hidden ([0020](0020-explorer-navigation.md)). The `.xmp` the app writes will join them when XMP is built.
 
 #### 5.3 Format and versioning, shared with the export
 
 ```json
 {"format": "reflib-sidecar", "version": 1, "app": "0.4.0", "writtenAt": 1796342400000,
- "file": {"name": "knight_03.png", "size": 1884210, "md5": "9b2f…c41e", "width": 2480, "height": 3508},
- "tags": [{"name": "rim light", "kind": "general"}, {"name": "Shen He", "kind": "character", "series": ["Genshin Impact"]}],
- "description": {"text": "A knight lit from behind at dusk…", "by": "owner"},
+ "file": {"name": "knight_03.png", "size": 1884210, "md5": "9b2f…4c41", "width": 2480, "height": 3508,
+          "created": 1796256000000, "modified": 1796169600000},
+ "tags": [{"name": "rim light", "kind": "general", "by": "hand"},
+          {"name": "Shen He", "kind": "character", "by": "accepted", "series": ["Genshin Impact"]}],
+ "description": {"text": "A knight lit from behind at dusk.", "by": "owner"},
  "note": "Fold direction for the back panel.",
- "sources": [{"site": "pixiv", "post": "https://www.pixiv.net/artworks/123", "author": "painter"}],
- "origin": {"url": "https://i.pximg.net/…", "referrer": "https://www.pixiv.net/artworks/123"},
- "sequence": {"uid": "5f0c…", "name": "knight", "step": 3, "steps": 5, "role": "shading",
+ "sources": [{"site": "pixiv", "postUrl": "https://www.pixiv.net/artworks/123", "author": "painter"}],
+ "origin": {"zone": 3, "hostUrl": "https://i.pximg.net/…/123_p2.png", "referrerUrl": "https://www.pixiv.net/artworks/123"},
+ "sequence": {"uid": "5f0c…", "name": "knight", "state": "confirmed", "step": 3, "steps": 5, "role": "shading",
               "previous": "knight_02.png", "next": "knight_04.png"}}
 ```
 
+```json
+{"format": "reflib-sequence", "version": 1, "app": "0.4.0", "writtenAt": 1796342400000,
+ "uid": "5f0c…", "name": "knight", "state": "confirmed",
+ "steps": [{"name": "knight_01.png", "size": 912003, "md5": "1a7c…", "width": 2480, "height": 3508,
+            "created": 1796256000000, "modified": 1796169600000, "role": "sketch"}, …]}
+```
+
+- A model's description, written only when ticked, is `{"text": …, "by": "model", "model": "<its catalogue ID>"}`. The sequence file is written in the folder of the sequence's first step, named after the sequence (the characters a file name cannot hold made `_`; its UID when nothing is left). The golden files are `internal/exchange/testdata/reflib-sidecar-v1.json` and `reflib-sequence-v1.json`.
+
 - **One JSON object** per sidecar (not JSON Lines): it describes one picture.
 - **Versioning by the export's rule** ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §4): `format` names the kind of file, `version` is a whole number, a reader ignores fields it does not know, a field added keeps the version, a change of meaning raises it, and the app refuses a newer one by naming it. Each format has its own number: `reflib-export` stays 2, `reflib-sidecar` and `reflib-sequence` start at 1.
-- **One definition of the shared parts**: `exchange.Source` and `exchange.Origin` as the export has them; a tag by name and kind (a sidecar has no vocabulary of IDs), the same shape as the tag of the public JSON shape ([0062](0062-the-public-json-shape.md), `internal/shape`) that `rl --json` and MCP's `get_file` send. The sidecar takes those parts from there, so a change to one is a change to all, and raises every format that carries it.
+- **One definition of the shared parts**: `exchange.Source` and `exchange.Origin` as the export has them, the file as `exchange.FileRef` in both formats; a tag by name, kind, who gave it and a character's series (a sidecar has no vocabulary of IDs), the same shape as the tag of the public JSON shape ([0062](0062-the-public-json-shape.md), `internal/shape`) that `rl --json` and MCP's `get_file` send. The sidecar takes those parts from there, so a change to one is a change to all, and raises every format that carries it.
 - Only confirmed tags; a rejected tag, suggestions, evidence and vectors are not written (the export's rule).
 
 #### 5.4 Writing through the gateway
 
-- **A new file** is written with `Files.CreateNew` (a part file, given its name only when whole and only if free), logged in `logs/files.jsonl` as the export is.
-- **A sidecar of the app's own** (a `.reflib.json` it wrote, recorded with its MD5 at the write in a table `written_files (path, md5, written_at)` of `library.db`, and unchanged since) is **overwritten in place** when the owner chose "Write again": through a gateway operation that replaces only a file the app wrote and recorded, with the file log's line before and after. This is the one exception to [0033](0033-deleting-is-an-option-with-guards.md)'s recycle bin: it never touches a file anyone else wrote, so thousands of old sidecars do not fill the bin. A `.reflib.json` the app did not write, or one changed since, is skipped and said so.
+- **A new file** is written with `Files.CreateNew` (a part file, given its name only when whole and only if free), logged in `logs/files.jsonl` as the export is. Every file written is recorded in `library.db`'s `written_files` (path, MD5, size, changed time, when, the step, and what a file written again held before).
+- **A sidecar of the app's own** (a `.reflib.json` it wrote, recorded with its MD5 at the write in a table `written_files (path, md5, written_at)` of `library.db`, and unchanged since) is **overwritten in place** when the owner chose "Write it again": through `Files.ReplaceOwn(path, md5)` ([0050](0050-one-gateway-for-file-operations.md)), which writes a part file and, at the commit, opens the file there for itself alone, refuses it unless its MD5 is still the one recorded (`ErrChangedSince`), a read-only file or a link, and only then swaps the part in by handle, with the file log's line before and after. The dialog's plan finds the app's own by the record's size and changed time; the MD5 is checked at the write. This is the one exception to [0033](0033-deleting-is-an-option-with-guards.md)'s recycle bin: it never touches a file anyone else wrote, so thousands of old sidecars do not fill the bin. A `.reflib.json` the app did not write, or one changed since, is skipped and said so.
 - **An `.xmp` another program wrote** (or one the app wrote and someone changed): never replaced in place. With "Add ours, keep theirs" the app reads it, keeps every property it does not own, sets its own (`dc:subject` gets the app's tags added to the bag, never removed; `lr:hierarchicalSubject` the same; `dc:description` only when it has none; the `reflib:` properties replaced), writes the result as a new file, and the old one goes to the recycle bin through `Files.Trash`, only while deleting is allowed; else skipped.
-- **Undo**: writing new files is one step of undo, which sends them to the recycle bin while deleting is allowed, as undoing a copy does ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §3, question 10). A replaced `.xmp` comes back from the bin through `Files.Restore`; a sidecar of the app's own overwritten in place is written again from the values the step kept.
+- **Undo**: a writing is one step of undo (`file.metadata`). Undo sends the new files to the recycle bin, only while deleting is allowed, as undoing a copy does ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §3, question 10); a file of the app's own written again gets back, in place through `ReplaceOwn`, the bytes `written_files` kept. A file changed since by anyone else is left and said. Redo writes the step's files again from the library as it is then, with the ticks the step kept. (With XMP: a replaced `.xmp` comes back from the bin through `Files.Restore`.)
 - A read-only folder, a full disk, a name too long: the file is skipped, counted, and listed in the result as the export's failures are.
 
 ### 6. What is built and what later
 
 | Built | Next | Later |
 |---|---|---|
-| Sequences found by post, name, time and likeness; stored, confirmed, made by hand, answered, every change a step of undo | The JSON sidecar and the sequence file (board 118), through `CreateNew`, the file log and the in-place write of the app's own sidecars | Search by `sequence:`; a sequence folded into one tile; side by side and onion skin in the viewer |
-| The viewer's strip, Up and Down, the panel's part, the tile badge and its switch, the Queue's line | The Sequences list beside the look-alikes (its board first); Add to a sequence… | The XMP sidecar with merge into another tool's `.xmp` (an XMP reader and writer in Go: a dependency, its licence checked, or a small writer of our own) |
-| | The export's `sequence` line | The IIIF manifest, if an IIIF tool is used; reading other tools' `.xmp` as evidence; keeping both in step |
+| Sequences found by post, name, time and likeness; stored, confirmed, made by hand, answered, every change a step of undo | The Sequences list beside the look-alikes (its board first); Add to a sequence… | Search by `sequence:`; a sequence folded into one tile; side by side and onion skin in the viewer |
+| The viewer's strip, Up and Down, the panel's part, the tile badge and its switch, the Queue's line | The export's `sequence` line | The XMP sidecar with merge into another tool's `.xmp` (an XMP reader and writer in Go: a dependency, its licence checked, or a small writer of our own) |
+| The JSON sidecar and the sequence file (board 118), through `CreateNew`, the file log and `ReplaceOwn` for the app's own files | | The IIIF manifest, if an IIIF tool is used; reading other tools' `.xmp` as evidence; keeping both in step |
 
 The XMP sidecar is the more useful file for other tools, but it is the one with the hard part (merging into a file another tool owns); the JSON sidecar has none and takes the shared shape first.
 
@@ -197,5 +208,5 @@ The owner agreed every recommendation of the questions drawn with this ADR (2026
 
 - A new package `internal/sequences` (pure: the finder `Rules`, the joining, the finders' suite `seqtest`), a job over the finders listed in the shell and a service, two migration pairs, a line in the Queue, a part in the viewer's panel, Up and Down in the viewer's keys, the tile badge and its setting (`suggestedSequences`); the export's `sequence` line to come.
 - `internal/exchange` grows from the export's file into the app's JSON formats; phase 7's JSON shape takes its parts from there.
-- New files in the owner's folders, only when asked, each in the file log, each undoable while deleting is allowed; the app's own sidecars overwritten in place, the one narrow exception to [0033](0033-deleting-is-an-option-with-guards.md).
+- New files in the owner's folders, only when asked, each in the file log, each undoable while deleting is allowed; the app's own sidecars overwritten in place through `Files.ReplaceOwn`, the one narrow exception to [0033](0033-deleting-is-an-option-with-guards.md).
 - The XMP part needs an XMP reader and writer in Go (a dependency with a licence MIT can ship, in `THIRD-PARTY-NOTICES.md` and `docs/build.md`, or a small one of our own over `encoding/xml`), decided when XMP is built.

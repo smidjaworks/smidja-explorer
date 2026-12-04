@@ -1,7 +1,7 @@
 // The dialogs of an update (board 120, 2, 7, 8): a newer version found,
 // with its notes, Install and Later, Skip this version and Open the
 // release page; the download ready, Restart and install or Not now, greyed
-// while an export, an import or a copy or move runs; the notes of the
+// while an export, an import, a copy or move, metadata files or a copy of the library runs; the notes of the
 // version just installed. Text from updates.ts and the catalogue; only
 // layout here.
 

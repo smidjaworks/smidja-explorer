@@ -3,6 +3,8 @@ package platform
 import (
 	"bytes"
 	"context"
+	"crypto/md5"
+	"encoding/hex"
 	"fmt"
 	"io/fs"
 	"path/filepath"
@@ -49,6 +51,7 @@ type fakeNode struct {
 	data      []byte
 	changed   time.Time
 	created   time.Time
+	readOnly  bool
 }
 
 type fakeBinItem struct {
@@ -94,6 +97,16 @@ func (f *FakeFiles) AddLink(path, target string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.nodes[contracts.PathKey(path)] = &fakeNode{path: filepath.Clean(path), link: true, dir: true, target: target, changed: time.Now()}
+}
+
+// SetReadOnly gives the file or folder at path the read-only mark, or
+// takes it off; it does nothing when nothing is there.
+func (f *FakeFiles) SetReadOnly(path string, on bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if n := f.node(path); n != nil {
+		n.readOnly = on
+	}
 }
 
 // record notes a call; the lock is held.
@@ -155,6 +168,7 @@ func (n *fakeNode) entry() contracts.Entry {
 	return contracts.Entry{
 		Name: filepath.Base(n.path), Path: n.path, Size: int64(len(n.data)),
 		Changed: n.changed, Created: n.created, Dir: n.dir && !n.link, Link: n.link, Target: n.target,
+		ReadOnly: n.readOnly,
 	}
 }
 
@@ -456,6 +470,20 @@ func (f *FakeFiles) CreateNew(ctx context.Context, path string) (contracts.NewFi
 	return &fakeNewFile{f: f, ctx: ctx, part: part, path: filepath.Clean(path)}, nil
 }
 
+// ReplaceOwn makes a part as CreateNew does; its Commit puts it in the
+// place of the file at path while that has the MD5 given.
+func (f *FakeFiles) ReplaceOwn(ctx context.Context, path, md5 string) (contracts.NewFile, error) {
+	err := f.begin(ctx, "replace", path, "")
+	defer f.mu.Unlock()
+	if err != nil {
+		return nil, err
+	}
+	f.parts++
+	part := &fakeNode{path: fmt.Sprintf("%s.%d.part", filepath.Clean(path), f.parts), changed: time.Now(), created: time.Now()}
+	f.nodes[contracts.PathKey(part.path)] = part
+	return &fakeNewFile{f: f, ctx: ctx, part: part, path: filepath.Clean(path), own: md5, replace: true}, nil
+}
+
 func (f *FakeFiles) OpenWithSystem(ctx context.Context, path string) error {
 	err := f.begin(ctx, "open-with", path, "")
 	defer f.mu.Unlock()
@@ -486,6 +514,10 @@ type fakeNewFile struct {
 	part *fakeNode
 	path string
 	done bool
+	// replace says the part goes over the file at path, which must have
+	// the MD5 own (ReplaceOwn).
+	replace bool
+	own     string
 }
 
 func (n *fakeNewFile) Write(p []byte) (int, error) {
@@ -504,11 +536,35 @@ func (n *fakeNewFile) Commit() error {
 		return fmt.Errorf("create %s: committed or abandoned", n.path)
 	}
 	n.done = true
-	if n.f.node(n.path) != nil {
+	if err := n.place(); err != nil {
 		delete(n.f.nodes, contracts.PathKey(n.part.path))
-		return fmt.Errorf("create %s: %w", n.path, contracts.ErrNameTaken)
+		return err
+	}
+	if n.replace {
+		delete(n.f.nodes, contracts.PathKey(n.path))
 	}
 	n.f.moveTree(n.part, n.path)
+	return nil
+}
+
+// place says why the part may not take its path: a name taken for a new
+// file; nothing there, or a file of other content, for one replacing.
+func (n *fakeNewFile) place() error {
+	old := n.f.node(n.path)
+	switch {
+	case !n.replace && old != nil:
+		return fmt.Errorf("create %s: %w", n.path, contracts.ErrNameTaken)
+	case !n.replace:
+		return nil
+	case old == nil:
+		return fmt.Errorf("replace %s: %w", n.path, fs.ErrNotExist)
+	case old.dir || old.link || old.readOnly:
+		return fmt.Errorf("replace %s: %w", n.path, contracts.ErrDenied)
+	}
+	sum := md5.Sum(old.data)
+	if hex.EncodeToString(sum[:]) != n.own {
+		return fmt.Errorf("replace %s: %w", n.path, contracts.ErrChangedSince)
+	}
 	return nil
 }
 

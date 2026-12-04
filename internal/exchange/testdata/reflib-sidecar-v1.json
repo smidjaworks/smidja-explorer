@@ -1,0 +1,57 @@
+{
+  "format": "reflib-sidecar",
+  "version": 1,
+  "app": "0.4.0",
+  "writtenAt": 1796342400000,
+  "file": {
+    "name": "knight_03.png",
+    "size": 1884210,
+    "md5": "9b2f6c0de1a24f7c8b9a0d1e2f3a4c41",
+    "width": 2480,
+    "height": 3508,
+    "created": 1796256000000,
+    "modified": 1796169600000
+  },
+  "tags": [
+    {
+      "name": "rim light",
+      "kind": "general",
+      "by": "hand"
+    },
+    {
+      "name": "Shen He",
+      "kind": "character",
+      "by": "accepted",
+      "series": [
+        "Genshin Impact"
+      ]
+    }
+  ],
+  "description": {
+    "text": "A knight lit from behind at dusk.",
+    "by": "owner"
+  },
+  "note": "Fold direction for the back panel.",
+  "sources": [
+    {
+      "site": "pixiv",
+      "postUrl": "https://www.pixiv.net/artworks/123",
+      "author": "painter"
+    }
+  ],
+  "origin": {
+    "zone": 3,
+    "hostUrl": "https://i.pximg.net/img-original/123_p2.png",
+    "referrerUrl": "https://www.pixiv.net/artworks/123"
+  },
+  "sequence": {
+    "uid": "5f0c2a7e-1b3d-4c5e-8f9a-0b1c2d3e4f50",
+    "name": "knight",
+    "state": "confirmed",
+    "step": 3,
+    "steps": 5,
+    "role": "shading",
+    "previous": "knight_02.png",
+    "next": "knight_04.png"
+  }
+}

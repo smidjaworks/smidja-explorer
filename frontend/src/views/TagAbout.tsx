@@ -8,6 +8,7 @@ import * as api from "../api";
 import { formatList, t } from "../i18n";
 import { openTags } from "../tabs";
 import * as ctx from "../tagcontext";
+import { shownTagName } from "../shipped";
 import * as tagging from "../tagging";
 import { Button, Popover, ReorderList } from "../ui";
 import { kindName } from "./kindText";
@@ -51,7 +52,7 @@ export function TagAbout(): JSX.Element | null {
   return (
     <Popover
       autoFocus
-      title={tag.name}
+      title={shownTagName(tag)}
       closeLabel={t("tags.about.close")}
       width={WIDTH}
       at={open.at}

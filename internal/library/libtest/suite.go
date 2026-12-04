@@ -39,6 +39,8 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"ExistingFilesAreTheRowsThatAreLeft":           testExistingFilesAreTheRowsThatAreLeft,
 		"ExcludedFolderLeavesTheLibrary":               testExcludedFolderLeavesTheLibrary,
 		"HiddenFilesAreLeftOutUnlessShown":             testHiddenFilesAreLeftOutUnlessShown,
+		"AppFilesAreLeftOutUnlessAsked":                testAppFilesAreLeftOutUnlessAsked,
+		"WrittenFilesAreRecordedByPath":                testWrittenFilesAreRecordedByPath,
 		"HiddenFolderIsLeftOutUnlessShown":             testHiddenFolderIsLeftOutUnlessShown,
 		"SettingsAreKeptByKey":                         testSettingsAreKeptByKey,
 		"SuggestionsNeverTouchTheOwnersDecisions":      testSuggestionsNeverTouchTheOwnersDecisions,

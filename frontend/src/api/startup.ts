@@ -45,9 +45,9 @@ export const startupOpenAnyway = (): Promise<void> => StartupService.OpenAnyway(
 export const startupShowLog = (): Promise<void> => StartupService.ShowLog();
 
 /** Why library.db is checked in the start-up window (LibraryCheck.reason). */
-export type CheckReason = "updated" | "unclean" | "damaged";
+export type CheckReason = "updated" | "unclean" | "damaged" | "restore";
 /** Where the check in the start-up window is (LibraryCheck.state). */
-export type CheckState = "checking" | "updating" | "passed" | "damaged";
+export type CheckState = "checking" | "updating" | "passed" | "damaged" | "copy_failed";
 
 /** Calls back on every jobs.progress event with its revision. Returns the function that stops it. */
 export const onJobsProgress = (fn: (rev: number, jobs: JobStatus[]) => void): (() => void) =>

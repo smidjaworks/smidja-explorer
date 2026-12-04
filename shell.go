@@ -19,6 +19,7 @@ import (
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/models"
 	"reflib/internal/sequences"
+	"reflib/internal/sqlitedb"
 	"reflib/internal/thumbs/sqlitethumbs"
 	"reflib/internal/vectors"
 	"reflib/internal/vectors/sqlitevec"
@@ -39,6 +40,9 @@ type shell struct {
 	// sessions is the record of the run in the data folder: the running
 	// marker and what the start-up window decided (ADR 0046).
 	sessions *app.Sessions
+	// lang is the language the owner chose, also read by the start-up
+	// window (ADR 0030).
+	lang *app.LanguageService
 	// restart asks for a new copy of the app once this one has stopped. It
 	// is set by a call of the UI and read by the shutdown.
 	restart atomic.Bool
@@ -155,6 +159,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 	sh.backlog = core.StartThumbWork(sh.thumbs, sh.host, sh.gw.files, sh.emit)
 	sh.useBackground(plat, core)
 	core.UseCleanup(app.NewCleanup(sh.lib, sh.thumbs, sh.backlog.HeldFor(api.JobCleanup)))
+	sh.useCopies(core)
 	if err := sh.useVectors(plat, core); err != nil {
 		return err
 	}
@@ -169,6 +174,14 @@ func (sh *shell) build(plat contracts.Platform) error {
 	sh.core = core
 	sh.registerServices(core)
 	return nil
+}
+
+// useCopies makes the scheduled copies of library.db (board 122): checked
+// first, held only by the owner's pause.
+func (sh *shell) useCopies(core *app.Core) {
+	path := filepath.Join(sh.dataDir, sqlitelib.FileName)
+	check := func(ctx context.Context) error { return sqlitedb.QuickCheckReadOnly(ctx, path) }
+	core.UseCopies(app.NewCopies(sh.lib, path, sh.lib.ScheduledCopy, check, sh.backlog.PausedFor(api.JobCopy)))
 }
 
 // openParts opens the stores, makes the worker's host and the core over
@@ -208,6 +221,7 @@ func (sh *shell) registerServices(core *app.Core) {
 		sh.wails.RegisterService(svc)
 	}
 	sh.wails.RegisterService(application.NewService(models.NewService(sh.manager)))
+	sh.wails.RegisterService(application.NewService(sh.lang))
 }
 
 // useModelManager makes the model manager (ADR 0047 §4, §16), the one
@@ -473,6 +487,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewOutsideService(core)),
 		application.NewService(app.NewPaletteService(core)),
 		application.NewService(app.NewSequenceService(core)),
+		application.NewService(app.NewMetadataService(core)),
 		application.NewService(app.NewDescribeService(core)),
 		application.NewService(app.NewDescriptionsService(core)),
 		application.NewService(app.NewSuggestService(core)),

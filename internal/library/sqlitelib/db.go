@@ -28,6 +28,7 @@ import (
 	"reflib/internal/conv"
 	"reflib/internal/library/changes"
 	"reflib/internal/sqlitedb"
+	"reflib/internal/sqlitedb/dbcopy"
 )
 
 // FileName is the name of the library's file inside the data folder.
@@ -36,6 +37,7 @@ const FileName = "library.db"
 // Library implements contracts.Library. Create it with Open.
 type Library struct {
 	db    *bun.DB
+	path  string // of library.db, for its scheduled copies
 	clock func() time.Time
 
 	mu      sync.Mutex
@@ -53,7 +55,15 @@ func Open(ctx context.Context, path string) (*Library, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Library{db: db, clock: time.Now, visible: map[c.FileID]int{}}, nil
+	return &Library{db: db, path: path, clock: time.Now, visible: map[c.FileID]int{}}, nil
+}
+
+// ScheduledCopy writes a whole copy of the file beside it, named as a
+// scheduled copy, and keeps the last keep of them (ADR 0058, board 122). The
+// start-up window offers the newest sound one when the file is damaged. It
+// returns the copy's name.
+func (l *Library) ScheduledCopy(ctx context.Context, keep int) (string, error) {
+	return sqlitedb.BackUpAs(ctx, l.db, l.path, dbcopy.Scheduled, keep)
 }
 
 // Close flushes and closes the file.

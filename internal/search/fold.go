@@ -19,7 +19,7 @@ import (
 
 // Version names the columns, the tokenizer and the way the text of a file
 // is made. When it changes, the whole index is made again.
-const Version = "2:name,note,tags,source,meta,sidecar,caption;unicode61 remove_diacritics 2;nfkc-lower;cjk-pairs"
+const Version = "3:name,note,tags,source,meta,sidecar,caption;unicode61 remove_diacritics 2;nfkc-lower;cjk-pairs;shipped-names"
 
 // Fold is text as the index stores it: NFKC (full-width Latin and digits
 // to their usual form, half-width katakana to full-width), then lower case. It is

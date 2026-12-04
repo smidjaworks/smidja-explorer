@@ -2,7 +2,7 @@
 // and the quality are stored as the settings offer them, and the refill
 // shows how far it is while it runs.
 
-import { fireEvent, screen } from "@testing-library/preact";
+import { fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { openSettingsAt, startedApp } from "../test/app";
 
@@ -75,12 +75,14 @@ describe("Settings, thumbnails", () => {
 describe("Settings, clean-up of the thumbnails", () => {
   it("offers every day, week or month, every week until another is stored", async () => {
     const { api } = await opened();
-    expect(pressed("Every week")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "Every month" }));
+    const cleanup = within(screen.getByRole("group", { name: "Clean up thumbnails" }));
+    const inCleanup = (name: string) => cleanup.getByRole("button", { name }).getAttribute("aria-pressed");
+    expect(inCleanup("Every week")).toBe("true");
+    fireEvent.click(cleanup.getByRole("button", { name: "Every month" }));
     await vi.waitFor(() =>
       expect(api.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ thumbCleanup: "month" })),
     );
-    await vi.waitFor(() => expect(pressed("Every month")).toBe("true"));
+    await vi.waitFor(() => expect(inCleanup("Every month")).toBe("true"));
   });
 
   it("says when nothing was cleaned up yet, and what the last run did", async () => {

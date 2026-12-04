@@ -1,106 +1,164 @@
 package sqlitedb
 
 import (
+	"context"
+	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"time"
+
+	"github.com/uptrace/bun"
+
+	"reflib/internal/sqlitedb/dbcopy"
 )
 
-// The copy made before a schema change is <file>.before-migration-<when>.bak
-// beside the file, <when> in UTC to the millisecond, so the names sort in
-// the order the copies were made. The last KeepBackups are kept.
-const (
-	backupInfix  = ".before-migration-"
-	backupExt    = ".bak"
-	backupLayout = "20060102T150405.000Z"
-	// legacyBackupSuffix is the one copy older builds made; it counts as
-	// the oldest.
-	legacyBackupSuffix = ".before-migration.bak"
-)
+// Copies of a file are kept beside it, named by dbcopy: the copy made
+// before a schema change, the last KeepBackups kept; the scheduled copy,
+// made while the app runs, as many kept as the setting says (board 122);
+// and the file as it was before a restore, the newest only. The start-up
+// window offers the newest sound copy of the first two kinds when the file
+// is damaged.
 
 // KeepBackups is how many copies made before a schema change are kept for
 // each file.
 const KeepBackups = 3
 
-// BackupGlob matches every copy made before a schema change in a folder.
-const BackupGlob = "*.before-migration*.bak"
+// tmpSuffix is a copy being written, renamed only once it is whole.
+const tmpSuffix = ".tmp"
 
-// BackupName is the name of the copy of the file at path made at a time.
-func BackupName(path string, at time.Time) string {
-	return path + backupInfix + at.UTC().Format(backupLayout) + backupExt
+// sound are the kinds of copy a damaged file can be put back from.
+var sound = []string{dbcopy.Update, dbcopy.Scheduled}
+
+// BackupName is the name of the copy of the file at path made before a
+// schema change at a time.
+func BackupName(path string, at time.Time) string { return dbcopy.Name(path, dbcopy.Update, at) }
+
+// Backups lists the copies of the file at path made before a schema change
+// or on the schedule, the oldest first. A missing folder holds none.
+func Backups(path string) ([]string, error) { return paths(dbcopy.List(path, sound...)) }
+
+// ScheduledCopies lists the scheduled copies of the file at path, the
+// oldest first.
+func ScheduledCopies(path string) ([]string, error) {
+	return paths(dbcopy.List(path, dbcopy.Scheduled))
 }
 
-// Backups lists the copies of the file at path made before a schema change,
-// the oldest first. A missing folder holds none.
-func Backups(path string) ([]string, error) {
-	entries, err := os.ReadDir(filepath.Dir(path))
-	if os.IsNotExist(err) {
-		return []string{}, nil
-	}
+// paths are the copies' paths.
+func paths(all []dbcopy.Copy, err error) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	base := filepath.Base(path)
-	legacy, stamped := []string{}, []string{}
-	for _, e := range entries {
-		switch name := e.Name(); {
-		case !e.Type().IsRegular():
-		case name == base+legacyBackupSuffix:
-			legacy = append(legacy, filepath.Join(filepath.Dir(path), name))
-		case isStamped(base, name):
-			stamped = append(stamped, filepath.Join(filepath.Dir(path), name))
-		}
+	out := make([]string, len(all))
+	for i, c := range all {
+		out[i] = c.Path
 	}
-	slices.Sort(stamped)
-	return append(legacy, stamped...), nil
+	return out, nil
 }
 
-// isStamped reports whether name is a copy of base with a time in its name.
-func isStamped(base, name string) bool {
-	when, ok := strings.CutPrefix(name, base+backupInfix)
-	if !ok {
-		return false
-	}
-	when, ok = strings.CutSuffix(when, backupExt)
-	if !ok {
-		return false
-	}
-	_, err := time.Parse(backupLayout, when)
-	return err == nil
-}
-
-// NewestBackup is the copy of the file at path made last; empty when there
-// is none.
+// NewestBackup is the copy of the file at path made last before a schema
+// change; empty when there is none. A failed update puts it back.
 func NewestBackup(path string) (string, error) {
-	all, err := Backups(path)
-	if err != nil || len(all) == 0 {
-		return "", err
-	}
-	return all[len(all)-1], nil
+	all, err := dbcopy.List(path, dbcopy.Update)
+	return dbcopy.Newest(all).Path, err
 }
 
-// nextBackupName is the name for a new copy: now, or a millisecond after the
-// newest copy when a clock set back or a quick second change would sort the
-// new one before it.
-func nextBackupName(path string, now time.Time) (string, error) {
-	newest, err := NewestBackup(path)
+// nextName is the name for a new copy of a kind: now, or a millisecond
+// after the newest copy of any kind when a clock set back or a quick
+// second copy would sort the new one before it.
+func nextName(path, kind string, now time.Time) (string, error) {
+	all, err := dbcopy.List(path, dbcopy.Kinds...)
 	if err != nil {
 		return "", err
 	}
-	if when, ok := backupTime(path, newest); ok && !now.After(when) {
-		now = when.Add(time.Millisecond)
+	for _, c := range all {
+		if _, stamped, ok := dbcopy.Parse(path, c.Path); ok && !now.After(stamped) {
+			now = stamped.Add(time.Millisecond)
+		}
 	}
-	return BackupName(path, now), nil
+	return dbcopy.Name(path, kind, now), nil
 }
 
-// backupTime is the time in a stamped copy's name.
-func backupTime(path, backup string) (time.Time, bool) {
-	when, ok := strings.CutPrefix(backup, path+backupInfix)
-	if !ok {
-		return time.Time{}, false
+// BackUpAs writes a complete, consistent copy of the open file at path
+// beside it as a copy of the kind, a dbcopy kind, then drops the copies of
+// that kind older than the last keep (at least one). Copies of the other
+// kinds are left as they are. It returns the copy's name.
+func BackUpAs(ctx context.Context, db *bun.DB, path, kind string, keep int) (string, error) {
+	name, err := writeCopy(ctx, db, path, kind)
+	if err != nil {
+		return "", fmt.Errorf("copy the file: %w", err)
 	}
-	t, err := time.Parse(backupLayout, strings.TrimSuffix(when, backupExt))
-	return t, err == nil
+	return name, pruneCopies(path, kind, max(keep, 1))
+}
+
+// backUp writes the copy made before a schema change and drops those older
+// than the last KeepBackups.
+func backUp(ctx context.Context, db *bun.DB, path string) error {
+	if _, err := writeCopy(ctx, db, path, dbcopy.Update); err != nil {
+		return fmt.Errorf("copy the file before changing its schema: %w", err)
+	}
+	return pruneCopies(path, dbcopy.Update, KeepBackups)
+}
+
+// writeCopy writes a complete, consistent copy of the file, whatever is
+// still in its write-ahead log, under a new name of the kind. The copy is
+// written to a temporary name and renamed only once it is whole, so a
+// failed copy never takes an earlier one's place.
+func writeCopy(ctx context.Context, db *bun.DB, path, kind string) (string, error) {
+	name, err := nextName(path, kind, time.Now())
+	if err != nil {
+		return "", err
+	}
+	tmp := name + tmpSuffix
+	if err := removeIfThere(tmp); err != nil { // left by a copy that was stopped
+		return "", err
+	}
+	if _, err := db.ExecContext(ctx, "VACUUM INTO ?", tmp); err != nil {
+		_ = removeIfThere(tmp)
+		return "", err
+	}
+	if err := os.Rename(tmp, name); err != nil {
+		_ = removeIfThere(tmp)
+		return "", err
+	}
+	return name, nil
+}
+
+// pruneCopies drops the oldest copies of the kind until keep are left.
+// These are files the app made itself.
+func pruneCopies(path, kind string, keep int) error {
+	all, err := dbcopy.List(path, kind)
+	if err != nil {
+		return err
+	}
+	for len(all) > keep {
+		if err := removeIfThere(all[0].Path); err != nil {
+			return err
+		}
+		all = all[1:]
+	}
+	return nil
+}
+
+// WrittenSoFar is how many bytes of a scheduled copy of the file at path
+// are written so far: the size of its unfinished copy, 0 when none is
+// being written.
+func WrittenSoFar(path string) int64 {
+	entries, err := os.ReadDir(filepath.Dir(path))
+	if err != nil {
+		return 0
+	}
+	var n int64
+	for _, e := range entries {
+		name := strings.TrimSuffix(e.Name(), tmpSuffix)
+		if name == e.Name() {
+			continue
+		}
+		if kind, _, ok := dbcopy.Parse(path, filepath.Join(filepath.Dir(path), name)); ok && kind == dbcopy.Scheduled {
+			if info, err := e.Info(); err == nil {
+				n += info.Size()
+			}
+		}
+	}
+	return n
 }

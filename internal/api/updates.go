@@ -53,7 +53,7 @@ const (
 )
 
 // ReasonUpdateHeld refuses Restart and install while work runs that the
-// update waits for (an export, an import, a copy or move); values: kind.
+// update waits for (an export, an import, a copy or move, metadata files, a copy of the library); values: kind.
 const ReasonUpdateHeld = "update_held"
 
 // ReasonUpdatesOff refuses a call while the build names no address.

@@ -18,6 +18,7 @@ import * as pairing from "../tagpairs";
 import * as picks from "../tagpicks";
 import * as scoring from "../tagscoring";
 import * as tagdrop from "../tagdrop";
+import { shownTagName } from "../shipped";
 import * as tagging from "../tagging";
 import { useKeepChosen } from "../listview";
 import {
@@ -257,7 +258,7 @@ function suggestedCell(tag: Tag): ListCell {
     text: formatNumber(tag.suggested),
     mono: true,
     onClick: () => reviewTag(tag.id),
-    pressLabel: t("tagman.reviewTag", { count: tag.suggested, name: tag.name }),
+    pressLabel: t("tagman.reviewTag", { count: tag.suggested, name: shownTagName(tag) }),
   };
 }
 
@@ -278,7 +279,7 @@ const tagRow = (tag: Tag, scored: boolean): TableRow => ({
   ...(picks.picked.value.has(tag.id) ? { selected: true } : {}),
   key: tag.id,
   cells: [
-    tag.name,
+    shownTagName(tag),
     kindName(tag.type),
     mediaText(tag),
     formatList((tag.otherNames ?? []).map((a) => a.text)),
@@ -302,7 +303,7 @@ function tagColumns(scored: boolean): TableColumn<TagColumn>[] {
     { key: "kind", label: t("tagman.head.kind"), width: "90px", sortable: true },
     { key: "media", label: t("tags.media.label"), width: "80px", sortable: true },
     { key: "aliases", label: t("tagman.head.aliases"), width: "minmax(0, 1fr)" },
-    { key: "files", label: t("tagman.head.files"), width: "64px", ...count },
+    { key: "files", label: t("tagman.head.files"), width: "10ch", ...count },
     { key: "suggested", label: t("tagman.head.suggested"), width: "12ch", ...count },
     ...(scored ? [{ key: "scored" as const, label: t("tagman.head.scored"), width: "160px" }] : []),
   ];
@@ -413,7 +414,11 @@ function Chosen(): JSX.Element {
   if (showsPicked()) return <PickedPanel />;
   const tag = tm.current();
   return (
-    <section class="panel tagman__panel" aria-label={tag?.name ?? t("tagman.choose")} onKeyDown={backToList}>
+    <section
+      class="panel tagman__panel"
+      aria-label={tag ? shownTagName(tag) : t("tagman.choose")}
+      onKeyDown={backToList}
+    >
       {tag ? <TagPanel key={tag.id} tag={tag} /> : <EmptyState plain title={t("tagman.choose")} />}
     </section>
   );

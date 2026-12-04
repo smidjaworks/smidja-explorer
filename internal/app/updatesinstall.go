@@ -17,8 +17,9 @@ import (
 var InstallerArgs = []string{"/S", "/UPDATE"}
 
 // updateHoldKinds are the kinds of work an install waits for (rule 7): an
-// export, an import, a copy or move.
-var updateHoldKinds = []string{api.JobExport, api.JobImport, api.JobTransfer}
+// export, an import, a copy or move, metadata files being written, a
+// copy of the library.
+var updateHoldKinds = []string{api.JobExport, api.JobImport, api.JobTransfer, api.JobMetadata, api.JobCopy}
 
 // errUpdateHeld refuses Restart and install while work runs it waits for.
 func errUpdateHeld(kind string) error {

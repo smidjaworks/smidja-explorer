@@ -5,13 +5,15 @@
 
 import * as api from "../api";
 import { holdWhy, stopWhy } from "../holds";
-import { formatList, formatTime, t, textFor } from "../i18n";
+import * as copies from "../copies";
+import { formatList, formatShortDateTime, formatTime, t, textFor } from "../i18n";
 import * as jobs from "../jobs";
 import { nameOf } from "../modelnames";
 import * as server from "../modelserver";
 import * as lines from "../queuelines";
 import type { Section } from "../queuenav";
 import * as s from "../state";
+import { openSettingsAt } from "../tabs";
 import * as updates from "../updates";
 import type { IconName, Tone } from "../ui";
 import { cardName } from "./linesText";
@@ -25,7 +27,7 @@ export interface Segment {
   detail?: string;
   title?: string;
   section: Section;
-  /** Opens something other than the Queue: an update's dialog. */
+  /** Opens something other than the Queue: the restore that waits opens Settings › Data and thumbnails, an update its dialog. */
   open?: () => void;
 }
 
@@ -247,6 +249,21 @@ export function updateSegment(): Segment | null {
   return { ...base, label: t("updates.bar.found", { version: found.version }), open: () => updates.open("found") };
 }
 
+/** A restore that waits for the next start (board 122, D10): it opens Settings › Data and thumbnails, where it can be cancelled. */
+export function restoreSegment(): Segment | null {
+  const waiting = copies.pending();
+  if (!waiting) return null;
+  return {
+    key: "restore",
+    tone: "warn",
+    icon: "alert",
+    label: t("bar.restore"),
+    detail: formatShortDateTime(waiting.madeMs),
+    section: "summary",
+    open: () => openSettingsAt("data"),
+  };
+}
+
 /** Every segment, in the bar's order, those with nothing to say left out. */
 export function segments(): Segment[] {
   return [
@@ -256,6 +273,7 @@ export function segments(): Segment[] {
     serverSegment(),
     failedSegment(),
     elsewhereSegment(),
+    restoreSegment(),
     updateSegment(),
   ].filter((seg): seg is Segment => seg !== null);
 }

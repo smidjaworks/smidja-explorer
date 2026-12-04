@@ -8,7 +8,7 @@ The app ships in English but should take other languages later without a rewrite
 
 ## Decision
 
-English is the only language shipped for now; a second language is a new file and a setting, not a change to components.
+The app ships in English and Czech (board 119); a further language is a new file and a choice in the setting, not a change to components.
 
 - **All interface text is in a message catalogue in the UI.** `frontend/src/i18n/en.ts` holds every string under a key (`browser.empty.title`); views read it with `t(key, values)`. No user-facing string is typed into a component or view.
 - **The catalogue is typed.** English defines the keys and each message's values; another language is a file of the same type, so a missing translation fails the type check.
@@ -16,16 +16,25 @@ English is the only language shipped for now; a second language is a new file an
 - **Go and the worker send codes and data, not sentences.** An `APIError` carries a code (`not_found`), a `reason` (`folder_missing`, `path_not_full`) and the `values` its sentence needs (`path`, `detail`). The UI looks up the reason, then the code, then falls back to the English `Message`, which is also what the log gets. Screens branch on the code. Reasons are constants in `internal/api`; a new code or reason needs a message in the catalogue. Job states, kinds and worker states are codes too. Logs stay in English.
 - **Whole sentences with named values**, never joined pieces; counts through plural rules (`Intl.PluralRules`).
 - **Dates, numbers and sizes** are formatted with `Intl` for the active language, in one module.
-- **The language is a setting**: "Same as Windows" by default, read before the first screen; hidden until a second language exists.
-- **Layout does not assume English lengths**: labels may grow by a third; a control sizes to its text or truncates with a tooltip. Stylesheets use logical properties (`margin-inline-start`) so right-to-left stays possible.
+- **The language is a setting**, Settings › Language in the App group after Appearance: Same as Windows (the default), English, Čeština, each language named in itself. Same as Windows reads Windows's display language through `contracts.Platform` (`DisplayLanguage`): Czech gives Czech, any other English. The choice is a file in the default data folder (`language.json`), not in `library.db`, so the start-up window reads it too; both windows read it before their first screen.
+- **A change shows at once**, everywhere the window draws and in the tray's menu, whose text the UI sends Go again; no restart is asked. The start-up window follows from the next start. Windows's own dialogs are in Windows's language, the installer takes Windows's language ([0058](0058-release-installer-updates-and-languages.md)).
+- **Dates, numbers and sizes follow the app's language**, not Windows's regional format.
+- **The shipped names are translated while they are the shipped names.** The medium tags the library was seeded with (photo, sketch, ...) are shown in the app's language while a tag keeps its seeded name; the stored name and the classifier's phrase stay English, and search finds either name (`internal/search/shipped.go`, the index's text and the `tag:` and `medium:` terms). Renamed, a tag is the owner's and shown as written. The medium groups and the tag kinds are the app's words and translated; the search keys (`kind:character`, `width:`) stay English, so a saved view works in either language.
+- **The models' words stay English**: the taggers' tag names and the descriptions a model writes.
+- **Czech has four plural forms** (`one`, `few`, `many`, `other`), and every counted message carries them; a test holds the catalogue to `Intl.PluralRules`.
+- **Claude translates**, with the glossary (`frontend/src/i18n/cs-glossary.md`), in the formal address (vy) and sentence case; every change that adds an English key adds its Czech one.
+- **Names are sorted as the library sorts them** (the lower-case key), in either language.
+- **Layout does not assume English lengths**: text may grow by 40 %; a control sizes to its text, wraps, or truncates with the whole text as its tooltip. No width is set for English; every board is checked once with the Czech text. Stylesheets use logical properties (`margin-inline-start`) so right-to-left stays possible.
 - **What the user owns is never translated**: file and folder names, tags, aliases, notes, captions, source text. English text is sentence case.
-- **No library for now.** `t` is our own small function (lookup, named values, plurals); a library is considered with the first translation.
+- **No library.** `t` is our own small function (lookup, named values, plurals).
 
 ## Not decided here
 
 - Translations compiled in or loaded from user-added files.
-- Sorting names with `Intl.Collator` against SQLite's order; the library sorts by the lower-case key today.
-- The output language of the command line and MCP server ([0028](0028-command-line-and-mcp-server.md)).
+- Sorting names with Czech rules (`ch` after `h`) with `Intl.Collator`; later, if it is missed.
+- The describer writing Czech, as a setting of its own.
+
+The command line and the MCP server ([0028](0028-command-line-and-mcp-server.md)) answer in English whatever the window's language: their readers are tools and assistants. Logs and the export's file stay English too.
 
 ## Alternatives considered
 
@@ -34,5 +43,5 @@ Rejected: waiting until a language is wanted (everything touched later), a libra
 ## Consequences
 
 - Every piece of UI work adds a catalogue key instead of a string.
-- Designs are drawn in English; tight boards should be checked with longer labels.
-- The first translation, Czech, is planned for phase 8 and made by Claude, the shipped names (media, their groups, tag kinds) with it while the owner has not renamed them ([0058](0058-release-installer-updates-and-languages.md), board 119).
+- Designs are drawn in English and checked once in Czech (`cs-long-strings.md` lists the labels that grow most).
+- The search index is made again once, so the shipped media's Czech names are in it.

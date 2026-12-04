@@ -20,7 +20,7 @@ export const groups = [
   { id: "library", sections: ["folders", "files", "tags", "sidebar", "viewer"] },
   { id: "work", sections: ["models", "background"] },
   { id: "data", sections: ["data", "storage"] },
-  { id: "app", sections: ["appearance", "privacy", "assistants", "keyboard", "about"] },
+  { id: "app", sections: ["appearance", "language", "privacy", "assistants", "keyboard", "about"] },
 ] as const;
 export type Section = (typeof groups)[number]["sections"][number];
 export type Group = (typeof groups)[number]["id"];
@@ -125,6 +125,16 @@ export async function setShowHidden(on: boolean): Promise<void> {
     s.reloadShown();
     await lib.load();
   });
+}
+
+/** Whether this app's own metadata files (picture.png.reflib.json) are listed (board 118, panel 9). Off until the settings have been read. */
+export function showAppFiles(): boolean {
+  return s.info.value?.settings?.showAppFiles ?? false;
+}
+
+/** Stores the switch for this app's metadata files; once the Go side has it, the open folder is read again. */
+export async function setShowAppFiles(on: boolean): Promise<void> {
+  await updateSettings({ showAppFiles: on }, () => s.reloadShown());
 }
 
 /** Stores the switch. It shows the new state only once the Go side has it. */

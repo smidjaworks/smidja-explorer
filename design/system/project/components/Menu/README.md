@@ -1,7 +1,7 @@
 The right-click menu and every drop-down list.
 
 - `panel` fill, `radius-md`, 4px padding, a 1px `line` edge and a soft shadow: the one place besides dialogs and toasts where a shadow is used.
-- Items are 30px tall with `radius-sm`; the highlighted item is `chip`. The key hint sits right in `key` type.
+- Items are 30px tall with `radius-sm`; the highlighted item is `chip`. The key hint sits right in `key` type. A label longer than the menu is cut with an ellipsis, its whole text the item's tooltip; the hint never wraps (text may grow by 40 % in another language, ADR 0030).
 - Destructive items come last, after a divider, in `danger`. Unavailable items stay in place in `line` colour.
 - An item with `items` opens a submenu, such as "Add to a collection" listing the collections. It ends in a `mute` chevron instead of a key hint and carries `aria-haspopup="menu"` and `aria-expanded`. Hover, Right, Enter or a click opens it beside the item; Right, Enter and a click also move the focus into it. Left or Escape closes it and gives the focus back to the item; Escape there does not close the menu. Hovering another item closes it.
 - A menu that chooses among values says which is in force: each choice carries `checked` and is a `menuitemradio` with `aria-checked`, the current one highlighted as `active` and where the focus starts. An on/off setting in a menu of commands, such as "Show first in the sidebar", is a `menuitemcheckbox` (`checked` with `toggle`). A command stays a `menuitem`; `active` on it highlights the one Enter would run.

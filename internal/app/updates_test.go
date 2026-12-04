@@ -421,3 +421,15 @@ func TestTheInstallersResultSaysWhyAnUpdateDidNotGoIn(t *testing.T) {
 		t.Fatalf("an installer the owner ran was taken for an update: %+v", got)
 	}
 }
+
+func TestAnInstallWaitsForACopyOfTheLibraryAndMetadataFiles(t *testing.T) {
+	k, _, _ := newCore(t)
+	for _, kind := range []string{api.JobCopy, api.JobMetadata} {
+		line := k.Jobs.Line(kind, "")
+		line.Start(0)
+		if got := k.Jobs.Running(updateHoldKinds...); len(got) != 1 || got[0] != kind {
+			t.Fatalf("while a %s runs: holds %v", kind, got)
+		}
+		line.End(nil)
+	}
+}

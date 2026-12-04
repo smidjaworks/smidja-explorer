@@ -1,0 +1,25 @@
+{
+  "shape": 1,
+  "data": {
+    "copies": [
+      {
+        "made": "2026-12-04T08:12:00Z",
+        "kind": "scheduled",
+        "bytes": 432013312,
+        "fullPath": "C:\\Users\\me\\AppData\\Roaming\\reflib\\library.db.scheduled-20261204T081200.000Z.bak"
+      },
+      {
+        "made": "2026-12-02T20:40:00Z",
+        "kind": "update",
+        "bytes": 428867584,
+        "fullPath": "C:\\Users\\me\\AppData\\Roaming\\reflib\\library.db.before-migration-20261202T204000.000Z.bak"
+      }
+    ],
+    "pending": {
+      "made": "2026-12-02T20:40:00Z",
+      "kind": "update",
+      "bytes": 428867584,
+      "fullPath": "C:\\Users\\me\\AppData\\Roaming\\reflib\\library.db.before-migration-20261202T204000.000Z.bak"
+    }
+  }
+}

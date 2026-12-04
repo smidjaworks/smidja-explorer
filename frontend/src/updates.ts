@@ -26,7 +26,7 @@ export const refused = refusal.error;
 export const dismiss = refusal.dismiss;
 
 /** The kinds of running work Restart and install waits for (rule 7). */
-const HOLD_KINDS: readonly string[] = ["export", "import", "transfer"];
+const HOLD_KINDS: readonly string[] = ["export", "import", "transfer", "metadata", "copy"];
 
 /** The first running work the install waits for, read from the Queue's lines; null when none runs. */
 export const holding = computed<string | null>(

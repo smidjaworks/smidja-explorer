@@ -72,6 +72,8 @@ import type {
   MediumInView,
   TagOnFile,
   ThumbCleanup,
+  LibraryCopies,
+  LibraryCopy,
   FileDragStep,
   TrayText,
   Transfer,
@@ -84,13 +86,14 @@ import { describeConstants, descriptionsConstants, fakeDescribe, type DescribeDa
 import { fakeSuggest, suggestConstants, type SuggestData } from "./fakeSuggest";
 import type { DescriptionDTO } from "../api";
 import { fakeCollections, fakeViews } from "./fakeCollections";
-import { fakeExchange, type ExchangeData } from "./fakeExchange";
+import { fakeExchange, metadataConstants, type ExchangeData } from "./fakeExchange";
 import { fakeFileWork, type FileWorkData } from "./fakeFileWork";
 import { fakeIdentity, matchOf, splitKind, type IdentityData } from "./fakeIdentity";
 import { fakeModels, type HeavyState, type ModelsData } from "./fakeModels";
 import { fakeQueue, PAUSABLE_KINDS, type LimitsData } from "./fakeQueue";
 import { fakePins } from "./fakePins";
 import { fakeStorage } from "./fakeStorage";
+import { fakeCopies } from "./fakeCopies";
 import { fakeAssistants } from "./fakeAssistants";
 import { fakeWork, type WorkData } from "./fakeWork";
 import { fakeUndo, type Answer, type Made } from "./fakeUndo";
@@ -254,6 +257,10 @@ export interface Controls {
   unlisted: Set<number>;
   /** Sends a thumbs.cleanup event, as the Go side does when a run starts or ends. */
   cleanup: (status: Omit<ThumbCleanup, "rev">) => void;
+  /** Sends library.copies with these changes, as the Go side does. */
+  copies: (status: Partial<LibraryCopies>) => void;
+  /** Replaces the copies the list gives. */
+  copyList: (list: LibraryCopy[]) => void;
   /** Sends app.request, as the Go side does to ask a question or show the queue. */
   ask: (kind: string) => void;
   /** Sends window.filedrag, as the Go side does for each step of a drag of files from Explorer. */
@@ -1055,6 +1062,7 @@ function fakeSettings({ act }: Refusals) {
   let tabs = "";
   let defaultOrder: SortBy[] = [...NEWEST];
   let showHidden = false;
+  let showAppFiles = false;
   let dateGroups: boolean | undefined; // on, the app's default, until a test stores it
   let thumbs: Pick<Settings, "thumbSize" | "thumbQuality"> | null = null; // the app's defaults until a test stores others
   let thumbCleanup = ""; // every week, the default, until a test stores another
@@ -1075,6 +1083,7 @@ function fakeSettings({ act }: Refusals) {
         | "tabs"
         | "defaultOrder"
         | "showHidden"
+        | "showAppFiles"
         | "thumbSize"
         | "thumbQuality"
         | "thumbCleanup"
@@ -1095,6 +1104,7 @@ function fakeSettings({ act }: Refusals) {
     ...(dateGroups === undefined ? {} : { dateGroups }),
     ...(thumbCleanup ? { thumbCleanup } : {}),
     ...(showHidden ? { showHidden } : {}),
+    ...(showAppFiles ? { showAppFiles } : {}),
     ...(thumbs ?? {}),
     ...(closeAction ? { closeAction } : {}),
     ...(autostart ? { startWithWindows: true } : {}),
@@ -1120,6 +1130,7 @@ function fakeSettings({ act }: Refusals) {
               Settings,
               | "defaultOrder"
               | "showHidden"
+              | "showAppFiles"
               | "thumbSize"
               | "thumbQuality"
               | "thumbCleanup"
@@ -1139,6 +1150,7 @@ function fakeSettings({ act }: Refusals) {
           thumbs = { thumbSize: next.thumbSize, thumbQuality: next.thumbQuality };
         if (next.defaultOrder) defaultOrder = valid(next.defaultOrder);
         if (next.showHidden !== undefined) showHidden = next.showHidden;
+        if (next.showAppFiles !== undefined) showAppFiles = next.showAppFiles;
         if (next.dateGroups !== undefined) dateGroups = next.dateGroups;
         if (next.closeAction) closeAction = next.closeAction;
         if (next.tagDisplay) tagShown = { ...tagShown, tagDisplay: next.tagDisplay };
@@ -1182,6 +1194,7 @@ function fakeSettings({ act }: Refusals) {
     tabs = "";
     defaultOrder = [...NEWEST];
     showHidden = false;
+    showAppFiles = false;
     dateGroups = undefined;
     thumbs = null;
     thumbCleanup = "";
@@ -1228,6 +1241,8 @@ function fakeTray() {
   const drags = listeners<[FileDragStep]>();
   const spies = {
     setTray: vi.fn(async (_text: TrayText): Promise<void> => undefined),
+    languageInfo: vi.fn(async () => ({ chosen: "system", windows: "en-GB" })),
+    setLanguageChoice: vi.fn(async (_chosen: string): Promise<void> => undefined),
     answerClose: vi.fn(async (_keep: boolean, _dontAsk: boolean): Promise<void> => undefined),
     quit: vi.fn(async (): Promise<void> => undefined),
     quitNow: vi.fn(async (): Promise<void> => undefined),
@@ -1864,6 +1879,7 @@ export function fakeApi() {
   const renames = fakeRenames(refused, tags);
   const moves = fakeTransfers(refused);
   const cleanup = fakeCleanup();
+  const copies = fakeCopies();
   const tray = fakeTray();
   const pins = fakePins({ dir: node, file: fileAt, act: refused.act, reject: rejection });
   const sources = fakeSources(refused.act, rejection);
@@ -1900,6 +1916,7 @@ export function fakeApi() {
     renames,
     moves,
     cleanup,
+    copies,
     tray,
     pins,
     sources,
@@ -1926,6 +1943,7 @@ export function fakeApi() {
     ...renames.spies,
     ...moves.spies,
     ...cleanup.spies,
+    ...copies.spies,
     ...tray.spies,
     ...pins.spies,
     ...sources.spies,
@@ -1982,6 +2000,8 @@ export function fakeApi() {
     missedEvent: events.missedEvent,
     transfer: moves.send,
     cleanup: cleanup.send,
+    copies: copies.send,
+    copyList: copies.setList,
     ask: tray.ask,
     drag: tray.drag,
     askAtBoot: settings.askAtBoot,
@@ -2043,6 +2063,7 @@ export function fakeApi() {
     ...spies,
     ...describeConstants,
     ...descriptionsConstants,
+    ...metadataConstants,
     ...suggestConstants,
     SITE_UNKNOWN: "-",
     FAVOURITES: "favourites",
@@ -2090,6 +2111,7 @@ export function fakeApi() {
     JOB_CHECK_PASSED: "passed",
     JOB_NOT_ASKED: "not_asked",
     JOB_NOT_IN_USE: "not_in_use",
+    JOB_OFF: "off",
     LANE_THUMBNAIL: "thumbnail",
     WORK_KEPT: 200,
     WORK_ALL_MODELS: "",
@@ -2137,6 +2159,7 @@ export function fakeApi() {
       "sequences",
       "search",
       "cleanup",
+      "copy",
       "check",
       "prune",
       "export",

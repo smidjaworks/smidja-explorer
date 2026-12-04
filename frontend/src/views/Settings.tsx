@@ -5,8 +5,9 @@
 // the library folders and what is excluded from them, Files, Tags, the
 // sidebar (board 103), the viewer (board 102), Models whole (board 99) with
 // Compare the taggers as its sub-page, background work, the data folder
-// and thumbnails, storage (board 70), appearance, keyboard, and "About and
-// diagnostics". The only markup written here is layout.
+// and thumbnails, storage (board 70), appearance, the language (board 119),
+// keyboard, and "About and diagnostics". The only markup written here is
+// layout.
 
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
@@ -27,6 +28,7 @@ import { PrivacySection } from "./Privacy";
 import { FileLogSettings } from "./FileLogSettings";
 import { DataSection } from "./DataFolder";
 import { ModelsPage } from "./Models";
+import { LanguageSection } from "./SettingsLanguage";
 import { StorageSection } from "./SettingsStorage";
 import { Exclusions } from "./Exclusions";
 import { RefusedBanner } from "./RefusedBanner";
@@ -119,6 +121,7 @@ const PAGES: Readonly<Record<set.Section, () => JSX.Element>> = {
   data: DataSection,
   storage: StorageSection,
   appearance: Appearance,
+  language: LanguageSection,
   privacy: PrivacySection,
   assistants: AssistantsSection,
   keyboard: KeyboardSection,
@@ -167,6 +170,11 @@ function Folders(): JSX.Element {
         label={t("settings.showHidden")}
         checked={set.showHidden()}
         onChange={(on) => void set.setShowHidden(on)}
+      />
+      <Checkbox
+        label={t("settings.showAppFiles")}
+        checked={set.showAppFiles()}
+        onChange={(on) => void set.setShowAppFiles(on)}
       />
     </section>
   );

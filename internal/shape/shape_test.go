@@ -35,8 +35,12 @@ var tagDetail = TagDetail{
 }
 
 var detail = FileDetail{
-	File:        file,
-	Tags:        []FileTag{{Name: "cat", Kind: "general", By: "hand"}, {Name: "sketch", Kind: "meta", By: "accepted"}},
+	File: file,
+	Tags: []FileTag{
+		{Name: "cat", Kind: "general", By: "hand"},
+		{Name: "sketch", Kind: "meta", By: "accepted"},
+		{Name: "Shen He", Kind: "character", By: "hand", Series: []string{"Genshin Impact"}},
+	},
 	Suggestions: []Suggested{{Name: "dog", Kind: "general", Confidence: 0.42, Producers: []string{"wd14"}}},
 	Description: &Description{
 		Text: "A cat asleep on a chair.", Fields: []DescriptionField{{Name: "subject", Value: "a cat"}},
@@ -68,6 +72,13 @@ var samples = map[string]any{
 	"similar":   Similar{By: "look", Files: []SimilarFile{{File: file, Likeness: 0.913}}},
 	"write":     Write{Files: 2, Tags: []string{"cat"}, Changed: 2},
 	"library":   library,
+	"copies": Copies{
+		Copies: []Copy{
+			{Made: "2026-12-04T08:12:00Z", Kind: "scheduled", Bytes: 412 << 20, FullPath: `C:\Users\me\AppData\Roaming\reflib\library.db.scheduled-20261204T081200.000Z.bak`},
+			{Made: "2026-12-02T20:40:00Z", Kind: "update", Bytes: 409 << 20, FullPath: `C:\Users\me\AppData\Roaming\reflib\library.db.before-migration-20261202T204000.000Z.bak`},
+		},
+		Pending: &Copy{Made: "2026-12-02T20:40:00Z", Kind: "update", Bytes: 409 << 20, FullPath: `C:\Users\me\AppData\Roaming\reflib\library.db.before-migration-20261202T204000.000Z.bak`},
+	},
 	"status": Status{
 		Library: library, Light: "run", Heavy: "paused", Reason: "", HeavyReason: "game", Until: "2026-12-04T12:00:00Z",
 		PausedKinds: []string{"palette"},

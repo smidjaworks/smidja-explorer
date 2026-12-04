@@ -45,6 +45,10 @@ func renameError(err error) error {
 		return fmt.Errorf("%w (%w)", contracts.ErrDenied, err)
 	case errors.Is(err, windows.ERROR_NOT_SAME_DEVICE):
 		return fmt.Errorf("%w (%w)", contracts.ErrOtherDrive, err)
+	case errors.Is(err, windows.ERROR_DISK_FULL), errors.Is(err, windows.ERROR_HANDLE_DISK_FULL):
+		return fmt.Errorf("%w (%w)", contracts.ErrDiskFull, err)
+	case errors.Is(err, windows.ERROR_FILENAME_EXCED_RANGE):
+		return fmt.Errorf("%w (%w)", contracts.ErrTooLong, err)
 	}
 	return err
 }

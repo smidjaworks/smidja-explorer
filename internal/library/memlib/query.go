@@ -139,6 +139,7 @@ func (m *matcher) place(f *c.File) bool {
 	case len(m.kinds) > 0 && !m.kinds[f.Kind]:
 	case m.only != nil && !m.only[f.ID]:
 	case m.q.Unprobed && f.Probed:
+	case !m.q.AppFiles && c.IsAppMetaFile(f.Name):
 	default:
 		return true
 	}

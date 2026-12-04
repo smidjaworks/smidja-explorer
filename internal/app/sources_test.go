@@ -466,6 +466,35 @@ func TestSourcesReadTextWithNulCharacters(t *testing.T) {
 	}
 }
 
+// The app's own metadata files are never read back as sidecars (ADR 0061
+// §5.2): "x.reflib.json" is the JSON sidecar a reader would look for
+// beside "x.reflib.png", and is skipped, while "y.json" beside "y.png"
+// is read.
+func TestSourcesSkipTheAppsOwnMetadataFiles(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "lib")
+	files := []synthFile{{dir: "a", name: "x.reflib.png"}, {dir: "a", name: "y.png", minute: 1}}
+	for _, f := range files {
+		writeFile(t, filepath.Join(root, f.dir, f.name), f.name)
+	}
+	side := `{"category":"pixiv","post_url":"https://www.pixiv.net/artworks/111"}`
+	writeFile(t, filepath.Join(root, "a", "x.reflib.json"), side)
+	writeFile(t, filepath.Join(root, "a", "y.json"), side)
+	k := NewCore(memlib.New(), platform.New(), platform.NewFiles())
+	ids := synthLibrary(t, k, root, files)
+	src := NewSources(k.Lib, k.Files)
+	k.UseSources(src)
+	src.Found(nil)
+	must(t, src.pass(tctx))
+	svc := NewSourceService(k)
+	for name, want := range map[string]string{"x.reflib.png": "", "y.png": "pixiv"} {
+		got, err := svc.FileSource(int64(ids[name]))
+		must(t, err)
+		if got.Site != want {
+			t.Errorf("%s: site %q, want %q", name, got.Site, want)
+		}
+	}
+}
+
 // failingSaves is a library whose saves of one file's read fail.
 type failingSaves struct {
 	c.Library

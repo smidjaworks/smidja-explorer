@@ -6,6 +6,7 @@
 // heading (Q1).
 
 import * as api from "../api";
+import * as copies from "../copies";
 import * as exchange from "../exchange";
 import { stoppedText } from "../holds";
 import { formatSize, formatTime, t, textFor } from "../i18n";
@@ -26,7 +27,7 @@ const showThem = (l: api.JobStatus): UiAction | null =>
 
 /** The screen of work started elsewhere, for Open (rule 10 of board 6). */
 function openerOf(kind: string): (() => void) | null {
-  if (kind === "export" || kind === "import") return exchange.show;
+  if (kind === "export" || kind === "import" || kind === "metadata") return exchange.show;
   if (kind === "download") return openModels;
   if (kind === "compare") return openCompare;
   if (kind === "update") return () => openSettingsAt("about");
@@ -89,9 +90,16 @@ function pauseAction(l: api.JobStatus, state: lines.CardState): UiAction | null 
   };
 }
 
+/** The copies of the library (board 122): Open Settings while they are off, Make a copy now while idle. */
+function copyAction(l: api.JobStatus, state: lines.CardState): UiAction | null {
+  if (l.kind !== "copy" || state !== "idle") return null;
+  if (l.reason === api.JOB_OFF) return { label: t("lines.openSettings"), onClick: () => openSettingsAt("data") };
+  return { label: t("copies.now"), onClick: () => void copies.copyNow() };
+}
+
 /** A card's own buttons, at most three: its pause or its way out, "N failed", Open. */
 export function actionsOf(l: api.JobStatus, state: lines.CardState): UiAction[] {
-  const own = state === "failed" ? failAction(l) : pauseAction(l, state);
+  const own = copyAction(l, state) ?? (state === "failed" ? failAction(l) : pauseAction(l, state));
   const failed: UiAction | null =
     l.failed > 0
       ? {
