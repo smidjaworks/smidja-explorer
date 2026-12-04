@@ -6969,6 +6969,8 @@ export const cs = defineLanguage({
     "Spusťte tento program s argumentem mcp; komunikuje přes MCP pomocí standardního vstupu a výstupu.",
   "assistants.program": "Program",
   "assistants.argument": "Argument",
+  "assistants.commandLine":
+    "rl.exe je také váš vlastní nástroj pro příkazový řádek. Jeho příkazy, například rl find a rl tag add, zadáváte vy v terminálu: Přístup, Nástroje ani Nikdy neodesílat se na ně nevztahují, jen na rl mcp.",
   "assistants.sees": "Co asistenti vidí",
   "assistants.sees.files": "Soubory",
   "assistants.sees.files.value":

@@ -4,6 +4,8 @@ import (
 	"context"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"reflib/internal/capabilities"
 )
 
 // Tool is one tool: its name, whether it writes, what its answers send of
@@ -15,8 +17,9 @@ type Tool struct {
 	About string
 }
 
-// The tools, exactly those of ADR 0028's tables: eight reads and four
-// writes. A test fails when one lacks its row there.
+// The tools, exactly those of ADR 0028's tables and the capabilities
+// capabilities.json gives MCP: eight reads and four writes. A test fails
+// when one lacks its row or its capability, or a capability its tool.
 var (
 	toolInfo = Tool{
 		Name: "library_info", Sends: nil,
@@ -90,9 +93,16 @@ func (s *session) addTools() {
 	add(s, toolDescribe, s.lib.RequestDescription)
 }
 
+// declared says whether capabilities.json gives MCP the tool; a tool it
+// does not is never put on the server.
+func declared(t Tool) bool { return capabilities.Allows(capabilities.MCP, t.Name) }
+
 // add puts one tool on the server: its arguments and answer as JSON, run
 // through the guard.
 func add[In, Out any](s *session, t Tool, call func(context.Context, In) (Out, error)) {
+	if !declared(t) {
+		return
+	}
 	def := &sdk.Tool{Name: t.Name, Description: t.About, Annotations: annotations(t)}
 	sdk.AddTool(s.server, def, func(ctx context.Context, req *sdk.CallToolRequest, in In) (*sdk.CallToolResult, Out, error) {
 		var out Out
@@ -108,6 +118,9 @@ func add[In, Out any](s *session, t Tool, call func(context.Context, In) (Out, e
 // addThumbnail puts get_thumbnail on the server: its answer is a picture.
 func (s *session) addThumbnail() {
 	t := toolThumbnail
+	if !declared(t) {
+		return
+	}
 	def := &sdk.Tool{Name: t.Name, Description: t.About, Annotations: annotations(t)}
 	sdk.AddTool(s.server, def, func(ctx context.Context, req *sdk.CallToolRequest, in ThumbnailArgs) (*sdk.CallToolResult, any, error) {
 		var pic Picture

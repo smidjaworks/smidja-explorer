@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- Settings › Assistants (MCP): Read and tag, one program connected -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed with the owner 2026-12-03, every recommended answer, and built (phase 7, branch feat/mcp): views/Assistants.tsx, ui/Snippet.tsx; the section list in board 98's groups" style="display: flex">Agreed and built</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed with the owner 2026-12-03, every recommended answer, and built (phase 7, branch feat/mcp): views/Assistants.tsx, ui/Snippet.tsx; the section list in board 98's groups. The line on rl agreed by owner 2026-12-04 (branch feat/capabilities)" style="display: flex">Agreed and built</x-import></div>
 <div style="padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" default-value="Settings"></x-import>
 </div>
@@ -54,6 +54,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Snippet" label="Claude Desktop: claude_desktop_config.json" style="display: flex">{{snipDesktop}}</x-import>
 <x-import component-from-global-scope="AtelierPaper.Snippet" label="Claude Code" copied="{{yes}}" style="display: flex">{{snipCode}}</x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{other}}" style="display: block"></x-import>
+<span style="color: var(--mute); max-width: 820px">rl.exe is also your own command-line tool. Its commands, such as rl find and rl tag add, are yours at a terminal: Access, Tools and Never send do not govern them, only rl mcp.</span>
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line)">
@@ -108,12 +109,12 @@ body{margin:0}
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0028, 0016)</span>
-<sc-for list="{{rules}}" as="r" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
 </div>
 
 <div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner 2026-12-03 (board 106 goes on from D8)</span>
-<sc-for list="{{questions}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner 2026-12-03 (board 106 goes on from D8); D14 by owner 2026-12-04</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 
 </div>
@@ -205,6 +206,7 @@ const rules = [
   { n: "7", text: "What assistants see: the four limits in words, with Open Privacy for the never-send rules (board 106)." },
   { n: "8", text: "Latest calls: the last 20 calls, newest first, a refused one with a warn bar and its reason; Show in Explorer selects logs\\mcp.jsonl." },
   { n: "9", text: "Changing this section changes no file and needs no restart; a program connected while access goes to Off is cut off at its next call." },
+  { n: "10", text: "rl's own commands are the owner's command-line tool, not an assistant: one line under Connect a program says this section does not govern them, only rl mcp. What each may do is one file, internal/capabilities/capabilities.json: MCP gets the tools above, rl its commands (ADR 0028)." },
 ];
 const questions = [
   { n: "D1", text: "Where: Settings › Assistants (MCP), a section of its own after Privacy, rather than a part of Privacy. Agreed: its own section; the never-send rules stay in Privacy, linked from here." },
@@ -214,6 +216,7 @@ const questions = [
   { n: "D5", text: "Latest calls: the last 20 from logs\\mcp.jsonl in a Table here, with Show in Explorer; no tab of its own. Agreed: yes." },
   { n: "D6", text: "Status: Connected with the program's name and since when, Not connected, or Off. Agreed: yes." },
   { n: "D7", text: "Snippet joins the design system for text to copy as it is (added on this branch, 43 components); board 56's path row stays a PropertyList-like row since it is not copied. Agreed: yes." },
+  { n: "D14", text: "rl and MCP: rl is the owner's command-line tool and does not follow this section; MCP is for assistants; one capabilities file says what each may use, rl more than MCP but not everything. Agreed by owner 2026-12-04." },
 ];
 return { yes: true, no: false, sections, levels, reads, writes, snipDesktop, snipCode, other, sees, callCols, calls, refusals, goCalls, rules, questions };
 }

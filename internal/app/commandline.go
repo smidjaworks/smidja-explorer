@@ -9,6 +9,7 @@ import (
 	"slices"
 
 	"reflib/internal/api"
+	"reflib/internal/capabilities"
 	"reflib/internal/conv"
 	"reflib/internal/instance"
 	"reflib/internal/mcp"
@@ -18,10 +19,12 @@ import (
 )
 
 // CommandLine answers rl's commands (ADR 0028) over the app's local
-// channel: the owner at a terminal. It reads and writes what the window
-// does, through the reads and writes the assistants use, in the owner's
-// scope: no never-send rule, no sent list, full paths. No command
-// touches a file of the owner's; each write is one step of undo.
+// channel: the owner at a terminal. It answers only the commands
+// capabilities.json gives rl, whatever MCP's access is. It reads and
+// writes what the window does, through the reads and writes the
+// assistants use, in the owner's scope: no never-send rule, no sent
+// list, full paths. No command touches a file of the owner's; each write
+// is one step of undo.
 type CommandLine struct{ a *Assistant }
 
 // NewCommandLine is the command line over the core.
@@ -46,8 +49,17 @@ func (cl *CommandLine) Serve(ctx context.Context, r *bufio.Reader, w io.Writer) 
 	}
 }
 
-// Run answers one command.
+// Run answers one command capabilities.json gives rl; any other is
+// refused.
 func (cl *CommandLine) Run(ctx context.Context, req instance.Request) (any, error) {
+	if !capabilities.Allows(capabilities.RL, req.Command) {
+		return nil, &mcp.Error{Code: mcp.CodeInvalid, Message: "no such command", Name: req.Command}
+	}
+	return cl.answer(ctx, req)
+}
+
+// answer answers one command rl may use.
+func (cl *CommandLine) answer(ctx context.Context, req instance.Request) (any, error) {
 	a := cl.a
 	switch req.Command {
 	case instance.CmdList:

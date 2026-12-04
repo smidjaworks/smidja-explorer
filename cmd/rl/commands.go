@@ -17,7 +17,9 @@ var (
 	flagSort = flagSpec{names: []string{"--sort", "-s"}, valued: true}
 )
 
-// commands are rl's commands but mcp, in the order rl help lists them.
+// commands are rl's commands but mcp, in the order rl help lists them:
+// each one capabilities.json gives rl, by its name there (a test holds
+// them to the file).
 var commands = []command{
 	{
 		name: "ls", usage: "rl ls [folder] [-r] [--tags] [--long] [--sort added|modified|name|size|kind|ext] [--json]",
@@ -47,7 +49,7 @@ var commands = []command{
 }
 
 // restoreUsage is rl restore's line in rl help.
-const restoreUsage = "rl restore [--list] [<time>|<copy>] [--cancel] [--json]   the library from a copy, at the next start"
+const restoreUsage = "rl restore [--list] [<time>|<copy>] [--cancel] [--json]"
 
 // commandOf is the command the arguments name, and the arguments after
 // its name.

@@ -235,7 +235,7 @@ A check that drives the app adds `REFLIB_BACKGROUND=1` and works through UI Auto
 ```
 <program folder>/           the portable folder, or the installer's: %LOCALAPPDATA%\Programs\Reference library
   reflib.exe                 app, UI embedded
-  rl.exe                     the command line; `rl mcp` connects an assistant (ADR 0028)
+  rl.exe                     the owner's command line; `rl mcp` connects an assistant (ADR 0028, the capabilities file)
   rlworker.exe               worker
   libvips-42.dll             libvips with its decoders
   licenses/                  one text per component, from internal/notices

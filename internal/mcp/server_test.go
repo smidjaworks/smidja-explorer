@@ -16,6 +16,7 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"reflib/internal/capabilities"
 	"reflib/internal/instance"
 )
 
@@ -317,6 +318,27 @@ func TestEveryToolHasItsADRRow(t *testing.T) {
 	for _, name := range named {
 		if !slices.ContainsFunc(Tools, func(x Tool) bool { return x.Name == name }) {
 			t.Errorf("ADR 0028 lists %s, which is no tool", name)
+		}
+	}
+}
+
+// The tools are exactly the capabilities declared for MCP, each reading
+// or writing as declared (capabilities.json).
+func TestEveryToolIsDeclaredForMCP(t *testing.T) {
+	for _, tool := range Tools {
+		c, ok := capabilities.Named(capabilities.MCP, tool.Name)
+		if !ok {
+			t.Errorf("%s is not declared for mcp in capabilities.json", tool.Name)
+			continue
+		}
+		if c.Writes() != tool.Write {
+			t.Errorf("%s: writes %v, declared %s", tool.Name, tool.Write, c.Access)
+		}
+	}
+	for _, c := range capabilities.For(capabilities.MCP) {
+		name := c.Surfaces[capabilities.MCP]
+		if !slices.ContainsFunc(Tools, func(x Tool) bool { return x.Name == name }) {
+			t.Errorf("capabilities.json gives mcp %s (%s), which is no tool", name, c.Name)
 		}
 	}
 }
