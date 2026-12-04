@@ -474,6 +474,7 @@ func (l *Library) PruneVisited(ctx context.Context, before time.Time, open []str
 			}
 			delete(l.dirs, id)
 			l.dropRoleRules(id)
+			delete(l.seqDirs, id)
 		}
 	}
 	sort.Slice(removed, func(i, j int) bool { return removed[i] < removed[j] })

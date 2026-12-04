@@ -19,7 +19,8 @@ type memSequence struct {
 	Name      string
 	State     c.SequenceState
 	FoundBy   string
-	CreatedAt int64 // Unix nanoseconds, as sqlitelib keeps them
+	FoundWith string // as sqlitelib stores it, contracts.FindersKey
+	CreatedAt int64  // Unix nanoseconds, as sqlitelib keeps them
 	ChangedAt int64
 }
 
@@ -31,17 +32,19 @@ type memSeqStep struct {
 	Offered  bool
 }
 
-// seqTables are the three tables.
+// seqTables are the four tables.
 type seqTables struct {
 	sequences map[c.SequenceID]memSequence
 	seqSteps  map[c.FileID]memSeqStep
 	seqNot    map[c.DuplicatePair]bool
+	seqDirs   map[c.DirID]string // the finders that last looked at a folder
 	nextSeq   c.SequenceID
 }
 
 func newSeqTables() seqTables {
 	return seqTables{
 		sequences: map[c.SequenceID]memSequence{}, seqSteps: map[c.FileID]memSeqStep{}, seqNot: map[c.DuplicatePair]bool{},
+		seqDirs: map[c.DirID]string{},
 	}
 }
 
@@ -77,7 +80,7 @@ func (l *Library) readSeq(id c.SequenceID) (c.Sequence, bool) {
 		return cmp.Or(cmp.Compare(a.step.Position, b.step.Position), cmp.Compare(a.file, b.file))
 	})
 	s := c.Sequence{
-		ID: id, UID: row.UID, Name: row.Name, State: row.State, FoundBy: row.FoundBy,
+		ID: id, UID: row.UID, Name: row.Name, State: row.State, FoundBy: row.FoundBy, FoundWith: c.ParseFinders(row.FoundWith),
 		CreatedAt: fromNanos(row.CreatedAt), ChangedAt: fromNanos(row.ChangedAt),
 	}
 	for _, p := range steps {
@@ -189,6 +192,27 @@ func (l *Library) SequenceDirs(_ context.Context) ([]c.DirID, error) {
 	return out, nil
 }
 
+func (l *Library) SequenceDirsDue(ctx context.Context, with []c.FinderRef) ([]c.DirID, error) {
+	all, err := l.SequenceDirs(ctx)
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	key := c.FindersKey(with)
+	return slices.DeleteFunc(all, func(d c.DirID) bool {
+		last, ok := l.seqDirs[d]
+		return ok && last == key
+	}), err
+}
+
+func (l *Library) LookedAtSequences(_ context.Context, dir c.DirID, with []c.FinderRef) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.dirs[dir] == nil {
+		return c.ErrNoRow
+	}
+	l.seqDirs[dir] = c.FindersKey(with)
+	return nil
+}
+
 func (l *Library) CountSequences(_ context.Context) (c.SequenceCounts, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -234,7 +258,10 @@ func (l *Library) MakeSequence(_ context.Context, step c.StepID, s c.Sequence) (
 			return c.ErrNoRow
 		}
 		now := nanos(l.Clock())
-		row := memSequence{UID: s.UID, Name: s.Name, State: s.State, FoundBy: s.FoundBy, CreatedAt: now, ChangedAt: now}
+		row := memSequence{
+			UID: s.UID, Name: s.Name, State: s.State, FoundBy: s.FoundBy, FoundWith: c.FindersKey(s.FoundWith),
+			CreatedAt: now, ChangedAt: now,
+		}
 		if row.UID == "" {
 			row.UID = c.NewSequenceUID()
 		}
@@ -424,6 +451,10 @@ func (l *Library) saveFound(s c.Sequence) {
 		return f == nil || !f.DeletedAt.IsZero() || taken
 	})
 	if s.ID != 0 {
+		if row, ok := l.sequences[s.ID]; ok && row.State == c.SequenceSuggested {
+			row.FoundBy, row.FoundWith = s.FoundBy, c.FindersKey(s.FoundWith)
+			l.sequences[s.ID] = row
+		}
 		l.offerSteps(s.ID, free)
 		return
 	}
@@ -433,7 +464,8 @@ func (l *Library) saveFound(s c.Sequence) {
 	now := nanos(l.Clock())
 	l.nextSeq++
 	l.sequences[l.nextSeq] = memSequence{
-		UID: c.NewSequenceUID(), Name: s.Name, State: c.SequenceSuggested, FoundBy: s.FoundBy, CreatedAt: now, ChangedAt: now,
+		UID: c.NewSequenceUID(), Name: s.Name, State: c.SequenceSuggested, FoundBy: s.FoundBy,
+		FoundWith: c.FindersKey(s.FoundWith), CreatedAt: now, ChangedAt: now,
 	}
 	for i, st := range free {
 		l.seqSteps[st.File] = memSeqStep{Seq: l.nextSeq, Position: i, Role: st.Role}
