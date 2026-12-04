@@ -131,7 +131,8 @@ func TestADamagedLibraryIsNotUpdatedAndTheChoicesAreNamed(t *testing.T) {
 	if len(*w.updated) != 0 || *w.settled {
 		t.Errorf("a damaged file was updated (%v) or settled (%v)", *w.updated, *w.settled)
 	}
-	if p.Problem == "" || p.CopyPath != sqlitedb.BackupName(path, copyAt) || p.CopyMs != copyAt.UnixMilli() {
+	if p.Problem == "" || p.CopyPath != sqlitedb.BackupName(path, copyAt) || p.CopyMs != copyAt.UnixMilli() ||
+		p.CopyKind != api.CopyBeforeUpdate {
 		t.Errorf("progress %+v", p)
 	}
 	if p.CanOpen {

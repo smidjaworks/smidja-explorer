@@ -71,6 +71,9 @@ type Core struct {
 	// Cleanup sweeps thumbs.db of the thumbnails of files the library no
 	// longer has. nil means there is none.
 	Cleanup *Cleanup
+	// Copies makes the scheduled copies of library.db. nil means there are
+	// none.
+	Copies *Copies
 
 	// Governor holds the background work for a full-screen program or the
 	// battery, as the settings say. nil means there is none.

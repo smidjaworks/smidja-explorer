@@ -49,8 +49,8 @@ func TestDiagnosticsTellTheAppAndTheDataFolder(t *testing.T) {
 	if d.Path != core.DataDir || len(d.Files) != 2 || d.Files[0] != want[0] || d.Files[1] != want[1] {
 		t.Errorf("data files: %+v, want %+v", d.Files, want)
 	}
-	if d.FreeBytes != 5<<30 || d.CopyMs == 0 {
-		t.Errorf("free %d, copy at %d", d.FreeBytes, d.CopyMs)
+	if d.FreeBytes != 5<<30 || d.CopyMs != 1_700_000_000_000 || d.CopyKind != api.CopyBeforeUpdate {
+		t.Errorf("free %d, copy at %d of kind %q", d.FreeBytes, d.CopyMs, d.CopyKind)
 	}
 	if got.Worker.State != worker.StateStarting || got.Worker.Formats == nil || got.Problems == nil {
 		t.Errorf("without a worker or problems: %+v, %+v", got.Worker, got.Problems)

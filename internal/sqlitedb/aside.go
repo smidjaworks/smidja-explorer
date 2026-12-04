@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"reflib/internal/ownfiles"
+	"reflib/internal/sqlitedb/dbcopy"
 )
 
 // A damaged file is never deleted (ADR 0033, 0046): it is set aside as
@@ -97,31 +98,19 @@ func UseCopy(path, copyPath string, at time.Time) (string, error) {
 	return aside, ownfiles.Copy(copyPath, path, ownfiles.CopyOptions{Exclusive: true})
 }
 
-// SoundBackup is the newest copy of the file at path made before a schema
-// change that passes the quick check, and when it was made; empty when
-// there is none. Checking a copy leaves nothing beside it.
+// SoundBackup is the newest copy of the file at path, made before a schema
+// change or on the schedule, that passes the quick check, and when it was
+// made; empty when there is none. Checking a copy leaves nothing beside it.
 func SoundBackup(ctx context.Context, path string) (string, time.Time, error) {
-	all, err := Backups(path)
+	all, err := dbcopy.List(path, sound...)
 	if err != nil {
 		return "", time.Time{}, err
 	}
 	for _, b := range slices.Backward(all) {
-		if err := quickCheckCopy(ctx, b); err != nil {
+		if err := quickCheckCopy(ctx, b.Path); err != nil {
 			continue // a copy that does not pass is not offered
 		}
-		return b, BackupTime(path, b), nil
+		return b.Path, b.Made, nil
 	}
 	return "", time.Time{}, nil
-}
-
-// BackupTime is when a copy made before a schema change was made: the time
-// in its name, or its modified time for the copy of older builds.
-func BackupTime(path, backup string) time.Time {
-	if t, ok := backupTime(path, backup); ok {
-		return t
-	}
-	if info, err := os.Stat(backup); err == nil {
-		return info.ModTime()
-	}
-	return time.Time{}
 }

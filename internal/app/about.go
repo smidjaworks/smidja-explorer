@@ -9,7 +9,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/notices"
-	"reflib/internal/sqlitedb"
+	"reflib/internal/sqlitedb/dbcopy"
 )
 
 // The page "About and diagnostics" (board UiAbout): everything a bug report
@@ -96,7 +96,7 @@ func (k *Core) aboutData() api.AboutData {
 	if free, err := k.Plat.FreeSpace(k.DataDir); err == nil {
 		data.FreeBytes = free
 	}
-	data.CopyMs = lastCopyMs(k.DataDir)
+	data.CopyMs, data.CopyKind = lastCopy(k.DataDir, data.Files)
 	return data
 }
 
@@ -118,20 +118,31 @@ func databaseSizes(dir string) []api.AboutFile {
 	return out
 }
 
-// lastCopyMs is when the newest copy made before a migration was written; 0
-// when there is none.
-func lastCopyMs(dir string) int64 {
-	copies, err := filepath.Glob(filepath.Join(dir, sqlitedb.BackupGlob))
-	if err != nil {
-		return 0
-	}
-	var last time.Time
-	for _, path := range copies {
-		if info, err := os.Stat(path); err == nil && info.ModTime().After(last) {
-			last = info.ModTime()
+// lastCopy is when the newest copy of a database file in dir was made,
+// before a migration or on the schedule, and its kind; 0 and "" when there
+// is none. Only library.db is copied.
+func lastCopy(dir string, files []api.AboutFile) (int64, string) {
+	var last dbcopy.Copy
+	for _, f := range files {
+		all, err := dbcopy.List(filepath.Join(dir, f.Name), dbcopy.Update, dbcopy.Scheduled)
+		if newest := dbcopy.Newest(all); err == nil && newest.Made.After(last.Made) {
+			last = newest
 		}
 	}
-	return ms(last)
+	return ms(last.Made), last.Kind
+}
+
+// copyKind is the kind of a copy of the file at path: an api.Copy
+// constant, "" for none. The copy older builds made is one before an
+// update.
+func copyKind(path, copyPath string) string {
+	if copyPath == "" {
+		return ""
+	}
+	if kind, _, ok := dbcopy.Parse(path, copyPath); ok {
+		return kind
+	}
+	return api.CopyBeforeUpdate
 }
 
 // aboutLibrary counts the library folders, their files, the missing files

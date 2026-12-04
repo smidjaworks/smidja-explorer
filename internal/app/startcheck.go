@@ -18,6 +18,9 @@ import (
 type LibraryCheckPlan struct {
 	Path    string // library.db
 	Reason  string // an api.Check reason
+	// Restore is the copy to put in the library's place, for reason
+	// api.CheckRestore (board 122); "" otherwise.
+	Restore string
 	Version string // this app's version
 	// Settle runs once the file passed, and was updated if due: it records
 	// this version in the library (app.lastVersion). nil records nothing.
@@ -58,6 +61,10 @@ func NewCheckingService(dir string, plan LibraryCheckPlan, updates []DatabaseUpd
 		Reason: plan.Reason, Version: plan.Version, State: api.CheckRunning, Path: plan.Path,
 		Total: fileBytes(plan.Path), CanOpen: len(updates) == 0, LogFolder: LogDir(dir),
 	})
+	if plan.Reason == api.CheckRestore {
+		s.check.now.update(func(p *api.LibraryCheck) { restoring(p, plan.Path, plan.Restore) })
+		return s // the restore starts the app again; the update comes after
+	}
 	if len(updates) > 0 {
 		s.update = newUpdating(updates, dir)
 	}
@@ -95,6 +102,10 @@ func (s *StartupService) CheckProgress() api.LibraryCheck {
 // records the version and starts the app again.
 func (s *StartupService) runCheck() {
 	c := s.check
+	if c.plan.Reason == api.CheckRestore {
+		s.runRestore()
+		return
+	}
 	log.Printf("library check (%s): %s", c.plan.Reason, c.plan.Path)
 	if err := c.quickCheck(); err != nil {
 		log.Printf("library check: %s failed: %v", c.plan.Path, err)
@@ -172,7 +183,7 @@ func (c *checking) failed(err error) {
 	})
 	c.now.update(func(p *api.LibraryCheck) {
 		p.State, p.Problem = api.CheckFailed, problem
-		p.CopyPath, p.CopyMs = copyPath, ms(copyAt)
+		p.CopyPath, p.CopyMs, p.CopyKind = copyPath, ms(copyAt), copyKind(c.plan.Path, copyPath)
 		p.ExportPath, p.ExportMs = exportPath, ms(exportAt)
 	})
 }

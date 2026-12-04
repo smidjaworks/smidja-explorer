@@ -107,6 +107,10 @@ const (
 	ReasonNothingToMove      = "nothing_to_move"       // no files or folders, or a drive among them
 	ReasonThumbSetting       = "thumb_setting"         // values: size, quality; a thumbnail size or quality the settings do not offer
 	ReasonCleanupSetting     = "cleanup_setting"       // values: every; an interval of the thumbnail clean-up the settings do not offer
+	ReasonCopySetting        = "copy_setting"          // values: every, keep; an interval or a count of the library's scheduled copies the settings do not offer
+	ReasonNoSuchCopy         = "no_such_copy"          // values: path; a restore of a file that is no copy of library.db beside it
+	ReasonRestoreNotWritten  = "restore_not_written"   // values: detail; the restore for the next start could not be written or cleared
+	ReasonCopiesUnread       = "copies_unread"         // values: detail; the copies beside library.db could not be listed
 	ReasonTileSize           = "tile_size"             // values: size; a tile size the grids do not offer (board 66)
 	ReasonNotColour          = "not_colour"            // values: value; a colour that is not a hex code (board 78)
 	ReasonTagDisplaySetting  = "tag_display_setting"   // values: kind, sidebar, tiles, viewer; where tags show, a value the settings do not offer (ADR 0054)

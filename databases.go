@@ -71,12 +71,10 @@ func verifyLibrary(path string) func(ctx context.Context) error {
 // damaged one is never updated.
 func databasesFirst(folder app.DataFolder, plat contracts.Platform, files contracts.Files, sessions *app.Sessions) bool {
 	dir := folder.Path
-	updates, newer := updatesOf(dir)
 	lib := filepath.Join(dir, sqlitelib.FileName)
-	reason := ""
-	if newer == "" && sqlitedb.Exists(lib) {
-		reason = sessions.Now().CheckReason(plat.ProcessRunning, lastVersion(lib), version, len(updates) > 0)
-	}
+	restore := app.PendingRestore(dir, lib) // first: it finishes a restore cut short
+	updates, newer := updatesOf(dir)
+	reason := startReason(newer, restore, lib, sessions, plat, len(updates) > 0)
 	if newer == "" && reason == "" && len(updates) == 0 {
 		return false
 	}
@@ -95,11 +93,27 @@ func databasesFirst(folder app.DataFolder, plat contracts.Platform, files contra
 		})
 	default:
 		plan := checkPlan(dir, lib, cmp.Or(reason, api.CheckUpdated), plat, files)
+		plan.Restore = restore
 		runStartupSized(dir, checkWindow, func(_ func(string) (string, error), restart, quit func()) *app.StartupService {
 			return app.NewCheckingService(dir, plan, updates, sessions, restart, quit)
 		})
 	}
 	return true
+}
+
+// startReason is why library.db is checked in the start-up window, or ""
+// for no check: not when a newer app wrote a database; a restore the owner
+// chose (board 122) before any other reason.
+func startReason(newer, restore, lib string, sessions *app.Sessions, plat contracts.Platform, updateDue bool) string {
+	switch {
+	case newer != "":
+		return ""
+	case restore != "":
+		return api.CheckRestore
+	case sqlitedb.Exists(lib):
+		return sessions.Now().CheckReason(plat.ProcessRunning, lastVersion(lib), version, updateDue)
+	}
+	return ""
 }
 
 // checkPlan is what the start-up window checks in library.db at lib.

@@ -195,3 +195,24 @@ func manyImages(n int) []c.ScanEntry {
 	}
 	return entries
 }
+
+// A scheduled copy holds what was written, even what is still in the
+// write-ahead log, and opens as a library of its own.
+func TestAScheduledCopyHoldsTheLibrary(t *testing.T) {
+	path := filepath.Join(t.TempDir(), FileName)
+	lib, err := Open(ctx, path)
+	must(t, err)
+	defer lib.Close()
+	must(t, lib.UpsertScan(ctx, t.TempDir(), []c.ScanEntry{{Name: "A.png", Kind: c.KindImage, Size: 7}}))
+	name, err := lib.ScheduledCopy(ctx, 7)
+	must(t, err)
+	if all, err := sqlitedb.ScheduledCopies(path); err != nil || len(all) != 1 || all[0] != name {
+		t.Fatalf("copies %v, %v; want %s", all, err, name)
+	}
+	copied, err := Open(ctx, name)
+	must(t, err)
+	defer copied.Close()
+	if ids, err := copied.QueryIDs(ctx, c.Query{}); err != nil || len(ids) != 1 {
+		t.Errorf("the copy holds %v, %v", ids, err)
+	}
+}

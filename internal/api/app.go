@@ -71,6 +71,16 @@ type StartupAPI interface {
 	// OpenAnyway starts the app with the damaged file, its background work
 	// paused. Not when an update is due.
 	OpenAnyway() error
+	// RestoreCopies is every copy of library.db a restore can go back to,
+	// newest first, for "Choose another copy" when the chosen one failed
+	// its check (board 122).
+	RestoreCopies() ([]LibraryCopy, error)
+	// RestoreFrom checks the copy at path and puts it in the library's place
+	// in place of the one that failed, as the restore chosen in Settings.
+	RestoreFrom(path string) error
+	// KeepLibrary drops the restore and starts the app with the library as
+	// it was: nothing was changed.
+	KeepLibrary() error
 	// ShowLog opens the folder of the log.
 	ShowLog() error
 	Quit()
@@ -226,9 +236,11 @@ type AboutData struct {
 	Path      string      `json:"path"`
 	Files     []AboutFile `json:"files"`     // library.db, thumbs.db and vectors.db, those present
 	FreeBytes int64       `json:"freeBytes"` // on the drive of the data folder; -1 when unknown
-	// CopyMs is when library.db was last copied before a change of its
-	// schema; 0 when it never was.
-	CopyMs int64 `json:"copyMs"`
+	// CopyMs is when library.db was last copied, before a change of its
+	// schema or on the schedule; 0 when it never was. CopyKind says which:
+	// a Copy constant.
+	CopyMs   int64  `json:"copyMs"`
+	CopyKind string `json:"copyKind"`
 }
 
 // AboutFile is one database file, its journal counted in.
