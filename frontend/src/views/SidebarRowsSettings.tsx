@@ -116,9 +116,12 @@ const moveIn =
 /** The pins, in their order. */
 function PinRows(): JSX.Element {
   const list = pins.list.value;
-  const items = list.map(
-    (p): ReorderItem<number> => ({ key: p.id, label: pins.labelOf(p), icon: pins.iconOf(p), title: p.path }),
-  );
+  const items = list.map((p): ReorderItem<number> => ({
+    key: p.id,
+    label: pins.labelOf(p),
+    icon: pins.iconOf(p),
+    title: p.path,
+  }));
   const onMove = (id: number, to: number): void => {
     const pin = list.find((p) => p.id === id);
     if (pin) void pins.moveTo(pin, to);
@@ -159,13 +162,7 @@ function WorkRows(): JSX.Element {
   const keys = workOrder();
   const items = keys.map((k): ReorderItem<string> => ({ key: k, label: workName(k), icon: WORK_LOOK[k].icon }));
   return (
-    <RowsBody
-      name={sectionName("work")}
-      items={items}
-      onMove={moveIn("work", keys)}
-      empty=""
-      {...resetOf("work")}
-    />
+    <RowsBody name={sectionName("work")} items={items} onMove={moveIn("work", keys)} empty="" {...resetOf("work")} />
   );
 }
 
@@ -193,9 +190,11 @@ function LibraryRows(): JSX.Element {
 /** The four groups of Medium. */
 function MediumRows(): JSX.Element {
   const groups = groupsInOrder(medium.groups.value);
-  const items = groups.map(
-    (g): ReorderItem<string> => ({ key: g.key, label: medium.groupName(g.key), icon: MEDIUM_ICONS[g.key] }),
-  );
+  const items = groups.map((g): ReorderItem<string> => ({
+    key: g.key,
+    label: medium.groupName(g.key),
+    icon: MEDIUM_ICONS[g.key],
+  }));
   return (
     <RowsBody
       name={sectionName("medium")}
@@ -213,9 +212,12 @@ function MediumRows(): JSX.Element {
 /** The sites known: by count, by name or in the owner's order; Not known last. */
 function SiteRows(): JSX.Element {
   const known = sitesInOrder(src.sites.value);
-  const items = known.map(
-    (k): ReorderItem<string> => ({ key: k.site, label: src.siteName(k), icon: "cloud", count: formatNumber(k.files) }),
-  );
+  const items = known.map((k): ReorderItem<string> => ({
+    key: k.site,
+    label: src.siteName(k),
+    icon: "cloud",
+    count: formatNumber(k.files),
+  }));
   return (
     <RowsBody
       name={sectionName("sites")}

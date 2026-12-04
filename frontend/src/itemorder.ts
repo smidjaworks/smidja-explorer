@@ -45,7 +45,8 @@ export interface RowOf<T> {
 }
 
 /** Names as the owner reads them: case and accents aside, numbers by their value. */
-export const byName = (a: string, b: string): number => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+export const byName = (a: string, b: string): number =>
+  a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
 
 /** The sort in force of a stored order among the sorts a list offers: the stored one, Your order only with keys; else the default. */
 export function sortOf(stored: api.ItemOrder | undefined, offered: readonly Sort[]): Sort {
@@ -75,7 +76,10 @@ export function keptAround(order: readonly string[], before: readonly string[]):
   const out = [...order];
   before.forEach((k, i) => {
     if (out.includes(k)) return;
-    const prev = before.slice(0, i).reverse().find((p) => out.includes(p));
+    const prev = before
+      .slice(0, i)
+      .reverse()
+      .find((p) => out.includes(p));
     out.splice(prev === undefined ? 0 : out.indexOf(prev) + 1, 0, k);
   });
   return out;
@@ -130,7 +134,13 @@ async function keep(list: List, next: api.ItemOrder): Promise<void> {
  * keys: the list takes Your order, of every row it has now (`all`, in the
  * order shown), with the rows drawn (`drawn`) moved among themselves.
  */
-export function moveTo(list: List, all: readonly string[], drawn: readonly string[], key: string, to: number): Promise<void> {
+export function moveTo(
+  list: List,
+  all: readonly string[],
+  drawn: readonly string[],
+  key: string,
+  to: number,
+): Promise<void> {
   const order = movedAmongShown(
     all,
     all.filter((k) => !drawn.includes(k)),

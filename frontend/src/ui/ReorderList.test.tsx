@@ -217,7 +217,10 @@ describe("ReorderList", () => {
   it("gives a row's own drop what is not a row of the list, and keeps a row dragged within for the order", () => {
     const onDrop = vi.fn();
     const onMove = vi.fn();
-    const rows: ReorderItem<string>[] = tags.map((t) => ({ ...t, drop: { over: t.key === "cos", onDragOver: vi.fn(), onDrop } }));
+    const rows: ReorderItem<string>[] = tags.map((t) => ({
+      ...t,
+      drop: { over: t.key === "cos", onDragOver: vi.fn(), onDrop },
+    }));
     render(<ReorderList items={rows} onMove={onMove} aria-label="Collections" />);
     const cos = press("cosplay").closest("li");
     expect(cos?.className).toContain("is-over");

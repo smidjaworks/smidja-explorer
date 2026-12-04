@@ -2362,7 +2362,8 @@ export const cs = defineLanguage({
   "settings.parts.hide": "Skrýt: {name}",
   "settings.parts.move": "Pořadí změníte přetažením nebo klávesami Ctrl+Shift+Šipka nahoru a dolů",
   "settings.rows.title": "Uvnitř oddílů",
-  "settings.rows.lead": "Řádky každého oddílu v pořadí, v jakém se zobrazují. Řádek přetáhněte tady nebo v postranním panelu.",
+  "settings.rows.lead":
+    "Řádky každého oddílu v pořadí, v jakém se zobrazují. Řádek přetáhněte tady nebo v postranním panelu.",
   "settings.rows.label": "Řádky oddílu: {section}",
   "settings.rows.choice": "Pořadí oddílu: {section}",
   "settings.rows.sort.name": "Podle názvu",
@@ -2386,9 +2387,11 @@ export const cs = defineLanguage({
   "settings.rows.empty.views": "Zatím žádná uložená zobrazení. Hledání uložené z pole hledání se zobrazí tady.",
   "settings.rows.empty.library": "Zatím žádné složky knihovny.",
   "settings.rows.empty.sites": "Zatím není znám žádný web.",
-  "settings.rows.empty.tags": "Zatím nemáte vybrané žádné štítky. Vyberte je v nabídce oddílu nebo tlačítkem Přidat štítek v Nastavení › Štítky.",
+  "settings.rows.empty.tags":
+    "Zatím nemáte vybrané žádné štítky. Vyberte je v nabídce oddílu nebo tlačítkem Přidat štítek v Nastavení › Štítky.",
   "settings.tags.kinds.title": "Druhy v pořadí",
-  "settings.tags.kinds.lead": "Všude, kde jsou štítky seřazené podle druhu: štítky a návrhy v prohlížeči, kontrola, správce štítků, dlaždice a nabídky druhů.",
+  "settings.tags.kinds.lead":
+    "Všude, kde jsou štítky seřazené podle druhu: štítky a návrhy v prohlížeči, kontrola, správce štítků, dlaždice a nabídky druhů.",
   "settings.parts.hidden": "Skryté",
   "settings.parts.noneHidden": "Nic není skryto.",
   "settings.fold.open": "Rozbaleno",

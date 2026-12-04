@@ -2012,9 +2012,11 @@ export const en = defineMessages({
   "settings.rows.empty.views": "No saved views yet. A search saved from the search field shows here.",
   "settings.rows.empty.library": "No library folders yet.",
   "settings.rows.empty.sites": "No site known yet.",
-  "settings.rows.empty.tags": "No tags chosen yet. Choose them from the section's menu or with Add a tag in Settings › Tags.",
+  "settings.rows.empty.tags":
+    "No tags chosen yet. Choose them from the section's menu or with Add a tag in Settings › Tags.",
   "settings.tags.kinds.title": "The kinds in order",
-  "settings.tags.kinds.lead": "Wherever tags are listed by kind: the viewer's tags and suggestions, Review, the tag manager, the tiles and the kind menus.",
+  "settings.tags.kinds.lead":
+    "Wherever tags are listed by kind: the viewer's tags and suggestions, Review, the tag manager, the tiles and the kind menus.",
   "settings.parts.hidden": "Hidden",
   "settings.parts.noneHidden": "None is hidden.",
   "settings.fold.open": "Open",

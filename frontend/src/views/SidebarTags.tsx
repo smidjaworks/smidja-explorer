@@ -161,7 +161,13 @@ function InViewList({ layout, all, onAll }: InViewListProps): JSX.Element {
       <TagRows
         rows={layout.chosen}
         label={t("sidebar.tags.mine")}
-        onMove={(tag, to) => void show.movePinnedAmong(layout.chosen.map((u) => u.tag), tag, to)}
+        onMove={(tag, to) =>
+          void show.movePinnedAmong(
+            layout.chosen.map((u) => u.tag),
+            tag,
+            to,
+          )
+        }
       />
       {layout.chosen.length > 0 && layout.rest.length > 0 ? <div class="sidebar__tagsgap" /> : null}
       <TagRows rows={layout.rest} label={t("sidebar.tags.rest")} />
@@ -190,7 +196,10 @@ function InViewSection({ list }: InViewSectionProps): JSX.Element {
   const [all, setAll] = useState(false);
   const [chosen, setChosen] = useState<Point | null>(null);
   const anchor = useRef<HTMLSpanElement>(null);
-  const layout = show.inViewLayout(list, show.choices(all, (id) => tagging.tagById(id)?.name ?? ""));
+  const layout = show.inViewLayout(
+    list,
+    show.choices(all, (id) => tagging.tagById(id)?.name ?? ""),
+  );
   const title = t(s.searched.value.search.active ? "search.tagsInResults" : "sidebar.tagsInView");
   const end = (
     <span ref={anchor}>

@@ -51,7 +51,11 @@ describe("the rows of the sidebar's sections (board 123)", () => {
     render(<Sidebar />);
     const list = await screen.findByRole("list", { name: "Sites" });
     expect(rowNames(list)).toEqual(["Pixiv", "Danbooru", "Twitter/X"]);
-    fireEvent.keyDown(within(list).getByRole("button", { name: /Pixiv/ }), { key: "ArrowDown", ctrlKey: true, shiftKey: true });
+    fireEvent.keyDown(within(list).getByRole("button", { name: /Pixiv/ }), {
+      key: "ArrowDown",
+      ctrlKey: true,
+      shiftKey: true,
+    });
     await vi.waitFor(() =>
       expect(api.saveItemOrder).toHaveBeenLastCalledWith("sites", { sort: "own", keys: ["danbooru", "pixiv", "x"] }),
     );
@@ -63,7 +67,11 @@ describe("the rows of the sidebar's sections (board 123)", () => {
     const { api } = await withSites();
     const sites = openSection(await insideTheSections(), "Sites");
     const choice = within(sites).getByRole("group", { name: "The order of Sites" });
-    expect(within(choice).getAllByRole("button").map((b) => b.textContent)).toEqual(["By count", "By name"]);
+    expect(
+      within(choice)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["By count", "By name"]);
     fireEvent.click(within(choice).getByRole("button", { name: "By name" }));
     await vi.waitFor(() => expect(api.saveItemOrder).toHaveBeenLastCalledWith("sites", { sort: "name", keys: [] }));
     expect(rowNames(within(sites).getByRole("list", { name: "The rows of Sites" }))).toEqual([
@@ -71,7 +79,11 @@ describe("the rows of the sidebar's sections (board 123)", () => {
       "Pixiv",
       "Twitter/X",
     ]);
-    fireEvent.keyDown(within(sites).getByRole("button", { name: /Twitter/ }), { key: "ArrowUp", ctrlKey: true, shiftKey: true });
+    fireEvent.keyDown(within(sites).getByRole("button", { name: /Twitter/ }), {
+      key: "ArrowUp",
+      ctrlKey: true,
+      shiftKey: true,
+    });
     await vi.waitFor(() => expect(within(sites).getByRole("button", { name: "Your order" })).toBeTruthy());
     fireEvent.click(within(sites).getByRole("button", { name: "Default order" }));
     await vi.waitFor(() => expect(api.saveItemOrder).toHaveBeenLastCalledWith("sites", { sort: "", keys: [] }));

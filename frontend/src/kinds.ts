@@ -69,8 +69,10 @@ export function byKind<T>(
   typeOf: (item: T) => string,
   nameOf: (item: T) => string,
 ): KindGroup<T>[] {
-  return kindOrder().map((kind) => ({
-    kind,
-    items: items.filter((item) => kindOf(typeOf(item)) === kind).sort((a, b) => nameOf(a).localeCompare(nameOf(b))),
-  })).filter((g) => g.items.length > 0);
+  return kindOrder()
+    .map((kind) => ({
+      kind,
+      items: items.filter((item) => kindOf(typeOf(item)) === kind).sort((a, b) => nameOf(a).localeCompare(nameOf(b))),
+    }))
+    .filter((g) => g.items.length > 0);
 }

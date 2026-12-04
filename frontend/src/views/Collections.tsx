@@ -12,7 +12,15 @@ import * as drag from "../dragging";
 import * as ex from "../exchange";
 import { formatNumber, t } from "../i18n";
 import * as tabs from "../tabs";
-import { pointOf, ReorderList, SidebarRow, type DropProps, type MenuEntry, type ReorderEditing, type ReorderItem } from "../ui";
+import {
+  pointOf,
+  ReorderList,
+  SidebarRow,
+  type DropProps,
+  type MenuEntry,
+  type ReorderEditing,
+  type ReorderItem,
+} from "../ui";
 import { MenuAt } from "./MenuAt";
 import { SidebarSection } from "./SidebarHeading";
 import { SidebarNameField } from "./SidebarNameField";

@@ -267,9 +267,11 @@ export function tileTags(
     { suggested: true, tags: known(row.suggested) },
   ];
   return lists.flatMap(({ suggested, tags }) =>
-    order.filter((kind) => chipsOf(d, kind, suggested)).flatMap((kind) =>
-      tags.filter((tag) => kindOf(tag.type) === kind).map((tag) => ({ id: tag.id, name: tag.name, suggested })),
-    ),
+    order
+      .filter((kind) => chipsOf(d, kind, suggested))
+      .flatMap((kind) =>
+        tags.filter((tag) => kindOf(tag.type) === kind).map((tag) => ({ id: tag.id, name: tag.name, suggested })),
+      ),
   );
 }
 
