@@ -30,7 +30,7 @@ import { segments } from "./segments";
 import { nameOf } from "./Collections";
 import { keyName, SortMore, withArrow } from "./SortOrder";
 
-const viewModes: readonly s.ViewMode[] = ["grid", "list", "details"];
+const viewModes: readonly s.ViewMode[] = ["grid", "cards", "list", "details"];
 
 /** The bar at the top: back, forward and up, the address field, the filter, the sort, the view and the settings. */
 export function Toolbar(): JSX.Element {
@@ -332,7 +332,7 @@ function Groups(): JSX.Element | null {
   return <Switch label={t("toolbar.groups")} checked={groupsOn()} onChange={(on) => void setGroupsOn(on)} />;
 }
 
-/** Grid, list or details. The open folder keeps the one it is given. */
+/** Grid, cards (board 115), list or details. The open folder keeps the one it is given. */
 function View(): JSX.Element {
   return (
     <SegmentedControl
@@ -346,10 +346,10 @@ function View(): JSX.Element {
 
 /**
  * The size of the tiles (board 66): a slider over the six sizes, so it stops only on them, saying the size in
- * words. Ctrl+ and Ctrl- step the same size and it follows. Only with Grid: List and Details have no tiles.
+ * words. Ctrl+ and Ctrl- step the same size and it follows. Only with Grid and Cards: List and Details have no tiles.
  */
 function TileSize(): JSX.Element | null {
-  if (s.view.value !== "grid") return null;
+  if (s.view.value !== "grid" && s.view.value !== "cards") return null;
   const at = tiles.sizes.indexOf(tiles.size.value);
   const choose = (index: number): void => {
     const next = tiles.sizes[index];

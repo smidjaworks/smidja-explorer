@@ -29,6 +29,7 @@ export type Command =
   | "view.grid"
   | "view.list"
   | "view.details"
+  | "view.cards"
   | "groupPrevious"
   | "groupNext"
   | "togglePin"
@@ -82,6 +83,7 @@ const keys: Readonly<Record<string, Command>> = {
   "ctrl+1": "view.grid",
   "ctrl+2": "view.list",
   "ctrl+3": "view.details",
+  "ctrl+4": "view.cards", // after the three it had before Cards (board 115)
   "ctrl+ArrowUp": "groupPrevious",
   "ctrl+ArrowDown": "groupNext",
   "ctrl+d": "togglePin",

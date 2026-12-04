@@ -8,7 +8,7 @@ export { Card, type CardProps } from "./Card";
 export { Button, buttonClass, type ButtonLook, type ButtonProps } from "./Button";
 export { Checkbox, type CheckboxProps } from "./Checkbox";
 export { Chip, type ChipProps } from "./Chip";
-export { Dialog, openModals, useModal, type DialogProps } from "./Dialog";
+export { Dialog, FORM_WIDTH, openModals, useModal, type DialogProps } from "./Dialog";
 export { Disclosure, type DisclosureProps } from "./Disclosure";
 export { DragHint, type DragHintProps } from "./DragHint";
 export { DropTarget, type DropTargetProps } from "./DropTarget";

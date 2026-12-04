@@ -77,7 +77,7 @@ type SavedQuery struct {
 	Scope string   `json:"scope"`
 	Kinds []string `json:"kinds"`
 	Order []SortBy `json:"order"`
-	// Mode is the view mode, "grid", "list" or "details", and Size the tile
+	// Mode is the view mode, "grid", "cards", "list" or "details", and Size the tile
 	// size, as the UI names them.
 	Mode string `json:"view"`
 	Size string `json:"size"`

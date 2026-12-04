@@ -1,7 +1,7 @@
 // The end of an import from a folder (design board 54, panels 9, 11 and
 // 12), and its result read again from History, its toast or the pill
 // (board 63): what it did, with the first pictures of the folder it made as
-// it is now; the list of the files skipped as already there with "Add the
+// it is now, at FORM_WIDTH (board 116); the list of the files skipped as already there with "Add the
 // tags to these too"; and the question before the import is undone. A
 // double-click on a picture opens the look-only viewer over the folder's
 // files (board 57). The only markup written here is layout.
@@ -20,7 +20,7 @@ import { showMenu } from "../picturemenu";
 import { pointOf } from "../ui";
 import * as s from "../state";
 import * as tiles from "../tilesize";
-import { Button, Dialog, GridTile, Heading, PropertyList, Status } from "../ui";
+import { Button, Dialog, FORM_WIDTH, GridTile, Heading, PropertyList, Status } from "../ui";
 import * as undo from "../undo";
 import { SameRows } from "./FolderImport";
 import { PictureMenu } from "./PictureMenu";
@@ -78,6 +78,7 @@ function DoneResult({ view, onClose }: DoneResultProps): JSX.Element {
       cancel={t("folderImport.result.done")}
       onConfirm={open}
       onCancel={onClose}
+      width={FORM_WIDTH}
     >
       {step ? <MadeLine step={step} from={view.from} /> : null}
       <PropertyList items={resultItems(view, onClose)} />
@@ -109,6 +110,7 @@ function UndoneResult({ view, step, onClose }: UndoneResultProps): JSX.Element {
       {...(redo ? { cancel: t("folderImport.result.done"), onCancel: onClose } : {})}
       onConfirm={redo ? again : onClose}
       onClose={onClose}
+      width={FORM_WIDTH}
     >
       <MadeLine step={step} from={view.from} />
       <Status tone="warn" icon="rotate-left" detail={undoneAt(step.undoneMs)}>

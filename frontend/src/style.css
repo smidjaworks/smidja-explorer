@@ -1948,6 +1948,53 @@ textarea {
 }
 
 /* A copy: its Card, focusable as one with the inset ring at the card's edge; the actions at the foot. */
+/* A file as a card (board 115): the Card as tall as its row (set by the view), the gap under it left;
+   a picked card is ringed whole, outside its edge, as Duplicates' picked copies (board 107). */
+.file-card {
+  display: flex;
+  border-radius: var(--radius-md);
+}
+
+.file-card > .ap-card {
+  flex: 1;
+  overflow: hidden;
+}
+
+.file-card.is-picked {
+  outline: var(--bar) solid var(--accent);
+}
+
+.file-card__words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.file-card__name,
+.file-card__facts {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-card__name {
+  font: var(--type-body-strong);
+}
+
+.file-card__facts {
+  font: var(--type-count);
+  color: var(--mute);
+}
+
+.file-card__date {
+  color: var(--mute);
+}
+
+.file-card__caption {
+  min-width: 0;
+  overflow: hidden;
+}
+
 .dupes__copy {
   display: flex;
   flex-direction: column;
@@ -2371,6 +2418,13 @@ textarea {
 
 .found__tile {
   cursor: default;
+}
+
+/* View above the results (board 115): Grid or Cards, at the end of its line. */
+.found__bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-2);
 }
 
 /* ---- find similar (board 25): a tab of its own ---- */
@@ -2909,21 +2963,8 @@ textarea {
   overflow-wrap: anywhere;
 }
 
-.folder-import__line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-}
-
-.folder-import__line > span {
-  flex: 1 1 var(--column-sm);
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.folder-import__tags,
-.folder-import__levels,
+.folder-import__group,
+.folder-import__column,
 .folder-import__tree {
   display: flex;
   flex-direction: column;
@@ -2935,6 +2976,45 @@ textarea {
   display: flex;
   flex-direction: column;
   min-width: 0;
+}
+
+/* A form dialog of the import at the measure (board 116): two columns of at least column-md, their groups
+   under level 4 headings; one column when two would not fit, as under narrow. */
+.folder-import--form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--column-md)), 1fr));
+  gap: var(--space-4) var(--space-6);
+  align-items: start;
+}
+
+.folder-import__column {
+  gap: var(--space-4);
+}
+
+.folder-import__levels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+}
+
+/* The preview's names and the folders made, side by side; the names scroll past twelve rows. */
+.folder-import__side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--column-sm);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.folder-import__scroll {
+  max-height: calc(var(--row) * 13);
+  overflow-y: auto;
+}
+
+@media (max-width: 640px) {
+  .folder-import--form,
+  .folder-import__side {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .folder-import__actions {
