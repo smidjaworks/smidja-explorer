@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Write metadata files beside the pictures</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner's ideas for 2026-12-04 (docs/plan.md): metadata files beside the pictures that other tools read, and a sequence's file; "XMP, later" (2026-12-03). ADR 0061 §5 (Proposed). Nothing built. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Drawn 2026-12-04 from the owner's ideas; ADR 0061 §5 (Proposed), decisions D1 to D10 below; nothing built" style="display: flex">To be agreed</x-import></div>
+
+<!-- 1. The dialog -->
+<div style="flex: 1 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Write metadata files, for a sequence (from the viewer's part Sequence, board 117)</span>
+<div style="display: flex; justify-content: center; padding: 16px; border-radius: 8px; background: var(--bg)">
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Write metadata files beside 5 pictures" confirm="Write 6 files" cancel="Cancel" width="{{dialogWidth}}" style="display: block"><span style="display: flex; flex-direction: column; gap: 14px">
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{scope}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Files" style="display: block"></x-import>
+<span style="display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="A file beside each picture, for this app and scripts (picture.png.reflib.json)"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="The sequence's file, its steps in order (123456789.sequence.reflib.json)"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" disabled="{{yes}}" label="An XMP file beside each picture, for digiKam, darktable and exiftool (picture.png.xmp)"></x-import>
+<span style="padding-left: 26px; font-size: 12px; color: var(--mute)">Comes after the JSON files (D1).</span>
+</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="What goes in them" style="display: block"></x-import>
+<span style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px">
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="Confirmed tags, with their kinds"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="Where it came from"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="Your description"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{no}}" label="The model's description, where you wrote none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="Note"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="The sequence and the step"></x-import>
+</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="A file of that name already there" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Skip it,Write it again" value="Skip it" aria-label="A file of that name already there"></x-import>
+<span style="font-size: 12px; color: var(--mute)">Only a file this app wrote is written again; the old one goes to the recycle bin. A file another program wrote is always skipped.</span>
+<x-import component-from-global-scope="AtelierPaper.Facts" items="{{facts}}" columns="{{three}}" style="display: block"></x-import>
+</span></x-import>
+</div>
+<span style="color: var(--mute)">From the picked pictures (the grid's menu and SelectionBar), a folder's menu (this folder, or with its subfolders), or a sequence. Nothing is written until the button; each file is in the file log. The counts are Go's, read before the dialog opens: what will be written, what is there, what cannot be.</span>
+</div>
+
+<!-- 2. What is written -->
+<div style="flex: 1 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. What is written: the app's own files (built first)</span>
+<x-import component-from-global-scope="AtelierPaper.Snippet" label="123456789_p2.png.reflib.json" style="display: flex">{{sidecar}}</x-import>
+<x-import component-from-global-scope="AtelierPaper.Snippet" label="123456789.sequence.reflib.json" style="display: flex">{{sequence}}</x-import>
+<span style="color: var(--mute)">One JSON object a file, versioned by the export's rule: format and version first, unknown fields ignored, a field added keeps the version, a change of meaning raises it (D2). Tags by name and kind, the shape of phase 7's JSON; sources and origin as the export writes them, from one definition in internal/exchange. Only confirmed tags; no suggestions, evidence or vectors.</span>
+</div>
+
+<!-- 3. XMP, later -->
+<div style="flex: 1 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. The XMP file, after the JSON ones (ADR 0061 §5.1 and 5.2)</span>
+<x-import component-from-global-scope="AtelierPaper.Snippet" label="123456789_p2.png.xmp" style="display: flex">{{xmp}}</x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{xmpWho}}"></x-import>
+<span style="color: var(--mute)">Standard properties wherever a standard has one: dc for keywords, description, source and the other steps, lr:hierarchicalSubject for the kinds (D4), xmpMM:DerivedFrom for the step before. The steps' order and roles have no standard, so they are in the app's own namespace, whose address waits for the app's name (D6). Which tool reads a sidecar for which format is to be checked on each before building.</span>
+</div>
+
+<!-- States -->
+<div style="flex: 1 1 100%; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. From a folder's menu</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{folderMenu}}" aria-label="Armor"></x-import></div>
+<span style="color: var(--mute)">The dialog's title then says the folder and how many pictures: "Write metadata files beside 212 pictures in Armor". With subfolders, a tick in the dialog.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Writing a large folder: a job</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Writing metadata files" confirm="Hide" cancel="Stop" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Progress" value="1240" max="4812" label="1,240 of 4,812 pictures" style="display: block"></x-import><span style="color: var(--mute)">You can keep working. Stop keeps the files written so far, as one step you can undo.</span></span></x-import>
+<span style="color: var(--mute)">In the Queue like the export, held by the pause and the governor. A file is given its name only when whole (Files.CreateNew).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Written</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" actions="{{doneActions}}">Wrote 6 metadata files</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{result}}"></x-import>
+<span style="color: var(--mute)">Undo sends the new files to the recycle bin, and brings back any file written again, while deleting is allowed (ADR 0033), as undoing a copy does.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. Write it again, while deleting is off</span>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{againOff}}" value="Skip it" aria-label="A file of that name already there"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="info" action="Open Settings" title="Files are not written again while deleting is off.">The old file would go to the recycle bin. New files are still written.</x-import>
+<span style="color: var(--mute)">Write it again greyed with its reason as the tooltip; the 1 file there is skipped and counted. Undo of new files is offered only while deleting is allowed.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">8. Some could not be written</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" tone="danger" action="Show the 3">Wrote 209 metadata files; 3 could not be written</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.InlineError">The folder Armor\Locked is read-only.</x-import>
+<span style="color: var(--mute)">A read-only folder, a full disk, a name too long: skipped, counted, listed with the reason as the export lists its failures. Nothing else stops.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">9. The files in the grid</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{viewMenu}}" aria-label="View"></x-import></div>
+<span style="color: var(--mute)">The app's own metadata files are hidden in the grid, as hidden files are, unless shown (D7). They are never read back as sidecars: the reader of gallery-dl's picture.png.json skips names ending .reflib.json.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">10. An XMP another program wrote (with XMP, later)</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="4 pictures already have an XMP file from another program" confirm="Add ours, keep theirs" cancel="Skip them" style="display: block"><span>Their keywords and other properties stay; ours are added. The files as they were go to the recycle bin.</span></x-import>
+<span style="color: var(--mute)">Never replaced unasked; merged only on this answer (D8). Asked once per run, not per file.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">11. IIIF: why not now</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{iiif}}"></x-import>
+<span style="color: var(--mute)">The one standard for an ordered set of images, but its viewers fetch over the web. Later, and only if you use an IIIF viewer (D10).</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<sc-for list="{{goSide}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, to be agreed (ADR 0061's questions in brackets)</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2300}}'>
+class Component extends DCLogic {
+renderVals() {
+const scope = [
+  { label: 'For', value: 'The sequence 123456789, 5 pictures' },
+  { label: 'Where', value: 'Beside each picture, in D:\\Refs\\Armor', mono: false },
+];
+const facts = [
+  { label: 'To write', value: '6', mono: true, note: '5 beside the pictures, 1 for the sequence' },
+  { label: 'Already there', value: '1', mono: true, note: 'written by this app, unchanged' },
+  { label: 'Cannot be written', value: '0', mono: true },
+];
+const sidecar = [
+  '{"format": "reflib-sidecar", "version": 1, "app": "0.4.0", "writtenAt": 1796342400000,',
+  ' "file": {"name": "123456789_p2.png", "size": 3204118, "md5": "9b2f…c41e", "width": 2480, "height": 3508},',
+  ' "tags": [{"name": "plate armor", "kind": "general"}, {"name": "flat colour", "kind": "medium"}],',
+  ' "note": "Base colours before the shading.",',
+  ' "sources": [{"site": "pixiv", "post": "https://www.pixiv.net/artworks/123456789", "author": "painter"}],',
+  ' "sequence": {"uid": "5f0c2a7e-…", "name": "123456789", "step": 3, "steps": 5, "role": "flats",',
+  '              "previous": "123456789_p1.png", "next": "123456789_p3.png"}}',
+].join('\n');
+const sequence = [
+  '{"format": "reflib-sequence", "version": 1, "app": "0.4.0", "writtenAt": 1796342400000,',
+  ' "uid": "5f0c2a7e-…", "name": "123456789", "state": "confirmed",',
+  ' "steps": [',
+  '  {"file": "123456789_p0.png", "md5": "1a7c…", "role": "sketch", "width": 2480, "height": 3508},',
+  '  {"file": "123456789_p1.png", "md5": "77e0…", "role": "lines"},',
+  '  {"file": "123456789_p2.png", "md5": "9b2f…", "role": "flats"},',
+  '  {"file": "123456789_p3.png", "md5": "c3d1…", "role": "shading"},',
+  '  {"file": "123456789_p4.png", "md5": "04ab…", "role": "final"}]}',
+].join('\n');
+const xmp = [
+  '<x:xmpmeta xmlns:x="adobe:ns:meta/">',
+  ' <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">',
+  '  <rdf:Description rdf:about=""',
+  '    xmlns:dc="http://purl.org/dc/elements/1.1/"',
+  '    xmlns:lr="http://ns.adobe.com/lightroom/1.0/"',
+  '    xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/"',
+  '    xmlns:stRef="http://ns.adobe.com/xap/1.0/sType/ResourceRef#"',
+  '    xmlns:reflib="urn:reflib:xmp:1.0/">',
+  '   <dc:subject><rdf:Bag><rdf:li>plate armor</rdf:li><rdf:li>flat colour</rdf:li></rdf:Bag></dc:subject>',
+  '   <lr:hierarchicalSubject><rdf:Bag><rdf:li>General|plate armor</rdf:li><rdf:li>Medium|flat colour</rdf:li></rdf:Bag></lr:hierarchicalSubject>',
+  '   <dc:source>https://www.pixiv.net/artworks/123456789</dc:source>',
+  '   <dc:relation><rdf:Bag><rdf:li>123456789_p0.png</rdf:li><rdf:li>123456789_p1.png</rdf:li><rdf:li>123456789_p3.png</rdf:li><rdf:li>123456789_p4.png</rdf:li></rdf:Bag></dc:relation>',
+  '   <xmpMM:DerivedFrom rdf:parseType="Resource"><stRef:filePath>123456789_p1.png</stRef:filePath></xmpMM:DerivedFrom>',
+  '   <reflib:sequence>5f0c2a7e-…</reflib:sequence> <reflib:step>3</reflib:step> <reflib:steps>5</reflib:steps> <reflib:role>flats</reflib:role>',
+  '  </rdf:Description>',
+  ' </rdf:RDF>',
+  '</x:xmpmeta>',
+].join('\n');
+const xmpWho = [
+  { label: 'digiKam', value: 'Reads picture.png.xmp; picture.xmp as an option (to check)' },
+  { label: 'darktable', value: 'Reads picture.png.xmp, takes dc:subject and lr:hierarchicalSubject (to check)' },
+  { label: 'exiftool', value: 'Reads either name' },
+  { label: 'Lightroom, Bridge', value: 'Read picture.xmp beside raw files; for JPEG and PNG the XMP inside the file, as far as known' },
+];
+const folderMenu = [
+  { label: 'Open in a new tab' },
+  { label: 'Describe the pictures' },
+  { label: 'Write metadata files…', active: true },
+  '-',
+  { label: 'Show in Explorer' },
+];
+const doneActions = [{ label: 'Undo' }, { label: 'Show in the file log' }];
+const result = [
+  { label: 'Written', value: '6 files in D:\\Refs\\Armor' },
+  { label: 'Skipped', value: '1 already there' },
+  { label: 'In the file log', value: '6 entries, one action' },
+];
+const againOff = [
+  { value: 'Skip it', label: 'Skip it' },
+  { value: 'Write it again', label: 'Write it again', disabled: true, title: 'Writing a file again sends the old one to the recycle bin, and deleting is off in Settings' },
+];
+const viewMenu = [
+  { label: 'Date groups', toggle: true, checked: false },
+  { label: 'Hidden files', toggle: true, checked: false },
+  { label: 'This app\'s metadata files', toggle: true, checked: false },
+];
+const iiif = [
+  { label: 'What it is', value: 'IIIF Presentation 3: a Manifest, one Canvas per picture, in order' },
+  { label: 'The catch', value: 'Every id must be a web (HTTP or HTTPS) address; a manifest naming file:///D:/Refs/… is not conforming' },
+  { label: 'Its viewers', value: 'Mirador and Universal Viewer run in a browser and fetch the manifest and images over the web' },
+];
+const rules = [
+  { n: '1', text: 'Written only when asked, for the picked pictures, a folder or a sequence; never in the background, never kept in step by itself.' },
+  { n: '2', text: 'Every file through the gateway (Files.CreateNew, a part named only when whole) and the file log.' },
+  { n: '3', text: 'The pictures themselves are never written: their MD5 is their identity (ADR 0043).' },
+  { n: '4', text: 'A file there already: skipped, unless it is one this app wrote, unchanged, and Write it again was chosen; the old one to the recycle bin, only while deleting is allowed.' },
+  { n: '5', text: 'A file another program wrote is never replaced; an XMP is merged only on Add ours, keep theirs (with XMP, later).' },
+  { n: '6', text: 'The run is one step of undo: the new files to the recycle bin, the old ones back from it.' },
+  { n: '7', text: 'Only confirmed tags, the owner\'s words, the note, the sources and the sequence; the model\'s description only when ticked.' },
+  { n: '8', text: 'Each format has its name and its version, by the export\'s rule; the shared parts are defined once.' },
+  { n: '9', text: 'The app never reads its own files back as sidecars.' },
+];
+const goSide = [
+  { n: '1', text: 'internal/exchange: Sidecar and Sequence beside the export\'s lines, FormatSidecar = "reflib-sidecar" and FormatSequence = "reflib-sequence" at version 1; Tag {name, kind, series} shared with phase 7\'s JSON.' },
+  { n: '2', text: 'library.db: written_files (path, md5, written_at), so a file the app wrote and nobody changed is known; a migration pair.' },
+  { n: '3', text: 'internal/app: MetadataFilesAPI Plan(scope) (the counts of the dialog) and Write(scope, choices), a job in the Queue, the undo step of kind written.' },
+  { n: '4', text: 'internal/sources: names ending .reflib.json skipped, with a test; the scanner leaves them out of the grid unless shown.' },
+  { n: '5', text: 'XMP (later): a reader and writer over encoding/xml or a dependency with a licence MIT can ship, in THIRD-PARTY-NOTICES.md and docs/build.md.' },
+  { n: '6', text: 'Files.CreateNew as it is; no new gateway operation (D8).' },
+];
+const decide = [
+  { n: 'D1', text: 'The app\'s JSON files first, the XMP file after? (Q12)', rec: 'yes: the JSON has no hard part and fixes the shared shape; XMP needs a merge into files other programs own.' },
+  { n: 'D2', text: 'One version number per format (reflib-export 2, reflib-sidecar 1, reflib-sequence 1), the shared parts defined once in internal/exchange; or one number for all? (Q9)', rec: 'one per format, one rule, one definition of the parts.' },
+  { n: 'D3', text: 'The XMP file named picture.png.xmp; or picture.xmp? (Q13)', rec: 'picture.png.xmp (digiKam\'s and darktable\'s default, no clash between a.jpg and a.png); picture.xmp as a choice for raw files only.' },
+  { n: 'D4', text: 'Kinds as lr:hierarchicalSubject (Kind|Name) beside dc:subject; or MWG\'s mwg-kw, or digiKam\'s TagsList? (Q11)', rec: 'lr:hierarchicalSubject, the most widely read.' },
+  { n: 'D5', text: 'Your description when there is one; the model\'s only when ticked, marked by whom? (Q14)', rec: 'yes: the owner\'s words go out by default, a model\'s guess only when asked.' },
+  { n: 'D6', text: 'The XMP namespace\'s address: urn:reflib:xmp:1.0/ now, or wait for the app\'s name? (Q15)', rec: 'decide with the name; no XMP is written before it, so no file names an address that changes.' },
+  { n: 'D7', text: 'The app\'s own metadata files hidden in the grid unless shown? (Q16)', rec: 'yes: 150,000 pictures would show as many files again.' },
+  { n: 'D8', text: 'Write it again, and Add ours, keep theirs, send the old file to the recycle bin, only while deleting is allowed; or a new gateway operation that replaces without the bin? (Q17)', rec: 'the bin, as ADR 0033 says; writing again is rare, and the dialog says how many go.' },
+  { n: 'D9', text: 'Any folder you can write to, not only library folders? (Q18)', rec: 'yes: it is asked picture by picture; a read-only folder is skipped and said.' },
+  { n: 'D10', text: 'IIIF later, and only if you use an IIIF viewer? (Q10)', rec: 'yes: local addresses are not conforming and browser viewers do not open files from disk.' },
+];
+return { yes: true, no: false, three: 3, dialogWidth: 560, scope, facts, sidecar, sequence, xmp, xmpWho, folderMenu, doneActions, result, againOff, viewMenu, iiif, rules, goSide, decide };
+}
+}
+</script>
+</body>
+</html>
