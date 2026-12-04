@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Model, StorageFolder } from "./api";
-import { formatOf, formats, isLow, largestFormats, pictures, wins, winTotals, OTHER, VIDEO } from "./storage";
+import { formatOf, formats, isLow, largestFormats, pictures, wins, winTotal, OTHER, VIDEO } from "./storage";
 import { sortRows, type Row } from "./storageRows";
 import { measuredStorage, quickStorage } from "./test/fakeStorage";
 
@@ -84,7 +84,7 @@ describe("storage", () => {
     expect(isLow({ root: "C:\\", free: 0, total: 0, holds: [] })).toBe(false);
   });
 
-  it("lists what can be won back, largest first, and what of it has an action today", () => {
+  it("lists what can be won back by an action that exists today, largest first", () => {
     const s = measuredStorage(quickStorage());
     s.data.push({
       kind: "vectors",
@@ -108,17 +108,9 @@ describe("storage", () => {
     });
     const catalogue: Model[] = [];
     const rows = wins(s, catalogue);
-    expect(rows.map((r) => [r.key, r.exists])).toEqual([
-      ["large", false],
-      ["backups", false],
-      ["duplicates", true],
-      ["vectors", true],
-    ]);
+    expect(rows.map((r) => r.key)).toEqual(["duplicates", "vectors"]); // the large thumbnails and older copies have none
     expect(rows.find((r) => r.key === "duplicates")?.count).toBe(38);
-    expect(winTotals(rows)).toEqual({
-      bytes: 2_940_000_000 + 2_780_000_000 + 2_060_000_000 + 220,
-      today: 2_060_000_220,
-    });
+    expect(winTotal(rows)).toBe(2_060_000_220);
   });
 
   it("sorts rows by a column's numbers or words, either way, the row that sums the rest last", () => {

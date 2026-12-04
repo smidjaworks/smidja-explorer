@@ -150,12 +150,10 @@ export const largestFormats = (folder: StorageFolder, n = 3): FormatSum[] => gro
 const inNoRole = (m: Model | undefined): boolean =>
   m !== undefined && m.kind === "model" && (m.active ?? []).length === 0 && (m.pending ?? []).length === 0;
 
-/** A row of "What can be won back": what, how much, and whether its action exists today. */
+/** A row of "What can be won back": what, and how much; only what an action exists for today is listed (board 70). */
 export interface WinRow {
-  key: "duplicates" | "vectors" | "models" | "backups" | "copies" | "restore" | "large";
+  key: "duplicates" | "vectors" | "models" | "copies" | "restore";
   bytes: number;
-  /** The action exists today; false: it is proposed (rule 5). */
-  exists: boolean;
   /** The duplicates' groups, or the models' and copies' number. */
   count: number;
 }
@@ -166,15 +164,12 @@ const item = (s: Storage, kind: string): StorageItem | undefined => s.data.find(
 export function wins(s: Storage, catalogue: readonly Model[]): WinRow[] {
   const unheld = s.data.filter((it) => it.kind === "vectors" && !it.held);
   const idle = s.models.filter((it) => it.kind === "model" && inNoRole(catalogue.find((m) => m.id === it.name)));
-  const backups = item(s, "backups");
   const rows: WinRow[] = [
-    { key: "duplicates", bytes: s.duplicates.bytes, exists: true, count: s.duplicates.groups },
-    { key: "vectors", bytes: sum(unheld), exists: true, count: unheld.length },
-    { key: "models", bytes: sum(idle), exists: true, count: idle.length },
-    { key: "backups", bytes: backups?.spare ?? 0, exists: false, count: Math.max(0, (backups?.files ?? 0) - 1) },
+    { key: "duplicates", bytes: s.duplicates.bytes, count: s.duplicates.groups },
+    { key: "vectors", bytes: sum(unheld), count: unheld.length },
+    { key: "models", bytes: sum(idle), count: idle.length },
     copiesWin(item(s, "scheduled")),
-    { key: "restore", bytes: item(s, "before_restore")?.bytes ?? 0, exists: true, count: 0 },
-    { key: "large", bytes: item(s, "thumbs_large")?.bytes ?? 0, exists: false, count: 0 },
+    { key: "restore", bytes: item(s, "before_restore")?.bytes ?? 0, count: 0 },
   ];
   return rows.filter((r) => r.bytes > 0).sort((a, b) => b.bytes - a.bytes);
 }
@@ -186,10 +181,8 @@ export const KEEP_FEWER = 3;
 function copiesWin(it: StorageItem | undefined): WinRow {
   const files = it?.files ?? 0;
   const spare = files > KEEP_FEWER ? Math.round(((it?.bytes ?? 0) * (files - KEEP_FEWER)) / files) : 0;
-  return { key: "copies", bytes: spare, exists: true, count: KEEP_FEWER };
+  return { key: "copies", bytes: spare, count: KEEP_FEWER };
 }
 
-/** The bytes of the rows, and of those whose action exists today. */
-export function winTotals(rows: readonly WinRow[]): { bytes: number; today: number } {
-  return { bytes: sum(rows), today: sum(rows.filter((r) => r.exists)) };
-}
+/** The bytes of the rows. */
+export const winTotal = (rows: readonly WinRow[]): number => sum(rows);

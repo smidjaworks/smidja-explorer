@@ -22,9 +22,13 @@ export const NAMES_SHOWN = 3;
 /** The question on screen, or null. */
 export const asking = signal<Asking | null>(null);
 
-/** Asks whether these files may go to the recycle bin. Nothing happens while deleting is off. */
+/** Asks whether these files may go to the recycle bin; while deleting is off, the toast says so and leads to the switch (board 129). */
 export function ask(ids: readonly number[]): void {
-  if (!allowDelete() || ids.length === 0) return;
+  if (ids.length === 0) return;
+  if (!allowDelete()) {
+    say({ kind: "deletingOff" });
+    return;
+  }
   const names: string[] = [];
   for (const id of ids.slice(0, NAMES_SHOWN)) {
     const name = s.row(id)?.name;

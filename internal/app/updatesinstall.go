@@ -186,6 +186,7 @@ func (k *Core) UseUpdates(ctx context.Context, cfg UpdatesConfig) error {
 	cfg.Store = k.Lib
 	cfg.Plat = k.Plat
 	cfg.DataDir = k.DataDir
+	cfg.Sent = k.Sent
 	k.Updates = NewUpdates(cfg)
 	return k.Updates.Load(ctx)
 }

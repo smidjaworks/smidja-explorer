@@ -46,11 +46,19 @@ const (
 	UpdateNotInstall = "not_installed"
 )
 
-// The kinds of SentRequest.What.
+// The kinds of SentRequest.What: every request the app makes to the
+// internet (board 131).
 const (
-	SentUpdateCheck    = "update_check"
-	SentUpdateDownload = "update_download"
+	SentUpdateCheck     = "update_check"
+	SentUpdateDownload  = "update_download"
+	SentUpdateSignature = "update_signature" // the release's SHA256SUMS or its signature
+	SentCatalogue       = "catalogue"        // the models' catalogue
+	SentModelDownload   = "model_download"   // a file of a model, the runtime pack or llama-server
 )
+
+// SentStopped is the Got of a request stopped before its end: a download
+// paused, or the app closing.
+const SentStopped = "stopped"
 
 // ReasonUpdateHeld refuses Restart and install while work runs that the
 // update waits for (an export, an import, a copy or move, metadata files, a copy of the library); values: kind.
@@ -138,12 +146,18 @@ type UpdateOutcome struct {
 }
 
 // SentRequest is one request that left the computer for no file of the
-// library: an update's check or download (board 120, D14).
+// library: an update's check, download or signature, the models'
+// catalogue, a model's file (board 120, D14; board 131).
 type SentRequest struct {
 	AtMs int64  `json:"atMs"`
-	What string `json:"what"` // SentUpdateCheck, SentUpdateDownload
+	What string `json:"what"` // SentUpdateCheck, SentUpdateDownload, ...
+	// Host is the host asked; Via the host the answer came from after
+	// redirects, "" when the same.
 	Host string `json:"host"`
-	// Got is the version found, the file downloaded, or a failure's code.
+	Via  string `json:"via"`
+	// Got is the version found, the file downloaded, "" for the
+	// catalogue, or a failure's code (UpdateUnreachable, UpdateBadReply,
+	// UpdateWait, UpdateCheckFailed, UpdateNoRoom, SentStopped).
 	Got string `json:"got"`
 }
 
