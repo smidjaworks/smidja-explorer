@@ -221,7 +221,8 @@ func missingOf(pictures []string, found []c.FileAt) []string {
 }
 
 // sequenceAt is the confirmed sequence whose file is at path: one with a
-// step in that folder and that file's name.
+// step in that folder and that file's name, its UID's start after its
+// name first, then its name alone.
 func (k *Core) sequenceAt(ctx context.Context, path string) (c.Sequence, bool, error) {
 	d, err := k.Lib.DirByPath(ctx, filepath.Dir(path))
 	if errors.Is(err, c.ErrNoRow) {
@@ -234,11 +235,22 @@ func (k *Core) sequenceAt(ctx context.Context, path string) (c.Sequence, bool, e
 	if err != nil {
 		return c.Sequence{}, false, err
 	}
+	name := filepath.Base(path)
+	var plain []c.Sequence
 	for _, s := range seqs {
 		s.Steps = confirmedSteps(s.Steps)
-		if s.State == c.SequenceConfirmed && len(s.Steps) >= 2 && strings.EqualFold(sequenceFileName(s), filepath.Base(path)) {
+		if s.State != c.SequenceConfirmed || len(s.Steps) < 2 {
+			continue
+		}
+		if strings.EqualFold(sequenceFileApart(s), name) {
 			return s, true, nil
 		}
+		if strings.EqualFold(sequenceFileName(s), name) {
+			plain = append(plain, s)
+		}
 	}
-	return c.Sequence{}, false, nil
+	if len(plain) == 0 {
+		return c.Sequence{}, false, nil
+	}
+	return plain[0], true, nil
 }

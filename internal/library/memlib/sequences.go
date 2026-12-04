@@ -166,7 +166,10 @@ func (l *Library) SequenceInputs(_ context.Context, dir c.DirID) ([]c.SequenceIn
 	out := []c.SequenceInput{}
 	for _, f := range l.files {
 		if f.Dir == dir && seqImage(f) {
-			out = append(out, c.SequenceInput{ID: f.ID, Name: f.Name, CreatedAt: fromNanos(nanos(f.CreatedAt)), MD5: f.MD5, Batch: l.inBatch[f.ID]})
+			out = append(out, c.SequenceInput{
+				ID: f.ID, Name: f.Name, CreatedAt: fromNanos(nanos(f.CreatedAt)), MD5: f.MD5, Batch: l.inBatch[f.ID],
+				Width: f.Width, Height: f.Height,
+			})
 		}
 	}
 	slices.SortFunc(out, func(a, b c.SequenceInput) int { return cmp.Compare(a.ID, b.ID) })
@@ -430,10 +433,12 @@ func (l *Library) NotStep(_ context.Context, step c.StepID, id c.SequenceID, fil
 func (l *Library) SaveFoundSequences(_ context.Context, drop []c.SequenceID, add []c.Sequence) error {
 	return l.seqWrite(0, func() error {
 		for _, id := range drop {
-			if row, ok := l.sequences[id]; ok && row.State == c.SequenceSuggested {
+			row, ok := l.sequences[id]
+			suggested := ok && row.State == c.SequenceSuggested
+			if suggested {
 				delete(l.sequences, id)
-				maps.DeleteFunc(l.seqSteps, func(_ c.FileID, st memSeqStep) bool { return st.Seq == id })
 			}
+			maps.DeleteFunc(l.seqSteps, func(_ c.FileID, st memSeqStep) bool { return st.Seq == id && (suggested || st.Offered) })
 		}
 		for _, s := range add {
 			l.saveFound(s)

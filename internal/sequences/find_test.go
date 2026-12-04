@@ -2,7 +2,9 @@ package sequences
 
 import (
 	"context"
+	"math"
 	"reflect"
+	"strconv"
 	"testing"
 	"time"
 
@@ -40,72 +42,98 @@ func files(found []Found) [][]c.FileID {
 	return out
 }
 
-func TestAPostsPagesAreASequenceInTheirOrder(t *testing.T) {
-	got := Find([]Picture{
-		pic(1, "123456789_p2.png", 0), pic(2, "123456789_p0.png", 500), pic(3, "123456789_p1.png", 900),
-		pic(4, "987_p0.png", 0),
-	}, never)
-	if !reflect.DeepEqual(files(got), [][]c.FileID{{2, 3, 1}}) {
+// turned is a vector at an angle of turns × the angle whose cosine is
+// 0.9 from (1, 0): pictures one turn apart are alike as steps, two not.
+func turned(turns int) []float32 {
+	a := float64(turns) * math.Acos(0.9)
+	return []float32{float32(math.Cos(a)), float32(math.Sin(a))}
+}
+
+// drawn gives the pictures one canvas and a vector each, turned by their
+// place: neighbours alike as steps are.
+func drawn(pics ...Picture) []Picture {
+	for i := range pics {
+		pics[i].Width, pics[i].Height, pics[i].Vec = 1200, 1600, turned(i)
+	}
+	return pics
+}
+
+func TestAPostsPagesAlikeAreASequenceInTheirOrder(t *testing.T) {
+	pics := drawn(pic(1, "123456789_p0.png", 500), pic(2, "123456789_p1.png", 900), pic(3, "123456789_p2.png", 0))
+	pics = append(pics, pic(4, "987_p0.png", 0))
+	got := Find(pics, never)
+	if !reflect.DeepEqual(files(got), [][]c.FileID{{1, 2, 3}}) {
 		t.Fatalf("found %v", files(got))
 	}
-	if got[0].Name != "123456789" || got[0].FoundBy != "post,name" {
+	if got[0].Name != "123456789" || got[0].FoundBy != "post,name,likeness" || got[0].Confidence < c.SequenceSureAt {
 		t.Errorf("found %+v", got[0])
 	}
 }
 
-func TestNamesNeedOneMoreSignal(t *testing.T) {
-	got := Find([]Picture{
-		pic(1, "knight_rough.png", 0), pic(2, "knight_final.png", 3), pic(3, "knight_02.png", 5), pic(4, "knight_01.png", 4),
-		pic(5, "photo_01.jpg", 0), pic(6, "photo_02.jpg", 600),
-	}, never)
-	if !reflect.DeepEqual(files(got), [][]c.FileID{{1, 4, 3, 2}}) {
-		t.Fatalf("found %v; want the knight by role and number, and no camera names saved hours apart", files(got))
-	}
-	roles := []c.StepRole{c.RoleSketch, c.RoleNone, c.RoleNone, c.RoleFinal}
-	for i, s := range got[0].Steps {
-		if s.Role != roles[i] {
-			t.Errorf("step %d role %q; want %q", i, s.Role, roles[i])
+func TestOneSignalAloneNeverFindsOne(t *testing.T) {
+	pages := []Picture{pic(1, "5_p0.png", 0), pic(2, "5_p1.png", 0)}
+	numbered := []Picture{pic(3, "wallpaper_01.jpg", 0), pic(4, "wallpaper_02.jpg", 1)}
+	alike := drawn(pic(5, "miku a.png", 0), pic(6, "miku b.png", 1))
+	for _, set := range [][]Picture{pages, numbered, alike} {
+		if got := Find(set, never); len(got) != 0 {
+			t.Errorf("found %v: the post, the name with the time, or likeness with the time", files(got))
 		}
 	}
-	if got[0].FoundBy != "name,time" {
-		t.Errorf("found by %q", got[0].FoundBy)
-	}
 }
 
-func TestLikenessNeedsTheTimeAndNoDuplicate(t *testing.T) {
-	a, b, far, twin := pic(1, "a.png", 0), pic(2, "b.png", 2), pic(3, "c.png", 300), pic(4, "d.png", 3)
-	a.Vec, b.Vec, far.Vec = []float32{1, 0.1}, []float32{1, 0.3}, []float32{1, 0.2}
-	twin.Vec, twin.MD5 = []float32{1, 0.1}, a.MD5
-	if got := Find([]Picture{a, twin}, never); len(got) != 0 {
-		t.Errorf("an exact duplicate is no step: %v", files(got))
+func TestRoleWordsAreEnough(t *testing.T) {
+	pics := []Picture{
+		pic(1, "knight_rough.png", 0), pic(2, "knight_final.png", 3000), pic(3, "knight_02.png", 5), pic(4, "knight_01.png", 4),
+		pic(5, "photo_01.jpg", 0), pic(6, "photo_02.jpg", 1),
 	}
-	got := Find([]Picture{a, b, far}, never)
+	for i := range pics {
+		pics[i].Width, pics[i].Height = 1200, 1600
+	}
+	got := Find(pics, never)
 	if !reflect.DeepEqual(files(got), [][]c.FileID{{1, 2}}) {
-		t.Fatalf("found %v; want a and b only", files(got))
+		t.Fatalf("found %v; want the knight's sketch and final only", files(got))
 	}
-	if got[0].FoundBy != "time,likeness" || got[0].Name != "a" {
+	if got[0].Steps[0].Role != c.RoleSketch || got[0].Steps[1].Role != c.RoleFinal || got[0].Confidence < c.SequenceSureAt {
 		t.Errorf("found %+v", got[0])
 	}
-	b.Vec = []float32{0.1, 1}
-	if got := Find([]Picture{a, b}, never); len(got) != 0 {
-		t.Errorf("unlike pictures saved together: %v", files(got))
+}
+
+func TestNumberedStepsNeedLikeness(t *testing.T) {
+	got := Find(drawn(pic(1, "knight_01.png", 0), pic(2, "knight_02.png", 60), pic(3, "knight_03.png", 900)), never)
+	if !reflect.DeepEqual(files(got), [][]c.FileID{{1, 2, 3}}) || got[0].FoundBy != "name,likeness" {
+		t.Fatalf("found %+v", got)
 	}
 }
 
-func TestABatchIsTheTime(t *testing.T) {
-	a, b := pic(1, "knight_01.png", 0), pic(2, "knight_02.png", 2)
-	a.Batch, b.Batch = 7, 8
-	if got := Find([]Picture{a, b}, never); len(got) != 0 {
-		t.Errorf("two batches are not one time: %v", files(got))
+func TestACopyOrAnotherCanvasIsNoStep(t *testing.T) {
+	a, copied := pic(1, "art.jpg", 0), pic(2, "art (1).jpg", 1)
+	a.Vec, copied.Vec = []float32{1, 0}, []float32{1, 0.01}
+	if got := Find([]Picture{a, copied}, never); len(got) != 0 {
+		t.Errorf("a picture saved twice: %v", files(got))
 	}
-	b.Batch, b.CreatedAt = 7, t0.Add(time.Hour)
-	if got := Find([]Picture{a, b}, never); len(got) != 1 {
-		t.Errorf("one batch is one time: %v", files(got))
+	pics := drawn(pic(3, "7_p0.png", 0), pic(4, "7_p1.png", 0))
+	pics[1].Width = 3000
+	if got := Find(pics, never); len(got) != 0 {
+		t.Errorf("two canvases: %v", files(got))
+	}
+}
+
+func TestAFewAlikeAmongAPostsManyPagesAreNotSure(t *testing.T) {
+	pics := drawn(pic(1, "8_p0.png", 0), pic(2, "8_p1.png", 0))
+	for i := range 8 {
+		p := pic(c.FileID(10+i), "8_p"+strconv.Itoa(2+i)+".png", 0)
+		p.Width, p.Height, p.Vec = 1200, 1600, turned(3+2*i)
+		pics = append(pics, p)
+	}
+	for _, f := range Find(pics, never) {
+		if f.Confidence >= c.SequenceSureAt {
+			t.Errorf("two pages alike of ten are sure: %+v", f)
+		}
 	}
 }
 
 func TestTheOwnersAnswersKeepPicturesApart(t *testing.T) {
-	pics := []Picture{pic(1, "1_p0.png", 0), pic(2, "1_p1.png", 0), pic(3, "1_p2.png", 0)}
+	pics := drawn(pic(1, "1_p0.png", 0), pic(2, "1_p1.png", 0), pic(3, "1_p2.png", 0))
 	not := func(a, b c.FileID) bool { return c.PairOf(a, b) == c.PairOf(2, 3) }
 	if got := files(Find(pics, not)); !reflect.DeepEqual(got, [][]c.FileID{{1, 2}}) {
 		t.Errorf("found %v; want 3 left out", got)

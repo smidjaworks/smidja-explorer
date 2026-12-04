@@ -2,7 +2,8 @@
 // Disclosure with its rows indented under its heading and space, not lines,
 // between them. The pins (board 34), the collections and saved views (board
 // 40), "To sort out": what waits for review (board 4), the duplicates (board
-// 12), the look-alikes (board 11) and the missing files (board 18); the
+// 12), the look-alikes (board 11), the open folder's suggested sequences
+// (board 124) and the missing files (board 18); the
 // folder tree under a heading per group of roots, the library folders'
 // ending with Descriptions (board 96), with the sites and batches of the
 // library below them (board 36), the Medium section
@@ -12,7 +13,7 @@
 // that moves or hides its section (board 103).
 
 import type { ComponentChildren, JSX } from "preact";
-import type { DirNode } from "../api";
+import type { DirNode, SequenceBrief } from "../api";
 import * as dupes from "../duplicates";
 import { formatNumber, t } from "../i18n";
 import * as missing from "../missing";
@@ -23,6 +24,8 @@ import * as dv from "../descriptionsview";
 import { descriptionsShown, duplicatesShown, openDescriptions, openDuplicates, openReview, reviewShown } from "../tabs";
 import { lookalikesShown, openLookalikes } from "../tabs";
 import * as lookalikes from "../lookalikes";
+import * as seq from "../sequences";
+import * as v from "../viewer";
 import { SidebarRow, Status } from "../ui";
 import type * as folds from "../folds";
 import { Collections } from "./Collections";
@@ -117,6 +120,8 @@ interface WorkCounts {
   review: number;
   dupes: number;
   lookalikes: number;
+  /** The open folder's suggested sequences. */
+  sequences: number;
   /** null while none is missing and they are not shown. */
   missing: number | null;
 }
@@ -127,21 +132,68 @@ function workCounts(): WorkCounts {
     review: review.counts.value.total,
     dupes: dupes.count.value,
     lookalikes: lookalikes.count.value,
+    sequences: seq.suggestedHere.value.length,
     missing: missing.count.value > 0 || missing.shown.value ? missing.count.value : null,
   };
 }
 
-/** "To sort out" (board 65): To review, Duplicates, Look-alikes and Missing files, in that order; nothing while none has a count. */
+/** Whether "To sort out" has nothing to show. */
+const nothingToSort = (n: WorkCounts): boolean =>
+  n.review <= 0 && n.dupes <= 0 && n.lookalikes <= 0 && n.sequences <= 0 && n.missing === null;
+
+/** "To sort out" (boards 65 and 124): To review, Duplicates, Look-alikes, This might be a sequence and Missing files, in that order; nothing while none has a count. */
 function ToSortOut(): JSX.Element | null {
   const n = workCounts();
-  if (n.review <= 0 && n.dupes <= 0 && n.lookalikes <= 0 && n.missing === null) return null;
+  if (nothingToSort(n)) return null;
   return (
     <SidebarSection heading="work" title={t("sidebar.work")}>
       {n.review > 0 ? <ReviewRow count={n.review} /> : null}
       {n.dupes > 0 ? <DuplicatesRow count={n.dupes} /> : null}
       {n.lookalikes > 0 ? <LookalikesRow count={n.lookalikes} /> : null}
+      {n.sequences > 0 ? <SequenceRows /> : null}
       {n.missing === null ? null : <MissingRow count={n.missing} />}
     </SidebarSection>
+  );
+}
+
+export interface SequenceRowProps {
+  brief: SequenceBrief;
+}
+
+/** Whether the viewer walks this sequence alone. */
+const filmed = (id: number): boolean => v.filming() && seq.film.value?.id === id;
+
+/** One suggestion of the open folder, under the row: a click opens it as a film. */
+function SequenceRow({ brief }: SequenceRowProps): JSX.Element {
+  return (
+    <SidebarRow
+      label={brief.name}
+      count={formatNumber(brief.steps)}
+      level={1}
+      title={t("sequence.sidebar.one", { name: brief.name, count: brief.steps })}
+      current={filmed(brief.id)}
+      onClick={() => void v.openFilm(brief.id)}
+    />
+  );
+}
+
+/** "This might be a sequence" (board 124): the open folder's suggestions; the row opens the first, and with two or more each has a row under it. */
+function SequenceRows(): JSX.Element | null {
+  const here = seq.suggestedHere.value;
+  const first = here[0];
+  if (!first) return null;
+  return (
+    <>
+      <SidebarRow
+        icon="film"
+        label={t("sequence.sidebar")}
+        count={formatNumber(here.length)}
+        title={t("sequence.sidebar.title")}
+        current={here.length === 1 && filmed(first.id)}
+        onClick={() => void v.openFilm(first.id)}
+      />
+      {here.length > 1 ? here.map((b) => <SequenceRow key={b.id} brief={b} />) : null}
+    </>
   );
 }
 

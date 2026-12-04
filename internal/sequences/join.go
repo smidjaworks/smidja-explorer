@@ -49,9 +49,10 @@ func FindAll(ctx context.Context, finders []c.SequenceFinder, pics []Picture, no
 // Join joins what several finders found (ADR 0061 §2): the same set of
 // pictures found by two is one sequence, named, ordered and given its
 // roles by the first finder in the list that found it, its signals those
-// of all, naming each finder; a set that shares a picture with one an
-// earlier finder (or an earlier set of the same finder) found, but is not
-// the same set, is left out. Listed by the first step's file.
+// of all, naming each finder, its confidence the highest of theirs; a
+// set that shares a picture with one an earlier finder (or an earlier set
+// of the same finder) found, but is not the same set, is left out. Listed
+// by the first step's file.
 func Join(results []Result) []Joined {
 	var out []Joined
 	taken := map[c.FileID]int{} // a picture's index in out
@@ -61,6 +62,7 @@ func Join(results []Result) []Joined {
 			switch {
 			case same:
 				out[at].FoundBy = joinCodes(out[at].FoundBy, f.FoundBy)
+				out[at].Confidence = max(out[at].Confidence, f.Confidence)
 				if !slices.Contains(out[at].With, r.By) {
 					out[at].With = append(out[at].With, r.By)
 				}

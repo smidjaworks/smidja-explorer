@@ -257,11 +257,38 @@ export function goTo(index: number): void {
   if (isOpen() && index !== at.value) show(index);
 }
 
-/** Shows a file of the list, when it is in it: a step of the sequence a click or Up and Down chose. */
+/** Shows a step of the sequence a click or Up and Down chose: in the list when it is there, else in the film of its sequence (board 124, D8). */
 export function showFileOf(id: number): void {
   const index = ids().indexOf(id);
-  if (index >= 0) goTo(index);
+  if (index >= 0) return goTo(index);
+  const sequence = seq.shown.value;
+  if (sequence?.steps.some((st) => st.row.id === id)) void openFilm(sequence.id, id);
 }
+
+/** The film's list (board 124): the sequence's steps alone, its name in the counter; closed, the step ended on is selected in the folder when it shows it. */
+function filmList(name: string): ViewerList {
+  return {
+    ids: seq.filmIds,
+    mode: "full",
+    name,
+    closed: (id) => {
+      seq.film.value = null;
+      const at = s.ids.value.indexOf(id);
+      if (at >= 0) s.selection.value = sel.only(s.dirs().length + at);
+    },
+  };
+}
+
+/** Opens a sequence alone in the viewer, on the step given or its first (board 124); nothing when it went. */
+export async function openFilm(id: number, at?: number): Promise<void> {
+  const shown = await seq.filmOf(id);
+  const first = at ?? shown?.steps[0]?.row.id;
+  if (!shown || first === undefined) return;
+  openOver({ ...filmList(shown.name), rows: shown.steps.map((st) => st.row) }, first);
+}
+
+/** The viewer walks a sequence alone (board 124). */
+export const filming = (): boolean => isOpen() && seq.film.value !== null && list.value.ids === seq.filmIds;
 
 /** Up and Down (board 117, D7): the step before or after in the sequence of the file shown; its ends stop it. */
 export function stepSequence(by: -1 | 1): void {
@@ -420,7 +447,17 @@ export function saveNote(): void {
 // ---- keys and commands ----
 
 /** The command a key asks of the viewer (keymap.ts). */
-export const commandFor = (press: KeyPress): ViewerCommand | undefined => viewerCommandFor(press);
+export function commandFor(press: KeyPress): ViewerCommand | undefined {
+  const command = viewerCommandFor(press);
+  const stepping = command === "stepUp" || command === "stepDown";
+  return stepping && !inSequence() ? undefined : command; // Up and Down scroll the panel for a picture in none
+}
+
+/** The file shown is a step of the sequence read for it. */
+function inSequence(): boolean {
+  const id = file();
+  return id !== undefined && (seq.shown.value?.steps.some((st) => st.row.id === id) ?? false);
+}
 
 /** The picture's size as drawn, turned; null until it has loaded. */
 export const picture = (): Size | null => (natural.value ? tf.turnedSize(natural.value, turn()) : null);

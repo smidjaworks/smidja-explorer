@@ -15,6 +15,7 @@ import { Browser } from "./Browser";
 import { NewCollectionDialog, SaveViewDialog } from "./CollectDialogs";
 import { CloseDialog, QuitDialog } from "./ClosingDialogs";
 import { DeleteDialog } from "./DeleteDialog";
+import { SequencePick } from "./SequencePick";
 import { DragLabel } from "./DragHint";
 import { FileLogBanner } from "./FileLogSettings";
 import { ExchangeDialogs } from "./Exchange";
@@ -74,6 +75,7 @@ export function App(): JSX.Element {
         <Notice />
       </ToastHost>
       <DeleteDialog />
+      <SequencePick />
       <EndingDialog />
       <TransferDialog />
       <ClashDialog />

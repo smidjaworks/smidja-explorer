@@ -59,6 +59,17 @@ type Sequence struct {
 	Steps   []SequenceStep `json:"steps"`
 }
 
+// SequenceBrief is a sequence of the open folder as the sidebar lists it
+// (board 124): its name, state, how many steps, and the file of its first
+// step.
+type SequenceBrief struct {
+	ID    int64  `json:"id"`
+	Name  string `json:"name"`
+	State string `json:"state"`
+	Steps int    `json:"steps"`
+	First int64  `json:"first"`
+}
+
 // SequenceMade says what Make made: the sequence, its name, and how many
 // of the pictures were taken out of another sequence.
 type SequenceMade struct {
@@ -72,6 +83,14 @@ type SequenceMade struct {
 type SequenceAPI interface {
 	// Of is the sequence a file is a step of; nil for none.
 	Of(file int64) (*Sequence, error)
+	// Get is a sequence by its ID, with its steps' rows; nil when it went.
+	Get(id int64) (*Sequence, error)
+	// In lists the sequences with a step in the folder at dir, suggested
+	// and confirmed, by ID; none for a folder not in the library.
+	In(dir string) ([]SequenceBrief, error)
+	// Pickable lists the pictures of the folder of a sequence's first step
+	// that are not steps of it, by name: what "Add a picture" offers.
+	Pickable(id int64) ([]FileRow, error)
 	// Make makes a sequence of two or more files, in the order given, named
 	// by the part of the names they share; a file in another sequence
 	// leaves it. Fewer than two, or more than 50, is ReasonSequenceBad.

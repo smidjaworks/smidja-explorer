@@ -163,17 +163,22 @@ type sequenceInputRow struct {
 	CreatedAt int64  `bun:"created_at"`
 	MD5       string `bun:"md5"`
 	BatchID   int64  `bun:"batch_id"`
+	Width     int    `bun:"width"`
+	Height    int    `bun:"height"`
 }
 
 func (l *Library) SequenceInputs(ctx context.Context, dir c.DirID) ([]c.SequenceInput, error) {
 	var rows []sequenceInputRow
 	err := l.db.NewSelect().Model((*fileRow)(nil)).
-		ColumnExpr("f.id, f.name, f.created_at, f.md5, coalesce(bf.batch_id, 0) AS batch_id").
+		ColumnExpr("f.id, f.name, f.created_at, f.md5, coalesce(bf.batch_id, 0) AS batch_id, f.width, f.height").
 		Join("LEFT JOIN batch_files AS bf ON bf.file_id = f.id").
 		Where("f.dir_id = ?", int64(dir)).Where("f.kind = ?", string(c.KindImage)).
 		Where("NOT f.missing").Where("f.deleted_at = 0").Order("f.id").Scan(ctx, &rows)
 	return conv.Map(rows, func(r sequenceInputRow) c.SequenceInput {
-		return c.SequenceInput{ID: c.FileID(r.ID), Name: r.Name, CreatedAt: fromNanos(r.CreatedAt), MD5: r.MD5, Batch: c.BatchID(r.BatchID)}
+		return c.SequenceInput{
+			ID: c.FileID(r.ID), Name: r.Name, CreatedAt: fromNanos(r.CreatedAt), MD5: r.MD5, Batch: c.BatchID(r.BatchID),
+			Width: r.Width, Height: r.Height,
+		}
 	}), err
 }
 
@@ -335,11 +340,8 @@ func (l *Library) NotStep(ctx context.Context, step c.StepID, id c.SequenceID, f
 func (l *Library) SaveFoundSequences(ctx context.Context, drop []c.SequenceID, add []c.Sequence) (err error) {
 	defer l.changes.Told(c.AreaSequences, &err)
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		if len(drop) > 0 {
-			if _, err := tx.NewDelete().Model((*sequenceRow)(nil)).Where("id IN (?)", bun.List(conv.Plain(drop))).
-				Where("state = ?", string(c.SequenceSuggested)).Exec(ctx); err != nil {
-				return err
-			}
+		if err := dropFound(ctx, tx, drop); err != nil {
+			return err
 		}
 		for _, s := range add {
 			if err := l.saveFound(ctx, tx, s); err != nil {
@@ -350,6 +352,22 @@ func (l *Library) SaveFoundSequences(ctx context.Context, drop []c.SequenceID, a
 			Where("(SELECT count(*) FROM sequence_steps AS s WHERE s.sequence_id = sq.id) < 2").Exec(ctx)
 		return err
 	})
+}
+
+// dropFound drops the suggested sequences of drop, and takes off the
+// steps offered to the confirmed ones.
+func dropFound(ctx context.Context, tx bun.Tx, drop []c.SequenceID) error {
+	if len(drop) == 0 {
+		return nil
+	}
+	ids := bun.List(conv.Plain(drop))
+	if _, err := tx.NewDelete().Model((*sequenceStepRow)(nil)).Where("sequence_id IN (?)", ids).
+		Where("offered").Exec(ctx); err != nil {
+		return err
+	}
+	_, err := tx.NewDelete().Model((*sequenceRow)(nil)).Where("id IN (?)", ids).
+		Where("state = ?", string(c.SequenceSuggested)).Exec(ctx)
+	return err
 }
 
 // saveFound writes one sequence found: new and suggested, or its steps

@@ -3,11 +3,13 @@
 // announced and sequences.changed sent with the files whose step changed.
 
 import { vi } from "vitest";
-import type { FileRow, Sequence, SequenceMade, StepRole } from "../api";
+import type { FileRow, Sequence, SequenceBrief, SequenceMade, StepRole } from "../api";
 
 /** What the fake holds, set by a test. */
 export interface SequenceData {
   sequences: Sequence[];
+  /** The files "Add a picture" offers (board 124). */
+  pickable: number[];
 }
 
 /** What the fake needs of the rest: a call's turn, a refusal, a step made, a file's row. */
@@ -36,7 +38,7 @@ export const sequenceOf = (
 
 /** The sequences of the fake: the reads, the changes and sequences.changed. */
 export function fakeSequences({ act, reject, made, row }: SequenceHooks) {
-  const data: SequenceData = { sequences: [] };
+  const data: SequenceData = { sequences: [], pickable: [] };
   const listeners = new Set<(files: number[], all: boolean) => void>();
   const send = (files: number[], all = false): void => listeners.forEach((fn) => fn(files, all));
   const find = (id: number): Sequence => {
@@ -61,6 +63,26 @@ export function fakeSequences({ act, reject, made, row }: SequenceHooks) {
       await Promise.resolve();
       const found = data.sequences.find((s) => s.steps.some((st) => st.row.id === file));
       return found ? structuredClone(found) : null; // a copy, as Go sends a new one each time
+    }),
+    sequenceById: vi.fn(async (id: number): Promise<Sequence | null> => {
+      await Promise.resolve();
+      const found = data.sequences.find((s) => s.id === id);
+      return found ? structuredClone(found) : null;
+    }),
+    sequencesIn: vi.fn(async (_dir: string): Promise<SequenceBrief[]> => {
+      await Promise.resolve();
+      return data.sequences.map((s) => ({
+        id: s.id,
+        name: s.name,
+        state: s.state,
+        steps: s.steps.length,
+        first: s.steps[0]?.row.id ?? 0,
+      }));
+    }),
+    pickableFor: vi.fn(async (id: number): Promise<FileRow[]> => {
+      await Promise.resolve();
+      const taken = data.sequences.find((s) => s.id === id)?.steps.map((st) => st.row.id) ?? [];
+      return data.pickable.filter((f) => !taken.includes(f)).map(row);
     }),
     makeSequence: vi.fn(async (files: readonly number[]): Promise<SequenceMade> => {
       await act();
@@ -105,6 +127,7 @@ export function fakeSequences({ act, reject, made, row }: SequenceHooks) {
   };
   const reset = (): void => {
     data.sequences = [];
+    data.pickable = [];
   };
   return { spies, data, send, reset };
 }

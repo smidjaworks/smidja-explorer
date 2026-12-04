@@ -11,7 +11,8 @@ import (
 
 // Fake is a finder that finds the sets it is given: each set whose
 // pictures are all given, none apart and none in a set found before it, its steps in the set's order,
-// named after its first picture. For the tests of what runs finders.
+// named after its first picture, sure of each. For the tests of what
+// runs finders.
 type Fake struct {
 	Called  string // its name
 	At      int    // its version
@@ -69,5 +70,5 @@ func found(set []c.FileID, signals string) c.FoundSequence {
 	for i, id := range set {
 		steps[i] = c.SequenceStep{File: id}
 	}
-	return c.FoundSequence{Name: "set " + strconv.FormatInt(int64(set[0]), 10), FoundBy: signals, Steps: steps}
+	return c.FoundSequence{Name: "set " + strconv.FormatInt(int64(set[0]), 10), FoundBy: signals, Confidence: 1, Steps: steps}
 }

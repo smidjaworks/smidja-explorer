@@ -247,7 +247,7 @@ func (sh *shell) halters() []halter {
 	return []halter{
 		k.Sources, k.Merge, k.Census, k.Classifier, k.Lookalikes, sh.hash, k.Palettes, k.Index,
 		sh.prune, sh.purge, k.Counts, k.Describe, k.Comparison, sh.backlog, k.Cleanup, k.Copies, sh.repair, sh.textFix,
-		k.Integrity,
+		k.Integrity, k.Sequences,
 	}
 }
 
