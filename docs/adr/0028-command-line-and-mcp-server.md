@@ -1,6 +1,6 @@
 # 0028: A command line and an MCP server over the same core
 
-Status: Accepted (2026-12-03), phase 7. The owner set MCP's scope: "only allow for tagging, reading tags, reading descriptions, palettes etc ... not actual file movement or manipulation, only the stuff that is specific to our app", and accepted every answer under [Decided](#decided) with boards 105 and 106 ("Settings and system"). Built: the pipe, the MCP server in the app, `rl mcp`, Settings › Assistants (MCP) and Privacy, and `rl`'s other commands (branch `feat/rl-commands`).
+Status: Accepted (2026-12-03), phase 7. The owner set MCP's scope: "only allow for tagging, reading tags, reading descriptions, palettes etc ... not actual file movement or manipulation, only the stuff that is specific to our app", and accepted every answer under [Decided](#decided) with boards 105 and 106 ("Settings and system"). Built: the pipe, the MCP server in the app, `rl mcp`, Settings › Assistants (MCP) and Privacy, `rl`'s other commands, and `rl restore` ([0058](0058-release-installer-updates-and-languages.md), board 122).
 
 ## Context
 
@@ -25,6 +25,7 @@ What MCP must reach is the app's own data: tags and their kinds, suggestions, re
 | `rl similar <file>`       | The closest images                                                                                                                         |
 | `rl tag add`, `rl tag rm` | Adds or removes a tag on files                                                                                                             |
 | `rl status`               | Background work: what runs, what is paused and why                                                                                         |
+| `rl restore [copy]`       | Lists the copies of the library; with a name or local time, sets that copy to be restored at the next start; `--cancel` clears it. Through the pipe when the app runs, else in the data folder; never starts the app ([0058](0058-release-installer-updates-and-languages.md), board 122) |
 
 Every command takes `--json` and prints the app's answer in the public shape of [0062](0062-the-public-json-shape.md), made from what the window shows. Plain output is one full path per line, first, with `--long` and `--tags` columns after it split by tabs, so it pipes into another command (`rl find cat | rl tag add pets -`). Files and folders are named by path, relative ones from the current folder; IDs are internal. `rl help` lists the commands.
 

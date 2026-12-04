@@ -1,4 +1,4 @@
-// The viewer (design boards 5 and 57): one file at full size, with its
+// The viewer (design boards 3 and 57): one file at full size, with its
 // facts, its note and its tags. It walks a list of files in the list's
 // order, so it holds only a position in it. Opened from the browser, the
 // list is the open folder's files (`state.ids`) and the viewer is the full

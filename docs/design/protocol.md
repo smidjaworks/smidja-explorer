@@ -291,4 +291,4 @@ Version 2 (phase 4) replaced `embed_image` and `embed_text` with `embed`, moved 
 | The worker parses every request                                                                                                                                              |                                                                                           | No    |
 | The app validates what the real worker sends, in test builds                                                                                                                 |                                                                                           | No    |
 
-All of these run in `wails3 task test`. Thumbnail bytes and embedding values depend on files and library versions, so they are checked against the test corpus of real files ([plan](../plan.md#phases)), not byte for byte.
+All of these run in `wails3 task test`. Thumbnail bytes and embedding values depend on files and library versions, so they are checked against the test corpus of real files ([worker.md](../worker.md#12-tests)), not byte for byte.

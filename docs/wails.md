@@ -30,7 +30,7 @@ The Go core (library, scheduler, governor, worker client) knows nothing about Wa
 The app opens in the last folder shown, or the pictures folder the first time; nothing needs a folder chosen first.
 
 1. Check the WebView2 runtime; without it a message box offers the download and the app ends. Read `data-folder.json` in the default data folder (the system's, or `REFLIB_DATA`), which names the data folder the owner chose ([ADR 0017](adr/0017-storage-layout-and-query-strategy.md)). `REFLIB_PLACES` replaces the places of the tree.
-2. Check the data folder and each database's schema without changing it (`sqlitedb.Schema.State`). A start-up window takes the place of the main window when the folder cannot be reached, has no library, holds a database newer than the app (nothing is opened), or one that is older: then `library.db` is copied, the migrations run with progress, and the app starts again; on failure the copy is put back ([plan](plan.md#states-every-1a-screen-must-draw)).
+2. Check the data folder and each database's schema without changing it (`sqlitedb.Schema.State`). A start-up window takes the place of the main window when the folder cannot be reached, has no library, holds a database newer than the app (nothing is opened), or one that is older: then `library.db` is copied, the migrations run with progress, and the app starts again; on failure the copy is put back ([plan](#states-every-screen-draws)).
 3. Take the single-instance lock, one per data folder. A second launch brings the first window forward (building it again if its webview was closed) and exits before it opens a database; one started with `--tray` shows nothing.
 4. Open the log `logs/reflib.log`, with the worker's stderr a line at a time under its process ID. At 5 MB it becomes `reflib.old.log`. A Go runtime crash goes to `logs/crash.log`.
 5. Open `library.db` and `thumbs.db`; run migrations; reset jobs left "running".
@@ -172,7 +172,7 @@ The design system's port, every component with its props, is in [frontend/src/ui
 | Query store              | Filter and ordered ID list; cancels the previous query. One per folder tab                                                                                                                                |
 | Row cache                | Rows by ID, bounded; missing rows fetched in one call per frame. Shared by all tabs                                                                                                                       |
 | Selection store          | Anchor and range over the ID list; "everything" is a flag plus exceptions. One per folder tab                                                                                                             |
-| Status pill              | At the right of the tab strip: what the background work does, one pause and resume button, run now. The status line under the panels gives counts and the worker state                                    |
+| Status pill and bar      | At the right of the tab strip: what the background work does, one pause and resume button, run now. The status bar under every tab gives the counts, light work, the models, the worker, the model server and failures (board 110)                                    |
 
 ### Tabs and the window
 
@@ -228,6 +228,29 @@ Keys are mapped in `keymap.ts`: the browser's, the tabs' and the viewer's (`view
 - Closing returns to the grid at the same scroll position, with the shown file selected.
 - Turn, flips, zoom and full screen (board 35, [0042](adr/0042-viewer-transforms.md)): the picture is drawn with one CSS transform from `transform.ts`; the zoom and pan arithmetic is in `zoom.ts`, its state in `viewzoom.ts`. A turn is kept per file through `SetTurn` and drawn turned in the grid and the strip by the stylesheet; flips and grey are for the moment.
 - Not built: preloading neighbours.
+
+
+### States every screen draws
+
+All are built and drawn (board 8 unless named).
+
+| State                                                          | Where it shows                | What the owner sees                                                                                                                                                                         |
+|----------------------------------------------------------------|-------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Empty folder                                                   | Grid                          | A line saying the folder is empty, and that files added to it appear by themselves                                                                                                          |
+| Folder being listed for the first time                         | Grid                          | Placeholder tiles, then a count of the files found so far with Stop; Stop keeps what was written                                                                                            |
+| Thumbnail not made yet                                         | Grid cell                     | The cell on the ground of the loading tile until the route answers; a failed request shows the file's type until `thumbs.ready` names the file                                              |
+| Thumbnail failed for good                                      | Grid cell                     | A file-type tile with a mark and why in a few words; the reason in the queue screen. A file not found is a gone tile saying "Not found"                                                     |
+| Folder that cannot be read                                     | Grid and tree                 | A lock mark and one line with its path and Try again; no error dialog                                                                                                                       |
+| Library folder unreachable (drive unplugged)                   | Tree and grid                 | "Not connected" or "Not found" in the tree; the folder opens from what is stored under a banner with Look again, its files as gone tiles without words and its folders dimmed; no scan runs |
+| Missing files                                                  | Hidden by default             | The sidebar's "Missing files" opens the list (board 18) with Look again and Remove from the library ([0024](adr/0024-deleted-and-missing-files.md))                                         |
+| Folder is not in the library                                   | Grid                          | A banner with "Add to library" (board 2) on a folder that may be one; no close button                                                                                                       |
+| Worker starting, restarting, or stopped after repeated crashes | Status bar                    | The Worker segment of the status bar under every tab (board 110); a worker that gave up shows "Worker not running" in the pill and a banner with Restart (board 28)                         |
+| Background work paused                                         | Status bar                    | "Paused by you" with Resume, or why the governor holds the work, with no button (boards 10 and 21)                                                                                          |
+| Disk full or database write failed                             | Banner                        | The queue paused; a banner with Try again and the pill saying the same (board 28)                                                                                                           |
+| Database newer than the app                                    | Start-up dialog               | Not opened or changed; names the file and the app's version; offers another data folder or Quit                                                                                             |
+| Data folder unreachable at start                               | Start-up dialog               | Try again, choose another folder, or quit; a folder with no library asks before starting an empty one (board UiStartup)                                                                     |
+| Database older than the app                                    | Start-up dialog with progress | A copy is saved, then the migration runs; on failure the copy is put back and the reason shown with the log folder                                                                          |
+| No results for a filter                                        | Grid                          | "Nothing matches these filters" with Clear filters                                                                                                                                          |
 
 ## What Wails v3 gives and what it does not
 

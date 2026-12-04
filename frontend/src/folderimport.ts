@@ -1,4 +1,4 @@
-// Import from a folder (design board 54): the files of a folder copied into
+// Import from a folder (design board 116): the files of a folder copied into
 // a library folder with its subfolders, tagged with the tags chosen and the
 // names of their subfolders. The dialog of choices, the look, the files
 // already there asked about once, the preview with each name and what it

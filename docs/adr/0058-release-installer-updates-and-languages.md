@@ -1,6 +1,6 @@
 # 0058: The release: an installer, updates from GitHub Releases, a second language
 
-Status: Accepted in principle (the owner's choices of 2026-12-01 and 2026-12-04; the screens are drawn on boards 119 to 122). The installer and uninstall, board 121, are agreed (every recommendation, D1 to D14, the owner 2026-12-04) and decided below; so are the updates, board 120 (D1 to D15, the owner 2026-12-04), built.
+Status: Accepted in principle (the owner's choices of 2026-12-01 and 2026-12-04; the screens are drawn on boards 119 to 122). The installer and uninstall, board 121, are agreed (every recommendation, D1 to D14, the owner 2026-12-04) and decided below; so are the updates, board 120 (D1 to D15, the owner 2026-12-04). Built: the updates (120), the scheduled copies and the restore (122), Czech and Settings › Language (119). The installer's script and its helper are written, in English and Czech, but not yet compiled with NSIS; signing and the scaling check wait.
 
 ## Context
 
