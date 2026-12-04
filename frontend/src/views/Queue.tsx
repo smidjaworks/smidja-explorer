@@ -220,7 +220,7 @@ function workerFacts(): PropertyItem[] {
   ];
 }
 
-/** The worker (board 29): a flush level 3 Heading with its state at the end, and its facts. */
+/** The worker (board 95): a flush level 3 Heading with its state at the end, and its facts. */
 function Worker(): JSX.Element {
   const state = s.worker.value?.state ?? "starting";
   return (

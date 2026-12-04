@@ -1,4 +1,4 @@
-// The panel beside the stage (boards 5, 31, 36, 83 and 88): every part a
+// The panel beside the stage (boards 3, 31, 36, 83 and 88): every part a
 // Disclosure with its summary while folded and at most one small control at
 // its end, in order: File, View (images), Metadata, Description (images),
 // Source, Sequence (a picture in one, board 117), Tags, Collections,

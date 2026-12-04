@@ -177,7 +177,7 @@ export function pinNumberFor(press: KeyPress): number | undefined {
   return digit === undefined ? undefined : Number(digit);
 }
 
-// ---- the viewer (boards 5 and 35) ----
+// ---- the viewer (boards 3 and 35) ----
 
 /** What a key asks of the viewer while it is open. The keys above are not the viewer's, but the tabs' are. */
 export type ViewerCommand =
