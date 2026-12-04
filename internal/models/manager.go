@@ -75,7 +75,12 @@ type Manager struct {
 	Imager Imager
 	// StopServers stops the app's model servers before llama-server's
 	// files or a model it runs are moved or removed. nil stops none.
-	StopServers  func(ctx context.Context) error
+	StopServers func(ctx context.Context) error
+	// Sent is told each request to the internet, for Privacy › Sent
+	// (board 131): what it was (api.SentCatalogue, api.SentModelDownload),
+	// the address asked, the one the answer came from after redirects, and
+	// what it got. nil tells none.
+	Sent         func(what, asked, answered, got string)
 	clock        func() time.Time
 	sameDrive    func(a, b string) bool // whether a rename moves a folder between a and b
 	saveEvery    time.Duration          // how often a download's progress is stored
@@ -266,4 +271,16 @@ func (m *Manager) rolesChanged() {
 	if m.StateChanged != nil {
 		m.StateChanged()
 	}
+}
+
+// tellSent tells Sent of a request, when there is one to tell.
+func (m *Manager) tellSent(what, asked, answered, got string) {
+	if m.Sent != nil {
+		m.Sent(what, asked, answered, got)
+	}
+}
+
+// sentDownload tells Sent of a request for a model's file.
+func (m *Manager) sentDownload(asked, answered, got string) {
+	m.tellSent(api.SentModelDownload, asked, answered, got)
 }

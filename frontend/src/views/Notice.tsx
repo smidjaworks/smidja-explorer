@@ -217,6 +217,7 @@ function updateActions(told: UpdateTold): UiAction[] {
 function otherSentence(told: OtherTold): string {
   if (told.kind === "asked") return askedSentence(told);
   if (told.kind === "similarOff") return offText(told.block);
+  if (told.kind === "deletingOff") return t("toast.deletingOff");
   if (told.kind === "photoRule") return photoRuleSentence(told);
   if (told.kind === "renamed") return t("toast.renamed", { name: told.name });
   if (told.kind === "unignored") return t("toast.unignored", { name: told.name });
@@ -329,6 +330,7 @@ export function actionsOf(told: Told): readonly UiAction[] {
   if (told.kind === "undone") return [{ label: t("toast.redo"), onClick: () => void undo.redo() }];
   if (told.kind === "runningNow") return [{ label: t("work.stop"), onClick: () => void jobs.stopRunNow() }];
   if (told.kind === "asked") return [{ label: t("toast.openQueue"), onClick: openQueue }];
+  if (told.kind === "deletingOff") return [{ label: t("toast.openSettings"), onClick: () => openSettingsAt("files") }];
   if (told.kind === "partly") return [{ label: t("toast.showThem"), onClick: openHistory }];
   if (told.kind === "refused" || told.kind === "restored") {
     return [{ label: t("toast.showHistory"), onClick: openHistory }];

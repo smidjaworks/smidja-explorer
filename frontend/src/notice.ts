@@ -221,6 +221,11 @@ export interface SimilarOff {
   block: Block;
 }
 
+/** Del, or Move to the recycle bin, while deleting is switched off (board 129): Open Settings leads to the switch. */
+export interface DeletingOff {
+  kind: "deletingOff";
+}
+
 /** A colour's code put on the clipboard (board 79). */
 export interface ColourCopied {
   kind: "colourCopied";
@@ -294,6 +299,7 @@ export type Notice =
   | ImageRefused
   | ImageSaved
   | SimilarOff
+  | DeletingOff
   | Counted
   | Renamed
   | Transferred

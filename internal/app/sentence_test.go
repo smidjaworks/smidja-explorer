@@ -365,3 +365,23 @@ func TestWithTheDescriptionsAloneTheirCountIsTheOneRead(t *testing.T) {
 		t.Errorf("by %+v", res.FitBy)
 	}
 }
+
+// The Descriptions tab's Meaning is the search line's search (board 135):
+// the same sentence gives the same order, by the picture and by the
+// description joined, each with the same estimate.
+func TestTheDescriptionsTabSearchesByMeaningAsTheSearchLine(t *testing.T) {
+	s := newSentenceLib(t, calibrate)
+	s.useTextModel(t)
+	line := s.query(t, `like:"`+sentence+`"`, bestMatch, byName)
+	q := api.DescriptionQuery{Text: sentence, Meaning: true, State: api.ShowNone, Sort: api.SortBestMatch}
+	page, err := NewDescriptionsService(s.core).List(tctx, q, 0, 100)
+	must(t, err)
+	if len(page.Rows) != len(line.IDs) {
+		t.Fatalf("the tab found %d, the search line %d", len(page.Rows), len(line.IDs))
+	}
+	for i, row := range page.Rows {
+		if row.File != line.IDs[i] || math.Abs(row.Score-line.Fit[i]) > 1e-9 {
+			t.Errorf("place %d: the tab has %d at %.3f, the search line %d at %.3f", i, row.File, row.Score, line.IDs[i], line.Fit[i])
+		}
+	}
+}

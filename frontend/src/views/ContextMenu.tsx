@@ -79,10 +79,16 @@ function moveItems(): MenuEntry<MenuCommand>[] {
   ];
 }
 
-/** Last in the menu, and only while deleting is switched on and a file is selected. */
+/** Last in the menu while a file is selected; greyed, with the reason, while deleting is switched off (board 129). */
 function deleteItems(): MenuEntry<MenuCommand>[] {
-  if (!allowDelete() || act.selectedFiles().length === 0) return [];
-  return ["-", { value: "delete", label: t("action.recycle"), hint: t("key.delete"), danger: true }];
+  if (act.selectedFiles().length === 0) return [];
+  return ["-", recycleItem("delete", t("key.delete"))];
+}
+
+/** "Move to the recycle bin": with its key, or greyed with "Switched off in Settings" (board 129), as Duplicates' bin. */
+function recycleItem(value: "delete" | "recycle", key?: string): MenuEntry<MenuCommand> {
+  if (!allowDelete()) return { value, label: t("action.recycle"), hint: t("dupes.copy.binOff"), disabled: true };
+  return { value, label: t("action.recycle"), danger: true, ...(key ? { hint: key } : {}) };
 }
 
 /** "Add to favourites" (S), or "Take out of favourites" when every selected file is in. */
@@ -146,9 +152,6 @@ function pinItem(): MenuEntry<MenuCommand> {
 
 /** On a file in a collection (board 41): the picture's first lines, then Remove from this collection, which is what Delete does; the recycle bin is apart. */
 function inCollectionItems(): MenuEntry<MenuCommand>[] {
-  const recycle: MenuEntry<MenuCommand>[] = allowDelete()
-    ? [{ value: "recycle", label: t("action.recycle"), danger: true }]
-    : [];
   const order: MenuEntry<MenuCommand>[] = s.yourOrder()
     ? [{ value: "toStart", label: t("action.toStart") }, { value: "toEnd", label: t("action.toEnd") }, "-"]
     : [];
@@ -161,7 +164,7 @@ function inCollectionItems(): MenuEntry<MenuCommand>[] {
     "-",
     ...order,
     { value: "removeFromCollection", label: t("action.removeFromCollection"), hint: t("key.delete"), active: true },
-    ...recycle,
+    recycleItem("recycle"),
   ]);
 }
 

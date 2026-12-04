@@ -1,0 +1,24 @@
+<!-- @dsCard group="Content" height=560 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+html,body{margin:0}
+body{box-sizing:border-box;padding:16px;background:var(--panel);color:var(--text);font:13px/20px Geist,system-ui,"Segoe UI",sans-serif}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var A = window.AtelierPaper, h = React.createElement;
+function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
+function row() { return box('row', 8, [].slice.call(arguments)); }
+function col() { return box('column', 12, [].slice.call(arguments)); }
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{maxWidth:680}},h(A.Article,{kicker:'Sequences',title:'Finding sequences',lead:'The app finds pictures that are the steps of one drawing. You confirm the ones that are, and step through them in the viewer.',meta:'For version 0.9 · 4 minutes'},h('h2',null,'Answer a suggestion'),h('p',null,'Open ',h('strong',null,'This might be a sequence'),' under To sort out in the sidebar. Press ',h(A.Badge,{variant:'key'},'A'),' to confirm or ',h(A.Badge,{variant:'key'},'R'),' if it is not one.'),h(A.Callout,{tone:'tip',label:'Tip'},'Up and Down step through a sequence in the viewer; Left and Right still go through the folder.'),h('ol',null,h('li',null,'Choose a sequence in the list.'),h('li',null,'Check its steps on the right.'),h('li',null,'Confirm it, or say it is not one.')))));
+})();
+</script>
+</body>
+</html>

@@ -122,6 +122,7 @@ Names from sites (Pixiv tags, often Japanese; Danbooru tags in English with `_`)
   - a New name's site is the site most of its files came from (the last read of their sources), the first by ID on a tie, empty when none is known;
   - the screen's subtitle counts the files with anything waiting, each once.
 - **Where it opens**: the sidebar row "To review" with the count (shown while there is something), a tab of its own like Duplicates; "Review this file" in the viewer's panel; the tag manager's suggested counts and "Names from sites".
+- **The one other place a tag's pictures are answered** is Images for a tag (board 134, [0036](0036-tags-with-a-description-matched-on-demand.md)): its Confirm ticked and Reject ticked, A and R, are these same calls, so a rejection made there is stored as rejected and the picture is not offered for the tag again.
 
 #### Viewer panel
 
@@ -169,7 +170,7 @@ Drawn on board 39. For library files only ([0043](0043-sources-batches-and-file-
 | Column    | Text                                                                                                             |
 |-----------|------------------------------------------------------------------------------------------------------------------|
 | `name`    | The file name, split at `_`, `-`, `.` and case changes                                                           |
-| `note`    | The owner's note                                                                                                 |
+| `note`    | The owner's note: for the owner, found by its words, read by no model (board 135)                                |
 | `tags`    | Names and aliases of the confirmed tags                                                                          |
 | `source`  | Post title and caption, author, hashtags and site tags, from sidecar files                                       |
 | `meta`    | Title, description, keywords and creator from XMP, IPTC and EXIF; PNG text, the prompt without the negative part |

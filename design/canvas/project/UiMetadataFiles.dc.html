@@ -30,8 +30,7 @@ body{margin:0}
 <span style="display: flex; flex-direction: column; gap: 6px">
 <x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="A file beside each picture, for this app and scripts (picture.png.reflib.json)"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="A file for the 1 sequence, its steps in order (name.sequence.reflib.json)"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Checkbox" disabled="{{yes}}" label="An XMP file beside each picture, for digiKam, darktable and exiftool (picture.png.xmp)"></x-import>
-<span style="font-size: 12px; color: var(--mute)">Comes in a later version.</span>
+<!-- Review 2026-12-04, D25: the greyed XMP row is gone; it comes back, ticked by default or not, with the XMP file (panel 3) -->
 </span>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="What goes in them" style="display: block"></x-import>
 <span style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px">

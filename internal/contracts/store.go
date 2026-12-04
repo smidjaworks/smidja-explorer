@@ -493,6 +493,11 @@ type TagStore interface {
 	// type t the owner confirmed or rejected, each once: the files the
 	// comparison of taggers samples (ADR 0047 §3).
 	FilesAnswered(ctx context.Context, t TagType) ([]FileID, error)
+	// AnsweredBy lists the tags the owner confirmed or rejected on files
+	// not deleted whose producers include the producer, by file and then
+	// tag: the owner's answers on its suggestions, which the tags from
+	// descriptions are calibrated on (board 134).
+	AnsweredBy(ctx context.Context, producer string) ([]TagAssignment, error)
 	// Aliases lists every alias, by text.
 	Aliases(ctx context.Context) ([]Alias, error)
 	// SetTagDescription stores what an image with the tag shows (ADR 0036).

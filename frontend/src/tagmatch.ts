@@ -1,15 +1,18 @@
 // "Find images for this tag" (board 27, ADR 0036, 0047 §8): on demand, the
 // library's images most like a tag, from its rule when it has examples,
 // else its description; the files that have the tag or rejected it are
-// left out. A tab of its own (tabs.ts), like the duplicates: the files are
-// ticked and the tag is added to them; nothing is tagged until then. The
+// left out. A tab of its own (tabs.ts), answered as Review (board 134): the
+// files are ticked, then the tag is confirmed or rejected on them, kept as
+// Review keeps its answers, so a rejected file is not offered again. The
 // files are ticks (ADR 0060 §1): a click ticks, and the keys are Review's
 // files' (board 113, D5): the arrows move the cursor, Space ticks, Shift
-// and an arrow gives the run the anchor's tick, Ctrl+A ticks every file.
+// and an arrow gives the run the anchor's tick, Ctrl+A ticks every file, A
+// confirms and R rejects.
 
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
+import { say } from "./notice";
 import { given, run } from "./reviewTicks";
 import { toggled } from "./sets";
 import * as s from "./state";
@@ -150,16 +153,32 @@ export const pickedFiles = (): number[] =>
 /** Whether the image similarity model has not read every image yet: the others are not in the results. */
 export const partly = (m: api.TagMatches): boolean => m.embedded < m.images;
 
-/** Adds the tag to the files picked; they leave the list, which no longer offers them. */
-export const addToPicked = (): Promise<void> => addTo(pickedFiles());
+/** How the owner answers the tag on files: confirmed, or rejected. */
+export type Act = "confirm" | "reject";
+
+/** The files A and R answer: those ticked, else the file under the cursor. */
+export function answerable(): number[] {
+  const ticked = pickedFiles();
+  if (ticked.length > 0) return ticked;
+  const at = cursorRow();
+  return at ? [at.id] : [];
+}
+
+/** Confirms or rejects the tag on the files ticked, else the file under the cursor; they leave the list. */
+export const answerTicked = (act: Act, name: string): Promise<void> => answer(act, answerable(), name);
 
 /** The files a picture's menu acts on (board 71): those picked when the file is one of them, else the file alone. */
 export const menuFiles = (file: api.FileRow): api.FileRow[] => (picked.value.has(file.id) ? pickedRows() : [file]);
 
-/** Adds the tag to the files; they leave the list and the pick. */
-export async function addTo(files: readonly number[]): Promise<void> {
+/**
+ * Confirms or rejects the tag on the files in one call, as Review answers (board 134): a rejection is
+ * kept, so the file is not offered for the tag again. They leave the list and the pick; the toast has Undo.
+ */
+export async function answer(act: Act, files: readonly number[], name: string): Promise<void> {
   if (files.length === 0 || tag.value === 0) return;
-  if (!(await s.attempt(() => api.addTag(files, tag.value)))) return;
+  const call = act === "confirm" ? api.confirmTag : api.rejectTag;
+  if (!(await s.attempt(() => call(files, tag.value)))) return;
+  say({ kind: act === "confirm" ? "confirmedTag" : "rejectedTag", name, count: files.length });
   const gone = new Set(files);
   const now = found.value;
   anchor = -1; // the places move up

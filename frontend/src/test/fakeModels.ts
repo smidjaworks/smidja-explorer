@@ -10,6 +10,7 @@
 import { vi } from "vitest";
 import type {
   BackgroundState,
+  CaptionCalibration,
   CatalogueCheck,
   DescribeProgress,
   DownloadedLicence,
@@ -63,6 +64,7 @@ export interface ModelsData {
   onFile: Map<number, ModelOnFile[]>;
   /** How tags are scored. */
   scoring: TagScoringState;
+  calibration: CaptionCalibration;
   /** The images found for each tag; a tag missing refuses with this reason. */
   matches: Map<number, TagMatches>;
   /** Why "Find images" refuses a tag that has no matches set. */
@@ -201,6 +203,7 @@ const empty = (): ModelsData => ({
   change: { due: 0, dropped: 0 },
   onFile: new Map(),
   scoring: { embedder: "", minExamples: 5, tags: [] },
+  calibration: { using: "", answers: 0, needed: 50, fittedOn: 0, fittedMs: 0 },
   matches: new Map(),
   refuseFind: "tag_not_described",
 });
@@ -274,6 +277,7 @@ export function fakeModels(act: () => Promise<void>, reject: Reject, sendHeavy: 
     }),
     downloadedLicences: vi.fn(async (): Promise<DownloadedLicence[]> => [...data.downloaded]),
     answeredFiles: vi.fn(async (): Promise<Record<string, number>> => ({ ...data.answered })),
+    captionCalibration: vi.fn(async (): Promise<CaptionCalibration> => ({ ...data.calibration })),
     onModelsChanged: vi.fn((fn: (e: ModelsChanged) => void): (() => void) => {
       changes.add(fn);
       return () => changes.delete(fn);

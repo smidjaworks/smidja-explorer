@@ -108,11 +108,15 @@ export type TabCommand =
   | "tab.settings"
   | "tab.descriptions"
   | "tab.queue"
+  | "tab.review"
+  | "tab.tags"
+  | "tab.duplicates"
+  | "tab.history"
   | "app.quit"
   | "edit.undo"
   | "edit.redo";
 
-/** The keys of the tabs, those that open the settings', the Descriptions (board 96) and the Queue's tab (board 110), Quit (board 33), and undo and redo (board 42). They work on every tab, the settings' too. */
+/** The keys of the tabs, those that open the settings', the Descriptions (board 96), the Queue's tab (board 110) and Review, Tags, Duplicates and History (board 130), Quit (board 33), and undo and redo (board 42). They work on every tab, the settings' too. */
 const tabKeys: Readonly<Record<string, TabCommand>> = {
   "ctrl+t": "tab.new",
   "ctrl+w": "tab.close",
@@ -121,6 +125,10 @@ const tabKeys: Readonly<Record<string, TabCommand>> = {
   "ctrl+,": "tab.settings",
   "ctrl+shift+d": "tab.descriptions", // Ctrl+D pins (board 34)
   "ctrl+j": "tab.queue", // as a browser's downloads (board 110)
+  "ctrl+shift+r": "tab.review", // the tools' keys (board 130)
+  "ctrl+shift+t": "tab.tags",
+  "ctrl+shift+u": "tab.duplicates", // Ctrl+Shift+D is Descriptions
+  "ctrl+h": "tab.history",
   "ctrl+q": "app.quit",
   "ctrl+z": "edit.undo",
   "ctrl+y": "edit.redo",
@@ -281,12 +289,14 @@ export function reviewCommandFor(press: KeyPress): ReviewCommand | undefined {
 
 // ---- Images for a tag (board 27) ----
 
-/** What a key asks of Images for a tag, as of Review's files (board 113, D5): tick the file under the cursor, tick every file, open it, find similar. */
-export type TagMatchCommand = "tick" | "tickAll" | "open" | "similar";
+/** What a key asks of Images for a tag, as of Review's files (board 113, D5, board 134): tick the file under the cursor, tick every file, confirm or reject, open it, find similar. */
+export type TagMatchCommand = "tick" | "tickAll" | "confirm" | "reject" | "open" | "similar";
 
 const tagMatchKeys: Readonly<Record<string, TagMatchCommand>> = {
   " ": "tick",
   "ctrl+a": "tickAll",
+  a: "confirm",
+  r: "reject",
   Enter: "open",
   "shift+s": "similar",
 };

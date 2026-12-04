@@ -256,6 +256,23 @@ func TestTheAppsOwnFoldersAreNotRecorded(t *testing.T) {
 	}
 }
 
+func TestALibraryFolderInsideTheDataFolderIsRecorded(t *testing.T) {
+	r := newRig(t)
+	inner := r.at(`app-data\pictures`)
+	r.files = Wrap(r.fake, r.log, Options{
+		Roots: func() []Root { return []Root{{ID: 3, Path: r.root}, {ID: 4, Path: inner}} },
+		Own:   func() []string { return []string{r.at("app-data")} },
+	})
+	r.fake.AddRoot(r.at("app-data"))
+	must(t, r.files.MakeDir(ctx, r.at(`app-data\models`)))
+	must(t, r.files.MakeDir(ctx, inner))
+	must(t, r.files.MakeDir(ctx, filepath.Join(inner, "sketches")))
+	got := ofOp(lines(t, r.dir), "mkdir")
+	if len(got) != 4 || got[0].Root != 4 || got[0].Path != "." || got[2].Path != "sketches" { // models: the app's own
+		t.Errorf("only the owner's folder inside the data folder is recorded: %+v", got)
+	}
+}
+
 func TestAPathOutsideEveryRootIsFull(t *testing.T) {
 	r := newRig(t)
 	other := filepath.Join(filepath.Dir(r.root), "Other")

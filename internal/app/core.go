@@ -131,6 +131,9 @@ type Core struct {
 	// Updates finds and installs a newer release of the app (ADR 0058);
 	// nil, or one without a source, is off: set it with UseUpdates.
 	Updates *Updates
+	// Sent is Privacy › Sent's list of the requests to the internet
+	// (board 131): the updates' and the models'.
+	Sent *SentList
 	// Classifier fits the tags' rules and scores the vectors (ADR 0044);
 	// nil means none: set it with UseClassifier.
 	Classifier *Classifier
@@ -256,7 +259,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files) *Core {
 	k := &Core{
 		Lib: lib, Plat: plat, Files: files, Scan: scan, Scans: scans, Open: newOpenWatch(files, scan, scans),
 		Problems: problems, About: About{Started: time.Now()}, Jobs: NewJobBoard(lib),
-		Work: NewWorkLog(lib), Counts: NewCounts(lib),
+		Work: NewWorkLog(lib), Counts: NewCounts(lib), Sent: NewSentList(lib, nil),
 	}
 	k.Counts.hidden = k.showsHidden
 	scans.Line = k.Jobs.Line(api.JobScan, "")

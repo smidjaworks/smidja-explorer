@@ -2,7 +2,7 @@
 
 What is built is described by its [ADRs](adr/README.md) and, file by file, in [AGENTS.md](../AGENTS.md#where-things-are); git keeps the work lists. This plan keeps only what is open. [phases.md](phases.md) is the one-table summary; [build.md](build.md) has the build and what is on disk, the databases among it. Each item is design-first: its board is agreed with the owner before code.
 
-Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7's MCP server and `rl` commands, and most of phase 8 are built. Next: the review of 2026-12-04, then the name and icon and the rest of phase 8.
+Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7's MCP server and `rl` commands, and most of phase 8 are built. The review of 2026-12-04's safety items, bugs and design and documents catch-up are fixed. Next: what is left of that review, then the name and icon and the rest of phase 8.
 
 ## Waiting on the owner
 
@@ -17,7 +17,7 @@ Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7's
 
 ## The review of 2026-12-04
 
-The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked, with the suggested order: B12 to B16 and E30; the design catch-up (E33, E34); C19 to C22 and D24 to D29 each with a board first.
+The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked; each item of its Part 1 says whether it is done and by which merge. D24 to D26 and the second half of D28 are built (boards 129 to 131): Delete explained while deleting is off, nothing unbuilt in Storage or the metadata dialog, the Tools menu with keys for Review, Tags, Duplicates and History, every request to the internet in the sent list, and the file log by the innermost folder where a library folder overlaps the app's. C20 and C21 are built (boards 134 and 135: one path per job for a tag's pictures, Images for a tag answered as Review; one search by meaning; note and description each saying what it is for; the models' pause as "Only when I say"). Open, each with a board first: C19 and C22 (one model of a file's facts for the export and the metadata files; `.reflib.json` files following their picture), the first half of D28 and D29 (the sequence in the public JSON, the sidecars making their folder due), what is left of D28 (the update installer's and signed list's answering host, board 131 D5; refusing an overlap of the folders), the rest of E31 (Look alike, view, check, import) and E32 (the window's settings under Background work, Review's intro). C18 waits on the owner (above).
 
 ## Open work
 
@@ -29,7 +29,7 @@ The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked, with t
 
 ### Tags and descriptions
 
-- The vectors' calibration on the owner's answers: a Platt fit after 50 answers on described files (board 111, D9); until then the model's own calibration, else the cosine.
+- The tags from descriptions are scored by the owner's answers from 50 (board 134, [0036](adr/0036-tags-with-a-description-matched-on-demand.md)); to see with the real text model whether a tenth more answers is the right moment to fit again, and whether the floor of 0.3 should follow the fit.
 - Later: find similar by the descriptions' vectors as well as the images', either or both joined ([0059](adr/0059-model-contracts-and-search-by-meaning.md) §4).
 
 ### Sequences and metadata files
@@ -46,10 +46,14 @@ The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked, with t
 - The grid at 100, 150 and 200% scaling and on several monitors.
 - NVIDIA's terms for fetching CUDA and cuDNN for another user, read; their files keep coming only from NVIDIA's addresses, no mirror, none in the installer.
 
-### Documents and design
+### The user guide and the site
 
-- The diagrams behind the code (review F38): `pipeline.svg` lacks the arrow from the text model's tag match (`caption_match`) into Evidence; `dependencies.svg` lacks `rl.exe` and `rlsetup`; `background.svg` lacks `copy`, `check`, `caption_match`, `metadata`, the daily update check and the stand-in sweep, and their stop badges. Then republish the diagram page (`design/diagram-page.html`), which also has the new shutdown order.
-- The design system's `lastChange` note (`design/system/project/design-system.json`) still calls boards 114 and 116 to be agreed: correct it with the next publish of the design system. The design findings E33 of the review wait for the canvas.
+[0064](adr/0064-user-guide-and-product-site.md); boards 138 to 145 (canvas page Guide and site), decided by recommendation; the outline, the style and one sample article are in [docs/guide](guide/outline.md).
+
+- The guide's articles in English, then Czech, chapter by chapter as [outline.md](guide/outline.md) lists them; the pictures from the scratch library by one script.
+- The Guide tab, Help, F1 and Learn more in the app; the guide embedded, searched in Go; the test that holds both languages, the bold words and the linked ids in step. The nine components ported to `frontend/src/ui`.
+- The site: a static build from the same articles, in English and Czech; where it is hosted waits for the name and the public repository.
+- Graphics memory measured (on request) and Windows 10 tried, before the requirements claim either.
 
 ## Done
 

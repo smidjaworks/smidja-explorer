@@ -10,6 +10,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/conv"
+	"reflib/internal/meaning"
 	"reflib/internal/search"
 
 	c "reflib/internal/contracts"
@@ -130,22 +131,26 @@ func (k *Core) listByMeaning(ctx context.Context, q api.DescriptionQuery, scan c
 	return api.DescriptionPage{Rows: rows, Total: total}, storeError(err, errNotBuilt())
 }
 
-// filesByMeaning are every file the text model finds the sentence fits,
-// at most api.SentenceLimit, among those the filters keep, in the list's
-// order, with each one's score.
+// filesByMeaning are every file the search line's search by meaning finds
+// the sentence fits (board 135: the picture's and the description's
+// rankings joined), at most api.SentenceLimit, among those the filters
+// keep, in the list's order, with each one's estimate. Best match keeps
+// the joined order, as the search line does.
 func (k *Core) filesByMeaning(ctx context.Context, q api.DescriptionQuery, scan c.DescriptionScan) ([]c.FileID, map[c.FileID]float64, error) {
-	src, ok := k.descriptionsSource()
-	if !ok {
-		return nil, nil, fail(api.APIUnavailable, api.ReasonNoEmbedder, "The text model is not in use", nil)
+	srcs := k.meaningSources()
+	if len(srcs) == 0 {
+		return nil, nil, fail(api.APIUnavailable, api.ReasonNoEmbedder, "No model reads a sentence", nil)
 	}
-	found, err := src.Rank(ctx, strings.TrimSpace(q.Text), nil, api.SentenceLimit)
+	sources := conv.Map(srcs, func(s sentenceSource) meaning.Source { return s.Source })
+	found, err := meaning.Search(ctx, sources, strings.TrimSpace(q.Text), nil, api.SentenceLimit)
 	if err != nil {
 		return nil, nil, storeError(err, errNotBuilt())
 	}
 	score := make(map[c.FileID]float64, len(found))
+	rank := make(map[c.FileID]int, len(found))
 	scan.Only = make([]c.FileID, 0, len(found))
-	for _, f := range found {
-		score[f.File] = f.Score
+	for i, f := range found {
+		score[f.File], rank[f.File] = f.Estimate, i
 		scan.Only = append(scan.Only, f.File)
 	}
 	scan.Limit = len(found)
@@ -158,7 +163,7 @@ func (k *Core) filesByMeaning(ctx context.Context, q api.DescriptionQuery, scan 
 	}
 	files := page.Files
 	if q.Sort == api.SortBestMatch {
-		slices.SortStableFunc(files, func(a, b c.FileID) int { return cmp.Compare(score[b], score[a]) })
+		slices.SortStableFunc(files, func(a, b c.FileID) int { return cmp.Compare(rank[a], rank[b]) })
 	}
 	return files, score, nil
 }
