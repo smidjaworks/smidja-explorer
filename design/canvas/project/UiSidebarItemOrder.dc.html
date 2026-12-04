@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sidebar: the rows inside each section in your order</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2200px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner's request of 2026-12-04: "can't we add dragging for tags, sidebar items to the settings to change the order of them that is used to display them?" Board 103 put the sections in the owner's order; this board puts the rows inside them in order too, in Settings › Sidebar and by a drag in the sidebar, and the kinds of tags in Settings › Tags. Agreed by recommendation -->
+<div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-04: the owner asked to go with the recommendations; decisions D1 to D9 at the right. Built on feat/sidebar-order" style="display: flex">Agreed by recommendation</x-import></div>
+
+<div style="display: grid; grid-template-columns: 300px minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 0.95fr); gap: 8px; align-items: start">
+
+<!-- In the sidebar -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 0 4px">In the sidebar: a row dragged within its section</span>
+<nav style="box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px" aria-label="The sidebar while a collection is dragged">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Collections" open="{{yes}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Favourites" icon="heart" count="214" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="Collections" items="{{collections}}" drop-at="{{zero}}" dragging="{{draggedCollection}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="New collection" icon="plus" muted="{{yes}}" style="display: block"></x-import>
+</x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="To sort out" open="{{yes}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="To sort out" items="{{work}}" style="display: block"></x-import>
+</x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Sites" open="{{yes}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="Sites" items="{{sitesSidebar}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Not known" icon="cloud" count="96,410" muted="{{yes}}" style="display: block"></x-import>
+</x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Tags in this view" count="23" open="{{yes}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="Your tags" items="{{chosen}}" style="display: block"></x-import>
+<div style="height: 8px"></div>
+<x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="The most used here" items="{{rest}}" style="display: block"></x-import>
+</x-import>
+</nav>
+<span style="color: var(--mute); padding: 0 4px">Collections: Ink studies dragged above Colour studies, the drop line where it goes, the row at its cut opacity. To sort out: in the owner's order, Missing files first. Sites: Pixiv filters the view (pressed). Tags in this view: the owner's tags are dragged among themselves; the most used after the gap keep their order and are not dragged.</span>
+</div>
+
+<!-- Settings › Sidebar -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Settings › Sidebar" style="display: block">Board 103's section, with Inside the sections under the list of sections: one Disclosure per section, folded at first, its summary the order now.</x-import>
+<div style="box-sizing: border-box; padding: 20px; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 20px; max-width: 760px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Sidebar" style="display: block">The sections of the sidebar, in the order they show, and the rows inside them. Each choice is saved at once.</x-import>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="The sidebar's sections" items="{{sections}}" on-move="{{noop}}" on-remove="{{noop}}" remove-label="Hide {name}" move-hint="Drag, or Ctrl+Shift+Up and Down, to order" style="display: block"></x-import>
+<span style="color: var(--mute); padding: 0 10px">Hidden: none.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Inside the sections" style="display: block">The rows of each section, in the order they show. Drag a row here or in the sidebar.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Pinned" summary="Your order" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Collections" summary="Your order, Favourites first" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Saved views" open="{{yes}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="Saved views" items="{{none}}" empty="No saved views yet. A search saved from the search field shows here." style="display: block"></x-import>
+</x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="To sort out" summary="Your order" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Library folders" open="{{yes}}" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="color: var(--mute); padding: 0 10px">By name. Drag a folder to put them in your own order.</span>
+<x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="Library folders" items="{{library}}" on-move="{{noop}}" move-hint="Drag, or Ctrl+Shift+Up and Down, to order" style="display: block"></x-import>
+</div>
+</x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Medium" summary="Your order" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Sites" open="{{yes}}" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start">
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" aria-label="Order of Sites" options="{{sitesChoice}}" value="own" style="display: flex"></x-import>
+<div style="align-self: stretch"><x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="Sites" items="{{sitesSettings}}" on-move="{{noop}}" move-hint="Drag, or Ctrl+Shift+Up and Down, to order" style="display: block"></x-import></div>
+<span style="color: var(--mute); padding: 0 10px">Not known stays last.</span>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" style="display: flex">Default order</x-import>
+</div>
+</x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Batches" summary="Newest first" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="This PC" summary="Your order" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Tags in this view" open="{{yes}}" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start">
+<span style="color: var(--mute); padding: 0 10px">Your tags first, in your order; then the most used here.</span>
+<div style="align-self: stretch"><x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="Your tags" items="{{chosenSettings}}" on-move="{{noop}}" move-hint="Drag, or Ctrl+Shift+Up and Down, to order" style="display: block"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" aria-label="Order of the most used" options="{{tagsChoice}}" value="count" style="display: flex"></x-import>
+</div>
+</x-import>
+</div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: flex">Back to the defaults</x-import></div>
+</div>
+</div>
+</div>
+
+<!-- Settings › Tags, the states, Czech -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Settings › Tags: the kinds in order" style="display: block">Under the table of kinds, which then follows this order too.</x-import>
+<div style="box-sizing: border-box; padding: 20px; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="The kinds in order" style="display: block">Wherever tags are listed by kind: the viewer's tags and suggestions, Review, the tag manager, the tiles and the kind menus.</x-import>
+<x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="The kinds in order" items="{{kinds}}" on-move="{{noop}}" move-hint="Drag, or Ctrl+Shift+Up and Down, to order" style="display: block"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" disabled="{{yes}}" style="display: flex">Default order</x-import></div>
+</div>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="States" style="display: block">One row: drawn, without the move hint. Before any drag: the sort's word, no Your order in the choice. Default order only once the order is not the default.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Library folders" open="{{yes}}" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="Library folders" items="{{oneFolder}}" on-move="{{noop}}" style="display: block"></x-import>
+<span style="color: var(--mute); padding: 0 10px">One folder: nothing to order yet.</span>
+</div>
+</x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Sites" open="{{yes}}" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start">
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" aria-label="Order of Sites" options="{{sitesBefore}}" value="count" style="display: flex"></x-import>
+<div style="align-self: stretch"><x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="Sites" items="{{sitesByCount}}" on-move="{{noop}}" move-hint="Drag, or Ctrl+Shift+Up and Down, to order" style="display: block"></x-import></div>
+</div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px" lang="cs">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="In Czech: the longest words" style="display: block">The choice fits at 320 px; the summaries stay on one line.</x-import>
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 4px; max-width: 440px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Uvnitř oddílů" style="display: block">Řádky každého oddílu v pořadí, v jakém se zobrazují. Řádek přetáhněte tady nebo v postranním panelu.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Štítky v tomto zobrazení" summary="Vaše štítky, pak podle počtu" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Weby" open="{{yes}}" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start">
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" aria-label="Pořadí: Weby" options="{{sitesCs}}" value="own" style="display: flex"></x-import>
+<div style="align-self: stretch"><x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="Weby" items="{{sitesCsRows}}" on-move="{{noop}}" move-hint="Pořadí změníte přetažením nebo klávesami Ctrl+Shift+Šipka nahoru a dolů" style="display: block"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" style="display: flex">Výchozí pořadí</x-import>
+</div>
+</x-import>
+</div>
+</div>
+</div>
+
+<!-- Rules, stored, decisions -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="For the builder: what is stored" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{stored}}" style="display: block"></x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed by recommendation, 2026-12-04</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2200}}'>
+class Component extends DCLogic {
+renderVals() {
+const noop = () => {};
+const collections = [
+  { key: 'colour', label: 'Colour studies', icon: 'images', count: '412' },
+  { key: 'hands', label: 'Hands', icon: 'images', count: '96' },
+  { key: 'ink', label: 'Ink studies', icon: 'images', count: '57' },
+];
+const work = [
+  { key: 'missing', label: 'Missing files', icon: 'file', count: '3', alert: true },
+  { key: 'review', label: 'To review', icon: 'tag', count: '1,204' },
+  { key: 'dupes', label: 'Duplicates', icon: 'images', count: '38' },
+  { key: 'lookalikes', label: 'Look-alikes', icon: 'layers', count: '17' },
+];
+const sitesSidebar = [
+  { key: 'pixiv', label: 'Pixiv', icon: 'cloud', count: '8,214', pressed: true },
+  { key: 'x', label: 'Twitter/X', icon: 'cloud', count: '12,880', pressed: false },
+  { key: 'danbooru', label: 'Danbooru', icon: 'cloud', count: '3,051', pressed: false },
+];
+const chosen = [
+  { key: 1, label: 'Yae Miko', icon: 'mask', count: '1,947', pressed: false },
+  { key: 2, label: 'zeronis', icon: 'pencil', count: '83', pressed: true },
+];
+const rest = [
+  { key: 3, label: 'long hair', icon: 'tag', count: '804', pressed: false },
+  { key: 4, label: 'cosplay', icon: 'target', count: '460', pressed: false },
+  { key: 5, label: 'Genshin Impact', icon: 'book', count: '311', pressed: false },
+];
+const sections = [
+  ['pins', 'Pinned'], ['collections', 'Collections'], ['views', 'Saved views'], ['work', 'To sort out'], ['library', 'Library folders'],
+  ['medium', 'Medium'], ['sites', 'Sites'], ['batches', 'Batches'], ['pc', 'This PC'], ['tags', 'Tags in this view'],
+].map(([key, label]) => ({ key, label }));
+const library = [
+  { key: 'a', label: 'D:\\Anatomy', icon: 'folder' },
+  { key: 'b', label: 'D:\\Refs', icon: 'folder' },
+  { key: 'c', label: 'E:\\Photos 2026', icon: 'folder' },
+];
+const sitesChoice = [{ value: 'count', label: 'By count' }, { value: 'name', label: 'By name' }, { value: 'own', label: 'Your order' }];
+const sitesBefore = [{ value: 'count', label: 'By count' }, { value: 'name', label: 'By name' }];
+const sitesSettings = sitesSidebar.map((s) => ({ key: s.key, label: s.label, icon: 'cloud', count: s.count }));
+const sitesByCount = [sitesSettings[1], sitesSettings[0], sitesSettings[2]];
+const chosenSettings = chosen.map((c) => ({ key: c.key, label: c.label, icon: c.icon }));
+const tagsChoice = [{ value: 'count', label: 'Then by count' }, { value: 'name', label: 'Then by name' }];
+const kinds = [
+  ['artist', 'Artist', 'pencil'], ['character', 'Character', 'mask'], ['series', 'Series', 'book'], ['person', 'Person', 'user'],
+  ['medium', 'Medium', 'image'], ['subject', 'Subject', 'target'], ['general', 'General', 'tag'], ['meta', 'Meta', 'info'],
+].map(([key, label, icon]) => ({ key, label, icon }));
+const oneFolder = [{ key: 'b', label: 'D:\\Refs', icon: 'folder' }];
+const sitesCs = [{ value: 'count', label: 'Podle počtu' }, { value: 'name', label: 'Podle názvu' }, { value: 'own', label: 'Vlastní pořadí' }];
+const sitesCsRows = [{ key: 'pixiv', label: 'Pixiv', icon: 'cloud', count: '8 214' }, { key: 'x', label: 'Twitter/X', icon: 'cloud', count: '12 880' }];
+const rules = [
+  { n: '1', text: 'Each section of the sidebar has one order of its rows, the same in the sidebar and in Settings › Sidebar: a drag in either is the other at once.' },
+  { n: '2', text: 'A section ordered by a rule (by name, by count) is drawn by it until the owner drags a row; then it is Your order, and the choice gains Your order. By name or By count again keeps Your order to come back to; Default order forgets it.' },
+  { n: '3', text: 'Rows that come and go (a drive, a site, a row of To sort out without a count) keep their places in Your order; a new one goes where the default would put it.' },
+  { n: '4', text: 'In the sidebar a row is dragged within its own section, never into another; the drop line shows where it goes (ReorderList, as the pins). Ctrl+Shift+Up and Down move the row with the focus.' },
+  { n: '5', text: 'A dragged row carries no files: a collection, a tag or the pins still take files dropped on them (board 104), and a row dragged over another is not a drop of files.' },
+  { n: '6', text: 'Folder trees (Library folders, This PC) and Medium are ordered in Settings only: a drag there already means files, a folder moved or a medium given.' },
+  { n: '7', text: 'Tags in this view: your tags first in your order (the same list as Settings › Tags › Shown first and Choose tags); then the most used here, by count or by name. Only your tags are dragged.' },
+  { n: '8', text: 'The kinds of tags have one order, set in Settings › Tags, for every list grouped by kind and every kind menu.' },
+  { n: '9', text: 'Back to the defaults (Settings › Sidebar) also puts every section\'s rows back, except the pins, the collections and the saved views: their order is what the owner made, kept with them.' },
+];
+const stored = [
+  { label: 'Add', value: 'Settings.ItemOrders: by list (work, library, medium, sites, pc, tags, kinds), a sort ("" for the default, name, count, own) and the keys in the owner\'s order, kept while another sort is chosen. SaveItemOrder(list, order) with a call of its own, like SaveList; Go refuses a list it does not know or a sort the list does not offer, and an empty order takes the entry away. Set leaves it.' },
+  { label: 'Keys', value: 'work: review, dupes, lookalikes, missing; medium: photo, art, ai, screenshot; kinds: the kind names; library and pc: the folder\'s path; sites: the site\'s id. Tags in this view keep Settings.SidebarTags for your tags; its entry has only the sort of the rest.' },
+  { label: 'Keep', value: 'The pins, collections and saved views keep their positions in library.db (MovePin, MoveCollection, MoveView); a drag calls them.' },
+];
+const decide = [
+  { n: 'D1', text: 'Settings › Sidebar: Inside the sections under the list of sections, one Disclosure per section, folded at first, the order now as its summary.' },
+  { n: 'D2', text: 'Pinned, Collections, Saved views, To sort out, Medium and This PC: your order only. Library folders: by name or yours. Sites: by count (new default; the site list\'s order meant nothing to read), by name or yours; Not known last. Batches: newest first, not ordered.' },
+  { n: 'D3', text: 'Your order joins the choice once the owner drags; choosing a rule keeps it to come back to.' },
+  { n: 'D4', text: 'Dragging in the sidebar: Pinned, Collections (Favourites stays first), Saved views, To sort out, Sites and your tags in Tags in this view. Not trees, not Medium (D6 of the rules).' },
+  { n: 'D5', text: 'The sidebar\'s rows that are filters, alerts or drop targets become ReorderList rows: ReorderList gains pressed, alert and drop on a row, and rows that are not dragged without onMove (design system: ReorderList).' },
+  { n: 'D6', text: 'Tags in this view: the rest by count (default) or by name; the choice in the section\'s Disclosure in Settings › Sidebar.' },
+  { n: 'D7', text: 'The kinds in order: in Settings › Tags under the table of kinds, a ReorderList of the eight kinds with their icons, and its own Default order.' },
+  { n: 'D8', text: 'Back to the defaults resets the rows of every section but the pins, collections and saved views; no step of undo, as the sections.' },
+  { n: 'D9', text: 'Empty: the section says what would be there, in mute; one row: no move hint and a line that there is nothing to order yet.' },
+];
+return { yes: true, zero: 0, draggedCollection: 'ink', noop, none: [], collections, work, sitesSidebar, chosen, rest, sections, library, sitesChoice, sitesBefore, sitesSettings, sitesByCount, chosenSettings, tagsChoice, kinds, oneFolder, sitesCs, sitesCsRows, rules, stored, decide };
+}
+}
+</script>
+</body>
+</html>
