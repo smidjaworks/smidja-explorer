@@ -1,0 +1,119 @@
+package main
+
+import (
+	"bufio"
+	"encoding/json"
+	"fmt"
+	"io"
+
+	"reflib/internal/instance"
+	"reflib/internal/shape"
+)
+
+// call is one command being run: its words and flags, rl's streams, and
+// how to reach the app.
+type call struct {
+	parsed
+	in        io.Reader
+	out, errs io.Writer
+	reach     reach
+	// code is the exit code a show sets when the answer finds what the
+	// library lacks; exitOK otherwise.
+	code int
+}
+
+// reply is the app's answer, its data kept as it came.
+type reply struct {
+	Shape int             `json:"shape"`
+	Data  json.RawMessage `json:"data"`
+	Error *shape.Error    `json:"error"`
+	raw   []byte          // the line as it came, for --json
+}
+
+// ask sends one request to the app, starting it in the tray when no copy
+// runs, and reads the reply.
+func (c *call) ask(req instance.Request) (reply, error) {
+	conn, err := c.reach.connect()
+	if err != nil {
+		return reply{}, err
+	}
+	defer conn.Close()
+	r := bufio.NewReader(conn)
+	if err := instance.WriteLine(conn, instance.Hello{Mode: instance.ModeCLI}); err != nil {
+		return reply{}, err
+	}
+	var a instance.Answer
+	if err := instance.ReadLine(r, &a); err != nil {
+		return reply{}, fmt.Errorf("reflib did not answer: %w", err)
+	}
+	if !a.OK {
+		return reply{}, fmt.Errorf("reflib refused the command: %s", a.Code)
+	}
+	if err := instance.WriteLine(conn, req); err != nil {
+		return reply{}, err
+	}
+	var raw json.RawMessage
+	if err := json.NewDecoder(r).Decode(&raw); err != nil {
+		return reply{}, fmt.Errorf("reading reflib's answer: %w", err)
+	}
+	var rep reply
+	if err := json.Unmarshal(raw, &rep); err != nil {
+		return reply{}, fmt.Errorf("reading reflib's answer: %w", err)
+	}
+	rep.raw = raw
+	return rep, nil
+}
+
+// do runs a request and hands its data to show, or says why it failed:
+// with --json the reply as it came, the error too.
+func do[T any](c *call, req instance.Request, show func(c *call, data T)) int {
+	rep, err := c.ask(req)
+	if err != nil {
+		c.say("rl: %v\n", err)
+		return exitFailed
+	}
+	if rep.Shape != shape.Version {
+		c.say("rl: reflib answers in shape %d, this rl reads %d; use the rl beside the app\n", rep.Shape, shape.Version)
+		return exitFailed
+	}
+	if c.has("--json") {
+		_, _ = fmt.Fprintf(c.out, "%s\n", rep.raw)
+	}
+	if rep.Error != nil {
+		return c.failed(rep.Error)
+	}
+	if c.has("--json") {
+		return exitOK
+	}
+	var data T
+	if err := json.Unmarshal(rep.Data, &data); err != nil {
+		c.say("rl: reading reflib's answer: %v\n", err)
+		return exitFailed
+	}
+	show(c, data)
+	return c.code
+}
+
+// failed says why the app refused a command, and gives its exit code.
+func (c *call) failed(e *shape.Error) int {
+	msg := e.Message
+	if e.Name != "" {
+		msg += ": " + e.Name
+	}
+	c.say("rl: %s\n", msg)
+	if len(e.Closest) > 0 {
+		c.say("rl: the closest names: %s\n", joinNames(e.Closest))
+	}
+	switch e.Code {
+	case shape.CodeNotFound, shape.CodeUnknownTag:
+		return exitNotFound
+	case shape.CodeInvalid:
+		return exitUsage
+	case shape.CodeUnavailable:
+		return exitUnavailable
+	}
+	return exitFailed
+}
+
+// say writes to standard error.
+func (c *call) say(format string, args ...any) { _, _ = fmt.Fprintf(c.errs, format, args...) }
