@@ -357,9 +357,9 @@ Left from 2026-12-03:
 - [x] Board 111 (tag context; tags suggested from tag descriptions), agreed 2026-12-03 with every recommendation and built (branch `design/tag-context`); left: the owner's check on test folders with the real text model, and the calibration on the owner's answers (D9, above).
 - [ ] The eight ways screens still select differently ([0060](adr/0060-selecting-several-items.md) §4): a board with a recommendation for each. Drawn on board 113 (Browse › Keyboard and selecting several, `UiSelectingAlike`): D1 to D8, each with options and a recommendation, to be agreed.
 - [ ] Board 110, D12: "Only what needs you" in the Queue, once the owner has used the list of sections.
-- [ ] The classifier's fitting and scoring ignore a quit (`internal/classify`); `disk.List` ignores cancellation.
-- [ ] `wails3 task lint` runs golangci-lint with the 32-bit Go first on `PATH` (one govet issue in `filedrop_windows_test.go`); set `GOARCH`/the 64-bit Go as the build tasks do.
-- [ ] The numbered badges in `docs/diagrams/background.svg` and the published diagrams for the new shutdown order (llama-server stops with the worker).
+- [x] The classifier's fitting and scoring ignore a quit (`internal/classify`); `disk.List` ignores cancellation. Fit, Scan and the rankings stop at a quit (the regression every round, a scan every 1,024 files), and a refit stores its rules only after the evidence they changed, so a quit leaves the old rules and the tags due; `disk.List` reads a folder 256 entries at a time and stops between them.
+- [x] `wails3 task lint` runs golangci-lint with the 32-bit Go first on `PATH` (one govet issue in `filedrop_windows_test.go`); set `GOARCH`/the 64-bit Go as the build tasks do. The lint and test tasks set `GOARCH=amd64` (`wails3 task test` ran the Go tests as 32-bit too); the drop target's test builds its point as a 64-bit word and skips on a 32-bit build, which takes no drops.
+- [x] The numbered badges in `docs/diagrams/background.svg` and the published diagrams for the new shutdown order (llama-server stops with the worker): in `background.svg` and `design/diagram-page.html`; the published page is not republished yet.
 - [ ] Windows Defender blocks `internal/palette`'s test program as a false positive: find what in the binary trips it, or report it to Microsoft.
 - [ ] `npm install` is refused (403 on `typescript7`) on this machine: worktrees copy `frontend/node_modules`; ask the owner whether the policy can allow it.
 
