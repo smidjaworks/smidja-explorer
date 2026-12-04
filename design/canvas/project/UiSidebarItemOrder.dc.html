@@ -141,7 +141,7 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 8px">
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
-<sc-for list="{{rules}}" as="q" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="For the builder: what is stored" style="display: block"></x-import>
@@ -216,6 +216,7 @@ const rules = [
   { n: '7', text: 'Tags in this view: your tags first in your order (the same list as Settings › Tags › Shown first and Choose tags); then the most used here, by count or by name. Only your tags are dragged.' },
   { n: '8', text: 'The kinds of tags have one order, set in Settings › Tags, for every list grouped by kind and every kind menu.' },
   { n: '9', text: 'Back to the defaults (Settings › Sidebar) also puts every section\'s rows back, except the pins, the collections and the saved views: their order is what the owner made, kept with them.' },
+  { n: '10', text: 'In Settings every ordered list (the sections and their rows, the viewer's parts, the kinds, the tags shown first) stops at the reading length (measure), so a row's own control stays near its name on a wide window; the section around it takes the whole width (board 98).' },
 ];
 const stored = [
   { label: 'Add', value: 'Settings.ItemOrders: by list (work, library, medium, sites, pc, tags, kinds), a sort ("" for the default, name, count, own) and the keys in the owner\'s order, kept while another sort is chosen. SaveItemOrder(list, order) with a call of its own, like SaveList; Go refuses a list it does not know or a sort the list does not offer, and an empty order takes the entry away. Set leaves it.' },

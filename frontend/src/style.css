@@ -1108,6 +1108,12 @@ textarea {
   align-self: stretch;
 }
 
+/* Every ordered list in Settings (the sidebar's sections and their rows, the viewer's parts, the kinds, the tags shown
+   first) stops at the reading length, so a row's own control stays near its name on a wide window (board 123, rule 10). */
+.settings__section .ap-reorder {
+  max-width: var(--measure);
+}
+
 /* A hidden part: its box to tick it back, and a note in mute beside it. */
 .settings__hidden {
   display: flex;
