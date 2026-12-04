@@ -389,14 +389,16 @@ Done when an MCP client can search, read and tag files without seeing an exclude
 
 ### Phase 8: the release
 
-The last phase ([0058](adr/0058-release-installer-updates-and-languages.md)).
+The last phase ([0058](adr/0058-release-installer-updates-and-languages.md)). The screens are drawn on the canvas, to be agreed: Settings › Language (board 119), updates (board 120), the installer and uninstall (board 121), the scheduled copies and the restore (board 122).
 
-- [ ] A signed Windows installer; uninstall keeps the data folder unless asked.
-- [ ] Automatic updates, with the owner's agreement per update.
-- [ ] Czech as the second interface language: the choice in Settings, the translation, the layouts checked with the longer text, the text outside the web UI (tray menu, system dialogs), and whether the shipped tag and category names (media, subjects) are translated.
+- [ ] A Windows installer, unsigned for now (the owner, 2026-12-04): Wails v3's NSIS installer for the current user, no administrator; Welcome, the folder, shortcuts and start with Windows, installing, finished; a running app asked to quit over its pipe; the same installer updates over an install (board 121).
+- [ ] Uninstall keeps the data folder and the models folder unless asked, each its own box, the library's asked once more; removing them deletes only the app's own files by name (board 121).
+- [ ] Code signing, later: when the owner has a certificate, the installer and uninstaller signed (the `!finalize` lines of the NSIS script). Until then the release page says how to pass SmartScreen and gives each file's SHA-256.
+- [ ] Updates from GitHub Releases of this repository (the owner, 2026-12-04): checked only when the owner asks, or at most once a day while the setting allows; what is new shown; installed only with the owner's agreement per update (Install, then Restart and install); Skip this version; off while the address, a build value, is empty, until the repository is public with the app's name; each check in the sent list; how the download is checked beyond SHA-256 (a signed list) to be agreed (board 120).
+- [ ] Czech as the second interface language, translated by Claude (the owner, 2026-12-04): Settings › Language (Same as Windows, English, Čeština), the change at once, the translation with a glossary, Czech plural forms, the layouts checked with the longer text, the tray's menu; the shipped medium tags and groups and the tag kinds translated, names the owner gave or renamed as they are; the installer in both languages (board 119).
 - [ ] The grid at 100, 150 and 200% scaling and on several monitors.
-- [ ] NVIDIA's terms for fetching CUDA and cuDNN for another user, read.
-- [ ] A scheduled backup of `library.db`, with a restore the owner starts from Settings; half built on the branch `feat/scheduled-backup`, which is kept for it. Today a copy is made only before a schema change (the last few kept), and the start-up window restores the newest sound copy when the quick check fails (board 44). The way there:
+- [ ] NVIDIA's terms for fetching CUDA and cuDNN for another user, read. NVIDIA's files keep coming only from NVIDIA's addresses; no mirror, none in the installer (the owner, 2026-12-04).
+- [ ] A scheduled backup of `library.db`, with a restore the owner starts from Settings (board 122, to be agreed); half built on the branch `feat/scheduled-backup`, which is kept for it. Today a copy is made only before a schema change (the last few kept), and the start-up window restores the newest sound copy when the quick check fails (board 44). The way there:
   - **Copy:** `VACUUM INTO`, as `backUp` already does (`internal/sqlitedb/migrate.go`), exported as `sqlitedb.BackUpAs(ctx, db, path, infix)`, with a `CopyTo` on `sqlitelib.Library`.
   - **Name:** a second name, `.scheduled-<when>.bak`. `Backups`, `BackupGlob` and `SoundBackup` take both names, so the start-up window restores from either. Each name is pruned on its own.
   - **Schedule:** on the pattern of `Cleanup` (`internal/app/cleanupsched.go`): due daily by default, caught up after the machine was off, held like other work, copied only after a quick check passes (next to `Integrity`), with a line on the Queue.
@@ -442,9 +444,9 @@ None blocks use by the owner; each needs a decision before the app is given to a
 
 | Topic                             | Position for now                                                                                                                 |
 |-----------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
-| Updates                           | Phase 8. Until then a new build replaces the old one by hand; the databases migrate at start                                     |
-| Telemetry                         | None, ever. The only outbound connections are the downloads the owner starts and the catalogue's update while its address is set |
-| Code signing                      | Phase 8                                                                                                                          |
+| Updates                           | Phase 8, from GitHub Releases. Until then a new build replaces the old one by hand; the databases migrate at start               |
+| Telemetry                         | None, ever. Outbound only: downloads the owner starts; the catalogue's update and the update check while their address is set    |
+| Code signing                      | Phase 8, later: the installer ships unsigned until the owner has a certificate                                                   |
 | Uninstall and data removal        | Phase 8: the data folder is kept unless asked                                                                                    |
 | Accessibility                     | Keyboard access to everything and readable contrast; screen-reader support is not planned                                        |
 | High-density and several monitors | Phase 8                                                                                                                          |
