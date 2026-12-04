@@ -94,12 +94,88 @@ describe("the files found", () => {
       within(menu)
         .getAllByRole("menuitem")
         .map((m) => m.textContent),
-    ).toEqual(["OpenEnter", "Find images like theseShift S", "Show in Explorer"]); // the first lines of every picture's menu (board 71)
+    ).toEqual([
+      "OpenEnter",
+      "Find images like theseShift S",
+      "Show in Explorer",
+      "TagsT",
+      "Add to favouritesS",
+      "Add to a collection",
+    ]); // the first lines of every picture's menu (board 71), then the browse grid's lines on the picked (board 112)
     expect(within(grid).getAllByRole("button", { name: "Find similar" })).toHaveLength(3);
     fireEvent.click(await screen.findByRole("menuitem", { name: /Find images like these/ }));
     await screen.findByRole("heading", { name: "Like these 2 files" });
     expect(api.findSimilar).toHaveBeenLastCalledWith({ files: [901, 902], scope: "library", dir: 4 });
     expect(tabs.tabs.value).toHaveLength(3);
+  });
+
+  it("shows the browse grid's bar from one file picked, and T opens the tag editor on the picked (board 112)", async () => {
+    const { tabs } = await started();
+    const tagging = await import("../tagging");
+    ask(tabs);
+    const grid = await screen.findByLabelText("The files found");
+    expect(screen.queryByRole("toolbar", { name: "Selection" })).toBeNull();
+    fireEvent.click(within(grid).getByTitle("near.png"));
+    const bar = screen.getByRole("toolbar", { name: "Selection" });
+    expect(within(bar).getByText("1 of 3 selected")).toBeTruthy();
+    expect(
+      within(bar)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual([
+      "Show in Explorer",
+      "Find similar",
+      "Tags",
+      "Add to favourites",
+      "Add to a collection",
+      "Copy path",
+      "Clear",
+    ]);
+    fireEvent.click(within(grid).getByTitle("far.png"), { ctrlKey: true });
+    expect(within(bar).getByText("2 of 3 selected")).toBeTruthy();
+    expect(within(bar).queryByRole("button", { name: "Show in Explorer" })).toBeNull();
+    fireEvent.keyDown(window, { key: "t" });
+    expect(tagging.editing.value).toEqual([901, 903]);
+    act(() => tagging.closeEditor());
+    fireEvent.click(within(bar).getByRole("button", { name: "Clear" }));
+    expect(screen.queryByRole("toolbar", { name: "Selection" })).toBeNull();
+  });
+
+  it("shows the same bar when the results are drawn as cards (board 115)", async () => {
+    const { tabs } = await started();
+    const { setFoundView } = await import("../foundview");
+    ask(tabs);
+    const grid = await screen.findByLabelText("The files found");
+    act(() => setFoundView("cards"));
+    try {
+      fireEvent.click(within(grid).getByTitle("near.png"));
+      fireEvent.click(within(grid).getByTitle("close.png"), { ctrlKey: true });
+      const bar = screen.getByRole("toolbar", { name: "Selection" });
+      expect(within(bar).getByText("2 of 3 selected")).toBeTruthy();
+      expect(within(bar).getByRole("button", { name: "Tags" })).toBeTruthy();
+      fireEvent.click(within(bar).getByRole("button", { name: "Clear" }));
+      expect(screen.queryByRole("toolbar", { name: "Selection" })).toBeNull();
+    } finally {
+      act(() => setFoundView("grid"));
+    }
+  });
+
+  it("picks the file under the cursor with Space and Ctrl+Space, and moves with Ctrl and an arrow (board 113, D2, D3)", async () => {
+    const { tabs } = await started();
+    const similar = await import("../similar");
+    ask(tabs);
+    const grid = await screen.findByLabelText("The files found");
+    const tab = tabs.similarShown() ?? 0;
+    act(() => similar.moveTo(tab, 0));
+    fireEvent.keyDown(grid, { key: "ArrowRight", ctrlKey: true });
+    expect(similar.searchOf(tab)?.selection.cursor).toBe(1);
+    fireEvent.keyDown(window, { key: " " });
+    expect(similar.selectedFiles(tab).map((r) => r.id)).toEqual([902]);
+    act(() => similar.moveTo(tab, 2));
+    fireEvent.keyDown(window, { key: " ", ctrlKey: true });
+    expect(similar.selectedFiles(tab).map((r) => r.id)).toEqual([902, 903]);
+    fireEvent.keyDown(window, { key: " " });
+    expect(similar.selectedFiles(tab).map((r) => r.id)).toEqual([902]);
   });
 
   it("opens the menu of the file under the cursor on the menu key, and Escape gives the focus back to the grid", async () => {

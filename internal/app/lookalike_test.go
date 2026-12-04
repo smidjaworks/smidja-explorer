@@ -197,6 +197,36 @@ func TestFindSimilarCountsTheFilesNotRead(t *testing.T) {
 	}
 }
 
+// Take out on the bar (board 112, D4): the files picked leave together,
+// one step of undo bringing them all back.
+func TestTakeOutOfSeveralIsOneStep(t *testing.T) {
+	l := newLookalikeLib(t)
+	svc := NewLookalikeService(l.core)
+	must(t, l.core.Lookalikes.Refresh(tctx))
+	g := groupsOf(t, svc).Groups[0]
+	files, err := svc.LookalikeGroupFiles(g.ID)
+	must(t, err)
+	var others []int64
+	for _, m := range files {
+		if m.File.ID != g.ID {
+			others = append(others, m.File.ID)
+		}
+	}
+	must(t, svc.TakeOutOfGroup(g.ID, others[:2]))
+	sizes := conv.Map(groupsOf(t, svc).Groups, func(g api.LookalikeGroup) int { return g.Size })
+	if !slices.Equal(sizes, []int{4, 4}) {
+		t.Errorf("sizes after taking out two: %v; want 4, 4", sizes)
+	}
+	if _, err := NewUndoService(l.core).Undo(); err != nil {
+		t.Fatal(err)
+	}
+	l.core.life.Wait()
+	sizes = conv.Map(groupsOf(t, svc).Groups, func(g api.LookalikeGroup) int { return g.Size })
+	if !slices.Equal(sizes, []int{4, 4, 4}) {
+		t.Errorf("sizes after one undo: %v; want 4, 4, 4", sizes)
+	}
+}
+
 // A file embedded after the vectors were loaded is found by the next find
 // similar, by its new vector.
 func TestAFileEmbeddedAfterTheLoadIsFound(t *testing.T) {
@@ -307,17 +337,19 @@ func TestTakeOutLeavesTheRestOfTheGroup(t *testing.T) {
 	g := groupsOf(t, svc).Groups[0]
 	files, err := svc.LookalikeGroupFiles(g.ID)
 	must(t, err)
-	if err := svc.TakeOutOfGroup(g.ID, g.ID); reason(err) != api.ReasonLookalikeGroup {
-		t.Errorf("taking out the medoid itself: %v", err)
-	}
-	var out int64
+	var others []int64
 	for _, m := range files {
 		if m.File.ID != g.ID {
-			out = m.File.ID
-			break
+			others = append(others, m.File.ID)
 		}
 	}
-	must(t, svc.TakeOutOfGroup(g.ID, out))
+	if err := svc.TakeOutOfGroup(g.ID, []int64{others[0], g.ID}); reason(err) != api.ReasonLookalikeGroup {
+		t.Errorf("taking out the medoid with another: %v", err)
+	}
+	if err := svc.TakeOutOfGroup(g.ID, nil); reason(err) != api.ReasonLookalikeGroup {
+		t.Errorf("taking out nothing: %v", err)
+	}
+	must(t, svc.TakeOutOfGroup(g.ID, others[:1]))
 	page := groupsOf(t, svc)
 	sizes := conv.Map(page.Groups, func(g api.LookalikeGroup) int { return g.Size })
 	if !slices.Equal(sizes, []int{4, 4, 3}) {

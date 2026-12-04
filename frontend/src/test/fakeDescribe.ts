@@ -177,6 +177,10 @@ function tabSpies(data: DescribeData, changed: (files: number[]) => void) {
       const all = rowsOf(q);
       return { rows: all.slice(offset, offset + limit), total: all.length };
     }),
+    descriptionFiles: vi.fn(async (q: DescriptionQuery): Promise<number[]> => {
+      await Promise.resolve();
+      return rowsOf(q).map((r) => r.file);
+    }),
     descriptionCounts: vi.fn(async (): Promise<DescriptionCounts> => {
       await Promise.resolve();
       return data.counts;

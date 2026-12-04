@@ -52,16 +52,16 @@ describe("merging several tags (board 74)", () => {
   it("picks with Ctrl and a click, keeps the tag on most files, and merges at once as one call", async () => {
     const { api } = await opened();
     pick("rim lite", "rim light", "backlight");
-    await screen.findByText("3 tags picked");
+    await screen.findByText(/^3 of \d+ tags selected$/);
     expect(row("rim lite").getAttribute("aria-selected")).toBe("true");
     expect(row("backlight").getAttribute("aria-selected")).toBe("true");
     expect(row("glow").getAttribute("aria-selected")).toBe("false");
     fireEvent.click(row("backlight"), { ctrlKey: true });
-    await screen.findByText("2 tags picked");
+    await screen.findByText(/^2 of \d+ tags selected$/);
     expect(row("backlight").getAttribute("aria-selected")).toBe("false");
     fireEvent.click(row("backlight"), { ctrlKey: true });
-    await screen.findByText("3 tags picked");
-    const picked = within(screen.getByRole("table", { name: "Tags picked" })).queryAllByRole("row");
+    await screen.findByText(/^3 of \d+ tags selected$/);
+    const picked = within(screen.getByRole("table", { name: "Tags selected" })).queryAllByRole("row");
     expect(picked.slice(1).map((r) => r.querySelector("[role=cell]")?.textContent)).toEqual([
       "rim light",
       "rim lite",
@@ -72,7 +72,7 @@ describe("merging several tags (board 74)", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     await vi.waitFor(() => expect(api.mergeManyTags).toHaveBeenCalledWith([2, 3], 1, ""));
     await vi.waitFor(() => expect(tableNames()).toEqual(["rim light", "glow"]));
-    expect(screen.queryByText("3 tags picked")).toBeNull();
+    expect(screen.queryByText(/^3 of \d+ tags selected$/)).toBeNull();
     expect(await screen.findByRole("textbox", { name: "Name" })).toHaveProperty("value", "rim light");
   });
 
@@ -80,11 +80,11 @@ describe("merging several tags (board 74)", () => {
     await opened();
     fireEvent.click(row("rim lite"));
     fireEvent.click(row("glow"), { shiftKey: true });
-    await screen.findByText("3 tags picked");
+    await screen.findByText(/^3 of \d+ tags selected$/);
     expect(row("rim light").getAttribute("aria-selected")).toBe("false");
     expect(row("backlight").getAttribute("aria-selected")).toBe("true");
     fireEvent.keyDown(row("glow"), { key: "a", ctrlKey: true });
-    await screen.findByText("4 tags picked");
+    await screen.findByText(/^4 of \d+ tags selected$/);
     expect(row("rim light").getAttribute("aria-selected")).toBe("true");
   });
 
@@ -98,7 +98,7 @@ describe("merging several tags (board 74)", () => {
     await screen.findByText('"glow" is a general tag already, on no file.');
     expect(screen.getByRole("button", { name: 'Merge 2 tags into "Glow"' })).toHaveProperty("disabled", true);
     fireEvent.click(screen.getByRole("button", { name: 'Pick "glow" too' }));
-    await screen.findByText("3 tags picked");
+    await screen.findByText(/^3 of \d+ tags selected$/);
     fireEvent.click(screen.getByRole("button", { name: 'Merge 3 tags into "glow"' }));
     await vi.waitFor(() => expect(api.mergeManyTags).toHaveBeenCalledWith([1, 2], 4, ""));
   });
@@ -121,7 +121,7 @@ describe("merging several tags (board 74)", () => {
     const tm = await import("../tagmanager");
     await tm.load();
     pick("rim light", "backlight");
-    await screen.findByText("2 tags picked");
+    await screen.findByText(/^2 of \d+ tags selected$/);
     screen.getByText(/These are of 2 kinds, General, Artist\./);
     expect(screen.getByRole("button", { name: "Merge 2 tags" })).toHaveProperty("disabled", true);
   });
@@ -129,17 +129,17 @@ describe("merging several tags (board 74)", () => {
   it("opens the menu of a picked row, and Escape clears the picks", async () => {
     await opened();
     pick("rim light", "rim lite");
-    await screen.findByText("2 tags picked");
+    await screen.findByText(/^2 of \d+ tags selected$/);
     fireEvent.contextMenu(row("glow"));
-    expect(screen.queryByRole("menu", { name: "Tags picked" })).toBeNull();
+    expect(screen.queryByRole("menu", { name: "Tags selected" })).toBeNull();
     fireEvent.contextMenu(row("rim lite"));
-    const menu = await screen.findByRole("menu", { name: "Tags picked" });
-    fireEvent.click(within(menu).getByRole("menuitem", { name: "Merge the 2 picked…" }));
+    const menu = await screen.findByRole("menu", { name: "Tags selected" });
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Merge the 2 selected…" }));
     await vi.waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole("button", { name: 'Merge 2 tags into "rim light"' })),
     );
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
-    await vi.waitFor(() => expect(screen.queryByText("2 tags picked")).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByText(/^2 of \d+ tags selected$/)).toBeNull());
     expect(await screen.findByRole("textbox", { name: "Name" })).toHaveProperty("value", "rim lite");
     expect(row("rim light").getAttribute("aria-selected")).toBe("false");
   });

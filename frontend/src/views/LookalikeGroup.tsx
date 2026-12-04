@@ -1,10 +1,12 @@
-// The group chosen on the look-alikes tab (design boards 11 and 64): how
-// many files and the file it is named by, Open as a view, Select all and Not
+// The group chosen on the look-alikes tab (design boards 11, 64 and 112):
+// how many files and the file it is named by, Open as a view and Not
 // alike; why its files are together (the model, how alike, the bar it joined
 // at); Tag all with every tag taken into its field as chips; the tags
 // already on some of its files; its files in a grid, most or least alike
 // first, each captioned with its likeness and reason; the menu of a file,
-// with "Why it is here" (or I) and "Take out of this group". Copies of one
+// with "Why it is here" (or I), Tags, favourites and a collection, and
+// "Take out of this group"; the files picked get the browse grid's bar with
+// "Take these N out of the group" before Clear (board 112). Copies of one
 // picture show as one tile, the copy Duplicates suggests keeping, badged
 // "N copies", its menu with "Show the copies" (round C). Each answer is
 // one step of undo, which the toast offers. Nothing here deletes.
@@ -38,6 +40,8 @@ import { copiesBadge, copiesNote, facts, tileCaption, whyItems } from "./lookali
 import { isPictureCommand, pictureItems, runPicture, type PictureCommand } from "./pictureLines";
 import { MenuAt } from "./MenuAt";
 import { TagField } from "./TagField";
+import { FoundBar } from "./FoundBar";
+import { fileLines, isFileLine, runFileLine, type FileLine } from "./fileLines";
 
 export interface GroupPanelProps {
   group: LookalikeGroup;
@@ -57,9 +61,6 @@ export function GroupPanel({ group }: GroupPanelProps): JSX.Element {
         <Button size="sm" onClick={() => openGroupView(lk.everyFile.value ?? [])}>
           {t("lookalikes.openAsView")}
         </Button>
-        <Button size="sm" onClick={lk.selectAll}>
-          {t("lookalikes.selectAll")}
-        </Button>
         <Button size="sm" variant="plain" onClick={() => void lk.notAlike()}>
           {t("lookalikes.notAlike")}
         </Button>
@@ -69,6 +70,7 @@ export function GroupPanel({ group }: GroupPanelProps): JSX.Element {
       <TagsOnSome />
       <FilesHead group={group} />
       <Files group={group} />
+      <PickedBar />
       <FileMenu />
       <WhyHere group={group} />
     </section>
@@ -210,17 +212,28 @@ type FileCommand = "why" | "copies" | "takeOut";
 /** Whether a file stands for copies of one picture: "Show the copies" opens their duplicates group. */
 const hasCopies = (file: number): boolean => (lk.memberOf(file)?.copies.length ?? 0) > 0;
 
-/** The picture's first lines (board 71), then Why it is here, Show the copies and Take out of this group. Why and Take out only for one file; Show the copies only for one with copies. */
-function fileItems(): MenuEntry<FileCommand | PictureCommand>[] {
+/** Why the files picked cannot be taken out: one of them names the group; "" when they can. */
+function takeOutWhy(picked: readonly LookalikeMember["file"][]): string {
+  return picked.every((f) => lk.canTakeOut(f.id)) ? "" : t("lookalikes.takeOut.named");
+}
+
+/** "Take out of this group" for one file, "Take these N out of the group" for several. */
+const takeOutLabel = (count: number): string =>
+  count > 1 ? t("lookalikes.takeOutPicked", { count }) : t("lookalikes.takeOut");
+
+/** The picture's first lines (board 71), then Why it is here and Show the copies, Tags, favourites and a collection (board 112), and Take out. Why only for one file; Show the copies only for one with copies. */
+function fileItems(): MenuEntry<FileCommand | FileLine | PictureCommand>[] {
   const picked = lk.selectedFiles();
   const one = picked.length === 1 ? picked[0] : undefined;
   const copies: MenuEntry<FileCommand>[] =
     one !== undefined && hasCopies(one.id) ? [{ value: "copies", label: t("lookalikes.showCopies") }] : [];
-  return pictureItems<FileCommand>(picked, [
+  const lines = fileLines(picked.map((f) => f.id));
+  return pictureItems<FileCommand | FileLine>(picked, [
     { value: "why", label: t("lookalikes.whyHere"), hint: t("key.why"), active: true, disabled: one === undefined },
     ...copies,
+    ...(lines.length > 0 ? ["-" as const, ...lines] : []),
     "-",
-    { value: "takeOut", label: t("lookalikes.takeOut"), disabled: one === undefined || !lk.canTakeOut(one.id) },
+    { value: "takeOut", label: takeOutLabel(picked.length), disabled: takeOutWhy(picked) !== "" },
   ]);
 }
 
@@ -230,14 +243,32 @@ function similarTo(picked: readonly LookalikeMember["file"][]): void {
 }
 
 /** Runs a command of the menu on the files selected. */
-function runFile(command: FileCommand | PictureCommand, at: Point): void {
+function runFile(command: FileCommand | FileLine | PictureCommand, at: Point): void {
   const picked = lk.selectedFiles();
   const first = picked[0];
   if (!first) return;
   if (isPictureCommand(command)) runPicture(command, { rows: picked, open: () => lookInLookalikes(first.id) });
+  else if (isFileLine(command))
+    runFileLine(
+      command,
+      picked.map((f) => f.id),
+    );
   else if (command === "why") lk.openWhy(first.id, at);
-  else if (command === "takeOut") void lk.takeOut(first.id);
+  else if (command === "takeOut") void lk.takeOut(picked);
   else if (command === "copies") showCopies(first);
+}
+
+/** The bar of the files picked (board 112): the browse grid's, with Take these N out of the group before Clear, greyed with its reason when one of them names the group. */
+function PickedBar(): JSX.Element | null {
+  const picked = lk.selectedFiles();
+  const why = takeOutWhy(picked);
+  return (
+    <FoundBar rows={picked} total={lk.files.value?.length ?? 0} onClear={() => void lk.clearSelection()}>
+      <Button size="sm" disabled={why !== ""} {...(why ? { title: why } : {})} onClick={() => void lk.takeOut(picked)}>
+        {takeOutLabel(picked.length)}
+      </Button>
+    </FoundBar>
+  );
 }
 
 /** "Show the copies": the duplicates group of the copy shown, in the Duplicates tab. Nothing is deleted from here. */
@@ -268,7 +299,7 @@ function WhyHere({ group }: GroupPanelProps): JSX.Element | null {
   if (!open || !m) return null;
   const takeOut = (): void => {
     lk.closeWhy();
-    void lk.takeOut(m.file.id);
+    void lk.takeOut([m.file]);
   };
   const similar = (): void => {
     lk.closeWhy();

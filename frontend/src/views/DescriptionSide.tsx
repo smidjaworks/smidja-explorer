@@ -227,7 +227,10 @@ export function PickedBar(): JSX.Element | null {
   if (count < 2) return null;
   const files = [...dv.picked.value];
   return (
-    <SelectionBar summary={t("descriptions.picked", { count })} aria-label={t("descriptions.picked.label")}>
+    <SelectionBar
+      summary={t("descriptions.picked", { count, total: dv.total.value ?? count })}
+      aria-label={t("descriptions.picked.label")}
+    >
       <Button size="sm" onClick={() => void openPicked(files)}>
         {t("descriptions.picked.open")}
       </Button>

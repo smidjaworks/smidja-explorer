@@ -125,9 +125,9 @@ function measuresOf<T>(sections: readonly GridSection<T>[]): SectionMeasure[] {
   }));
 }
 
-/** Where a key press takes the cursor; undefined for a key that does not move it. */
+/** Where a key press takes the cursor, alone or with Shift or Ctrl (board 113, D3); undefined for a key that does not move it. */
 function destination(event: KeyboardEvent, layout: GridLayout, cursor: number, height: number): number | undefined {
-  if (event.ctrlKey || event.altKey || event.metaKey || !isMoveKey(event.key)) return undefined;
+  if (event.altKey || event.metaKey || !isMoveKey(event.key)) return undefined;
   return moveIndex(layout, cursor, event.key, height);
 }
 

@@ -2,7 +2,8 @@
 // be processed and Processed files. A click chooses a row alone; Ctrl and a
 // click or Ctrl+Space picks one beside the others; Shift and a click or the
 // keys, and Ctrl+A, pick a run as the Table hands it over; Escape picks
-// none, the row chosen staying. Picking in one list unpicks the other. The
+// none, the row chosen staying, wherever the focus is in the tab, and the
+// next closes the tab (board 113, D7). Picking in one list unpicks the other. The
 // picks are keys of rows in the order shown: sorting, another step's
 // failures, the Work picker or Only what failed unpick them (`reset`), and
 // a row that leaves its list leaves the picks (`pickedOf` reads them over
@@ -59,6 +60,12 @@ export function clear(list: PickList): boolean {
   if (p.list !== list || p.picked.size === 0) return false;
   picks.value = { ...p, picked: new Set() };
   return true;
+}
+
+/** Escape on the Queue's tab, wherever the focus is in it (board 113, D7): nothing picked in the list in use; whether anything was. */
+export function clearAny(): boolean {
+  const list = picks.value.list;
+  return list !== null && clear(list);
 }
 
 /** A right click: on a row not picked, that row alone first; on a picked row the picks stay. */

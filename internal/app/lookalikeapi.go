@@ -350,18 +350,27 @@ func (s *LookalikeService) NotAlike(id int64) error {
 	return s.dismiss(ctx, stepOf("lookalike.not_alike", g.Size), g.Medoid, g.Members)
 }
 
-// TakeOutOfGroup keeps one file of a group apart from its medoid.
-func (s *LookalikeService) TakeOutOfGroup(id, file int64) error {
+// TakeOutOfGroup keeps files of a group apart from its medoid, all in one
+// step of undo (board 112, D4); refused when one is the medoid or not in
+// the group, or none is given.
+func (s *LookalikeService) TakeOutOfGroup(id int64, files []int64) error {
 	ctx := context.Background()
 	g, err := s.group(ctx, id)
 	if err != nil {
 		return err
 	}
-	f := c.FileID(file)
-	if f == g.Medoid || !slices.Contains(g.Members, f) {
+	out := conv.Typed[c.FileID](files)
+	if len(out) == 0 {
 		return errLookalikeGroup()
 	}
-	return s.dismiss(ctx, stepOf("lookalike.take_out", 1), g.Medoid, []c.FileID{f})
+	for _, f := range out {
+		if f == g.Medoid || !slices.Contains(g.Members, f) {
+			return errLookalikeGroup()
+		}
+	}
+	slices.Sort(out)
+	out = slices.Compact(out)
+	return s.dismiss(ctx, stepOf("lookalike.take_out", len(out)), g.Medoid, out)
 }
 
 // dismiss stores the answer as one step of undo and makes the groups
