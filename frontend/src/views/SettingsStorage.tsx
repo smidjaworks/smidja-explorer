@@ -136,7 +136,7 @@ function Facts({ info, wins }: FactsProps): JSX.Element {
   const pics = storage.pictures(info.folders);
   const data = storage.bytesOf(info.data);
   const own = storage.bytesOf(info.models);
-  const won = storage.winTotals(wins);
+  const won = storage.winTotal(wins);
   const drive = storage.dataDrive(info);
   return (
     <div class="storage__facts">
@@ -150,11 +150,7 @@ function Facts({ info, wins }: FactsProps): JSX.Element {
         value={formatSize(data + own)}
         detail={t("storage.fact.ownDetail", { data: formatSize(data), models: formatSize(own) })}
       />
-      <Fact
-        label={t("storage.fact.won")}
-        value={formatSize(won.bytes)}
-        detail={t("storage.fact.wonDetail", { size: formatSize(won.today) })}
-      />
+      <Fact label={t("storage.fact.won")} value={formatSize(won)} detail={t("storage.fact.wonDetail")} />
       <Fact
         label={t("storage.fact.free", { drive: drive?.root ?? "" })}
         value={drive ? formatSize(drive.free) : t("storage.fact.noDrive")}
@@ -286,12 +282,12 @@ function Pictures({ info }: StoragePageProps): JSX.Element {
   );
 }
 
-/** What can be won back, each row with its action today or marked proposed (rule 5). */
+/** What can be won back, each row with the action that exists for it today (rule 5). */
 function WonBack({ info, wins }: FactsProps): JSX.Element {
   const rows = winRows(wins);
   return (
     <div class="storage__part">
-      <Heading level={2} title={t("storage.win")} count={formatSize(storage.winTotals(wins).bytes)}>
+      <Heading level={2} title={t("storage.win")} count={formatSize(storage.winTotal(wins))}>
         {t("storage.win.body")}
       </Heading>
       {rows.length === 0 ? (
@@ -334,7 +330,7 @@ function SortedTable({ label, columns, rows }: SortedTableProps): JSX.Element {
 /** A row as the Table draws it. */
 const drawRow = (r: Row): TableRow => ({ key: r.key, cells: r.cells.map(cellOf) });
 
-/** A cell of a row as the Table draws it: a size in the count type with its bytes as the tooltip, an action as its button, a proposed one as a status. */
+/** A cell of a row as the Table draws it: a size in the count type with its bytes as the tooltip, an action as its button. */
 function cellOf(cell: Cell): string | ListCell {
   if (typeof cell === "string") return cell;
   switch (cell.kind) {
@@ -350,25 +346,18 @@ function cellOf(cell: Cell): string | ListCell {
     case "ok":
       return { text: cell.text, tone: "ok" };
     case "action":
-      return { text: cell.run ? <ActionCell label={cell.label} run={cell.run} /> : <ActionCell label={cell.label} /> };
+      return { text: <ActionCell label={cell.label} run={cell.run} /> };
   }
 }
 
 export interface ActionCellProps {
   label: string;
-  /** What the button does; without it the action is proposed, not built. */
-  run?: () => void;
+  /** What the button does. */
+  run: () => void;
 }
 
-/** The action of a row: a small button, or the action marked proposed. */
+/** The action of a row: a small button. */
 function ActionCell({ label, run }: ActionCellProps): JSX.Element {
-  if (!run) {
-    return (
-      <Status tone="idle" detail={t("storage.proposed")}>
-        {label}
-      </Status>
-    );
-  }
   return (
     <Button size="xs" variant="plain" onClick={run}>
       {label}

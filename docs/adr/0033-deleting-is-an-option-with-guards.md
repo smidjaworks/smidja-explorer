@@ -51,6 +51,7 @@ As in [0024](0024-deleted-and-missing-files.md): kept and hidden with `files.del
 ### What the owner sees
 
 - With the switch on: "Move to the recycle bin" in a file's context menu, the Delete key, and a Delete button in the viewer.
+- With the switch off, each says why it does nothing (board 129): the entry and the viewer's button greyed with "Switched off in Settings", and the Delete key a toast naming Settings › Files with Open Settings; Duplicates keeps its banner.
 - The question: "Move 3 files to the recycle bin?", the first names, and that they can be put back.
 - A toast with the count; files skipped because they changed on disk are given by their count.
 - A refusal of the bin is an error saying nothing was deleted.

@@ -1,7 +1,7 @@
 // Settings › Storage (board 70), over a fake API: the quick part at once,
 // library.db by table and the duplicates once storage.measured says the
-// slow part is there, "Measure again", the actions that exist and the
-// ones marked proposed.
+// slow part is there, "Measure again", and the actions, only those that
+// exist.
 
 import { fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
@@ -52,7 +52,8 @@ describe("Settings, storage", () => {
     await screen.findByRole("table", { name: "library.db by table" });
     expect(rowOf("library.db by table", "files")).toBeTruthy();
     expect(rowOf("What can be won back", "Exact duplicates").textContent).toContain("38 groups");
-    expect(rowOf("Data folder", "Thumbnails, large size").textContent).toContain("proposed");
+    expect(within(rowOf("Data folder", "Thumbnails, large size")).queryByRole("button")).toBeNull();
+    expect(rowOf("Data folder", "Thumbnails, large size").textContent).not.toContain("proposed");
   });
 
   it("draws each list largest first and sorts it by a press on a header", async () => {
@@ -81,7 +82,7 @@ describe("Settings, storage", () => {
     await vi.waitFor(() => expect(api.measureStorage).toHaveBeenCalled());
   });
 
-  it("runs the actions that exist today and only marks the proposed ones", async () => {
+  it("runs the actions that exist today and offers no other", async () => {
     const { api, fake } = await opened();
     fake.storageMeasured();
     await screen.findByRole("table", { name: "library.db by table" });

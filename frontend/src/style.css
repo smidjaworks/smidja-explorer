@@ -76,6 +76,11 @@ textarea {
   margin-bottom: var(--space-half);
 }
 
+/* The Tools menu (board 130): on the pills' line, before the window's buttons. */
+.window-strip__tools {
+  margin-bottom: var(--space-half);
+}
+
 .window-strip__buttons {
   display: flex;
   align-self: flex-start;
