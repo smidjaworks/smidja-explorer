@@ -26,8 +26,8 @@
   },
   "lastChange": {
     "by": "Claude",
-    "at": "2026-12-04T20:00:00Z",
+    "at": "2026-12-04T22:00:00Z",
     "via": "Claude Code",
-    "note": "SelectionBar gains its overflow rule (board 119): the buttons that do not fit go, in order from the end, into a More button at the bar's end, Clear always staying; the app measures the room, a board says how many moved with `overflow` (and `moreOpen`). Before it: GridTile gains suggested: a tile only suggested, not yet the owner's, such as a sequence's offered step in the viewer's strip (board 117), drawn with a 1px dashed mute edge inside the picture as a suggested Chip is; it replaces the stylesheet's one-off dashed outline. Before it, board 98's rule 9 (one width for every settings section, the token setting-label); boards 114 and 116 are agreed and built."
+    "note": "The user guide and the product site (boards 138 to 145): nine components, Article (a long text to read, the guide's articles in the app and on the web), Callout (a note, tip or caution beside its text), Figure (a picture of the app with numbered marks and a caption), PageNav (previous and next at an article's foot), Wordmark (the app's name and mark, a dashed placeholder until they are chosen), SiteHeader, SiteFooter, FeatureBlock (a feature beside its Figure; hero for the home page) and DownloadButton; three icons, help, menu and external; the type styles reading (15/24) and hero (40/48) and the sizes measure-text (680px) and site-max (1200px). A key in an article stays a key Badge. Before it: SelectionBar gains its overflow rule (board 119)."
   }
 }

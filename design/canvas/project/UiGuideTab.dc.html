@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The user guide: the Guide tab</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2150px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The Guide tab (board 138 says how you reach it). The article's text is docs/guide/; the same articles are on the site (board 144). -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Design only: a tool tab with the contents, the article at the reading width, On this page; offline and in both languages" style="display: flex">Decided by recommendation, not built</x-import></div>
+
+<div style="flex: 1 1 2900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. The Guide tab at 1,440 px: the contents and the search at the left, the article at the reading width, On this page at the right (D1 to D4)</span>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 10px; background: var(--bg)">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{guideTabs}}" value="guide" aria-label="Open folders and tools" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: 300px minmax(0, 1fr) 260px; gap: 8px; align-items: start">
+<nav style="box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px; min-width: 0" aria-label="Contents of the guide">
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search the guide" placeholder="Search the guide" key-hint="Ctrl F" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{contents}}" as="c" hint-placeholder-count="11"><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="{{c.title}}" count="{{c.count}}" open="{{c.open}}" style="display: block"><sc-for list="{{c.rows}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" current="{{r.current}}" style="display: block"></x-import></sc-for></x-import></sc-for>
+</div>
+</nav>
+<div style="box-sizing: border-box; padding: 24px 32px 32px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 16px; min-width: 0; align-items: center">
+<x-import component-from-global-scope="AtelierPaper.Article" kicker="Getting started" title="Library folders and other folders" lead="The app opens any folder on your computer. The folders you make library folders also get thumbnails kept, tags, search and the rest." meta="For version 0.1.0 · 3 minutes" end="{{pageNav}}" style="display: block; width: 100%; max-width: 680px">
+<h2>What a library folder is</h2>
+<p>Any folder can be browsed, like in File Explorer. A <strong>library folder</strong> is one you ask the app to look after: everything in it, and in the folders inside it, is read once and kept up to date.</p>
+<x-import component-from-global-scope="AtelierPaper.Figure" ratio="16 / 7" caption="1 Library folders in the sidebar. 2 This PC, for every other folder." alt="The sidebar with its Library folders and This PC sections" marks="{{railMarks}}"><div style="width: 680px; height: 298px; box-sizing: border-box; padding: 8px; display: flex; gap: 8px"><div style="flex: 0 0 240px; box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 2px"><sc-for list="{{sideRows}}" as="r" hint-placeholder-count="7"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" label="{{r.label}}" level="{{r.level}}" current="{{r.current}}" style="display: block"></x-import></sc-for></div><div style="flex: 1; border-radius: 10px; background: var(--panel)"></div></div></x-import>
+<h2>Add a library folder</h2>
+<ol><li>Open <strong>Settings</strong> at the end of the toolbar, then <strong>Folders</strong>.</li><li>Choose <strong>Add a library folder…</strong> and pick the folder.</li><li>Leave the app open: thumbnails come first, then the rest, in the background.</li></ol>
+<x-import component-from-global-scope="AtelierPaper.Callout" tone="note" label="Note">A library folder cannot sit inside another one, or inside the app's own data folder.</x-import>
+<h2>Other folders</h2>
+<p>Under <strong>This PC</strong> you browse, copy and rename as anywhere. Tags, Review and search by meaning need a library folder; press <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">F1</x-import> on any screen to read about it.</p>
+</x-import>
+</div>
+<div style="box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="On this page" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 2px"><sc-for list="{{onPage}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" current="{{r.current}}" style="display: block"></x-import></sc-for></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="This article" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{articleFacts}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="external" style="align-self: flex-start">Open on the web</x-import>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{keys}}" aria-label="Keys" style="display: block; padding: 0 4px"></x-import>
+</div><span style="color: var(--mute); max-width: 820px">The rail is the guide's contents, a Disclosure per chapter with SidebarRows, the article you read the current row; the chapter you are in open, the others folded with their counts. The article is the design system's Article: reading type at 680 px, never wider, centred in its panel. The right column lists the article's sections (the one in view current, as you scroll) and its facts; Open on the web opens the same article on the site in the browser.</span>
+</div>
+<div style="flex: 0 1 820px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. A narrow window (under 900 px, the medium breakpoint): the contents become a Picker over the article (D5)</span>
+<div style="width: 760px; display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 10px; background: var(--bg); box-sizing: border-box">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{guideTabs}}" value="guide" aria-label="Open folders and tools" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Picker" label="Contents" value="Getting started › Library folders and other folders" style="flex: 1 1 300px; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="search" icon-only="{{yes}}" aria-label="Search the guide" title="Search the guide (Ctrl+F)"></x-import>
+</div>
+<div style="box-sizing: border-box; padding: 16px 20px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Article" kicker="Getting started" title="Library folders and other folders" lead="The app opens any folder on your computer. The folders you make library folders also get thumbnails kept, tags, search and the rest." meta="For version 0.1.0 · 3 minutes" style="display: block">
+<h2>What a library folder is</h2>
+<p>Any folder can be browsed, like in File Explorer. A <strong>library folder</strong> is one you ask the app to look after.</p>
+</x-import>
+</div>
+</div><span style="color: var(--mute); max-width: 820px">Under the medium breakpoint the rail and On this page go; the Picker opens the contents as a menu of chapters and articles, the search is its icon. Under 640 px the article keeps 16 px of padding a side.</span>
+</div>
+<div style="flex: 1 1 2000px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Offline, and what the guide says it cannot show</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">An article about something this copy lacks</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="info" title="Descriptions need the description model" action="Open Models" style="display: block">This article shows what it does once the model is downloaded. Until then the Describe buttons are not in the app.</x-import>
+<span style="color: var(--mute)">An article about a feature that waits for a model or the GPU pack says so at its top, once, with the way to it; the rest reads the same (D6).</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A link from a newer app to an article this guide does not have</span>
+<x-import component-from-global-scope="AtelierPaper.TabState" state="empty" title="This article is not in the guide of 0.1.0" style="display: block">The guide is the one built into this version. Contents at the left has every article it has.</x-import>
+<span style="color: var(--mute)">Only a stale id can do this (an assistant's or an old note's link); a test holds every Learn more id to an article (D7).</span>
+</div>
+</div><span style="color: var(--mute); max-width: 820px">The guide is built into the app (D6): its articles and pictures are in the program, in English and Czech, so it opens at once with no network and always matches the version you run. Nothing is fetched; Open on the web is the one way out, in the browser.</span>
+</div>
+
+<div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation (the owner, 2026-12-04: "go with your recommendations"; change any by its number)</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Decided:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2150}}'>
+class Component extends DCLogic {
+renderVals() {
+const A = window.AtelierPaper;
+const R = window.React;
+const el = (c, p, ...k) => (A && A[c] ? R.createElement(A[c], p, ...k) : null);
+const contents = [{"title": "Getting started", "open": true, "count": "4", "rows": [{"label": "Installing", "current": false}, {"label": "The first start", "current": false}, {"label": "Finding your way around", "current": false}, {"label": "Library folders and other folders", "current": true}]}, {"title": "Browsing", "open": false, "count": "5", "rows": []}, {"title": "Tags and review", "open": false, "count": "4", "rows": []}, {"title": "Searching", "open": false, "count": "5", "rows": []}, {"title": "Sorting out", "open": false, "count": "4", "rows": []}, {"title": "Models and descriptions", "open": false, "count": "3", "rows": []}, {"title": "Bringing in and taking out", "open": false, "count": "4", "rows": []}, {"title": "Keeping things safe", "open": false, "count": "4", "rows": []}, {"title": "Settings", "open": false, "count": "3", "rows": []}, {"title": "For power users", "open": false, "count": "2", "rows": []}, {"title": "The app itself", "open": false, "count": "4", "rows": []}];
+const guideTabs = [ { value: 'armor', label: 'Armor' }, { value: 'guide', label: 'Guide' } ];
+const pageNav = el('PageNav', { 'aria-label': 'Other articles', prev: { label: 'Previous', title: 'Finding your way around' }, next: { label: 'Next', title: 'Folders, tabs and the sidebar' } });
+const railMarks = [ { x: 6, y: 18 }, { x: 6, y: 74 } ];
+const sideRows = [
+  { icon: 'folder', label: 'Library folders', level: 0 },
+  { icon: 'folder', label: 'Refs', level: 1, current: true },
+  { icon: 'folder', label: 'Pixiv', level: 1 },
+  { icon: 'folder', label: 'Photos', level: 1 },
+  { icon: 'home', label: 'This PC', level: 0 },
+  { icon: 'folder', label: 'Desktop', level: 1 },
+  { icon: 'folder', label: 'Downloads', level: 1 },
+];
+const onPage = [ { label: 'What a library folder is', current: true }, { label: 'Add a library folder' }, { label: 'Other folders' } ];
+const articleFacts = [ { label: 'Written for', value: '0.1.0' }, { label: 'Language', value: 'English' } ];
+const keys = [
+  { keys: ['F1'], text: 'The article for the screen you were on' },
+  { keys: ['Ctrl', 'F'], text: 'Search the guide' },
+  { keys: ['Alt', 'Left'], text: 'Back' },
+  { keys: ['Alt', 'Right'], text: 'Forward' },
+  { keys: ['Up', 'Down'], text: 'Another article, in the contents' },
+  { keys: ['Ctrl', 'Tab'], text: 'Back to the folder' },
+];
+const decide = [
+  { n: 'D1', text: 'Layout?', rec: 'three columns as the app\'s tool tabs: the contents (300 px) with the search over it, the article at the reading width (680 px, the Article component) centred in its panel, On this page (260 px). The same article as the site\'s (board 144).' },
+  { n: 'D2', text: 'The contents?', rec: 'eleven chapters as Disclosures with their counts, the chapter you are in open, each article a SidebarRow; the order is outline.md\'s, from first start to the app itself.' },
+  { n: 'D3', text: 'Moving between articles?', rec: 'PageNav at the article\'s foot in the contents\' order; Alt+Left and Right go back and forward through what you read, as a browser does; the tab remembers the article and the place across starts.' },
+  { n: 'D4', text: 'On this page?', rec: 'the h2 sections as SidebarRows, the one in view current; the article\'s facts (written for, language) and Open on the web.' },
+  { n: 'D5', text: 'A narrow window?', rec: 'under 900 px the side columns go: a Contents Picker and the search icon over the article.' },
+  { n: 'D6', text: 'Offline and versions?', rec: 'built into the app, both languages and the pictures, so it is the running version\'s guide and needs no network; an article about a feature this copy lacks says so once at its top with a Banner.' },
+  { n: 'D7', text: 'A link to an article that is not there?', rec: 'the TabState empty, naming the version; a test holds every id the app links to an article in both languages.' },
+  { n: 'D8', text: 'Language?', rec: 'the guide follows Settings › Language at once, as the rest of the app (board 119); the article stays the same one, in the other language, at the same section.' },
+];
+return { yes: true, contents, guideTabs, pageNav, railMarks, sideRows, onPage, articleFacts, keys, decide };
+}
+}
+</script>
+</body>
+</html>

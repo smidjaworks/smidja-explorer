@@ -1,0 +1,24 @@
+<!-- @dsCard group="Content" height=380 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+html,body{margin:0}
+body{box-sizing:border-box;padding:16px;background:var(--panel);color:var(--text);font:13px/20px Geist,system-ui,"Segoe UI",sans-serif}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var A = window.AtelierPaper, h = React.createElement;
+function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
+function row() { return box('row', 8, [].slice.call(arguments)); }
+function col() { return box('column', 12, [].slice.call(arguments)); }
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{width:900}},h(A.FeatureBlock,{kicker:'Sequences',title:'See how a drawing was made',points:['Found from names, post pages and likeness','Only the ones the app is almost sure of','Step through them in the viewer'],figure:h(A.Figure,{ratio:'4 / 3',tone:'var(--thumb-warm)',alt:'A sequence of four steps'})},'The app finds the sketch, lines, colour and final of one drawing among your pictures.')));
+})();
+</script>
+</body>
+</html>

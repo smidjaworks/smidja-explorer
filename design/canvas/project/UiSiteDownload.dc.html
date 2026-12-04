@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The site: download, requirements, privacy, Czech</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 3800px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Download, system requirements, release notes and privacy, and the Czech pages. Facts from docs/build.md and ADRs 0007, 0011, 0016, 0032, 0047, 0058. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Design only: download with the unsigned installer said plainly, requirements as the docs hold them, privacy, Czech" style="display: flex">Decided by recommendation, not built</x-import></div>
+
+<div style="flex: 0 0 1440px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Download, requirements and release notes, at 1,440 px (D1 to D5)</span><div lang="en" style="width: 1440px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{linksDownload}}" nav-label="Pages" language-label="Čeština" language-lang="cs" style="display: block"></x-import><div style=" padding: 48px 24px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><div style="display: grid; grid-template-columns: minmax(0, 680px) minmax(0, 1fr); gap: 48px; align-items: start"><div style="display: flex; flex-direction: column; gap: 16px"><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Download" style="display: block">Version 0.1.0, not released yet. Free, for Windows 11, 64-bit.</x-import><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.DownloadButton" label="Download the installer" detail="Version 0.1.0 · Windows 11, 64-bit" style="display: inline-flex"></x-import><x-import component-from-global-scope="AtelierPaper.DownloadButton" size="md" label="Portable zip" detail="No installing; runs from any folder" style="display: inline-flex"></x-import></div><x-import component-from-global-scope="AtelierPaper.Callout" tone="caution" label="Caution" title="Windows may warn you">The installer is not signed yet, so Windows SmartScreen may say it protected your PC. Choose More info, then Run anyway. The checksums below let you check the file first.</x-import><x-import component-from-global-scope="AtelierPaper.Snippet" label="SHA-256">{{sums}}</x-import><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Release notes" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Article" kicker="Not released yet" title="0.1.0" lead="The first release." style="display: block"><ul><sc-for list="{{notes}}" as="n" hint-placeholder-count="8"><li>{{n}}</li></sc-for></ul></x-import></div><div style="display: flex; flex-direction: column; gap: 16px"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="System requirements" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{req}}" style="display: block"></x-import></div></div></div></div><x-import component-from-global-scope="AtelierPaper.SiteFooter" wordmark="{{wordmark}}" about="{{footAbout}}" columns="{{footCols}}" note="{{footNote}}" style="display: block"></x-import></div></div>
+<div style="flex: 0 0 1440px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Privacy, at 1,440 px: an Article (D6, D7)</span><div lang="en" style="width: 1440px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{linksPrivacy}}" nav-label="Pages" language-label="Čeština" language-lang="cs" download-label="Download" style="display: block"></x-import><div style=" padding: 48px 24px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><div style="display: flex; justify-content: center"><x-import component-from-global-scope="AtelierPaper.Article" title="Privacy" lead="The app is made so that your pictures, tags and answers stay on your computer. This page says when it uses the network at all, and what is sent." meta="For version 0.1.0" style="display: block; width: 100%; max-width: 680px">
+<h2>What stays on your computer</h2>
+<p>Everything you keep in the app: your pictures, their thumbnails, tags, descriptions, answers, collections and the logs. They are in the app's data folder and nowhere else. There is no account and nothing to sign in to.</p>
+<p>The models that suggest tags, find similar pictures and write descriptions run on your own graphics card. No picture, and no part of one, is sent to a service to be identified.</p>
+<h2>When the app uses the network</h2>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="When the app uses the network" columns="{{netCols}}" rows="{{netRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+<p>Nothing else: no usage figures, no crash reports, no checks in the background.</p>
+<h2>Assistants</h2>
+<p>If you turn on Assistants (MCP), a program such as Claude Desktop can ask the app about your library over a connection on your computer. It sees only what you allow in Settings, never the files you mark as never to send, and every call is written to a log you can read.</p>
+<x-import component-from-global-scope="AtelierPaper.Callout" tone="note" label="Note">What an assistant then does with what it read is up to that program and its own privacy terms.</x-import>
+<h2>This website</h2>
+<p>This site sets no cookies and counts no visitors. The download comes from GitHub, whose own terms apply to it.</p>
+</x-import></div></div></div><x-import component-from-global-scope="AtelierPaper.SiteFooter" wordmark="{{wordmark}}" about="{{footAbout}}" columns="{{footCols}}" note="{{footNote}}" style="display: block"></x-import></div></div>
+<div style="flex: 0 0 1440px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Czech: the home page's first blocks at 1,440 px (D8)</span><div lang="cs" style="width: 1440px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{linksCs}}" nav-label="Stránky" language-label="English" language-lang="en" download-label="Stáhnout" style="display: block"></x-import><div style=" padding: 64px 24px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.FeatureBlock" level="hero" kicker="Pro umělce s velkými knihovnami referencí" title="Každou uloženou referenci najdete hned" points="{{heroPointsCs}}" actions="{{heroActionsCs}}" side="end" figure="{{heroFigure}}" style="display: block">Průzkumník souborů a knihovna obrázků pro Windows, stavěná na 150 000 referencí: štítky, hledání podle slov, barvy a významu, duplikáty a kroky jedné kresby. Na vašem vlastním počítači.</x-import></div></div><div style="background: var(--panel); padding: 64px 24px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Proč vznikla" style="display: block"></x-import><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Card" level="2" title="Pro velké složky" lead="Měřeno na knihovně 150 000 obrázků: mřížka zůstává plynulá a práce na pozadí čeká na vás, ne naopak." style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Card" level="2" title="Lokálně a soukromě" lead="Žádný účet, žádné nahrávání. Modely, které navrhují štítky a píší popisy, běží na vaší grafické kartě." style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Card" level="2" title="Vaše složky zůstanou vaše" lead="Pracuje s vašimi složkami tak, jak jsou. Každou změnu lze vrátit a smazaný soubor jde do koše." style="display: flex"></x-import>
+</div></div></div><x-import component-from-global-scope="AtelierPaper.SiteFooter" wordmark="{{wordmark}}" about="{{footAboutCs}}" columns="{{footColsCs}}" note="{{footNoteCs}}" style="display: block"></x-import></div></div>
+<div style="flex: 0 0 390px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Czech: Stažení at 390 px (D8)</span><div lang="cs" style="width: 390px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{linksDownloadCs}}" nav-label="Stránky" language-label="English" language-lang="en" narrow="{{yes}}" menu-label="Stránky" style="display: block"></x-import><div style=" padding: 24px 12px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Stažení" style="display: block">Verze 0.1.0, zatím nevydaná. Zdarma, pro Windows 11, 64bitové.</x-import><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.DownloadButton" label="Stáhnout instalátor" detail="Verze 0.1.0 · Windows 11, 64bitové" style="display: inline-flex"></x-import><x-import component-from-global-scope="AtelierPaper.DownloadButton" size="md" label="Přenosný zip" detail="Bez instalace; běží z libovolné složky" style="display: inline-flex"></x-import></div><x-import component-from-global-scope="AtelierPaper.Callout" tone="caution" label="Upozornění" title="Windows vás může varovat">Instalátor zatím není podepsaný, proto může filtr SmartScreen hlásit, že ochránil váš počítač. Zvolte Další informace a pak Přesto spustit. Kontrolní součty níže vám soubor dovolí nejdřív ověřit.</x-import><x-import component-from-global-scope="AtelierPaper.Snippet" label="SHA-256">{{sums}}</x-import><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Systémové požadavky" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{reqCs}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Co je nového" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Article" kicker="Zatím nevydáno" title="0.1.0" lead="První vydání." style="display: block"><ul><sc-for list="{{notesCs}}" as="n" hint-placeholder-count="8"><li>{{n}}</li></sc-for></ul></x-import></div></div><x-import component-from-global-scope="AtelierPaper.SiteFooter" wordmark="{{wordmark}}" about="{{footAboutCs}}" columns="{{footColsCs}}" note="{{footNoteCs}}" style="display: block"></x-import></div></div>
+
+<div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation (the owner, 2026-12-04: "go with your recommendations"; change any by its number)</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Decided:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3800}}'>
+class Component extends DCLogic {
+renderVals() {
+const A = window.AtelierPaper;
+const R = window.React;
+const el = (c, p, ...k) => (A && A[c] ? R.createElement(A[c], p, ...k) : null);
+
+const wordmark = el('Wordmark', { placeholder: true, name: 'App name', title: 'Placeholder: the app\'s name and icon are not chosen yet' });
+const links = [ { label: 'Features' }, { label: 'Guide' }, { label: 'Download' }, { label: 'Privacy' } ];
+const linksCs = [ { label: 'Funkce' }, { label: 'Příručka' }, { label: 'Stažení' }, { label: 'Soukromí' } ];
+const cur = (list, i) => list.map((l, j) => Object.assign({}, l, { current: i === j }));
+const linksFeatures = cur(links, 0), linksGuide = cur(links, 1), linksDownload = cur(links, 2), linksPrivacy = cur(links, 3);
+const footAbout = 'A file explorer and reference library for artists, on your own Windows computer.';
+const footAboutCs = 'Průzkumník souborů a knihovna referencí pro umělce, na vašem vlastním počítači s Windows.';
+const footCols = [
+  { title: 'Product', links: ['Features', 'Download', 'Release notes', 'System requirements'] },
+  { title: 'Guide', links: ['Getting started', 'Searching', 'Tags and review', 'Keyboard shortcuts'] },
+  { title: 'About', links: ['Privacy', 'Licences', 'Čeština'] },
+];
+const footColsCs = [
+  { title: 'Aplikace', links: ['Funkce', 'Stažení', 'Co je nového', 'Systémové požadavky'] },
+  { title: 'Příručka', links: ['Začínáme', 'Hledání', 'Štítky a kontrola', 'Klávesové zkratky'] },
+  { title: 'O projektu', links: ['Soukromí', 'Licence', 'English'] },
+];
+const footNote = 'The app\'s code is under the MIT licence. Nothing you keep in the app leaves your computer.';
+const footNoteCs = 'Kód aplikace je pod licencí MIT. Nic, co v aplikaci máte, neopustí váš počítač.';
+const side = [
+  { icon: 'pin', label: 'Poses', count: '' },
+  { icon: 'folder', label: 'Library folders', count: '' },
+  { icon: 'folder', label: 'Armor', count: '1,204', level: 1, current: true },
+  { icon: 'folder', label: 'Pixiv', count: '38,410', level: 1 },
+  { icon: 'folder', label: 'Photos', count: '9,876', level: 1 },
+  { icon: 'tag', label: 'To review', count: '38' },
+  { icon: 'images', label: 'Duplicates', count: '6' },
+  { icon: 'film', label: 'This might be a sequence', count: '14' },
+  { icon: 'home', label: 'This PC', count: '' },
+];
+const tiles = ['#8c7767','#6b7f93','#a59a87','#3f4a55','#c9b79c','#74866d','#5d4b44','#b8c2cc','#927a6a','#2f3a44','#d9cbb4','#7b8f9e','#a3835f','#556270','#c2b8a3','#6e5a4c','#9aa7ad','#46525c'];
+
+const box = (style, ...k) => R.createElement('div', { style }, ...k);
+const tileTones = ['#8c7767','#6b7f93','#a59a87','#3f4a55','#c9b79c','#74866d','#5d4b44','#b8c2cc','#927a6a','#2f3a44','#d9cbb4','#7b8f9e','#a3835f','#556270','#c2b8a3','#6e5a4c','#9aa7ad','#46525c'];
+const sideRows = (cur) => [
+  ['pin', 'Poses', '', 0], ['folder', 'Library folders', '', 0], ['folder', 'Armor', '1,204', 1], ['folder', 'Pixiv', '38,410', 1], ['folder', 'Photos', '9,876', 1],
+  ['tag', 'To review', '38', 0], ['images', 'Duplicates', '6', 0], ['film', 'This might be a sequence', '14', 0], ['home', 'This PC', '', 0],
+].map((r, i) => el('SidebarRow', { key: i, icon: r[0], label: r[1], count: r[2], level: r[3], current: r[1] === cur }));
+function shot(o) {
+  const n = o.tiles || 18;
+  const grid = o.body || box({ flex: 1, boxSizing: 'border-box', padding: 12, borderRadius: 10, background: 'var(--panel)', display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 8, alignContent: 'start' },
+    tileTones.slice(o.shift || 0).concat(tileTones).slice(0, n).map((t, i) => el('GridTile', { key: i, ratio: '3 / 4', tone: t, label: o.labels ? o.labels[i] : undefined })));
+  const screen = box({ width: 1440, height: 860, boxSizing: 'border-box', padding: 8, background: 'var(--bg)', display: 'flex', flexDirection: 'column', gap: 8 },
+    el('Tabs', { items: o.tabs || ['Armor', 'Pixiv'], value: o.tab || 'Armor' }),
+    box({ display: 'flex', alignItems: 'center', gap: 8, padding: 8, borderRadius: 10, background: 'var(--panel)' },
+      el('Field', { 'aria-label': 'Folder path', value: 'D:\\Refs\\Armor', style: { flex: '1 1 300px' } }),
+      el('Field', { search: true, 'aria-label': 'Search', value: o.search || '', placeholder: 'Search names, tags and text', style: { flex: '1 1 380px' } }),
+      el('SegmentedControl', { options: ['Grid', 'Cards', 'List', 'Details'], value: 'Grid', 'aria-label': 'View' })),
+    box({ flex: 1, display: 'flex', gap: 8, minHeight: 0 },
+      box({ flex: '0 0 240px', boxSizing: 'border-box', padding: 8, borderRadius: 10, background: 'var(--panel)', display: 'flex', flexDirection: 'column', gap: 2 }, ...sideRows(o.cur || 'Armor')),
+      grid));
+  return el('Figure', { zoom: o.zoom, ratio: '1440 / 860', alt: o.alt, caption: o.caption }, screen);
+}
+const reviewBody = () => box({ flex: 1, boxSizing: 'border-box', padding: 12, borderRadius: 10, background: 'var(--panel)', display: 'flex', flexDirection: 'column', gap: 12 },
+  el('Heading', { level: 2, title: 'To review', count: '38' }, 'Suggested tags on 38 pictures. Accept or reject them, a page at a time.'),
+  box({ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12 }, ...tileTones.slice(0, 8).map((t, i) => box({ key: i, display: 'flex', flexDirection: 'column', gap: 6 },
+    el('GridTile', { ratio: '4 / 3', tone: t }),
+    box({ display: 'flex', flexWrap: 'wrap', gap: 4 }, el('Chip', { variant: 'suggested' }, ['armor', 'knight', 'horse', 'dusk', 'sword', 'cape', 'helmet', 'banner'][i]), el('Chip', { variant: 'suggested' }, ['full body', 'sketch', 'lineart', 'rim light', 'cloak', 'gauntlet', 'shield', 'castle'][i]))))),
+  el('KeyHints', { items: [{ keys: ['Y'], text: 'Accept' }, { keys: ['N'], text: 'Reject' }, { keys: ['Space'], text: 'Pick or unpick' }] }));
+const dupesBody = () => box({ flex: 1, boxSizing: 'border-box', padding: 12, borderRadius: 10, background: 'var(--panel)', display: 'flex', flexDirection: 'column', gap: 12 },
+  el('Heading', { level: 2, title: 'Duplicates', count: '6' }, '3 copies of knight_final.png'),
+  box({ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }, ...['Copy 1 of 3', 'Copy 2 of 3', 'Copy 3 of 3'].map((t, i) => el('Card', { key: i, title: t, note: i === 0 ? 'Suggested to keep' : undefined },
+    el('GridTile', { ratio: '4 / 3', tone: '#85665c' }),
+    el('PropertyList', { items: [{ label: 'Size', value: ['4.1 MB', '2.4 MB', '2.4 MB'][i] }, { label: 'Folder', value: ['D:\\Refs\\Armor', 'D:\\Downloads', 'D:\\Refs\\Old'][i], mono: true }] })))));
+const figs = (zoom) => ({
+  hero: shot({ zoom, alt: 'The app\'s window: the sidebar and a library folder\'s pictures in a grid', caption: 'A library folder of 1,204 pictures.' }),
+  browse: shot({ zoom, tabs: ['Armor', 'Poses', 'Pixiv'], tab: 'Poses', cur: 'Poses', shift: 5, alt: 'Folders in tabs, a pinned folder open' }),
+  tags: shot({ zoom, cur: 'To review', tabs: ['Armor', 'To review'], tab: 'To review', body: reviewBody(), alt: 'Review: suggested tags under each picture' }),
+  search: shot({ zoom, search: 'a knight on a horse at dusk', shift: 9, tiles: 12, alt: 'Search by a sentence: the pictures that match' }),
+  sort: shot({ zoom, cur: 'Duplicates', tabs: ['Armor', 'Duplicates'], tab: 'Duplicates', body: dupesBody(), alt: 'Duplicates: three copies, the one to keep suggested' }),
+});
+
+const heroFigure = shot({ zoom: 0.39, alt: 'Okno aplikace: postranní panel a obrázky složky knihovny v mřížce', caption: 'Složka knihovny s 1 204 obrázky.' });
+const linksDownloadCs = cur(linksCs, 2);
+const heroPointsCs = ['Náhledy, štítky a hledání pro každý obrázek', 'Nic se nenahrává, žádný účet', 'Česky a anglicky'];
+const heroActionsCs = [
+  el('DownloadButton', { key: 'd', label: 'Stáhnout pro Windows', detail: 'Verze 0.1.0 · Windows 11, 64bitové · zdarma' }),
+  el('Button', { key: 'g', variant: 'plain', icon: 'book' }, 'Přečíst příručku'),
+];
+const sums = '<SHA-256 of the installer>  reflib-0.1.0-amd64-installer.exe\n<SHA-256 of the zip>  reflib-0.1.0-amd64-portable.zip';
+const req = [
+  { label: 'System', value: 'Windows 11, 64-bit. The Edge WebView2 runtime it needs is part of Windows 11.' },
+  { label: 'Graphics card', value: 'Optional. An NVIDIA card that CUDA 13 supports, with driver R580 or newer, for suggested tags, find similar, look-alike groups, search by meaning and descriptions. There is no fallback to the processor: without such a card those say why they are off.' },
+  { label: 'Without one', value: 'Browsing, thumbnails, tags by hand, search by words, colour and size, duplicates, sequences by their names, import and export all work.' },
+  { label: 'Graphics memory', value: 'To be measured before the release; the models were run on a 12 GB card.' },
+  { label: 'Disk', value: 'About 2 GB for every 150,000 pictures for thumbnails and the library; up to about 9 GB more for the models and the GPU pack, only those you choose. An SSD for the data folder is best.' },
+  { label: 'Languages', value: 'English and Czech.' },
+];
+const reqCs = [
+  { label: 'Systém', value: 'Windows 11, 64bitové. Modul Edge WebView2, který potřebuje, je součástí Windows 11.' },
+  { label: 'Grafická karta', value: 'Volitelná. Karta NVIDIA s podporou CUDA 13 a ovladačem R580 nebo novějším, pro navržené štítky, hledání podobných, skupiny podobných, hledání podle významu a popisy. Procesor ji nenahradí: bez takové karty tyto funkce řeknou, proč jsou vypnuté.' },
+  { label: 'Bez ní', value: 'Procházení, náhledy, vlastní štítky, hledání podle slov, barvy a velikosti, duplikáty, sekvence podle názvů, import a export fungují.' },
+  { label: 'Grafická paměť', value: 'Bude změřena před vydáním; modely běžely na kartě s 12 GB.' },
+  { label: 'Disk', value: 'Asi 2 GB na každých 150 000 obrázků pro náhledy a knihovnu; až asi 9 GB navíc pro modely a balíček pro GPU, jen ty, které si vyberete. Pro datovou složku je nejlepší SSD.' },
+  { label: 'Jazyky', value: 'Čeština a angličtina.' },
+];
+const notes = [
+  'Browse any folder; library folders get thumbnails, tags and search.',
+  'Tags by hand and suggested by models, with Review and the tag manager.',
+  'Search by words, tags, a sentence, a colour, a size or a picture.',
+  'Duplicates, look-alike groups and sequences.',
+  'Descriptions by a model on your card.',
+  'Import a folder with tags; export, and metadata files beside the pictures.',
+  'Undo, the file log, deleting only to the recycle bin, scheduled copies of the library.',
+  'rl, the command line, and Assistants (MCP). English and Czech.',
+];
+const notesCs = [
+  'Procházení libovolné složky; složky knihovny mají náhledy, štítky a hledání.',
+  'Vlastní štítky i štítky navržené modely, s kontrolou a správcem štítků.',
+  'Hledání podle slov, štítků, věty, barvy, velikosti nebo obrázku.',
+  'Duplikáty, skupiny podobných a sekvence.',
+];
+const netCols = [
+  { key: 'what', label: 'What', width: 'minmax(0, 1fr)' },
+  { key: 'when', label: 'When', width: 'minmax(0, 1fr)' },
+  { key: 'sent', label: 'What is sent', width: 'minmax(0, 1fr)' },
+];
+const netRows = [
+  ['Downloading a model or the GPU pack, from Hugging Face, NVIDIA or GitHub', 'Only when you press Download, after its licence', 'The request for the file; nothing about your library'],
+  ['Checking for an update, at GitHub Releases', 'Only when you press Check for updates', 'The request for the newest release; the app\'s version is not sent'],
+  ['Installing an update', 'Only when you agree to it', 'The request for the installer'],
+].map((c, i) => ({ key: 'n' + i, cells: c }));
+const decide = [
+  { n: 'D1', text: 'One download or several?', rec: 'the installer as the one large DownloadButton, the portable zip beside it at md; older versions on GitHub Releases, linked from the release notes.' },
+  { n: 'D2', text: 'The unsigned installer?', rec: 'said plainly, before the download is run: a caution Callout naming SmartScreen\'s words and the way past it, with the SHA-256 sums in a Snippet to check the file (ADR 0058: unsigned for now).' },
+  { n: 'D3', text: 'What the requirements say?', rec: 'only what the docs and ADRs hold: Windows 11 64-bit (ADR 0011), an NVIDIA card for CUDA 13 and driver R580 optional with no CPU fallback (ADR 0007, 0047), what works without it, disk from docs/build.md. Graphics memory and Windows 10 are open until measured and tested (O1, O2).' },
+  { n: 'D4', text: 'Release notes?', rec: 'on the download page, one Article per version, newest first; the same text as the app\'s What is new (board 120) and the guide\'s.' },
+  { n: 'D5', text: 'Sizes on the buttons?', rec: 'left out until the first release is built: the DownloadButton\'s detail then says the size.' },
+  { n: 'D6', text: 'Privacy page?', rec: 'an Article: what stays, a Table of every time the app uses the network (downloads you start, updates you ask for, nothing else), assistants, and the site itself.' },
+  { n: 'D7', text: 'The site\'s own privacy?', rec: 'no cookies, no visitor counting; nothing to consent to, so no banner.' },
+  { n: 'D8', text: 'Czech?', rec: 'every page in both languages at the same paths under /cs/, the other language one link in the SiteHeader; the same glossary and voice as the app; the name not translated.' },
+  { n: 'O1', text: 'Open: graphics memory needed.', rec: 'to measure before the release, on the owner\'s request (ADR 0039).' },
+  { n: 'O2', text: 'Open: Windows 10.', rec: 'not claimed until tested; the app needs WebView2, which Windows 10 may lack.' },
+];
+return { yes: true, wordmark, links, linksCs, linksFeatures, linksGuide, linksDownload, linksDownloadCs, linksPrivacy, footAbout, footAboutCs, footCols, footColsCs, footNote, footNoteCs,
+  heroFigure, heroPointsCs, heroActionsCs, sums, req, reqCs, notes, notesCs, netCols, netRows, decide };
+}
+}
+</script>
+</body>
+</html>

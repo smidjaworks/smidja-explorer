@@ -24,6 +24,7 @@ T = {
     "sfour": "var(--space-4, 16px)", "shead": "var(--space-heading, 16px)", "ctlxs": "var(--control-xs, 24px)",
     "tabmin": "var(--tab-min, 72px)", "tabmax": "var(--tab-max, 220px)", "colxs": "var(--column-xs, 160px)",
     "cut": "var(--opacity-cut, 0.45)", "mquick": "var(--motion-quick, 120ms ease-out)",
+    "mtext": "var(--measure-text, 680px)", "smax": "var(--site-max, 1200px)", "ssix": "var(--space-6, 24px)", "colmd": "var(--column-md, 320px)",
     "lraised": "var(--layer-raised, 1)", "ldrop": "var(--layer-drop, 4)", "lfloat": "var(--layer-float, 10)", "ltoast": "var(--layer-toast, 20)", "ldrag": "var(--layer-drag, 30)",
 }
 
@@ -261,7 +262,11 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-selbar{display:flex;align-items:center;gap:12px;height:44px;padding:0 8px 0 14px;border-radius:$rlg;background:$accent;color:$on;box-sizing:border-box}
 .ap-selbar__summary{font-weight:600;white-space:nowrap}
 .ap-selbar .ap-mono{opacity:.75}
-.ap-selbar__actions{display:flex;align-items:center;gap:6px;margin-left:auto}
+.ap-selbar__actions{display:flex;align-items:center;gap:6px;margin-left:auto;min-width:0}
+.ap-selbar__actions > *{flex:none}
+.ap-selbar__actions > [data-over]{display:none}
+.ap-selbar__more{display:inline-flex}
+.ap-selbar__more--idle{position:absolute;visibility:hidden;pointer-events:none}
 .ap-selbar .ap-btn{height:$ctlsm;padding:0 10px;background:transparent;color:$on;box-shadow:inset 0 0 0 1px $on}
 .ap-selbar .ap-btn--primary{background:$on;color:$accent;box-shadow:none}
 
@@ -570,6 +575,89 @@ button.ap-statusbar__seg:hover,.ap-statusbar__seg.is-hover{background:$chip}
 .ap-fact__value--danger{color:$danger;font-weight:600}
 .ap-fact__note{color:$mute}
 .ap-table--virtual .ap-table__group>.ap-heading--sticky{top:var(--row, 32px)}
+.ap-article{display:flex;flex-direction:column;gap:$ssix;max-width:$mtext;min-width:0}
+.ap-article__head{display:flex;flex-direction:column;gap:$stwo}
+.ap-article__kicker,.ap-feature__kicker{font-size:12px;line-height:16px;font-weight:600;color:$mute}
+.ap-article__title{margin:0;font-size:28px;line-height:34px;font-weight:600}
+.ap-article__lead{margin:0;font-size:15px;line-height:24px;color:$mute}
+.ap-article__meta{font-size:12px;line-height:16px;color:$mute}
+.ap-article__body{font-size:15px;line-height:24px;overflow-wrap:anywhere}
+.ap-article__body>:first-child{margin-top:0}
+.ap-article__body h2{margin:32px 0 $stwo;font-size:20px;line-height:28px;font-weight:600}
+.ap-article__body h3{margin:$ssix 0 $sone;font-size:15px;line-height:22px;font-weight:600}
+.ap-article__body p{margin:0 0 $sthree}
+.ap-article__body ul,.ap-article__body ol{margin:0 0 $sthree;padding-left:$ssix}
+.ap-article__body li+li{margin-top:$sone}
+.ap-article__body a{color:$text;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.ap-article__body code{padding:1px $sone;border-radius:$rsm;background:$raised;font-family:$mono;font-size:13px}
+.ap-article__body .ap-badge--key{vertical-align:1px}
+.ap-article__body>.ap-callout,.ap-article__body>.ap-figure,.ap-article__body>.ap-snippet,.ap-article__body>.ap-keys{margin:$sfour 0}
+.ap-article__end{padding-top:$sfour;border-top:1px solid $line}
+.ap-callout{display:flex;gap:$stwo;padding:$sthree;border-radius:$rmd;background:$raised;font-size:13px;line-height:20px}
+.ap-callout>.ap-icon{margin-top:2px}
+.ap-callout__text{display:flex;flex-direction:column;gap:$shalf;min-width:0}
+.ap-callout__label{font-weight:600}
+.ap-callout__title{font-weight:600}
+.ap-callout--caution>.ap-icon,.ap-callout--caution .ap-callout__label{color:$warn}
+.ap-callout__body>p{margin:0}
+.ap-figure{display:flex;flex-direction:column;gap:$stwo;margin:0;min-width:0}
+.ap-figure__frame{position:relative;overflow:hidden;border-radius:$rmd;background:$bg;box-shadow:0 0 0 1px $line}
+.ap-figure--plain .ap-figure__frame{box-shadow:none}
+.ap-figure__screen{pointer-events:none}
+.ap-figure__blank{width:100%;height:100%;min-height:120px}
+.ap-figure__mark{position:absolute;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:$pill;background:$accent;color:$on;box-shadow:0 0 0 2px $panel;font-family:$mono;font-size:12px;font-weight:500;z-index:$lraised}
+.ap-figure__caption{font-size:13px;line-height:20px;color:$mute}
+.ap-pagenav{display:grid;grid-template-columns:1fr 1fr;gap:$stwo}
+.ap-pagenav__link{display:flex;align-items:center;gap:$stwo;min-width:0;padding:$stwo $sthree;border:0;border-radius:$rmd;background:$raised;color:$text;font:inherit;text-align:left;cursor:pointer}
+.ap-pagenav__link:hover{background:$chip}
+.ap-pagenav__link--next{flex-direction:row-reverse;text-align:right}
+.ap-pagenav__words{display:flex;flex-direction:column;min-width:0}
+.ap-pagenav__label{font-size:12px;line-height:16px;color:$mute}
+.ap-pagenav__title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-wordmark{display:inline-flex;align-items:center;gap:$stwo;font-size:15px;line-height:22px;font-weight:600;white-space:nowrap}
+.ap-wordmark__mark{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:none}
+.ap-wordmark--lg{gap:$sthree;font-size:28px;line-height:34px}
+.ap-wordmark--lg .ap-wordmark__mark{width:40px;height:40px}
+.ap-wordmark.is-placeholder .ap-wordmark__mark{box-sizing:border-box;border:1.5px dashed $mute;border-radius:$rsm}
+.ap-wordmark.is-placeholder .ap-wordmark__name{text-decoration:underline dashed $mute;text-decoration-thickness:1.5px;text-underline-offset:4px}
+.ap-site-head{display:flex;flex-direction:column;background:$panel}
+.ap-site-head__bar{display:flex;align-items:center;gap:$ssix;width:100%;max-width:$smax;box-sizing:border-box;margin:0 auto;padding:$sthree $ssix}
+.ap-site-head__nav{display:flex;align-items:center;gap:$sone;flex:1;min-width:0}
+.ap-site-head__end{display:flex;align-items:center;gap:$stwo;margin-left:auto}
+.ap-site-head__link{display:inline-flex;align-items:center;height:$ctl;padding:0 10px;border-radius:$rsm;color:$text;text-decoration:none;white-space:nowrap}
+.ap-site-head__link:hover{background:$chip}
+.ap-site-head__link.is-current{background:$chip;font-weight:600}
+.ap-site-head--narrow .ap-site-head__bar{gap:$stwo;padding:$stwo $sthree}
+.ap-site-head--narrow .ap-site-head__nav{flex-direction:column;align-items:stretch;padding:0 $sthree $sthree}
+.ap-site-foot{display:flex;flex-direction:column;gap:$ssix;width:100%;max-width:$smax;box-sizing:border-box;margin:0 auto;padding:32px $ssix $ssix}
+.ap-site-foot__cols{display:grid;grid-template-columns:repeat(auto-fit, minmax($colxs, 1fr));gap:$ssix}
+.ap-site-foot__col{display:flex;flex-direction:column;gap:$stwo;min-width:0}
+.ap-site-foot__label{font-size:12px;line-height:16px;font-weight:600;color:$mute}
+.ap-site-foot__col ul{display:flex;flex-direction:column;gap:$sone;margin:0;padding:0;list-style:none}
+.ap-site-foot__col a{color:$text;text-decoration:none}
+.ap-site-foot__col a:hover{text-decoration:underline}
+.ap-site-foot__about{margin:0;color:$mute}
+.ap-site-foot__note{padding-top:$sfour;border-top:1px solid $line;color:$mute}
+.ap-feature{display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, $colmd), 1fr));align-items:center;gap:32px}
+.ap-feature--start .ap-feature__figure{order:-1}
+.ap-feature--stacked{grid-template-columns:1fr}
+.ap-feature--stacked .ap-feature__figure{order:0}
+.ap-feature__words{display:flex;flex-direction:column;gap:$sthree;min-width:0;max-width:$mtext}
+.ap-feature__title{margin:0;font-size:28px;line-height:34px;font-weight:600}
+.ap-feature--hero .ap-feature__title{font-size:40px;line-height:48px}
+.ap-feature__text{font-size:15px;line-height:24px;color:$mute}
+.ap-feature__text>p{margin:0}
+.ap-feature__points{display:flex;flex-direction:column;gap:$stwo;margin:0;padding:0;list-style:none;font-size:15px;line-height:24px}
+.ap-feature__points li{display:flex;gap:$stwo}
+.ap-feature__points .ap-icon{margin-top:4px}
+.ap-feature__actions{display:flex;flex-wrap:wrap;align-items:center;gap:$sthree;padding-top:$stwo}
+.ap-feature__figure{min-width:0}
+.ap-dlbutton{display:inline-flex;align-items:center;gap:$sthree;padding:10px 20px 10px 16px;border-radius:$rmd;background:$accent;color:$on;text-decoration:none;font-size:15px;line-height:22px}
+.ap-dlbutton:focus-visible{outline:0;box-shadow:$ring}
+.ap-dlbutton__words{display:flex;flex-direction:column}
+.ap-dlbutton__label{font-weight:600}
+.ap-dlbutton__detail{font-size:12px;line-height:16px;opacity:0.8}
+.ap-dlbutton--md{gap:$stwo;padding:6px 14px 6px 12px;font-size:13px;line-height:20px}
 """
 css = re.sub(r"\$([a-z]+)", lambda m: T[m.group(1)], CSS)
 assert "$" not in css and "</style" not in css
@@ -580,7 +668,7 @@ ICON_NAMES = ['search', 'close', 'folder', 'check', 'chevron-down', 'chevron-rig
               'pin', 'star', 'heart', 'heart-filled', 'bookmark', 'images', 'palette', 'brush', 'pencil', 'user', 'users', 'camera', 'film',
               'book', 'flag', 'box', 'home', 'download', 'cloud', 'sparkle', 'eye', 'layers',
               'rotate-left', 'rotate-right', 'flip-horizontal', 'flip-vertical', 'zoom-in', 'zoom-out', 'full-screen', 'exit-full-screen', 'alert', 'file',
-              'find-similar', 'mask', 'target', 'info', 'minimise', 'maximise', 'dimensions']
+              'find-similar', 'mask', 'target', 'info', 'minimise', 'maximise', 'dimensions', 'help', 'menu', 'external']
 PIN_ICONS = ['folder', 'star', 'heart', 'bookmark', 'pin', 'image', 'images', 'palette', 'brush', 'pencil', 'user', 'users',
              'camera', 'film', 'book', 'flag', 'tag', 'box', 'home', 'download', 'cloud', 'sparkle', 'eye', 'layers']
 assert all(n in ICON_NAMES for n in PIN_ICONS)
@@ -729,7 +817,7 @@ add("SidebarRow", "Navigation", 170, [
     ("pressed", "boolean", "Makes the row a toggle, such as a tag or a medium that filters the view: `aria-pressed`, drawn as `current` while `true`. Leave out for a place."),
     ("level", "number", "Depth in the folder tree: 0, 1, 2. Each level indents 16px."),
     ("alert", "boolean", "Show the count as something that needs attention."),
-    ("note", "string", "Short word at the right, such as `offline`."),
+    ("note", "string", "Short word at the right, such as `offline`; when the row is too narrow, it and the label are both cut short."),
     ("muted", "boolean", "For a place that cannot be opened now."),
     ("title", "string", "Tooltip, such as the full path."),
     ("tint", "'cool' | 'warm'", "Colour of the icon, for a pin the owner coloured: `thumb-cool` or `thumb-warm`. Default the text colour; a muted row stays `mute`."),
@@ -956,14 +1044,15 @@ add("SelectionBar", "Feedback", 150, [
     ("overflow", "number", "For a still board: how many buttons before the last are drawn moved into More. The app measures."),
     ("moreOpen", "boolean", "For a still board: More's menu drawn open."),
     ("children", "ReactNode", "Buttons for what can be done with the selection; the last (Clear) always stays."),
-], """h('div',{style:{width:640}},h(A.SelectionBar,{summary:'3 selected',detail:'7.9 MB'},h(A.Button,{size:'sm'},'Add tags'),h(A.Button,{size:'sm'},'Move to'),h(A.Button,{size:'sm'},'Delete'),h(A.Button,{size:'sm',variant:'plain',icon:'close',iconOnly:true,'aria-label':'Clear selection'})))""",
-    "A bar that appears at the bottom of the grid while items are selected.",
-    ["`accent` fill with `on-accent` text. Buttons inside are outlined.",
-     "It replaces nothing: the grid stays usable above it. Esc clears the selection and hides the bar.",
-     "**When the buttons do not fit** (board 119): those that do not fit move, in their order from the end, into a More button (`moreLabel`) at the bar's end, after Clear; the last button, Clear, always stays in the bar. The room is measured (a ResizeObserver on the bar, and again when a button's words change); a button moved keeps its words, its greyed state and its reason, as a line of More's menu, which the keys open (Down) and walk as every Menu. The bar never wraps and never scrolls.",
-     "It sits at the foot of whatever holds the picked items: the browse grid, a list of files (Missing), a Table that picks several (the Queue's failed and processed files, board 108), a group's copies on Duplicates (board 107). One bar for one list; a screen with two lists shows the bar of the one picked in.",
-     "Where an item has buttons of its own (a copy's card on Duplicates), the bar shows from two picked, so it never repeats the card's own buttons; elsewhere from one.",
-     "The summary counts the picked against the list when the list is short or a filter applies (`3 of 37 picked`); the buttons say what they act on with the count (`Try these 3 again`). A button that cannot act on the picked stays, greyed, its reason as its tooltip; Clear comes last, `primary`."])
+], """col(h('div',{style:{width:640}},h(A.SelectionBar,{summary:'3 of 37 selected',detail:'7.9 MB'},h(A.Button,{size:'sm'},'Find images like these'),h(A.Button,{size:'sm'},'Tags'),h(A.Button,{size:'sm'},'Add to favourites'),h(A.Button,{size:'sm'},'Copy path'),h(A.Button,{size:'sm',variant:'primary'},'Clear'))),h('div',{style:{width:520}},h(A.SelectionBar,{summary:'3 of 37 selected',moreLabel:'More',overflow:3},h(A.Button,{size:'sm'},'Find images like these'),h(A.Button,{size:'sm'},'Tags'),h(A.Button,{size:'sm'},'Add to favourites'),h(A.Button,{size:'sm'},'Make a sequence of 3'),h(A.Button,{size:'sm'},'Write metadata files…'),h(A.Button,{size:'sm'},'Copy path'),h(A.Button,{size:'sm',variant:'primary'},'Clear'))))""",
+    'A bar that appears at the bottom of the grid while items are selected.',
+    ['`accent` fill with `on-accent` text. Buttons inside are outlined.',
+     'It replaces nothing: the grid stays usable above it. Esc clears the selection and hides the bar.',
+     "It sits at the foot of whatever holds the picked items: the browse grid, Find similar's and Palette like's results and a look-alike group's files (board 112), a list of files (Missing), a Table that picks several (the Queue's failed and processed files, board 108; Descriptions), a group's copies on Duplicates (board 107). One bar for one list; a screen with two lists shows the bar of the one picked in.",
+     "**When it shows** (board 113, D1): where a click on an item also shows it beside the list (a Table's row and its details, a copy's card on Duplicates), the arrows choose the item alone and the bar shows from two picked, so it never repeats the item's own buttons; in a grid of files the arrows move only the cursor and the bar shows from one.",
+     "**Files picked get one bar** (board 112): Show in Explorer for one, Find similar (Find images like these on several; only with images among the files, greyed with its reason while it cannot run, as the menu's line), Tags, Add to favourites, Add to a collection, Make a sequence of N in the browse grid from two files (board 117; the results of Find similar, Palette like and a look-alike group leave it out: they span folders, ranked by likeness), Suggest tags while an image similarity model is in use, Describe now while a description model is in use, Write metadata files…, Copy path, then the screen's own buttons (the look-alikes' Take these N out of the group), then Clear: the same buttons, order and words on every screen of files. Tags or names picked keep a panel beside their Table instead, with the bar's words.",
+     "**The summary** (board 113, D8): `N of total selected` on every bar and panel, with the list's noun where it has one (`3 of 6 copies selected`); Review's ticks keep `ticked`. The buttons say what they act on with the count (`Try these 3 again`). A button that cannot act on the picked stays, greyed, its reason as its tooltip; Clear comes last, `sm`, `primary`. The exception is a panel beside a Table that picks tags or names (the tag manager's Merge, Review's new names' Create): its own action stays the primary button and Clear is quiet, still last.",
+     "**When the buttons do not fit** (board 119): those that do not fit move, in their order from the end, into a More button (`moreLabel`) at the bar's end, after Clear; the last button, Clear, always stays in the bar. The room is measured (a ResizeObserver on the bar, and again when a button's words change); a button moved keeps its words, its greyed state and its reason, as a line of More's menu, which the keys open (Down) and walk as every Menu. The bar never wraps and never scrolls."])
 
 add("PropertyList", "Content", 200, [
     ("items", "{label, value, mono?, clamp?}[]", "The rows. `mono` sets the value in mono type, for paths and raw text; `clamp` shows at most that many lines, then a button."),
@@ -1051,7 +1140,7 @@ add("Heading", "Content", 420, [
     "One heading, four levels: the title of a page, of a panel, of a group in a sidebar, of a group of items. Any level can fold.",
     ["Level 1 is the one title of a tab's page, such as a section of Settings: 20/28, 600.",
      "Level 2 is what a panel shows (a group of duplicates, a batch, a tag): the `title` type, with a few words in `mute` and a count beside it, and one or two lines under it. One per panel, at its top.",
-     "Level 3 is the label over a group of a sidebar or a panel: the `label` type in `mute`, sentence case, no letter spacing. The raw `section-label` spans are gone.",
+     "Level 3 is the label over a group of a sidebar or a panel: the `label` type in `mute`, sentence case, no letter spacing. The raw `section-label` spans are gone. It stays on one line: a title longer than the sidebar is cut with an ellipsis, so its count and its control at the right stay beside it.",
      "Round 4: `flush` takes the level 3 label's padding away, for a group inside a panel, a card or a box of facts, where its words line up with what is under them. In a sidebar it keeps the padding. A screen never takes the padding away in its own stylesheet.",
      "A level 3 heading after something in a page or a panel stands `space-heading` (16px) below it; in a sidebar section (Disclosure level 3) `space-2`; at the top of a Card none. A screen never adds its own margin or padding to a heading (board 101).",
      "Level 4 is the header over a group of items in a grid or a list: the strong body weight, a count Badge, the `line` divider under it; `sticky` keeps it at the top while its group scrolls, `onClick` makes it a button.",
@@ -1233,7 +1322,7 @@ add("JobCard", "Feedback", 420, [
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:560}},h(A.JobCard,{name:'Thumbnails and embedded metadata',state:'working',status:'Working',count:'380 of 2,410',value:380,max:2410,now:'Files found in D:\\\\Refs\\\\Armor; what is on screen comes first',actions:[{label:'Pause',icon:'pause',pressed:false,title:'Keeps new work of this kind from starting until you resume it'},{label:'9 failed',variant:'danger'}]}),h(A.JobCard,{name:'Tags with PixAI tagger v0.9',detail:'Tags',state:'held',status:'Held: another program is using the graphics card',reason:'since 12:31',count:'31,960 of 150,000',value:31960,max:150000,actions:[{label:'Run now'}]}),h(A.JobCard,{name:'Look-alike groups',state:'paused',status:'Paused by you',reason:'since 09:40',count:'Last finished 08:55',actions:[{label:'Resume',icon:'play',pressed:true,title:'Lets this kind of work start again'}]}),h(A.JobCard,{name:'Thumbnails and embedded metadata',state:'idle',status:'Up to date',count:'Last finished 09:20',actions:[{label:'Pause',icon:'pause',pressed:false,title:'Keeps new work of this kind from starting until you resume it'}]}),h(A.JobCard,{name:'Search index',state:'failed',status:'Stopped: library.db cannot be written',actions:[{label:'Try again'}]},'The drive of the data folder is full. Browsing still works.'),h(A.JobCard,{name:'Library check',state:'idle',status:'Passed',count:'Last finished 09:13'}))""",
     "One kind of background work on the Queue: what it is, its state as a Status, how far, what it does now, and its own buttons.",
     ["A `raised` card, `radius-md`, like a DownloadRow: the name in the strong body weight, a few words in `mute` beside it, the buttons at the right.",
-     "Under the name the state as a Status: `ok` working, `idle` waiting or up to date, `warn` held by the machine, `warn` with the pause icon when paused by the owner, `danger` with the alert icon when it failed. The Status's detail says since or until when; the count sits at the right in count type.",
+     "Under the name the state as a Status: `ok` working, `idle` waiting or up to date, `warn` held by the machine, `warn` with the pause icon when paused by the owner, `danger` with the alert icon when it failed. The Status's detail says since or until when; the count sits at the right in count type, and a long one wraps there rather than past the card.",
      "A bar while there is a total and the work is not idle or failed: `accent` while it works, `warn` while it waits, is held or is paused.",
      "Paused by the owner and failed stand out with a 3px bar at the left, `warn` or `danger`; the words still say why.",
      "At most three small buttons, the card's own: the pause toggle or Run now, the failed count, Open. The Queue's one primary button is in its summary; a card's button is primary only while it is the one thing to do.",
@@ -1473,6 +1562,136 @@ add("Snippet", "Content", 260, [
      "The text is the screen's and is copied exactly as shown; the snippet never shortens it. Several snippets for several programs stand one under the other, each with its label.",
      "Never for anything secret: a key or a password is never shown to be copied."])
 
+# The guide and the site (boards 138 to 145)
+add("Article", "Content", 560, [
+    ("title", "string", "The article's title, in the `display` style (28/34)."),
+    ("kicker", "string", "Over the title in `label` type: where the article sits, such as the guide's section (`Sequences`)."),
+    ("lead", "string", "One or two sentences under the title, in `reading` type in `mute`: what the article lets you do."),
+    ("meta", "string", "A line of facts under the lead in `count` size: the version it was written for, how long it takes."),
+    ("children", "ReactNode", "The body, as plain markup: `h2`, `h3`, `p`, `ul`, `ol`, `a`, `code`, key Badges, and Callout, Figure, Snippet and KeyHints between the paragraphs."),
+    ("end", "ReactNode", "Under the body, over a hairline: the PageNav, a Was this page useful line, the date."),
+    ("aria-label", "string", "Names the article when its title does not say enough."),
+], """h('div',{style:{maxWidth:680}},h(A.Article,{kicker:'Sequences',title:'Finding sequences',lead:'The app finds pictures that are the steps of one drawing. You confirm the ones that are, and step through them in the viewer.',meta:'For version 0.9 · 4 minutes'},h('h2',null,'Answer a suggestion'),h('p',null,'Open ',h('strong',null,'This might be a sequence'),' under To sort out in the sidebar. Press ',h(A.Badge,{variant:'key'},'A'),' to confirm or ',h(A.Badge,{variant:'key'},'R'),' if it is not one.'),h(A.Callout,{tone:'tip',label:'Tip'},'Up and Down step through a sequence in the viewer; Left and Right still go through the folder.'),h('ol',null,h('li',null,'Choose a sequence in the list.'),h('li',null,'Check its steps on the right.'),h('li',null,'Confirm it, or say it is not one.'))))""",
+    "A long text to read: an article of the guide, in the app and on the web, and the site's pages of words.",
+    ["Its head is the kicker (where it sits, `label` type), the title (`display`, 28/34), the lead (`reading`, 15/24, `mute`) and a line of facts; `space-2` between them, `space-6` to the body.",
+     "The body is `reading` type (15/24) at the `measure-text` width (680px), never wider, whatever the room: a long line is hard to follow. The screen places the article; the article sets its own width.",
+     "Inside the body the screen writes plain markup and the article types it: `h2` (`heading`, 20/28, 32px above), `h3` (`title`, 24px above), paragraphs and lists `space-3` apart, links underlined in `text` (never a colour), `code` in mono on `raised`. A key is a key Badge, inline; several keys are KeyHints.",
+     "Between paragraphs: Callout, Figure, Snippet and KeyHints, `space-4` above and below. Never a Card or a Banner in an article: a Callout is the box beside the text.",
+     "Steps are an ordered list, one action each, in the order they are done. Names on screen are written as the screen writes them, in bold.",
+     "In the app and on the web it is the same article: the guide's text is one source, drawn by this component in both (boards 139 and 144)."])
+
+add("Callout", "Content", 230, [
+    ("tone", "'note' | 'tip' | 'caution'", "`note` (the info icon): something worth knowing. `tip` (sparkle): a quicker way. `caution` (alert, the icon and the word in `warn`): something that cannot be undone or costs a lot. Default `note`."),
+    ("label", "string", "The kind in a word, first, in 600: `Note`, `Tip`, `Caution` (the screen's text, so it translates)."),
+    ("title", "string", "A few words after the label, in 600, when the box says one thing with a name."),
+    ("children", "ReactNode", "One to three sentences."),
+], """col(h('div',{style:{maxWidth:560}},h(A.Callout,{tone:'note',label:'Note'},'Sequences are found only in library folders, and only among pictures in one folder.')),h('div',{style:{maxWidth:560}},h(A.Callout,{tone:'tip',label:'Tip'},'Press Enter on a sequence to see it as a film, one step at a time.')),h('div',{style:{maxWidth:560}},h(A.Callout,{tone:'caution',label:'Caution',title:'Not a sequence is remembered'},'The pictures are never suggested together again. Undo takes the answer back.')))""",
+    "A box beside the text of an article: a note, a tip or a caution.",
+    ["`raised` fill, `radius-md`, `space-3` padding, the icon then the words `space-2` after it, `body` type (13/20) so it reads as an aside to the article's 15/24.",
+     "The kind is said in a word (`label`) as well as by the icon: never colour or icon alone. Only `caution` takes a colour: its icon and word in `warn`.",
+     "At most one in a short article and never two in a row; a callout that grows past three sentences is a section of its own.",
+     "Only in an Article. A screen's message is a Banner, an InlineError or a Toast, never a Callout."])
+
+add("Figure", "Content", 360, [
+    ("children", "ReactNode", "The screen shown: the board's own components laid out as the screen, shown at `zoom`; in the built guide an image of the app."),
+    ("zoom", "number", "How small the screen inside is drawn, such as `0.5` for a 1440px screen in a 720px frame."),
+    ("ratio", "string", "The frame's aspect ratio, `16 / 10` for a window; what does not fit is cut at the frame."),
+    ("tone", "string", "The placeholder's fill while there is no screen (`var(--thumb-cool)`)."),
+    ("marks", "{n?, x, y}[]", "Numbered marks over the screen, `x` and `y` in percent of the frame; numbered 1, 2, 3 in order unless `n` is given. The caption or the text says what each number is."),
+    ("frame", "'window' | 'plain'", "`window` (default): a 1px `line` edge on the `bg` ground, as the app's window. `plain`: no edge, for a picture that is not a screen."),
+    ("caption", "string", "Under the frame in `mute`: what to look at."),
+    ("alt", "string", "What the picture shows, for a screen reader."),
+], """h('div',{style:{width:520}},h(A.Figure,{ratio:'16 / 10',caption:'1 The suggestions, the surest first. 2 The steps of the one chosen. 3 The answers.',alt:'The Sequences tab',marks:[{x:22,y:40},{x:66,y:38},{x:80,y:88}]},h('div',{style:{width:1040,height:650,background:'var(--bg)',padding:8,boxSizing:'border-box',display:'flex',gap:8}},h('div',{style:{flex:'0 0 320px',background:'var(--panel)',borderRadius:10}}),h('div',{style:{flex:1,background:'var(--panel)',borderRadius:10}}))))""",
+    "A picture of the app in an article or on the site: the screen in a frame, numbered marks over it and a caption under it.",
+    ["The frame is `radius-md` with a 1px `line` edge on the `bg` ground, so a white panel of the screen still reads against a white page.",
+     "Marks are `accent` discs with the number in mono `on-accent`, ringed with `panel` so they stand on any screen. At most five; the caption or the text after it says each number in order.",
+     "A screenshot shows the scratch library, never the owner's files, in the language of the article (docs/guide/style.md). On a board the screen is the design system's own components, shown at `zoom`.",
+     "The caption says what to look at, not what the picture is: `The steps of the sequence chosen`, not `Screenshot of the Sequences tab`."])
+
+add("PageNav", "Navigation", 110, [
+    ("prev", "{label, title}", "The article before: its word (`Previous`) over its title. Leave out on the first."),
+    ("next", "{label, title}", "The article after, at the right. Leave out on the last."),
+    ("onPrev", "() => void", ""),
+    ("onNext", "() => void", ""),
+    ("aria-label", "string", "Names the navigation: `Other articles`."),
+], """h('div',{style:{maxWidth:680}},h(A.PageNav,{'aria-label':'Other articles',prev:{label:'Previous',title:'Look-alike groups'},next:{label:'Next',title:'Descriptions and models'}}))""",
+    "The foot of an article: the one before and the one after.",
+    ["Two raised boxes side by side, each half the width: the chevron, then the word in `label` size `mute` over the title in 600. Hover is `chip`.",
+     "The order is the guide's contents; the first has no Previous, the last no Next, and the other keeps its half.",
+     "Keys: in the guide tab Alt+Left and Alt+Right go back and forward through what you read; the PageNav is a press, not a key (board 139)."])
+
+add("Wordmark", "Content", 120, [
+    ("name", "string", "The product's name. Until it is chosen, `App name`."),
+    ("mark", "ReactNode", "The icon beside the name, 24px (40px at `lg`)."),
+    ("placeholder", "boolean", "The name and the icon are not chosen: the mark is a dashed empty square and the name has a dashed underline, so nobody takes it for the brand."),
+    ("size", "'sm' | 'lg'", "`sm` (default): `title` type, in the site's bar and the guide's head. `lg`: `display` type, the home page and About."),
+    ("title", "string", "Tooltip."),
+], """col(h(A.Wordmark,{placeholder:true,name:'App name'}),h(A.Wordmark,{placeholder:true,name:'App name',size:'lg'}))""",
+    "The app's name and mark, wherever the product names itself: the site's bar and foot, the guide's head, About.",
+    ["Every place the name lands is this component, so choosing the name and icon is one change (the owner has not chosen them yet).",
+     "`placeholder`: a dashed `mute` square for the mark and a dashed underline under the name. Never a made-up logo or name in a design.",
+     "The name is in `text`, 600; the mark is the app icon in its own colours, the one place the chrome shows a colour that is not an image's."])
+
+add("SiteHeader", "Navigation", 170, [
+    ("wordmark", "ReactNode", "A Wordmark, at the left; it links to the home page."),
+    ("links", "{label, href?, current?}[]", "The site's pages: Features, Guide, Download, Privacy. The page you are on is `current`: a `chip` fill and 600, and `aria-current`."),
+    ("navLabel", "string", "Names the pages' list."),
+    ("languageLabel", "string", "The other language in its own words (`Čeština` on an English page, `English` on a Czech one); a link to the same page in it."),
+    ("languageHref", "string", ""),
+    ("languageLang", "string", "The other language's code, for the link's `lang`."),
+    ("downloadLabel", "string", "The one primary button, `Download`, at the right; left out on the download page itself."),
+    ("onDownload", "() => void", ""),
+    ("narrow", "boolean", "Below the `narrow` breakpoint: the pages fold into a menu button at the right, opened under the bar; Download moves into the page."),
+    ("open", "boolean", "The narrow menu open, for a still board; leave out to let it keep its own."),
+    ("onToggle", "(open: boolean) => void", ""),
+    ("menuLabel", "string", "Names the menu button: `Pages`."),
+], """col(h('div',{style:{width:900,background:'var(--bg)'}},h(A.SiteHeader,{wordmark:h(A.Wordmark,{placeholder:true}),navLabel:'Pages',links:[{label:'Features'},{label:'Guide',current:true},{label:'Download'},{label:'Privacy'}],languageLabel:'Čeština',languageLang:'cs',downloadLabel:'Download'})),h('div',{style:{width:360,background:'var(--bg)'}},h(A.SiteHeader,{narrow:true,open:true,menuLabel:'Pages',wordmark:h(A.Wordmark,{placeholder:true}),navLabel:'Pages',links:[{label:'Features'},{label:'Guide',current:true},{label:'Download'},{label:'Privacy'}],languageLabel:'Čeština',languageLang:'cs'})))""",
+    "The site's top bar: the wordmark, the pages, the other language, Download.",
+    ["A `panel` bar on the `bg` page, its content at most `site-max` (1200px) wide, centred; `space-3` by `space-6` padding.",
+     "The pages are plain links 32px tall; the current one `chip` and 600, as the app marks the current item. One primary button, Download.",
+     "The other language is one link in its own words, to the same page in that language; never a flag.",
+     "Narrow (under 640px): the wordmark, the language and a menu button; the pages open under the bar as a column. Download is the page's own DownloadButton there."])
+
+add("SiteFooter", "Navigation", 220, [
+    ("wordmark", "ReactNode", "A Wordmark, over a line about the app."),
+    ("about", "string", "One sentence under the wordmark."),
+    ("columns", "{title, links: string[]}[]", "Columns of links under their labels: Product, Guide, Project."),
+    ("note", "ReactNode", "The last line over a hairline: the licence, the source, the language."),
+], """h('div',{style:{width:900,background:'var(--bg)'}},h(A.SiteFooter,{wordmark:h(A.Wordmark,{placeholder:true}),about:'A reference library for artists, on your own computer.',columns:[{title:'Product',links:['Features','Download','Release notes','System requirements']},{title:'Guide',links:['First start','Searching','Tags and review','Keyboard']},{title:'Project',links:['Privacy','Licences','Source code']}],note:'Free software under the MIT licence. Nothing you keep in the app leaves your computer.'}))""",
+    "The site's foot: the wordmark, columns of links and one last line.",
+    ["On the `bg` ground, no panel: the page ends quietly. Columns at least `column-xs` wide, as many as fit, so a narrow page needs no rule of its own.",
+     "Labels in `label` type; links in `text`, underlined on hover only.",
+     "The last line over a 1px `line` hairline in `mute`: the licence and what the app keeps to itself."])
+
+add("FeatureBlock", "Content", 380, [
+    ("title", "string", "What the feature lets you do, in the `display` style (28/34); `hero` 40/48."),
+    ("kicker", "string", "Over the title in `label` type: the feature's name when the title is a sentence."),
+    ("children", "ReactNode", "One or two sentences in `reading` type, `mute`."),
+    ("points", "string[]", "Up to four short points, each with the check icon."),
+    ("figure", "ReactNode", "A Figure of the app doing it."),
+    ("side", "'start' | 'end'", "Where the figure sits; the site alternates them down a page. Default `end`."),
+    ("level", "'section' | 'hero'", "`hero`: the first block of the home page, the title `h1` in `hero` type and `actions` under the points."),
+    ("actions", "ReactNode", "Hero only: the DownloadButton and one plain link."),
+    ("stacked", "boolean", "The figure under the words whatever the width: a narrow board, or a block in one column."),
+], """h('div',{style:{width:900}},h(A.FeatureBlock,{kicker:'Sequences',title:'See how a drawing was made',points:['Found from names, post pages and likeness','Only the ones the app is almost sure of','Step through them in the viewer'],figure:h(A.Figure,{ratio:'4 / 3',tone:'var(--thumb-warm)',alt:'A sequence of four steps'})},'The app finds the sketch, lines, colour and final of one drawing among your pictures.'))""",
+    "One feature on the site: a few words and their points beside a Figure.",
+    ["Two columns, at least `column-md` each, 32px apart, centred on each other; where both do not fit the figure goes under the words, so a narrow page needs no rule of its own.",
+     "The words: the kicker, the title (`display`), one or two sentences (`reading`, `mute`), up to four points with the check icon. At most `measure-text` wide.",
+     "Down a page the figure changes side from block to block; `side` says which. The hero (`level` hero) is the home page's first block only, with the DownloadButton.",
+     "A feature claims only what the app does today; something planned is not on the site."])
+
+add("DownloadButton", "Actions", 110, [
+    ("label", "string", "What you get: `Download for Windows`."),
+    ("detail", "string", "Under it, smaller: the version, the kind of file and its size (`Version 0.9 · installer · 41 MB`)."),
+    ("href", "string", "The file's address."),
+    ("size", "'lg' | 'md'", "`lg` (default): the hero and the download page. `md`: in a release's notes."),
+    ("onClick", "() => void", ""),
+], """row(h(A.DownloadButton,{label:'Download for Windows',detail:'Version 0.9 · installer · 41 MB'}),h(A.DownloadButton,{size:'md',label:'Download',detail:'Portable zip · 40 MB'}))""",
+    "The one way to download the app: what it is over its version and size.",
+    ["The `accent` fill and `on-accent` words, `radius-md`, the download icon at 20px: the site's one primary action, as a primary Button is a view's.",
+     "Two lines: the label in 600, the detail under it in `count` size. The detail always says the version and the size, so nobody downloads blind.",
+     "One per page at `lg`; the portable zip and older versions are `md` or plain links beside it."])
+
 # Toggle is replaced by Switch and Checkbox
 shutil.rmtree(os.path.join(comp, "Toggle"), ignore_errors=True)
 
@@ -1538,14 +1757,14 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Fifty-three coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Sixty-two coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
-| Actions | Button, SegmentedControl, Switch, Checkbox |
+| Actions | Button, SegmentedControl, Switch, Checkbox, DownloadButton |
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
-| Navigation | Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton |
-| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, StatusBar, Progress, Icon |
+| Navigation | Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton, PageNav, SiteHeader, SiteFooter |
+| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, StatusBar, Progress, Icon, Article, Callout, Figure, Wordmark, FeatureBlock |
 | Feedback | SelectionBar, Banner, InlineError, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DragHint, DownloadRow, JobCard |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.
@@ -1563,7 +1782,7 @@ Rules that hold across all of them:
 - Motion is a token, and rare: `motion-quick` (120 ms, ease-out) fades a picture in once it has loaded (GridTile), and nothing else moves; with reduced motion it is 0. A read shows that it waits only past `wait-slow` (150 ms): before, nothing; after, the old content stays until the new replaces it, or a first read draws its rows' places (Table `loading`). Never an empty state before the first answer (board 110).
 - A drop is one look, DropTarget: the dashed outline in `text`; what it does is said by the pointer, DragHint.
 - An action handed to a component is a UiAction, `{label, onClick, variant?, icon?, pressed?, title?}` (Toast, JobCard); a component with one button takes `action` and `onAction`. `onMenu` is a menu button's press (Chip's chevron); `onContextMenu` is a right click or the menu key (Table, ListRow, SidebarRow, Chip).
-- One pattern, one component: one Heading (four levels, one fold), one Status, one StatusBar for the window's last line, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget and one DragHint, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side. A view never draws its own copy.
+- One pattern, one component: one Heading (four levels, one fold), one Status, one StatusBar for the window's last line, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget and one DragHint, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side, one Article for a long text to read (the guide, the site's pages), one Callout for a note beside it, one Figure for a picture of the app, one Wordmark wherever the product names itself, one DownloadButton. A view never draws its own copy.
 - Values are tokens: a screen's stylesheet places components (flex, grid, its columns from the `column-*` and `measure` tokens) and never restyles them; a look a screen needs is a prop or a variant here first (board 101).
 
 """
