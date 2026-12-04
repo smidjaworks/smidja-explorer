@@ -10,7 +10,7 @@ import { stepByKey } from "../tilesize";
 import { openModals } from "../ui/Dialog";
 import { useTakeFocus } from "../ui/focus";
 import { useWindowKey } from "../ui/windowKey";
-import { looking } from "../viewer";
+import { covering } from "../viewer";
 
 /**
  * A question is asked: a dialog other than the keyboard help is on the
@@ -81,7 +81,7 @@ export function toolKeys({ close, act, tiles = false, inField }: ToolKeys): (eve
  * window's keys with `onKey` while it is mounted; the focus goes back after.
  * `opened` runs once, after the focus moves. While the look-only viewer
  * lies over a screen (board 57) the keys are the viewer's: only the one
- * that says `over` hears them.
+ * that says `over` hears them; the same while a sequence's film does.
  */
 export function useTakesKeys(
   onKey: (event: KeyboardEvent) => void,
@@ -90,7 +90,7 @@ export function useTakesKeys(
 ): RefObject<HTMLDivElement | null> {
   const root = useTakeFocus<HTMLDivElement>();
   useWindowKey((event) => {
-    if (over || !looking()) onKey(event);
+    if (over || !covering()) onKey(event);
   });
   useEffect(() => {
     opened?.();
