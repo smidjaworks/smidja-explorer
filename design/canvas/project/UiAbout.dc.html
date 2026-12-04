@@ -25,16 +25,30 @@ a{color:inherit}
 <x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause" style="margin-left: auto; align-self: center; display: flex">Tagging 31,960 of 148,212</x-import>
 </div>
 <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: -8px">
-<div style="flex: 1 1 228px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
-<div class="cap" style="padding: 4px 10px">Settings</div>
+<div style="flex: 1 1 228px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Library" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Folders" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Data and thumbnails" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Files" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Tags" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Sidebar" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Viewer" style="display: block"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Models and work" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Models" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Background work" style="display: block"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Data" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Data and thumbnails" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Storage" style="display: block"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="App" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Appearance" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Language" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Privacy" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Assistants (MCP)" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Keyboard" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="About and diagnostics" current="{{yes}}" style="display: block"></x-import>
+</div>
 </div>
 <div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 20px 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="About and diagnostics" style="display: block"></x-import><span style="margin-left: auto; display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Copy details</x-import><x-import component-from-global-scope="AtelierPaper.Button">Open the log folder</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet">What the library takes on disk</x-import></span></div>

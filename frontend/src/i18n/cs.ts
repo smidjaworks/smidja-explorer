@@ -799,7 +799,7 @@ export const cs = defineLanguage({
   "dupes.keys.label": "Klávesy",
   "dupes.keys.choose": "Zvolit kopii",
   "dupes.keys.run": "Vybrat rozsah",
-  "dupes.keys.all": "Vybrat všechny kopie",
+  "dupes.keys.all": "Vybrat vše",
   "dupes.keys.none": "Zrušit výběr",
   "dupes.keys.keep": "Ponechat vybrané",
   "dupes.keys.bin": "Vybrané do koše",

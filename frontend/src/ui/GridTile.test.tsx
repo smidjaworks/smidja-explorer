@@ -235,6 +235,17 @@ describe("GridTile", () => {
     });
   });
 
+  describe("suggested", () => {
+    it("marks a tile only suggested, and leaves its state as it is", () => {
+      const { container, rerender } = render(<GridTile src="a.jpg" state="selected" suggested />);
+      const tile = (): HTMLElement | null => container.querySelector(".ap-tile");
+      expect(tile()?.className).toContain("ap-tile--suggested");
+      expect(tile()?.className).toContain("ap-tile--selected");
+      rerender(<GridTile src="a.jpg" />);
+      expect(tile()?.className).not.toContain("ap-tile--suggested");
+    });
+  });
+
   describe("turn", () => {
     it("draws a half turn turned and a quarter turn fitted to its box", () => {
       const { container, rerender } = render(<GridTile src="a.jpg" turn={180} />);

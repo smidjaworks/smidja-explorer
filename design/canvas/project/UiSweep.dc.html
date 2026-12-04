@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="The final sweep's findings; the boards are fixed in this round, the code follows, one branch per finding" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The final sweep's findings, each on its system component: agreed with the owner and built 2026-12-02 on fix/sweep, the Table on chore/table-leftovers" style="display: flex">Agreed and built</x-import></div>
 
 <div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="The findings, the component each moves to, the code to change" count="6" style="display: block">One pattern, one component: each finding is a view drawing its own copy of something the design system has.</x-import>
@@ -83,7 +83,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Boards moved off SectionLabel, GroupHeader and StatusPill" count="38" style="display: block"></x-import>
 <span style="color: var(--mute)">The plan said 39; on 2026-12-02 38 boards used them, all moved. The list, by board:</span>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Boards moved off the aliases" columns="{{bCols}}" rows="{{boards}}" style="display: flex"></x-import>
-<span style="color: var(--mute)">Boards 8 and 51 moved after the others, with the aliases' removal. Exploration's board 6 Atelier: browser moved too.</span>
+<span style="color: var(--mute)">Boards 8 and 51 moved after the others, with the aliases' removal. Exploration's board E6a Atelier: browser moved too.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Titles drawn by hand, now Heading" style="display: block"></x-import>
@@ -140,14 +140,14 @@ const boards = [
   b('45', 'Settings: the models folder', 'StatusPill 3'), b('46', 'The GPU pack and its licences', 'StatusPill 1'), b('47', 'Comparing the taggers', 'GroupHeader 2, StatusPill 2'),
   b('48', 'The photo tagger\'s rule', 'SectionLabel 3, StatusPill 1'), b('49', 'Tag manager: new tags and the two ways to join names', 'SectionLabel 2'), b('50', 'Sorting and finding in every list', 'GroupHeader 4, SectionLabel 2'),
   b('52', 'All batches', 'GroupHeader 1'), b('53', 'Tags in this view: suggested too', 'GroupHeader 2, SectionLabel 3'), b('54', 'Import from a folder', 'StatusPill 1'),
-  b('55', 'Copy files from subfolders', 'StatusPill 1'), b('', 'Components', 'StatusPill 3'), b('6', 'Atelier: browser (Exploration)', 'StatusPill 1'),
+  b('55', 'Copy files from subfolders', 'StatusPill 1'), b('', 'Components', 'StatusPill 3'), b('E6a', 'Atelier: browser (Exploration)', 'StatusPill 1'),
   b('8', 'States', 'StatusPill 8'), b('51', 'Duplicates: one copy at a time', 'GroupHeader 2'),
 ];
 const questions = [
   { n: 'Q1', text: 'Panel and bar titles at level 2 (15px), card labels at level 3, as drawn? Recommended: yes; level 2 is what the boards drew all along, and the code\'s 13px was the odd one.' },
   { n: 'Q2', text: 'Dialog takes a width for the keyboard help (drawn), rather than a separate wide component? Recommended: the width; one Dialog.' },
   { n: 'Q3', text: 'Remove SectionLabel, GroupHeader and StatusPill from the design system once boards 8 and 51 are off them (42 components become 39)? Recommended: yes, in the round after this one.' },
-  { n: 'Q4', text: 'Build: one branch per finding, as phase 4c planned, findings 1 to 5 after the Table. Agreed?' },
+  { n: 'Q4', text: 'Build: one branch per finding, as phase 4c planned, findings 1 to 5 after the Table. Agreed and built.' },
 ];
 return { yes: true, cols, rows, programs, rnCols, rnHead, rnA, rnB, bCols, boards, questions };
 }

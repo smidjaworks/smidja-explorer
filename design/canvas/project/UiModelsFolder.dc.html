@@ -24,8 +24,8 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok">Up to date</x-import>
 </div>
 <div style="flex: 1; display: flex; gap: 8px">
-<div style="flex: 0 0 228px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
-<sc-for list="{{side}}" as="s" hint-placeholder-count="10"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{s.label}}" current="{{s.current}}" style="display: block"></x-import></sc-for>
+<div style="flex: 0 0 228px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{rail}}" as="g" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" style="display: block"></x-import><sc-for list="{{g.rows}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" current="{{r.current}}" style="display: block"></x-import></sc-for></div></sc-for>
 </div>
 <div style="flex: 1; min-width: 0; box-sizing: border-box; padding: 20px 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Models">The models and the GPU pack are downloaded into one folder, next to the app unless you choose another. Gigabytes go where you put them; your tags stay in the data folder.</x-import>
@@ -117,7 +117,8 @@ body{margin:0}
 class Component extends DCLogic {
 renderVals() {
 const tabs = ['References', 'Models', 'Settings'];
-const side = ['Folders', 'Files', 'Data and thumbnails', 'Models', 'Background work', 'Appearance', 'Privacy', 'Keyboard', 'About and diagnostics'].map((label) => ({ label, current: label === 'Models' }));
+// The section list as built: board 98's four groups (settings.ts)
+const rail = [{ title: 'Library', rows: [{ label: 'Folders', current: false }, { label: 'Files', current: false }, { label: 'Tags', current: false }, { label: 'Sidebar', current: false }, { label: 'Viewer', current: false }] }, { title: 'Models and work', rows: [{ label: 'Models', current: true }, { label: 'Background work', current: false }] }, { title: 'Data', rows: [{ label: 'Data and thumbnails', current: false }, { label: 'Storage', current: false }] }, { title: 'App', rows: [{ label: 'Appearance', current: false }, { label: 'Language', current: false }, { label: 'Privacy', current: false }, { label: 'Assistants (MCP)', current: false }, { label: 'Keyboard', current: false }, { label: 'About and diagnostics', current: false }] }];
 const inside = [
   { label: 'pixai-tagger-v0.9', value: 'One folder per model, straight in the models folder: its files, its catalogue entry as installed, its licence texts', mono: false },
   { label: 'runtime', value: 'The GPU pack, one folder per version: runtime\\1.32.0', mono: false },
@@ -136,7 +137,7 @@ const rules = [
 const questions = [
   { n: 'Q1', text: 'Models sit straight in the chosen folder (models\\pixai-tagger-v0.9\\), beside runtime\\; no models\\models.' },
   { n: 'Q2', text: 'Cancel during a copy to another drive sends what was copied to the bin while deleting is allowed; otherwise it is left and listed.' },
-  { n: 'Q3', text: 'Settings › Models is its own row in the sidebar, between Data and thumbnails and Background work.' },
+  { n: 'Q3', text: 'Settings › Models is its own row in the section list, in the group Models and work before Background work (board 98).' },
   { n: 'Q4', text: 'The note on old copies left behind stays until hidden, as the data folder\'s does.' },
 ];
 const asBuilt = [
@@ -144,7 +145,7 @@ const asBuilt = [
   { n: 'B2', text: "An app folder that can't be written shows \"Choose where the models go.\" and the system's folder dialog; no drive is suggested yet." },
   { n: 'B3', text: "The note on old copies left stays until hidden or the app restarts; it is not stored." },
 ];
-return { yes: true, asBuilt, tabs, side, inside, rules, questions };
+return { yes: true, asBuilt, tabs, rail, inside, rules, questions };
 }
 }
 </script>

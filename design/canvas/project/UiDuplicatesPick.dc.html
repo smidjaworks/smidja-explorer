@@ -105,7 +105,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">One answer, one undo</span>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">3 copies moved to the recycle bin. Their 4 tags went to aemeath_fullbody_03.jpg</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Moved 3 copies to the recycle bin; their tags went to aemeath_fullbody_03.jpg</x-import></div>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">3 copies kept beside aemeath_fullbody_03.jpg</x-import></div>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">2 copies are not duplicates: taken out of the group</x-import></div>
 <span style="color: var(--mute)">A bulk answer is one step of undo (ADR 0046), however many copies it took; Undo puts every one back. After it the picks are gone (D10).</span>
@@ -201,7 +201,7 @@ const copies = [
 const keys = [
   { keys: ['Arrows'], text: 'Choose a copy' },
   { keys: ['Shift', 'Arrows'], text: 'Select a run' },
-  { keys: ['Ctrl', 'A'], text: 'Select every copy' },
+  { keys: ['Ctrl', 'A'], text: 'Select all' },
   { keys: ['Esc'], text: 'Select none' },
   { keys: ['K'], text: 'Keep the selected' },
   { keys: ['Del'], text: 'The selected to the bin' },

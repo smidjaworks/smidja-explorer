@@ -710,7 +710,7 @@ export const en = defineMessages({
   "dupes.keys.label": "Keys",
   "dupes.keys.choose": "Choose a copy",
   "dupes.keys.run": "Select a run",
-  "dupes.keys.all": "Select every copy",
+  "dupes.keys.all": "Select all",
   "dupes.keys.none": "Select none",
   "dupes.keys.keep": "Keep the selected",
   "dupes.keys.bin": "The selected to the bin",
