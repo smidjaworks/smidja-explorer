@@ -97,6 +97,11 @@ describe("the new names' table", () => {
     await vi.waitFor(() => expect(review.picked.value.size).toBe(0));
     fireEvent.keyDown(rowOf("xyz"), { key: "a", ctrlKey: true });
     await vi.waitFor(() => expect(review.picked.value.size).toBe(2));
+    const create = await screen.findByRole("button", { name: "Create 2 tags as their kinds" });
+    const clear = screen.getByRole("button", { name: "Clear" });
+    expect(create.classList.contains("ap-btn--primary")).toBe(true);
+    expect(clear.classList.contains("ap-btn--primary")).toBe(false);
+    expect(create.compareDocumentPosition(clear) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 

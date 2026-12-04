@@ -37,11 +37,11 @@ body{margin:0}
 </div>
 <!-- The panel: several picked -->
 <div style="flex: 1 1 420px; min-width: 0; box-sizing: border-box; padding: 14px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="3 tags picked" style="display: block">Ctrl and a click picks another tag, or leaves one out.</x-import>
-<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Tags picked" columns="{{pickCols}}" rows="{{picked}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="3 of 1,204 tags selected" style="display: block">Ctrl and a click picks another tag, or leaves one out.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Tags selected" columns="{{pickCols}}" rows="{{picked}}" style="display: flex"></x-import>
 <div style="display: flex; flex-direction: column; gap: 4px"><span style="color: var(--mute)">Keep the name</span><div style="display: flex; align-items: flex-start; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Picker" value="raiden shogun" expanded="{{yes}}"></x-import><x-import component-from-global-scope="AtelierPaper.Menu" items="{{names}}" aria-label="Keep the name"></x-import></div></div>
 <div style="display: flex; flex-direction: column; gap: 4px"><span style="color: var(--mute)">After the merge</span><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{after}}"></x-import></div>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Merge 3 tags into “raiden shogun”</x-import><span style="color: var(--mute)">One step: Undo brings all three back.</span></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Merge 3 tags into “raiden shogun”</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Clear</x-import><span style="color: var(--mute)">One step: Undo brings all three back. The merge stays the panel's primary button; Clear is quiet, last (board 113, D4).</span></div>
 </div>
 </div>
 
@@ -61,14 +61,14 @@ body{margin:0}
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Tags of two kinds</span>
-<x-import component-from-global-scope="AtelierPaper.Heading" title="2 tags picked" style="display: block">Ctrl and a click picks another tag, or leaves one out.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="2 of 1,204 tags selected" style="display: block">Ctrl and a click picks another tag, or leaves one out.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" style="display: block">These are of two kinds, Character and Artist. Tags are merged only within one kind: change the kind of one first, or pick only one kind.</x-import>
-<div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary" disabled="{{yes}}">Merge 2 tags</x-import></div>
+<div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary" disabled="{{yes}}">Merge 2 tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Clear</x-import></div>
 <span style="color: var(--mute)">Agreed 2026-12-02, round 4d. As the merge of two refuses two kinds (ADR 0049 §3). "Change the kind and merge" stays a pair's answer under Possible duplicates. Built 2026-12-02: the kinds are listed as the language lists names ("Character, Artist").</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The menu of a picked row</span>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{rowMenu}}" aria-label="Tags picked"></x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{rowMenu}}" aria-label="Tags selected"></x-import></div>
 <span style="color: var(--mute)">Agreed 2026-12-02, round 4d. A right click on a picked row offers what the panel does, for the keyboard and the pointer alike: Merge moves the focus to the panel's button. Escape clears the picks and the panel shows the tag chosen again. Built 2026-12-02 without "Show their files": the browser's tag filter keeps files with every tag, not any of them, so it would show the wrong files; it comes back with a filter of any tag.</span>
 </div>
 </div>
@@ -146,7 +146,7 @@ const history = [
   { key: 'h1', cells: ['Merged 3 tags into raiden shogun', '14:02'] },
   { key: 'h2', cells: ['Renamed "raiden" to "raiden ei"', '13:58'] },
 ];
-const rowMenu = [{ label: 'Merge the 3 picked…', active: true }, '-', { label: 'Clear the picks', hint: 'Esc' }];
+const rowMenu = [{ label: 'Merge the 3 selected…', active: true }, '-', { label: 'Clear', hint: 'Esc' }];
 const rules = [
   { n: '1', text: 'Several tags are picked in the tag manager\'s list as in every Table that picks: Ctrl and a click, Ctrl+Space (board 68). The chosen tag counts among them.' },
   { n: '2', text: 'Two or more picked, the panel shows them in place of one tag\'s fields: the tags with their files and other names, the name to keep, what the merge will do, and the one button.' },
