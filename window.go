@@ -89,10 +89,14 @@ func (sh *shell) hookWindow(win *appWindow) {
 }
 
 // startCleanup starts the clean-up of the thumbnails and the embeddings,
-// the scheduled copies of library.db and the repair of vectors.db, once.
+// the scheduled copies of library.db and the repair of vectors.db, once;
+// after a restore the clean-up runs at once.
 func (sh *shell) startCleanup() {
 	sh.cleanup.Do(func() {
 		sh.core.Cleanup.Start()
+		if sh.restored {
+			sh.core.Cleanup.RunNow()
+		}
 		sh.core.Copies.Start()
 		if sh.repair != nil {
 			sh.repair.Start()

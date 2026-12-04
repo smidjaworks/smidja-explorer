@@ -5,6 +5,8 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+
+	"reflib/internal/datafiles"
 )
 
 // The app's own scratch files (ADR 0050 §6), in the data folder: they never
@@ -20,11 +22,16 @@ import (
 //   - A stand-in, the picture an adapter makes of a file the worker does
 //     not decode (ADR 0056), is written to standins\ for the worker to read,
 //     and removed a minute after its last use (standins.go).
+//
+// The data folder may be one the owner chose, with files of theirs in it:
+// a file left from an earlier run is removed only when datafiles names it,
+// by the app's own prefix and the digits os.CreateTemp gives it, and a
+// file of anyone else's under standins\ is left and logged.
 
 // The names of the scratch files: an export's, a pasted image's.
 const (
-	scratchPattern = "export-*.scratch"
-	pastedPattern  = "pasted-*.png"
+	scratchPattern = datafiles.ExportPattern
+	pastedPattern  = datafiles.PastedPattern
 )
 
 // scratchDir is where the scratch files go: the data folder, or the
@@ -84,7 +91,7 @@ func dropPasted(path string) {
 // standInsFolder is the data folder's folder of stand-ins (ADR 0056): the
 // pictures adapters made of files the worker does not decode, for the
 // worker to read.
-const standInsFolder = "standins"
+const standInsFolder = datafiles.StandInsFolder
 
 // writeStandIn writes a stand-in's bytes to a new file name in dir, made
 // when missing, and returns its path.
@@ -116,13 +123,18 @@ func dropStandIn(path string) {
 }
 
 // dropStandIns removes every stand-in in dir: at shutdown, and at the
-// start for those an app that ended early left.
+// start for those an app that ended early left. A file the app did not
+// name is not a stand-in: it stays, and the log says so.
 func dropStandIns(dir string) {
 	left, err := filepath.Glob(filepath.Join(dir, "*"))
 	if err != nil {
 		return
 	}
 	for _, p := range left {
+		if datafiles.In(standInsFolder, filepath.Base(p)) != datafiles.StandIn {
+			log.Printf("stand-ins: %s is not the app's; it stays", p)
+			continue
+		}
 		dropStandIn(p)
 	}
 }
@@ -149,6 +161,9 @@ func dropStale(dataDir, pattern, what string) {
 		return
 	}
 	for _, p := range stale {
+		if !datafiles.ScratchFile(filepath.Base(p)) {
+			continue // a name like the app's, not one it gave
+		}
 		if err := os.Remove(p); err != nil {
 			log.Printf("scratch: %s left from an earlier run, %s: %v", what, p, err)
 			continue

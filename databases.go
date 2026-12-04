@@ -72,7 +72,7 @@ func verifyLibrary(path string) func(ctx context.Context) error {
 func databasesFirst(folder app.DataFolder, plat contracts.Platform, files contracts.Files, sessions *app.Sessions, lang *app.LanguageService) bool {
 	dir := folder.Path
 	lib := filepath.Join(dir, sqlitelib.FileName)
-	restore := app.PendingRestore(dir, lib) // first: it finishes a restore cut short
+	restore := app.PendingRestore(dir, lib, sessions) // first: it finishes a restore cut short
 	updates, newer := updatesOf(dir)
 	reason := startReason(newer, restore, lib, sessions, plat, len(updates) > 0)
 	if newer == "" && reason == "" && len(updates) == 0 {

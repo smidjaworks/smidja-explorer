@@ -288,6 +288,10 @@ Each line names the decisions that describe what was built; git keeps the work l
 
 In this order: the owner's list of 2026-12-03, then the owner's ideas and the leftovers below (for 2026-12-04), then phases 7 and 8. Every item of the list is design-first: its boards are agreed with the owner before code.
 
+#### The review of 2026-12-04: data safety (branch `fix/data-safety`)
+
+- [x] [Review](review-2026-12-04.md) A1 to A6, B8 and B9: the app removes only files it names in its own folders, never a tree, and the data folder moves only into an empty folder; a pending restore's copy is never pruned and a dropped restore is told; restores in a row keep the first library; the log moves before the file, is folded first and never meets a copy; a restored library's file IDs go past those `thumbs.db` and the vector files use, and the repair never marks a stray vector; the models folder's move refuses and carries `llama-server`, and the uninstaller takes only the catalogue's files; a folder's read-only attribute no longer stops metadata files; one list of the data folder's names, `internal/datafiles`, for Storage and the uninstaller ([failure paths](failure-paths.md)).
+
 #### The owner's list of 2026-12-03
 
 Bugs (branch `fix/stop-and-select`):

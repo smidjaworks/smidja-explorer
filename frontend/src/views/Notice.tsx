@@ -81,7 +81,7 @@ type ClipTold = Extract<Told, { kind: (typeof CLIP)[number] }>;
 const isClip = kindIn(CLIP);
 
 /** The toasts of the data folder and the models folder. */
-const DATA = ["dataMoved", "dataNotMoved", "restored", "thumbsRemade", "modelsMoved"] as const;
+const DATA = ["dataMoved", "dataNotMoved", "restored", "restoreDropped", "thumbsRemade", "modelsMoved"] as const;
 type DataTold = Extract<Told, { kind: (typeof DATA)[number] }>;
 const isData = kindIn(DATA);
 
@@ -181,6 +181,7 @@ function dataSentence(told: DataTold): string {
   if (told.kind === "dataMoved") return t("toast.dataMoved");
   if (told.kind === "dataNotMoved") return t("toast.dataNotMoved");
   if (told.kind === "restored") return t("toast.restored", { date: formatDate(told.atMs) });
+  if (told.kind === "restoreDropped") return t("toast.restoreDropped", { date: formatDate(told.atMs) });
   if (told.kind === "thumbsRemade") return t("toast.thumbsRemade");
   return t(told.binned ? "toast.modelsMovedBinned" : "toast.modelsMoved", { path: told.path });
 }
@@ -328,6 +329,7 @@ export function actionsOf(told: Told): readonly UiAction[] {
 const failures: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>([
   "refused",
   "dataNotMoved",
+  "restoreDropped",
   "updateNotInstalled",
   "updateCheckFailed",
 ]);

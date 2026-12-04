@@ -15,6 +15,7 @@ const healthy: LibraryHealth = {
   done: 0,
   total: 0,
   restoredMs: 0,
+  restoreDroppedMs: 0,
   thumbsRemade: false,
 };
 
@@ -41,6 +42,9 @@ describe("the health of the library", () => {
     calls.health.mockResolvedValue({ ...healthy, restoredMs: 1000 });
     await integrity.announce();
     expect(notice.notice.value).toEqual({ kind: "restored", atMs: 1000 });
+    calls.health.mockResolvedValue({ ...healthy, restoreDroppedMs: 2000 });
+    await integrity.announce();
+    expect(notice.notice.value).toEqual({ kind: "restoreDropped", atMs: 2000 });
     calls.health.mockResolvedValue({ ...healthy, thumbsRemade: true });
     await integrity.announce();
     expect(notice.notice.value).toEqual({ kind: "thumbsRemade" });

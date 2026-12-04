@@ -47,11 +47,12 @@ export async function checkNow(): Promise<void> {
   await reading.run(api.checkLibrary, load);
 }
 
-/** Reads the health at the start, and says what the start did to a damaged file. */
+/** Reads the health at the start, and says what the start did to a damaged file or a restore. */
 export async function announce(): Promise<void> {
   await load();
   const h = health.value;
   if (h?.restoredMs) say({ kind: "restored", atMs: h.restoredMs });
+  else if (h?.restoreDroppedMs) say({ kind: "restoreDropped", atMs: h.restoreDroppedMs });
   else if (h?.thumbsRemade) say({ kind: "thumbsRemade" });
 }
 
