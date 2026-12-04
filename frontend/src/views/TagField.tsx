@@ -17,6 +17,7 @@ import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Tag, TagKind } from "../api";
 import { formatNumber, t } from "../i18n";
+import { shownTagName } from "../shipped";
 import * as tagging from "../tagging";
 import { chooseOffer, fromCompletion, type Choice, type NewTag, type Offer } from "../tagfield";
 import { Field, Floating, Menu, type IconName, type MenuEntry } from "../ui";
@@ -65,7 +66,7 @@ function tagLine(tag: Tag, text: string): MenuEntry<Choice> {
   const alias = tagging.aliasHolding(tag, text.slice(text.indexOf(":") + 1));
   return {
     value: tag.id,
-    label: alias ? t("tags.alsoNamed", { name: tag.name, alias }) : tag.name,
+    label: alias ? t("tags.alsoNamed", { name: shownTagName(tag), alias }) : shownTagName(tag),
     hint: t("tags.kindAndCount", { kind: kindName(tag.type), count: formatNumber(tag.count) }),
     ...tipOf(tag),
   };

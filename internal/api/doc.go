@@ -133,6 +133,8 @@ const (
 	ReasonTagMergeKind       = "tag_merge_kind"        // values: tag, name, kind, into, intoName, intoKind; a merge of two kinds
 	ReasonAliasUnknown       = "alias_unknown"         // values: alias; an other name the tag no longer has
 	ReasonTrayText           = "tray_text"             // the text of the tray menu came without its items
+	ReasonLanguage           = "language"              // values: language; not a choice of Settings › Language
+	ReasonLanguageNotSaved   = "language_not_saved"    // values: detail; the language file could not be written
 	ReasonAutostartFailed    = "autostart_failed"      // values: detail; Windows refused to start the app with it, or to stop
 	ReasonPinUnknown         = "pin_unknown"           // a pin that was removed
 	ReasonPinIcon            = "pin_icon"              // values: icon, tint; one the sidebar does not offer

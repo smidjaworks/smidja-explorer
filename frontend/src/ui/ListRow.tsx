@@ -86,7 +86,7 @@ function headLabel(cell: ListCell): JSX.Element {
   );
 }
 
-/** One column header: a button when the column sorts the table. */
+/** One column header: a button when the column sorts the table; its whole text the tooltip, for a header cut short. */
 function HeaderCell({ cell }: HeaderCellProps): JSX.Element {
   const label = headLabel(cell);
   return (
@@ -94,6 +94,7 @@ function HeaderCell({ cell }: HeaderCellProps): JSX.Element {
       role="columnheader"
       aria-sort={cell.sort}
       class={cx(cell.mono && "ap-mono", cell.align === "end" && "is-end") || undefined}
+      title={typeof cell.text === "string" && cell.text !== "" ? cell.text : undefined}
     >
       {cell.onClick ? (
         <button type="button" class="ap-lrow__sort" onClick={cell.onClick}>

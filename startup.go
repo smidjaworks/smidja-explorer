@@ -17,11 +17,11 @@ import (
 // startupFirst shows the start-up window in place of the app when the data
 // folder cannot be reached or is to be moved, and reports whether it did.
 // The app has then ended, or started again in a new process.
-func startupFirst(folder app.DataFolder) bool {
+func startupFirst(folder app.DataFolder, lang *app.LanguageService) bool {
 	err := folder.Check(sqlitelib.FileName)
 	switch {
 	case errors.Is(err, app.ErrDataUnreachable):
-		runStartup(folder.Path, func(pick func(string) (string, error), restart, quit func()) *app.StartupService {
+		runStartup(folder.Path, lang, func(pick func(string) (string, error), restart, quit func()) *app.StartupService {
 			return app.NewStartupService(folder.Default, folder.Path, sqlitelib.FileName, pick, restart, quit)
 		})
 		return true
@@ -31,7 +31,7 @@ func startupFirst(folder app.DataFolder) bool {
 		sh := &shell{dataDir: folder.Path} // the move is written in the old folder's log
 		sh.startLog()
 		defer sh.closeLog()
-		runStartup(folder.Path, func(_ func(string) (string, error), restart, quit func()) *app.StartupService {
+		runStartup(folder.Path, lang, func(_ func(string) (string, error), restart, quit func()) *app.StartupService {
 			return app.NewMovingService(folder, sqlitelib.FileName, restart, quit)
 		})
 		return true
@@ -49,8 +49,8 @@ type newStartup func(pick func(title string) (string, error), restart, quit func
 // Wails keeps the lock until the process ends, and under `wails3 dev` a copy
 // that started itself again stays (waitForNewCopy), so a lock shared by every
 // folder would keep any other start-up window from opening.
-func runStartup(dataDir string, newService newStartup) {
-	runStartupSized(dataDir, startupWindow, newService)
+func runStartup(dataDir string, lang *app.LanguageService, newService newStartup) {
+	runStartupSized(dataDir, lang, startupWindow, newService)
 }
 
 // windowSize is the size of the start-up window, in pixels.
@@ -63,8 +63,9 @@ var (
 	checkWindow   = windowSize{720, 640}
 )
 
-// runStartupSized is runStartup with a window of the given size.
-func runStartupSized(dataDir string, size windowSize, newService newStartup) {
+// runStartupSized is runStartup with a window of the given size. The
+// window reads the language the owner chose through lang (ADR 0030).
+func runStartupSized(dataDir string, lang *app.LanguageService, size windowSize, newService newStartup) {
 	var wails *application.App
 	pick := func(title string) (string, error) { return pickFolder(wails, title) }
 	quit := func() { wails.Quit() }
@@ -79,7 +80,7 @@ func runStartupSized(dataDir string, size windowSize, newService newStartup) {
 	opts := application.Options{
 		Name:     appName,
 		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
-		Services: []application.Service{application.NewService(svc)},
+		Services: []application.Service{application.NewService(svc), application.NewService(lang)},
 		SingleInstance: &application.SingleInstanceOptions{
 			UniqueID: instance.ID(dataDir) + "-startup",
 		},

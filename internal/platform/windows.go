@@ -262,6 +262,15 @@ func (native) SystemVersion() (contracts.SystemVersion, error) {
 	return contracts.SystemVersion{Major: int(v.MajorVersion), Minor: int(v.MinorVersion), Build: int(v.BuildNumber)}, nil
 }
 
+// DisplayLanguage is the first of the user's preferred display languages.
+func (native) DisplayLanguage() string {
+	langs, err := windows.GetUserPreferredUILanguages(windows.MUI_LANGUAGE_NAME)
+	if err != nil || len(langs) == 0 {
+		return ""
+	}
+	return langs[0]
+}
+
 // processMemoryCounters is PROCESS_MEMORY_COUNTERS.
 type processMemoryCounters struct {
 	cb                         uint32

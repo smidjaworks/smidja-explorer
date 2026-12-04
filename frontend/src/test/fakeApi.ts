@@ -1240,6 +1240,8 @@ function fakeTray() {
   const drags = listeners<[FileDragStep]>();
   const spies = {
     setTray: vi.fn(async (_text: TrayText): Promise<void> => undefined),
+    languageInfo: vi.fn(async () => ({ chosen: "system", windows: "en-GB" })),
+    setLanguageChoice: vi.fn(async (_chosen: string): Promise<void> => undefined),
     answerClose: vi.fn(async (_keep: boolean, _dontAsk: boolean): Promise<void> => undefined),
     quit: vi.fn(async (): Promise<void> => undefined),
     quitNow: vi.fn(async (): Promise<void> => undefined),

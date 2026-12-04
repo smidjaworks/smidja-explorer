@@ -1,7 +1,7 @@
 // The Czech catalogue (ADR 0030, 0058): every key of en.ts, with the same
 // values and the four plural forms Czech has (one, few 2 to 4, many for a
-// fraction, other). The terms are in cs-glossary.md. Not chosen anywhere yet:
-// the setting comes with board 119.
+// fraction, other). The terms are in cs-glossary.md. Chosen in Settings ›
+// Language, or by Windows's display language (board 119).
 
 import { defineLanguage } from "./catalogue";
 
@@ -349,6 +349,13 @@ export const cs = defineLanguage({
   "medium.group.art": "Umění",
   "medium.group.ai": "Vytvořeno AI",
   "medium.group.screenshot": "Snímek obrazovky",
+  "medium.shipped.photo": "fotografie",
+  "medium.shipped.illustration": "ilustrace",
+  "medium.shipped.sketch": "skica",
+  "medium.shipped.render3d": "3D render",
+  "medium.shipped.screenshot": "snímek obrazovky",
+  "medium.shipped.pixelArt": "pixel art",
+  "medium.shipped.aiGenerated": "vytvořeno AI",
   "medium.badge.confirmed": "{group}: {tag}, potvrzeno",
   "medium.badge.suggested": "{group}: {tag}, navrženo",
   "medium.none.title": "Žádný soubor zatím nemá médium",
@@ -2392,6 +2399,37 @@ export const cs = defineLanguage({
   "settings.theme.paper": "Papír",
   "settings.theme.graphite": "Grafit",
   "settings.theme.system": "Podle Windows",
+  "settings.section.language": "Jazyk",
+  "settings.language.intro":
+    "Jazyk textů aplikace. Názvy, které jste zadali vy, tedy složky, štítky, kolekce a poznámky, zůstávají tak, jak jste je napsali.",
+  "settings.language.label": "Jazyk aplikace",
+  "settings.language.choice.system": "Podle Windows",
+  "settings.language.choice.en": "English",
+  "settings.language.choice.cs": "Čeština",
+  "settings.language.windows.same": "Windows používá jazyk {name}, a proto ho používá i aplikace.",
+  "settings.language.windows.other":
+    "Windows používá jazyk {name}, do kterého aplikace přeložená není, a proto je v angličtině.",
+  "settings.language.windows.unknown": "Jazyk Windows se nepodařilo zjistit, a proto je aplikace v angličtině.",
+  "settings.language.chosen.en": "Zvolili jste angličtinu.",
+  "settings.language.chosen.cs": "Zvolili jste češtinu.",
+  "settings.language.when":
+    "Změna se projeví hned, v tomto okně i v nabídce ikony v oznamovací oblasti; úvodní okno až od příštího spuštění. Data, čísla a velikosti se řídí jazykem: {date}, {number}, {size}.",
+  "settings.language.translated": "Přeloženo s aplikací",
+  "settings.language.translated.app": "Aplikace",
+  "settings.language.translated.appWhat":
+    "Nabídky, tlačítka, zprávy, nápověda ke klávesnici, nabídka ikony v oznamovací oblasti",
+  "settings.language.translated.shipped": "Dodané názvy",
+  "settings.language.translated.shippedWhat":
+    "Média, která aplikace přinesla (fotografie, skica), a jejich skupiny, dokud je nepřejmenujete; druhy štítků",
+  "settings.language.translated.formats": "Formáty",
+  "settings.language.translated.formatsWhat": "Data, čísla, velikosti a počty",
+  "settings.language.kept": "Nikdy se nepřekládá",
+  "settings.language.kept.yours": "Vaše názvy",
+  "settings.language.kept.yoursWhat": "Soubory, složky, štítky, kolekce, poznámky, vaše popisy",
+  "settings.language.kept.models": "Slova modelů",
+  "settings.language.kept.modelsWhat": "Štítky navržené štítkovacími modely a popisy, které píše model, v angličtině",
+  "settings.language.kept.keys": "Klíče hledání",
+  "settings.language.kept.keysWhat": "tag:, kind:, width: a další, aby uložené zobrazení fungovalo v obou jazycích",
   "settings.data.folder": "Datová složka",
   "settings.data.where": "{path} · {size}",
   "settings.data.open": "Otevřít",
@@ -3546,6 +3584,8 @@ export const cs = defineLanguage({
   "error.reveal_failed": "Nelze zobrazit v Průzkumníkovi: {detail}",
   "error.library_not_replaced": "To nelze provést. Důvod najdete v protokolu v datové složce.",
   "error.tray_text": "Nabídku ikony v oznamovací oblasti nelze zapsat.",
+  "error.language": "Jazyk „{language}“ nelze zvolit.",
+  "error.language_not_saved": "Jazyk nelze uložit: {detail}",
   "error.autostart_failed": "Windows nezměnil spouštění aplikace se systémem: {detail}",
   "error.open_failed": "Soubor nelze otevřít: {detail}",
   "error.open_too_long":

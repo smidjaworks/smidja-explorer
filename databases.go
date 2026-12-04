@@ -69,7 +69,7 @@ func verifyLibrary(path string) func(ctx context.Context) error {
 // (after an update or an unclean end), and reports whether it did (design
 // boards "Start-up" and 44). A newer file is never opened or changed, and a
 // damaged one is never updated.
-func databasesFirst(folder app.DataFolder, plat contracts.Platform, files contracts.Files, sessions *app.Sessions) bool {
+func databasesFirst(folder app.DataFolder, plat contracts.Platform, files contracts.Files, sessions *app.Sessions, lang *app.LanguageService) bool {
 	dir := folder.Path
 	lib := filepath.Join(dir, sqlitelib.FileName)
 	restore := app.PendingRestore(dir, lib) // first: it finishes a restore cut short
@@ -84,17 +84,17 @@ func databasesFirst(folder app.DataFolder, plat contracts.Platform, files contra
 	switch {
 	case newer != "":
 		log.Printf("start-up: %s was written by a newer version of the app; it is not opened", newer)
-		runStartup(dir, func(pick func(string) (string, error), restart, quit func()) *app.StartupService {
+		runStartup(dir, lang, func(pick func(string) (string, error), restart, quit func()) *app.StartupService {
 			return app.NewNewerService(folder, newer, sqlitelib.FileName, version, pick, restart, quit)
 		})
 	case reason == "" && !sqlitedb.Exists(lib):
-		runStartup(dir, func(_ func(string) (string, error), restart, quit func()) *app.StartupService {
+		runStartup(dir, lang, func(_ func(string) (string, error), restart, quit func()) *app.StartupService {
 			return app.NewUpdatingService(dir, updates, restart, quit)
 		})
 	default:
 		plan := checkPlan(dir, lib, cmp.Or(reason, api.CheckUpdated), plat, files)
 		plan.Restore = restore
-		runStartupSized(dir, checkWindow, func(_ func(string) (string, error), restart, quit func()) *app.StartupService {
+		runStartupSized(dir, lang, checkWindow, func(_ func(string) (string, error), restart, quit func()) *app.StartupService {
 			return app.NewCheckingService(dir, plan, updates, sessions, restart, quit)
 		})
 	}

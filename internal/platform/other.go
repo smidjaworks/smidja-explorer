@@ -95,6 +95,18 @@ func (native) SystemVersion() (contracts.SystemVersion, error) {
 }
 
 // Tell writes to stderr: there is no message box without a window system.
+// DisplayLanguage reads the locale the environment sets, as POSIX systems
+// name it ("cs_CZ.UTF-8" is cs-CZ); empty when none is set.
+func (native) DisplayLanguage() string {
+	for _, name := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
+		if v := os.Getenv(name); v != "" && v != "C" && v != "POSIX" {
+			tag, _, _ := strings.Cut(v, ".")
+			return strings.ReplaceAll(tag, "_", "-")
+		}
+	}
+	return ""
+}
+
 func (native) Tell(title, text, link string) {
 	fmt.Fprintln(os.Stderr, title)
 	fmt.Fprintln(os.Stderr, text)

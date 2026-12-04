@@ -144,6 +144,9 @@ func (k *Core) tagsByKey(ctx context.Context) (tagKeys, error) {
 	out := tagKeys{}
 	for _, t := range byID {
 		out[tagKey(t.Name)] = append(out[tagKey(t.Name)], t)
+		for _, other := range search.OtherNames(t) {
+			out[tagKey(other)] = append(out[tagKey(other)], t)
+		}
 	}
 	for _, a := range aliases {
 		if t, ok := byID[a.Tag]; ok {

@@ -40,6 +40,9 @@ type shell struct {
 	// sessions is the record of the run in the data folder: the running
 	// marker and what the start-up window decided (ADR 0046).
 	sessions *app.Sessions
+	// lang is the language the owner chose, also read by the start-up
+	// window (ADR 0030).
+	lang *app.LanguageService
 	// restart asks for a new copy of the app once this one has stopped. It
 	// is set by a call of the UI and read by the shutdown.
 	restart atomic.Bool
@@ -217,6 +220,7 @@ func (sh *shell) registerServices(core *app.Core) {
 		sh.wails.RegisterService(svc)
 	}
 	sh.wails.RegisterService(application.NewService(models.NewService(sh.manager)))
+	sh.wails.RegisterService(application.NewService(sh.lang))
 }
 
 // useModelManager makes the model manager (ADR 0047 §4, §16), the one

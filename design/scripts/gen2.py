@@ -168,8 +168,8 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-row:hover,.ap-row.is-hover{background:$raised}
 .ap-row.is-current{background:$chip;box-shadow:inset 3px 0 0 $accent;font-weight:600}
 .ap-row.is-muted{color:$mute}
-.ap-row__note{color:$mute;font-weight:400;white-space:nowrap}
-.ap-row__label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-row__note{min-width:0;flex-shrink:1;color:$mute;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap-row__label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap-row__count{font-family:$mono;font-size:12px;font-weight:400;color:$mute}
 .ap-row--cool .ap-icon{color:$cool}
 .ap-row--warm .ap-icon{color:$warm}
@@ -178,7 +178,8 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-menu{display:inline-flex;flex-direction:column;min-width:240px;padding:4px;border-radius:$rmd;background:$panel;box-shadow:$sfloat}
 .ap-menu button{display:flex;align-items:center;justify-content:space-between;gap:24px;height:30px;padding:0 10px;border:0;border-radius:$rsm;background:transparent;color:$text;font:inherit;text-align:left;cursor:pointer}
 .ap-menu button:hover,.ap-menu button.is-active{background:$chip}
-.ap-menu kbd{font-family:$mono;font-size:11px;font-weight:500;color:$mute}
+.ap-menu button>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-menu kbd{flex:none;white-space:nowrap;font-family:$mono;font-size:11px;font-weight:500;color:$mute}
 .ap-menu button.is-danger,.ap-menu button.is-danger kbd{color:$danger}
 .ap-menu button:disabled,.ap-menu button:disabled kbd{background:transparent;color:$mute;opacity:.55;cursor:default}
 .ap-menu hr{width:auto;height:1px;margin:4px 6px;border:0;background:$line}
@@ -364,6 +365,9 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-heading__fold:hover{background:$raised}
 .ap-heading__fold .ap-icon{color:$mute}
 .ap-heading--l3 .ap-heading__fold{min-height:24px;margin:0;padding:4px 8px 4px 4px}
+.ap-heading--l3 .ap-heading__line{flex-wrap:nowrap}
+.ap-heading--l3 .ap-heading__fold{max-width:100%;box-sizing:border-box}
+.ap-heading--l3 .ap-heading__fold>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap-heading__end{display:flex;align-items:center;gap:8px;min-width:0;margin-left:auto}
 .ap-heading__note,.ap-heading__summary{min-width:0;color:$mute;font-size:13px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
@@ -444,7 +448,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-job__name{min-width:0;font-weight:600;overflow-wrap:anywhere}
 .ap-job__detail{min-width:0;color:$mute}
 .ap-job__actions{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
-.ap-job__count{margin-left:auto;color:$mute;font-family:$mono;font-size:12px;line-height:16px;white-space:nowrap}
+.ap-job__count{min-width:0;margin-left:auto;color:$mute;font-family:$mono;font-size:12px;line-height:16px;text-align:right;overflow-wrap:anywhere}
 .ap-job__now{color:$mute;overflow-wrap:anywhere}
 .ap-job__body{color:$mute;overflow-wrap:anywhere}
 .ap-job--failed .ap-job__body{color:$danger}
