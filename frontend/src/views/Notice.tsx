@@ -6,6 +6,7 @@
 // tools too. A failure has the danger bar; the close button takes it away.
 
 import type { JSX } from "preact";
+import type { MetadataResult } from "../api";
 import * as ex from "../exchange";
 import * as fi from "../folderimport";
 import { formatDate, formatPercent, formatTime, inside, t } from "../i18n";
@@ -14,7 +15,7 @@ import * as outside from "../outside";
 import { dismiss, notice, noticeKey, type CopiedUp, type Counted, type Notice as Told } from "../notice";
 import * as s from "../state";
 import * as suggesting from "../suggesting";
-import { openHistory, openModels, openQueue } from "../tabs";
+import { openFileLog, openHistory, openModels, openQueue } from "../tabs";
 import { Toast, type UiAction } from "../ui";
 import * as undo from "../undo";
 import { partlyText, refusedText, stepText } from "./stepText";
@@ -54,6 +55,7 @@ const FILE_WORK = [
   "exported",
   "exportImported",
   "importUndone",
+  "metadataWritten",
 ] as const;
 type FileWork = Extract<Told, { kind: (typeof FILE_WORK)[number] }>;
 const isFileWork = kindIn(FILE_WORK);
@@ -159,6 +161,7 @@ function fileSentence(told: FileWork): string {
   if (told.kind === "imported") return t("toast.imported", { count: told.count, dest: told.dest });
   if (told.kind === "exported") return t("exchange.exported", { count: told.files, name: told.name });
   if (told.kind === "exportImported") return t("exchange.imported", { count: told.files });
+  if (told.kind === "metadataWritten") return metadataText(told.result);
   return t("exchange.importUndone");
 }
 
@@ -211,6 +214,16 @@ export function sentence(told: Told): string {
   return otherSentence(told);
 }
 
+/** Metadata files written: how many, how many could not be, or that every one was there already (board 118). */
+function metadataText(r: MetadataResult): string {
+  const written = r.written + r.again;
+  if (r.failed > 0) {
+    return t("metafiles.toast.failed", { written: t("metafiles.toast.written", { count: written }), count: r.failed });
+  }
+  if (written === 0) return t("metafiles.toast.none", { count: r.skipped });
+  return t("metafiles.toast.written", { count: written });
+}
+
 /** Files copied from subfolders: from how many. */
 function copiedUpText(told: CopiedUp): string {
   const values = { count: told.count, dest: told.dest };
@@ -236,6 +249,16 @@ const undoable: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>([
 /** Undo, the first button of a step that can be undone. */
 const undoAction = (): UiAction => ({ label: t("toast.undo"), onClick: () => void undo.undo() });
 
+/** The buttons after metadata files were written: Undo, and Show the failures or the file log's entries. */
+function metadataActions(r: MetadataResult): UiAction[] {
+  const step = r.step;
+  const out: UiAction[] = step ? [undoAction()] : [];
+  if (r.failed > 0)
+    out.push({ label: t("metafiles.toast.show", { count: r.failed }), onClick: () => ex.showMetaFailures(r) });
+  else if (step) out.push({ label: t("metafiles.toast.fileLog"), onClick: () => openFileLog(step) });
+  return out;
+}
+
 /** The buttons a toast has: Undo, Redo, or the way to the history. Files copied or moved somewhere have Undo and Show, which opens that folder (board 23); an import has Undo and Show the result (board 63). */
 export function actionsOf(told: Told): readonly UiAction[] {
   if (isSuggest(told)) return suggestActions(told);
@@ -245,6 +268,7 @@ export function actionsOf(told: Told): readonly UiAction[] {
   }
   if (told.kind === "imported") return [undoAction(), { label: t("folderImport.result.show"), onClick: fi.showLast }];
   if (told.kind === "exported") return [{ label: t("exchange.showInExplorer"), onClick: ex.reveal }];
+  if (told.kind === "metadataWritten") return metadataActions(told.result);
   if (told.kind === "exportImported") {
     const step = told.step;
     return [{ label: t("exchange.undo"), onClick: () => void ex.undoImport(step) }];
@@ -268,7 +292,10 @@ export function actionsOf(told: Told): readonly UiAction[] {
 const failures: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>(["refused", "dataNotMoved"]);
 
 /** Whether a toast says something failed: the checks with files that could not be read too (board 91, 5). */
-const failed = (told: Told): boolean => failures.has(told.kind) || (told.kind === "checked" && told.failed > 0);
+const failed = (told: Told): boolean =>
+  failures.has(told.kind) ||
+  (told.kind === "checked" && told.failed > 0) ||
+  (told.kind === "metadataWritten" && told.result.failed > 0);
 
 /** The toast for the last thing done, or nothing. It goes in the one ToastHost. */
 export function Notice(): JSX.Element | null {

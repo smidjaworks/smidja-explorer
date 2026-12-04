@@ -25,7 +25,7 @@ const showThem = (l: api.JobStatus): UiAction | null =>
 
 /** The screen of work started elsewhere, for Open (rule 10 of board 6). */
 function openerOf(kind: string): (() => void) | null {
-  if (kind === "export" || kind === "import") return exchange.show;
+  if (kind === "export" || kind === "import" || kind === "metadata") return exchange.show;
   if (kind === "download") return openModels;
   if (kind === "compare") return openCompare;
   if (kind === "transfer") return () => void (transfers.listOpen.value = true);

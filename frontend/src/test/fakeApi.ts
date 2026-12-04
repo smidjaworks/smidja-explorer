@@ -83,7 +83,7 @@ import { describeConstants, descriptionsConstants, fakeDescribe, type DescribeDa
 import { fakeSuggest, suggestConstants, type SuggestData } from "./fakeSuggest";
 import type { DescriptionDTO } from "../api";
 import { fakeCollections, fakeViews } from "./fakeCollections";
-import { fakeExchange, type ExchangeData } from "./fakeExchange";
+import { fakeExchange, metadataConstants, type ExchangeData } from "./fakeExchange";
 import { fakeFileWork, type FileWorkData } from "./fakeFileWork";
 import { fakeIdentity, matchOf, splitKind, type IdentityData } from "./fakeIdentity";
 import { fakeModels, type HeavyState, type ModelsData } from "./fakeModels";
@@ -1054,6 +1054,7 @@ function fakeSettings({ act }: Refusals) {
   let tabs = "";
   let defaultOrder: SortBy[] = [...NEWEST];
   let showHidden = false;
+  let showAppFiles = false;
   let dateGroups: boolean | undefined; // on, the app's default, until a test stores it
   let thumbs: Pick<Settings, "thumbSize" | "thumbQuality"> | null = null; // the app's defaults until a test stores others
   let thumbCleanup = ""; // every week, the default, until a test stores another
@@ -1074,6 +1075,7 @@ function fakeSettings({ act }: Refusals) {
         | "tabs"
         | "defaultOrder"
         | "showHidden"
+        | "showAppFiles"
         | "thumbSize"
         | "thumbQuality"
         | "thumbCleanup"
@@ -1094,6 +1096,7 @@ function fakeSettings({ act }: Refusals) {
     ...(dateGroups === undefined ? {} : { dateGroups }),
     ...(thumbCleanup ? { thumbCleanup } : {}),
     ...(showHidden ? { showHidden } : {}),
+    ...(showAppFiles ? { showAppFiles } : {}),
     ...(thumbs ?? {}),
     ...(closeAction ? { closeAction } : {}),
     ...(autostart ? { startWithWindows: true } : {}),
@@ -1119,6 +1122,7 @@ function fakeSettings({ act }: Refusals) {
               Settings,
               | "defaultOrder"
               | "showHidden"
+              | "showAppFiles"
               | "thumbSize"
               | "thumbQuality"
               | "thumbCleanup"
@@ -1138,6 +1142,7 @@ function fakeSettings({ act }: Refusals) {
           thumbs = { thumbSize: next.thumbSize, thumbQuality: next.thumbQuality };
         if (next.defaultOrder) defaultOrder = valid(next.defaultOrder);
         if (next.showHidden !== undefined) showHidden = next.showHidden;
+        if (next.showAppFiles !== undefined) showAppFiles = next.showAppFiles;
         if (next.dateGroups !== undefined) dateGroups = next.dateGroups;
         if (next.closeAction) closeAction = next.closeAction;
         if (next.tagDisplay) tagShown = { ...tagShown, tagDisplay: next.tagDisplay };
@@ -1181,6 +1186,7 @@ function fakeSettings({ act }: Refusals) {
     tabs = "";
     defaultOrder = [...NEWEST];
     showHidden = false;
+    showAppFiles = false;
     dateGroups = undefined;
     thumbs = null;
     thumbCleanup = "";
@@ -2042,6 +2048,7 @@ export function fakeApi() {
     ...spies,
     ...describeConstants,
     ...descriptionsConstants,
+    ...metadataConstants,
     ...suggestConstants,
     SITE_UNKNOWN: "-",
     FAVOURITES: "favourites",

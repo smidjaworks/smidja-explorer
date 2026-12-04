@@ -10,6 +10,7 @@ import { ToastHost } from "../ui";
 import { Batches } from "./Batches";
 import { Descriptions } from "./Descriptions";
 import { DescribeAsk } from "./DescribeAsk";
+import { MetadataDialog } from "./MetadataFiles";
 import { Browser } from "./Browser";
 import { NewCollectionDialog, SaveViewDialog } from "./CollectDialogs";
 import { CloseDialog, QuitDialog } from "./ClosingDialogs";
@@ -89,6 +90,7 @@ export function App(): JSX.Element {
       <PictureMenu />
       <DescribeTag />
       <DescribeAsk />
+      <MetadataDialog />
       <MediaQuestion />
       <KeysHelp />
       <CloseDialog />

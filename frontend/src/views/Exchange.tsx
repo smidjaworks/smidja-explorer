@@ -12,6 +12,7 @@ import * as jobs from "../jobs";
 import { errorText, formatNumber, formatPercent, formatSize, t } from "../i18n";
 import { Dialog, Field, Picker, Progress, PropertyList, Status, type PropertyItem } from "../ui";
 import { ImportProgress, ImportResult } from "./ImportDialogs";
+import { MetaFailures, MetadataProgress } from "./MetadataFiles";
 
 /** What the export's dialog lists: what is in it, how many files, what is not, and about how big. */
 function exportItems(d: ex.ExportDialog): PropertyItem[] {
@@ -99,15 +100,22 @@ function ExportProgress({ now }: ExportProgressProps): JSX.Element {
   );
 }
 
-/** The dialog open of the export and the import, if one is. */
+/** The progress of the job that runs. */
+function JobProgress({ now }: ExportProgressProps): JSX.Element {
+  if (now.kind === "export") return <ExportProgress now={now} />;
+  return now.kind === "metadata" ? <MetadataProgress now={now} /> : <ImportProgress now={now} />;
+}
+
+/** The dialog open of the export, the import and the metadata files, if one is. */
 export function ExchangeDialogs(): JSX.Element | null {
   const d = ex.dialog.value;
   if (d?.kind === "export") return <ExportForm d={d} />;
   if (d?.kind === "failed") return <FailedDialog d={d} />;
+  if (d?.kind === "metaFailures") return <MetaFailures d={d} />;
   if (d) return null; // the import's, in ImportDialogs
   const now = ex.now.value;
   if (!now || !ex.shown.value) return null;
-  if (ex.running(now)) return now.kind === "export" ? <ExportProgress now={now} /> : <ImportProgress now={now} />;
+  if (ex.running(now)) return <JobProgress now={now} />;
   return now.kind === "import" && now.import ? <ImportResult result={now.import} /> : null;
 }
 
@@ -118,12 +126,7 @@ export interface FailedDialogProps {
 /** A job that failed, and why. */
 function FailedDialog({ d }: FailedDialogProps): JSX.Element {
   return (
-    <Dialog
-      title={t(d.job === "export" ? "exchange.failed.export" : "exchange.failed.import")}
-      confirm={t("exchange.close")}
-      onConfirm={ex.close}
-      onClose={ex.close}
-    >
+    <Dialog title={t(`exchange.failed.${d.job}`)} confirm={t("exchange.close")} onConfirm={ex.close} onClose={ex.close}>
       {errorText(d.error)}
     </Dialog>
   );
@@ -135,7 +138,7 @@ export function ExchangePill(): JSX.Element | null {
   if (!ex.running(now) || !now || ex.shown.value) return null;
   const percent = formatPercent(ex.share(now));
   const paused = yourPause(now.held);
-  const text = t(now.kind === "export" ? "exchange.pill.export" : "exchange.pill.import", { percent });
+  const text = t(`exchange.pill.${ex.jobOf(now.kind)}`, { percent });
   const action = now.held && !paused ? undefined : t(paused ? "exchange.pill.resume" : "exchange.pill.pause");
   return (
     <Status

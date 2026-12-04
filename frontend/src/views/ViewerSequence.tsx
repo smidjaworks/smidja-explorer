@@ -13,6 +13,7 @@ import { useState } from "preact/hooks";
 import * as api from "../api";
 import { formatList, t, textFor } from "../i18n";
 import * as meta from "../metadata";
+import * as mf from "../metafiles";
 import * as seq from "../sequences";
 import { Button, Disclosure, ReorderList, Status, pointOf, type MenuEntry, type Point, type ReorderItem } from "../ui";
 import * as v from "../viewer";
@@ -151,6 +152,18 @@ function SequenceAnswers({ sequence }: SequenceAnswersProps): JSX.Element | null
   );
 }
 
+/** "Write metadata files…" for a confirmed sequence (board 118, panel 1). */
+function SequenceFiles({ sequence }: SequenceAnswersProps): JSX.Element | null {
+  if (sequence.state !== "confirmed") return null;
+  return (
+    <div class="viewer__actions">
+      <Button size="sm" onClick={() => mf.openSequence(sequence.id)}>
+        {t("metafiles.menu")}
+      </Button>
+    </div>
+  );
+}
+
 /** The sequence of the picture shown, a part that folds; nothing for a picture in none. */
 export function ViewerSequence({ id }: ViewerSequenceProps): JSX.Element | null {
   const sequence = seq.shown.value;
@@ -166,6 +179,7 @@ export function ViewerSequence({ id }: ViewerSequenceProps): JSX.Element | null 
       <SequenceState sequence={sequence} />
       <SequenceSteps sequence={sequence} id={id} />
       <SequenceAnswers sequence={sequence} />
+      <SequenceFiles sequence={sequence} />
     </Disclosure>
   );
 }

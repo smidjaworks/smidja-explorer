@@ -20,6 +20,7 @@ export * from "./folderimport";
 export * from "./folders";
 export * from "./jobs";
 export * from "./metadata";
+export * from "./metadatafiles";
 export * from "./models";
 export * from "./nav";
 export * from "./outside";
