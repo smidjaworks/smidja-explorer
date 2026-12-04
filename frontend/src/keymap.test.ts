@@ -407,7 +407,9 @@ describe("the keys of the tool tabs", () => {
     expect(tagMatchCommandFor(press("Enter"))).toBe("open");
     expect(tagMatchCommandFor(press("S", shift))).toBe("similar");
     expect(tagMatchCommandFor(press("S", { shiftKey: true, ...win }))).toBeUndefined();
-    expect(tagMatchCommandFor(press("a"))).toBeUndefined();
+    expect(tagMatchCommandFor(press("a"))).toBe("confirm");
+    expect(tagMatchCommandFor(press("r"))).toBe("reject");
+    expect(tagMatchCommandFor(press("r", ctrl))).toBeUndefined();
   });
 });
 

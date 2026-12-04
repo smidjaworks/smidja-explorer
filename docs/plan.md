@@ -17,7 +17,7 @@ Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7's
 
 ## The review of 2026-12-04
 
-The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked, with the suggested order: B12 to B16 and E30; the design catch-up (E33, E34); C19 to C22 and D24 to D29 each with a board first.
+The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked, with the suggested order: B12 to B16 and E30; the design catch-up (E33, E34); C19 to C22 and D24 to D29 each with a board first. C20 and C21 are built (boards 134 and 135: one path per job for a tag's pictures, Images for a tag answered as Review; one search by meaning; note and description each saying what it is for; the models' pause as "Only when I say").
 
 ## Open work
 
@@ -29,7 +29,7 @@ The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked, with t
 
 ### Tags and descriptions
 
-- The vectors' calibration on the owner's answers: a Platt fit after 50 answers on described files (board 111, D9); until then the model's own calibration, else the cosine.
+- The tags from descriptions are scored by the owner's answers from 50 (board 134, [0036](adr/0036-tags-with-a-description-matched-on-demand.md)); to see with the real text model whether a tenth more answers is the right moment to fit again, and whether the floor of 0.3 should follow the fit.
 - Later: find similar by the descriptions' vectors as well as the images', either or both joined ([0059](adr/0059-model-contracts-and-search-by-meaning.md) §4).
 
 ### Sequences and metadata files

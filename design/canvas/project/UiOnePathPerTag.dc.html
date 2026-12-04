@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A tag's candidates: one path per job, and the match learning from your answers</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The review of 2026-12-04, C20: a tag's description drives five or six paths, and Images for a tag records no rejections. Plan "Tags and descriptions": the tag-vector match calibrated on the owner's answers (board 111, D9). ADR 0036, 0045 and 0059 edited in place. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The owner asked to go with the recommendations (2026-12-04): D1 to D8 below, decided by recommendation; built on feat/one-path-per-job" style="display: flex">Agreed by recommendation</x-import></div>
+
+<!-- 1. The map, before and after -->
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="1. Which pictures should get this tag? Before and after" style="display: block">Two places answer a tag's pictures, Review and Images for a tag, and both keep a No. Asking the description model has one name, Suggest, on pictures, on a tag's best matches and on the whole library.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The paths, before and after" columns="{{mapCols}}" rows="{{mapRows}}" style="display: flex"></x-import>
+</div>
+
+<!-- 2. Images for a tag, answered as Review -->
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="2. Images for armor: Confirm and Reject, as Review" style="display: block">The tab of board 27, its tiles ticked as Review's (board 113). Reject keeps the No as Review does: the picture is not offered for the tag again, and the classifier learns from it.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px"><x-import component-from-global-scope="AtelierPaper.Tabs" items="Armor,Images for armor" default-value="Images for armor"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Images for armor" count="48 files" style="display: block">Ranked by your examples of the tag: 31 confirmed, 4 rejected.</x-import>
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px"><sc-for list="{{tiles}}" as="t" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.bg}}" state="{{t.state}}" badge="{{t.score}}" title="{{t.name}}" style="display: block"><div style="position: absolute; top: 8px; left: 8px; display: flex"><x-import component-from-global-scope="AtelierPaper.Checkbox" on-picture="{{yes}}" checked="{{t.ticked}}" aria-label="{{t.name}}"></x-import></div></x-import></sc-for></div>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 of 48 ticked" aria-label="Images ticked" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Find like these</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Confirm 3 ticked</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Reject 3 ticked</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{keys}}" aria-label="Keys of Images for a tag" style="display: block"></x-import>
+<span style="font-size: 12px; color: var(--mute)">With none ticked, the bar's place says: Tick the pictures that are armor and confirm them, or those that are not and reject them; a rejected picture is not offered for armor again. Select all is gone: Ctrl+A ticks all (review E15). A and R answer the ticked, else the picture under the keys, as Review. The menu of a picture: Confirm "armor", Reject "armor". The answers leave the grid; each is one step of undo.</span>
+</div>
+
+<!-- 3. Suggest: one name, three scopes -->
+<div style="flex: 1 1 920px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="3. Suggest: one name, three scopes" style="display: block">The same work in each (ADR 0036): the rules score at once, then the description model looks at the pictures with the described tags that may fit.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{fileMenu}}" aria-label="A picture's menu" style="display: block; width: 320px"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 8px; background: var(--raised)"><span style="flex: 1 1 300px">The description model can look at each of these 48 with the description. It takes about 6 minutes and runs in the background.</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Suggest "armor" for these</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.JobCard" name="Suggesting tags" detail="Qwen3.5-2B" state="working" status="Working" count="212 of 1,404" value="212" max="1404" style="display: block; max-width: 420px"></x-import>
+<span style="font-size: 12px; color: var(--mute)">The Queue's card was Tag checks; the strip's button was Check with the description model; the Settings switch is in section 4.</span>
+</div>
+
+<!-- 4. Settings: the switch and the match's calibration -->
+<div style="flex: 1 1 920px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="4. Settings › Background work › Tags with a description" style="display: block">The whole-library switch renamed, and a line saying how the tags from descriptions are scored.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Tags with a description" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Switch" label="Suggest tags for the whole library in the background"></x-import>
+<span style="color: var(--mute)">When the descriptions are done and nothing else waits, the description model looks at every picture with the described tags that may fit it, as Suggest tags does. About 3 hours of the graphics card for the 1,404 pictures with a tag to look at, at today's pace. Off, only what you ask for is looked at.</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{calib}}"></x-import>
+<span style="font-size: 12px; color: var(--mute)">One row, labelled Tags from descriptions, in one of three states (the labels of the second and third are this board's only). The answers counted: tags the text model's match suggested, confirmed or rejected by you. At 50 the scale is fitted on them (Platt), and again whenever they grew by a tenth; until then the model's own scale from the catalogue, else the similarity as it is. A new fit has every description matched again with it, on the processor.</span>
+</div>
+
+<!-- 5. Decisions and Go -->
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation (the owner, 2026-12-04: "go with your recommendations")</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Decided:</span> {{q.rec}}</span></sc-for>
+</div>
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<sc-for list="{{goSide}}" as="r" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1700}}'>
+class Component extends DCLogic {
+renderVals() {
+const mapCols = [
+  { key: 'before', label: 'Before', width: 'minmax(0, 1.1fr)' },
+  { key: 'after', label: 'After', width: 'minmax(0, 1.1fr)' },
+  { key: 'what', label: 'What it is now', width: 'minmax(0, 2fr)' },
+];
+const mapRows = [
+  ['Review, by tag', 'Review, by tag', 'Stays: where what the background work suggests is answered.'],
+  ['Find images for this tag (tag manager), the tab Images for a tag', 'Find images for this tag, the same tab', 'Stays: the on-demand way, answered as Review: Confirm and Reject, both kept.'],
+  ['Suggest tags (a picture\'s menu)', 'Suggest tags', 'Stays: the description model asked about pictures.'],
+  ['Check with the description model (in Images for a tag)', 'Suggest "armor" for these', 'Renamed: the same work on the tag\'s best matches.'],
+  ['Check the whole library against your described tags (Settings)', 'Suggest tags for the whole library in the background', 'Renamed: the same work on every picture, as Describe the whole library.'],
+  ['Tag checks (the Queue\'s card)', 'Suggesting tags', 'Renamed with it.'],
+  ['Tags from descriptions (the Queue\'s line)', 'Tags from descriptions', 'Background only: its suggestions arrive in Review, From descriptions; now scored by your answers (section 4).'],
+  ['Find descriptions like this tag (tag manager)', 'Gone', 'Review, by tag, From descriptions shows what the descriptions suggest for it; the search line searches a sentence.'],
+].map((c, i) => ({ key: 'm' + i, cells: c }));
+const tones = ['#9a8d7b', '#85665c', '#d8d2c6', '#6f7b84', '#b9a48a', '#7d6b5a', '#c9c1b2', '#5e6a63'];
+const tiles = tones.map((bg, i) => ({ bg, name: 'armor_' + (i + 1) + '.jpg', score: (92 - i * 3) + ' %', ticked: i === 1 || i === 2 || i === 5, state: i === 2 ? 'focus' : 'default' }));
+const keys = [
+  { keys: ['Space'], text: 'Tick' },
+  { keys: ['A'], text: 'Confirm' },
+  { keys: ['R'], text: 'Reject' },
+  { keys: ['Ctrl', 'A'], text: 'Tick all' },
+  { keys: ['Enter'], text: 'Open' },
+  { keys: ['Shift', 'S'], text: 'Find similar' },
+  { keys: ['Esc'], text: 'Untick, then close' },
+];
+const fileMenu = [
+  { label: 'Open' },
+  { label: 'Find similar' },
+  { label: 'Show in its folder' },
+  '-',
+  { label: 'Describe…' },
+  { label: 'Suggest tags', active: true },
+];
+const calib = [
+  { label: 'Tags from descriptions', value: 'Using your answers, fitted on 63 answers on 4 Dec 2026.' },
+  { label: 'Before 50 answers', value: 'Using the model\'s own scale until you have answered 50 of its suggestions (12 so far).' },
+  { label: 'A model without a scale', value: 'Using the similarity as it is until you have answered 50 of its suggestions (12 so far).' },
+];
+const decide = [
+  { n: 'D1', text: 'Which entry points stay?', rec: 'two places answer a tag\'s pictures: Review (what the background found) and Images for a tag (on demand). Everything else is a producer whose suggestions go to Review.' },
+  { n: 'D2', text: 'Images for a tag: fold it into Review, or keep the tab?', rec: 'keep the tab, answered as Review: Confirm and Reject ticked, "ticked" not "selected", A and R, no Select all. Folding it into Review would lose its ranking of pictures nobody suggested yet.' },
+  { n: 'D3', text: 'Where is a rejection kept?', rec: 'as Review keeps it (ReviewService.Reject): the tag rejected on the file, its producers kept; Find images already leaves rejected files out, and the classifier counts them as negatives.' },
+  { n: 'D4', text: 'One name for asking the description model?', rec: 'Suggest: Suggest tags on pictures, Suggest "tag" for these on a tag\'s matches, Suggest tags for the whole library in the background in Settings, the Queue\'s card Suggesting tags. "Check" stays the database\'s and Review\'s.' },
+  { n: 'D5', text: 'Find descriptions like this tag?', rec: 'gone from the tag manager; Review by tag with From descriptions, and the search line, cover it.' },
+  { n: 'D6', text: 'Which answers calibrate the match?', rec: 'only the suggestions the match made (the tag on the file carries caption_match), confirmed or rejected: the pictures it is used on. Tags added by hand would make it sure of everything.' },
+  { n: 'D7', text: 'When is it fitted again?', rec: 'from 50 answers with at least 5 of each, and again when they grew by a tenth; a new fit has the descriptions matched again. Looked at every 10 minutes at most.' },
+  { n: 'D8', text: 'The Settings line\'s words?', rec: 'the sequences\' pattern: "Using your answers", else what is used until then and how many answers are still wanted.' },
+];
+const goSide = [
+  { n: '1', text: 'classify.FitScale: a Platt fit of a cosine to the answers, the Scale a model\'s catalogue entry has; pure, tested on generated answers.' },
+  { n: '2', text: 'Library.AnsweredBy(producer): the tags confirmed or rejected on files not deleted whose producers include it; SQLite, memlib and libtest. Read only.' },
+  { n: '3', text: 'CaptionMatch: the fit kept in the setting captionmatch.fit with its model and count; the scale it uses is the fit, else the catalogue\'s, else none; a scale changed matches every description again.' },
+  { n: '4', text: 'TagService.CaptionCalibration for the Settings line: the state (answers, model, cosine, none), the answers, the number wanted, when fitted.' },
+  { n: '5', text: 'The UI: Images for a tag calls ReviewService.Confirm and Reject, as Review does.' },
+];
+return { yes: true, mapCols, mapRows, tiles, keys, fileMenu, calib, decide, goSide };
+}
+}
+</script>
+</body>
+</html>

@@ -56,11 +56,11 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: start">
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Find images for this tag: Check with the description model</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Find images for this tag: Suggest "rim light" for these (renamed on board 134)</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Images for rim light" count="214 files" style="display: block">By the tag's description, most alike first. Files with the tag already, or where you rejected it, are left out.</x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)">
 <span style="flex: 1 1 320px; min-width: 0">The description model can look at each of these 214 with the description. <span style="color: var(--mute)">About 15 minutes; it runs in the background.</span></span>
-<x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="book">Check with the description model</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="book">Suggest "rim light" for these</x-import>
 </div>
 <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px"><sc-for list="{{found}}" as="t" hint-placeholder-count="16"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="{{t.tone}}" badge="{{t.badge}}" state="{{t.state}}" style="display: block"></x-import></sc-for></div>
 <x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="6 of 214 selected"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Add "rim light"</x-import></x-import>

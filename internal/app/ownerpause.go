@@ -4,6 +4,8 @@ import (
 	"context"
 	"log"
 	"slices"
+
+	"reflib/internal/api"
 )
 
 // The owner's pause kept across a restart (ADR 0021): the pause of all
@@ -67,6 +69,13 @@ func (k *Core) loadOwnerPause(ctx context.Context) error {
 	}
 	if p.All || len(p.Kinds) > 0 {
 		log.Printf("backlog: paused by the owner before the restart: all %v, kinds %v", p.All, p.Kinds)
+	}
+	if slices.Contains(p.Kinds, api.JobDescribe) { // kept by an earlier version: the models' pause is the mode now
+		p.Kinds = slices.DeleteFunc(slices.Clone(p.Kinds), func(k string) bool { return k == api.JobDescribe })
+		if err := k.PauseModels(ctx, true); err != nil {
+			return err
+		}
+		k.keepPause(p)
 	}
 	k.Backlog.RestorePause(p)
 	return nil
