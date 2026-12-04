@@ -88,14 +88,37 @@ describe("the answers", () => {
     );
   });
 
-  it("Take out takes one file out, never the file the group is named by", async () => {
-    const { lk, api } = await started([group(10, 4, 0.9)]);
+  it("Take out takes the files picked out in one step, never the file the group is named by (board 112, D4)", async () => {
+    const { lk, api, notice } = await started([group(10, 5, 0.9)]);
+    const rows = (ids: readonly number[]) => (lk.files.value ?? []).filter((r) => ids.includes(r.id));
     expect(lk.canTakeOut(10)).toBe(false);
-    expect(await lk.takeOut(10)).toBe(false);
+    expect(await lk.takeOut(rows([10, 12]))).toBe(false);
+    expect(await lk.takeOut([])).toBe(false);
     expect(api.takeOutOfGroup).not.toHaveBeenCalled();
-    expect(await lk.takeOut(12)).toBe(true);
-    expect(api.takeOutOfGroup).toHaveBeenCalledWith(10, 12);
-    await vi.waitFor(() => expect(lk.files.value?.map((r) => r.id)).toEqual([10, 11, 13]));
+    expect(await lk.takeOut(rows([12, 13]))).toBe(true);
+    expect(api.takeOutOfGroup).toHaveBeenCalledTimes(1);
+    expect(api.takeOutOfGroup).toHaveBeenCalledWith(10, [12, 13]);
+    await vi.waitFor(() => expect(lk.files.value?.map((r) => r.id)).toEqual([10, 11, 14]));
+    await vi.waitFor(() =>
+      expect(notice.notice.value).toMatchObject({ kind: "step", step: { action: "lookalike.take_out", files: 2 } }),
+    );
+  });
+
+  it("Space picks the file under the cursor or lets it go, and the bar's Clear picks none (board 113, D2)", async () => {
+    const { lk } = await started([group(10, 4, 0.9)]);
+    const sel = await import("./selection");
+    lk.moveTo(2);
+    lk.toggleCursor();
+    expect(lk.selectedFiles().map((r) => r.id)).toEqual([12]);
+    lk.moveTo(3);
+    lk.toggleCursor();
+    expect(lk.selectedFiles().map((r) => r.id)).toEqual([12, 13]);
+    lk.toggleCursor();
+    expect(lk.selectedFiles().map((r) => r.id)).toEqual([12]);
+    expect(lk.clearSelection()).toBe(true);
+    expect(sel.size(lk.selection.value)).toBe(0);
+    expect(lk.selection.value.cursor).toBe(3);
+    expect(lk.clearSelection()).toBe(false);
   });
 
   it("Tag all puts every tag taken on every file in one call, a name a tag has being that tag", async () => {

@@ -9,7 +9,7 @@ import type { DirNode } from "./api";
 import { entryAt, pick, type Entry, type Picked } from "./entries";
 import * as del from "./deleting";
 import * as fi from "./folderimport";
-import { stepGroup } from "./grouping";
+import { groups, stepGroup } from "./grouping";
 import { findSimilarOfFiles } from "./findsimilar";
 import { likePaletteOf } from "./palettelike";
 import { t } from "./i18n";
@@ -61,7 +61,18 @@ export function move(index: number, extend: boolean): void {
   s.selection.value = extend ? sel.extendTo(s.selection.value, index) : sel.moveTo(s.selection.value, index);
 }
 
-/** Space: the entry under the cursor joins or leaves the selection. */
+/**
+ * A movement key in the grid took the cursor to `index`: with Shift the
+ * selection stretches; Ctrl moves as the key alone (board 113, D3), but
+ * Ctrl+Up and Ctrl+Down step the date groups while they show.
+ */
+export function moveByKey(index: number, key: Pick<KeyboardEvent, "key" | "ctrlKey" | "shiftKey">): void {
+  const vertical = key.key === "ArrowUp" || key.key === "ArrowDown";
+  if (key.ctrlKey && vertical && groups.value) stepGroup(key.key === "ArrowUp" ? -1 : 1);
+  else move(index, key.shiftKey);
+}
+
+/** Space and Ctrl+Space: the entry under the cursor joins or leaves the selection. */
 export function toggleCursor(): void {
   const at = s.selection.value.cursor;
   if (at >= 0 && at < count()) s.selection.value = sel.toggle(s.selection.value, at);
@@ -405,6 +416,7 @@ const commands: Readonly<Record<Command, () => void>> = {
   "view.grid": () => s.setView("grid"),
   "view.list": () => s.setView("list"),
   "view.details": () => s.setView("details"),
+  "view.cards": () => s.setView("cards"),
   groupPrevious: () => stepGroup(-1),
   groupNext: () => stepGroup(1),
   togglePin: () => void pins.togglePinned(pinTargets()),

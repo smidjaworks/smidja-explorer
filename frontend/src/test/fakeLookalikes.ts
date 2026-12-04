@@ -147,13 +147,14 @@ export function fakeLookalikes({ act, reject, made }: LookalikeHooks) {
       made({ action: "lookalike.not_alike", files });
       changed();
     }),
-    takeOutOfGroup: vi.fn(async (id: number, file: number): Promise<void> => {
+    takeOutOfGroup: vi.fn(async (id: number, files: readonly number[]): Promise<void> => {
       await act();
       const g = find(id);
-      if (file === id || !g.rows.some((r) => r.id === file)) throw reject("not_found", "lookalike_group");
-      g.rows = g.rows.filter((r) => r.id !== file);
+      const out = (file: number): boolean => file !== id && g.rows.some((r) => r.id === file);
+      if (files.length === 0 || !files.every(out)) throw reject("not_found", "lookalike_group");
+      g.rows = g.rows.filter((r) => !files.includes(r.id));
       data.groups = data.groups.filter((x) => x.rows.length >= 3);
-      made({ action: "lookalike.take_out", files: 1 });
+      made({ action: "lookalike.take_out", files: files.length });
       changed();
     }),
     onLookalikesChanged: vi.fn((fn: () => void): (() => void) => {

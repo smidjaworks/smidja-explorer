@@ -251,9 +251,28 @@ export function flip(place: number): void {
   picked.value = next;
 }
 
-/** Shift and a click: the rows from the chosen one to that one. */
+/** Shift and a click: the rows from the chosen one to that one; every row (Ctrl+A) picks every picture the query finds. */
 export function pickPlaces(places: readonly number[]): void {
+  const count = total.value ?? 0;
+  if (count > 0 && places.length >= count) {
+    void pickEvery();
+    return;
+  }
   picked.value = new Set(places.flatMap((p) => rows.value.get(p)?.file ?? []));
+}
+
+const everyRead = latest();
+
+/** Ctrl+A: every picture the query finds, read before or not; Go hands back their IDs alone (board 113, D6). */
+export function pickEvery(): Promise<void> {
+  const mine = generation;
+  return everyRead.read(
+    () => api.descriptionFiles(toApi(query.value)),
+    (ids) => {
+      if (mine === generation) picked.value = new Set(ids);
+    },
+    s.complain,
+  );
 }
 
 /** Escape: nothing picked, the chosen row staying; false when nothing was. */

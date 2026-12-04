@@ -85,14 +85,14 @@ describe("typing a colour", () => {
     expect(lib.field.colourSuggestions()).toEqual(["#b3402a"]);
     lib.field.pickRecentColour("#b3402a");
     expect(lib.s.filter.value.text).toBe("");
-    expect(lib.field.colourOutside()).toBeUndefined();
+    expect(lib.field.libraryOnlyError()).toBeUndefined();
   });
 
   it("says outside the library that colours are searched in library folders", async () => {
     const { s, field } = await opened(false);
     s.setFilterText("color:#c03030");
     expect(field.colourSuggestions()).toBeUndefined();
-    expect(field.colourOutside()).toBe("Search by colour works in library folders.");
+    expect(field.libraryOnlyError()).toBe("Search by colour works in library folders.");
   });
 });
 

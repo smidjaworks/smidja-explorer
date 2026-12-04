@@ -91,7 +91,7 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px">
 <sc-for list="{{tiles}}" as="t" hint-placeholder-count="10"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.bg}}" state="{{t.state}}" badge="{{t.badge}}" title="{{t.title}}" style="display: block"></x-import></sc-for>
 </div>
-<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 picked" aria-label="Selection" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Make a sequence</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 of 12 selected" aria-label="Selection" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Find images like these</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="tag">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="heart">Add to favourites</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Add to a collection</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Make a sequence</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Copy path</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
 </div>
 <span style="font-size: 12px; color: var(--mute); padding: 0 4px">The tile's badge, bottom left, says the step and how many ("3 / 5"), as a page count; its tooltip names the sequence and the role. Only confirmed sequences show it unless Show suggested sequences is on (D5, state 5). Nothing else in the grid changes: each step is still a file of its folder; folding a sequence into one tile is later (D6). Two or more picked: Make a sequence, in the grid's order, then dragged in the viewer's part.</span>
 </div>
@@ -116,7 +116,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Made by hand, from the grid</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{pickMenu}}" aria-label="3 picked"></x-import></div>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Sequence knight made from 3 pictures</x-import></div>
-<span style="color: var(--mute)">The right-click menu of the picked pictures, after Add to a collection, and the SelectionBar's button; confirmed at once. Its name is the shared part of the names; the roles those the names say. A picture already in a sequence is moved out of it, said in the toast. Add to a sequence… and renaming from the part's heading come later.</span>
+<span style="color: var(--mute)">The right-click menu of the picked pictures, after Add to a collection, and the SelectionBar's button after Add to a collection, in the browse grid's bar only (board 112's FilesBar): Find similar, Palette like and a look-alike group rank pictures from many folders by likeness, not a folder's steps in its order, so their bars leave it out. Confirmed at once. Its name is the shared part of the names; the roles those the names say. A picture already in a sequence is moved out of it, said in the toast. Add to a sequence… and renaming from the part's heading come later.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -128,8 +128,8 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Suggested sequences on the tiles</span>
-<div style="display: flex; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,List,Details" value="Grid" aria-label="View"></x-import><x-import component-from-global-scope="AtelierPaper.Switch" label="Show suggested sequences"></x-import></div>
-<span style="color: var(--mute)">A switch in the toolbar after the tile size, in Grid only (the app has no View menu). Off at first: only confirmed sequences get the badge, so the grid does not fill with guesses (D5). The viewer shows a suggested one either way, marked Suggested.</span>
+<div style="display: flex; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,Cards,List,Details" value="Grid" aria-label="View"></x-import><x-import component-from-global-scope="AtelierPaper.Switch" label="Show suggested sequences"></x-import></div>
+<span style="color: var(--mute)">A switch in the toolbar after the tile size, in Grid and Cards, the two views that draw the badge (a card's picture is the grid's tile, board 115); List and Details have no badge, so no switch (the app has no View menu). Off at first: only confirmed sequences get the badge, so the grid does not fill with guesses (D5). The viewer shows a suggested one either way, marked Suggested.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">

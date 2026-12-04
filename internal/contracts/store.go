@@ -38,6 +38,7 @@ var DefaultOrder = []SortBy{{Key: SortCreated}}
 // orderKeys are the keys an order may use; similarity stays a single key.
 var orderKeys = map[SortKey]bool{
 	SortCreated: true, SortModified: true, SortName: true, SortSize: true, SortKind: true, SortExt: true,
+	SortPixels: true,
 }
 
 // CleanOrder keeps the keys an order may use, each once, at most
@@ -101,6 +102,12 @@ type Query struct {
 	// Colours are the colours a search names (ADR 0057): a file has each
 	// one not negated and none of the negated ones.
 	Colours []ColourTerm
+	// Sizes are the size terms of a search (board 114): a file's size as
+	// shown is known and fits each one, or lies outside it when negated.
+	Sizes []SizeTerm
+	// Unsized keeps only the files whose size is not known (ShownSize):
+	// those a size term leaves out, which the strip counts.
+	Unsized bool
 	// Collection lists the files of a collection (ADR 0046 §2), from every
 	// folder, in place of Dirs; its missing files are in it too, in their
 	// place. 0 = off.

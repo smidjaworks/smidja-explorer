@@ -150,6 +150,7 @@ type LookalikeAPI interface {
 	// NotAlike says a group's files are not alike: each is kept apart
 	// from its medoid, one step of undo.
 	NotAlike(id int64) error
-	// TakeOutOfGroup takes one file out of a group, one step of undo.
-	TakeOutOfGroup(id, file int64) error
+	// TakeOutOfGroup takes files out of a group, all in one step of undo;
+	// refused when one is the medoid or not in the group.
+	TakeOutOfGroup(id int64, files []int64) error
 }

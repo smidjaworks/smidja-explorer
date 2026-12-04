@@ -1,6 +1,6 @@
 # 0062: The public JSON shape
 
-Status: Proposed (2026-12-04), phase 7; built on branch `feat/rl-commands` with `rl`'s commands. The owner confirms the decisions under [Open](#open).
+Status: Accepted (2026-12-04), phase 7; built with `rl`'s commands.
 
 ## Context
 
@@ -49,7 +49,7 @@ The window's DTOs, which stay internal; the MCP-only answers (`list_suggestions`
 - The metadata files beside the pictures and a later export format can take the same types and the same versioning.
 - The shape's `metadata` and `sources` give times as RFC 3339 and a post's address as `url`, where the window's DTOs have Unix milliseconds and `postUrl`.
 
-## Open
+## Also decided
 
-1. **The window and the shape.** Recommended: the UI keeps its own DTOs, and the shape is made from them in one place in Go (as built). The other way, the UI reading the shape itself, would tie the shape to every change of a screen.
-2. **`fullPath` on the command line only.** Recommended: as built; an assistant never gets the drive and the folders above (0028).
+1. **The window and the shape.** The UI keeps its own DTOs, and the shape is made from them in one place in Go. The UI reading the shape itself would tie the shape to every change of a screen.
+2. **`fullPath` on the command line only.** An assistant never gets the drive and the folders above the library folder ([0028](0028-command-line-and-mcp-server.md)).

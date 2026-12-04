@@ -35,10 +35,11 @@ export function PickedPanel(): JSX.Element | null {
   const into = picks.kept(list);
   if (!into) return null;
   const kinds = picks.kindsOf(list);
+  const summary = t("tagman.picked", { count: list.length, total: tm.tags.value.length });
   return (
-    <section class="panel tagman__panel" aria-label={t("tagman.picked", { count: list.length })}>
+    <section class="panel tagman__panel" aria-label={summary}>
       <div class="tagman__tag">
-        <Heading title={t("tagman.picked", { count: list.length })}>{t("tagman.pickedBody")}</Heading>
+        <Heading title={summary}>{t("tagman.pickedBody")}</Heading>
         <PickedTable list={list} />
         {kinds.length > 1 ? (
           <Banner tone="warn">
@@ -205,10 +206,13 @@ function MergeButton({ list, oneKind }: MergeButtonProps): JSX.Element {
   return (
     <div class="tagman__merge">
       <span class={BUTTON}>
-        <Button size="sm" variant="primary" disabled={blocked} onClick={() => void picks.mergePicked()}>
+        <Button size="sm" disabled={blocked} onClick={() => void picks.mergePicked()}>
           {label}
         </Button>
       </span>
+      <Button size="sm" variant="primary" onClick={picks.clear}>
+        {t("selection.clear")}
+      </Button>
       {oneKind ? <span class="tagman__note">{t("tagman.mergePicked.note", { count })}</span> : null}
     </div>
   );
@@ -241,7 +245,7 @@ export function PickedMenu(): JSX.Element | null {
       disabled: picks.kindsOf(list).length > 1,
     },
     "-",
-    { value: "clear", label: t("tagman.picked.clear"), hint: t("key.clear") },
+    { value: "clear", label: t("selection.clear"), hint: t("key.clear") },
   ];
   return (
     <MenuAt

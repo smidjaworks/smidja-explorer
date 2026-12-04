@@ -2,12 +2,15 @@
 // library's images most like a tag, from its rule when it has examples,
 // else its description; the files that have the tag or rejected it are
 // left out. A tab of its own (tabs.ts), like the duplicates: the files are
-// picked and the tag is added to them; nothing is tagged until then.
+// ticked and the tag is added to them; nothing is tagged until then. The
+// files are ticks (ADR 0060 §1): a click ticks, and the keys are Review's
+// files' (board 113, D5): the arrows move the cursor, Space ticks, Shift
+// and an arrow gives the run the anchor's tick, Ctrl+A ticks every file.
 
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
-import { run } from "./reviewTicks";
+import { given, run } from "./reviewTicks";
 import { toggled } from "./sets";
 import * as s from "./state";
 
@@ -27,7 +30,10 @@ export const picked = signal<ReadonlySet<number>>(new Set());
 
 const reads = latest();
 
-/** Where a Shift+click picks from: the place of the file clicked last; -1 before one, and once the list changed. */
+/** The place of the file under the cursor; -1 before one. */
+export const cursor = signal(-1);
+
+/** Where a Shift+click picks from: the place of the file clicked or ticked last; -1 before one, and once the list changed. */
 let anchor = -1;
 
 /** The reason of a refusal as the tab says it. */
@@ -45,6 +51,7 @@ export function find(id: number): Promise<void> {
     problem.value = null;
     failure.value = null;
     picked.value = new Set();
+    cursor.value = -1;
   });
   anchor = -1;
   return reads.read(
@@ -88,17 +95,47 @@ export function click(at: number, held: { readonly shiftKey: boolean }): void {
     return;
   }
   anchor = at;
+  cursor.value = at;
   toggle(file.id);
 }
 
-/** Picks every file found, or none. */
-/** Escape: nothing picked; false when nothing was. */
+/** The IDs of the files found, in their order. */
+const ids = (): number[] => (found.value?.files ?? []).map((f) => f.id);
+
+/**
+ * The arrow keys took the cursor to the file at `to`; with Shift every file
+ * it passes takes the anchor's tick, as Review's files (board 109, D7).
+ */
+export function moveTo(to: number, extend = false): void {
+  const list = ids();
+  if (to < 0 || to >= list.length) return;
+  const from = anchor >= 0 ? anchor : cursor.value;
+  const item = list[from];
+  if (extend && item !== undefined && cursor.value >= 0) {
+    picked.value = given(picked.value, list, cursor.value, to, picked.value.has(item));
+  }
+  cursor.value = to;
+}
+
+/** Space: the file under the cursor is ticked or unticked; the next run starts there. */
+export function toggleCursor(): void {
+  const file = ids()[cursor.value];
+  if (file === undefined) return;
+  anchor = cursor.value;
+  toggle(file);
+}
+
+/** The file under the cursor, for Enter. */
+export const cursorRow = (): api.FileRow | undefined => found.value?.files[cursor.value];
+
+/** Escape and the bar's Clear: nothing picked; false when nothing was. */
 export function unpick(): boolean {
   if (picked.value.size === 0) return false;
   picked.value = new Set();
   return true;
 }
 
+/** Ctrl+A: every file found ticked, or none. */
 export function pickAll(on: boolean): void {
   picked.value = on ? new Set((found.value?.files ?? []).map((f) => f.id)) : new Set();
 }
@@ -128,6 +165,7 @@ export async function addTo(files: readonly number[]): Promise<void> {
   anchor = -1; // the places move up
   batch(() => {
     if (now) found.value = withoutFiles(now, gone);
+    cursor.value = Math.min(cursor.value, (found.value?.files.length ?? 0) - 1);
     picked.value = new Set([...picked.value].filter((id) => !gone.has(id)));
   });
 }

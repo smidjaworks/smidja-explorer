@@ -1,5 +1,5 @@
 // The entries of the open folder (its subfolders, then its files) in the
-// chosen view. The three views share everything here: one virtualised list
+// chosen view. The four views share everything here: one virtualised list
 // of two sections, the selection, the cursor and the keys. What differs is
 // how a section is measured and how one entry is drawn.
 
@@ -29,6 +29,7 @@ import {
   type DropProps,
   type GridSection,
 } from "../ui";
+import { CardCell, cardsSections } from "./CardsView";
 import { DetailsHead, DetailsRow, detailsSections } from "./Details";
 import { GridCell, gridSections } from "./GridView";
 import { ListCell, listSections } from "./ListView";
@@ -45,12 +46,14 @@ export interface EntryProps {
 
 function sectionsFor(mode: s.ViewMode, dirs: readonly DirNode[], files: Files): GridSection<Item>[] {
   if (mode === "details") return detailsSections(dirs, files);
+  if (mode === "cards") return cardsSections(dirs, files);
   return mode === "list" ? listSections(dirs, files) : gridSections(dirs, files);
 }
 
-/** One entry drawn as the view mode draws it: a row of the table, a line of the list, or a tile. */
+/** One entry drawn as the view mode draws it: a row of the table, a line of the list, a card, or a tile. */
 function cellFor(mode: s.ViewMode, props: CellProps): JSX.Element {
   if (mode === "details") return <DetailsRow {...props} />;
+  if (mode === "cards") return <CardCell {...props} />;
   return mode === "list" ? <ListCell {...props} /> : <GridCell {...props} />;
 }
 
@@ -75,10 +78,10 @@ function indexAt(target: EventTarget | null): number {
   return box ? Number(box.dataset["index"]) : -1;
 }
 
-/** Enter opens the entry it was pressed on, else the one under the cursor; Space selects or clears it. */
+/** Enter opens the entry it was pressed on, else the one under the cursor; Space and Ctrl+Space select or clear it (board 113, D2). */
 function onKeyDown(event: KeyboardEvent): void {
-  if (event.ctrlKey || event.altKey || event.metaKey) return;
-  if (event.key === "Enter") {
+  if (event.altKey || event.metaKey) return;
+  if (event.key === "Enter" && !event.ctrlKey) {
     event.preventDefault();
     const at = indexAt(event.target);
     act.open(at >= 0 ? at : s.selection.value.cursor);
@@ -133,7 +136,9 @@ function startDrag(index: number, event: DragEvent): void {
 function reorderLineAt(event: DragEvent, index: number): number {
   const box = event.currentTarget instanceof Element ? event.currentTarget.getBoundingClientRect() : undefined;
   if (!box) return index;
-  return sideOfMiddle(box, pointOf(event), s.view.value === "grid" ? "x" : "y") > 0 ? index + 1 : index;
+  return sideOfMiddle(box, pointOf(event), s.view.value === "grid" || s.view.value === "cards" ? "x" : "y") > 0
+    ? index + 1
+    : index;
 }
 
 /** Files of the collection dragged over a file: the drop line shows where they would go. */
@@ -251,7 +256,7 @@ export function Entries(): JSX.Element {
         onScroll={s.scrolled}
         onRange={(drawn) => wanted(sections, drawn)}
         cursor={selection.cursor}
-        onMove={(index, event) => act.move(index, event.shiftKey)}
+        onMove={act.moveByKey}
         role={table ? "rowgroup" : "list"}
         ring
         {...(table ? {} : { "aria-label": t("files.label") })}

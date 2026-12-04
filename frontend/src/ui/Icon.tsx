@@ -1,6 +1,6 @@
 // The stroke icons of the design system: a 16px grid, a 1.5px stroke, in the colour of the text beside them.
 // The interface's own, the icons a pin in the sidebar can take, and the viewer's tools.
-// alert is the warning mark beside words, file the page of a SourceChip, find-similar GridTile's action; mask, target and info are kinds of tag. One is filled: heart-filled, the heart of a pressed toggle (a picture in favourites).
+// dimensions is a picture's size, the button of search by size. alert is the warning mark beside words, file the page of a SourceChip, find-similar GridTile's action; mask, target and info are kinds of tag. One is filled: heart-filled, the heart of a pressed toggle (a picture in favourites).
 
 import type { JSX } from "preact";
 import { cx } from "./cx";
@@ -155,6 +155,11 @@ const ICONS = {
   // The window's own caption buttons (board 101): a line and a box, as Windows draws them.
   minimise: [["path", { d: "M3 8h10" }]],
   maximise: [["path", { d: "M3.5 3.5h9v9h-9z" }]],
+  // A picture's size (board 114): a portrait frame and a landscape frame, overlapping.
+  dimensions: [
+    ["rect", { x: 2.5, y: 2.5, width: 6, height: 11, rx: 1 }],
+    ["rect", { x: 5.5, y: 7.5, width: 8, height: 6, rx: 1 }],
+  ],
 } satisfies Record<string, Shape[]>;
 
 export type IconName = keyof typeof ICONS;

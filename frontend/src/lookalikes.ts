@@ -306,11 +306,18 @@ export function canTakeOut(file: number): boolean {
   return g !== undefined && file !== g.id && (files.value ?? []).some((f) => f.id === file);
 }
 
-/** "Take out of this group": one file leaves the group shown; one step of undo. */
-export function takeOut(file: number): Promise<boolean> {
+/** The files a tile stands for leave with it: the file shown, and the copies of one picture under it (round C). */
+const withCopies = (rows: readonly api.FileRow[]): number[] =>
+  rows.flatMap((r) => {
+    const m = memberOf(r.id);
+    return m ? copiesOf(m).map((f) => f.id) : [r.id];
+  });
+
+/** "Take out of this group", or the bar's "Take these N out of the group" (board 112, D4): the files leave the group shown together, each tile's copies with it, one step of undo. Nothing when one of them names the group. */
+export function takeOut(rows: readonly api.FileRow[]): Promise<boolean> {
   const g = current();
-  if (!g || !canTakeOut(file)) return Promise.resolve(false);
-  return paged.answer(() => api.takeOutOfGroup(g.id, file));
+  if (!g || rows.length === 0 || !rows.every((r) => canTakeOut(r.id))) return Promise.resolve(false);
+  return paged.answer(() => api.takeOutOfGroup(g.id, withCopies(rows)));
 }
 
 // ---- tag all (board 64) ----
@@ -376,6 +383,19 @@ export function moveTo(index: number, extend = false): void {
   selection.value = extend ? sel.extendTo(selection.value, index) : sel.moveTo(selection.value, index);
 }
 
+/** Space and Ctrl+Space (board 113, D2): the file under the cursor joins the selection or leaves it. */
+export function toggleCursor(): void {
+  const at = selection.value.cursor;
+  if (at >= 0 && at < (files.value?.length ?? 0)) selection.value = sel.toggle(selection.value, at);
+}
+
+/** Escape and the bar's Clear: nothing selected, the cursor staying; whether anything was. */
+export function clearSelection(): boolean {
+  if (sel.size(selection.value) === 0) return false;
+  selection.value = sel.clear(selection.value);
+  return true;
+}
+
 const fileMenu = menuState<object>();
 /** The menu of the group's files that is open, at the pointer; null while none is. */
 export const { menu, close: closeMenu } = fileMenu;
@@ -386,7 +406,7 @@ export function openMenu(index: number, at: Point): void {
   fileMenu.open({}, at);
 }
 
-/** "Select all": every file of the group. */
+/** Ctrl+A: every file of the group. */
 export function selectAll(): void {
   selection.value = sel.all(selection.value, files.value?.length ?? 0);
 }

@@ -39,6 +39,9 @@ func (s *LibraryService) Query(ctx context.Context, f api.Filter) (api.QueryResu
 	default:
 		res, err = s.core.listed(ctx, q)
 	}
+	if err == nil && found {
+		err = s.core.sizeCounts(ctx, q, len(res.IDs), &state.Size)
+	}
 	if err != nil {
 		return api.QueryResult{}, storeError(err, errFileUnknown())
 	}

@@ -81,7 +81,8 @@ function tokens(line: string): string[] {
 export const scopeOf = (saved: string): scope.Scope => scope.scopes.find((x) => x === saved) ?? "below";
 
 /** The view mode a saved view keeps; one this UI does not know is the grid. */
-export const modeOf = (saved: string): s.ViewMode => (saved === "list" || saved === "details" ? saved : "grid");
+export const modeOf = (saved: string): s.ViewMode =>
+  saved === "cards" || saved === "list" || saved === "details" ? saved : "grid";
 
 /** The tile size a saved view keeps, if it is one the grid has. */
 export const sizeOf = (saved: string): tiles.TileSize | undefined => tiles.sizeOf(Number(saved));

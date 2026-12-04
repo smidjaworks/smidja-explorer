@@ -2,8 +2,10 @@
 // file asked about, or the files, with the heading; where to look; the
 // files found most alike first, the likeness on each tile's badge. While
 // the image index loads, a line says so; without the model, or before it
-// read the files asked about, a banner says why. Escape clears the
-// selection, then closes the tab. The only markup written here is layout.
+// read the files asked about, a banner says why. The files picked get the
+// browse grid's bar and the lines of its menu (board 112). Escape clears
+// the selection, then closes the tab. The only markup written here is
+// layout.
 
 import type { JSX } from "preact";
 import * as api from "../api";
@@ -27,6 +29,9 @@ import { OutsideHead, OutsideKept, OutsideState, outsideStops } from "./SimilarO
 import { alikeText, partlyText, scopeName, similarBody, similarTitle } from "./similarText";
 import { toolKeys } from "./takesKeys";
 import { PaletteBody, OwnPalette } from "./PaletteLike";
+import * as picked from "../pickedfiles";
+import { FoundBar } from "./FoundBar";
+import { fileLines, isFileLine, runFileLine, type FileLine } from "./fileLines";
 
 /** A find similar tab over the browser while one is shown, or nothing. */
 export function Similar(): JSX.Element | null {
@@ -56,22 +61,28 @@ function findAgain(tab: number): void {
   void findSimilarOf(similar.targets(tab), folderOf(tab));
 }
 
+/** The IDs of the files a command acts on: those selected, else the one under the cursor. */
+const targetIds = (tab: number): number[] => similar.targets(tab).map((r) => r.id);
+
 /** What each key does on the tab. */
 const commands: Readonly<Record<SimilarCommand, (tab: number) => void>> = {
   open: openFirst,
   selectAll: (tab) => similar.selectAll(tab),
+  toggle: (tab) => similar.toggleCursor(tab),
   findAgain,
   palette: (tab) => void likePaletteOf(similar.targets(tab), folderOf(tab)),
+  tags: (tab) => picked.editTags(targetIds(tab)),
+  favourite: (tab) => picked.toggleFavourite(targetIds(tab)),
 };
 
-/** The keys of the tab: Escape clears the selection, then closes it; Ctrl+A, Enter and Shift+S; Ctrl+ and Ctrl- step the size of the tiles. */
+/** The keys of the tab: Escape clears the selection, then closes it; Ctrl+A, Space, Enter, Shift+S, T and S; Ctrl+ and Ctrl- step the size of the tiles. Space on a button is the button's. */
 function keysOf(tab: number): (event: KeyboardEvent) => void {
   return toolKeys({
     close: () => similar.clearSelection(tab) || closeActive(),
     tiles: true,
     act: (event) => {
       const command = similarCommandFor(event);
-      if (command === undefined) return;
+      if (command === undefined || (command === "toggle" && event.target instanceof HTMLButtonElement)) return;
       event.preventDefault();
       commands[command](tab);
     },
@@ -236,6 +247,12 @@ function Body({ tab, search }: BodyProps): JSX.Element {
           onMenu={(i, at) => similar.openMenu(tab, i, at)}
         />
       )}
+      <FoundBar
+        rows={similar.selectedFiles(tab)}
+        total={found.files.length}
+        folder={folderOf(tab)}
+        onClear={() => void similar.clearSelection(tab)}
+      />
     </>
   );
 }
@@ -255,9 +272,10 @@ function Nothing({ tab, search }: BodyProps): JSX.Element {
   );
 }
 
-/** Runs a line of the menu, the picture's first lines (board 71), on the files selected. */
-function runFile(tab: number, command: PictureCommand): void {
-  runPicture(command, { rows: similar.targets(tab), open: () => openFirst(tab), folder: folderOf(tab) });
+/** Runs a line of the menu, the picture's first lines (board 71) or those on the files picked (board 112), on the files selected. */
+function runFile(tab: number, command: PictureCommand | FileLine): void {
+  if (isFileLine(command)) runFileLine(command, targetIds(tab));
+  else runPicture(command, { rows: similar.targets(tab), open: () => openFirst(tab), folder: folderOf(tab) });
 }
 
 /** The menu of the files selected, while it is open. */
@@ -268,7 +286,7 @@ function FileMenu({ tab }: SimilarTabProps): JSX.Element | null {
     <MenuAt
       at={open.at}
       label={t("similar.menu.label")}
-      items={pictureItems(similar.targets(tab))}
+      items={pictureItems(similar.targets(tab), fileLines(targetIds(tab)))}
       onSelect={(c) => runFile(tab, c)}
       onClose={similar.closeMenu}
     />

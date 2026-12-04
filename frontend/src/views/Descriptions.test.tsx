@@ -185,7 +185,7 @@ describe("Descriptions", () => {
     await vi.waitFor(() => expect(dv.rows.value.size).toBe(3));
     dv.flip(1);
     const bar = await screen.findByRole("toolbar", { name: "The descriptions selected" });
-    expect(within(bar).getByText("2 selected")).toBeTruthy();
+    expect(within(bar).getByText("2 of 3 selected")).toBeTruthy();
     expect(within(bar).getByRole("button", { name: "Open as a tab" })).toBeTruthy();
     expect(within(bar).getByRole("button", { name: "Copy the descriptions" })).toBeTruthy();
   });

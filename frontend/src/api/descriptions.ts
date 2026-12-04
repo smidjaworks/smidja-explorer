@@ -59,6 +59,10 @@ const rowOf = (r: DescriptionRowDTO): DescriptionRow => ({ ...r, marks: r.marks 
 export const descriptionList = (q: DescriptionQuery, offset: number, limit: number): Stoppable<DescriptionPageDTO> =>
   DescriptionsService.List(q, offset, limit);
 
+/** The IDs of every picture the query finds, in the list's order: what Ctrl+A picks (board 113, D6). */
+export const descriptionFiles = (q: DescriptionQuery): Promise<number[]> =>
+  DescriptionsService.Files(q).then((ids) => ids ?? []);
+
 /** A page as the tab holds it: its lists never null. */
 export const descriptionPageOf = (p: DescriptionPageDTO): DescriptionPage => ({
   rows: (p.rows ?? []).map(rowOf),

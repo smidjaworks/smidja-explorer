@@ -482,3 +482,25 @@ func TestARoleWithoutAModelHasALineNotInUse(t *testing.T) {
 		t.Errorf("roles not in use: %v, want %v", unused, want)
 	}
 }
+
+// Ctrl+A on the descriptions' tab (board 113, D6): Files hands back every
+// picture the query finds, in the list's order, beyond the rows read.
+func TestTheDescriptionsFilesAreEveryRowOfTheQuery(t *testing.T) {
+	r := newModelRig(t, 5)
+	r.install(t, captionerInfo(), c.RoleCaptionerImage)
+	r.drain(t)
+	svc := NewDescriptionsService(r.core)
+	q := api.DescriptionQuery{State: api.ShowDescribed, Sort: api.SortName}
+	page, err := svc.List(tctx, q, 0, 2)
+	must(t, err)
+	files, err := svc.Files(tctx, q)
+	must(t, err)
+	if len(files) != page.Total || page.Total != len(r.files) {
+		t.Fatalf("%d files of %d found; want every one of %d", len(files), page.Total, len(r.files))
+	}
+	for i, row := range page.Rows {
+		if files[i] != row.File {
+			t.Errorf("file %d is %d; the list has %d", i, files[i], row.File)
+		}
+	}
+}

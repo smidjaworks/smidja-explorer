@@ -75,4 +75,31 @@ describe("descriptionsview", () => {
     dv.flip(2);
     expect(dv.pickedFiles()).toEqual([1]);
   });
+
+  it("picks every row the query finds with Ctrl+A, the rows not read yet too (board 113, D6)", async () => {
+    const { fake } = await freshApi();
+    fake.descriptions.rows = Array.from({ length: 450 }, (_, i) => ({
+      file: i + 1,
+      name: `img${i + 1}.png`,
+      dirPath: "D:\\Refs",
+      text: `picture ${i + 1}`,
+      cutStart: false,
+      cutEnd: false,
+      marks: [],
+      model: "qwen",
+      current: true,
+      edited: false,
+      madeMs: 0,
+      state: "described" as const,
+      reason: "",
+      score: 0,
+    }));
+    const dv = await import("./descriptionsview");
+    await dv.load();
+    expect(dv.rows.value.size).toBe(200);
+    dv.pickPlaces([0, 1, 2]);
+    expect(dv.pickedFiles().sort((a, b) => a - b)).toEqual([1, 2, 3]);
+    dv.pickPlaces(Array.from({ length: 450 }, (_, i) => i));
+    await vi.waitFor(() => expect(dv.picked.value.size).toBe(450));
+  });
 });

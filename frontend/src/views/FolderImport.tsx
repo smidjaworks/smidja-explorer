@@ -1,8 +1,9 @@
-// Import from a folder on screen (design board 54): the first dialog with
-// From, Into, the files already there, the tags for every file and the kinds
-// of the subfolder levels; the look; the files already there asked about
-// once. The preview and the result are in ImportPreview and ImportResult.
-// The only markup written here is layout.
+// Import from a folder on screen (design boards 54 and 116): the first dialog
+// with From, Into, the files already there, the tags for every file and the
+// kinds of the subfolder levels; the look; the files already there asked
+// about once. The form dialogs are at FORM_WIDTH, their groups in two columns
+// (board 116); the questions stay 440px. The preview and the result are in
+// ImportPreview and ImportResult. The only markup written here is layout.
 
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
@@ -16,6 +17,8 @@ import {
   Chip,
   Dialog,
   Field,
+  FORM_WIDTH,
+  Heading,
   ListRow,
   InlineError,
   Picker,
@@ -70,7 +73,7 @@ export interface ChoicesDialogProps {
   choices: fi.Choices;
 }
 
-/** The first dialog: where from, where to, and the tags. */
+/** The first dialog (board 116): where from and to and the files already there at the left, the tags at the right. */
 function ChoicesDialog({ choices }: ChoicesDialogProps): JSX.Element {
   const ready = choices.from !== "" && choices.into !== "";
   return (
@@ -81,34 +84,29 @@ function ChoicesDialog({ choices }: ChoicesDialogProps): JSX.Element {
       cancel={t("folderImport.cancel")}
       onConfirm={() => void fi.look()}
       onCancel={fi.close}
+      width={FORM_WIDTH}
     >
-      <div class="folder-import">
-        <PlacePickers choices={choices} />
-        <p class="hint">{t("folderImport.copies", { path: choices.into || "…" })}</p>
-        <div class="folder-import__line">
-          <span>{t("folderImport.same", { path: choices.into || "…" })}</span>
-          <SegmentedControl<"skip" | "ask">
-            aria-label={t("folderImport.same", { path: choices.into || "…" })}
-            options={[
-              { value: "skip", label: t("folderImport.same.skip") },
-              { value: "ask", label: t("folderImport.same.ask") },
-            ]}
-            value={choices.askSame ? "ask" : "skip"}
-            onChange={(v) => fi.setAskSame(v === "ask")}
-          />
+      <div class="folder-import folder-import--form">
+        <div class="folder-import__column">
+          <PlacePickers choices={choices} />
+          <SameChoice choices={choices} />
         </div>
-        <TagsForAll tags={choices.tags} />
-        <Levels choices={choices} />
+        <div class="folder-import__column">
+          <TagsForAll tags={choices.tags} />
+          <Levels choices={choices} />
+        </div>
       </div>
     </Dialog>
   );
 }
 
-/** From and Into, each opening the system's folder picker, and why Go refused them. */
+/** From and Into, each opening the system's folder picker, the refusal under the one it is about, then what the import does. */
 function PlacePickers({ choices }: ChoicesDialogProps): JSX.Element {
   const refused = fi.refused.value;
+  const place = refused ? fi.refusalPlace(refused) : undefined;
   return (
-    <>
+    <div class="folder-import__group">
+      <Heading level={4} title={t("folderImport.places")} />
       <span class="picker-anchor">
         <Picker
           label={t("folderImport.from")}
@@ -118,6 +116,7 @@ function PlacePickers({ choices }: ChoicesDialogProps): JSX.Element {
           onClick={() => void fi.chooseFrom(t("folderImport.pickFrom"))}
         />
       </span>
+      <InlineError>{refused && place === "from" ? errorText(refused) : null}</InlineError>
       <span class="picker-anchor">
         <Picker
           label={t("folderImport.into")}
@@ -127,8 +126,29 @@ function PlacePickers({ choices }: ChoicesDialogProps): JSX.Element {
           onClick={() => void fi.chooseInto(t("folderImport.pickInto"))}
         />
       </span>
-      <InlineError>{refused ? errorText(refused) : null}</InlineError>
-    </>
+      <InlineError>{refused && place === "into" ? errorText(refused) : null}</InlineError>
+      <p class="hint">{t("folderImport.copies", { path: choices.into || "…" })}</p>
+    </div>
+  );
+}
+
+/** The files already in the library folder: skipped, or asked about once; what each means under it. */
+function SameChoice({ choices }: ChoicesDialogProps): JSX.Element {
+  const title = t("folderImport.same", { path: choices.into || "…" });
+  return (
+    <div class="folder-import__group">
+      <Heading level={4} title={title} />
+      <SegmentedControl<"skip" | "ask">
+        aria-label={title}
+        options={[
+          { value: "skip", label: t("folderImport.same.skip") },
+          { value: "ask", label: t("folderImport.same.ask") },
+        ]}
+        value={choices.askSame ? "ask" : "skip"}
+        onChange={(v) => fi.setAskSame(v === "ask")}
+      />
+      <p class="hint">{t("folderImport.same.hint")}</p>
+    </div>
   );
 }
 
@@ -145,12 +165,13 @@ function TagsForAll({ tags }: TagsForAllProps): JSX.Element {
     setText("");
   };
   return (
-    <form class="folder-import__tags" onSubmit={add}>
-      <span>{t("folderImport.tags")}</span>
+    <form class="folder-import__group" onSubmit={add}>
+      <Heading level={4} title={t("folderImport.tags")} />
       <Field
         icon="plus"
         aria-label={t("folderImport.tags")}
         placeholder={t("folderImport.addTag")}
+        hint={t("folderImport.tags.hint")}
         value={text}
         spellcheck={false}
         onChange={setText}
@@ -159,7 +180,6 @@ function TagsForAll({ tags }: TagsForAllProps): JSX.Element {
           <TypedChip key={tag} text={tag} />
         ))}
       </Field>
-      <span class="hint">{t("folderImport.tags.hint")}</span>
     </form>
   );
 }
@@ -186,13 +206,16 @@ function TypedChip({ text }: TypedChipProps): JSX.Element {
 function Levels({ choices }: ChoicesDialogProps): JSX.Element | null {
   if (choices.levels.length === 0) return null;
   return (
-    <div class="folder-import__levels">
+    <div class="folder-import__group">
+      <Heading level={4} title={t("folderImport.names.title")} />
       <Checkbox checked={choices.byNames} label={t("folderImport.byNames")} onChange={fi.setByNames} />
       {choices.byNames ? (
         <>
-          {choices.levels.map((level, i) => (
-            <LevelRow key={i} index={i} level={level} kind={choices.kinds[i] ?? ""} />
-          ))}
+          <div class="folder-import__levels">
+            {choices.levels.map((level, i) => (
+              <LevelRow key={i} index={i} level={level} kind={choices.kinds[i] ?? ""} />
+            ))}
+          </div>
           <p class="hint">{t("folderImport.levels.hint")}</p>
         </>
       ) : null}
@@ -206,9 +229,10 @@ export interface LevelRowProps {
   kind: string;
 }
 
-const SHOWN_NAMES = 3;
+/** A level shows up to this many of its names, then how many more (board 116, D6). */
+export const SHOWN_NAMES = 6;
 
-/** One level: its names, a few and how many more, and its kind. */
+/** One level: its names, up to six and how many more, and its kind. */
 function LevelRow({ index, level, kind }: LevelRowProps): JSX.Element {
   const names = namesAndMore(level.names.slice(0, SHOWN_NAMES), level.names.length);
   return (
@@ -273,9 +297,10 @@ function LookDialog({ now }: NowProps): JSX.Element {
   );
 }
 
-const SAME_SHOWN = 3;
+/** Ask me shows this many of the files already there, the paths whole, then how many more (board 116, panel 6). */
+export const SAME_SHOWN = 6;
 
-/** Ask me: the files already there, asked about once with the whole list. */
+/** Ask me: the files already there, asked about once with the whole list, at FORM_WIDTH (board 116). */
 function SameDialog({ now }: NowProps): JSX.Element | null {
   const plan = now.plan;
   if (!plan) return null;
@@ -288,6 +313,7 @@ function SameDialog({ now }: NowProps): JSX.Element | null {
       onConfirm={() => fi.answerSame(false)}
       onCancel={() => fi.answerSame(true)}
       onClose={fi.back}
+      width={FORM_WIDTH}
     >
       <p>{t("folderImport.sameAsk.text")}</p>
       <SameRows now={now} limit={SAME_SHOWN} />
