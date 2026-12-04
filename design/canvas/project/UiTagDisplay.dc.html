@@ -30,7 +30,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Tags" style="flex: 1 1 400px; display: block">Which tags show, kind by kind: in the sidebar's "Tags in this view", on the tiles, and in the viewer's panel. Tags are kept and searched whatever is chosen here.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="quiet">Back to the defaults</x-import>
 </div>
-<div style="display: flex; flex-direction: column; max-width: 980px">
+<div style="display: flex; flex-direction: column">
 <x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="{{cols}}" style="display: block"></x-import>
 <sc-for list="{{kinds}}" as="k" hint-placeholder-count="8">
 <div style="display: grid; grid-template-columns: 160px 180px 300px 230px; align-items: center; gap: 12px; min-height: 44px; padding: 0 10px; border-bottom: 1px solid var(--raised)">
@@ -41,13 +41,13 @@ body{margin:0}
 </div>
 </sc-for>
 </div>
-<span style="color: var(--mute); max-width: 980px">Most used in the sidebar: ticked, the kind's tags are among the most used of "Tags in this view"; a tag you chose shows first whatever its kind. The medium has its own section, Medium, and no tick. An old stored on reads as ticked; an old off and Pinned only as not. Meta is not ticked at first. Tiles: None draws no tags on the tiles; Confirmed draws the confirmed ones, filled; Suggested too adds the suggested ones, dashed. The medium shows as its badge (board 58), every other kind as small chips under the picture. Viewer: Suggested too shows the suggestions to answer (board 39); Confirmed hides them, and "Review this file" still finds them.</span>
-<div style="display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); max-width: 980px">
+<span style="color: var(--mute); max-width: 820px">Most used in the sidebar: ticked, the kind's tags are among the most used of "Tags in this view"; a tag you chose shows first whatever its kind. The medium has its own section, Medium, and no tick. An old stored on reads as ticked; an old off and Pinned only as not. Meta is not ticked at first. Tiles: None draws no tags on the tiles; Confirmed draws the confirmed ones, filled; Suggested too adds the suggested ones, dashed. The medium shows as its badge (board 58), every other kind as small chips under the picture. Viewer: Suggested too shows the suggestions to answer (board 39); Confirmed hides them, and "Review this file" still finds them.</span>
+<div style="display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line)">
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Shown first in the sidebar" count="3 tags" style="display: block">These tags come first in "Tags in this view", in this order, whenever a file here has them; then the most used here, or nothing.</x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" remove-label="Stop showing hatsune miku first">hatsune miku</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" remove-label="Stop showing armor first">armor</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" remove-label="Stop showing rim light first">rim light</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" icon="plus">Add a tag</x-import></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span>Then</span><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="The 10 most used here,Nothing else" value="The 10 most used here" aria-label="After your tags"></x-import></div>
 </div>
-<div style="display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); max-width: 980px">
+<div style="display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line)">
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Left out of the most used" count="1 tag" style="display: block">These tags are never among the most used of "Tags in this view"; a press on the cross takes one back.</x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" remove-label="Take solo back among the most used">solo</x-import></div>
 <span style="color: var(--mute)">Shown only while a tag is left out ("Leave out of the most used" in a tag's menu).</span>

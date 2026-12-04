@@ -17,7 +17,7 @@ import { RefusedBanner } from "./RefusedBanner";
 export function Exclusions(): JSX.Element {
   const refused = ex.refused.value;
   return (
-    <section class="settings__section settings__section--wide">
+    <section class="settings__section">
       <div class="settings__head">
         <Heading level={1} title={t("settings.excluded.title")} />
         <Button onClick={() => void ex.excludeDir(t("settings.excluded.pick"))}>{t("settings.excluded.add")}</Button>

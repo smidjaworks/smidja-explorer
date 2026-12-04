@@ -137,7 +137,7 @@ function SectionContent(): JSX.Element {
 /** The theme: Paper, Graphite, or the one Windows uses. */
 function Appearance(): JSX.Element {
   return (
-    <section class="settings__section settings__section--wide">
+    <section class="settings__section">
       <Heading level={1} title={t("settings.section.appearance")} />
       <div class="settings__row settings__row--plain">
         <span class="settings__label">{t("settings.theme")}</span>
@@ -156,7 +156,7 @@ function Appearance(): JSX.Element {
 function Folders(): JSX.Element {
   const refused = lib.refused.value;
   return (
-    <section class="settings__section settings__section--wide">
+    <section class="settings__section">
       <div class="settings__head">
         <Heading level={1} title={t("settings.library.title")} />
         <Button variant="primary" onClick={() => void lib.add(t("settings.library.pick"))}>

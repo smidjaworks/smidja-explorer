@@ -71,7 +71,7 @@ export function LanguageSection(): JSX.Element {
     size: formatSize(EXAMPLE_SIZE),
   });
   return (
-    <section class="settings__section settings__section--wide">
+    <section class="settings__section">
       <Heading level={1} title={t("settings.section.language")}>
         {t("settings.language.intro")}
       </Heading>

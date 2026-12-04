@@ -39,9 +39,9 @@ button{font:inherit;cursor:pointer}
 
 <div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 28px">
 
-<div id="folders" style="max-width: 820px; display: flex; flex-direction: column; gap: 10px">
+<div id="folders" style="display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Library folders" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="primary" style="margin-left: auto">Add a folder</x-import></div>
-<span style="color: var(--mute)">Files in these folders, and everything under them, are tagged and searchable. Any other folder can still be browsed.</span>
+<span style="color: var(--mute); max-width: 820px">Files in these folders, and everything under them, are tagged and searchable. Any other folder can still be browsed.</span>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><span style="flex: 1 1 240px; font-family: 'Geist Mono', monospace; font-size: 12px">D:\Refs</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">148,212 files</span><span style="color: var(--ok)">Watching</span><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Remove</x-import></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><span style="flex: 1 1 240px; font-family: 'Geist Mono', monospace; font-size: 12px">C:\Users\[YOU]\Pictures\screenshots</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">6,034 files</span><span style="color: var(--ok)">Watching</span><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Remove</x-import></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><span style="flex: 1 1 240px; font-family: 'Geist Mono', monospace; font-size: 12px">E:\archive\refs-2023</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">22,480 files</span><span style="color: var(--warn)">Folder not found</span><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Remove</x-import></div>
@@ -49,42 +49,42 @@ button{font:inherit;cursor:pointer}
 <label style="display: flex; align-items: center; gap: 10px; padding-top: 4px"><x-import component-from-global-scope="AtelierPaper.Checkbox"></x-import><span>Show this app's metadata files (.reflib.json)</span></label>
 </div>
 
-<div id="files" style="max-width: 820px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px">
+<div id="files" style="display: flex; flex-direction: column; align-items: flex-start; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Files" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Switch" label="Allow deleting files"></x-import>
-<span style="color: var(--mute)">While this is off, the app cannot remove any file.</span>
-<span style="color: var(--mute)">When it is on, Delete moves the selected files to the Windows recycle bin, after asking. The app never deletes a file for good and never empties the recycle bin. Folders cannot be deleted here.</span>
+<span style="color: var(--mute); max-width: 820px">While this is off, the app cannot remove any file.</span>
+<span style="color: var(--mute); max-width: 820px">When it is on, Delete moves the selected files to the Windows recycle bin, after asking. The app never deletes a file for good and never empties the recycle bin. Folders cannot be deleted here.</span>
 <div style="align-self: stretch; display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line)">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="File log" style="display: block"></x-import>
-<span style="color: var(--mute)">Every change the app makes to your files is written down: each copy, move, rename, new folder and trip to the recycle bin, with when, what asked for it and how it ended. Changes are always written; reading is up to you.</span>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Reads <span style="color: var(--mute)">Looking at your files changes nothing; write it down only to find a fault.</span></span>
+<span style="color: var(--mute); max-width: 820px">Every change the app makes to your files is written down: each copy, move, rename, new folder and trip to the recycle bin, with when, what asked for it and how it ended. Changes are always written; reading is up to you.</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Reads <span style="color: var(--mute); max-width: 820px">Looking at your files changes nothing; write it down only to find a fault.</span></span>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Off,Counted,Every read" default-value="Off" aria-label="Reads in the file log"></x-import></div>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{fileLogLevels}}" style="display: block"></x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><div style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Geist Mono', monospace; font-size: 12px; word-break: break-all">C:\Users\[YOU]\AppData\Local\reflib\logs\files.jsonl</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2.4 MB · 3 older files, 100 MB at most</span></div><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Show the file log</x-import></div>
-<span style="color: var(--mute)">It stays on this computer and holds paths and sizes, never what is in your files. The app only adds to it: past 10 MB a new file starts, and of ten the oldest goes. Open it with any text editor. Its states are on board 56.</span>
+<span style="color: var(--mute); max-width: 820px">It stays on this computer and holds paths and sizes, never what is in your files. The app only adds to it: past 10 MB a new file starts, and of ten the oldest goes. Open it with any text editor. Its states are on board 56.</span>
 </div>
 </div>
 
-<div id="data" style="max-width: 820px; display: flex; flex-direction: column; gap: 10px">
+<div id="data" style="display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Data and thumbnails" style="display: block"></x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><div style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Data folder</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">C:\Users\[YOU]\AppData\Local\reflib · 2.1 GB</span></div><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Move</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Open</x-import></div>
-<span style="color: var(--mute)">Your tags, notes and thumbnails are kept here. The app never deletes this folder.</span>
+<span style="color: var(--mute); max-width: 820px">Your tags, notes and thumbnails are kept here. The app never deletes this folder.</span>
 <x-import component-from-global-scope="AtelierPaper.Banner" title="The old data folder was kept." action="Open" style="display: block">The app now uses D:\RefData and no longer uses C:\Users\[YOU]\AppData\Local\reflib (2.1 GB). It will not delete it. Delete it yourself once you are sure. <a href="#hide">Hide this note</a></x-import>
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Move: before the app starts again</span>
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="Move the data folder?" cancel="Cancel" confirm="Move and restart" style="display: block; width: 440px"><span style="display: flex; flex-direction: column; gap: 8px"><span>The app restarts and copies 2.1 GB of tags, notes and thumbnails to this folder. The old folder is kept as it is; the app will not delete it.</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">D:\RefData</span></span></x-import>
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">When the move did not work</span>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="The data folder was not moved." style="display: block">A copy did not pass its check. The app still uses C:\Users\[YOU]\AppData\Local\reflib, as before. The log in the data folder says why.</x-import>
 <span style="font-size: 12px; color: var(--mute)">Move picks a folder, then asks. It is refused for the folder in use, a folder inside it, a folder that already holds a library, or a drive without the space. The note about the old folder stays, after every start, until Hide this note, or until the folder holds no databases; hiding it never touches the folder. After a failed move the copies made are renamed with .failed-copy, so the chosen folder holds no library; nothing is deleted. After the first start in the new place a toast says the same: "The data folder was moved. The old one was kept."</span>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Thumbnail size <span style="color: var(--mute)">Changing it remakes all thumbnails in the background.</span></span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Thumbnail size <span style="color: var(--mute); max-width: 820px">Changing it remakes all thumbnails in the background.</span></span>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="256 px,384 px,512 px" default-value="384 px"></x-import></div>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Thumbnail quality <span style="color: var(--mute)">Sharper thumbnails take more room in the data folder.</span></span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Thumbnail quality <span style="color: var(--mute); max-width: 820px">Sharper thumbnails take more room in the data folder.</span></span>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Smaller,Balanced,Sharper" default-value="Balanced"></x-import></div>
-<span style="color: var(--mute)">Large tiles and high-density screens get thumbnails twice this size, made when they are first shown.</span>
+<span style="color: var(--mute); max-width: 820px">Large tiles and high-density screens get thumbnails twice this size, made when they are first shown.</span>
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">After a change, while the thumbnails are made again</span>
 <x-import component-from-global-scope="AtelierPaper.Progress" value="1204" max="150000" label="Remaking thumbnails · 1,204 of 150,000" style="display: block"></x-import>
-<span style="color: var(--mute)">What is on screen is made first; the rest follows in the background.</span>
+<span style="color: var(--mute); max-width: 820px">What is on screen is made first; the rest follows in the background.</span>
 <span style="font-size: 12px; color: var(--mute)">The bar is there until every thumbnail of the library folders is made again, also after a restart. Paused, it turns amber and says "Remaking thumbnails, paused". A large thumbnail is made again only for a file that had one. Quality: Smaller is WebP 70, Balanced 80, Sharper 90.</span>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Clean up thumbnails <span style="color: var(--mute)">Removes the thumbnails of files that are no longer in the library.</span></span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Clean up thumbnails <span style="color: var(--mute); max-width: 820px">Removes the thumbnails of files that are no longer in the library.</span></span>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Every day,Every week,Every month" default-value="Every week"></x-import></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px; color: var(--mute)">Last cleaned Nov 25, 2026: 1,204 thumbnails, 84 MB</span><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Clean up now</x-import></div>
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">While it runs, and before the first run</span>
@@ -93,47 +93,47 @@ button{font:inherit;cursor:pointer}
 <span style="font-size: 12px; color: var(--mute)">The clean-up runs in the background at the chosen interval, a few minutes after the app starts if the last run is older than that, and waits while background work is paused. It removes only thumbnails whose file is no longer in the library: missing files keep theirs until they are removed from the library. When the removed thumbnails leave a lot of room, the data folder shrinks by it. The size is the room the removed thumbnails took.</span>
 </div>
 
-<div id="background" style="max-width: 820px; display: flex; flex-direction: column; gap: 10px">
+<div id="background" style="display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Background work" style="display: block"></x-import>
-<span style="color: var(--mute)">Thumbnails of the library folders are made in the background. The work waits while you are busy with something else; what is on screen is always made at once.</span>
+<span style="color: var(--mute); max-width: 820px">Thumbnails of the library folders are made in the background. The work waits while you are busy with something else; what is on screen is always made at once.</span>
 <label style="display: flex; align-items: center; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="true"></x-import><span>Pause while a full-screen program is in front</span></label>
 <label style="display: flex; align-items: center; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="true"></x-import><span>Pause on battery</span></label>
-<span style="color: var(--mute)">The work goes on two minutes after the full-screen program has gone, and as soon as the power is back. The status at the right of the tabs says when it is paused, and why.</span>
+<span style="color: var(--mute); max-width: 820px">The work goes on two minutes after the full-screen program has gone, and as soon as the power is back. The status at the right of the tabs says when it is paused, and why.</span>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">When the window is closed</span>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Keep running in the tray,Quit" default-value="Keep running in the tray"></x-import></div>
 <label style="display: flex; align-items: center; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Checkbox"></x-import><span>Start with Windows, in the tray</span></label>
-<span style="color: var(--mute)">Kept running, the app waits by the clock with the work going on; Quit in the tray icon's menu ends it. Starting with Windows is off until you turn it on (board 33).</span>
+<span style="color: var(--mute); max-width: 820px">Kept running, the app waits by the clock with the work going on; Quit in the tray icon's menu ends it. Starting with Windows is off until you turn it on (board 33).</span>
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The graphics card (phase 4): tagging and image similarity</span>
-<span style="color: var(--mute)">Models read your images on the graphics card. They step aside when something else needs it.</span>
+<span style="color: var(--mute); max-width: 820px">Models read your images on the graphics card. They step aside when something else needs it.</span>
 <label style="display: flex; align-items: center; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="true"></x-import><span>Pause while another program is using the graphics card</span></label>
 <div style="display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 8px; background: var(--raised)">
 <x-import component-from-global-scope="AtelierPaper.Progress" value="34" label="Other programs: 34 % of the graphics card now · video encoder 0 %" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Progress" value="9.9" max="12" label="Memory in use: 9.9 GB of 12 GB · 2.1 GB free" style="display: block"></x-import>
-<span style="color: var(--mute)">Read every 2 seconds from NVIDIA's driver. Held at 15 % or more over 10 seconds; goes on after 2 minutes under 5 %.</span>
+<span style="color: var(--mute); max-width: 820px">Read every 2 seconds from NVIDIA's driver. Held at 15 % or more over 10 seconds; goes on after 2 minutes under 5 %.</span>
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="flex: 1 1 240px">Also pause while these programs run <span style="color: var(--mute)">For a program that needs the card but is not full screen.</span></span><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Add a program" icon="plus" size="sm" align="end" items="{{programs}}" menu-label="Programs running now"></x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="flex: 1 1 240px">Also pause while these programs run <span style="color: var(--mute); max-width: 820px">For a program that needs the card but is not full screen.</span></span><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Add a program" icon="plus" size="sm" align="end" items="{{programs}}" menu-label="Programs running now"></x-import></div>
 <x-import component-from-global-scope="AtelierPaper.EmptyState" title="No programs yet" plain="true" style="display: block">The list starts empty: a launcher that sits in the tray all day would hold the work for ever.</x-import>
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Add a program: a MenuButton, the ones running now or a name</span>
 <div style="display: flex; gap: 16px; align-items: flex-start; min-height: 250px"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Add a program" icon="plus" size="sm" items="{{programs}}" default-open="{{yes}}" menu-label="Programs running now"></x-import>
-<div style="flex: 1; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Once added</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="true">blender.exe</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="true">Photoshop.exe</x-import></div><span style="color: var(--mute)">By program name, as Task Manager shows it. The cross takes one off.</span></div></div>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Once added</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="true">blender.exe</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="true">Photoshop.exe</x-import></div><span style="color: var(--mute); max-width: 820px">By program name, as Task Manager shows it. The cross takes one off.</span></div></div>
 </div>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">When to work on the graphics card <span style="color: var(--mute)">Automatic: whenever the card is free.</span></span><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Automatic,Only at set hours,Only when I say" default-value="Only at set hours"></x-import></div>
-<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding-left: 16px"><x-import component-from-global-scope="AtelierPaper.Field" label="From" value="01:00" style="flex: 0 0 120px"></x-import><x-import component-from-global-scope="AtelierPaper.Field" label="To" value="07:00" style="flex: 0 0 120px"></x-import><span style="color: var(--mute)">Shown for "Only at set hours", with these hours to begin with. A full-screen program still holds the work inside them.</span></div>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Run now <span style="color: var(--mute)">Ignores the graphics card, the list and the hours until the queue is empty, for up to 2 hours. Not a full-screen program or battery.</span></span><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Run now</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">When to work on the graphics card <span style="color: var(--mute); max-width: 820px">Automatic: whenever the card is free.</span></span><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Automatic,Only at set hours,Only when I say" default-value="Only at set hours"></x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding-left: 16px"><x-import component-from-global-scope="AtelierPaper.Field" label="From" value="01:00" style="flex: 0 0 120px"></x-import><x-import component-from-global-scope="AtelierPaper.Field" label="To" value="07:00" style="flex: 0 0 120px"></x-import><span style="color: var(--mute); max-width: 820px">Shown for "Only at set hours", with these hours to begin with. A full-screen program still holds the work inside them.</span></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Run now <span style="color: var(--mute); max-width: 820px">Ignores the graphics card, the list and the hours until the queue is empty, for up to 2 hours. Not a full-screen program or battery.</span></span><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Run now</x-import></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px; color: var(--mute)">Running now: 1 h 52 min left</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Stop</x-import></div>
 <span style="font-size: 12px; color: var(--mute)">Phase 1a builds the two switches above it (ADR 0021). Phase 4 adds this part (ADR 0047 §12): the readings come from nvml.dll, installed with the driver; without an NVIDIA card the part shows "The graphics card can't be read" and only the program list and the hours apply. "Pause for an hour" is in the pill (board 6). The 15 % and 5 % are starting values, measured on your machine only when you ask. "Only when I say" holds the work on the card until Run now. Agreed with the owner.</span>
 </div>
 
-<div id="appearance" style="max-width: 820px; display: flex; flex-direction: column; gap: 10px">
+<div id="appearance" style="display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Appearance" style="display: block"></x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Theme</span>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Paper,Graphite,Same as Windows" default-value="Same as Windows"></x-import></div>
 </div>
 
-<div id="keyboard" style="max-width: 820px; display: flex; flex-direction: column; gap: 10px">
+<div id="keyboard" style="display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Keyboard" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Field" search="true" placeholder="Find a shortcut" style="flex: 1 1 240px; min-width: 0; margin-left: auto; max-width: 320px"></x-import></div>
-<span style="color: var(--mute)">Every key the app answers to. Press ? anywhere to see them over any screen.</span>
+<span style="color: var(--mute); max-width: 820px">Every key the app answers to. Press ? anywhere to see them over any screen.</span>
 <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px 32px">
 <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; font-weight: 600; color: var(--mute); padding-bottom: 6px">Move around</span>
 <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px"><span>Open the folder or the image</span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Enter</x-import></div>
@@ -146,7 +146,7 @@ button{font:inherit;cursor:pointer}
 <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px"><span>Grid, list, details, cards</span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Ctrl 1, Ctrl 2, Ctrl 3, Ctrl 4</x-import></div>
 <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px"><span>Settings</span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Ctrl ,</x-import></div></div>
 </div>
-<span style="color: var(--mute)">The keys are fixed in the first version. Where Windows Explorer has a key for the same thing, this is the same key.</span>
+<span style="color: var(--mute); max-width: 820px">The keys are fixed in the first version. Where Windows Explorer has a key for the same thing, this is the same key.</span>
 <span style="font-size: 12px; color: var(--mute)">The same groups, rows and search as the keyboard help (board 13), with as many columns as the section's width holds; only three groups are drawn here. A search that leaves no row says "No shortcut matches." Changing a key is not offered: the keys are fixed in the first version (docs/wails.md, Key map).</span>
 </div>
 
