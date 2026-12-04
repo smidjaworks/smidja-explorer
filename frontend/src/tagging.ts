@@ -8,6 +8,7 @@ import { batch, computed, effect, signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
 import { menuState } from "./menus";
+import { shownTagName } from "./shipped";
 import * as s from "./state";
 
 /** Every tag, most used first, as the Go side lists them. */
@@ -26,7 +27,7 @@ export const normal = (text: string): string => text.trim().replace(/\s+/g, " ")
 /** The alias of a tag that holds the text, when its name does not. */
 export function aliasHolding(tag: api.Tag, text: string): string | undefined {
   const want = normal(text);
-  if (want === "" || normal(tag.name).includes(want)) return undefined;
+  if (want === "" || normal(tag.name).includes(want) || normal(shownTagName(tag)).includes(want)) return undefined;
   return (tag.aliases ?? []).find((a) => normal(a).includes(want));
 }
 
@@ -39,14 +40,16 @@ export function offered(
 ): api.Tag[] {
   const want = normal(text);
   if (want === "") return [];
-  const holds = (t: api.Tag): boolean => normal(t.name).includes(want) || aliasHolding(t, want) !== undefined;
+  const holds = (t: api.Tag): boolean =>
+    normal(t.name).includes(want) || normal(shownTagName(t)).includes(want) || aliasHolding(t, want) !== undefined;
   return tags.filter((t) => !on.has(t.id) && holds(t)).slice(0, limit);
 }
 
-/** The tag the text names exactly, by its name or an alias. Then no new tag is offered. */
+/** The tag the text names exactly, by its name, the name it is shown by or an alias. Then no new tag is offered. */
 export function named(text: string, tags: readonly api.Tag[]): api.Tag | undefined {
   const want = normal(text);
-  return tags.find((t) => normal(t.name) === want || (t.aliases ?? []).some((a) => normal(a) === want));
+  const names = (t: api.Tag): string[] => [t.name, shownTagName(t), ...(t.aliases ?? [])];
+  return tags.find((t) => names(t).some((name) => normal(name) === want));
 }
 
 const vocabularyReads = latest();

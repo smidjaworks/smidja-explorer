@@ -26,7 +26,7 @@ export interface MenuItem<V extends string | number> {
   toggle?: boolean;
   /** A colour as `#rrggbb`, drawn as a small Swatch before the label: a colour offered for the search (board 78). */
   swatch?: string;
-  /** The item's tooltip, such as a tag's description's first sentence in the tag field's list (board 111). */
+  /** The item's tooltip, such as a tag's description's first sentence in the tag field's list (board 111); the label without one, whole where it is cut short. */
   title?: string;
 }
 
@@ -140,7 +140,7 @@ function MenuRow<V extends string | number>({ item, reachable, onSelect, onHover
       aria-checked={item.checked}
       class={cx(highlighted(item) && "is-active", item.danger && "is-danger") || undefined}
       disabled={item.disabled}
-      title={item.title}
+      title={item.title ?? item.label}
       tabIndex={reachable ? 0 : -1}
       onClick={onSelect}
       onMouseEnter={onHover}

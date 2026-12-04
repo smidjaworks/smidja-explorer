@@ -73,6 +73,9 @@ func Build(in Input) Document {
 		for _, a := range in.Aliases[t.ID] {
 			d = d.add(ColTags, FieldTag, a)
 		}
+		for _, other := range OtherNames(t) {
+			d = d.add(ColTags, FieldTag, other)
+		}
 	}
 	d = append(d, metaParts(in.Evidence)...)
 	d = append(d, sidecarParts(in.Evidence)...)

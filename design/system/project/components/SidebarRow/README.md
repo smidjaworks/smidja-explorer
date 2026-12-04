@@ -16,7 +16,7 @@ One folder, tag or saved search in the sidebar.
 | `pressed`       | `boolean`                     | Makes the row a toggle, such as a tag or a medium that filters the view: `aria-pressed`, drawn as `current` while `true`. Leave out for a place. |
 | `level`         | `number`                      | Depth in the folder tree: 0, 1, 2. Each level indents 16px.                                                                                      |
 | `alert`         | `boolean`                     | Show the count as something that needs attention.                                                                                                |
-| `note`          | `string`                      | Short word at the right, such as `offline`.                                                                                                      |
+| `note`          | `string`                      | Short word at the right, such as `offline`; when the row is too narrow, it and the label are both cut short.                                     |
 | `muted`         | `boolean`                     | For a place that cannot be opened now.                                                                                                           |
 | `title`         | `string`                      | Tooltip, such as the full path.                                                                                                                  |
 | `tint`          | `'cool' \| 'warm'`            | Colour of the icon, for a pin the owner coloured: `thumb-cool` or `thumb-warm`. Default the text colour; a muted row stays `mute`.               |

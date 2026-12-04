@@ -2,7 +2,7 @@ One heading, four levels: the title of a page, of a panel, of a group in a sideb
 
 - Level 1 is the one title of a tab's page, such as a section of Settings: 20/28, 600.
 - Level 2 is what a panel shows (a group of duplicates, a batch, a tag): the `title` type, with a few words in `mute` and a count beside it, and one or two lines under it. One per panel, at its top.
-- Level 3 is the label over a group of a sidebar or a panel: the `label` type in `mute`, sentence case, no letter spacing. The raw `section-label` spans are gone.
+- Level 3 is the label over a group of a sidebar or a panel: the `label` type in `mute`, sentence case, no letter spacing. The raw `section-label` spans are gone. It stays on one line: a title longer than the sidebar is cut with an ellipsis, so its count and its control at the right stay beside it.
 - Round 4: `flush` takes the level 3 label's padding away, for a group inside a panel, a card or a box of facts, where its words line up with what is under them. In a sidebar it keeps the padding. A screen never takes the padding away in its own stylesheet.
 - A level 3 heading after something in a page or a panel stands `space-heading` (16px) below it; in a sidebar section (Disclosure level 3) `space-2`; at the top of a Card none. A screen never adds its own margin or padding to a heading (board 101).
 - Level 4 is the header over a group of items in a grid or a list: the strong body weight, a count Badge, the `line` divider under it; `sticky` keeps it at the top while its group scrolls, `onClick` makes it a button.

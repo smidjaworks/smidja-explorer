@@ -273,6 +273,11 @@ type Platform interface {
 	WebViewVersion() (string, error)
 	// SystemVersion returns the version of the operating system.
 	SystemVersion() (SystemVersion, error)
+	// DisplayLanguage is the language the system shows its own words in,
+	// as a BCP 47 tag ("cs-CZ", "en-GB"): on Windows the first of the
+	// user's preferred display languages. Empty when it cannot be read.
+	// "Same as Windows" in Settings › Language follows it (ADR 0030).
+	DisplayLanguage() string
 	// Tell shows a message box of the system, for what must be said before
 	// the app has a window. With a link, it offers OK and Cancel, and OK
 	// opens the link in the browser.

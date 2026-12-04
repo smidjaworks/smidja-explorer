@@ -65,6 +65,19 @@ const sizes = cached((locale) =>
 const lists = cached((locale) => new Intl.ListFormat(locale, { style: "short", type: "unit" }));
 const choices = cached((locale) => new Intl.ListFormat(locale, { style: "long", type: "disjunction" }));
 
+const languageNames = cached(
+  (locale) => new Intl.DisplayNames(locale, { type: "language", languageDisplay: "standard" }),
+);
+
+/** A language by its BCP 47 tag ("en-GB") as the language `locale` names it: "English (United Kingdom)"; the tag itself when it is not one. */
+export function languageNameIn(locale: string, tag: string): string {
+  try {
+    return languageNames(locale).of(tag) ?? tag;
+  } catch {
+    return tag;
+  }
+}
+
 /** Things of which any one will do, or any one is meant: ": or ?". */
 export const choicesIn = (locale: string, items: readonly string[]): string => choices(locale).format(items);
 

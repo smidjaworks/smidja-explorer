@@ -49,6 +49,7 @@ type Fake struct {
 	FreeBytes  int64                       // returned by FreeSpace; 0 means a terabyte
 	DriveBytes int64                       // the size DriveSpace gives every drive; 0 means two terabytes
 	NoWebView  bool                        // WebViewVersion reports none
+	Display    string                      // returned by DisplayLanguage, a BCP 47 tag; "" as when it cannot be read
 	Clipboard  []byte                      // the PNG ClipboardImage gives; nil: no picture on the clipboard
 	NoIcons    bool                        // FileIcon answers ErrNoIcons, as on a system without icons
 	WatchErr   error                       // returned by Watch when set, as by a system without watching
@@ -391,6 +392,13 @@ func (f *Fake) ProcessRunning(pid int) bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.Running[pid]
+}
+
+// DisplayLanguage is Display.
+func (f *Fake) DisplayLanguage() string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.Display
 }
 
 // SystemVersion is that of a Windows 11.

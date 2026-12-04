@@ -3,6 +3,7 @@
 // came from the Go side.
 
 import { formsIn, textIn, translate, type Catalogue, type MessageArgs, type MessageKey } from "./catalogue";
+import { cs } from "./cs";
 import { en } from "./en";
 import {
   choicesIn,
@@ -16,6 +17,7 @@ import {
   coordinateIn,
   dateIn,
   insideIn,
+  languageNameIn,
   dateTimeIn,
   listIn,
   monthIn,
@@ -33,10 +35,19 @@ import { language, type Language } from "./language";
 import type { Values } from "./message";
 
 export type { Catalogue, MessageArgs, MessageKey, MessageValues } from "./catalogue";
-export { language, languages, setLanguage, type Language } from "./language";
+export {
+  asChoice,
+  language,
+  languageChoices,
+  languageOf,
+  languages,
+  setLanguage,
+  type Language,
+  type LanguageChoice,
+} from "./language";
 
 /** One catalogue per language of the build: a language without one does not compile. */
-const catalogues: Readonly<Record<Language, Catalogue>> = { en };
+const catalogues: Readonly<Record<Language, Catalogue>> = { en, cs };
 
 /** The text under a key, with its values. Reads the active language, so a component that calls it follows it. */
 export function t<K extends MessageKey>(key: K, ...args: MessageArgs<K>): string {
@@ -101,6 +112,8 @@ export const formatSpan = (from: number, to: number): string => spanIn(language.
 export const formatShortDateTime = (ms: number): string => shortDateTimeIn(language.value, ms);
 export const formatTime = (ms: number): string => timeIn(language.value, ms);
 export const formatDayMonth = (ms: number): string => dayMonthIn(language.value, ms);
+/** A language by its BCP 47 tag, named in the active language: "angličtina (Spojené království)". */
+export const formatLanguageName = (tag: string): string => languageNameIn(language.value, tag);
 export const formatPercent = (share: number): string => percentIn(language.value, share);
 /** A sentence set inside another after a colon: its first letter as the language writes it there. */
 export const inside = (text: string): string => insideIn(language.value, text);

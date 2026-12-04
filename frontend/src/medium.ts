@@ -22,6 +22,7 @@ import {
   type MediumKey,
   type SearchTerm,
 } from "./searchterms";
+import { shownTagName } from "./shipped";
 import * as s from "./state";
 import type { Display } from "./tagdisplay";
 import * as tagging from "./tagging";
@@ -109,7 +110,8 @@ export const groupName = (key: MediumKey): string => t(`medium.group.${key}`);
 export function termName(value: string): string {
   const group = mediumGroupOf(value);
   if (group) return groupName(group);
-  return mediaNamed(value, tagging.vocabulary.value)[0]?.name ?? value;
+  const tag = mediaNamed(value, tagging.vocabulary.value)[0];
+  return tag ? shownTagName(tag) : value;
 }
 
 /** The group a medium tag is in, by the groups Go counted; undefined for one in none. */
@@ -151,7 +153,8 @@ export function badgeOf(
   const medium = mediumOf(row, tagOf);
   if (shows === "none" || !medium || (medium.suggested && shows !== "suggested")) return null;
   const group = groupOfTag(list, medium.tag.id);
-  const label = group ? groupName(group) : medium.tag.name;
+  const name = shownTagName(medium.tag);
+  const label = group ? groupName(group) : name;
   const state = medium.suggested ? "suggested" : "confirmed";
-  return { label, state, title: t(`medium.badge.${state}`, { group: label, tag: medium.tag.name }) };
+  return { label, state, title: t(`medium.badge.${state}`, { group: label, tag: name }) };
 }

@@ -16,12 +16,18 @@ type MediumGroup struct {
 	Names []string
 }
 
+// The seeded names that are also group keys.
+const (
+	seededPhoto      = "photo"
+	seededScreenshot = "screenshot"
+)
+
 // MediumGroups are the four groups, in the order the sidebar lists them.
 var MediumGroups = []MediumGroup{
-	{Key: "photo", Names: []string{"photo"}},
+	{Key: seededPhoto, Names: []string{seededPhoto}},
 	{Key: "art", Names: []string{"illustration", "sketch", "3D render", "pixel art"}},
 	{Key: "ai", Names: []string{"AI-generated"}},
-	{Key: "screenshot", Names: []string{"screenshot"}},
+	{Key: seededScreenshot, Names: []string{seededScreenshot}},
 }
 
 // MediumGroupOf is the group a value of medium: names, read without regard

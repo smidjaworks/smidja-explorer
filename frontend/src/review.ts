@@ -27,6 +27,7 @@ import { latest } from "./latest";
 import * as ticks from "./reviewTicks";
 import { toggled } from "./sets";
 import * as s from "./state";
+import { shownTagName } from "./shipped";
 import { tagById } from "./tagging";
 import { isKind, KINDS } from "./kinds";
 import { listState, type ListState } from "./listview";
@@ -111,10 +112,14 @@ export function current(): api.ReviewGroup | undefined {
   return list.find((g) => g.key === chosen.value) ?? list[0];
 }
 
+/** A tag's name as shown, or nothing for a tag not known. */
+const shownName = (tag: { readonly name: string; readonly type: string } | undefined): string =>
+  tag ? shownTagName(tag) : "";
+
 /** What a group is called: its tag, its candidates ("alpha or beta"), or the new name as found. */
 export function groupName(g: api.ReviewGroup): string {
   if (g.kind === "unresolved") return g.name;
-  const names = g.tags.map((id) => tagById(id)?.name ?? "").filter((n) => n !== "");
+  const names = g.tags.map((id) => shownName(tagById(id))).filter((n) => n !== "");
   if (names.length === 0) return g.name || g.key;
   return g.kind === "conflict" ? formatChoices(names) : (names[0] ?? "");
 }
