@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Search by a picture's size</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner's ideas of 2026-12-03 (docs/plan.md, "for 2026-12-04"): search by a picture's size, in the search line and as a filter. Drawn 2026-12-04 -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Drawn 2026-12-04 from the owner's ideas: width:, height:, ratio: and orientation in the search line and as a filter (ADR 0045's syntax); the probe already stores each picture's size. Nothing built" style="display: flex">To be agreed</x-import></div>
+
+<!-- The browser with sizes searched -->
+<div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--panel)">
+<div style="display: flex; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-left" icon-only="{{yes}}" aria-label="Back"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-right" icon-only="{{yes}}" muted="{{yes}}" aria-label="Forward"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-up" icon-only="{{yes}}" aria-label="Up one folder"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Field" rounded="{{yes}}" aria-label="Folder path" value="D:\Refs\Environments" style="flex: 1 1 160px; min-width: 120px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="pin" icon-only="{{yes}}" aria-label="Pin this folder"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="harbour" key-hint="Ctrl K" style="flex: 3 1 240px; min-width: 160px; max-width: 560px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">Landscape</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">Longer side at least 2,000</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="find-similar" icon-only="{{yes}}" aria-label="Search with an image" title="Search with an image: drop one here or paste it (Ctrl+V)"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="palette" icon-only="{{yes}}" aria-label="Search by colour" title="Search by colour"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="dimensions" icon-only="{{yes}}" pressed="{{yes}}" aria-label="Search by picture size" title="Search by picture size"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto">
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="All,Media,Images,Video,Other" value="Images" aria-label="Kind of file"></x-import>
+<div style="display: flex; align-items: center; gap: 4px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Best match,Added,Changed,Name,Size" value="Best match" aria-label="Sort by"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain">More</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,List,Details" value="Grid" aria-label="View"></x-import>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,And below,Whole library" default-value="And below" aria-label="Where to search"></x-import>
+<span style="color: var(--mute)">86 files match in Environments and the folders below it. 12 with no known size are left out</span>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" style="margin-left: auto">Search the whole library: 412</x-import>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px; align-items: start">
+
+<!-- 1 The popover -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. The button after the colour search: its popover (D7, D8)</span>
+<x-import component-from-global-scope="AtelierPaper.Popover" title="Search by picture size" closable="{{yes}}" width="400" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Orientation" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Any,Landscape,Portrait,Square" value="Landscape" aria-label="Orientation" fill="{{yes}}"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Pixels" style="display: block"></x-import>
+<sc-for list="{{pixelRows}}" as="r" hint-placeholder-count="3"><div style="display: grid; grid-template-columns: 112px minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 8px"><span>{{r.label}}</span><x-import component-from-global-scope="AtelierPaper.Field" aria-label="{{r.min}}" placeholder="At least" value="{{r.from}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Field" aria-label="{{r.max}}" placeholder="At most" value="{{r.to}}" style="display: block"></x-import></div></sc-for></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Ratio" style="display: block"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Ratio" value="Any" items="{{ratioMenu}}" aria-label="Ratio"></x-import></div></div>
+<span style="color: var(--mute)">Sizes as you see the picture, turned. A file whose size is not known yet is left out.</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Clear the sizes</x-import></div>
+</div>
+</x-import>
+<span style="color: var(--mute)">A plain icon button after Search by colour, with the new dimensions icon; pressed while a size term is in the line. As the colour popover: every change searches at once, a number when the field is left or on Enter, and the popover stays open until Escape or a press outside. Each control writes one term into the line, shown as a chip; Any or an empty field takes it out. The popover reads the line back, so a typed width:>=1920 shows in its field.</span>
+</div>
+
+<!-- The results -->
+<div style="box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The results: each tile says its size under the name while a size term is in the line (D10)</span>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px 10px">
+<sc-for list="{{results}}" as="t" hint-placeholder-count="10">
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="{{t.bg}}" state="{{t.state}}" name="{{t.name}}" label="{{t.size}}" title="{{t.name}}" style="display: block"></x-import>
+</sc-for>
+</div>
+<span style="color: var(--mute)">The caption is the size in pixels as shown, width first, in count type (3,840 × 2,160), as the colour search puts the palette under a tile. Without a size term the grid is as before.</span>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Sizes in the line: chips in words (D9)</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="" key-hint="Ctrl K" style="display: block"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">Width 1,000 to 2,000</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">Ratio 16:9</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="excluded" removable="{{yes}}">Portrait</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{chips}}"></x-import>
+<span style="color: var(--mute)">A size term finished with a space or Enter becomes a filter chip, as tag:, site: and color: do; with a minus, the excluded chip, struck through. The chip is in the interface's language; the term under it stays the syntax, so a saved view and MCP read the same text.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Typing a size key: the list under the field</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="width:" key-hint="Ctrl K" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{typingWidth}}" aria-label="Sizes for the search"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="orientation:p" key-hint="Ctrl K" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{typingOrient}}" aria-label="Orientations for the search"></x-import>
+<span style="color: var(--mute)">Board 37's list: after width:, height: or long:, the usual thresholds and "Pick a size…", which opens the popover; after orientation: and ratio:, the values that start with what is typed. Enter on a complete term makes the chip without the list.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Not a size</span>
+<div style="padding-bottom: 36px"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" below="float" value="width:big" error="Not a size: &quot;big&quot;. A size is a number of pixels, as width:>=1920." style="display: block"></x-import></div>
+<div style="padding-bottom: 36px"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" below="float" value="ratio:wide" error="Not a ratio: &quot;wide&quot;. A ratio is 16:9, 3/2 or 1.5." style="display: block"></x-import></div>
+<div style="padding-bottom: 36px"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" below="float" value="orientation:tall" error="No orientation is named &quot;tall&quot;: landscape, portrait or square." style="display: block"></x-import></div>
+<span style="color: var(--mute)">As a tag no one has (board 37): nothing is searched until it is fixed, the error floats under the field. Go sends a code and the value, the UI writes the sentence (ADR 0030).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Nothing has the size; sizes not known yet</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="dimensions" title="No pictures of this size in Environments and below" action="Clear the sizes" style="display: block">412 files here, none landscape with the longer side at least 8,000 pixels.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" style="display: block">The size of 3,212 files is not known yet: they are read in the background, and left out of a size search until then.</x-import>
+<span style="color: var(--mute)">The banner shows while the backlog still reads files of the scope, as the colour search's does. The strip counts the files with no known size left out, in its own words (D6).</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">What can be typed: board 37's table, the size lines (shown in the keyboard help's search group too)</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{syntax}}"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Sort by pixels, and the size in Details (D11)</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{sortMore}}" aria-label="More orders"></x-import></div>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{dHead}}" columns="{{dCols}}"></x-import><sc-for list="{{details}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{dCols}}"></x-import></sc-for></div>
+<span style="color: var(--mute)">The fields of the sort's More (First, Then) gain Pixels, the largest first (width × height as shown), beside Size, which stays the file's bytes; Details gains a Pixels column, sortable the same way. Files with no known size sort last.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. A folder outside the library</span>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="dimensions" icon-only="{{yes}}" disabled="{{yes}}" aria-label="Search by picture size" title="Search by picture size works in library folders"></x-import>
+<span style="color: var(--mute)">Its files are not probed: as the colour search, the button is drawn disabled with the reason as its tooltip, and a size term in the line gives the error "Search by picture size works in library folders".</span>
+</div>
+
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: start">
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="The syntax rules (internal/search, ADR 0045 gains them)" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="14"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="From the Go side" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goSide}}"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="New in the design system" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Icon" name="dimensions" size="32"></x-import><x-import component-from-global-scope="AtelierPaper.Icon" name="dimensions" size="16"></x-import><span>dimensions</span></div>
+<span style="color: var(--mute)">Icon 56: a portrait frame and a landscape frame, overlapping, 1.5px stroke as the others (D12). Used by the button, the popover's empty state and, later, the Pixels sort. Nothing else new: Popover, SegmentedControl, Field, MenuButton, Chip, Menu, EmptyState and Banner as they are.</span>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="To be agreed with the owner" style="display: block"></x-import>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="12"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1900}}'>
+class Component extends DCLogic {
+renderVals() {
+const num = (text) => ({ text, mono: true });
+const pixelRows = [
+  { label: 'Width', min: 'Width at least', max: 'Width at most', from: '', to: '' },
+  { label: 'Height', min: 'Height at least', max: 'Height at most', from: '', to: '' },
+  { label: 'Longer side', min: 'Longer side at least', max: 'Longer side at most', from: '2000', to: '' },
+];
+const ratioMenu = [
+  { label: 'Any', checked: true },
+  '-',
+  { label: '1:1', hint: 'Square' },
+  { label: '4:3' }, { label: '3:2' }, { label: '16:9' }, { label: '21:9' },
+  '-',
+  { label: '3:4' }, { label: '2:3' }, { label: '9:16' },
+  '-',
+  { label: 'Another ratio…' },
+];
+const pal = ['#6b7f93', '#8c7767', '#5d7568', '#7d6a85', '#9a8d7b', '#4f5d72', '#85665c', '#5f7c80'];
+const sizes = ['3,840 × 2,160', '2,560 × 1,440', '6,000 × 4,000', '2,048 × 1,152', '4,096 × 2,304', '2,400 × 1,600', '3,000 × 2,000', '5,472 × 3,648', '2,200 × 1,240', '7,952 × 5,304'];
+const names = ['harbour_dawn.jpg', 'harbour_03.png', 'IMG_4410.jpg', 'docks_ref.webp', 'harbour_wide.png', 'pier_study.jpg', 'boats_evening.jpg', 'DSC08812.jpg', 'harbour_mist.png', 'quay_pano.jpg'];
+const results = names.map((n, i) => ({ bg: pal[(i * 3 + (i >> 2)) % pal.length], state: i === 2 ? 'selected' : 'default', name: n, size: sizes[i] }));
+const chips = [
+  { label: 'width:1000..2000', value: 'Width 1,000 to 2,000', mono: false },
+  { label: 'width:>=1920', value: 'Width at least 1,920' },
+  { label: 'height:<800', value: 'Height under 800' },
+  { label: 'long:>=2000', value: 'Longer side at least 2,000' },
+  { label: 'ratio:16:9', value: 'Ratio 16:9' },
+  { label: 'ratio:>1.5', value: 'Ratio wider than 1.5' },
+  { label: 'orientation:landscape', value: 'Landscape' },
+  { label: '-orientation:portrait', value: 'Portrait, struck through' },
+];
+const typingWidth = [
+  { label: 'width:>=1920', hint: 'At least 1,920' },
+  { label: 'width:>=2560', hint: 'At least 2,560' },
+  { label: 'width:>=3840', hint: 'At least 3,840' },
+  { label: 'width:<1000', hint: 'Under 1,000' },
+  '-',
+  { label: 'Pick a size…' },
+];
+const typingOrient = [
+  { label: 'orientation:portrait', hint: 'Taller than wide' },
+  '-',
+  { label: 'Search the text for "orientation:p"', hint: 'Enter' },
+];
+const syntax = [
+  { label: 'width:1920', value: 'Exactly 1,920 pixels wide', mono: true },
+  { label: 'width:>=1920  width:>1920', value: 'At least, more than; also <= and <', mono: true },
+  { label: 'width:1000..2000', value: 'From 1,000 to 2,000, both included; 1000.. and ..2000 leave a side open', mono: true },
+  { label: 'height:<800', value: 'The same for the height', mono: true },
+  { label: 'long:>=2000', value: 'The longer side, whichever it is', mono: true },
+  { label: 'ratio:16:9  ratio:3/2  ratio:1.5', value: 'Width to height, within 1%; with >, <, >=, <= and .. as above', mono: true },
+  { label: 'orientation:landscape', value: 'Wider than tall; portrait, taller; square, within 1%', mono: true },
+  { label: '-orientation:portrait', value: 'Not portrait: landscape or square', mono: true },
+];
+const sortMore = [
+  { label: 'Added' },
+  { label: 'Changed' },
+  { label: 'Name' },
+  { label: 'Size', hint: 'Of the file' },
+  { label: 'Kind' },
+  { label: 'File type' },
+  { label: 'Pixels', hint: 'New', active: true },
+];
+const dCols = 'minmax(0, 1.4fr) 132px 72px';
+const dHead = ['Name', num('Pixels'), num('Size')];
+const details = [
+  ['quay_pano.jpg', num('7,952 × 5,304'), num('18.2 MB')],
+  ['IMG_4410.jpg', num('6,000 × 4,000'), num('9.1 MB')],
+  ['DSC08812.jpg', num('5,472 × 3,648'), num('7.4 MB')],
+  ['harbour_wide.png', num('4,096 × 2,304'), num('11.0 MB')],
+];
+const rules = [
+  { n: '1', text: 'Five keys: width:, height:, long: (the longer side), ratio: and orientation:. Keys and values are syntax, the same in every interface language; the chip says it in words (ADR 0030).' },
+  { n: '2', text: 'A size is a whole number of pixels, digits only (no separators, no k). Alone it is exact; >, >=, < and <= compare; a..b is from a to b, both included; a.. and ..b leave a side open.' },
+  { n: '3', text: 'ratio: is width divided by height as shown: 16:9, 16/9 and 1.78 are the same. An exact ratio matches within 1%, so ratio:16:9 finds 1,920 × 1,080 and 1,366 × 768; the comparisons and ranges take it as a number.' },
+  { n: '4', text: 'orientation: is landscape (wider than tall), portrait (taller than wide) or square (the sides within 1% of each other). One value per term; -orientation:landscape gives portrait and square.' },
+  { n: '5', text: 'Sizes are as the picture is shown: after its own orientation tag (the probe stores them so) and after the owner\'s turn in the viewer (ADR 0042), so a quarter turn swaps width and height.' },
+  { n: '6', text: 'For a stand-in format (PSD, Clip Studio, camera raw; ADR 0056) the size is the one the viewer\'s info panel shows for the file.' },
+  { n: '7', text: 'A file whose size is not known (not read yet, cannot be read, video and other files) matches no size term, with or without a minus; the strip counts those left out.' },
+  { n: '8', text: 'Several size terms all apply; two of the same key make a range: width:>=1000 width:<2000 is width:1000..1999.' },
+  { n: '9', text: 'A minus excludes: -width:<1000 keeps the files at least 1,000 wide whose width is known.' },
+  { n: '10', text: 'A bad value stops the search with its own error under the field, as a tag no one has; a key the syntax does not know stays a word, as today (http:).' },
+  { n: '11', text: 'Size terms search where words search: the open folder and below, or the strip\'s choice; with a site or a batch, the library. Library folders only.' },
+  { n: '12', text: 'Size terms alone, with no words, keep the folder\'s order; Best match is offered only while words are searched (board 37, rule 7).' },
+  { n: '13', text: 'A saved view keeps its size terms with the rest of the line; MCP\'s search and rl find read the same syntax (phase 7).' },
+  { n: '14', text: 'The keyboard help\'s search group and board 37\'s table list the size lines.' },
+];
+const goSide = [
+  { label: 'Parse', value: 'internal/search: SizeTerm{Key, Op, From, To, Negated} in Parsed.Sizes, Orientation and ratio read into the same; BadSize, BadRatio and BadOrientation as BadKind is, codes for the UI' },
+  { label: 'Query', value: 'sqlitelib: the shown width and height from width, height and turn (a quarter turn swaps them), in the query\'s WHERE as bound values; ratio as width * 100 against height * ratio * 100 with the 1% band, no division' },
+  { label: 'Unknown', value: 'width = 0 or height = 0 is no known size: never matched; a count of them in the scope for the strip' },
+  { label: 'Sort', value: 'A Pixels order (width × height as shown, largest first, unknown last) beside the others' },
+  { label: 'Index', value: 'None at first: the terms narrow a query already scoped to a folder tree; measured on the perf seed only when the owner asks (ADR 0039)' },
+  { label: 'Shared', value: 'The same parser for the search line, saved views, MCP\'s search and rl find; memlib and libtest get the same terms' },
+];
+const decide = [
+  { n: 'D1', text: 'The keys: width:, height:, ratio:, orientation:, and also long: for the longer side, whichever way the picture lies? (Other options: megapixels mp:, or none beyond the four.)', rec: 'the five: "at least 2,000 pixels" for a reference usually means the longer side; mp: adds little beside long:.' },
+  { n: 'D2', text: 'Comparing: >, >=, <, <= and a..b ranges (as GitHub\'s search), or words such as width:min1920?', rec: 'the signs and .., short and known; the chip says them in words.' },
+  { n: 'D3', text: 'An exact ratio and square match within 1% of the value?', rec: 'yes: 1,366 × 768 is 16:9 to the eye, and a crop a few pixels off is still square.' },
+  { n: 'D4', text: 'Keys and values stay English syntax in every language, the chips translated?', rec: 'yes, as tag: and kind: (ADR 0030): a saved view and MCP read the same line.' },
+  { n: 'D5', text: 'Sizes as shown: after the owner\'s quarter turn in the viewer, not only the file\'s own orientation?', rec: 'yes: the owner searches what he sees; the turn is in the same row, no cost.' },
+  { n: 'D6', text: 'A file with no known size matches no size term, with or without a minus, and the strip says how many were left out?', rec: 'yes: "not narrower than 1,000" should not bring in files of unknown size.' },
+  { n: 'D7', text: 'Where the filter lives: (a) a Search by picture size button (picture size, since Size already means the file\'s bytes in the sort) after Search by colour, with a popover; (b) a Size section in the sidebar like Medium, with counts; (c) typing only.', rec: '(a) with the typing list of (c): the pattern colour search set; (b) would count each bucket on every change and lengthen the sidebar.' },
+  { n: 'D8', text: 'The popover: orientation as a segmented control, width, height and longer side as at least and at most fields, ratio from a menu of the usual ratios with Another ratio…; changes search at once.', rec: 'yes.' },
+  { n: 'D9', text: 'A finished size term becomes a filter chip in words ("Width at least 1,920"), a minus the excluded chip?', rec: 'yes, as colour\'s chips, so the popover and typing give the same line.' },
+  { n: 'D10', text: 'While a size term is in the line, each tile\'s caption says its size in pixels?', rec: 'yes, as a colour search shows the palette; otherwise the grid stays as it is.' },
+  { n: 'D11', text: 'Pixels as a field of the sort\'s More, largest first, and a Pixels column in Details?', rec: 'yes: "the largest of these" is the next question after a size filter.' },
+  { n: 'D12', text: 'The new icon dimensions (a portrait and a landscape frame) in the design system for the button?', rec: 'yes; added on this branch, to be taken back if another is chosen.' },
+];
+return { yes: true, pixelRows, ratioMenu, results, chips, typingWidth, typingOrient, syntax, sortMore, dCols, dHead, details, rules, goSide, decide };
+}
+}
+</script>
+</body>
+</html>

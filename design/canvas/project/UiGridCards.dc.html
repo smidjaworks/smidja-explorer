@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The browse grid nearer the comparison's look</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner's ideas of 2026-12-03 (docs/plan.md, "for 2026-12-04"): the browse grid nearer the comparison screen's look, Duplicates' cards side by side. Three readings of "nearer", side by side. Drawn 2026-12-04 -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Drawn 2026-12-04 from the owner's ideas: what &quot;the browse grid nearer the comparison screen's look&quot; could mean, three options side by side, with a recommendation. Nothing built" style="display: flex">To be agreed</x-import></div>
+
+<!-- What the comparison look is, and the grid today -->
+<div style="flex: 1 1 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px; align-items: start">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="The comparison's look: a copy in Duplicates (boards 51, 107)" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{dupes}}" as="f" hint-placeholder-count="2">
+<x-import component-from-global-scope="AtelierPaper.Card" aria-label="{{f.name}}" actions="{{f.actions}}" style="display: flex">
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="{{f.tone}}" name="{{f.name}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="{{f.tone2}}">{{f.status}}</x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{f.props}}"></x-import>
+</x-import>
+</sc-for>
+</div>
+<span style="color: var(--mute)">What makes it read calmly: each picture on its own raised ground (Card), wider gaps, the facts that tell copies apart (pixels, bytes, type, date, folder) in words under the picture, few pictures to a row.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="The browse grid today (boards 2, 66)" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 16px 10px">
+<sc-for list="{{today}}" as="t" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="{{t.tone}}" state="{{t.state}}" name="{{t.name}}" medium="{{t.medium}}" style="display: block"></x-import></sc-for>
+</div>
+<span style="color: var(--mute)">Pictures on the panel, cropped to 4:3 at the tile size, the name under each, the tags under it as Settings › Tags says. Dense on purpose: 150,000 pictures are found by eye. Every option below keeps this as the default.</span>
+</div>
+</div>
+
+<!-- The three options -->
+<div style="flex: 1 1 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
+
+<!-- A Cards -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; outline: 2px solid var(--accent); outline-offset: -2px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="A. Cards: a view of its own" count="Recommended" style="display: block">The comparison's card for every file, chosen in View beside Grid, List and Details; kept per folder as the view is.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,Cards,List,Details" value="Cards" aria-label="View"></x-import><x-import component-from-global-scope="AtelierPaper.Slider" label="Size" min="0" max="5" step="1" value="1" value-text="168 pixels"></x-import></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{cards}}" as="c" hint-placeholder-count="6">
+<div style="display: flex; border-radius: 8px; outline: {{c.ring}}; outline-offset: 0">
+<x-import component-from-global-scope="AtelierPaper.Card" aria-label="{{c.name}}" style="display: flex; flex: 1; min-width: 0">
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="{{c.tone}}" medium="{{c.medium}}" title="{{c.name}}" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; min-width: 0"><span style="font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{c.name}}</span><span style="color: var(--mute); font-family: 'Geist Mono', monospace; font-size: 12px; line-height: 16px">{{c.facts}}</span><span style="color: var(--mute)">{{c.when}}</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{c.tags}}" as="g" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.Chip" truncate="{{yes}}">{{g}}</x-import></sc-for></div>
+</x-import>
+</div>
+</sc-for>
+</div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{optA}}"></x-import>
+</div>
+
+<!-- B Facts under the grid's pictures -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="B. The grid, with the comparison's facts" style="display: block">The grid as it is, and a line of facts under each name, switched in Settings › Files, a new choice "Under each picture".</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,List,Details" value="Grid" aria-label="View"></x-import><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Name,Name and facts" value="Name and facts" aria-label="Under each picture"></x-import></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 10px">
+<sc-for list="{{captioned}}" as="t" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="{{t.tone}}" state="{{t.state}}" name="{{t.name}}" label="{{t.facts}}" medium="{{t.medium}}" style="display: block"></x-import></sc-for>
+</div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{optB}}"></x-import>
+</div>
+
+<!-- C Compare the picked files -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="C. Compare the picked files" style="display: block">The grid unchanged; from two to six picked, Compare in the selection bar lays them side by side as Duplicates does.</x-import>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{picked}}" as="t" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="{{t.tone}}" state="{{t.state}}" style="display: block"></x-import></sc-for>
+</div>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 files picked" detail="21.4 MB" aria-label="Files picked" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Compare</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Compare: 3 files" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{compare}}" as="f" hint-placeholder-count="3">
+<x-import component-from-global-scope="AtelierPaper.Card" aria-label="{{f.name}}" actions="{{f.actions}}" style="display: flex">
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="{{f.tone}}" name="{{f.name}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{f.props}}"></x-import>
+</x-import>
+</sc-for>
+</div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{optC}}"></x-import>
+</div>
+</div>
+
+<!-- Comparison of the options, rules for A, decisions -->
+<div style="flex: 1 1 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: start">
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="The options against each other" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The options against each other" columns="{{cmpCols}}" rows="{{cmpRows}}" style="display: flex"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules for A, if chosen" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="To be agreed with the owner" style="display: block"></x-import>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2000}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const btn = (label, extra) => (R && A ? R.createElement(A.Button, Object.assign({ size: 'sm', key: label }, extra || {}), label) : label);
+const btns = (list) => (R ? R.createElement(R.Fragment, null, list) : null);
+const pal = ['#6b7f93', '#8c7767', '#5d7568', '#7d6a85', '#9a8d7b', '#4f5d72', '#85665c', '#5f7c80'];
+const dupes = [
+  { name: 'aemeath_fullbody_03.jpg', tone: pal[0], tone2: 'ok', status: 'Marked to keep', props: [{ label: 'Pixels', value: '3,000 × 4,000', mono: true }, { label: 'Size', value: '2.4 MB', mono: true }, { label: 'Folder', value: 'Characters\\Aemeath', mono: true }], actions: btns([btn('Keep', { variant: 'quiet' })]) },
+  { name: 'aemeath_fullbody_03 (1).jpg', tone: pal[0], tone2: 'idle', status: 'Not answered', props: [{ label: 'Pixels', value: '1,500 × 2,000', mono: true }, { label: 'Size', value: '880 KB', mono: true }, { label: 'Folder', value: 'Downloads\\sorted', mono: true }], actions: btns([btn('Keep', { variant: 'quiet' }), btn('To the bin', { variant: 'plain', icon: 'trash' })]) },
+];
+const tnames = ['dusk_knight.jpg', 'golden_armour_03.png', '128450007_p0.png', 'IMG_2231.jpg', 'plates_ref.webp', 'armor_side.jpg', 'gilded_02.png', 'paladin_cover.jpg'];
+const today = tnames.map((n, i) => ({ name: n, tone: pal[(i * 3) % 8], state: i === 1 ? 'selected' : 'default', medium: i % 4 === 2 ? 'Photo' : 'Art' }));
+const facts = ['2,400 × 1,800 · JPG · 1.9 MB', '3,840 × 2,880 · PNG · 11.2 MB', '1,200 × 1,697 · PNG · 2.6 MB', '6,000 × 4,000 · JPG · 9.1 MB', '1,600 × 1,200 · WEBP · 480 KB', '2,048 × 1,536 · JPG · 1.2 MB', '2,894 × 4,093 · PNG · 8.8 MB', '1,920 × 1,080 · JPG · 760 KB'];
+const whens = ['Added 2 Dec 2026', 'Added 28 Nov 2026', 'Added 28 Nov 2026', 'Added 14 Oct 2026', 'Added 3 Sep 2026', 'Added 3 Sep 2026'];
+const tagsOf = [['knight', 'dusk'], ['armor', 'gold'], ['paladin'], ['armor', 'photo ref'], ['plates'], ['armor', 'side view']];
+const cards = tnames.slice(0, 6).map((n, i) => ({ name: n, tone: pal[(i * 3) % 8], medium: i % 4 === 2 ? 'Photo' : 'Art', facts: facts[i], when: whens[i], tags: tagsOf[i], ring: i === 1 ? '3px solid var(--accent)' : 'none' }));
+const captioned = tnames.map((n, i) => ({ name: n, tone: pal[(i * 3) % 8], state: i === 1 ? 'selected' : 'default', medium: i % 4 === 2 ? 'Photo' : 'Art', facts: facts[i] }));
+const picked = tnames.slice(0, 6).map((n, i) => ({ tone: pal[(i * 3) % 8], state: i === 0 || i === 1 || i === 3 ? 'selected' : 'default' }));
+const cprops = (px, size, type, added, folder) => [{ label: 'Pixels', value: px, mono: true }, { label: 'Size', value: size, mono: true }, { label: 'Type', value: type }, { label: 'Added', value: added }, { label: 'Folder', value: folder, mono: true }];
+const compare = [
+  { name: 'dusk_knight.jpg', tone: pal[0], props: cprops('2,400 × 1,800', '1.9 MB', 'JPEG', '2 Dec 2026', 'Armor\\Knights'), actions: btns([btn('Open', { variant: 'quiet' }), btn('Show in folder', { variant: 'plain' })]) },
+  { name: 'golden_armour_03.png', tone: pal[3], props: cprops('3,840 × 2,880', '11.2 MB', 'PNG', '28 Nov 2026', 'Armor\\Gold'), actions: btns([btn('Open', { variant: 'quiet' }), btn('Show in folder', { variant: 'plain' })]) },
+  { name: 'IMG_2231.jpg', tone: pal[1], props: cprops('6,000 × 4,000', '9.1 MB', 'JPEG', '14 Oct 2026', 'Photos\\Museum'), actions: btns([btn('Open', { variant: 'quiet' }), btn('Show in folder', { variant: 'plain' })]) },
+];
+const optA = [
+  { label: 'Gives', value: 'The comparison look everywhere a folder is browsed, when wanted: ground, gaps, facts in words' },
+  { label: 'Costs', value: 'Fewer pictures on screen: about 3 cards where the grid shows 5 at the same tile size' },
+  { label: 'New', value: 'Nothing in the design system: Card, GridTile, Chip as they are; a fourth view in the toolbar' },
+];
+const optB = [
+  { label: 'Gives', value: 'The facts the comparison shows, with almost the grid\'s density (one line more per row)' },
+  { label: 'Costs', value: 'Only the facts come nearer, not the look: no ground, no gaps; one more setting' },
+  { label: 'New', value: 'Nothing: GridTile\'s label, already used for search excerpts' },
+];
+const optC = [
+  { label: 'Gives', value: 'The real comparison, for the few files that need it, as large as Duplicates draws them' },
+  { label: 'Costs', value: 'The grid itself does not change; a tool tab or panel to build, and its keys' },
+  { label: 'New', value: 'A Compare action in the selection bar; the cards are Duplicates\' without the answers' },
+];
+const cmpCols = [
+  { key: 'what', label: 'Option', width: 'minmax(0, 1.2fr)' },
+  { key: 'look', label: 'Looks like the comparison', width: 'minmax(0, 1fr)' },
+  { key: 'dense', label: 'Pictures on a 1,440 px screen', width: 'minmax(0, 1fr)' },
+  { key: 'work', label: 'Work', width: '88px' },
+];
+const cmpRows = [
+  { key: 'a', cells: ['A. Cards view', 'Yes: ground, gaps, facts', 'About 3 by 3 at 168 px', 'Small'] },
+  { key: 'b', cells: ['B. Facts under the grid', 'The facts only', 'About 5 by 3 at 168 px', 'Smallest'] },
+  { key: 'c', cells: ['C. Compare picked', 'Yes, for the picked files only', 'The grid unchanged', 'Most'] },
+];
+const rules = [
+  { n: '1', text: 'Cards is a fourth view in the toolbar\'s View, after Grid; kept per folder as the view is (ADR 0020), and in a saved view.' },
+  { n: '2', text: 'A card is the design system\'s Card: raised, radius-md, space-3 padding, space-2 between what it holds; cards side by side space-2 apart, no shadow.' },
+  { n: '3', text: 'In it: the picture as the grid draws it (GridTile, 4:3 at the tile size, the medium badge, the heart and Find similar in its corner), the name, one line of facts in count type (pixels · type · bytes), the date of the sort\'s field (Added, Changed, Taken), and the tags as Settings › Tags says for the tiles.' },
+  { n: '4', text: 'The tile-size slider and Ctrl+ and Ctrl− size the picture; a card is the picture\'s width plus its padding, as many to a row as fit.' },
+  { n: '5', text: 'Picking is the grid\'s: the ring of a picked card is drawn round the card, not the picture, as Duplicates\' picked copies (board 107); the keys, Shift and Ctrl, the selection bar and the menus as the grid (ADR 0060).' },
+  { n: '6', text: 'Folders keep their FolderTiles above the cards, as in the grid; date groups (board 30) group cards the same way.' },
+  { n: '7', text: 'No buttons at a card\'s foot: what a file offers is in its menu and the selection bar, as in the grid.' },
+  { n: '8', text: 'Find similar, palette and look-alike results take Cards too, once agreed, since they share the grid (board 66).' },
+];
+const decide = [
+  { n: 'D1', text: 'Which reading of "nearer the comparison\'s look": A, a Cards view; B, facts under the grid\'s pictures; C, Compare the picked files; or more than one?', rec: 'A: it is the comparison\'s look for any folder, one press away, while the dense grid stays the default for finding by eye; built from Card, GridTile and Chip with nothing new.' },
+  { n: 'D2', text: 'A as a fourth view in View (Grid, Cards, List, Details), kept per folder; or as a setting that turns the grid into cards everywhere?', rec: 'a view: the choice is per folder, as List and Details are.' },
+  { n: 'D3', text: 'The facts on a card: pixels, type and bytes on one line, then the date of the sort\'s field; nothing else?', rec: 'yes: the three facts copies are told apart by in Duplicates; the folder only in a search across folders.' },
+  { n: 'D4', text: 'The picture in a card cropped to 4:3, as the grid and Duplicates draw it, or the whole picture letterboxed?', rec: 'cropped, as both do today; a whole-picture fit would be a new GridTile mode for every grid, its own item.' },
+  { n: 'D5', text: 'The ring of a picked card round the whole card, as Duplicates\' picked copies?', rec: 'yes: the card is the thing picked.' },
+  { n: 'D6', text: 'C, Compare the picked files, as a later item of its own?', rec: 'yes, later: if Cards leaves the need: it is a screen of its own with its own keys.' },
+  { n: 'D7', text: 'Find similar, the palette and look-alike results offer Cards too?', rec: 'yes, with A, since they share the grid and its size.' },
+];
+return { yes: true, dupes, today, cards, captioned, picked, compare, optA, optB, optC, cmpCols, cmpRows, rules, decide };
+}
+}
+</script>
+</body>
+</html>
