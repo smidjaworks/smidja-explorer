@@ -69,12 +69,12 @@ func (r *releaseServer) serve(w http.ResponseWriter, req *http.Request) {
 	case "/latest":
 		_, _ = fmt.Fprintf(w, `{"tag_name":%q,"name":"Big one","body":"## New\n- things","html_url":"https://example.invalid/r",`+
 			`"published_at":"2026-12-02T10:00:00Z","assets":[%s,%s,%s]}`, r.version,
-			r.asset(testInstaller, len(r.installer)), r.asset(update.SumsName, len(r.sums)), r.asset(update.SignatureName, len(r.sig)))
+			r.asset(update.InstallerName(update.Clean(r.version)), len(r.installer)), r.asset(update.SumsName, len(r.sums)), r.asset(update.SignatureName, len(r.sig)))
 	case "/files/" + update.SumsName:
 		_, _ = w.Write(r.sums)
 	case "/files/" + update.SignatureName:
 		_, _ = w.Write(r.sig)
-	case "/files/" + testInstaller:
+	case "/files/" + update.InstallerName(update.Clean(r.version)):
 		if hold != nil {
 			w.Header().Set("Content-Length", fmt.Sprint(len(r.installer)))
 			_, _ = w.Write(r.installer[:10])
@@ -431,5 +431,83 @@ func TestAnInstallWaitsForACopyOfTheLibraryAndMetadataFiles(t *testing.T) {
 			t.Fatalf("while a %s runs: holds %v", kind, got)
 		}
 		line.End(nil)
+	}
+}
+
+func TestTwoRequestsRecordedTogetherAreBothInTheSentList(t *testing.T) {
+	r := newReleaseServer(t)
+	k, _ := updatesCore(t, r, nil)
+	var wg sync.WaitGroup
+	for i := range 20 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			k.Updates.recordSent(context.Background(), api.SentUpdateCheck, r.srv.URL, fmt.Sprint(i))
+		}()
+	}
+	wg.Wait()
+	if sent := k.Updates.Sent(time.Now().Add(-time.Hour)); len(sent) != 20 {
+		t.Fatalf("%d of 20 requests in the sent list", len(sent))
+	}
+}
+
+func TestCloseWaitsForTheDownloadAndStartsNoOther(t *testing.T) {
+	r := newReleaseServer(t)
+	r.hold = make(chan struct{})
+	defer close(r.hold)
+	k, _ := updatesCore(t, r, nil)
+	u := k.Updates
+	_, _ = u.Check(context.Background(), true)
+	_ = u.Download()
+	waitDownload(t, u, api.UpdateDownloading)
+	u.Close()
+	if u.work.Do(func(context.Context) {}) {
+		t.Fatal("the updates' work runs after Close")
+	}
+	_ = u.Stop()
+	if err := u.Download(); err != nil || u.Status().Download.State == api.UpdateChecking {
+		t.Fatalf("a download started after Close: %v %+v", err, u.Status().Download)
+	}
+}
+
+// readyUpdate is updates with the release downloaded and checked.
+func readyUpdate(t *testing.T) (*Updates, *[]string) {
+	t.Helper()
+	r := newReleaseServer(t)
+	k, busy := updatesCore(t, r, nil)
+	u := k.Updates
+	_, _ = u.Check(context.Background(), true)
+	_ = u.Download()
+	waitDownload(t, u, api.UpdateReady)
+	return u, busy
+}
+
+func TestInstallAtQuitWaitsForWorkRunningAsTheAppEnds(t *testing.T) {
+	u, busy := readyUpdate(t)
+	if err := u.InstallAtQuit(true); err != nil {
+		t.Fatal(err)
+	}
+	*busy = []string{api.JobMetadata}
+	u.Ending()
+	*busy = nil // the parts stopped: the work no longer runs
+	if _, _, ok := u.AtEnd(); ok {
+		t.Fatal("installed at a quit that cut metadata files short")
+	}
+	u.Ending()
+	if _, _, ok := u.AtEnd(); !ok {
+		t.Fatal("not installed at a quit with nothing running")
+	}
+}
+
+func TestAnInstallerChangedAfterItsCheckIsNotRun(t *testing.T) {
+	u, _ := readyUpdate(t)
+	if err := u.InstallAtQuit(true); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(u.ready, []byte("another program"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, ok := u.AtEnd(); ok {
+		t.Fatal("ran an installer that no longer has its signed SHA-256")
 	}
 }

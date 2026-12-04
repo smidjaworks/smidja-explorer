@@ -76,15 +76,14 @@ func (u *Updates) Start() {
 	}
 }
 
-// Close stops the daily check and the download; the part stays.
+// Close stops the daily check and the download, and waits for both to
+// end; the part stays.
 func (u *Updates) Close() {
 	if u == nil {
 		return
 	}
 	u.mu.Lock()
-	defer u.mu.Unlock()
 	u.closed = true
-	u.stopBase()
 	if u.timer != nil {
 		u.timer.Stop()
 		u.timer = nil
@@ -92,6 +91,8 @@ func (u *Updates) Close() {
 	if u.cancel != nil {
 		u.cancel(errAppEnds)
 	}
+	u.mu.Unlock()
+	u.work.Stop()
 }
 
 // schedule sets the daily check's timer: a day after the last check, and
@@ -117,14 +118,18 @@ func (u *Updates) schedule() {
 // daily is the daily check: its failure is not shown, and the next day
 // tries again.
 func (u *Updates) daily() {
-	if _, err := u.Check(u.base, false); err != nil {
-		log.Printf("updates: the daily check: %v", err)
-	}
+	u.work.Do(func(ctx context.Context) {
+		if _, err := u.Check(ctx, false); err != nil {
+			log.Printf("updates: the daily check: %v", err)
+		}
+	})
 }
 
 // recordSent adds a request to the sent list, the oldest past keptSent
 // dropped.
 func (u *Updates) recordSent(ctx context.Context, what, address, got string) {
+	u.sentMu.Lock()
+	defer u.sentMu.Unlock()
 	list, _ := readSetting[[]api.SentRequest](ctx, u.cfg.Store, keyUpdateSent)
 	list = append([]api.SentRequest{{AtMs: u.cfg.Now().UnixMilli(), What: what, Host: requestHost(address), Got: got}}, list...)
 	if len(list) > keptSent {

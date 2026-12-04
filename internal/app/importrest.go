@@ -1,10 +1,14 @@
 package app
 
 import (
+	"errors"
+	"fmt"
 	"io"
+	"io/fs"
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"reflib/internal/api"
@@ -22,8 +26,7 @@ func (k *Core) openRest(w *importWriter) error {
 	if k.DataDir == "" || len(w.run.missed) == 0 {
 		return nil
 	}
-	path := filepath.Join(k.DataDir, restName(time.Now()))
-	f, err := os.Create(path)
+	f, err := createRest(k.DataDir, time.Now())
 	if err != nil {
 		return err
 	}
@@ -34,6 +37,24 @@ func (k *Core) openRest(w *importWriter) error {
 		}
 	}
 	return nil
+}
+
+// restTries is how many names createRest tries for the imports of one
+// second.
+const restTries = 100
+
+// createRest creates a new file of the rest in the data folder, never
+// opening one that is there: a name taken, by an import of the same second
+// or by a file of anyone's, gets a number after its time.
+func createRest(dataDir string, at time.Time) (*os.File, error) {
+	name := restName(at)
+	for i := 2; ; i++ {
+		f, err := os.OpenFile(filepath.Join(dataDir, name), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+		if !errors.Is(err, fs.ErrExist) || i > restTries {
+			return f, err
+		}
+		name = strings.Replace(restName(at), "-unmatched", fmt.Sprintf("-%d-unmatched", i), 1)
+	}
 }
 
 // restHeader is the header of the file of the rest: the import's, marked

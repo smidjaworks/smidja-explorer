@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
-	"strings"
 	"time"
 )
 
@@ -31,8 +30,9 @@ type Asset struct {
 }
 
 // The names the release's files go by (ADR 0058, the release's contract):
-// the installer ends in installerSuffix ("reflib-1.1.0-amd64-installer.exe").
+// the installer is InstallerName of the release's version.
 const (
+	installerPrefix = "reflib-"
 	installerSuffix = "-amd64-installer.exe"
 	SumsName        = "SHA256SUMS"
 	SignatureName   = "SHA256SUMS.sig"
@@ -82,13 +82,13 @@ func parseRelease(data []byte, secure bool) (Release, error) {
 	return r, nil
 }
 
-// betterInstaller says whether next is the installer to take over have:
-// the first one, or one that names the version when have does not.
-func betterInstaller(have, next Asset, version string) bool {
-	if have.URL == "" {
-		return true
-	}
-	return !strings.Contains(have.Name, version) && strings.Contains(next.Name, version)
+// InstallerName is the name of a version's installer
+// ("reflib-1.1.0-amd64-installer.exe"). Only a file of exactly this name is
+// taken, and the signed SHA256SUMS lists it by name, so the signature ties
+// the installer to the version the tag says: an older signed installer
+// cannot be offered as a newer one.
+func InstallerName(version string) string {
+	return installerPrefix + version + installerSuffix
 }
 
 // fetchable says whether a file's address may be fetched: https, or http
@@ -112,7 +112,7 @@ func (r *Release) take(asset Asset, secure bool) {
 		r.Sums = asset
 	case asset.Name == SignatureName:
 		r.Signature = asset
-	case strings.HasSuffix(strings.ToLower(asset.Name), installerSuffix) && betterInstaller(r.Installer, asset, r.Version):
+	case asset.Name == InstallerName(r.Version):
 		r.Installer = asset
 	}
 }

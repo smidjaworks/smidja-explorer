@@ -25,9 +25,11 @@ import (
 // silently. Every method may be called on nil, which does nothing.
 type Updates struct {
 	cfg UpdatesConfig
-	// base ends the daily check when the app ends.
-	base     context.Context
-	stopBase context.CancelFunc
+	// work runs the download and the daily check; Close waits for them, so
+	// neither writes to the library once it closes.
+	work group
+	// sentMu keeps two writers of the sent list from losing an entry.
+	sentMu sync.Mutex
 
 	mu       sync.Mutex
 	st       api.UpdateStatus
@@ -35,7 +37,9 @@ type Updates struct {
 	tried    time.Time      // the last check, whatever came of it
 	cancel   context.CancelCauseFunc
 	ready    string // the checked installer's path
+	sum      string // its SHA-256, from the signed list
 	run      bool   // Restart and install was agreed: run it at the end
+	held     []string
 	timer    *time.Timer
 	closed   bool
 	lastSent time.Time // of the download's progress
@@ -93,7 +97,6 @@ func NewUpdates(cfg UpdatesConfig) *Updates {
 		cfg.Every = updateEvery
 	}
 	u := &Updates{cfg: cfg}
-	u.base, u.stopBase = context.WithCancel(context.Background())
 	u.st = api.UpdateStatus{
 		On: cfg.Source != nil, Portable: cfg.Portable, Version: cfg.Version, Every: api.UpdateWhenAsked, Holds: []string{},
 	}

@@ -6,6 +6,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+
+	"reflib/internal/smallfile"
 )
 
 // PendingFile is the record in the data folder of the restore the owner
@@ -42,17 +44,12 @@ func ReadPending(dir string) (Pending, error) {
 	return p, nil
 }
 
-// WritePending writes the record of the data folder dir whole: to a new
-// name, then in the old one's place. The zero Pending cancels a restore.
+// WritePending writes the record of the data folder dir whole, through
+// smallfile, the one writer of the data folder's small files (ADR 0050 §6). The zero Pending cancels a restore.
 func WritePending(dir string, p Pending) error {
 	data, err := json.Marshal(p)
 	if err != nil {
 		return err
 	}
-	path := filepath.Join(dir, PendingFile)
-	tmp := path + ".new"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
-		return err
-	}
-	return os.Rename(tmp, path)
+	return smallfile.Write(dir, filepath.Join(dir, PendingFile), data)
 }

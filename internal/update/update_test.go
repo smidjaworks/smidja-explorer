@@ -237,3 +237,18 @@ func TestANamedClientSaysOnlyTheAppsName(t *testing.T) {
 		t.Fatalf("user agents = %q", f.agents)
 	}
 }
+
+func TestOnlyTheInstallerNamedForTheTagsVersionIsTaken(t *testing.T) {
+	f := newFake(t)
+	f.publish("v99.0.0", false, false, f.asset("reflib-0.1.0-amd64-installer.exe", 10),
+		f.asset(SumsName, 10), f.asset(SignatureName, 10))
+	if _, err := f.source().Latest(context.Background()); !errors.Is(err, ErrBadReply) {
+		t.Fatalf("an older installer under a newer tag: %v", err)
+	}
+	f.publish("v1.1.0", false, false, f.asset("reflib-1.0.0-amd64-installer.exe", 10),
+		f.asset(InstallerName("1.1.0"), 10), f.asset(SumsName, 10), f.asset(SignatureName, 10))
+	r, err := f.source().Latest(context.Background())
+	if err != nil || r.Installer.Name != "reflib-1.1.0-amd64-installer.exe" {
+		t.Fatalf("release = %+v, %v", r, err)
+	}
+}

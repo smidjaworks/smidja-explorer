@@ -7,11 +7,14 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
+	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform"
 	"reflib/internal/sqlitedb"
+	"reflib/internal/sqlitedb/dbcopy"
+	"reflib/internal/sqlitedb/dbtest"
 )
 
 // dataFolderWith makes a data folder holding a real database with some
@@ -239,5 +242,38 @@ func TestHidingTheOldCopyWhileItIsReadLeavesItHidden(t *testing.T) {
 	}
 	if again, err := FindDataFolder(core.DataDir); err != nil || again.KeptCopy != "" {
 		t.Errorf("recorded: %+v, %v", again, err)
+	}
+}
+
+func TestAMoveCarriesTheLibrarysCopiesAndTheRestoreWaitingForOne(t *testing.T) {
+	from, to := dataFolderWith(t), t.TempDir()
+	lib := filepath.Join(from, "library.db")
+	at := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	scheduled := dbcopy.Name(lib, dbcopy.Scheduled, at)
+	before := dbcopy.Name(lib, dbcopy.BeforeRestore, at)
+	for _, p := range []string{scheduled, before} {
+		data, err := os.ReadFile(lib)
+		dbtest.Must(t, err)
+		dbtest.Must(t, os.WriteFile(p, data, 0o644))
+	}
+	dbtest.Must(t, os.WriteFile(scheduled+".tmp", []byte("cut short"), 0o644))
+	dbtest.Must(t, dbcopy.WritePending(from, dbcopy.Pending{Path: scheduled, AskedMs: 7}))
+	if err := CopyDataFolder(tctx, from, to, func(api.MoveProgress) {}); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []string{scheduled, before} {
+		if _, err := os.Stat(filepath.Join(to, filepath.Base(p))); err != nil {
+			t.Errorf("the copy %s did not move: %v", filepath.Base(p), err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(to, filepath.Base(scheduled)+".tmp")); err == nil {
+		t.Error("a copy cut short moved")
+	}
+	p, err := dbcopy.ReadPending(to)
+	if err != nil || p.Path != filepath.Join(to, filepath.Base(scheduled)) || p.AskedMs != 7 {
+		t.Fatalf("the restore in the new folder: %+v, %v", p, err)
+	}
+	if _, ok := dbcopy.Of(filepath.Join(to, "library.db"), p.Path, dbcopy.Kinds...); !ok {
+		t.Fatalf("the restore names no copy of the new folder's library: %s", p.Path)
 	}
 }

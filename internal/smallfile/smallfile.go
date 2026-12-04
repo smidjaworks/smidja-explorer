@@ -1,0 +1,41 @@
+// Package smallfile is the one writer of the data folder's small files
+// (ADR 0050 §6): the app's JSON records, written whole through a temporary
+// file beside them, never outside the data folder. Standard library and
+// contracts only, so rl and dbcopy can use it too.
+package smallfile
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	c "reflib/internal/contracts"
+)
+
+// ErrOutside refuses a write to a path that is not inside the data folder.
+var ErrOutside = errors.New("the path is not inside the data folder")
+
+// Inside says whether path lies below dataDir; both are full paths.
+func Inside(dataDir, path string) bool {
+	if dataDir == "" || !filepath.IsAbs(dataDir) || !filepath.IsAbs(path) {
+		return false
+	}
+	path = filepath.Clean(path)
+	return c.Within(path, dataDir) && c.PathKey(path) != c.PathKey(c.CleanDirPath(dataDir))
+}
+
+// Write writes a file of the app's own in its data folder dataDir through
+// a temporary one beside it, so a crash leaves the old file or the new
+// one, never half of one. It refuses any path that is not inside dataDir:
+// it never writes a file of the owner's.
+func Write(dataDir, path string, data []byte) error {
+	if !Inside(dataDir, path) {
+		return fmt.Errorf("write %s: %w", path, ErrOutside)
+	}
+	tmp := path + ".new"
+	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
+}

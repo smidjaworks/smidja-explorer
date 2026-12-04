@@ -12,6 +12,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/datafiles"
 	"reflib/internal/instance"
+	"reflib/internal/smallfile"
 
 	c "reflib/internal/contracts"
 )
@@ -182,19 +183,10 @@ func saveLanguage(defaultDir, chosen string) error {
 }
 
 // writeReplace writes a file of the app's own in its data folder dataDir
-// through a temporary one beside it, so a crash leaves the old file or the
-// new one, never half of one. It is the one writer of the data folder's
-// small files (ADR 0050 §6), and refuses any path that is not inside
-// dataDir: it never writes a file of the owner's.
+// whole, through smallfile, the one writer of the data folder's small
+// files (ADR 0050 §6); it refuses any path that is not inside dataDir.
 func writeReplace(dataDir, path string, data []byte) error {
-	if !insideDataFolder(dataDir, path) {
-		return fmt.Errorf("write %s: %w", path, errOutsideDataFolder)
-	}
-	tmp := path + ".new"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
-		return err
-	}
-	return os.Rename(tmp, path)
+	return smallfile.Write(dataDir, path, data)
 }
 
 // DataFolder says where the data folder is and how much its databases hold,
@@ -259,13 +251,4 @@ func databaseFiles(dir string) []dbFile {
 
 // errOutsideDataFolder refuses a write of the app's own small files to a
 // path outside the data folder.
-var errOutsideDataFolder = errors.New("the path is not inside the data folder")
-
-// insideDataFolder says whether path lies below dataDir, a full path.
-func insideDataFolder(dataDir, path string) bool {
-	if dataDir == "" || !filepath.IsAbs(dataDir) || !filepath.IsAbs(path) {
-		return false
-	}
-	path = filepath.Clean(path)
-	return c.Within(path, dataDir) && c.PathKey(path) != c.PathKey(c.CleanDirPath(dataDir))
-}
+var errOutsideDataFolder = smallfile.ErrOutside

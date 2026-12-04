@@ -99,7 +99,7 @@ func writePending(dataDir string, p pendingUpdate) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(dataDir, updatePendingName), data, 0o644)
+	return writeReplace(dataDir, filepath.Join(dataDir, updatePendingName), data)
 }
 
 // installerResult is installer-result.json, which the installer writes in

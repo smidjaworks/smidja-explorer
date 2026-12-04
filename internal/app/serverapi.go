@@ -241,7 +241,7 @@ func listModels(ctx context.Context, base, key string) ([]string, string) {
 	if key != "" {
 		req.Header.Set("Authorization", "Bearer "+key)
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := models.ServerClient(checkLimit).Do(req)
 	if err != nil {
 		return []string{}, api.ReasonNoAnswer
 	}
