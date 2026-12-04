@@ -1,0 +1,213 @@
+package contracts
+
+import (
+	"context"
+	"crypto/rand"
+	"errors"
+	"fmt"
+	"time"
+)
+
+// Sequences (ADR 0061): two or more pictures that are the steps of one
+// piece of work, in order, each step with an optional role. A picture is
+// in one sequence at most. The app suggests them; the owner confirms,
+// edits, makes them by hand or answers "Not a sequence".
+
+// SequenceID is a sequence's row.
+type SequenceID int64
+
+// SequenceState is whether the owner confirmed a sequence.
+type SequenceState string
+
+const (
+	SequenceSuggested SequenceState = "suggested"
+	SequenceConfirmed SequenceState = "confirmed"
+)
+
+// StepRole is a step's role, from the app's short fixed list in the order
+// a drawing usually takes; "" is none (ADR 0061 §1, Q4).
+type StepRole string
+
+const (
+	RoleNone    StepRole = ""
+	RoleSketch  StepRole = "sketch"
+	RoleLines   StepRole = "lines"
+	RoleFlats   StepRole = "flats"
+	RoleShading StepRole = "shading"
+	RoleFinal   StepRole = "final"
+)
+
+// StepRoles are the roles in their order, none first.
+var StepRoles = []StepRole{RoleNone, RoleSketch, RoleLines, RoleFlats, RoleShading, RoleFinal}
+
+// MaxSequenceSteps is the most steps a sequence has; more is a folder of
+// variants, not a drawing (ADR 0061 §2).
+const MaxSequenceSteps = 50
+
+// FoundByOwner is FoundBy of a sequence the owner made.
+const FoundByOwner = "owner"
+
+// ErrBadSequence is a sequence of fewer than two pictures or more than
+// MaxSequenceSteps, a picture given twice, a role not of StepRoles or no
+// name.
+var ErrBadSequence = errors.New("a sequence is 2 to 50 different pictures, each with a role of the list, and a name")
+
+// SequenceStep is one step: the picture, its role, and whether it is only
+// offered to a confirmed sequence (a picture found to fit it later).
+type SequenceStep struct {
+	File    FileID
+	Role    StepRole
+	Offered bool
+}
+
+// Sequence is a sequence with its steps in order.
+type Sequence struct {
+	ID    SequenceID
+	UID   string // a UUID, stable across export and import
+	Name  string
+	State SequenceState
+	// FoundBy are the signals that found it as codes ("post,name"), or
+	// FoundByOwner.
+	FoundBy   string
+	CreatedAt time.Time
+	ChangedAt time.Time
+	Steps     []SequenceStep
+}
+
+// SequenceMark is what a file's tile and the viewer need of its sequence:
+// which one, its step (1-based) of how many, the role and the state.
+type SequenceMark struct {
+	Sequence SequenceID
+	Name     string
+	Step     int
+	Steps    int
+	Role     StepRole
+	State    SequenceState
+	Offered  bool
+}
+
+// SequenceInput is what the finding reads of one picture of a folder: no
+// picture is read for it (ADR 0061 §2).
+type SequenceInput struct {
+	ID        FileID
+	Name      string
+	CreatedAt time.Time
+	MD5       string
+	Batch     BatchID // 0 for none
+}
+
+// SequenceCounts are how many sequences there are of each state.
+type SequenceCounts struct {
+	Suggested int
+	Confirmed int
+}
+
+// SequenceCountAreas are the areas CountSequences is read from.
+const SequenceCountAreas = AreaFiles | AreaSequences
+
+// CheckSequence checks the steps of a sequence and its name.
+func CheckSequence(name string, steps []SequenceStep) error {
+	if name == "" || len(steps) < 2 || len(steps) > MaxSequenceSteps {
+		return ErrBadSequence
+	}
+	seen := map[FileID]bool{}
+	for _, s := range steps {
+		if seen[s.File] || !KnownRole(s.Role) {
+			return ErrBadSequence
+		}
+		seen[s.File] = true
+	}
+	return nil
+}
+
+// KnownRole says whether a role is of StepRoles.
+func KnownRole(r StepRole) bool {
+	for _, k := range StepRoles {
+		if k == r {
+			return true
+		}
+	}
+	return false
+}
+
+// MarksOf are the marks of those of the files that are steps of the
+// sequences, as read: the step counted among the sequence's steps read.
+func MarksOf(seqs []Sequence, files []FileID) map[FileID]SequenceMark {
+	want := map[FileID]bool{}
+	for _, f := range files {
+		want[f] = true
+	}
+	out := map[FileID]SequenceMark{}
+	for _, s := range seqs {
+		for i, st := range s.Steps {
+			if want[st.File] {
+				out[st.File] = SequenceMark{
+					Sequence: s.ID, Name: s.Name, Step: i + 1, Steps: len(s.Steps), Role: st.Role, State: s.State, Offered: st.Offered,
+				}
+			}
+		}
+	}
+	return out
+}
+
+// NewSequenceUID is a random UUID (version 4).
+func NewSequenceUID() string {
+	var b [16]byte
+	_, _ = rand.Read(b[:]) // crypto/rand never fails on the systems the app runs on
+	b[6] = b[6]&0x0f | 0x40
+	b[8] = b[8]&0x3f | 0x80
+	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
+}
+
+// SequenceStore keeps the sequences (ADR 0061 §3). Every write marks
+// AreaSequences; a write with a step is one step of undo.
+type SequenceStore interface {
+	// Sequence is one sequence with its steps; ErrNoRow when there is none.
+	// The steps of deleted files are left out.
+	Sequence(ctx context.Context, id SequenceID) (Sequence, error)
+	// SequenceOf is the sequence a file is a step of; ok is false for none.
+	SequenceOf(ctx context.Context, file FileID) (s Sequence, ok bool, err error)
+	// SequenceMarks are the marks of the files that are steps, in one read;
+	// a file in none is left out.
+	SequenceMarks(ctx context.Context, files []FileID) (map[FileID]SequenceMark, error)
+	// SequencesIn lists the sequences with a step in the folder, by ID.
+	SequencesIn(ctx context.Context, dir DirID) ([]Sequence, error)
+	// SequenceNots lists the owner's "not together" pairs of which both
+	// files are given.
+	SequenceNots(ctx context.Context, files []FileID) ([]DuplicatePair, error)
+	// SequenceInputs lists the images of one folder the finding reads: on
+	// disk, not deleted, by ID.
+	SequenceInputs(ctx context.Context, dir DirID) ([]SequenceInput, error)
+	// SequenceDirs lists the folders in the library holding two or more
+	// such images, by ID.
+	SequenceDirs(ctx context.Context) ([]DirID, error)
+	// CountSequences counts the sequences of two or more steps on disk.
+	CountSequences(ctx context.Context) (SequenceCounts, error)
+
+	// MakeSequence makes a sequence of the steps, in their order, and
+	// returns it. A picture in another sequence is taken out of it, which
+	// goes when one step is left. An empty UID gets a new one. A file not
+	// known is ErrNoRow; CheckSequence's errors are ErrBadSequence.
+	MakeSequence(ctx context.Context, step StepID, s Sequence) (SequenceID, error)
+	// SetSequenceSteps replaces the steps of a sequence: its order, roles
+	// and pictures, as MakeSequence takes them; its state stays.
+	SetSequenceSteps(ctx context.Context, step StepID, id SequenceID, steps []SequenceStep) error
+	// RenameSequence names a sequence; an empty name is ErrBadSequence.
+	RenameSequence(ctx context.Context, step StepID, id SequenceID, name string) error
+	// ConfirmSequence confirms a sequence and the steps offered to it.
+	ConfirmSequence(ctx context.Context, step StepID, id SequenceID) error
+	// RejectSequence is "Not a sequence": the sequence goes, and no two of
+	// its pictures are suggested together again.
+	RejectSequence(ctx context.Context, step StepID, id SequenceID) error
+	// NotStep is "Not a step of this": the picture leaves the sequence and
+	// is never suggested with its other steps again; a sequence left with
+	// one step goes. A file not a step of it is ErrNoRow.
+	NotStep(ctx context.Context, step StepID, id SequenceID, file FileID) error
+	// SaveFoundSequences is the finding's write, no step of undo: the
+	// suggested sequences of drop go (a confirmed one stays), then each of
+	// add is made suggested; one of add with the ID of a confirmed
+	// sequence has its steps offered to it, after its own. A picture in a
+	// sequence by then is left out of one of add, which is skipped below
+	// two steps. Sequences left with fewer than two steps go.
+	SaveFoundSequences(ctx context.Context, drop []SequenceID, add []Sequence) error
+}

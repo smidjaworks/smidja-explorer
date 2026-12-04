@@ -16,6 +16,7 @@ import { hasNoPreview } from "../standin";
 import { rowPalette, stripOf } from "../palettes";
 import { bothSources, captionLine, matchOf } from "../searching";
 import { location, row, searched } from "../state";
+import * as seq from "../sequences";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
 import { cellWidth, size, wantsLargeAt } from "../tilesize";
@@ -25,6 +26,7 @@ import { plainTitle, standInTile, tileType } from "./kind";
 import { tileTurn, turnBadge } from "./look";
 import { tileAction } from "./TileFind";
 import { NameField } from "./NameField";
+import { roleText } from "./ViewerSequence";
 import { groupSections } from "./DateHeader";
 import { FILES, FOLDERS, type CellProps, type Files, type Item } from "./sections";
 
@@ -299,6 +301,18 @@ function badgeProps(r: FileRow): { medium?: string; mediumState?: "confirmed" | 
   return badge ? { medium: badge.label, mediumState: badge.state, mediumTitle: badge.title } : {};
 }
 
+/** A file's step of a sequence as its tile's badge, "2 / 5", the sequence and the role in its tooltip (board 117); a suggested one only while the switch is on. */
+function sequenceBadge(r: FileRow): { badge?: string; title?: string } {
+  const mark = seq.tileMark(r.sequence, seq.suggestedShown());
+  if (!mark) return {};
+  const values = { file: r.name, name: mark.name, step: mark.step, steps: mark.steps };
+  const role = seq.roleOf(mark.role);
+  return {
+    badge: t("sequence.badge", { step: mark.step, steps: mark.steps }),
+    title: role === "" ? t("sequence.badge.title", values) : t("sequence.badge.titleRole", { ...values, role: roleText(role) }),
+  };
+}
+
 /** How well a file found by a sentence fits it, as its tile's badge in place of the turn's (board 73); nothing otherwise. */
 function fitBadge(id: number): { badge?: string } {
   const fit = searched.value.fit.get(id);
@@ -319,6 +333,7 @@ function PictureTile({ row: r, heart, label, src, state, reason, height, named }
       {...heart}
       {...standInTile(r)}
       {...turnBadge(turn)}
+      {...sequenceBadge(r)}
       {...fitBadge(r.id)}
       {...badgeProps(r)}
       {...(named ? { name: r.name } : {})}

@@ -54,6 +54,7 @@ type MenuCommand =
   | "palette"
   | "describe"
   | "suggest"
+  | "makeSequence"
   | FolderCommand
   | UndoCommand
   | CollectionPick
@@ -91,6 +92,10 @@ function pictureMenu(own: readonly MenuEntry<MenuCommand>[]): MenuEntry<MenuComm
   return pictureItems<MenuCommand>(asked.rows, own, asked.files);
 }
 
+/** "Make a sequence", while two or more files are picked (board 117). */
+const sequenceItems = (): MenuEntry<MenuCommand>[] =>
+  act.canMakeSequence() ? [{ value: "makeSequence", label: t("action.makeSequence") }] : [];
+
 /** "Describe now", while a description model is in use (board 83). */
 const describeItems = (): MenuEntry<MenuCommand>[] =>
   describing.inUse() ? [{ value: "describe", label: t("action.describeNow") }] : [];
@@ -107,6 +112,7 @@ function tagItems(): MenuEntry<MenuCommand>[] {
     { value: "tags", label: t("tags.title"), hint: t("key.tag") },
     favouriteItem(),
     collectionSubmenu(false),
+    ...sequenceItems(),
     ...suggestItems(),
     ...describeItems(),
   ];
@@ -222,6 +228,7 @@ function choose(command: MenuCommand, onEntry: boolean): void {
   else if (command === "open") act.openTarget();
   else if (command === "describe") void describing.describeNow(act.selectedFiles());
   else if (command === "suggest") void suggesting.suggestTags(act.selectedFiles());
+  else if (command === "makeSequence") act.makeSequence();
   else act.run(command);
 }
 

@@ -201,6 +201,9 @@ func (k *Core) rowsTurned(ctx context.Context, res c.UndoResult) {
 	if tables["lookalike_dismissed"] {
 		k.lookalikeAnswersTurned()
 	}
+	if tables["sequences"] || tables["sequence_steps"] || tables["sequence_not"] {
+		k.SequencesChanged.Reset()
+	}
 	k.indexChanged()
 }
 

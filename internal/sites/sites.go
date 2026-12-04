@@ -68,6 +68,7 @@ type Result struct {
 	Tag        string // the one tag a name carries whole (Zerochan's layout), words split by spaces
 	MediaURL   string // the recorded HostUrl, when it is on the site
 	MD5        string // the hash the name carries, lower case; equal to the file's MD5 it confirms the name
+	Page       string // the page of a post of several the name carries (pixiv's _p2), as it spells it
 	From       Evidence
 	Confidence float64 // 0..1: the agreeing evidence combined, 1-(1-w1)(1-w2)...
 	// The parts of Confidence: what the recorded origin says (referrer and
@@ -154,6 +155,7 @@ func (r *Result) addName(s site, stem string) {
 		r.Tags = groups["tags"]
 		r.Tag = groups["tag"]
 		r.MD5 = groups["md5"]
+		r.Page = groups["page"]
 		r.add(FromName, p.weight)
 		return
 	}

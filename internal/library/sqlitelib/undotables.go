@@ -16,7 +16,7 @@ import (
 // migrations 20261130000020_undo, 20261130000030_undo_batch_files and those
 // after them that track a table or change its columns
 // (20261202000010_tag_identity, 20261207000010_tag_media,
-// 20261217000010_tag_links) write their
+// 20261217000010_tag_links, 20261218000010_sequences) write their
 // rows as JSON objects of these columns, in this order; undo reads a row
 // the same way, so a row as the step left it is the same text.
 
@@ -71,6 +71,15 @@ func init() {
 		{
 			name: "lookalike_dismissed", keys: []string{"file_id", "anchor_id"}, files: []string{"file_id", "anchor_id"},
 			cols: []string{"file_id", "anchor_id"},
+		},
+		{name: "sequences", keys: []string{"id"}, cols: []string{"id", "uid", "name", "state", "found_by", "created_at", "changed_at"}},
+		{
+			name: "sequence_steps", keys: []string{"file_id"}, files: []string{"file_id"},
+			cols: []string{"file_id", "sequence_id", "position", "role", "offered"},
+		},
+		{
+			name: "sequence_not", keys: []string{"file_a", "file_b"}, files: []string{"file_a", "file_b"},
+			cols: []string{"file_a", "file_b"},
 		},
 	} {
 		undoTables[t.name] = t

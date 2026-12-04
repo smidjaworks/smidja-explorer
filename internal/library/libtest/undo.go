@@ -92,6 +92,8 @@ type libraryState struct {
 	Collections []c.Collection
 	InThem      map[c.CollectionID][]c.FileID
 	Views       []c.SavedView
+	Sequences   []c.Sequence
+	SeqNots     []c.DuplicatePair
 }
 
 func stateOf(t *testing.T, l Store, files []c.FileID) libraryState {
@@ -129,7 +131,26 @@ func stateOf(t *testing.T, l Store, files []c.FileID) libraryState {
 	for _, col := range s.Collections {
 		s.InThem[col.ID] = collectionFiles(t, l, col.ID)
 	}
+	s.Sequences, s.SeqNots = sequencesOf(t, l, files)
 	return s
+}
+
+// sequencesOf are the sequences of the files, by ID, and their pairs.
+func sequencesOf(t *testing.T, l Store, files []c.FileID) ([]c.Sequence, []c.DuplicatePair) {
+	t.Helper()
+	seen := map[c.SequenceID]bool{}
+	out := []c.Sequence{}
+	for _, f := range files {
+		if s, ok, err := l.SequenceOf(ctx, f); err != nil {
+			t.Fatal(err)
+		} else if ok && !seen[s.ID] {
+			seen[s.ID] = true
+			out = append(out, s)
+		}
+	}
+	nots, err := l.SequenceNots(ctx, files)
+	must(t, err)
+	return out, nots
 }
 
 // newStep starts a step of an action.
@@ -291,6 +312,17 @@ func testEveryStepIsUndoneAndDoneAgain(t *testing.T, l Store) {
 	roundTrip(t, l, f.files, "view.move", func(s c.StepID) error { return l.MoveView(ctx, s, moved.ID, 0) })
 	second := newCollection(t, l, "Second")
 	roundTrip(t, l, f.files, "collection.move", func(s c.StepID) error { return l.MoveCollection(ctx, s, second.ID, 1) })
+}
+
+// sequenceID is the sequence of a file, which must have one.
+func sequenceID(t *testing.T, l Store, file c.FileID) c.SequenceID {
+	t.Helper()
+	s, ok, err := l.SequenceOf(ctx, file)
+	must(t, err)
+	if !ok {
+		t.Fatalf("file %d is in no sequence", file)
+	}
+	return s.ID
 }
 
 func testStepsAreListedNewestFirst(t *testing.T, l Store) {

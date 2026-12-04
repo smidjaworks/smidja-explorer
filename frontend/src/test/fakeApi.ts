@@ -97,6 +97,7 @@ import { fakeDuplicates, type DuplicateData } from "./fakeDuplicates";
 import { fakeLookalikes, type LookalikeData } from "./fakeLookalikes";
 import { fakeOutside, type OutsideData } from "./fakeOutside";
 import { fakePalette, type PaletteData } from "./fakePalette";
+import { fakeSequences, type SequenceData } from "./fakeSequences";
 import type { OutsideImage } from "../api";
 import { fakeReview, type ReviewData } from "./fakeReview";
 import { fakeSources, type SourceData } from "./fakeSources";
@@ -274,6 +275,10 @@ export interface Controls {
   review: ReviewData;
   /** What find similar and the look-alike groups answer (boards 25 and 11). */
   lookalikes: LookalikeData;
+  /** The sequences (board 117), as a test sets them. */
+  sequences: SequenceData;
+  /** Sends sequences.changed for the files, or for all. */
+  sequencesChanged: (files: number[], all?: boolean) => void;
   /** Sends lookalikes.changed. */
   lookalikesChanged: () => void;
   /** What the search with an outside image answers (board 72). */
@@ -462,6 +467,7 @@ export function fileRow(id: number): FileRow {
     tags: [],
     suggested: [],
     turn: 0,
+    sequence: null,
   };
 }
 
@@ -1864,6 +1870,7 @@ export function fakeApi() {
   const lookalikes = fakeLookalikes(hooks);
   const outside = fakeOutside(refused.act, rejection);
   const palettes = fakePalette();
+  const sequences = fakeSequences({ act: refused.act, reject: rejection, made: undo.made, row: fileRow });
   const review = fakeReview(refused.act);
   const exchange = fakeExchange();
   const fileWork = fakeFileWork();
@@ -1899,6 +1906,7 @@ export function fakeApi() {
     lookalikes,
     outside,
     palettes,
+    sequences,
     search,
     review,
     undo,
@@ -1924,6 +1932,7 @@ export function fakeApi() {
     ...lookalikes.spies,
     ...outside.spies,
     ...palettes.spies,
+    ...sequences.spies,
     ...describing.spies,
     ...suggesting.spies,
     ...search.spies,
@@ -1982,6 +1991,8 @@ export function fakeApi() {
     duplicates: duplicates.data,
     lookalikes: lookalikes.data,
     lookalikesChanged: lookalikes.changed,
+    sequences: sequences.data,
+    sequencesChanged: sequences.send,
     outside: outside.data,
     palette: palettes.data,
     outsideDropped: outside.dropped,
@@ -2107,6 +2118,8 @@ export function fakeApi() {
     BACKGROUND_MODES: ["auto", "scheduled", "manual"],
     ROLE_TAGGER: "tagger:image",
     ROLE_PHOTO: "tagger:image:photo",
+    STEP_ROLES: ["", "sketch", "lines", "flats", "shading", "final"],
+    roleOf: (code: string): string => (["sketch", "lines", "flats", "shading", "final"].includes(code) ? code : ""),
     LINE_KINDS: [
       "scan",
       "thumbnail",
@@ -2120,6 +2133,7 @@ export function fakeApi() {
       "merge",
       "census",
       "lookalike",
+      "sequences",
       "search",
       "cleanup",
       "check",

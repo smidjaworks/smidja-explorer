@@ -19,6 +19,7 @@ import { latest } from "./latest";
 import * as meta from "./metadata";
 import * as parts from "./panelparts";
 import * as sel from "./selection";
+import * as seq from "./sequences";
 import * as s from "./state";
 import * as sugg from "./suggestions";
 import { findSimilarOf } from "./findsimilar";
@@ -217,6 +218,7 @@ function show(index: number): void {
   });
   needRows(idsIn(stripAround(index, ids().length)));
   readDetail(id);
+  seq.read(id);
   meta.read(id);
   source.read(id);
   readSuggestions(id);
@@ -255,6 +257,19 @@ export function goTo(index: number): void {
   if (isOpen() && index !== at.value) show(index);
 }
 
+/** Shows a file of the list, when it is in it: a step of the sequence a click or Up and Down chose. */
+export function showFileOf(id: number): void {
+  const index = ids().indexOf(id);
+  if (index >= 0) goTo(index);
+}
+
+/** Up and Down (board 117, D7): the step before or after in the sequence of the file shown; its ends stop it. */
+export function stepSequence(by: -1 | 1): void {
+  const id = file();
+  const next = id === undefined ? undefined : seq.stepFrom(id, by);
+  if (next !== undefined) showFileOf(next);
+}
+
 /** One file back or on. The ends of the list stop it. */
 export function step(by: -1 | 1): void {
   if (at.value !== null) goTo(at.value + by);
@@ -265,6 +280,7 @@ function letGo(): void {
   saveNote();
   shown = undefined;
   meta.forget();
+  seq.read(undefined);
   source.forget();
   sugg.forget();
   models.forget();
@@ -420,6 +436,8 @@ function onPicture(action: (picture: Size) => void): () => void {
 const commands: Readonly<Record<ViewerCommand, () => void>> = {
   previous: () => step(-1),
   next: () => step(1),
+  stepUp: () => stepSequence(-1),
+  stepDown: () => stepSequence(1),
   fit: () => vz.setMode("fit"),
   fill: () => vz.setMode("fill"),
   full: () => vz.setMode("full"),

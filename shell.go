@@ -333,6 +333,7 @@ func (sh *shell) useModels(core *app.Core) {
 	}
 	core.UseSuggest()
 	core.UseLookalikes(app.NewLookalikes(core))
+	core.UseSequences(app.NewSequences(core)) // after the descriptions: their vectors make a folder due
 	core.UseOutside(sh.emit)
 	sh.useLines(core)
 }
@@ -463,6 +464,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewStorageService(core)),
 		application.NewService(app.NewOutsideService(core)),
 		application.NewService(app.NewPaletteService(core)),
+		application.NewService(app.NewSequenceService(core)),
 		application.NewService(app.NewDescribeService(core)),
 		application.NewService(app.NewDescriptionsService(core)),
 		application.NewService(app.NewSuggestService(core)),
@@ -497,6 +499,7 @@ func (sh *shell) start() {
 	sh.prune.Start()
 	sh.hash.Start()
 	sh.core.Palettes.Start()
+	sh.core.Sequences.Start()
 	sh.purge.Start()
 	sh.backlog.Start()
 	sh.core.Sources.Start()

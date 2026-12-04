@@ -1,6 +1,7 @@
 // The bar at the bottom of the folder panel while something is selected:
 // with files among it, Tags, Add to favourites and Add to a collection
-// (board 41), and Describe now while a description model is in use (board 83).
+// (board 41), Make a sequence of two or more (board 117), and Describe now
+// while a description model is in use (board 83).
 
 import type { JSX } from "preact";
 import * as act from "../actions";
@@ -26,6 +27,11 @@ function FileButtons(): JSX.Element {
         {act.allFavourite() ? t("action.unfavourite") : t("action.favourite")}
       </Button>
       <PickerButton label={t("action.addToCollection")} files={act.selectedFiles} />
+      {act.canMakeSequence() ? (
+        <Button size="sm" onClick={act.makeSequence}>
+          {t("action.makeSequence")}
+        </Button>
+      ) : null}
       {describing.inUse() ? (
         <Button size="sm" onClick={() => void describing.describeNow(act.selectedFiles())}>
           {t("action.describeNow")}

@@ -138,6 +138,8 @@ const (
 	ReasonCollectionTaken    = "collection_name_taken" // values: name; another collection has it, in any case
 	ReasonCollectionNameless = "collection_name_empty" // a collection needs a name
 	ReasonViewUnknown        = "view_unknown"          // a saved view that was deleted
+	ReasonSequenceUnknown    = "sequence_unknown"      // a sequence that went, or a file not a step of it
+	ReasonSequenceBad        = "sequence_bad"          // fewer than two pictures, more than 50, a role not of the list, or no name
 	ReasonViewTaken          = "view_name_taken"       // values: name; another view has it, in any case
 	ReasonViewNameless       = "view_name_empty"       // a view needs a name
 	ReasonViewNotLibrary     = "view_not_library"      // values: path; a view's folder must be in the library

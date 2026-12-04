@@ -19,6 +19,7 @@ import * as missing from "../missing";
 import * as pins from "../pins";
 import { inLibrary } from "../searchfield";
 import * as src from "../sources";
+import * as seq from "../sequences";
 import * as s from "../state";
 import * as tiles from "../tilesize";
 import { Button, Chip, Field, SegmentedControl, Slider, Switch, type SegmentOption } from "../ui";
@@ -54,6 +55,7 @@ export function Toolbar(): JSX.Element {
         <Sort />
         <View />
         <TileSize />
+        <SuggestedSequences />
         {listsCollection(s.filter.value) ? null : (
           <Button icon="plus" onClick={() => void newFolder()}>
             {t("action.newFolder")}
@@ -330,6 +332,18 @@ function Sort(): JSX.Element {
 function Groups(): JSX.Element | null {
   if (!canGroup()) return null;
   return <Switch label={t("toolbar.groups")} checked={groupsOn()} onChange={(on) => void setGroupsOn(on)} />;
+}
+
+/** The switch for the suggested sequences on the tiles (board 117, D5): off at first; only in Grid. */
+function SuggestedSequences(): JSX.Element | null {
+  if (s.view.value !== "grid") return null;
+  return (
+    <Switch
+      label={t("toolbar.suggestedSequences")}
+      checked={seq.suggestedShown()}
+      onChange={(on) => void seq.setSuggestedShown(on)}
+    />
+  );
 }
 
 /** Grid, list or details. The open folder keeps the one it is given. */

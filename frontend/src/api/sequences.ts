@@ -1,0 +1,61 @@
+// The UI's calls to Go: sequences, the steps of one drawing (ADR 0061, board 117).
+// Only the files of this folder talk to Go (ADR 0019).
+
+import { SequencesChanged as SequencesChangedEvent } from "../../bindings/events";
+import type {
+  Sequence as SequenceDTO,
+  SequenceMade,
+  SequenceMark,
+  SequenceStep,
+} from "../../bindings/reflib/internal/api/models";
+import * as SequenceService from "../../bindings/reflib/internal/app/sequenceservice";
+import { on } from "./internal";
+
+// Every change is one step of undo; Go sends sequences.changed and
+// undo.changed after it.
+
+export type { SequenceMade, SequenceMark, SequenceStep };
+
+/** A step's role, in the order a drawing takes; "" is none (api.RoleNone, ...). */
+export type StepRole = "" | "sketch" | "lines" | "flats" | "shading" | "final";
+export const STEP_ROLES: readonly StepRole[] = ["", "sketch", "lines", "flats", "shading", "final"];
+/** A role Go sent, as one of the list; one the UI does not know is none. */
+export const roleOf = (code: string): StepRole => STEP_ROLES.find((r) => r === code) ?? "";
+
+/** Whether the owner confirmed a sequence (api.SequenceSuggested, ...). */
+export type SequenceState = "suggested" | "confirmed";
+
+/** A sequence with its steps in order, each with its file's row; foundBy are the signals that found it, or "owner". */
+export interface Sequence extends Omit<SequenceDTO, "foundBy" | "steps"> {
+  foundBy: string[];
+  steps: SequenceStep[];
+}
+
+/** A sequence with its lists never null. */
+const sequenceOf = (s: SequenceDTO): Sequence => ({ ...s, foundBy: s.foundBy ?? [], steps: s.steps ?? [] });
+
+/** The sequence a file is a step of; null for none. */
+export const sequenceOfFile = (file: number): Promise<Sequence | null> =>
+  SequenceService.Of(file).then((s) => (s ? sequenceOf(s) : null));
+/** Makes a sequence of two or more files, in the order given; a file in another sequence leaves it. */
+export const makeSequence = (files: readonly number[]): Promise<SequenceMade> => SequenceService.Make([...files]);
+/** Puts files at the end of a sequence. */
+export const addToSequence = (id: number, files: readonly number[]): Promise<void> =>
+  SequenceService.Add(id, [...files]);
+/** Puts a step at another position, 0 first. */
+export const moveStep = (id: number, file: number, to: number): Promise<void> => SequenceService.Move(id, file, to);
+/** Gives a step a role. */
+export const setStepRole = (id: number, file: number, role: StepRole): Promise<void> =>
+  SequenceService.SetRole(id, file, role);
+/** Names a sequence. */
+export const renameSequence = (id: number, name: string): Promise<void> => SequenceService.Rename(id, name);
+/** Confirms a suggested sequence, or the steps offered to one. */
+export const confirmSequence = (id: number): Promise<void> => SequenceService.Confirm(id);
+/** "Not a sequence": it goes, and its pictures are not suggested together again. */
+export const notSequence = (id: number): Promise<void> => SequenceService.NotSequence(id);
+/** "Not a step of this": the picture leaves the sequence and is not suggested with it again. */
+export const notStep = (id: number, file: number): Promise<void> => SequenceService.NotStep(id, file);
+
+/** Calls back with the files whose step of a sequence changed; all says too many to name. Returns the function that stops it. */
+export const onSequencesChanged = (fn: (files: number[], all: boolean) => void): (() => void) =>
+  on(SequencesChangedEvent, (d) => fn(d.ids ?? [], d.reset));

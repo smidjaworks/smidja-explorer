@@ -181,6 +181,8 @@ export function pinNumberFor(press: KeyPress): number | undefined {
 export type ViewerCommand =
   | "previous"
   | "next"
+  | "stepUp"
+  | "stepDown"
   | "fit"
   | "fill"
   | "full"
@@ -204,6 +206,8 @@ export type ViewerCommand =
 const viewerKeys: Readonly<Record<string, ViewerCommand>> = {
   ArrowLeft: "previous",
   ArrowRight: "next",
+  ArrowUp: "stepUp", // the sequence's step before (board 117, D7)
+  ArrowDown: "stepDown",
   f: "fit",
   "0": "fit",
   "shift+f": "fill",

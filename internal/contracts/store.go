@@ -666,6 +666,7 @@ type Library interface {
 	SpaceStore
 	PaletteStore
 	DescriptionStore
+	SequenceStore
 }
 
 // SpaceStore tells what the library's pictures and its own tables take on

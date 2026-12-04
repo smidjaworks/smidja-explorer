@@ -102,6 +102,9 @@ type Core struct {
 	// Palettes makes the images' colour palettes (ADR 0057). nil means
 	// none are made: set it with UsePalettes.
 	Palettes *Palettes
+	// Sequences finds the sequences of each folder (ADR 0061). nil means
+	// none are found: set it with UseSequences.
+	Sequences *Sequences
 	// Models holds the models in their roles (ADR 0047 §15); Describe runs
 	// them over the library's files; Census counts the taggers' names for
 	// the gate of New names. nil means none: set them with UseModels.
@@ -173,6 +176,9 @@ type Core struct {
 	// Described sends descriptions.changed: the files a description was
 	// written of (board 83).
 	Described *IDHub
+	// SequencesChanged sends sequences.changed: the files whose step of a
+	// sequence changed (ADR 0061).
+	SequencesChanged *IDHub
 	// Gate holds the events back until the UI calls Boot, which opens it.
 	// main.go sets it; nil means the events are not held back.
 	Gate *Gate
@@ -257,6 +263,7 @@ func (k *Core) UseEvents(emit Emit) {
 	k.TagsChanged = NewIDHub(api.EvTagsChanged, emit)
 	k.SourcesChanged = NewIDHub(api.EvSourcesChanged, emit)
 	k.Described = NewIDHub(api.EvDescriptions, emit)
+	k.SequencesChanged = NewIDHub(api.EvSequencesChanged, emit)
 	k.pins.emit = emit
 	k.Counts.emit = emit
 	k.undo = changeEvent{name: api.EvUndoChanged, emit: emit}

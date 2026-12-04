@@ -177,6 +177,7 @@ const aboutRules = [
   [(_, kind) => kind === "prune", "lines.about.prune"],
   [(l, kind) => kind === "palette" && l.state === "working", "lines.about.palette"],
   [(l, kind) => kind === "search" && l.state === "working", "lines.about.search"],
+  [(l, kind) => kind === "sequences" && l.state === "working", "lines.about.sequences"],
 ] as const satisfies readonly (readonly [(l: api.JobStatus, kind: string) => boolean, string])[];
 
 /** What a line says of itself when Go has nothing at hand: how it works, or when it runs next. */
@@ -231,6 +232,8 @@ function didWords(a: api.Activity): string {
       return a.made > 0 ? t("lines.did.merge", { files, count: a.made }) : files;
     case "lookalike":
       return t("lines.did.lookalike", { count: a.made });
+    case "sequences":
+      return t("lines.did.sequences", { count: a.files });
     case "classify":
       if (a.made === 0) return t("lines.did.scored", { count: a.files });
       return a.files > 0 ? t("lines.did.classify", { files, count: a.made }) : t("lines.did.fitted", { count: a.made });

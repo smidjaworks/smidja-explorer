@@ -21,6 +21,7 @@ import { menuState } from "./menus";
 import type { Point } from "./ui";
 import * as rn from "./renaming";
 import * as sel from "./selection";
+import * as sequences from "./sequences";
 import type { Asked } from "./similar";
 import * as views from "./savedviews";
 import * as s from "./state";
@@ -167,6 +168,14 @@ export function importHere(): void {
 
 /** The files among what is selected. Folders cannot be deleted. */
 export const selectedFiles = (): number[] => picked().files;
+
+/** Whether "Make a sequence" is offered: two or more files picked (board 117). */
+export const canMakeSequence = (): boolean => selectedFiles().length >= 2;
+
+/** "Make a sequence" of the files picked, in the grid's order (board 117); its toast has Undo. */
+export function makeSequence(): void {
+  void sequences.make(selectedFiles());
+}
 
 /** Asks whether the selected files may go to the recycle bin. */
 export function askDelete(): void {

@@ -195,6 +195,7 @@ func (sh *shell) stopReaders() {
 	timed("the census", sh.core.Census.Stop)          // between two pages; it needs only the library
 	timed("the classifier", sh.stopClassifiers)       // between two batches, before the worker and the vector files
 	timed("the look-alikes", sh.core.Lookalikes.Stop) // between two steps, before vectors.db
+	timed("the sequences", sh.core.Sequences.Stop)    // between two folders, before vectors.db
 	timed("the hasher", sh.hash.Stop)                 // within a chunk of the file it reads; it needs only the library
 	timed("the palettes", sh.core.Palettes.Stop)      // between two files, before thumbs.db closes
 	timed("the search index", sh.core.Index.Stop)     // between two chunks; it needs only the library

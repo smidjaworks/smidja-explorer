@@ -30,6 +30,7 @@ export const groups = [
     id: "viewer",
     rows: [
       "stepImage",
+      "stepSequence",
       "fitFull",
       "fill",
       "zoomStep",

@@ -1,7 +1,8 @@
 // The panel beside the stage (boards 5, 31, 36, 83 and 88): every part a
 // Disclosure with its summary while folded and at most one small control at
 // its end, in order: File, View (images), Metadata, Description (images),
-// Source, Tags, Collections, Colours (images), Note, or in the order the
+// Source, Sequence (a picture in one, board 117), Tags, Collections,
+// Colours (images), Note, or in the order the
 // owner set in Settings › Viewer, without the parts hidden there (board
 // 102); the keys hint at its foot. File, Description and Tags are open at
 // first; the owner's folds are kept.
@@ -23,6 +24,7 @@ import { ViewerDescription } from "./ViewerDescription";
 import { ViewerMetadata } from "./ViewerMetadata";
 import { ViewerSource } from "./ViewerSource";
 import { ViewerColours } from "./ViewerColours";
+import { ViewerSequence } from "./ViewerSequence";
 import { ViewerTags } from "./ViewerTags";
 import { ViewerCollections } from "./ViewerCollections";
 import { ViewerSent } from "./ViewerSent";
@@ -251,6 +253,7 @@ const PART_DRAW: Readonly<Record<parts.Part, (p: PanelPartProps) => JSX.Element 
   metadata: ({ id, row }) => (row ? <ViewerMetadata id={id} kind={row.kind} /> : null),
   description: ({ id, row }) => (isImage(row) ? <ViewerDescription id={id} /> : null),
   source: ({ id }) => <ViewerSource id={id} />,
+  sequence: ({ id, row }) => (isImage(row) ? <ViewerSequence id={id} /> : null),
   tags: ({ id }) => <ViewerTags id={id} />,
   collections: ({ id }) => <ViewerCollections id={id} />,
   colours: ({ id, row }) => (isImage(row) ? <ViewerColours id={id} name={row.name} /> : null),
