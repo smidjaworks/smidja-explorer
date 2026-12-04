@@ -105,6 +105,16 @@ describe("the film's head", () => {
     await vi.waitFor(() => expect(v.ids()).toEqual([101, 102, 120]));
   });
 
+  it("closes on Escape back to the Sequences tab, which stays open", async () => {
+    const { v, work } = await drawn(["knight"]);
+    await openFilm(work, "knight");
+    await vi.waitFor(() => {
+      fireEvent.keyDown(window, { key: "Escape" }); // once the viewer listens to the keys
+      expect(v.isOpen()).toBe(false);
+    });
+    expect(screen.getByRole("region", { name: "Suggested sequences" })).toBeTruthy();
+  });
+
   it("takes the step shown out", async () => {
     const { api, v, work } = await drawn(["knight"]);
     const film = await openFilm(work, "knight");

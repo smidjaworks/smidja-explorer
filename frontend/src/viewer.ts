@@ -290,6 +290,9 @@ export async function openFilm(id: number, at?: number): Promise<void> {
 /** The viewer walks a sequence alone (board 124). */
 export const filming = (): boolean => isOpen() && seq.film.value !== null && list.value.ids === seq.filmIds;
 
+/** The viewer lies over a screen: look-only, or a film (opened from the Sequences tab or the browser). The screen under it hears no keys, so Escape closes the viewer and not the tab. */
+export const covering = (): boolean => looking() || filming();
+
 /** Up and Down (board 117, D7): the step before or after in the sequence of the file shown; its ends stop it. */
 export function stepSequence(by: -1 | 1): void {
   const id = file();
