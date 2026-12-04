@@ -99,6 +99,41 @@ type Settings struct {
 	// newest first, at most RecentColoursKept; none until the owner searches
 	// by a colour.
 	RecentColours []string `json:"recentColours"`
+	// ItemOrders are how the rows of the sidebar's sections and the kinds
+	// of tags are ordered (board 123), by list: ItemOrderLists names them.
+	// None until the owner orders one; a list missing is in its default
+	// order.
+	ItemOrders map[string]ItemOrder `json:"itemOrders"`
+}
+
+// ItemOrder is how the rows of one list are ordered (board 123). Sort is
+// one of the sorts the list offers (ItemOrderLists), empty for its
+// default; Keys are the rows in the owner's order by the UI's own keys,
+// kept while another sort is chosen, so Your order can come back.
+type ItemOrder struct {
+	Sort string   `json:"sort"`
+	Keys []string `json:"keys"`
+}
+
+// The sorts of a list's rows (board 123).
+const (
+	SortByName  = "name"  // by name, as the UI compares names
+	SortByCount = "count" // the most files first
+	SortOwn     = "own"   // in the owner's order, Keys
+)
+
+// ItemOrderLists are the lists whose order the settings keep, each with the
+// sorts it offers (board 123): the rows of To sort out, Library folders,
+// Medium, Sites and This PC, the most used of Tags in this view (the
+// owner's tags first are SidebarTags), and the kinds of tags.
+var ItemOrderLists = map[string][]string{
+	"work":    {SortOwn},
+	"library": {SortByName, SortOwn},
+	"medium":  {SortOwn},
+	"sites":   {SortByCount, SortByName, SortOwn},
+	"pc":      {SortOwn},
+	"tags":    {SortByCount, SortByName},
+	"kinds":   {SortOwn},
 }
 
 // RecentColoursKept is how many colours searched by the settings keep.
@@ -241,8 +276,8 @@ type SettingsAPI interface {
 	// LibraryDirs lists the library folders.
 	LibraryDirs() ([]LibraryDir, error)
 	// Set stores the settings; Tabs, Panel, Folded, SidebarOrder,
-	// SidebarHidden, Lists, SidebarTags,
-	// SidebarTagsOut, TileSize and RecentColours are left as they are, and
+	// SidebarHidden, Lists, SidebarTags, SidebarTagsOut, TileSize,
+	// RecentColours and ItemOrders are left as they are, and
 	// so is TagDisplay when nil.
 	Set(s Settings) error
 	// SaveTabs stores the UI's record of its open tabs, which comes back in
@@ -269,6 +304,11 @@ type SettingsAPI interface {
 	// SaveSidebarTagsOut stores the tags left out of the most used of
 	// "Tags in this view", which come back in Settings.SidebarTagsOut.
 	SaveSidebarTagsOut(tags []int64) error
+	// SaveItemOrder stores how the rows of one list are ordered, which
+	// comes back in Settings.ItemOrders under its name; a list or a sort
+	// ItemOrderLists does not name is refused, and an order with no sort
+	// and no keys takes the list back to its default.
+	SaveItemOrder(list string, order ItemOrder) error
 	// SaveTileSize stores the one size of the tiles, which comes back in
 	// Settings.TileSize; a size the grids do not offer is refused.
 	SaveTileSize(px int) error

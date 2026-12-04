@@ -127,7 +127,7 @@ function Choice<V extends string | number>({ label, value, items, onSelect }: Ch
 
 /** The kind; one whose name is taken offers the merge, as a rename does. */
 function KindPicker({ tag }: TagPanelProps): JSX.Element {
-  const items = tm.KINDS.map((kind): MenuEntry<TagKind> => ({
+  const items = tm.kindOrder().map((kind): MenuEntry<TagKind> => ({
     value: kind,
     label: kindName(kind),
     checked: kind === tag.type,

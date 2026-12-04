@@ -1096,6 +1096,18 @@ textarea {
   gap: var(--space-2);
 }
 
+/* A section's rows in Settings › Sidebar (board 123): the choice, the rows, the lines in mute, Default order. */
+.settings__rows {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.settings__rows > .ap-reorder {
+  align-self: stretch;
+}
+
 /* A hidden part: its box to tick it back, and a note in mute beside it. */
 .settings__hidden {
   display: flex;

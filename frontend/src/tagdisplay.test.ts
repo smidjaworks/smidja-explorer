@@ -111,6 +111,12 @@ describe("the sidebar's tags in view", () => {
     expect(ids(out.rest)).toEqual([5, 3, 1, 4]);
     expect(out.more).toBe(false);
   });
+
+  it("orders the most used by name when the owner asked, after taking them by count (board 123)", () => {
+    const names: Record<number, string> = { 1: "Yae Miko", 2: "zeronis", 3: "long hair", 4: "Armor" };
+    const out = show.inViewLayout(list, at({ restBy: "name", nameOf: (id) => names[id] ?? "" }));
+    expect(ids(out.rest)).toEqual([4, 3, 1, 2]);
+  });
 });
 
 describe("the tags on a tile", () => {

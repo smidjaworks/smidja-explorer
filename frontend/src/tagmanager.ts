@@ -13,14 +13,14 @@ import { latest } from "./latest";
 import * as s from "./state";
 import * as ignoring from "./tagignored";
 import * as pairing from "./tagpairs";
-import { isKind, KINDS } from "./kinds";
+import { isKind, kindRank } from "./kinds";
 import { holds, listState, sortRows, type Columns, type ListState } from "./listview";
 import type { TableSort } from "./ui/tableSort";
 import { normal } from "./tagging";
 import { undescribed } from "./tagcontext";
 
 /** The kinds, in the order the list on the left shows them. */
-export { isKind, KINDS } from "./kinds";
+export { isKind, kindOrder, kindRank, KINDS } from "./kinds";
 
 /** What the middle lists: every tag, the tags of one kind, the tags on no file, those used often without a description (board 111), or a line of "Needs attention". */
 export type Shown = "all" | "empty" | "undescribed" | "dupes" | "checks" | "sites" | "ignored" | api.TagKind;
@@ -152,10 +152,7 @@ const MEDIA_ORDER: readonly string[] = ["any", "image", "video"];
 /** What each column sorts by. */
 const sortBy: Columns<api.Tag, TagSort> = {
   name: (t) => t.name,
-  kind: (t) => {
-    const at = KINDS.findIndex((k) => k === t.type);
-    return at < 0 ? KINDS.length : at;
-  },
+  kind: (t) => kindRank(t.type),
   media: (t) => MEDIA_ORDER.indexOf(t.media),
   files: (t) => t.count,
   suggested: (t) => t.suggested,

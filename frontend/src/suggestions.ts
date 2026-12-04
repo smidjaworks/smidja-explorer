@@ -18,7 +18,7 @@ import * as meta from "./metadata";
 import * as s from "./state";
 import { display, forViewer, type Display } from "./tagdisplay";
 import { readVocabulary, withSeries } from "./tagging";
-import { isKind, KINDS } from "./tagmanager";
+import { isKind, kindRank } from "./tagmanager";
 
 /** What waits on the file, in the panel's parts. */
 export interface Parts {
@@ -102,8 +102,7 @@ export const confirmable = (entries: readonly api.ReviewEntry[]): number[] =>
 /** Where an entry comes on the review screen: by kind (Suggested, Not sure, Conflicts, New names), then by the kind of its tag. */
 function screenRank(e: api.ReviewEntry): [number, number] {
   const kind = api.REVIEW_KINDS.findIndex((k) => k === e.kind);
-  const type = KINDS.findIndex((k) => k === e.type);
-  return [kind, type < 0 ? KINDS.length : type];
+  return [kind, kindRank(e.type)];
 }
 
 /** The file's first item in the review screen's order, where "Review this file" opens; undefined when nothing waits. */

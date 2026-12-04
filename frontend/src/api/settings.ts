@@ -1,7 +1,7 @@
 // The UI's calls to Go: the settings and what the UI keeps in them.
 // Only the files of this folder talk to Go (ADR 0019).
 
-import type { ListView, Panel, Settings, TagShow } from "../../bindings/reflib/internal/api/models";
+import type { ItemOrder, ListView, Panel, Settings, TagShow } from "../../bindings/reflib/internal/api/models";
 import * as SettingsService from "../../bindings/reflib/internal/app/settingsservice";
 
 /** The settings, as the boot information carries them. */
@@ -37,3 +37,8 @@ export const saveRecentColour = async (hex: string): Promise<string[]> =>
 /** How one list is shown: its sort and filters, by the list's name (board 50); it comes back in the settings' `lists`. */
 export const saveList = (name: string, view: ListView): Promise<void> => SettingsService.SaveList(name, view);
 export type { ListView };
+/** How the rows of one list are ordered (board 123): its sort, empty for the default, and the owner's keys. */
+export type { ItemOrder };
+/** Stores how the rows of one list are ordered; it comes back in the settings' `itemOrders` under the list's name. */
+export const saveItemOrder = (list: string, order: ItemOrder): Promise<void> =>
+  SettingsService.SaveItemOrder(list, { sort: order.sort, keys: [...(order.keys ?? [])] });

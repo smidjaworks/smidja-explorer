@@ -1,14 +1,17 @@
-// The kinds of tags (ADR 0049 §1) and their order, which is the order
-// everywhere kinds are listed: the viewer's tags and suggestions, Review's
-// groups, the tag manager's kinds, the kind picker. No kind has a colour: a
+// The kinds of tags (ADR 0049 §1) and their order, the owner's (Settings ›
+// Tags, board 123) or the default, which is the order everywhere kinds are
+// listed: the viewer's tags and suggestions, Review's groups, the tag
+// manager's kinds, the kind menus, the tiles' chips. No kind has a colour: a
 // list across kinds is grouped under each kind's label (byKind), says the
 // kind in words on each chip, or shows each kind's icon (KIND_ICONS, the
 // sidebar's "Tags in this view").
 
 import type { TagKind } from "./api";
+import { arranged } from "./arranged";
+import * as s from "./state";
 import type { IconName } from "./ui";
 
-/** The kinds, in the kind order. */
+/** The kinds, in the default order. */
 export const KINDS: readonly TagKind[] = [
   "character",
   "series",
@@ -19,6 +22,15 @@ export const KINDS: readonly TagKind[] = [
   "general",
   "meta",
 ];
+
+/** The kinds in the order in force: the owner's (board 123), a kind not in it at its default place. */
+export const kindOrder = (): TagKind[] => arranged(s.info.value?.settings?.itemOrders?.["kinds"]?.keys ?? [], KINDS);
+
+/** Where a kind comes in the order in force; a type that is no kind after them all. */
+export function kindRank(type: string): number {
+  const at = kindOrder().findIndex((k) => k === type);
+  return at < 0 ? KINDS.length : at;
+}
 
 /** Each kind's icon (board 89): where a flat list mixes kinds, the icon says a tag's kind; a medium its own section's image. */
 export const KIND_ICONS: Readonly<Record<TagKind, IconName>> = {
@@ -57,7 +69,7 @@ export function byKind<T>(
   typeOf: (item: T) => string,
   nameOf: (item: T) => string,
 ): KindGroup<T>[] {
-  return KINDS.map((kind) => ({
+  return kindOrder().map((kind) => ({
     kind,
     items: items.filter((item) => kindOf(typeOf(item)) === kind).sort((a, b) => nameOf(a).localeCompare(nameOf(b))),
   })).filter((g) => g.items.length > 0);

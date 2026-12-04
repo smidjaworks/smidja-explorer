@@ -90,6 +90,19 @@ describe("the sidebar's tags in view", () => {
     expect(await side.findByRole("button", { name: /^xyz/ })).toBeTruthy();
   });
 
+  it("orders the chosen tags by a move in the sidebar, the most used not moved (board 123)", async () => {
+    const { api, show, side } = await drawn();
+    await show.togglePin(1);
+    await show.togglePin(2);
+    const mine = within(await side.findByRole("list", { name: "Your tags" }));
+    await vi.waitFor(() => expect(mine.getAllByRole("button")).toHaveLength(2));
+    fireEvent.keyDown(mine.getByRole("button", { name: /^xyz/ }), { key: "ArrowUp", ctrlKey: true, shiftKey: true });
+    await vi.waitFor(() => expect(api.saveSidebarTags).toHaveBeenLastCalledWith([2, 1]));
+    await show.togglePin(1);
+    const rest = await side.findByRole("list", { name: "The most used here" });
+    expect(rest.querySelector("li")?.getAttribute("draggable")).not.toBe("true");
+  });
+
   it("shows only the chosen tags from the section's menu, and opens Settings › Tags from it", async () => {
     const { side, show } = await drawn();
     const set = await import("../settings");

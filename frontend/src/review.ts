@@ -29,7 +29,7 @@ import { toggled } from "./sets";
 import * as s from "./state";
 import { shownTagName } from "./shipped";
 import { tagById } from "./tagging";
-import { isKind, KINDS } from "./kinds";
+import { isKind, kindRank } from "./kinds";
 import { listState, type ListState } from "./listview";
 import { pagedGroups } from "./pagedgroups";
 import * as own from "./reviewcounts";
@@ -150,18 +150,15 @@ export function pickedGroups(): api.ReviewGroup[] {
   return list.length > 0 ? list : g ? [g] : [];
 }
 
-/** Where a group's kind of tag comes: the vocabulary's order, an unknown kind last. */
-function kindRank(g: api.ReviewGroup): number {
-  const at = KINDS.findIndex((k) => k === g.type);
-  return at < 0 ? KINDS.length : at;
-}
+/** Where a group's kind of tag comes: the kind order in force, an unknown kind last. */
+const groupRank = (g: api.ReviewGroup): number => kindRank(g.type);
 
 /** The groups as the list shows them and J and K step through them: by the kind of their tag, as board 4 orders them, the most files first within a kind. New names stay one table. */
 export function inKindOrder(list: readonly api.ReviewGroup[]): api.ReviewGroup[] {
   if (list[0]?.kind === "unresolved") return [...list];
   return list
     .map((g, i) => ({ g, i }))
-    .sort((a, b) => kindRank(a.g) - kindRank(b.g) || a.i - b.i)
+    .sort((a, b) => groupRank(a.g) - groupRank(b.g) || a.i - b.i)
     .map((x) => x.g);
 }
 
