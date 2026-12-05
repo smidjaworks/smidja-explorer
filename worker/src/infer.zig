@@ -19,6 +19,8 @@ const image = @import("image.zig");
 const prep = @import("prep.zig");
 const cache_mod = @import("cache.zig");
 const models = @import("models.zig");
+const shims = @import("shims.zig");
+const labels_mod = @import("labels.zig");
 
 const Model = models.Model;
 const alloc_c = std.heap.c_allocator;
@@ -28,7 +30,7 @@ const alloc_c = std.heap.c_allocator;
 pub const Kind = enum { image, tokens };
 
 /// The kinds of `input` on the wire.
-const InputKind = enum { image, tokens, warp };
+pub const InputKind = enum { image, tokens, warp };
 
 /// A namespace's floor of `tag`.
 const Floor = struct { ns: []const u8, min: f32 };
@@ -74,7 +76,9 @@ const Params = struct {
     floors: []const Floor = &.{},
 };
 
-fn readParams(req: *protocol.Request, why: *protocol.Failure) error{ Failed, OutOfMemory }!Params {
+/// Reads the params of `embed`, `tag` or `detect`; a problem is
+/// `bad_request`.
+pub fn readParams(req: *protocol.Request, why: *protocol.Failure) error{ Failed, OutOfMemory }!Params {
     var f = protocol.Fields.init(req);
     var p = Params{ .model = f.str("model"), .kind = "" };
     if (f.nested("input", true)) |input| {
@@ -402,23 +406,48 @@ fn detectPiece(m: *Model, head: *ort.Head, it: *Item, data: []const u8, dims: []
     m.reply.ok(it.req.id, b.slice());
 }
 
+/// One output of a detector: its name, its shape and its numbers.
+pub const Output = struct {
+    name: []const u8,
+    dims: []const i64,
+    values: []const f32,
+};
+
+/// The result of `detect`: the picture's size after its orientation tag
+/// and every output, its numbers as float16 when `f16`.
+pub const Detected = struct {
+    model: []const u8,
+    width: u32,
+    height: u32,
+    outputs: []const Output,
+    f16: bool,
+};
+
+/// Answers `detect` with the outputs of one run.
+fn writeOutputs(m: *Model, it: *Item, outs: *const ort.Outputs, b: *protocol.Buf) error{OutOfMemory}!void {
+    var list: [shims.ort.max_outputs]Output = undefined;
+    for (0..outs.count()) |i| list[i] = .{ .name = outs.name(i), .dims = outs.dims(i), .values = outs.values(i) };
+    const d: Detected = .{ .model = m.spec.id, .width = it.of.width, .height = it.of.height, .outputs = list[0..outs.count()], .f16 = it.f16 };
+    try writeDetect(b, it.req.allocator(), d);
+}
+
 /// `{"model":...,"width":...,"height":...,"outputs":[{"name","shape","data"}]}`:
 /// each output's numbers in base64, float32 or float16, little endian.
-fn writeOutputs(m: *Model, it: *Item, outs: *const ort.Outputs, b: *protocol.Buf) error{OutOfMemory}!void {
-    const elem: prep.Elem = if (it.f16) .float16 else .float;
+/// `alloc` holds the bytes until the line is sent.
+pub fn writeDetect(b: *protocol.Buf, alloc: std.mem.Allocator, d: Detected) error{OutOfMemory}!void {
+    const elem: prep.Elem = if (d.f16) .float16 else .float;
     try b.byte('{');
-    try b.fields(.{ .model = m.spec.id, .width = it.of.width, .height = it.of.height });
+    try b.fields(.{ .model = d.model, .width = d.width, .height = d.height });
     try b.key("outputs");
     try b.byte('[');
-    for (0..outs.count()) |i| {
+    for (d.outputs, 0..) |o, i| {
         if (i > 0) try b.byte(',');
-        const values = outs.values(i);
-        const bytes = try it.req.allocator().alloc(u8, values.len * elem.bytes());
-        for (values, 0..) |v, at| prep.store(bytes, at, elem, v);
+        const bytes = try alloc.alloc(u8, o.values.len * elem.bytes());
+        for (o.values, 0..) |v, at| prep.store(bytes, at, elem, v);
         try b.byte('{');
-        try b.fields(.{ .name = outs.name(i) });
+        try b.fields(.{ .name = o.name });
         try b.key("shape");
-        try writeShape(b, outs.dims(i));
+        try writeShape(b, o.dims);
         try b.fields(.{ .data = protocol.Base64{ .bytes = bytes } });
         try b.byte('}');
     }
@@ -490,25 +519,40 @@ fn writeVector(m: *Model, head: *const ort.Head, it: *Item, row: []const f32, b:
     const norm = @sqrt(sum);
     if (!(norm > 0) or !std.math.isFinite(norm)) return why.fail(.internal, "the model gave a vector of no length", .{});
     const scale: f32 = @floatCast(1 / norm);
+    try writeEmbed(b, it.req.allocator(), .{ .model = m.spec.id, .row = row, .scale = scale, .f16 = it.f16 });
+}
+
+/// The result of `embed`: each number of `row` times `scale`, as a JSON
+/// array or, when `f16`, as half precision in base64.
+pub const Embedded = struct {
+    model: []const u8,
+    row: []const f32,
+    scale: f32 = 1,
+    f16: bool,
+};
+
+/// `alloc` holds the half-precision bytes until the line is sent.
+pub fn writeEmbed(b: *protocol.Buf, alloc: std.mem.Allocator, e: Embedded) error{OutOfMemory}!void {
     try b.byte('{');
-    try b.fields(.{ .model = m.spec.id });
-    if (it.f16) {
-        const bytes = try it.req.allocator().alloc(u8, row.len * 2);
-        for (row, 0..) |v, i| prep.store(bytes, i, .float16, v * scale);
+    try b.fields(.{ .model = e.model });
+    if (e.f16) {
+        const bytes = try alloc.alloc(u8, e.row.len * 2);
+        for (e.row, 0..) |v, i| prep.store(bytes, i, .float16, v * e.scale);
         try b.fields(.{ .vector_f16 = protocol.Base64{ .bytes = bytes } });
     } else {
         try b.key("vector");
         try b.byte('[');
-        for (row, 0..) |v, i| {
+        for (e.row, 0..) |v, i| {
             if (i > 0) try b.byte(',');
-            try b.float(v * scale);
+            try b.float(v * e.scale);
         }
         try b.byte(']');
     }
     try b.byte('}');
 }
 
-const Pick = struct { label: usize, score: f32 };
+/// A label that passed its floor: its place in the labels and its score.
+pub const Pick = struct { label: usize, score: f32 };
 
 fn higher(_: void, a: Pick, c: Pick) bool {
     return a.score > c.score or (a.score == c.score and a.label < c.label);
@@ -529,13 +573,19 @@ fn writeTags(m: *Model, it: *Item, row: []const f32, b: *protocol.Buf, why: *pro
         if (s >= it.floor(label.ns)) try picks.append(alloc, .{ .label = i, .score = std.math.clamp(s, 0, 1) });
     }
     std.mem.sort(Pick, picks.items, {}, higher);
+    try writeTagList(b, m.spec.id, m.labels, picks.items);
+}
+
+/// The result of `tag`: `picks` in the order given, each with its label's
+/// name and namespace.
+pub fn writeTagList(b: *protocol.Buf, model: []const u8, labels: []const labels_mod.Label, picks: []const Pick) error{OutOfMemory}!void {
     try b.byte('{');
-    try b.fields(.{ .model = m.spec.id });
+    try b.fields(.{ .model = model });
     try b.key("tags");
     try b.byte('[');
-    for (picks.items, 0..) |p, i| {
+    for (picks, 0..) |p, i| {
         if (i > 0) try b.byte(',');
-        const label = m.labels[p.label];
+        const label = labels[p.label];
         try b.byte('{');
         try b.fields(.{ .text = label.name, .ns = label.ns });
         try b.key("score");

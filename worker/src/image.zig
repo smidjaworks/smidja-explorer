@@ -58,7 +58,7 @@ const Made = struct {
 };
 
 /// Reads the request's fields; a problem is `bad_request`.
-fn params(req: *protocol.Request, why: *protocol.Failure) error{Failed}!Params {
+pub fn readParams(req: *protocol.Request, why: *protocol.Failure) error{Failed}!Params {
     var f = protocol.Fields.init(req);
     const path = f.str("path");
     const size = f.int("size", 16, 4096, null);
@@ -138,7 +138,7 @@ fn make(bytes: []const u8, p: Params, made: *Made) c_int {
 }
 
 /// Writes the metadata pairs as a JSON object of string to string.
-fn writeMeta(b: *protocol.Buf, meta: []const u8) !void {
+fn writeMeta(b: *protocol.Buf, meta: []const u8) error{OutOfMemory}!void {
     try b.byte('{');
     var parts = std.mem.splitScalar(u8, meta, 0);
     while (parts.next()) |name| {
@@ -150,22 +150,54 @@ fn writeMeta(b: *protocol.Buf, meta: []const u8) !void {
     try b.byte('}');
 }
 
-fn writeResult(b: *protocol.Buf, bytes: []const u8, p: Params, made: *const Made) !void {
+/// What a probe adds to the result: the file's MD5 as 32 hex characters,
+/// the 32 by 32 grey pixels, the format read from the content, and the
+/// metadata as `Made.meta` holds it.
+pub const Probe = struct {
+    md5: []const u8,
+    grey: []const u8,
+    source_format: []const u8,
+    meta: []const u8,
+};
+
+/// The result of `thumbnail`: the original's size, the encoded preview,
+/// and the probe when one was asked for.
+pub const Result = struct {
+    width: i64,
+    height: i64,
+    data: []const u8,
+    probe: ?Probe = null,
+};
+
+pub fn writeResult(b: *protocol.Buf, r: Result) error{OutOfMemory}!void {
     try b.byte('{');
-    try b.fields(.{ .width = made.width, .height = made.height, .data = protocol.Base64{ .bytes = made.data } });
-    if (p.probe) {
-        var digest: [16]u8 = undefined;
-        std.crypto.hash.Md5.hash(bytes, &digest, .{});
-        const md5 = std.fmt.bytesToHex(digest, .lower);
+    try b.fields(.{ .width = r.width, .height = r.height, .data = protocol.Base64{ .bytes = r.data } });
+    if (r.probe) |probe| {
         try b.fields(.{
-            .md5 = &md5,
-            .grey = protocol.Base64{ .bytes = &made.grey },
-            .source_format = std.mem.sliceTo(&made.source_format, 0),
+            .md5 = probe.md5,
+            .grey = protocol.Base64{ .bytes = probe.grey },
+            .source_format = probe.source_format,
         });
         try b.key("metadata");
-        try writeMeta(b, made.meta);
+        try writeMeta(b, probe.meta);
     }
     try b.byte('}');
+}
+
+/// The result of one call: `md5` holds the digest of `bytes` for a probe.
+fn resultOf(bytes: []const u8, p: Params, made: *const Made, md5: *[32]u8) Result {
+    var r: Result = .{ .width = made.width, .height = made.height, .data = made.data };
+    if (!p.probe) return r;
+    var digest: [16]u8 = undefined;
+    std.crypto.hash.Md5.hash(bytes, &digest, .{});
+    md5.* = std.fmt.bytesToHex(digest, .lower);
+    r.probe = .{
+        .md5 = md5,
+        .grey = &made.grey,
+        .source_format = std.mem.sliceTo(&made.source_format, 0),
+        .meta = made.meta,
+    };
+    return r;
 }
 
 /// The `thumbnail` method. `started` is whether libvips started.
@@ -177,13 +209,14 @@ pub fn thumbnail(reply: *protocol.ReplyWriter, req: *protocol.Request, max_mb: u
 
 fn thumbnailInto(b: *protocol.Buf, req: *protocol.Request, max_mb: u32, started: bool, why: *protocol.Failure) error{ Failed, OutOfMemory }!void {
     try needStarted(started, why);
-    const p = try params(req, why);
+    const p = try readParams(req, why);
     const bytes = os.readFile(req.allocator(), p.path, @as(u64, max_mb) * 1024 * 1024) catch |err| return fileFailure(err, p.path, why);
     var made: Made = undefined;
     const rc = make(bytes, p, &made);
     if (rc != shims.ok) return vipsFailure(rc, p.path, why);
     defer made.free();
-    try writeResult(b, bytes, p, &made);
+    var md5: [32]u8 = undefined;
+    try writeResult(b, resultOf(bytes, p, &made, &md5));
 }
 
 const t = std.testing;
