@@ -14,6 +14,7 @@ const face = (number: number, over: Partial<FileFace> = {}): FileFace => ({
   score: 0.9,
   counts: true,
   read: true,
+  failed: false,
   suggested: 0,
   suggestedScore: 0,
   answers: [],
@@ -22,6 +23,7 @@ const face = (number: number, over: Partial<FileFace> = {}): FileFace => ({
 
 const ready = (faces: FileFace[]): FileFaces => ({
   state: "ready",
+  reason: "",
   detector: "yunet",
   recogniser: "sface",
   width: 800,

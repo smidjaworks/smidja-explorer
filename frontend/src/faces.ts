@@ -15,10 +15,10 @@ import * as tagging from "./tagging";
 import * as scoring from "./tagscoring";
 import type { Point } from "./ui";
 
-/** A file's faces as read, with why a picture could not be looked at, which the backend adds for the state "failed". */
-export type FileFaces = api.FileFaces & { reason?: string };
-/** One face, with whether it will never be read, which the backend adds once reading it failed. */
-export type FileFace = api.FileFace & { failed?: boolean };
+/** A file's faces as read, with why a picture could not be looked at when its state is "failed". */
+export type FileFaces = api.FileFaces;
+/** One face, with whether it will never be read. */
+export type FileFace = api.FileFace;
 
 /** The faces of one file, as they were read. */
 export type Shown = OfFile<FileFaces>;
