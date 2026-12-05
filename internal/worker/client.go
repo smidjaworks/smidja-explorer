@@ -44,7 +44,7 @@ var ErrHung = fmt.Errorf("%w: a request passed its deadline", ErrStopped)
 // the cores; eight keep it busy without a long queue in it.
 const MaxInFlight = 8
 
-// MaxModelInFlight is how many embed and tag requests the worker holds at
+// MaxModelInFlight is how many embed, tag and detect requests the worker holds at
 // once, beside the thumbnails: two batches of 16, so the backlog can fill a
 // batch while the other runs, and model work never takes a thumbnail's
 // place (ADR 0047 §13).
@@ -60,6 +60,7 @@ var deadlines = map[string]time.Duration{
 	c.MethodUnloadModel: 30 * time.Second,
 	c.MethodEmbed:       60 * time.Second,
 	c.MethodTag:         60 * time.Second,
+	c.MethodDetect:      60 * time.Second,
 }
 
 // Locate finds the worker: the REFLIB_WORKER variable if set, else the file
@@ -293,7 +294,7 @@ func (cl *Client) lane(method string) chan struct{} {
 	switch method {
 	case c.MethodThumbnail:
 		return cl.slots
-	case c.MethodEmbed, c.MethodTag:
+	case c.MethodEmbed, c.MethodTag, c.MethodDetect:
 		return cl.modelSlots
 	default:
 		return nil
@@ -424,6 +425,11 @@ func (cl *Client) Embed(ctx context.Context, p c.EmbedParams) (r c.EmbedReply, e
 
 func (cl *Client) Tag(ctx context.Context, p c.TagParams) (r c.TagReply, err error) {
 	err = cl.call(ctx, c.MethodTag, p.Model, p, &r)
+	return
+}
+
+func (cl *Client) Detect(ctx context.Context, p c.DetectParams) (r c.DetectReply, err error) {
+	err = cl.call(ctx, c.MethodDetect, p.Model, p, &r)
 	return
 }
 

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Faces in the viewer: the boxes on the picture, and saying who a face is</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2100px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner, 2026-12-05: "what if we added also a view, where the faces are displayed with box in the preview? how could this look?" Follows board 146 and replaces its D6 (no boxes in the viewer). The boxes on the picture are the design system's FaceBox, a mark on a picture; the rows of the part Faces are a RelationList whose items carry a picture, a note and one button. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-05: agreed by the owner (\"looks good, implement all\"), Q1 to Q6 as recommended. FaceBox is in the design system" style="display: flex">Agreed</x-import></div>
+
+<!-- 1. The viewer -->
+<div style="flex: 1 1 1800px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="1. The viewer: a part Faces in the panel, the boxes on the picture" style="display: block">A photo the face models looked at gets a part Faces in the panel (board 88's pattern), after Tags. The boxes show while the pointer is on the part or a row of it, or always with Show on the picture on. A drawing, or a photo not looked at yet, has no such part.</x-import>
+<div style="display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.8fr); gap: 8px; align-items: start">
+
+<div style="position: relative; aspect-ratio: 3 / 2; border-radius: 8px; background: linear-gradient(160deg, #8d8376, #5e6a63); overflow: hidden" role="img" aria-label="A photo of three people, a box round each face">
+<sc-for list="{{boxes}}" as="b" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.FaceBox" x="{{b.x}}" y="{{b.y}}" width="{{b.w}}" height="{{b.h}}" look="{{b.look}}" label="{{b.label}}" active="{{b.active}}" aria-label="{{b.name}}" style="display: contents"></x-import></sc-for>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Faces" count="3" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.RelationList" items="{{faces}}" active="{{pointed}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Switch" label="Show on the picture"></x-import>
+<span style="font-size: 12px; color: var(--mute)">The row under the pointer is the box drawn strong; the others are thin. A click on a row or a box opens section 2.</span>
+</div>
+
+</div>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{keys}}" aria-label="Keys for the faces" style="display: block"></x-import>
+<span style="font-size: 12px; color: var(--mute)">The boxes turn, flip and zoom with the picture (board 35). Three looks of a box: yours (the tag is confirmed for this face: a full line and the name), suggested (a dashed line, the name and its score), no one's (a thin line, no words). A face too small or unclear to be read (board 146, step 3) is drawn thin and dotted, and can't be named. In look-only mode (board 57) nothing is drawn.</span>
+</div>
+
+<!-- 2. Saying who a face is -->
+<div style="flex: 1 1 1000px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="2. A click on a face: who is this?" style="display: block">The one place a face is tied to a person by you, not guessed. It answers the picture with several faces of board 146 (D7): you say which one is Mira Hoshi.</x-import>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 8px">
+<sc-for list="{{menus}}" as="m" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">{{m.when}}</span><x-import component-from-global-scope="AtelierPaper.Menu" items="{{m.items}}" aria-label="{{m.when}}" style="display: block"></x-import></div></sc-for>
+</div>
+<span style="font-size: 12px; color: var(--mute)">This is… opens the tag field held to person tags with Recognise by face on; a new name makes a person tag with the switch on. Saying who a face is confirms the tag on the picture and makes this face its example. Not Mira Hoshi on a suggested face rejects the suggestion as Review does; on a picture where the tag stays for another face, it only takes this face out of the examples. Each is one step of undo.</span>
+</div>
+
+<!-- 3. The tag's panel: the faces used -->
+<div style="flex: 1 1 1000px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="3. The tag's panel: the faces it is recognised by" style="display: block">Under the switch of board 146: the faces taken from your pictures, so a wrong one is seen and taken out.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Mira Hoshi" note="Person" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Switch" checked="{{yes}}" label="Recognise by face"></x-import>
+<span style="color: var(--mute)">Using 9 faces from your 11 pictures of Mira Hoshi. In 1 picture with several faces it is not clear which is Mira Hoshi.</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{used}}" as="u" hint-placeholder-count="10"><div role="img" aria-label="{{u.label}}" style="width: 56px; height: 56px; box-sizing: border-box; border-radius: 6px; background: {{u.tone}}; box-shadow: 0 0 0 1px var(--line); border: {{u.border}}"></div></sc-for></div>
+<div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Open the unclear picture</x-import></div>
+<span style="font-size: 12px; color: var(--mute)">A face's menu: Open the picture, Not Mira Hoshi. The dashed one is the picture that waits for your answer; opening it shows the viewer with the boxes on. Ten rows of faces at most, then Show all.</span>
+</div>
+
+<!-- 4. Decisions -->
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">What it needs</span>
+<sc-for list="{{needs}}" as="r" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2100}}'>
+class Component extends DCLogic {
+renderVals() {
+const boxes = [
+  { x: 0.22, y: 0.18, w: 0.13, h: 0.26, look: 'yours', label: 'Mira Hoshi', name: 'Mira Hoshi', active: true },
+  { x: 0.47, y: 0.24, w: 0.11, h: 0.22, look: 'suggested', label: 'Kei Arima? 84%', name: 'Kei Arima, suggested', active: false },
+  { x: 0.7, y: 0.3, w: 0.08, h: 0.16, look: 'none', label: '', name: 'A face, no one named', active: false },
+];
+const faces = [
+  { name: 'Mira Hoshi', detail: 'You said so', picture: { tone: '#b9a48a' }, action: 'Change' },
+  { name: 'Kei Arima?', detail: 'Suggested by face, 84%', picture: { tone: '#9a8d7b' }, action: 'Confirm' },
+  { name: 'No one you named', picture: { tone: '#7d6b5a' }, action: 'This is…' },
+];
+const keys = [
+  { keys: ['F'], text: 'Show or hide the faces on the picture' },
+  { keys: ['Tab'], text: 'Next face' },
+  { keys: ['Enter'], text: 'Who is this?' },
+];
+const menus = [
+  { when: 'A face no one is named for', items: [{ label: 'This is…' }, { label: 'This is Mira Hoshi', hint: 'on this picture' }, '-', { label: 'Find pictures with this face' }] },
+  { when: 'A suggested face', items: [{ label: 'Yes, Kei Arima', active: true }, { label: 'Not Kei Arima' }, { label: 'This is…' }, '-', { label: 'Find pictures with this face' }] },
+  { when: 'A face you named', items: [{ label: 'This is…' }, { label: 'Not Mira Hoshi' }, '-', { label: 'Find pictures with this face' }] },
+];
+const tones = ['#b9a48a', '#9a8d7b', '#85665c', '#c9c1b2', '#7d6b5a', '#6f7b84', '#d8d2c6', '#5e6a63', '#a08f7d'];
+const used = tones.map((tone, i) => ({ tone, border: 'none', label: 'A face used, ' + (i + 1) + ' of 9' })).concat([{ tone: 'var(--raised)', border: '1px dashed var(--mute)', label: 'A picture with several faces, not clear which' }]);
+const decide = [
+  { n: 'Q1', text: 'A separate view, or in the viewer?', rec: 'in the viewer, as a part of its panel: the faces belong to one picture, and the viewer is where one picture is looked at. A grid of all faces of the library would be the grouping of unknown people ADR 0065 rules out.' },
+  { n: 'Q2', text: 'Boxes always on, or on request?', rec: 'on request: while the pointer is on the part, or with the switch on (F), remembered. Reference pictures are looked at for themselves; marks on them by default would be in the way.' },
+  { n: 'Q3', text: 'Can a face be named from the box?', rec: 'yes: it is the direct answer to which face is the person, and the best example the tag can get. It ties the tag to that face on that picture.' },
+  { n: 'Q4', text: 'Find pictures with this face, without a tag?', rec: 'yes, as Find similar from one picture (board 71): a ranking in a tab, nothing stored, no name asked.' },
+  { n: 'Q5', text: 'Is the part there when no tag has Recognise by face on?', rec: 'no: with no tag switched on no face is looked for, so there is nothing to show. The first This is… needs a tag with the switch on.' },
+  { n: 'Q6', text: 'When is it built?', rec: 'after the match of board 146 works end to end. The match does not need it; this makes its examples better and its answers visible.' },
+];
+const needs = [
+  { n: '1', text: 'Design system: FaceBox, a mark on a picture, is in it: four looks (yours, suggested, no one\'s, unread), an optional name and the strong state; the rows of the part Faces are RelationList\'s, with a picture, a note and one button.' },
+  { n: '2', text: 'The viewer: a layer over the picture inside its frame, placed by the same transform as the picture (ViewerStage has none today).' },
+  { n: '3', text: 'Library: which face of a picture a confirmed tag is for (the file, the tag, the face\'s number and its detector), with its undo. Go: the face as the example before any guess.' },
+  { n: '4', text: 'API: a picture\'s faces with their boxes, the cut-out of one as a thumbnail, the person suggested or said for each.' },
+  { n: '5', text: 'ADR 0065 §7 and §8 edited: your answer for a face comes first among the examples; the boxes in the viewer on request.' },
+];
+return { yes: true, pointed: 0, boxes, faces, keys, menus, used, decide, needs };
+}
+}
+</script>
+</body>
+</html>

@@ -25,6 +25,7 @@ T = {
     "tabmin": "var(--tab-min, 72px)", "tabmax": "var(--tab-max, 220px)", "colxs": "var(--column-xs, 160px)",
     "cut": "var(--opacity-cut, 0.45)", "mquick": "var(--motion-quick, 120ms ease-out)",
     "mtext": "var(--measure-text, 680px)", "smax": "var(--site-max, 1200px)", "ssix": "var(--space-6, 24px)", "colmd": "var(--column-md, 320px)",
+    "hair": "var(--stroke, 1px)", "strong": "var(--stroke-strong, 2px)",
     "lraised": "var(--layer-raised, 1)", "ldrop": "var(--layer-drop, 4)", "lfloat": "var(--layer-float, 10)", "ltoast": "var(--layer-toast, 20)", "ldrag": "var(--layer-drag, 30)",
 }
 
@@ -120,6 +121,16 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-rel__count{font-family:$mono;font-size:12px;color:$mute}
 .ap-rel__empty{padding:4px 8px;color:$mute}
 .ap-rel>.ap-btn{align-self:flex-start}
+.ap-rel__item{display:flex;align-items:center;gap:$stwo;border-radius:$rsm}
+.ap-rel__item>.ap-rel__row{flex:1;min-width:0;width:auto}
+.ap-rel__item--action{padding-right:$sone}
+.ap-rel__item--action:hover,.ap-rel__item.is-active,.ap-rel__item.is-active>.ap-rel__row{background:$raised}
+.ap-rel__row--picture{height:auto;padding:$sone}
+.ap-rel__picture{flex:none;width:40px;height:40px;border-radius:4px;background:$chip;box-shadow:0 0 0 $hair $line;overflow:hidden}
+.ap-rel__picture img{display:block;width:100%;height:100%;object-fit:cover}
+.ap-rel__text{flex:1;min-width:0;display:flex;flex-direction:column}
+.ap-rel__text .ap-rel__name{flex:none;font-weight:500}
+.ap-rel__text .ap-rel__detail{font-size:12px;line-height:16px;overflow:hidden;text-overflow:ellipsis}
 
 .ap-badge{font-family:$mono;font-size:12px;color:$mute}
 .ap-badge--alert{padding:1px 6px;border-radius:$pill;background:$accent;color:$on;font-size:11px}
@@ -657,6 +668,15 @@ button.ap-statusbar__seg:hover,.ap-statusbar__seg.is-hover{background:$chip}
 .ap-dlbutton__words{display:flex;flex-direction:column}
 .ap-dlbutton__label{font-weight:600}
 .ap-dlbutton__detail{font-size:12px;line-height:16px;opacity:0.8}
+.ap-facebox{position:absolute;display:block;box-sizing:border-box;margin:0;padding:0;border:$strong solid $panel;border-radius:4px;background:transparent;color:$text;font:inherit;text-align:left;box-shadow:0 0 0 $hair color-mix(in srgb,$text 55%,transparent)}
+button.ap-facebox{cursor:pointer}
+.ap-facebox--suggested{border-style:dashed}
+.ap-facebox--none,.ap-facebox--unread{border-width:$hair;border-color:color-mix(in srgb,$panel 80%,transparent)}
+.ap-facebox--unread{border-style:dotted}
+.ap-facebox.is-active,button.ap-facebox:hover{border-width:$strong;border-color:$panel;box-shadow:0 0 0 $hair $text,inset 0 0 0 $hair $text}
+.ap-facebox:focus-visible{outline:0;box-shadow:$ring}
+.ap-facebox__label{position:absolute;left:calc(-1 * $strong);top:100%;margin-top:$sone;padding:0 6px;border-radius:4px;background:$panel;color:$text;font-size:12px;line-height:18px;white-space:nowrap;pointer-events:none}
+.ap-facebox--suggested .ap-facebox__label{background:color-mix(in srgb,$accent 80%,transparent);color:$on}
 .ap-dlbutton--md{gap:$stwo;padding:6px 14px 6px 12px;font-size:13px;line-height:20px}
 """
 css = re.sub(r"\$([a-z]+)", lambda m: T[m.group(1)], CSS)
@@ -780,20 +800,24 @@ add("Chip", "Inputs", 150, [
     ("children", "ReactNode", "The tag name."),
 ], """col(row(h(A.Chip,null,'portrait'),h(A.Chip,{onRemove:function(){}},'aemeath'),h(A.Chip,{variant:'filter'},'Filter on'),h(A.Chip,{variant:'excluded'},'Excluded'),h(A.Chip,{variant:'filter',swatch:'#b3402a',removable:true},'#b3402a'),h(A.Chip,{variant:'excluded',swatch:'#2f6f8f',removable:true},'#2f6f8f')),row(h(A.Chip,{variant:'suggested',confidence:92},'long hair'),h(A.Chip,{variant:'suggested',confidence:41,muted:true},'outdoors')),row(h(A.Chip,{variant:'suggested',confidence:90,onClick:function(){},onRemove:function(){},removeLabel:'Reject hatsune miku'},'hatsune miku'),h(A.Chip,{variant:'suggested',confidence:50,muted:true,onClick:function(){},onRemove:function(){},removeLabel:'Reject twintails'},'twintails')),row(h(A.Chip,{kind:'artist'},'xyz'),h(A.Chip,{kind:'person',variant:'suggested',confidence:72},'mira cos'),h(A.Chip,{title:'Answered in Review',onMenu:function(){},menuLabel:'More for 申鶴'},'申鶴'),h(A.Chip,{warning:true,warningLabel:'Named as an artist on 34 files',title:'Made before 30 Nov 2026',onMenu:function(){},menuLabel:'More for xyz',onRemove:function(){},removeLabel:'Remove xyz'},'xyz')),h('div',{style:{width:120}},h(A.Chip,{truncate:true,title:'Jean (Genshin Impact)'},'Jean (Genshin Impact)')))""",
     None, None)
-add("RelationList", "Content", 210, [
+add("RelationList", "Content", 250, [
     ("title", "string", "The relation, as a label: `Drawn by`, `Cosplayed by`, `Appears with`."),
-    ("items", "{name, count, detail?}[]", "The related tags, the most files first; `count` is the files they share as text the screen formatted, `detail` an optional word in `mute` such as a kind."),
-    ("onOpen", "(index: number) => void", "A row is a button: it opens the files with both tags."),
+    ("items", "{name, count?, detail?, picture?, action?}[]", "The related tags, the most files first; `count` is the files they share as text the screen formatted, `detail` an optional word in `mute` such as a kind. `picture` (`{src?, tone?}`) puts a 40px cut-out before the name, such as a face of the picture (board 147): the row grows to it, the name in 500 with `detail` under it as a note. `tone` is the placeholder's colour for mockups. `action` is the label of one small Button at the row's end, such as `Confirm`."),
+    ("onOpen", "(index: number) => void", "A row is a button: it opens the files with both tags; a face's row opens its menu."),
+    ("onAction", "(index: number) => void", "A press on a row's `action` button."),
+    ("active", "number", "The row drawn as under the pointer, `raised`: the face whose box on the picture the pointer or the focus is on."),
+    ("onActive", "(index: number | null) => void", "The pointer or the focus came onto a row, or left the rows (`null`): the screen draws that face's FaceBox `active`."),
     ("moreLabel", "string", "The last line when there are more than the rows shown, such as `and 14 more`."),
     ("onMore", "() => void", "Shows the rest."),
     ("empty", "string", "Shown when there are no rows, such as `No artist on its files yet`."),
-], """h('div',{style:{display:'flex',gap:24,flexWrap:'wrap'}},h('div',{style:{width:260}},h(A.RelationList,{title:'Drawn by',items:[{name:'xyz',count:'34'},{name:'abc',count:'12'},{name:'def',count:'9'},{name:'mori_k',count:'7'},{name:'tsubasa',count:'5'}],moreLabel:'and 14 more'})),h('div',{style:{width:260}},h(A.RelationList,{title:'Cosplayed by',items:[{name:'mira cos',count:'6',detail:'person'}]})),h('div',{style:{width:260}},h(A.RelationList,{title:'Appears with',items:[],empty:'No other character on its files yet'})))""",
+], """h('div',{style:{display:'flex',gap:24,flexWrap:'wrap'}},h('div',{style:{width:260}},h(A.RelationList,{title:'Drawn by',items:[{name:'xyz',count:'34'},{name:'abc',count:'12'},{name:'def',count:'9'},{name:'mori_k',count:'7'},{name:'tsubasa',count:'5'}],moreLabel:'and 14 more'})),h('div',{style:{width:260}},h(A.RelationList,{title:'Cosplayed by',items:[{name:'mira cos',count:'6',detail:'person'}]})),h('div',{style:{width:260}},h(A.RelationList,{title:'Appears with',items:[],empty:'No other character on its files yet'})),h('div',{style:{width:320}},h(A.RelationList,{title:'Faces',active:0,items:[{name:'Mira Hoshi',detail:'You said so',picture:{tone:'var(--thumb-warm)'},action:'Change'},{name:'Kei Arima?',detail:'Suggested by face, 84%',picture:{tone:'var(--thumb-cool)'},action:'Confirm'},{name:'No one you named',picture:{tone:'var(--thumb-warm)'},action:'This is\u2026'}]})))""",
     "What a tag goes with on the files, worked out from the confirmed tags: a relation's label, then a row per related tag with the files they share.",
     ["The label in the `label` type and `mute`, like a level 3 Heading without a fold.",
      "A row is a 28px button: the name, an optional word in `mute`, and the count in mono `mute` at the right; `raised` on hover. It opens the files that have both tags.",
      "The most files first; the screen shows five and puts the rest behind the last line, a plain button such as `and 14 more`.",
      "Never an other name and never a stored link: the rows say what the files show, and change with them. A stored relation (a character's series) is shown with Chips, not here.",
      "With no rows, one line in `mute` says so.",
+     "Rows with a `picture` are the faces of a picture in the viewer's panel (board 147): a 40px cut-out with 4px corners and a `line` edge, the name in 500, the note under it in `mute`, one small Button at the end (`action`). The whole row is `raised` under the pointer and when `active`; `onActive` tells the screen which face's FaceBox to draw strong. The same list, never a row drawn by a view.",
      "The words are the screen's: the list writes no text of its own."])
 
 
@@ -1692,6 +1716,26 @@ add("DownloadButton", "Actions", 110, [
      "Two lines: the label in 600, the detail under it in `count` size. The detail always says the version and the size, so nobody downloads blind.",
      "One per page at `lg`; the portable zip and older versions are `md` or plain links beside it."])
 
+add("FaceBox", "Content", 300, [
+    ("x", "number", "The box's left edge as a fraction of the picture's width, 0 to 1."),
+    ("y", "number", "Its top edge as a fraction of the picture's height, 0 to 1."),
+    ("width", "number", "Its width as a fraction of the picture's width."),
+    ("height", "number", "Its height as a fraction of the picture's height."),
+    ("look", "'yours' | 'suggested' | 'none' | 'unread'", "`yours`: the owner said who it is, a full 2px line and the name. `suggested`: a dashed 2px line, the name and its score. `none`: no one named, a thin 1px line and no words. `unread`: too small or unclear to be read, thin and dotted, never pressed. Default `none`."),
+    ("label", "string", "The name (`Mira Hoshi`), for a suggestion with its score (`Kei Arima? 84%`), on a small plate under the lower left corner, on one line. Shown for `yours` and `suggested` only."),
+    ("active", "boolean", "The strong state: the face whose row is under the pointer, or the box under it."),
+    ("onClick", "() => void", "Makes it a button: opens the face's menu. Not for `unread`."),
+    ("aria-label", "string", "Names it: `Mira Hoshi`, `A face, no one named`. Default the label."),
+], """(function(){function pic(bg,active){return h('div',{style:{position:'relative',width:300,height:200,borderRadius:8,background:bg}},h(A.FaceBox,{x:0.08,y:0.14,width:0.2,height:0.4,look:'yours',label:'Mira Hoshi',onClick:function(){}}),h(A.FaceBox,{x:0.36,y:0.2,width:0.18,height:0.36,look:'suggested',label:'Kei Arima? 84%',active:active,onClick:function(){}}),h(A.FaceBox,{x:0.62,y:0.24,width:0.14,height:0.28,look:'none','aria-label':'A face, no one named',onClick:function(){}}),h(A.FaceBox,{x:0.84,y:0.3,width:0.08,height:0.16,look:'unread','aria-label':'A face too small to be read'}));}return row(pic('linear-gradient(160deg, var(--thumb-warm), var(--thumb-cool))',false),pic('#f4f1ea',true),pic('#101010',false));})()""",
+    "A mark on a picture: a box round a face, with the person's name when there is one. The one way anything is marked on a picture.",
+    ["Placed by fractions of the picture (`x`, `y`, `width`, `height`, 0 to 1), absolutely, inside a positioned element that has the picture's box. That element takes the viewer's transform, so the boxes turn, flip and zoom with the picture; the box knows nothing of zoom or turn.",
+     "It reads on any picture, light or dark: the line in `panel` with a `stroke` hairline in `text` outside it, the two colours a tile's badge and a Checkbox on a picture use. Never a state colour.",
+     "Four looks. Yours: the owner said who it is, a full `stroke-strong` line and the name. Suggested: the same line dashed, as everything a model proposed is dashed, with the name and its score. No one's: a thin `stroke` line, no words. Unread: a face too small or unclear to be read, thin and dotted, and never a button.",
+     "The label sits under the lower left corner on a small plate, on one line: `panel` with `text` for yours, `accent` at 80% with `on-accent` for a suggestion. The screen writes it, the score formatted by the format module.",
+     "`active` is the strong state, for the face whose row is under the pointer (RelationList `onActive`): the full strong line with a hairline on both sides. A pressable box takes it under the pointer too.",
+     "With `onClick` it is a button, named by `aria-label` or its label, and opens the face's menu; keyboard focus is the `ring`. Without, it is a picture's mark (`role=\"img\"`).",
+     "The boxes are drawn on request (board 147): the screen decides when; in look-only mode none is drawn."])
+
 # Toggle is replaced by Switch and Checkbox
 shutil.rmtree(os.path.join(comp, "Toggle"), ignore_errors=True)
 
@@ -1757,14 +1801,14 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Sixty-two coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Sixty-three coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox, DownloadButton |
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton, PageNav, SiteHeader, SiteFooter |
-| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, StatusBar, Progress, Icon, Article, Callout, Figure, Wordmark, FeatureBlock |
+| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, StatusBar, Progress, Icon, FaceBox, Article, Callout, Figure, Wordmark, FeatureBlock |
 | Feedback | SelectionBar, Banner, InlineError, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DragHint, DownloadRow, JobCard |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.
@@ -1782,7 +1826,7 @@ Rules that hold across all of them:
 - Motion is a token, and rare: `motion-quick` (120 ms, ease-out) fades a picture in once it has loaded (GridTile), and nothing else moves; with reduced motion it is 0. A read shows that it waits only past `wait-slow` (150 ms): before, nothing; after, the old content stays until the new replaces it, or a first read draws its rows' places (Table `loading`). Never an empty state before the first answer (board 110).
 - A drop is one look, DropTarget: the dashed outline in `text`; what it does is said by the pointer, DragHint.
 - An action handed to a component is a UiAction, `{label, onClick, variant?, icon?, pressed?, title?}` (Toast, JobCard); a component with one button takes `action` and `onAction`. `onMenu` is a menu button's press (Chip's chevron); `onContextMenu` is a right click or the menu key (Table, ListRow, SidebarRow, Chip).
-- One pattern, one component: one Heading (four levels, one fold), one Status, one StatusBar for the window's last line, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget and one DragHint, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side, one Article for a long text to read (the guide, the site's pages), one Callout for a note beside it, one Figure for a picture of the app, one Wordmark wherever the product names itself, one DownloadButton. A view never draws its own copy.
+- One pattern, one component: one Heading (four levels, one fold), one Status, one StatusBar for the window's last line, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget and one DragHint, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side, one Article for a long text to read (the guide, the site's pages), one Callout for a note beside it, one Figure for a picture of the app, one Wordmark wherever the product names itself, one DownloadButton, one FaceBox for a mark on a picture. A view never draws its own copy.
 - Values are tokens: a screen's stylesheet places components (flex, grid, its columns from the `column-*` and `measure` tokens) and never restyles them; a look a screen needs is a prop or a variant here first (board 101).
 
 """

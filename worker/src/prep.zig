@@ -11,6 +11,8 @@ const shims = @import("shims.zig");
 const cache_mod = @import("cache.zig");
 const image = @import("image.zig");
 
+pub const Pixels = cache_mod.Pixels;
+
 /// The element type an image input is written in, as the model file says.
 pub const Elem = enum {
     float,
@@ -112,7 +114,7 @@ pub var cache = cache_mod.Cache{ .alloc = std.heap.c_allocator };
 /// The pixels of `path` for the pre-processing `want`, from the cache or
 /// from one decode that also makes those of `others` (the other loaded
 /// image models) and keeps them all. In `alloc`, the request's arena.
-pub fn pixels(alloc: std.mem.Allocator, path: []const u8, want: shims.Prep, others: []const shims.Prep, max_bytes: u64, why: *protocol.Failure) error{ Failed, OutOfMemory }![]u8 {
+pub fn pixels(alloc: std.mem.Allocator, path: []const u8, want: shims.Prep, others: []const shims.Prep, max_bytes: u64, why: *protocol.Failure) error{ Failed, OutOfMemory }!Pixels {
     const stamp = os.stamp(alloc, path) catch |err| return image.fileFailure(err, path, why);
     const now = os.nowMs();
     if (try cache.get(alloc, path, .{ .stamp = stamp, .prep = want }, now)) |hit| return hit;
@@ -120,10 +122,28 @@ pub fn pixels(alloc: std.mem.Allocator, path: []const u8, want: shims.Prep, othe
     const specs = try distinct(alloc, want, others);
     const outs = try alloc.alloc([*]u8, specs.len);
     for (specs, outs) |s, *o| o.* = (try alloc.alloc(u8, pixelBytes(s))).ptr;
-    const rc = shims.rl_prepare(bytes.ptr, bytes.len, specs.ptr, @intCast(specs.len), outs.ptr);
+    var w: c_int = 0;
+    var h: c_int = 0;
+    const rc = shims.rl_prepare(bytes.ptr, bytes.len, specs.ptr, @intCast(specs.len), outs.ptr, &w, &h);
     if (rc != shims.ok) return image.vipsFailure(rc, path, why);
-    for (specs, outs) |s, o| cache.put(path, .{ .stamp = stamp, .prep = s }, o[0..pixelBytes(s)], now) catch {};
-    return outs[0][0..pixelBytes(want)];
+    const of = cache_mod.Size{ .width = @intCast(w), .height = @intCast(h) };
+    for (specs, outs) |s, o| cache.put(path, .{ .stamp = stamp, .prep = s }, o[0..pixelBytes(s)], of, now) catch {};
+    return .{ .px = outs[0][0..pixelBytes(want)], .of = of };
+}
+
+/// An affine map of a `warp` input: a, b, c, d, tx, ty.
+pub const Matrix = [6]f64;
+
+/// The pixels of `path` moved by `matrix` into the square of `want`
+/// (`rl_prepare_warp`). The file is decoded for this one input: the cache
+/// keeps resized inputs, never a decoded original, so a second warp of the
+/// same file decodes it again.
+pub fn warped(alloc: std.mem.Allocator, path: []const u8, want: shims.Prep, matrix: Matrix, max_bytes: u64, why: *protocol.Failure) error{ Failed, OutOfMemory }![]u8 {
+    const bytes = os.readFile(alloc, path, max_bytes) catch |err| return image.fileFailure(err, path, why);
+    const out = try alloc.alloc(u8, pixelBytes(want));
+    const rc = shims.rl_prepare_warp(bytes.ptr, bytes.len, &want, &matrix, out.ptr);
+    if (rc != shims.ok) return image.vipsFailure(rc, path, why);
+    return out;
 }
 
 fn pixelBytes(p: shims.Prep) usize {
@@ -220,7 +240,9 @@ fn testPixels(file: []const u8, fit: c_int, pad: [3]u8) ![16 * 16 * 3]u8 {
     var out: [16 * 16 * 3]u8 = undefined;
     const spec = [_]shims.Prep{.{ .size = 16, .fit = fit, .interp = shims.interp_bilinear, .pad_rgb = pad }};
     const outs = [_][*]u8{&out};
-    try t.expectEqual(shims.ok, shims.rl_prepare(file.ptr, file.len, &spec, 1, &outs));
+    var w: c_int = 0;
+    var h: c_int = 0;
+    try t.expectEqual(shims.ok, shims.rl_prepare(file.ptr, file.len, &spec, 1, &outs, &w, &h));
     return out;
 }
 
@@ -260,9 +282,11 @@ test "bytes that are no image, and an image cut short" {
     const spec = [_]shims.Prep{.{ .size = 16, .fit = shims.fit_squash, .interp = shims.interp_bicubic, .pad_rgb = .{ 0, 0, 0 } }};
     const outs = [_][*]u8{&out};
     const text = "not an image";
-    try t.expectEqual(shims.unsupported, shims.rl_prepare(text.ptr, text.len, &spec, 1, &outs));
+    var w: c_int = 0;
+    var h: c_int = 0;
+    try t.expectEqual(shims.unsupported, shims.rl_prepare(text.ptr, text.len, &spec, 1, &outs, &w, &h));
     const file = try testpng.png(t.allocator, .{ .width = 4, .height = 4, .colour = 2, .pixels = &(@as([48]u8, @splat(9))) });
     defer t.allocator.free(file);
-    try t.expectEqual(shims.decode_failed, shims.rl_prepare(file.ptr, 40, &spec, 1, &outs));
+    try t.expectEqual(shims.decode_failed, shims.rl_prepare(file.ptr, 40, &spec, 1, &outs, &w, &h));
     shims.rl_vips_free(shims.rl_vips_error());
 }

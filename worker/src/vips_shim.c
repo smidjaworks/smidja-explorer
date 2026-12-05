@@ -391,34 +391,83 @@ static int resized(VipsImage *in, const rl_prep *p, VipsImage **out) {
     return failed;
 }
 
-static int make_input(VipsImage *rgb, const rl_prep *p, unsigned char *dst) {
-    VipsImage *t[4] = {NULL, NULL, NULL, NULL};
-    void *px = NULL;
+/* The image's pixels as 8-bit RGB, row by row, into dst: size * size * 3
+   bytes, or it is no input. */
+static int copy_pixels(VipsImage *in, int size, unsigned char *dst) {
+    VipsImage *bytes = NULL;
     size_t n = 0;
+    int rc = RL_DECODE_FAILED;
+    if (vips_cast_uchar(in, &bytes, NULL)) return rc;
+    void *px = vips_image_write_to_memory(bytes, &n);
+    if (px && n == (size_t)size * size * 3) {
+        memcpy(dst, px, n);
+        rc = RL_OK;
+    }
+    g_free(px);
+    g_object_unref(bytes);
+    return rc;
+}
+
+static int make_input(VipsImage *rgb, const rl_prep *p, unsigned char *dst) {
+    VipsImage *t[3] = {NULL, NULL, NULL};
     int rc = RL_DECODE_FAILED;
     if (!(t[0] = flatten_on(rgb, p->pad_rgb))) goto done;
     if (squared(t[0], p, &t[1])) goto done;
     if (resized(t[1], p, &t[2])) goto done;
-    if (vips_cast_uchar(t[2], &t[3], NULL)) goto done;
-    if (!(px = vips_image_write_to_memory(t[3], &n))) goto done;
-    if (n == (size_t)p->size * p->size * 3) {
-        memcpy(dst, px, n);
-        rc = RL_OK;
-    }
+    rc = copy_pixels(t[2], p->size, dst);
 done:
-    g_free(px);
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < 3; i++)
         if (t[i]) g_object_unref(t[i]);
     return rc;
 }
 
-int rl_prepare(const void *file, size_t file_len, const rl_prep *specs, int n, unsigned char *const *outs) {
+int rl_prepare(const void *file, size_t file_len, const rl_prep *specs, int n, unsigned char *const *outs,
+               int *width, int *height) {
     vips_error_clear();
     int rc = RL_UNSUPPORTED;
     if (vips_foreign_find_load_buffer(file, file_len)) {
         VipsImage *rgb = decode_srgb(file, file_len);
         rc = rgb ? RL_OK : RL_DECODE_FAILED;
         for (int i = 0; i < n && rc == RL_OK; i++) rc = make_input(rgb, &specs[i], outs[i]);
+        if (rc == RL_OK) {
+            *width = vips_image_get_width(rgb);
+            *height = vips_image_get_height(rgb);
+        }
+        if (rgb) g_object_unref(rgb);
+    }
+    vips_thread_shutdown();
+    return rc;
+}
+
+/* The picture moved by the affine map m (a, b, c, d, tx, ty) into the
+   spec's square: each output pixel is read from where the inverse map puts
+   it, between the four pixels around that point. */
+static int warped(VipsImage *in, const rl_prep *p, const double m[6], VipsImage **out) {
+    VipsArrayDouble *bg = vips_array_double_newv(3, (double)p->pad_rgb[0], (double)p->pad_rgb[1], (double)p->pad_rgb[2]);
+    VipsArrayInt *area = vips_array_int_newv(4, 0, 0, p->size, p->size);
+    int failed = vips_affine(in, out, m[0], m[1], m[2], m[3], "odx", m[4], "ody", m[5], "oarea", area,
+                             "interpolate", vips_interpolate_bilinear_static(),
+                             "extend", VIPS_EXTEND_BACKGROUND, "background", bg, NULL);
+    vips_area_unref(VIPS_AREA(area));
+    vips_area_unref(VIPS_AREA(bg));
+    return failed;
+}
+
+static int warp_input(VipsImage *rgb, const rl_prep *p, const double m[6], unsigned char *dst) {
+    VipsImage *flat = flatten_on(rgb, p->pad_rgb), *moved = NULL;
+    int rc = RL_DECODE_FAILED;
+    if (flat && !warped(flat, p, m, &moved)) rc = copy_pixels(moved, p->size, dst);
+    if (moved) g_object_unref(moved);
+    if (flat) g_object_unref(flat);
+    return rc;
+}
+
+int rl_prepare_warp(const void *file, size_t file_len, const rl_prep *spec, const double m[6], unsigned char *out) {
+    vips_error_clear();
+    int rc = RL_UNSUPPORTED;
+    if (vips_foreign_find_load_buffer(file, file_len)) {
+        VipsImage *rgb = decode_srgb(file, file_len);
+        rc = rgb ? warp_input(rgb, spec, m, out) : RL_DECODE_FAILED;
         if (rgb) g_object_unref(rgb);
     }
     vips_thread_shutdown();

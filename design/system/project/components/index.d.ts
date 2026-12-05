@@ -173,10 +173,16 @@ export declare function Chip(props: ChipProps): JSX.Element;
 export interface RelationListProps {
   /** The relation, as a label: Drawn by, Cosplayed by, Appears with. */
   title?: string;
-  /** The related tags, the most files first; count is the files they share as text the screen formatted, detail an optional word in mute such as a kind. */
-  items?: {name, count, detail?}[];
-  /** A row is a button: it opens the files with both tags. */
+  /** The related tags, the most files first; count is the files they share as text the screen formatted, detail an optional word in mute such as a kind. picture ({src?, tone?}) puts a 40px cut-out before the name, such as a face of the picture (board 147): the row grows to it, the name in 500 with detail under it as a note. tone is the placeholder's colour for mockups. action is the label of one small Button at the row's end, such as Confirm. */
+  items?: {name, count?, detail?, picture?, action?}[];
+  /** A row is a button: it opens the files with both tags; a face's row opens its menu. */
   onOpen?: (index: number) => void;
+  /** A press on a row's action button. */
+  onAction?: (index: number) => void;
+  /** The row drawn as under the pointer, raised: the face whose box on the picture the pointer or the focus is on. */
+  active?: number;
+  /** The pointer or the focus came onto a row, or left the rows (null): the screen draws that face's FaceBox active. */
+  onActive?: (index: number | null) => void;
   /** The last line when there are more than the rows shown, such as and 14 more. */
   moreLabel?: string;
   /** Shows the rest. */
@@ -1241,3 +1247,25 @@ export interface DownloadButtonProps {
   onClick?: () => void;
 }
 export declare function DownloadButton(props: DownloadButtonProps): JSX.Element;
+
+export interface FaceBoxProps {
+  /** The box's left edge as a fraction of the picture's width, 0 to 1. */
+  x?: number;
+  /** Its top edge as a fraction of the picture's height, 0 to 1. */
+  y?: number;
+  /** Its width as a fraction of the picture's width. */
+  width?: number;
+  /** Its height as a fraction of the picture's height. */
+  height?: number;
+  /** yours: the owner said who it is, a full 2px line and the name. suggested: a dashed 2px line, the name and its score. none: no one named, a thin 1px line and no words. unread: too small or unclear to be read, thin and dotted, never pressed. Default none. */
+  look?: 'yours' | 'suggested' | 'none' | 'unread';
+  /** The name (Mira Hoshi), for a suggestion with its score (Kei Arima? 84%), on a small plate under the lower left corner, on one line. Shown for yours and suggested only. */
+  label?: string;
+  /** The strong state: the face whose row is under the pointer, or the box under it. */
+  active?: boolean;
+  /** Makes it a button: opens the face's menu. Not for unread. */
+  onClick?: () => void;
+  /** Names it: Mira Hoshi, A face, no one named. Default the label. */
+  'aria-label'?: string;
+}
+export declare function FaceBox(props: FaceBoxProps): JSX.Element;

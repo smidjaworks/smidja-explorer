@@ -9,10 +9,15 @@
 // numbers through one fixed linear layer: `logits`, then `prediction` (their
 // sigmoid, the tagger form) and `pooler_output` (L2-normalised, the
 // embedder form). The text model reads token IDs, averages a fixed table's
-// rows and gives `last_hidden_state` and `pooler_output`. The protobuf is
-// written by hand (proto.go): no ONNX library, no Python. Beside them, a few
-// small images for the worker to read: a wide one with transparent parts,
-// a tall JPEG, a PNG cut inside its header and a file that is no image.
+// rows and gives `last_hidden_state` and `pooler_output`. The detector
+// (tiny-detect.onnx) reads one image, its batch fixed at 1, and gives three
+// outputs of two shapes: `boxes` (the same linear layer), `scores` (their
+// sigmoid) and `mean` (each channel's mean, 1 by 3 by 1 by 1). The protobuf
+// is written by hand (proto.go): no ONNX library, no Python. Beside them, a
+// few small images for the worker to read: a wide one with transparent
+// parts, a tall JPEG, one stored on its side with an orientation tag, a
+// gradient to warp (warp.go), a PNG cut inside its header and a file that is
+// no image.
 package main
 
 import (
@@ -55,10 +60,21 @@ func files() (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	turned, err := turnedJPEG()
+	if err != nil {
+		return nil, err
+	}
+	grid, err := gridPNG()
+	if err != nil {
+		return nil, err
+	}
 	batch := dim{param: "batch_size"}
 	return map[string][]byte{
 		"wide.png":         wide,
 		"tall.jpg":         tall,
+		"turned.jpg":       turned,
+		"grid.png":         grid,
+		"tiny-detect.onnx": detectModel(),
 		"broken.png":       wide[:20],
 		"not-an-image.txt": []byte("This file is text, not an image.\n"),
 		"tiny.onnx":        imageModel(typeFloat, batch),
@@ -101,9 +117,8 @@ func embedding(t, j int) float32 {
 	return float32((t*13+j*7)%29-14) / 14
 }
 
-// imageModel is the linear layer over an input of element type elem; a
-// type other than float is cast to it first.
-func imageModel(elem int64, batch dim) []byte {
+// linear is the layer's initializers: W and B.
+func linear() []msg {
 	w := make([]float32, 0, pixels*outputs)
 	for i := range pixels {
 		for j := range outputs {
@@ -114,6 +129,36 @@ func imageModel(elem int64, batch dim) []byte {
 	for j := range b {
 		b[j] = bias(j)
 	}
+	return []msg{floats("W", w, pixels, outputs), floats("B", b, outputs)}
+}
+
+// detectModel is a model with several outputs of different shapes, as a
+// detector has: the linear layer as boxes, its sigmoid as scores, and each
+// channel's mean. Its batch is fixed at 1.
+func detectModel() []byte {
+	one := dim{size: 1}
+	row := []dim{one, {size: outputs}}
+	return model("tiny-detect", graph{
+		nodes: []msg{
+			node("Flatten", []string{"input"}, []string{"flat"}, attr{name: "axis", i: 1}),
+			node("MatMul", []string{"flat", "W"}, []string{"mm"}),
+			node("Add", []string{"mm", "B"}, []string{"boxes"}),
+			node("Sigmoid", []string{"boxes"}, []string{"scores"}),
+			node("ReduceMean", []string{"input"}, []string{"mean"}, attr{name: "axes", ints: []int64{2, 3}}, attr{name: "keepdims", i: 1}),
+		},
+		inits:  linear(),
+		inputs: []msg{valueInfo("input", typeFloat, one, dim{size: 3}, dim{size: side}, dim{size: side})},
+		outputs: []msg{
+			valueInfo("boxes", typeFloat, row...),
+			valueInfo("scores", typeFloat, row...),
+			valueInfo("mean", typeFloat, one, dim{size: 3}, one, one),
+		},
+	})
+}
+
+// imageModel is the linear layer over an input of element type elem; a
+// type other than float is cast to it first.
+func imageModel(elem int64, batch dim) []byte {
 	x := "pixel_values"
 	var nodes []msg
 	if elem != typeFloat {
@@ -130,7 +175,7 @@ func imageModel(elem int64, batch dim) []byte {
 	row := []dim{batch, {size: outputs}}
 	return model("tiny", graph{
 		nodes:   nodes,
-		inits:   []msg{floats("W", w, pixels, outputs), floats("B", b, outputs)},
+		inits:   linear(),
 		inputs:  []msg{valueInfo("pixel_values", elem, batch, dim{size: 3}, dim{size: side}, dim{size: side})},
 		outputs: []msg{valueInfo("logits", typeFloat, row...), valueInfo("prediction", typeFloat, row...), valueInfo("pooler_output", typeFloat, row...)},
 	})
@@ -175,14 +220,28 @@ type reference struct {
 	Logits [][]float64 `json:"logits"`
 	IDs    [][]int     `json:"ids"`
 	Text   [][]float64 `json:"text"`
+	Detect detected    `json:"detect"`
+	Warps  []warpCase  `json:"warps"`
+}
+
+// detected is what tiny-detect.onnx gives for image input 0.
+type detected struct {
+	Boxes  []float64 `json:"boxes"`
+	Scores []float64 `json:"scores"`
+	Mean   []float64 `json:"mean"`
 }
 
 func expected() ([]byte, error) {
 	ref := reference{
 		About: "Outputs of the tiny models, in float64 from their float32 weights. Image input k (k = 0, 1) " +
 			"has at flat index i (channels first, 3x16x16) the value ((i*7 + k*3) mod 32)/16 - 1. " +
-			"logits are before the sigmoid and before L2 normalisation; text is the L2-normalised mean of the table's rows.",
-		IDs: testIDs,
+			"logits are before the sigmoid and before L2 normalisation; text is the L2-normalised mean of the table's rows. " +
+			"detect is tiny-detect.onnx on image input 0: boxes (1x8, the logits), scores (1x8, their sigmoid), mean (1x3x1x1, each channel's mean). " +
+			"warps are embeddings (pooler_output) of grid.png moved by each matrix (a, b, c, d, tx, ty: out = [a b; c d] in + [tx ty], " +
+			"in pixels from the centre of the top left one) into 16 by 16, bilinear, white outside, mean and std 0.5.",
+		IDs:    testIDs,
+		Detect: detect(),
+		Warps:  warps(),
 	}
 	for k := range 2 {
 		ref.Logits = append(ref.Logits, logits(k))
@@ -204,6 +263,22 @@ func logits(k int) []float64 {
 		row[j] = sum
 	}
 	return row
+}
+
+// detect is the detector's outputs for test input 0.
+func detect() detected {
+	d := detected{Boxes: logits(0)}
+	for _, x := range d.Boxes {
+		d.Scores = append(d.Scores, 1/(1+math.Exp(-x)))
+	}
+	for c := range 3 {
+		var sum float64
+		for i := range side * side {
+			sum += testInput(0, c*side*side+i)
+		}
+		d.Mean = append(d.Mean, sum/(side*side))
+	}
+	return d
 }
 
 func pooled(ids []int) []float64 {
