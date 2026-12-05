@@ -1,0 +1,126 @@
+// The commands of the tool tabs: what a key asks of each while its tab is
+// in front. The tabs' own keys (./browser) work on all of them.
+
+import { table } from "./define";
+
+/** The Queue's sections (board 110): Ctrl+Up and Ctrl+Down move between them, as between date groups; F6 between the list of sections and the page. */
+export const queue = table({
+  "section.previous": { label: "command.queue.previous", keys: ["ctrl+ArrowUp"] },
+  "section.next": { label: "command.queue.next", keys: ["ctrl+ArrowDown"] },
+  "section.focus": { label: "command.queue.focus", keys: ["F6"] },
+});
+
+/** The review screen (board 4): its key hints, and find similar (board 71). The arrow keys move through the files in the grid itself. */
+export const review = table({
+  tick: { label: "review.keys.tick", keys: [" "] },
+  confirm: { label: "review.keys.confirm", keys: ["a"] },
+  reject: { label: "review.keys.reject", keys: ["r"] },
+  nextGroup: { label: "command.review.nextGroup", keys: ["j"] },
+  previousGroup: { label: "command.review.previousGroup", keys: ["k"] },
+  open: { label: "review.keys.open", keys: ["Enter"] },
+  similar: { label: "action.findSimilar", keys: ["shift+s"] },
+});
+
+/** Images for a tag (board 27), as Review's files (board 113, D5, board 134): tick the file under the cursor, tick every file, confirm or reject, open it, find similar. */
+export const tagMatch = table({
+  tick: { label: "review.keys.tick", keys: [" "] },
+  tickAll: { label: "review.keys.all", keys: ["ctrl+a"] },
+  confirm: { label: "review.keys.confirm", keys: ["a"] },
+  reject: { label: "review.keys.reject", keys: ["r"] },
+  open: { label: "review.keys.open", keys: ["Enter"] },
+  similar: { label: "action.findSimilar", keys: ["shift+s"] },
+});
+
+/** The file log (board 62): Up and Down choose an entry, with whatever held. */
+export const fileLog = table({
+  previous: { label: "command.list.previous", keys: ["ArrowUp"] },
+  next: { label: "command.list.next", keys: ["ArrowDown"] },
+});
+
+/** The Batches tab (board 52), with whatever held: Up and Down choose, Enter opens (Ctrl in a new tab), F2 renames; Ctrl+K finds, K alone is nothing. */
+export const batches = table({
+  previous: { label: "command.list.previous", keys: ["ArrowUp"] },
+  next: { label: "command.list.next", keys: ["ArrowDown"] },
+  open: { label: "batches.keys.open", keys: ["Enter"] },
+  rename: { label: "batches.keys.rename", keys: ["F2"] },
+  find: { label: "batches.keys.find", keys: ["ctrl+k"] },
+});
+
+/** The Descriptions tab (board 96): the keys of the Batches tab, on its own list. */
+export const descriptions = table({
+  previous: { label: "command.list.previous", keys: ["ArrowUp"] },
+  next: { label: "command.list.next", keys: ["ArrowDown"] },
+  open: { label: "descriptions.keys.open", keys: ["Enter"] },
+  rename: { label: "descriptions.keys.edit", keys: ["F2"] },
+  find: { label: "descriptions.keys.find", keys: ["ctrl+k"] },
+});
+
+/** The History tab (board 62): Enter, with whatever held, shows the result of the import chosen. */
+export const history = table({
+  showResult: { label: "folderImport.result.show", keys: ["Enter"] },
+});
+
+/** The tag manager: Ctrl+N alone is "New tag" (board 49, Q1). */
+export const tagManager = table({
+  newTag: { label: "tagman.new", keys: ["ctrl+n"] },
+});
+
+/**
+ * The duplicates (boards 51 and 107): the keys move through the copies of
+ * the group shown as in the browse grid (alone they pick the copy, with
+ * Shift they stretch the run, with Ctrl they move the keys only), Ctrl+A
+ * and Ctrl+Space pick, K, Delete and N answer the copies picked, Enter
+ * opens, Shift+S finds similar (board 71).
+ */
+export const dupes = table({
+  previousCopy: { label: "dupes.keys.choose", keys: ["ArrowLeft", "shift+ArrowLeft", "ctrl+ArrowLeft"] },
+  nextCopy: { label: "dupes.keys.choose", keys: ["ArrowRight", "shift+ArrowRight", "ctrl+ArrowRight"] },
+  copyAbove: { label: "dupes.keys.choose", keys: ["ArrowUp", "shift+ArrowUp", "ctrl+ArrowUp"] },
+  copyBelow: { label: "dupes.keys.choose", keys: ["ArrowDown", "shift+ArrowDown", "ctrl+ArrowDown"] },
+  pickAll: { label: "dupes.keys.all", keys: ["ctrl+a"] },
+  togglePick: { label: "help.toggle", keys: [" ", "ctrl+ "] },
+  keep: { label: "dupes.keys.keep", keys: ["k"] },
+  bin: { label: "dupes.keys.bin", keys: ["Delete"] },
+  notDuplicate: { label: "dupes.keys.notDuplicates", keys: ["n"] },
+  open: { label: "review.keys.open", keys: ["Enter"] },
+  similar: { label: "action.findSimilar", keys: ["shift+s"] },
+});
+
+/**
+ * The Sequences tab (board 125): Up and Down, or J and K as in Review,
+ * choose a sequence, Left and Right a step; A and R answer as Review's
+ * confirm and reject; Delete is Not a step of this for the step under the
+ * keys; Enter opens the film.
+ */
+export const sequences = table({
+  previous: { label: "sequences.keys.choose", keys: ["ArrowUp", "k"] },
+  next: { label: "sequences.keys.choose", keys: ["ArrowDown", "j"] },
+  previousStep: { label: "sequences.keys.step", keys: ["ArrowLeft"] },
+  nextStep: { label: "sequences.keys.step", keys: ["ArrowRight"] },
+  confirm: { label: "sequences.keys.confirm", keys: ["a"] },
+  reject: { label: "sequences.keys.reject", keys: ["r"] },
+  notStep: { label: "sequences.keys.notStep", keys: ["Delete"] },
+  open: { label: "sequences.keys.film", keys: ["Enter"] },
+});
+
+/** The look-alike groups (board 11): select all, Space and Ctrl+Space pick the file under the cursor (board 113, D2), open the file, find similar, why it is here (board 64), Tags and favourites on the files picked (board 112). */
+export const lookalikes = table({
+  selectAll: { label: "help.all", keys: ["ctrl+a"] },
+  toggle: { label: "help.toggle", keys: [" ", "ctrl+ "] },
+  open: { label: "review.keys.open", keys: ["Enter", "shift+Enter", "alt+Enter", "alt+shift+Enter"] },
+  similar: { label: "action.findSimilar", keys: ["shift+s"] },
+  why: { label: "lookalikes.whyHere", keys: ["i", "shift+i"] },
+  tags: { label: "tags.title", keys: ["t"] },
+  favourite: { label: "action.favourite", keys: ["s"] },
+});
+
+/** A find similar tab (board 25): open the first file, select all, Space and Ctrl+Space pick the file under the cursor (board 113, D2), find again from those selected, like the palette of the first (board 80), Tags and favourites on the files picked (board 112). */
+export const similar = table({
+  open: { label: "review.keys.open", keys: ["Enter", "shift+Enter"] },
+  selectAll: { label: "help.all", keys: ["ctrl+a"] },
+  toggle: { label: "help.toggle", keys: [" ", "ctrl+ "] },
+  findAgain: { label: "action.findSimilar", keys: ["shift+s"] },
+  palette: { label: "action.likePalette", keys: ["shift+c"] },
+  tags: { label: "tags.title", keys: ["t"] },
+  favourite: { label: "action.favourite", keys: ["s"] },
+});

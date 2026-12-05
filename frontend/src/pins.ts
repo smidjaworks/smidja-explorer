@@ -6,7 +6,8 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { t } from "./i18n";
-import type { KeyPress } from "./keymap";
+import type { CommandId } from "./commands";
+import { commandFor, type KeyPress } from "./keymap";
 import { latest } from "./latest";
 import { say } from "./notice";
 import * as s from "./state";
@@ -71,7 +72,7 @@ export const dropLine = signal<number | null>(null);
 // ---- pure ----
 
 /** What a key does on a pin that has the focus. */
-export type PinKey = "rename" | "up" | "down" | "unpin" | "previous" | "next";
+export type PinKey = CommandId<"pin">;
 
 /** The icon a pin may take of this name, or undefined. */
 export const pinIconOf = (name: string): PinIcon | undefined => pinIcons.find((icon) => icon === name);
@@ -108,22 +109,8 @@ export function isHere(pin: api.Pin, here: api.Location | null): boolean {
   return pin.dir !== 0 ? pin.dir === here.dir.id : pin.path.toLowerCase() === here.dir.path.toLowerCase();
 }
 
-const pinKeys: Readonly<Record<string, PinKey>> = {
-  F2: "rename",
-  Delete: "unpin",
-  "ctrl+d": "unpin",
-  "ctrl+shift+ArrowUp": "up",
-  "ctrl+shift+ArrowDown": "down",
-  ArrowUp: "previous",
-  ArrowDown: "next",
-};
-
 /** What a key press does on a pin that has the focus (board 34), or undefined for one it does not take. */
-export function pinKeyFor({ key, ctrlKey, altKey, shiftKey }: KeyPress): PinKey | undefined {
-  if (altKey || (shiftKey && !ctrlKey)) return undefined;
-  const name = `${ctrlKey ? "ctrl+" : ""}${shiftKey ? "shift+" : ""}${key.length === 1 ? key.toLowerCase() : key}`;
-  return Object.hasOwn(pinKeys, name) ? pinKeys[name] : undefined;
-}
+export const pinKeyFor = (press: KeyPress): PinKey | undefined => commandFor("pin", press);
 
 /** The last part of a path, or the path of a drive. */
 export function baseName(path: string): string {

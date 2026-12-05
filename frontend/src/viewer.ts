@@ -12,7 +12,8 @@ import * as api from "./api";
 import * as coll from "./collections";
 import * as del from "./deleting";
 import * as describing from "./describing";
-import { viewerCommandFor, type KeyPress, type ViewerCommand } from "./keymap";
+import { enabled, handle, run as runCommand, type CommandId } from "./commands";
+import { commandFor as keyCommandFor, type KeyPress } from "./keymap";
 import * as models from "./filemodels";
 import * as source from "./filesource";
 import { latest } from "./latest";
@@ -30,7 +31,8 @@ import * as tf from "./transform";
 import * as vz from "./viewzoom";
 import type { Size } from "./zoom";
 
-export type { ViewerCommand } from "./keymap";
+/** What a key or a button asks of the viewer (commands.ts). */
+export type ViewerCommand = CommandId<"viewer">;
 export type { Size } from "./zoom";
 
 /** The note of a file as the field shows it. */
@@ -449,11 +451,15 @@ export function saveNote(): void {
 
 // ---- keys and commands ----
 
-/** The command a key asks of the viewer (keymap.ts). */
+/** The command a key asks of the viewer now (keymap.ts): Up and Down scroll the panel for a picture in no sequence. */
 export function commandFor(press: KeyPress): ViewerCommand | undefined {
-  const command = viewerCommandFor(press);
-  const stepping = command === "stepUp" || command === "stepDown";
-  return stepping && !inSequence() ? undefined : command; // Up and Down scroll the panel for a picture in none
+  const command = keyCommandFor("viewer", press);
+  return command !== undefined && enabled("viewer", command) ? command : undefined;
+}
+
+/** Runs a command of the viewer, through the registry; in the look-only viewer, one that changes the file does nothing. */
+export function run(command: ViewerCommand): void {
+  runCommand("viewer", command);
 }
 
 /** The file shown is a step of the sequence read for it. */
@@ -473,11 +479,16 @@ function onPicture(action: (picture: Size) => void): () => void {
   };
 }
 
-const commands: Readonly<Record<ViewerCommand, () => void>> = {
+/** A command that changes the file or leaves for another screen: the look-only viewer does nothing on it (board 57). */
+const changing = (act: () => void) => (): void => {
+  if (list.value.mode !== "look") act();
+};
+
+handle("viewer", {
   previous: () => step(-1),
   next: () => step(1),
-  stepUp: () => stepSequence(-1),
-  stepDown: () => stepSequence(1),
+  stepUp: { run: () => stepSequence(-1), enabled: inSequence },
+  stepDown: { run: () => stepSequence(1), enabled: inSequence },
   fit: () => vz.setMode("fit"),
   fill: () => vz.setMode("fill"),
   full: () => vz.setMode("full"),
@@ -485,29 +496,19 @@ const commands: Readonly<Record<ViewerCommand, () => void>> = {
   zoomOut: onPicture(vz.zoomOut),
   turnRight: () => turnBy(1),
   turnLeft: () => turnBy(-1),
-  flipX: () => (flipX.value = !flipX.value),
-  flipY: () => (flipY.value = !flipY.value),
-  grey: () => (grey.value = !grey.value),
+  flipX: () => void (flipX.value = !flipX.value),
+  flipY: () => void (flipY.value = !flipY.value),
+  grey: () => void (grey.value = !grey.value),
   navigator: () => meta.setNavigator(!meta.panel.value.navigator),
   fullScreen: () => setFullScreen(!fullScreen.value),
   back,
-  delete: askDelete,
-  tag: () => fieldWanted(),
-  confirmAll: () => void sugg.confirmAll(),
-  favourite: toggleFavourite,
-  similar: findSimilar,
-  palette: likePalette,
-};
-
-/** The commands that change the file or leave for another screen: the look-only viewer does nothing on them (board 57). */
-const CHANGES_FILE: ReadonlySet<ViewerCommand> = new Set<ViewerCommand>([
-  "delete",
-  "tag",
-  "confirmAll",
-  "favourite",
-  "similar",
-  "palette",
-]);
+  delete: changing(askDelete),
+  tag: changing(() => fieldWanted()),
+  confirmAll: changing(() => void sugg.confirmAll()),
+  favourite: changing(toggleFavourite),
+  similar: changing(findSimilar),
+  palette: changing(likePalette),
+});
 
 /** Shift+S and the bar's button (board 25): find similar for the file shown, in a new tab; the viewer closes. From another screen the scope's folder is the file's own (board 71). */
 export function findSimilar(): void {
@@ -604,10 +605,4 @@ export async function untag(tagId: number): Promise<void> {
 export function untagLast(): void {
   const last = fileTags.value?.tags.at(-1);
   if (last) void untag(last.tag);
-}
-
-/** Runs a command of the viewer; in the look-only viewer, not one that changes the file. */
-export function run(command: ViewerCommand): void {
-  if (list.value.mode === "look" && CHANGES_FILE.has(command)) return;
-  commands[command]();
 }

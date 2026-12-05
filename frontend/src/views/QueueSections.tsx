@@ -7,8 +7,9 @@
 
 import type { JSX, RefObject } from "preact";
 import { useEffect } from "preact/hooks";
+import { handle, run } from "../commands";
 import { formatNumber, t } from "../i18n";
-import { queueCommandFor } from "../keymap";
+import { commandFor } from "../keymap";
 import * as lines from "../queuelines";
 import * as nav from "../queuenav";
 import * as picks from "../queuepicks";
@@ -143,6 +144,13 @@ function switchFocus(page: HTMLElement | null): void {
   list?.querySelector<HTMLElement>('[aria-current="page"]')?.focus();
 }
 
+/** Ctrl+Up and Ctrl+Down go to the part before or after; F6 goes between the list and the page, found by its class. */
+handle("queue", {
+  "section.previous": () => nav.step(-1),
+  "section.next": () => nav.step(1),
+  "section.focus": () => switchFocus(document.querySelector<HTMLElement>(".queue__page")),
+});
+
 /** Escape on the tab: the first unpicks the rows picked in either list, the next closes it (board 113, D7). */
 const escape = escapeCloses(unpickOrClose(picks.clearAny, closeQueue));
 
@@ -151,10 +159,11 @@ export function useQueueKeys(page: RefObject<HTMLDivElement | null>): void {
   useWindowKey((event) => {
     escape(event);
     if (event.defaultPrevented || questionOpen()) return;
-    const command = queueCommandFor(event);
+    const command = commandFor("queue", event);
     if (command === undefined) return;
     event.preventDefault();
+    // The page is this Queue's own, held by its ref: F6 is given it here.
     if (command === "section.focus") switchFocus(page.current);
-    else nav.step(command === "section.next" ? 1 : -1);
+    else run("queue", command);
   });
 }

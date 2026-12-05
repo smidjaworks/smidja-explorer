@@ -4,16 +4,19 @@
 
 import * as api from "./api";
 import * as clip from "./clipboard";
+import { handle, run as runCommand, type CommandId } from "./commands";
 import * as coll from "./collections";
 import type { DirNode } from "./api";
 import { entryAt, pick, type Entry, type Picked } from "./entries";
 import * as del from "./deleting";
+import * as describing from "./describing";
 import * as fi from "./folderimport";
 import { groups, stepGroup } from "./grouping";
 import { findSimilarOfFiles } from "./findsimilar";
 import { likePaletteOf } from "./palettelike";
 import { t } from "./i18n";
-import type { Command } from "./keymap";
+import { canGoBack, canGoForward } from "./history";
+import * as meta from "./metafiles";
 import { say } from "./notice";
 import * as outside from "./outside";
 import * as pins from "./pins";
@@ -22,9 +25,11 @@ import type { Point } from "./ui";
 import * as rn from "./renaming";
 import * as sel from "./selection";
 import * as sequences from "./sequences";
+import { allowDelete } from "./settings";
 import type { Asked } from "./similar";
 import * as views from "./savedviews";
 import * as s from "./state";
+import * as suggesting from "./suggesting";
 import * as tagging from "./tagging";
 import type { Items } from "./transfers";
 import * as tabs from "./tabs";
@@ -386,12 +391,24 @@ export function pinTargets(): pins.Target[] {
 /** Whether Ctrl+D would unpin what it is on: every one of them has a pin. */
 export const pinnedAlready = (): boolean => pins.toggle(pins.list.value, pinTargets()).op === "unpin";
 
-// ---- commands: what the key map and the menus name ----
+/** Shift+C and a picture's menu (board 80): Like this palette on the file under the cursor, or the first selected, in a new tab; the folder open is the scope's. */
+export function likePalette(): void {
+  const rows = selectedFiles()
+    .map(s.row)
+    .filter((r): r is api.FileRow => r !== undefined);
+  const dir = s.location.value?.dir;
+  void likePaletteOf(rows, dir ? { dir: dir.id, name: dir.name } : undefined);
+}
 
-const commands: Readonly<Record<Command, () => void>> = {
-  back: s.goBack,
-  forward: s.goForward,
-  up: s.goUp,
+// ---- commands: what the key map, the menus and the toolbar name (commands.ts) ----
+
+/** Whether the files listed are a collection's: there Delete takes a file out of it (board 41). */
+const inCollection = (): boolean => s.filter.value.collection !== 0;
+
+handle("browser", {
+  back: { run: s.goBack, enabled: () => canGoBack(s.history.value) },
+  forward: { run: s.goForward, enabled: () => canGoForward(s.history.value) },
+  up: { run: s.goUp, enabled: () => Boolean(s.location.value?.dir.parent) },
   refresh: () => {
     s.refresh();
     void pins.load(); // a pin whose folder went outside the app shows "Not found"
@@ -400,14 +417,18 @@ const commands: Readonly<Record<Command, () => void>> = {
   clearSelection,
   copyPath: () => void copyPath(),
   reveal,
-  delete: askDelete,
+  delete: {
+    run: askDelete,
+    enabled: () => inCollection() || allowDelete(),
+    label: () => t(inCollection() ? "action.removeFromCollection" : "action.recycle"),
+  },
   rename,
   newFolder: () => void newFolder(),
   importHere,
   cut: () => clip.cut(selectedItems()),
   copy: () => clip.copy(selectedItems()),
-  paste,
-  pasteInto,
+  paste: { run: paste, enabled: clip.canPaste },
+  pasteInto: { run: pasteInto, enabled: canPasteInto },
   tags: editTags,
   filter: s.focusFilter,
   address: s.focusAddress,
@@ -419,22 +440,30 @@ const commands: Readonly<Record<Command, () => void>> = {
   "view.cards": () => s.setView("cards"),
   groupPrevious: () => stepGroup(-1),
   groupNext: () => stepGroup(1),
-  togglePin: () => void pins.togglePinned(pinTargets()),
-  favourite: toggleFavourite,
+  togglePin: {
+    run: () => void pins.togglePinned(pinTargets()),
+    label: () => t(pinnedAlready() ? "pins.menu.unpinSelected" : "pins.menu.pin"),
+  },
+  favourite: { run: toggleFavourite, label: () => t(allFavourite() ? "action.unfavourite" : "action.favourite") },
   saveView: views.askSave,
   similar: findSimilar,
   palette: likePalette,
-};
+  open: openTarget,
+  showInFolder: () => void showInFolder(),
+  toStart: () => moveInCollection("start"),
+  toEnd: () => moveInCollection("end"),
+  recycle: { run: askRecycle, enabled: allowDelete },
+  makeSequence: {
+    run: makeSequence,
+    enabled: canMakeSequence,
+    label: () => t("action.makeSequenceOf", { count: selectedFiles().length }),
+  },
+  suggest: { run: () => void suggesting.suggestTags(selectedFiles()), enabled: suggesting.offered },
+  describe: { run: () => void describing.describeNow(selectedFiles()), enabled: describing.inUse },
+  metadataFiles: () => meta.openFiles(selectedFiles()),
+});
 
-/** Shift+C and a picture's menu (board 80): Like this palette on the file under the cursor, or the first selected, in a new tab; the folder open is the scope's. */
-export function likePalette(): void {
-  const rows = selectedFiles()
-    .map(s.row)
-    .filter((r): r is api.FileRow => r !== undefined);
-  const dir = s.location.value?.dir;
-  void likePaletteOf(rows, dir ? { dir: dir.id, name: dir.name } : undefined);
-}
-
-export function run(command: Command): void {
-  commands[command]();
+/** Runs a command of the browser, through the registry. */
+export function run(command: CommandId<"browser">): void {
+  runCommand("browser", command);
 }

@@ -9,10 +9,11 @@
 
 import type { JSX } from "preact";
 import type { DescriptionRow, FileRow } from "../api";
+import { handle, run } from "../commands";
 import * as describing from "../describing";
 import * as dv from "../descriptionsview";
 import { formatPercent, formatShortDateTime, t, textFor } from "../i18n";
-import { batchesCommandFor, type BatchesCommand } from "../keymap";
+import { commandFor } from "../keymap";
 import { nameOf } from "../modelnames";
 import { pictureProps } from "../picture";
 import { closeDescriptions, descriptionsShown, showFile } from "../tabs";
@@ -57,23 +58,23 @@ function openChosen(): void {
 }
 
 /** What each key of the tab does: F2 edits the chosen description. */
-const commands: Readonly<Record<BatchesCommand, () => void>> = {
+handle("descriptions", {
   find: () => dv.findFocus.value++,
   previous: () => dv.choose(dv.cursor.value - 1),
   next: () => dv.choose(dv.cursor.value + 1),
   open: openChosen,
   rename: dv.startEdit,
-};
+});
 
 /** A key of the tab: the same keys as the Batches tab's (board 52). */
 const onKey = toolKeys({
   close: unpickOrClose(dv.unpick, closeDescriptions),
-  inField: (event) => batchesCommandFor(event) === "find",
+  inField: (event) => commandFor("descriptions", event) === "find",
   act: (event) => {
-    const command = batchesCommandFor(event);
+    const command = commandFor("descriptions", event);
     if (command === undefined) return;
     event.preventDefault();
-    commands[command]();
+    run("descriptions", command);
   },
 });
 

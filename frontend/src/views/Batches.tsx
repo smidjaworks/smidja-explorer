@@ -11,8 +11,9 @@
 import type { JSX } from "preact";
 import type { Batch, BatchSort } from "../api";
 import * as bl from "../batchlist";
+import { handle, run } from "../commands";
 import { formatMonthYear, formatNumber, formatShortDateTime, t } from "../i18n";
-import { batchesCommandFor, type BatchesCommand } from "../keymap";
+import { commandFor } from "../keymap";
 import * as src from "../sources";
 import { lookInBatch } from "../looks";
 import { pictureProps } from "../picture";
@@ -51,24 +52,26 @@ function openChosen(how: "here" | "newTab" | "rename"): void {
   if (b) void openListedBatch(b, how);
 }
 
-/** What each key of the tab does; Enter with Ctrl opens in a new tab. */
-const commands: Readonly<Record<BatchesCommand, (event: KeyboardEvent) => void>> = {
+/** What each key of the tab does; Enter opens in this tab (with Ctrl in a new one, which the key handler reads from the press). */
+handle("batches", {
   find: () => bl.findFocus.value++,
   previous: () => bl.choose(bl.cursor.value - 1),
   next: () => bl.choose(bl.cursor.value + 1),
-  open: (event) => openChosen(event.ctrlKey ? "newTab" : "here"),
+  open: () => openChosen("here"),
   rename: () => openChosen("rename"),
-};
+});
 
 /** A key of the tab: Ctrl K finds, even in the find field; Up and Down choose, Enter opens, Ctrl Enter in a new tab, F2 renames. */
 const onKey = toolKeys({
   close: closeBatches,
-  inField: (event) => batchesCommandFor(event) === "find",
+  inField: (event) => commandFor("batches", event) === "find",
   act: (event) => {
-    const command = batchesCommandFor(event);
+    const command = commandFor("batches", event);
     if (command === undefined) return;
     event.preventDefault();
-    commands[command](event);
+    // Ctrl is the press's, and a command takes none: Ctrl Enter is opened here.
+    if (command === "open" && event.ctrlKey) openChosen("newTab");
+    else run("batches", command);
   },
 });
 

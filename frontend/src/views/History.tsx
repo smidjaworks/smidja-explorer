@@ -10,9 +10,10 @@
 
 import type { JSX } from "preact";
 import type { Step } from "../api";
+import { enabled, handle, run } from "../commands";
 import * as fi from "../folderimport";
 import { formatNumber, t } from "../i18n";
-import { historyCommandFor } from "../keymap";
+import { commandFor } from "../keymap";
 import { closeHistory, historyShown } from "../tabs";
 import { Banner, Button, Heading, Table, type TableColumn, type TableRow } from "../ui";
 import * as undo from "../undo";
@@ -28,13 +29,23 @@ const chosenStep = (): Step | undefined => undo.history.value?.steps.find((s) =>
 /** Escape goes back; Enter shows the chosen import's result. */
 const onKey = toolKeys({ close: closeHistory, act: showResult });
 
+/** Shows the chosen import's result, while the step chosen keeps one. */
+handle("history", {
+  showResult: {
+    run: () => {
+      const step = chosenStep();
+      if (step?.hasResult) void fi.showKept(step.id);
+    },
+    enabled: () => chosenStep()?.hasResult === true,
+  },
+});
+
 /** Enter: shows the chosen import's result, unless the step's menu is open. */
 function showResult(event: KeyboardEvent): void {
-  if (historyCommandFor(event) === undefined || undo.menu.value) return;
-  const step = chosenStep();
-  if (!step?.hasResult) return;
+  const command = commandFor("history", event);
+  if (command === undefined || undo.menu.value || !enabled("history", command)) return;
   event.preventDefault();
-  void fi.showKept(step.id);
+  run("history", command);
 }
 
 /** The history over the browser while its tab is shown, or nothing. */

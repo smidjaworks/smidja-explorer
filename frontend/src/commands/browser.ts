@@ -1,0 +1,84 @@
+// The commands of the browser (design board 13) and of every tab: the keys
+// that work anywhere in the window, and what the context menu of the open
+// folder runs.
+
+import { table } from "./define";
+
+/** The open folder and what is selected in it. The keys that move the cursor belong to the grid itself, and Enter and Space to the list of files. */
+export const browser = table({
+  back: { label: "toolbar.back", keys: ["alt+ArrowLeft", "Backspace"] },
+  forward: { label: "toolbar.forward", keys: ["alt+ArrowRight"] },
+  up: { label: "toolbar.up", keys: ["alt+ArrowUp"] },
+  refresh: { label: "action.refresh", keys: ["F5"] },
+  selectAll: { label: "help.all", keys: ["ctrl+a"] },
+  clearSelection: { label: "help.clear", keys: ["Escape"] },
+  copyPath: { label: "action.copyPath", keys: ["ctrl+shift+c"] },
+  reveal: { label: "action.reveal", keys: ["ctrl+e"] },
+  delete: { label: "action.recycle", keys: ["Delete"] },
+  rename: { label: "action.rename", keys: ["F2"] },
+  newFolder: { label: "action.newFolder", keys: ["ctrl+shift+n"] },
+  importHere: { label: "folderImport.menu", keys: ["ctrl+i"] }, // import a folder here, with tags (board 90)
+  cut: { label: "action.cut", keys: ["ctrl+x"] },
+  copy: { label: "action.copy", keys: ["ctrl+c"] },
+  paste: { label: "action.paste", keys: ["ctrl+v"] },
+  pasteInto: { label: "action.pasteInto" },
+  tags: { label: "tags.title", keys: ["t"] },
+  filter: { label: "help.filter", keys: ["ctrl+k"] },
+  address: { label: "help.address", keys: ["ctrl+l"] },
+  bigger: { label: "command.bigger", keys: ["ctrl+=", "ctrl++", "ctrl+shift++"], hint: "ctrl++" },
+  smaller: { label: "command.smaller", keys: ["ctrl+-"] },
+  "view.grid": { label: "view.grid", keys: ["ctrl+1"] },
+  "view.list": { label: "view.list", keys: ["ctrl+2"] },
+  "view.details": { label: "view.details", keys: ["ctrl+3"] },
+  "view.cards": { label: "view.cards", keys: ["ctrl+4"] }, // after the three it had before Cards (board 115)
+  groupPrevious: { label: "command.groupPrevious", keys: ["ctrl+ArrowUp"] },
+  groupNext: { label: "command.groupNext", keys: ["ctrl+ArrowDown"] },
+  togglePin: { label: "pins.menu.pin", keys: ["ctrl+d"] },
+  favourite: { label: "action.favourite", keys: ["s"] },
+  saveView: { label: "help.saveView", keys: ["ctrl+s"] },
+  similar: { label: "action.findSimilar", keys: ["shift+s"] }, // find similar (board 25); S alone is favourites (board 41)
+  palette: { label: "action.likePalette", keys: ["shift+c"] }, // like this palette (board 80); Ctrl+Shift+C copies the path
+  // ---- the menu's own: no key of the map asks for them ----
+  open: { label: "action.open", hint: "Enter" }, // Enter is the list's
+  showInFolder: { label: "action.showInFolder" },
+  toStart: { label: "action.toStart" },
+  toEnd: { label: "action.toEnd" },
+  recycle: { label: "action.recycle" }, // in a collection, where Delete takes the file out of it (board 41)
+  makeSequence: { label: "command.makeSequence" },
+  suggest: { label: "action.suggestTags" },
+  describe: { label: "action.describeNow" },
+  metadataFiles: { label: "metafiles.menu" },
+});
+
+/**
+ * The keys of the tabs, those that open the settings', the Descriptions
+ * (board 96), the Queue's tab (board 110) and Review, Tags, Duplicates and
+ * History (board 130), Quit (board 33), and undo and redo (board 42). They
+ * work on every tab, the settings' too.
+ */
+export const tabs = table({
+  "tab.new": { label: "tabs.new", keys: ["ctrl+t"] },
+  "tab.close": { label: "help.closeTab", keys: ["ctrl+w"] },
+  "tab.next": { label: "command.tab.next", keys: ["ctrl+Tab"] },
+  "tab.previous": { label: "command.tab.previous", keys: ["ctrl+shift+Tab"] },
+  "tab.settings": { label: "help.settings", keys: ["ctrl+,"] },
+  "tab.descriptions": { label: "help.descriptions", keys: ["ctrl+shift+d"] }, // Ctrl+D pins (board 34)
+  "tab.queue": { label: "help.queue", keys: ["ctrl+j"] }, // as a browser's downloads (board 110)
+  "tab.review": { label: "help.review", keys: ["ctrl+shift+r"] }, // the tools' keys (board 130)
+  "tab.tags": { label: "help.tags", keys: ["ctrl+shift+t"] },
+  "tab.duplicates": { label: "help.duplicates", keys: ["ctrl+shift+u"] }, // Ctrl+Shift+D is Descriptions
+  "tab.history": { label: "help.history", keys: ["ctrl+h"] },
+  "app.quit": { label: "help.quit", keys: ["ctrl+q"] },
+  "edit.undo": { label: "help.undo", keys: ["ctrl+z"], fields: true },
+  "edit.redo": { label: "history.redo", keys: ["ctrl+y", "ctrl+shift+z"], fields: true },
+});
+
+/** What a key does on a pin that has the focus (board 34). */
+export const pin = table({
+  rename: { label: "pins.menu.rename", keys: ["F2"] },
+  unpin: { label: "pins.menu.unpin", keys: ["ctrl+d", "Delete"] },
+  up: { label: "pins.menu.up", keys: ["ctrl+shift+ArrowUp"] },
+  down: { label: "pins.menu.down", keys: ["ctrl+shift+ArrowDown"] },
+  previous: { label: "command.pin.previous", keys: ["ArrowUp"] },
+  next: { label: "command.pin.next", keys: ["ArrowDown"] },
+});

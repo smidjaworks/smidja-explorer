@@ -6,25 +6,30 @@
 import { describe, expect, it } from "vitest";
 import * as km from "./keymap";
 import type { KeyPress } from "./keymap";
-import { pinKeyFor } from "./pins";
+import type { Scope } from "./commands";
 
-/** The lookups of each scope, by the scope's name. */
+/** The scopes of the list, by the names it was written with. */
+const pinned = [
+  "browser",
+  "tabs",
+  "queue",
+  "viewer",
+  "review",
+  "tagMatch",
+  "fileLog",
+  "batches",
+  "history",
+  "tagManager",
+  "dupes",
+  "sequences",
+  "lookalikes",
+  "similar",
+  "pin",
+] as const satisfies readonly Scope[];
+
+/** The lookups of each scope, by the scope's name; the pins by number are no scope's. */
 const scopes: Readonly<Record<string, (press: KeyPress) => string | number | undefined>> = {
-  browser: km.commandFor,
-  tabs: km.tabCommandFor,
-  queue: km.queueCommandFor,
-  viewer: km.viewerCommandFor,
-  review: km.reviewCommandFor,
-  tagMatch: km.tagMatchCommandFor,
-  fileLog: km.fileLogCommandFor,
-  batches: km.batchesCommandFor,
-  history: km.historyCommandFor,
-  tagManager: km.tagManagerCommandFor,
-  dupes: km.dupesCommandFor,
-  sequences: km.sequencesCommandFor,
-  lookalikes: km.lookalikesCommandFor,
-  similar: km.similarCommandFor,
-  pin: pinKeyFor,
+  ...Object.fromEntries(pinned.map((scope) => [scope, (press: KeyPress) => km.commandFor(scope, press)])),
   pinNumber: km.pinNumberFor,
 };
 
@@ -90,6 +95,11 @@ function listed(): string {
 }
 
 describe("the bindings of every scope", () => {
+  it("are the Batches tab's in the Descriptions tab", () => {
+    const all = [...letters.flatMap((k) => presses(k, true)), ...named.flatMap((k) => presses(k, false))];
+    for (const press of all) expect(km.commandFor("descriptions", press)).toBe(km.commandFor("batches", press));
+  });
+
   it("are those pinned before the registry", async () => {
     await expect(listed()).toMatchFileSnapshot("./test/pinned/bindings.txt");
   });

@@ -8,8 +8,9 @@
 import type { JSX, RefObject } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import type { Tag } from "../api";
+import { handle, run } from "../commands";
 import { formatList, formatNumber, t } from "../i18n";
-import { tagManagerCommandFor } from "../keymap";
+import { commandFor } from "../keymap";
 import * as review from "../review";
 import { closeTags, reviewSiteNames, reviewTag, tagsShown } from "../tabs";
 import * as ignoring from "../tagignored";
@@ -47,16 +48,19 @@ import { openPickedMenu, PickedMenu, PickedPanel, showsPicked } from "./TagManag
 import { TagManagerTaggers } from "./TagManagerTaggers";
 import { toolKeys } from "./takesKeys";
 
+/** Ctrl+N: "New tag" (board 49, Q1). */
+handle("tagManager", { newTag: tm.askNew });
+
 /** Escape clears the tags picked, else goes back. */
 const keys = toolKeys({ close: () => (picks.picked.value.size > 0 ? picks.clear() : closeTags()) });
 
 /** Escape clears the tags picked, else goes back, and Ctrl+N opens "New tag"; while a dialog of the manager is open, the keys are its own. */
 function onKey(event: KeyboardEvent): void {
   if (tm.creating.value || tm.splitting.value !== null) return;
-  if (tagManagerCommandFor(event) === "newTag") {
-    event.preventDefault();
-    tm.askNew();
-  } else keys(event);
+  const command = commandFor("tagManager", event);
+  if (command === undefined) return keys(event);
+  event.preventDefault();
+  run("tagManager", command);
 }
 
 /** The tag manager over the browser while its tab is shown, or nothing. */

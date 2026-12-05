@@ -4,6 +4,7 @@
 
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
+import { keysText } from "../commandtext";
 import { t } from "../i18n";
 import * as help from "../keyhelp";
 import { isTyping } from "../keymap";
@@ -17,8 +18,11 @@ export interface KeyGroupProps {
   group: help.Found;
 }
 
+/** The keys of a row as text: from the registry's bindings, or the catalogue's words for what no command has. */
+export const keysOf = (row: help.HelpRow): string => (row.text === undefined ? keysText(row.keys) : t(row.text));
+
 /** What a row does and its key, as the search reads them. */
-const texts = (row: help.Row): readonly string[] => [t(`help.${row}`), t(`key.${row}`)];
+const texts = (row: help.Row): readonly string[] => [t(`help.${row.id}`), keysOf(row)];
 
 /** ? opens or closes the help, unless the keys go into a text or a question is asked. */
 function onKey(event: KeyboardEvent): void {
@@ -39,9 +43,9 @@ function KeyGroup({ group }: KeyGroupProps): JSX.Element {
     <div class="keys-help__group">
       <Heading level={3} flush title={t(`help.group.${group.id}`)} />
       {group.rows.map((row) => (
-        <div key={row} class="keys-help__row">
-          <span>{t(`help.${row}`)}</span>
-          <Badge variant="key">{t(`key.${row}`)}</Badge>
+        <div key={row.id} class="keys-help__row">
+          <span>{t(`help.${row.id}`)}</span>
+          <Badge variant="key">{keysOf(row)}</Badge>
         </div>
       ))}
     </div>
