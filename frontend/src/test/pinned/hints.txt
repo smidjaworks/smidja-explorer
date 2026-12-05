@@ -1,0 +1,160 @@
+key.open	en	Enter
+key.copyPath	en	Ctrl Shift C
+key.refresh	en	F5
+key.delete	en	Del
+key.rename	en	F2
+key.newFolder	en	Ctrl Shift N
+key.importHere	en	Ctrl I
+key.cut	en	Ctrl X
+key.copy	en	Ctrl C
+key.paste	en	Ctrl V
+key.tag	en	T
+key.confirmAll	en	A
+key.filter	en	Ctrl K
+key.up	en	Alt Up
+key.backForward	en	Alt Left, Alt Right
+key.address	en	Ctrl L
+key.newTab	en	Ctrl T
+key.closeTab	en	Ctrl W
+key.stepTab	en	Ctrl Tab, Ctrl Shift Tab
+key.middleClick	en	Middle click
+key.cursor	en	Arrow keys
+key.ctrlCursor	en	Ctrl Arrow
+key.toggle	en	Space
+key.ctrlToggle	en	Ctrl Space
+key.extend	en	Shift Arrow
+key.groupStep	en	Ctrl Up, Ctrl Down
+key.all	en	Ctrl A
+key.clear	en	Esc
+key.tableChoose	en	Arrow keys
+key.tableRun	en	Shift Arrow
+key.tableFocus	en	Ctrl Arrow
+key.tableSpace	en	Space
+key.tableToggle	en	Ctrl Space
+key.tableAll	en	Ctrl A
+key.tableClear	en	Esc
+key.tickCursor	en	Arrow keys
+key.tick	en	Space
+key.tickRun	en	Shift Arrow
+key.tickAll	en	Ctrl A
+key.tickOpen	en	Enter
+key.copyCutPaste	en	Ctrl C, Ctrl X, Ctrl V
+key.reveal	en	Ctrl E
+key.stepImage	en	Left, Right
+key.stepSequence	en	Up, Down
+key.fitFull	en	F or 0, 1
+key.fill	en	Shift F
+key.zoomStep	en	+, −
+key.zoom	en	Ctrl wheel
+key.turn	en	R, Shift R
+key.flipGrey	en	H, V, G
+key.fullScreen	en	F11, Enter
+key.navigator	en	N
+key.back	en	Esc
+key.views	en	Ctrl 1, Ctrl 2, Ctrl 3, Ctrl 4
+key.size	en	Ctrl +, Ctrl -
+key.settings	en	Ctrl ,
+key.descriptions	en	Ctrl Shift D
+key.queue	en	Ctrl J
+key.review	en	Ctrl Shift R
+key.tags	en	Ctrl Shift T
+key.duplicates	en	Ctrl Shift U
+key.history	en	Ctrl H
+key.queueSection	en	Ctrl Up, Ctrl Down
+key.quit	en	Ctrl Q
+key.dragMove	en	Drag
+key.dragCopy	en	Ctrl Drag
+key.dragIn	en	Drag from Explorer
+key.dragInMove	en	Shift Drag from Explorer
+key.dragTag	en	Drag onto a tag
+key.pin	en	Ctrl D
+key.openPin	en	Alt 1…9
+key.pinUp	en	Ctrl Shift Up
+key.pinDown	en	Ctrl Shift Down
+key.undo	en	Ctrl Z
+key.redo	en	Ctrl Y
+key.favourite	en	S
+key.saveView	en	Ctrl S
+key.similar	en	Shift S
+key.why	en	I
+key.palette	en	Shift C
+key.open	cs	Enter
+key.copyPath	cs	Ctrl Shift C
+key.refresh	cs	F5
+key.delete	cs	Delete
+key.rename	cs	F2
+key.newFolder	cs	Ctrl Shift N
+key.importHere	cs	Ctrl I
+key.cut	cs	Ctrl X
+key.copy	cs	Ctrl C
+key.paste	cs	Ctrl V
+key.tag	cs	T
+key.confirmAll	cs	A
+key.filter	cs	Ctrl K
+key.up	cs	Alt Šipka nahoru
+key.backForward	cs	Alt Šipka vlevo, Alt Šipka vpravo
+key.address	cs	Ctrl L
+key.newTab	cs	Ctrl T
+key.closeTab	cs	Ctrl W
+key.stepTab	cs	Ctrl Tab, Ctrl Shift Tab
+key.middleClick	cs	Kliknutí prostředním tlačítkem
+key.cursor	cs	Šipky
+key.ctrlCursor	cs	Ctrl Šipka
+key.toggle	cs	Mezerník
+key.ctrlToggle	cs	Ctrl Mezerník
+key.extend	cs	Shift Šipka
+key.groupStep	cs	Ctrl Šipka nahoru, Ctrl Šipka dolů
+key.all	cs	Ctrl A
+key.clear	cs	Esc
+key.tableChoose	cs	Šipky
+key.tableRun	cs	Shift Šipka
+key.tableFocus	cs	Ctrl Šipka
+key.tableSpace	cs	Mezerník
+key.tableToggle	cs	Ctrl Mezerník
+key.tableAll	cs	Ctrl A
+key.tableClear	cs	Esc
+key.tickCursor	cs	Šipky
+key.tick	cs	Mezerník
+key.tickRun	cs	Shift Šipka
+key.tickAll	cs	Ctrl A
+key.tickOpen	cs	Enter
+key.copyCutPaste	cs	Ctrl C, Ctrl X, Ctrl V
+key.reveal	cs	Ctrl E
+key.stepImage	cs	Šipka vlevo, Šipka vpravo
+key.stepSequence	cs	Šipka nahoru, Šipka dolů
+key.fitFull	cs	F nebo 0, 1
+key.fill	cs	Shift F
+key.zoomStep	cs	+, −
+key.zoom	cs	Ctrl kolečko
+key.turn	cs	R, Shift R
+key.flipGrey	cs	H, V, G
+key.fullScreen	cs	F11, Enter
+key.navigator	cs	N
+key.back	cs	Esc
+key.views	cs	Ctrl 1, Ctrl 2, Ctrl 3, Ctrl 4
+key.size	cs	Ctrl +, Ctrl -
+key.settings	cs	Ctrl ,
+key.descriptions	cs	Ctrl Shift D
+key.queue	cs	Ctrl J
+key.review	cs	Ctrl Shift R
+key.tags	cs	Ctrl Shift T
+key.duplicates	cs	Ctrl Shift U
+key.history	cs	Ctrl H
+key.queueSection	cs	Ctrl Šipka nahoru, Ctrl Šipka dolů
+key.quit	cs	Ctrl Q
+key.dragMove	cs	Přetažení
+key.dragCopy	cs	Ctrl přetažení
+key.dragIn	cs	Přetažení z Průzkumníka
+key.dragInMove	cs	Shift přetažení z Průzkumníka
+key.dragTag	cs	Přetažení na štítek
+key.pin	cs	Ctrl D
+key.openPin	cs	Alt 1…9
+key.pinUp	cs	Ctrl Shift Šipka nahoru
+key.pinDown	cs	Ctrl Shift Šipka dolů
+key.undo	cs	Ctrl Z
+key.redo	cs	Ctrl Y
+key.favourite	cs	S
+key.saveView	cs	Ctrl S
+key.similar	cs	Shift S
+key.why	cs	I
+key.palette	cs	Shift C
