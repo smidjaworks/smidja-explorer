@@ -127,7 +127,7 @@ func (it trayItems) label(v app.TrayView) {
 // pauseFromTray does what the status pill's button does: pauses the
 // background work, or resumes it when the owner paused it.
 func (sh *shell) pauseFromTray() {
-	sh.backlog.Pause(!sh.tray.state.View().Paused)
+	sh.core.Backlog.Pause(!sh.tray.state.View().Paused)
 }
 
 // trayImage is the icon of a state on a light or dark taskbar.
