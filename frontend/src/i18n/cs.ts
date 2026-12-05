@@ -2023,6 +2023,8 @@ export const cs = defineLanguage({
   "viewer.from.similar": "Najít podobné",
   "viewer.from.batches": "Dávky",
   "viewer.from.import": "Výsledek importu",
+  "viewer.from.tagmatch": "Obrázky pro štítek",
+  "viewer.from.descriptions": "Popisy",
   "viewer.look": "Jen prohlížení",
   "viewer.look.review": "na štítky se odpovídá v Kontrole",
   "viewer.look.keys": "Klávesy prohlížeče jen pro prohlížení",
