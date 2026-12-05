@@ -5,7 +5,7 @@
 import type { JSX } from "preact";
 import * as coll from "../collections";
 import { t } from "../i18n";
-import * as s from "../state";
+import * as sorting from "../sorting";
 import { EmptyState, Heading } from "../ui";
 import { nameOf } from "./Collections";
 
@@ -20,7 +20,7 @@ export function countText(files: number, missing: number): string {
 export function CollectionHeading(): JSX.Element | null {
   const shown = coll.shown();
   if (!shown) return null;
-  const yours = s.yourOrder();
+  const yours = sorting.yourOrder();
   return (
     <div class="collection__heading">
       <Heading

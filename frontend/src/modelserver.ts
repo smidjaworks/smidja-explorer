@@ -9,7 +9,7 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { errorText } from "./i18n";
-import * as s from "./state";
+import * as problem from "./problem";
 
 /** The block as Go last sent it; null until read. */
 export const status = signal<api.ServerStatus | null>(null);
@@ -79,7 +79,7 @@ export async function choose(kind: api.ServerKind): Promise<void> {
     chosen.value = "own";
     return;
   }
-  if (status.value?.kind === "own") await s.attempt(async () => took(await api.setServer("")));
+  if (status.value?.kind === "own") await problem.attempt(async () => took(await api.setServer("")));
   chosen.value = null;
 }
 
@@ -93,32 +93,32 @@ export async function check(): Promise<void> {
   } catch (err: unknown) {
     const e = api.toApiError(err);
     if (e.reason !== undefined && FIELD_REASONS.includes(e.reason)) refused.value = errorText(e);
-    else s.complain(err);
+    else problem.complain(err);
   }
 }
 
 /** Start again: a server that ended by itself twice may start, and the descriptions go on. */
 export async function startAgain(): Promise<void> {
-  if (await s.attempt(() => api.startServerAgain())) await load();
+  if (await problem.attempt(() => api.startServerAgain())) await load();
 }
 
 /** Stop: the app's servers end now and start again with the next batch. */
 export async function stop(): Promise<void> {
-  await s.attempt(async () => took(await api.stopServer()));
+  await problem.attempt(async () => took(await api.stopServer()));
 }
 
 /** Start: the app's servers of the models in roles start now; server.changed says how it goes. */
 export async function start(): Promise<void> {
-  await s.attempt(async () => took(await api.startServer()));
+  await problem.attempt(async () => took(await api.startServer()));
 }
 
 /** Open the log folder: llama-server's output is in the app's log. */
 export async function openLog(): Promise<void> {
-  await s.attempt(() => api.showLog());
+  await problem.attempt(() => api.showLog());
 }
 
 /** Keeps the key typed for the owner's server ("" forgets it) and clears the field. */
 export async function saveKey(): Promise<void> {
   const key = keyTyped.value;
-  if (await s.attempt(async () => took(await api.setServerKey(key)))) keyTyped.value = "";
+  if (await problem.attempt(async () => took(await api.setServerKey(key)))) keyTyped.value = "";
 }

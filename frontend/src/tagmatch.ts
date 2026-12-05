@@ -15,7 +15,8 @@ import { latest } from "./latest";
 import { say } from "./notice";
 import { given, run } from "./reviewTicks";
 import { toggled } from "./sets";
-import * as s from "./state";
+import { attempt } from "./problem";
+import { screen } from "./tabs";
 
 /** How many images are found at most. */
 export const LIMIT = 200;
@@ -177,7 +178,7 @@ export const menuFiles = (file: api.FileRow): api.FileRow[] => (picked.value.has
 export async function answer(act: Act, files: readonly number[], name: string): Promise<void> {
   if (files.length === 0 || tag.value === 0) return;
   const call = act === "confirm" ? api.confirmTag : api.rejectTag;
-  if (!(await s.attempt(() => call(files, tag.value)))) return;
+  if (!(await attempt(() => call(files, tag.value)))) return;
   say({ kind: act === "confirm" ? "confirmedTag" : "rejectedTag", name, count: files.length });
   const gone = new Set(files);
   const now = found.value;
@@ -194,3 +195,6 @@ export function withoutFiles(m: api.TagMatches, gone: ReadonlySet<number>): api.
   const keep = m.files.map((f, i) => ({ f, sim: m.similarity[i] ?? 0 })).filter(({ f }) => !gone.has(f.id));
   return { ...m, files: keep.map((k) => k.f), similarity: keep.map((k) => k.sim) };
 }
+
+// The tab of the images for a tag (board 27): it looks afresh for the tag it is opened on.
+screen("tagmatch", { aim: (id) => void find(id) });

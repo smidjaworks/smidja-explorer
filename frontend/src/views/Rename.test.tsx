@@ -13,6 +13,7 @@ layoutEachTest();
 /** The app over a new fake disk, with the open folder, its dialog and its toast drawn. */
 async function started() {
   const { api, fake, s } = await startedApp();
+  const rows = await import("../rows");
   const act = await import("../actions");
   const rn = await import("../renaming");
   const sel = await import("../selection");
@@ -26,9 +27,9 @@ async function started() {
       <Notice />
     </>,
   );
-  s.need([101, 102, 103]);
-  await vi.waitFor(() => expect(s.row(103)).toBeDefined());
-  return { api, fake, s, act, rn, sel };
+  rows.need([101, 102, 103]);
+  await vi.waitFor(() => expect(rows.row(103)).toBeDefined());
+  return { api, fake, s, act, rn, sel, rows };
 }
 
 type Started = Awaited<ReturnType<typeof started>>;
@@ -63,7 +64,7 @@ describe("renaming a file", () => {
     key(field, "Enter");
     await screen.findByText('Renamed to "pose.png"');
     expect(st.api.rename).toHaveBeenCalledWith(103, "pose.png");
-    expect(st.s.row(103)?.name).toBe("pose.png");
+    expect(st.rows.row(103)?.name).toBe("pose.png");
     expect(st.s.ids.value).toEqual([103, 102, 101]);
   });
 

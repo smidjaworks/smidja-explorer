@@ -6,7 +6,9 @@ import { signal } from "@preact/signals";
 import * as api from "./api";
 import { type Point, under } from "./ui";
 import * as terms from "./searchterms";
-import * as s from "./state";
+import * as problem from "./problem";
+import * as boot from "./boot";
+import * as filtering from "./filtering";
 
 /** The picker's fixed swatches, eight to a row: vivid, dark, then light and the greys. */
 export const PRESETS: readonly string[] = [
@@ -57,20 +59,20 @@ export function open(): void {
 }
 
 /** The colours searched by most lately, newest first, as the settings keep them. */
-export const recent = (): readonly string[] => s.info.value?.settings.recentColours ?? [];
+export const recent = (): readonly string[] => boot.info.value?.settings.recentColours ?? [];
 
 /** The colours the search line searches by, not those it leaves out. */
-export const picked = (): string[] => terms.coloursOf(s.filter.value.terms);
+export const picked = (): string[] => terms.coloursOf(filtering.filter.value.terms);
 
 /** A colour is in the line, searched by or left out. */
-export const any = (): boolean => s.filter.value.terms.some((t) => t.key === "color");
+export const any = (): boolean => filtering.filter.value.terms.some((t) => t.key === "color");
 
 /** Keeps a colour among the recent ones; the list comes back from Go. */
 export async function remember(hex: string): Promise<void> {
   let kept: string[] = [];
-  if (!(await s.attempt(async () => (kept = await api.saveRecentColour(hex))))) return;
-  const now = s.info.value;
-  if (now) s.info.value = { ...now, settings: { ...now.settings, recentColours: kept } };
+  if (!(await problem.attempt(async () => (kept = await api.saveRecentColour(hex))))) return;
+  const now = boot.info.value;
+  if (now) boot.info.value = { ...now, settings: { ...now.settings, recentColours: kept } };
 }
 
 /** Remembers the colours of chips just made. */
@@ -80,10 +82,10 @@ export function rememberAll(made: readonly terms.SearchTerm[]): void {
 
 /** A press on a swatch: the colour is picked, searching by it with Best match, or taken out when it is in the line. */
 export function toggle(hex: string): void {
-  const f = s.filter.value;
+  const f = filtering.filter.value;
   const there = f.terms.find((t) => t.key === "color" && t.value === hex);
   if (there) {
-    s.changeFilter({ ...f, terms: terms.removeTerm(f.terms, there) });
+    filtering.changeFilter({ ...f, terms: terms.removeTerm(f.terms, there) });
     return;
   }
   add(hex);
@@ -91,8 +93,8 @@ export function toggle(hex: string): void {
 
 /** Puts a colour in the search line, picking Best match; it is remembered among the recent ones. */
 export function add(hex: string): void {
-  const f = s.filter.value;
-  s.changeFilter({ ...f, terms: terms.addTerm(f.terms, terms.colourTerm(hex)), bestMatch: true });
+  const f = filtering.filter.value;
+  filtering.changeFilter({ ...f, terms: terms.addTerm(f.terms, terms.colourTerm(hex)), bestMatch: true });
   void remember(hex);
 }
 
@@ -106,8 +108,8 @@ export function addTyped(text: string): boolean {
 
 /** Takes every colour out of the line, the excluded ones too. */
 export function clear(): void {
-  const f = s.filter.value;
-  s.changeFilter({ ...f, terms: f.terms.filter((t) => t.key !== "color") });
+  const f = filtering.filter.value;
+  filtering.changeFilter({ ...f, terms: f.terms.filter((t) => t.key !== "color") });
 }
 
 /** The swatch a key moves to in the grid of `count` swatches, `PER_ROW` to a row: arrows move and stop at the edges, Home and End go to the ends; undefined for any other key. */

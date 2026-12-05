@@ -1,6 +1,6 @@
 // The order of a folder (ADR 0035): up to three keys, each with its own
-// direction. Pure: an order in, the next order out. state.ts stores the
-// folder's order and lists the folder again; the views draw it.
+// direction. Pure: an order in, the next order out. sorting.ts stores the
+// folder's order and state.ts lists the folder again; the views draw it.
 
 import type { ListBy, SearchState, SortBy, SortKey } from "./api";
 

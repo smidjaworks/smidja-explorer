@@ -11,10 +11,13 @@ import { commandFor, type KeyPress } from "./keymap";
 import { latest } from "./latest";
 import { say } from "./notice";
 import * as s from "./state";
+import * as problem from "./problem";
+import * as shellcalls from "./shellcalls";
 import * as tabs from "./tabs";
 import type { Items } from "./transfers";
 import type { IconName, IconTint } from "./ui";
 import * as viewer from "./viewer";
+import { live } from "./live";
 
 /** The icons a pin may take, as the design system offers them. */
 export const pinIcons = [
@@ -137,7 +140,7 @@ export function load(): Promise<void> {
       list.value = got.pins ?? [];
       used.value = got.used;
     },
-    s.complain,
+    problem.complain,
   );
 }
 
@@ -153,7 +156,7 @@ export function start(): void {
 
 /** Runs a call that changes the pins, then reads them; a refusal shows as the window's problem. */
 async function change(call: () => Promise<unknown>): Promise<void> {
-  await s.attempt(call);
+  await problem.attempt(call);
   await load();
 }
 
@@ -231,7 +234,7 @@ export const lookAgain = (pin: api.Pin): Promise<void> => change(() => api.lookA
 /** "Point it at another folder": the owner picks a folder, which the pin then opens. */
 export async function pointAt(pin: api.Pin): Promise<void> {
   let path = "";
-  await s.attempt(async () => {
+  await problem.attempt(async () => {
     path = await api.pickFolder(t("pins.pointAt.title"));
   });
   if (path) await change(() => api.pointPinAt(pin.id, path));
@@ -279,12 +282,15 @@ export function openNumbered(n: number): void {
 }
 
 export function reveal(pin: api.Pin): void {
-  if (pin.kind === "dir" && pin.dir !== 0) void s.revealDir(pin.dir);
-  else if (pin.file !== 0) void s.revealFile(pin.file);
+  if (pin.kind === "dir" && pin.dir !== 0) void shellcalls.revealDir(pin.dir);
+  else if (pin.file !== 0) void shellcalls.revealFile(pin.file);
 }
 
 export async function copyPath(pin: api.Pin): Promise<void> {
   const files = pin.kind === "file" && pin.file !== 0 ? [pin.file] : [];
   const dirs = pin.kind === "dir" && pin.dir !== 0 ? [pin.dir] : [];
-  if (files.length + dirs.length > 0 && (await s.copyPaths(files, dirs))) say({ kind: "copied", count: 1 });
+  if (files.length + dirs.length > 0 && (await shellcalls.copyPaths(files, dirs))) say({ kind: "copied", count: 1 });
 }
+
+// Kept up to date with Go (live.ts).
+live("pins", { listen: start, readAgain: () => void load() });

@@ -13,7 +13,7 @@ import { TAGGER, installed } from "./modelrows";
 import * as models from "./models";
 import { t } from "./i18n";
 import { say } from "./notice";
-import * as s from "./state";
+import * as problem from "./problem";
 import * as tabs from "./tabs";
 
 /** The files with answers a kind needs before it is compared (Q2). */
@@ -65,7 +65,7 @@ function took(now: ComparisonProgress): void {
 }
 
 async function readReport(): Promise<void> {
-  await s.attempt(async () => {
+  await problem.attempt(async () => {
     const last = await api.comparisonReport();
     report.value = last.atMs > 0 ? last : null;
   });
@@ -144,7 +144,7 @@ export async function makeDefault(m: Model): Promise<void> {
 
 /** Opens a group of the report as a view of its files under the group's name (rule 6). */
 export async function openGroup(g: ComparisonGroup, title: string): Promise<void> {
-  await s.attempt(async () =>
+  await problem.attempt(async () =>
     tabs.openGroupView(await api.rows([...g.files]), { title, body: t("compare.group.body") }),
   );
 }

@@ -32,7 +32,8 @@ async function drawn(library = true) {
 
 describe("the sites and batches in the sidebar", () => {
   it("list the sites with their counts, Not known last, and a click filters across the library", async () => {
-    const { api, s } = await drawn();
+    const { api } = await drawn();
+    const filtering = await import("../filtering");
     const sites = within(await screen.findByRole("region", { name: "Sites" }));
     const rows = sites
       .getAllByRole("button")
@@ -43,7 +44,7 @@ describe("the sites and batches in the sidebar", () => {
     await vi.waitFor(() => expect(api.filesIn).toHaveBeenLastCalledWith(4, expect.objectContaining({ site: "-" })));
     expect(unknown.getAttribute("aria-current")).toBe("page");
     fireEvent.click(await screen.findByRole("button", { name: 'Stop filtering by the site "Not known"' }));
-    await vi.waitFor(() => expect(s.filter.value.site).toBe(""));
+    await vi.waitFor(() => expect(filtering.filter.value.site).toBe(""));
   });
 
   it("list the batches by label, or by start and site, with the span and folder in the tooltip", async () => {
@@ -56,10 +57,11 @@ describe("the sites and batches in the sidebar", () => {
   });
 
   it("show a batch's heading on a click, whose label is saved and cleared", async () => {
-    const { api, s } = await drawn();
+    const { api } = await drawn();
+    const filtering = await import("../filtering");
     const batches = within(await screen.findByRole("region", { name: "Batches" }));
     fireEvent.click(batches.getByRole("button", { name: /Pixiv/ }));
-    await vi.waitFor(() => expect(s.filter.value.batch).toBe(7));
+    await vi.waitFor(() => expect(filtering.filter.value.batch).toBe(7));
     const head = within(await screen.findByRole("region", { name: /Pixiv/ }));
     expect(head.getByText("37 files")).toBeTruthy();
     const field = head.getByRole("textbox", { name: "Label" });
@@ -74,19 +76,21 @@ describe("the sites and batches in the sidebar", () => {
   });
 
   it("have a menu whose Rename puts the cursor in the label", async () => {
-    const { s } = await drawn();
+    await drawn();
+    const filtering = await import("../filtering");
     const batches = within(await screen.findByRole("region", { name: "Batches" }));
     fireEvent.contextMenu(batches.getByRole("button", { name: /Hands/ }), { clientX: 10, clientY: 200 });
     const menu = within(await screen.findByRole("menu"));
     expect(menu.getByRole("menuitem", { name: "Clear the label" }).getAttribute("aria-disabled")).not.toBe("true");
     fireEvent.click(menu.getByRole("menuitem", { name: "Rename the label" }));
-    await vi.waitFor(() => expect(s.filter.value.batch).toBe(8));
+    await vi.waitFor(() => expect(filtering.filter.value.batch).toBe(8));
     const field = await screen.findByRole("textbox", { name: "Label" });
     await vi.waitFor(() => expect(document.activeElement).toBe(field));
   });
 
   it("put the cursor in the label only when Rename asked, not each time a heading appears", async () => {
-    const { s } = await drawn();
+    await drawn();
+    const filtering = await import("../filtering");
     const batches = within(await screen.findByRole("region", { name: "Batches" }));
     fireEvent.contextMenu(batches.getByRole("button", { name: /Hands/ }), { clientX: 10, clientY: 200 });
     fireEvent.click(await screen.findByRole("menuitem", { name: "Rename the label" }));
@@ -95,7 +99,7 @@ describe("the sites and batches in the sidebar", () => {
     fireEvent.click(batches.getByRole("button", { name: /Hands/ }));
     await vi.waitFor(() => expect(screen.queryByRole("textbox", { name: "Label" })).toBeNull());
     fireEvent.click(batches.getByRole("button", { name: /Pixiv/ }));
-    await vi.waitFor(() => expect(s.filter.value.batch).toBe(7));
+    await vi.waitFor(() => expect(filtering.filter.value.batch).toBe(7));
     const again = await screen.findByRole("textbox", { name: "Label" });
     await new Promise((done) => setTimeout(done, 20));
     expect(document.activeElement).not.toBe(again);

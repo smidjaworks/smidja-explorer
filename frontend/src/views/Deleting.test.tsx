@@ -11,11 +11,12 @@ vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 /** The app's modules over a new fake disk, with the boot information read. */
 async function started() {
   const { api, s } = await startedApp();
+  const boot = await import("../boot");
   const set = await import("../settings");
   const del = await import("../deleting");
   const act = await import("../actions");
   const v = await import("../viewer");
-  await vi.waitFor(() => expect(s.info.value).not.toBeNull());
+  await vi.waitFor(() => expect(boot.info.value).not.toBeNull());
   return { api, s, set, del, act, v };
 }
 

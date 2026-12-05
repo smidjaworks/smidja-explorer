@@ -9,7 +9,7 @@ import { holdWhy, pastWhy, stopWhy } from "../holds";
 import { formatList, formatTime, t } from "../i18n";
 import * as jobs from "../jobs";
 import * as lines from "../queuelines";
-import * as s from "../state";
+import * as boot from "../boot";
 import { Facts, Status, type FactItem, type IconName, type Tone } from "../ui";
 import { cardName, sinceText } from "./linesText";
 
@@ -26,7 +26,7 @@ const until = (ms: number): string => t("facts.until", { time: formatTime(ms) })
 /** Light work: running, held by the machine, paused by you, or stopped. */
 export function lightFact(): Fact {
   const bg = jobs.background.value;
-  const stop = jobs.stop(s.worker.value?.state);
+  const stop = jobs.stop(boot.worker.value?.state);
   if (stop && stop !== "worker")
     return { tone: "danger", icon: "alert", state: t("facts.stopped"), detail: stopWhy(stop) };
   if (bg?.override === api.OVERRIDE_PAUSE)
@@ -47,7 +47,7 @@ function modelsSince(): string {
 /** The models: running now, held and why since when, paused by you, at work or up to date. */
 export function modelsFact(): Fact {
   const bg = jobs.background.value;
-  if (jobs.stop(s.worker.value?.state) === "worker")
+  if (jobs.stop(boot.worker.value?.state) === "worker")
     return { tone: "danger", icon: "alert", state: t("facts.stopped"), detail: stopWhy("worker") };
   const held = jobs.heavyHold(bg?.heavyReason);
   if (held) {

@@ -73,7 +73,7 @@ async function opened(setUp?: (fake: Awaited<ReturnType<typeof startedApp>>["fak
   });
   await (await import("../models")).load();
   const tabs = await import("../tabs");
-  tabs.start(app.s.info.value);
+  tabs.start(app.boot.info.value);
   const { Descriptions } = await import("./Descriptions");
   const { DescribeAsk } = await import("./DescribeAsk");
   render(

@@ -22,6 +22,9 @@ import { inLibrary } from "../searchfield";
 import * as src from "../sources";
 import * as seq from "../sequences";
 import * as s from "../state";
+import * as viewmode from "../viewmode";
+import * as sorting from "../sorting";
+import * as filtering from "../filtering";
 import * as tiles from "../tilesize";
 import { Button, Chip, Field, SegmentedControl, Slider, Switch, type IconName, type SegmentOption } from "../ui";
 import { ColourSearchButton } from "./ColourSearch";
@@ -33,14 +36,14 @@ import { segments } from "./segments";
 import { nameOf } from "./Collections";
 import { keyName, SortMore, withArrow } from "./SortOrder";
 
-const viewModes: readonly s.ViewMode[] = ["grid", "cards", "list", "details"];
+const viewModes: readonly viewmode.ViewMode[] = ["grid", "cards", "list", "details"];
 
 /** The bar at the top: back, forward and up, the address field, the filter, the sort, the view and the settings. */
 export function Toolbar(): JSX.Element {
   return (
     <header class="panel toolbar">
       <History />
-      {listsCollection(s.filter.value) ? (
+      {listsCollection(filtering.filter.value) ? (
         <CollectionTitle />
       ) : (
         <>
@@ -59,7 +62,7 @@ export function Toolbar(): JSX.Element {
         <View />
         <TileSize />
         <SuggestedSequences />
-        {listsCollection(s.filter.value) ? null : (
+        {listsCollection(filtering.filter.value) ? null : (
           <Button icon="plus" onClick={() => run("newFolder")}>
             {labelOf("browser", "newFolder")}
           </Button>
@@ -76,7 +79,7 @@ export function Toolbar(): JSX.Element {
 /** Import… after New folder, in a folder of the library (board 90): the import with tags into the open folder. */
 function ImportButton(): JSX.Element | null {
   const here = s.location.value?.dir;
-  if (listsCollection(s.filter.value) || !fi.takesImport(here)) return null;
+  if (listsCollection(filtering.filter.value) || !fi.takesImport(here)) return null;
   return (
     <Button
       icon="download"
@@ -115,7 +118,7 @@ function History(): JSX.Element {
     <div class="toolbar__nav">
       <NavButton command="back" icon="arrow-left" />
       <NavButton command="forward" icon="arrow-right" />
-      {listsCollection(s.filter.value) ? null : <NavButton command="up" icon="arrow-up" />}
+      {listsCollection(filtering.filter.value) ? null : <NavButton command="up" icon="arrow-up" />}
     </div>
   );
 }
@@ -191,7 +194,7 @@ function PinButton(): JSX.Element | null {
 
 /** The search of the open folder (board 37), with the chips of the filters picked elsewhere. Ctrl+K puts the cursor here. */
 function NameFilter(): JSX.Element {
-  const box = useFocusWhenAsked<HTMLDivElement>(s.filterFocus.value);
+  const box = useFocusWhenAsked<HTMLDivElement>(filtering.filterFocus.value);
   return (
     <div class="toolbar__filter" ref={box}>
       <SearchField>
@@ -216,7 +219,7 @@ function MissingChip(): JSX.Element | null {
 
 /** The site and the batch the view is filtered by, each with the cross that takes it out of the filter (board 36). */
 function SourceFilterChips(): JSX.Element | null {
-  const { site, batch } = s.filter.value;
+  const { site, batch } = filtering.filter.value;
   const siteLabel = src.siteNamed(site);
   const shown = src.shown.value;
   const batchLabel = shown ? src.batchName(shown) : "";
@@ -234,7 +237,7 @@ function SourceFilterChips(): JSX.Element | null {
       {batch === 0 ? null : (
         <Chip
           variant="filter"
-          onRemove={() => s.toggleBatchFilter(batch)}
+          onRemove={() => filtering.toggleBatchFilter(batch)}
           removeLabel={t("sources.filter.removeBatch", { name: batchLabel })}
         >
           {batchLabel}
@@ -253,7 +256,7 @@ const searchScoped = (): boolean => s.searched.value.search.active && inLibrary(
 
 /** This folder alone, or with everything below it (the expanded view). A folder outside the library is walked when it is shown so; a collection has no folders. */
 function Scope(): JSX.Element | null {
-  if (!s.canExpand(s.location.value) || searchScoped() || s.filter.value.collection !== 0) return null;
+  if (!s.canExpand(s.location.value) || searchScoped() || filtering.filter.value.collection !== 0) return null;
   return (
     <SegmentedControl
       aria-label={t("toolbar.scope.label")}
@@ -270,8 +273,8 @@ function KindFilterControl(): JSX.Element {
     <SegmentedControl
       aria-label={t("toolbar.kind.label")}
       options={segments(kindFilters, "filter.kind")}
-      value={s.filter.value.kind}
-      onChange={s.setFilterKind}
+      value={filtering.filter.value.kind}
+      onChange={filtering.setFilterKind}
     />
   );
 }
@@ -280,7 +283,7 @@ type SortChoice = ord.QuickKey | "match" | "position" | "none";
 
 /** "Your order", in a collection (board 40): first, before the quick keys. */
 const yourOrderOption = (): SegmentOption<SortChoice>[] =>
-  listsCollection(s.filter.value) ? [{ value: "position", label: t("sort.yourOrder") }] : [];
+  listsCollection(filtering.filter.value) ? [{ value: "position", label: t("sort.yourOrder") }] : [];
 
 /** "Best match", offered while words or a sentence are searched (boards 37, 73): first, before the quick keys. */
 const bestMatchOption = (): SegmentOption<SortChoice>[] =>
@@ -288,7 +291,7 @@ const bestMatchOption = (): SegmentOption<SortChoice>[] =>
 
 /** The segment chosen: the best match, the quick key alone in use, or none. */
 function chosenSort(best: boolean, quick: SortBy | undefined): SortChoice {
-  if (s.yourOrder()) return "position";
+  if (sorting.yourOrder()) return "position";
   if (best) return "match";
   return quick && ord.isQuick(quick.key) ? quick.key : "none";
 }
@@ -298,17 +301,17 @@ function chosenSort(best: boolean, quick: SortBy | undefined): SortChoice {
  * use it shows its arrow; with several keys, or the best match, no key is chosen.
  */
 function Sort(): JSX.Element {
-  const best = s.filter.value.bestMatch;
-  const alone = ord.single(s.order.value);
-  const quick = !best && !s.yourOrder() && alone && ord.isQuick(alone.key) ? alone : undefined;
+  const best = filtering.filter.value.bestMatch;
+  const alone = ord.single(sorting.order.value);
+  const quick = !best && !sorting.yourOrder() && alone && ord.isQuick(alone.key) ? alone : undefined;
   const options = ord.quickKeys.map((key): SegmentOption<SortChoice> => ({
     value: key,
     label: quick?.key === key ? withArrow(quick) : keyName(key),
   }));
   const choose = (key: SortChoice): void => {
-    if (key === "match") s.setBestMatch(true);
-    else if (key === "position") s.setYourOrder();
-    else if (key !== "none") s.quickSort(key);
+    if (key === "match") filtering.setBestMatch(true);
+    else if (key === "position") sorting.setYourOrder();
+    else if (key !== "none") sorting.quickSort(key);
   };
   return (
     <div class="toolbar__sort">
@@ -332,7 +335,7 @@ function Groups(): JSX.Element | null {
 
 /** The switch for the suggested sequences on the tiles and cards (board 117, D5): off at first; only in Grid and Cards, which show the badge. */
 function SuggestedSequences(): JSX.Element | null {
-  if (s.view.value !== "grid" && s.view.value !== "cards") return null;
+  if (viewmode.view.value !== "grid" && viewmode.view.value !== "cards") return null;
   return (
     <Switch
       label={t("toolbar.suggestedSequences")}
@@ -348,8 +351,8 @@ function View(): JSX.Element {
     <SegmentedControl
       aria-label={t("toolbar.view.label")}
       options={segments(viewModes, "view")}
-      value={s.view.value}
-      onChange={s.setView}
+      value={viewmode.view.value}
+      onChange={viewmode.setView}
     />
   );
 }
@@ -359,7 +362,7 @@ function View(): JSX.Element {
  * words. Ctrl+ and Ctrl- step the same size and it follows. Only with Grid and Cards: List and Details have no tiles.
  */
 function TileSize(): JSX.Element | null {
-  if (s.view.value !== "grid" && s.view.value !== "cards") return null;
+  if (viewmode.view.value !== "grid" && viewmode.view.value !== "cards") return null;
   const at = tiles.sizes.indexOf(tiles.size.value);
   const choose = (index: number): void => {
     const next = tiles.sizes[index];

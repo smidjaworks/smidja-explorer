@@ -8,6 +8,7 @@ import { effect, signal, untracked } from "@preact/signals";
 import * as api from "./api";
 import { people } from "./faces";
 import { latest } from "./latest";
+import { live } from "./live";
 import * as review from "./review";
 import { reviewGroup } from "./tabs";
 import * as scoring from "./tagscoring";
@@ -116,3 +117,6 @@ export function listen(): () => void {
 
 /** Tags of files changed (tags.changed): what waits in Review is counted again. */
 export const tagsChanged = (): void => void loadWaiting();
+
+// Kept up to date with Go (live.ts).
+live("personfaces", { listen, after: ["modelwork"] });

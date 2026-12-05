@@ -9,6 +9,7 @@ import { failure } from "./apiError";
 import { formatDate, formatSize, formatTime, t } from "./i18n";
 import { say } from "./notice";
 import * as lines from "./queuelines";
+import { live } from "./live";
 
 /** What Go reported; null until read. */
 export const status = signal<api.UpdateStatus | null>(null);
@@ -184,3 +185,6 @@ export function failedInstallText(failed: { from: string; reason: string }): str
       return t("updates.failedInstall.body", { version });
   }
 }
+
+// Kept up to date with Go (live.ts).
+live("updates", { listen: start, readAgain: () => void read() });

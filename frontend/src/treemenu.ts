@@ -11,6 +11,7 @@ import * as lib from "./library";
 import * as pins from "./pins";
 import { menuState } from "./menus";
 import * as s from "./state";
+import * as problem from "./problem";
 import * as tabs from "./tabs";
 import * as tree from "./treeState";
 
@@ -40,7 +41,7 @@ export function run(command: TreeCommand, node: DirNode): void {
 const attempt =
   (act: (node: DirNode) => Promise<unknown>) =>
   (node: DirNode): void =>
-    void s.attempt(async () => {
+    void problem.attempt(async () => {
       await act(node);
     });
 

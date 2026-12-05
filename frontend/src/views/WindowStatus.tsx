@@ -11,6 +11,7 @@ import * as missing from "../missing";
 import * as server from "../modelserver";
 import { size } from "../selection";
 import * as s from "../state";
+import * as boot from "../boot";
 import { openQueueAt, toolShown } from "../tabs";
 import { StatusBar, type StatusBarItem } from "../ui";
 import { isOpen as viewerOpen } from "../viewer";
@@ -32,7 +33,7 @@ export function WindowStatus(): JSX.Element {
       aria-label={t("bar.label")}
       start={browsing ? <Counts /> : null}
       items={segments().map(itemOf)}
-      {...(s.info.value ? { end: s.info.value.appVersion } : {})}
+      {...(boot.info.value ? { end: boot.info.value.appVersion } : {})}
     />
   );
 }

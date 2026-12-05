@@ -84,9 +84,10 @@ describe("what a view keeps (board 40)", () => {
 
 describe("saving and opening", () => {
   it("saves the search on screen, refuses a name another view has, and the tab is the view after", async () => {
-    const { v, s, api } = await started();
-    s.setFilterText("backlit");
-    await vi.waitFor(() => expect(s.filter.value.text).toBe("backlit"));
+    const { v, api } = await started();
+    const filtering = await import("./filtering");
+    filtering.setFilterText("backlit");
+    await vi.waitFor(() => expect(filtering.filter.value.text).toBe("backlit"));
     expect(v.canSave()).toBe(true);
     v.askSave();
     v.typeName("Backlit armour");
@@ -105,14 +106,15 @@ describe("saving and opening", () => {
   });
 
   it("shows Save changes once the search differs, and saves them into the view", async () => {
-    const { v, s, api } = await started();
-    s.setFilterText("backlit");
-    await vi.waitFor(() => expect(s.filter.value.text).toBe("backlit"));
+    const { v, api } = await started();
+    const filtering = await import("./filtering");
+    filtering.setFilterText("backlit");
+    await vi.waitFor(() => expect(filtering.filter.value.text).toBe("backlit"));
     v.askSave();
     v.typeName("Lit");
     await v.save();
     await vi.waitFor(() => expect(v.shown()).toBeDefined());
-    s.setFilterText("rim");
+    filtering.setFilterText("rim");
     await vi.waitFor(() => expect(v.changed()).toBe(true));
     await v.saveChanges();
     expect(api.updateView).toHaveBeenCalledWith(v.shown()?.id, expect.objectContaining({ name: "Lit" }));
@@ -120,7 +122,10 @@ describe("saving and opening", () => {
   });
 
   it("opens a view in the tab: its folder, line, sort and view mode", async () => {
-    const { v, s, api } = await started();
+    const { v, api } = await started();
+    const viewmode = await import("./viewmode");
+    const sorting = await import("./sorting");
+    const filtering = await import("./filtering");
     await api.saveView({
       name: "Pictures by name",
       query: {
@@ -137,9 +142,9 @@ describe("saving and opening", () => {
     const saved = v.list.value[0];
     if (!saved) throw new Error("no view");
     await v.open(saved);
-    expect(s.filter.value).toMatchObject({ text: "file", scope: "folder", savedView: saved.id });
-    expect(s.order.value).toEqual([{ key: "name", ascending: false }]);
-    expect(s.view.value).toBe("list");
+    expect(filtering.filter.value).toMatchObject({ text: "file", scope: "folder", savedView: saved.id });
+    expect(sorting.order.value).toEqual([{ key: "name", ascending: false }]);
+    expect(viewmode.view.value).toBe("list");
   });
 
   it("renames, moves and deletes without asking; a view whose folder is gone searches the whole library instead", async () => {

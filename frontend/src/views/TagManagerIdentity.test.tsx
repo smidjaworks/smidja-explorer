@@ -38,10 +38,10 @@ async function opened() {
     fake.made({ action: "tag.split", args: { tag: "Shenhe", alias } });
     return made;
   });
-  await vi.waitFor(() => expect(app.s.info.value).not.toBeNull());
+  await vi.waitFor(() => expect(app.boot.info.value).not.toBeNull());
   const tabs = await import("../tabs");
   const undo = await import("../undo");
-  tabs.start(app.s.info.value);
+  tabs.start(app.boot.info.value);
   undo.listen();
   await (await import("../tagging")).readVocabulary();
   const tm = await import("../tagmanager");
@@ -121,14 +121,15 @@ describe("an other name in the tag manager", () => {
   });
 
   it("puts a character in a series by chip, lists who drew it, and opens the files with both", async () => {
-    const { api, shenhe, kuro, genshin, s } = await opened();
+    const { api, shenhe, kuro, genshin } = await opened();
+    const filtering = await import("../filtering");
     fireEvent.click(screen.getByRole("button", { name: "Add a series" }));
     type(await screen.findByRole("textbox", { name: "A series" }), "gen");
     fireEvent.click(await screen.findByRole("menuitem", { name: /Genshin Impact/ }));
     await vi.waitFor(() => expect(api.setTagSeries).toHaveBeenCalledWith(shenhe, [genshin]));
     expect(await screen.findByText("Drawn by")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Kuro/ }));
-    await vi.waitFor(() => expect(s.filter.value.tags).toEqual([shenhe, kuro]));
+    await vi.waitFor(() => expect(filtering.filter.value.tags).toEqual([shenhe, kuro]));
   });
 
   it("offers only tags of the same kind to merge into", async () => {

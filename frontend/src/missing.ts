@@ -9,6 +9,9 @@ import * as identity from "./identity";
 import { say } from "./notice";
 import { toggled } from "./sets";
 import * as s from "./state";
+import * as problem from "./problem";
+import * as rows from "./rows";
+import { live } from "./live";
 
 /** How many files are missing, for the sidebar. */
 export const count = signal(0);
@@ -33,7 +36,9 @@ const over = signal<Over | null>(null);
 /** Whether the list of missing files is shown in place of the open folder. Opening a folder, the same one too, leaves it. */
 export const shown = computed(
   () =>
-    over.value !== null && over.value.dir === s.location.value?.dir.id && over.value.generation === s.generation.value,
+    over.value !== null &&
+    over.value.dir === s.location.value?.dir.id &&
+    over.value.generation === rows.generation.value,
 );
 
 let listening = false;
@@ -83,7 +88,7 @@ async function refreshCount(): Promise<void> {
   try {
     count.value = await api.missingCount();
   } catch (err) {
-    s.complain(err);
+    problem.complain(err);
   }
 }
 
@@ -97,14 +102,14 @@ async function reload(): Promise<void> {
     count.value = next.length;
     chosen.value = new Set([...chosen.value].filter((id) => ids.has(id)));
   } catch (err) {
-    s.complain(err);
+    problem.complain(err);
   }
 }
 
 /** Shows the missing files over the open folder. */
 export function show(): void {
   const dir = s.location.value?.dir.id;
-  over.value = dir === undefined ? null : { dir, generation: s.generation.value };
+  over.value = dir === undefined ? null : { dir, generation: rows.generation.value };
   list.value = null;
   chosen.value = new Set();
   void reload();
@@ -161,7 +166,7 @@ export async function lookAgain(): Promise<void> {
     }
   } catch (err) {
     looking.value = false;
-    s.complain(err);
+    problem.complain(err);
   } finally {
     asking = false;
   }
@@ -188,7 +193,10 @@ export async function remove(): Promise<void> {
     if (done.back > 0) say({ kind: "back", count: done.back });
     else say({ kind: "removed", count: done.removed.length });
   } catch (err) {
-    s.complain(err);
+    problem.complain(err);
   }
   await reload();
 }
+
+// Kept up to date with Go (live.ts).
+live("missing", { listen, readAgain: () => void refresh() });

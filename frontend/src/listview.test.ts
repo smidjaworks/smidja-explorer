@@ -55,8 +55,9 @@ describe("the keys of a list", () => {
 
 describe("a list's state", () => {
   it("keeps its sort and filters in the settings, not the find, and reads them back", async () => {
-    const { api, s } = await startedApp();
-    await vi.waitFor(() => expect(s.info.value).not.toBeNull());
+    const { api } = await startedApp();
+    const boot = await import("./boot");
+    await vi.waitFor(() => expect(boot.info.value).not.toBeNull());
     const { listState } = await import("./listview");
     const list = listState("test", ["name", "files"], { key: "files", dir: "descending" }, { kind: "" });
     list.find.value = "sab";
@@ -69,7 +70,7 @@ describe("a list's state", () => {
         filters: { kind: "character" },
       }),
     );
-    await vi.waitFor(() => expect(s.info.value?.settings.lists?.["test"]?.sort).toBe("name"));
+    await vi.waitFor(() => expect(boot.info.value?.settings.lists?.["test"]?.sort).toBe("name"));
     const again = listState("test", ["name", "files"], { key: "files", dir: "descending" }, { kind: "" });
     again.restore();
     expect(again.sort.value).toEqual({ key: "name", dir: "ascending" });

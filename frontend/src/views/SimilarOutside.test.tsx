@@ -18,9 +18,9 @@ layoutEachTest();
 async function started() {
   const app = await startedApp();
   app.fake.outside.found = () => ({ files: [dupRow(901, "near.png")], similarity: [0.93], inScope: 10, read: 10 });
-  await vi.waitFor(() => expect(app.s.info.value).not.toBeNull());
+  await vi.waitFor(() => expect(app.boot.info.value).not.toBeNull());
   const tabs = await import("../tabs");
-  tabs.start(app.s.info.value);
+  tabs.start(app.boot.info.value);
   const outside = await import("../outside");
   outside.listen();
   await vi.waitFor(() => expect(outside.blocked.value).toBe(""));
@@ -140,7 +140,7 @@ describe("the search field", () => {
     expect(box?.getAttribute("data-file-drop-target")).toBe("");
     expect(box?.getAttribute("data-drop-similar")).toBe("1");
     fireEvent.input(field, { target: { value: "a knight at dusk" } });
-    await vi.waitFor(() => expect(app.s.filter.value.text).toBe("a knight at dusk"));
+    await vi.waitFor(() => expect(app.filtering.filter.value.text).toBe("a knight at dusk"));
   });
 });
 

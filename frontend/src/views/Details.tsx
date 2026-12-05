@@ -12,6 +12,8 @@ import { formatDateTime, formatList, formatPercent, formatSize, t, type MessageK
 import * as ord from "../order";
 import { bothSources, excerptLine, fieldName, fittingOf, matchKnown, matchOf } from "../searching";
 import * as s from "../state";
+import * as rows from "../rows";
+import * as sorting from "../sorting";
 import * as tagging from "../tagging";
 import { ListRow, Marked, type GridSection, type ListCell } from "../ui";
 import { shownSize } from "../sizes";
@@ -50,8 +52,8 @@ function headText(name: string, at: number, up: boolean, several: boolean): stri
 function headCell(label: HeadKey, key?: SortKey): ListCell {
   const name = t(label);
   if (key === undefined) return { text: name };
-  const onClick = (event: MouseEvent): void => (event.shiftKey ? s.thenSort(key) : s.setSort(key));
-  const order = s.order.value;
+  const onClick = (event: MouseEvent): void => (event.shiftKey ? sorting.thenSort(key) : sorting.setSort(key));
+  const order = sorting.order.value;
   const at = ord.place(order, key);
   if (!at) return { text: name, onClick };
   return {
@@ -181,7 +183,7 @@ function folderCells(d: DirNode): ListCell[] {
  * as board 15 draws it.
  */
 export function DetailsRow({ item, selected, editing, cut = false, gone = false }: CellProps): JSX.Element {
-  const r = typeof item === "number" ? s.row(item) : undefined;
+  const r = typeof item === "number" ? rows.row(item) : undefined;
   if (typeof item === "number" && !r) {
     return <ListRow columns={columns()} selected={selected} muted cells={["", "", "", "", "", "", ...blanks()]} />;
   }

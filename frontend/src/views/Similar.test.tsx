@@ -26,9 +26,9 @@ const found: Similar = {
 async function started(answer: Similar = found) {
   const app = await startedApp();
   app.fake.lookalikes.similar = () => answer;
-  await vi.waitFor(() => expect(app.s.info.value).not.toBeNull());
+  await vi.waitFor(() => expect(app.boot.info.value).not.toBeNull());
   const tabs = await import("../tabs");
-  tabs.start(app.s.info.value);
+  tabs.start(app.boot.info.value);
   const { WindowStrip } = await import("./WindowStrip");
   const { Similar } = await import("./Similar");
   render(
@@ -77,7 +77,7 @@ describe("the tab", () => {
     app.fake.lookalikes.similarFails = rejection("unavailable", "no_embedder");
     ask(app.tabs);
     await screen.findByText(/Find similar needs the image similarity model/);
-    expect(app.s.problem.value).toBeNull();
+    expect(app.problem.problem.value).toBeNull();
   });
 });
 

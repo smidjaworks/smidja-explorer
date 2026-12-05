@@ -5,6 +5,7 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import { live } from "./live";
 
 /** The roles in the order the backlog lists them and the pill picks one: the descriptions and their vectors after the tags (board 85). */
 export const ROLES = [
@@ -112,3 +113,6 @@ export function start(): void {
   api.onDescribeProgress((p) => took(p));
   void load();
 }
+
+// Kept up to date with Go (live.ts).
+live("modelwork", { listen: start, readAgain: () => void load() });

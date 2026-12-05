@@ -242,10 +242,6 @@ function tabSpies(data: DescribeData, changed: (files: number[]) => void) {
 
 /** The pure helpers of api/descriptions.ts, as they are. */
 export const descriptionsConstants = {
-  SHOWS: descriptionsApi.SHOWS,
-  DESCRIPTION_SORTS: descriptionsApi.DESCRIPTION_SORTS,
-  MODEL_BY_YOU: descriptionsApi.MODEL_BY_YOU,
-  REASON_ASK_UNKNOWN: descriptionsApi.REASON_ASK_UNKNOWN,
   scopeOf: descriptionsApi.scopeOf,
   descriptionPageOf: (p: { rows: DescriptionRow[] | null; total: number }) => ({ rows: p.rows ?? [], total: p.total }),
 };
@@ -265,18 +261,10 @@ const STATES: readonly DescriptionState[] = [
 
 /** The constants and pure helpers of the descriptions, as api/describe.ts has them. */
 export const describeConstants = {
-  DESCRIPTION_STATES: STATES,
   descriptionOf: (d: DescriptionDTO): Description => ({
     ...d,
     fields: d.fields ?? [],
     state: STATES.find((s) => s === d.state) ?? "none",
     earlier: { ...d.earlier, fields: d.earlier.fields ?? [] },
   }),
-  REASON_NO_DESCRIPTION_MODEL: "no_description_model",
-  REASON_NOT_LOOPBACK: "not_loopback",
-  REASON_SERVER_ADDRESS: "server_address",
-  REASON_SERVER_DOWN: "server_down",
-  REASON_SERVER_STARTS: "server_starts",
-  REASON_ENDED_TWICE: "ended_twice",
-  REASON_NO_PROGRAM: "no_program",
 };

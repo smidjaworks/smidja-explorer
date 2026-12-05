@@ -12,7 +12,7 @@ import { activeIn } from "./modelrows";
 import * as models from "./models";
 import { say } from "./notice";
 import * as resume from "./resumenow";
-import * as s from "./state";
+import * as problem from "./problem";
 
 /** The role of the description model. */
 export const CAPTIONER = "captioner:image";
@@ -42,7 +42,7 @@ async function plan(scope: api.DescribeScope): Promise<void> {
     if (asking.value?.scope === scope) asking.value = { scope, plan: got };
   } catch (err: unknown) {
     asking.value = null;
-    s.complain(err);
+    problem.complain(err);
   }
 }
 
@@ -101,7 +101,7 @@ async function send(scope: api.DescribeScope, planned: api.DescribePlan | null):
     say({ kind: "asked", count: got.queued, already: got.already || (planned?.described ?? 0), name: got.name });
     void readAsks();
   } catch (err: unknown) {
-    s.complain(err);
+    problem.complain(err);
   }
 }
 
@@ -115,7 +115,7 @@ export async function readAsks(): Promise<void> {
   try {
     asks.value = await api.describeAsks();
   } catch (err: unknown) {
-    s.complain(err);
+    problem.complain(err);
   }
 }
 
@@ -129,16 +129,16 @@ export async function readLibrary(): Promise<void> {
   try {
     library.value = await api.describeLibrary();
   } catch (err: unknown) {
-    s.complain(err);
+    problem.complain(err);
   }
 }
 
 /** Turns describing the whole library on or off. */
 export async function setLibrary(on: boolean): Promise<void> {
-  if (await s.attempt(() => api.setDescribeLibrary(on))) await readLibrary();
+  if (await problem.attempt(() => api.setDescribeLibrary(on))) await readLibrary();
 }
 
 /** Cancel, or Stop on a folder kept open: what is described stays, the rest leaves the line. */
 export async function cancelAsk(id: number): Promise<void> {
-  if (await s.attempt(() => api.cancelAsk(id))) await readAsks();
+  if (await problem.attempt(() => api.cancelAsk(id))) await readAsks();
 }

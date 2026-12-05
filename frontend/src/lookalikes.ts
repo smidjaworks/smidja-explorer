@@ -20,8 +20,11 @@ import { menuState } from "./menus";
 import { pagedGroups } from "./pagedgroups";
 import type { Point } from "./ui";
 import * as sel from "./selection";
-import * as s from "./state";
+import * as problem from "./problem";
+import * as rows from "./rows";
 import * as tagging from "./tagging";
+import { screen } from "./tabs";
+import { live } from "./live";
 
 /** How many groups "Show 20 more" adds, and how many are read first. */
 export const PAGE = 20;
@@ -235,7 +238,7 @@ function readFiles(id: number): Promise<void> {
     },
     (err) => {
       put([]);
-      if (api.toApiError(err).reason !== api.REASON_LOOKALIKE_GROUP) s.complain(err);
+      if (api.toApiError(err).reason !== api.REASON_LOOKALIKE_GROUP) problem.complain(err);
     },
   );
 }
@@ -280,7 +283,7 @@ export function setOrder(next: api.LookalikeOrder): Promise<void> {
 
 /** Moves the likeness a step, then says what came of it once the groups are read. */
 async function move(call: () => Promise<number>, tighter: boolean): Promise<void> {
-  if (!(await s.attempt(async () => (tau.value = await call())))) return;
+  if (!(await problem.attempt(async () => (tau.value = await call())))) return;
   await load();
   say({ kind: "lookalikes", tighter, tau: tau.value, groups: total.value, files: filesInGroups.value });
 }
@@ -352,10 +355,10 @@ export async function tagAll(): Promise<boolean> {
   const list = taken.value;
   const ids = (everyFile.value ?? []).map((f) => f.id);
   if (list.length === 0 || ids.length === 0) return false;
-  const done = await s.attempt(async () => {
+  const done = await problem.attempt(async () => {
     await api.addTags(ids, await tagIds(list));
     taken.value = [];
-    s.reread(ids);
+    rows.reread(ids);
   });
   // A new name made before a refusal is a tag now: the vocabulary is read either way.
   await tagging.readVocabulary();
@@ -448,3 +451,9 @@ export function listen(): void {
   listening = true;
   api.onLookalikesChanged(changed);
 }
+
+// The look-alike groups' tab (board 11): it reads when it comes on screen and lets go when another does.
+screen("lookalikes", { shown: () => void open(), hidden: hide });
+
+// Kept up to date with Go (live.ts).
+live("lookalikes", { listen, readAgain: changed });
