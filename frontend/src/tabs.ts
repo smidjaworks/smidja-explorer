@@ -23,6 +23,8 @@ import * as set from "./settings";
 import * as similar from "./similar";
 import * as sources from "./sources";
 import * as s from "./state";
+import * as tabstate from "./tabstate";
+import type { TabState } from "./tabstate";
 import * as tagman from "./tagmanager";
 import * as tagmatch from "./tagmatch";
 import * as undo from "./undo";
@@ -60,7 +62,7 @@ export interface KeptTab {
 export interface Tab extends KeptTab {
   id: number;
   /** Its state while it is hidden; null for a tab not shown yet, which opens `path`. */
-  state: s.TabState | null;
+  state: TabState | null;
 }
 
 /** The record stored in the settings. */
@@ -189,7 +191,7 @@ function insert(t: Tab): void {
 /** The active tab keeps its part of the state before another is shown. */
 function stash(): void {
   tabs.value = tabs.value.map((t) =>
-    t.id === active.value && t.kind === "folder" ? { ...described(t), state: s.save() } : t,
+    t.id === active.value && t.kind === "folder" ? { ...described(t), state: tabstate.save() } : t,
   );
 }
 
@@ -209,10 +211,10 @@ function show(t: Tab): Promise<void> {
   else lookalikes.hide();
   if (t.kind !== "folder") return Promise.resolve();
   if (t.state) {
-    s.load(t.state);
+    tabstate.load(t.state);
     return Promise.resolve();
   }
-  s.load(s.blank());
+  tabstate.load(tabstate.blank());
   if (t.path) return s.openNearest(t.path);
   s.openStart();
   return Promise.resolve();
