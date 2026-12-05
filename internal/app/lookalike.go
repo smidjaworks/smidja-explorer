@@ -78,10 +78,9 @@ const lookalikeSettle = time.Minute
 // NewLookalikes keeps the groups of the core's vectors. UseLookalikes
 // has it say when they changed (lookalike.changed).
 func NewLookalikes(core *Core) *Lookalikes {
-	return &Lookalikes{
-		core: core, Settle: lookalikeSettle, jobLoop: newLoop(),
-		changed: changeEvent{name: api.EvLookalikesChanged},
-	}
+	l := &Lookalikes{core: core, Settle: lookalikeSettle, changed: changeEvent{name: api.EvLookalikesChanged}}
+	l.jobLoop = newLoop(api.JobLookalike, l.loop)
+	return l
 }
 
 // UseLookalikes hands the core the job, held by the core's governor as
@@ -91,7 +90,7 @@ func NewLookalikes(core *Core) *Lookalikes {
 func (k *Core) UseLookalikes(l *Lookalikes) {
 	k.Lookalikes = l
 	l.changed.emit = k.emit
-	k.useJob(api.JobLookalike, &l.jobParts, true)
+	k.Runner.Add(l)
 	if k.Describe != nil {
 		k.Describe.embedded.add(func([]c.FileID) { l.Kick() })
 	}
@@ -100,10 +99,11 @@ func (k *Core) UseLookalikes(l *Lookalikes) {
 	}
 }
 
-// Start brings the groups up to date once, then again after each kick
-// once the vectors have settled.
-func (l *Lookalikes) Start() { l.start(l.loop) }
-
+// loop brings the groups up to date once, then again after each kick
+// once the vectors have settled. It is the job's own, not passes or
+// polls: the first pass needs no kick, a held pass is skipped, not waited
+// for and retried, and after a kick it waits until Settle passes without
+// another.
 func (l *Lookalikes) loop(ctx context.Context) {
 	for {
 		if turn(ctx, l.Held) {

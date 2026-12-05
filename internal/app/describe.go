@@ -128,12 +128,13 @@ type Describe struct {
 // NewDescribe runs the models of roles over lib's files, storing
 // embeddings in vectors.
 func NewDescribe(lib c.Library, vectors c.VectorStore, roles func() *models.Registry, files c.Files) *Describe {
-	return &Describe{
+	d := &Describe{
 		lib: lib, vectors: vectors, files: files, roles: roles, extract: imageExtractor{files: files},
-		exts:    probedExts(),
-		jobLoop: newLoop(), sent: throttle{every: progressEvery},
+		exts: probedExts(), sent: throttle{every: progressEvery},
 		caught: map[string]bool{}, done: map[string]int{}, waits: map[string]string{},
 	}
+	d.jobLoop = newLoop(api.JobDescribe, d.loop)
+	return d
 }
 
 // running are the roles whose models the job runs over images: every role
@@ -186,9 +187,6 @@ func (d *Describe) UseGovernor(g c.Governor) {
 	})
 }
 
-// Start starts the loop.
-func (d *Describe) Start() { d.start(d.loop) }
-
 // Kick says that roles, files or conditions may have changed: every
 // model's filler looks again.
 func (d *Describe) Kick() {
@@ -216,6 +214,11 @@ func (d *Describe) endTurn() {
 	}
 }
 
+// loop is the scheduler's own, not passes or polls: a turn takes the next
+// jobs of every model in a role and runs them by model, a hold ends it
+// between two batches with its own wait, and a turn that found none
+// drains (the hook, the switches, the asks) before it waits for a kick or
+// describePoll.
 func (d *Describe) loop(ctx context.Context) {
 	for ctx.Err() == nil {
 		if err := d.recheckConditions(ctx, d.running()); err != nil && ctx.Err() == nil {

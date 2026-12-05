@@ -67,31 +67,26 @@ func (k *Core) tabFolders(ctx context.Context) []string {
 // in the background, until Stop. The zero value is not usable; call
 // NewPruner.
 type Pruner struct {
-	core  *Core
-	first time.Duration
-	every time.Duration
-	runs  periodic
+	core *Core
+	// periodic is the schedule, with first and every: a pass under way
+	// stops between two parts.
+	periodic
 }
 
 func NewPruner(core *Core) *Pruner {
-	return &Pruner{core: core, first: pruneFirst, every: pruneEvery}
+	p := &Pruner{core: core}
+	p.periodic = newPeriodic(api.JobPrune, pruneFirst, pruneEvery, p.run)
+	return p
 }
 
-// Start begins the schedule, once.
+// Start begins the schedule, once, and says when the first pass is.
 func (p *Pruner) Start() {
 	nextIn(p.line(), p.first)
-	p.runs.Start(p.first, p.every, nil, p.run)
+	p.periodic.Start()
 }
 
 // line is the line of the clearing out of deleted files' records.
 func (p *Pruner) line() *JobLine { return p.core.Jobs.Line(api.JobPrune, "") }
-
-// Stop ends the schedule: a pass under way stops between two parts, and
-// Stop waits for it. Start does nothing after it.
-func (p *Pruner) Stop() { p.runs.Stop() }
-
-// Halt ends a pass running without waiting for it; Stop waits.
-func (p *Pruner) Halt() { p.runs.Halt() }
 
 // run prunes once and says what went.
 func (p *Pruner) run(ctx context.Context) {

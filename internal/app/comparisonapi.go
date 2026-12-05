@@ -19,7 +19,7 @@ const ComparisonFile = "tagger-comparison.json"
 func (k *Core) UseComparison() {
 	cmp := NewComparison(k.Lib, k.Models, k.mergeRules, k.DataDir, k.Files)
 	cmp.extract = imageExtractor{files: k.Files, standIns: k.standIns()}
-	k.useJob(api.JobCompare, &cmp.jobParts, false)
+	k.Runner.Add(ownerRuns{kind: api.JobCompare, life: &cmp.life, parts: &cmp.jobParts})
 	cmp.UseEmit(k.emit)
 	if k.Governor != nil {
 		cmp.Governor = k.Governor

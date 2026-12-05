@@ -101,15 +101,10 @@ type Backlog struct {
 }
 
 func NewBacklog(lib c.Library, thumbs *Thumbs, ready func() bool) *Backlog {
-	return &Backlog{
-		lib: lib, thumbs: thumbs, ready: ready, places: backlogPlaces, Fault: WriteFault,
-		jobLoop: newLoop(),
-	}
+	b := &Backlog{lib: lib, thumbs: thumbs, ready: ready, places: backlogPlaces, Fault: WriteFault}
+	b.jobLoop = newLoop(api.JobThumbnail, b.loop)
+	return b
 }
-
-// Start starts the loop. What an earlier run left running was put back
-// when library.db was opened (contracts.JobQueue.ResetRunning).
-func (b *Backlog) Start() { b.start(b.loop) }
 
 // Hold holds the backlog for the governor's reason, or lets it go on when
 // reason is empty. The owner's pause stays as it is either way.
@@ -191,6 +186,11 @@ func (b *Backlog) Pause(on bool) {
 	}
 }
 
+// loop is the backlog's own, not passes or polls: a pass is a batch of
+// jobs taken from the queue, and between two it waits for its turn (the
+// pause, the hold, the worker), not for a kick or a time alone. What an
+// earlier run left running was put back when library.db was opened
+// (contracts.JobQueue.ResetRunning).
 func (b *Backlog) loop(ctx context.Context) {
 	for b.waitTurn(ctx) {
 		batch, err := b.lib.Take(ctx, thumbJobs, backlogBatch)

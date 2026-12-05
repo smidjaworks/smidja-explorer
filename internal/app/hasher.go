@@ -62,7 +62,9 @@ type Hasher struct {
 }
 
 func NewHasher(lib c.Library, files c.Files) *Hasher {
-	return &Hasher{lib: lib, files: files, limit: preHashLimit, jobLoop: newLoop()}
+	h := &Hasher{lib: lib, files: files, limit: preHashLimit}
+	h.jobLoop = newLoop(api.JobHash, h.loop)
+	return h
 }
 
 // UseHasher has the files the probe never reads hashed in the background:
@@ -74,7 +76,7 @@ func (k *Core) UseHasher(h *Hasher) {
 	if k.Thumbs != nil {
 		h.skip = probedExts()
 	}
-	k.useJob(api.JobHash, &h.jobParts, false)
+	k.Runner.Add(h)
 	h.Hashed = k.probed
 	k.Scans.OnFound(func(context.Context, string, []c.DirID) { h.Kick() })
 }
@@ -92,7 +94,7 @@ func probedExts() []string {
 // Start hashes what the library lacks, then waits for more.
 func (h *Hasher) Start() {
 	h.Kick()
-	h.start(h.loop)
+	h.jobLoop.Start()
 }
 
 func (h *Hasher) loop(ctx context.Context) {

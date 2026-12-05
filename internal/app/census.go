@@ -5,6 +5,7 @@ import (
 	"log"
 	"sync"
 
+	"reflib/internal/api"
 	"reflib/internal/merge"
 	"reflib/internal/models"
 
@@ -71,12 +72,10 @@ type Census struct {
 }
 
 func NewCensus(lib c.Library, roles func() *models.Registry) *Census {
-	return &Census{lib: lib, roles: roles, jobLoop: newLoop()}
+	s := &Census{lib: lib, roles: roles}
+	s.jobLoop = newLoop(api.JobCensus, s.loop)
+	return s
 }
-
-// Start runs the census when the taggers changed since the last one, then
-// each time it is due.
-func (s *Census) Start() { s.start(s.loop) }
 
 // Tagged counts files a tagger wrote evidence for; every censusEvery the
 // census runs again.

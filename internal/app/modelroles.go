@@ -201,7 +201,8 @@ func (k *Core) UseModels(roles *ModelRoles, d *Describe, census *Census) {
 func (k *Core) wireDescribe(d *Describe) {
 	d.Emit = k.emit
 	d.Described = func(files []c.FileID) { k.Described.Add(conv.Plain(files)...) }
-	k.useHold(api.JobDescribe, &d.Held, false) // the governor is read apart, for its reason
+	k.Runner.Add(d)
+	d.Held = k.Runner.Hold(api.JobDescribe, false, d.Held) // the governor is read apart, for its reason
 	d.Jobs = k.Jobs
 	k.Jobs.Models = d.Lines
 	d.loadDescribeAll(context.Background())
@@ -218,7 +219,7 @@ func (k *Core) wireDescribe(d *Describe) {
 
 // wireCensus gives the census its hold, its line and what it tells.
 func (k *Core) wireCensus(census *Census) {
-	k.useJob(api.JobCensus, &census.jobParts, false)
+	k.Runner.Add(census)
 	if census.Counted == nil {
 		census.Counted = func() { k.Counts.SendReview(context.Background()) }
 	}
@@ -273,7 +274,7 @@ func (k *Core) heavyOr(held func() bool) func() bool {
 // the files the scheduler embeds. Call it after UseModels.
 func (k *Core) UseClassifier(cl *Classifier) {
 	k.Classifier = cl
-	k.useJob(api.JobClassify, &cl.jobParts, true)
+	k.Runner.Add(cl)
 	roles := k.Models
 	cl.Model = func() (ClassifierModel, bool) {
 		reg := roles.Registry()
@@ -300,7 +301,7 @@ func (k *Core) UseClassifier(cl *Classifier) {
 // text model reads their descriptions. Call it after UseModels.
 func (k *Core) UseCaptionMatch(m *CaptionMatch) {
 	k.CaptionMatch = m
-	k.useJob(api.JobCaptionMatch, &m.jobParts, true)
+	k.Runner.Add(m)
 	roles := k.Models
 	m.Model = func() (CaptionModel, bool) {
 		reg := roles.Registry()

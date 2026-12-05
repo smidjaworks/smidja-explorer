@@ -79,6 +79,13 @@ func (g *Integrity) Start() {
 	})
 }
 
+// Kind names the job (Job): the library check's line of the Queue.
+func (*Integrity) Kind() string { return api.JobCheck }
+
+// Kick does nothing: the background check runs once, a while after the
+// start, and the owner starts any other.
+func (*Integrity) Kick() {}
+
 // Stop ends a check that runs and waits for it.
 func (g *Integrity) Stop() { g.life.Stop() }
 

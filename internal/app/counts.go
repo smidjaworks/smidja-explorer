@@ -75,7 +75,8 @@ type Counts struct {
 // NewCounts makes the service over the library and has the library tell it
 // of every write.
 func NewCounts(lib c.Library) *Counts {
-	k := &Counts{lib: lib, clock: wallClock{}, jobLoop: newLoop(), stopped: make(chan struct{})}
+	k := &Counts{lib: lib, clock: wallClock{}, stopped: make(chan struct{})}
+	k.jobLoop = newLoop(jobCounts, k.loop)
 	k.hold(lib)
 	lib.OnChange(k.told)
 	return k
@@ -122,7 +123,7 @@ func (k *Counts) wantAll(hidden bool) {
 
 // run starts the loop, once, and wakes it.
 func (k *Counts) run() {
-	k.once.Do(func() { k.start(k.loop) })
+	k.jobLoop.Start()
 	k.Kick()
 }
 

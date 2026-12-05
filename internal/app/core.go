@@ -88,6 +88,9 @@ type Core struct {
 	// Jobs is every line of the Queue (board 6): each job reports to its
 	// line, and the board sends them with jobs.progress.
 	Jobs *JobBoard
+	// Runner is the one handler of the background jobs: each registers
+	// with it, and it starts, kicks and stops them (jobrunner.go).
+	Runner *JobRunner
 	// Work is the files each process has in hand and has processed in
 	// this run (board 95).
 	Work *WorkLog
@@ -241,11 +244,52 @@ func (k *Core) changeFolder(change func(f *DataFolder) error) error {
 	return nil
 }
 
-// Stop cancels the core's own background work and waits for it. Call it
+// Stop cancels the core's own background work and waits for it: the
+// counts and what the owner started on the core (StopCore). Call it
 // before the backlog and the databases stop.
-func (k *Core) Stop() {
-	k.Counts.Stop()
-	k.life.Stop()
+func (k *Core) Stop() { k.Runner.Stop(StopCore, nil) }
+
+// holds are the backlog and the governor that hold the jobs now, nil for
+// none: the runner asks at each look, so neither has to be made first.
+func (k *Core) holds() (*Backlog, c.Governor) {
+	var g c.Governor // nil, not a nil *Governor, when there is none
+	if k.Governor != nil {
+		g = k.Governor
+	}
+	return k.Backlog, g
+}
+
+// UseGovernor hands the core the governor, which holds the background
+// work as the settings say, and has the runner run its looks.
+func (k *Core) UseGovernor(g *Governor) {
+	k.Governor = g
+	k.Runner.Add(g)
+}
+
+// UseIntegrity hands the core the health of library.db and has the runner
+// run its check, on its line of the Queue.
+func (k *Core) UseIntegrity(g *Integrity) {
+	k.Integrity = g
+	g.Problems = k.Problems
+	g.Line = k.Jobs.Line(api.JobCheck, "")
+	k.Runner.Add(g)
+}
+
+// UseSweeps has the runner run the clearing out of the records of files
+// deleted and of folders long not opened.
+func (k *Core) UseSweeps() {
+	k.Runner.Add(NewPruner(k))
+	k.Runner.Add(NewPurger(k))
+}
+
+// UseVectorRepair has the runner run the repair of vectors.db, and of
+// textvectors.db when there is one (nil for none), at the start (ADR
+// 0047 §17).
+func (k *Core) UseVectorRepair(vectors, texts *VectorRepair) {
+	k.Runner.Add(vectors)
+	if texts != nil {
+		k.Runner.Add(texts.ForTexts())
+	}
 }
 
 func NewCore(lib c.Library, plat c.Platform, files c.Files) *Core {
@@ -259,6 +303,9 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files) *Core {
 		Work: NewWorkLog(lib), Counts: NewCounts(lib), Sent: NewSentList(lib, nil),
 	}
 	k.Counts.hidden = k.showsHidden
+	k.Runner = newJobRunner(k.Jobs, k.holds)
+	k.Runner.Add(k.Counts)
+	k.Runner.Add(ownerRuns{kind: jobOwnerRuns, life: &k.life})
 	scans.Line = k.Jobs.Line(api.JobScan, "")
 	k.Walks = newWalks(scan, k.walkSkips)
 	return k
@@ -298,6 +345,7 @@ func (k *Core) UseEvents(emit Emit) {
 // UseBacklog hands the backlog what the scans find and the emitter.
 func (k *Core) UseBacklog(b *Backlog) {
 	k.Backlog = b
+	k.Runner.Add(b)
 	b.Emit = k.emit
 	b.Problems = k.Problems
 	b.Line = k.Jobs.Line(api.JobThumbnail, "")
