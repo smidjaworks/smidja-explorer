@@ -15,6 +15,7 @@ const face = (number: number, over: Partial<FileFace> = {}): FileFace => ({
   counts: true,
   read: true,
   failed: false,
+  taken: 0,
   suggested: 0,
   suggestedScore: 0,
   answers: [],
@@ -95,6 +96,28 @@ describe("the faces part", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     await vi.waitFor(() => expect(api.setFace).toHaveBeenCalledWith(260, jun, face(2).box, "yes"));
     await vi.waitFor(() => expect(screen.getAllByText("You said so")).toHaveLength(2));
+  });
+
+  it("shows a face the picture's tag takes as the person, not as a suggestion, and Confirm makes it the owner's answer", async () => {
+    const { api, fake, f, v, mira } = await opened(ready([]));
+    fake.faces.files.set(260, ready([face(1, { taken: mira, suggested: mira, suggestedScore: 0.9 }), face(2)]));
+    f.read(260);
+    expect(await screen.findByText("Mira Hoshi")).toBeTruthy();
+    expect(screen.getByText("By the picture's tag")).toBeTruthy();
+    expect(screen.queryByText("Mira Hoshi?")).toBeNull();
+    expect(screen.queryByText("You said so")).toBeNull();
+    v.measured({ width: 800, height: 600 });
+    fireEvent.click(screen.getByRole("switch", { name: "Show on the picture" }));
+    const layer = await screen.findByRole("group", { name: "Faces on the picture" });
+    const box = within(layer).getByRole("button", { name: "Mira Hoshi, by the picture's tag" });
+    expect(box.className).toContain("ap-facebox--yours");
+    expect(box.textContent).toBe("Mira Hoshi");
+    fireEvent.click(box);
+    const menu = await screen.findByRole("menu", { name: "This face" });
+    expect(within(menu).getByRole("menuitem", { name: "Not Mira Hoshi" })).toBeTruthy();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Yes, Mira Hoshi" }));
+    await vi.waitFor(() => expect(api.setFace).toHaveBeenCalledWith(260, mira, face(1).box, "yes"));
+    expect(await screen.findByText("You said so")).toBeTruthy();
   });
 
   it("draws the boxes with the switch or the key, and a box opens the face's menu", async () => {

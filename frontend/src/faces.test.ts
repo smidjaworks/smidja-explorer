@@ -15,6 +15,7 @@ const face = (number: number, over: Partial<FileFace> = {}): FileFace => ({
   counts: true,
   read: true,
   failed: false,
+  taken: 0,
   suggested: 0,
   suggestedScore: 0,
   answers: [],
@@ -47,6 +48,19 @@ describe("who a face is", () => {
     expect(f.whoIs({ ...face(1), failed: true })).toEqual({ look: "unread" });
     const no = { tag: 9, answer: "no" as const, box: face(1).box };
     expect(f.whoIs(face(1, { answers: [no], suggested: 9, suggestedScore: 0.84 }))).toEqual({ look: "none" });
+  });
+
+  it("is the person the picture's tag takes the face for, after the owner's answer and before a suggestion", async () => {
+    await freshApi();
+    const f = await import("./faces");
+    expect(f.whoIs(face(1, { taken: 7 }))).toEqual({ look: "taken", tag: 7 });
+    expect(f.whoIs(face(1, { taken: 7, suggested: 7, suggestedScore: 0.9 }))).toEqual({ look: "taken", tag: 7 });
+    expect(f.whoIs(face(1, { taken: 7, suggested: 9, suggestedScore: 0.9 }))).toEqual({ look: "taken", tag: 7 });
+    const yes = { tag: 9, answer: "yes" as const, box: face(1).box };
+    expect(f.whoIs(face(1, { answers: [yes], taken: 7 }))).toEqual({ look: "yours", tag: 9 });
+    const no = { tag: 7, answer: "no" as const, box: face(1).box };
+    expect(f.whoIs(face(1, { answers: [no], taken: 7 }))).toEqual({ look: "none" });
+    expect(f.whoIs(face(1, { counts: false, taken: 7 }))).toEqual({ look: "unread" });
   });
 
   it("offers the persons recognised by face, by name", async () => {

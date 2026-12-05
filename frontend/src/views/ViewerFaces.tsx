@@ -98,10 +98,10 @@ function Found({ id, row, read }: FoundProps): JSX.Element {
   );
 }
 
-/** A row's button: Confirm says yes to the suggestion; Change and This is… open the field. */
+/** A row's button: Confirm says yes to the suggestion, or to the person the picture's tag takes the face for; Change and This is… open the field. */
 function pressed(id: number, face: faces.FileFace): void {
   const who = faces.whoIs(face);
-  if (who.look === "suggested") void faces.say(id, face, who.tag, "yes");
+  if (who.look === "suggested" || who.look === "taken") void faces.say(id, face, who.tag, "yes");
   else faces.startNaming(face.number);
 }
 
