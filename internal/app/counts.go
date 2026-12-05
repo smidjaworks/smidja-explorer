@@ -304,7 +304,7 @@ func (k *Counts) TagUses(ctx context.Context, hidden bool) (map[c.TagID]int, err
 
 // sendEvent sends one counts.changed with the next revision.
 func (k *Counts) sendEvent(ev api.CountsChanged) {
-	k.events.send(k.emit, api.EvCountsChanged, func(rev api.Rev) (any, bool) {
+	k.events.Send(k.emit, api.EvCountsChanged, func(rev api.Rev) (any, bool) {
 		ev.Rev = rev
 		return ev, true
 	})

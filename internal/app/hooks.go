@@ -16,16 +16,16 @@ type hooks[A any] struct {
 	fns []func(A)
 }
 
-// add has f told from the next call on.
-func (h *hooks[A]) add(f func(A)) {
+// Add has f told from the next call on.
+func (h *hooks[A]) Add(f func(A)) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.fns = append(h.fns, f)
 }
 
-// call tells every function added so far, outside the lock: one may add
+// Call tells every function added so far, outside the lock: one may add
 // another.
-func (h *hooks[A]) call(a A) {
+func (h *hooks[A]) Call(a A) {
 	h.mu.Lock()
 	fns := h.fns
 	h.mu.Unlock()

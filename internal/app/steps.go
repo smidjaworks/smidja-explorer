@@ -19,14 +19,14 @@ import (
 // changeEvent is an event that only says something changed, numbered so
 // the UI keeps the newest (ADR 0019).
 type changeEvent struct {
-	name string
-	emit Emit
+	Name string
+	Emit Emit
 	revs sequence
 }
 
-// send says it changed.
-func (e *changeEvent) send() {
-	e.revs.send(e.emit, e.name, func(rev api.Rev) (any, bool) { return rev, true })
+// Send says it changed.
+func (e *changeEvent) Send() {
+	e.revs.Send(e.Emit, e.Name, func(rev api.Rev) (any, bool) { return rev, true })
 }
 
 // stepOf is a step's info: its action, how many files it touches, and the
@@ -72,7 +72,7 @@ func asStep[T any](ctx context.Context, k *Core, info c.StepInfo, do func(step c
 		return none, storeError(err, errNotBuilt())
 	}
 	v, err := do(step)
-	k.undo.send()
+	k.undo.Send()
 	return v, err
 }
 
@@ -122,7 +122,7 @@ func (k *Core) fileStep(ctx context.Context, info c.StepInfo, changes []c.PathCh
 	} else {
 		k.markStep(ctx, step)
 	}
-	k.undo.send()
+	k.undo.Send()
 	return step
 }
 
@@ -137,5 +137,5 @@ func (k *Core) notUndoable(ctx context.Context, info c.StepInfo, reason string) 
 	if _, err := k.Lib.NewStep(context.WithoutCancel(ctx), info); err != nil {
 		log.Printf("undo: the line of %s was not kept: %v", info.Action, err)
 	}
-	k.undo.send()
+	k.undo.Send()
 }

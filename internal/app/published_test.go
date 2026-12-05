@@ -55,18 +55,18 @@ func TestAOneRunEndsWithItsGroup(t *testing.T) {
 func TestAPublishedStatesRevisionsIncrease(t *testing.T) {
 	var p published[api.Exchange, *api.Exchange]
 	var sent []api.Exchange
-	p.use(api.EvExchange, func(name string, data any) {
+	p.Use(api.EvExchange, func(name string, data any) {
 		if x, ok := data.(api.Exchange); ok && name == api.EvExchange {
 			sent = append(sent, x)
 		}
 	}, time.Hour)
-	p.change(true, func(x *api.Exchange) { x.Done = 1 })
-	p.change(false, func(x *api.Exchange) { x.Done = 2 }) // held back
-	p.change(true, func(x *api.Exchange) { x.Done = 3 })
+	p.Change(true, func(x *api.Exchange) { x.Done = 1 })
+	p.Change(false, func(x *api.Exchange) { x.Done = 2 }) // held back
+	p.Change(true, func(x *api.Exchange) { x.Done = 3 })
 	if len(sent) != 2 || sent[0].Rev.Rev != 1 || sent[1].Rev.Rev != 2 || sent[1].Done != 3 {
 		t.Fatalf("sent %+v", sent)
 	}
-	if now := p.snapshot(); now.Rev.Rev != 2 || now.Done != 3 {
+	if now := p.Snapshot(); now.Rev.Rev != 2 || now.Done != 3 {
 		t.Errorf("read %+v", now)
 	}
 }

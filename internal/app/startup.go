@@ -71,7 +71,7 @@ func (s *StartupService) move(folder DataFolder) {
 	from, to := folder.Path, folder.MoveTo
 	log.Printf("data folder: moving from %s to %s", from, to)
 	next := DataFolder{Default: folder.Default, Path: to, KeptCopy: from, Moved: true}
-	if err := CopyDataFolder(context.Background(), from, to, s.progress.set); err != nil {
+	if err := CopyDataFolder(context.Background(), from, to, s.progress.Set); err != nil {
 		log.Printf("data folder: not moved: %v", err)
 		next = DataFolder{Default: folder.Default, Path: from, KeptCopy: folder.KeptCopy, MoveFailed: MoveReason(err)}
 	} else {
@@ -88,7 +88,7 @@ func (s *StartupService) move(folder DataFolder) {
 
 // MoveProgress says how far moving the data folder is.
 func (s *StartupService) MoveProgress() api.MoveProgress {
-	return s.progress.get()
+	return s.progress.Get()
 }
 
 // Problem says what stopped the start.

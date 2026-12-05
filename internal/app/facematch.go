@@ -124,7 +124,7 @@ func (k *Core) useFaceMatch(cl *Classifier) {
 	k.FaceMatch = NewFaceMatch(k.Lib, k.Vectors)
 	k.FaceMatch.Models = k.faceModels
 	cl.Faces = k.FaceMatch
-	k.facesRead.add(func(files []c.FileID) {
+	k.facesRead.Add(func(files []c.FileID) {
 		if err := k.FaceMatch.Read(context.Background(), files); err != nil {
 			log.Print("the match by face, after faces were read: ", err)
 		}

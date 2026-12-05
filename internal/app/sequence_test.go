@@ -79,17 +79,17 @@ func TestASequenceSendsInTheOrderOfItsRevisions(t *testing.T) {
 	var wg sync.WaitGroup
 	for range 50 {
 		wg.Go(func() {
-			s.send(emit, "x", func(rev api.Rev) (any, bool) { return rev, true })
+			s.Send(emit, "x", func(rev api.Rev) (any, bool) { return rev, true })
 		})
 	}
 	wg.Wait()
-	s.send(emit, "x", func(api.Rev) (any, bool) { return nil, false }) // sends nothing, uses no revision
+	s.Send(emit, "x", func(api.Rev) (any, bool) { return nil, false }) // sends nothing, uses no revision
 	for i, rev := range got {
 		if rev != int64(i+1) {
 			t.Fatalf("event %d has revision %d: %v", i, rev, got)
 		}
 	}
-	if len(got) != 50 || s.last().Rev != 50 {
-		t.Errorf("%d events, last revision %d; want 50 and 50", len(got), s.last().Rev)
+	if len(got) != 50 || s.Last().Rev != 50 {
+		t.Errorf("%d events, last revision %d; want 50 and 50", len(got), s.Last().Rev)
 	}
 }

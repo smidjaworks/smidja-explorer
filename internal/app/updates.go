@@ -153,7 +153,7 @@ func (u *Updates) Status() api.UpdateStatus {
 	if u == nil {
 		return api.UpdateStatus{Every: api.UpdateWhenAsked, Holds: []string{}}
 	}
-	return u.status(u.revs.last())
+	return u.status(u.revs.Last())
 }
 
 // status is Status with its revision.
@@ -175,7 +175,7 @@ func (u *Updates) status(rev api.Rev) api.UpdateStatus {
 
 // changed sends the status to the UI.
 func (u *Updates) changed() {
-	u.revs.send(u.cfg.Emit, api.EvUpdatesChanged, func(rev api.Rev) (any, bool) { return u.status(rev), true })
+	u.revs.Send(u.cfg.Emit, api.EvUpdatesChanged, func(rev api.Rev) (any, bool) { return u.status(rev), true })
 }
 
 // Check asks for the newest release. asked says the owner pressed Check

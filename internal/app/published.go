@@ -16,22 +16,22 @@ type guarded[T any] struct {
 	v  T
 }
 
-// get is the value now.
-func (g *guarded[T]) get() T {
+// Get is the value now.
+func (g *guarded[T]) Get() T {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	return g.v
 }
 
-// set replaces the value.
-func (g *guarded[T]) set(v T) {
+// Set replaces the value.
+func (g *guarded[T]) Set(v T) {
 	g.mu.Lock()
 	g.v = v
 	g.mu.Unlock()
 }
 
-// update changes the value under the lock and returns it as changed.
-func (g *guarded[T]) update(change func(v *T)) T {
+// Update changes the value under the lock and returns it as changed.
+func (g *guarded[T]) Update(change func(v *T)) T {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	change(&g.v)
@@ -54,38 +54,38 @@ type published[T any, P interface {
 	sent throttle
 }
 
-// use has the state sent as the event name through emit, at most every
+// Use has the state sent as the event name through emit, at most every
 // every unless forced.
-func (p *published[T, P]) use(name string, emit Emit, every time.Duration) {
-	p.name, p.emit, p.sent.every = name, emit, every
+func (p *published[T, P]) Use(name string, emit Emit, every time.Duration) {
+	p.name, p.emit, p.sent.Every = name, emit, every
 }
 
-// change edits the state and sends it, at most every sent.every unless
+// Change edits the state and sends it, at most every sent.every unless
 // now; it returns the state as changed.
-func (p *published[T, P]) change(now bool, edit func(v *T)) T {
-	v := p.update(edit)
-	p.send(now)
+func (p *published[T, P]) Change(now bool, edit func(v *T)) T {
+	v := p.Update(edit)
+	p.Send(now)
 	return v
 }
 
-// send sends the state now, with the next revision, at most every
+// Send sends the state now, with the next revision, at most every
 // sent.every unless now.
-func (p *published[T, P]) send(now bool) {
-	if p.emit == nil || !p.sent.due(now) {
+func (p *published[T, P]) Send(now bool) {
+	if p.emit == nil || !p.sent.Due(now) {
 		return
 	}
-	p.revs.send(p.emit, p.name, func(rev api.Rev) (any, bool) {
-		v := p.get()
+	p.revs.Send(p.emit, p.name, func(rev api.Rev) (any, bool) {
+		v := p.Get()
 		P(&v).SetRev(rev)
 		return v, true
 	})
 }
 
-// snapshot is the state with the revision of the last event sent, read
+// Snapshot is the state with the revision of the last event sent, read
 // before it: the state is then at least as new as that event's.
-func (p *published[T, P]) snapshot() T {
-	rev := p.revs.last()
-	v := p.get()
+func (p *published[T, P]) Snapshot() T {
+	rev := p.revs.Last()
+	v := p.Get()
 	P(&v).SetRev(rev)
 	return v
 }
@@ -122,11 +122,11 @@ func (r *runState[T, P]) start(base context.Context, life *group, s runStart[T])
 	if !ok {
 		return false
 	}
-	v := r.update(s.reset)
+	v := r.Update(s.reset)
 	if s.begun != nil {
 		s.begun(v)
 	}
-	r.send(true)
+	r.Send(true)
 	if !r.run.in(ctx, life, func(ctx context.Context) { s.ended(s.work(ctx), ctx.Err() != nil) }) {
 		s.ended(errAppStopping, true)
 	}

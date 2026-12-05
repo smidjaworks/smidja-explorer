@@ -116,7 +116,7 @@ func (h *IDHub) gather(ids []int64) {
 // sequence's lock: events leave in the order of their revisions.
 func (h *IDHub) flush() {
 	defer h.pending.Done()
-	h.revs.send(h.emit, h.name, func(rev api.Rev) (any, bool) {
+	h.revs.Send(h.emit, h.name, func(rev api.Rev) (any, bool) {
 		h.mu.Lock()
 		defer h.mu.Unlock()
 		event := api.IDsChanged{Rev: rev, IDs: h.ids, Reset: h.reset}

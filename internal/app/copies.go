@@ -284,7 +284,7 @@ func (u *Copies) set(change func()) {
 
 // changed sends library.copies.
 func (u *Copies) changed() {
-	u.revs.send(u.Emit, api.EvLibraryCopies, func(rev api.Rev) (any, bool) {
+	u.revs.Send(u.Emit, api.EvLibraryCopies, func(rev api.Rev) (any, bool) {
 		st, err := u.status(context.Background(), rev)
 		if err != nil {
 			log.Printf("library copy: %v", err)
@@ -295,7 +295,7 @@ func (u *Copies) changed() {
 
 // Status is the copies as the settings show them.
 func (u *Copies) Status(ctx context.Context) (api.LibraryCopies, error) {
-	return u.status(ctx, u.revs.last())
+	return u.status(ctx, u.revs.Last())
 }
 
 // status is Status with its revision.

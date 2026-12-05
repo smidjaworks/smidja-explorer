@@ -60,7 +60,7 @@ func (k *Core) UseFileLog(lg *audit.Log, reads func(audit.ReadLevel), emit Emit)
 	k.fileLog = &fileLog{log: lg, reads: reads, emit: emit}
 	f := k.fileLog
 	lg.OnState(func(writable bool) {
-		f.revs.send(emit, api.EvFileLog, func(rev api.Rev) (any, bool) {
+		f.revs.Send(emit, api.EvFileLog, func(rev api.Rev) (any, bool) {
 			return api.FileLogState{Rev: rev, Writable: writable}, true
 		})
 	})

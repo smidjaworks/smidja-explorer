@@ -145,12 +145,12 @@ func stopEnded(wg *sync.WaitGroup, w watching, then func()) {
 // much changed to name them.
 func (s *Scans) changed(listed []c.DirID, all bool) {
 	if len(listed) > 0 {
-		s.dirRevs.send(s.Emit, api.EvDirsChanged, func(rev api.Rev) (any, bool) {
+		s.dirRevs.Send(s.Emit, api.EvDirsChanged, func(rev api.Rev) (any, bool) {
 			return api.IDsChanged{Rev: rev, IDs: conv.Plain(listed)}, true
 		})
 	}
 	if all {
-		s.fileRevs.send(s.Emit, api.EvFilesChanged, func(rev api.Rev) (any, bool) {
+		s.fileRevs.Send(s.Emit, api.EvFilesChanged, func(rev api.Rev) (any, bool) {
 			return api.FilesChanged{Rev: rev, Added: []int64{}, Removed: []int64{}, Changed: []int64{}, Reset: true}, true
 		})
 	}

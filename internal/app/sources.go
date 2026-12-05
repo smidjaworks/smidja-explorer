@@ -209,7 +209,7 @@ func (s *Sources) pass(ctx context.Context) error {
 		err = s.labelLater(ctx)
 	}
 	if err == nil && (len(todo) > 0 || regrouped) {
-		s.changed.call(struct{}{})
+		s.changed.Call(struct{}{})
 	}
 	return err
 }
@@ -326,7 +326,7 @@ func (k *Core) UseSources(s *Sources) {
 	k.Sources = s
 	s.Files = k.sourceFiles
 	k.Runner.Add(s)
-	s.changed.add(func(struct{}) {
+	s.changed.Add(func(struct{}) {
 		k.SourcesChanged.Reset()
 		k.Runner.Kick(api.JobMerge) // the merge, if there is one, made before or after
 	})

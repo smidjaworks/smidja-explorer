@@ -256,20 +256,20 @@ func heavyHeld(held func() bool, g c.Governor) string {
 // every every, unless forced. The zero value is due at once; set last to
 // wait a whole every first. It is safe for concurrent use.
 type throttle struct {
-	every time.Duration
+	Every time.Duration
 	mu    sync.Mutex
-	last  time.Time
+	Last  time.Time
 }
 
-// due reports whether it is time, and if so starts the next wait.
-func (t *throttle) due(force bool) bool {
+// Due reports whether it is time, and if so starts the next wait.
+func (t *throttle) Due(force bool) bool {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	now := time.Now()
-	if !force && now.Sub(t.last) < t.every {
+	if !force && now.Sub(t.Last) < t.Every {
 		return false
 	}
-	t.last = now
+	t.Last = now
 	return true
 }
 
@@ -284,10 +284,10 @@ type sequence struct {
 	rev int64
 }
 
-// send makes the event with the next revision and sends it through emit.
-// build reports false to send nothing, and the revision is then not used.
+// Send makes the event with the next revision and sends it through emit.
+// build reports false to Send nothing, and the revision is then not used.
 // A nil emit sends nothing. build must not call last.
-func (s *sequence) send(emit Emit, name string, build func(rev api.Rev) (any, bool)) {
+func (s *sequence) Send(emit Emit, name string, build func(rev api.Rev) (any, bool)) {
 	if emit == nil {
 		return
 	}
@@ -301,9 +301,9 @@ func (s *sequence) send(emit Emit, name string, build func(rev api.Rev) (any, bo
 	emit(name, event)
 }
 
-// last is the revision of the last event sent: what a call that reads the
+// Last is the revision of the Last event sent: what a call that reads the
 // same state returns with it.
-func (s *sequence) last() api.Rev {
+func (s *sequence) Last() api.Rev {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return api.Rev{Rev: s.rev}

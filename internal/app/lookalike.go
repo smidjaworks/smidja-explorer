@@ -78,7 +78,7 @@ const lookalikeSettle = time.Minute
 // NewLookalikes keeps the groups of the core's vectors. UseLookalikes
 // has it say when they changed (lookalike.changed).
 func NewLookalikes(core *Core) *Lookalikes {
-	l := &Lookalikes{core: core, Settle: lookalikeSettle, changed: changeEvent{name: api.EvLookalikesChanged}}
+	l := &Lookalikes{core: core, Settle: lookalikeSettle, changed: changeEvent{Name: api.EvLookalikesChanged}}
 	l.jobLoop = newLoop(api.JobLookalike, l.loop)
 	return l
 }
@@ -89,10 +89,10 @@ func NewLookalikes(core *Core) *Lookalikes {
 // roles change, whichever is made first.
 func (k *Core) UseLookalikes(l *Lookalikes) {
 	k.Lookalikes = l
-	l.changed.emit = k.emit
+	l.changed.Emit = k.emit
 	k.Runner.Add(l)
-	k.embedded.add(func([]c.FileID) { l.Kick() })
-	k.rolesChanged.add(func(*models.Registry) { l.Kick() })
+	k.embedded.Add(func([]c.FileID) { l.Kick() })
+	k.rolesChanged.Add(func(*models.Registry) { l.Kick() })
 }
 
 // loop brings the groups up to date once, then again after each kick
@@ -295,7 +295,7 @@ func (l *Lookalikes) keep(ctx context.Context, model string, gr *lookalike.Group
 	}
 	l.made = &madeGroups{model: model, grouping: gr}
 	l.Line.Made(len(groups))
-	l.changed.send()
+	l.changed.Send()
 	return nil
 }
 

@@ -193,7 +193,7 @@ func (u *Cleanup) setRunning(on bool) {
 	u.mu.Lock()
 	u.running = on
 	u.mu.Unlock()
-	u.revs.send(u.Emit, api.EvThumbsCleanup, func(rev api.Rev) (any, bool) {
+	u.revs.Send(u.Emit, api.EvThumbsCleanup, func(rev api.Rev) (any, bool) {
 		st, err := u.status(context.Background(), rev)
 		if err != nil {
 			log.Printf("clean-up: %v", err)
@@ -204,7 +204,7 @@ func (u *Cleanup) setRunning(on bool) {
 
 // Status is whether a run is going on and what the last one did.
 func (u *Cleanup) Status(ctx context.Context) (api.ThumbCleanup, error) {
-	return u.status(ctx, u.revs.last())
+	return u.status(ctx, u.revs.Last())
 }
 
 // status is Status with its revision.
