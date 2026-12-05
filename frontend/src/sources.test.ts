@@ -65,8 +65,9 @@ describe("the sites", () => {
     const { api, fake, src } = await fresh(0);
     fake.libraryFolder(4);
     const s = await import("./state");
+    const filtering = await import("./filtering");
     await s.openDir(8);
-    s.toggleSiteFilter("pixiv");
+    filtering.toggleSiteFilter("pixiv");
     await vi.waitFor(() => expect(api.filesIn).toHaveBeenLastCalledWith(8, expect.objectContaining({ site: "pixiv" })));
     const real = api.openDir.getMockImplementation();
     if (!real) throw new Error("no fake");
@@ -77,7 +78,7 @@ describe("the sites", () => {
     };
     api.openDir.mockImplementation((id) => Object.assign(excluded(id), { cancel: () => undefined }));
     s.refresh();
-    await vi.waitFor(() => expect(s.filter.value.site).toBe(""));
+    await vi.waitFor(() => expect(filtering.filter.value.site).toBe(""));
     await vi.waitFor(() => expect(api.filesIn).toHaveBeenLastCalledWith(8, expect.objectContaining({ site: "" })));
     expect(src.applies()).toBe(false);
   });
@@ -97,12 +98,13 @@ describe("the batches, as they change", () => {
   it("keep the heading of a batch not listed while another one not listed is opened", async () => {
     const { src } = await fresh(20);
     await src.load();
-    const s = await import("./state");
+    await import("./state");
+    const filtering = await import("./filtering");
     const [a, b] = [batchOf({ id: 15 }), batchOf({ id: 16 })];
     src.open(a);
     expect(src.shown.value?.id).toBe(15);
     src.open(b); // as from another tab
-    s.showBatch(15); // back to the first tab's filter
+    filtering.showBatch(15); // back to the first tab's filter
     expect(src.shown.value?.id).toBe(15);
   });
 
@@ -131,9 +133,10 @@ describe("sources.changed", () => {
     const { api, fake, src } = await fresh(20);
     fake.libraryFolder(4);
     const s = await import("./state");
+    const filtering = await import("./filtering");
     await s.openDir(8);
     await src.load();
-    s.toggleSiteFilter("pixiv");
+    filtering.toggleSiteFilter("pixiv");
     await vi.waitFor(() => expect(api.filesIn).toHaveBeenLastCalledWith(8, expect.objectContaining({ site: "pixiv" })));
     const before = api.filesIn.mock.calls.length;
     await src.changed();
@@ -142,10 +145,10 @@ describe("sources.changed", () => {
     const gone = fake.sources.batches[15];
     if (!gone) throw new Error("no batch");
     src.open(gone);
-    await vi.waitFor(() => expect(s.filter.value.batch).toBe(gone.id));
+    await vi.waitFor(() => expect(filtering.filter.value.batch).toBe(gone.id));
     fake.sources.batches = fake.sources.batches.filter((b) => b.id !== gone.id);
     await src.changed();
-    await vi.waitFor(() => expect(s.filter.value.batch).toBe(0));
+    await vi.waitFor(() => expect(filtering.filter.value.batch).toBe(0));
   });
 
   it("reads a batch shown but not listed again", async () => {

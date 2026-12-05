@@ -6,6 +6,7 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import * as lines from "./queuelines";
+import { screen } from "./tabs";
 
 /** A section of the Queue's one page, in its order. */
 export type Section =
@@ -112,3 +113,6 @@ export function reset(): void {
   wanted.value = null;
   opened.value = new Set();
 }
+
+// The queue's tab (board 110): it opens at a section.
+screen("queue", { aim: goTo });

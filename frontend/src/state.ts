@@ -1,30 +1,40 @@
-// What the browser holds, and the actions that change it. Components read
-// the signals and call the actions. Every way into a folder (the tree, the
-// breadcrumbs, a folder tile, the address field, back and forward) ends in
-// `show`, the one place that opens a folder.
+// The browser's folder: which one is open, the list of its files, and the
+// ways to another. Components read the signals and call the actions. Every
+// way into a folder (the tree, the breadcrumbs, a folder tile, the address
+// field, back and forward) ends in `show`, the one place that opens a folder.
 //
-// The signals hold the active tab (ADR 0022). A tab that is left keeps its
-// part of them as a TabState (`save`), and gets it back when it is shown
-// again (`load`), read again from the disk; tabs.ts keeps the tabs.
+// The signals hold the active tab (ADR 0022); tabstate.ts keeps a tab's part
+// of them while another is shown, and tabs.ts keeps the tabs.
 //
-// Beside this module: treeState.ts holds the folder tree, actions.ts what is
-// done with the selection, viewer.ts the viewer, settings.ts the settings and
-// deleting.ts the question before a delete. Only these call the API.
+// Beside this module, each with its own signals: boot.ts (what is read once
+// at the start), problem.ts (the window's errors), rows.ts (the rows of the
+// list), sorting.ts and filtering.ts (how the folder is listed; they ask for
+// a new list through relisting.ts, which this module answers), viewmode.ts
+// (how it is drawn and where it stands), shellcalls.ts (what Windows is asked
+// to do with a file). treeState.ts holds the folder tree, actions.ts what is
+// done with the selection. Any module of src/ may call Go, through ./api; a
+// view calls none.
 
-import { applyTheme, asTheme } from "./theme";
 import { batch, computed, signal } from "@preact/signals";
 import * as api from "./api";
+import * as boot from "./boot";
+import { roots, startDir } from "./boot";
 import * as flt from "./filter";
+import { changeFilter, filter } from "./filtering";
 import * as hist from "./history";
 import * as ord from "./order";
-import { forgetFailedPictures, mayYetAnimate, picturesReady } from "./picture";
+import { failure, problem } from "./problem";
+import { listedBy } from "./relisting";
+import * as rows from "./rows";
 import * as scope from "./scope";
 import * as sel from "./selection";
+import * as sorting from "./sorting";
+import { order, type Sorted } from "./sorting";
 import * as tree from "./treeState";
+import * as viewmode from "./viewmode";
 import * as walking from "./walking";
 import { WAIT_SLOW_MS } from "./ui/wait";
-
-export type ViewMode = "grid" | "cards" | "list" | "details";
+import { live } from "./live";
 
 /** One stop in the history: a folder, and how far down it was scrolled when it was left. */
 export interface Visit {
@@ -43,7 +53,8 @@ export interface Shown {
 type Arrival = "visit" | "back" | "forward" | "sorted" | "refreshed";
 type Opener = () => Promise<api.Location> | api.Stoppable<api.Location>;
 
-interface Request {
+/** One ask for a folder: how to open it, and how it arrives. A tab keeps the one under way and the one that failed. */
+export interface Request {
   open: Opener;
   arrival: Arrival;
   /** What the folder is shown with in place of its own filter and order: a saved view (board 40). */
@@ -52,29 +63,12 @@ interface Request {
   wants?: (status: api.ListingStatus) => boolean;
 }
 
-export const info = signal<api.BootInfo | null>(null);
-export const worker = signal<api.WorkerState | null>(null);
-export const places = signal<api.Roots | null>(null);
-
 /** The open folder; null until the first one has been read. */
 export const location = signal<api.Location | null>(null);
 /** Every file of the open folder, in order. Rows come as they scroll into view. */
 export const ids = signal<number[]>([]);
 /** The date each file is grouped by (board 30), by ID: its date under the first key when that is a date; empty otherwise. */
 export const times = signal<ReadonlyMap<number, number>>(new Map());
-/** Goes up whenever the list is replaced, even by an equal one: the rows held for the old one are gone. */
-export const generation = signal(0);
-/** Goes up whenever rows arrive, so the list draws again. */
-export const rowsVersion = signal(0);
-/** The keys the open folder is listed in, each with its direction (ADR 0035). */
-export const order = signal<readonly api.SortBy[]>(ord.fallback);
-/** The open folder has an order of its own; otherwise it follows the default order. */
-export const ownOrder = signal(false);
-/** What the open folder is narrowed to. The text is for that folder alone; the kind stays. */
-export const filter = signal<flt.Filter>(flt.none);
-/** Goes up when the keys ask for the name filter, so its field takes them. */
-export const filterFocus = signal(0);
-
 /** What the list on screen searched for (ADR 0045): Go's answer, the text sent, and the listing, to count it over the library. */
 export interface Searched {
   search: api.SearchState;
@@ -105,38 +99,16 @@ export const loading = signal(false);
 export const listed = signal<number | null>(null);
 /** The files a long first listing found so far are on screen while it goes on (board 8). */
 export const filling = signal(false);
-/** The last error. The view turns it into text, so the text follows the language. */
-export const problem = signal<api.ApiError | null>(null);
-/** The folder asked for could not be shown: it is gone or cannot be read. Drawn in place of its files. */
-export const failure = signal<api.ApiError | null>(null);
 export const history = signal<hist.History<Visit>>(hist.empty());
-/** How the open folder is drawn. Each folder keeps its own for the session. */
-export const view = signal<ViewMode>("grid");
 /** The tab shows the files of the open folder with everything below it, where that is offered. */
 export const expanded = signal(false);
 /** What is selected in the open folder, as positions among its entries (entries.ts). */
 export const selection = signal<sel.Selection>(sel.none);
-/** Where the list on screen starts, in px from its top: 0, or where it was left when coming back. */
-export const startTop = signal(0);
-
 /** A read slower than this shows the loading state; a faster one would only flicker: the wait-slow token (board 110). */
 export const SLOW_MS = WAIT_SLOW_MS;
-/** The list follows the typed name this long after the last key. */
-export const FILTER_MS = 200;
-
 /** The reasons that mean "this folder cannot be shown", as opposed to something else going wrong. */
 const FOLDER_REASONS: readonly string[] = ["folder_missing", "folder_unreadable", "read_failed", "folder_unknown"];
 
-/** The rows fetched, least recently wanted first; past ROWS_KEPT the oldest go, and come again when wanted. */
-const rowCache = new Map<number, api.FileRow>();
-// The rows held before a change on disk: shown until each is fetched again, so nothing blinks.
-let staleRows = new Map<number, api.FileRow>();
-const asked = new Set<number>();
-/** How many rows are held at most: many screens of a big folder, far fewer than its files. */
-export const ROWS_KEPT = 5000;
-const views = new Map<number, ViewMode>(); // the view each folder was last given
-let lastView: ViewMode = "grid"; // a folder never seen takes the view chosen last
-let scrollTop = 0; // of the list on screen, as the grid reports it
 let opening = 0; // a newer open makes the answer of an older one unwanted
 let current: Opener | null = null; // opens the folder on screen again
 let pending: Request | null = null; // the open still under way, if any
@@ -147,7 +119,7 @@ let relisted = 0; // when the list last followed a walk, in ms
 let peeked = 0; // when the list last followed a long first listing, in ms
 let partly = 0; // the open (its number) whose folder is on screen from what its listing found so far
 let slow: ReturnType<typeof setTimeout> | undefined;
-let typing: ReturnType<typeof setTimeout> | undefined;
+let typing: ReturnType<typeof setTimeout> | undefined; // the list waiting for the typing to stop
 
 /**
  * The expanded view is offered on every folder. A library folder's folders
@@ -186,16 +158,6 @@ const shownDirs = computed<readonly api.DirNode[]>(() =>
 /** The open folder is shown with everything below it. */
 export const isExpanded = (): boolean => expands(location.value);
 
-/**
- * The row of a file, once it is here. Reading it subscribes to the arrival
- * of rows: a component that reads a signal is drawn again only for its own
- * signals and props, so one waiting for its row must listen for it itself.
- */
-export function row(id: number): api.FileRow | undefined {
-  void rowsVersion.value;
-  return rowCache.get(id) ?? staleRows.get(id);
-}
-
 /** The subfolders of the open folder that the filter shows. */
 export const dirs = (): readonly api.DirNode[] => shownDirs.value;
 
@@ -219,9 +181,6 @@ const listing = (
   scope: scope.scopeSent(f, placeOf(loc, expanded)),
   collection: f.collection,
 });
-
-/** "Your order" orders the list: a collection is listed in the owner's order. */
-export const yourOrder = (): boolean => filter.value.yourOrder && flt.listsCollection(filter.value);
 
 /** The listing of the open folder with the filter as it is: what the sidebar counts tags over. */
 export const currentListing = (): api.Listing => listing(filter.value, order.value, location.value);
@@ -254,85 +213,23 @@ function keepSearched(list: Listed): void {
     filter.value = { ...f, bestMatch: false };
 }
 
-/** How a folder is ordered: by its own order, or by the default one. */
-interface Sorted {
-  order: readonly api.SortBy[];
-  own: boolean;
-}
-
-/** The order every folder without one of its own follows, as the settings hold it. */
-export function defaultOrder(): readonly api.SortBy[] {
-  const kept = ord.valid(info.value?.settings?.defaultOrder);
-  return kept.length > 0 ? kept : ord.fallback;
-}
-
-/** The order a folder arrives in. */
-function orderOf(loc: api.Location): Sorted {
-  const own = ord.valid(loc.order);
-  return own.length > 0 ? { order: own, own: true } : { order: defaultOrder(), own: false };
-}
-
-/** The top of the tree: the standard folders, then the drives. */
-export function roots(): readonly api.DirNode[] {
-  const p = places.value;
-  return p ? [...(p.known ?? []), ...(p.drives ?? [])] : [];
-}
-
 /**
- * Starts reading. Once the boot information and the top of the tree are
- * there, `first` opens what is shown first: by default the start folder.
- * Returns the boot information once Boot has answered, null when it failed;
- * Go sends events only from Boot on (docs/wails.md).
+ * Starts the browser: it listens for the long listings and the walks, and
+ * reads what the app reads once (boot.ts). Once that is there, `first` opens
+ * what is shown first: by default the start folder. Returns the boot
+ * information once Boot has answered, null when it failed.
  */
-export function start(first: (boot: api.BootInfo | null) => void = () => openStart()): Promise<api.BootInfo | null> {
-  api.onWorkerState((next) => {
-    if (!worker.value || next.rev > worker.value.rev) worker.value = next;
-  });
+export function start(first: (info: api.BootInfo | null) => void = () => openStart()): Promise<api.BootInfo | null> {
   api.onListing(listingFound);
   walking.listen(walkFound);
-  const booted = api.boot().then(
-    (b) => {
-      info.value = b;
-      applyTheme(asTheme(b.settings.theme));
-      if (!worker.value || b.worker.rev > worker.value.rev) worker.value = b.worker;
-      return b;
-    },
-    (err: unknown) => {
-      complain(err);
-      return null;
-    },
-  );
-  api
-    .roots()
-    .then(async (r) => {
-      places.value = r;
-      first(await booted);
-    })
-    .catch(complain);
-  return booted;
+  return boot.start(first);
 }
-
-/** Reads the top of the tree again, after the library folders changed. */
-export async function reloadRoots(): Promise<void> {
-  places.value = await api.roots();
-}
-
-/** The start folder: the first standard folder (pictures), or the first drive. */
-export const startDir = (): api.DirNode | undefined => roots()[0];
 
 /** Opens the start folder, unless a folder is open or opening. */
 export function openStart(): void {
   const first = startDir();
   if (first && !location.value && !pending) void openDir(first.id);
 }
-
-/** Shows a failure as the window's problem, whatever its reason. */
-export function complain(err: unknown): void {
-  problem.value = api.toApiError(err);
-}
-
-/** Runs a call; a failure shows as the window's problem. Resolves to whether it worked. */
-export const attempt = (call: () => Promise<unknown>): Promise<boolean> => api.failInto(problem, call);
 
 /**
  * Shows why opening a folder failed: in place of the folder when it is why the folder cannot be shown, else as the
@@ -347,24 +244,11 @@ function reportOpen(err: unknown): void {
 
 /** The history after arriving, and where the list starts. */
 function arrive(dir: number, arrival: Arrival): void {
-  const left = hist.amend(history.value, (visit) => ({ ...visit, top: scrollTop }));
+  const left = hist.amend(history.value, (visit) => ({ ...visit, top: viewmode.scrolledTo() }));
   if (arrival === "back" || arrival === "forward") history.value = hist.step(left, arrival === "back" ? -1 : 1);
   else if (arrival === "visit" && hist.current(left)?.dir !== dir) history.value = hist.visit(left, { dir, top: 0 });
   else history.value = left;
-  startTop.value = arrival === "sorted" ? 0 : (hist.current(history.value)?.top ?? 0);
-  scrollTop = startTop.value;
-}
-
-/**
- * Lets go of the rows held for the list shown, and of what was asked for it.
- * `keep` are rows shown until they are fetched again; the pictures that
- * failed are forgotten with a list of their own.
- */
-function dropRows(keep: Map<number, api.FileRow> = new Map(), pictures = true): void {
-  staleRows = keep;
-  rowCache.clear();
-  asked.clear();
-  if (pictures) forgetFailedPictures();
+  viewmode.startAt(arrival === "sorted" ? 0 : (hist.current(history.value)?.top ?? 0));
 }
 
 /** The dates of a listing by ID; empty when it came without them. */
@@ -381,18 +265,17 @@ function timesOf(list: api.FileList): Map<number, number> {
 function replace(loc: api.Location, list: Listed, arrival: Arrival, sorted: Sorted, kept: flt.Filter): void {
   if (!stays(arrival)) filter.value = kept;
   keepSearched(list);
-  dropRows();
+  rows.forget();
   batch(() => {
     arrive(loc.dir.id, arrival);
     location.value = loc;
     ids.value = list.ids;
     times.value = timesOf(list);
-    order.value = sorted.order;
-    ownOrder.value = sorted.own;
+    sorting.put(sorted);
     selection.value = sel.none;
-    view.value = views.get(loc.dir.id) ?? lastView;
+    viewmode.enter(loc.dir.id);
     failure.value = null;
-    generation.value++;
+    rows.listReplaced();
   });
   tree.opened(loc, new Set(roots().map((d) => d.id)));
   followWalk(arrival !== "sorted");
@@ -446,7 +329,7 @@ async function showSoFar(dir: number): Promise<void> {
     const loc = await api.stored(dir);
     const first = partly !== mine;
     const kept = first ? flt.forAnotherFolder(loc.shows) : filter.value;
-    const sorted = first ? orderOf(loc) : { order: order.value, own: ownOrder.value };
+    const sorted = first ? sorting.arriving(loc) : sorting.shown();
     const list = await listFiles(loc, kept, sorted.order, false);
     if (mine !== opening || !pending) return;
     if (first) replace(loc, list, "visit", sorted, kept);
@@ -494,8 +377,8 @@ export function stopReading(): void {
 
 /** The order a folder is listed in: the one on screen while it stays, the one it is shown with, else its own. */
 function sortedFor(loc: api.Location, keep: boolean, shown: Shown | undefined): Sorted {
-  if (keep) return { order: order.value, own: ownOrder.value };
-  const own = orderOf(loc);
+  if (keep) return sorting.shown();
+  const own = sorting.arriving(loc);
   return shown && shown.order.length > 0 ? { order: shown.order, own: own.own } : own;
 }
 
@@ -648,9 +531,8 @@ function carryOver(next: api.Location, listed: Listed): void {
   const oldDirs = dirs().map((d) => d.id);
   const oldFiles = ids.value;
   const before = selection.value;
-  const still = new Set(list);
-  const held = [...staleRows, ...rowCache].filter(([id]) => still.has(id)); // rows of files that left go
-  dropRows(new Map(held), false);
+  rows.keepOnly(new Set(list)); // rows of files that left go
+  viewmode.follow(next.dir.id);
   batch(() => {
     location.value = next;
     ids.value = list;
@@ -670,73 +552,6 @@ function resort(): void {
   if (again) void show(again);
 }
 
-/** The open folder is listed in this order from now on, and it is stored with the folder (ADR 0035). */
-export function pickOrder(next: readonly api.SortBy[]): void {
-  const dir = location.value?.dir.id;
-  const inCollection = flt.listsCollection(filter.value);
-  batch(() => {
-    order.value = next;
-    if (!inCollection) ownOrder.value = true;
-    if (filter.value.bestMatch || filter.value.yourOrder)
-      filter.value = { ...filter.value, bestMatch: false, yourOrder: false };
-  });
-  if (inCollection) collectionOrders.set(filter.value.collection, { yourOrder: false, order: next });
-  else if (dir !== undefined) api.setOrder(dir, next).catch(complain);
-  resort();
-}
-
-/** The order last picked in each collection this session: "Your order", or keys (ADR 0046 §2). */
-const collectionOrders = new Map<number, { yourOrder: boolean; order: readonly api.SortBy[] }>();
-
-/** "Your order" orders the collection listed again, and is kept for it. */
-export function setYourOrder(): void {
-  const f = filter.value;
-  if (!flt.listsCollection(f) || f.yourOrder) return;
-  collectionOrders.set(f.collection, { yourOrder: true, order: order.value });
-  changeFilter({ ...f, yourOrder: true, bestMatch: false });
-}
-
-/** Lists a collection in place of the open folder's files: in "Your order", or the order last picked in it. */
-export function showCollection(collection: number): void {
-  const kept = collectionOrders.get(collection);
-  batch(() => {
-    if (kept && !kept.yourOrder) order.value = kept.order;
-    selection.value = sel.none;
-    startTop.value = 0;
-  });
-  changeFilter(flt.ofCollection(filter.value, collection, kept?.yourOrder ?? true));
-}
-
-/** A quick key, or a click on a column: that key alone. Choosing the key that is already alone turns it round. */
-export const setSort = (key: api.SortKey): void => pickOrder(ord.only(order.value, key));
-
-/** A quick key while "Best match" orders a search: the folder's order again when it is that key alone; else that key alone, as setSort. */
-export function quickSort(key: api.SortKey): void {
-  if (filter.value.bestMatch && ord.single(order.value)?.key === key) setBestMatch(false);
-  else setSort(key);
-}
-
-/** Shift and a click on a column: the key goes after the others. */
-export const thenSort = (key: api.SortKey): void => pickOrder(ord.after(order.value, key));
-
-/** The open folder gives up its own order and follows the default again. */
-export function useDefaultOrder(): void {
-  const dir = location.value?.dir.id;
-  batch(() => {
-    order.value = defaultOrder();
-    ownOrder.value = false;
-  });
-  if (dir !== undefined) api.setOrder(dir, []).catch(complain);
-  resort();
-}
-
-/** The default order changed: the open folder follows it unless it has its own. */
-export function followDefault(): void {
-  if (ownOrder.value || ord.same(order.value, defaultOrder())) return;
-  order.value = defaultOrder();
-  resort();
-}
-
 /**
  * Lists the open folder again, from the top, without reading it from the
  * disk. A navigation under way wins, as with the sort.
@@ -747,69 +562,29 @@ function relist(): void {
   if (again) void show(again);
 }
 
-/** The typed part of a name. The folders follow at once, the files a moment after the last key. */
-export function setFilterText(text: string): void {
-  filter.value = { ...filter.value, text };
+/** Lists it again once the typing has stopped this long; a navigation that starts first lets the wait go. */
+function relistAfter(ms: number): void {
   clearTimeout(typing);
-  typing = setTimeout(relist, text === "" ? 0 : FILTER_MS);
+  typing = setTimeout(relist, ms);
 }
 
-/** The search field changed (ADR 0045): its text, its chips, its scope or "Best match". With `typed` the files follow a moment after the last key. */
-export function changeFilter(next: flt.Filter, typed = false): void {
-  filter.value = next;
+/** Lists it again now; a list waiting for the typing is let go. */
+function relistNow(): void {
   clearTimeout(typing);
-  if (typed) typing = setTimeout(relist, flt.searching(next) ? FILTER_MS : 0);
-  else relist();
-}
-
-/** Where the search looks, as the strip chooses it; it lists again only when it changes what is searched. */
-export function setScope(choice: scope.Scope): void {
-  if (filter.value.scope === choice) return;
-  changeFilter(scope.withScope(filter.value, choice));
-}
-
-/** Orders the search by best match, or by the folder's order again; never stored with the folder. */
-export function setBestMatch(on: boolean): void {
-  if (filter.value.bestMatch === on) return;
-  changeFilter({ ...filter.value, bestMatch: on });
-}
-
-/** Shows one kind of file, or every kind, and stores the choice with the folder (ADR 0020). */
-export function setFilterKind(kind: flt.KindFilter): void {
-  filter.value = { ...filter.value, kind };
-  relist();
-  const dir = location.value?.dir.id;
-  if (dir !== undefined) api.setShows(dir, flt.showsOf(kind)).catch(complain);
-}
-
-/** Shows only the files with this tag, as well as those of the filter already; or takes the tag out of it. With suggested, files with the tag suggested or Not sure come in too (board 53). */
-export function toggleTagFilter(tag: number, suggested = false): void {
-  filter.value = flt.toggleTag(filter.value, tag, suggested);
   relist();
 }
 
-/** A tag of the filter takes files with it suggested too, or confirmed only (the chip's menu, board 53). */
-export function setTagSuggested(tag: number, suggested: boolean): void {
-  if (flt.takesSuggested(filter.value, tag) === suggested) return;
-  filter.value = flt.withTagSuggested(filter.value, tag, suggested);
-  relist();
-}
+listedBy({ dir: () => location.value?.dir.id, relist: relistNow, relistAfter, resort });
 
-/** Shows only the files of this site, across the library, or takes it out of the filter (board 36). */
-export function toggleSiteFilter(site: string): void {
-  filter.value = flt.toggleSite(filter.value, site);
-  relist();
-}
-
-/** Shows only the files of this batch, across the library, or takes it out of the filter (board 36). */
-export function toggleBatchFilter(batch: number): void {
-  filter.value = flt.toggleBatch(filter.value, batch);
-  relist();
-}
-
-/** Shows the files of this batch, whatever the filter showed before by site or batch. */
-export function showBatch(batch: number): void {
-  if (filter.value.batch !== batch) toggleBatchFilter(batch);
+/** Lists a collection in place of the open folder's files: in "Your order", or the order last picked in it. */
+export function showCollection(collection: number): void {
+  let yours = true;
+  batch(() => {
+    yours = sorting.enterCollection(collection).yourOrder;
+    selection.value = sel.none;
+    viewmode.startTop.value = 0;
+  });
+  changeFilter(flt.ofCollection(filter.value, collection, yours));
 }
 
 /** Lists the open folder alone, or with everything below it; the tab keeps the choice as it goes to other folders. */
@@ -819,44 +594,9 @@ export function setExpanded(on: boolean): void {
   relist();
 }
 
-/** Shows everything the folder holds again. */
-export function clearFilter(): void {
-  filter.value = flt.none;
-  relist();
-}
-
 /** Puts the cursor into the address field, its text selected. */
 export function focusAddress(): void {
   addressFocus.value++;
-}
-
-/** Puts the cursor into the name filter. */
-export function focusFilter(): void {
-  filterFocus.value++;
-}
-
-/** The open folder is drawn this way from now on, and so is every folder not seen yet. */
-export function setView(mode: ViewMode): void {
-  const dir = location.value?.dir.id;
-  if (dir !== undefined) views.set(dir, mode);
-  lastView = mode;
-  // The same list drawn another way has other heights: the old scroll position means nothing in it.
-  batch(() => {
-    startTop.value = 0;
-    view.value = mode;
-  });
-}
-
-/** The grid tells how far down it is, so the place can be found again when coming back. */
-export function scrolled(top: number): void {
-  scrollTop = top;
-}
-
-/** A file's row changed: renamed (the row Go returned) or turned. It keeps its place until the folder is sorted again. */
-export function rowChanged(r: api.FileRow): void {
-  rowCache.set(r.id, r);
-  staleRows.delete(r.id);
-  rowsVersion.value++;
 }
 
 /**
@@ -889,97 +629,70 @@ export function removed(gone: readonly number[]): void {
 
 // ---- tabs ----
 
-/** A tab's part of the state, kept while another tab is shown. */
-export interface TabState {
+/** The folder's part of a tab's state, kept while another tab is shown (tabstate.ts). */
+export interface Place {
   location: api.Location | null;
   ids: number[];
   times: ReadonlyMap<number, number>;
-  order: readonly api.SortBy[];
-  ownOrder: boolean;
-  filter: flt.Filter;
   /** The tab shows folders with everything below them. */
   expanded: boolean;
   history: hist.History<Visit>;
   selection: sel.Selection;
-  /** How far down the list was scrolled. */
-  top: number;
-  failure: api.ApiError | null;
   failed: Request | null;
   /** The open that was under way when the tab was left; it runs again when the tab comes back. */
   resume: Request | null;
 }
 
-/** The state of a new tab: nothing open yet. */
-export function blank(): TabState {
-  return {
-    location: null,
-    ids: [],
-    times: new Map(),
-    order: defaultOrder(),
-    ownOrder: false,
-    filter: flt.none,
-    expanded: false,
-    history: hist.empty(),
-    selection: sel.none,
-    top: 0,
-    failure: null,
-    failed: null,
-    resume: null,
-  };
-}
+/** The place of a new tab: nothing open yet. */
+export const nowhere = (): Place => ({
+  location: null,
+  ids: [],
+  times: new Map(),
+  expanded: false,
+  history: hist.empty(),
+  selection: sel.none,
+  failed: null,
+  resume: null,
+});
 
-/** The active tab's part of the state, as it is now. */
-export function save(): TabState {
+/** The active tab's place, as it is now. */
+export function leave(): Place {
   return {
     location: location.value,
     ids: ids.value,
     times: times.value,
-    order: order.value,
-    ownOrder: ownOrder.value,
-    filter: filter.value,
     expanded: expanded.value,
-    history: hist.amend(history.value, (visit) => ({ ...visit, top: scrollTop })),
+    history: hist.amend(history.value, (visit) => ({ ...visit, top: viewmode.scrolledTo() })),
     selection: selection.value,
-    top: scrollTop,
-    failure: failure.value,
     failed,
     resume: pending,
   };
 }
 
-/** Puts a tab's state in place of the active one's, then reads its folder again: it may have changed while hidden. */
-export function load(t: TabState): void {
-  opening++; // an answer for the tab that was left is not wanted any more
+/** The tab on screen is left: an answer for it is not wanted any more, nor a list waiting for the typing. */
+export function halt(): void {
+  opening++;
   end();
   clearTimeout(typing);
-  dropRows();
-  batch(() => {
-    location.value = t.location;
-    ids.value = t.ids;
-    times.value = t.times;
-    order.value = t.order;
-    ownOrder.value = t.ownOrder;
-    filter.value = t.filter;
-    expanded.value = t.expanded;
-    history.value = t.history;
-    selection.value = t.selection;
-    startTop.value = t.top;
-    view.value = t.location ? (views.get(t.location.dir.id) ?? lastView) : lastView;
-    failure.value = t.failure;
-    problem.value = null;
-    generation.value++;
-  });
-  arrived(t);
+}
+
+/** Puts a tab's place on screen; with the other signals of the tab, in their batch. */
+export function comeBack(p: Place): void {
+  location.value = p.location;
+  ids.value = p.ids;
+  times.value = p.times;
+  expanded.value = p.expanded;
+  history.value = p.history;
+  selection.value = p.selection;
 }
 
 /** After a tab's state is back: its open runs again, or its folder is read again. */
-function arrived(t: TabState): void {
-  scrollTop = t.top;
-  failed = t.failed;
-  const loc = t.location;
+export function resume(p: Place): void {
+  failed = p.failed;
+  const loc = p.location;
   current = loc ? () => api.openDir(loc.dir.id) : null;
-  if (t.resume) {
-    void show(t.resume);
+  if (p.resume) {
+    void show(p.resume);
     return;
   }
   if (loc) {
@@ -989,101 +702,5 @@ function arrived(t: TabState): void {
   followWalk(true);
 }
 
-// What is done to files and folders. A failure shows as the problem; the
-// promise tells the caller whether it worked.
-
-function done(call: Promise<void>): Promise<boolean> {
-  return call.then(
-    () => true,
-    (err: unknown) => {
-      complain(err);
-      return false;
-    },
-  );
-}
-
-/** Opens a file with the program Windows has for its type. */
-export const openFile = (id: number): Promise<boolean> => done(api.openExternal(id));
-export const revealFile = (id: number): Promise<boolean> => done(api.reveal(id));
-export const revealDir = (dir: number): Promise<boolean> => done(api.revealDir(dir));
-/** Puts the paths on the clipboard, one per line. */
-export const copyPaths = (files: number[], folders: number[]): Promise<boolean> => done(api.copyPaths(files, folders));
-
-/** Reads the rows of these files again, held or asked for: something on them changed, such as their tags. */
-export function reread(changed: readonly number[]): void {
-  const held = changed.filter((id) => rowCache.has(id) || asked.has(id));
-  if (held.length === 0) return;
-  const mine = generation.value;
-  api
-    .rows(held)
-    .then((got) => {
-      if (mine !== generation.value) return;
-      for (const r of got) rowCache.set(r.id, r);
-      rowsVersion.value++;
-    })
-    .catch(complain);
-}
-
-/** Reads every row held or asked for again: too much changed on them to name. */
-export function rereadAll(): void {
-  reread([...rowCache.keys(), ...asked]);
-}
-
-/**
- * Thumbnails of these files were stored (thumbs.ready), all of them when too many to name. A tile that
- * fell back to the file's type loads its picture again; a file marked as failed for good reads its row
- * again, as after Retry all, and so does a GIF or WebP listed before it was read, which may now be
- * animated (board 150). Nothing else is drawn again.
- */
-export function thumbsReady(files: readonly number[], all: boolean): void {
-  if (all) {
-    forgetFailedPictures();
-    reread([...rowCache.values()].filter(staleOnceMade).map((r) => r.id));
-    return;
-  }
-  picturesReady(files);
-  reread(files.filter((id) => staleOnceMade(row(id))));
-}
-
-/** A row that a made thumbnail leaves behind: it says the thumbnail failed, or it may yet be animated. */
-const staleOnceMade = (r: api.FileRow | undefined): boolean =>
-  r !== undefined && (r.thumbFailed !== "" || mayYetAnimate(r));
-
-/** The rows wanted now become the newest held; past ROWS_KEPT, the least recently wanted go. */
-function keepRecent(wanted: readonly number[]): void {
-  for (const id of wanted) {
-    const r = rowCache.get(id);
-    if (r === undefined) continue;
-    rowCache.delete(id);
-    rowCache.set(id, r);
-  }
-  for (const id of rowCache.keys()) {
-    if (rowCache.size <= ROWS_KEPT) break;
-    rowCache.delete(id);
-    asked.delete(id);
-  }
-}
-
-/** Fetches the rows of these IDs that are not held yet. */
-export function need(wanted: readonly number[]): void {
-  keepRecent(wanted);
-  const missing = wanted.filter((id) => !rowCache.has(id) && !asked.has(id));
-  if (missing.length === 0) return;
-  for (const id of missing) asked.add(id);
-  // The guard is the list, not the navigation: a navigation that failed
-  // left the list, and the rows asked for it, in place.
-  const mine = generation.value;
-  api
-    .rows(missing)
-    .then((got) => {
-      if (mine !== generation.value) return;
-      for (const r of got) rowCache.set(r.id, r);
-      keepRecent([]);
-      rowsVersion.value++;
-    })
-    .catch((err: unknown) => {
-      if (mine !== generation.value) return;
-      for (const id of missing) asked.delete(id);
-      complain(err);
-    });
-}
+// Kept up to date with Go (live.ts).
+live("state", { readAgain: reloadShown });

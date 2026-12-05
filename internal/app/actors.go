@@ -14,13 +14,15 @@ import (
 
 // owner is the context of an owner's action from the UI: a new action by
 // by.
-func owner(by string) context.Context { return c.Acting(context.Background(), by, "") }
+func (k *Core) owner(by string) context.Context { return k.Run.Acting(context.Background(), by, "") }
 
 // browse is the context of what a screen reads: a new action of its own.
-func browse() context.Context { return owner(c.ByBrowse) }
+func (k *Core) browse() context.Context { return k.owner(c.ByBrowse) }
 
 // browsing is ctx, from the UI, naming a new action of a screen's reads.
-func browsing(ctx context.Context) context.Context { return c.Acting(ctx, c.ByBrowse, "") }
+func (k *Core) browsing(ctx context.Context) context.Context {
+	return k.Run.Acting(ctx, c.ByBrowse, "")
+}
 
 // sameActor is ctx naming the actor from names, for work that runs on a
 // context of its own (the core's life) on behalf of one action.

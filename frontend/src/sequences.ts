@@ -11,7 +11,10 @@ import { signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
 import { updateSettings } from "./settings";
-import * as s from "./state";
+import * as problem from "./problem";
+import * as boot from "./boot";
+import * as rows from "./rows";
+import { live } from "./live";
 
 /** The sequence of the file the viewer shows; null for none or until it is read. */
 export const shown = signal<api.Sequence | null>(null);
@@ -35,14 +38,14 @@ export function read(id: number | undefined): void {
     (seq) => {
       if (file === id) shown.value = seq;
     },
-    s.complain,
+    problem.complain,
   );
 }
 
 /** Files' steps changed (sequences.changed): their rows are read again, the viewer's sequence when it holds one of them, and the film's. */
 export function changed(files: readonly number[], all: boolean): void {
-  if (all) s.rereadAll();
-  else s.reread(files);
+  if (all) rows.rereadAll();
+  else rows.reread(files);
   const steps = shown.value?.steps.map((st) => st.row.id) ?? [];
   if (all || files.some((f) => f === file || steps.includes(f))) read(file);
   const filmed = film.value;
@@ -62,7 +65,7 @@ export function readFilm(id: number): void {
     (seq) => {
       if (film.value?.id === id) film.value = seq;
     },
-    s.complain,
+    problem.complain,
   );
 }
 
@@ -72,7 +75,7 @@ export async function filmOf(id: number): Promise<api.Sequence | null> {
   try {
     film.value = await api.sequenceById(id);
   } catch (err) {
-    s.complain(err);
+    problem.complain(err);
     film.value = null;
   }
   return film.value;
@@ -97,7 +100,7 @@ export function stepFrom(id: number, by: -1 | 1): number | undefined {
 // ---- the tile's badge (D5) ----
 
 /** Whether a suggested sequence's step shows on the tiles too. Off until the owner turns it on. */
-export const suggestedShown = (): boolean => s.info.value?.settings?.suggestedSequences ?? false;
+export const suggestedShown = (): boolean => boot.info.value?.settings?.suggestedSequences ?? false;
 
 /** Stores the switch; the tiles follow once the Go side has it. */
 export async function setSuggestedShown(on: boolean): Promise<void> {
@@ -118,7 +121,7 @@ async function change(call: () => Promise<unknown>): Promise<boolean> {
     await call();
     return true;
   } catch (err) {
-    s.complain(err);
+    problem.complain(err);
     return false;
   }
 }
@@ -192,7 +195,7 @@ export function askPick(id: number, name: string): void {
     },
     (err: unknown) => {
       picking.value = null;
-      s.complain(err);
+      problem.complain(err);
     },
   );
 }
@@ -216,3 +219,6 @@ export function confirmPick(): Promise<boolean> {
   picking.value = null;
   return now ? addTo(now.id, now.picked) : Promise.resolve(false);
 }
+
+// Kept up to date with Go (live.ts).
+live("sequences", { listen, readAgain: () => changed([], true) });

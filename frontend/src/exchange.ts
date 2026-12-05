@@ -8,8 +8,9 @@ import { signal } from "@preact/signals";
 import * as api from "./api";
 import { toApiError, type ApiError } from "./api";
 import { dismiss, say } from "./notice";
-import * as s from "./state";
+import * as problem from "./problem";
 import * as undo from "./undo";
+import { live } from "./live";
 
 /** Where a folder of the export is on this computer, or that it is left out. */
 export interface RootChoice {
@@ -104,15 +105,15 @@ export const firstChoices = (header: api.ExportHeader): RootChoice[] =>
 
 /** Reads the job Go has and the last export, listens for the job's changes, and offers the import the start-up window chose. */
 export function listen(): () => void {
-  void api.exchange().then(seed, s.complain);
+  void api.exchange().then(seed, problem.complain);
   void loadLast();
-  void api.pendingImport().then((path) => (path ? readImport(path) : undefined), s.complain);
+  void api.pendingImport().then((path) => (path ? readImport(path) : undefined), problem.complain);
   return api.onExchange(take);
 }
 
 /** Reads the job again after a missed event: an end missed is told as it would have been. */
 export function reread(): void {
-  void api.exchange().then(take, s.complain);
+  void api.exchange().then(take, problem.complain);
 }
 
 /** Reads when the library was last exported. */
@@ -120,7 +121,7 @@ export async function loadLast(): Promise<void> {
   try {
     last.value = await api.lastExport();
   } catch (err) {
-    s.complain(err);
+    problem.complain(err);
   }
 }
 
@@ -184,7 +185,7 @@ export async function beginExport(collection = 0): Promise<void> {
     const plan = await api.exportPlan(collection);
     dialog.value = { kind: "export", plan, collection, folder: plan.folder, name: plan.name, error: null };
   } catch (err) {
-    s.complain(err);
+    problem.complain(err);
   }
 }
 
@@ -196,7 +197,7 @@ function editExport(change: Partial<ExportDialog>): void {
 
 /** Asks for the folder the export goes into with the dialog of the system. */
 export async function chooseFolder(title: string): Promise<void> {
-  const folder = await api.pickFolder(title).catch((err: unknown) => (s.complain(err), ""));
+  const folder = await api.pickFolder(title).catch((err: unknown) => (problem.complain(err), ""));
   if (folder) editExport({ folder, error: null });
 }
 
@@ -218,7 +219,7 @@ export async function confirmExport(): Promise<void> {
 
 /** Asks for an export with the dialog of the system and reads it. */
 export async function beginImport(title: string, filter: string): Promise<void> {
-  const path = await api.pickExport(title, filter).catch((err: unknown) => (s.complain(err), ""));
+  const path = await api.pickExport(title, filter).catch((err: unknown) => (problem.complain(err), ""));
   if (path) await readImport(path);
 }
 
@@ -240,7 +241,7 @@ export async function readImport(path: string): Promise<void> {
       };
       return;
     }
-    s.complain(err);
+    problem.complain(err);
   }
 }
 
@@ -253,7 +254,7 @@ function editRoot(id: number, change: Partial<RootChoice>): void {
 
 /** Asks where a folder of the export is now. */
 export async function chooseRoot(id: number, title: string): Promise<void> {
-  const path = await api.pickFolder(title).catch((err: unknown) => (s.complain(err), ""));
+  const path = await api.pickFolder(title).catch((err: unknown) => (problem.complain(err), ""));
   if (path) editRoot(id, { path, leftOut: false });
 }
 
@@ -281,7 +282,7 @@ export const hide = (): void => void (shown.value = false);
 /** Opens the job's dialog again. */
 export const show = (): void => void (shown.value = true);
 /** Stops the job between two chunks. */
-export const stop = (): void => void api.stopExchange().catch(s.complain);
+export const stop = (): void => void api.stopExchange().catch(problem.complain);
 
 /** Lists the files the last import did not match. */
 export async function showNotFound(): Promise<void> {
@@ -290,7 +291,7 @@ export async function showNotFound(): Promise<void> {
     shown.value = false;
     dialog.value = { kind: "notFound", files };
   } catch (err) {
-    s.complain(err);
+    problem.complain(err);
   }
 }
 
@@ -301,14 +302,15 @@ export async function lookAgain(): Promise<void> {
     dialog.value = null;
     shown.value = true;
   } catch (err) {
-    s.complain(err);
+    problem.complain(err);
   }
 }
 
 /** Writes the list of the files not found where the owner picks. */
-export const saveList = (title: string, name: string): void => void api.saveUnmatched(title, name).catch(s.complain);
+export const saveList = (title: string, name: string): void =>
+  void api.saveUnmatched(title, name).catch(problem.complain);
 /** Shows the last export in Explorer. */
-export const reveal = (): void => void api.revealExport().catch(s.complain);
+export const reveal = (): void => void api.revealExport().catch(problem.complain);
 
 /** Lists the metadata files the last writing could not write. */
 export function showMetaFailures(result: api.MetadataResult): void {
@@ -322,6 +324,9 @@ export async function undoImport(step: number): Promise<void> {
   try {
     if (await undo.undoStep(step)) say({ kind: "importUndone" });
   } catch (err) {
-    s.complain(err);
+    problem.complain(err);
   }
 }
+
+// Kept up to date with Go (live.ts).
+live("exchange", { listen, readAgain: reread });

@@ -10,7 +10,7 @@
 import * as api from "./api";
 import { say } from "./notice";
 import * as review from "./review";
-import * as s from "./state";
+import * as problem from "./problem";
 import { kindOf } from "./kinds";
 import { pairOffer } from "./newname";
 import { normal, readVocabulary, vocabulary } from "./tagging";
@@ -38,7 +38,7 @@ interface Lowers {
 
 /** Runs a call that returns its write's sequence, lowers the counts by what it answered, then reads the screen and the counts again; a refusal shows as the problem. */
 async function settle(call: () => Promise<number>, lowers: Lowers): Promise<boolean> {
-  const done = await s.attempt(async () => {
+  const done = await problem.attempt(async () => {
     review.answered(await call(), lowers.kind, lowers.by, lowers.fromSites ?? 0);
   });
   await Promise.all([review.load(), review.recount()]);

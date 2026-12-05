@@ -29,6 +29,9 @@ type Core struct {
 	// Files is the owner's files (ADR 0050): in the app the audited one,
 	// in tests a fake.
 	Files c.Files
+	// Run is this run of the app: it gives the actions of the file log
+	// their IDs (ADR 0050 §1).
+	Run *c.Run
 	// StepLine writes the file log's line that closes an action with its
 	// undo step (ADR 0050 §3). main.go sets it; nil writes none.
 	StepLine func(ctx context.Context, step int64) error
@@ -321,13 +324,13 @@ func (k *Core) UseVectorRepair(vectors, texts *VectorRepair) {
 	}
 }
 
-func NewCore(lib c.Library, plat c.Platform, files c.Files) *Core {
+func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 	scan := &index.Scanner{Store: lib, Files: files}
-	scans := NewScans(scan, files)
+	scans := NewScans(scan, files, run)
 	problems := NewProblems()
 	scans.Problems = problems
 	k := &Core{
-		Lib: lib, Plat: plat, Files: files, Scan: scan, Scans: scans, Open: newOpenWatch(files, scan, scans),
+		Lib: lib, Plat: plat, Files: files, Run: run, Scan: scan, Scans: scans, Open: newOpenWatch(files, scan, scans),
 		Problems: problems, About: About{Started: time.Now()}, Jobs: NewJobBoard(lib),
 		Work: NewWorkLog(lib), Counts: NewCounts(lib), Sent: NewSentList(lib, nil),
 	}
@@ -336,7 +339,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files) *Core {
 	k.Runner.Add(k.Counts)
 	k.Runner.Add(ownerRuns{kind: jobOwnerRuns, life: &k.life})
 	scans.Line = k.Jobs.Line(api.JobScan, "")
-	k.Walks = newWalks(scan, k.walkSkips)
+	k.Walks = newWalks(scan, k.walkSkips, run)
 	return k
 }
 

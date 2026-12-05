@@ -12,6 +12,7 @@
 import * as api from "./api";
 import * as drag from "./dragging";
 import * as tagdrop from "./tagdrop";
+import { live } from "./live";
 
 /** The drag from Explorer under way: the files it carries, the element the pointer is over, and the last answer sent to Go. */
 interface Under {
@@ -124,3 +125,6 @@ export function reset(): void {
   now = null;
   tagdrop.fromExplorer(null);
 }
+
+// Kept up to date with Go (live.ts).
+live("filedrag", { listen });

@@ -30,12 +30,14 @@ type animSwept struct {
 	Done  bool  `json:"done"`
 }
 
-// AnimationFiles is what the sweep reads and writes in library.db.
-type AnimationFiles interface {
+// animSweepStores are the stores the sweep reads and writes: how far it
+// came, where the files are, and of the file index the two calls that are
+// the sweep's own.
+type animSweepStores interface {
+	c.FileLookup
 	c.SettingsStore
 	ProbedByExtension(ctx context.Context, exts []string, after c.FileID, limit int) ([]c.FileID, error)
 	SetDuration(ctx context.Context, id c.FileID, ms int64) error
-	Path(ctx context.Context, id c.FileID) (string, error)
 }
 
 // HeaderReader is the one worker method the sweep needs. The worker host
@@ -47,9 +49,11 @@ type HeaderReader interface {
 // AnimationSweep runs the sweep once, in the background. The zero value is
 // not usable; call NewAnimationSweep.
 type AnimationSweep struct {
-	lib    AnimationFiles
+	lib    animSweepStores
 	worker HeaderReader
 	files  c.Files
+	// appRun names the action of the sweep in the file log.
+	appRun *c.Run
 	held   func() bool
 
 	life    group
@@ -59,15 +63,17 @@ type AnimationSweep struct {
 // NewAnimationSweep sweeps lib through worker. Each path handed to the
 // worker is noted with files (ADR 0050). held says whether background work
 // is held; the sweep waits while it is. nil holds never.
-func NewAnimationSweep(lib AnimationFiles, worker HeaderReader, files c.Files, held func() bool) *AnimationSweep {
-	return &AnimationSweep{lib: lib, worker: worker, files: files, held: held}
+func NewAnimationSweep(
+	lib animSweepStores, worker HeaderReader, files c.Files, run *c.Run, held func() bool,
+) *AnimationSweep {
+	return &AnimationSweep{lib: lib, worker: worker, files: files, appRun: run, held: held}
 }
 
 // UseAnimationSweep has the runner run the sweep of the animations at the
 // start, held with the backlog. Call it after UseBacklog.
 func (k *Core) UseAnimationSweep(worker HeaderReader) {
 	held := k.Runner.Hold(jobAnimSweep, false, nil)
-	k.Runner.Add(NewAnimationSweep(k.Lib, worker, k.Files, held))
+	k.Runner.Add(NewAnimationSweep(k.Lib, worker, k.Files, k.Run, held))
 }
 
 // Kind names the job (Job).
@@ -83,7 +89,7 @@ func (s *AnimationSweep) Start() {
 		return
 	}
 	s.life.Go(func(ctx context.Context) {
-		if err := s.Run(c.Acting(ctx, c.ByThumbnail, "")); err != nil && ctx.Err() == nil {
+		if err := s.Run(s.appRun.Acting(ctx, c.ByThumbnail, "")); err != nil && ctx.Err() == nil {
 			log.Printf("the sweep of the animations: %v; it goes on at the next start", err)
 		}
 	})

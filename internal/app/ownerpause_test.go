@@ -20,10 +20,10 @@ import (
 // has at a start, with the stored pauses loaded.
 func startedOn(t *testing.T, lib c.Library) *Core {
 	t.Helper()
-	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake())
+	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
 	core.Thumbs = NewThumbs(thumbs.NewMemory(), &fakeMaker{}, lib, core.Files)
 	core.Governor = NewGovernor(platformtest.NewFake(), nil, nil)
-	backlog := NewBacklog(lib, core.Thumbs, func() bool { return true })
+	backlog := NewBacklog(lib, core.Thumbs, func() bool { return true }, aRun())
 	backlog.Heavy = core.Governor.Fill
 	core.UseBacklog(backlog)
 	must(t, core.LoadPauses(tctx))

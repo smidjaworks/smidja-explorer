@@ -266,7 +266,7 @@ func durationOf(t *testing.T, lib *memlib.Library, id c.FileID) int64 {
 func TestTheSweepSetsTheLengthOfTheAnimationsReadBefore(t *testing.T) {
 	lib, ids := animLib(t, "animated.gif", "animated.webp", "still.gif", "broken.gif", "photo.png", "animated-unread.gif")
 	headers := &fakeHeaders{}
-	sweep := NewAnimationSweep(lib, headers, platformtest.NewFake(), nil)
+	sweep := NewAnimationSweep(lib, headers, platformtest.NewFake(), aRun(), nil)
 	if err := sweep.Run(tctx); err != nil {
 		t.Fatal(err)
 	}
@@ -293,13 +293,13 @@ func TestTheSweepSetsTheLengthOfTheAnimationsReadBefore(t *testing.T) {
 func TestAStoppedSweepGoesOnWhereItWas(t *testing.T) {
 	lib, ids := animLib(t, "animated-1.gif", "animated-2.gif")
 	gone := &fakeHeaders{err: context.DeadlineExceeded}
-	if err := NewAnimationSweep(lib, gone, platformtest.NewFake(), nil).Run(tctx); err == nil {
+	if err := NewAnimationSweep(lib, gone, platformtest.NewFake(), aRun(), nil).Run(tctx); err == nil {
 		t.Fatal("a sweep without a worker ended well")
 	}
 	if state, _ := readSetting[animSwept](tctx, lib, settingAnimSwept); state.Done || state.After != 0 {
 		t.Fatalf("nothing was read, and the sweep is kept at %+v", state)
 	}
-	if err := NewAnimationSweep(lib, &fakeHeaders{}, platformtest.NewFake(), nil).Run(tctx); err != nil {
+	if err := NewAnimationSweep(lib, &fakeHeaders{}, platformtest.NewFake(), aRun(), nil).Run(tctx); err != nil {
 		t.Fatal(err)
 	}
 	for name, id := range ids {
@@ -314,7 +314,7 @@ func TestAHeldSweepWaits(t *testing.T) {
 	headers := &fakeHeaders{}
 	ctx, cancel := context.WithCancel(tctx)
 	cancel()
-	err := NewAnimationSweep(lib, headers, platformtest.NewFake(), func() bool { return true }).Run(ctx)
+	err := NewAnimationSweep(lib, headers, platformtest.NewFake(), aRun(), func() bool { return true }).Run(ctx)
 	if err == nil || len(headers.asked()) != 0 {
 		t.Errorf("a held sweep read %v and ended with %v", headers.asked(), err)
 	}

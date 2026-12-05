@@ -50,7 +50,7 @@ func newSentenceLib(t *testing.T, scale models.Scale) *sentenceLib {
 	dir, err := lib.EnsureDir(tctx, root)
 	must(t, err)
 	must(t, lib.SetLibrary(tctx, dir.ID, true))
-	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake())
+	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
 	store := vectors.NewMemory()
 	core.Held = vectors.NewLoader(store)
 	core.Vectors = core.Held.Watch(store)

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { animationProps, animationsOn, isAnimated, watchMotion } from "./animations";
+import { info } from "./boot";
 import { forgetFailedPictures } from "./picture";
-import * as s from "./state";
 
 /** Stands in for the system's reduced motion; returns the call that changes it. */
 function motion(reduce: boolean): (next: boolean) => void {
@@ -24,7 +24,7 @@ function motion(reduce: boolean): (next: boolean) => void {
 /** The settings as Go sent them, with the switch as given; undefined is a Go side that never stored it. */
 function withSetting(playAnimations: boolean | undefined): void {
   const settings = playAnimations === undefined ? {} : { playAnimations };
-  s.info.value = { ...s.info.value, settings: { ...s.info.value?.settings, ...settings } } as typeof s.info.value;
+  info.value = { ...info.value, settings: { ...info.value?.settings, ...settings } } as typeof info.value;
 }
 
 const gif = { id: 7, animMs: 700, thumbV: "v1" };
@@ -35,7 +35,7 @@ describe("animations", () => {
     stop();
     vi.unstubAllGlobals();
     forgetFailedPictures();
-    s.info.value = null;
+    info.value = null;
   });
 
   it("takes a file with a length for animated", () => {

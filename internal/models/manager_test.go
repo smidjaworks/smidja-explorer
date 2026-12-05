@@ -35,7 +35,7 @@ func newTestManager(t *testing.T) (*Manager, *platformtest.Fake, *memlib.Library
 	plat := platformtest.NewFake()
 	plat.Card = goodCard
 	lib := memlib.New()
-	m, err := NewManager(lib, plat, plat, t.TempDir())
+	m, err := NewManager(lib, plat, plat, t.TempDir(), c.NewRun(time.Now()))
 	if err != nil {
 		t.Fatal(err)
 	}

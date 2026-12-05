@@ -169,7 +169,7 @@ The design system's port, every component with its props, is in [frontend/src/ui
 
 | Part                     | Does                                                                                                                                                                                                      |
 |--------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| API modules (`src/api/`) | The only importer of the bindings. Wraps calls, reads the error's cause into `{code, message}`, cancels superseded calls, subscribes to events. Unit tests replace it with `frontend/src/test/fakeApi.ts` |
+| API modules (`src/api/`) | The only importer of the bindings. Wraps calls, reads the error's cause into `{code, message}`, cancels superseded calls, subscribes to events. Unit tests replace it with `frontend/src/test/fakeApi.ts`, whose constants are this folder's own |
 | Query store              | Filter and ordered ID list; cancels the previous query. One per folder tab                                                                                                                                |
 | Row cache                | Rows by ID, bounded; missing rows fetched in one call per frame. Shared by all tabs                                                                                                                       |
 | Selection store          | Anchor and range over the ID list; "everything" is a flag plus exceptions. One per folder tab                                                                                                             |

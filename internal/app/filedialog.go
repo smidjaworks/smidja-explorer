@@ -73,7 +73,7 @@ func (k *Core) dialogFolder(ctx context.Context, kind string) string {
 
 // isFolder says whether path is a folder there now, read as browsing.
 func (k *Core) isFolder(ctx context.Context, path string) bool {
-	e, err := k.Files.Stat(browsing(ctx), path)
+	e, err := k.Files.Stat(k.browsing(ctx), path)
 	return err == nil && (e.Dir || e.Link)
 }
 

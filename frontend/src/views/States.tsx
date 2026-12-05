@@ -11,6 +11,8 @@ import * as fi from "../folderimport";
 import { errorText, t, textFor } from "../i18n";
 import * as library from "../library";
 import * as s from "../state";
+import * as problem from "../problem";
+import * as filtering from "../filtering";
 import * as walking from "../walking";
 import { Banner, Button, EmptyState, GridTile, Status, type EmptyStateProps } from "../ui";
 
@@ -134,7 +136,7 @@ export function AwayBanner({ dir }: AwayBannerProps): JSX.Element {
 /** The banner the open folder's state asks for: cannot be reached, or not in the library; nothing otherwise. */
 export function FolderBanner(): JSX.Element | null {
   const loc = s.location.value;
-  if (!loc || s.failure.value || s.loading.value) return null;
+  if (!loc || problem.failure.value || s.loading.value) return null;
   if (loc.dir.unreachable) return <AwayBanner dir={loc.dir} />;
   if (!loc.mayAdd) return null;
   return (
@@ -163,7 +165,12 @@ export function EmptyFolder(): JSX.Element {
 export function NoMatch(): JSX.Element {
   return (
     <div class="state">
-      <EmptyState plain title={t("folder.nomatch.title")} action={t("folder.nomatch.clear")} onAction={s.clearFilter} />
+      <EmptyState
+        plain
+        title={t("folder.nomatch.title")}
+        action={t("folder.nomatch.clear")}
+        onAction={filtering.clearFilter}
+      />
     </div>
   );
 }

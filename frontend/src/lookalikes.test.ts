@@ -207,7 +207,7 @@ describe("without the model, and after a change", () => {
     expect(lk.groups.value).toEqual([]);
     expect(lk.failed.value).toBe("no_embedder");
     expect(lk.count.value).toBe(0);
-    expect(app.s.problem.value).toBeNull();
+    expect(app.problem.problem.value).toBeNull();
   });
 
   it("reads the list again on lookalikes.changed while shown, and only counts while hidden", async () => {

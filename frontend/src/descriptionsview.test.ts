@@ -102,4 +102,16 @@ describe("descriptionsview", () => {
     dv.pickPlaces(Array.from({ length: 450 }, (_, i) => i));
     await vi.waitFor(() => expect(dv.picked.value.size).toBe(450));
   });
+
+  it("opens the picked pictures in a tab of their own, under the title given", async () => {
+    const { api } = await freshApi();
+    const dv = await import("./descriptionsview");
+    const tabs = await import("./tabs");
+    const similar = await import("./similar");
+    await dv.openPicked([101, 102], { title: "2 pictures", body: "picked" });
+    expect(api.rows).toHaveBeenCalledWith([101, 102]);
+    const tab = tabs.activeTab();
+    expect(tab?.kind).toBe("similar");
+    expect(similar.searchOf(tab?.id ?? 0)?.view?.title).toBe("2 pictures");
+  });
 });

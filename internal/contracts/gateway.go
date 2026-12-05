@@ -183,26 +183,37 @@ const (
 	ByStart     = "app.start"  // the start-up window's checks
 )
 
+// Run is one run of the app, as the file log tells it (ADR 0050 §1): it
+// gives the action IDs and knows its own. The shell makes one; a test or a
+// tool makes its own. It is used through its pointer.
+type Run struct {
+	started string // the start in Unix ms
+	actions atomic.Int64
+}
+
+// NewRun is the run that started at started. Two runs are told apart by
+// that time, to the millisecond.
+func NewRun(started time.Time) *Run {
+	return &Run{started: strconv.FormatInt(started.UnixMilli(), 10)}
+}
+
 // NewAction is a new action ID, never given before in this run of the app:
 // "a<the run's start in Unix ms>-<a count>".
-func NewAction() string {
-	return "a" + runStarted + "-" + strconv.FormatInt(actions.Add(1), 10)
+func (r *Run) NewAction() string {
+	return r.prefix() + strconv.FormatInt(r.actions.Add(1), 10)
 }
 
 // ThisRun says whether action was given in this run of the app.
-func ThisRun(action string) bool {
-	return strings.HasPrefix(action, "a"+runStarted+"-")
+func (r *Run) ThisRun(action string) bool {
+	return strings.HasPrefix(action, r.prefix())
 }
 
-var (
-	runStarted = strconv.FormatInt(time.Now().UnixMilli(), 10)
-	actions    atomic.Int64
-)
+func (r *Run) prefix() string { return "a" + r.started + "-" }
 
 // Acting is ctx carrying a new action by by, of the job kind job (empty
 // outside a job): what a call of the UI or a job's pass starts with.
-func Acting(ctx context.Context, by, job string) context.Context {
-	return WithActor(ctx, Actor{By: by, Action: NewAction(), Job: job})
+func (r *Run) Acting(ctx context.Context, by, job string) context.Context {
+	return WithActor(ctx, Actor{By: by, Action: r.NewAction(), Job: job})
 }
 
 // ActorUnknown is By for a context that names no actor.

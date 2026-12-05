@@ -58,7 +58,7 @@ func TestBatchMonths(t *testing.T) {
 // its rows are named as the sidebar's.
 func TestSourceServiceBatchList(t *testing.T) {
 	ctx := tctx
-	k := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake())
+	k := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
 	root := filepath.Join(t.TempDir(), "Refs")
 	d, err := k.Lib.EnsureDir(ctx, root)
 	must(t, err)

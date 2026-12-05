@@ -9,8 +9,9 @@ import * as api from "./api";
 import * as faces from "./faces";
 import { formatNumber, t } from "./i18n";
 import { latest } from "./latest";
-import * as s from "./state";
-import { openGroupView, showFile } from "./tabs";
+import { attempt, complain } from "./problem";
+import { openGroupView } from "./tabs";
+import { showFile } from "./viewer";
 import * as scoring from "./tagscoring";
 
 /** How recognising by face stands, with what the backend adds once it counts them: the pictures still to look at. */
@@ -119,7 +120,7 @@ export function loadUsed(tag: api.Tag): Promise<void> {
   return reads.read(
     () => readFaces(tag.id, shown),
     (data) => (used.value = { tag: tag.id, data }),
-    s.complain,
+    complain,
   );
 }
 
@@ -144,13 +145,13 @@ export function showAll(): Promise<void> {
   return reads.read(
     () => readFaces(now.tag, now.data.total),
     (data) => (used.value = { tag: now.tag, data }),
-    s.complain,
+    complain,
   );
 }
 
 /** Not this person: the face is taken out of the tag's examples, as one step of undo; the scoring and the faces are read again. */
 export async function notPerson(tag: api.Tag, face: api.UsedFace): Promise<boolean> {
-  if (!(await s.attempt(() => api.setFace(face.file.id, tag.id, face.box, "no")))) return false;
+  if (!(await attempt(() => api.setFace(face.file.id, tag.id, face.box, "no")))) return false;
   await Promise.all([scoring.load(), loadUsed(tag)]);
   return true;
 }
@@ -167,6 +168,6 @@ export async function openPictures(files: readonly number[], view: { title: stri
   const only = files.length === 1 ? files[0] : undefined;
   if (only !== undefined) return openPicture(only);
   let rows: api.FileRow[] = [];
-  if (!(await s.attempt(async () => (rows = await api.rows([...files]))))) return;
+  if (!(await attempt(async () => (rows = await api.rows([...files]))))) return;
   openGroupView(rows, view);
 }

@@ -139,7 +139,7 @@ func TestTheAsksAreKeptAcrossARestart(t *testing.T) {
 	r := offRig(t, 3)
 	asked, err := r.describe.AskOf(tctx, api.DescribeScope{Kind: api.ScopeDir, Dir: int64(r.dir), Below: true}, "D:\\Refs", r.files)
 	must(t, err)
-	again := NewDescribe(r.lib, r.vecs, r.roles.Registry, nil)
+	again := NewDescribe(r.lib, r.vecs, r.roles.Registry, nil, aRun())
 	must(t, again.loadAsks(tctx))
 	kept := again.AsksNow()
 	if len(kept) != 1 || kept[0].ID != asked.ID || kept[0].Total != 3 || !kept[0].Scope.Below || kept[0].Name != "D:\\Refs" {
@@ -170,7 +170,7 @@ func TestTheSwitchIsKeptAndOffAtFirst(t *testing.T) {
 		t.Fatal("the switch is on at first")
 	}
 	must(t, r.describe.SetDescribeAll(tctx, true))
-	again := NewDescribe(r.lib, r.vecs, r.roles.Registry, nil)
+	again := NewDescribe(r.lib, r.vecs, r.roles.Registry, nil, aRun())
 	again.loadDescribeAll(tctx)
 	if !again.describeAll.Load() {
 		t.Error("the switch was not kept")

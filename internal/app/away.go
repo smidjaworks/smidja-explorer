@@ -51,7 +51,7 @@ func (k *Core) awayRoot(ctx context.Context, path string) string {
 }
 
 // awayIn is awayRoot over a store.
-func awayIn(ctx context.Context, lib c.FileStore, files c.Files, path string) string {
+func awayIn(ctx context.Context, lib c.FileLookup, files c.Files, path string) string {
 	marked, err := lib.LibraryDirs(ctx)
 	if err != nil {
 		return ""

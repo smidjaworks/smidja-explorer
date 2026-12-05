@@ -48,7 +48,7 @@ func newOutsideRig(t *testing.T) *outsideRig {
 	r := &outsideRig{lib: filepath.Join(root, "lib"), out: filepath.Join(root, "out"), plat: platformtest.NewFake()}
 	r.writeFiles(t)
 	lib := memlib.New()
-	r.core = NewCore(lib, r.plat, r.plat)
+	r.core = NewCore(lib, r.plat, r.plat, aRun())
 	r.core.DataDir = filepath.Join(root, "data")
 	must(t, os.MkdirAll(r.core.DataDir, 0o755))
 	r.fillLibrary(t, lib)

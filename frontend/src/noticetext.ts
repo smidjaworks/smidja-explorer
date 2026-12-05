@@ -1,0 +1,412 @@
+// What a toast says and offers, as data: for each kind of notice
+// (notice.ts) the sentence of the catalogue with its values, the buttons
+// with what each does, and whether it says something failed. Pure: nothing
+// is written in a language here, and nothing is done. views/Notice.tsx
+// writes the sentences in the reader's language and runs what a button does.
+
+import type { MetadataResult, Step, UndoLeft } from "./api";
+import type { Block } from "./findsimilar";
+import type { MessageKey, MessageValues } from "./i18n";
+import type { CopiedUp, Counted, Notice } from "./notice";
+
+/** A value written in the reader's language when its sentence is: a date, a time of day, a share, or another sentence, as it stands or set inside after a colon. */
+export type Written =
+  { write: "date" | "time" | "percent"; value: number } | { write: "sentence"; said: Said; inside: boolean };
+
+/** The values of a sentence, by name. */
+export type SentenceValues = Readonly<Record<string, string | number | Written>>;
+
+/** A sentence of the catalogue with its values. */
+export interface Sentence {
+  key: MessageKey;
+  values: SentenceValues;
+}
+
+/** What a toast says: a sentence of the catalogue, or a text the views write from an undo step or from why find similar is off. */
+export type Said =
+  | Sentence
+  | { text: "step"; step: Step }
+  | { text: "partly"; step: Step; done: number; left: readonly UndoLeft[] }
+  | { text: "refused"; step: Step; reason: string }
+  | { text: "similarOff"; block: Block };
+
+/** A message's values, where a text may also be one written later; a count stays a number. */
+type Later<V> = { readonly [N in keyof V]: V[N] extends number ? V[N] : V[N] | Written };
+
+/** What follows the key: nothing for a message without values, else its values. */
+type SayArgs<K extends MessageKey> = [keyof MessageValues<K>] extends [never] ? [] : [values: Later<MessageValues<K>>];
+
+/** A sentence of the catalogue: the key with the values its text names, as `t` takes them. */
+export function say<K extends MessageKey>(key: K, ...args: SayArgs<K>): Sentence;
+export function say(key: MessageKey, values: SentenceValues = {}): Sentence {
+  return { key, values };
+}
+
+const date = (ms: number): Written => ({ write: "date", value: ms });
+const time = (ms: number): Written => ({ write: "time", value: ms });
+const percent = (share: number): Written => ({ write: "percent", value: share });
+/** Another sentence as a value, as it stands. */
+const within = (said: Said): Written => ({ write: "sentence", said, inside: false });
+/** Another sentence as a value, set inside after a colon. */
+const inside = (said: Said): Written => ({ write: "sentence", said, inside: true });
+
+/** What a button of a toast does: an id, with what it is done to where the notice names it. */
+export type Act =
+  | { id: PlainAct }
+  | { id: "openFolder"; dir: number }
+  | { id: "openFileLog"; step: number }
+  | { id: "undoImport"; step: number }
+  | { id: "showMetaFailures"; result: MetadataResult }
+  | { id: "showSaved"; folder: string; dir: number }
+  | { id: "openSettings"; section: "files" | "about" }
+  | { id: "showSuggested"; checked: boolean };
+
+/** The buttons that need nothing from the notice. */
+export type PlainAct =
+  | "undo"
+  | "redo"
+  | "showImport"
+  | "revealExport"
+  | "stopRunNow"
+  | "openQueue"
+  | "openHistory"
+  | "openModels"
+  | "showCheckFailures"
+  | "whatsNew"
+  | "openLogFolder";
+
+/** A button of a toast: its label and what it does. */
+export interface Offered {
+  label: Sentence;
+  act: Act;
+}
+
+type Told = Notice;
+
+const sentences = {
+  copied: "toast.pathsCopied",
+  deleted: "toast.deleted",
+  skipped: "toast.skipped",
+  removed: "toast.missingRemoved",
+  back: "toast.missingBack",
+  duplicates: "toast.duplicates",
+  describing: "toast.describing",
+  notThere: "toast.notThere",
+  retried: "toast.retried",
+} as const satisfies Record<Counted["kind"], MessageKey>;
+
+/** A test of whether a toast is of one of these kinds. */
+const kindIn =
+  <K extends Told["kind"]>(kinds: readonly K[]) =>
+  (told: Told): told is Extract<Told, { kind: K }> =>
+    kinds.some((k) => k === told.kind);
+
+/** The toasts of undo (board 42) and of adding to a collection (board 41). */
+const UNDO = ["step", "added", "undone", "redone", "partly", "refused"] as const;
+type UndoTold = Extract<Told, { kind: (typeof UNDO)[number] }>;
+const isUndo = kindIn(UNDO);
+
+/** The toasts of work on files: tags confirmed or rejected, copies and moves, imports and exports. */
+const FILE_WORK = [
+  "confirmedTag",
+  "rejectedTag",
+  "copiedTo",
+  "movedTo",
+  "copiedUp",
+  "imported",
+  "exported",
+  "exportImported",
+  "importUndone",
+  "metadataWritten",
+] as const;
+type FileWork = Extract<Told, { kind: (typeof FILE_WORK)[number] }>;
+const isFileWork = kindIn(FILE_WORK);
+
+/** The toasts of a count alone. */
+const isCounted = kindIn([
+  "copied",
+  "deleted",
+  "skipped",
+  "removed",
+  "back",
+  "duplicates",
+  "describing",
+  "notThere",
+  "retried",
+] as const);
+
+/** The toasts of what was put on the clipboard or saved, and of a picture not searched with. */
+const CLIP = ["imageSearch", "imageSaved", "colourCopied", "descriptionCopied", "addressesCopied"] as const;
+type ClipTold = Extract<Told, { kind: (typeof CLIP)[number] }>;
+const isClip = kindIn(CLIP);
+
+/** The toasts of the data folder and the models folder. */
+const DATA = ["dataMoved", "dataNotMoved", "restored", "restoreDropped", "thumbsRemade", "modelsMoved"] as const;
+type DataTold = Extract<Told, { kind: (typeof DATA)[number] }>;
+const isData = kindIn(DATA);
+
+/** The toasts after "Suggest tags" and the checks (board 91). */
+const SUGGEST = ["suggested", "checked"] as const;
+type SuggestTold = Extract<Told, { kind: (typeof SUGGEST)[number] }>;
+const isSuggest = kindIn(SUGGEST);
+
+/** The toasts of the app's updates (board 120). */
+const UPDATES = ["updated", "updateNotInstalled", "updateCheckFailed"] as const;
+type UpdateTold = Extract<Told, { kind: (typeof UPDATES)[number] }>;
+const isUpdate = kindIn(UPDATES);
+
+/** Every other toast. */
+type OtherTold = Exclude<Told, UndoTold | FileWork | Counted | ClipTold | DataTold | SuggestTold | UpdateTold>;
+
+/** What a toast of undo says: a step made, undone, done again, undone in part, or refused. */
+function undoSentence(told: UndoTold): Said {
+  if (told.kind === "step") return { text: "step", step: told.step };
+  if (told.kind === "undone") return say("toast.undone", { step: inside({ text: "step", step: told.step }) });
+  if (told.kind === "redone") return say("toast.redone", { step: inside({ text: "step", step: told.step }) });
+  if (told.kind === "partly") return { text: "partly", step: told.step, done: told.done, left: told.left };
+  if (told.kind === "refused") return { text: "refused", step: told.step, reason: told.reason };
+  if (told.favourites) return say("toast.favourited", { count: told.added });
+  if (told.already === 0) return say("toast.added", { count: told.added, name: told.name });
+  return say("toast.addedAlready", {
+    added: within(say("toast.files", { count: told.added })),
+    name: told.name,
+    count: told.already,
+  });
+}
+
+/** What the toast says of a photo rule set (board 48): the rule, where, and the files it made due or took JoyTag's tags off. */
+function photoRuleSentence(told: Extract<Told, { kind: "photoRule" }>): Sentence {
+  const where = told.folders > 1 ? within(say("photo.toast.folders", { count: told.folders })) : told.name;
+  if (told.mode === "never") return say("photo.toast.never", { where, count: told.dropped });
+  if (told.mode === "always") return say("photo.toast.always", { where, count: told.due });
+  return say("photo.toast.found", { where });
+}
+
+/** "Tighter: alike from 88 %. 1,120 groups, 48,310 files" (board 11). */
+function lookalikesSentence(told: Extract<Told, { kind: "lookalikes" }>): Sentence {
+  const groups = within(say("lookalikes.toast.groups", { count: told.groups }));
+  const files = within(say("lookalikes.toast.files", { count: told.files }));
+  const values = { alike: percent(told.tau), groups, files };
+  return say(told.tighter ? "lookalikes.toast.tighter" : "lookalikes.toast.looser", values);
+}
+
+/** Why an outside image was not searched with (board 72). */
+const refusalKeys = {
+  noCard: "similar.off.noCard",
+  noModel: "outside.noModel",
+  notImage: "outside.notImage",
+  tooMany: "outside.tooMany",
+} as const satisfies Record<Extract<Told, { kind: "imageSearch" }>["refusal"], MessageKey>;
+
+/** What the toast says after "Suggest tags" and when the checks ran out (board 91). */
+function suggestSentence(told: SuggestTold): Sentence {
+  if (told.kind === "suggested") return say(`toast.suggested.${told.end}`, { count: told.count, checks: told.checks });
+  if (told.failed === 0) return say("toast.checked", { count: told.count });
+  return say("toast.checkedFailed", {
+    checked: within(say("toast.checkedPictures", { count: told.count })),
+    count: told.failed,
+  });
+}
+
+/** The buttons after "Suggest tags" and the checks: Show them; Models without a description model; Show failures when some could not be read. */
+function suggestOffers(told: SuggestTold): Offered[] {
+  const checked = told.kind === "checked";
+  const show: Offered = { label: say("toast.showThem"), act: { id: "showSuggested", checked } };
+  if (told.kind === "suggested" && told.end === "noModel")
+    return [show, { label: say("toast.models"), act: { id: "openModels" } }];
+  if (checked && told.failed > 0) return [show, { label: say("toast.showFailures"), act: { id: "showCheckFailures" } }];
+  return [show];
+}
+
+/** Metadata files written: how many, how many could not be, or that every one was there already (board 118). */
+function metadataSentence(r: MetadataResult): Sentence {
+  const written = r.written + r.again;
+  if (r.failed > 0) {
+    return say("metafiles.toast.failed", {
+      written: within(say("metafiles.toast.written", { count: written })),
+      count: r.failed,
+    });
+  }
+  if (written === 0) return say("metafiles.toast.none", { count: r.skipped });
+  return say("metafiles.toast.written", { count: written });
+}
+
+/** Files copied from subfolders: from how many. */
+function copiedUpSentence(told: CopiedUp): Sentence {
+  const values = { count: told.count, dest: told.dest };
+  if (told.subfolders === 1) return say("toast.copiedUpOne", values);
+  return say("toast.copiedUp", { ...values, folders: told.subfolders });
+}
+
+/** What a toast of work on files says. */
+function fileSentence(told: FileWork): Sentence {
+  if (told.kind === "confirmedTag" || told.kind === "rejectedTag") {
+    const key = told.kind === "confirmedTag" ? "toast.confirmedTag" : "toast.rejectedTag";
+    return say(key, { name: told.name, count: told.count });
+  }
+  if (told.kind === "copiedTo" || told.kind === "movedTo") {
+    return say(told.kind === "copiedTo" ? "toast.copiedTo" : "toast.movedTo", { count: told.count, dest: told.dest });
+  }
+  if (told.kind === "copiedUp") return copiedUpSentence(told);
+  if (told.kind === "imported") return say("toast.imported", { count: told.count, dest: told.dest });
+  if (told.kind === "exported") return say("exchange.exported", { count: told.files, name: told.name });
+  if (told.kind === "exportImported") return say("exchange.imported", { count: told.files });
+  if (told.kind === "metadataWritten") return metadataSentence(told.result);
+  return say("exchange.importUndone");
+}
+
+/** What a toast of the clipboard, a saved picture or a picture not searched with says. */
+function clipSentence(told: ClipTold): Sentence {
+  if (told.kind === "imageSearch") return say(refusalKeys[told.refusal]);
+  if (told.kind === "imageSaved") return say("outside.saved", { name: told.name, folder: told.folder });
+  if (told.kind === "colourCopied") return say("toast.colourCopied", { hex: told.hex });
+  if (told.kind === "descriptionCopied") return say("toast.descriptionCopied");
+  return say("toast.addressesCopied", { count: told.count });
+}
+
+/** What a toast of the data folder or the models folder says. */
+function dataSentence(told: DataTold): Sentence {
+  if (told.kind === "dataMoved") return say("toast.dataMoved");
+  if (told.kind === "dataNotMoved") return say("toast.dataNotMoved");
+  if (told.kind === "restored") return say("toast.restored", { date: date(told.atMs) });
+  if (told.kind === "restoreDropped") return say("toast.restoreDropped", { date: date(told.atMs) });
+  if (told.kind === "thumbsRemade") return say("toast.thumbsRemade");
+  return say(told.binned ? "toast.modelsMovedBinned" : "toast.modelsMoved", { path: told.path });
+}
+
+/** What the toast says after an ask (board 97): what goes in the line, or that all were described already. */
+function askedSentence(told: Extract<Told, { kind: "asked" }>): Sentence {
+  if (told.count === 0) return say("toast.asked.nothing", { count: told.already });
+  if (told.name === "") return say("toast.asked.picked", { count: told.count });
+  return say("toast.asked", { count: told.count, name: told.name });
+}
+
+/** What a toast of an update says. */
+function updateSentence(told: UpdateTold): Sentence {
+  if (told.kind === "updated") return say("updates.toast.updated", { version: told.version });
+  if (told.kind === "updateNotInstalled") return say("updates.toast.notInstalled", { to: told.to, from: told.from });
+  return say("updates.toast.checkFailed", { version: told.version });
+}
+
+/** The button of a toast of an update: What's new, Open the log folder, Show the details. */
+function updateOffers(told: UpdateTold): Offered[] {
+  if (told.kind === "updated") return [{ label: say("updates.whatsNew"), act: { id: "whatsNew" } }];
+  if (told.kind === "updateNotInstalled") return [{ label: say("action.openLogFolder"), act: { id: "openLogFolder" } }];
+  return [{ label: say("updates.toast.details"), act: { id: "openSettings", section: "about" } }];
+}
+
+/** What any other toast says. */
+function otherSentence(told: OtherTold): Said {
+  if (told.kind === "asked") return askedSentence(told);
+  if (told.kind === "similarOff") return { text: "similarOff", block: told.block };
+  if (told.kind === "deletingOff") return say("toast.deletingOff");
+  if (told.kind === "photoRule") return photoRuleSentence(told);
+  if (told.kind === "renamed") return say("toast.renamed", { name: told.name });
+  if (told.kind === "unignored") return say("toast.unignored", { name: told.name });
+  if (told.kind === "lookalikes") return lookalikesSentence(told);
+  if (told.kind === "resumed") return say("toast.resumed", { name: told.name });
+  if (told.kind === "runningNow") return say("toast.runningNow", { time: time(told.untilMs) });
+  return say(told.made ? "toast.taggerMade" : "toast.taggerKept", { name: told.name });
+}
+
+/** What the toast says. */
+export function sentenceOf(told: Told): Said {
+  if (isUpdate(told)) return updateSentence(told);
+  if (isSuggest(told)) return suggestSentence(told);
+  if (isUndo(told)) return undoSentence(told);
+  if (isFileWork(told)) return fileSentence(told);
+  if (isCounted(told)) return say(sentences[told.kind], { count: told.count });
+  if (isClip(told)) return clipSentence(told);
+  if (isData(told)) return dataSentence(told);
+  return otherSentence(told);
+}
+
+/** The toasts of steps that can be undone: their one button is Undo (ADR 0046 §3). */
+const undoable: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>([
+  "step",
+  "added",
+  "redone",
+  "deleted",
+  "renamed",
+  "confirmedTag",
+  "rejectedTag",
+  "unignored",
+  "photoRule",
+  "copiedUp",
+  "imported",
+]);
+
+/** Undo, the first button of a step that can be undone. */
+const undoOffer = (): Offered => ({ label: say("toast.undo"), act: { id: "undo" } });
+
+/** The buttons of the toasts that have their own: after Suggest tags and the checks, and of an update; null for the others. */
+function groupOffers(told: Told): Offered[] | null {
+  if (isSuggest(told)) return suggestOffers(told);
+  if (isUpdate(told)) return updateOffers(told);
+  return null;
+}
+
+/** The buttons after metadata files were written: Undo, and Show the failures or the file log's entries. */
+function metadataOffers(r: MetadataResult): Offered[] {
+  const step = r.step;
+  const out: Offered[] = step ? [undoOffer()] : [];
+  if (r.failed > 0)
+    out.push({ label: say("metafiles.toast.show", { count: r.failed }), act: { id: "showMetaFailures", result: r } });
+  else if (step) out.push({ label: say("metafiles.toast.fileLog"), act: { id: "openFileLog", step } });
+  return out;
+}
+
+/** The buttons after an export, an import of one, or metadata files written; null for any other toast. */
+function exchangeOffers(told: Told): Offered[] | null {
+  if (told.kind === "exported") return [{ label: say("exchange.showInExplorer"), act: { id: "revealExport" } }];
+  if (told.kind === "metadataWritten") return metadataOffers(told.result);
+  if (told.kind !== "exportImported") return null;
+  return [{ label: say("exchange.undo"), act: { id: "undoImport", step: told.step } }];
+}
+
+/** The one button of the toasts that lead somewhere: Redo, Stop, the queue, the settings, the history; none for the others. */
+function leadOffers(told: Told): Offered[] {
+  if (told.kind === "undone") return [{ label: say("toast.redo"), act: { id: "redo" } }];
+  if (told.kind === "runningNow") return [{ label: say("work.stop"), act: { id: "stopRunNow" } }];
+  if (told.kind === "asked") return [{ label: say("toast.openQueue"), act: { id: "openQueue" } }];
+  if (told.kind === "deletingOff")
+    return [{ label: say("toast.openSettings"), act: { id: "openSettings", section: "files" } }];
+  if (told.kind === "partly") return [{ label: say("toast.showThem"), act: { id: "openHistory" } }];
+  if (told.kind === "refused" || told.kind === "restored") {
+    return [{ label: say("toast.showHistory"), act: { id: "openHistory" } }];
+  }
+  return [];
+}
+
+/** The buttons a toast has: Undo, Redo, or the way to the history. Files copied or moved somewhere have Undo and Show, which opens that folder (board 23); an import has Undo and Show the result (board 63). */
+export function offersOf(told: Told): readonly Offered[] {
+  const own = groupOffers(told);
+  if (own) return own;
+  if (told.kind === "copiedTo" || told.kind === "movedTo") {
+    return [undoOffer(), { label: say("toast.show"), act: { id: "openFolder", dir: told.dir } }];
+  }
+  if (told.kind === "imported")
+    return [undoOffer(), { label: say("folderImport.result.show"), act: { id: "showImport" } }];
+  const exchanged = exchangeOffers(told);
+  if (exchanged) return exchanged;
+  if (told.kind === "imageSaved") {
+    return [{ label: say("toast.show"), act: { id: "showSaved", folder: told.folder, dir: told.dir } }];
+  }
+  if (undoable.has(told.kind)) return [undoOffer()];
+  return leadOffers(told);
+}
+
+/** The toasts that say something failed: an undo refused, a move of the data folder that did not happen. */
+const failures: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>([
+  "refused",
+  "dataNotMoved",
+  "restoreDropped",
+  "updateNotInstalled",
+  "updateCheckFailed",
+]);
+
+/** Whether a toast says something failed: the checks with files that could not be read too (board 91, 5). */
+export const isFailure = (told: Told): boolean =>
+  failures.has(told.kind) ||
+  (told.kind === "checked" && told.failed > 0) ||
+  (told.kind === "metadataWritten" && told.result.failed > 0);

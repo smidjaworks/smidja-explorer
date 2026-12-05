@@ -40,19 +40,23 @@ async function opened(library: boolean) {
 
 describe("typing in a library folder", () => {
   it("makes a chip of a tag the library has once a space follows it, and sends it in the syntax", async () => {
-    const { api, s, field } = await opened(true);
+    const { api, field } = await opened(true);
+    const filtering = await import("./filtering");
     field.typeText("golden tag:rim_light ");
-    expect(s.filter.value.terms).toEqual([{ key: "tag", value: "rim_light", negated: false }]);
-    expect(s.filter.value.text).toBe("golden ");
-    expect(field.chipName(s.filter.value.terms[0] ?? { key: "tag", value: "", negated: false })).toBe("rim light");
+    expect(filtering.filter.value.terms).toEqual([{ key: "tag", value: "rim_light", negated: false }]);
+    expect(filtering.filter.value.text).toBe("golden ");
+    expect(field.chipName(filtering.filter.value.terms[0] ?? { key: "tag", value: "", negated: false })).toBe(
+      "rim light",
+    );
     await vi.runAllTimersAsync();
     expect(api.filesIn).toHaveBeenLastCalledWith(4, expect.objectContaining({ text: "tag:rim_light golden" }));
   });
 
   it("leaves a name no tag has in the text, and the error names it", async () => {
     const { s, field } = await opened(true);
+    const filtering = await import("./filtering");
     field.typeText("tag:rim_lite ");
-    expect(s.filter.value.terms).toEqual([]);
+    expect(filtering.filter.value.terms).toEqual([]);
     await vi.runAllTimersAsync();
     expect(s.searched.value.search.unknownTags).toEqual(["rim_lite"]);
     expect(field.unknownText(s.searched.value.search)).toBe('No tag is named "rim lite".');
@@ -60,33 +64,36 @@ describe("typing in a library folder", () => {
   });
 
   it("offers the tags under the field and makes a chip of the one picked", async () => {
-    const { s, field } = await opened(true);
+    const { field } = await opened(true);
+    const filtering = await import("./filtering");
     field.typeText("tag:rim");
     const [first] = field.suggestions();
     expect(first?.label).toBe("tag:rim light");
     if (first) field.pickSuggestion(first);
-    expect(s.filter.value.terms).toEqual([{ key: "tag", value: "rim light", negated: false }]);
-    expect(s.filter.value.text).toBe("");
+    expect(filtering.filter.value.terms).toEqual([{ key: "tag", value: "rim light", negated: false }]);
+    expect(filtering.filter.value.text).toBe("");
   });
 
   it("takes the last chip out on Backspace in the empty field, and everything out on Escape", async () => {
-    const { s, field } = await opened(true);
+    const { field } = await opened(true);
+    const filtering = await import("./filtering");
     field.typeText("tag:rim_light ");
     field.typeText("site:pixiv ");
-    expect(s.filter.value.terms.map((t) => t.key)).toEqual(["tag", "site"]);
+    expect(filtering.filter.value.terms.map((t) => t.key)).toEqual(["tag", "site"]);
     field.removeLastTerm();
-    expect(s.filter.value.terms.map((t) => t.key)).toEqual(["tag"]);
+    expect(filtering.filter.value.terms.map((t) => t.key)).toEqual(["tag"]);
     field.typeText("golden");
     field.clearSearch();
-    expect(s.filter.value).toEqual(expect.objectContaining({ text: "", terms: [] }));
+    expect(filtering.filter.value).toEqual(expect.objectContaining({ text: "", terms: [] }));
   });
 });
 
 describe("typing outside the library", () => {
   it("makes no chip and offers no tag: the field matches names as before", async () => {
-    const { s, field } = await opened(false);
+    const { field } = await opened(false);
+    const filtering = await import("./filtering");
     field.typeText("tag:rim_light ");
-    expect(s.filter.value.terms).toEqual([]);
+    expect(filtering.filter.value.terms).toEqual([]);
     field.typeText("tag:rim");
     expect(field.suggestions()).toEqual([]);
   });

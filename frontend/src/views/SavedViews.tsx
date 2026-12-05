@@ -11,7 +11,7 @@ import type { SavedView } from "../api";
 import { handle, run, type CommandId } from "../commands";
 import { formatNumber, t, textFor } from "../i18n";
 import * as views from "../savedviews";
-import * as s from "../state";
+import * as filtering from "../filtering";
 import * as tabs from "../tabs";
 import { pointOf, ReorderList, type MenuEntry, type ReorderEditing, type ReorderItem } from "../ui";
 import { commandItem, type LineLook } from "./commandLines";
@@ -78,7 +78,7 @@ function itemOf(view: SavedView): ReorderItem<number> {
     label: view.name,
     icon: "search",
     title: tipOf(view),
-    current: s.filter.value.savedView === view.id,
+    current: filtering.filter.value.savedView === view.id,
     muted: away,
     ...(away ? { note: textFor(`tree.away.${view.away}`) ?? t("tree.away.folder") } : {}),
     ...(count !== undefined && !away ? { count: formatNumber(count) } : {}),

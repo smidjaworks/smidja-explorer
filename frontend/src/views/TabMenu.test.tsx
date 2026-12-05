@@ -12,9 +12,9 @@ vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 /** The app with three folder tabs (Pictures, Art, Downloads), the last shown, and the strip drawn. */
 async function started() {
   const app = await startedApp();
-  await vi.waitFor(() => expect(app.s.info.value).not.toBeNull());
+  await vi.waitFor(() => expect(app.boot.info.value).not.toBeNull());
   const tabs = await import("../tabs");
-  tabs.start(app.s.info.value);
+  tabs.start(app.boot.info.value);
   await vi.waitFor(() => expect(app.s.location.value?.dir.id).toBe(4));
   await vi.waitFor(() => expect(app.s.busy.value).toBe(false));
   await tabs.openFolder(pathOf(5), "Art");

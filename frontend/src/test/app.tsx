@@ -17,8 +17,10 @@ export async function freshApi() {
 }
 
 /**
- * Fresh modules with the state started and Pictures (folder 4) open. What
- * `before` does to the fake disk is there when the state first reads it.
+ * Fresh modules with the state started and Pictures (folder 4) open: the
+ * API, the fake's controls, state.ts as `s` and the state modules beside it
+ * by name. What `before` does to the fake disk is there when the state first
+ * reads it.
  */
 export async function startedApp(before?: (api: Api) => Promise<unknown>) {
   const { api, fake } = await freshApi();
@@ -26,7 +28,22 @@ export async function startedApp(before?: (api: Api) => Promise<unknown>) {
   const s = await import("../state");
   s.start();
   await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(4));
-  return { api, fake, s };
+  return { api, fake, s, ...(await stateModules()) };
+}
+
+/** The modules that hold the browser's state beside state.ts, as the started app has them. */
+async function stateModules() {
+  const [boot, problem, rows, sorting, filtering, viewmode, shellcalls, tabstate] = await Promise.all([
+    import("../boot"),
+    import("../problem"),
+    import("../rows"),
+    import("../sorting"),
+    import("../filtering"),
+    import("../viewmode"),
+    import("../shellcalls"),
+    import("../tabstate"),
+  ]);
+  return { boot, problem, rows, sorting, filtering, viewmode, shellcalls, tabstate };
 }
 
 /**

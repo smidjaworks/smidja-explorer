@@ -19,7 +19,7 @@ func TestPruningDropsOnlyFoldersOutsideTheLibraryLeftAlone(t *testing.T) {
 	now := t0
 	lib := memlib.New()
 	lib.SetClock(func() time.Time { return now })
-	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake())
+	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
 	store := thumbs.NewMemory()
 	core.Thumbs = NewThumbs(store, &fakeMaker{}, lib, core.Files)
 
@@ -68,7 +68,7 @@ func TestPruningDropsOnlyFoldersOutsideTheLibraryLeftAlone(t *testing.T) {
 }
 
 func TestThePrunerRunsAfterTheStartAndStops(t *testing.T) {
-	core := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake())
+	core := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
 	p := NewPruner(core)
 	p.first, p.every = time.Millisecond, time.Hour
 	p.Start()

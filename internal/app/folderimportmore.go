@@ -34,7 +34,7 @@ type importKinds struct {
 // cancelled.
 func (s *FolderImportService) Levels(ctx context.Context, from string) (api.FolderImportLevels, error) {
 	k := s.core
-	ctx = c.Acting(ctx, c.ByImport, "")
+	ctx = s.core.Run.Acting(ctx, c.ByImport, "")
 	from = c.CleanDirPath(from)
 	if !filepath.IsAbs(from) {
 		return api.FolderImportLevels{}, errPathNotFull()
@@ -137,7 +137,7 @@ func (s *FolderImportService) TagSkipped() error {
 			byTag[tag] = append(byTag[tag], c.FileID(f.ThereID))
 		}
 	}
-	ctx := owner(c.ByImport)
+	ctx := s.core.owner(c.ByImport)
 	info := stepOf("import.tagSkipped", len(same), "from", run.plan.FromName, "count", strconv.Itoa(len(same)))
 	err = k.inStep(ctx, info, func(step c.StepID) error {
 		for tag, ids := range byTag {
@@ -173,7 +173,7 @@ func (s *FolderImportService) SaveSkipped(title, name string) (string, error) {
 	if err != nil || path == "" {
 		return "", err
 	}
-	out, err := k.Files.CreateNew(owner(c.BySaveList), path)
+	out, err := k.Files.CreateNew(s.core.owner(c.BySaveList), path)
 	if err != nil {
 		return "", listUnwritten(path, err)
 	}

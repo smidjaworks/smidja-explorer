@@ -180,7 +180,7 @@ func (s *AssistantService) RevealCalls() error {
 	if s.core.Assistants.Calls == nil {
 		return errNotBuilt()
 	}
-	ctx := owner(c.ByOpen)
+	ctx := s.core.owner(c.ByOpen)
 	path := s.core.Assistants.Calls.Path()
 	if _, err := s.core.Files.Stat(ctx, path); err != nil {
 		path = LogDir(s.core.DataDir)

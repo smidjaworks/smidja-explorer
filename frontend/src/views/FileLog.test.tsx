@@ -52,7 +52,7 @@ async function opened(entries = ENTRIES, step = 0) {
   const app = await startedApp();
   app.fake.fileWork.entries = entries;
   const tabs = await import("../tabs");
-  tabs.start(app.s.info.value);
+  tabs.start(app.boot.info.value);
   const { FileLog } = await import("./FileLog");
   const { History } = await import("./History");
   render(
@@ -230,7 +230,7 @@ describe("a read of the log that failed", () => {
     const app = await startedApp();
     vi.mocked(app.api.fileLogEntries).mockRejectedValueOnce(rejection("internal", ""));
     const tabs = await import("../tabs");
-    tabs.start(app.s.info.value);
+    tabs.start(app.boot.info.value);
     const { FileLog } = await import("./FileLog");
     render(<FileLog />);
     act(() => tabs.openFileLog(0));

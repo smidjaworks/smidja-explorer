@@ -10,7 +10,8 @@ import type { FileRow } from "../api";
 import { t } from "../i18n";
 import { failedPictures, fullUrl, pictureFailed, pictureUrl } from "../picture";
 import * as si from "../standin";
-import * as s from "../state";
+import * as rows from "../rows";
+import * as shellcalls from "../shellcalls";
 import { asTurn, changes, pictureTransform } from "../transform";
 import { Button, EmptyState, GridTile } from "../ui";
 import { cx } from "../ui/cx";
@@ -94,7 +95,7 @@ function NoPreview({ row }: NoPreviewProps): JSX.Element {
       icon="file"
       title={t("standin.none.title")}
       action={t("viewer.openExternal")}
-      onAction={() => void s.openFile(row.id)}
+      onAction={() => void shellcalls.openFile(row.id)}
     >
       {si.noPreviewText(adapter)}
     </EmptyState>
@@ -182,7 +183,7 @@ function useStageSize(): RefObject<HTMLDivElement | null> {
 
 /** The picture under previous and next, the line of changes and the navigator, over the strip. */
 export function ViewerStage({ id, index }: OpenViewerProps): JSX.Element {
-  void s.rowsVersion.value; // rows arrive after the viewer opens
+  void rows.rowsVersion.value; // rows arrive after the viewer opens
   const last = v.ids().length - 1;
   const row = v.row(id);
   const measure = useStageSize();

@@ -17,12 +17,13 @@ async function started() {
 
 describe("library folders", () => {
   it("adds the folder the dialog gave, and pins it in the tree", async () => {
-    const { api, fake, s, lib } = await started();
+    const { api, fake, lib } = await started();
+    const boot = await import("./boot");
     fake.pick(ART);
     await lib.add("Choose");
     expect(api.pickFolder).toHaveBeenCalledWith("Choose");
     expect(lib.folders.value.map((f) => f.path)).toEqual([ART]);
-    expect(s.places.value?.library?.map((d) => d.id)).toEqual([5]);
+    expect(boot.places.value?.library?.map((d) => d.id)).toEqual([5]);
     expect(lib.refused.value).toBeNull();
   });
 
@@ -50,12 +51,13 @@ describe("library folders", () => {
   });
 
   it("removes a folder from the list and from the tree", async () => {
-    const { fake, s, lib } = await started();
+    const { fake, lib } = await started();
+    const boot = await import("./boot");
     fake.pick(ART);
     await lib.add("Choose");
     await lib.remove(ART);
     expect(lib.folders.value).toEqual([]);
-    expect(s.places.value?.library).toEqual([]);
+    expect(boot.places.value?.library).toEqual([]);
 
     fake.pick(ART);
     await lib.add("Choose");

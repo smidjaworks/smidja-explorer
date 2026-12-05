@@ -30,10 +30,10 @@ async function asked(answer: FaceMatches | Error) {
   const app = await startedApp();
   if (answer instanceof Error) app.fake.faces.similarFails = answer;
   else app.fake.faces.similar = () => answer;
-  await vi.waitFor(() => expect(app.s.info.value).not.toBeNull());
+  await vi.waitFor(() => expect(app.boot.info.value).not.toBeNull());
   const tabs = await import("../tabs");
   const thumbsize = await import("../thumbsize");
-  tabs.start(app.s.info.value);
+  tabs.start(app.boot.info.value);
   thumbsize.measured("/thumb/901?v=v1", { width: 400, height: 300 });
   const { Similar } = await import("./Similar");
   render(<Similar />);

@@ -63,7 +63,8 @@ func (m CaptionModel) estimate(cosine float64) float64 {
 type captionMatchStores interface {
 	c.SettingsStore
 	c.EvidenceStore
-	c.TagStore
+	c.TagAnswers
+	c.TagNames
 }
 
 // CaptionMatch runs the matching. The zero value is not usable; call

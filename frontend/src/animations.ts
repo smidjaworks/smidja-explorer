@@ -5,8 +5,9 @@
 import { signal } from "@preact/signals";
 import type { FileRow } from "./api";
 import { animUrl, failedPictures, pictureFailed } from "./picture";
+import { info } from "./boot";
+import { live } from "./live";
 import { updateSettings } from "./settings";
-import * as s from "./state";
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
 
@@ -24,7 +25,7 @@ export function watchMotion(): () => void {
 }
 
 /** The setting "Play animations in the grid": on until the owner turns it off. */
-export const playSetting = (): boolean => s.info.value?.settings?.playAnimations ?? true;
+export const playSetting = (): boolean => info.value?.settings?.playAnimations ?? true;
 
 /** Stores the setting; the tiles follow once the Go side has it. */
 export async function setPlaySetting(on: boolean): Promise<void> {
@@ -55,3 +56,6 @@ export function animationProps(r: Pick<FileRow, "id" | "animMs" | "thumbV">, cur
   if (failedPictures.value.has(animation)) return {};
   return { animation, playing: cursor, onAnimationError: () => pictureFailed(animation) };
 }
+
+// Kept up to date with the system (live.ts): the system's reduced motion keeps the tiles still.
+live("animations", { listen: () => void watchMotion() });

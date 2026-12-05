@@ -190,8 +190,29 @@ var (
 	ErrBadTagFace = errors.New("a face's box lies in the picture and its answer is yes or no")
 )
 
+// FileLookup is the part of FileStore that finds files and folders the
+// index knows and changes none: what a job reads of it. The scanner and
+// the screens take the whole FileStore.
+type FileLookup interface {
+	// QueryIDs returns every matching ID in order. The UI holds this list
+	// (8 bytes per file) and asks for rows only for what is on screen.
+	QueryIDs(ctx context.Context, q Query) ([]FileID, error)
+	Files(ctx context.Context, ids []FileID) ([]File, error)
+	Path(ctx context.Context, id FileID) (string, error)
+	// ExistingFiles returns those of the files that have a row, whatever
+	// its state (missing and deleted rows included), in order of ID. The
+	// sweep of thumbs.db asks it which rows there still belong to a file.
+	ExistingFiles(ctx context.Context, ids []FileID) ([]FileID, error)
+	Dir(ctx context.Context, id DirID) (Dir, error)
+	// LibraryDirs lists the folders marked with SetLibrary themselves, not
+	// the folders below them, sorted by path.
+	LibraryDirs(ctx context.Context) ([]Dir, error)
+}
+
 // FileStore is the file index.
 type FileStore interface {
+	FileLookup
+
 	// UpsertScan writes a scan batch in one transaction. It touches only the
 	// ScanEntry columns, except for a file whose size or modified time
 	// changed: its content changed, so its probe is cleared (Probed false,
@@ -254,7 +275,6 @@ type FileStore interface {
 	// the library mark off it, which visits every folder below it too.
 	// ErrNoRow for a folder it does not know.
 	VisitDir(ctx context.Context, id DirID, below bool) error
-	Dir(ctx context.Context, id DirID) (Dir, error)
 	// DirByPath returns the row for a folder as it is stored, changing
 	// nothing: no row is made and a missing mark stays. ErrNoRow when the
 	// folder has no row.
@@ -290,9 +310,6 @@ type FileStore interface {
 	// SetDirShows stores the kind filter picked in a folder (ADR 0020), a
 	// Shows constant; empty, or one the app does not know, is every kind.
 	SetDirShows(ctx context.Context, id DirID, shows string) error
-	// LibraryDirs lists the folders marked with SetLibrary themselves, not
-	// the folders below them, sorted by path.
-	LibraryDirs(ctx context.Context) ([]Dir, error)
 	// MarkDirsMissing marks folders that are gone from disk, with every
 	// folder and file below them. Nothing is deleted: the files may carry
 	// tags and notes (ADR 0024). EnsureDir clears the mark on the folder it
@@ -316,20 +333,11 @@ type FileStore interface {
 	// went before, with ctx's error.
 	PruneVisited(ctx context.Context, before time.Time, open []string) (removed []FileID, err error)
 
-	// QueryIDs returns every matching ID in order. The UI holds this list
-	// (8 bytes per file) and asks for rows only for what is on screen.
-	QueryIDs(ctx context.Context, q Query) ([]FileID, error)
 	// QueryDated is QueryIDs with the date of the order's first key beside
 	// each file, for an order whose first key is a date (Query.DateKey).
 	// The browser groups the files by it (board 30). For any other first
 	// key the dates are zero.
 	QueryDated(ctx context.Context, q Query) ([]DatedFile, error)
-	Files(ctx context.Context, ids []FileID) ([]File, error)
-	Path(ctx context.Context, id FileID) (string, error)
-	// ExistingFiles returns those of the files that have a row, whatever
-	// its state (missing and deleted rows included), in order of ID. The
-	// sweep of thumbs.db asks it which rows there still belong to a file.
-	ExistingFiles(ctx context.Context, ids []FileID) ([]FileID, error)
 }
 
 // SourceStore holds origins, sources and batches.
@@ -408,9 +416,45 @@ type EvidenceStore interface {
 	MarkedFiles(ctx context.Context, model string, after FileID, limit int) ([]FileID, error)
 }
 
+// TagNames is the part of TagStore that reads what the tags are called:
+// the tags, their aliases and the kinds other sites state for a name.
+// The merge's vocabulary, the classifier and the reading of sources are
+// built from it.
+type TagNames interface {
+	Tags(ctx context.Context, t TagType) ([]Tag, error)
+	// Aliases lists every alias, by text.
+	Aliases(ctx context.Context) ([]Alias, error)
+	// NameKinds reads the stated kinds of the keys, each key's the most
+	// files first and then by kind; a key with none is left out.
+	NameKinds(ctx context.Context, keys []string) (map[string][]NameKind, error)
+}
+
+// TagAnswers is the part of TagStore that reads what the owner answered:
+// the tags confirmed or rejected and the files they are on, which the
+// comparison of taggers and the tags from descriptions are checked
+// against.
+type TagAnswers interface {
+	Assignments(ctx context.Context, file FileID) ([]TagAssignment, error)
+	// CountAnswered says, for each tag type, how many files not deleted
+	// carry a tag of it the owner confirmed or rejected: the answers the
+	// comparison of taggers checks against (ADR 0047 §3).
+	CountAnswered(ctx context.Context) (map[TagType]int, error)
+	// FilesAnswered lists, by ID, the files not deleted that carry a tag of
+	// type t the owner confirmed or rejected, each once: the files the
+	// comparison of taggers samples (ADR 0047 §3).
+	FilesAnswered(ctx context.Context, t TagType) ([]FileID, error)
+	// AnsweredBy lists the tags the owner confirmed or rejected on files
+	// not deleted whose producers include the producer, by file and then
+	// tag: the owner's answers on its suggestions, which the tags from
+	// descriptions are calibrated on (board 134).
+	AnsweredBy(ctx context.Context, producer string) ([]TagAssignment, error)
+}
+
 // TagStore holds the tag vocabulary, assignments and review items.
 type TagStore interface {
-	Tags(ctx context.Context, t TagType) ([]Tag, error)
+	TagNames
+	TagAnswers
+
 	// PutTag creates a tag, or changes the type and name of the one with
 	// the given ID; it never writes Series. Creating one whose type and name
 	// exist returns that tag's ID; changing one onto them returns
@@ -441,9 +485,6 @@ type TagStore interface {
 	// PutNameKinds stores a new name census of stated kinds, replacing the
 	// whole of it (ADR 0049 §11). A row with no files is left out.
 	PutNameKinds(ctx context.Context, kinds []NameKind) error
-	// NameKinds reads the stated kinds of the keys, each key's the most
-	// files first and then by kind; a key with none is left out.
-	NameKinds(ctx context.Context, keys []string) (map[string][]NameKind, error)
 	// DeleteAlias removes the alias with this text.
 	DeleteAlias(ctx context.Context, step StepID, text string) error
 	// MergeTags folds one tag into another in one transaction (ADR 0034).
@@ -473,7 +514,6 @@ type TagStore interface {
 	// SetNotDuplicate keeps a pair answered "Not the same"; a pair kept
 	// already is left. An unknown tag, or a tag paired with itself, is ErrNoRow.
 	SetNotDuplicate(ctx context.Context, step StepID, p TagPair) error
-	Assignments(ctx context.Context, file FileID) ([]TagAssignment, error)
 
 	// SetState is the owner confirming, rejecting or adding a tag by hand.
 	SetState(ctx context.Context, step StepID, files []FileID, tag TagID, s TagState) error
@@ -496,21 +536,6 @@ type TagStore interface {
 	// or suggested while the file has no medium confirmed (board 58). A
 	// tag of another kind is no file's medium: a set of them counts 0.
 	CountMediaIn(ctx context.Context, q Query, sets [][]TagID) ([]int, error)
-	// CountAnswered says, for each tag type, how many files not deleted
-	// carry a tag of it the owner confirmed or rejected: the answers the
-	// comparison of taggers checks against (ADR 0047 §3).
-	CountAnswered(ctx context.Context) (map[TagType]int, error)
-	// FilesAnswered lists, by ID, the files not deleted that carry a tag of
-	// type t the owner confirmed or rejected, each once: the files the
-	// comparison of taggers samples (ADR 0047 §3).
-	FilesAnswered(ctx context.Context, t TagType) ([]FileID, error)
-	// AnsweredBy lists the tags the owner confirmed or rejected on files
-	// not deleted whose producers include the producer, by file and then
-	// tag: the owner's answers on its suggestions, which the tags from
-	// descriptions are calibrated on (board 134).
-	AnsweredBy(ctx context.Context, producer string) ([]TagAssignment, error)
-	// Aliases lists every alias, by text.
-	Aliases(ctx context.Context) ([]Alias, error)
 	// SetTagDescription stores what an image with the tag shows (ADR 0036).
 	SetTagDescription(ctx context.Context, step StepID, tag TagID, text string) error
 	// SetTagMedia stores which files the tag is for (ADR 0053); a media

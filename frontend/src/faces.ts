@@ -9,8 +9,9 @@
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
 import { fileRead, type OfFile } from "./fileread";
+import { live } from "./live";
 import * as meta from "./metadata";
-import * as s from "./state";
+import { attempt, complain } from "./problem";
 import * as tagging from "./tagging";
 import * as scoring from "./tagscoring";
 import type { Point } from "./ui";
@@ -25,7 +26,7 @@ export type Shown = OfFile<FileFaces>;
 
 const reader = fileRead<FileFaces>(
   (id) => api.fileFaces(id),
-  (err) => s.complain(err),
+  (err) => complain(err),
 );
 
 /** The faces of the file shown; null until read. */
@@ -161,7 +162,7 @@ export const stopNaming = (): void => {
 
 /** After an answer: the faces of the file shown and how the tags stand are read again. */
 async function answered(call: () => Promise<unknown>): Promise<boolean> {
-  if (!(await s.attempt(call))) return false;
+  if (!(await attempt(call))) return false;
   await Promise.all([reader.again(), scoring.load()]);
   return true;
 }
@@ -187,3 +188,6 @@ export async function name(file: number, face: FileFace, who: api.Tag | string):
     await api.setFace(file, tag.id, face.box, "yes");
   });
 }
+
+// Kept up to date with Go (live.ts).
+live("faces", { listen });

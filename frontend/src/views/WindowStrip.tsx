@@ -17,6 +17,8 @@ import "../tabcommands";
 import * as searching from "../searching";
 import * as similar from "../similar";
 import * as s from "../state";
+import * as boot from "../boot";
+import * as filtering from "../filtering";
 import * as coll from "../collections";
 import type { Filter } from "../filter";
 import * as views from "../savedviews";
@@ -39,7 +41,7 @@ import { TOOL_TITLES } from "./toolTitles";
 /** While the search index is first filled and no other background work shows (board 37): how far it is, with the pause button. */
 function IndexPill(): JSX.Element | null {
   const idx = searching.index.value;
-  if (!idx || !searching.building(idx) || jobs.pill(s.worker.value?.state)) return null;
+  if (!idx || !searching.building(idx) || jobs.pill(boot.worker.value?.state)) return null;
   return (
     <Status shape="pill" tone="ok" action={t("jobs.pause")} onAction={() => void jobs.pause()} onOpen={tabs.openQueue}>
       {t("search.index.pill", { indexed: idx.indexed, files: idx.files })}
@@ -103,7 +105,7 @@ function item(tab: tabs.Tab): TabItem<number> {
 /** The collection's or the saved view's name a folder tab lists, if any. */
 function tabNamedBy(tab: tabs.Tab): string | undefined {
   if (tab.kind !== "folder") return undefined;
-  const shown = tab.id === tabs.active.value ? s.filter.value : tab.state?.filter;
+  const shown = tab.id === tabs.active.value ? filtering.filter.value : tab.state?.filter;
   return shown ? namedBy(shown) : undefined;
 }
 
@@ -151,7 +153,7 @@ function onTabKey(event: KeyboardEvent): void {
 
 /** How far the work is, with its one button, or why it waits; nothing when there is no backlog. */
 function BackgroundWork(): JSX.Element | null {
-  const pill = jobs.pill(s.worker.value?.state);
+  const pill = jobs.pill(boot.worker.value?.state);
   return pill ? <WorkPill pill={pill} /> : null;
 }
 

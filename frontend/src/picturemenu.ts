@@ -8,7 +8,7 @@ import type { FileRow, SimilarFolder } from "./api";
 import { handle } from "./commands";
 import { findSimilarOf } from "./findsimilar";
 import { likePaletteOf } from "./palettelike";
-import * as s from "./state";
+import * as shellcalls from "./shellcalls";
 import type { MenuEntry, Point } from "./ui";
 
 /** An open picture menu: where, on which files, how the screen opens its file, and the screen's own lines. */
@@ -67,6 +67,6 @@ handle("picture", {
   },
   reveal: ({ rows }) => {
     const first = rows[0];
-    if (first) void s.revealFile(first.id);
+    if (first) void shellcalls.revealFile(first.id);
   },
 });

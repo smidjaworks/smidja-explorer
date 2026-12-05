@@ -11,7 +11,7 @@ import (
 // identityStores are the stores the identity matcher reads and writes:
 // the files and folders, and the identities.
 type identityStores interface {
-	c.FileStore
+	c.FileLookup
 	c.IdentityStore
 }
 

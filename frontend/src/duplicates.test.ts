@@ -26,7 +26,7 @@ async function started(groups: DuplicateGroup[], allow = true) {
   const app = await startedApp();
   app.fake.duplicates.groups = groups;
   const set = await import("./settings");
-  await vi.waitFor(() => expect(app.s.info.value).not.toBeNull());
+  await vi.waitFor(() => expect(app.boot.info.value).not.toBeNull());
   if (allow) await set.setAllowDelete(true);
   const dupes = await import("./duplicates");
   const notice = await import("./notice");

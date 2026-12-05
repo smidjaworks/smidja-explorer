@@ -42,7 +42,7 @@ type assistantRig struct {
 
 func newAssistantRig(t *testing.T) *assistantRig {
 	t.Helper()
-	k := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake())
+	k := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
 	r := &assistantRig{k: k, root: filepath.Join(t.TempDir(), "Refs"), ids: map[string]c.FileID{}}
 	r.scan(t, r.root, "a.png", "b.png")
 	r.scan(t, filepath.Join(r.root, "private"), "c.png")

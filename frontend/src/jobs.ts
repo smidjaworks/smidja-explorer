@@ -7,7 +7,8 @@ import * as api from "./api";
 import { holdOf, stopOf, type Hold, type Stop } from "./holds";
 import { load as loadLimits, runNowMinutes } from "./limits";
 import * as modelwork from "./modelwork";
-import * as s from "./state";
+import * as problem from "./problem";
+import { live } from "./live";
 
 /** The thumbnail backlog; null until it is known. */
 export const thumbnails = signal<api.JobStatus | null>(null);
@@ -154,7 +155,7 @@ export function start(): void {
 
 /** Runs an owner's action on the background work: the event that follows says it worked; a refusal, which no event follows, shows as the window's problem. */
 async function act(call: () => Promise<unknown>): Promise<void> {
-  await s.attempt(call);
+  await problem.attempt(call);
 }
 
 /** Holds the backlog. The event that follows changes the pill. */
@@ -235,3 +236,6 @@ export const runningNow = (): boolean => background.value?.override === api.OVER
 /** Minutes left of an override that ends at untilMs, rounded up; 0 once it is over. */
 export const minutesLeft = (untilMs: number, now = clock.value): number =>
   Math.max(0, Math.ceil((untilMs - now) / 60_000));
+
+// Kept up to date with Go (live.ts).
+live("jobs", { listen: start });

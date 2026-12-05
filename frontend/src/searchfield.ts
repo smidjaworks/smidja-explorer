@@ -15,11 +15,12 @@ import * as sizes from "./sizesearch";
 import { termName } from "./medium";
 import * as src from "./sources";
 import * as s from "./state";
+import * as filtering from "./filtering";
 import * as tagging from "./tagging";
 
 /** The open folder is a library folder, or a collection is listed: its files are indexed. */
 export function inLibrary(): boolean {
-  if (listsCollection(s.filter.value)) return true; // a collection is searched as the library is
+  if (listsCollection(filtering.filter.value)) return true; // a collection is searched as the library is
   const dir = s.location.value?.dir;
   return Boolean(dir?.library && !dir.excluded);
 }
@@ -47,94 +48,94 @@ function withTerm(f: Filter, done: terms.Completed): Filter {
 export function typeText(text: string): void {
   const done = inLibrary() ? terms.complete(text, tagging.vocabulary.value, true) : undefined;
   if (!done) {
-    s.setFilterText(text);
+    filtering.setFilterText(text);
     return;
   }
-  s.changeFilter(withTerm(s.filter.value, done), true);
+  filtering.changeFilter(withTerm(filtering.filter.value, done), true);
 }
 
 /** Enter: the term being typed becomes a chip when it names something; the search runs now. */
 export function enter(): void {
-  const f = s.filter.value;
+  const f = filtering.filter.value;
   const done = inLibrary() ? terms.complete(f.text, tagging.vocabulary.value, false) : undefined;
-  s.changeFilter(done ? withTerm(f, done) : f);
+  filtering.changeFilter(done ? withTerm(f, done) : f);
 }
 
 /** A tag picked from the list under the field: the piece being typed goes, the tag comes as a chip. */
 export function pickSuggestion(suggestion: terms.Suggestion): void {
-  const f = s.filter.value;
-  s.changeFilter(withTerm(f, terms.pick(f.text, suggestion)));
+  const f = filtering.filter.value;
+  filtering.changeFilter(withTerm(f, terms.pick(f.text, suggestion)));
 }
 
 /** A recent colour picked from the list under the field while color: is typed. */
 export function pickRecentColour(hex: string): void {
-  const f = s.filter.value;
-  s.changeFilter(withTerm(f, terms.pickColour(f.text, hex)));
+  const f = filtering.filter.value;
+  filtering.changeFilter(withTerm(f, terms.pickColour(f.text, hex)));
 }
 
 /** "Pick a colour…" in the list: the color: being typed goes, and the picker opens under its button. */
 export function openColourPicker(): void {
-  const text = s.filter.value.text;
-  s.setFilterText(text.slice(0, terms.lastTokenStart(text)));
+  const text = filtering.filter.value.text;
+  filtering.setFilterText(text.slice(0, terms.lastTokenStart(text)));
   colours.open();
 }
 
 /** The size key being typed and the values the list offers for it (board 114); undefined while none is typed, or outside the library. */
 export const sizeSuggestions = (): terms.SizeTyping | undefined =>
-  inLibrary() ? terms.typingSize(s.filter.value.text) : undefined;
+  inLibrary() ? terms.typingSize(filtering.filter.value.text) : undefined;
 
 /** A value picked from the list while a size key is typed: the piece being typed goes, the term comes as a chip. */
 export function pickSize(typing: terms.SizeTyping, value: string): void {
-  const f = s.filter.value;
-  s.changeFilter(withTerm(f, terms.pickSize(f.text, typing.key, value)));
+  const f = filtering.filter.value;
+  filtering.changeFilter(withTerm(f, terms.pickSize(f.text, typing.key, value)));
 }
 
 /** "Pick a size…" in the list: the size key being typed goes, and the popover opens under its button. */
 export function openSizePicker(): void {
-  const text = s.filter.value.text;
-  s.setFilterText(text.slice(0, terms.lastTokenStart(text)));
+  const text = filtering.filter.value.text;
+  filtering.setFilterText(text.slice(0, terms.lastTokenStart(text)));
   sizes.open();
 }
 
 /** The recent colours the color: being typed may be meant as; undefined while no color: is typed, or outside the library. */
 export const colourSuggestions = (): string[] | undefined =>
-  inLibrary() ? terms.suggestColours(s.filter.value.text, colours.recent()) : undefined;
+  inLibrary() ? terms.suggestColours(filtering.filter.value.text, colours.recent()) : undefined;
 
 /** The list's last line: the text typed becomes a sentence's chip, ordering the files by what the pictures show (board 73). */
 export function pickSentence(): void {
-  const f = s.filter.value;
+  const f = filtering.filter.value;
   if (terms.asSentence(f.text) === "") return;
-  s.changeFilter(withTerm(f, { term: terms.sentenceTerm(f.text), text: "" }));
+  filtering.changeFilter(withTerm(f, { term: terms.sentenceTerm(f.text), text: "" }));
 }
 
 /** A model that reads a sentence is in use, as Go said with the list on screen. */
 export const sentenceReady = (): boolean => s.searched.value.search.sentence.ready;
 
 /** The list offers the text typed as a sentence: in a library folder, while plain text is typed. */
-export const offersSentence = (): boolean => inLibrary() && terms.offersSentence(s.filter.value.text);
+export const offersSentence = (): boolean => inLibrary() && terms.offersSentence(filtering.filter.value.text);
 
 /** A chip's cross. */
 export function removeTerm(term: terms.SearchTerm): void {
-  const f = s.filter.value;
-  s.changeFilter({ ...f, terms: terms.removeTerm(f.terms, term) });
+  const f = filtering.filter.value;
+  filtering.changeFilter({ ...f, terms: terms.removeTerm(f.terms, term) });
 }
 
 /** Backspace in the empty field takes the last chip out. */
 export function removeLastTerm(): void {
-  const last = s.filter.value.terms.at(-1);
+  const last = filtering.filter.value.terms.at(-1);
   if (last) removeTerm(last);
 }
 
 /** Escape: the text and the chips go, and the folder shows as it was. */
 export function clearSearch(): void {
-  const f = s.filter.value;
+  const f = filtering.filter.value;
   if (!searching(f)) return;
-  s.changeFilter({ ...f, text: "", terms: [], bestMatch: false });
+  filtering.changeFilter({ ...f, text: "", terms: [], bestMatch: false });
 }
 
 /** The tags the piece being typed may be meant as; none outside the library. */
 export const suggestions = (): terms.Suggestion[] =>
-  inLibrary() ? terms.suggest(s.filter.value.text, tagging.vocabulary.value) : [];
+  inLibrary() ? terms.suggest(filtering.filter.value.text, tagging.vocabulary.value) : [];
 
 /** What a chip shows: a tag's name, a medium's group or tag, a site's name, a batch's label, "Looks like: …" for a sentence. */
 export function chipName(term: terms.SearchTerm): string {
@@ -170,7 +171,7 @@ function badSizeText(bad: api.BadSize | undefined): string | undefined {
 
 /** The error under the field outside the library while a color: or a size term is typed: palettes and sizes are searched in library files only (boards 78, 114). */
 export function libraryOnlyError(): string | undefined {
-  const text = s.filter.value.text;
+  const text = filtering.filter.value.text;
   if (terms.typesColour(text)) return t("colour.libraryOnly");
   return terms.typesSize(text) ? t("size.libraryOnly") : undefined;
 }
@@ -212,4 +213,4 @@ export const folderName = (): string => {
 };
 
 /** Searches the whole library: the strip's button and the empty state's. */
-export const searchWholeLibrary = (): void => s.setScope("library");
+export const searchWholeLibrary = (): void => filtering.setScope("library");

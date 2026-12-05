@@ -49,7 +49,7 @@ func (s *FolderImportService) Start(plan int64, importSame bool, answers []api.F
 	if p == nil || p.ID != plan || !ready {
 		return 0, errPlanGone()
 	}
-	ctx := c.Acting(context.Background(), c.ByImport, api.JobTransfer)
+	ctx := s.core.Run.Acting(context.Background(), c.ByImport, api.JobTransfer)
 	run, err := k.settleFolderTags(ctx, p, answers)
 	if err != nil {
 		return 0, err

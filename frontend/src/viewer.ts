@@ -23,14 +23,18 @@ import * as parts from "./panelparts";
 import * as sel from "./selection";
 import * as seq from "./sequences";
 import * as s from "./state";
+import * as problem from "./problem";
+import * as rows from "./rows";
+import * as filtering from "./filtering";
 import * as sugg from "./suggestions";
 import { findSimilarOf } from "./findsimilar";
 import { likePaletteOf } from "./palettelike";
-import { showFile } from "./tabs";
+import * as tabs from "./tabs";
 import * as tagging from "./tagging";
 import * as tf from "./transform";
 import * as vz from "./viewzoom";
 import type { Size } from "./zoom";
+import { live } from "./live";
 
 /** What a key or a button asks of the viewer (commands.ts). */
 export type ViewerCommand = CommandId<"viewer">;
@@ -134,7 +138,7 @@ export const ids = (): readonly number[] => list.value.ids();
 export const looking = (): boolean => isOpen() && list.value.mode === "look";
 
 /** A file's row: the library's, else the one its screen gave. */
-export const row = (id: number): api.FileRow | undefined => s.row(id) ?? given.value.get(id);
+export const row = (id: number): api.FileRow | undefined => rows.row(id) ?? given.value.get(id);
 
 /** The file shown. */
 export function file(): number | undefined {
@@ -153,7 +157,7 @@ function idsIn({ from, to }: Stretch): number[] {
 
 /** Reads the rows of these files that the screen did not give. */
 function needRows(wanted: readonly number[]): void {
-  s.need(wanted.filter((id) => !given.value.has(id)));
+  rows.need(wanted.filter((id) => !given.value.has(id)));
 }
 
 const details = latest();
@@ -174,7 +178,7 @@ function readDetail(id: number): void {
     if (note.value?.file !== id) note.value = { file: id, text: d.note };
   };
   const fail = (err: unknown): void => {
-    if (file() === id) s.complain(err);
+    if (file() === id) problem.complain(err);
   };
   void details.read(() => api.detail(id), take, fail);
   if (list.value.mode === "full") void coll.readMembership(id);
@@ -367,7 +371,7 @@ export function tickShown(): boolean {
 /** Asks whether the file shown may go to the recycle bin. */
 export function askDelete(): void {
   const id = file();
-  const from = s.filter.value.collection;
+  const from = filtering.filter.value.collection;
   if (id !== undefined && from !== 0) void coll.removeFrom(from, [id]);
   else if (id !== undefined) del.ask([id]);
 }
@@ -452,7 +456,7 @@ export function saveNote(): void {
   const now = note.value;
   if (!unsaved || !now) return;
   unsaved = false;
-  api.setNote(now.file, now.text).catch(s.complain);
+  api.setNote(now.file, now.text).catch(problem.complain);
 }
 
 // ---- keys and commands ----
@@ -546,7 +550,7 @@ function back(): void {
 export function setFullScreen(on: boolean): void {
   if (fullScreen.value === on) return;
   fullScreen.value = on;
-  (on ? api.fullScreen() : api.leaveFullScreen()).catch(s.complain);
+  (on ? api.fullScreen() : api.leaveFullScreen()).catch(problem.complain);
 }
 
 // ---- the look: turn and flips ----
@@ -565,11 +569,11 @@ function setTurn(next: tf.Turn): void {
   const id = file();
   const r = id === undefined ? undefined : row(id);
   if (!r || r.turn === next) return;
-  s.rowChanged({ ...r, turn: next });
+  rows.rowChanged({ ...r, turn: next });
   vz.nextFile(); // the picture has a new shape: centred again
   api.setTurn(r.id, next).catch((err: unknown) => {
-    s.rowChanged(r);
-    s.complain(err);
+    rows.rowChanged(r);
+    problem.complain(err);
   });
 }
 
@@ -613,3 +617,22 @@ export function untagLast(): void {
   const last = fileTags.value?.tags.at(-1);
   if (last) void untag(last.tag);
 }
+
+/** Opens a file in the viewer from a tool: a new tab on its folder, then the viewer on it; look only when the folder does not show it. */
+export async function showFile(id: number): Promise<void> {
+  let path = "";
+  if (!(await problem.attempt(async () => (path = (await api.detail(id)).path)))) return;
+  const cut = path.lastIndexOf("\\");
+  if (cut < 0) return;
+  const dir = cut === 2 ? path.slice(0, 3) : path.slice(0, cut); // a file at the top of a drive: "D:\"
+  await tabs.openFolder(dir, dir.slice(dir.lastIndexOf("\\") + 1));
+  openInItsFolder(id);
+}
+
+// The viewer belongs to the tab it was opened in: it closes before another tab is shown.
+tabs.over(() => {
+  if (isOpen()) close();
+});
+
+// Kept up to date with Go (live.ts).
+live("viewer", { readAgain: () => tagsChanged([], true) });
