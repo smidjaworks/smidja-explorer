@@ -76,9 +76,13 @@ textarea {
   margin-bottom: var(--space-half);
 }
 
-/* The Tools menu (board 130): on the pills' line, before the window's buttons. */
+/* The Tools menu (board 130): before the window's buttons, its middle on the line of theirs. */
 .window-strip__tools {
-  margin-bottom: var(--space-half);
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  height: var(--caption-h);
+  margin-top: calc(-1 * var(--space-2));
 }
 
 .window-strip__buttons {

@@ -1674,6 +1674,8 @@ export const en = defineMessages({
   "viewer.from.similar": "Find similar",
   "viewer.from.batches": "Batches",
   "viewer.from.import": "Import result",
+  "viewer.from.tagmatch": "Images for a tag",
+  "viewer.from.descriptions": "Descriptions",
   "viewer.look": "Look only",
   "viewer.look.review": "tags are answered in Review",
   "viewer.look.keys": "Keys of the look-only viewer",
