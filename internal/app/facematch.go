@@ -57,13 +57,14 @@ func (m FaceModels) fitted() string {
 
 // faceMatchStores are the stores the match by face reads and writes: the
 // tags matched by face and their faces, the files, the rules and the
-// evidence.
+// evidence, and which recogniser holds its role.
 type faceMatchStores interface {
 	c.ClassifierStore
 	c.EvidenceStore
 	c.FileStore
 	c.SettingsStore
 	c.TagStore
+	Roles(ctx context.Context) ([]c.RoleSlot, error)
 }
 
 // FaceMatch fits and scores the tags recognised by face. The zero value
