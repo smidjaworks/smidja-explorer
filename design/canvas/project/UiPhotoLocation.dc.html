@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A photo's location in the viewer's panel</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1500px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner, 2026-12-05: "some raw photos tend to have also location in the metadata, if an image is marked as photo we should show the location". ADR 0067. Drawn from the panel's own components (board 88): a Disclosure with its summary and one small control, a PropertyList under it. No new component. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-05: built by recommendation, as the owner's standing instruction says; D7 (Open in maps) waits for the owner" style="display: flex">Built</x-import></div>
+
+<!-- 1. The panel -->
+<div style="flex: 1 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="1. The viewer's panel: a part Location on a photo" style="display: block">A picture that is a photo and whose metadata gives a place gets a part Location, after Metadata, open at first. It is a part like every other (board 88): it folds to one line, its fold is kept, and Settings › Viewer orders and hides it (board 102).</x-import>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 8px; align-items: start">
+
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A photo with names, a position and an altitude</span>
+<div style="box-sizing: border-box; padding: 14px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 16px">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="File" summary="Camera raw · 24.1 MB · 6000 × 4000" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Metadata" summary="Camera (EXIF) · Description and rights (XMP)" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Location" action="Copy coordinates" default-open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{full}}" style="display: block"></x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Description" summary="A wrought-iron tower over a lawn, seen from below." style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Tags" summary="photo · architecture · 4 more" style="display: block"></x-import>
+</div></div>
+
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The same, folded</span>
+<div style="box-sizing: border-box; padding: 14px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 16px">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Metadata" summary="Camera (EXIF) · Description and rights (XMP)" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Location" summary="Paris, France" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Description" summary="A wrought-iron tower over a lawn, seen from below." style="display: block"></x-import>
+</div>
+<span style="font-size: 12px; color: var(--mute)">Folded, it says the nearest name and the country; with no name, the coordinates.</span></div>
+
+</div>
+</div>
+
+<!-- 2. The states -->
+<div style="flex: 1 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="2. What the file gives is what shows" style="display: block">Only the rows the file has. Names are shown as written in the file; none is found for a position.</x-import>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px; align-items: start">
+<sc-for list="{{states}}" as="s" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">{{s.when}}</span>
+<div style="box-sizing: border-box; padding: 14px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line)"><x-import component-from-global-scope="AtelierPaper.Disclosure" title="Location" action="{{s.action}}" default-open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{s.items}}" style="display: block"></x-import></x-import></div>
+<span style="font-size: 12px; color: var(--mute)">{{s.note}}</span></div></sc-for>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="No part" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A photo without a place in its metadata</span>
+<div style="box-sizing: border-box; padding: 14px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 16px">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Metadata" summary="Camera (EXIF)" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Description" summary="A street at night, wet cobbles." style="display: block"></x-import>
+</div>
+<span style="font-size: 12px; color: var(--mute)">Nothing is drawn and nothing says "no location": most pictures have none.</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Not a photo, with a position in its EXIF</span>
+<div style="box-sizing: border-box; padding: 14px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 16px">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Metadata" action="Copy all" default-open="{{yes}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Camera (EXIF)" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{camera}}" style="display: block"></x-import></div></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Description" summary="A painted study of a tower, loose brushwork." style="display: block"></x-import>
+</div>
+<span style="font-size: 12px; color: var(--mute)">No part Location. What the file carries stays where it always was: the position in Metadata › Camera, written the same way, and the names among the other fields. Confirming the medium photo on it brings the part at once.</span></div>
+</div>
+</div>
+
+<!-- 3. Decisions -->
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions (ADR 0067)</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Not in this change</span>
+<sc-for list="{{later}}" as="r" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1880,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() {
+const full = [
+  { label: 'Place', value: 'Champ de Mars' },
+  { label: 'City', value: 'Paris' },
+  { label: 'State or province', value: 'Île-de-France' },
+  { label: 'Country', value: 'France' },
+  { label: 'Coordinates', value: '48.8583° N, 2.2945° E' },
+  { label: 'Altitude', value: '35 m' },
+];
+const states = [
+  { when: 'A position only, as most cameras and phones write', action: 'Copy coordinates', items: [{ label: 'Coordinates', value: '33.8569° S, 151.2151° E' }], note: 'Folded: 33.8569° S, 151.2151° E.' },
+  { when: 'Below sea level', action: 'Copy coordinates', items: [{ label: 'Coordinates', value: '31.5000° N, 35.4667° E' }, { label: 'Altitude', value: '430 m below sea level' }], note: 'The altitude in whole metres; below sea level in words, never a minus.' },
+  { when: 'Names only, written by a photo program', action: '', items: [{ label: 'City', value: 'Paris' }, { label: 'Country', value: 'France' }], note: 'No position: no Copy coordinates. Folded: Paris, France.' },
+];
+const camera = [
+  { label: 'Camera', value: 'Canon EOS R6' },
+  { label: 'Taken', value: '3 Sep 2024, 14:22' },
+  { label: 'Location', value: '48.8583° N, 2.2945° E' },
+];
+const decide = [
+  { n: 'D1', text: 'When: the picture is a photo and its metadata gives a place. A photo is what the photo tagger and the faces take for one (ADR 0047 §3): photo confirmed, or its folder set to always, or the medium\'s score for photo at 0.5 or more; photo rejected is never one.' },
+  { n: 'D2', text: 'Not a photo: no part. The position stays in Metadata › Camera and the names among the other fields, as before; nothing the file carries is hidden.' },
+  { n: 'D3', text: 'What: the names as the file has them (place, city, state or province, country), the position in degrees to four places with N, S, E or W, the altitude in whole metres. The position from EXIF, else XMP; each name from XMP, else IPTC.' },
+  { n: 'D4', text: 'One way to write a position everywhere: 48.8583° N, 2.2945° E. Metadata › Camera\'s Location, which had two signed numbers, is written so too.' },
+  { n: 'D5', text: 'Copy coordinates puts plain degrees on the clipboard (48.85831, 2.29450), the form maps and other programs take, the same in every language.' },
+  { n: 'D6', text: 'Nothing is looked up and nothing is sent: no map, no tiles, no name found for a position. The part reads what the probe already stored.' },
+  { n: 'D7', text: 'No Open in maps: it would send the position to a website when pressed. The owner chose to show that a place is there, and no more.' },
+  { n: 'D8', text: 'A position of 0, 0, outside the globe or not a number is no position: a camera without a fix writes zeros.' },
+];
+const later = [
+  { n: '1', text: 'Search and filter by place, a map of the library, grouping by place.' },
+  { n: '2', text: 'An assistant (MCP) is never told a picture\'s position: it is left out of the metadata it is sent. The owner\'s own rl command gives it.' },
+];
+return { yes: true, full, states, camera, decide, later };
+}
+}
+</script>
+</body>
+</html>

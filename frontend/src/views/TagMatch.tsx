@@ -9,7 +9,8 @@
 // bar confirms or rejects the tag on those ticked, as Review (board 134);
 // "Find images like these" comes first on it, Clear last, and each picture
 // has Find similar on its tile, in its menu and with Shift+S (board 71).
-// Escape unticks, then closes it. The only markup written here is layout.
+// A double click, Enter or Open shows a picture in the look-only viewer over
+// the tab (board 57). Escape unticks, then closes it. The only markup written here is layout.
 
 import type { JSX } from "preact";
 import type { FileRow } from "../api";
@@ -19,7 +20,8 @@ import { tagMatchCommandFor, type TagMatchCommand } from "../keymap";
 import { pictureProps } from "../picture";
 import { showMenu } from "../picturemenu";
 import { pointOf } from "../ui";
-import { closeTagMatch, showFile, tagMatchShown } from "../tabs";
+import { lookInTagMatch } from "../looks";
+import { closeTagMatch, tagMatchShown } from "../tabs";
 import * as tagging from "../tagging";
 import * as tm from "../tagmatch";
 import { Banner, Button, Checkbox, GridTile, Heading, SelectionBar, TabState, VirtualGrid } from "../ui";
@@ -43,6 +45,9 @@ function similarRows(): FileRow[] {
   return ticked.length > 0 ? ticked : at ? [at] : [];
 }
 
+/** Opens a picture found in the look-only viewer over the tab (board 57): Back and Escape return here. */
+const openOver = (id: number): void => lookInTagMatch(id, tagName(tm.tag.value));
+
 /** What each key does; false when it did nothing, and the key goes on. Space and Enter on a button are the button's. */
 const commands: Readonly<Record<TagMatchCommand, (event: KeyboardEvent) => boolean>> = {
   tick: (event) => !(event.target instanceof HTMLButtonElement) && tm.cursorRow() !== undefined && tickCursor(),
@@ -55,7 +60,7 @@ const commands: Readonly<Record<TagMatchCommand, (event: KeyboardEvent) => boole
   open: (event) => {
     const at = tm.cursorRow();
     if (!at || event.target instanceof HTMLButtonElement) return false;
-    void showFile(at.id);
+    openOver(at.id);
     return true;
   },
   similar: () => {
@@ -205,7 +210,7 @@ function openMenu(e: MouseEvent, file: FileRow): void {
       rows.map((r) => r.id),
       name,
     );
-  showMenu({ at: pointOf(e), rows, open: () => void showFile(file.id), own, onOwn });
+  showMenu({ at: pointOf(e), rows, open: () => openOver(file.id), own, onOwn });
 }
 
 /** A click on a tile's box ticks as a click on the tile does, once: the tile's own click does not follow. */
@@ -236,7 +241,7 @@ function Tile({ file, score, at }: TileProps): JSX.Element {
         height={TILE}
         title={file.name}
         badge={formatPercent(score)}
-        onDblClick={() => void showFile(file.id)}
+        onDblClick={() => openOver(file.id)}
         {...tileAction(file)}
         {...picture}
       >

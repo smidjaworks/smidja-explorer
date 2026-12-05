@@ -193,9 +193,10 @@ type ListView struct {
 // first (boards 39, 48 and 88). Note is the note's fold for a file without
 // a note, closed at first; a file with a note shows it open (board 20).
 // Sequence is the part of a picture in a sequence, open at first (board
-// 117). Order is the parts' keys in the owner's order (board 102): file,
-// view, metadata, description, source, sequence, tags, collections, colours
-// and note;
+// 117). Location is the part of a photo whose metadata gives a place, open
+// at first (board 149). Order is the parts' keys in the owner's order
+// (board 102): file, view, metadata, location, description, source,
+// sequence, tags, collections, colours and note;
 // empty for the default, board 88's. The UI puts a key missing from it at
 // its default place and drops one it does not know. Hidden are the parts
 // not drawn; none by default.
@@ -214,6 +215,7 @@ type Panel struct {
 	Taggers     bool     `json:"taggers"`
 	Note        bool     `json:"note"`
 	Sequence    bool     `json:"sequence"`
+	Location    bool     `json:"location"`
 	Order       []string `json:"order"`
 	Hidden      []string `json:"hidden"`
 }

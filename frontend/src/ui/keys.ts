@@ -29,6 +29,9 @@ export function wrapping(axis: Axis): Step {
   };
 }
 
+/** Whether the key asks for a menu on what holds the focus (a table's row, a tab): the menu key, or Shift+F10. */
+export const asksMenu = (e: KeyboardEvent): boolean => e.key === "ContextMenu" || (e.shiftKey && e.key === "F10");
+
 /** Call from onKeyDown of the container. It acts only when the key was pressed on one of the stops. */
 export function moveFocus(event: KeyboardEvent, selector: string, step: Step): void {
   const { currentTarget, target } = event;

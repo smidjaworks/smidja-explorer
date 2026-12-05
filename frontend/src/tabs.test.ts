@@ -5,6 +5,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { only } from "./selection";
+import type { Tab } from "./tabs";
 import { controlsOf, pathOf } from "./test/fakeApi";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
@@ -235,6 +236,186 @@ describe("between runs", () => {
       active: 1,
       tabs: [{ kind: "folder", path: "D:\\Refs", name: "Refs" }, tool("settings")],
     });
+  });
+});
+
+/** Three folder tabs (Pictures, Downloads, Art) and the queue's, Art shown; their ids in order. */
+async function fourTabs() {
+  const all = await started();
+  const { s, tabs } = all;
+  await tabs.openFolder(pathOf(7), "Downloads");
+  await at(s, 7);
+  await tabs.openFolder(pathOf(5), "Art");
+  await at(s, 5);
+  const art = tabs.active.value;
+  tabs.openQueue();
+  await tabs.activate(art);
+  await at(s, 5);
+  const [pictures = 0, downloads = 0, , queue = 0] = tabs.tabs.value.map((t) => t.id);
+  return { ...all, pictures, downloads, art, queue };
+}
+
+/** A folder tab with an id, pinned or not. */
+function tab(id: number, pinned = false): Tab {
+  const plain: Tab = { id, kind: "folder", path: "p", name: "n", state: null };
+  return pinned ? { ...plain, pinned } : plain;
+}
+
+describe("the pure parts of pinning and closing", () => {
+  it("count the pinned tabs, put them first in their order, and find where a new tab goes", async () => {
+    const { tabs } = await started();
+    const list = [tab(1), tab(2, true), tab(3), tab(4, true)];
+    expect(tabs.pinnedCount(list)).toBe(2);
+    expect(tabs.pinnedFirst(list).map((t) => t.id)).toEqual([2, 4, 1, 3]);
+    const sorted = tabs.pinnedFirst(list);
+    expect(tabs.placeForNew(sorted, 2)).toBe(2); // after a pinned tab: past the pinned ones
+    expect(tabs.placeForNew(sorted, 1)).toBe(3);
+    expect(tabs.placeForNew(sorted, 99)).toBe(4);
+  });
+
+  it("pin a tab to the end of the pinned ones and unpin it to the first place after them", async () => {
+    const { tabs } = await started();
+    const list = [tab(1, true), tab(2), tab(3), tab(4)];
+    const pinned = tabs.withPinned(list, 4, true);
+    expect(pinned.map((t) => [t.id, t.pinned === true])).toEqual([
+      [1, true],
+      [4, true],
+      [2, false],
+      [3, false],
+    ]);
+    expect(tabs.withPinned(pinned, 1, false).map((t) => t.id)).toEqual([4, 1, 2, 3]);
+    expect(tabs.withPinned(list, 1, true)).toBe(list);
+    expect(tabs.withPinned(list, 99, true)).toBe(list);
+  });
+
+  it("name the tabs a side closes, never a pinned one", async () => {
+    const { tabs } = await started();
+    const list = [tab(1, true), tab(2), tab(3), tab(4), tab(5)];
+    expect(tabs.closedBy(list, 3, "left")).toEqual([2]);
+    expect(tabs.closedBy(list, 3, "right")).toEqual([4, 5]);
+    expect(tabs.closedBy(list, 3, "others")).toEqual([2, 4, 5]);
+    expect(tabs.closedBy(list, 2, "left")).toEqual([]);
+    expect(tabs.closedBy(list, 5, "right")).toEqual([]);
+    expect(tabs.closedBy(list, 99, "others")).toEqual([]);
+  });
+});
+
+describe("a pinned tab", () => {
+  it("moves to the left end, and back behind the pinned ones when unpinned", async () => {
+    const { tabs, pictures, downloads, art, queue } = await fourTabs();
+    tabs.setPinned(art, true);
+    tabs.setPinned(queue, true);
+    expect(tabs.tabs.value.map((t) => t.id)).toEqual([art, queue, pictures, downloads]);
+    expect(tabs.isPinned(art)).toBe(true);
+    expect(tabs.active.value).toBe(art);
+    tabs.setPinned(art, false);
+    expect(tabs.tabs.value.map((t) => t.id)).toEqual([queue, art, pictures, downloads]);
+    expect(tabs.isPinned(art)).toBe(false);
+  });
+
+  it("is not closed by Ctrl+W or a close of it, until it is unpinned", async () => {
+    const { tabs, art } = await fourTabs();
+    tabs.setPinned(art, true);
+    tabs.closeActive();
+    tabs.close(art);
+    expect(tabs.tabs.value).toHaveLength(4);
+    expect(tabs.active.value).toBe(art);
+    tabs.setPinned(art, false);
+    tabs.closeActive();
+    expect(tabs.tabs.value.map((t) => t.id)).not.toContain(art);
+  });
+
+  it("puts a new tab opened from it after the pinned ones", async () => {
+    const { s, tabs, art, queue } = await fourTabs();
+    tabs.setPinned(art, true);
+    tabs.setPinned(queue, true);
+    tabs.newTab();
+    await at(s, 5);
+    expect(tabs.tabs.value.findIndex((t) => t.id === tabs.active.value)).toBe(2);
+  });
+
+  it("of a tool stays at the tool's own Escape, which shows the tab shown before it", async () => {
+    const { s, tabs, art, queue } = await fourTabs();
+    tabs.setPinned(queue, true);
+    tabs.openQueue();
+    expect(tabs.queueShown()).toBe(true);
+    tabs.closeQueue();
+    await at(s, 5);
+    expect(tabs.active.value).toBe(art);
+    expect(tabs.tabs.value.map((t) => t.id)).toContain(queue);
+    tabs.setPinned(queue, false);
+    tabs.openQueue();
+    tabs.closeQueue();
+    expect(tabs.tabs.value.map((t) => t.id)).not.toContain(queue);
+  });
+
+  it("is stored and comes back pinned, at the left", async () => {
+    const { tabs, pictures, downloads, art, queue } = await fourTabs();
+    tabs.setPinned(downloads, true);
+    const kept = tabs.parse(tabs.record());
+    expect(kept?.tabs.map((t) => [t.path, t.pinned])).toEqual([
+      [pathOf(7), true],
+      [pathOf(4), undefined],
+      [pathOf(5), undefined],
+      ["", undefined],
+    ]);
+    expect(kept?.active).toBe(2);
+    expect([pictures, art, queue]).not.toContain(downloads);
+    const again = await started(tabs.record());
+    expect(again.tabs.tabs.value.map((t) => t.pinned === true)).toEqual([true, false, false, false]);
+  });
+
+  it("is read first from a record that has it later, the shown tab still the one shown", async () => {
+    const { tabs } = await started();
+    const kept = tabs.parse(
+      JSON.stringify({
+        active: 0,
+        tabs: [
+          { kind: "folder", path: pathOf(5), name: "Art" },
+          { kind: "queue", path: "", name: "", pinned: true },
+          { kind: "folder", path: pathOf(7), name: "Downloads", pinned: "yes" },
+        ],
+      }),
+    );
+    expect(kept?.tabs.map((t) => t.kind)).toEqual(["queue", "folder", "folder"]);
+    expect(kept?.tabs.map((t) => t.pinned)).toEqual([true, undefined, undefined]);
+    expect(kept?.active).toBe(1);
+  });
+});
+
+describe("closing the tabs beside one", () => {
+  it("closes those to the right, those to the left, or the others, and keeps the shown tab", async () => {
+    const { tabs, pictures, downloads, art, queue } = await fourTabs();
+    expect(tabs.closesAny(pictures, "left")).toBe(false);
+    expect(tabs.closesAny(queue, "right")).toBe(false);
+    tabs.closeSide(art, "right");
+    expect(tabs.tabs.value.map((t) => t.id)).toEqual([pictures, downloads, art]);
+    tabs.closeSide(downloads, "left");
+    expect(tabs.tabs.value.map((t) => t.id)).toEqual([downloads, art]);
+    expect(tabs.active.value).toBe(art);
+    tabs.closeSide(art, "others");
+    expect(tabs.tabs.value.map((t) => t.id)).toEqual([art]);
+    expect(tabs.closesAny(art, "others")).toBe(false);
+  });
+
+  it("shows the tab the command was asked on when the shown one closes", async () => {
+    const { s, tabs, pictures, downloads } = await fourTabs();
+    tabs.closeSide(downloads, "right");
+    await at(s, 7);
+    expect(tabs.active.value).toBe(downloads);
+    expect(tabs.tabs.value.map((t) => t.id)).toEqual([pictures, downloads]);
+  });
+
+  it("leaves the pinned tabs, and has nothing to do when only they are there", async () => {
+    const { tabs, pictures, downloads, art, queue } = await fourTabs();
+    tabs.setPinned(queue, true);
+    tabs.setPinned(pictures, true);
+    tabs.closeSide(art, "others");
+    expect(tabs.tabs.value.map((t) => t.id)).toEqual([queue, pictures, art]);
+    expect(tabs.tabs.value.map((t) => t.id)).not.toContain(downloads);
+    expect(tabs.closesAny(art, "left")).toBe(false);
+    tabs.closeSide(art, "left");
+    expect(tabs.tabs.value).toHaveLength(3);
   });
 });
 
