@@ -65,18 +65,18 @@ const afterOthers = [t('aemeath', 'aemeath', pin), t('queue', 'Queue', pin), t('
 const menu = (o) => [
   { label: o.pinned ? 'Unpin tab' : 'Pin tab' },
   '-',
-  { label: 'Close tab', hint: 'Ctrl W', disabled: !!o.pinned },
+  Object.assign({ label: 'Close tab', disabled: !!o.pinned }, o.shown ? { hint: 'Ctrl W' } : {}),
   { label: 'Close other tabs', disabled: !o.others },
   { label: 'Close tabs to the left', disabled: !o.left },
   { label: 'Close tabs to the right', disabled: !o.right },
 ];
-const menuMiddle = menu({ others: true, left: true, right: true });
+const menuMiddle = menu({ shown: true, others: true, left: true, right: true });
 const menuFirst = menu({ others: true, right: true });
 const menuLast = menu({ others: true, left: true });
 const menuPinned = menu({ pinned: true, others: true, right: true });
-const menuAlone = menu({});
+const menuAlone = menu({ shown: true });
 const rules = [
-  { n: '1', text: 'A tab\'s menu: Pin tab or Unpin tab; then Close tab (Ctrl W), Close other tabs, Close tabs to the left, Close tabs to the right. It opens on a right click at the pointer, and on the menu key or Shift+F10 at the middle of the focused tab; Escape or a press outside closes it. Every tab has it, a folder\'s and a tool\'s alike.' },
+  { n: '1', text: 'A tab\'s menu: Pin tab or Unpin tab; then Close tab (Ctrl W beside it on the tab shown, the one the key closes), Close other tabs, Close tabs to the left, Close tabs to the right. It opens on a right click at the pointer, and on the menu key or Shift+F10 at the middle of the focused tab; Escape or a press outside closes it. Every tab has it, a folder\'s and a tool\'s alike.' },
   { n: '2', text: 'The items never change place. One with nothing to do is greyed: a side with no tab that can close, Close other tabs when every other tab is pinned, Close tab on a pinned tab.' },
   { n: '3', text: 'Pin tab moves the tab to the left end, after the tabs already pinned; Unpin tab puts it at the first place after the pinned ones. The pinned tabs keep the order they were pinned in. The tab shown stays shown.' },
   { n: '4', text: 'A pinned tab shows the 12px pin before its name and has no close button. Nothing closes it until it is unpinned: not a middle click, not Ctrl W, not the three closes of another tab\'s menu. A screen reader hears "aemeath, pinned".' },
