@@ -1,7 +1,7 @@
 // The open tabs (ADR 0022). A tab is a folder, with its own history,
 // filter, selection and place in the list, or a tool: the settings, the
 // queue, the tag manager, the duplicates, the review, the sequences or the batches, at most one tab of each. The
-// active folder tab lives in the signals of state.ts; a tab that is left keeps its part as a TabState and gets it back,
+// active folder tab lives in the signals of state.ts and the modules beside it (tabstate.ts); a tab that is left keeps its part as a TabState and gets it back,
 // read again from the disk, when it is shown. The list of tabs, with each
 // one's folder, is stored and comes back at the next start. The order of a
 // folder is the folder's, not the tab's (ADR 0035). A pinned tab (board 148)

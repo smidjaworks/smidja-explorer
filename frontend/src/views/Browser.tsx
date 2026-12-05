@@ -1,5 +1,5 @@
 // The browser (design board 2): the toolbar, then the folder tree beside the
-// open folder, then the status line. Views connect state.ts to the
+// open folder, then the status line. Views connect the state modules to the
 // components of ui/; the only markup written here is layout.
 
 import type { JSX } from "preact";

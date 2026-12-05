@@ -1,6 +1,7 @@
 // What the user does with the entries of the open folder: selecting, moving
 // the cursor, opening, showing in Explorer, copying paths, and the context
-// menu. Views and the key map call these; the state is in state.ts.
+// menu. Views and the key map call these; the state is in state.ts
+// and the modules beside it (rows.ts, shellcalls.ts, selection.ts).
 
 import * as api from "./api";
 import * as clip from "./clipboard";
