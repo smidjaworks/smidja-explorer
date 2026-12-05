@@ -4,7 +4,6 @@ import (
 	"context"
 	"log"
 
-	"reflib/internal/api"
 	"reflib/internal/mcp"
 
 	c "reflib/internal/contracts"
@@ -15,19 +14,6 @@ import (
 // action code and the names its label needs, and hands its ID to each
 // store call of the action; the store writes the rows before and after in
 // the change's transaction.
-
-// changeEvent is an event that only says something changed, numbered so
-// the UI keeps the newest (ADR 0019).
-type changeEvent struct {
-	Name string
-	Emit Emit
-	revs sequence
-}
-
-// Send says it changed.
-func (e *changeEvent) Send() {
-	e.revs.Send(e.Emit, e.Name, func(rev api.Rev) (any, bool) { return rev, true })
-}
 
 // stepOf is a step's info: its action, how many files it touches, and the
 // names and values of its label, in pairs.

@@ -245,3 +245,12 @@ func (s *Scans) progress(path, state string, p index.Progress) {
 		return s.set(path, state, p, rev), true
 	})
 }
+
+// listed is what a walk or a refresh listed: the root with everything
+// below it (Dirs nil), or those folders. Ctx is the walk's, which ends
+// when the folder is dropped or the app stops.
+type listed struct {
+	Ctx  context.Context
+	Root string
+	Dirs []c.DirID
+}

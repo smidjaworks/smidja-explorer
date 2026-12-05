@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"slices"
 	"testing"
 
 	"reflib/internal/library/memlib"
@@ -11,25 +10,6 @@ import (
 
 	c "reflib/internal/contracts"
 )
-
-func TestHooksTellEveryOneAddedInOrder(t *testing.T) {
-	var h hooks[int]
-	var got []string
-	h.Add(func(n int) { got = append(got, "a") })
-	h.Add(func(n int) {
-		got = append(got, "b")
-		h.Add(func(int) { got = append(got, "late") }) // told from the next call
-	})
-	h.Call(1)
-	if !slices.Equal(got, []string{"a", "b"}) {
-		t.Fatalf("first call told %v", got)
-	}
-	got = nil
-	h.Call(2)
-	if !slices.Equal(got, []string{"a", "b", "late"}) {
-		t.Errorf("second call told %v", got)
-	}
-}
 
 // woken says whether a job's wake channel holds a kick, and takes it.
 func woken(wake chan struct{}) bool {

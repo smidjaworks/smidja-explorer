@@ -26,7 +26,7 @@ func NewUndoService(core *Core) *UndoService { return &UndoService{core: core} }
 
 func (s *UndoService) History(limit int) (api.UndoHistory, error) {
 	ctx := context.Background()
-	rev := s.core.undo.revs.Last()
+	rev := s.core.undo.Last()
 	steps, err := s.core.Lib.Steps(ctx, c.UndoKeep)
 	if err != nil {
 		return api.UndoHistory{}, storeError(err, errNotBuilt())
