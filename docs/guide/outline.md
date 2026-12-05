@@ -34,6 +34,7 @@ Each article has a stable id (`guide.<file name>`), which the app's F1 and Learn
 | Suggested tags and Review (`review`)  | Turn on suggestions (the tagger and the GPU pack); accept and reject with the keys; see where a suggestion came from; answer conflicts and new names | Boards 4, 39, 60, 92; ADR 0045         |
 | The tag manager (`tag-manager`)       | Rename and merge tags; other names (aliases); a tag's description and what it applies to; possible duplicates; tags suggested from a description     | Boards 38, 49, 74, 111; ADR 0049, 0053 |
 | Which tags show where (`tag-display`) | Choose kinds for the sidebar, the tiles and the viewer; suggested tags shown or not                                                                  | Board 59; ADR 0054                     |
+| Recognising a person by face (`recognising-by-face`, written) | Get the face models; switch it on for a person tag; answer the suggestions found by face; say who a face is in the viewer; find pictures with a face | Boards 146, 147; ADR 0065 |
 
 ## 4. Searching
 

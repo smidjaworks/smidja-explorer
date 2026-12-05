@@ -1,0 +1,64 @@
+---
+id: guide.faces
+title: Recognising a person by face
+chapter: Tags and review
+lead: For a person you tagged, the app can suggest your other photos of them by their face. You switch it on for the tags you choose, confirm what is right, and say who a face is in the viewer.
+version: 0.1.0
+minutes: 4
+screens: [boards 146, 147]
+---
+
+# Recognising a person by face
+
+Say you have ten photos of a cosplayer or a model, tagged with their name, and hundreds more that are not tagged. The app can look at the faces in the tagged photos and suggest the same tag where it sees a face like them. It does this only for person tags you switch it on for, and only in photos. It never groups or names people you did not tag, and nothing leaves your computer.
+
+## Get the face models
+
+Two models do the work: one finds faces in a photo, the other compares a face with your examples. Both run on your graphics card.
+
+1. Open **Settings**, then **Models**.
+2. Go to the last section, **Faces**.
+3. Download a model under each of its two headings.
+
+Until both are in use, nothing is matched.
+
+## Switch it on for a person
+
+1. Open **Tags** and choose a person tag.
+2. In its panel, turn on **Recognise by face**.
+
+The lines under the switch say how the tag stands: how many of your pictures have a face that counts, how many more photos are wanted, or how many faces it is using. The app needs five clear faces of a person before it suggests anything. Confirm a few more photos of them if it asks.
+
+Under the lines, **Faces used** shows the faces the tag is recognised by. If one is the wrong person, press it and choose the line that says it is not them.
+
+> **Note**
+> The first tag you switch on starts the face models on all your photos, which takes a while in a large library. The Queue shows it as **Finding faces** and **Reading faces**. Drawings are never looked at.
+
+## Answer the suggestions
+
+Photos found by face come to **Review** like every other suggestion. To see only these, set **Found from** to the face model. For each picture, **Why** shows the face that matched, cut out of the picture.
+
+A person tag recognised by face shows one of its faces beside its name in the sidebar and in **Tags**. A small number after it says how many pictures wait for your answer; press it to open them in **Review**.
+
+## Say who a face is
+
+Open a photo in the viewer. The panel has a part **Faces**, with a row for each face found.
+
+1. Turn on **Show on the picture** to draw a box round each face, or point at a row.
+2. Press a face's row or its box.
+3. Choose **This is…** and pick the person, or type a new name.
+
+For a suggested face, **Confirm** on its row says yes at once. Saying who a face is puts the tag on the picture and makes that face an example, the best kind the tag can get. It is also how you answer a picture with several people in it.
+
+```keys
+P: Faces on the picture on, off
+```
+
+> **Tip**
+> **Find pictures with this face** in a face's menu lists the photos with a face like it, most alike first. It needs no tag and stores nothing.
+
+## Related
+
+- [Suggested tags and Review](review.md)
+- [The tag manager](tag-manager.md)
+- [Undo and redo](undo-and-redo.md)
