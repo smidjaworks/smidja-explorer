@@ -64,10 +64,18 @@ type FileFaces struct {
 // the recogniser failed on the file for good (FileFaces.Reason); a face
 // that counts with neither Read nor Failed is still to be read. Answers
 // are the owner's answers for it, by tag.
+// Taken is the tag the face is shown as without an answer, 0 for none: a
+// person recognised by face and confirmed on the file, whose pick of
+// examples takes this face (the picture's one face that counts, or among
+// several the one clearly nearest the tag's other examples; ADR 0065 §7).
+// Nothing of it is stored: it goes with the tag, and with the owner's No
+// for the face. A face the owner said is a person is never taken, and a
+// face two tags take is the one's whose match scores it higher, then the
+// one's with the lower ID.
 // Suggested is the tag the match by face proposes for it, 0 for none: the
 // best of the tags whose match on the file is this face, at the merge's
-// Not sure floor or more, without the tags answered for the face and those
-// rejected on the file; SuggestedScore is the match's probability, 0 to 1.
+// Not sure floor or more, without the tags answered for the face, the tag
+// it is taken for and those rejected on the file; SuggestedScore is the match's probability, 0 to 1.
 type FileFace struct {
 	Number         int          `json:"number"`
 	Box            FaceBox      `json:"box"`
@@ -76,6 +84,7 @@ type FileFace struct {
 	Read           bool         `json:"read"`
 	Failed         bool         `json:"failed"`
 	Answers        []FaceAnswer `json:"answers"`
+	Taken          int64        `json:"taken"`
 	Suggested      int64        `json:"suggested"`
 	SuggestedScore float64      `json:"suggestedScore"`
 }

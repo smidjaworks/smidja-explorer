@@ -22,8 +22,21 @@ export const fileUrl = (id: number): string => `/file/${id}`;
 export const thumbUrl = (id: number, version: string, large = false): string =>
   `/thumb/${id}?v=${encodeURIComponent(version)}${large ? "&s=l" : ""}`;
 
+/**
+ * The address of a file's animated preview, for a tile that plays (ADR 0068): made on the first request and
+ * kept under the thumbnail's version.
+ */
+export const animUrl = (id: number, version: string): string => `/anim/${id}?v=${encodeURIComponent(version)}`;
+
 /** The address of a large picture the app makes of an image the webview cannot draw. */
 export const previewUrl = (id: number, version: string): string => `/preview/${id}?v=${encodeURIComponent(version)}`;
+
+/**
+ * A GIF or a WebP whose row was read before the file was: whether it is animated is known only once its
+ * thumbnail was made (ADR 0068), so its row is read again then.
+ */
+export const mayYetAnimate = (r: Pick<FileRow, "name" | "width" | "kind">): boolean =>
+  r.kind === "image" && r.width === 0 && /\.(gif|webp)$/i.test(r.name);
 
 const failed = signal<ReadonlySet<string>>(new Set());
 
@@ -36,9 +49,9 @@ export function pictureFailed(url: string): void {
   failed.value = new Set(failed.value).add(url);
 }
 
-/** The file a thumbnail or preview address is of; undefined for any other address. */
+/** The file a thumbnail, preview or animation address is of; undefined for any other address. */
 function madeOf(url: string): number | undefined {
-  const m = /^\/(?:thumb|preview)\/(\d+)/.exec(url);
+  const m = /^\/(?:thumb|preview|anim)\/(\d+)/.exec(url);
   return m?.[1] === undefined ? undefined : Number(m[1]);
 }
 

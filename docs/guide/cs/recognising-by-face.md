@@ -6,7 +6,7 @@ lead: Pro osobu, kterou jste označili štítkem, umí aplikace navrhnout vaše 
 version: 0.1.0
 minutes: 4
 screens: [boards 146, 147]
-translatedFrom: 4bebab55f3cbd840c1492674368becfb3cf4d1806e640f6b5ab546f273e5e775
+translatedFrom: cc91938ce17e48f8c0d9750801e947da547027236223f0d74a9814a5a110ca8d
 ---
 
 # Rozpoznání osoby podle obličeje
@@ -50,6 +50,8 @@ Otevřete fotografii v prohlížeči. Panel má část **Obličeje** s řádkem 
 3. Zvolte **To je…** a vyberte osobu, nebo napište nové jméno.
 
 U navrženého obličeje řekne **Potvrdit** na jeho řádku ano hned. Když řeknete, čí obličej to je, štítek se přidá k obrázku a obličej se stane příkladem, tím nejlepším, jaký štítek může dostat. Tak také odpovíte u obrázku, na kterém je několik lidí.
+
+Na obrázku, který už štítek osoby má, aplikace pojmenuje obličej, který štítek používá jako příklad: řádek ukáže jméno s poznámkou **Podle štítku obrázku**. Není to vaše odpověď a nic se neukládá. **Potvrdit** z něj vaši odpověď udělá a v nabídce obličeje je řádek, kterým řeknete, že to ta osoba není.
 
 ```keys
 P: Obličeje na obrázku zapnout, vypnout

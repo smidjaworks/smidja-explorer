@@ -1,16 +1,18 @@
 // The thumbnail settings in "Data and thumbnails" (design board 7): the size
-// and the quality, how far the refill is after one changed (ADR 0026), and
+// and the quality, the switch for playing animations on the tiles (board
+// 150), how far the refill is after one changed (ADR 0026), and
 // the clean-up of the thumbnails of files the library no longer has (ADR
 // 0031). The only markup written here is layout.
 
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
+import * as anim from "../animations";
 import type { JobStatus } from "../api";
 import * as tidy from "../cleanup";
 import { formatDate, formatSize, t } from "../i18n";
 import { thumbnails } from "../jobs";
 import * as set from "../settings";
-import { Button, Progress, SegmentedControl } from "../ui";
+import { Button, Progress, SegmentedControl, Switch } from "../ui";
 import { segments } from "./segments";
 
 /** The size and quality of the thumbnails, and the refill while one runs. */
@@ -41,6 +43,12 @@ export function ThumbSettings(): JSX.Element {
         />
       </div>
       <p class="hint">{t("settings.thumbs.large")}</p>
+      <Switch
+        label={t("settings.animations.play")}
+        checked={anim.playSetting()}
+        onChange={(on) => void anim.setPlaySetting(on)}
+      />
+      <p class="hint">{t("settings.animations.hint")}</p>
       {jobs?.refill ? <Refill jobs={jobs} /> : null}
       <Cleanup />
     </>

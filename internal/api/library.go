@@ -119,6 +119,11 @@ type FileRow struct {
 	StandIn string `json:"standIn"`
 	// Sequence is the file's step of a sequence (ADR 0061); nil for none.
 	Sequence *SequenceMark `json:"sequence"`
+	// AnimMs is how long an animated image plays, in milliseconds, as the
+	// webview plays it; 0 for a file that is not animated. A tile of an
+	// animated file has the format's badge and plays RouteAnim under the
+	// pointer (ADR 0068).
+	AnimMs int64 `json:"animMs"`
 }
 
 type Source struct {

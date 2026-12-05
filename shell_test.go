@@ -39,7 +39,7 @@ func assembled(t *testing.T) (*shell, *app.Core) {
 // The kinds of the background jobs the app runs, in the order they start
 // (internal/app/jobplan.go). A job added or taken away changes this list.
 var shellJobs = []string{
-	"counts", "check", "governor", "prune", "hash", "palette", "sequences", "purge", "thumbnail",
+	"counts", "check", "governor", "prune", "hash", "palette", "sequences", "purge", "thumbnail", "sweep.animations",
 	"sources", "merge", "census", "describe", "classify", "caption_match", "lookalike",
 	"repair.vectors", "repair.textvectors", "search", "updates", "runs", "compare", "cleanup", "copy",
 }

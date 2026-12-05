@@ -442,6 +442,12 @@ func (s *Supervisor) Thumbnail(ctx context.Context, p c.ThumbnailParams) (c.Thum
 	return onLane(ctx, s, lane{}, func(cl *Client) (c.ThumbnailResult, error) { return cl.Thumbnail(ctx, p) })
 }
 
+// Header asks the running worker for a file's header, waiting while one
+// starts.
+func (s *Supervisor) Header(ctx context.Context, p c.HeaderParams) (c.HeaderResult, error) {
+	return onLane(ctx, s, lane{}, func(cl *Client) (c.HeaderResult, error) { return cl.Header(ctx, p) })
+}
+
 // Stop closes the worker and starts no other.
 func (s *Supervisor) Stop() { s.StopWithin(CloseGrace) }
 

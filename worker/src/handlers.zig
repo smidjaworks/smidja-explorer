@@ -1,4 +1,5 @@
-//! One function per method. `hello` and `thumbnail` are here; the model
+//! One function per method. `hello` is here, `thumbnail` and `header` in
+//! image.zig; the model
 //! methods are in ort.zig (`load_runtime`), models.zig (`load_model`,
 //! `unload_model`) and infer.zig (`embed`, `tag`, `detect`).
 //!
@@ -35,6 +36,7 @@ fn run(ctx: *Context, req: *protocol.Request) error{OutOfMemory}!bool {
     switch (req.method) {
         .hello => try hello(ctx, req),
         .thumbnail => try thumbnail(ctx, req),
+        .header => try image.header(ctx.reply, req, ctx.max_file_mb.load(.monotonic), ctx.images),
         .load_runtime => try ort.handleLoad(ctx.reply, req),
         .load_model => try models.handleLoad(ctx.reply, req),
         .unload_model => models.handleUnload(ctx.reply, req),
@@ -54,6 +56,7 @@ pub fn readParams(req: *protocol.Request, why: *protocol.Failure) error{ Failed,
     switch (req.method) {
         .hello => _ = try helloParams(req, why),
         .thumbnail => _ = try image.readParams(req, why),
+        .header => _ = try image.readHeaderParams(req, why),
         .load_runtime => _ = try ort.readParams(req, why),
         .load_model => _ = try models.parseSpec(req, why),
         .unload_model => _ = try models.unloadParams(req, why),
