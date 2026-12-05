@@ -15,7 +15,7 @@ import * as ask from "./describeask";
 import * as dt from "./descriptiontags";
 import { latest } from "./latest";
 import { say } from "./notice";
-import * as s from "./state";
+import * as problem from "./problem";
 
 /** How many rows one read asks for. */
 export const PAGE = 200;
@@ -141,7 +141,7 @@ export async function readCounts(): Promise<void> {
   try {
     counts.value = await api.descriptionCounts();
   } catch (err: unknown) {
-    s.complain(err);
+    problem.complain(err);
   }
 }
 
@@ -177,7 +177,7 @@ async function readPage(page: number): Promise<void> {
     rows.value = placed(rows.value, page * PAGE, got.rows);
     void readPictures(got.rows);
   } catch (err: unknown) {
-    if (mine === generation) s.complain(err);
+    if (mine === generation) problem.complain(err);
   }
 }
 
@@ -291,7 +291,7 @@ export function pickEvery(): Promise<void> {
     (ids) => {
       if (mine === generation) picked.value = new Set(ids);
     },
-    s.complain,
+    problem.complain,
   );
 }
 
@@ -324,7 +324,7 @@ export async function readSide(): Promise<void> {
   await sideRead.read(
     () => api.readDescription(file),
     (description) => (side.value = { file, description }),
-    (err) => s.complain(err),
+    (err) => problem.complain(err),
   );
 }
 
@@ -343,7 +343,7 @@ export async function saveEdit(): Promise<void> {
   const now = side.value;
   const text = editing.value;
   if (!now || text === null) return;
-  if (await s.attempt(() => api.editDescription(now.file, text))) {
+  if (await problem.attempt(() => api.editDescription(now.file, text))) {
     editing.value = null;
     await Promise.all([readSide(), load(), readCounts()]);
   }
@@ -352,7 +352,7 @@ export async function saveEdit(): Promise<void> {
 /** Takes your words away: the model's description is shown again. */
 export async function removeEdit(): Promise<void> {
   const now = side.value;
-  if (now && (await s.attempt(() => api.removeDescription(now.file))))
+  if (now && (await problem.attempt(() => api.removeDescription(now.file))))
     await Promise.all([readSide(), load(), readCounts()]);
 }
 
@@ -382,7 +382,8 @@ export const keepYours = (): void => void (againOverYours.value = null);
 export async function copyPicked(): Promise<void> {
   const files = new Set(pickedFiles());
   const texts = [...rows.value.values()].filter((r) => files.has(r.file) && r.text !== "").map((r) => r.text);
-  if (texts.length > 0 && (await s.attempt(() => api.copyText(texts.join("\n"))))) say({ kind: "descriptionCopied" });
+  if (texts.length > 0 && (await problem.attempt(() => api.copyText(texts.join("\n")))))
+    say({ kind: "descriptionCopied" });
 }
 
 // ---- kept with the tab ----

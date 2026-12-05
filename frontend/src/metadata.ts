@@ -7,7 +7,7 @@ import { effect, signal } from "@preact/signals";
 import * as api from "./api";
 import { formatCoordinate, formatDateTime, formatList, formatNumber, t, textFor } from "./i18n";
 import { fileRead, type OfFile } from "./fileread";
-import * as s from "./state";
+import * as problem from "./problem";
 import * as tagging from "./tagging";
 
 /** The metadata of one file, as it was read. */
@@ -47,7 +47,7 @@ export const LONG_CHARS = 80;
 
 const reader = fileRead(
   (id) => api.fileMetadata(id),
-  (err) => s.complain(err),
+  (err) => problem.complain(err),
 );
 
 /** The metadata of the file shown; null until it has been read. */
@@ -114,7 +114,7 @@ export function setNavigator(shown: boolean): void {
 
 function keep(next: api.Panel): void {
   panel.value = next;
-  api.savePanel(next).catch(s.complain);
+  api.savePanel(next).catch(problem.complain);
 }
 
 // ---- text ----
@@ -199,7 +199,7 @@ export function copyAllText(m: api.FileMetadata): string {
 
 /** Puts a text on the clipboard. */
 export function copy(text: string): void {
-  api.copyText(text).catch(s.complain);
+  api.copyText(text).catch(problem.complain);
 }
 
 /** Copy all: every field of the file shown. */

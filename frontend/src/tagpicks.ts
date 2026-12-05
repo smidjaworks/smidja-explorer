@@ -6,7 +6,7 @@
 
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
-import * as s from "./state";
+import * as problem from "./problem";
 import * as tm from "./tagmanager";
 import { menuState } from "./menus";
 import { normal } from "./tagging";
@@ -171,5 +171,5 @@ export async function mergePicked(): Promise<boolean> {
 function refused(e: api.ApiError): void {
   const other = e.reason === "tag_name_taken" ? tm.tagById(Number(e.values?.tag ?? 0)) : undefined;
   if (other) refusedBy.value = other;
-  else s.problem.value = e;
+  else problem.problem.value = e;
 }

@@ -15,7 +15,7 @@ import { latest } from "./latest";
 import { say } from "./notice";
 import { given, run } from "./reviewTicks";
 import { toggled } from "./sets";
-import * as s from "./state";
+import { attempt } from "./problem";
 
 /** How many images are found at most. */
 export const LIMIT = 200;
@@ -177,7 +177,7 @@ export const menuFiles = (file: api.FileRow): api.FileRow[] => (picked.value.has
 export async function answer(act: Act, files: readonly number[], name: string): Promise<void> {
   if (files.length === 0 || tag.value === 0) return;
   const call = act === "confirm" ? api.confirmTag : api.rejectTag;
-  if (!(await s.attempt(() => call(files, tag.value)))) return;
+  if (!(await attempt(() => call(files, tag.value)))) return;
   say({ kind: act === "confirm" ? "confirmedTag" : "rejectedTag", name, count: files.length });
   const gone = new Set(files);
   const now = found.value;

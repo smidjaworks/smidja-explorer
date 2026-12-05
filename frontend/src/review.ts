@@ -26,7 +26,7 @@ import { formatChoices } from "./i18n";
 import { latest } from "./latest";
 import * as ticks from "./reviewTicks";
 import { toggled } from "./sets";
-import * as s from "./state";
+import * as problem from "./problem";
 import { shownTagName } from "./shipped";
 import { tagById } from "./tagging";
 import { isKind, kindRank } from "./kinds";
@@ -279,7 +279,7 @@ function tookLeft(list: readonly api.ReviewFile[]): void {
 async function prune(): Promise<void> {
   const g = current();
   if (!g || files.value === null) return;
-  await fileReads.read(() => api.reviewGroupFiles(g.kind, g.key), tookLeft, s.complain);
+  await fileReads.read(() => api.reviewGroupFiles(g.kind, g.key), tookLeft, problem.complain);
 }
 
 /** Reads the files of the group shown, then what waits on the file under the cursor. */
@@ -295,7 +295,7 @@ async function loadFiles(): Promise<void> {
   await fileReads.read(
     () => api.reviewGroupFiles(g.kind, g.key),
     (list) => tookFiles(g, list),
-    s.complain,
+    problem.complain,
   );
   await loadFileReview();
 }
@@ -310,7 +310,7 @@ function loadFileReview(): Promise<void> {
   return reviewReads.read(
     () => api.fileReview(id),
     (r) => (fileReview.value = r),
-    s.complain,
+    problem.complain,
   );
 }
 

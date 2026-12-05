@@ -7,7 +7,7 @@
 import { signal, type Signal } from "@preact/signals";
 import { toApiError, type ApiError, type Stoppable } from "./api";
 import { latest, stopperOf } from "./latest";
-import * as s from "./state";
+import * as problem from "./problem";
 
 /** What Go answers for a page: the groups, and how many there are in all. */
 export interface GroupPage<G> {
@@ -136,7 +136,7 @@ export function pagedGroups<P extends GroupPage<unknown>, Q>(o: PagedGroupsOptio
     load: () => load(),
     more: () => (o.more === "after" ? after() : load((groups.value?.length ?? 0) + o.page)),
     async answer(call) {
-      const done = await s.attempt(call);
+      const done = await problem.attempt(call);
       await load();
       return done;
     },

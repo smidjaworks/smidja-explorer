@@ -23,6 +23,9 @@ import * as set from "./settings";
 import * as similar from "./similar";
 import * as sources from "./sources";
 import * as s from "./state";
+import * as problem from "./problem";
+import * as boot from "./boot";
+import * as filtering from "./filtering";
 import * as tabstate from "./tabstate";
 import type { TabState } from "./tabstate";
 import * as tagman from "./tagmanager";
@@ -240,7 +243,7 @@ export function openFolder(path: string, name: string): Promise<void> {
 
 /** A new tab in the folder that is open (Ctrl+T). */
 export function newTab(): void {
-  const here = s.location.value?.dir ?? s.startDir();
+  const here = s.location.value?.dir ?? boot.startDir();
   if (here) void openFolder(here.path, here.name);
 }
 
@@ -422,7 +425,7 @@ export function openPalette(asked: similar.Asked): void {
 /** Opens a new tab in a folder and searches the whole library from it (board 79): a colour picked in the viewer, best match first. */
 export async function openSearchIn(dir: string, search: (f: Filter) => Filter): Promise<void> {
   await openFolder(dir, dir.slice(dir.lastIndexOf("\\") + 1));
-  s.changeFilter(search(s.filter.value));
+  filtering.changeFilter(search(filtering.filter.value));
 }
 
 /** Opens the search with an image from outside the library in find similar's tab (board 72). */
@@ -469,7 +472,7 @@ export const closeReview = (): void => leaveTool("review");
 /** Opens a file in the viewer from a tool: a new tab on its folder, then the viewer on it; look only when the folder does not show it. */
 export async function showFile(id: number): Promise<void> {
   let path = "";
-  if (!(await s.attempt(async () => (path = (await api.detail(id)).path)))) return;
+  if (!(await problem.attempt(async () => (path = (await api.detail(id)).path)))) return;
   const cut = path.lastIndexOf("\\");
   if (cut < 0) return;
   const dir = cut === 2 ? path.slice(0, 3) : path.slice(0, cut); // a file at the top of a drive: "D:\"
@@ -481,7 +484,7 @@ export async function showFile(id: number): Promise<void> {
 function homeFolder(): { path: string; name: string } | undefined {
   const folder = [...tabs.value].reverse().find((t) => t.kind === "folder" && t.path !== "");
   if (folder) return described(folder);
-  return s.startDir();
+  return boot.startDir();
 }
 
 /** Opens a new tab with the files of a tag: the folder with everything below it, filtered by the tag. */
@@ -495,7 +498,7 @@ export async function showTaggedWith(tags: readonly number[]): Promise<void> {
   if (!home) return;
   await openFolder(home.path, home.name);
   s.setExpanded(true);
-  for (const tag of tags) if (!s.filter.value.tags.includes(tag)) s.toggleTagFilter(tag);
+  for (const tag of tags) if (!filtering.filter.value.tags.includes(tag)) filtering.toggleTagFilter(tag);
 }
 
 /** Opens a new tab on the open folder, a library folder, showing the files of a batch (board 36). */
@@ -569,7 +572,7 @@ export function close(id: number): void {
     return;
   }
   if (viewer.isOpen()) viewer.close();
-  const start = s.startDir();
+  const start = boot.startDir();
   const next = successor(rest, at) ?? folderTab(start?.path ?? "", start?.name ?? "");
   tabs.value = rest.length > 0 ? rest : [next];
   previous = 0;

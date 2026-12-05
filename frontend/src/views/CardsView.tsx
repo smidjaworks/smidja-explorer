@@ -7,7 +7,8 @@
 import type { JSX } from "preact";
 import { renameNext } from "../actions";
 import type { DirNode, FileRow } from "../api";
-import { order, row } from "../state";
+import { row } from "../rows";
+import { order } from "../sorting";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
 import { size } from "../tilesize";

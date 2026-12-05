@@ -23,7 +23,8 @@ async function started(kept = "") {
   s.start(tabs.start);
   await vi.waitFor(() => expect(s.location.value).not.toBeNull());
   await vi.waitFor(() => expect(s.busy.value).toBe(false));
-  return { api, fake, s, set, tabs };
+  const sorting = await import("./sorting");
+  return { api, fake, s, set, tabs, sorting };
 }
 
 /** Waits until the open folder is this one and nothing is under way. */
@@ -54,9 +55,9 @@ describe("folder tabs", () => {
   });
 
   it("keep their folder, history, order and selection while another is shown", async () => {
-    const { s, tabs } = await started();
+    const { s, tabs, sorting } = await started();
     await s.openDir(5);
-    s.setSort("name");
+    sorting.setSort("name");
     await vi.waitFor(() => expect(s.busy.value).toBe(false));
     s.selection.value = only(3);
     const first = tabs.active.value;
@@ -66,7 +67,7 @@ describe("folder tabs", () => {
     tabs.activate(first);
     await at(s, 5);
     expect(s.history.value.entries.map((v) => v.dir)).toEqual([4, 5]);
-    expect(s.order.value).toEqual([{ key: "name", ascending: true }]);
+    expect(sorting.order.value).toEqual([{ key: "name", ascending: true }]);
     expect(s.selection.value).toEqual(only(3));
   });
 

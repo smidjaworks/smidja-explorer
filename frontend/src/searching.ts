@@ -10,6 +10,7 @@ import { t, textFor } from "./i18n";
 import { latest } from "./latest";
 import type { MarkRange } from "./ui";
 import * as s from "./state";
+import * as problem from "./problem";
 
 // ---- where each row matched ----
 
@@ -55,7 +56,7 @@ export function needMatches(ids: readonly number[]): void {
     })
     .catch((err: unknown) => {
       for (const id of missing) asked.delete(id);
-      s.complain(err);
+      problem.complain(err);
     });
 }
 

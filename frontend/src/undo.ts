@@ -10,7 +10,7 @@ import { failure } from "./apiError";
 import { latest } from "./latest";
 import { menuState } from "./menus";
 import { say } from "./notice";
-import * as s from "./state";
+import * as problem from "./problem";
 
 /** How many steps the history lists: all Go keeps. */
 export const HISTORY = 50;
@@ -126,7 +126,7 @@ export async function undoStep(step: number): Promise<boolean> {
 
 /** Runs an undo or a redo and says what it did; a failure shows as the window's problem. */
 async function walk(call: () => Promise<api.UndoResult>, back: boolean): Promise<void> {
-  await s.attempt(async () => {
+  await problem.attempt(async () => {
     tell(await call(), back);
   });
   walked();
@@ -163,7 +163,7 @@ export const redo = (): Promise<void> => walk(api.redo, false);
 
 /** "Undo to here": the step and every done step after it, newest first; the toast says how the last went. */
 export async function undoTo(step: number): Promise<void> {
-  await s.attempt(async () => {
+  await problem.attempt(async () => {
     const done = await api.undoTo(step);
     const last = done.find((r) => r.reason !== "" || r.left.length > 0) ?? done[done.length - 1];
     if (last) tell(last, true);

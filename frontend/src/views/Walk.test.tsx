@@ -49,9 +49,10 @@ describe("with subfolders outside the library", () => {
 
   it("is not walked again by a sort, and stops when the view goes back to this folder", async () => {
     const { api, s } = await drawn();
+    const sorting = await import("../sorting");
     s.setExpanded(true);
     await vi.waitFor(() => expect(api.walk).toHaveBeenCalledTimes(1));
-    s.setSort("size");
+    sorting.setSort("size");
     await vi.waitFor(() =>
       expect(api.filesIn).toHaveBeenLastCalledWith(4, expect.objectContaining({ recursive: true })),
     );

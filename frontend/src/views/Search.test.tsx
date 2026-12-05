@@ -56,6 +56,7 @@ describe("the search field", () => {
 describe("the strip, the order and the results", () => {
   it("shows the scope while searching, and Best match while words are searched", async () => {
     const { s, field } = await drawn();
+    const filtering = await import("../filtering");
     expect(screen.queryByRole("group", { name: "Where to search" })).toBeNull();
     fireEvent.input(field, { target: { value: "file" } });
     const strip = await screen.findByRole("group", { name: "Where to search" });
@@ -67,7 +68,7 @@ describe("the strip, the order and the results", () => {
     await vi.waitFor(() => expect(s.ids.value).toEqual([103, 102, 101]));
     expect(await screen.findByRole("button", { name: "Search the whole library: 64" })).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: "Best match" }));
-    expect(s.filter.value.bestMatch).toBe(true);
+    expect(filtering.filter.value.bestMatch).toBe(true);
   });
 
   it("marks where a tile matched", async () => {

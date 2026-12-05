@@ -5,7 +5,7 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
-import * as s from "./state";
+import * as problem from "./problem";
 
 /** The folder the files are copied into. */
 export interface Folder {
@@ -47,7 +47,7 @@ export async function begin(folder: Folder): Promise<void> {
     now.value = { phase: plan.copy === 0 ? "nothing" : "confirm", plan };
   } catch (err) {
     now.value = null;
-    if (!stopped(err)) s.complain(err);
+    if (!stopped(err)) problem.complain(err);
   } finally {
     clearTimeout(timer);
   }
@@ -69,7 +69,7 @@ export function progress(p: api.LookProgress): void {
 
 /** Stops the look; nothing was copied. */
 export function stop(): void {
-  void api.stopCopyUpPlan().catch(s.complain);
+  void api.stopCopyUpPlan().catch(problem.complain);
 }
 
 /** Closes the look's dialog; the plan shows when it is made. */
@@ -88,7 +88,7 @@ export async function confirm(): Promise<void> {
   const shown = now.value;
   if (shown?.phase !== "confirm") return;
   now.value = null;
-  await s.attempt(async () => {
+  await problem.attempt(async () => {
     const id = await api.copyUp(shown.plan.id, taken.value);
     subfolders.set(id, shown.plan.subfolders);
   });

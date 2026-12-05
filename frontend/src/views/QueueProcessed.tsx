@@ -14,7 +14,7 @@ import * as api from "../api";
 import { handle, run, type CommandId } from "../commands";
 import { formatClock, formatTime, t } from "../i18n";
 import { thumbUrl } from "../picture";
-import * as s from "../state";
+import * as shellcalls from "../shellcalls";
 import {
   Checkbox,
   GridTile,
@@ -236,7 +236,7 @@ async function retry(rows: readonly api.WorkDone[]): Promise<void> {
 /** Copies the paths of the rows' files. */
 async function copy(rows: readonly api.WorkDone[]): Promise<void> {
   const files = rows.map((r) => r.file);
-  if (await s.copyPaths(files, [])) say({ kind: "copied", count: rows.length });
+  if (await shellcalls.copyPaths(files, [])) say({ kind: "copied", count: rows.length });
 }
 
 /** A command on the rows picked (or the one row), the first of them named; nothing while none is. */

@@ -5,7 +5,7 @@
 import * as api from "./api";
 import { formatList, formatPercent, t, textFor } from "./i18n";
 import { fileRead, type OfFile } from "./fileread";
-import * as s from "./state";
+import * as problem from "./problem";
 import { batchSpan } from "./sources";
 
 /** The source of one file, as it was read. */
@@ -22,7 +22,7 @@ export interface SourceRow {
 
 const reader = fileRead(
   (id) => api.fileSource(id),
-  (err) => s.complain(err),
+  (err) => problem.complain(err),
 );
 
 /** The source of the file shown; null until it has been read. */
@@ -66,7 +66,7 @@ export function sourceRows(data: api.FileSource): SourceRow[] {
 
 /** Opens a post in the system's browser; a refusal shows as the window's problem. */
 export async function openPost(url: string): Promise<void> {
-  await s.attempt(async () => {
+  await problem.attempt(async () => {
     await api.openURL(url);
   });
 }

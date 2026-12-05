@@ -10,7 +10,7 @@ import { batch, signal } from "@preact/signals";
 import * as api from "./api";
 import { failure } from "./apiError";
 import { latest } from "./latest";
-import * as s from "./state";
+import * as problem from "./problem";
 import * as ignoring from "./tagignored";
 import * as pairing from "./tagpairs";
 import { isKind, kindRank } from "./kinds";
@@ -61,7 +61,7 @@ const checkReads = latest();
 export async function load(): Promise<void> {
   await Promise.all([
     reads.read(api.managedTags, took, loadFailed.fail),
-    checkReads.read(api.aliasesToCheck, (l) => (checks.value = l), s.complain),
+    checkReads.read(api.aliasesToCheck, (l) => (checks.value = l), problem.complain),
     pairing.load(),
     ignoring.load(),
   ]);
@@ -223,7 +223,7 @@ async function change(
     await call();
   } catch (err) {
     const e = api.toApiError(err);
-    if (!refused(e)) s.problem.value = e;
+    if (!refused(e)) problem.problem.value = e;
     return false;
   }
   await load();
@@ -351,7 +351,7 @@ export function loadRelations(tag: number): Promise<void> {
   return relationReads.read(
     () => api.relatedTags(tag),
     (l) => (relations.value = l),
-    s.complain,
+    problem.complain,
   );
 }
 

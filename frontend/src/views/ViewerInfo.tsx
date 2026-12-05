@@ -16,6 +16,8 @@ import { hintPartsOf } from "../commandtext";
 import * as meta from "../metadata";
 import * as parts from "../panelparts";
 import * as s from "../state";
+import * as rows from "../rows";
+import * as shellcalls from "../shellcalls";
 import { Banner, Button, Disclosure, Field, KeyHints, PropertyList, type KeyHint, type PropertyItem } from "../ui";
 import * as si from "../standin";
 import * as v from "../viewer";
@@ -141,7 +143,7 @@ function FileActions({ id }: FileActionsProps): JSX.Element {
       <Button size="sm" onClick={() => void copyFile(id)}>
         {t("action.copyPath")}
       </Button>
-      <Button size="sm" onClick={() => void s.openFile(id)}>
+      <Button size="sm" onClick={() => void shellcalls.openFile(id)}>
         {t("viewer.openExternal")}
       </Button>
     </div>
@@ -275,7 +277,7 @@ function PanelPart(props: PanelPartProps): JSX.Element | null {
 
 /** The panel of the file: the full viewer's, or the look-only one's. */
 export function ViewerInfo({ id }: ViewerInfoProps): JSX.Element {
-  void s.rowsVersion.value; // the facts come with the row
+  void rows.rowsVersion.value; // the facts come with the row
   const row = v.row(id);
   const from = v.list.value.from;
   if (from !== undefined) return <LookInfo id={id} row={row} from={from} />;

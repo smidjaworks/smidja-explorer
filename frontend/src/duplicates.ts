@@ -19,7 +19,7 @@ import { listState, type ListState } from "./listview";
 import { pagedGroups } from "./pagedgroups";
 import { allowDelete } from "./settings";
 import * as sel from "./selection";
-import * as s from "./state";
+import * as problem from "./problem";
 import * as undo from "./undo";
 
 /** How many groups "Show 20 more" adds, and how many are read first. */
@@ -246,7 +246,7 @@ export async function confirm(): Promise<void> {
       going,
     );
   } catch (err) {
-    s.complain(err);
+    problem.complain(err);
   }
   await load();
 }
@@ -414,7 +414,7 @@ export async function confirmBin(): Promise<void> {
     if (done.some((r) => r.id === copy.id && r.recycled)) binned.value = [...binned.value, copy];
     tell(done, [copy]);
   } catch (err) {
-    s.complain(err);
+    problem.complain(err);
   }
   await load();
 }
@@ -605,7 +605,7 @@ export async function confirmPicked(): Promise<void> {
       which === "bin" ? await api.removeDuplicates(keptOf(g), ids) : await api.keepOnlyCopies(onlyMark(g, picked), ids);
     tell(done, going);
   } catch (err) {
-    s.complain(err);
+    problem.complain(err);
   }
   await load();
 }

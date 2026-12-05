@@ -37,10 +37,10 @@ async function drawn({ described, model = false }: Setup) {
     }
     fake.descriptions.counts = { ...fake.descriptions.counts, images: 10, described };
   });
-  await vi.waitFor(() => expect(app.s.info.value).not.toBeNull());
+  await vi.waitFor(() => expect(app.boot.info.value).not.toBeNull());
   await (await import("../models")).load();
   const tabs = await import("../tabs");
-  tabs.start(app.s.info.value);
+  tabs.start(app.boot.info.value);
   const dv = await import("../descriptionsview");
   dv.listen(tabs.descriptionsShown);
   await vi.waitFor(() => expect(dv.counts.value?.described).toBe(described));

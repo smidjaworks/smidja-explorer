@@ -23,10 +23,10 @@ async function started(count: number) {
     ]);
     app.fake.review.files.set("suggested:30", reviewFiles(ids(1000, count)));
   }
-  await vi.waitFor(() => expect(app.s.info.value).not.toBeNull());
+  await vi.waitFor(() => expect(app.boot.info.value).not.toBeNull());
   const review = await import("../review");
   const tabs = await import("../tabs");
-  tabs.start(app.s.info.value);
+  tabs.start(app.boot.info.value);
   review.listen();
   const { Sidebar } = await import("./Sidebar");
   const { Review } = await import("./Review");

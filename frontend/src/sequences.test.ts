@@ -25,7 +25,8 @@ async function started() {
   await s.openDir(5);
   v.open(252);
   await vi.waitFor(() => expect(seq.shown.value?.name).toBe("knight"));
-  return { api, fake, s, v, seq, notice };
+  const problem = await import("./problem");
+  return { api, fake, s, v, seq, notice, problem };
 }
 
 describe("the sequence of the file shown", () => {
@@ -85,10 +86,10 @@ describe("the answers", () => {
   });
 
   it("shows the window's problem when Go refuses", async () => {
-    const { fake, s, seq } = await started();
+    const { fake, seq, problem } = await started();
     fake.sequences.sequences = [];
     expect(await seq.confirm()).toBe(false);
-    expect(s.problem.value).not.toBeNull();
+    expect(problem.problem.value).not.toBeNull();
   });
 });
 

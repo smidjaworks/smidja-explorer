@@ -16,6 +16,11 @@ import { menuState } from "./menus";
 import * as scope from "./scope";
 import { queryText, readTerm, lastTokenStart, type SearchTerm } from "./searchterms";
 import * as s from "./state";
+import * as problem from "./problem";
+import * as boot from "./boot";
+import * as viewmode from "./viewmode";
+import * as sorting from "./sorting";
+import * as filtering from "./filtering";
 import * as tagging from "./tagging";
 import * as tiles from "./tilesize";
 
@@ -81,7 +86,7 @@ function tokens(line: string): string[] {
 export const scopeOf = (saved: string): scope.Scope => scope.scopes.find((x) => x === saved) ?? "below";
 
 /** The view mode a saved view keeps; one this UI does not know is the grid. */
-export const modeOf = (saved: string): s.ViewMode =>
+export const modeOf = (saved: string): viewmode.ViewMode =>
   saved === "cards" || saved === "list" || saved === "details" ? saved : "grid";
 
 /** The tile size a saved view keeps, if it is one the grid has. */
@@ -109,7 +114,7 @@ export const orderOf = (view: api.SavedView): api.SortBy[] => ord.valid(view.que
 export function queryOf(
   f: flt.Filter,
   order: readonly api.SortBy[],
-  mode: s.ViewMode,
+  mode: viewmode.ViewMode,
   size: number,
   line: string,
 ): api.SavedQuery {
@@ -151,9 +156,9 @@ export function listingOf(view: api.SavedView): api.Listing {
 
 /** The search on screen as a view keeps it. */
 export function queryNow(): api.SavedQuery {
-  const f = s.filter.value;
+  const f = filtering.filter.value;
   const line = lineOf(f, (id) => tagging.tagById(id)?.name);
-  return queryOf(f, s.order.value, s.view.value, tiles.size.value, line);
+  return queryOf(f, sorting.order.value, viewmode.view.value, tiles.size.value, line);
 }
 
 /** The folder a view of the search on screen keeps: none for the whole library. */
@@ -162,11 +167,11 @@ const dirNow = (q: api.SavedQuery): number => (q.scope === "library" ? 0 : (s.lo
 /** A view can be saved: the open folder is a library folder and no collection is listed. */
 export function canSave(): boolean {
   const dir = s.location.value?.dir;
-  return Boolean(dir?.library && !dir.excluded) && !flt.listsCollection(s.filter.value);
+  return Boolean(dir?.library && !dir.excluded) && !flt.listsCollection(filtering.filter.value);
 }
 
 /** The view the open tab shows, if any. */
-export const shown = (): api.SavedView | undefined => list.value.find((v) => v.id === s.filter.value.savedView);
+export const shown = (): api.SavedView | undefined => list.value.find((v) => v.id === filtering.filter.value.savedView);
 
 /** The open tab is a view whose search, scope or sort was changed since: "Save changes" shows. */
 export function changed(): boolean {
@@ -188,7 +193,7 @@ export function load(): Promise<void> {
       list.value = got;
       void count();
     },
-    s.complain,
+    problem.complain,
   );
 }
 
@@ -196,7 +201,7 @@ export function load(): Promise<void> {
 function libraryDir(): number | undefined {
   const here = s.location.value?.dir;
   if (here?.library && !here.excluded) return here.id;
-  return s.places.value?.library?.[0]?.id;
+  return boot.places.value?.library?.[0]?.id;
 }
 
 /** The folder a view is listed in: its own, else a library folder. */
@@ -243,7 +248,7 @@ export async function open(view: api.SavedView): Promise<void> {
   const dir = dirFor(view);
   if (view.away !== "" || dir === undefined) return;
   await s.openDirWith(dir, { filter: filterOf(view), order: orderOf(view) });
-  s.setView(modeOf(view.query.view));
+  viewmode.setView(modeOf(view.query.view));
   const size = sizeOf(view.query.size);
   if (size !== undefined) tiles.setSize(size); // the one size of every grid, kept (board 66)
 }
@@ -273,7 +278,7 @@ export async function save(): Promise<void> {
   try {
     const made = await api.saveView(inputNow(asked.name.trim()));
     saving.value = null;
-    s.filter.value = { ...s.filter.value, savedView: made.id };
+    filtering.filter.value = { ...filtering.filter.value, savedView: made.id };
   } catch (err) {
     saving.value = { ...asked, refused: errorText(api.toApiError(err)) };
   } finally {
@@ -283,7 +288,7 @@ export async function save(): Promise<void> {
 
 /** Runs a call that changes the views; a refusal shows as the window's problem. */
 async function change(call: () => Promise<unknown>): Promise<void> {
-  await s.attempt(call);
+  await problem.attempt(call);
   await load();
 }
 

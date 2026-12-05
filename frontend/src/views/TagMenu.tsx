@@ -8,7 +8,7 @@ import { useState } from "preact/hooks";
 import type { Tag, TagMedia } from "../api";
 import { handle, isCommand, run, type CommandId } from "../commands";
 import { t } from "../i18n";
-import * as s from "../state";
+import * as filtering from "../filtering";
 import * as ask from "../describeask";
 import { findImagesFor, openTags } from "../tabs";
 import * as show from "../tagdisplay";
@@ -27,8 +27,8 @@ type TagCommand = CommandId<"tag"> | `media:${TagMedia}` | UndoCommand;
 handle("tag", {
   about: ({ tag, at }) => ctx.openAbout(tag, at),
   filter: {
-    run: ({ tag }) => s.toggleTagFilter(tag, true),
-    label: ({ tag }) => t(s.filter.value.tags.includes(tag) ? "tags.menu.unfilter" : "tags.menu.filter"),
+    run: ({ tag }) => filtering.toggleTagFilter(tag, true),
+    label: ({ tag }) => t(filtering.filter.value.tags.includes(tag) ? "tags.menu.unfilter" : "tags.menu.filter"),
   },
   find: ({ tag }) => findImagesFor(tag),
   describePictures: ({ tag }) => ask.askTag(tag),

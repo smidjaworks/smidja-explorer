@@ -13,7 +13,7 @@ import { say } from "./notice";
 import { folderPath } from "./folderpath";
 import * as resume from "./resumenow";
 import { sentenceTerm } from "./searchterms";
-import * as s from "./state";
+import * as problem from "./problem";
 
 /** The role of the description model. */
 export const CAPTIONER = ask.CAPTIONER;
@@ -58,7 +58,7 @@ export async function describeNow(files: readonly number[]): Promise<void> {
     }
     say({ kind: "describing", count: got.queued });
   } catch (err: unknown) {
-    s.complain(err);
+    problem.complain(err);
   }
 }
 
@@ -68,7 +68,7 @@ async function describePast(files: readonly number[]): Promise<void> {
     const got = await api.describeNow(files, true);
     say({ kind: "describing", count: got.queued });
   } catch (err: unknown) {
-    s.complain(err);
+    problem.complain(err);
   }
 }
 
@@ -76,13 +76,13 @@ resume.onDescribePast(describePast);
 
 /** "Copy the description": its text on the clipboard. */
 export async function copy(text: string): Promise<void> {
-  if (await s.attempt(() => api.copyText(text))) say({ kind: "descriptionCopied" });
+  if (await problem.attempt(() => api.copyText(text))) say({ kind: "descriptionCopied" });
 }
 
 /** "Search with this description" (board 83): a new browser tab in the picture's folder, the whole library searched by its text as a sentence, best match first (board 86). */
 export async function searchWith(file: number, text: string): Promise<void> {
   let path = "";
-  if (!(await s.attempt(async () => (path = (await api.detail(file)).path)))) return;
+  if (!(await problem.attempt(async () => (path = (await api.detail(file)).path)))) return;
   const dir = folderPath(path);
   if (dir === "") return;
   const { openSearchIn } = await import("./tabs"); // not at the top: the tabs reach the viewer, which needs this module first
@@ -101,7 +101,7 @@ export function startEdit(file: number, text: string): void {
 export async function saveEdit(): Promise<void> {
   const now = editing.value;
   if (!now) return;
-  if (await s.attempt(() => api.editDescription(now.file, now.text))) {
+  if (await problem.attempt(() => api.editDescription(now.file, now.text))) {
     editing.value = null;
     reread(now.file);
   }

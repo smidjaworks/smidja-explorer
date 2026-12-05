@@ -14,7 +14,8 @@ import * as jobs from "../jobs";
 import * as queue from "../queue";
 import * as lines from "../queuelines";
 import * as resume from "../resumenow";
-import * as s from "../state";
+import * as problem from "../problem";
+import * as boot from "../boot";
 import { openCompare, openDescriptions, openModels, openSettingsAt } from "../tabs";
 import * as transfers from "../transfers";
 import * as updates from "../updates";
@@ -42,7 +43,7 @@ function statusOf(l: api.JobStatus, state: lines.CardState): string {
     return t("stop.stopped", {
       why: t(`lines.server.${l.reason === api.REASON_NO_PROGRAM ? "no_program" : "ended_twice"}`),
     });
-  const stop = state === "failed" ? lines.stopOf(l, s.worker.value?.state) : null;
+  const stop = state === "failed" ? lines.stopOf(l, boot.worker.value?.state) : null;
   if (stop) return stoppedText(stop);
   return stateText(l);
 }
@@ -59,9 +60,9 @@ function reasonOf(l: api.JobStatus, state: lines.CardState): string {
 /** The way out of a failure: start the worker or the model server again, open Models for llama-server, or write again; none for a damaged library. */
 function failAction(l: api.JobStatus): UiAction | null {
   if (l.reason === api.REASON_ENDED_TWICE && lines.serverStopped(l))
-    return { label: t("lines.startAgain"), onClick: () => void s.attempt(() => api.startServerAgain()) };
+    return { label: t("lines.startAgain"), onClick: () => void problem.attempt(() => api.startServerAgain()) };
   if (lines.serverStopped(l)) return { label: t("lines.openModels"), onClick: openModels };
-  const stop = lines.stopOf(l, s.worker.value?.state);
+  const stop = lines.stopOf(l, boot.worker.value?.state);
   if (stop === "worker") return { label: t("lines.startAgain"), onClick: () => void jobs.restartWorker() };
   if (stop === "disk_full" || stop === "write_failed")
     return { label: t("stop.tryAgain"), onClick: () => void jobs.tryAgain() };
@@ -169,7 +170,7 @@ function updateCard(l: api.JobStatus): JobCardProps {
 export function cardOf(l: api.JobStatus): JobCardProps {
   if (l.kind === "update") return updateCard(l);
   if (lines.notInUse(l)) return unusedCard(l);
-  const state = lines.cardState(l, s.worker.value?.state);
+  const state = lines.cardState(l, boot.worker.value?.state);
   const bar = barOf(l);
   const now = nowText(l);
   return {

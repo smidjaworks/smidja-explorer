@@ -11,6 +11,7 @@ import { latest } from "./latest";
 import { lines } from "./queuelines";
 import * as similar from "./similar";
 import * as s from "./state";
+import * as problem from "./problem";
 import type { StripColour } from "./ui";
 
 // ---- the strips under the tiles ----
@@ -47,7 +48,7 @@ export function needPalettes(ids: readonly number[]): void {
     })
     .catch((err: unknown) => {
       for (const id of missing) asked.delete(id);
-      s.complain(err);
+      problem.complain(err);
     });
 }
 

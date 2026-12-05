@@ -15,7 +15,7 @@ import { say } from "../notice";
 import * as queue from "../queue";
 import * as qf from "../queuefiles";
 import * as picks from "../queuepicks";
-import * as s from "../state";
+import * as shellcalls from "../shellcalls";
 import { Table, type MenuEntry, type Point, type TableColumn, type TableRow, useWaited } from "../ui";
 import * as work from "../worknow";
 import { commandItem, type LineLook } from "./commandLines";
@@ -73,7 +73,7 @@ async function retry(rows: readonly JobFailure[]): Promise<void> {
 
 /** Copies the paths of the files. */
 async function copy(files: readonly number[]): Promise<void> {
-  if (await s.copyPaths([...files], [])) say({ kind: "copied", count: files.length });
+  if (await shellcalls.copyPaths([...files], [])) say({ kind: "copied", count: files.length });
 }
 
 /** What the menu runs: the commands of the failed files (commands.ts). */

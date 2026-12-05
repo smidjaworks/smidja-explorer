@@ -10,7 +10,7 @@ import type { JSX } from "preact";
 import { SITE_UNKNOWN, type Batch, type SiteCount } from "../api";
 import { formatNumber, t } from "../i18n";
 import * as rows from "../itemorder";
-import * as s from "../state";
+import * as filtering from "../filtering";
 import * as src from "../sources";
 import { batchesShown, openBatches } from "../tabs";
 import { pointOf, ReorderList, SidebarRow, type ReorderItem } from "../ui";
@@ -32,7 +32,7 @@ const siteItem = (site: SiteCount): ReorderItem<string> => ({
   label: src.siteName(site),
   icon: "cloud",
   count: formatNumber(site.files),
-  current: s.filter.value.site === site.site,
+  current: filtering.filter.value.site === site.site,
 });
 
 /** "Not known", always last and muted: files no site was found for. */
@@ -45,7 +45,7 @@ function UnknownSite(): JSX.Element | null {
       label={src.siteName(site)}
       count={formatNumber(site.files)}
       muted
-      current={s.filter.value.site === site.site}
+      current={filtering.filter.value.site === site.site}
       onClick={() => src.toggleSite(site.site)}
     />
   );
@@ -82,7 +82,7 @@ function BatchRow({ batch }: BatchRowProps): JSX.Element {
       label={src.batchName(batch)}
       count={formatNumber(batch.files)}
       title={src.batchTitle(batch)}
-      current={s.filter.value.batch === batch.id}
+      current={filtering.filter.value.batch === batch.id}
       onClick={() => src.toggleBatch(batch)}
       onContextMenu={onContextMenu}
     />

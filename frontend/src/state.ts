@@ -35,14 +35,6 @@ import * as viewmode from "./viewmode";
 import * as walking from "./walking";
 import { WAIT_SLOW_MS } from "./ui/wait";
 
-export * from "./boot";
-export * from "./filtering";
-export * from "./problem";
-export * from "./rows";
-export * from "./shellcalls";
-export * from "./sorting";
-export * from "./viewmode";
-
 /** One stop in the history: a folder, and how far down it was scrolled when it was left. */
 export interface Visit {
   dir: number;
@@ -633,7 +625,6 @@ export function removed(gone: readonly number[]): void {
     selection.value = sel.none;
   });
 }
-
 
 // ---- tabs ----
 

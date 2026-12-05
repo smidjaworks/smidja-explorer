@@ -4,7 +4,7 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
-import * as s from "./state";
+import * as problem from "./problem";
 
 /** The clean-up; null until it is known. */
 export const cleanup = signal<api.ThumbCleanup | null>(null);
@@ -22,13 +22,13 @@ function take(next: api.ThumbCleanup): void {
 export function watch(): () => void {
   rev = -1;
   const off = api.onThumbCleanup(take);
-  api.thumbCleanup().then(take, s.complain);
+  api.thumbCleanup().then(take, problem.complain);
   return off;
 }
 
 /** Starts a run now. The button waits for the Go side to say it runs. */
 export async function cleanUpNow(): Promise<void> {
-  await s.attempt(async () => {
+  await problem.attempt(async () => {
     await api.cleanUpThumbs();
   });
 }

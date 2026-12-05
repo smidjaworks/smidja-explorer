@@ -15,7 +15,7 @@ import * as api from "./api";
 import { fileRead } from "./fileread";
 import { menuState } from "./menus";
 import * as meta from "./metadata";
-import * as s from "./state";
+import * as problem from "./problem";
 import { display, forViewer, type Display } from "./tagdisplay";
 import { readVocabulary, withSeries } from "./tagging";
 import { isKind, kindRank } from "./tagmanager";
@@ -38,7 +38,7 @@ export type Standing = "outside" | "reading" | "due" | "none" | "waiting";
 /** What waits on the file wanted; only the newest read is taken. */
 const reader = fileRead(
   (id) => api.fileReview(id),
-  (err) => s.complain(err),
+  (err) => problem.complain(err),
 );
 /** What waits on the file shown; null while it is read, and for a file outside the library. */
 export const shown = computed<api.FileReview | null>(() => reader.shown.value?.data ?? null);
@@ -175,7 +175,7 @@ async function answer(call: (file: number) => Promise<unknown>): Promise<void> {
   const id = reader.wanted();
   if (id === undefined || !inLibrary.value) return;
   menu.value = null;
-  await s.attempt(() => call(id));
+  await problem.attempt(() => call(id));
   if (reader.wanted() !== id) return;
   answered.value = true;
   afterAnswer(id);

@@ -6,7 +6,8 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { updateSettings } from "./settings";
-import * as s from "./state";
+import * as problem from "./problem";
+import * as boot from "./boot";
 
 /** The newest filelog.state taken; 0 before the first. */
 let rev = 0;
@@ -18,7 +19,7 @@ export const writable = signal(true);
 
 /** The level of the setting; Off until the settings are read. */
 export function level(): api.FileLogLevel {
-  const now = s.info.value?.settings?.fileLog;
+  const now = boot.info.value?.settings?.fileLog;
   return api.FILE_LOG_LEVELS.find((l) => l === now) ?? "off";
 }
 
@@ -34,18 +35,18 @@ export async function load(): Promise<void> {
     info.value = now;
     if (rev === 0) writable.value = now.writable; // an event since says it better
   } catch (err) {
-    s.complain(err);
+    problem.complain(err);
   }
 }
 
 /** Shows the log in Explorer. */
 export function reveal(): void {
-  void api.revealFileLog().catch(s.complain);
+  void api.revealFileLog().catch(problem.complain);
 }
 
 /** Shows the data folder: the banner's way to see what is wrong with its drive. */
 export function openDataFolder(): void {
-  void api.openDataFolder().catch(s.complain);
+  void api.openDataFolder().catch(problem.complain);
 }
 
 /** Reads whether the log can be written, and listens for the changes. */

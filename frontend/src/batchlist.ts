@@ -9,7 +9,7 @@ import { computed, signal } from "@preact/signals";
 import * as api from "./api";
 import { failure } from "./apiError";
 import { menuState } from "./menus";
-import * as s from "./state";
+import * as problem from "./problem";
 
 /** How many batches one read asks for. */
 export const PAGE = 200;
@@ -128,7 +128,7 @@ async function readPage(page: number): Promise<void> {
     rows.value = placed(rows.value, page * PAGE, list);
     void readPictures(list);
   } catch (err) {
-    if (mine === generation) s.complain(err);
+    if (mine === generation) problem.complain(err);
   }
 }
 

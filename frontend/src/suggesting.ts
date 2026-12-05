@@ -19,7 +19,7 @@ import { say } from "./notice";
 import * as queue from "./queue";
 import * as review from "./review";
 import * as resume from "./resumenow";
-import * as s from "./state";
+import * as problem from "./problem";
 import * as scoring from "./tagscoring";
 
 /** Whether "Suggest tags" is offered: only with an image similarity model (board 27). */
@@ -48,7 +48,7 @@ export const checking = (p: api.CheckProgress | null = progress.value): boolean 
 export async function suggestTags(files: readonly number[]): Promise<void> {
   if (files.length === 0) return;
   let plan: api.SuggestPlan | undefined;
-  if (!(await s.attempt(async () => (plan = await api.planSuggest(files)))) || !plan) return;
+  if (!(await problem.attempt(async () => (plan = await api.planSuggest(files)))) || !plan) return;
   if (plan.ask && plan.checks > 0) {
     asking.value = { files: [...files], plan };
     return;
@@ -74,7 +74,7 @@ export type RunEnd = "noModel" | "allChecked" | "checking";
 /** Scores the files and puts their checks first; the toast says what follows. */
 async function run(files: readonly number[], plan: api.SuggestPlan): Promise<void> {
   let got: api.SuggestRun | undefined;
-  if (!(await s.attempt(async () => (got = await api.runSuggest(files)))) || !got) return;
+  if (!(await problem.attempt(async () => (got = await api.runSuggest(files)))) || !got) return;
   const end: RunEnd = !plan.model ? "noModel" : plan.checks === 0 ? "allChecked" : "checking";
   say({ kind: "suggested", end, count: got.scored, checks: plan.checks });
 }
@@ -105,7 +105,7 @@ export const library = signal<api.SuggestLibrary | null>(null);
 
 /** Reads the switch and the library's plan. */
 export async function readLibrary(): Promise<void> {
-  await s.attempt(async () => {
+  await problem.attempt(async () => {
     library.value = await api.libraryPlan();
   });
 }
@@ -114,7 +114,7 @@ export async function readLibrary(): Promise<void> {
 export async function setLibrary(on: boolean): Promise<void> {
   const was = library.value;
   if (was) library.value = { ...was, on };
-  if (await s.attempt(() => api.setLibraryChecks(on))) await readLibrary();
+  if (await problem.attempt(() => api.setLibraryChecks(on))) await readLibrary();
   else library.value = was;
 }
 

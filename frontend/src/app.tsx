@@ -40,6 +40,7 @@ import * as searching from "./searching";
 import * as sequences from "./sequences";
 import * as sources from "./sources";
 import * as state from "./state";
+import * as rows from "./rows";
 import * as suggestions from "./suggestions";
 import * as tabs from "./tabs";
 import * as tagging from "./tagging";
@@ -112,7 +113,7 @@ function listenToWork(): void {
 /** Listens to the events that say what changed: stored thumbnails, changed tags, changed sources, and a missed event of any kind. */
 export function listenToChanges(): void {
   api.onThumbsReady((files, all) => {
-    state.thumbsReady(files, all);
+    rows.thumbsReady(files, all);
     metadata.thumbsReady(files, all);
   });
   api.onTagsChanged((files, all) => {
@@ -146,7 +147,7 @@ function countsChanged(change: api.CountsChange): void {
 /** An event was missed (ADR 0019): everything shown is read again, keeping the place in the open folder. */
 export function readShownAgain(): void {
   state.reloadShown();
-  state.thumbsReady([], true);
+  rows.thumbsReady([], true);
   metadata.thumbsReady([], true);
   void tagging.changedElsewhere([], true);
   viewer.tagsChanged([], true);

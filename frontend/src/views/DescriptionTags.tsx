@@ -9,7 +9,7 @@ import type { JSX } from "preact";
 import * as api from "../api";
 import * as dt from "../descriptiontags";
 import { formatNumber, formatPercent, t } from "../i18n";
-import * as s from "../state";
+import * as problem from "../problem";
 import { openTags } from "../tabs";
 import { tipOf } from "../tagcontext";
 import * as tagging from "../tagging";
@@ -41,7 +41,7 @@ export function LikeTags(): JSX.Element | null {
 
 /** Confirms or rejects the tag on the file, then reads the tags again. */
 async function answer(file: number, tag: number, yes: boolean): Promise<void> {
-  if (await s.attempt(() => (yes ? api.confirmTag([file], tag) : api.rejectTag([file], tag)))) {
+  if (await problem.attempt(() => (yes ? api.confirmTag([file], tag) : api.rejectTag([file], tag)))) {
     dt.drop(tag);
     await dt.readSuggested(file);
   }

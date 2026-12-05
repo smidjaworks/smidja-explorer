@@ -9,6 +9,7 @@ import { subfoldersOf } from "./copyup";
 import { t } from "./i18n";
 import { say } from "./notice";
 import * as s from "./state";
+import * as problem from "./problem";
 
 /** The last state of each transfer Go reported that is still wanted, oldest first: an ended one goes once nothing shows it. */
 export const all = signal<readonly api.Transfer[]>([]);
@@ -41,7 +42,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 
 /** Reads the transfers Go has and listens for their changes. */
 export function listen(): () => void {
-  void api.transfers().then(merge, s.complain);
+  void api.transfers().then(merge, problem.complain);
   return api.onTransfer(take);
 }
 
@@ -146,7 +147,7 @@ export async function start(op: "copy" | "move", items: Items, dest: number): Pr
     const id = await (op === "copy" ? api.copyTo : api.moveTo)(items.files, items.dirs, dest);
     if (items.from !== undefined) origins.set(id, items.from);
   } catch (err) {
-    s.complain(err);
+    problem.complain(err);
   }
 }
 
@@ -166,7 +167,7 @@ export function hide(): void {
 
 export function cancel(): void {
   const tr = current.value;
-  if (tr) void api.cancelTransfer(tr.id).catch(s.complain);
+  if (tr) void api.cancelTransfer(tr.id).catch(problem.complain);
 }
 
 /** The clash last answered, as "transfer:seq": a second click on the question sends nothing. */
@@ -179,14 +180,14 @@ export function answer(choice: api.ClashChoice, forAll: boolean): void {
   const key = `${tr.id}:${tr.clash.seq}`;
   if (key === answered) return;
   answered = key;
-  void api.answerClash(tr.id, tr.clash.seq, choice, forAll).catch(s.complain);
+  void api.answerClash(tr.id, tr.clash.seq, choice, forAll).catch(problem.complain);
 }
 
 /** Starts the failed files again and closes the banner. */
 export function tryAgain(): void {
   const id = failedOf.value;
   closeBanner();
-  if (id !== null) void api.retryTransfer(id).catch(s.complain);
+  if (id !== null) void api.retryTransfer(id).catch(problem.complain);
 }
 
 export function closeBanner(): void {
@@ -205,7 +206,7 @@ export function failureText(tr: api.Transfer): string {
 /** Puts the list of failures on the clipboard. */
 export function copyList(): void {
   const tr = failed.value;
-  if (tr) void api.copyText(failureText(tr)).catch(s.complain);
+  if (tr) void api.copyText(failureText(tr)).catch(problem.complain);
 }
 
 const CODES = [

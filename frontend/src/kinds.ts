@@ -8,7 +8,7 @@
 
 import type { TagKind } from "./api";
 import { arranged } from "./arranged";
-import * as s from "./state";
+import * as boot from "./boot";
 import type { IconName } from "./ui";
 
 /** The kinds, in the default order. */
@@ -24,7 +24,7 @@ export const KINDS: readonly TagKind[] = [
 ];
 
 /** The kinds in the order in force: the owner's (board 123), a kind not in it at its default place. */
-export const kindOrder = (): TagKind[] => arranged(s.info.value?.settings?.itemOrders?.["kinds"]?.keys ?? [], KINDS);
+export const kindOrder = (): TagKind[] => arranged(boot.info.value?.settings?.itemOrders?.["kinds"]?.keys ?? [], KINDS);
 
 /** Where a kind comes in the order in force; a type that is no kind after them all. */
 export function kindRank(type: string): number {

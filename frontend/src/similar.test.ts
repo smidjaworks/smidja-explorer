@@ -33,7 +33,8 @@ async function started() {
   s.start(tabs.start);
   await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(4));
   await vi.waitFor(() => expect(s.busy.value).toBe(false));
-  return { api, fake, s, tabs, similar, act };
+  const problem = await import("./problem");
+  return { api, fake, s, tabs, similar, act, problem };
 }
 
 /** The search of the tab shown, once it has an answer. */
@@ -128,7 +129,7 @@ describe("what fails", () => {
     const tab = app.tabs.similarShown() ?? 0;
     await vi.waitFor(() => expect(app.similar.searchOf(tab)?.failed).toBe("no_embedder"));
     expect(app.similar.searchOf(tab)?.found).toBeNull();
-    expect(app.s.problem.value).toBeNull();
+    expect(app.problem.problem.value).toBeNull();
   });
 
   it("keeps any other failure in the tab, for Try again, and not as the window's problem", async () => {
@@ -138,7 +139,7 @@ describe("what fails", () => {
     const tab = app.tabs.similarShown() ?? 0;
     await vi.waitFor(() => expect(app.similar.searchOf(tab)?.failure?.reason).toBe("disk_gone"));
     expect(app.similar.searchOf(tab)?.failed).toBe("");
-    expect(app.s.problem.value).toBeNull();
+    expect(app.problem.problem.value).toBeNull();
     app.fake.lookalikes.similarFails = null;
     await app.similar.look(tab);
     expect(app.similar.searchOf(tab)?.failure).toBeNull();

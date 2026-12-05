@@ -8,7 +8,7 @@ import * as colours from "./colours";
 import { folderPath } from "./folderpath";
 import { say } from "./notice";
 import { colourTerm } from "./searchterms";
-import * as s from "./state";
+import * as problem from "./problem";
 import { openPalette, openSearchIn } from "./tabs";
 
 /** Whether Like this palette is offered on a file: an image that is there. */
@@ -36,7 +36,7 @@ export { folderPath };
 /** A colour of a picture searched (board 79): a new browser tab in the picture's folder, the whole library searched by the colour, best match first. */
 export async function searchColourFrom(file: number, hex: string): Promise<void> {
   let path = "";
-  if (!(await s.attempt(async () => (path = (await api.detail(file)).path)))) return;
+  if (!(await problem.attempt(async () => (path = (await api.detail(file)).path)))) return;
   const dir = folderPath(path);
   if (dir === "") return;
   void colours.remember(hex);
@@ -45,5 +45,5 @@ export async function searchColourFrom(file: number, hex: string): Promise<void>
 
 /** A colour's code on the clipboard, and a toast that says so. */
 export async function copyColour(hex: string): Promise<void> {
-  if (await s.attempt(() => api.copyText(hex))) say({ kind: "colourCopied", hex });
+  if (await problem.attempt(() => api.copyText(hex))) say({ kind: "colourCopied", hex });
 }
