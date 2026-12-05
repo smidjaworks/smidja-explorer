@@ -148,3 +148,15 @@ func (m mergeSet) rename(s *TagService) func(step c.StepID) error {
 		return s.addAlias(step, int64(m.into.ID), keep, aliasRule{origin: c.AliasMerge, anyway: true})
 	}
 }
+
+func errTagMergeSelf() error {
+	return fail(api.APIInvalid, api.ReasonTagMergeSelf, "A tag cannot be merged into itself", nil)
+}
+
+func errTagMergeKind(from, into c.Tag) error {
+	return fail(api.APIInvalid, api.ReasonTagMergeKind, "Only tags of one kind are merged",
+		map[string]string{
+			api.ValueTag: strconv.FormatInt(int64(from.ID), 10), api.ValueName: from.Name, api.ValueKind: string(from.Type),
+			api.ValueInto: strconv.FormatInt(int64(into.ID), 10), "intoName": into.Name, "intoKind": string(into.Type),
+		})
+}

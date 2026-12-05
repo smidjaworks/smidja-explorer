@@ -587,3 +587,20 @@ func (s *ReviewService) FileReview(file int64) (api.FileReview, error) {
 	}
 	return out, nil
 }
+
+func errAliasKindMismatch(key string, stated c.TagType, tag c.Tag) error {
+	return fail(api.APIInvalid, api.ReasonAliasKindMismatch, key+" is stated as "+string(stated)+", not as "+string(tag.Type),
+		map[string]string{
+			"key": key, api.ValueKind: string(stated), api.ValueTag: strconv.FormatInt(int64(tag.ID), 10),
+			api.ValueName: tag.Name, "tagKind": string(tag.Type),
+		})
+}
+
+func errReviewKind(kind string) error {
+	return fail(api.APIInvalid, api.ReasonReviewKind, "There is nothing to review of the kind "+kind, map[string]string{api.ValueKind: kind})
+}
+
+func errReviewPick(key string, tag int64) error {
+	return fail(api.APIInvalid, api.ReasonReviewPick, "The tag is not one of the conflict's candidates",
+		map[string]string{"key": key, api.ValueTag: strconv.FormatInt(tag, 10)})
+}

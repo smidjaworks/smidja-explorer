@@ -137,3 +137,17 @@ func (s *TagService) FacesOf(file int64) ([]api.TagFace, error) {
 		return api.TagFace{File: int64(f.File), Tag: int64(f.Tag), Box: api.FaceBox(f.Box), Answer: string(f.Answer)}
 	}), nil
 }
+
+func errTagFaceNotPerson(name string) error {
+	return fail(api.APIInvalid, api.ReasonTagFaceNotPerson, "Only a person tag is recognised by face, not "+name,
+		map[string]string{api.ValueName: name})
+}
+
+func errTagFaceOff(name string) error {
+	return fail(api.APIInvalid, api.ReasonTagFaceOff, name+" is not recognised by face",
+		map[string]string{api.ValueName: name})
+}
+
+func errTagFaceRefused() error {
+	return fail(api.APIInvalid, api.ReasonTagFaceRefused, "A face's box lies in the picture and its answer is yes or no", nil)
+}

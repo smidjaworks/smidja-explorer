@@ -223,6 +223,15 @@ linters:
               desc: "A pure package knows nothing of the app's services."
             - pkg: reflib/internal/platform
               desc: "A pure package knows nothing of the machine."
+        # The leaves of internal/app, which every feature's package uses (ADR
+        # 0069 §3, §4): they import nothing of internal/app, not the assembly
+        # and not one another. A prefix: the package and all below it.
+        app-leaves:
+          files:
+            - "**/internal/app/apierr/**"
+          deny:
+            - pkg: reflib/internal/app
+              desc: "A leaf of internal/app (apierr, event, setting) imports no package of internal/app (ADR 0069)."
     errcheck:
       exclude-functions:
         - (io.Closer).Close
