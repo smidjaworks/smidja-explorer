@@ -1,10 +1,11 @@
 // A command of the registry (commands.ts) as a line of a menu: its label,
 // the key beside it and whether it is greyed come from the registry, and
-// choosing it runs the command. A menu is a list of these, with a rule or a
-// submenu between them where it has one.
+// the menu runs the one chosen with `run`. A menu is a list of these, with
+// a rule or a submenu between them where it has one.
 
-import { enabled, run, type CommandId, type On, type Scope } from "../commands";
+import { definition, enabled, type CommandId, type On, type Scope } from "../commands";
 import { hintOf, labelOf } from "../commandtext";
+import { t } from "../i18n";
 import type { MenuItem } from "../ui";
 
 /** How a line is drawn where its menu says more than the registry does. */
@@ -49,32 +50,15 @@ export function commandItem<S extends Scope>(
   return { value: id, ...drawn(scope, id, look, on) };
 }
 
-/** The lines of one scope in a menu of several: a command's id, and how the menu draws it. */
-export type LinesOf<S extends Scope> = (id: CommandId<S>, look?: LineLook) => MenuItem<string>;
-
-/** The command lines of one open menu whose lines are of several scopes: it makes them, and runs the one chosen. */
-export interface CommandLines {
-  /** The lines of a scope, on what its commands act on. */
-  of: <S extends Scope>(scope: S, ...on: On<S>) => LinesOf<S>;
-  /** Runs the line of this value; false when the value is no command's line (a submenu's pick). */
-  run: (value: string) => boolean;
-}
-
-/** The command lines of a menu, as it is drawn now. */
-export function commandLines(): CommandLines {
-  const runs = new Map<string, () => void>();
+/** A command as a line where the menu itself knows what it is on: the label and the key of its table, greyed only as the menu says. */
+export function tableItem<S extends Scope>(scope: S, id: CommandId<S>, look: LineLook = {}): MenuItem<CommandId<S>> {
+  const hint = look.hint === false ? undefined : (look.hint ?? hintOf(scope, id));
   return {
-    of:
-      (scope, ...on) =>
-      (id, look = {}) => {
-        const value = `${scope}/${id}`;
-        runs.set(value, () => run(scope, id, ...on));
-        return { value, ...drawn(scope, id, look, on) };
-      },
-    run: (value) => {
-      const chosen = runs.get(value);
-      chosen?.();
-      return chosen !== undefined;
-    },
+    value: id,
+    label: look.label ?? t(definition(scope, id).label),
+    ...(hint === undefined ? {} : { hint }),
+    ...(look.active ? { active: true } : {}),
+    ...(look.danger ? { danger: true } : {}),
+    ...(look.disabled ? { disabled: true } : {}),
   };
 }

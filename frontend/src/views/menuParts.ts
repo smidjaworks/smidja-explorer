@@ -4,37 +4,43 @@
 
 import * as api from "../api";
 import * as coll from "../collections";
+import { run, type CommandId } from "../commands";
 import * as photo from "../photorules";
 import { formatNumber, t } from "../i18n";
 import type { MenuEntry } from "../ui";
 import * as undo from "../undo";
-import { openHistory } from "../tabs";
+import "../tabcommands";
 import { nameOf } from "./Collections";
+import { commandItem } from "./commandLines";
 import { redoEntry, undoEntry } from "./stepText";
 
 /** What undo's entries run. */
 export type UndoCommand = "undo" | "redo" | "history";
 
+/** The command of every tab each entry is (commands.ts). */
+const UNDO: Readonly<Record<UndoCommand, CommandId<"tabs">>> = {
+  undo: "edit.undo",
+  redo: "edit.redo",
+  history: "tab.history",
+};
+
 /** "Undo: …" (Ctrl Z), "Redo: …" (Ctrl Y) and "Show history"; greyed as "Nothing to undo" while there is none, so the menu does not jump. */
 export function undoItems(): MenuEntry<UndoCommand>[] {
   const h = undo.history.value;
   return [
-    { value: "undo", label: undoEntry(h), hint: t("key.undo"), disabled: !undo.next(h, true) },
-    { value: "redo", label: redoEntry(h), hint: t("key.redo"), disabled: !undo.next(h, false) },
-    { value: "history", label: t("undo.menu.history") },
+    { ...commandItem("tabs", UNDO.undo, { label: undoEntry(h) }), value: "undo" },
+    { ...commandItem("tabs", UNDO.redo, { label: redoEntry(h) }), value: "redo" },
+    { ...commandItem("tabs", UNDO.history, { label: t("undo.menu.history"), hint: false }), value: "history" },
     "-",
   ];
 }
 
 /** Whether a menu's choice is one of undo's. */
-export const isUndoCommand = (value: string): value is UndoCommand =>
-  value === "undo" || value === "redo" || value === "history";
+export const isUndoCommand = (value: string): value is UndoCommand => Object.hasOwn(UNDO, value);
 
 /** Runs one of undo's entries. */
 export function runUndo(command: UndoCommand): void {
-  if (command === "undo") void undo.undo();
-  else if (command === "redo") void undo.redo();
-  else openHistory();
+  run("tabs", UNDO[command]);
 }
 
 /** A collection picked in the submenu, by its ID, or a new one. */

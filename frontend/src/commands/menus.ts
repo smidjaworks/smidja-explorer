@@ -23,3 +23,11 @@ export const folder = table({
   describeDir: { label: "describeAsk.menu.dir" },
   metadataDir: { label: "metafiles.menu" },
 });
+
+/** The first lines of every picture's menu (board 71), on the files of the screen it is opened on: Open, Find similar, Like this palette (board 80), Show in Explorer. The keys beside them are the screen's own for the same. */
+export const picture = table({
+  open: { label: "action.open", hint: "Enter" },
+  similar: { label: "action.findSimilar", hint: "shift+s" },
+  palette: { label: "action.likePalette", hint: "shift+c" },
+  reveal: { label: "action.reveal" },
+});

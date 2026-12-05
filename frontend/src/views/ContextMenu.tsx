@@ -1,20 +1,19 @@
 // The context menu: on a file or a folder, and on the empty part of the
 // folder; on a file in a collection, its own (board 41). Undo, Redo and
-// Show history come first (board 42). It floats over everything; a press
-// anywhere else closes it.
+// Show history come first (board 42). Its lines are commands of the
+// registry (commands.ts): the browser's, a folder's, undo's; the label, the
+// key and whether a line is greyed come from there. It floats over
+// everything; a press anywhere else closes it.
 
 import type { JSX } from "preact";
 import * as act from "../actions";
-import { canPaste } from "../clipboard";
-import * as describing from "../describing";
-import * as meta from "../metafiles";
-import * as suggesting from "../suggesting";
+import { enabled, isCommand, type CommandId } from "../commands";
 import { listsCollection } from "../filter";
 import { t } from "../i18n";
-import { allowDelete } from "../settings";
 import type { MenuEntry } from "../ui";
 import { MenuAt } from "./MenuAt";
 import * as s from "../state";
+import { commandItem, type LineLook } from "./commandLines";
 import {
   collectionSubmenu,
   isUndoCommand,
@@ -29,103 +28,70 @@ import {
   type PhotoPick,
 } from "./menuParts";
 import { folderCommandItems, isFolderCommand, runFolderCommand, type FolderCommand } from "./folderCommands";
-import { pictureItems } from "./pictureLines";
+import { similarOffer } from "./pictureLines";
+import { paletteOffered } from "../palettelike";
 
-type MenuCommand =
-  | "open"
-  | "reveal"
-  | "copyPath"
-  | "refresh"
-  | "delete"
-  | "tags"
-  | "rename"
-  | "newFolder"
-  | "cut"
-  | "copy"
-  | "paste"
-  | "pasteInto"
-  | "togglePin"
-  | "favourite"
-  | "showInFolder"
-  | "toStart"
-  | "toEnd"
-  | "removeFromCollection"
-  | "recycle"
-  | "similar"
-  | "palette"
-  | "describe"
-  | "suggest"
-  | "makeSequence"
-  | "metadataFiles"
-  | FolderCommand
-  | UndoCommand
-  | CollectionPick
-  | PhotoPick;
+/** A command of the browser. */
+type Browse = CommandId<"browser">;
 
-/** Cut and Copy, and Paste into a folder while something waits to be pasted. */
+/** What a line of the menu is: a command of the browser, of a folder or of undo, or a pick of a submenu. */
+type MenuCommand = Browse | FolderCommand | UndoCommand | CollectionPick | PhotoPick;
+
+/** A command of the browser as a line. */
+const line = (id: Browse, look?: LineLook): MenuEntry<MenuCommand> => commandItem("browser", id, look);
+
+/** The lines of those commands that are offered now. */
+const offered = (...ids: Browse[]): MenuEntry<MenuCommand>[] =>
+  ids.filter((id) => enabled("browser", id)).map((id) => line(id));
+
+/** Cut and Copy, what the folder selected alone has, and Paste into it while something waits to be pasted. */
 function moveItems(): MenuEntry<MenuCommand>[] {
-  const into: MenuEntry<MenuCommand>[] = act.canPasteInto()
-    ? [{ value: "pasteInto", label: t("action.pasteInto"), hint: t("key.paste") }]
-    : [];
   const dir = act.oneDir();
-  return [
-    { value: "cut", label: t("action.cut"), hint: t("key.cut") },
-    { value: "copy", label: t("action.copy"), hint: t("key.copy") },
-    ...(dir ? folderCommandItems(dir) : []),
-    ...into,
-  ];
-}
-
-/** Last in the menu while a file is selected; greyed, with the reason, while deleting is switched off (board 129). */
-function deleteItems(): MenuEntry<MenuCommand>[] {
-  if (act.selectedFiles().length === 0) return [];
-  return ["-", recycleItem("delete", t("key.delete"))];
+  return [line("cut"), line("copy"), ...(dir ? folderCommandItems(dir, true) : []), ...offered("pasteInto")];
 }
 
 /** "Move to the recycle bin": with its key, or greyed with "Switched off in Settings" (board 129), as Duplicates' bin. */
-function recycleItem(value: "delete" | "recycle", key?: string): MenuEntry<MenuCommand> {
-  if (!allowDelete()) return { value, label: t("action.recycle"), hint: t("dupes.copy.binOff"), disabled: true };
-  return { value, label: t("action.recycle"), danger: true, ...(key ? { hint: key } : {}) };
+const recycleItem = (id: "delete" | "recycle"): MenuEntry<MenuCommand> =>
+  line(id, enabled("browser", id) ? { danger: true } : { hint: t("dupes.copy.binOff") });
+
+/** Last in the menu while a file is selected; greyed, with the reason, while deleting is switched off (board 129). */
+const deleteItems = (): MenuEntry<MenuCommand>[] =>
+  act.selectedFiles().length === 0 ? [] : ["-", recycleItem("delete")];
+
+/** Find similar ("Find images like these" on several), greyed with the reason while it cannot run; none for files that are not images. */
+function similarItems(asked: ReturnType<typeof act.similarAsked>): MenuEntry<MenuCommand>[] {
+  const offer = similarOffer(asked.files, asked.rows);
+  if (!offer) return [];
+  return [
+    line(
+      "similar",
+      offer.off === undefined ? { label: offer.label } : { label: offer.label, hint: offer.off, disabled: true },
+    ),
+  ];
 }
 
-/** "Add to favourites" (S), or "Take out of favourites" when every selected file is in. */
-function favouriteItem(): MenuEntry<MenuCommand> {
-  const label = act.allFavourite() ? t("action.unfavourite") : t("action.favourite");
-  return { value: "favourite", label, hint: t("key.favourite") };
+/** "Like this palette" on one image that is there (board 80). */
+function paletteItems(asked: ReturnType<typeof act.similarAsked>): MenuEntry<MenuCommand>[] {
+  const row = asked.files.length === 1 ? asked.rows.find((r) => r.id === asked.files[0]) : undefined;
+  return row && paletteOffered(row) ? [line("palette")] : [];
 }
 
 /** The first lines of the menu of the files selected (board 71), then the screen's own; a file whose row is not read yet counts as an image. */
 function pictureMenu(own: readonly MenuEntry<MenuCommand>[]): MenuEntry<MenuCommand>[] {
   const asked = act.similarAsked(act.selectedFiles());
-  return pictureItems<MenuCommand>(asked.rows, own, asked.files);
+  return [line("open"), ...similarItems(asked), ...paletteItems(asked), line("reveal", { hint: false }), "-", ...own];
 }
 
-/** "Make a sequence", while two or more files are picked (board 117). */
-const sequenceItems = (): MenuEntry<MenuCommand>[] =>
-  act.canMakeSequence()
-    ? [{ value: "makeSequence", label: t("action.makeSequenceOf", { count: act.selectedFiles().length }) }]
-    : [];
-
-/** "Describe now", while a description model is in use (board 83). */
-const describeItems = (): MenuEntry<MenuCommand>[] =>
-  describing.inUse() ? [{ value: "describe", label: t("action.describeNow") }] : [];
-
-/** "Suggest tags", while an image similarity model is in use (boards 27, 91). */
-const suggestItems = (): MenuEntry<MenuCommand>[] =>
-  suggesting.offered() ? [{ value: "suggest", label: t("action.suggestTags") }] : [];
-
-/** Tags, Add to favourites and Add to a collection ›, Suggest tags, Describe now and Write metadata files…, while a file is selected (boards 41, 83, 91, 118). */
+/** Tags, Add to favourites and Add to a collection ›, Make a sequence, Suggest tags, Describe now and Write metadata files…, while a file is selected (boards 41, 83, 91, 117, 118). */
 function tagItems(): MenuEntry<MenuCommand>[] {
   if (act.selectedFiles().length === 0) return [];
   return [
     "-",
-    { value: "tags", label: t("tags.title"), hint: t("key.tag") },
-    favouriteItem(),
+    line("tags"),
+    line("favourite"),
     collectionSubmenu(false),
-    ...sequenceItems(),
-    ...suggestItems(),
-    ...describeItems(),
-    { value: "metadataFiles", label: t("metafiles.menu") },
+    ...offered("makeSequence", "suggest", "describe"),
+    line("metadataFiles"),
   ];
 }
 
@@ -135,26 +101,18 @@ function photoItems(): MenuEntry<MenuCommand>[] {
   return dirs.length === 0 ? [] : ["-", photoSubmenu<MenuCommand>(dirs.map((d) => d.path))];
 }
 
-/** Pin to sidebar, or Unpin when every selected entry has a pin (board 34). */
-function pinItem(): MenuEntry<MenuCommand> {
-  const label = act.pinnedAlready() ? t("pins.menu.unpinSelected") : t("pins.menu.pin");
-  return { value: "togglePin", label, hint: t("key.pin") };
-}
-
 /** On a file in a collection (board 41): the picture's first lines, then Remove from this collection, which is what Delete does; the recycle bin is apart. */
 function inCollectionItems(): MenuEntry<MenuCommand>[] {
-  const order: MenuEntry<MenuCommand>[] = s.yourOrder()
-    ? [{ value: "toStart", label: t("action.toStart") }, { value: "toEnd", label: t("action.toEnd") }, "-"]
-    : [];
+  const order: MenuEntry<MenuCommand>[] = s.yourOrder() ? [line("toStart"), line("toEnd"), "-"] : [];
   return pictureMenu([
     ...undoItems(),
-    { value: "showInFolder", label: t("action.showInFolder") },
+    line("showInFolder"),
     "-",
-    favouriteItem(),
+    line("favourite"),
     collectionSubmenu(false),
     "-",
     ...order,
-    { value: "removeFromCollection", label: t("action.removeFromCollection"), hint: t("key.delete"), active: true },
+    line("delete", { active: true }),
     recycleItem("recycle"),
   ]);
 }
@@ -162,11 +120,11 @@ function inCollectionItems(): MenuEntry<MenuCommand>[] {
 /** What the selection bar offers on files and folders: copying the path, the pin, moving, renaming, tags, the photo tagger and the bin. */
 function ownItems(): MenuEntry<MenuCommand>[] {
   return [
-    { value: "copyPath", label: t("action.copyPath"), hint: t("key.copyPath") },
-    pinItem(),
+    line("copyPath"),
+    line("togglePin"),
     "-",
     ...moveItems(),
-    { value: "rename", label: t("action.rename"), hint: t("key.rename") },
+    line("rename"),
     ...tagItems(),
     ...photoItems(),
     ...deleteItems(),
@@ -177,26 +135,21 @@ function ownItems(): MenuEntry<MenuCommand>[] {
 function entryItems(): MenuEntry<MenuCommand>[] {
   if (listsCollection(s.filter.value)) return inCollectionItems();
   if (act.selectedFiles().length > 0) return pictureMenu([...undoItems(), ...ownItems()]);
-  return [
-    ...undoItems(),
-    { value: "open", label: t("action.open"), hint: t("key.open"), active: true },
-    { value: "reveal", label: t("action.reveal") },
-    ...ownItems(),
-  ];
+  return [...undoItems(), line("open", { active: true }), line("reveal", { hint: false }), ...ownItems()];
 }
 
 /** On the empty part: Paste, greyed while nothing waits, then the open folder itself. */
 function folderItems(): MenuEntry<MenuCommand>[] {
   return [
     ...undoItems(),
-    { value: "paste", label: t("action.paste"), hint: t("key.paste"), disabled: !canPaste() },
+    line("paste"),
     "-",
-    { value: "reveal", label: t("action.reveal") },
-    { value: "copyPath", label: t("action.copyFolderPath"), hint: t("key.copyPath") },
-    { value: "newFolder", label: t("action.newFolder"), hint: t("key.newFolder") },
+    line("reveal", { hint: false }),
+    line("copyPath", { label: t("action.copyFolderPath") }),
+    line("newFolder"),
     ...openFolderItems(),
     "-",
-    { value: "refresh", label: t("action.refresh"), hint: t("key.refresh") },
+    line("refresh"),
   ];
 }
 
@@ -204,41 +157,25 @@ function folderItems(): MenuEntry<MenuCommand>[] {
 function openFolderItems(): MenuEntry<MenuCommand>[] {
   const here = s.location.value?.dir;
   if (!here) return [];
-  return folderCommandItems({ ...here, hasChildren: here.hasChildren || s.dirs().length > 0 });
+  return folderCommandItems({ ...here, hasChildren: here.hasChildren || s.dirs().length > 0 }, true);
 }
 
-/** The commands of collections (board 41), which the key map does not name. */
-type Collected = CollectionPick | "showInFolder" | "toStart" | "toEnd" | "removeFromCollection" | "recycle";
-
-const collected: ReadonlySet<string> = new Set(["showInFolder", "toStart", "toEnd", "removeFromCollection", "recycle"]);
-
-const isCollected = (command: MenuCommand): command is Collected =>
-  collected.has(command) || command.startsWith("collection.");
-
-/** What the commands of a collection do: the submenu, the order, removing, the bin, and the file's folder. */
-function chooseCollected(command: Collected): void {
-  const id = pickedId(command);
+/** A pick of "Add to a collection ›": into that collection, or a new one. */
+function chooseCollection(pick: string): void {
+  const id = pickedId(pick);
   if (id !== undefined) act.addToCollection(id);
-  else if (command === "collection.new") act.newCollection();
-  else if (command === "toStart" || command === "toEnd") act.moveInCollection(command === "toStart" ? "start" : "end");
-  else if (command === "removeFromCollection") act.askDelete();
-  else if (command === "recycle") act.askRecycle();
-  else if (command === "showInFolder") void act.showInFolder();
+  else if (pick === "collection.new") act.newCollection();
 }
 
+/** Runs the line chosen: a folder's command on the folder the menu is on, undo's, a pick of a submenu, else the browser's command. */
 function choose(command: MenuCommand, onEntry: boolean): void {
   if (isFolderCommand(command)) {
     const dir = onEntry ? act.oneDir() : s.location.value?.dir;
     if (dir) runFolderCommand(command, dir);
   } else if (isUndoCommand(command)) runUndo(command);
   else if (isPhotoPick(command)) runPhotoPick(command, act.selectedLibraryDirs());
-  else if (isCollected(command)) chooseCollected(command);
-  else if (command === "open") act.openTarget();
-  else if (command === "describe") void describing.describeNow(act.selectedFiles());
-  else if (command === "suggest") void suggesting.suggestTags(act.selectedFiles());
-  else if (command === "makeSequence") act.makeSequence();
-  else if (command === "metadataFiles") meta.openFiles(act.selectedFiles());
-  else act.run(command);
+  else if (isCommand("browser", command)) act.run(command);
+  else chooseCollection(command);
 }
 
 /** The open context menu, or nothing. */

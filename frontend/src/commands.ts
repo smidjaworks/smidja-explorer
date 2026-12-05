@@ -9,14 +9,15 @@
 import type { DirNode } from "./api";
 import { browser, pin, tabs } from "./commands/browser";
 import type { Definition, Rules, Table } from "./commands/define";
-import { folder, tree } from "./commands/menus";
+import { folder, picture, tree } from "./commands/menus";
 import * as tools from "./commands/tools";
+import type { PictureTarget } from "./picturemenu";
 import { viewer } from "./commands/viewer";
 
 export type { Definition, Match, PlainKey, Rules } from "./commands/define";
 
 /** Every command, by its scope: where its keys work, or the menu it is a line of. */
-export const tables = { browser, tabs, pin, viewer, ...tools, tree, folder } as const;
+export const tables = { browser, tabs, pin, viewer, ...tools, tree, folder, picture } as const;
 
 export type Scope = keyof typeof tables;
 
@@ -45,6 +46,7 @@ export const rulesOf = (scope: Scope): Rules => read[scope] ?? { match: "exact" 
 export interface Targets {
   tree: DirNode;
   folder: DirNode;
+  picture: PictureTarget;
 }
 
 /** What `run`, `enabled` and `labelOf` take after the id: the scope's target, or nothing. */

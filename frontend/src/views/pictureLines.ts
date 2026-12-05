@@ -6,25 +6,25 @@
 // for files that are not images or are gone.
 
 import * as api from "../api";
+import { isCommand, run, type CommandId } from "../commands";
 import * as fs from "../findsimilar";
 import { t } from "../i18n";
-import { likePaletteOf, paletteOffered } from "../palettelike";
-import * as s from "../state";
+import { paletteOffered } from "../palettelike";
+import type { PictureTarget } from "../picturemenu";
 import type { MenuEntry } from "../ui";
+import { tableItem } from "./commandLines";
 import { offHint } from "./similarText";
 
-/** What the first lines run. */
-export type PictureCommand = "open" | "similar" | "palette" | "reveal";
+/** What the first lines run: the commands of a picture's menu (commands.ts). */
+export type PictureCommand = CommandId<"picture">;
 
 /** Whether a menu's choice is one of the first lines. */
-export const isPictureCommand = (value: string): value is PictureCommand =>
-  value === "open" || value === "similar" || value === "palette" || value === "reveal";
+export const isPictureCommand = (value: string): value is PictureCommand => isCommand("picture", value);
 
 /** "Like this palette" on one image that is there; none on several, or on a file of another kind (board 80). */
 function paletteLine(asked: readonly number[], rows: readonly api.FileRow[]): MenuEntry<PictureCommand>[] {
   const row = asked.length === 1 ? rows.find((r) => r.id === asked[0]) : undefined;
-  if (!row || !paletteOffered(row)) return [];
-  return [{ value: "palette", label: t("action.likePalette"), hint: t("key.palette") }];
+  return row && paletteOffered(row) ? [tableItem("picture", "palette")] : [];
 }
 
 /** Find similar as the menu and the selection bar offer it: its label by the images among the files, and why it cannot run (the reason) while it cannot. */
@@ -49,8 +49,9 @@ export function similarOffer(asked: readonly number[], rows: readonly api.FileRo
 function similarLine(asked: readonly number[], rows: readonly api.FileRow[]): MenuEntry<PictureCommand>[] {
   const offer = similarOffer(asked, rows);
   if (!offer) return [];
-  if (offer.off !== undefined) return [{ value: "similar", label: offer.label, hint: offer.off, disabled: true }];
-  return [{ value: "similar", label: offer.label, hint: t("key.similar") }];
+  if (offer.off !== undefined)
+    return [tableItem("picture", "similar", { label: offer.label, hint: offer.off, disabled: true })];
+  return [tableItem("picture", "similar", { label: offer.label })];
 }
 
 /**
@@ -65,34 +66,17 @@ export function pictureItems<V extends string | number = never>(
   files: readonly number[] = rows.map((r) => r.id),
 ): MenuEntry<V | PictureCommand>[] {
   const first: MenuEntry<PictureCommand>[] = [
-    { value: "open", label: t("action.open"), hint: t("key.open") },
+    tableItem("picture", "open"),
     ...similarLine(files, rows),
     ...paletteLine(files, rows),
-    { value: "reveal", label: t("action.reveal") },
+    tableItem("picture", "reveal"),
   ];
   return own.length > 0 ? [...first, "-", ...own] : first;
 }
 
-/** What a screen gives the first lines: how it opens its file, and the folder of the scope when it has one open. */
-export interface PictureTarget {
-  rows: readonly api.FileRow[];
-  open: () => void;
-  folder?: api.SimilarFolder | undefined;
-  /** Called before Find similar opens its tab: a dialog it was asked from closes. */
-  leave?: (() => void) | undefined;
-}
+export type { PictureTarget } from "../picturemenu";
 
 /** Runs one of the first lines on the screen's files. */
-export function runPicture(command: PictureCommand, { rows, open, folder, leave }: PictureTarget): void {
-  if (command === "open") open();
-  else if (command === "similar") {
-    leave?.();
-    void fs.findSimilarOf(rows, folder);
-  } else if (command === "palette") {
-    leave?.();
-    void likePaletteOf(rows, folder);
-  } else {
-    const first = rows[0];
-    if (first) void s.revealFile(first.id);
-  }
+export function runPicture(command: PictureCommand, target: PictureTarget): void {
+  run("picture", command, target);
 }
