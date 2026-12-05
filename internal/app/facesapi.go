@@ -45,14 +45,46 @@ func (s *TagService) FileFaces(file int64) (api.FileFaces, error) {
 	if err != nil {
 		return out, storeError(err, errFileUnknown())
 	}
+	failed, err := s.core.faceFailures(ctx, m, id)
+	if err != nil {
+		return out, err
+	}
 	ff, ok := found[id]
 	if !ok {
+		if code, gone := failed[m.Detector]; gone {
+			out.State, out.Reason = api.FacesFailed, code
+			return out, nil
+		}
 		out.State, err = s.core.notLooked(ctx, id)
 		return out, err
 	}
 	out.State, out.Width, out.Height = api.FacesReady, ff.Width, ff.Height
 	out.Faces, err = s.core.fileFaces(ctx, m, id, ff)
+	if code, gone := failed[m.Recogniser]; gone && m.Recogniser != "" {
+		out.Reason = code
+		for i, face := range out.Faces {
+			out.Faces[i].Failed = face.Counts && !face.Read
+		}
+	}
 	return out, err
+}
+
+// faceFailures are the face models in their roles that failed on a file
+// for good, each with its job's code.
+func (k *Core) faceFailures(ctx context.Context, m FaceModels, file c.FileID) (map[string]string, error) {
+	jobs, err := k.Lib.JobsFor(ctx, c.JobDescribe, []c.FileID{file})
+	if err != nil {
+		return nil, storeError(err, errFileUnknown())
+	}
+	out := map[string]string{}
+	for _, j := range jobs {
+		detector := j.Producer == c.ProducerFaceDetector && j.Model == m.Detector
+		recogniser := j.Producer == c.ProducerFaceRecogniser && j.Model == m.Recogniser
+		if j.State == c.JobFailed && (detector || recogniser) {
+			out[j.Model] = j.LastError
+		}
+	}
+	return out, nil
 }
 
 // notLooked says why the detector has not looked at a file: it is no

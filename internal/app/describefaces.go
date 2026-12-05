@@ -133,6 +133,71 @@ func (d *Describe) fillFaceExamples(ctx context.Context, running []models.Role, 
 	return nil
 }
 
+// facesLeft counts the pictures the detector in its role has still to
+// look at, by its condition and the examples, and those looked at the
+// recogniser has still to read; none while no tag asks or no detector
+// holds its role. Two counts in library.db, each one pass over the files'
+// rows (BacklogStore.CountDescribeLeft).
+func (d *Describe) facesLeft(ctx context.Context) (facesLeft, error) {
+	var out facesLeft
+	tags, err := d.lib.TagsByFace(ctx)
+	detector, ok := d.roles().FaceDetector()
+	if err != nil || len(tags) == 0 || !ok {
+		return out, err
+	}
+	info := detector.Info()
+	look := c.DescribeLeft{
+		Scan: c.DescribeScan{Producer: info.Producer, Model: info.ID, Kinds: info.FileKinds, Exts: d.exts},
+		Role: detector.Name, Examples: tags,
+	}
+	if detector.When != nil {
+		cond := roleCondition(detector.When, conditionModel(d.roles().Running(c.KindImage)))
+		look.Cond = &cond
+	}
+	if out.due, err = d.lib.CountDescribeLeft(ctx, look); err != nil {
+		return out, err
+	}
+	recogniser, ok := d.roles().FaceRecogniser()
+	if !ok {
+		return out, nil
+	}
+	rec := recogniser.Info()
+	out.toRead, err = d.lib.CountDescribeLeft(ctx, c.DescribeLeft{
+		Scan:       c.DescribeScan{Producer: rec.Producer, Model: rec.ID, Kinds: rec.FileKinds, Exts: d.exts, Needs: c.ProducerFaceDetector},
+		NeedsModel: info.ID,
+	})
+	return out, err
+}
+
+// endIdleSwitch ends the switch of a recogniser that has nothing to make
+// again (ADR 0065 §5): while no tag asks, no face is read, so a pending
+// recogniser would wait for ever. With no face vector of the one in the
+// role it takes the role at once; with some it stays pending, and its line
+// says it waits for a tag (JobWaitFaceTag), since its vectors are made
+// only when a tag asks.
+func (d *Describe) endIdleSwitch(ctx context.Context) {
+	if d.SwitchDone == nil || d.vectors == nil || d.facesAsked(ctx) {
+		return
+	}
+	active, ok := d.roles().FaceRecogniser()
+	for _, role := range d.roles().FaceRoles() {
+		if role.Recogniser == nil || !role.Pending {
+			continue
+		}
+		n := 0
+		if ok {
+			var err error
+			if n, err = d.vectors.CountVectors(ctx, active.Info().ID); err != nil {
+				log.Printf("describe: the vectors of the face recogniser in its role: %v", err)
+				return
+			}
+		}
+		if n == 0 {
+			d.SwitchDone(ctx, role.Name)
+		}
+	}
+}
+
 // notIn are the ids not in the set, in their order.
 func notIn(ids []c.FileID, set map[c.FileID]bool) []c.FileID {
 	var out []c.FileID

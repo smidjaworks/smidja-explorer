@@ -19,7 +19,15 @@ export interface FacesData {
 
 const empty = (): FacesData => ({ files: new Map(), used: new Map(), similar: () => undefined, similarFails: null });
 
-const noFaces = (): FileFaces => ({ state: "off", detector: "", recogniser: "", width: 0, height: 0, faces: [] });
+const noFaces = (): FileFaces => ({
+  state: "off",
+  reason: "",
+  detector: "",
+  recogniser: "",
+  width: 0,
+  height: 0,
+  faces: [],
+});
 const noneUsed = (): FacesUsed => ({
   pictures: 0,
   total: 0,

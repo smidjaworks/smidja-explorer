@@ -2,6 +2,7 @@ package models
 
 import (
 	"encoding/json"
+	"math"
 	"path/filepath"
 	"testing"
 
@@ -237,5 +238,41 @@ func TestARecogniserWaitsAsPendingAndADetectorDoesNot(t *testing.T) {
 	}
 	if got[c.RoleRecogniserFace] != [2]string{"sface-2021dec", "auraface-v1"} || got[c.RoleDetectorFace] != [2]string{"yunet-2023mar", ""} {
 		t.Errorf("the roles: %v", got)
+	}
+}
+
+// A recogniser's entry gives the match its calibration (ADR 0065 §7): the
+// cosine that is a half and the slope, read by the classifier as a scale.
+// An entry without one is not run; one installed before the catalogue had
+// it takes the built-in entry's.
+func TestARecognisersEntryCalibratesTheMatch(t *testing.T) {
+	cat, err := BuiltIn()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, half := range map[string]float64{"sface-2021dec": 0.5, "auraface-v1": 0.47} {
+		e, ok := cat.Entry(id)
+		if !ok || !e.Supported() {
+			t.Fatalf("%s is not offered", id)
+		}
+		if s := e.Scale(); s.Logit != 8 || math.Abs(s.Logit*half+s.Bias) > 1e-9 {
+			t.Errorf("%s: the scale %+v is not a half at %v", id, s, half)
+		}
+		bare, spec := e, *e.Faces
+		spec.Match, bare.Faces = nil, &spec
+		if bare.Supported() {
+			t.Errorf("%s without a match is offered", id)
+		}
+		manifest, _ := json.Marshal(bare)
+		in, err := readInstalled(c.InstalledModel{ID: id, Role: c.RoleRecogniserFace, Manifest: manifest}, t.TempDir())
+		if err != nil || in.Scale != e.Scale() {
+			t.Errorf("%s installed before it had a match: %+v, %v", id, in.Scale, err)
+		}
+		for _, wrong := range []FaceMatch{{Half: 0, Slope: 8}, {Half: 1.2, Slope: 8}, {Half: 0.5}} {
+			spec.Match = &wrong
+			if bare.Supported() {
+				t.Errorf("%s with the match %+v is offered", id, wrong)
+			}
+		}
 	}
 }

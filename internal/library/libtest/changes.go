@@ -106,7 +106,7 @@ var reads = []string{
 	"Unhashed", "Descriptions", "CountDescriptions",
 	"UnhashedTwins", "Views", "Palettes", "Unpaletted", "CountUnpaletted", "PalettesLike",
 	"Sequence", "SequenceOf", "SequenceMarks", "SequencesIn", "SequenceNots", "SequenceInputs", "SequenceDirs", "SequenceDirsDue", "CountSequences", "SuggestedSequences", "SequenceLabels",
-	"WrittenFiles", "TagsByFace", "TagFaces", "FileTagFaces",
+	"WrittenFiles", "TagsByFace", "TagFaces", "FileTagFaces", "CountDescribeLeft", "EvidenceFiles",
 }
 
 // A new method of the Library is a write in the table or a read, so a new

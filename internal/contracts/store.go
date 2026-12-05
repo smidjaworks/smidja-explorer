@@ -392,6 +392,10 @@ type EvidenceStore interface {
 	// turned to no and that still hold the photo tagger's evidence (ADR
 	// 0047 §3). An unknown file is left out.
 	FilesWithEvidence(ctx context.Context, producer, model string, files []FileID) ([]FileID, error)
+	// EvidenceFiles lists the first files, by ID, with evidence of the
+	// producer and model, at most limit of them: a page of what a model
+	// that left its role still has stored (ADR 0065 §5).
+	EvidenceFiles(ctx context.Context, producer, model string, limit int) ([]FileID, error)
 
 	// The embeddings' markers (evidence of producer embedder and kind
 	// embedding), which the repair of vectors.db compares with the vectors

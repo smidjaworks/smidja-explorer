@@ -28,6 +28,7 @@ func readInstalled(row c.InstalledModel, root string) (Installed, error) {
 	if err := json.Unmarshal(row.Manifest, &e); err != nil {
 		return Installed{}, err
 	}
+	e = withBuiltInMatch(e)
 	if e.Kind != KindModel || (!e.Supported() && !e.served()) {
 		return Installed{}, fmt.Errorf("it runs in %q, which this version does not run", e.RunsIn)
 	}
@@ -40,6 +41,25 @@ func readInstalled(row c.InstalledModel, root string) (Installed, error) {
 		in.Server = &ServerModel{Entry: e, Dir: dir}
 	}
 	return in, nil
+}
+
+// withBuiltInMatch gives a recogniser installed before its entry had the
+// match's calibration (FaceMatch) the built-in entry's of the same ID:
+// the model's files are the same, and without it the model would not run.
+func withBuiltInMatch(e CatalogueEntry) CatalogueEntry {
+	if e.Family != familyRecogniser || e.Faces == nil || e.Faces.Match.whole() {
+		return e
+	}
+	cat, err := BuiltIn()
+	if err != nil {
+		return e
+	}
+	if now, ok := cat.Entry(e.ID); ok && now.Faces != nil && now.Faces.Match.whole() {
+		spec := *e.Faces
+		spec.Match = now.Faces.Match
+		e.Faces = &spec
+	}
+	return e
 }
 
 // producerOf is the producer of a role's models, by the role's name.

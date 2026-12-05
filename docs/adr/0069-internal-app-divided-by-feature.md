@@ -1,0 +1,204 @@
+# 0069: `internal/app` divided by feature, from the edges in
+
+Status: Accepted. Nothing is moved yet; the order in §6 is the plan. Builds on the one `Job` and `JobRunner`, the shell's `assemble` and the narrow stores of the jobs, and adds rules to the linter beside those of [0050](0050-one-gateway-for-file-operations.md).
+
+## Context
+
+`internal/app` is one flat package. Counted on `main` with `go/types`, each use of a name declared in another file of the package:
+
+- **Size.** 230 files and 49,233 lines without the tests; 157 test files, 29,523 lines. The next largest package, `internal/library/sqlitelib`, has 10,621.
+- **One struct.** `Core` (`core.go`) has 83 fields and 519 methods in 131 files; 28 of them are `Use…` setters. 220 of the methods are called from a file other than their own.
+- **The services.** 33 service types are in the package; 31 hold `*Core` (`TagService` through `tagVocab`), `LanguageService` and `StartupService` do not. They have 371 exported methods and reach `.core.` 837 times, `.core.Lib` 197 of them. The shell registers them in `shell.go` and `startup.go`, with `models.NewService` beside them.
+- **What everything uses.** `errors.go` is used by 110 files (`storeError` 66, `fail` 51, `errNotBuilt` 47); the job files by 80; `steps.go` and `actors.go` by 54; the settings helpers of `settings.go` by 44 (`readSetting` 29, `writeSetting` 27); the event types (`hub.go`, `hooks.go`, `published.go`, `gate.go`) by 36. Of `Core`'s own methods: `put` and `inStep` 17 files each, `vocabulary` 16, `showsHidden` 13, `tagStep` 9.
+- **The ties.** A file uses a name declared in another file 4,278 times, counting each file and name once. 2,047 of them go to or from those shared helpers, 1,464 stay inside one cluster of files (1,136 of them unexported names) and 767 cross from one cluster to another.
+- **The tests.** All are `package app`. They share 280 helpers: `tctx` (`actors_test.go`) in 113 files, `must` (`identity_test.go`) in 77, `newCore` (`browse_test.go`) in 49. 57 test files use an unexported name of a cluster other than their own.
+- **Who else imports it.** The root package (120 names of `app.`, 18 assignments to a field of `Core`), `cmd/measure` (`NewCore`, `NewNavService`, `NewLibraryService`, `NewSettingsService`, `NewWorkerHost`, `Backlog`) and `cmd/modelrig` (`NewCore`, `NewModelRoles`, `NewLookalikeService`, `WorkerRunners`, `MergeModels`, `RecordVersion`, `DefaultBackgroundRules`).
+- **The UI.** `wails3 generate bindings -clean=true` writes `frontend/bindings/` on every build; it is not in git. A service's file is named by its package path and type (`bindings/reflib/internal/app/pinservice`), and each call goes by an ID made from them. 41 modules of `frontend/src/api/` import those files in 55 lines; no other code does, and no test names one. The DTOs come from `bindings/reflib/internal/api/models`.
+- **The traffic.** In the last seven days 199 commits and 115 merges touched the package.
+
+The clusters, by file name, with the names each uses of another cluster (out) and the names others use of it (in), once the helpers of §3 are below them:
+
+| Cluster | Lines / files | Out | In |
+|---|---|---|---|
+| updates (`update*`) | 1,092 / 5 | 0 | 0 |
+| governor (`governor*`, `limits`) | 938 / 3 | 0 | 5 |
+| window (`tray`, `lifetime`, `autostart`, `windowplace`) | 584 / 4 | 0 | 0 |
+| look-alikes (`lookalike*`) | 1,181 / 4 | 1 | 10 |
+| sources (`sources`, `sourceapi`, `batchlist`, `missing`) | 945 / 4 | 4 | 13 |
+| palettes (`palette*`, `recentcolours`) | 329 / 3 | 4 | 1 |
+| sequences (`sequence*`) | 1,062 / 4 | 4 | 2 |
+| data folder, start, copies, storage | 3,181 / 18 | 7 | 7 |
+| duplicates (`duplicate*`, `delete`) | 958 / 5 | 10 | 20 |
+| outside and sentences (`outside*`, `sentence`, `sizesearch`) | 991 / 6 | 10 | 12 |
+| thumbnails, backlog, clean-up, stand-ins, repair | 3,418 / 15 | 12 | 30 |
+| export and import | 2,408 / 11 | 13 | 12 |
+| metadata files | 1,404 / 6 | 19 | 2 |
+| import from a folder | 1,588 / 8 | 20 | 4 |
+| undo and the file log | 914 / 4 | 24 | 5 |
+| browse (library, nav, search, pins, views, collections, transfers, file operations, walks) | 3,347 / 15 | 24 | 37 |
+| **the centre**: tags 2,434 / 10; review, suggest and merge 2,087 / 8; classifier, census, comparison 1,792 / 6; match by face 1,248 / 4; roles and worker 1,300 / 6; describe, descriptions, caption match, model servers 6,241 / 26 | 15,102 / 60 | 17 to 54 each | 6 to 72 each |
+| the surfaces over many features: `app`, `settings`, the Queue (`jobs`, `pauses`, `ownerpause`, `workagain`, `worklogread`, `jobfailures`), the assistant (`assistant*`, `commandline*`, `shapes`, `privacy`), `about`, `routes` | about 4,200 / 21 | reach 16 clusters | n/a |
+
+The centre is one knot: review uses 20 names of describe and 14 of tags; roles 29 of describe and 12 of the classifier; tags 9 of the classifier and 6 of review; the classifier and the match by face use each other.
+
+## Decision
+
+**`internal/app` is divided by feature: one package holds a feature's job, its service and its helpers. Below the features are four small packages every feature uses and a base that replaces `Core` as what a service is given. `internal/app` itself stays as the place where the features are put together, with the few services that span them. The move goes from the edges in, one feature per change; the centre is not divided by this record.**
+
+### 1. The packages
+
+```
+internal/app/            Core as the assembly, the Use… wiring, and the surfaces over many features
+internal/app/apierr/     the errors the UI gets
+internal/app/event/      Emit and the ways an event is sent
+internal/app/setting/    the typed read and write of a setting
+internal/app/job/        Job, the runner, its plan, the Queue's board and lines, the loops
+internal/app/scans/      the walks and the watches of the library folders
+internal/app/counts/     the held counts (ADR 0051)
+internal/app/base/       Base: what every feature is given
+internal/app/apptest/    what the tests of all of them share
+internal/app/feature/<name>/   one feature
+```
+
+A feature's package is named by the owner's word for it, and never by the name of the pure package it uses, since it imports that one: `lookalikes` (over `internal/lookalike`), `duplicates` (over `internal/dupes`), `palettes`, `sequencing`, `origins` (over `internal/sources`), `updates`, `exchanges` (over `internal/exchange`), `thumbwork` (over `internal/thumbs`), `governor`, `window`, `datafolder`, `startup`, `undo`, `metafiles`, `folderimport`, `outside`, `browse`.
+
+By feature, not by layer. A feature's service and job share state and unexported names (1,136 uses inside the clusters), so a `services` package beside a `jobs` package would cut through the strongest ties and export all of them, and would leave two packages of over 20,000 lines each.
+
+### 2. What becomes of `Core`
+
+`Core` stays in `internal/app` and becomes the assembly: it embeds `*base.Base` and holds each feature. It keeps `NewCore` and the `Use…` setters, which hand the features to one another. No feature sees it. The shell, `cmd/measure` and `cmd/modelrig` go on building through `app.NewCore`.
+
+`base.Base` holds what today's `Core` holds for everyone and nothing of one feature:
+
+- the stores and the machine: `Lib`, `Files`, `Plat`, `Scan`, `DataDir`, `Version`, `Clip`, `Pick`, `PickFile`, `StepLine`;
+- the events and the jobs: the emitter, the hubs (`TagsChanged`, `SourcesChanged`, `ThumbsReady`, `Described`, `SequencesChanged`), the hooks (`embedded`, `textsRead`, `facesRead`, `rolesChanged`), `Runner`, `Jobs`, `Problems`, `Work`, `Scans`, `Counts`, `Sent`;
+- the reads and helpers used across clusters: the undo steps (`steps.go`: `inStep`, `tagStep`, `asStep`, `fileStep`, `stepOf`), the actors (`actors.go`), `put`, `showsHidden`, `file`, `dir`, `filePath`, `paths`, `dirNodes`, `fileRow`, `rows` with `rowsWith` and `rowFiles`, `vocabulary`, `embedder`, the file dialog (`filedialog.go`), the scratch files (`scratch.go`), the trip to the recycle bin (`delete.go`), `ms`, `keyed`, `pageLimit`, `pageOf`.
+
+A helper goes into the base when three or more features use it and it needs only what the base has. `Base` can name no feature's type, since its package imports none (§4): that is what keeps it from growing into the next `Core`.
+
+A feature's package has one struct of its own. It embeds `*base.Base`, so `k.Lib` and `k.Files` read as before, and it holds the feature's state that `Core` holds today (`exch`, `look`, `folderImport`, `dupes`, `storage`, `Lookalikes`, `Updates`, ...) and the funcs of other features it is handed. The feature's helpers, `Core` methods today, become its methods. Its service is a struct over it and keeps its type name (`PinService`); its job takes the narrow stores it takes today. The struct is not registered with Wails, so its exported methods, which `internal/app` and the shell call, are not callable from the UI.
+
+```go
+package sequencing
+
+// Feature is the sequences of the library: the job, the answers, the list.
+type Feature struct {
+	*base.Base
+	Job *Sequences
+	// Places are the sites and posts of files; the assembly sets it.
+	Places func(ctx context.Context, files []c.FileID) (map[c.FileID]api.Place, error)
+}
+
+// SequenceService is api.SequenceAPI.
+type SequenceService struct{ f *Feature }
+```
+
+**What a feature needs of another feature, it is handed.** The assembly sets a func on it, as `Backlog.Skip`, `Counts.hidden` and `Describe.UseGovernor` are set today, or adds a hook on the base for a thing many are told of (`mergeDue` and `vocabularyChanged` become hooks). The types in such a func are `contracts`, `api` or the base's. No interface is declared for it: an interface is for an implementation that is swapped or faked, and these are not. Two features that need each other in many places are one feature and one package.
+
+### 3. The shared leaves
+
+| Package | Takes | May import (of `internal/app`) |
+|---|---|---|
+| `apierr` | from `errors.go`: `fail`, `withDetail`, `storeError`, `diskError`, `fileFault` and the 14 constructors more than one cluster uses (`errFileUnknown`, `errFolderUnknown`, `errTagUnknown`, `errNotBuilt`, `errPathNotFull`, `errNameTaken`, ...); `auditRefused` and `errAuditUnwritten` from `filelog.go`, which `storeError` reads. The 31 constructors one cluster uses go to that cluster's files | nothing |
+| `event` | `Emit` (`app.go`), `IDHub` (`hub.go`), `hooks` (`hooks.go`), `guarded` and `published` (`published.go`), `sequence` and `throttle` (`background.go`), `changeEvent` (`steps.go`), `Gate` (`gate.go`) | nothing |
+| `setting` | from `settings.go`: `readSetting`, `readSettingOr`, `readOffered`, `writeSetting`, `storedVersionIs`, `storedNames`, `parsedOr` | nothing |
+| `job` | `job.go`, `jobrunner.go`, `jobplan.go`, `jobparts.go`, `jobboard.go`, `jobline.go`, `jobsettle.go`, the rest of `background.go` (`group`, `periodic`, `jobLoop`, `turn`, `sleep`), `runState` and `oneRun` (`published.go`), `problems.go`, `worklog.go`: 2,364 lines | `apierr`, `event`, `setting` |
+| `scans` | `scans.go`, `watches.go`, `openwatch.go`, and `Scans`' methods in `jobhooks.go` | the four above |
+| `counts` | `counts.go`, `countheld.go`, `countsview.go`, `countsreview.go` | the four above |
+| `base` | §2 | all of the above |
+| `apptest` | `tctx`, `must`, `eventually`, `events`, `reason`, and a base on the in-memory library and the fakes | all of the above; imported only by tests |
+
+All of them import `contracts`, `api`, `conv` and the pure packages freely. `job` loses its three ties upward first: the runner's `holds` names `*Backlog`, and `backlogIdle`, `backlogRetry` and `pausableKinds` are the backlog's constants. The rest of `jobhooks.go` is methods of `Merge`, `Census`, `Classifier`, `Cleanup` and `Comparison`; each goes where its type goes.
+
+### 4. The rules, held by depguard
+
+Five rules in `.golangci.yml`, each a prefix to deny over a set of folders, as the present ones are:
+
+| Rule | Files | Denied |
+|---|---|---|
+| `app-leaves` | `internal/app/apierr`, `event`, `setting` | `reflib/internal/app` and all below it |
+| `app-job` | `internal/app/job`, `scans`, `counts` | `reflib/internal/app$`, `reflib/internal/app/base`, `reflib/internal/app/feature`, and `scans` and `counts` each other |
+| `app-base` | `internal/app/base` | `reflib/internal/app$`, `reflib/internal/app/feature` |
+| `app-features` | `internal/app/feature/**` | `reflib/internal/app$`, `reflib/internal/app/feature`: a feature imports the leaves and the base, never the assembly and never another feature |
+| `test-support` (the present rule) | everything but tests | `reflib/internal/app/apptest` joins its list |
+
+Only `internal/app`, the root package, `cmd/measure` and `cmd/modelrig` import a feature. The features sit in one folder so that one line holds the rule and a new feature needs no line. An exception is a feature left out of `app-features` by name, with its reason in the file and a line here; there is none.
+
+### 5. The bindings, the tools and `internal/models`
+
+- **The UI.** Moving a service moves its bindings file to `bindings/reflib/internal/app/feature/<name>/<type>service`. The type keeps its name, so the file keeps its name and only the folder changes: one to five import lines in that service's module of `frontend/src/api/`, in the same change. A path left stale fails the type check of `wails3 task lint`, since the old file is gone after `-clean=true`. The call IDs change with the path and are written by the same build. The DTOs do not move: `internal/api` is untouched, and so are the events and their names.
+- **`cmd/measure` and `cmd/modelrig`** keep `app.NewCore` and change the import of each constructor in the change that moves it; `go build ./...` fails until they do. `cmd/measure` is built, never run, as a check ([0039](0039-measuring-performance-on-request.md)).
+- **`internal/models`' service stays where it is.** It is already the shape decided here: the service beside the manager it serves, in a package that does not import `internal/app`. Moving it under `internal/app/feature` would put the manager above the runners `cmd/modelrig` and the worker's tests use.
+
+### 6. The order
+
+Each step is its own worktree, branch and merge. A step is done when `wails3 task fmt`, `lint`, `build` and `test` pass, the app runs on test folders (`REFLIB_DATA`, `REFLIB_PLACES`, `REFLIB_BACKGROUND=1`) with the moved service's screen opened, and nothing a user can see has changed: no DTO, event, setting key, text or timing. The same change moves the tests, `AGENTS.md`'s table, the paths in `docs/` (96 mentions of `internal/app/` in 22 files) and the path list of `.golangci.yml` that allows `os.Remove` in named files of the package.
+
+The leaves come first because every cluster uses them, and a feature that moves before them would have to import `internal/app`, which the rules forbid. Then the features with the fewest ties, so each step cuts few and the method is proved on small ones.
+
+A feature moves in two merges. **Loosen**, still in `package app`: the feature gets its struct, its `Core` methods become that struct's, its ties to other clusters become funcs the assembly sets or names of the base. **Move**: `git mv` of its files and tests, the package clause, the qualified names, the constructors' callers, the UI's import lines; nothing else.
+
+| # | Step | Files | Cuts first |
+|---|---|---|---|
+| 1 | `apierr`; `reasons_test.go` and `uninstall_test.go`, which parse the package's own files, read the folders below too | `errors.go` (298 lines) | `errThumbSetting` to `thumbsettings.go` |
+| 2 | `event` | `hub.go`, `hooks.go`, `gate.go`, part of `published.go`, `app.go`, `background.go`, `steps.go` (about 500 lines) | none |
+| 3 | `setting` | part of `settings.go` (about 70 lines) | none |
+| 4 | `job` | the 12 files of §3 | `holds` and the backlog's three constants |
+| 5 | `apptest` | from `actors_test.go`, `identity_test.go`, `watches_test.go`, `browse_test.go` | none |
+| 6 | `scans`, then `counts` | 3 files, 555 lines; 4 files, 701 lines | `waitingNames` (`census.go`), `siteCounts` (`sourceapi.go`) |
+| 7 | `base`, the fields: `Core` embeds `*base.Base` | `core.go`; the 10 `&Core{…}` literals of four test files | none: the fields read as before through the embedding |
+| 8 | `base`, the steps and the actors | `steps.go`, `actors.go`, `convert.go`, `page.go`, `scratch.go`, `sentlist.go`, `filedialog.go` | `tagStep` reads `vocabulary`, which comes along; `exportFolder` (`exportapi.go`) and `keyUpdateSent` (`updates.go`) |
+| 9 | `base`, the reads | the rest of `core.go`; `rows` of `library.go`; `put`; `embedder`; `delete.go` | what a row takes of the thumbnails, the failures, the sequences and the tags becomes funcs; `mergeDue`, `vocabularyChanged` become hooks |
+| 10 | `updates` | `updatefile.go`, `updates.go`, `updatesdownload.go`, `updatesettings.go`, `updatesinstall.go` | `writeReplace` (`datafolder.go`) to the base |
+| 11 | `governor` | `governor.go`, `governor_gpu.go`, `limits.go`, the rules' types of `pauses.go` (`BackgroundRules`, `Pauses`) | none |
+| 12 | `window` | `tray.go`, `lifetime.go`, `autostart.go`, `windowplace.go`; `trayapi.go` and `filedrag.go` are `AppService`'s and stay | none |
+| 13 | `lookalikes` | `lookalike.go`, `lookalikeapi.go`, `lookalikecopies.go`, `lookalikewhy.go` | the reads by likeness others use (`similarRows`, `similarIn`, `scopeQuery`, `readIn`, `scopedLimit`) to the base; `duplicateGroups` |
+| 14 | `palettes` | `palettes.go`, `paletteapi.go`, `recentcolours.go` | `Thumbs.Coloured`, `SettingsService.lists` |
+| 15 | `origins` | `sources.go`, `sourceapi.go`, `batchlist.go`, `missing.go` | `Scans.OnFound` and `Counts.Sites` are the base's; `dropStored`; `newPlaces` and `pathOf` handed to duplicates and sequences |
+| 16 | `sequencing` | `sequences.go`, `sequenceapi.go`, `sequencelabels.go`, `sequencelist.go` | `compareNames`, `withSequences` |
+| 17 | `startup`; `datafolder` | `startup.go`, `startcheck.go`, `startrestore.go`, `session.go`, `lastversion.go`, `dbupdate.go`, `webview.go`; `datafolder.go`, `movedata.go`, `logfile.go`, `language.go`, `copies.go`, `copiesapi.go`, `integrity.go`, `storage*.go` | the clean-up's six names, `duplicateGroups` |
+| 18 | `undo`, with the file log | `undo.go`, `undofiles.go`, `filelog.go`, `filelogread.go` | each feature registers how its steps are turned (`turnDeletes`, `turnMetadata`, `roleRuleTurned`, `splitRedone`, `lookalikeAnswersTurned`): one table the assembly fills; the renames of `fileops.go` are handed |
+| 19 | `duplicates` | `duplicates.go`, `duplicatelist.go`, `duplicatecopy.go`, `duplicatekeeponly.go` (`delete.go` went to the base) | the places of step 15 |
+| 20 | `outside` | `outside*.go`, `sentence.go`, `sizesearch.go` | `Classifier.Model`, `Thumbs.Maker`, the names `search.go` uses |
+| 21 | `exchanges` | `export*.go`, `import*.go`, `exchange.go`, `lastexport.go`, `unmatchedlist.go` | `Integrity`, `Session`, the backlog's hold |
+| 22 | `metafiles` | `metafiles*.go`, `metadata.go` | 19 names of six clusters |
+| 23 | `folderimport` | `folderimport*.go`, `lookfiles.go`, `copyup.go` | `tagVocab` (8 names), the transfer's errors |
+| 24 | `thumbwork` | `thumbs.go`, `thumbsettings.go`, `thumbwork.go`, `backlog*.go`, `cleanup*.go`, `standins*.go`, `hasher.go`, `vecrepair.go`, `vecsweep.go`, `icons.go`, `tilesize.go` | `Describe.extract` and `imageExtractor`, `WorkerHost` |
+| 25 | `browse` | `library.go`, `nav.go`, `search.go`, `searchindex.go`, `pins.go`, `views.go`, `collections.go`, `transfers.go`, `fileops.go`, `walks.go`, `libdirs.go`, `exclusions.go`, `away.go`, `prune.go`, `purge.go` | 24 names of 12 clusters; divided into two packages if it loosens that way |
+
+Steps 7 to 9 are the turn: after them a feature can be written without `Core`. After step 25 `internal/app` holds the assembly, the surfaces and the centre: about 20,000 lines.
+
+### 7. What is not done
+
+- **The centre is not divided here.** Tags, review and merge, the classifier, the match by face, the roles and describe stay in `internal/app` until the steps above are merged. Then the ties are counted again and this record is edited with its packages, or with the plain statement that it stays one. A package of 15,000 lines whose parts call each other in both directions is one thing; four packages joined by fifty funcs would be worse than it.
+- **The surfaces stay in `internal/app`.** `AppService`, `SettingsService` (one DTO over every feature's settings), the Queue's `JobService` (pauses and retries over every job) and the assistant with the command line (19 `Core` methods of 12 clusters, the widest reach) call many features by design, as the window does. In the assembly they may; as features they would each need an exception to the one rule.
+- No DTO, event, contract, store or schema changes. No service is renamed. `internal/api`, `internal/models` and the root package are not divided.
+- No test is rewritten to pass a border except as §8 says.
+
+## Rejected
+
+1. **Leaving it as it is.** Any of 371 exported methods can reach any of 83 fields, and nothing but reading tells what a feature depends on; the linter, which holds every other border of the module, has none to hold here. The package grows by a feature a day.
+2. **One change that divides everything.** It would touch all 387 files while 199 commits a week land in them, could not be reviewed, and would have to cut the centre's knot before anything is known about cutting.
+3. **By layer**, services apart from jobs: §1.
+4. **An interface for every tie between features.** A hundred interfaces with one implementation each, against the rule that an interface is for what is swapped or faked. A func set at the assembly says the same with nothing to keep in step.
+5. **Letting features import features in a set order.** It needs a list of allowed pairs in the linter that grows with every feature, and it lets the knot at the centre be moved as it is rather than cut. Handing over is one rule with no list. If handing over proves clumsy for a real pair, the exception of §4 is the way, one at a time.
+6. **A package for each feature directly under `internal/app/`.** The rule "never another feature" would need every feature named in the linter, and a new one forgotten there would be unguarded.
+
+## Risks
+
+| Risk | Held by |
+|---|---|
+| An import cycle found in the middle of a move | The loosening is merged first, in `package app`, where no cycle can be. A feature is loose when the count this record was made with shows its files using only the leaves, the base and their own names. The move is then mechanical; the compiler refuses a cycle, so none can be merged |
+| Tests that use unexported names across the new borders (57 files) | A test moves with the feature it tests and builds it on `apptest`'s base. A test that needs several features stays in `internal/app` and uses exported names. A name exported only for a test is not: the test is moved or asks through the service |
+| Tests that read the package's own files (`reasons_test.go`, `uninstall_test.go`) silently reading less | Step 1 makes them read every folder below `internal/app`; a count of the files read is asserted |
+| The bindings' paths | §5: the type check fails on a stale path; the app is started and the screen opened in every move |
+| Feature work merged into `internal/app` every day | Whole files move with `git mv` and change little else in the same merge, so a merge of another branch follows the rename. A file added meanwhile lands in `internal/app`, still compiles there, and is taken by the next step. A leaf's move keeps the old unexported names in `package app` as one-line forwards (`var storeError = apierr.Store`), so no other file changes that day; a file drops them when it moves, and the forwards go when the last does. Renames of methods (`send`, `wait`, `inStep`) are done by tool in one commit and merged at once. Conflicts are resolved in the worktree, never in the main checkout |
+| `Base` growing into `Core` | It cannot name a feature (`app-base`); the three-users test of §2 for every addition |
+| The move stopping half-way | Every step leaves a working tree with fewer ties than before; the state after any step is better than the start, and steps 1 to 9 pay for themselves in what the linter then holds |
+
+## Consequences
+
+- A feature's dependencies are its struct's fields: readable in one place, set in one place.
+- The assembly grows: what was a call through `Core` is a line in a `Use…` setter. `shell_test.go`'s test of the graph gains the features' wiring.
+- `internal/app` shrinks from 49,233 lines to about 20,000 by step 25, and its largest feature package is the thumbnails' at about 3,400.
+- 25 steps, most of them two merges. The steps are independent of the feature work beside them and can stop after any one.

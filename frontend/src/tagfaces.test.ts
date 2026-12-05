@@ -86,17 +86,14 @@ describe("how a person tag recognised by face stands", () => {
     expect(tf.lines(person(), noImage)[0]).toContain("image similarity model is not in use");
   });
 
-  it("counts the photos looked at while they are found, of the whole once Go counts what is left", async () => {
+  it("counts the photos looked at while they are found, of the whole", async () => {
     await freshApi();
     const tf = await import("./tagfaces");
     const mine = scored({ state: "finding", gave: 1, examples: 1, pending: 3, rule: "" });
-    expect(tf.lines(person(), state({ looked: 12400 }, [mine]))).toEqual([
-      "Faces looked for in 12,400 pictures so far. Matching starts on the ones done.",
+    expect(tf.lines(person(), state({ looked: 12400, due: 19480 }, [mine]))).toEqual([
+      "Faces looked for in 12,400 of 31,880 photos. Matching starts on the ones done.",
       "3 pictures are still to be looked at.",
     ]);
-    expect(tf.lines(person(), state({ looked: 12400, due: 19480 }, [mine]))[0]).toBe(
-      "Faces looked for in 12,400 of 31,880 photos. Matching starts on the ones done.",
-    );
   });
 
   it("asks for more photos while the faces are too few, and says why pictures gave none", async () => {
