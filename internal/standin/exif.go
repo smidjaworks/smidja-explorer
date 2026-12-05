@@ -15,7 +15,8 @@ import (
 // several separated by spaces, a whole number as itself. Only tags whose
 // value libexif writes the same way are read, so the panel shows a raw's
 // fields as it shows a JPEG's; a tag libexif turns into words (metering
-// mode, flash, orientation) is left out.
+// mode, flash, orientation) is left out, but for the altitude's reference,
+// written in libexif's two words (altitudeRef).
 
 // ExifPrefix is the probe's prefix of an EXIF field.
 const ExifPrefix = "exif."
@@ -64,25 +65,47 @@ var gpsFields = map[uint16]string{
 	0x001D: "GPSDateStamp",
 }
 
+// tagGPSAltitudeRef says whether the altitude is above sea level (0) or
+// below it (1). It is the one tag read that libexif writes in words; its
+// words are written here as libexif writes them, so a raw's altitude reads
+// as a JPEG's (ADR 0067).
+const tagGPSAltitudeRef = 0x0005
+
+// altitudeRefWords are libexif's words for GPSAltitudeRef's 0 and 1.
+var altitudeRefWords = [...]string{"Sea level", "Sea level reference"}
+
 // fields adds the IFD's tags named in names to the file's EXIF. A field
 // read before stays: the file's own IFD comes before any other.
 func (w *tiffWalk) fields(es map[uint16]entry, names map[uint16]string) {
 	for tag, name := range names {
-		e, ok := es[tag]
-		if !ok {
-			continue
-		}
-		key := ExifPrefix + name
-		if _, had := w.facts.meta[key]; had {
-			continue
-		}
-		if v := w.field(e); v != "" {
-			if w.facts.meta == nil {
-				w.facts.meta = map[string]string{}
-			}
-			w.facts.meta[key] = v
+		if e, ok := es[tag]; ok {
+			w.keep(name, w.field(e))
 		}
 	}
+}
+
+// altitudeRef adds the GPS IFD's GPSAltitudeRef, one byte of 0 or 1.
+func (w *tiffWalk) altitudeRef(es map[uint16]entry) {
+	e, ok := es[tagGPSAltitudeRef]
+	if !ok || e.typ != 1 || e.count != 1 {
+		return
+	}
+	if v := w.values(e); len(v) == 1 && v[0] >= 0 && v[0] < int64(len(altitudeRefWords)) {
+		w.keep("GPSAltitudeRef", altitudeRefWords[v[0]])
+	}
+}
+
+// keep adds a field to the file's EXIF, unless it is empty or was read
+// before.
+func (w *tiffWalk) keep(name, value string) {
+	key := ExifPrefix + name
+	if _, had := w.facts.meta[key]; had || value == "" {
+		return
+	}
+	if w.facts.meta == nil {
+		w.facts.meta = map[string]string{}
+	}
+	w.facts.meta[key] = value
 }
 
 // field is an entry's value as the probe writes it; empty for a type not

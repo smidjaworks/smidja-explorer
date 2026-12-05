@@ -34,7 +34,31 @@ func (s *LibraryService) FileMetadata(id int64) (api.Metadata, error) {
 	if m.Empty() {
 		return noMetadata(api.MetadataNone), nil
 	}
-	return metadataDTO(m), nil
+	out := metadataDTO(m)
+	if !m.Place.Empty() {
+		out.Photo, err = s.core.isPhoto(ctx, f.ID)
+	}
+	return out, err
+}
+
+// isPhoto says whether a picture is a photo, by the one test the photo
+// tagger's role has (ADR 0047 §3, FilesMatching): photo confirmed on it,
+// or not rejected and its folder's rule says always, or its medium's score
+// for photo at the role's least or more.
+func (k *Core) isPhoto(ctx context.Context, file c.FileID) (bool, error) {
+	when := photoWhen
+	if role, ok := k.activeRoles()[c.RoleTaggerImagePhoto]; ok && role.When != nil {
+		when = *role.When
+	}
+	model, err := k.embedder(ctx)
+	if err != nil {
+		return false, storeError(err, errNotBuilt())
+	}
+	answers, err := k.Lib.FilesMatching(ctx, []c.FileID{file}, c.RoleTaggerImagePhoto, roleCondition(&when, model))
+	if err != nil {
+		return false, storeError(err, errFileUnknown())
+	}
+	return answers[file] == c.MatchYes, nil
 }
 
 // storedMetadata is the probe's map; empty when the file carries none.
@@ -68,6 +92,14 @@ func metadataDTO(m metadata.Metadata) api.Metadata {
 
 		Keywords: orEmpty(m.Keywords),
 		Other:    conv.Map(m.Other, metadataField),
+		Place:    metadataPlace(m.Place),
+	}
+}
+
+func metadataPlace(p metadata.Place) api.MetadataPlace {
+	return api.MetadataPlace{
+		HasPosition: p.HasPosition, Lat: p.Lat, Lon: p.Lon, HasAltitude: p.HasAltitude, AltitudeM: p.Altitude,
+		Sublocation: p.Sublocation, City: p.City, State: p.State, Country: p.Country,
 	}
 }
 

@@ -15,7 +15,8 @@ import { formatPercent, formatShortDateTime, t, textFor } from "../i18n";
 import { batchesCommandFor, type BatchesCommand } from "../keymap";
 import { nameOf } from "../modelnames";
 import { pictureProps } from "../picture";
-import { closeDescriptions, descriptionsShown, showFile } from "../tabs";
+import { lookInDescriptions } from "../looks";
+import { closeDescriptions, descriptionsShown } from "../tabs";
 import {
   GridTile,
   KeyHints as Hints,
@@ -50,10 +51,10 @@ function columns(meaning: boolean): TableColumn<Column>[] {
 }
 const PICTURE = 24; // the height of a row's picture (board 96)
 
-/** Opens the chosen picture in the viewer, in a new tab on its folder. */
+/** Opens the chosen picture in the look-only viewer over the tab (board 57). */
 function openChosen(): void {
   const row = dv.chosenRow();
-  if (row) void showFile(row.file);
+  if (row) lookInDescriptions(row.file);
 }
 
 /** What each key of the tab does: F2 edits the chosen description. */
@@ -202,7 +203,7 @@ function DescriptionTable({ total }: DescriptionTableProps): JSX.Element {
       onPick={dv.pickPlaces}
       onOpen={(place) => {
         const row = rows.get(place);
-        if (row) void showFile(row.file);
+        if (row) lookInDescriptions(row.file);
       }}
       onRange={(first, last) => dv.want(first, last)}
     />

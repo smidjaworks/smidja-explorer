@@ -14,7 +14,8 @@ import * as dv from "../descriptionsview";
 import * as dt from "../descriptiontags";
 import { t } from "../i18n";
 import { pictureProps } from "../picture";
-import { openGroupView, showFile } from "../tabs";
+import { lookInDescriptions } from "../looks";
+import { openGroupView } from "../tabs";
 import {
   Button,
   Dialog,
@@ -174,7 +175,7 @@ function SideActions({ file, description: d }: SideActionsProps): JSX.Element {
   const again = d.text === "" ? t("descriptions.describe") : t("description.menu.again");
   return (
     <div class="descriptions__actions">
-      <Button size="sm" variant="primary" onClick={() => void showFile(file)}>
+      <Button size="sm" variant="primary" onClick={() => lookInDescriptions(file)}>
         {t("descriptions.open")}
       </Button>
       <Button size="sm" onClick={dv.startEdit}>

@@ -77,6 +77,9 @@ type Metadata struct {
 	Parts    []Part
 	Keywords []string // IPTC keywords, then XMP subjects, each once
 	Other    []Field
+	// Place is where the picture was taken; its fields stay in the parts
+	// and among the other fields under their own names as well.
+	Place Place
 }
 
 // Empty says the file carries nothing the panel can show.
@@ -94,7 +97,7 @@ func Read(raw map[string]string, loc *time.Location) Metadata {
 	exif := byOrigin[FromEXIF]
 	camera, used := cameraFields(exif, loc)
 	rights, rest := rightsFields(x.fields, i.fields, exifRights(exif, used))
-	m := Metadata{Keywords: unique(append(i.keywords, x.keywords...)), Other: []Field{}}
+	m := Metadata{Keywords: unique(append(i.keywords, x.keywords...)), Other: []Field{}, Place: readPlace(exif, x, i)}
 	m.Parts = parts(Part{PartCamera, camera}, Part{PartText, pngFields(byOrigin[FromPNG])}, Part{PartRights, rights})
 	m.Other = append(m.Other, exifOther(exif, used)...)
 	m.Other = append(m.Other, rest...)
