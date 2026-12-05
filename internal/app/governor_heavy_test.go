@@ -7,7 +7,7 @@ import (
 
 	"reflib/internal/api"
 	c "reflib/internal/contracts"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 )
 
 // The rules of ADR 0047 §12 on the fake platform and a fake clock: each
@@ -22,7 +22,7 @@ const (
 type govTest struct {
 	t        *testing.T
 	g        *Governor
-	plat     *platform.Fake
+	plat     *platformtest.Fake
 	now      time.Time
 	freed    int      // the times the card was freed
 	told     []string // what the listeners heard: "heavy:gpu_busy"
@@ -30,9 +30,9 @@ type govTest struct {
 }
 
 func newGovTest(t *testing.T) *govTest {
-	plat := platform.NewFake()
+	plat := platformtest.NewFake()
 	plat.GPU = &c.GPUUsage{Source: c.GPUFromNVML, WholePct: 10, MemFreeMB: 4000, MemTotalMB: 12288}
-	plat.GPUProcs = map[int]platform.GPUProc{}
+	plat.GPUProcs = map[int]platformtest.GPUProc{}
 	plat.Children = map[int][]int{appPID: {webViewPID}}
 	gt := &govTest{t: t, plat: plat, now: time.Date(2026, 11, 30, 20, 0, 0, 0, time.UTC)}
 	own := NewOwnProcesses(plat, appPID, func() int { return 0 })
@@ -52,7 +52,7 @@ func (gt *govTest) clock() time.Time { return gt.now }
 
 // use sets a process's use of the card.
 func (gt *govTest) use(pid, pct, enc int) {
-	gt.plat.GPUProcs[pid] = platform.GPUProc{Pct: pct, EncPct: enc}
+	gt.plat.GPUProcs[pid] = platformtest.GPUProc{Pct: pct, EncPct: enc}
 }
 
 // wait looks every governorEvery for d.
@@ -252,7 +252,7 @@ func TestTheRulesAreStoredMadeSoundAndLoaded(t *testing.T) {
 	if err := core.PutBackgroundRules(ctx, in); err != nil {
 		t.Fatal(err)
 	}
-	core.Governor = NewGovernor(platform.NewFake(), nil, nil) // as at the next start
+	core.Governor = NewGovernor(platformtest.NewFake(), nil, nil) // as at the next start
 	if err := core.LoadPauses(ctx); err != nil {
 		t.Fatal(err)
 	}

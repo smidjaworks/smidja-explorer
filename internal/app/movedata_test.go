@@ -11,7 +11,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/library/memlib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 	"reflib/internal/sqlitedb"
 	"reflib/internal/sqlitedb/dbcopy"
 	"reflib/internal/sqlitedb/dbtest"
@@ -100,9 +100,9 @@ func TestAFailedCheckLeavesNoLibraryBehindAndDeletesNothing(t *testing.T) {
 
 // movingCore is a core over a data folder with a library; restarted counts
 // the restarts.
-func movingCore(t *testing.T) (svc *AppService, core *Core, plat *platform.Fake, restarted *int) {
+func movingCore(t *testing.T) (svc *AppService, core *Core, plat *platformtest.Fake, restarted *int) {
 	t.Helper()
-	plat = platform.NewFake()
+	plat = platformtest.NewFake()
 	core = NewCore(memlib.New(), plat, plat)
 	core.DataDir = dataFolderWith(t)
 	core.Folder = DataFolder{Path: core.DataDir, Default: core.DataDir}

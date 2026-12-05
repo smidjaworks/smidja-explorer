@@ -4,12 +4,12 @@ import (
 	"testing"
 
 	"reflib/internal/api"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 )
 
 func TestTheLanguageIsWindowsUntilChosenAndKeptForTheNextStart(t *testing.T) {
 	dir := t.TempDir()
-	plat := platform.NewFake()
+	plat := platformtest.NewFake()
 	plat.Display = "cs-CZ"
 	svc := NewLanguageService(dir, plat)
 	if got := svc.Language(); got != (api.Language{Chosen: api.LanguageSystem, Windows: "cs-CZ"}) {
@@ -25,7 +25,7 @@ func TestTheLanguageIsWindowsUntilChosenAndKeptForTheNextStart(t *testing.T) {
 }
 
 func TestALanguageTheSettingsDoNotOfferIsRefused(t *testing.T) {
-	svc := NewLanguageService(t.TempDir(), platform.NewFake())
+	svc := NewLanguageService(t.TempDir(), platformtest.NewFake())
 	if err := svc.SetLanguage("de"); reason(err) != api.ReasonLanguage {
 		t.Fatalf("German: %v", err)
 	}

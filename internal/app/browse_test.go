@@ -13,12 +13,12 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/library/memlib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
 )
 
-func newCore(t *testing.T) (*Core, *platform.Fake, string) {
+func newCore(t *testing.T) (*Core, *platformtest.Fake, string) {
 	t.Helper()
 	root := t.TempDir()
 	for name, body := range map[string]string{"a.png": "png-bytes", "b.tif": "t", "notes.txt": "n", "sub/c.jpg": "c"} {
@@ -30,7 +30,7 @@ func newCore(t *testing.T) (*Core, *platform.Fake, string) {
 			t.Fatal(err)
 		}
 	}
-	plat := platform.NewFake()
+	plat := platformtest.NewFake()
 	return NewCore(memlib.New(), plat, plat), plat, root
 }
 

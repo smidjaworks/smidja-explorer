@@ -11,13 +11,13 @@ import (
 	"time"
 
 	"reflib/internal/instance"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 )
 
 // newEnv is the helper on a fake system with its own data folder.
-func newEnv(t *testing.T) (env, *platform.Fake, *bytes.Buffer) {
+func newEnv(t *testing.T) (env, *platformtest.Fake, *bytes.Buffer) {
 	t.Helper()
-	plat := platform.NewFake()
+	plat := platformtest.NewFake()
 	data := t.TempDir()
 	var out bytes.Buffer
 	e := env{

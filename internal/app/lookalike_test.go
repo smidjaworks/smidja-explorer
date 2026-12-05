@@ -14,7 +14,7 @@ import (
 	"reflib/internal/conv"
 	"reflib/internal/library/memlib"
 	"reflib/internal/lookalike"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"
@@ -66,7 +66,7 @@ func newLookalikeLib(t *testing.T) *lookalikeLib {
 	must(t, lib.SetLibrary(ctx, root.ID, true))
 	must(t, lib.PutModel(ctx, c.InstalledModel{ID: "m", Role: c.RoleEmbedderImage, Manifest: json.RawMessage(`{}`)}))
 	must(t, lib.SetActive(ctx, c.RoleEmbedderImage, "m"))
-	core := NewCore(lib, platform.NewFake(), platform.NewFake())
+	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake())
 	store := vectors.NewMemory()
 	core.Held = vectors.NewLoader(store)
 	core.Vectors = core.Held.Watch(store)
@@ -115,7 +115,7 @@ func memberIDs(members []api.LookalikeMember) []c.FileID {
 }
 
 func TestWithoutAnEmbedderNothingIsFound(t *testing.T) {
-	core := NewCore(memlib.New(), platform.NewFake(), platform.NewFake())
+	core := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake())
 	svc := NewLookalikeService(core)
 	if _, err := svc.FindSimilar(tctx, api.SimilarQuery{Files: []int64{1}}); reason(err) != api.ReasonNoEmbedder {
 		t.Errorf("find similar without vectors: %v", err)

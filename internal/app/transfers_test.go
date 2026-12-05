@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
@@ -19,7 +19,7 @@ import (
 // transferRig is a core with the engine running and its events kept.
 type transferRig struct {
 	core *Core
-	plat *platform.Fake
+	plat *platformtest.Fake
 	ops  *FileOpsService
 	root string
 	o    opened

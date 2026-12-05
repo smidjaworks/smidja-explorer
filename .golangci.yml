@@ -97,6 +97,105 @@ linters:
               desc: "internal/mcp reaches the library only through mcp.Library, which the app implements (ADR 0028)."
             - pkg: os/exec
               desc: "An assistant never starts a program (ADR 0028)."
+        # Test support stays out of the app: the fakes, the shared suites and the
+        # library in memory are imported only by _test files and by one another.
+        # No program in cmd/ needs one; a tool that comes to need one is
+        # exempted here by name.
+        test-support:
+          files:
+            - "!$test"
+            - "!**/internal/platform/platformtest/**"
+            - "!**/internal/platform/filestest/**"
+            - "!**/internal/worker/workertest/**"
+            - "!**/internal/models/modeltest/**"
+            - "!**/internal/library/libtest/**"
+            - "!**/internal/thumbs/thumbtest/**"
+            - "!**/internal/vectors/vectest/**"
+            - "!**/internal/sqlitedb/dbtest/**"
+            - "!**/internal/sequences/seqtest/**"
+            - "!**/internal/classify/classtest/**"
+            - "!**/internal/suite/**"
+          deny:
+            - pkg: reflib/internal/platform/platformtest
+              desc: "Test support, the fakes of the platform and of the owner's files: only a _test file imports it."
+            - pkg: reflib/internal/platform/filestest
+              desc: "Test support, the tests every Files runs: only a _test file imports it."
+            - pkg: reflib/internal/worker/workertest
+              desc: "Test support, the scripted fake worker: only a _test file imports it."
+            - pkg: reflib/internal/models/modeltest
+              desc: "Test support, the fake models and model servers: only a _test file imports it."
+            - pkg: reflib/internal/library/libtest
+              desc: "Test support, the tests every Library runs: only a _test file imports it."
+            - pkg: reflib/internal/library/memlib
+              desc: "Test support, the library in memory: only a _test file imports it."
+            - pkg: reflib/internal/thumbs/thumbtest
+              desc: "Test support, the tests every ThumbStore runs: only a _test file imports it."
+            - pkg: reflib/internal/vectors/vectest
+              desc: "Test support, the tests every VectorStore runs: only a _test file imports it."
+            - pkg: reflib/internal/sqlitedb/dbtest
+              desc: "Test support, the tests every schema passes: only a _test file imports it."
+            - pkg: reflib/internal/sequences/seqtest
+              desc: "Test support, the tests every sequence finder runs, and its fake: only a _test file imports it."
+            - pkg: reflib/internal/classify/classtest
+              desc: "Test support, the classifier's generated vectors: only a _test file imports it."
+            - pkg: reflib/internal/suite
+              desc: "Test support, the runner of the shared test suites: only a _test file imports it."
+        # Bun's models and types stay inside the stores and the package that
+        # opens their files (AGENTS.md); cmd/dbtool runs the migrations.
+        bun:
+          files:
+            - "$all"
+            - "!**/internal/library/sqlitelib/**"
+            - "!**/internal/thumbs/sqlitethumbs/**"
+            - "!**/internal/vectors/sqlitevec/**"
+            - "!**/internal/sqlitedb/**"
+            - "!**/cmd/dbtool/**"
+          deny:
+            - pkg: github.com/uptrace/bun
+              desc: "Bun stays inside sqlitelib, sqlitethumbs, sqlitevec and sqlitedb; the rest of the app sees the stores' interfaces."
+        # The contracts and the UI's call surface are the bottom of the module:
+        # they import nothing from it.
+        leaves:
+          files:
+            - "**/internal/contracts/**"
+            - "**/internal/api/**"
+            - "!$test"
+          deny:
+            - pkg: reflib/
+              desc: "internal/contracts and internal/api import no package of this module."
+        # The pure packages compute from what they are given: no files, no
+        # network, no database, no programs, nothing of the app or the machine.
+        # A trailing $ is the package itself, not those below it (net/url).
+        pure:
+          files:
+            - "**/internal/palette/**"
+            - "**/internal/faces/**"
+            - "**/internal/lookalike/**"
+            - "**/internal/sequences/**"
+            - "**/internal/merge/**"
+            - "**/internal/classify/**"
+            - "**/internal/tagcompare/**"
+            - "**/internal/tagtext/**"
+            - "**/internal/dupes/**"
+            - "**/internal/phash/**"
+            - "**/internal/tagkey/**"
+            - "**/internal/tagalike/**"
+            - "!$test"
+          deny:
+            - pkg: os$
+              desc: "A pure package reads and writes no file."
+            - pkg: os/exec
+              desc: "A pure package starts no program."
+            - pkg: net$
+              desc: "A pure package does not reach the network."
+            - pkg: net/http
+              desc: "A pure package does not reach the network."
+            - pkg: database/sql
+              desc: "A pure package reaches no database; the stores hand it its data."
+            - pkg: reflib/internal/app
+              desc: "A pure package knows nothing of the app's services."
+            - pkg: reflib/internal/platform
+              desc: "A pure package knows nothing of the machine."
     errcheck:
       exclude-functions:
         - (io.Closer).Close
@@ -153,7 +252,7 @@ linters:
         linters: [forbidigo]
       - path: ^internal/ownfiles/ # the copy of the app's own files: the databases, the build's and the tools' scratch files
         linters: [forbidigo]
-      - path: ^internal/models/ # the models folder: downloads, the pack, the manifest, its parts
+      - path: ^internal/models/(byhand|check|check_faces|download|files|folder|install|labels|move|pack|part|status|updates)\.go$ # the models folder: downloads, the pack, the manifest, its parts, its move, the files put there by hand, the labels and licence texts read from it, the checks' outputs
         linters: [forbidigo]
       - path: ^internal/smallfile/ # the one writer of the data folder's small files (ADR 0050 §6)
         linters: [forbidigo]
