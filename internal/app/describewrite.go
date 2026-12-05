@@ -65,7 +65,7 @@ func (d *Describe) evidenceOf(ctx context.Context, info c.ModelInfo, files []bat
 			continue
 		}
 		d.Work.Gave(info.ID, f.job.File, tagsOut(got))
-		r, err := d.rows(ctx, info, labels, got)
+		r, err := d.rows(ctx, info, labels, f, got)
 		if err != nil {
 			d.retryAll(ctx, append(done, f.job), retryReason(err))
 			return nil, nil, err
@@ -105,8 +105,11 @@ func firstError(got []answer, views int) error {
 
 // rows are one file's evidence rows; an embedding's vectors are stored
 // on the way, before their markers.
-func (d *Describe) rows(ctx context.Context, info c.ModelInfo, labels map[labelKey]int32, got []answer) ([]c.Evidence, error) {
+func (d *Describe) rows(ctx context.Context, info c.ModelInfo, labels map[labelKey]int32, f batchFile, got []answer) ([]c.Evidence, error) {
 	at := time.Now()
+	if info.Producer == c.ProducerFaceDetector || info.Producer == c.ProducerFaceRecogniser {
+		return d.faceRows(ctx, info, f, got, at)
+	}
 	rows := make([]c.Evidence, 0, len(got))
 	for _, a := range got {
 		if info.Producer == c.ProducerCaptioner {
@@ -188,5 +191,7 @@ func (d *Describe) tell(role models.Role, files []c.FileID) {
 		d.embedded.call(files)
 	case role.Embedder != nil && !role.Pending && role.ReadsDescriptions():
 		d.textsRead.call(files)
+	case ofFaces(role):
+		d.facesWritten(role, files)
 	}
 }

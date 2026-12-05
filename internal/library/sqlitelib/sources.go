@@ -240,11 +240,11 @@ func storedSet(ctx context.Context, db bun.IDB, files []c.FileID) (map[c.FileID]
 }
 
 // mergeTouched are the files of the rows that change what the merge
-// reads: every row but an embedding's marker (ADR 0047 §10).
+// reads: every row but a marker (ADR 0047 §10).
 func mergeTouched(rows []c.Evidence) []c.FileID {
 	var out []c.FileID
 	for _, e := range rows {
-		if e.Kind != c.EvidenceEmbedding {
+		if !e.Kind.Marker() {
 			out = append(out, e.File)
 		}
 	}

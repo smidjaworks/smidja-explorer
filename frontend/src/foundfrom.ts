@@ -18,6 +18,7 @@ const PLAIN: readonly string[] = [
   "description",
   "examples",
   "caption_match",
+  "face",
 ];
 
 /** The "found from" of one tagger. */

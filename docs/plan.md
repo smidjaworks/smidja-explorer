@@ -39,7 +39,9 @@ The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked; each i
 - The worker: `detect`, a warped input for `embed`, several outputs from one run (branch `feat/worker-detect`).
 - Go: `internal/faces`, the two contracts and runners (done); the catalogue entries `yunet-2023mar`, `sface-2021dec` and `auraface-v1` with their licences read from upstream, their known-answer checks, their roles in the registry and the section Faces on Settings › Models (done).
 - **The gate** (0065 §9): passed; SFace is the default recogniser, AuraFace the larger choice. The thresholds are fitted on the owner's examples, not taken from the gate.
-- Then: the faces in `vectors.db` and the two models on the scheduler, `tags.by_face` and the match, the window to board 146, the guide's article.
+- The two models on the scheduler (`internal/app/describefaces.go`), the match in the classifier's pass (`facematch.go`, producer `face_match`, rank 4), the state the tag's panel reads (`TagService.Scoring`), and what boards 146 and 147 call: `FileFaces`, `FacesUsed`, `FindSimilarFace`, with their wrappers in `frontend/src/api/faces.ts` and the cut-out's placing in `frontend/src/facecrop.ts` (done). The match end to end with the real models: 0065 §9.
+- Then: the window to boards 146 and 147 on these calls, the guide's article.
+- Open in the match: an answer for a face undone (Ctrl+Z) is heeded at the tag's next ticket, not at once; a picture the worker cannot decode reads as waiting in the viewer; the number of photos still to look at is known only as the jobs queued.
 - Board 147: the faces of a picture in the viewer's panel, the boxes on the picture on request, and saying who a face is; the owner's answers for faces in `library.db`. Built after the match works end to end. Its two components are in the design system and in `frontend/src/ui`, used by no view yet: FaceBox, the box on the picture, and RelationList with a picture, a note and one button in a row, the part's rows.
 
 ### A photo's location

@@ -84,6 +84,10 @@ type Classifier struct {
 	// tells no one. Set it before Start.
 	Conditioned func(files []c.FileID)
 
+	// Faces is the match by face, which runs in the classifier's pass off
+	// the same tickets (ADR 0065 §7); nil is none. Set it before Start.
+	Faces *FaceMatch
+
 	clock func() time.Time
 	jobParts
 	jobLoop
@@ -141,7 +145,11 @@ func (k *Classifier) pass(ctx context.Context) error {
 	if err := k.checkFitted(ctx, model); err != nil {
 		return err
 	}
-	for _, step := range []func(context.Context, ClassifierModel) (int, error){k.refitDue, k.scoreNew} {
+	if err := k.Faces.checkFitted(ctx); err != nil {
+		return err
+	}
+	scoreFaces := func(ctx context.Context, _ ClassifierModel) (int, error) { return k.Faces.scoreNew(ctx) }
+	for _, step := range []func(context.Context, ClassifierModel) (int, error){k.refitDue, k.scoreNew, scoreFaces} {
 		for turn(ctx, k.Held) {
 			n, err := step(ctx, m)
 			if err != nil || n == 0 {
@@ -249,6 +257,9 @@ func (k *Classifier) refitDue(ctx context.Context, m ClassifierModel) (int, erro
 		return 0, err
 	}
 	if err := k.storeRules(ctx, model, tags, tickets, old, next); err != nil {
+		return 0, err
+	}
+	if err := k.Faces.refit(ctx, tags, tickets); err != nil {
 		return 0, err
 	}
 	for _, tk := range tickets {

@@ -15,7 +15,7 @@ import (
 
 // modelProducers are the producers whose evidence is a model's, read with
 // the model's trust from Rules.Models.
-var modelProducers = map[string]bool{c.ProducerTagger: true, c.ProducerClassifier: true}
+var modelProducers = map[string]bool{c.ProducerTagger: true, c.ProducerClassifier: true, c.ProducerFaceMatch: true}
 
 // seriesShare is what a character's series gets of the character's score:
 // PixAI names a character's series in its labels file, not as a tag.

@@ -59,7 +59,7 @@ func (d *Describe) Again(ctx context.Context, file c.FileID, kind c.JobKind, mod
 
 // roleOf is the role the model holds now.
 func (d *Describe) roleOf(model string) (models.Role, bool) {
-	for _, r := range d.roles().Roles() {
+	for _, r := range d.filled() {
 		if r.Info().ID == model {
 			return r, true
 		}

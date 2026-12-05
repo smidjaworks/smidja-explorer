@@ -67,6 +67,7 @@ function waitingWords(l: api.JobStatus): string {
     case "watching":
       return t("lines.state.watching", { count: l.now.count });
     default:
+      if (l.reason === api.JOB_WAIT_FACES) return t("lines.state.faces");
       return serverWaitWords(l.reason) ?? t("lines.state.waiting");
   }
 }
@@ -92,6 +93,7 @@ function idleWords(l: api.JobStatus): string {
   if (l.reason === api.JOB_CHECK_PASSED) return t("lines.state.passed");
   if (l.reason === api.JOB_NOT_ASKED) return t("lines.state.notAsked");
   if (l.reason === api.JOB_OFF) return t("lines.state.off");
+  if (l.reason === api.JOB_WAIT_FACE_TAG) return t("lines.state.faceTag");
   if (l.reason === api.JOB_WAIT_WATCHING) return t("lines.state.watching", { count: l.now.count });
   return t("lines.state.idle");
 }

@@ -43,6 +43,17 @@ func errTagNotDescribed(tag c.TagID) error {
 func (s *TagService) Scoring() (api.TagScoringState, error) {
 	ctx := context.Background()
 	out := api.TagScoringState{MinExamples: classify.MinPositives, Tags: []api.TagScoring{}}
+	due, err := s.core.Lib.ClassifierDue(ctx, dueAtMost)
+	if err != nil {
+		return out, storeError(err, errNotBuilt())
+	}
+	marked := map[c.TagID]bool{}
+	for _, d := range due {
+		marked[d.Tag] = true
+	}
+	if out.Faces, err = s.core.faceScoring(ctx, marked); err != nil {
+		return out, storeError(err, errNotBuilt())
+	}
 	model, err := s.core.embedder(ctx)
 	if err != nil || model == "" {
 		return out, storeError(err, errNotBuilt())
@@ -51,14 +62,6 @@ func (s *TagService) Scoring() (api.TagScoringState, error) {
 	rules, err := s.core.Lib.ClassifierRules(ctx, model)
 	if err != nil {
 		return out, storeError(err, errNotBuilt())
-	}
-	due, err := s.core.Lib.ClassifierDue(ctx, dueAtMost)
-	if err != nil {
-		return out, storeError(err, errNotBuilt())
-	}
-	marked := map[c.TagID]bool{}
-	for _, d := range due {
-		marked[d.Tag] = true
 	}
 	for _, r := range rules {
 		out.Tags = append(out.Tags, tagScoring(r, marked[r.Tag]))

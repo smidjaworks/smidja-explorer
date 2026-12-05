@@ -134,6 +134,9 @@ type Core struct {
 	// Classifier fits the tags' rules and scores the vectors (ADR 0044);
 	// nil means none: set it with UseClassifier.
 	Classifier *Classifier
+	// FaceMatch is the match by face, run by the classifier (ADR 0065
+	// §7); nil without vectors.db or the classifier.
+	FaceMatch *FaceMatch
 	// CaptionMatch matches the tags against the pictures' descriptions
 	// (board 111); nil means none: set it with UseCaptionMatch.
 	CaptionMatch *CaptionMatch

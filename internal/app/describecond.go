@@ -69,7 +69,7 @@ func (d *Describe) dropUnmatched(ctx context.Context, role models.Role, cond str
 	if err != nil || len(have) == 0 {
 		return err
 	}
-	answers, err := d.lib.FilesMatching(ctx, have, role.Name, roleCondition(role.When, cond))
+	answers, err := d.matches(ctx, role, cond, have)
 	if err != nil {
 		return err
 	}
@@ -116,7 +116,7 @@ func (d *Describe) rematch(ctx context.Context, role models.Role, cond string, f
 	if err != nil {
 		return 0, 0, err
 	}
-	answers, err := d.lib.FilesMatching(ctx, files, role.Name, roleCondition(role.When, cond))
+	answers, err := d.matches(ctx, role, cond, files)
 	if err != nil {
 		return 0, 0, err
 	}
