@@ -7,6 +7,7 @@ import * as copyup from "./copyup";
 import * as collections from "./collections";
 import * as datafolder from "./datafolder";
 import * as describing from "./describing";
+import * as faces from "./faces";
 import * as dv from "./descriptionsview";
 import * as suggesting from "./suggesting";
 import * as dupes from "./duplicates";
@@ -97,6 +98,7 @@ function listenToWork(): void {
   folderimport.listen(transfers.wasWatched);
   // Phase 4 (WP11b): the models' backlog, the photo tagger's folder rules, how tags are scored
   modelwork.start();
+  faces.listen(); // a picture that waits for the face models is read again as they move on (board 147)
   describing.listen(); // the viewer's description, read again when it is written (board 83)
   dv.listen(tabs.descriptionsShown); // the Descriptions tab, and the count of its row in the sidebar (board 96)
   suggesting.listen(); // the description model's checks: the pill and the toast when they run out (board 91)

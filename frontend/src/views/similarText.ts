@@ -28,6 +28,7 @@ export function offHint(block: Block): string {
 /** "Similar to a.jpg", "Like these 6 files", or "Look-alike group of 214 files": the tab's label and the heading. */
 export function similarTitle(search: SimilarSearch): string {
   if (search.palette) return t("palette.tab", { name: search.name });
+  if (search.face) return t("similar.face.title");
   if (search.saved) return t("similar.tab.one", { name: search.saved.name });
   if (search.outside) return outsideTitle(search.outside);
   if (search.view) return search.view.title;
@@ -39,6 +40,7 @@ export function similarTitle(search: SimilarSearch): string {
 /** The line under the heading: what the order is. */
 export function similarBody(search: SimilarSearch): string {
   if (search.palette) return t("palette.body");
+  if (search.face) return t("similar.face.body", { name: search.name });
   if (search.saved) return t("similar.body.one");
   if (search.view) return search.view.body;
   if (search.group) return t("similar.body.group");
