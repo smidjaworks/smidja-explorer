@@ -12,6 +12,7 @@ import (
 	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/platform/program"
 )
 
 // JobService is the background work as the UI sees it: how far the
@@ -196,15 +197,16 @@ func (s *JobService) RunningPrograms() ([]string, error) {
 	return programList(names), nil
 }
 
-// programList is the names of programs (".exe"; not the system's own
-// entries such as "[System Process]" or "Registry") each once, compared
+// programList is the names of programs (on Windows what ends in ".exe"; not
+// the system's own entries such as "[System Process]" or "Registry") each
+// once, compared
 // without case, sorted the same way.
 func programList(names []string) []string {
 	out := []string{}
 	seen := map[string]bool{}
 	for _, n := range names {
 		n = strings.TrimSpace(n)
-		if k := strings.ToLower(n); strings.HasSuffix(k, ".exe") && !seen[k] {
+		if k := strings.ToLower(n); program.Is(n) && !seen[k] {
 			seen[k] = true
 			out = append(out, n)
 		}

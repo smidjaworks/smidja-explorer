@@ -16,7 +16,7 @@ import (
 )
 
 // ListenLocal serves a Unix socket in the temporary folder, by name.
-func (native) ListenLocal(name string) (contracts.LocalListener, error) {
+func (machine) ListenLocal(name string) (contracts.LocalListener, error) {
 	l, err := net.Listen("unix", localSocket(name))
 	if err != nil {
 		return nil, err
@@ -24,7 +24,7 @@ func (native) ListenLocal(name string) (contracts.LocalListener, error) {
 	return socketListener{l}, nil
 }
 
-func (native) DialLocal(name string) (io.ReadWriteCloser, error) {
+func (machine) DialLocal(name string) (io.ReadWriteCloser, error) {
 	conn, err := net.Dial("unix", localSocket(name))
 	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ECONNREFUSED) {
 		return nil, contracts.ErrNoListener
@@ -48,7 +48,7 @@ func (s socketListener) Accept() (io.ReadWriteCloser, error) {
 
 func (s socketListener) Close() error { return s.l.Close() }
 
-func (native) StartApart(program string, args ...string) error {
+func (machine) StartApart(program string, args ...string) error {
 	cmd := exec.Command(program, args...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 	if err := cmd.Start(); err != nil {

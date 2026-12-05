@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"reflib/internal/contracts"
-	"reflib/internal/platform"
+	"reflib/internal/platform/anyos"
 )
 
 // FakeFiles is a contracts.Files that keeps its files in memory and records
@@ -221,7 +221,7 @@ func (f *FakeFiles) Walk(ctx context.Context, root string, visit func(contracts.
 		return err
 	}
 	f.mu.Unlock()
-	return platform.WalkWith(ctx, root, func(_ context.Context, dir string) ([]contracts.Entry, error) {
+	return anyos.WalkWith(ctx, root, func(_ context.Context, dir string) ([]contracts.Entry, error) {
 		f.mu.Lock()
 		defer f.mu.Unlock()
 		return f.list(dir)
