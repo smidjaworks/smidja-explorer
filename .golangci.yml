@@ -229,6 +229,7 @@ linters:
         app-leaves:
           files:
             - "**/internal/app/apierr/**"
+            - "**/internal/app/event/**"
           deny:
             - pkg: reflib/internal/app
               desc: "A leaf of internal/app (apierr, event, setting) imports no package of internal/app (ADR 0069)."

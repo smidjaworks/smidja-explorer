@@ -115,7 +115,7 @@ func (k *Core) skipped() (*folderRun, []api.SameFile, error) {
 	x := &k.folderImport
 	x.mu.Lock()
 	defer x.mu.Unlock()
-	if x.run == nil || x.state.get().Phase != api.FolderImportDone {
+	if x.run == nil || x.state.Get().Phase != api.FolderImportDone {
 		return nil, nil, errPlanGone()
 	}
 	return x.run, x.run.plan.Same, nil

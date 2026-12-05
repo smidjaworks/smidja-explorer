@@ -274,7 +274,7 @@ func (d *Describe) checkState(counts c.JobCounts) (state, reason string) {
 
 // suggestProgress sends suggest.progress; nothing once ctx ended.
 func (d *Describe) suggestProgress(ctx context.Context) {
-	d.sugRevs.send(d.Emit, api.EvSuggestProgress, func(rev api.Rev) (any, bool) {
+	d.sugRevs.Send(d.Emit, api.EvSuggestProgress, func(rev api.Rev) (any, bool) {
 		st, err := d.Checking(ctx)
 		if err != nil {
 			if ctx.Err() == nil {

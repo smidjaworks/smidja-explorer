@@ -145,9 +145,9 @@ func (w *Walks) restart(id c.DirID) (context.Context, bool) {
 func (w *Walks) walkOnce(ctx context.Context, d c.Dir) index.Progress {
 	ctx = w.appRun.Acting(ctx, c.ByBrowse, "")
 	skip := func(d c.Dir) bool { return w.skip(ctx, d) }
-	sent := throttle{every: w.Every}
+	sent := throttle{Every: w.Every}
 	report := func(p index.Progress) {
-		if sent.due(false) {
+		if sent.Due(false) {
 			w.send(d.ID, p, false)
 		}
 	}
@@ -165,7 +165,7 @@ func (w *Walks) walkOnce(ctx context.Context, d c.Dir) index.Progress {
 
 // send emits walk.progress.
 func (w *Walks) send(dir c.DirID, p index.Progress, done bool) {
-	w.revs.send(w.Emit, api.EvWalkProgress, func(rev api.Rev) (any, bool) {
+	w.revs.Send(w.Emit, api.EvWalkProgress, func(rev api.Rev) (any, bool) {
 		return api.WalkStatus{Rev: rev, Dir: int64(dir), Folders: p.Folders, Files: p.Files, Done: done}, true
 	})
 }

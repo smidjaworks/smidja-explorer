@@ -45,7 +45,7 @@ func (s *FolderImportService) Start(plan int64, importSame bool, answers []api.F
 	x.mu.Lock()
 	p := x.plan
 	x.mu.Unlock()
-	ready := x.state.get().Phase == api.FolderImportReady
+	ready := x.state.Get().Phase == api.FolderImportReady
 	if p == nil || p.ID != plan || !ready {
 		return 0, errPlanGone()
 	}

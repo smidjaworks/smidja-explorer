@@ -188,9 +188,9 @@ func (d *Describe) tell(role models.Role, files []c.FileID) {
 	case role.Captioner != nil:
 		d.descriptionsWritten(files)
 	case role.Embedder != nil && !role.Pending && role.ReadsImages():
-		d.embedded.call(files)
+		d.embedded.Call(files)
 	case role.Embedder != nil && !role.Pending && role.ReadsDescriptions():
-		d.textsRead.call(files)
+		d.textsRead.Call(files)
 	case ofFaces(role):
 		d.facesWritten(role, files)
 	}

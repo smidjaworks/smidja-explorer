@@ -51,7 +51,7 @@ type pinEvents struct {
 
 // send says the pins changed.
 func (e *pinEvents) send() {
-	e.revs.send(e.emit, api.EvPinsChanged, func(rev api.Rev) (any, bool) { return rev, true })
+	e.revs.Send(e.emit, api.EvPinsChanged, func(rev api.Rev) (any, bool) { return rev, true })
 }
 
 // moved sends pins.changed when the paths of the pins are not those last
@@ -83,7 +83,7 @@ func (s *PinService) Pins(ctx context.Context) (api.PinList, error) {
 	if err != nil {
 		return api.PinList{}, storeError(err, errNotBuilt())
 	}
-	return api.PinList{Rev: s.core.pins.revs.last(), Pins: conv.Map(pins, func(p c.Pin) api.Pin { return s.core.pinOut(ctx, p) }), Used: used || len(pins) > 0}, nil
+	return api.PinList{Rev: s.core.pins.revs.Last(), Pins: conv.Map(pins, func(p c.Pin) api.Pin { return s.core.pinOut(ctx, p) }), Used: used || len(pins) > 0}, nil
 }
 
 func (s *PinService) PinDir(dir int64, at int) (api.Pin, error) {

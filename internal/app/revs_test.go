@@ -4,7 +4,6 @@ import (
 	"context"
 	"sync"
 	"testing"
-	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/index"
@@ -63,19 +62,6 @@ func TestSearchIndexEventsLeaveInTheOrderOfTheirRevisions(t *testing.T) {
 	if err != nil || st.Rev.Rev != 20 {
 		t.Errorf("Status = %+v, %v; want revision 20", st, err)
 	}
-}
-
-// Flushes of a hub leave in the order of their revisions.
-func TestHubEventsLeaveInTheOrderOfTheirRevisions(t *testing.T) {
-	ev := &events{}
-	h := NewIDHub(api.EvTagsChanged, ev.add)
-	h.every = time.Millisecond
-	for i := range 20 {
-		h.Add(int64(i + 1))
-		time.Sleep(3 * time.Millisecond)
-	}
-	h.Close()
-	inOrder(t, api.EvTagsChanged, revsOf(t, ev, api.EvTagsChanged))
 }
 
 // What Queue says of the folders it queues takes the scans' sequence.

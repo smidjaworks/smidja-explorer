@@ -1,6 +1,6 @@
 # 0069: `internal/app` divided by feature, from the edges in
 
-Status: Accepted. Step 1 of §6 is done (`apierr`); the order in §6 is the plan for the rest. Builds on the one `Job` and `JobRunner`, the shell's `assemble` and the narrow stores of the jobs, and adds rules to the linter beside those of [0050](0050-one-gateway-for-file-operations.md).
+Status: Accepted. Steps 1 and 2 of §6 are done (`apierr`, `event`); the order in §6 is the plan for the rest. Builds on the one `Job` and `JobRunner`, the shell's `assemble` and the narrow stores of the jobs, and adds rules to the linter beside those of [0050](0050-one-gateway-for-file-operations.md).
 
 ## Context
 
@@ -100,7 +100,7 @@ type SequenceService struct{ f *Feature }
 | Package | Takes | May import (of `internal/app`) |
 |---|---|---|
 | `apierr` | from `errors.go`: `New` (`fail`), `WithDetail`, `Store` (`storeError`), `Disk` (`diskError`), `FileFault` and the 14 constructors more than one cluster uses, named without `err` (`FileUnknown`, `FolderUnknown`, `TagUnknown`, `TagNameEmpty`, `TagNameTaken`, `TagNameAmbiguous`, `TagKindUnknown`, `TagNotCharacter`, `AliasEmpty`, `NameTaken`, `PathNotFull`, `NotBuilt`, `CopyFailed`, `ModelNotReady`); `AuditRefused` and `AuditUnwritten` from `filelog.go`, which `WithDetail` and `Disk` read. The 31 constructors one cluster uses are in the file of that cluster that uses them | nothing |
-| `event` | `Emit` (`app.go`), `IDHub` (`hub.go`), `hooks` (`hooks.go`), `guarded` and `published` (`published.go`), `sequence` and `throttle` (`background.go`), `changeEvent` (`steps.go`), `Gate` (`gate.go`) | nothing |
+| `event` | `Emit` (`app.go`), `IDHub` with `HubEvery` (`hub.go`), `Hooks` (`hooks.go`), `Guarded` and `Published` (`published.go`), `Sequence` and `Throttle` (`background.go`), `Change` (`changeEvent` of `steps.go`), `Gate` (`gate.go`); their methods, and the fields set from outside (`Throttle.Every`, `Throttle.Last`, `Change.Name`, `Change.Emit`), are exported. `listed`, what a walk listed, was in `hooks.go` and is the scans' (`scans.go`) | nothing |
 | `setting` | from `settings.go`: `readSetting`, `readSettingOr`, `readOffered`, `writeSetting`, `storedVersionIs`, `storedNames`, `parsedOr` | nothing |
 | `job` | `job.go`, `jobrunner.go`, `jobplan.go`, `jobparts.go`, `jobboard.go`, `jobline.go`, `jobsettle.go`, the rest of `background.go` (`group`, `periodic`, `jobLoop`, `turn`, `sleep`), `runState` and `oneRun` (`published.go`), `problems.go`, `worklog.go`: 2,364 lines | `apierr`, `event`, `setting` |
 | `scans` | `scans.go`, `watches.go`, `openwatch.go`, and `Scans`' methods in `jobhooks.go` | the four above |
@@ -141,7 +141,7 @@ A feature moves in two merges. **Loosen**, still in `package app`: the feature g
 | # | Step | Files | Cuts first |
 |---|---|---|---|
 | 1 (done) | `apierr`; `reasons_test.go` and `uninstall_test.go`, which parse the package's own files, read the folders below too (`ownSources`) | `errors.go` (298 lines) to `apierr/errors.go`; the forwards in `forwards.go` | `errThumbSetting` to `thumbsettings.go`, and the 30 others of one cluster to theirs |
-| 2 | `event` | `hub.go`, `hooks.go`, `gate.go`, part of `published.go`, `app.go`, `background.go`, `steps.go` (about 500 lines) | none |
+| 2 (done) | `event` | `hub.go`, `hooks.go`, `gate.go`, part of `published.go`, `app.go`, `background.go`, `steps.go` (about 500 lines); the tests of these alone go with them, with a recorder of their own (`helpers_test.go`) | the methods' and fields' exported names, by tool in one commit |
 | 3 | `setting` | part of `settings.go` (about 70 lines) | none |
 | 4 | `job` | the 12 files of §3 | `holds` and the backlog's three constants |
 | 5 | `apptest` | from `actors_test.go`, `identity_test.go`, `watches_test.go`, `browse_test.go` | none |
@@ -192,7 +192,7 @@ Steps 7 to 9 are the turn: after them a feature can be written without `Core`. A
 | Tests that use unexported names across the new borders (57 files) | A test moves with the feature it tests and builds it on `apptest`'s base. A test that needs several features stays in `internal/app` and uses exported names. A name exported only for a test is not: the test is moved or asks through the service |
 | Tests that read the package's own files (`reasons_test.go`, `uninstall_test.go`) silently reading less | They read every folder below `internal/app` through `ownSources` (`reasons_test.go`), which fails under 200 files or with none from a folder below; the scan of the refusals also counts a call of `apierr` |
 | The bindings' paths | §5: the type check fails on a stale path; the app is started and the screen opened in every move |
-| Feature work merged into `internal/app` every day | Whole files move with `git mv` and change little else in the same merge, so a merge of another branch follows the rename. A file added meanwhile lands in `internal/app`, still compiles there, and is taken by the next step. A leaf's move keeps the old unexported names in `package app` as one-line forwards (`var storeError = apierr.Store`, all in `forwards.go`), so no other file changes that day; a file drops them when it moves, and the forwards go when the last does. Renames of methods (`send`, `wait`, `inStep`) are done by tool in one commit and merged at once. Conflicts are resolved in the worktree, never in the main checkout |
+| Feature work merged into `internal/app` every day | Whole files move with `git mv` and change little else in the same merge, so a merge of another branch follows the rename. A file added meanwhile lands in `internal/app`, still compiles there, and is taken by the next step. A leaf's move keeps the old names in `package app` as one-line forwards (`var storeError = apierr.Store`, `type guarded[T any] = event.Guarded[T]`, and the exported `Emit`, `Gate`, `NewGate`, `IDHub`, `NewIDHub` the shell and the tools use; all in `forwards.go`), so no other file changes that day; a file drops them when it moves, and the forwards go when the last does. Renames of methods (`send`, `wait`, `inStep`) are done by tool in one commit and merged at once. Conflicts are resolved in the worktree, never in the main checkout |
 | `Base` growing into `Core` | It cannot name a feature (`app-base`); the three-users test of §2 for every addition |
 | The move stopping half-way | Every step leaves a working tree with fewer ties than before; the state after any step is better than the start, and steps 1 to 9 pay for themselves in what the linter then holds |
 

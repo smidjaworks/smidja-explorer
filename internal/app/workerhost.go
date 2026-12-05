@@ -140,7 +140,7 @@ func (h *WorkerHost) Supervisor() *worker.Supervisor {
 
 // State returns the last reported state.
 func (h *WorkerHost) State() api.WorkerState {
-	rev := h.revs.last()
+	rev := h.revs.Last()
 	h.mu.Lock()
 	super := h.super
 	h.mu.Unlock()
@@ -247,7 +247,7 @@ func (h *WorkerHost) report(st worker.State) {
 		h.Problems.Add(api.ProblemWorker, st.Stop, "")
 		log.Printf("worker %s (%s): %s", st.State, st.Stop, st.Message)
 	}
-	h.revs.send(h.emit, api.EvWorkerState, func(rev api.Rev) (any, bool) { return h.toState(st, rev), true })
+	h.revs.Send(h.emit, api.EvWorkerState, func(rev api.Rev) (any, bool) { return h.toState(st, rev), true })
 	if h.Changed != nil {
 		h.Changed()
 	}

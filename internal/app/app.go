@@ -13,9 +13,6 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// Emit sends an event to the UI. main.go passes the Wails emitter.
-type Emit func(name string, data any)
-
 // AppService is api.AppAPI. Every exported method is callable from the UI.
 type AppService struct {
 	version string

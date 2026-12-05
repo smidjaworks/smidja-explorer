@@ -173,7 +173,7 @@ func (w *WorkLog) fire() {
 	if !watched {
 		return
 	}
-	w.revs.send(emit, api.EvWorkNow, func(rev api.Rev) (any, bool) {
+	w.revs.Send(emit, api.EvWorkNow, func(rev api.Rev) (any, bool) {
 		now := w.Now()
 		w.mu.Lock()
 		now.Ended, w.ended = w.ended, 0

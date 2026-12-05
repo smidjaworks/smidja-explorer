@@ -357,13 +357,13 @@ func (k *Core) UseEvents(emit Emit) {
 	k.SequencesChanged = NewIDHub(api.EvSequencesChanged, emit)
 	k.pins.emit = emit
 	k.Counts.emit = emit
-	k.undo = changeEvent{name: api.EvUndoChanged, emit: emit}
-	k.views = changeEvent{name: api.EvViewsChanged, emit: emit}
-	k.colls = changeEvent{name: api.EvCollectionsChanged, emit: emit}
-	k.storage.done = changeEvent{name: api.EvStorageMeasured, emit: emit}
-	k.exch.state.use(api.EvExchange, emit, exchangeEvery)
+	k.undo = changeEvent{Name: api.EvUndoChanged, Emit: emit}
+	k.views = changeEvent{Name: api.EvViewsChanged, Emit: emit}
+	k.colls = changeEvent{Name: api.EvCollectionsChanged, Emit: emit}
+	k.storage.done = changeEvent{Name: api.EvStorageMeasured, Emit: emit}
+	k.exch.state.Use(api.EvExchange, emit, exchangeEvery)
 	k.look.emit = emit
-	k.folderImport.state.use(api.EvFolderImport, emit, exchangeEvery)
+	k.folderImport.state.Use(api.EvFolderImport, emit, exchangeEvery)
 	k.Jobs.UseEmit(emit)
 	k.Work.UseEmit(emit)
 	if k.Thumbs != nil && k.ThumbsReady != nil {
