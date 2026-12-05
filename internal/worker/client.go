@@ -57,6 +57,7 @@ const MaxModelInFlight = 32
 var deadlines = map[string]time.Duration{
 	c.MethodHello:       10 * time.Second,
 	c.MethodThumbnail:   60 * time.Second,
+	c.MethodHeader:      60 * time.Second,
 	c.MethodLoadRuntime: 2 * time.Minute,
 	c.MethodLoadModel:   5 * time.Minute,
 	c.MethodUnloadModel: 30 * time.Second,
@@ -294,7 +295,7 @@ func (cl *Client) callWithin(ctx context.Context, limit time.Duration, method, m
 // model work apart, control methods none.
 func (cl *Client) lane(method string) chan struct{} {
 	switch method {
-	case c.MethodThumbnail:
+	case c.MethodThumbnail, c.MethodHeader:
 		return cl.slots
 	case c.MethodEmbed, c.MethodTag, c.MethodDetect:
 		return cl.modelSlots
@@ -404,6 +405,12 @@ func (cl *Client) Hello(ctx context.Context, p c.HelloParams) (r c.HelloResult, 
 
 func (cl *Client) Thumbnail(ctx context.Context, p c.ThumbnailParams) (r c.ThumbnailResult, err error) {
 	err = cl.call(ctx, c.MethodThumbnail, "", p, &r)
+	return
+}
+
+// Header reads a file's header alone: it takes a thumbnail's place.
+func (cl *Client) Header(ctx context.Context, p c.HeaderParams) (r c.HeaderResult, err error) {
+	err = cl.call(ctx, c.MethodHeader, "", p, &r)
 	return
 }
 

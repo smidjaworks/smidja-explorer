@@ -77,7 +77,7 @@ func subject(req c.Request) string {
 	}
 	_ = json.Unmarshal(req.Params, &p)
 	switch req.Method {
-	case c.MethodThumbnail:
+	case c.MethodThumbnail, c.MethodHeader:
 		return p.Path
 	case c.MethodLoadRuntime:
 		return p.Dir
@@ -115,6 +115,8 @@ func (f *fake) answer(req c.Request) (any, *c.WorkerError) {
 		return f.detect(req.Params)
 	case c.MethodThumbnail:
 		return thumbnail(req.Params)
+	case c.MethodHeader:
+		return header(req.Params)
 	default:
 		return nil, fail(c.ErrUnsupported, "not in the fake")
 	}
@@ -209,13 +211,64 @@ func thumbnail(raw json.RawMessage) (any, *c.WorkerError) {
 	if err != nil {
 		return nil, fail(c.ErrUnsupported, "not in the fake")
 	}
+	if p.Frames > 0 {
+		return animation(p)
+	}
 	res := c.ThumbnailResult{Width: 1, Height: 1, Data: []byte("fake thumbnail of " + filepath.Base(p.Path))}
 	if p.Probe {
 		sum := md5.Sum(body)
-		res.MD5, res.SourceFormat = hex.EncodeToString(sum[:]), "png"
+		res.MD5, res.SourceFormat = hex.EncodeToString(sum[:]), formatOf(p.Path)
 		res.Grey, res.Metadata = make([]byte, 32*32), map[string]string{}
+		res.Frames, res.DurationMs = framesOf(p.Path)
 	}
 	return res, nil
+}
+
+// isAnimated says whether a name scripts an animation.
+func isAnimated(name string) bool { return strings.Contains(filepath.Base(name), Animated) }
+
+// formatOf is the format the fake reads a file as: "gif" for an animation,
+// else "png".
+func formatOf(name string) string {
+	if isAnimated(name) {
+		return "gif"
+	}
+	return "png"
+}
+
+// framesOf is the frames of a file and how long they play: AnimFrames and
+// AnimMs for an Animated name, one frame for any other.
+func framesOf(name string) (frames int, ms int64) {
+	if isAnimated(name) {
+		return AnimFrames, AnimMs
+	}
+	return 1, 0
+}
+
+// animation answers a thumbnail asked for with frames: a few bytes naming
+// the file and the frames kept for an Animated name, unsupported for any
+// other, as the worker refuses a file of one frame.
+func animation(p c.ThumbnailParams) (any, *c.WorkerError) {
+	if !isAnimated(p.Path) {
+		return nil, fail(c.ErrUnsupported, p.Path+": not an animation")
+	}
+	kept := min(p.Frames, AnimFrames)
+	data := fmt.Sprintf("fake animation of %s, %d frames", filepath.Base(p.Path), kept)
+	return c.ThumbnailResult{Width: 1, Height: 1, Data: []byte(data)}, nil
+}
+
+// header answers the header of a file that exists; any other path is
+// unsupported.
+func header(raw json.RawMessage) (any, *c.WorkerError) {
+	var p c.HeaderParams
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return nil, fail(c.ErrBadRequest, err.Error())
+	}
+	if _, err := os.Stat(p.Path); err != nil {
+		return nil, fail(c.ErrUnsupported, "not in the fake")
+	}
+	frames, ms := framesOf(p.Path)
+	return c.HeaderResult{Width: 1, Height: 1, SourceFormat: formatOf(p.Path), Frames: frames, DurationMs: ms}, nil
 }
 
 func (f *fake) embed(raw json.RawMessage) (any, *c.WorkerError) {

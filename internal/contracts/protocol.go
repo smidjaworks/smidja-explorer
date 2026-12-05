@@ -19,6 +19,7 @@ const ProtocolVersion = 2
 const (
 	MethodHello       = "hello"
 	MethodThumbnail   = "thumbnail"
+	MethodHeader      = "header"
 	MethodLoadRuntime = "load_runtime"
 	MethodLoadModel   = "load_model"
 	MethodUnloadModel = "unload_model"
@@ -82,6 +83,11 @@ type ThumbnailParams struct {
 	Quality int    `json:"quality"`          // 1..100
 	Format  string `json:"format,omitempty"` // "webp" (default) or "jpeg"
 	Probe   bool   `json:"probe,omitempty"`  // also return hashes and metadata
+	// Frames asks for an animation in place of a still (ADR 0068): the
+	// file's first frames as an animated WebP, this many at most and those
+	// that start before MaxMs has played. Not with Probe or "jpeg".
+	Frames int `json:"frames,omitempty"`
+	MaxMs  int `json:"max_ms,omitempty"`
 }
 
 // ThumbnailResult carries the preview back to the app, which stores it. The
@@ -97,6 +103,28 @@ type ThumbnailResult struct {
 	Grey         []byte            `json:"grey,omitempty"`          // 32x32 grey pixels; PerceptualHash turns it into ProbeInfo.PHash
 	SourceFormat string            `json:"source_format,omitempty"` // from the content, not the extension
 	Metadata     map[string]string `json:"metadata"`                // empty, not absent, when there is none
+	// Frames is how many frames the file has, 1 for a picture that is no
+	// animation, and DurationMs how long they play: a frame with a delay
+	// of 10 ms or less plays for 100 ms, as the webview shows it; 0 for
+	// one frame (ADR 0068).
+	Frames     int   `json:"frames"`
+	DurationMs int64 `json:"duration_ms"`
+}
+
+// HeaderParams names the file whose header is read.
+type HeaderParams struct {
+	Path string `json:"path"`
+}
+
+// HeaderResult is what a file's header says, no pixel decoded: the size
+// after the orientation tag, the format from the content, and the frames
+// and their length as ThumbnailResult has them.
+type HeaderResult struct {
+	Width        int    `json:"width"`
+	Height       int    `json:"height"`
+	SourceFormat string `json:"source_format"`
+	Frames       int    `json:"frames"`
+	DurationMs   int64  `json:"duration_ms"`
 }
 
 // LoadRuntimeParams points the worker at the GPU pack. The app sends it after

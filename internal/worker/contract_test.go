@@ -39,6 +39,8 @@ var wireTypes = map[string]reflect.Type{
 	"result_hello":        reflect.TypeFor[c.HelloResult](),
 	"params_thumbnail":    reflect.TypeFor[c.ThumbnailParams](),
 	"result_thumbnail":    reflect.TypeFor[c.ThumbnailResult](),
+	"params_header":       reflect.TypeFor[c.HeaderParams](),
+	"result_header":       reflect.TypeFor[c.HeaderResult](),
 	"params_load_runtime": reflect.TypeFor[c.LoadRuntimeParams](),
 	"result_load_runtime": reflect.TypeFor[c.LoadRuntimeResult](),
 	"params_load_model":   reflect.TypeFor[c.LoadModelParams](),
