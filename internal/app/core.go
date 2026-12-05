@@ -254,8 +254,8 @@ func (k *Core) changeFolder(change func(f *DataFolder) error) error {
 }
 
 // Stop cancels the core's own background work and waits for it: the
-// counts and what the owner started on the core (StopCore). Call it
-// before the backlog and the databases stop.
+// counts and what the owner started on the core, the runner's StopCore
+// stage, which the app's end stops in its place.
 func (k *Core) Stop() { k.Runner.Stop(StopCore, nil) }
 
 // holds are the backlog and the governor that hold the jobs now, nil for

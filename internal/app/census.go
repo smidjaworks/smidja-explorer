@@ -113,6 +113,10 @@ func (s *Census) Drained() {
 // RolesChanged has the census look whether the counted taggers changed.
 func (s *Census) RolesChanged(*models.Registry) { s.Kick() }
 
+// loop runs the census when the taggers changed since the last one, then
+// each time it is due. It is the job's own, not polls: between two
+// censuses its line waits for more tags with a count (tagged), which the
+// end of a pass that polls marks after every look would wipe.
 func (s *Census) loop(ctx context.Context) {
 	for {
 		if err := s.maybeRun(ctx); err != nil && ctx.Err() == nil {

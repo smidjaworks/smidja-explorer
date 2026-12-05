@@ -264,16 +264,6 @@ func (k *Core) claimSettled(ctx context.Context, files ...c.FileID) {
 	}
 }
 
-// heavyOr is held, or the core's governor holding heavy work: the hold of
-// a job that runs on the card. nil held and no governor hold never.
-func (k *Core) heavyOr(held func() bool) func() bool {
-	var g c.Governor // nil, not a nil *Governor, when there is none
-	if k.Governor != nil {
-		g = k.Governor
-	}
-	return func() bool { return heavyHeld(held, g) != "" }
-}
-
 // UseClassifier has the classifier run on the active embedder with its
 // scale, held by the core's governor as heavy work besides its own hold, keep the condition scores of the roles' conditions, and score
 // the files the scheduler embeds. Call it after UseModels.

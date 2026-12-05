@@ -351,8 +351,8 @@ func (sh *shell) useModels(core *app.Core, manager *models.Manager, gov *app.Gov
 	d.Tagged = census.Tagged
 	d.Drained = func() {
 		census.Drained()
-		gov.ModelsDrained()    // "Run now" lasts until the queue is empty
-		sh.servers.StopIdle()  // the descriptions are done: the card is freed (board 84)
+		gov.ModelsDrained()   // "Run now" lasts until the queue is empty
+		sh.servers.StopIdle() // the descriptions are done: the card is freed (board 84)
 	}
 	gov.FreeCard = sh.host.FreeCard
 	core.UseModels(sh.roles, d, census)
@@ -429,9 +429,11 @@ func (sh *shell) useLifetime(core *app.Core) {
 	}
 	opts := application.AutostartOptions{Arguments: []string{app.TrayArg}}
 	core.Autostart = app.Autostart{
+		// Each asks Wails when it is called, not here: the parts are made
+		// without it (assemble).
 		Enable:  func() error { return sh.wails.Autostart.EnableWithOptions(opts) },
-		Disable: sh.wails.Autostart.Disable,
-		Enabled: sh.wails.Autostart.IsEnabled,
+		Disable: func() error { return sh.wails.Autostart.Disable() },
+		Enabled: func() (bool, error) { return sh.wails.Autostart.IsEnabled() },
 	}
 }
 
@@ -541,6 +543,9 @@ func (sh *shell) start() {
 	sh.host.Start()
 	if err := sh.manager.Start(context.Background()); err != nil {
 		log.Print("the model downloads and checks: ", err)
+	}
+	if missing := sh.core.Runner.Missing(); len(missing) > 0 {
+		log.Printf("no job was made for %v: the plan of the jobs names them", missing)
 	}
 	sh.core.Runner.Start()
 	sh.core.TagLeftCopies() // of an import the app stopped in (ADR 0052 §3)

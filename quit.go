@@ -190,10 +190,10 @@ func (sh *shell) stop() {
 	timed("the scans", k.Scans.Stop)
 	timed("the walks", k.Walks.Close)
 	sh.stopJobs(app.StopSweeps)
-	sh.stopJobs(app.StopCore)                     // the counts and the refills it queues, before the backlog they feed
-	sh.stopJobs(app.StopModelWork)                // what runs on the worker or beside it, before the worker stops
-	timed("the model manager", sh.manager.Stop)   // the downloads keep their parts; before the worker and the library
-	timed("the thumbnails", k.Thumbs.Close)       // the thumbnails being made, before their store closes
+	sh.stopJobs(app.StopCore)                   // the counts and the refills it queues, before the backlog they feed
+	sh.stopJobs(app.StopModelWork)              // what runs on the worker or beside it, before the worker stops
+	timed("the model manager", sh.manager.Stop) // the downloads keep their parts; before the worker and the library
+	timed("the thumbnails", k.Thumbs.Close)     // the thumbnails being made, before their store closes
 	timed("the hubs", sh.closeHubs)
 	timed("the worker and the model servers", sh.stopChildren)
 	timed("the stand-ins", k.Thumbs.StandIns.Close) // the stand-ins' files, once the worker has stopped (ADR 0056)

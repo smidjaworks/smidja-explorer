@@ -131,9 +131,14 @@ func TestTheRunnerStopsEveryJobOnce(t *testing.T) {
 		t.Errorf("the first and the last stop: %v", stops)
 	}
 	for _, pair := range [][2]string{
-		{jobGovernor, api.JobSources}, {api.JobSources, api.JobMerge}, {api.JobMerge, api.JobSearch},
-		{api.JobSearch, api.JobPrune}, {jobPurge, jobCounts}, {jobCounts, api.JobThumbnail},
-		{api.JobDescribe, api.JobThumbnail}, {api.JobThumbnail, jobVectorFix},
+		{jobGovernor, api.JobSources},
+		{api.JobSources, api.JobMerge},
+		{api.JobMerge, api.JobSearch},
+		{api.JobSearch, api.JobPrune},
+		{jobPurge, jobCounts},
+		{jobCounts, api.JobThumbnail},
+		{api.JobDescribe, api.JobThumbnail},
+		{api.JobThumbnail, jobVectorFix},
 	} {
 		if at(pair[0]) > at(pair[1]) {
 			t.Errorf("%s stopped after %s: %v", pair[0], pair[1], stops)

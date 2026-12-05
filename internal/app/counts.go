@@ -67,7 +67,6 @@ type Counts struct {
 
 	jobLoop
 	stopped chan struct{}
-	once    sync.Once
 	emit    Emit
 	events  sequence
 }
@@ -179,7 +178,10 @@ func (k *Counts) Answered() int64 {
 	return int64(k.seq)
 }
 
-// loop counts again what is due, a round at a time, until ctx ends.
+// loop counts again what is due, a round at a time, until ctx ends. It is
+// the job's own, not passes or polls: besides a kick it wakes by a timer
+// of its own, set by the burst of writes (settled, or waited long enough)
+// and at once when a read waits.
 func (k *Counts) loop(ctx context.Context) {
 	for {
 		select {

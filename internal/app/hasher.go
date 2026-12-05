@@ -45,7 +45,7 @@ var errUnread = errors.New("the file could not be read now")
 // Hasher runs the hashing. The zero value is not usable; call NewHasher.
 type Hasher struct {
 	lib   c.Library
-	files c.Files  // the files are read through it (ADR 0050)
+	files c.Files // the files are read through it (ADR 0050)
 	// probed says the worker's probe reads files, so the hasher leaves it
 	// the extensions it reads; nil says it does not.
 	probed func() bool
