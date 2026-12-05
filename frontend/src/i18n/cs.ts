@@ -7642,12 +7642,6 @@ export const cs = defineLanguage({
     many: "Obličeje hledány na {looked} z {count} fotografie. Porovnávání začíná na těch hotových.",
     other: "Obličeje hledány na {looked} z {count} fotografií. Porovnávání začíná na těch hotových.",
   },
-  "tagman.face.lookedSoFar": {
-    one: "Obličeje zatím hledány na {count} obrázku. Porovnávání začíná na těch hotových.",
-    few: "Obličeje zatím hledány na {count} obrázcích. Porovnávání začíná na těch hotových.",
-    many: "Obličeje zatím hledány na {count} obrázku. Porovnávání začíná na těch hotových.",
-    other: "Obličeje zatím hledány na {count} obrázcích. Porovnávání začíná na těch hotových.",
-  },
   "tagman.face.none": {
     one: "Pro štítek {name} zatím není potvrzen žádný obrázek. Potvrďte {count} fotografii, kde je obličej zřetelný.",
     few: "Pro štítek {name} zatím není potvrzen žádný obrázek. Potvrďte {count} fotografie, kde je obličej zřetelný.",

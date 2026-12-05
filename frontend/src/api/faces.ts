@@ -17,8 +17,8 @@ import type { SimilarScope } from "./similar";
 
 export type { FaceBox, UsedFace };
 
-/** Why a file has, or has not, faces to show: no tag asks for faces, no detector is in use, it is no photo, it waits its turn, it could not be looked at, or it was looked at. */
-export type FacesState = "off" | "no_model" | "not_photo" | "waiting" | "failed" | "ready";
+/** Why a file has, or has not, faces to show: no tag asks for faces, no detector is in use, it is no photo, it waits its turn, it was looked at, or the detector failed on it for good (reason has the code, as a failed job's: decode_failed, unsupported, not_found, no_preview). */
+export type FacesState = "off" | "no_model" | "not_photo" | "waiting" | "ready" | "failed";
 /** The owner's answer for a face: this is the tag's person, or it is not. */
 export type FaceSaid = "yes" | "no";
 
@@ -32,12 +32,12 @@ export interface FaceAnswer extends Omit<FaceAnswerDTO, "answer"> {
   answer: FaceSaid;
 }
 
-/** One face of a file: its number, its box as fractions of the picture, the detector's score, whether it is read, the owner's answers and the tag the match by face suggests (0 for none). */
+/** One face of a file: its number, its box as fractions of the picture, the detector's score, whether it is read, or will not be (failed: the recogniser failed on the file for good), the owner's answers and the tag the match by face suggests (0 for none). */
 export interface FileFace extends Omit<FileFaceDTO, "answers"> {
   answers: readonly FaceAnswer[];
 }
 
-/** The faces of a file (board 147): only "ready" has a size and faces. */
+/** The faces of a file (board 147): only "ready" has a size and faces. reason is the code a face model failed on the file for good with, "" for none: the detector's with "failed", the recogniser's with "ready". */
 export interface FileFaces extends Omit<FileFacesDTO, "state" | "faces"> {
   state: FacesState;
   faces: readonly FileFace[];
@@ -45,7 +45,7 @@ export interface FileFaces extends Omit<FileFacesDTO, "state" | "faces"> {
 
 const said = (answer: string): FaceSaid => (answer === "yes" ? "yes" : "no");
 const stateOf = (state: string): FacesState =>
-  state === "no_model" || state === "not_photo" || state === "waiting" || state === "failed" || state === "ready"
+  state === "no_model" || state === "not_photo" || state === "waiting" || state === "ready" || state === "failed"
     ? state
     : "off";
 

@@ -14,7 +14,7 @@ import { openGroupView, showFile } from "./tabs";
 import * as scoring from "./tagscoring";
 
 /** How recognising by face stands, with what the backend adds once it counts them: the pictures still to look at. */
-type Faces = api.FaceScoring & { due?: number };
+type Faces = api.FaceScoring;
 
 /** How a person tag stands: the switch off; a face model missing; the image model missing; its pictures being looked at; too few faces; matching. */
 export type Stand = "off" | "models" | "imageModel" | "finding" | "few" | "matching";
@@ -54,7 +54,6 @@ function reasons(mine: api.TagFaceScoring, name: string): string[] {
 
 /** How far the photos are looked at: "of" the whole once the backend counts what is left. */
 function lookedLine(all: Faces): string {
-  if (all.due === undefined) return t("tagman.face.lookedSoFar", { count: all.looked });
   return t("tagman.face.looked", { looked: formatNumber(all.looked), count: all.looked + all.due });
 }
 

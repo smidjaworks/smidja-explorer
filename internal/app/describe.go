@@ -238,6 +238,7 @@ func (d *Describe) loop(ctx context.Context) {
 		if err := d.recheckConditions(ctx, d.running()); err != nil && ctx.Err() == nil {
 			log.Printf("describe: the conditions that changed: %v", err)
 		}
+		d.endIdleSwitch(ctx)
 		if !d.mayRun() {
 			d.stopPasses()
 			d.wait(ctx, backlogIdle)

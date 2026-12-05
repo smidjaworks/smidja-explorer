@@ -96,6 +96,13 @@ func (e CatalogueEntry) LicenceKey() string {
 // the classifier's phrase rules, through the registry: SigLIP's
 // logit_scale as the catalogue keeps it, already exponentiated (109.855,
 // not 4.699), and logit_bias; zero for a model that has none.
+//
+// A face recogniser's is its calibration of a face's cosine to a person's
+// example faces (FaceMatch), in the same form: the slope, and the bias
+// that puts a half at its cosine.
 func (e CatalogueEntry) Scale() Scale {
+	if e.Faces != nil && e.Faces.Match.whole() {
+		return Scale{Logit: e.Faces.Match.Slope, Bias: -e.Faces.Match.Slope * e.Faces.Match.Half}
+	}
 	return Scale{Logit: e.LogitScale, Bias: e.LogitBias}
 }

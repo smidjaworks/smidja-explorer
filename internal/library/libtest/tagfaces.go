@@ -1,8 +1,10 @@
 package libtest
 
 import (
+	"context"
 	"errors"
 	"reflect"
+	"slices"
 	"testing"
 
 	c "reflib/internal/contracts"
@@ -16,6 +18,7 @@ var tagFaceTests = map[string]func(*testing.T, Store){
 	"FaceAnswersFollowTheirTagAndFile":      testFaceAnswersFollowTheirTagAndFile,
 	"TheSwitchAndFaceAnswersMarkTagsDue":    testTheSwitchAndFaceAnswersMarkTagsDue,
 	"TheSwitchAndFaceAnswersAreStepsOfUndo": testTheSwitchAndFaceAnswersAreStepsOfUndo,
+	"UndoOfTheSwitchOrAFaceAnswerMarksDue":  testUndoOfTheSwitchOrAFaceAnswerMarksDue,
 }
 
 // Two faces of one picture, and the first one as another detector would
@@ -249,5 +252,39 @@ func testTheSwitchAndFaceAnswersAreStepsOfUndo(t *testing.T, l Store) {
 	}
 	for _, st := range steps {
 		roundTrip(t, l, f.files, st.action, st.change)
+	}
+}
+
+// An undo or a redo of the switch, or of an answer for a face, leaves the
+// tag due as the change itself did, and names the table it wrote.
+func testUndoOfTheSwitchOrAFaceAnswerMarksDue(t *testing.T, l Store) {
+	files := libFiles(t, l, 2)
+	mira := person(t, l, "Mira Hoshi")
+	must(t, l.SetTagByFace(ctx, 0, mira, true))
+	face := c.TagFace{File: files[0], Tag: mira, Box: faceLeft, Answer: c.FaceYes}
+	changes := []struct {
+		what, table string
+		change      func(step c.StepID) error
+	}{
+		{"an answer", "tag_faces", func(s c.StepID) error { return l.SetTagFace(ctx, s, face) }},
+		{"an answer cleared", "tag_faces", func(s c.StepID) error { return l.ClearTagFace(ctx, s, files[0], mira, faceLeft) }},
+		{"the switch", "tags", func(s c.StepID) error { return l.SetTagByFace(ctx, s, mira, false) }},
+	}
+	for _, ch := range changes {
+		step := newStep(t, l, "face")
+		must(t, ch.change(step))
+		for _, turn := range []struct {
+			what string
+			do   func(context.Context, c.StepID) (c.UndoResult, error)
+		}{{"undone", l.UndoStep}, {"done again", l.RedoStep}} {
+			fitAll(t, l)
+			res, err := turn.do(ctx, step)
+			must(t, err)
+			if !slices.Contains(res.Tables, ch.table) {
+				t.Errorf("%s %s wrote %v; want %s among them", ch.what, turn.what, res.Tables, ch.table)
+			}
+			got, _ := dueTags(t, l)
+			sameTags(t, ch.what+" "+turn.what, got, []c.TagID{mira})
+		}
 	}
 }

@@ -112,7 +112,7 @@ export type FaceState = "models" | "finding" | "few" | "matching";
 export interface TagFaceScoring extends Omit<TagFaceScoringDTO, "state"> {
   state: FaceState;
 }
-/** How recognising by face stands: the face models, what the detector looked at, and each tag with the switch on. */
+/** How recognising by face stands: the face models, what the detector looked at, how many pictures it has still to look at (due) and the recogniser to read (toRead), and each tag with the switch on, by the numbers of its last fit. */
 export interface FaceScoring extends Omit<FaceScoringDTO, "tags"> {
   tags: readonly TagFaceScoring[];
 }
