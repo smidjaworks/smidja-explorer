@@ -58,7 +58,7 @@ func (s *TagService) checks(ctx context.Context) ([]merge.AliasCheck, error) {
 
 // aliasChecks are the aliases under suspicion (ADR 0049 §7): one list for
 // the merge, the census and the tag manager.
-func aliasChecks(ctx context.Context, lib c.Library, tags []c.Tag, aliases []c.Alias) ([]merge.AliasCheck, error) {
+func aliasChecks(ctx context.Context, lib vocabularyStores, tags []c.Tag, aliases []c.Alias) ([]merge.AliasCheck, error) {
 	in, err := aliasCheckInput(ctx, lib, tags, aliases)
 	if err != nil {
 		return nil, err
@@ -69,7 +69,7 @@ func aliasChecks(ctx context.Context, lib c.Library, tags []c.Tag, aliases []c.A
 // aliasCheckInput reads what the alias checks need beside the vocabulary:
 // the census's stated kinds of the aliases' texts, the site accounts and
 // authors the sources recorded, and the counts kept by "It is the same".
-func aliasCheckInput(ctx context.Context, lib c.Library, tags []c.Tag, aliases []c.Alias) (merge.AliasCheckInput, error) {
+func aliasCheckInput(ctx context.Context, lib vocabularyStores, tags []c.Tag, aliases []c.Alias) (merge.AliasCheckInput, error) {
 	in := merge.AliasCheckInput{Tags: tags, Aliases: aliases, Accounts: map[string]bool{}}
 	var err error
 	if in.Stated, err = lib.NameKinds(ctx, conv.Map(aliases, func(a c.Alias) string { return a.Text })); err != nil {

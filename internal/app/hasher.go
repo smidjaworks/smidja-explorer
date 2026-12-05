@@ -42,9 +42,16 @@ const preHashLimit = 1 << 30
 // changed since its listing. A later pass reads it again.
 var errUnread = errors.New("the file could not be read now")
 
+// hasherStores are the stores the hasher reads and writes: the files
+// without a hash, and where they are.
+type hasherStores interface {
+	c.FileStore
+	c.IdentityStore
+}
+
 // Hasher runs the hashing. The zero value is not usable; call NewHasher.
 type Hasher struct {
-	lib   c.Library
+	lib   hasherStores
 	files c.Files // the files are read through it (ADR 0050)
 	// probed says the worker's probe reads files, so the hasher leaves it
 	// the extensions it reads; nil says it does not.
@@ -63,7 +70,7 @@ type Hasher struct {
 	jobLoop
 }
 
-func NewHasher(lib c.Library, files c.Files) *Hasher {
+func NewHasher(lib hasherStores, files c.Files) *Hasher {
 	h := &Hasher{lib: lib, files: files, limit: preHashLimit}
 	h.jobLoop = newLoop(api.JobHash, h.loop)
 	return h

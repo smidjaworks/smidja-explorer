@@ -113,6 +113,7 @@ wails3 task db:status CLI_ARGS="-store thumbs"   the same for thumbs.db or vecto
 
 - **Keep functions short.** One thing per function. Linter limits: 60 lines, 40 statements, complexity 15; near them, split into named steps. The same for UI components and Zig.
 - **Be generic where it makes sense.** Code that would be repeated per type is written once with type parameters (`internal/app/convert.go`). No type parameter, interface or option for a case that does not exist yet.
+- **A background job takes the stores it uses, not the whole library.** Its field is the `contracts` store interface it calls (`c.PaletteStore`), or, for several, a small unexported interface beside it that embeds exactly those (`hasherStores`); the constructor takes the same, and the library fits each. A job that reads and writes most of the library stays on `c.Library` (`Describe`).
 - Go first: anything that can be Go is Go. The worker does only decoding and model inference. No Python or Rust in the product.
 - `internal/contracts` imports nothing from this module; every other package may import it.
 - OS-specific code lives only in `internal/platform`, behind `contracts.Platform` and `contracts.Files` (the same on every system). No other package checks the OS or uses a build tag for it.

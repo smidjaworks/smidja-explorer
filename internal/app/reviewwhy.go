@@ -72,7 +72,7 @@ func ruled(producer string) bool {
 // classifierRulesOf are the rules of the models the candidates' pieces
 // of a rule name (an embedding model, a face recogniser), by tag and
 // model.
-func classifierRulesOf(ctx context.Context, lib c.Library, cands []merge.Candidate) (map[ruleRef]c.ClassifierRule, error) {
+func classifierRulesOf(ctx context.Context, lib c.ClassifierStore, cands []merge.Candidate) (map[ruleRef]c.ClassifierRule, error) {
 	out := map[ruleRef]c.ClassifierRule{}
 	read := map[string]bool{}
 	for _, cand := range cands {

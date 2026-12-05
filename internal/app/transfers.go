@@ -66,7 +66,7 @@ func (k *Core) transferOut(ctx context.Context, s transfer.State) api.Transfer {
 	return t
 }
 
-func mayReplace(ctx context.Context, lib c.Library) bool {
+func mayReplace(ctx context.Context, lib c.SettingsStore) bool {
 	on, err := readSetting[bool](ctx, lib, keyAllowDelete)
 	return err == nil && on
 }

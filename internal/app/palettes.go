@@ -26,7 +26,7 @@ const palettePage = 500
 // Palettes makes the palettes. The zero value is not usable; call
 // NewPalettes.
 type Palettes struct {
-	lib    c.Library
+	lib    c.PaletteStore
 	thumbs c.ThumbStore
 	exts   []string // the extensions the worker draws, as FileExt gives them
 
@@ -34,7 +34,7 @@ type Palettes struct {
 	jobLoop
 }
 
-func NewPalettes(lib c.Library, thumbs c.ThumbStore) *Palettes {
+func NewPalettes(lib c.PaletteStore, thumbs c.ThumbStore) *Palettes {
 	p := &Palettes{lib: lib, thumbs: thumbs, exts: probedExts()}
 	p.jobLoop = newLoop(api.JobPalette, p.loop)
 	return p
