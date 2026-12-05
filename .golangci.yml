@@ -197,6 +197,7 @@ linters:
           files:
             - "**/internal/palette/**"
             - "**/internal/faces/**"
+            - "**/internal/facegroups/**"
             - "**/internal/lookalike/**"
             - "**/internal/sequences/**"
             - "**/internal/merge/**"
