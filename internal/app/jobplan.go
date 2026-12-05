@@ -56,8 +56,9 @@ var jobStarts = []jobStart{
 	{kind: jobTextFix},
 	{kind: api.JobSearch},
 	{kind: jobUpdateLook}, // the daily check, while the setting says so
-	// Started by the owner alone: nothing starts with the app.
-	{kind: jobOwnerRuns},
+	// Started by the owner alone: nothing starts with the app. An export
+	// or import on the core works until its stop, as before the runner.
+	{kind: jobOwnerRuns, inTurn: true},
 	{kind: api.JobCompare}, // the governor is read apart, for its reason
 	// Once the first screen is ready.
 	{kind: api.JobCleanup, shown: true},
