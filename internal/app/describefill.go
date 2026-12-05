@@ -24,6 +24,9 @@ func (d *Describe) fill(ctx context.Context, running []models.Role) error {
 			return err
 		}
 	}
+	if err := d.fillFaceExamples(ctx, running, cond); err != nil {
+		return err
+	}
 	if err := d.fillLeftovers(ctx, running); err != nil {
 		return err
 	}
@@ -122,10 +125,13 @@ func (d *Describe) decodable(ctx context.Context, ids []c.FileID) ([]c.FileID, e
 // matching are the files a role runs on: every one for a role without a
 // condition; otherwise those the condition matches.
 func (d *Describe) matching(ctx context.Context, role models.Role, cond string, files []c.FileID) ([]c.FileID, error) {
+	if role.Recogniser != nil {
+		return d.facesFound(ctx, files)
+	}
 	if role.When == nil || len(files) == 0 {
 		return files, nil
 	}
-	answers, err := d.lib.FilesMatching(ctx, files, role.Name, roleCondition(role.When, cond))
+	answers, err := d.matches(ctx, role, cond, files)
 	if err != nil {
 		return nil, err
 	}
@@ -218,8 +224,11 @@ func (d *Describe) setCursor(ctx context.Context, model string, id c.FileID) err
 // needs is the producer whose evidence a file must have before the role
 // reads it: the text model reads the descriptions.
 func needs(role models.Role) string {
-	if role.ReadsDescriptions() {
+	switch {
+	case role.ReadsDescriptions():
 		return c.ProducerCaptioner
+	case role.Recogniser != nil: // it reads the faces a detector found
+		return c.ProducerFaceDetector
 	}
 	return ""
 }

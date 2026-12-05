@@ -94,11 +94,13 @@ type Core struct {
 	Runner *JobRunner
 	// embedded is told the files an embedder wrote vectors for, and
 	// textsRead those the text model wrote description vectors for, by the
-	// scheduler (Describe); rolesChanged the registry when the models in
-	// their roles change. The core carries them, so a job follows them
-	// whether it is made before the scheduler and the roles or after.
+	// scheduler (Describe), and facesRead those whose faces were found or
+	// read; rolesChanged the registry when the models in their roles
+	// change. The core carries them, so a job follows them whether it is
+	// made before the scheduler and the roles or after.
 	embedded     hooks[[]c.FileID]
 	textsRead    hooks[[]c.FileID]
+	facesRead    hooks[[]c.FileID]
 	rolesChanged hooks[*models.Registry]
 	// Work is the files each process has in hand and has processed in
 	// this run (board 95).
@@ -146,6 +148,9 @@ type Core struct {
 	// Classifier fits the tags' rules and scores the vectors (ADR 0044);
 	// nil means none: set it with UseClassifier.
 	Classifier *Classifier
+	// FaceMatch is the match by face, run by the classifier (ADR 0065
+	// §7); nil without vectors.db or the classifier.
+	FaceMatch *FaceMatch
 	// CaptionMatch matches the tags against the pictures' descriptions
 	// (board 111); nil means none: set it with UseCaptionMatch.
 	CaptionMatch *CaptionMatch

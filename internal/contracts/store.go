@@ -351,8 +351,8 @@ type EvidenceDrop struct {
 // EvidenceStore holds raw evidence.
 type EvidenceStore interface {
 	// PutEvidence replaces rows with the same identity (see Evidence), and
-	// marks their files for the merge, except for an embedding's marker
-	// (EvidenceEmbedding), which changes no tag (ADR 0047 §10).
+	// marks their files for the merge, except for a marker row
+	// (EvidenceKind.Marker), which changes no tag (ADR 0047 §10).
 	PutEvidence(ctx context.Context, e []Evidence) error
 	EvidenceFor(ctx context.Context, file FileID) ([]Evidence, error)
 	// DeleteEvidence removes one model's evidence of a file, every view and

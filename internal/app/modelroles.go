@@ -160,8 +160,8 @@ func (m *ModelRoles) KeepModels(ctx context.Context) ([]string, error) {
 // MergeModels are the counted models with their trust (ADR 0047 §8): each
 // model in a role at its catalogue entry's trust, and for each embedder in
 // a role the classifier's rule kinds on it. A face recogniser is not an
-// embedder of pictures: the rules on its vectors are another producer's
-// (ADR 0065 §7).
+// embedder of pictures: the rules on its vectors are the match by face's,
+// counted at the recogniser's trust (ADR 0065 §7).
 func MergeModels(reg *models.Registry) []merge.ModelTrust {
 	var out []merge.ModelTrust
 	for _, info := range reg.CountedModels() {
@@ -170,6 +170,9 @@ func MergeModels(reg *models.Registry) []merge.ModelTrust {
 			continue // the classifier's rules are on an image embedder only
 		}
 		out = append(out, classify.Trusts(info.ID)...)
+	}
+	if role, ok := reg.FaceRecogniser(); ok {
+		out = append(out, classify.FaceTrusts(role.Info().ID, role.Info().Trust)...)
 	}
 	return out
 }
@@ -204,6 +207,7 @@ func (k *Core) wireDescribe(d *Describe) {
 	d.Emit = k.emit
 	d.embedded.add(k.embedded.call)
 	d.textsRead.add(k.textsRead.call)
+	d.facesRead.add(k.facesRead.call)
 	d.Described = func(files []c.FileID) { k.Described.Add(conv.Plain(files)...) }
 	k.Runner.Add(d)
 	d.Held = k.Runner.Hold(api.JobDescribe, false, d.Held) // the governor is read apart, for its reason
@@ -211,7 +215,7 @@ func (k *Core) wireDescribe(d *Describe) {
 	k.Jobs.Models = d.Lines
 	d.loadDescribeAll(context.Background())
 	d.Work = k.Work
-	k.Work.Roles = func() []models.Role { return d.roles().Roles() }
+	k.Work.Roles = d.filled
 	if x, ok := d.extractor(); ok {
 		x.standIns = k.standIns()
 		d.extract = x
@@ -285,6 +289,7 @@ func (k *Core) UseClassifier(cl *Classifier) {
 		})
 	}
 	k.rolesChanged.add(func(*models.Registry) { cl.Kick() })
+	k.useFaceMatch(cl)
 	k.embedded.add(cl.Enqueue)
 	cl.Conditioned = func(files []c.FileID) { // the scheduler as it is then
 		if k.Describe != nil {

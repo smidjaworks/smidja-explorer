@@ -128,6 +128,11 @@ type LookalikeAPI interface {
 	// FindSimilar is an exact scan of every vector of the model in use;
 	// the vectors are loaded on the first call after a rest.
 	FindSimilar(ctx context.Context, q SimilarQuery) (SimilarResult, error)
+	// FindSimilarFace is "Find pictures with this face" (ADR 0065): an
+	// exact scan of every face vector of the recogniser in use, read for
+	// the call. It stores nothing. no_face_models without the two face
+	// models, face_not_read for a face the recogniser has no vector of.
+	FindSimilarFace(ctx context.Context, q FaceQuery) (FaceMatches, error)
 	// SimilarReady says whether an image similarity model is in use and
 	// which of the files it has read; Find similar on the others is
 	// disabled with the reason (board 71).
