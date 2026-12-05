@@ -1,6 +1,6 @@
 # 0065: A person is recognised by face, on the tags the owner chooses
 
-Status: Proposed; the owner asked for it on 2026-12-05 and agreed the scope (photos only, no step that looks for people first). The models, the least size of a face and the thresholds are proposals, settled at the gate of section 9. Adds a second clue to how [0010](0010-typed-tags-and-character-identification.md) and [0044](0044-the-classifier-learns-rules-not-models.md) learn a person tag; uses the person kind of [0049](0049-tag-identity-aliases-and-relations.md).
+Status: Accepted; the owner asked for it on 2026-12-05, agreed the scope (photos only, no step that looks for people first) and boards 146 and 147. The models, the least size of a face and the thresholds are proposals, settled at the gate of section 9. Adds a second clue to how [0010](0010-typed-tags-and-character-identification.md) and [0044](0044-the-classifier-learns-rules-not-models.md) learn a person tag; uses the person kind of [0049](0049-tag-identity-aliases-and-relations.md).
 
 ## Context
 
@@ -74,7 +74,8 @@ A picture looked at carries the detector's marker in its evidence, with the coun
 
 A second classifier on the recogniser's vectors, with the fitting and the scoring of 0044 as they are:
 
-- **The examples.** A confirmed picture with one face gives that face. In a confirmed picture with several, the face nearest the faces already taken is the person's, if it is clearly nearer than the next; else the picture gives none. Until one-face pictures gave three faces, pictures with several wait.
+- **The owner's answer comes first.** In the viewer a face can be said to be a person, or not to be (section 8). A face said to be the tag's person is its example; one said not to be is a negative and never an example. The answer is kept in `library.db` by the face's box, not its number, so it holds when the detector changes: it is the found face that overlaps the box by half or more.
+- **The examples without an answer.** A confirmed picture with one face gives that face. In a confirmed picture with several, the face nearest the faces already taken is the person's, if it is clearly nearer than the next; else the picture gives none. Until one-face pictures gave three faces, pictures with several wait.
 - **The rule** from five faces: the centroid, then the linear rule from five rejections. A rejected picture gives its best-scoring face as a negative. The background is 2,000 other faces.
 - **A picture's score is its best face's**, as a file's is the best of its views.
 - **The evidence**: producer `face_match`, model the rule's kind and the recogniser's id, from 0.5. In the merge it is rank 4 with the taggers, capped at 0.8, at the trust of the recogniser's entry: a face says more about who is shown than the whole picture does, and less than what the post or the file's own metadata say.
@@ -83,11 +84,13 @@ The whole-picture rule of 0044 stays for the tag; the two are separate evidence 
 
 ### 8. What the owner sees
 
-Board 146 (Tags and review).
+Boards 146 and 147 (Tags and review).
 
 - **The tag's panel**: the switch, and under it one line of state: the models are missing (with the way to Settings › Models), how many of the confirmed pictures have a face that counts, how many more are wanted, or that it is matching.
 - **Settings › Models**: the section Faces with its two purposes.
-- **Review and Images for a tag**: the source reads as the image model's does, the face model named, "your examples"; Why shows the matched face cut out of the picture and its score. No boxes are drawn on the picture in the viewer.
+- **Review and Images for a tag**: the source reads as the image model's does, the face model named, "your examples"; Why shows the matched face cut out of the picture and its score.
+- **The viewer** (board 147): a photo looked at has a part Faces in the panel, a row for each face. The boxes are drawn on the picture on request: while the pointer is on the part, or with Show on the picture on. A face is yours (named by you), suggested or no one's. From a face: This is…, Not this person, and Find pictures with this face, which ranks the library by that one face and stores nothing. With no tag switched on there is no such part.
+- **The tag's panel** also shows the faces the tag is recognised by, each with the way to its picture and Not this person.
 - **The Queue**: a line for each of the two models; with no tag switched on they say what they wait for.
 
 ### 9. The gate
@@ -113,6 +116,7 @@ After the worker and the runners are built and before anything is stored: both r
 ## Consequences
 
 - The worker gains a method, an input kind and several outputs from one run; the protocol's version stays.
-- `vectors.db` gains a table and a view kind; `library.db` a column on `tags`. Both through new migrations.
+- `vectors.db` gains a table and a view kind; `library.db` a column on `tags` and a table of the owner's answers for faces. Both through new migrations.
+- The design system gains a component for a mark on a picture, FaceBox, and the viewer a layer over the picture.
 - A new producer, listed wherever producers are: the merge, Review's sources and Why, the census, the public JSON's golden files.
 - Two more models to download, and the detector's pass over every photo once a tag is switched on.
