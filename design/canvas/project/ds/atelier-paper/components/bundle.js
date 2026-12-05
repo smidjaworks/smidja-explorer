@@ -1160,7 +1160,7 @@
           onKeyDown: function (e) { onKeyDown(e, i); }, onClick: p.onPress ? function (e) { p.onPress(it.key, e); } : undefined,
           onContextMenu: p.onContextMenu ? function (e) { p.onContextMenu(it.key, e); } : undefined,
           onAuxClick: p.onMiddleClick ? function (e) { if (e.button === 1) p.onMiddleClick(it.key); } : undefined },
-          has(it.icon) ? h(Icon, { name: it.icon }) : null,
+          it.face ? h(FaceCutout, { size: 16, shape: 'round', src: it.face.src, place: it.face.place, tone: it.face.tone }) : has(it.icon) ? h(Icon, { name: it.icon }) : null,
           h('span', { className: 'ap-reorder__label' }, it.label),
           has(it.note) ? h('span', { className: 'ap-reorder__note' }, it.note) : null,
           has(it.count) ? h('span', { className: it.alert ? 'ap-badge ap-badge--alert' : 'ap-mono ap-reorder__count' }, it.count) : null),

@@ -3563,3 +3563,11 @@ textarea {
 .viewer__face > .ap-facebox {
   pointer-events: auto;
 }
+
+/* A person's name in a table, one of its faces before it (board 146, section 6). */
+.person-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}

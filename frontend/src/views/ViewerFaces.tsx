@@ -71,7 +71,7 @@ export interface FoundProps extends ViewerFacesProps {
   read: faces.FileFaces;
 }
 
-/** The switch, the rows, and the field while a face is being named. */
+/** The rows, the field while a face is being named, and the switch. */
 function Found({ id, row, read }: FoundProps): JSX.Element {
   const list = read.faces;
   const pointed = list.findIndex((f) => f.number === faces.pointed.value);
@@ -85,7 +85,6 @@ function Found({ id, row, read }: FoundProps): JSX.Element {
   };
   return (
     <>
-      <Switch label={t("faces.show")} checked={faces.boxesOn()} onChange={faces.setBoxes} />
       <RelationList
         items={list.map((f) => rowOf(f, row, read))}
         onOpen={open}
@@ -94,6 +93,7 @@ function Found({ id, row, read }: FoundProps): JSX.Element {
         onActive={(index) => (faces.pointed.value = index === null ? null : (list[index]?.number ?? null))}
       />
       <Naming id={id} read={read} />
+      <Switch label={t("faces.show")} checked={faces.boxesOn()} onChange={faces.setBoxes} />
     </>
   );
 }

@@ -9,6 +9,7 @@ import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { Tag, UsedFace } from "../api";
 import { formatNumber, t } from "../i18n";
+import * as pf from "../personfaces";
 import { openModels } from "../tabs";
 import * as tf from "../tagfaces";
 import * as tm from "../tagmanager";
@@ -44,7 +45,21 @@ export function ByFace({ tag }: ByFaceProps): JSX.Element | null {
           </Button>
         </div>
       ) : null}
+      {tag.byFace ? <WaitingInReview tag={tag} /> : null}
       {tag.byFace ? <FacesUsed tag={tag} /> : null}
+    </div>
+  );
+}
+
+/** The pictures that wait in Review for the tag, found by face: a button that opens Review on them; nothing while none waits. */
+function WaitingInReview({ tag }: ByFaceProps): JSX.Element | null {
+  const count = pf.waitingFor(tag.id);
+  if (count === 0) return null;
+  return (
+    <div class="tagman__row-actions">
+      <Button size="sm" icon="check" onClick={() => pf.openWaiting(tag.id)}>
+        {t("tags.face.waiting", { count })}
+      </Button>
     </div>
   );
 }
