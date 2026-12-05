@@ -22,7 +22,7 @@ const FileName = "vectors.db"
 // TextFileName is the file of the descriptions' vectors by the text model
 // (ADR 0027, 0059 §4): the same schema and store as vectors.db, apart from
 // it, made again from the descriptions in library.db. Its look-alike
-// tables stay empty.
+// tables and its faces' stay empty.
 const TextFileName = "textvectors.db"
 
 // MigrationsDir is where the migration files are, from the repository root.
@@ -146,7 +146,8 @@ func (s *Store) DeleteFileVectors(ctx context.Context, files []c.FileID) error {
 	}
 	ids := bun.List(conv.Plain(files))
 	return s.DB.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-		for _, model := range []any{(*vectorRow)(nil), (*neighbourRow)(nil), (*groupRow)(nil)} {
+		tables := []any{(*vectorRow)(nil), (*neighbourRow)(nil), (*groupRow)(nil), (*faceRow)(nil), (*faceSeenRow)(nil)}
+		for _, model := range tables {
 			if _, err := tx.NewDelete().Model(model).Where("file_id IN (?)", ids).Exec(ctx); err != nil {
 				return err
 			}

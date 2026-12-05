@@ -31,7 +31,7 @@ func TestConformance(t *testing.T) {
 }
 
 func TestSchema(t *testing.T) {
-	dbtest.Run(t, Schema, "vectors")
+	dbtest.Run(t, Schema, "vectors", "faces", "faces_seen")
 }
 
 func TestWhatWasStoredIsThereAfterReopening(t *testing.T) {
@@ -78,6 +78,30 @@ func TestADamagedVectorIsAnError(t *testing.T) {
 	err = s.EachVector(ctx, "m", func(c.FileID, c.ViewRef, []float32) error { return nil })
 	if err == nil {
 		t.Errorf("a vector of three bytes was read without an error")
+	}
+}
+
+// Stored points that are not five pairs of numbers are reported, not read
+// as a face.
+func TestDamagedPointsAreAnError(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), FileName))
+	must(t, s.PutFaces(ctx, "d", 1, c.FileFaces{Width: 8, Height: 8, Faces: []c.Face{{W: 0.5, H: 0.5, Score: 0.9}}}))
+	_, err := s.DB.NewUpdate().Model((*faceRow)(nil)).Set("points = ?", []byte{1, 2, 3}).Where("file_id = 1").Exec(ctx)
+	must(t, err)
+	if got, err := s.Faces(ctx, "d", []c.FileID{1}); err == nil {
+		t.Errorf("points of three bytes were read without an error: %+v", got)
+	}
+}
+
+// The text model's file has the same schema: its faces' tables are there
+// and stay empty.
+func TestTheTextVectorsFileHasTheFacesTablesEmpty(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), TextFileName))
+	if n, err := s.CountFaces(ctx, "d"); err != nil || n != (c.FaceCounts{}) {
+		t.Errorf("counts in a new %s: %+v, %v", TextFileName, n, err)
+	}
+	if got, err := s.Faces(ctx, "d", []c.FileID{1}); err != nil || len(got) != 0 {
+		t.Errorf("faces in a new %s: %+v, %v", TextFileName, got, err)
 	}
 }
 

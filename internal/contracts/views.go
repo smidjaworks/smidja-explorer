@@ -10,16 +10,22 @@ type ViewKind string
 const (
 	ViewImage ViewKind = "image"
 	ViewText  ViewKind = "text"
+	// ViewFace is one face of a picture (ADR 0065 §5): its vector is kept
+	// under the recogniser's ID, the view's Index the face's number in the
+	// picture, from 1, as VectorStore.PutFaces numbered the detector's
+	// list. A face is a part of the picture, so it is never Index 0.
+	ViewFace ViewKind = "face"
 )
 
 // ViewRef says which part of a file something is about.
 //
 // Index 0 means the file as a whole: the only view of an image, and the
 // aggregate of a video or document. Parts are numbered from 1 (frame, page or
-// chunk), so the aggregate and the first part never collide.
+// chunk, or a face of a picture for ViewFace), so the aggregate and the
+// first part never collide.
 type ViewRef struct {
 	Kind   ViewKind
-	Index  int   // 0 = whole file; 1.. = frame, page or chunk
+	Index  int   // 0 = whole file; 1.. = frame, page, chunk or face
 	TimeMs int64 // position of a video frame; 0 otherwise
 }
 
