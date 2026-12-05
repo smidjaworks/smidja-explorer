@@ -35,6 +35,7 @@ type Memory struct {
 	groups     map[string]map[c.FileID]c.FileID         // file to its group's medoid
 	made       map[string]map[c.FileID]c.LookalikeGroup // a group's medoid to its Alike and Tau
 	tags       map[string]map[c.TagID]c.TagVector       // the tags' vectors, rounded
+	faces      map[string]map[c.FileID]c.FileFaces      // a detector's faces; a file looked at has an entry
 }
 
 var _ c.VectorStore = (*Memory)(nil)
@@ -47,6 +48,7 @@ func NewMemory() *Memory {
 		groups:     map[string]map[c.FileID]c.FileID{},
 		made:       map[string]map[c.FileID]c.LookalikeGroup{},
 		tags:       map[string]map[c.TagID]c.TagVector{},
+		faces:      map[string]map[c.FileID]c.FileFaces{},
 	}
 }
 
@@ -136,6 +138,11 @@ func (s *Memory) Models(context.Context) ([]string, error) {
 			seen[model] = true
 		}
 	}
+	for model, files := range s.faces {
+		if len(files) > 0 {
+			seen[model] = true
+		}
+	}
 	return slices.Sorted(maps.Keys(seen)), nil
 }
 
@@ -144,11 +151,17 @@ func (s *Memory) FilesOf(_ context.Context, model string, after c.FileID, limit 
 	for k := range s.ofModel(model) {
 		seen[k.file] = true
 	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	for f := range s.faces[model] {
+		seen[f] = true
+	}
 	return conv.PageOf(seen, after, limit), nil
 }
 
 func (s *Memory) DeleteModelData(_ context.Context, model string) error {
 	s.deleteWhere(func(k key) bool { return k.model == model })
+	s.dropDetector(model)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	delete(s.cells, model)
@@ -174,6 +187,11 @@ func (s *Memory) DeleteFileVectors(_ context.Context, files []c.FileID) error {
 			delete(places, f)
 		}
 	}
+	for _, looked := range s.faces {
+		for f := range gone {
+			delete(looked, f)
+		}
+	}
 	return nil
 }
 
@@ -187,7 +205,8 @@ func (s *Memory) deleteWhere(match func(key) bool) {
 	}
 }
 
-// FileIDs lists the files with a vector, a neighbour list or a group place.
+// FileIDs lists the files with a vector, a neighbour list, a group place or
+// a detector's look.
 func (s *Memory) FileIDs(_ context.Context, after c.FileID, limit int) ([]c.FileID, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -205,6 +224,11 @@ func (s *Memory) FileIDs(_ context.Context, after c.FileID, limit int) ([]c.File
 			seen[f] = true
 		}
 	}
+	for _, looked := range s.faces {
+		for f := range looked {
+			seen[f] = true
+		}
+	}
 	return conv.PageOf(seen, after, limit), nil
 }
 
@@ -216,16 +240,25 @@ func (s *Memory) Space(context.Context) (c.StoreSpace, error) {
 	for _, e := range s.m {
 		n += int64(len(e.vec) * BytesPerDim)
 	}
+	for model := range s.faces {
+		n += s.faceBytes(model)
+	}
 	return c.StoreSpace{Bytes: n}, nil
 }
 
-// ModelBytes sums each model's vectors at the size they are stored.
+// ModelBytes sums each model's vectors and faces at the size they are
+// stored.
 func (s *Memory) ModelBytes(context.Context) (map[string]int64, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	out := map[string]int64{}
 	for k, e := range s.m {
 		out[k.model] += int64(len(e.vec) * BytesPerDim)
+	}
+	for model := range s.faces {
+		if n := s.faceBytes(model); n > 0 {
+			out[model] += n
+		}
 	}
 	return out, nil
 }
