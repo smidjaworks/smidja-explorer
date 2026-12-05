@@ -23,11 +23,13 @@ var ErrNoMatrix = errors.New("faces: the points give no matrix")
 // Align is the matrix that sets a face straight: the turn, the one scale
 // and the shift (no mirroring, no shear) that bring the face's five
 // points nearest the template's, by least squares. The face's points are
-// fractions of the picture, width by height pixels.
+// fractions of the picture, width by height pixels, measured from its
+// corner; the matrix, as the worker's warp and the template, counts from
+// the centre of the top left pixel, half a pixel less.
 func Align(face c.Face, width, height int, to Template) (Matrix, error) {
 	var src [c.FacePoints][2]float64
 	for i, p := range face.Points {
-		src[i] = [2]float64{p.X * float64(width), p.Y * float64(height)}
+		src[i] = [2]float64{p.X*float64(width) - 0.5, p.Y*float64(height) - 0.5}
 	}
 	sm, dm := mean(src), mean(to)
 	var dot, cross, spread float64

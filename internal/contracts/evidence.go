@@ -24,6 +24,11 @@ const (
 	// ProducerCaptionMatch is the tags matched against a file's description
 	// (ADR 0036, board 111): by the text model's vectors and by their words.
 	ProducerCaptionMatch = "caption_match"
+	// The face models' markers (ADR 0065 §5): a picture a detector looked
+	// at, with the count of its faces, and one whose faces a recogniser
+	// read.
+	ProducerFaceDetector   = "face_detector"
+	ProducerFaceRecogniser = "face_recogniser"
 )
 
 // The models of ProducerCaptionMatch's evidence (board 111): a file's
@@ -47,13 +52,14 @@ const (
 // owner's, sidecar files, the name, the recorded origin, a source post.
 var ContentProducers = []string{
 	ProducerMetadata, ProducerEmbedder, ProducerTagger, ProducerCaptioner, ProducerClassifier, ProducerMatcher,
-	ProducerCaptionMatch,
+	ProducerCaptionMatch, ProducerFaceDetector, ProducerFaceRecogniser,
 }
 
 // DescribedProducers are the content producers that are models looking
 // at the image: what DropDescribedByExtension deletes.
 var DescribedProducers = []string{
 	ProducerEmbedder, ProducerTagger, ProducerCaptioner, ProducerClassifier, ProducerMatcher, ProducerCaptionMatch,
+	ProducerFaceDetector, ProducerFaceRecogniser,
 }
 
 // Locality says whether a producer keeps content on this machine.

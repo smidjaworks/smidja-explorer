@@ -1,0 +1,197 @@
+package models
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strconv"
+
+	c "reflib/internal/contracts"
+	"reflib/internal/faces"
+	"reflib/internal/vectors"
+)
+
+// The face models the worker runs (ADR 0065 §2): a detector, whose
+// outputs Go reads into faces, and a recogniser, which embeds a face the
+// worker warps by a matrix Go gives it. One type each for every such
+// model; what is particular to one is its entry's FaceSpec.
+
+// FaceSpec is the part of a catalogue entry a face model has. A detector
+// has the layout its outputs are read by; a recogniser the template its
+// faces are set straight to.
+type FaceSpec struct {
+	// A detector: one grid of outputs per stride, each named by its
+	// prefix and the stride (cls_8); Least the score below which a cell
+	// is no face, Overlap the shared area from which two boxes are one.
+	Strides []int   `json:"strides,omitempty"`
+	Cls     string  `json:"cls,omitempty"`
+	Obj     string  `json:"obj,omitempty"`
+	Box     string  `json:"box,omitempty"`
+	Points  string  `json:"points,omitempty"`
+	Least   float64 `json:"least,omitempty"`
+	Overlap float64 `json:"overlap,omitempty"`
+	// A recogniser: where it wants the five points, in the pixels of its
+	// input.
+	Template [][2]float64 `json:"template,omitempty"`
+}
+
+// mostFaces is how many faces of one picture a detector's answer keeps.
+const mostFaces = 64
+
+// detects says whether the spec is a detector's, whole.
+func (s FaceSpec) detects() bool {
+	return len(s.Strides) > 0 && s.Cls != "" && s.Obj != "" && s.Box != "" && s.Points != "" &&
+		s.Least > 0 && s.Least < 1 && s.Overlap > 0 && s.Overlap < 1
+}
+
+// recognises says whether the spec is a recogniser's, whole.
+func (s FaceSpec) recognises() bool { return len(s.Template) == c.FacePoints }
+
+// outputs are the names of the outputs a detector's layout reads, for
+// load_model: nothing else is sent back.
+func (s FaceSpec) outputs() []string {
+	var names []string
+	for _, prefix := range []string{s.Cls, s.Obj, s.Box, s.Points} {
+		for _, stride := range s.Strides {
+			names = append(names, prefix+strconv.Itoa(stride))
+		}
+	}
+	return names
+}
+
+// layout is the spec as internal/faces reads by it, for an input of size.
+func (s FaceSpec) layout(size int) faces.Layout {
+	return faces.Layout{Size: size, Strides: s.Strides, Cls: s.Cls, Obj: s.Obj, Box: s.Box, Points: s.Points}
+}
+
+// template is the spec's five points.
+func (s FaceSpec) template() faces.Template {
+	var t faces.Template
+	copy(t[:], s.Template)
+	return t
+}
+
+// WorkerFaceDetector is a face detector the worker runs: YuNet, and any
+// other whose outputs are grids per stride.
+type WorkerFaceDetector struct {
+	entry Entry
+	w     Worker
+}
+
+var _ c.FaceDetector = (*WorkerFaceDetector)(nil)
+
+// NewWorkerFaceDetector is the detector of an entry, answered by w.
+func NewWorkerFaceDetector(e Entry, w Worker) *WorkerFaceDetector {
+	return &WorkerFaceDetector{entry: e, w: w}
+}
+
+func (d *WorkerFaceDetector) Info() c.ModelInfo { return d.entry.Info }
+
+// found is one picture's answer before it is a result.
+type found struct {
+	width, height int
+	faces         []c.Face
+}
+
+// Detect answers a batch with one detect request per input, all at once.
+func (d *WorkerFaceDetector) Detect(ctx context.Context, in []c.Input) ([]c.FacesResult, error) {
+	got, errs, err := runBatch(ctx, d.w, d.entry.Load, in, d.one)
+	if err != nil {
+		return nil, err
+	}
+	return results(in, got, errs, func(in c.Input, f found, err error) c.FacesResult {
+		return c.FacesResult{File: in.File, Ref: in.View.Ref, Width: f.width, Height: f.height, Faces: f.faces, Err: err}
+	}), nil
+}
+
+func (d *WorkerFaceDetector) one(ctx context.Context, in c.Input) (found, error) {
+	if in.View.Ref.Kind != c.ViewImage || !d.entry.Info.Reads(c.ViewImage) {
+		return found{}, inputError(in, "%s reads images only", d.entry.Info.ID)
+	}
+	r, err := d.w.Detect(ctx, c.DetectParams{
+		Model: d.entry.Load.Model, Input: c.InputParams{Kind: c.InputImage, Path: in.View.ImagePath}, Encoding: c.EncodingF16,
+	})
+	if err != nil {
+		return found{}, err
+	}
+	list, err := d.read(r)
+	if err != nil {
+		return found{}, answerError("detect: %v", err)
+	}
+	return found{width: r.Width, height: r.Height, faces: list}, nil
+}
+
+// read turns the worker's reply into the picture's faces, best first.
+func (d *WorkerFaceDetector) read(r c.DetectReply) ([]c.Face, error) {
+	if r.Width <= 0 || r.Height <= 0 {
+		return nil, fmt.Errorf("a picture of %d by %d", r.Width, r.Height)
+	}
+	outs := make([]faces.Output, len(r.Outputs))
+	for i, o := range r.Outputs {
+		data, err := vectors.Decode(o.Data)
+		if err != nil {
+			return nil, err
+		}
+		outs[i] = faces.Output{Name: o.Name, Data: data}
+	}
+	spec, size := d.entry.Faces, d.entry.Load.Preprocess[c.InputImage].Size
+	boxes, err := faces.Decode(outs, spec.layout(size), spec.Least)
+	if err != nil {
+		return nil, err
+	}
+	var list []c.Face
+	for _, b := range faces.Keep(boxes, spec.Overlap, mostFaces) {
+		if f, ok := faces.Place(b, size, r.Width, r.Height); ok {
+			list = append(list, f)
+		}
+	}
+	return list, nil
+}
+
+// WorkerFaceRecogniser is a face recogniser the worker runs: SFace,
+// AuraFace, and any other that reads a face set straight to five points.
+type WorkerFaceRecogniser struct {
+	entry Entry
+	w     Worker
+}
+
+var _ c.FaceRecogniser = (*WorkerFaceRecogniser)(nil)
+
+// NewWorkerFaceRecogniser is the recogniser of an entry, answered by w.
+func NewWorkerFaceRecogniser(e Entry, w Worker) *WorkerFaceRecogniser {
+	return &WorkerFaceRecogniser{entry: e, w: w}
+}
+
+func (r *WorkerFaceRecogniser) Info() c.ModelInfo { return r.entry.Info }
+
+// Embed answers a batch with one embed request per face, all at once.
+func (r *WorkerFaceRecogniser) Embed(ctx context.Context, in []c.FaceInput) ([]c.EmbedResult, error) {
+	vecs, errs, err := runBatch(ctx, r.w, r.entry.Load, in, r.one)
+	if err != nil {
+		return nil, err
+	}
+	return results(in, vecs, errs, func(in c.FaceInput, vec []float32, err error) c.EmbedResult {
+		return c.EmbedResult{File: in.File, Ref: in.Ref, Vector: vec, Err: err}
+	}), nil
+}
+
+func (r *WorkerFaceRecogniser) one(ctx context.Context, in c.FaceInput) ([]float32, error) {
+	m, err := faces.Align(in.Face, in.Width, in.Height, r.entry.Faces.template())
+	if errors.Is(err, faces.ErrNoMatrix) {
+		return nil, &c.WorkerError{Code: c.ErrUnsupported, Message: "a face whose points cannot be set straight"}
+	}
+	reply, err := r.w.Embed(ctx, c.EmbedParams{
+		Model: r.entry.Load.Model, Input: c.InputParams{Kind: c.InputWarp, Path: in.ImagePath, Matrix: m[:]}, Encoding: c.EncodingF16,
+	})
+	if err != nil {
+		return nil, err
+	}
+	vec, err := vectors.Decode(reply.VectorF16)
+	if err != nil {
+		return nil, answerError("embed: %v", err)
+	}
+	if len(vec) != r.entry.Info.Dim {
+		return nil, vectorError(len(vec), r.entry.Info.Dim)
+	}
+	return vec, nil
+}

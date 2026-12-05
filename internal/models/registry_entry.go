@@ -51,6 +51,10 @@ func producerOf(role c.ModelRole) string {
 		return c.ProducerEmbedder
 	case strings.HasPrefix(string(role), "captioner:"):
 		return c.ProducerCaptioner
+	case role == c.RoleDetectorFace:
+		return c.ProducerFaceDetector
+	case role == c.RoleRecogniserFace:
+		return c.ProducerFaceRecogniser
 	}
 	return ""
 }

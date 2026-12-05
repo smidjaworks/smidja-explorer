@@ -56,6 +56,15 @@ func (h *WorkerHost) Tag(ctx context.Context, p c.TagParams) (c.TagReply, error)
 	return super.Tag(ctx, p)
 }
 
+// Detect asks the worker for one picture's faces, as a detector's outputs.
+func (h *WorkerHost) Detect(ctx context.Context, p c.DetectParams) (c.DetectReply, error) {
+	super := h.supervisor()
+	if super == nil {
+		return c.DetectReply{}, worker.ErrStopped
+	}
+	return super.Detect(ctx, p)
+}
+
 // freeCardWithin is how long freeing the card waits for the batch in
 // flight to end.
 const freeCardWithin = time.Minute
