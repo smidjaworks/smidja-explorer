@@ -30,6 +30,8 @@ var foundFrom = map[string][]string{
 	api.FromTagger:   {c.ProducerTagger},
 	// the pictures' descriptions matched against the tags (board 111)
 	api.FromCaptionMatch: {c.ProducerCaptionMatch},
+	// a person's face (ADR 0065 §7)
+	api.FromFace: {c.ProducerFaceMatch},
 }
 
 // modelFrom are the producers the codes of one model's "found from" start

@@ -29,6 +29,10 @@ const (
 	// read.
 	ProducerFaceDetector   = "face_detector"
 	ProducerFaceRecogniser = "face_recogniser"
+	// ProducerFaceMatch is the tags a picture's faces name (ADR 0065 §7):
+	// the rules fitted on a recogniser's vectors of the example faces. Its
+	// rows are tag_scores with the box of the face behind each score.
+	ProducerFaceMatch = "face_match"
 )
 
 // The models of ProducerCaptionMatch's evidence (board 111): a file's
@@ -52,14 +56,14 @@ const (
 // owner's, sidecar files, the name, the recorded origin, a source post.
 var ContentProducers = []string{
 	ProducerMetadata, ProducerEmbedder, ProducerTagger, ProducerCaptioner, ProducerClassifier, ProducerMatcher,
-	ProducerCaptionMatch, ProducerFaceDetector, ProducerFaceRecogniser,
+	ProducerCaptionMatch, ProducerFaceDetector, ProducerFaceRecogniser, ProducerFaceMatch,
 }
 
 // DescribedProducers are the content producers that are models looking
 // at the image: what DropDescribedByExtension deletes.
 var DescribedProducers = []string{
 	ProducerEmbedder, ProducerTagger, ProducerCaptioner, ProducerClassifier, ProducerMatcher, ProducerCaptionMatch,
-	ProducerFaceDetector, ProducerFaceRecogniser,
+	ProducerFaceDetector, ProducerFaceRecogniser, ProducerFaceMatch,
 }
 
 // Locality says whether a producer keeps content on this machine.
@@ -134,11 +138,14 @@ type LabelScores struct {
 // ID and Scores[i] its probability in thousandths, by tag ID. The
 // matcher's has the same form: 1000 for a tag that applies, 0 for one
 // that does not, and Descs[i] the DescriptionHash of the description the
-// tag was checked against.
+// tag was checked against. The match by face's has Boxes[i], the box of
+// the face that gave the score: its corner, width and height as fractions
+// of the picture (ADR 0065 §7).
 type TagScores struct {
-	Tags   []TagID  `json:"t"`
-	Scores []uint16 `json:"s"`
-	Descs  []uint32 `json:"d,omitempty"`
+	Tags   []TagID      `json:"t"`
+	Scores []uint16     `json:"s"`
+	Descs  []uint32     `json:"d,omitempty"`
+	Boxes  [][4]float64 `json:"b,omitempty"`
 }
 
 // Caption is free text about a view, optionally with structured fields the

@@ -6,6 +6,7 @@
 import { render, screen } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fileRow } from "../test/fakeApi";
+import { noFaceScoring } from "../test/fakeModels";
 import * as scoring from "../tagscoring";
 import { FilesBar } from "./SelectionActions";
 
@@ -38,7 +39,7 @@ describe("the selection bar", () => {
 
   it("offers Suggest tags while an image similarity model is in use", () => {
     expect(barOver([101])).not.toContain("Suggest tags");
-    scoring.state.value = { embedder: "siglip", minExamples: 3, tags: [] };
+    scoring.state.value = { embedder: "siglip", minExamples: 3, tags: [], faces: noFaceScoring() };
     expect(barOver([101])).toContain("Suggest tags");
   });
 

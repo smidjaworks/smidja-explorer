@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Tag } from "./api";
 import { freshApi } from "./test/app";
 import { fileRow } from "./test/fakeApi";
-import { matchesOf } from "./test/fakeModels";
+import { matchesOf, noFaceScoring } from "./test/fakeModels";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
@@ -114,6 +114,7 @@ describe("how a tag is scored", () => {
         { tag: 1, rule: "linear", positives: 412, negatives: 19, fittedMs: 1, suggestsAt: 0.67, due: false },
         { tag: 2, rule: "phrase", positives: 3, negatives: 0, fittedMs: 1, suggestsAt: 0, due: false },
       ],
+      faces: noFaceScoring(),
     };
     const scoring = await import("./tagscoring");
     await scoring.load();

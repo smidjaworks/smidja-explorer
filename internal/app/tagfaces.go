@@ -25,9 +25,13 @@ func (s *TagService) SetByFace(tag int64, on bool) error {
 	if t.ByFace == on {
 		return nil
 	}
-	return s.core.inStep(ctx, s.core.tagStep(ctx, "tag.by_face", 0, tagArg{api.ValueTag, t.ID}), func(step c.StepID) error {
+	err = s.core.inStep(ctx, s.core.tagStep(ctx, "tag.by_face", 0, tagArg{api.ValueTag, t.ID}), func(step c.StepID) error {
 		return faceError(s.core.Lib.SetTagByFace(ctx, step, t.ID, on), t)
 	})
+	if err == nil {
+		s.core.faceChanged(ctx, t.ID)
+	}
+	return err
 }
 
 // knownTag is the tag of the ID, or that it is not known.
@@ -79,8 +83,12 @@ func (s *TagService) SetFace(file, tag int64, box api.FaceBox, answer string) er
 		}
 		return faceError(s.core.Lib.SetTagFace(ctx, step, face), t)
 	})
-	if err != nil || !yes {
+	if err != nil {
 		return err
+	}
+	s.core.faceChanged(ctx, t.ID)
+	if !yes {
+		return nil
 	}
 	s.core.TagsChanged.Add(file)
 	s.core.mergeDue()
@@ -110,9 +118,13 @@ func (s *TagService) ClearFace(file, tag int64, box api.FaceBox) error {
 	if err != nil {
 		return err
 	}
-	return s.core.inStep(ctx, s.core.tagStep(ctx, "face.clear", 1, tagArg{api.ValueTag, t.ID}), func(step c.StepID) error {
+	err = s.core.inStep(ctx, s.core.tagStep(ctx, "face.clear", 1, tagArg{api.ValueTag, t.ID}), func(step c.StepID) error {
 		return faceError(s.core.Lib.ClearTagFace(ctx, step, c.FileID(file), t.ID, c.FaceBox(box)), t)
 	})
+	if err == nil {
+		s.core.faceChanged(ctx, t.ID)
+	}
+	return err
 }
 
 // FacesOf lists the owner's answers for the faces of a file.
