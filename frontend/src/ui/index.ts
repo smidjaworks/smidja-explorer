@@ -46,7 +46,17 @@ export { MenuButton, type MenuButtonProps } from "./MenuButton";
 export { Palette, type PaletteColour, type PaletteProps } from "./Palette";
 export { PaletteStrip, type PaletteStripProps, type StripColour } from "./PaletteStrip";
 export { Picker, pickerClass, type PickerLook, type PickerProps } from "./Picker";
-export { middleOf, sideOfMiddle, placeInside, pointOf, under, type Box, type Point, type Size } from "./place";
+export {
+  centreOf,
+  middleOf,
+  sideOfMiddle,
+  placeInside,
+  pointOf,
+  under,
+  type Box,
+  type Point,
+  type Size,
+} from "./place";
 export { Popover, type PopoverProps } from "./Popover";
 export { Progress, type ProgressProps } from "./Progress";
 export { PropertyList, type PropertyItem, type PropertyListProps } from "./PropertyList";

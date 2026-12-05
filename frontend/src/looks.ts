@@ -1,18 +1,21 @@
 // The look-only viewer over a screen's own list (design board 57): a
 // double-click on a picture, or Enter on the one under the cursor, opens
-// it over Review, Duplicates, Look-alikes, Find similar, Batches or an
-// import's result, without moving to a folder. Each opener gives the
+// it over Review, Duplicates, Look-alikes, Find similar, Batches, an
+// import's result, Images for a tag or Descriptions, without moving to a
+// folder: Back and Escape return to that screen, never to a folder's tab. Each opener gives the
 // screen's files in its order, the rows it has, and what happens when the
 // viewer closes: the file ended on is chosen there. Only views call these.
 
 import * as api from "./api";
 import * as bl from "./batchlist";
+import * as dv from "./descriptionsview";
 import * as dupes from "./duplicates";
 import * as lk from "./lookalikes";
 import * as review from "./review";
 import * as sel from "./selection";
 import * as similar from "./similar";
 import * as s from "./state";
+import * as tm from "./tagmatch";
 import * as v from "./viewer";
 
 /** Review (board 4): the group's files in the group's order as they were when it opened; the cursor follows the file shown, and Space ticks it where the group ticks files. */
@@ -114,4 +117,39 @@ export async function lookInBatch(batch: api.Batch, id: number, name: string): P
 /** An import's result (board 54): the files of the folder it made, by name; the dialog comes back with the file ended on chosen. */
 export function lookInImport(files: readonly number[], id: number, name: string, closed: (id: number) => void): void {
   v.openOver({ ids: () => files, mode: "look", from: "import", name, closed }, id);
+}
+
+/** Images for a tag (board 27): the images found, most alike first, under the tag's name; the cursor is on the file ended on, its ticks as they were. */
+export function lookInTagMatch(id: number, name: string): void {
+  const ids = (): number[] => (tm.found.value?.files ?? []).map((f) => f.id);
+  v.openOver(
+    {
+      ids,
+      mode: "look",
+      from: "tagmatch",
+      name,
+      rows: tm.found.value?.files ?? [],
+      closed: (file) => tm.moveTo(ids().indexOf(file)),
+    },
+    id,
+  );
+}
+
+/** How many rows on each side of the one shown the Descriptions list reads ahead, as the viewer's strip shows. */
+const AHEAD = v.STRIP_SIDE;
+
+/** Descriptions (board 96): the rows read, in the list's order, more of them read as the viewer nears their end; the row ended on is the chosen one, the picks kept when it already was. */
+export function lookInDescriptions(id: number): void {
+  const shown = (file: number): void => {
+    const place = dv.placeOf(file);
+    if (place >= 0) dv.want(Math.max(0, place - AHEAD), Math.min(dv.total.value ?? 0, place + AHEAD + 1));
+  };
+  const closed = (file: number): void => {
+    const place = dv.placeOf(file);
+    if (place >= 0 && place !== dv.cursor.value) dv.choose(place);
+  };
+  v.openOver(
+    { ids: dv.fileOrder, mode: "look", from: "descriptions", rows: [...dv.pictures.value.values()], shown, closed },
+    id,
+  );
 }
