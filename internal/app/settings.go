@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"encoding/json"
 	"log"
 	"slices"
 	"sync"
@@ -42,57 +41,6 @@ func themeOf(v string) string {
 		return v
 	}
 	return themes[0]
-}
-
-// readSetting returns one stored setting. A key never written, or a value
-// that does not parse, gives the zero value: for a switch, off.
-func readSetting[T any](ctx context.Context, store c.SettingsStore, key string) (T, error) {
-	var zero T
-	return readSettingOr(ctx, store, key, zero)
-}
-
-// readSettingOr returns one stored setting, or fallback for a key never
-// written or a value that does not parse.
-func readSettingOr[T any](ctx context.Context, store c.SettingsStore, key string, fallback T) (T, error) {
-	text, ok, err := store.Setting(ctx, key)
-	if err != nil || !ok {
-		return fallback, err
-	}
-	return parsedOr(text, fallback), nil
-}
-
-// parsedOr reads a stored value; text that is not one gives fallback.
-func parsedOr[T any](text string, fallback T) T {
-	var v T
-	if json.Unmarshal([]byte(text), &v) != nil {
-		return fallback
-	}
-	return v
-}
-
-// readOffered returns a stored setting the settings offer, and fallback for
-// one never stored or no longer offered.
-func readOffered[T any](ctx context.Context, store c.SettingsStore, key string, offered func(T) bool, fallback T) (T, error) {
-	v, err := readSetting[T](ctx, store, key)
-	if err != nil || !offered(v) {
-		return fallback, err
-	}
-	return v, nil
-}
-
-func writeSetting[T any](ctx context.Context, store c.SettingsStore, key string, v T) error {
-	text, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	return store.PutSetting(ctx, key, string(text))
-}
-
-// storedVersionIs says whether the setting at key holds version: what a
-// job stores to know whether its work was done with this version.
-func storedVersionIs(ctx context.Context, store c.SettingsStore, key, version string) (bool, error) {
-	stored, err := readSetting[string](ctx, store, key)
-	return err == nil && stored == version, err
 }
 
 // put stores one setting the owner changed; a failed write is the error
@@ -212,16 +160,6 @@ func (k *Core) foldsOut(ctx context.Context, s *api.Settings) error {
 		func() error { return k.tagDisplayOut(ctx, s) },
 		func() (err error) { s.ItemOrders, err = storedItemOrders(ctx, k); return err },
 	)
-}
-
-// storedNames is a stored list of the UI's names, such as the sidebar's
-// folded headings; none when nothing is stored.
-func storedNames(ctx context.Context, store c.SettingsStore, key string) ([]string, error) {
-	names, err := readSettingOr(ctx, store, key, []string{})
-	if names == nil {
-		names = []string{}
-	}
-	return names, err
 }
 
 // namesOf is a list of names as it is stored: never nil, each name once,

@@ -1,9 +1,14 @@
 package app
 
 import (
+	"context"
+
 	"reflib/internal/api"
 	"reflib/internal/app/apierr"
 	"reflib/internal/app/event"
+	"reflib/internal/app/setting"
+
+	c "reflib/internal/contracts"
 )
 
 // The names of the shared leaves as this package has always called them
@@ -62,4 +67,28 @@ var (
 	NewGate = event.NewGate
 	// NewIDHub sends the event name through emit; nil emit gives nil.
 	NewIDHub = event.NewIDHub
+)
+
+// Of setting: the typed read and write of a stored setting. The generic
+// ones are functions, since a generic function has no value to assign.
+
+func readSetting[T any](ctx context.Context, store c.SettingsStore, key string) (T, error) {
+	return setting.Read[T](ctx, store, key)
+}
+
+func readSettingOr[T any](ctx context.Context, store c.SettingsStore, key string, fallback T) (T, error) {
+	return setting.ReadOr(ctx, store, key, fallback)
+}
+
+func readOffered[T any](ctx context.Context, store c.SettingsStore, key string, offered func(T) bool, fallback T) (T, error) {
+	return setting.ReadOffered(ctx, store, key, offered, fallback)
+}
+
+func writeSetting[T any](ctx context.Context, store c.SettingsStore, key string, v T) error {
+	return setting.Write(ctx, store, key, v)
+}
+
+var (
+	storedVersionIs = setting.VersionIs
+	storedNames     = setting.Names
 )
