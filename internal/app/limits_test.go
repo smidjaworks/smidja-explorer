@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 )
 
 // The governor's limits (ADR 0021): defaults, bounds, storing, reset, and
@@ -51,7 +51,7 @@ func TestALimitOutOfItsBoundsIsRefusedAndNothingStored(t *testing.T) {
 
 func TestTheLimitsAreStoredLoadedAndReset(t *testing.T) {
 	core, _, _ := newCore(t)
-	core.Governor = NewGovernor(platform.NewFake(), nil, nil)
+	core.Governor = NewGovernor(platformtest.NewFake(), nil, nil)
 	s := NewSettingsService(core)
 	l := api.BackgroundLimits{
 		QuietSeconds: 30, GPUHoldPct: 40, GPUHoldEncPct: 20, GPUQuietPct: 3,
@@ -61,7 +61,7 @@ func TestTheLimitsAreStoredLoadedAndReset(t *testing.T) {
 	if got := core.Governor.limitsNow(); got != limits(l) {
 		t.Errorf("the governor follows %+v, want %+v", got, l)
 	}
-	core.Governor = NewGovernor(platform.NewFake(), nil, nil) // as at the next start
+	core.Governor = NewGovernor(platformtest.NewFake(), nil, nil) // as at the next start
 	must(t, core.LoadPauses(tctx))
 	if got := core.Governor.limitsNow(); got != limits(l) {
 		t.Errorf("loaded %+v, want %+v", got, l)

@@ -19,7 +19,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/index"
 	"reflib/internal/library/memlib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 	"reflib/internal/standin"
 	"reflib/internal/thumbs"
 
@@ -86,7 +86,7 @@ func standInCore(t *testing.T) (*Core, *fakeMaker, []api.FileRow, []byte) {
 			t.Fatal(err)
 		}
 	}
-	plat := platform.NewFake()
+	plat := platformtest.NewFake()
 	core := NewCore(memlib.New(), plat, plat)
 	core.DataDir = t.TempDir()
 	maker := &fakeMaker{}
@@ -325,7 +325,7 @@ func TestTheSweepReadsAnAdaptersFilesAgainOnce(t *testing.T) {
 	must(t, lib.Fail(tctx, jobs[0].ID, c.ErrUnsupported))
 	tagged := c.Evidence{File: raw, Producer: c.ProducerTagger, Model: "wd", Kind: c.EvidenceRawTags, Payload: []byte(`[]`)}
 	must(t, lib.PutEvidence(tctx, []c.Evidence{tagged}))
-	plat := platform.NewFake()
+	plat := platformtest.NewFake()
 	core := NewCore(lib, plat, plat)
 
 	must(t, core.SweepStandIns(tctx))

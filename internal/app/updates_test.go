@@ -19,7 +19,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/conv"
 	"reflib/internal/models"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 	"reflib/internal/update"
 )
 
@@ -326,7 +326,7 @@ func TestAnInstallerWithOtherBytesFailsItsCheckAndIsThrownAway(t *testing.T) {
 func TestADriveWithoutRoomStopsTheDownload(t *testing.T) {
 	r := newReleaseServer(t)
 	k, _ := updatesCore(t, r, nil)
-	k.Plat.(*platform.Fake).FreeBytes = 100
+	k.Plat.(*platformtest.Fake).FreeBytes = 100
 	_, _ = k.Updates.Check(context.Background(), true)
 	_ = k.Updates.Download()
 	st := waitDownload(t, k.Updates, api.UpdateFailedState)

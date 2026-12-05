@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"reflib/internal/library/memlib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
@@ -31,7 +31,7 @@ func newHashLib(t *testing.T) *hashLib {
 	t.Helper()
 	ctx := tctx
 	h := &hashLib{root: t.TempDir()}
-	h.core = NewCore(memlib.New(), platform.NewFake(), platform.NewFake())
+	h.core = NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake())
 	h.core.Thumbs = NewThumbs(thumbs.NewMemory(), contentMaker{}, h.core.Lib, h.core.Files)
 	h.hash = NewHasher(h.core.Lib, h.core.Files)
 	h.core.UseHasher(h.hash)
@@ -204,10 +204,10 @@ func TestHashingStopsWithinAChunk(t *testing.T) {
 		}
 		return ctx.Err() == nil
 	}
-	if _, err := hashFile(ctx, platform.NewFake(), path, 2*hashChunk+1, never, turn); !errors.Is(err, context.Canceled) || turns != 2 {
+	if _, err := hashFile(ctx, platformtest.NewFake(), path, 2*hashChunk+1, never, turn); !errors.Is(err, context.Canceled) || turns != 2 {
 		t.Errorf("err %v after %d turns, want cancelled after 2", err, turns)
 	}
-	if _, err := hashFile(tctx, platform.NewFake(), path, 5, never, always); !errors.Is(err, errUnread) {
+	if _, err := hashFile(tctx, platformtest.NewFake(), path, 5, never, always); !errors.Is(err, errUnread) {
 		t.Errorf("a file of another size than its listing: %v", err)
 	}
 }
@@ -232,7 +232,7 @@ func TestHashingClosesTheFileWhileHeld(t *testing.T) {
 		}
 		return true
 	}
-	got, err := hashFile(tctx, platform.NewFake(), path, int64(len(body)), held, turn)
+	got, err := hashFile(tctx, platformtest.NewFake(), path, int64(len(body)), held, turn)
 	if err != nil || got != hex.EncodeToString(want[:]) {
 		t.Errorf("got %q, %v; want %x", got, err, want)
 	}
@@ -250,7 +250,7 @@ func TestHashingGivesUpAFileChangedWhileHeld(t *testing.T) {
 		}
 		return true
 	}
-	if _, err := hashFile(tctx, platform.NewFake(), path, 2*hashChunk+1, held, turn); !errors.Is(err, errUnread) {
+	if _, err := hashFile(tctx, platformtest.NewFake(), path, 2*hashChunk+1, held, turn); !errors.Is(err, errUnread) {
 		t.Errorf("a file changed while held: %v, want errUnread", err)
 	}
 }

@@ -16,10 +16,10 @@ import (
 // copyChunk is how much is copied between two calls of progress.
 const copyChunk = 1 << 20
 
-// copyChecked copies from to a path that must be free. A copy that fails
+// CopyChecked copies from to a path that must be free. A copy that fails
 // or is stopped removes the part it wrote: a file this function made, never
-// one that was there before.
-func copyChecked(from, to string, progress func(done int64) bool) error {
+// one that was there before. Exported for platformtest's Fake.
+func CopyChecked(from, to string, progress func(done int64) bool) error {
 	src, err := os.Open(from)
 	if err != nil {
 		return err
@@ -68,9 +68,9 @@ func copyChunks(dst io.Writer, src io.Reader, progress func(done int64) bool) er
 	}
 }
 
-// removeEmpty removes a folder only when it holds nothing: the system's
-// rmdir refuses any other.
-func removeEmpty(path string) error {
+// RemoveEmpty removes a folder only when it holds nothing: the system's
+// rmdir refuses any other. Exported for platformtest's Fake.
+func RemoveEmpty(path string) error {
 	err := syscall.Rmdir(path)
 	if err == nil {
 		return nil

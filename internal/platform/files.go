@@ -86,11 +86,12 @@ func (disk) Stat(_ context.Context, path string) (contracts.Entry, error) {
 // Walk lists each folder below root, root's first, and goes into a folder
 // right after visiting it. A link is visited, never followed.
 func (d disk) Walk(ctx context.Context, root string, visit func(contracts.Entry) error) error {
-	return walkWith(ctx, root, d.List, visit)
+	return WalkWith(ctx, root, d.List, visit)
 }
 
-// walkWith walks root by list: the real disk's and the fakes' walk.
-func walkWith(ctx context.Context, root string, list func(context.Context, string) ([]contracts.Entry, error),
+// WalkWith walks root by list: the real disk's walk, exported for the fakes
+// of platformtest, which walk the same way over their own listing.
+func WalkWith(ctx context.Context, root string, list func(context.Context, string) ([]contracts.Entry, error),
 	visit func(contracts.Entry) error,
 ) error {
 	if err := ctx.Err(); err != nil {
@@ -110,7 +111,7 @@ func walkWith(ctx context.Context, root string, list func(context.Context, strin
 			return err
 		}
 		if e.Dir && !e.Link {
-			if err := walkWith(ctx, e.Path, list, visit); err != nil {
+			if err := WalkWith(ctx, e.Path, list, visit); err != nil {
 				return err
 			}
 		}

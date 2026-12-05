@@ -9,7 +9,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/exchange"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
 )
@@ -31,7 +31,7 @@ func newMetaRig(t *testing.T) *metaRig {
 	r := &metaRig{exportRig: newExportRig(t, root), rels: rels}
 	r.work(t, rels)
 	r.ids = r.exportRig.ids(t)
-	r.core.Files.(*platform.Fake).BinDir = t.TempDir()
+	r.core.Files.(*platformtest.Fake).BinDir = t.TempDir()
 	seq, err := r.core.Lib.MakeSequence(tctx, 0, c.Sequence{
 		Name: "knight", State: c.SequenceConfirmed, FoundBy: c.FoundByOwner,
 		Steps: []c.SequenceStep{{File: r.ids[rels[0]], Role: c.RoleSketch}, {File: r.ids[rels[4]], Role: c.RoleFinal}},

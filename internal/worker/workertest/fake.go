@@ -51,6 +51,7 @@ const (
 	ModeScripted = "scripted" // as the package says
 	ModeDies     = "dies"     // exits with code 3 at once
 	ModeGolden   = "golden"   // answers the n-th request with the transcript's n-th response
+	ModeProtocol = "protocol" // as scripted, but its hello says the protocol version after the app's
 )
 
 // The names that script it.

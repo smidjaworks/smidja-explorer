@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"reflib/internal/library/memlib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
 )
@@ -27,7 +27,7 @@ func (l *countingLib) ChildDirs(ctx context.Context, parent c.DirID) ([]c.Dir, e
 
 // countingPlat counts the questions about drives.
 type countingPlat struct {
-	*platform.Fake
+	*platformtest.Fake
 	driveKinds atomic.Int32
 }
 
@@ -49,7 +49,7 @@ func TestAFolderViewReadsItsSubfoldersAtOnce(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	lib, plat := &countingLib{Library: memlib.New()}, &countingPlat{Fake: platform.NewFake()}
+	lib, plat := &countingLib{Library: memlib.New()}, &countingPlat{Fake: platformtest.NewFake()}
 	core := NewCore(lib, plat, plat)
 	if _, err := core.Scan.ScanTree(ctx, root, nil); err != nil {
 		t.Fatal(err)
