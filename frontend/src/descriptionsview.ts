@@ -16,7 +16,8 @@ import * as dt from "./descriptiontags";
 import { latest } from "./latest";
 import { say } from "./notice";
 import * as problem from "./problem";
-import { descriptionsShown, screen } from "./tabs";
+import type { GroupView } from "./similar";
+import { descriptionsShown, openGroupView, screen } from "./tabs";
 import { live } from "./live";
 
 /** How many rows one read asks for. */
@@ -464,6 +465,11 @@ export function listen(isOpen: () => boolean): void {
   stops.forEach((stop) => stop());
   void recount();
   stops = [api.onDescriptionsChanged(() => changed(isOpen))];
+}
+
+/** Opens the picked pictures in a browser tab, as a search's results, under the title and the line the view gives. */
+export async function openPicked(files: readonly number[], view: GroupView): Promise<void> {
+  openGroupView(await api.rows([...files]), view);
 }
 
 // The Descriptions tab (board 96): it opens on a text to search for, reads when it comes on screen and again when

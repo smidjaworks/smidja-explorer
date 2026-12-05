@@ -6,10 +6,9 @@
 // markup written here is layout.
 
 import type { JSX } from "preact";
-import * as api from "../api";
+import type * as api from "../api";
 import * as dt from "../descriptiontags";
 import { formatNumber, formatPercent, t } from "../i18n";
-import * as problem from "../problem";
 import { openTags } from "../tabs";
 import { tipOf } from "../tagcontext";
 import * as tagging from "../tagging";
@@ -39,14 +38,6 @@ export function LikeTags(): JSX.Element | null {
   );
 }
 
-/** Confirms or rejects the tag on the file, then reads the tags again. */
-async function answer(file: number, tag: number, yes: boolean): Promise<void> {
-  if (await problem.attempt(() => (yes ? api.confirmTag([file], tag) : api.rejectTag([file], tag)))) {
-    dt.drop(tag);
-    await dt.readSuggested(file);
-  }
-}
-
 export interface SuggestedChipProps {
   file: number;
   like: api.TagLike;
@@ -60,9 +51,9 @@ function SuggestedChip({ file, like }: SuggestedChipProps): JSX.Element {
       {...tipOf(like.tag)}
       muted={like.by !== "both"}
       confidence={formatPercent(dt.shareOf(like))}
-      onClick={() => void answer(file, like.tag, true)}
+      onClick={() => void dt.answer(file, like.tag, true)}
       pressLabel={t("viewer.suggest.confirm", { name: like.name })}
-      onRemove={() => void answer(file, like.tag, false)}
+      onRemove={() => void dt.answer(file, like.tag, false)}
       removeLabel={t("viewer.suggest.reject", { name: like.name })}
     >
       {like.name}

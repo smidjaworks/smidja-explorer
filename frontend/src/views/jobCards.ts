@@ -14,7 +14,6 @@ import * as jobs from "../jobs";
 import * as queue from "../queue";
 import * as lines from "../queuelines";
 import * as resume from "../resumenow";
-import * as problem from "../problem";
 import * as boot from "../boot";
 import { openCompare, openDescriptions, openModels, openSettingsAt } from "../tabs";
 import * as transfers from "../transfers";
@@ -60,7 +59,7 @@ function reasonOf(l: api.JobStatus, state: lines.CardState): string {
 /** The way out of a failure: start the worker or the model server again, open Models for llama-server, or write again; none for a damaged library. */
 function failAction(l: api.JobStatus): UiAction | null {
   if (l.reason === api.REASON_ENDED_TWICE && lines.serverStopped(l))
-    return { label: t("lines.startAgain"), onClick: () => void problem.attempt(() => api.startServerAgain()) };
+    return { label: t("lines.startAgain"), onClick: () => void lines.startServerAgain() };
   if (lines.serverStopped(l)) return { label: t("lines.openModels"), onClick: openModels };
   const stop = lines.stopOf(l, boot.worker.value?.state);
   if (stop === "worker") return { label: t("lines.startAgain"), onClick: () => void jobs.restartWorker() };
