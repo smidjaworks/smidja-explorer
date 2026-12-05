@@ -6188,10 +6188,6 @@ export const en = defineMessages({
     one: "Faces looked for in {looked} of {count} photo. Matching starts on the ones done.",
     other: "Faces looked for in {looked} of {count} photos. Matching starts on the ones done.",
   },
-  "tagman.face.lookedSoFar": {
-    one: "Faces looked for in {count} picture so far. Matching starts on the ones done.",
-    other: "Faces looked for in {count} pictures so far. Matching starts on the ones done.",
-  },
   "tagman.face.none": {
     one: "No picture is confirmed for {name} yet. Confirm {count} photo where the face is clear.",
     other: "No picture is confirmed for {name} yet. Confirm {count} photos where the face is clear.",
