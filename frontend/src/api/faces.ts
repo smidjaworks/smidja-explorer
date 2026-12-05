@@ -32,7 +32,7 @@ export interface FaceAnswer extends Omit<FaceAnswerDTO, "answer"> {
   answer: FaceSaid;
 }
 
-/** One face of a file: its number, its box as fractions of the picture, the detector's score, whether it is read, or will not be (failed: the recogniser failed on the file for good), the owner's answers and the tag the match by face suggests (0 for none). */
+/** One face of a file: its number, its box as fractions of the picture, the detector's score, whether it is read, or will not be (failed: the recogniser failed on the file for good), the owner's answers, the person confirmed on the picture that takes it as an example without an answer (taken, 0 for none) and the tag the match by face suggests (0 for none). */
 export interface FileFace extends Omit<FileFaceDTO, "answers"> {
   answers: readonly FaceAnswer[];
 }

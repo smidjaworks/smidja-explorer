@@ -14,6 +14,7 @@ const face = (over: Partial<FileFace> = {}): FileFace => ({
   counts: true,
   read: true,
   failed: false,
+  taken: 0,
   suggested: 0,
   suggestedScore: 0,
   answers: [],
@@ -55,6 +56,40 @@ describe("a face's row", () => {
     const failed = text.rowOf({ ...face(), failed: true }, undefined, { width: 1, height: 1 });
     expect(failed.detail).toBe("Could not be read");
     expect(failed.action).toBeUndefined();
+  });
+});
+
+describe("a face taken for the picture's tag", () => {
+  it("is the person in its row and on its box, with a note that it is not an answer, and Confirm", async () => {
+    const { text, faces, mira } = await people();
+    const taken = face({ taken: mira, suggested: mira, suggestedScore: 0.9 });
+    const row = text.rowOf(taken, undefined, { width: 1, height: 1 });
+    expect(row.name).toBe("Mira Hoshi");
+    expect(row.detail).toBe("By the picture's tag");
+    expect(row.action).toBe("Confirm");
+    const who = faces.whoIs(taken);
+    expect(text.boxLabel(who)).toBe("Mira Hoshi");
+    expect(text.boxName(who)).toBe("Mira Hoshi, by the picture's tag");
+    expect(text.lookOf(who)).toBe("yours");
+  });
+
+  it("offers Yes and Not for the person, once, then This is…, the other people of the picture, and find", async () => {
+    const { text, mira, jun } = await people();
+    const onFile: TagOnFile[] = [
+      { tag: mira, name: "Mira Hoshi", type: "person", state: "confirmed", score: 1, producers: [] },
+      { tag: jun, name: "Jun Park", type: "person", state: "confirmed", score: 1, producers: [] },
+    ];
+    const items = text.menuItems(face({ taken: mira }), onFile);
+    expect(labels(items)).toEqual([
+      "Yes, Mira Hoshi",
+      "Not Mira Hoshi",
+      "This is…",
+      "This is Jun Park",
+      "-",
+      "Find pictures with this face",
+    ]);
+    expect(items[0]).toMatchObject({ value: `yes:${mira}` });
+    expect(items[1]).toMatchObject({ value: `no:${mira}` });
   });
 });
 
