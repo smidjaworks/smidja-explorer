@@ -2,6 +2,7 @@ package contracts
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"unicode"
 )
@@ -29,42 +30,21 @@ type SearchWord struct {
 	Negated bool // -word: files without it
 }
 
-// Match is the word as one FTS5 string: its Terms in double quotes, a
-// quote in it doubled, with * after it for a prefix. It is "" when the
-// word holds no letter or digit: the index has no token for it, and only
-// names are searched for it.
-func (w SearchWord) Match() string {
-	if !strings.ContainsFunc(w.Text, isTokenRune) {
-		return ""
-	}
-	text, prefix := w.Terms()
-	quoted := `"` + strings.ReplaceAll(text, `"`, `""`) + `"`
-	if prefix {
-		quoted += "*"
-	}
-	return quoted
-}
+// Indexed says whether the word holds a letter or digit: the index has a
+// token for it. For a word that holds none only names are searched.
+func (w SearchWord) Indexed() bool { return strings.ContainsFunc(w.Text, IsTokenRune) }
 
-// isTokenRune is a character the index's tokenizer (unicode61) keeps in a
+// IsTokenRune is a character the index's tokenizer (unicode61) keeps in a
 // word: a letter, a digit or a private-use character.
-func isTokenRune(r rune) bool {
+func IsTokenRune(r rune) bool {
 	return unicode.IsLetter(r) || unicode.IsNumber(r) || unicode.Is(unicode.Co, r)
 }
 
-// RankMatch is the FTS5 expression a best-match order ranks by: the words
-// that are not negated, any of them. It is "" when there is none.
-func RankMatch(words []SearchWord) string {
-	var parts []string
-	for _, w := range words {
-		if m := w.Match(); m != "" && !w.Negated {
-			parts = append(parts, m)
-		}
-	}
-	return strings.Join(parts, " OR ")
+// Ranked says whether the query searches words the index can rank by:
+// one not negated that is Indexed (search.RankMatch is their expression).
+func (q Query) Ranked() bool {
+	return slices.ContainsFunc(q.Words, func(w SearchWord) bool { return !w.Negated && w.Indexed() })
 }
-
-// Ranked says whether the query searches words the index can rank by.
-func (q Query) Ranked() bool { return RankMatch(q.Words) != "" }
 
 // Coloured says whether the query searches a colour a file must have
 // (ADR 0057): without words, "Best match" orders by how much of each image
