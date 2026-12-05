@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"maps"
+	"math"
 	"slices"
 	"time"
 
@@ -308,6 +309,59 @@ func (l *Library) DescribeDue(_ context.Context, s c.DescribeScan) ([]c.FileID, 
 		}
 	}
 	return out, nil
+}
+
+func (l *Library) CountDescribeLeft(ctx context.Context, q c.DescribeLeft) (int, error) {
+	s := q.Scan
+	s.After, s.Limit = 0, math.MaxInt
+	due, err := l.DescribeDue(ctx, s)
+	if err != nil {
+		return 0, err
+	}
+	match := map[c.FileID]c.Matching{}
+	if q.Cond != nil {
+		if match, err = l.FilesMatching(ctx, due, q.Role, *q.Cond); err != nil {
+			return 0, err
+		}
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	n := 0
+	for _, id := range due {
+		wanted := q.Cond == nil || match[id] == c.MatchYes || l.confirmedAny(id, q.Examples)
+		if wanted && l.hasNeeded(id, s.Needs, q.NeedsModel) && !l.failedFor(id, s.Producer, s.Model) {
+			n++
+		}
+	}
+	return n, nil
+}
+
+// confirmedAny says whether one of the tags is confirmed on the file.
+// l.mu is held.
+func (l *Library) confirmedAny(id c.FileID, tags []c.TagID) bool {
+	return slices.ContainsFunc(tags, func(t c.TagID) bool { return l.assigned[id][t].State == c.TagConfirmed })
+}
+
+// hasNeeded says whether the file has the producer's evidence of the
+// model; true when no model is asked for. l.mu is held.
+func (l *Library) hasNeeded(id c.FileID, producer, model string) bool {
+	if producer == "" || model == "" {
+		return true
+	}
+	return slices.ContainsFunc(l.evidence, func(e c.Evidence) bool {
+		return e.File == id && e.Producer == producer && e.Model == model
+	})
+}
+
+// failedFor says whether the file's describe job of the producer and
+// model failed for good. l.mu is held.
+func (l *Library) failedFor(id c.FileID, producer, model string) bool {
+	for _, j := range l.jobs {
+		if j.File == id && j.Kind == c.JobDescribe && j.State == c.JobFailed && j.Producer == producer && j.Model == model {
+			return true
+		}
+	}
+	return false
 }
 
 // scanned says whether a file is one a describe scan reads: after its

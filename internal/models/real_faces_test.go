@@ -134,12 +134,12 @@ func TestTheGateOfTheFaceModels(t *testing.T) {
 	found, missed := gateDetect(t, NewWorkerFaceDetector(yunet, s), people)
 	t.Logf("%d people, %d photos each; no face that counts in %d photos", len(people), gateEach, missed)
 	for _, id := range []string{"sface-2021dec", "auraface-v1"} {
-		_, e, ok := gateEntry(t, dir, id, device)
+		entry, e, ok := gateEntry(t, dir, id, device)
 		if !ok {
 			t.Logf("%s: not there, left out", id)
 			continue
 		}
-		gateReport(t, id, gateEmbed(t, NewWorkerFaceRecogniser(e, s), found))
+		gateReport(t, id, entry.Faces.Match.Half, gateEmbed(t, NewWorkerFaceRecogniser(e, s), found))
 	}
 }
 
@@ -204,8 +204,9 @@ func dot(a, b []float32) float64 {
 // gateReport logs how the cosines of one person's faces and of two
 // people's lie, pair by pair, and for the use the app makes of them: the
 // mean of gateKnown faces of a person against that person's other faces
-// and everyone else's.
-func gateReport(t *testing.T, id string, vecs [][][]float32) {
+// and everyone else's, also at half, the cosine the entry's match takes
+// for as likely the person as not (ADR 0065 §7).
+func gateReport(t *testing.T, id string, half float64, vecs [][][]float32) {
 	t.Helper()
 	var same, other, ruleSame, ruleOther []float64
 	for p, mine := range vecs {
@@ -236,6 +237,7 @@ func gateReport(t *testing.T, id string, vecs [][][]float32) {
 	}
 	t.Logf("%s pairs: same %s | different %s | %s", id, spread(same), spread(other), bestCut(same, other))
 	t.Logf("%s rule of %d: same %s | different %s | %s", id, gateKnown, spread(ruleSame), spread(ruleOther), bestCut(ruleSame, ruleOther))
+	t.Logf("%s rule of %d at the entry's half: %s", id, gateKnown, cutAt(ruleSame, ruleOther, half))
 }
 
 // meanUnit is the mean of vectors, of unit length.
@@ -287,20 +289,27 @@ func bestCut(same, other []float64) string {
 	if len(same) == 0 || len(other) == 0 {
 		return "no cut"
 	}
-	share := func(v []float64, above bool, cut float64) float64 {
-		n := 0
-		for _, x := range v {
-			if (x >= cut) == above {
-				n++
-			}
-		}
-		return float64(n) / float64(len(v))
-	}
 	best, bestAt := 0.0, 0.0
 	for cut := -0.2; cut <= 0.9; cut += 0.01 {
-		if got := share(same, true, cut) + share(other, false, cut); got > best {
+		if got := shareOf(same, true, cut) + shareOf(other, false, cut); got > best {
 			best, bestAt = got, cut
 		}
 	}
-	return fmt.Sprintf("cut %.2f: same found %.1f%%, different refused %.2f%%", bestAt, 100*share(same, true, bestAt), 100*share(other, false, bestAt))
+	return cutAt(same, other, bestAt)
+}
+
+// shareOf is the share of the values on a side of the cut.
+func shareOf(v []float64, above bool, cut float64) float64 {
+	n := 0
+	for _, x := range v {
+		if (x >= cut) == above {
+			n++
+		}
+	}
+	return float64(n) / float64(len(v))
+}
+
+// cutAt says how much of each a cut gets right.
+func cutAt(same, other []float64, cut float64) string {
+	return fmt.Sprintf("cut %.2f: same found %.1f%%, different refused %.2f%%", cut, 100*shareOf(same, true, cut), 100*shareOf(other, false, cut))
 }

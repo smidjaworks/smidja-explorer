@@ -5,13 +5,15 @@ import (
 	"encoding/json"
 	"iter"
 	"maps"
+	"math"
 	"slices"
 
 	c "reflib/internal/contracts"
 	"reflib/internal/merge"
+	"reflib/internal/vectors"
 )
 
-// The match by face (ADR 0065 §7): a tag's rule fitted by Fit on the
+// The match by face (ADR 0065 §7): a tag's rule fitted by FitFace on the
 // vectors of its example faces, a recogniser's, and every picture scored
 // by its best face. The evidence is face_match's: a row per rule kind as
 // the classifier's, with the box of the face that gave each score.
@@ -19,6 +21,94 @@ import (
 // FaceKinds are the kinds a rule on faces has: there is no phrase for a
 // face.
 var FaceKinds = []c.RuleKind{c.RuleCentroid, c.RuleLinear}
+
+// FaceVersion is the version of the fitting of the rules on faces, stored
+// with each and kept apart from Version, the picture classifier's: rules
+// of another version are fitted again. 3 scores a face by the
+// recogniser's own calibration and no longer by Platt scaling against the
+// library's other faces.
+const FaceVersion = 3
+
+// RejectedCeiling is the most a face the owner rejected scores under the
+// tag's linear rule: well under ExampleFloor, so faces much like it fall
+// under the floor with it.
+const RejectedCeiling = 0.3
+
+// FitFace fits a tag's rule on its example faces (ADR 0065 §7); ok is
+// false with fewer than MinPositives, or for a recogniser whose scale is
+// not calibrated. A face's score is the recogniser's own calibration,
+// f.Scale, of its cosine to the rule's vector, as a phrase rule's is its
+// embedding model's: nothing is fitted against the library's other
+// faces, so the score does not move with how many the library has.
+//
+//   - The centroid's vector is the examples' normalised mean.
+//   - The linear rule's, from negatives enough, is the vector nearest
+//     that mean under which no negative scores more than RejectedCeiling
+//     (vetoed): the centroid, less what the rejected faces share with it.
+//     A face rejected as a wrong match is lowered, and faces like it with
+//     it; the person's own faces lose only what they share with those.
+//
+// ex.Background is not read. It stops with ctx's error when ctx ends.
+func FitFace(ctx context.Context, f Fitting, ex Examples) (c.ClassifierRule, bool, error) {
+	if err := ctx.Err(); err != nil {
+		return c.ClassifierRule{}, false, err
+	}
+	if len(ex.Positives) < MinPositives || !f.Scale.Calibrated() {
+		return c.ClassifierRule{}, false, nil
+	}
+	centre, ok := vectors.Mean(ex.Positives)
+	rule := c.ClassifierRule{
+		Tag: f.Tag, Model: f.Model, Kind: c.RuleCentroid, Weights: centre, Positives: len(ex.Positives), Negatives: len(ex.Negatives),
+		CalibA: f.Scale.Logit, CalibB: f.Scale.Bias, Version: FaceVersion, FittedAt: f.At,
+	}
+	if ok && linearReady(len(ex.Positives), len(ex.Negatives)) {
+		// The cosine at which the calibration gives the ceiling.
+		most := (logit(RejectedCeiling) - f.Scale.Bias) / f.Scale.Logit
+		rule.Kind, rule.Weights = c.RuleLinear, vetoed(centre, ex.Negatives, most)
+	}
+	return rule, ok, nil
+}
+
+// logit is the log-odds of a probability.
+func logit(p float64) float64 { return math.Log(p / (1 - p)) }
+
+// vetoRounds bounds vetoed's passes over the negatives; it settles in a
+// few.
+const vetoRounds = 200
+
+// vetoed is the vector nearest centre whose dot product with every
+// negative is at most the given one: centre less a share of each negative
+// that would score more, found by Hildreth's method, a pass over the
+// negatives at a time until none moves.
+func vetoed(centre []float32, negatives [][]float32, most float64) []float32 {
+	w := make([]float64, len(centre))
+	addScaled(w, centre, 1)
+	held := make([]float64, len(negatives)) // each negative's share taken out so far
+	for range vetoRounds {
+		moved := 0.0
+		for j, n := range negatives {
+			size := dot(n, n)
+			if len(n) != len(w) || size == 0 {
+				continue
+			}
+			over := -most
+			for i, x := range n {
+				over += w[i] * float64(x)
+			}
+			next := max(0, held[j]+over/size)
+			addScaled(w, n, held[j]-next)
+			moved, held[j] = max(moved, math.Abs(next-held[j])), next
+		}
+		if moved < 1e-7 {
+			break
+		}
+	}
+	out := make([]float32, len(w))
+	for i, x := range w {
+		out[i] = float32(x)
+	}
+	return out
+}
 
 // FaceTrusts are the match's counted models on a recogniser, for
 // merge.Rules.Models: one per rule kind, at the recogniser's trust.

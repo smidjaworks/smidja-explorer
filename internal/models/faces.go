@@ -31,8 +31,25 @@ type FaceSpec struct {
 	Least   float64 `json:"least,omitempty"`
 	Overlap float64 `json:"overlap,omitempty"`
 	// A recogniser: where it wants the five points, in the pixels of its
-	// input.
+	// input, and how alike a face and a person's example faces are for
+	// the match (ADR 0065 §7).
 	Template [][2]float64 `json:"template,omitempty"`
+	Match    *FaceMatch   `json:"match,omitempty"`
+}
+
+// FaceMatch is a recogniser's own calibration of the match by face: the
+// cosine of a face to the centre of a person's example faces at which it
+// is as likely the person as not, and how fast that rises with the
+// cosine. The match's probability is sigmoid(Slope × (cosine − Half)),
+// the same in every library, however many other faces it holds.
+type FaceMatch struct {
+	Half  float64 `json:"half"`
+	Slope float64 `json:"slope"`
+}
+
+// whole says whether the calibration can be scored by.
+func (m *FaceMatch) whole() bool {
+	return m != nil && m.Half > 0 && m.Half < 1 && m.Slope > 0
 }
 
 // mostFaces is how many faces of one picture a detector's answer keeps.
@@ -45,7 +62,7 @@ func (s FaceSpec) detects() bool {
 }
 
 // recognises says whether the spec is a recogniser's, whole.
-func (s FaceSpec) recognises() bool { return len(s.Template) == c.FacePoints }
+func (s FaceSpec) recognises() bool { return len(s.Template) == c.FacePoints && s.Match.whole() }
 
 // outputs are the names of the outputs a detector's layout reads, for
 // load_model: nothing else is sent back.

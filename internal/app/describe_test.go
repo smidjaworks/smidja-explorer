@@ -93,6 +93,7 @@ type modelRig struct {
 	// The real face models of real_faces_test.go, by ID, and the worker
 	// they run in; none in every other test.
 	realFaces  map[string]models.Entry
+	realScales map[string]models.Scale // each real recogniser's calibration, by its entry
 	realWorker models.Worker
 }
 
@@ -159,8 +160,11 @@ func (r *modelRig) read(m c.InstalledModel) (models.Installed, error) {
 		return models.Installed{}, fmt.Errorf("no entry for %s", m.ID)
 	}
 	in := models.Installed{Entry: models.Entry{Info: info}, When: r.whens[m.ID]}
+	if info.Producer == c.ProducerFaceRecogniser {
+		in.Scale = models.Scale(faceScale)
+	}
 	if real, ok := r.realFaces[m.ID]; ok {
-		in.Entry = real
+		in.Entry, in.Scale = real, r.realScales[m.ID]
 	}
 	if served(info) {
 		in.Server = &models.ServerModel{Entry: models.CatalogueEntry{ID: info.ID}}
