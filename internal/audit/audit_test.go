@@ -17,6 +17,7 @@ import (
 
 	c "reflib/internal/contracts"
 	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 )
 
 // ctx names an actor: the fake refuses a call without one.
@@ -61,7 +62,7 @@ func (k *clock) add(d time.Duration) {
 
 // rig is a FakeFiles under the audit, with a library folder at root (ID 3).
 type rig struct {
-	fake   *platform.FakeFiles
+	fake   *platformtest.FakeFiles
 	files  c.Files
 	log    *Log
 	dir    string // the logs folder
@@ -72,7 +73,7 @@ type rig struct {
 
 func newRig(t *testing.T) *rig {
 	t.Helper()
-	r := &rig{fake: platform.NewFakeFiles(), dir: filepath.Join(t.TempDir(), "logs"), clock: &clock{at: time.Unix(1764583320, 0)}}
+	r := &rig{fake: platformtest.NewFakeFiles(), dir: filepath.Join(t.TempDir(), "logs"), clock: &clock{at: time.Unix(1764583320, 0)}}
 	r.root = filepath.Join(t.TempDir(), "Pictures")
 	r.fake.AddRoot(r.root)
 	r.log = NewLog(r.dir)

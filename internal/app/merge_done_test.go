@@ -13,7 +13,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/conv"
 	"reflib/internal/library/sqlitelib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 	"reflib/internal/sources"
 
 	c "reflib/internal/contracts"
@@ -68,7 +68,7 @@ func newMergeRig(t *testing.T) *mergeRig {
 	}
 	t.Cleanup(func() { _ = lib.Close() })
 	r := &mergeRig{lib: &settleSpy{Library: lib}, ev: &events{}, tags: map[string]c.TagID{}, files: map[int][]c.FileID{}, path: path}
-	r.core = NewCore(r.lib, platform.NewFake(), platform.NewFake())
+	r.core = NewCore(r.lib, platformtest.NewFake(), platformtest.NewFake())
 	r.core.UseEvents(r.ev.add)
 	t.Cleanup(r.core.TagsChanged.Close)
 	r.core.Counts.Start()

@@ -4,7 +4,8 @@
 //	windows.go   the Windows implementation; watch_windows.go and
 //	             trash_windows.go hold its two larger parts
 //	other.go     every other system, until one is written
-//	fake.go      the stand-in for tests
+//
+// The stand-ins for tests are in platformtest.
 //
 // New returns the implementation for the system the program was built for.
 // Two helpers that the scanner needs per file, where a call through the
@@ -64,9 +65,10 @@ type DragPoint struct {
 	Shift, Ctrl bool
 }
 
-// renameChecked renames from to to unless to names another file or folder.
-// A change of case alone is the same file, and goes ahead.
-func renameChecked(from, to string) error {
+// RenameChecked renames from to to unless to names another file or folder.
+// A change of case alone is the same file, and goes ahead. Exported for
+// platformtest's Fake, which renames on the real disk the same way.
+func RenameChecked(from, to string) error {
 	if there, err := os.Lstat(to); err == nil {
 		here, err := os.Lstat(from)
 		if err != nil {
@@ -79,10 +81,11 @@ func renameChecked(from, to string) error {
 	return os.Rename(from, to)
 }
 
-// descendants are the processes below pid in children, a map from each
+// Descendants are the processes below pid in children, a map from each
 // process to those it started, nearest first. A process is listed once,
-// even where the map loops, as reused process IDs can make it.
-func descendants(pid int, children map[int][]int) []int {
+// even where the map loops, as reused process IDs can make it. Exported for
+// platformtest's Fake, which answers ChildProcesses from such a map.
+func Descendants(pid int, children map[int][]int) []int {
 	var out []int
 	seen := map[int]bool{pid: true}
 	for next := []int{pid}; len(next) > 0; {

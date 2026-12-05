@@ -22,9 +22,9 @@ var reservedNames = map[string]bool{
 	"LPT1": true, "LPT2": true, "LPT3": true, "LPT4": true, "LPT5": true, "LPT6": true, "LPT7": true, "LPT8": true, "LPT9": true,
 }
 
-// windowsName checks a name by the rules of Windows. It is plain Go, so the
-// fake checks names the same way.
-func windowsName(name string) contracts.NameCheck {
+// WindowsName checks a name by the rules of Windows. It is plain Go, and
+// exported so platformtest's Fake checks names the same way.
+func WindowsName(name string) contracts.NameCheck {
 	switch {
 	case strings.TrimSpace(name) == "":
 		return contracts.NameCheck{Problem: contracts.NameEmpty}

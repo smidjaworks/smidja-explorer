@@ -8,13 +8,13 @@ import (
 	"time"
 
 	"reflib/internal/api"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
 )
 
 // watched is a core whose library folder has been walked and is watched.
-func watched(t *testing.T) (*Core, *platform.Fake, string, *events) {
+func watched(t *testing.T) (*Core, *platformtest.Fake, string, *events) {
 	t.Helper()
 	core, plat, root := newCore(t)
 	core.Scans.Settle = 10 * time.Millisecond

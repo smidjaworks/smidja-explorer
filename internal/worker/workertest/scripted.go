@@ -25,10 +25,16 @@ type fake struct {
 	models  map[string]c.LoadModelParams
 	log     *os.File
 	busy    bool // a Busy request is held: the end of the input does not end the fake
+	// protocol is the version its hello reports: the app's, or the one
+	// after it in ModeProtocol.
+	protocol int
 }
 
 func newFake() *fake {
-	f := &fake{models: map[string]c.LoadModelParams{}}
+	f := &fake{models: map[string]c.LoadModelParams{}, protocol: c.ProtocolVersion}
+	if os.Getenv(Env) == ModeProtocol {
+		f.protocol++
+	}
 	if dir := os.Getenv(DirEnv); dir != "" {
 		f.log, _ = os.OpenFile(filepath.Join(dir, "requests.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	}
@@ -93,7 +99,7 @@ func (f *fake) record(method, name string) {
 func (f *fake) answer(req c.Request) (any, *c.WorkerError) {
 	switch req.Method {
 	case c.MethodHello:
-		return c.HelloResult{Protocol: c.ProtocolVersion, Version: "fake", Formats: []string{"jpeg"}}, nil
+		return c.HelloResult{Protocol: f.protocol, Version: "fake", Formats: []string{"jpeg"}}, nil
 	case c.MethodLoadRuntime:
 		return f.loadRuntime(req.Params)
 	case c.MethodLoadModel:

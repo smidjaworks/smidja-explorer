@@ -297,7 +297,7 @@ pub fn imagePreps(alloc: std.mem.Allocator) error{OutOfMemory}![]shims.Prep {
 /// The `load_model` method.
 pub fn handleLoad(reply: *protocol.ReplyWriter, req: *protocol.Request) error{OutOfMemory}!void {
     var why: protocol.Failure = .{};
-    if (try reply.attempt(req.id, &why, load(reply, req, &why))) reply.ok(req.id, "{}");
+    if (try reply.attempt(req.id, &why, load(reply, req, &why))) reply.ok(req.id, protocol.empty_result);
 }
 
 fn load(reply: *protocol.ReplyWriter, req: *protocol.Request, why: *protocol.Failure) error{ Failed, OutOfMemory }!void {
@@ -329,11 +329,18 @@ fn loadedAs(id: []const u8) ?[]const u8 {
 
 /// The `unload_model` method: the queue is finished first.
 pub fn handleUnload(reply: *protocol.ReplyWriter, req: *protocol.Request) void {
+    var why: protocol.Failure = .{};
+    const id = unloadParams(req, &why) catch return reply.fail(req.id, why.code, why.message());
+    unload(id);
+    reply.ok(req.id, protocol.empty_result);
+}
+
+/// The params of `unload_model`: the model's ID.
+pub fn unloadParams(req: *protocol.Request, why: *protocol.Failure) error{Failed}![]const u8 {
     var f = protocol.Fields.init(req);
     const id = f.str("model");
-    if (f.problem) |msg| return reply.fail(req.id, .bad_request, msg);
-    unload(id);
-    reply.ok(req.id, "{}");
+    if (f.problem) |msg| return why.fail(.bad_request, "{s}", .{msg});
+    return id;
 }
 
 /// Unloads `id`, if it is loaded, once its queue has run out.

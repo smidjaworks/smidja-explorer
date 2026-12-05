@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"reflib/internal/library/memlib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
 )
@@ -30,7 +30,7 @@ func TestALongListingSaysHowFarItIs(t *testing.T) {
 	root := many(t, listChunk+5)
 	lib := memlib.New()
 	var told []int
-	s := &Scanner{Files: platform.NewFake(), Store: lib, Listed: func(path string, files int) {
+	s := &Scanner{Files: platformtest.NewFake(), Store: lib, Listed: func(path string, files int) {
 		if path != c.CleanDirPath(root) {
 			t.Errorf("told of %q", path)
 		}
@@ -66,7 +66,7 @@ func TestALongListingStopsBetweenTwoParts(t *testing.T) {
 	ctx, cancel := context.WithCancel(bg)
 	defer cancel()
 	parts := 0
-	s := &Scanner{Files: platform.NewFake(), Store: memlib.New(), Listed: func(string, int) {
+	s := &Scanner{Files: platformtest.NewFake(), Store: memlib.New(), Listed: func(string, int) {
 		parts++
 		cancel()
 	}}

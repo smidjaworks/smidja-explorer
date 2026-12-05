@@ -69,6 +69,9 @@ func (u *Copies) CancelRestore() error {
 	return nil
 }
 
+// The Settings service answers the copies' calls too.
+var _ api.CopiesAPI = (*SettingsService)(nil)
+
 // LibraryCopies is the copies of library.db as the settings show them.
 func (s *SettingsService) LibraryCopies() (api.LibraryCopies, error) {
 	if s.core.Copies == nil {

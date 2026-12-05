@@ -238,7 +238,7 @@ Result:
 | Field   | Type   | Meaning                                                                                                                                                                                   |
 |---------|--------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `model` | string | The model ID                                                                                                                                                                              |
-| `tags`  | array  | One object per tag, highest score first: `text` (string), `ns` (string: the namespace as the labels file gives it, such as `general`, `character`, `rating`) and `score` (number, 0 to 1) |
+| `tags`  | array  | One object per tag, highest score first: `text` (string), `ns` (string: the namespace as the labels file gives it, such as `general`, `character`, `rating`) and `score` (number, 0 to 1, written in thousandths) |
 
 Errors: as `embed`.
 
@@ -318,14 +318,19 @@ Version 2 (phase 4) replaced `embed_image` and `embed_text` with `embed`, moved 
 
 ## Schema and golden transcripts
 
-[schema.json](protocol/schema.json) is JSON Schema (draft 2020-12), used only in tests; it generates no code and neither program loads it. A golden transcript is a `.jsonl` file of real wire lines, request then response; the set and its rules are in the [golden folder's README](protocol/golden/README.md).
+[schema.json](protocol/schema.json) is JSON Schema (draft 2020-12), used only in tests; it generates no code and neither program loads it. Its `protocol_version` is the one place the version is written outside the two programs, and a test on each side compares its constant with it. The schema and the transcripts are the contract: each side is checked against the same files. A golden transcript is a `.jsonl` file of real wire lines, request then response; the set and its rules are in the [golden folder's README](protocol/golden/README.md).
 
-| Check                                                                                                                                                                        | Test                                                                                      | Built |
-|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|-------|
-| Every line validates against the schema, pairs follow the manifest, every method and error code is covered                                                                   | `internal/worker/schema_test.go`                                                          | Yes   |
-| The worker gives the same `id` and error code, or a result, for the replay transcripts                                                                                       | `internal/worker/golden_test.go`                                                          | Yes   |
-| The Go client encodes each request to the same JSON and decodes each response without loss (an input kind Go has no fields for, which only the worker is tested with, aside) | `internal/worker/golden_client_test.go`, against the fake of `internal/worker/workertest` | Yes   |
-| The worker parses every request                                                                                                                                              |                                                                                           | No    |
-| The app validates what the real worker sends, in test builds                                                                                                                 |                                                                                           | No    |
+| Check | Test |
+|---|---|
+| Every line validates against the schema, pairs follow the manifest, every method and error code is covered | `internal/worker/schema_test.go` |
+| Every method has a request answered with a result, and every field the schema names is in a line | `internal/worker/contract_test.go` |
+| Every line decodes into the Go types with unknown fields refused and loses no field encoded again; the Go types have the schema's fields and no others | `internal/worker/contract_test.go` |
+| The Go client encodes each request to the same JSON and decodes each response without loss (an input kind Go has no fields for, which only the worker is tested with, aside) | `internal/worker/golden_client_test.go`, against the fake of `internal/worker/workertest` |
+| The worker's parser and params readers take every request as its response says and read every field of it; its writers give every response line byte for byte; its methods and error codes are the schema's | `worker/src/contract.zig`, in `zig build test` |
+| `protocol_version` of the schema is the constant of each side | `internal/worker/contract_test.go`, `worker/src/contract.zig` |
+| The worker gives the same `id` and error code, or a result, for the replay transcripts | `internal/worker/golden_test.go` |
+| A worker whose `hello` reports another version is refused | `internal/worker/supervisor_test.go` |
+
+Not built: the app validating what the real worker sends against the schema, in test builds.
 
 All of these run in `wails3 task test`. Thumbnail bytes and embedding values depend on files and library versions, so they are checked against the test corpus of real files ([worker.md](../worker.md#12-tests)), not byte for byte.

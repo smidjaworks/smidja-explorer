@@ -209,4 +209,5 @@ test {
     _ = @import("models.zig");
     _ = @import("infer.zig");
     _ = @import("modeltest.zig");
+    _ = @import("contract.zig");
 }
