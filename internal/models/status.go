@@ -178,8 +178,8 @@ func (m *Manager) DownloadedLicences(ctx context.Context) ([]api.DownloadedLicen
 }
 
 // Select puts a ready model in a role. A role that has an active embedder
-// takes the new one as pending, switched once its re-embed is done (ADR
-// 0014); any other takes it at once.
+// or face recogniser takes the new one as pending, switched once its
+// vectors are made (ADR 0014, 0065 §2); any other takes it at once.
 func (m *Manager) Select(ctx context.Context, role c.ModelRole, id string) error {
 	row, e, err := m.installed(ctx, id)
 	switch {
@@ -194,7 +194,7 @@ func (m *Manager) Select(ctx context.Context, role c.ModelRole, id string) error
 	if err != nil {
 		return err
 	}
-	if e.Producer() == c.ProducerEmbedder && active != "" && active != id {
+	if e.makesVectors() && active != "" && active != id {
 		err = m.store.SetPending(ctx, role, id)
 	} else {
 		err = m.store.SetActive(ctx, role, id)
@@ -204,6 +204,13 @@ func (m *Manager) Select(ctx context.Context, role c.ModelRole, id string) error
 		m.rolesChanged()
 	}
 	return err
+}
+
+// makesVectors says the entry's model is one whose vectors the others'
+// cannot stand in for: an embedder or a face recogniser.
+func (e CatalogueEntry) makesVectors() bool {
+	p := e.Producer()
+	return p == c.ProducerEmbedder || p == c.ProducerFaceRecogniser
 }
 
 func (m *Manager) activeIn(ctx context.Context, role c.ModelRole) (string, error) {

@@ -5456,6 +5456,10 @@ export const cs = defineLanguage({
   "models.section.meaning.lead":
     "Převádí popis každého obrázku na vektor, aby věta našla obrázky podle toho, co říkají jejich popisy; běží v modelovém serveru.",
   "models.section.meaning.waits": "Bez něj čeká: hledání podle významu v popisech.",
+  "models.section.faces.title": "Obličeje",
+  "models.section.faces.lead":
+    "Rozpozná na fotografiích osobu, kterou jste označili štítkem, podle obličeje, u štítků, u kterých to zapnete. Bez něj se štítek osoby navrhuje jen podle celého obrázku.",
+  "models.section.faces.waits": "Bez něj čeká: štítky osob navržené podle obličeje.",
   "models.text.missing.title": "Hledání podle významu v popisech potřebuje textový model.",
   "models.text.missing.body":
     "Obrázky jsou popsané, ale jejich popisy se podle významu neprohledávají, dokud nebude aktivní model {name}. Pak se načtou i popisy, které už jsou napsané.",
@@ -5544,6 +5548,10 @@ export const cs = defineLanguage({
     "Aplikace váš server nikdy nespouští ani nezastavuje; když je práce pozastavena, její požadavky na něj čekají.",
   "models.role.photo": "Štítkovací model fotografií",
   "models.role.photo.note": "Běží jen na fotografiích",
+  "models.role.detector": "Hledá obličeje",
+  "models.role.detector.note": "Na fotografiích, místo každého obličeje",
+  "models.role.recogniser": "Rozpoznává obličeje",
+  "models.role.recogniser.note": "Porovnává obličej s vašimi příklady",
   "models.recommended": "Doporučeno",
   "models.about.siglip2-so400m-16-384-v1":
     "Kodér obrázků a textu SigLIP 2 od Googlu ve velikosti so400m, který čte obrázek v rozlišení 384 × 384 pixelů, natrénovaný na WebLI, velké sadě webových obrázků s jejich textem. Umisťuje obrázky a krátké fráze do jednoho prostoru, který využívá hledání podobných, skupiny podobných a štítky z příkladů. Přesnější a pomalejší ze dvou možností SigLIP 2.",
@@ -5561,6 +5569,12 @@ export const cs = defineLanguage({
     "MiniCPM-V 4.6 od OpenBMB, malý vizuálně-jazykový model postavený na SigLIP 2 a Qwen3.5-0.8B, načítaný z vlastního 8bitového souboru GGUF od OpenBMB s jeho vizuálním projektorem. Píše stejný popis a pole jako výchozí model a potřebuje asi o 1 GB méně paměti karty (2,5 GB), zhruba 0,7 sekundy na obrázek, ale méně přesně: obecnější slova a občas věta, která odporuje jeho polím. Volba pro kartu s nedostatkem paměti. Běží v llama-server.",
   "models.about.qwen3-embedding-0.6b-q8-v1":
     "Qwen3 Embedding od Alibaby ve velikosti 0.6B, textový kodér, který umisťuje větu a pasáž do jednoho prostoru, načítaný z 8bitového souboru GGUF. Převádí popis každého obrázku na vektor, aby hledaná věta našla obrázky podle toho, co říkají jejich popisy, vedle toho, co vidí model podobnosti obrázků. Malý a rychlý; běží v llama-server vedle popisovacího modelu.",
+  "models.about.yunet-2023mar":
+    "YuNet, malý a rychlý detektor obličejů z modelové sbírky OpenCV, natrénovaný na fotografiích skutečných lidí. Najde obličeje otočené k fotoaparátu, velké asi 10 až 300 pixelů v obrázku čteném v 640 pixelech, a na každém pět bodů: oči, nos a koutky úst. Malé, zakryté nebo odvrácené obličeje nenajde; aplikace ho spouští jen na fotografiích.",
+  "models.about.sface-2021dec":
+    "SFace, model pro rozpoznávání obličejů z modelové sbírky OpenCV, natrénovaný na fotografiích skutečných lidí. Narovnaný obličej převádí na 128 čísel, která jsou u jedné osoby blízko sebe a u dvou daleko od sebe. Menší ze dvou voleb: v testu aplikace na veřejných fotografiích rozlišoval lidi zhruba stejně dobře jako ta větší.",
+  "models.about.auraface-v1":
+    "AuraFace, otevřený model pro rozpoznávání obličejů od fal, ResNet-100 natrénovaný na fotografiích skutečných lidí. Narovnaný obličej převádí na 512 čísel, která jsou u jedné osoby blízko sebe a u dvou daleko od sebe. Větší a pomalejší volba, se zhruba stejným výsledkem jako SFace v testu aplikace na veřejných fotografiích.",
   "models.about.llama-server-b12774":
     "Server llama.cpp, program, ve kterém běží popisovací a textový model, sestavený pro CUDA 13 ve Windows: vydání b12774 (v1.1.0). Aplikace ho spouští jen na tomto počítači, jeden proces na model, spouští ho, když je práce, a zastavuje, když je hotová. Načítá cuBLAS z balíčku GPU, který potřebuje.",
   "models.about.gpu-pack-1.32.0":
@@ -5651,6 +5665,8 @@ export const cs = defineLanguage({
   "models.licence.apache2": "Používejte, upravujte a sdílejte ho k čemukoli, se zachováním jeho upozornění.",
   "models.licence.mit":
     "Používejte, upravujte a sdílejte ho k čemukoli, se zachováním jeho upozornění. Jeho upozornění třetích stran jsou přiložena.",
+  "models.licence.mitModel":
+    "Používejte, upravujte a sdílejte ho k čemukoli, se zachováním jeho upozornění o autorských právech.",
   "models.licence.nvidiaCuda":
     "Proprietární. NVIDIA umožňuje spouštět tyto soubory na tomto počítači s grafickou kartou NVIDIA. Nesmí se dále sdílet ani upravovat.",
   "models.licence.nvidiaCudnn":

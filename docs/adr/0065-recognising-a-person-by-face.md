@@ -1,6 +1,6 @@
 # 0065: A person is recognised by face, on the tags the owner chooses
 
-Status: Accepted; the owner asked for it on 2026-12-05, agreed the scope (photos only, no step that looks for people first) and boards 146 and 147. The models, the least size of a face and the thresholds are proposals, settled at the gate of section 9. Adds a second clue to how [0010](0010-typed-tags-and-character-identification.md) and [0044](0044-the-classifier-learns-rules-not-models.md) learn a person tag; uses the person kind of [0049](0049-tag-identity-aliases-and-relations.md).
+Status: Accepted; the owner asked for it on 2026-12-05, agreed the scope (photos only, no step that looks for people first) and boards 146 and 147. The models passed the gate of section 9; the least size of a face and the thresholds are proposals until the match runs on the owner's examples. Adds a second clue to how [0010](0010-typed-tags-and-character-identification.md) and [0044](0044-the-classifier-learns-rules-not-models.md) learn a person tag; uses the person kind of [0049](0049-tag-identity-aliases-and-relations.md).
 
 ## Context
 
@@ -28,7 +28,17 @@ Most of the library is drawn. Models that find and compare faces are trained on 
 
 Each is a catalogue entry with a role, downloaded and chosen on Settings › Models in a section of its own, Faces, as every other model is ([0047](0047-phase-4-fast-models.md) §15, [0059](0059-model-contracts-and-search-by-meaning.md)). A new recogniser waits as Pending until its vectors are made, as a new image model does. The roles do not start with `embedder:`: every `embedder:` role is the picture's embedding model to the registry, the merge and the vectors' clean-up.
 
-**The first catalogue has one model for each**: YuNet finds, and SFace or AuraFace recognises, whichever separates people better at the gate (section 9). Their licences are reported as MIT and Apache 2.0; an entry goes in only with the upstream licence text read and its SHA-256 recorded (0047 §11). InsightFace's models (SCRFD, ArcFace) are for non-commercial research only and are not in the catalogue.
+**The catalogue has one detector and two recognisers**, as the gate left them (section 9):
+
+| Entry           | Role              | Is                                                                 | Licence                                |
+|-----------------|-------------------|--------------------------------------------------------------------|----------------------------------------|
+| `yunet-2023mar` | `detector:face`   | YuNet, OpenCV's small detector, 0.2 MB; the default                | MIT, with its own copyright line       |
+| `sface-2021dec` | `recogniser:face` | SFace, OpenCV's recogniser, 128 numbers, 39 MB; the default        | Apache 2.0                             |
+| `auraface-v1`   | `recogniser:face` | AuraFace, fal's ResNet-100, 512 numbers, 261 MB; the larger choice | Apache 2.0; its `glintr100.onnx` alone |
+
+Each licence was read from the model's own repository on 2026-12-05 and its text's SHA-256 is in the entry (0047 §11); YuNet's text, which names its author, is kept with the app and written beside the model. AuraFace's repository also holds a detector and other models of InsightFace's under other terms; the app downloads none of them. InsightFace's own models (SCRFD, ArcFace) are for non-commercial research only and are not in the catalogue.
+
+A recogniser's trust is 0.85, at the taggers' rank in the merge (section 7). Each entry has a known-answer check ([0047](0047-phase-4-fast-models.md) §1) on a photograph in the public domain, Alexander Gardner's portrait of Abraham Lincoln of 1863: the detector finds its one face where the reference has it and none in a drawn landscape; a recogniser gives the reference's vector for that face, which the check hands it, so it needs no detector.
 
 Everything particular to a model is in its entry: the strides and the outputs' names the boxes are read from, the five points' places in the recogniser's picture, the least score.
 
@@ -96,7 +106,18 @@ Boards 146 and 147 (Tags and review).
 
 ### 9. The gate
 
-After the worker and the runners are built and before anything is stored: both recognisers on a scratch folder of public photos, several of each of a few people, never the owner's folders. The cosines of the same person against those of different people decide the default recogniser and the first thresholds. If neither separates people, the work stops there and this ADR is withdrawn.
+After the worker and the runners were built and before anything is stored: both recognisers on a scratch folder of public photos, never the owner's folders. Had neither separated people, the work would have stopped there.
+
+**Both passed.** 240 photos of Labeled Faces in the Wild, 30 people with 8 each, through the real worker and the catalogue's entries (`internal/models/real_faces_test.go`). YuNet missed no face. For each person a rule from 5 faces, as section 7 makes one, was scored against that person's other 3 faces and against everyone else's:
+
+| Recogniser | Size   | Cosine, same person (5th, 50th hundredth) | Different people (50th, 95th) | Best cut | The person's faces found | Others refused |
+|------------|--------|-------------------------------------------|-------------------------------|----------|--------------------------|----------------|
+| SFace      | 39 MB  | 0.56, 0.77                                | 0.12, 0.27                    | 0.34     | 100 %                    | 99.28 %        |
+| AuraFace   | 261 MB | 0.48, 0.71                                | 0.07, 0.18                    | 0.26     | 100 %                    | 99.61 %        |
+
+Face against face, without a rule, the cosines of one person lie at 0.44 to 0.81 for SFace and 0.32 to 0.76 for AuraFace (5th to 95th hundredth), those of two people at 0.25 and 0.16 or less (95th).
+
+**SFace is the default recogniser**: it does about as well as AuraFace on this set at a seventh of the download. AuraFace is offered as the larger choice. The set is an easy one, press photos of faces turned to the camera; the thresholds of the match are not taken from it but fitted on the owner's examples, as the classifier fits its own (section 7).
 
 ## Limits
 

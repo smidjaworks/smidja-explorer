@@ -150,7 +150,11 @@ describe("the sections by purpose (board 87)", () => {
   const embedder = (m: Partial<Parameters<typeof modelOf>[0]>) => modelOf({ id: "e", roles: ["embedder:image"], ...m });
 
   it("come in the owner's order, those with models to offer and Describing pictures always (boards 87, 99)", () => {
-    expect(SECTIONS).toEqual([finding, tagging, describing, meaning]);
+    const faces: Section = { id: "faces", roles: ["detector:face", "recogniser:face"] };
+    expect(SECTIONS).toEqual([finding, tagging, describing, meaning, faces]);
+    const recogniser = modelOf({ id: "f", roles: ["recogniser:face"] });
+    expect(sectionsOf([embedder({}), recogniser]).map((s) => s.id)).toEqual(["finding", "describing", "faces"]);
+    expect(rolesShown([recogniser], faces)).toEqual(["recogniser:face"]);
     expect(sectionsOf([modelOf({ id: "t" }), packOf()]).map((s) => s.id)).toEqual(["tagging", "describing"]);
     const text = modelOf({ id: "q", roles: ["embedder:text"] });
     expect(sectionsOf([embedder({}), text]).map((s) => s.id)).toEqual(["finding", "describing", "meaning"]);

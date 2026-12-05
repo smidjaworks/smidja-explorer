@@ -22,7 +22,9 @@
 // its own; a matrix that is not six numbers with an inverse is bad_request.
 // detect is answered by a model of DetectorFamily alone, which answers
 // nothing else, for an image input: a picture size and the outputs
-// load_model named (DetectOutputs when none), made from the path (Detected).
+// load_model named (DetectOutputs when none), made from the path (Detected);
+// an output named as one of YuNet's grids has the grid's shape for the
+// model's input size (DetectedAt).
 package workertest
 
 import (

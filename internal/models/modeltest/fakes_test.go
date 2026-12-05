@@ -30,6 +30,25 @@ func embedderInfo() c.ModelInfo {
 	}
 }
 
+func faceInfo(id, producer string, dim int) c.ModelInfo {
+	return c.ModelInfo{
+		ID: id, Name: id, Producer: producer, FileKinds: []c.MediaKind{c.KindImage}, Inputs: []c.ViewKind{c.ViewImage},
+		Dim: dim, Trust: 0.85, Licence: c.Licence{SPDX: "MIT"},
+	}
+}
+
+func TestTheFakeFaceDetectorConforms(t *testing.T) {
+	RunFaceDetector(t, func() c.FaceDetector {
+		return NewFakeFaceDetector(faceInfo("fake-detector-v1", c.ProducerFaceDetector, 0))
+	})
+}
+
+func TestTheFakeFaceRecogniserConforms(t *testing.T) {
+	RunFaceRecogniser(t, func() c.FaceRecogniser {
+		return NewFakeFaceRecogniser(faceInfo("fake-recogniser-v1", c.ProducerFaceRecogniser, 16))
+	})
+}
+
 func TestTheFakeTaggerConforms(t *testing.T) {
 	RunTagger(t, func() c.Tagger { return NewFakeTagger(taggerInfo()) })
 }

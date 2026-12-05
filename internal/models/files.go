@@ -58,6 +58,9 @@ func ownFiles(e CatalogueEntry, dir string) []ownFile {
 			out = append(out, ownFile{path: at("check/" + name), sha256: sum[1]})
 		}
 	}
+	if name, _, sum, err := knownFaceSum(); err == nil && e.Faces != nil {
+		out = append(out, ownFile{path: at("check/" + name), sha256: sum})
+	}
 	return out
 }
 

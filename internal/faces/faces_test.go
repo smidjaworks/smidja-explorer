@@ -156,14 +156,14 @@ func TestAlignFindsTheTurnScaleAndShift(t *testing.T) {
 	var face c.Face
 	for i, p := range arcface {
 		x, y := 2*(cos*p[0]-sin*p[1])+300, 2*(sin*p[0]+cos*p[1])+200
-		face.Points[i] = c.FacePoint{X: x / 1000, Y: y / 800}
+		face.Points[i] = c.FacePoint{X: (x + 0.5) / 1000, Y: (y + 0.5) / 800}
 	}
 	m, err := Align(face, 1000, 800, arcface)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for i, p := range face.Points {
-		x, y := m.Apply(p.X*1000, p.Y*800)
+		x, y := m.Apply(p.X*1000-0.5, p.Y*800-0.5)
 		if math.Abs(x-arcface[i][0]) > 1e-6 || math.Abs(y-arcface[i][1]) > 1e-6 {
 			t.Errorf("point %d at %v, %v", i, x, y)
 		}

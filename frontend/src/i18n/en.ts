@@ -4417,6 +4417,10 @@ export const en = defineMessages({
   "models.section.meaning.lead":
     "Turns each picture's description into a vector, so a sentence finds pictures by what their descriptions say; runs in the model server.",
   "models.section.meaning.waits": "Waits without it: search by meaning through the descriptions.",
+  "models.section.faces.title": "Faces",
+  "models.section.faces.lead":
+    "Recognises a person you tagged by their face, in photos, for the tags you switch it on for. Without it a person tag is suggested by the whole picture only.",
+  "models.section.faces.waits": "Waits without it: person tags suggested by face.",
   "models.text.missing.title": "Search by meaning through descriptions needs the text model.",
   "models.text.missing.body":
     "Pictures are described, but their descriptions are not searched by meaning until {name} is active. Once it is, the descriptions already written are read too.",
@@ -4490,6 +4494,10 @@ export const en = defineMessages({
     "The app never starts or stops your server; while the work is held, its requests to it wait.",
   "models.role.photo": "Photo tagger",
   "models.role.photo.note": "Runs on photos only",
+  "models.role.detector": "Finds faces",
+  "models.role.detector.note": "In photos, each face's place",
+  "models.role.recogniser": "Recognises faces",
+  "models.role.recogniser.note": "Compares a face with your examples",
   "models.recommended": "Recommended",
   "models.about.siglip2-so400m-16-384-v1":
     "Google's SigLIP 2 image and text encoder in its so400m size, reading a picture at 384 by 384 pixels, trained on WebLI, a large set of web images with their text. It places pictures and short phrases in one space, which find similar, look-alike groups and tags from examples use. The more accurate of the two SigLIP 2 choices, and the slower.",
@@ -4507,6 +4515,12 @@ export const en = defineMessages({
     "OpenBMB's MiniCPM-V 4.6, a small vision and language model built on SigLIP 2 and Qwen3.5-0.8B, read from OpenBMB's own 8-bit GGUF file with its vision projector. It writes the same description and fields as the default with about 1 GB less of the card's memory (2.5 GB), at about 0.7 seconds a picture, but less precisely: more general words, and now and then a sentence that contradicts its fields. The choice for a card short of memory. It runs in llama-server.",
   "models.about.qwen3-embedding-0.6b-q8-v1":
     "Alibaba's Qwen3 Embedding in its 0.6B size, a text encoder that places a sentence and a passage in one space, read from its 8-bit GGUF file. It turns each picture's description into a vector, so a sentence searched finds pictures by what their descriptions say, beside what the image similarity model sees. Small and fast; it runs in llama-server beside the description model.",
+  "models.about.yunet-2023mar":
+    "YuNet, a small and fast face detector from OpenCV's model zoo, trained on photos of real people. It finds faces turned to the camera, of about 10 to 300 pixels in a picture read at 640 pixels, and five points on each: the eyes, the nose and the corners of the mouth. It misses faces that are small, hidden or turned away; the app runs it on photos only.",
+  "models.about.sface-2021dec":
+    "SFace, a face recognition model from OpenCV's model zoo, trained on photos of real people. It turns a face set straight into 128 numbers that lie close for one person and apart for two. The smaller of the two choices: in the app's test on public photos it told people apart about as well as the larger one.",
+  "models.about.auraface-v1":
+    "AuraFace, fal's open face recognition model, a ResNet-100 trained on photos of real people. It turns a face set straight into 512 numbers that lie close for one person and apart for two. The larger and slower choice, for about the same result as SFace in the app's test on public photos.",
   "models.about.llama-server-b12774":
     "llama.cpp's server, the program the description model and the text model run in, built for CUDA 13 on Windows: release b12774 (v1.1.0). The app runs it on this computer only, one process per model, started when there is work and stopped when it is done. It loads cuBLAS from the GPU pack, which it needs.",
   "models.about.gpu-pack-1.32.0":
@@ -4590,6 +4604,7 @@ export const en = defineMessages({
   "models.licence.apache2": "Use, change and share it for anything, keeping its notices.",
   "models.licence.mit":
     "Use, change and share it for anything, keeping its notices. Its third-party notices come with it.",
+  "models.licence.mitModel": "Use, change and share it for anything, keeping its copyright notice.",
   "models.licence.nvidiaCuda":
     "Proprietary. NVIDIA lets these files run on this computer with an NVIDIA graphics card. They are not to be shared further or changed.",
   "models.licence.nvidiaCudnn":

@@ -113,3 +113,129 @@ func equal(a, b []string) bool {
 	}
 	return true
 }
+
+func faceRunners() Runners {
+	run := fakeRunners()
+	run.FaceDetector = func(e Entry) c.FaceDetector { return modeltest.NewFakeFaceDetector(e.Info) }
+	run.FaceRecogniser = func(e Entry) c.FaceRecogniser { return modeltest.NewFakeFaceRecogniser(e.Info) }
+	return run
+}
+
+// The face models hold roles of their own (ADR 0065 §2): the scheduler of
+// the describing models never sees them, and a recogniser is never the
+// embedder of pictures.
+func TestTheRegistryKeepsTheFaceModelsApart(t *testing.T) {
+	infos := map[string]c.ModelInfo{
+		"siglip": info("siglip", c.ProducerEmbedder), "yunet": info("yunet", c.ProducerFaceDetector),
+		"sface": info("sface", c.ProducerFaceRecogniser), "aura": info("aura", c.ProducerFaceRecogniser),
+	}
+	var installed []c.InstalledModel
+	for id := range infos {
+		installed = append(installed, c.InstalledModel{ID: id, State: c.ModelReady})
+	}
+	faces := []c.RoleSlot{
+		{Role: c.RoleRecogniserFace, Active: "sface", Pending: "aura"},
+		{Role: c.RoleDetectorFace, Active: "yunet"},
+	}
+	r := NewRegistry(installed, append([]c.RoleSlot{{Role: c.RoleEmbedderImage, Active: "siglip"}}, faces...), fixed(infos), faceRunners())
+	if d, ok := r.FaceDetector(); !ok || d.Info().ID != "yunet" || d.Detector == nil || d.Name != c.RoleDetectorFace {
+		t.Errorf("the detector: %+v %v", d, ok)
+	}
+	if rec, ok := r.FaceRecogniser(); !ok || rec.Info().ID != "sface" || rec.Recogniser == nil || rec.Pending {
+		t.Errorf("the recogniser: %+v %v", rec, ok)
+	}
+	var got []string
+	for _, role := range r.FaceRoles() {
+		got = append(got, role.Info().ID)
+	}
+	if want := []string{"yunet", "sface", "aura"}; !equal(got, want) || !r.FaceRoles()[2].Pending {
+		t.Errorf("the face roles: %v, want %v with the last pending", got, want)
+	}
+	if roles, running := r.Roles(), r.Running(c.KindImage); len(roles) != 1 || len(running) != 1 || roles[0].Info().ID != "siglip" {
+		t.Errorf("the describing roles: %d, running %d", len(roles), len(running))
+	}
+	if e, ok := r.Embedder(c.KindImage); !ok || e.Info().ID != "siglip" {
+		t.Errorf("the embedder of pictures: %v", ok)
+	}
+	if !r.Counted(c.ProducerFaceRecogniser, "aura") || r.Counted(c.ProducerEmbedder, "sface") {
+		t.Error("counted: a recogniser counts as its own producer only")
+	}
+	alone := NewRegistry(installed, faces, fixed(infos), faceRunners())
+	if _, ok := alone.Embedder(c.KindImage); ok {
+		t.Error("a face recogniser was given as the embedder of pictures")
+	}
+	if none := NewRegistry(installed, faces, fixed(infos), fakeRunners()); len(none.FaceRoles()) != 0 {
+		t.Error("a face role filled without a runner")
+	}
+}
+
+// The detector's condition and both models' parts reach the registry
+// through the manager's reader, as JoyTag's condition does.
+func TestTheReaderGivesTheFaceModelsTheirParts(t *testing.T) {
+	m, _, _ := newTestManager(t)
+	read := func(id string, role c.ModelRole) Installed {
+		e, _ := m.Catalogue().Entry(id)
+		manifest, _ := json.Marshal(e)
+		in, err := m.Reader()(c.InstalledModel{ID: id, Role: role, Manifest: manifest})
+		if err != nil {
+			t.Fatal(id, err)
+		}
+		return in
+	}
+	yunet := read("yunet-2023mar", c.RoleDetectorFace)
+	if yunet.When == nil || *yunet.When != (When{TagType: c.TagMedium, TagName: "photo", Min: 0.5}) {
+		t.Errorf("the detector's condition: %+v", yunet.When)
+	}
+	if yunet.Entry.Info.Producer != c.ProducerFaceDetector || !yunet.Entry.Faces.detects() || len(yunet.Entry.Load.Outputs) != 12 {
+		t.Errorf("the detector: %+v, outputs %v", yunet.Entry.Info, yunet.Entry.Load.Outputs)
+	}
+	sface := read("sface-2021dec", c.RoleRecogniserFace)
+	if sface.When != nil || sface.Entry.Info.Producer != c.ProducerFaceRecogniser || sface.Entry.Info.Dim != 128 ||
+		sface.Entry.Info.Trust != 0.85 || !sface.Entry.Faces.recognises() {
+		t.Errorf("the recogniser: %+v", sface.Entry.Info)
+	}
+	rows := []c.InstalledModel{{ID: "yunet-2023mar", State: c.ModelReady}}
+	r := NewRegistry(rows, []c.RoleSlot{{Role: c.RoleDetectorFace, Active: "yunet-2023mar"}},
+		func(c.InstalledModel) (Installed, error) { return yunet, nil }, faceRunners())
+	if d, ok := r.FaceDetector(); !ok || d.When == nil || len(r.Conditions()) != 1 {
+		t.Errorf("the detector's role: %+v, conditions %v", d, r.Conditions())
+	}
+}
+
+// A second recogniser waits as pending until its vectors are made, as a
+// second image model does; a detector takes its role at once.
+func TestARecogniserWaitsAsPendingAndADetectorDoesNot(t *testing.T) {
+	m, _, lib := newTestManager(t)
+	ctx := t.Context()
+	for id, role := range map[string]c.ModelRole{
+		"yunet-2023mar": c.RoleDetectorFace, "sface-2021dec": c.RoleRecogniserFace, "auraface-v1": c.RoleRecogniserFace,
+	} {
+		e, _ := m.Catalogue().Entry(id)
+		manifest, _ := json.Marshal(e)
+		if err := lib.PutModel(ctx, c.InstalledModel{ID: id, Role: role, Manifest: manifest, State: c.ModelReady}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, s := range []struct {
+		role c.ModelRole
+		id   string
+	}{{c.RoleRecogniserFace, "sface-2021dec"}, {c.RoleRecogniserFace, "auraface-v1"}, {c.RoleDetectorFace, "yunet-2023mar"}} {
+		if err := m.Select(ctx, s.role, s.id); err != nil {
+			t.Fatal(s.id, err)
+		}
+	}
+	if err := m.Select(ctx, c.RoleEmbedderImage, "sface-2021dec"); err == nil {
+		t.Error("a recogniser was put in the image model's role")
+	}
+	slots, err := lib.Roles(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[c.ModelRole][2]string{}
+	for _, s := range slots {
+		got[s.Role] = [2]string{s.Active, s.Pending}
+	}
+	if got[c.RoleRecogniserFace] != [2]string{"sface-2021dec", "auraface-v1"} || got[c.RoleDetectorFace] != [2]string{"yunet-2023mar", ""} {
+		t.Errorf("the roles: %v", got)
+	}
+}
