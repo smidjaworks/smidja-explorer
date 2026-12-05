@@ -10,6 +10,8 @@ import (
 	"encoding/json"
 	"path/filepath"
 	"strings"
+
+	"reflib/internal/platform/program"
 )
 
 // Name is the app's short name: the lock's, the pipe's, the MCP server's
@@ -22,10 +24,11 @@ const Name = "reflib"
 const TrayArg = "--tray"
 
 // Program is the app's program file, and RL the command-line program's,
-// side by side in the app's folder.
-const (
-	Program = Name + ".exe"
-	RL      = "rl.exe"
+// side by side in the app's folder, as this system names them (reflib.exe
+// and rl.exe on Windows).
+var (
+	Program = program.File(Name)
+	RL      = program.File("rl")
 )
 
 // ID names the lock that keeps one copy of the app per data folder.

@@ -26,10 +26,12 @@ import (
 	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/platform/program"
 )
 
-// ExeName is the worker's file name.
-const ExeName = "rlworker.exe"
+// ExeName is the worker's file name on this system (rlworker.exe on
+// Windows).
+var ExeName = program.File("rlworker")
 
 // ErrStopped is returned for a request that was waiting when the worker
 // exited, and for every request after that.
@@ -131,7 +133,7 @@ type Lost struct {
 // Start launches the worker. Its stderr, which carries only log lines, is
 // copied to logs a line at a time, with the time and the process ID.
 // prepare, when not nil, is given the command before it starts: the
-// platform's HideConsole. Extra arguments are passed to the worker as they
+// platform's WindowlessChild. Extra arguments are passed to the worker as they
 // are.
 func Start(exe string, logs io.Writer, prepare func(*exec.Cmd), args ...string) (*Client, error) {
 	var stdin io.WriteCloser

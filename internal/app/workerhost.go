@@ -25,7 +25,7 @@ type WorkerHost struct {
 	// doing (ADR 0021).
 	Lower func(pid int) error
 	// Prepare, when set before Start, is given each worker's command before
-	// it starts: the platform's HideConsole.
+	// it starts: the platform's WindowlessChild.
 	Prepare func(*exec.Cmd)
 	// Bind, when set before Start, is told each worker's process ID once
 	// it started: the platform's BindLifetime, so it dies with the app.

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/url"
-	"os/exec"
+	"syscall"
 	"time"
 )
 
@@ -220,9 +220,10 @@ type MemoryUse struct {
 // Platform is the small set of OS-specific operations on the machine: places,
 // activity, the card, processes, the proxy, message boxes, the data folder,
 // free space. The owner's files are reached through Files (ADR 0050). The
-// interface is the same on every operating system; internal/platform has one
-// implementation per system and a fake. Nothing outside that package may ask
-// which system it is running on.
+// interface is the same on every operating system; internal/platform gives
+// the implementation of the running one (a package per system below it),
+// and platformtest a fake. Nothing outside internal/platform may ask which
+// system it is running on.
 type Platform interface {
 	// Places lists the drives and the user's standard folders (pictures,
 	// downloads, desktop, documents) that exist.
@@ -251,9 +252,12 @@ type Platform interface {
 	RunningPrograms() ([]string, error)
 	// LowerPriority puts a child process below normal priority.
 	LowerPriority(pid int) error
-	// HideConsole prepares a console program the app starts, before it
-	// starts, so the system opens no console window for it.
-	HideConsole(cmd *exec.Cmd)
+	// WindowlessChild is how a program the app starts in the background
+	// (the worker, a model server) is started so that it shows no window of
+	// its own: the system's attributes for the new process, set on the
+	// command before it starts; nil where there is nothing to set. Each
+	// call gives attributes of its own.
+	WindowlessChild() *syscall.SysProcAttr
 	// OpenURL opens a web address in the browser the system has. Anything
 	// but an http or https address (WebAddress) is ErrNotWebAddress and
 	// starts nothing.
