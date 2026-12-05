@@ -115,6 +115,7 @@ linters:
             - "!**/internal/sequences/seqtest/**"
             - "!**/internal/classify/classtest/**"
             - "!**/internal/suite/**"
+            - "!**/internal/metadata/metatest/**"
           deny:
             - pkg: reflib/internal/platform/platformtest
               desc: "Test support, the fakes of the platform and of the owner's files: only a _test file imports it."
@@ -138,6 +139,8 @@ linters:
               desc: "Test support, the tests every sequence finder runs, and its fake: only a _test file imports it."
             - pkg: reflib/internal/classify/classtest
               desc: "Test support, the classifier's generated vectors: only a _test file imports it."
+            - pkg: reflib/internal/metadata/metatest
+              desc: "Test support, the small pictures that carry a place: only a _test file imports it."
             - pkg: reflib/internal/suite
               desc: "Test support, the runner of the shared test suites: only a _test file imports it."
         # Bun's models and types stay inside the stores and the package that
