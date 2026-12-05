@@ -12,6 +12,7 @@ import * as api from "./api";
 import * as coll from "./collections";
 import * as del from "./deleting";
 import * as describing from "./describing";
+import * as faces from "./faces";
 import { viewerCommandFor, type KeyPress, type ViewerCommand } from "./keymap";
 import * as models from "./filemodels";
 import * as source from "./filesource";
@@ -191,6 +192,7 @@ sugg.whenAnswered((id) => {
 export function tagsChanged(files: readonly number[], all: boolean): void {
   const id = file();
   if (id !== undefined && (all || files.includes(id))) readDetail(id);
+  faces.tagsChanged(files, all);
 }
 
 /** The suggestions and the taggers' answers of the file, which only the full viewer shows. */
@@ -199,6 +201,8 @@ function readSuggestions(id: number): void {
   if (full) sugg.read(id, s.listsLibraryFiles());
   if (full && s.listsLibraryFiles()) void models.read(id);
   else models.forget();
+  if (full) faces.read(id);
+  else faces.forget();
 }
 
 function show(index: number): void {
@@ -315,6 +319,7 @@ function letGo(): void {
   source.forget();
   sugg.forget();
   models.forget();
+  faces.forget();
   setFullScreen(false);
 }
 
@@ -490,6 +495,7 @@ const commands: Readonly<Record<ViewerCommand, () => void>> = {
   flipY: () => (flipY.value = !flipY.value),
   grey: () => (grey.value = !grey.value),
   navigator: () => meta.setNavigator(!meta.panel.value.navigator),
+  faces: faces.toggleBoxes,
   fullScreen: () => setFullScreen(!fullScreen.value),
   back,
   delete: askDelete,

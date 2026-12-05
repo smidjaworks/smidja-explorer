@@ -45,6 +45,7 @@ export const groups = [
       "flipGrey",
       "fullScreen",
       "navigator",
+      "faces",
       "tag",
       "confirmAll",
       "back",

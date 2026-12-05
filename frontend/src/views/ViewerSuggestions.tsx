@@ -13,8 +13,10 @@ import * as meta from "../metadata";
 import * as sugg from "../suggestions";
 import { openTags, reviewGroup } from "../tabs";
 import { Button, Chip, Heading, ListRow, pointOf, PropertyList, type MenuEntry } from "../ui";
+import * as v from "../viewer";
 import { MenuAt } from "./MenuAt";
-import { candidateRow, foundFrom, fromModel, tagName, whyRows } from "./reviewText";
+import { candidateRow, foundFrom, fromModel, tagName } from "./reviewText";
+import { WhyRows } from "./WhyRows";
 import { kindName } from "./kindText";
 import { KindRows } from "./KindRows";
 import { TaggerName, ViewerTaggers } from "./ViewerTaggers";
@@ -158,6 +160,12 @@ const whyRow = (e: ReviewEntry): { label: string; value: string } => ({
   value: t("review.why.value", { text: foundFrom(e.candidates[0]), score: formatPercent(e.score) }),
 });
 
+/** The row of the file shown, for the face a suggestion was found by. */
+const shownRow = (): ReturnType<typeof v.row> => {
+  const id = v.file();
+  return id === undefined ? undefined : v.row(id);
+};
+
 /** Why, folded and remembered: a row per item, and the evidence of the tag a chip's menu asked about. */
 function WhyPart({ entries }: EntriesProps): JSX.Element {
   const open = meta.panel.value.why;
@@ -176,7 +184,7 @@ function WhyPart({ entries }: EntriesProps): JSX.Element {
       {open && asked ? (
         <>
           <Heading level={3} flush title={t("viewer.suggest.why.of", { name: tagName(sugg.tagOf(asked)) })} />
-          <PropertyList items={whyRows(asked)} />
+          <WhyRows entry={asked} file={shownRow()} />
         </>
       ) : null}
     </>

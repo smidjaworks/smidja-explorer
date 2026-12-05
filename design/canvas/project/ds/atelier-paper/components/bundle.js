@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"},{"name":"FaceBox"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"},{"name":"FaceBox"},{"name":"FaceCutout"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -944,10 +944,9 @@
   }
 
   // What a tag goes with on the files: a label, a row per related tag with the files they share, and "and N more".
-  // A row's 40px cut-out before the name: a face of the picture (board 147). Beside the name, so it says nothing itself.
+  // A row's 40px cut-out before the name: a face of the picture (board 147), a FaceCutout. Beside the name, so it says nothing itself.
   function relPicture(pic) {
-    return h('span', { className: 'ap-rel__picture', 'aria-hidden': true, style: pic.tone ? { background: pic.tone } : undefined },
-      pic.src ? h('img', { src: pic.src, alt: '' }) : null);
+    return h(FaceCutout, { src: pic.src, place: pic.place, tone: pic.tone });
   }
   function relRow(p, it, i) {
     var words = [h('span', { key: 'n', className: 'ap-rel__name' }, it.name),
@@ -1161,7 +1160,7 @@
           onKeyDown: function (e) { onKeyDown(e, i); }, onClick: p.onPress ? function (e) { p.onPress(it.key, e); } : undefined,
           onContextMenu: p.onContextMenu ? function (e) { p.onContextMenu(it.key, e); } : undefined,
           onAuxClick: p.onMiddleClick ? function (e) { if (e.button === 1) p.onMiddleClick(it.key); } : undefined },
-          has(it.icon) ? h(Icon, { name: it.icon }) : null,
+          it.face ? h(FaceCutout, { size: 16, shape: 'round', src: it.face.src, place: it.face.place, tone: it.face.tone }) : has(it.icon) ? h(Icon, { name: it.icon }) : null,
           h('span', { className: 'ap-reorder__label' }, it.label),
           has(it.note) ? h('span', { className: 'ap-reorder__note' }, it.note) : null,
           has(it.count) ? h('span', { className: it.alert ? 'ap-badge ap-badge--alert' : 'ap-mono ap-reorder__count' }, it.count) : null),
@@ -1353,6 +1352,26 @@
       named ? h('span', { className: 'ap-facebox__label' }, p.label) : null);
   }
 
+  // A face cut out of a picture: the picture's own thumbnail behind a small frame, placed (place: its size and offset
+  // in px) so that the face fills it; without a place the picture covers the frame. Round in place of an icon; dashed
+  // and empty while its picture waits for an answer. A button with onClick; without a name, decoration.
+  function cutPx(v) { return +(Number(v) || 0).toFixed(2) + 'px'; }
+  function FaceCutout(p) {
+    var size = Number(p.size) > 0 ? Number(p.size) : 40;
+    var style = { width: cutPx(size), height: cutPx(size) };
+    if (has(p.tone)) style.background = p.tone;
+    var pl = p.place;
+    var img = has(p.src) && !p.waiting ? (pl
+      ? h('img', { src: p.src, alt: '', draggable: false, style: { width: cutPx(pl.width), height: cutPx(pl.height), left: cutPx(pl.left), top: cutPx(pl.top) } })
+      : h('img', { className: 'ap-cutout__cover', src: p.src, alt: '', draggable: false })) : null;
+    var named = has(p['aria-label']);
+    return h(p.onClick ? 'button' : 'span', Object.assign({
+      className: cx('ap-cutout', p.shape === 'round' && 'ap-cutout--round', p.waiting && 'ap-cutout--waiting', p.className),
+      style: style
+    }, p.onClick ? { type: 'button', onClick: p.onClick, 'aria-label': p['aria-label'] }
+      : (named ? { role: 'img', 'aria-label': p['aria-label'] } : { 'aria-hidden': true })), img);
+  }
+
   window.AtelierPaper = {
     Button: Button, SegmentedControl: SegmentedControl, Switch: Switch, Checkbox: Checkbox, Slider: Slider, Picker: Picker, Field: Field, Chip: Chip,
     Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, IconPicker: IconPicker, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow, Table: Table, Marked: Marked,
@@ -1363,6 +1382,6 @@
     DropTarget: DropTarget, DragHint: DragHint, TabState: TabState, LoadFailed: LoadFailed, Swatch: Swatch, PaletteStrip: PaletteStrip, Palette: Palette,
     InlineError: InlineError, KeyHints: KeyHints, ReorderList: ReorderList, Card: Card, Facts: Facts, Snippet: Snippet,
     Article: Article, Callout: Callout, Figure: Figure, PageNav: PageNav, Wordmark: Wordmark, SiteHeader: SiteHeader, SiteFooter: SiteFooter, FeatureBlock: FeatureBlock, DownloadButton: DownloadButton,
-    FaceBox: FaceBox
+    FaceBox: FaceBox, FaceCutout: FaceCutout
   };
 })();

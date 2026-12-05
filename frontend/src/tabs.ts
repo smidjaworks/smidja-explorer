@@ -417,6 +417,11 @@ export function openPalette(asked: similar.Asked): void {
   if (asked.files.length === 1) void similar.beginPalette(similarTab().id, asked);
 }
 
+/** Opens Find pictures with this face in find similar's tab (board 147, Q4): the pictures with a face like one face of a picture. */
+export function openFace(asked: similar.Asked, face: Omit<similar.FaceLook, "boxes">): void {
+  if (asked.files.length === 1) void similar.beginFace(similarTab().id, asked, face);
+}
+
 /** Opens a new tab in a folder and searches the whole library from it (board 79): a colour picked in the viewer, best match first. */
 export async function openSearchIn(dir: string, search: (f: Filter) => Filter): Promise<void> {
   await openFolder(dir, dir.slice(dir.lastIndexOf("\\") + 1));

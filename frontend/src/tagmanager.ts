@@ -263,6 +263,13 @@ export function setMedia(media: api.TagMedia): Promise<boolean> {
   return change(() => api.setTagMedia(tag.id, media));
 }
 
+/** Switches Recognise by face on or off for the chosen tag, a person (ADR 0065 §6), one step of undo; the same value does nothing. */
+export function setByFace(on: boolean): Promise<boolean> {
+  const tag = current();
+  if (!tag || tag.byFace === on) return Promise.resolve(false);
+  return change(() => api.setTagByFace(tag.id, on));
+}
+
 /** Puts the chosen character in one more series (ADR 0049 §4: a character may have several). */
 export function addSeries(id: number): Promise<boolean> {
   const tag = current();
