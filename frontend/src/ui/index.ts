@@ -24,6 +24,7 @@ export {
 } from "./drop";
 export { DownloadRow, type DownloadRowProps, type DownloadState } from "./DownloadRow";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
+export { FaceBox, type FaceBoxProps, type FaceLook } from "./FaceBox";
 export { Facts, type FactItem, type FactsProps } from "./Facts";
 export { Field, type FieldProps } from "./Field";
 export { Floating, type FloatingProps } from "./Floating";
@@ -49,7 +50,7 @@ export { middleOf, sideOfMiddle, placeInside, pointOf, under, type Box, type Poi
 export { Popover, type PopoverProps } from "./Popover";
 export { Progress, type ProgressProps } from "./Progress";
 export { PropertyList, type PropertyItem, type PropertyListProps } from "./PropertyList";
-export { RelationList, type RelationItem, type RelationListProps } from "./RelationList";
+export { RelationList, type RelationItem, type RelationListProps, type RelationPicture } from "./RelationList";
 export { ReorderList, type ReorderEditing, type ReorderItem, type ReorderListProps } from "./ReorderList";
 export { SegmentedControl, type SegmentedControlProps, type SegmentOption } from "./SegmentedControl";
 export { SelectionBar, type SelectionBarProps } from "./SelectionBar";

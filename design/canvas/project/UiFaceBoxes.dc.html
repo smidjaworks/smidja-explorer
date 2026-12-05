@@ -17,8 +17,8 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2100px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
-<!-- The owner, 2026-12-05: "what if we added also a view, where the faces are displayed with box in the preview? how could this look?" Follows board 146 and replaces its D6 (no boxes in the viewer). The boxes on the picture are drawn here by hand: the design system has no component for a mark on a picture yet; FaceBox is added to it before this is built. -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-05: agreed by the owner (\"looks good, implement all\"), Q1 to Q6 as recommended. Needs a new component, FaceBox, in the design system first" style="display: flex">Agreed</x-import></div>
+<!-- The owner, 2026-12-05: "what if we added also a view, where the faces are displayed with box in the preview? how could this look?" Follows board 146 and replaces its D6 (no boxes in the viewer). The boxes on the picture are the design system's FaceBox, a mark on a picture; the rows of the part Faces are a RelationList whose items carry a picture, a note and one button. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-05: agreed by the owner (\"looks good, implement all\"), Q1 to Q6 as recommended. FaceBox is in the design system" style="display: flex">Agreed</x-import></div>
 
 <!-- 1. The viewer -->
 <div style="flex: 1 1 1800px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -26,12 +26,12 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.8fr); gap: 8px; align-items: start">
 
 <div style="position: relative; aspect-ratio: 3 / 2; border-radius: 8px; background: linear-gradient(160deg, #8d8376, #5e6a63); overflow: hidden" role="img" aria-label="A photo of three people, a box round each face">
-<sc-for list="{{boxes}}" as="b" hint-placeholder-count="3"><div style="position: absolute; left: {{b.left}}; top: {{b.top}}; width: {{b.w}}; height: {{b.h}}; box-sizing: border-box; border-radius: 4px; border: {{b.border}}; box-shadow: 0 0 0 1px rgba(0,0,0,0.55)"><span style="position: absolute; left: -2px; top: 100%; margin-top: 4px; padding: 0 6px; border-radius: 4px; background: {{b.tagBg}}; color: {{b.tagFg}}; font-size: 12px; line-height: 18px; white-space: nowrap">{{b.label}}</span></div></sc-for>
+<sc-for list="{{boxes}}" as="b" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.FaceBox" x="{{b.x}}" y="{{b.y}}" width="{{b.w}}" height="{{b.h}}" look="{{b.look}}" label="{{b.label}}" active="{{b.active}}" aria-label="{{b.name}}" style="display: contents"></x-import></sc-for>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Faces" count="3" style="display: block"></x-import>
-<sc-for list="{{faces}}" as="f" hint-placeholder-count="3"><div style="display: flex; align-items: center; gap: 8px; padding: 4px; border-radius: 6px; background: {{f.bg}}"><div aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 4px; background: {{f.tone}}; box-shadow: 0 0 0 1px var(--line)"></div><div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-weight: 500">{{f.name}}</span><span style="font-size: 12px; color: var(--mute)">{{f.note}}</span></div><x-import component-from-global-scope="AtelierPaper.Button" size="sm">{{f.action}}</x-import></div></sc-for>
+<x-import component-from-global-scope="AtelierPaper.RelationList" items="{{faces}}" active="{{pointed}}" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Switch" label="Show on the picture"></x-import>
 <span style="font-size: 12px; color: var(--mute)">The row under the pointer is the box drawn strong; the others are thin. A click on a row or a box opens section 2.</span>
 </div>
@@ -77,14 +77,14 @@ body{margin:0}
 class Component extends DCLogic {
 renderVals() {
 const boxes = [
-  { left: '22%', top: '18%', w: '13%', h: '26%', border: '2px solid #ffffff', tagBg: '#ffffff', tagFg: '#151515', label: 'Mira Hoshi' },
-  { left: '47%', top: '24%', w: '11%', h: '22%', border: '2px dashed #ffffff', tagBg: 'rgba(21,21,21,0.8)', tagFg: '#ffffff', label: 'Kei Arima? 84%' },
-  { left: '70%', top: '30%', w: '8%', h: '16%', border: '1px solid rgba(255,255,255,0.8)', tagBg: 'transparent', tagFg: 'transparent', label: '' },
+  { x: 0.22, y: 0.18, w: 0.13, h: 0.26, look: 'yours', label: 'Mira Hoshi', name: 'Mira Hoshi', active: true },
+  { x: 0.47, y: 0.24, w: 0.11, h: 0.22, look: 'suggested', label: 'Kei Arima? 84%', name: 'Kei Arima, suggested', active: false },
+  { x: 0.7, y: 0.3, w: 0.08, h: 0.16, look: 'none', label: '', name: 'A face, no one named', active: false },
 ];
 const faces = [
-  { tone: '#b9a48a', name: 'Mira Hoshi', note: 'You said so', action: 'Change', bg: 'var(--raised)' },
-  { tone: '#9a8d7b', name: 'Kei Arima?', note: 'Suggested by face, 84%', action: 'Confirm', bg: 'transparent' },
-  { tone: '#7d6b5a', name: 'No one you named', note: '', action: 'This is…', bg: 'transparent' },
+  { name: 'Mira Hoshi', detail: 'You said so', picture: { tone: '#b9a48a' }, action: 'Change' },
+  { name: 'Kei Arima?', detail: 'Suggested by face, 84%', picture: { tone: '#9a8d7b' }, action: 'Confirm' },
+  { name: 'No one you named', picture: { tone: '#7d6b5a' }, action: 'This is…' },
 ];
 const keys = [
   { keys: ['F'], text: 'Show or hide the faces on the picture' },
@@ -107,13 +107,13 @@ const decide = [
   { n: 'Q6', text: 'When is it built?', rec: 'after the match of board 146 works end to end. The match does not need it; this makes its examples better and its answers visible.' },
 ];
 const needs = [
-  { n: '1', text: 'Design system: FaceBox, a mark on a picture with three looks (yours, suggested, no one\'s) and an optional name; a test of its keys.' },
+  { n: '1', text: 'Design system: FaceBox, a mark on a picture, is in it: four looks (yours, suggested, no one\'s, unread), an optional name and the strong state; the rows of the part Faces are RelationList\'s, with a picture, a note and one button.' },
   { n: '2', text: 'The viewer: a layer over the picture inside its frame, placed by the same transform as the picture (ViewerStage has none today).' },
   { n: '3', text: 'Library: which face of a picture a confirmed tag is for (the file, the tag, the face\'s number and its detector), with its undo. Go: the face as the example before any guess.' },
   { n: '4', text: 'API: a picture\'s faces with their boxes, the cut-out of one as a thumbnail, the person suggested or said for each.' },
   { n: '5', text: 'ADR 0065 §7 and §8 edited: your answer for a face comes first among the examples; the boxes in the viewer on request.' },
 ];
-return { yes: true, boxes, faces, keys, menus, used, decide, needs };
+return { yes: true, pointed: 0, boxes, faces, keys, menus, used, decide, needs };
 }
 }
 </script>
