@@ -13,6 +13,8 @@ export const ROLES = [
   "tagger:image:photo",
   "captioner:image",
   "embedder:text",
+  "detector:face",
+  "recogniser:face",
 ] as const;
 export type Role = (typeof ROLES)[number];
 

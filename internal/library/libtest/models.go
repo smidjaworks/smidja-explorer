@@ -201,8 +201,10 @@ func testEmbeddingMarkersAreNotMergeDue(t *testing.T, l Store) {
 	mergeAll(t, l)
 	marker := c.Evidence{File: files[0], Producer: c.ProducerEmbedder, Model: siglip, Kind: c.EvidenceEmbedding, Payload: []byte(`{}`)}
 	must(t, l.PutEvidence(ctx, []c.Evidence{marker}))
+	read := c.Evidence{File: files[0], Producer: c.ProducerFaceRecogniser, Model: "sface", Kind: c.EvidenceFaces, Payload: []byte(`{"faces":0}`)}
+	must(t, l.PutEvidence(ctx, []c.Evidence{read}))
 	if isDue(t, l, files[0]) {
-		t.Errorf("an embedding's marker marked its file for the merge")
+		t.Errorf("a marker marked its file for the merge")
 	}
 	must(t, l.PutEvidence(ctx, []c.Evidence{labelRow(files[1], pixai)}))
 	same(t, "a tagger's evidence marks its file", mergeDueFiles(t, l), files[1:])
@@ -517,15 +519,25 @@ func testEmbeddingMarkersAreListed(t *testing.T, l Store) {
 			Model: model, Kind: c.EvidenceEmbedding, Payload: []byte(`{}`),
 		}
 	}
+	// A face model's markers are listed too (ADR 0065 §5); a recogniser's
+	// row that says a picture is read is none.
+	face := marker(files[1], "sface", 1)
+	face.Producer, face.View.Kind = c.ProducerFaceRecogniser, c.ViewFace
+	read := marker(files[1], "sface", 0)
+	read.Producer, read.Kind = c.ProducerFaceRecogniser, c.EvidenceFaces
 	must(t, l.PutEvidence(ctx, []c.Evidence{
 		marker(files[2], siglip, 0), marker(files[0], siglip, 0), marker(files[0], siglip, 1),
-		marker(files[1], "base-v1", 0), labelRow(files[1], pixai),
+		marker(files[1], "base-v1", 0), labelRow(files[1], pixai), face, read,
 	}))
 	models, err := l.MarkerModels(ctx)
 	must(t, err)
-	if !reflect.DeepEqual(models, []string{"base-v1", siglip}) {
+	if !reflect.DeepEqual(models, []string{"base-v1", "sface", siglip}) {
 		t.Errorf("the models with markers: %v", models)
 	}
+	if n, err := l.CountMarkers(ctx, "sface"); err != nil || n != 1 {
+		t.Errorf("the recogniser's markers: %d, %v, want its one vector's", n, err)
+	}
+
 	n, err := l.CountMarkers(ctx, siglip)
 	must(t, err)
 	if n != 3 {

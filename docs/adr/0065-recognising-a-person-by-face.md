@@ -48,11 +48,13 @@ In this order:
 
 1. **Photos.** The detector's role is conditional, as the photo tagger's is (0047 §3): it runs where the medium is photo (0.5 or more), where photo is confirmed, or where a folder's rule says always. A drawing is never looked at.
 2. **And every picture confirmed for a tag with the switch on**, whatever its medium: an example is never lost to a wrong guess of the medium.
-3. **Faces large and clear enough get a vector**: the detector's score at the entry's least or more, and the box's shorter side at least 40 px of the picture the worker read. The twenty largest of a picture at most.
+3. **Faces large and clear enough get a vector**: the detector's score at the entry's least or more, and the box's shorter side at least 40 px of the picture the worker read. The twenty largest of a picture at most. The least score is the detector's own: its runner keeps no face under its entry's `least` (0.6 for YuNet), so every stored face has it, and Go holds the other two (`faces.Stored`).
 
 No model decides beforehand whether a picture shows a person. The detector is that test, and it is far cheaper than anything that could run before it; a test in front would lose every photo it got wrong, unseen.
 
 **The count of faces is kept for each picture looked at**, none included: it is what makes a picture done. It means a face can be seen, not that a person is shown: someone seen from behind counts as none.
+
+**The two models run on the scheduler of the other models** (0047 §17), after every model that describes a file, and only while a tag has the switch on and a detector holds its role. The examples of step 2 get their jobs first, so a tag switched on has its faces before the photos are through; the photos follow by the detector's cursor. The recogniser reads a picture once the detector in its role has looked at it. A picture the worker cannot decode fails for good, as it does for a tagger.
 
 ### 4. The worker and Go
 
@@ -75,7 +77,9 @@ In `vectors.db` ([0027](0027-embeddings-in-their-own-file.md)), which can be mad
 | A picture looked at | Table `faces_seen`: the detector, the file, the size of the picture the detector read, the count of faces, none included |
 | A face's vector  | Table `vectors`, under the recogniser's id, view kind `face`, the view's index the face's number  |
 
-A picture looked at carries the detector's marker in its evidence, with the count, as an embedded picture carries the embedder's. A picture's faces put again take its faces' vectors with them, since a vector is named by its face's number. A new detector or recogniser makes its part again; removing a model on Settings › Models removes what it made. Switching the last tag off stops the work and keeps what was made, so switching one on again costs nothing.
+A picture looked at carries the detector's marker in its evidence, with the count, as an embedded picture carries the embedder's. A face's vector has the recogniser's marker, under the face's view, and the picture one more row of the recogniser's (kind `faces`) that says it is read, with how many faces got a vector, none included: it is what makes a picture done for the recogniser. None of these rows names a tag, and writing one leaves the file's merge alone. When a file's bytes change they go with its other evidence of the models, and it is looked at again. At start the repair of `vectors.db` (0027) compares the markers with what the file holds, as it does an embedder's: a detector's with the pictures it looked at, a recogniser's with its vectors.
+
+A picture's faces put again take its faces' vectors with them, since a vector is named by its face's number; the recognisers' rows of the picture go in the same step, so they read it again. A new detector or recogniser makes its part again; removing a model on Settings › Models removes what it made. Switching the last tag off stops the work and keeps what was made, so switching one on again costs nothing.
 
 ### 6. The switch
 
@@ -87,11 +91,15 @@ A second classifier on the recogniser's vectors, with the fitting and the scorin
 
 - **The owner's answer comes first.** In the viewer a face can be said to be a person, or not to be (section 8). A face said to be the tag's person is its example; one said not to be is a negative and never an example. The answer is kept in `library.db` by the face's box, not its number, so it holds when the detector changes: it is the found face that overlaps the box by half or more.
 - **The examples without an answer.** A confirmed picture with one face gives that face. In a confirmed picture with several, the face nearest the faces already taken is the person's, if it is clearly nearer than the next; else the picture gives none. Until one-face pictures gave three faces, pictures with several wait.
-- **The rule** from five faces: the centroid, then the linear rule from five rejections. A rejected picture gives its best-scoring face as a negative. The background is 2,000 other faces.
+- **The rule** from five faces: the centroid, then the linear rule from five rejections. A rejected picture gives as a negative its face most like the examples; a face said not to be the person is one in any picture. The background is 2,000 other faces, of pictures not confirmed for the tag, picked by a seed of the tag.
 - **A picture's score is its best face's**, as a file's is the best of its views.
-- **The evidence**: producer `face_match`, model the rule's kind and the recogniser's id, from 0.5. In the merge it is rank 4 with the taggers, capped at 0.8, at the trust of the recogniser's entry: a face says more about who is shown than the whole picture does, and less than what the post or the file's own metadata say.
+- **The evidence**: producer `face_match`, model the rule's kind and the recogniser's id, from 0.5, as the classifier's `tag_scores` with one thing more: for each tag the box of the face that gave the score, which is what Review's Why and the viewer show. In the merge it is rank 4 with the taggers, capped at 0.8, at the trust of the recogniser's entry: a face says more about who is shown than the whole picture does, and less than what the post or the file's own metadata say. A face alone suggests the tag from about 0.71; under that it is a Not sure item.
 
 The whole-picture rule of 0044 stays for the tag; the two are separate evidence and the merge joins them.
+
+**It runs in the classifier's pass, off the same tickets** (0047 §8): a tag due, by an answer in Review, a tag set by hand, its switch, an answer for a face or the faces of its confirmed pictures read, is fitted again by both, and its ticket cleared after both wrote. The rule is kept with the classifier's rules, under the recogniser's id. New faces are scored against every rule as they are read. A tag with the switch off, or no longer a person, loses its rule and its evidence at its next ticket. A new detector or recogniser marks every tag with the switch on due. The match needs the image model in its role too: the classifier's pass does not run without it, and without it no photo is known to be one.
+
+**The tag's panel reads how the tag stands** (`TagService.Scoring`): the face models missing, fewer than five example faces, the photos still being looked at, or matching by a centroid or a linear rule; with how many of the confirmed pictures gave a face, how many faces, and how many pictures gave none and why: no face that counts, several faces with too few examples yet, several faces none clearly the person, or not looked at yet.
 
 ### 8. What the owner sees
 
@@ -103,6 +111,10 @@ Boards 146 and 147 (Tags and review).
 - **The viewer** (board 147): a photo looked at has a part Faces in the panel, a row for each face. The boxes are drawn on the picture on request: while the pointer is on the part, or with Show on the picture on. A face is yours (named by you), suggested or no one's. From a face: This is…, Not this person, and Find pictures with this face, which ranks the library by that one face and stores nothing. With no tag switched on there is no such part.
 - **The tag's panel** also shows the faces the tag is recognised by, each with the way to its picture and Not this person.
 - **The Queue**: a line for each of the two models; with no tag switched on they say what they wait for.
+
+**What the screens read.** One call gives a picture's faces (`TagService.FileFaces`): each with its box, the detector's score, whether it counts and is read, the owner's answers for it, and the tag the match suggests for it; or why there is nothing to show: no tag switched on, no detector, no photo, or not looked at yet. A suggestion is named on the face that gave the tag's score on the picture, from the merge's Not sure floor, and not for a tag rejected on the picture. `TagService.FacesUsed` gives a page of a tag's example faces and the confirmed pictures that gave none, by why. `LookalikeService.FindSimilarFace` is Find pictures with this face: an exact scan of the recogniser's face vectors, read for the call, in a scope as find similar's, each picture with the box of its face most alike.
+
+**A face's cut-out is the picture's own thumbnail behind a square frame**, placed so that the box and a margin fill it (`frontend/src/facecrop.ts`). No picture of a face is made, stored or served: there is nothing more to keep in step, to delete with the file or to leave the machine. The price: a small face in a large picture is soft at 72 px, being cut from the large thumbnail and not from the file.
 
 ### 9. The gate
 
@@ -116,6 +128,8 @@ After the worker and the runners were built and before anything is stored: both 
 | AuraFace   | 261 MB | 0.48, 0.71                                | 0.07, 0.18                    | 0.26     | 100 %                    | 99.61 %        |
 
 Face against face, without a rule, the cosines of one person lie at 0.44 to 0.81 for SFace and 0.32 to 0.76 for AuraFace (5th to 95th hundredth), those of two people at 0.25 and 0.16 or less (95th).
+
+**The match end to end** (`internal/app/real_faces_test.go`, the same set, 10 people with 8 photos, through the app's jobs on in-memory stores): each person confirmed on 5 photos, the tag's rule fitted as section 7 says, and the other 3 photos scored. Of 30 such photos SFace named 26 at Not sure or more, 10 of them as suggestions, and AuraFace 25 and 11; of 720 pairs of a person and another person's photo neither named one. The scores of a rule of five faces are careful, 0.5 to 0.8: most of a person's photos start as Not sure, and move up as the examples grow.
 
 **SFace is the default recogniser**: it does about as well as AuraFace on this set at a seventh of the download. AuraFace is offered as the larger choice. The set is an easy one, press photos of faces turned to the camera; the thresholds of the match are not taken from it but fitted on the owner's examples, as the classifier fits its own (section 7).
 

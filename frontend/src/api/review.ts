@@ -54,11 +54,11 @@ export interface ReviewGroupPage {
 export interface ReviewFile extends Omit<ReviewFileDTO, "producers"> {
   producers: readonly string[];
 }
-/** One piece of evidence: its producer, the sidecar's format, what of it, the text as written, and what it gives; a model's ID and raw score, or the classifier's rule and its examples (phase 4). */
+/** One piece of evidence: its producer, the sidecar's format, what of it, the text as written, and what it gives; a model's ID and raw score, or the classifier's rule and its examples (phase 4); the match by face's ("face_match") as the classifier's, with the box of the face that matched (ADR 0065). */
 export interface Evidence
   extends
-    Omit<EvidenceDTO, "model" | "raw" | "rule" | "positives" | "negatives" | "source">,
-    Partial<Pick<EvidenceDTO, "model" | "raw" | "rule" | "positives" | "negatives" | "source">> {}
+    Omit<EvidenceDTO, "model" | "raw" | "rule" | "positives" | "negatives" | "source" | "face">,
+    Partial<Pick<EvidenceDTO, "model" | "raw" | "rule" | "positives" | "negatives" | "source" | "face">> {}
 /** A tag an item proposes (0 for a new name), with its confidence and evidence. */
 export interface Candidate extends Omit<CandidateDTO, "evidence"> {
   evidence: readonly Evidence[];
@@ -133,19 +133,21 @@ export type FoundFrom =
   | "description"
   | "examples"
   | "caption_match"
+  | "face"
   | `matcher:${string}`
   | `resolver:${string}`;
 /** The "found from" of the sources without a model, in the order the picker lists them. */
 export const FOUND_FROM: readonly FoundFrom[] = ["filename", "keyword", "sidecar", "download"];
-/** The models "Found from" names (boards 60 and 92): the taggers the merge counts, by model ID, the image model and the description model, "" when none. */
+/** The models "Found from" names (boards 60 and 92): the taggers the merge counts, by model ID, the image model, the description model and the face recogniser (ADR 0065), "" when none. */
 export interface ReviewSources {
   taggers: readonly string[];
   embedder: string;
   describer: string;
+  recogniser: string;
 }
 /** The models "Found from" names. */
 export const reviewSources = (): Promise<ReviewSources> =>
-  ReviewService.Sources().then((s) => ({ taggers: s.taggers ?? [], embedder: s.embedder, describer: s.describer }));
+  ReviewService.Sources().then((s) => ({ ...s, taggers: s.taggers ?? [] }));
 /** What the description model read a new name as: the tag on the most of its files and on how many; tag 0 for none (board 92). */
 export const nameRead = (key: string): Promise<NameRead> => ReviewService.NameRead(key);
 /** How the groups of one kind are narrowed and ordered (board 50). */

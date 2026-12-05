@@ -23,6 +23,9 @@ type batchFile struct {
 	job   c.Job
 	views []c.View
 	got   c.Extracted // what made the views, released after the batch
+	// found is what the detector found in the picture, for a recogniser:
+	// its views are the faces that count (ADR 0065 §3).
+	found c.FileFaces
 }
 
 // batch runs one model's jobs. Its error is a write that failed; every
@@ -31,7 +34,7 @@ func (d *Describe) batch(ctx context.Context, b modelBatch) error {
 	if b.kind != c.JobDescribe {
 		return d.taskBatch(ctx, b)
 	}
-	if b.role.Tagger == nil && b.role.Embedder == nil && b.role.Captioner == nil {
+	if b.role.Tagger == nil && b.role.Embedder == nil && b.role.Captioner == nil && !ofFaces(b.role) {
 		d.retryAll(ctx, b.jobs, c.JobErrNoRole)
 		return nil
 	}
@@ -41,6 +44,9 @@ func (d *Describe) batch(ctx context.Context, b modelBatch) error {
 			f.got.Done()
 		}
 	}()
+	if err == nil {
+		files, err = d.faceViews(ctx, b.role, files)
+	}
 	if err != nil || len(files) == 0 {
 		return err
 	}
@@ -50,13 +56,16 @@ func (d *Describe) batch(ctx context.Context, b modelBatch) error {
 			inputs = append(inputs, c.Input{File: f.job.File, View: v})
 		}
 	}
+	if len(inputs) == 0 { // a recogniser's pictures without a face that counts
+		return d.record(ctx, b.role, files, nil)
+	}
 	d.busy.Add(1)
 	line := d.batchStarts(b.role, len(files))
 	d.serverStarts(b.role)
 	ids := conv.Map(files, func(f batchFile) c.FileID { return f.job.File })
 	asking, task := d.handed(ctx, b.role, c.JobDescribe, ids, func(i int) c.FileID { return inputs[i].File })
 	start := time.Now()
-	answers, err := d.ask(asking, b.role, inputs)
+	answers, err := d.ask(asking, b.role, inputs, files)
 	line.Doing("", "", 0)
 	d.busy.Add(-1)
 	if err != nil {
@@ -94,11 +103,16 @@ type answer struct {
 	tags    []c.RawTag
 	vector  []float32
 	caption c.Caption
+	found   c.FileFaces // a detector's
 	err     error
 }
 
-// ask hands the inputs to the role's model.
-func (d *Describe) ask(ctx context.Context, role models.Role, in []c.Input) ([]answer, error) {
+// ask hands the inputs to the role's model; files are the batch's, which
+// a recogniser's faces are read from.
+func (d *Describe) ask(ctx context.Context, role models.Role, in []c.Input, files []batchFile) ([]answer, error) {
+	if ofFaces(role) {
+		return askFaces(ctx, role, in, files)
+	}
 	if role.Captioner != nil {
 		res, err := role.Captioner.Describe(ctx, in)
 		return answersOf(res, err, func(r c.CaptionResult) answer {
@@ -161,7 +175,7 @@ func (d *Describe) stillMatching(ctx context.Context, role models.Role, ids []c.
 	}
 	keep := map[c.FileID]bool{}
 	cond := conditionModel(d.running())
-	answers, err := d.lib.FilesMatching(ctx, ids, role.Name, roleCondition(role.When, cond))
+	answers, err := d.matches(ctx, role, cond, ids)
 	if err != nil {
 		return nil, err
 	}

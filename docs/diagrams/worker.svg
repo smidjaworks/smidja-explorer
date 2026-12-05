@@ -98,7 +98,7 @@ text{fill:#e7ebf3}
 <path d="M400 240 V270 H250 V300" class="edge" marker-end="url(#arr)"/>
 <text x="325" y="262" class="l" text-anchor="middle">thumbnail</text>
 <path d="M480 240 V270 H650 V300" class="edge" marker-end="url(#arr)"/>
-<text x="565" y="262" class="l" text-anchor="middle">embed, tag</text>
+<text x="565" y="262" class="l" text-anchor="middle">embed, tag, detect</text>
 <path d="M780 335 H860 V240" class="edge" marker-end="url(#arr)"/>
 <text x="868" y="295" class="l">results</text>
 
