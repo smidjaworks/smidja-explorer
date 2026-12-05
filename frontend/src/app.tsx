@@ -7,6 +7,8 @@ import * as copyup from "./copyup";
 import * as collections from "./collections";
 import * as datafolder from "./datafolder";
 import * as describing from "./describing";
+import * as faces from "./faces";
+import * as personfaces from "./personfaces";
 import * as dv from "./descriptionsview";
 import * as suggesting from "./suggesting";
 import * as dupes from "./duplicates";
@@ -97,6 +99,8 @@ function listenToWork(): void {
   folderimport.listen(transfers.wasWatched);
   // Phase 4 (WP11b): the models' backlog, the photo tagger's folder rules, how tags are scored
   modelwork.start();
+  personfaces.listen(); // a person tag's face and what waits for it in Review (board 146, section 6)
+  faces.listen(); // a picture that waits for the face models is read again as they move on (board 147)
   describing.listen(); // the viewer's description, read again when it is written (board 83)
   dv.listen(tabs.descriptionsShown); // the Descriptions tab, and the count of its row in the sidebar (board 96)
   suggesting.listen(); // the description model's checks: the pill and the toast when they run out (board 91)
@@ -120,6 +124,7 @@ export function listenToChanges(): void {
     viewer.tagsChanged(files, all);
     suggestions.tagsChanged(files, all);
     filemodels.tagsChanged(files, all);
+    personfaces.tagsChanged();
     if (all && tabs.tagsShown()) void tagman.load(); // its uses follow counts.changed
     if (tabs.duplicatesShown() && dupes.shows(files, all)) void dupes.load();
     review.tagsChanged(files, all);

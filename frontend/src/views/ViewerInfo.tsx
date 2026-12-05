@@ -28,6 +28,7 @@ import { ViewerMetadata } from "./ViewerMetadata";
 import { ViewerSource } from "./ViewerSource";
 import { ViewerColours } from "./ViewerColours";
 import { ViewerSequence } from "./ViewerSequence";
+import { ViewerFaces } from "./ViewerFaces";
 import { ViewerTags } from "./ViewerTags";
 import { ViewerCollections } from "./ViewerCollections";
 import { ViewerSent } from "./ViewerSent";
@@ -262,6 +263,7 @@ const PART_DRAW: Readonly<Record<parts.Part, (p: PanelPartProps) => JSX.Element 
   source: ({ id }) => <ViewerSource id={id} />,
   sequence: ({ id, row }) => (isImage(row) ? <ViewerSequence id={id} /> : null),
   tags: ({ id }) => <ViewerTags id={id} />,
+  faces: ({ id, row }) => (isImage(row) ? <ViewerFaces id={id} row={row} /> : null),
   collections: ({ id }) => <ViewerCollections id={id} />,
   colours: ({ id, row }) => (isImage(row) ? <ViewerColours id={id} name={row.name} /> : null),
   note: ({ id }) => <NoteField id={id} />,

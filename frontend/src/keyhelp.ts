@@ -125,6 +125,7 @@ export const groups = [
       row("flipGrey", v("flipX"), v("flipY"), v("grey")),
       row("fullScreen", ...keysOf("viewer", "fullScreen")),
       row("navigator", v("navigator")),
+      row("faces", v("faces")),
       row("tag", v("tag")),
       row("confirmAll", v("confirmAll")),
       row("back", v("back")),

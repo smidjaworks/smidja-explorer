@@ -3,7 +3,9 @@ import { useEffect, useId, useRef, useState } from "preact/hooks";
 import { Button } from "./Button";
 import { cx, has } from "./cx";
 import { useDrop, type DropBinding, type DropProps } from "./drop";
+import { FaceCutout } from "./FaceCutout";
 import { Icon, type IconName } from "./Icon";
+import type { RelationPicture } from "./RelationList";
 
 /** One row of a ReorderList. */
 export interface ReorderItem<K extends string | number> {
@@ -12,6 +14,8 @@ export interface ReorderItem<K extends string | number> {
   readonly label: string;
   /** Before the label: a pin's icon, a tag's kind. */
   readonly icon?: IconName;
+  /** In place of the icon: a face cut out of a picture, round at the icon's size, for a person recognised by face. */
+  readonly face?: RelationPicture;
   /** The icon's colour, for a pin the owner coloured; the mute of the list without it. */
   readonly tint?: "cool" | "warm";
   /** After the label, in count type. */
@@ -167,7 +171,17 @@ export interface ReorderPressProps<K extends string | number> {
   x: RowContext<K>;
 }
 
-/** A row's one press: its icon, its label, its note and count. */
+export interface LeadProps<K extends string | number> {
+  item: ReorderItem<K>;
+}
+
+/** What is before a row's label: a person's face, round at the icon's size, else the icon. */
+function Lead<K extends string | number>({ item }: LeadProps<K>): JSX.Element | null {
+  if (item.face) return <FaceCutout size={16} shape="round" {...item.face} />;
+  return item.icon ? <Icon name={item.icon} /> : null;
+}
+
+/** A row's one press: its face or its icon, its label, its note and count. */
 function ReorderPress<K extends string | number>({ item, at, x }: ReorderPressProps<K>): JSX.Element {
   const { onPress, onContextMenu, onMiddleClick } = x.props;
   return (
@@ -189,7 +203,7 @@ function ReorderPress<K extends string | number>({ item, at, x }: ReorderPressPr
       onMouseDown={onMiddleClick ? (e) => e.button === MIDDLE && e.preventDefault() : undefined}
       onAuxClick={onMiddleClick ? (e) => e.button === MIDDLE && onMiddleClick(item.key) : undefined}
     >
-      {item.icon ? <Icon name={item.icon} /> : null}
+      <Lead item={item} />
       <span class="ap-reorder__label">{item.label}</span>
       {has(item.note) ? <span class="ap-reorder__note">{item.note}</span> : null}
       {has(item.count) ? (

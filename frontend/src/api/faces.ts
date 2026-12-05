@@ -17,8 +17,8 @@ import type { SimilarScope } from "./similar";
 
 export type { FaceBox, UsedFace };
 
-/** Why a file has, or has not, faces to show: no tag asks for faces, no detector is in use, it is no photo, it waits its turn, or it was looked at. */
-export type FacesState = "off" | "no_model" | "not_photo" | "waiting" | "ready";
+/** Why a file has, or has not, faces to show: no tag asks for faces, no detector is in use, it is no photo, it waits its turn, it could not be looked at, or it was looked at. */
+export type FacesState = "off" | "no_model" | "not_photo" | "waiting" | "failed" | "ready";
 /** The owner's answer for a face: this is the tag's person, or it is not. */
 export type FaceSaid = "yes" | "no";
 
@@ -45,7 +45,9 @@ export interface FileFaces extends Omit<FileFacesDTO, "state" | "faces"> {
 
 const said = (answer: string): FaceSaid => (answer === "yes" ? "yes" : "no");
 const stateOf = (state: string): FacesState =>
-  state === "no_model" || state === "not_photo" || state === "waiting" || state === "ready" ? state : "off";
+  state === "no_model" || state === "not_photo" || state === "waiting" || state === "failed" || state === "ready"
+    ? state
+    : "off";
 
 /** What the detector found in a file, each face with the owner's answers and the match's suggestion, in one call. */
 export const fileFaces = (file: number): Promise<FileFaces> =>

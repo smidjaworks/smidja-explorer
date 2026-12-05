@@ -30,6 +30,7 @@ import { OutsideHead, OutsideKept, OutsideState, outsideStops } from "./SimilarO
 import { alikeText, partlyText, scopeName, similarBody, similarTitle } from "./similarText";
 import { toolKeys } from "./takesKeys";
 import { PaletteBody, OwnPalette } from "./PaletteLike";
+import { AskedFace, FaceBody } from "./SimilarFace";
 import * as picked from "../pickedfiles";
 import { FoundBar } from "./FoundBar";
 import { fileLines, isFileLine, runFileLine, type FileLine } from "./fileLines";
@@ -135,7 +136,7 @@ function Head({ search }: SearchProps): JSX.Element {
     return (
       <div class="similar__head">
         <span class="similar__asked">
-          <Picture row={one} height={72} />
+          {search.face ? <AskedFace row={one} look={search.face} /> : <Picture row={one} height={72} />}
         </span>
         <span class="similar__heading">{heading}</span>
       </div>
@@ -217,6 +218,7 @@ export interface BodyProps extends SearchProps {
 /** Why nothing can be looked for, the line while the index loads, nothing found, or the files found. */
 function Body({ tab, search }: BodyProps): JSX.Element {
   if (search.palette) return <PaletteBody tab={tab} search={search} look={search.palette} folder={folderOf(tab)} />;
+  if (search.face) return <FaceBody tab={tab} search={search} look={search.face} folder={folderOf(tab)} />;
   if (search.outside && outsideStops(search, search.outside)) {
     return <OutsideState search={search} img={search.outside} />;
   }

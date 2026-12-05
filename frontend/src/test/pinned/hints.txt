@@ -44,6 +44,8 @@ key.duplicates	cs	Ctrl Shift U
 key.duplicates	en	Ctrl Shift U
 key.extend	cs	Shift Šipka
 key.extend	en	Shift Arrow
+key.faces	cs	P
+key.faces	en	P
 key.favourite	cs	S
 key.favourite	en	S
 key.fill	cs	Shift F

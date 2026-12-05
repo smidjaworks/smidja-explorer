@@ -15,8 +15,9 @@ import { lookInReview } from "../looks";
 import { showMenu } from "../picturemenu";
 import { pointOf } from "../ui";
 import { tileAction } from "./TileFind";
-import { Button, GridTile, Heading, ListRow, PropertyList } from "../ui";
-import { entryKind, entryName, entryScore, whyRows } from "./reviewText";
+import { Button, GridTile, Heading, ListRow } from "../ui";
+import { entryKind, entryName, entryScore } from "./reviewText";
+import { WhyRows } from "./WhyRows";
 import { SourceChips } from "./SourceChips";
 import { evidenceSources } from "./sourceText";
 
@@ -35,7 +36,7 @@ export function ReviewFile({ group }: ReviewFileProps): JSX.Element {
   return (
     <section class="panel review__file">
       {id === undefined ? null : <Picture id={id} />}
-      {r && r.file === id ? <Waiting entries={r.entries} group={group} /> : null}
+      {r && r.file === id ? <Waiting id={r.file} entries={r.entries} group={group} /> : null}
       {id === undefined ? null : <Actions id={id} entries={r?.file === id ? r.entries : []} />}
     </section>
   );
@@ -69,12 +70,14 @@ function Picture({ id }: PictureProps): JSX.Element {
 }
 
 export interface WaitingProps {
+  /** The file they wait on. */
+  id: number;
   entries: readonly ReviewEntry[];
   group: ReviewGroup;
 }
 
 /** Everything waiting on the file, and why the group's item is there. */
-function Waiting({ entries, group }: WaitingProps): JSX.Element {
+function Waiting({ id, entries, group }: WaitingProps): JSX.Element {
   const shown = entries.find((e) => e.key === group.key);
   return (
     <>
@@ -93,7 +96,7 @@ function Waiting({ entries, group }: WaitingProps): JSX.Element {
       {shown ? (
         <>
           <Heading level={4} title={t("review.why", { name: entryName(shown) })} />
-          <PropertyList items={whyRows(shown)} />
+          <WhyRows entry={shown} file={review.rows.value.get(id)} />
         </>
       ) : null}
     </>

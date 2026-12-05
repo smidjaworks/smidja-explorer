@@ -45,9 +45,9 @@ describe("RelationList", () => {
     );
     const rows = [...container.querySelectorAll("li")];
     expect(rows.map((r) => r.classList.contains("is-active"))).toEqual([false, true]);
-    expect(rows[0]?.querySelector(".ap-rel__picture img")?.getAttribute("src")).toBe("face-1.jpg");
+    expect(rows[0]?.querySelector(".ap-cutout img")?.getAttribute("src")).toBe("face-1.jpg");
     expect(rows[0]?.querySelector(".ap-rel__text")?.textContent).toBe("Mira HoshiYou said so");
-    expect(rows[1]?.querySelector(".ap-rel__picture img")).toBeNull();
+    expect(rows[1]?.querySelector(".ap-cutout img")).toBeNull();
     expect(rows[1]?.querySelector(".ap-rel__detail")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Change" }));
     expect(acted).toHaveBeenCalledWith(0);
