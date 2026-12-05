@@ -448,3 +448,7 @@ func relation(r relationKind, list []api.Related) api.Relation {
 		More: max(len(list)-relationMax, 0),
 	}
 }
+
+func errAliasUnknown(alias string) error {
+	return fail(api.APINotFound, api.ReasonAliasUnknown, alias+" is no longer an other name of the tag", map[string]string{api.ValueAlias: alias})
+}

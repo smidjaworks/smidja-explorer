@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"path/filepath"
+	"strconv"
 	"sync/atomic"
 	"time"
 
@@ -222,4 +223,21 @@ func (k *Comparison) wait(ctx context.Context) bool {
 		k.change(true, func(st *api.ComparisonProgress) { st.State, st.Reason = api.ComparisonRunning, "" })
 	}
 	return ctx.Err() == nil
+}
+
+func errCompareRunning() error {
+	return fail(api.APIBusy, api.ReasonCompareRunning, "A comparison of the taggers runs already", nil)
+}
+
+func errCompareNoTagger() error {
+	return fail(api.APIInvalid, api.ReasonCompareNoTagger, "No tagger is active", nil)
+}
+
+func errCompareSame(id string) error {
+	return fail(api.APIInvalid, api.ReasonCompareSame, id+" is the active tagger", map[string]string{"id": id})
+}
+
+func errCompareFew(count, needed int) error {
+	return fail(api.APIInvalid, api.ReasonCompareFew, "Too few files have answers to compare",
+		map[string]string{api.ValueCount: strconv.Itoa(count), "needed": strconv.Itoa(needed)})
 }

@@ -350,3 +350,7 @@ func (m *ModelRoles) Tagger(ctx context.Context, id string) (c.Tagger, error) {
 	}
 	return m.run.Tagger(in.Entry), nil
 }
+
+func errCompareNotTagger(id string) error {
+	return fail(api.APIInvalid, api.ReasonCompareNotTagger, id+" is not a tagger", map[string]string{"id": id})
+}

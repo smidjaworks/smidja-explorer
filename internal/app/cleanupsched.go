@@ -244,3 +244,8 @@ func (s *SettingsService) CleanUpThumbs() error {
 	s.core.Cleanup.RunNow()
 	return nil
 }
+
+func errCleanupSetting(every string) error {
+	return fail(api.APIInvalid, api.ReasonCleanupSetting, "The settings do not offer this interval for the thumbnail clean-up",
+		map[string]string{"every": every})
+}

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -354,4 +355,9 @@ func (u *Copies) fillFailed(ctx context.Context, st *api.LibraryCopies) error {
 // copyOut is a copy as the UI gets it.
 func copyOut(k dbcopy.Copy) api.LibraryCopy {
 	return api.LibraryCopy{Path: k.Path, Kind: k.Kind, MadeMs: ms(k.Made), Bytes: k.Bytes}
+}
+
+func errCopySetting(s api.CopySettings) error {
+	return fail(api.APIInvalid, api.ReasonCopySetting, "The settings do not offer this interval or count of library copies",
+		map[string]string{"every": s.Every, "keep": strconv.Itoa(s.Keep)})
 }

@@ -125,3 +125,7 @@ func (k *Core) DroppedOnTag(ctx context.Context, paths []string, tag int64, medi
 	}
 	return s.Add(files, tag)
 }
+
+func errTagNotMedium(name string) error {
+	return fail(api.APIInvalid, api.ReasonTagNotMedium, name+" is not a medium", map[string]string{api.ValueName: name})
+}

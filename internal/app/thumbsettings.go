@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"slices"
+	"strconv"
 
 	"reflib/internal/api"
 
@@ -132,4 +133,9 @@ func (k *Core) refillDone() {
 		log.Printf("refill of the thumbnails: %v", err)
 	}
 	log.Printf("thumbnails: the refill is done")
+}
+
+func errThumbSetting(s ThumbSettings) error {
+	return fail(api.APIInvalid, api.ReasonThumbSetting, "The settings do not offer this thumbnail size or quality",
+		map[string]string{"size": strconv.Itoa(s.Size), "quality": strconv.Itoa(s.Quality)})
 }
