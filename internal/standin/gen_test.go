@@ -46,6 +46,15 @@ type ent struct {
 func short(tag uint16, v uint32) ent { return ent{tag, 3, 1, v} }
 func long(tag uint16, v uint32) ent  { return ent{tag, 4, 1, v} }
 
+// byteOf is a BYTE entry of one value, which sits first in the entry's
+// four bytes of value.
+func (f *tiffFile) byteOf(tag uint16, v byte) ent {
+	if f.bo == binary.ByteOrder(binary.BigEndian) {
+		return ent{tag, 1, 1, uint32(v) << 24}
+	}
+	return ent{tag, 1, 1, uint32(v)}
+}
+
 // tiffFile builds a TIFF bottom up: data first, then the IFDs that name
 // it, then the header's first offset.
 type tiffFile struct {
@@ -160,6 +169,7 @@ func exifRawLike(t testing.TB) []byte {
 	gps := f.ifd(0,
 		f.text(0x0001, "N"), f.rationals(0x0002, 5, 48, 1, 8, 1, 5496, 100),
 		f.text(0x0003, "E"), f.rationals(0x0004, 5, 17, 1, 6, 1, 2772, 100),
+		f.byteOf(0x0005, 1), f.rationals(0x0006, 5, 4300, 10),
 	)
 	ifd1 := f.ifd(0, f.text(0x010F, "Other make"))
 	ifd0 := f.ifd(ifd1,

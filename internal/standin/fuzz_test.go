@@ -41,7 +41,7 @@ func FuzzRaw(f *testing.F) {
 // non-empty text.
 func checkMeta(t *testing.T, meta map[string]string) {
 	t.Helper()
-	if len(meta) > len(ifd0Fields)+len(exifFields)+len(gpsFields) {
+	if len(meta) > len(ifd0Fields)+len(exifFields)+len(gpsFields)+1 { // and GPSAltitudeRef
 		t.Fatalf("%d fields", len(meta))
 	}
 	for k, v := range meta {

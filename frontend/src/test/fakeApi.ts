@@ -106,6 +106,7 @@ import { fakeSequences, type SequenceData } from "./fakeSequences";
 import type { OutsideImage } from "../api";
 import { fakeReview, type ReviewData } from "./fakeReview";
 import { fakeSources, type SourceData } from "./fakeSources";
+import { NO_PLACE } from "./metadata";
 import { fakeCompare, type CompareData } from "./fakeCompare";
 import { fakeSearch, searchStateOf, sentenceFound, sortKeys, wordsOf, type SearchData } from "./fakeSearch";
 
@@ -1699,7 +1700,7 @@ function fakeFiles(
     }),
     fileMetadata: vi.fn(
       async (id: number): Promise<FileMetadata> =>
-        metadata.get(id) ?? { state: "none", parts: [], keywords: [], other: [] },
+        metadata.get(id) ?? { state: "none", parts: [], keywords: [], other: [], place: NO_PLACE, photo: false },
     ),
   };
   return {

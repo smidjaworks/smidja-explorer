@@ -68,6 +68,7 @@ export function start(): void {
   void tagging.readVocabulary();
   tagging.start();
   medium.start();
+  metadata.start(); // a file with a place is asked again whether it is a photo (board 149)
   listenToChanges();
 }
 
