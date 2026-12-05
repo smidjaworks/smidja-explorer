@@ -62,10 +62,19 @@ func storedCleanupEvery(ctx context.Context, store c.SettingsStore) (string, err
 	return readOffered(ctx, store, keyCleanupEvery, offered, api.CleanupWeek)
 }
 
+// cleanupStores are the stores the clean-up reads and writes: the files
+// the thumbnails are kept for, the list of what was sent, and its own
+// schedule.
+type cleanupStores interface {
+	c.FileStore
+	c.SentLog
+	c.SettingsStore
+}
+
 // Cleanup runs the sweep of thumbs.db on its schedule and when the owner
 // asks. The zero value is not usable; call NewCleanup.
 type Cleanup struct {
-	lib   c.Library
+	lib   cleanupStores
 	sweep sweeper
 	held  func() bool
 	// vectors sweep the files of vectors after thumbs.db, in the order
@@ -97,7 +106,7 @@ func (k *Core) UseCleanup(u *Cleanup) {
 // NewCleanup sweeps store against lib. held says whether background work is
 // held (the owner's pause, the governor, a failed write); the sweep waits
 // while it is. nil holds never.
-func NewCleanup(lib c.Library, store c.ThumbStore, held func() bool) *Cleanup {
+func NewCleanup(lib cleanupStores, store c.ThumbStore, held func() bool) *Cleanup {
 	u := &Cleanup{lib: lib, held: held}
 	u.periodic = newPeriodic(api.JobCleanup, cleanupFirstWait, cleanupLookEvery, u.look)
 	u.sweep = thumbSweeper(lib, store, u.turn)

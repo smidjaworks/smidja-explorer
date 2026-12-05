@@ -8,11 +8,18 @@ import (
 	c "reflib/internal/contracts"
 )
 
+// identityStores are the stores the identity matcher reads and writes:
+// the files and folders, and the identities.
+type identityStores interface {
+	c.FileStore
+	c.IdentityStore
+}
+
 // Identity finds the row a new file had before it was moved or renamed
 // outside the app (ADR 0043): a missing file with the same size and the
 // same MD5. The MD5 comes with the file's first probe, so Match runs then.
 type Identity struct {
-	Store c.Library
+	Store identityStores
 }
 
 // Matched is what Match did with a new file.

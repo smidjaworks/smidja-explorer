@@ -85,7 +85,7 @@ func partMatches(p Part, words []c.SearchWord) ([]Span, int) {
 		if w.Negated {
 			continue
 		}
-		terms, prefix := w.Terms()
+		terms, prefix := Terms(w)
 		found := phraseSpans(tokens, Keys(terms), prefix)
 		if p.Column == ColName {
 			found = append(found, foldedIndexes(p.Text, w.Text)...)
@@ -116,7 +116,7 @@ func phraseSpans(tokens []Token, keys []string, prefix bool) []Span {
 // phraseEnd is where a phrase found ends: at its last token's end, or,
 // when a lone CJK character searched starts a pair, at that character's.
 func phraseEnd(last Token, key string, prefix bool) int {
-	if prefix && utf8.RuneCountInString(key) == 1 && c.IsCJK([]rune(key)[0]) {
+	if prefix && utf8.RuneCountInString(key) == 1 && isCJK([]rune(key)[0]) {
 		return last.Head
 	}
 	return last.End
@@ -247,9 +247,9 @@ func UTF16(text string, spans []Span) []Span {
 }
 
 // Count is how often a word occurs in a text the index holds (in its
-// form, contracts.IndexForm) as the index finds it: as whole words, the
+// form, IndexForm) as the index finds it: as whole words, the
 // last one of a prefix as its start. The in-memory store searches with it.
 func Count(text string, w c.SearchWord) int {
-	terms, prefix := w.Terms()
+	terms, prefix := Terms(w)
 	return len(phraseSpans(Tokens(text), Keys(terms), prefix))
 }

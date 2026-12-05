@@ -23,7 +23,7 @@ import (
 // ModelRoles holds the registry. The zero value is not usable; call
 // NewModelRoles.
 type ModelRoles struct {
-	lib  c.Library
+	lib  c.ModelStore
 	read models.Reader
 	run  models.Runners
 	// Promoted is called after a pending model became the active one: the
@@ -40,7 +40,7 @@ type ModelRoles struct {
 
 // NewModelRoles reads the models' entries with read and runs them with
 // run. Its registry is empty until Rebuild.
-func NewModelRoles(lib c.Library, read models.Reader, run models.Runners) *ModelRoles {
+func NewModelRoles(lib c.ModelStore, read models.Reader, run models.Runners) *ModelRoles {
 	return &ModelRoles{lib: lib, read: read, run: run, reg: &models.Registry{}}
 }
 
