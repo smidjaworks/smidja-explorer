@@ -66,6 +66,8 @@ describe("reading", () => {
       note: false,
       sequence: true,
       location: true,
+      faces: true,
+      faceBoxes: false,
       order: [],
       hidden: [],
     };

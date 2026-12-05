@@ -52,6 +52,17 @@ export interface SimilarSearch {
   saved?: SavedFile;
   /** Like this palette (board 80): the tab looks by the palettes, not the image model. */
   palette?: PaletteLook;
+  /** Find pictures with this face (board 147, Q4): the tab looks by one face of the file asked about, not the whole picture. */
+  face?: FaceLook;
+}
+
+/** The face a tab looks by: its number in its file, its box and the size of the picture it was found in; and the box of the face most alike in each file found. */
+export interface FaceLook {
+  face: number;
+  box: api.FaceBox;
+  width: number;
+  height: number;
+  boxes: readonly api.FaceBox[];
 }
 
 /** What Like this palette found besides the files: the picture's own palette, whether it is read, and each file's closeness and palette. */
@@ -105,6 +116,8 @@ const SHOWN_REASONS: readonly string[] = [
   api.REASON_NOT_EMBEDDED,
   REASON_CANNOT_READ,
   REASON_OUTSIDE_GONE,
+  api.REASON_NO_FACE_MODELS,
+  api.REASON_FACE_NOT_READ,
 ];
 
 const reads = new Map<number, Latest>();
@@ -150,6 +163,7 @@ export function look(tab: number): Promise<void> {
   const query: api.SimilarQuery = { files: search.files, scope: search.scope, dir: search.dir };
   const outside = search.outside;
   if (search.palette) return lookByPalette(tab, read, query);
+  if (search.face) return lookByFace(tab, read, query, search.face.face);
   return read.read(
     () => (outside ? readThenFind(tab, outside, query) : api.findSimilar(query)),
     (found) => change(tab, (now) => ({ ...now, found: leftOut(found, now.saved) })),
@@ -170,6 +184,37 @@ function lookByPalette(tab: number, read: Latest, query: api.SimilarQuery): Prom
       })),
     (err) => failed(tab, err),
   );
+}
+
+/** Looks for the pictures with a face like one face of the file asked about (board 147); each file found keeps the box of its face most alike. Nothing is stored. */
+function lookByFace(tab: number, read: Latest, query: api.SimilarQuery, face: number): Promise<void> {
+  const file = query.files[0] ?? 0;
+  return read.read(
+    () => api.findSimilarFace({ file, face, scope: query.scope, dir: query.dir }),
+    (got) =>
+      change(tab, (now) => ({
+        ...now,
+        found: { files: got.files, similarity: got.similarity, inScope: got.inScope, read: got.read },
+        ...(now.face ? { face: { ...now.face, boxes: got.faces } } : {}),
+      })),
+    (err) => failed(tab, err),
+  );
+}
+
+/** Opens Find pictures with this face in a new tab: the face asked about, then the pictures with a face like it in the whole library. */
+export function beginFace(tab: number, asked: Asked, face: Omit<FaceLook, "boxes">): Promise<void> {
+  const next = new Map(searches.value);
+  next.set(tab, {
+    ...asked,
+    scope: "library",
+    found: null,
+    failed: "",
+    selection: sel.none,
+    group: false,
+    face: { ...face, boxes: [] },
+  });
+  searches.value = next;
+  return Promise.all([readAsked(tab, asked), look(tab)]).then(() => undefined);
 }
 
 /** Reads the picture's own palette, for the strip under the heading. */

@@ -1,6 +1,6 @@
 // The chosen tag in the tag manager (design boards 32 and 38): its name,
 // its files and suggested files, kind and series, which files it applies
-// to (board 59), its other names and
+// to (board 59), a person's Recognise by face (TagManagerFaces.tsx), its other names and
 // relations (TagManagerIdentity.tsx), its description with the hint of why
 // to write one, its links (board 111), how it is scored (phase 4) with
 // "Find images for this tag", how it is suggested from the descriptions
@@ -24,6 +24,7 @@ import { JoinHelp } from "./JoinHelp";
 import { TagField, type NewRow } from "./TagField";
 import { OtherNames, Relations, SeriesChips } from "./TagManagerIdentity";
 import { HowSuggested, TagLinks } from "./TagManagerContext";
+import { ByFace } from "./TagManagerFaces";
 import { describes } from "../tagcontext";
 
 export interface TagPanelProps {
@@ -38,6 +39,7 @@ export function TagPanel({ tag }: TagPanelProps): JSX.Element {
       <Counts tag={tag} />
       <KindPicker tag={tag} />
       <MediaChoice tag={tag} />
+      <ByFace tag={tag} />
       {tag.type === "character" ? <SeriesChips tag={tag} /> : null}
       <OtherNames tag={tag} />
       <Relations tag={tag} />

@@ -25,6 +25,7 @@ export {
 export { DownloadRow, type DownloadRowProps, type DownloadState } from "./DownloadRow";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export { FaceBox, type FaceBoxProps, type FaceLook } from "./FaceBox";
+export { FaceCutout, type CutoutPlace, type FaceCutoutProps } from "./FaceCutout";
 export { Facts, type FactItem, type FactsProps } from "./Facts";
 export { Field, type FieldProps } from "./Field";
 export { Floating, type FloatingProps } from "./Floating";

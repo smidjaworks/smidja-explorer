@@ -204,6 +204,7 @@ export type ViewerCommand =
   | "flipY"
   | "grey"
   | "navigator"
+  | "faces"
   | "fullScreen"
   | "back"
   | "delete"
@@ -234,6 +235,7 @@ const viewerKeys: Readonly<Record<string, ViewerCommand>> = {
   v: "flipY",
   g: "grey",
   n: "navigator",
+  p: "faces", // the faces on the picture (board 147); F is Fit
   F11: "fullScreen",
   Enter: "fullScreen",
   Escape: "back",

@@ -65,6 +65,7 @@ describe("Settings › Viewer (board 102)", () => {
       "Source",
       "Sequence",
       "Tags",
+      "Faces",
       "Collections",
       "Colours",
       "Note",
