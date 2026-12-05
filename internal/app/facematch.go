@@ -61,7 +61,7 @@ func (m FaceModels) fitted() string {
 type faceMatchStores interface {
 	c.ClassifierStore
 	c.EvidenceStore
-	c.FileStore
+	c.FileLookup
 	c.SettingsStore
 	c.TagStore
 	Roles(ctx context.Context) ([]c.RoleSlot, error)

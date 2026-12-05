@@ -66,7 +66,7 @@ func storedCleanupEvery(ctx context.Context, store c.SettingsStore) (string, err
 // the thumbnails are kept for, the list of what was sent, and its own
 // schedule.
 type cleanupStores interface {
-	c.FileStore
+	c.FileLookup
 	c.SentLog
 	c.SettingsStore
 }

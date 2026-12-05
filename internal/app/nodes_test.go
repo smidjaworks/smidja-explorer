@@ -50,7 +50,7 @@ func TestAFolderViewReadsItsSubfoldersAtOnce(t *testing.T) {
 		}
 	}
 	lib, plat := &countingLib{Library: memlib.New()}, &countingPlat{Fake: platformtest.NewFake()}
-	core := NewCore(lib, plat, plat)
+	core := NewCore(lib, plat, plat, aRun())
 	if _, err := core.Scan.ScanTree(ctx, root, nil); err != nil {
 		t.Fatal(err)
 	}

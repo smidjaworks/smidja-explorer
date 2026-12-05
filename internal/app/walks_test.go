@@ -144,7 +144,7 @@ func walkAndStop(t *testing.T, folders, files int, every time.Duration) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = lib.Close() })
-	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake())
+	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
 	core.Walks.Every = every
 	t.Cleanup(core.Walks.Close)
 	nav := NewNavService(core)

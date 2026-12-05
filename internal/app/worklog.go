@@ -30,7 +30,7 @@ const thumbsShown = 8
 // WorkLog is every lane. The zero value is not usable; call NewWorkLog.
 // Its methods may be called on nil, which does nothing.
 type WorkLog struct {
-	lib c.FileStore // where the files' names and folders are read
+	lib c.FileLookup // where the files' names and folders are read
 	// Roles are the models in their roles now; nil has none.
 	Roles func() []models.Role
 
@@ -74,7 +74,7 @@ type inHand struct {
 }
 
 // NewWorkLog makes the log; lib names the files handed by ID.
-func NewWorkLog(lib c.FileStore) *WorkLog {
+func NewWorkLog(lib c.FileLookup) *WorkLog {
 	return &WorkLog{lib: lib, lanes: map[string]*workLane{}, now: time.Now}
 }
 

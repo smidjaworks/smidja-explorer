@@ -56,6 +56,7 @@ var statingProducers = []string{
 // due again.
 type censusStores interface {
 	c.CensusStore
+	c.TagStore
 	vocabularyStores
 }
 

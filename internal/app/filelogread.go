@@ -24,7 +24,7 @@ func (s *FileLogService) Entries(q api.FileLogQuery) (api.FileLogPage, error) {
 	if err != nil {
 		return api.FileLogPage{}, s.unread(err)
 	}
-	return api.FileLogPage{Entries: conv.Map(page.Entries, fileLogEntry), Next: page.Next}, nil
+	return api.FileLogPage{Entries: conv.Map(page.Entries, s.entry), Next: page.Next}, nil
 }
 
 // Summary counts the entries of the local days from the one that holds
@@ -67,7 +67,7 @@ func (s *FileLogService) RevealEntry(seq int64) error {
 	if len(page.Entries) == 0 || page.Entries[0].Seq != seq {
 		return fail(api.APINotFound, api.ReasonEntryGone, "The entry is no longer in the file log", nil)
 	}
-	ctx := owner(c.ByOpen)
+	ctx := s.core.owner(c.ByOpen)
 	path := revealed(page.Entries[0])
 	if _, err := s.core.Files.Stat(ctx, path); err != nil {
 		path = filepath.Dir(path) // gone since: the folder it was in
@@ -136,8 +136,9 @@ func timeOrZero(ms int64) time.Time {
 	return time.UnixMilli(ms)
 }
 
-// fileLogEntry is the DTO of an entry.
-func fileLogEntry(e audit.Entry) api.FileLogEntry {
+// entry is the DTO of an entry: an unfinished change still runs when its
+// action is of this run of the app, and else the app stopped during it.
+func (s *FileLogService) entry(e audit.Entry) api.FileLogEntry {
 	ms := int64(-1)
 	if e.Ms != nil {
 		ms = *e.Ms
@@ -147,6 +148,6 @@ func fileLogEntry(e audit.Entry) api.FileLogEntry {
 		Path: e.Path, Paths: e.Paths, From: e.From, To: e.To, Size: e.Size,
 		By: e.By, Action: e.Action, Job: e.Job, Step: e.Step, Counts: e.Counts, Bytes: e.Bytes,
 		Result: e.Result, Err: e.Err, TookMs: ms,
-		Running: e.Result == audit.Unfinished && c.ThisRun(e.Action),
+		Running: e.Result == audit.Unfinished && s.core.Run.ThisRun(e.Action),
 	}
 }

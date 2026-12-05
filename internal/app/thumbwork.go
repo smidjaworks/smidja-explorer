@@ -17,7 +17,7 @@ func (k *Core) StartThumbWork(store c.ThumbStore, host *WorkerHost, files c.File
 	if emit != nil {
 		k.UseEvents(emit)
 	}
-	b := NewBacklog(k.Lib, k.Thumbs, host.Available)
+	b := NewBacklog(k.Lib, k.Thumbs, host.Available, k.Run)
 	host.Changed = b.Kick
 	k.UseBacklog(b)
 	return b

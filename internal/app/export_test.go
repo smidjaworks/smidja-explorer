@@ -35,7 +35,7 @@ func newExportRig(t *testing.T, root string) *exportRig {
 	lib, err := sqlitelib.Open(ctx, filepath.Join(data, sqlitelib.FileName))
 	must(t, err)
 	t.Cleanup(func() { _ = lib.Close() })
-	r := &exportRig{core: NewCore(lib, platformtest.NewFake(), platformtest.NewFake()), root: root}
+	r := &exportRig{core: NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun()), root: root}
 	r.core.DataDir, r.core.Version = data, "0.3.0"
 	r.core.Scans = nil // the folders are listed here, not in the background
 	d, err := lib.EnsureDir(ctx, root)
@@ -43,7 +43,7 @@ func newExportRig(t *testing.T, root string) *exportRig {
 	must(t, lib.SetLibrary(ctx, d.ID, true))
 	_, err = r.core.Scan.ScanTree(ctx, root, nil)
 	must(t, err)
-	must(t, NewHasher(lib, r.core.Files).pass(ctx))
+	must(t, NewHasher(lib, r.core.Files, aRun()).pass(ctx))
 	return r
 }
 

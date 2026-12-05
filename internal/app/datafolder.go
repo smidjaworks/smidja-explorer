@@ -209,7 +209,7 @@ func (s *AppService) DataFolder() (api.DataFolderInfo, error) {
 
 // OpenDataFolder opens the data folder in the file manager.
 func (s *AppService) OpenDataFolder() error {
-	if err := s.core.Files.OpenWithSystem(owner(c.ByOpen), s.core.DataDir); err != nil {
+	if err := s.core.Files.OpenWithSystem(s.core.owner(c.ByOpen), s.core.DataDir); err != nil {
 		return withDetail(api.APIFileSystem, api.ReasonOpenFailed, "Could not open the data folder", err)
 	}
 	return nil

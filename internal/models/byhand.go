@@ -107,5 +107,5 @@ func (m *Manager) ShowFiles(ctx context.Context, id string) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return errFolder(FolderReadOnly, root)
 	}
-	return m.files.OpenWithSystem(c.Acting(ctx, c.ByOpen, ""), dir)
+	return m.files.OpenWithSystem(m.appRun.Acting(ctx, c.ByOpen, ""), dir)
 }
