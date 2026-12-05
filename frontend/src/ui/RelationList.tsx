@@ -1,10 +1,12 @@
 import type { JSX } from "preact";
 import { Button } from "./Button";
 import { cx, has } from "./cx";
+import { FaceCutout, type CutoutPlace } from "./FaceCutout";
 
-/** A row's 40px cut-out before the name, such as a face of the picture: its address, or a flat colour for a mockup. */
+/** A row's 40px cut-out before the name, a face of the picture: the picture's address and where it goes in the frame (FaceCutout), or a flat colour for a mockup. */
 export interface RelationPicture {
   src?: string;
+  place?: CutoutPlace;
   tone?: string;
 }
 
@@ -52,15 +54,6 @@ export interface RelationWordsProps {
   item: RelationItem;
 }
 
-/** A row's cut-out; the name beside it says who it is, so it says nothing itself. */
-function RelationCutOut({ src, tone }: RelationPicture): JSX.Element {
-  return (
-    <span class="ap-rel__picture" aria-hidden="true" style={has(tone) ? { background: tone } : undefined}>
-      {has(src) ? <img src={src} alt="" /> : null}
-    </span>
-  );
-}
-
 /** A row's name and its word: side by side, or the word under the name beside a picture. */
 function RelationWords({ item }: RelationWordsProps): JSX.Element {
   const words = (
@@ -72,7 +65,7 @@ function RelationWords({ item }: RelationWordsProps): JSX.Element {
   if (!item.picture) return words;
   return (
     <>
-      <RelationCutOut {...item.picture} />
+      <FaceCutout {...item.picture} />
       <span class="ap-rel__text">{words}</span>
     </>
   );

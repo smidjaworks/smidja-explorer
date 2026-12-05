@@ -173,7 +173,7 @@ export declare function Chip(props: ChipProps): JSX.Element;
 export interface RelationListProps {
   /** The relation, as a label: Drawn by, Cosplayed by, Appears with. */
   title?: string;
-  /** The related tags, the most files first; count is the files they share as text the screen formatted, detail an optional word in mute such as a kind. picture ({src?, tone?}) puts a 40px cut-out before the name, such as a face of the picture (board 147): the row grows to it, the name in 500 with detail under it as a note. tone is the placeholder's colour for mockups. action is the label of one small Button at the row's end, such as Confirm. */
+  /** The related tags, the most files first; count is the files they share as text the screen formatted, detail an optional word in mute such as a kind. picture ({src?, place?, tone?}) puts a 40px FaceCutout before the name, a face of the picture (board 147): the row grows to it, the name in 500 with detail under it as a note. place is where the picture goes in the frame so the face fills it; tone is the placeholder's colour for mockups. action is the label of one small Button at the row's end, such as Confirm. */
   items?: {name, count?, detail?, picture?, action?}[];
   /** A row is a button: it opens the files with both tags; a face's row opens its menu. */
   onOpen?: (index: number) => void;
@@ -1273,3 +1273,23 @@ export interface FaceBoxProps {
   'aria-label'?: string;
 }
 export declare function FaceBox(props: FaceBoxProps): JSX.Element;
+
+export interface FaceCutoutProps {
+  /** The picture the face is cut from: the file's own thumbnail. Without one the frame is empty. */
+  src?: string;
+  /** Where the picture goes in the frame, in px, so that the face fills it: the picture's size and its offset from the frame's top left. The screen works it out from the face's box. Without one the picture covers the frame. */
+  place?: {width, height, left, top};
+  /** The frame's side in px: 20 in a row of a list, 40 in a row of faces, 56 among a tag's faces, 72 beside Why. Default 40. */
+  size?: number;
+  /** round where the face stands for a person in place of an icon: a tag's row. Default square. */
+  shape?: 'square' | 'round';
+  /** Dashed and empty: a picture that gave no face yet and waits for the owner's answer. */
+  waiting?: boolean;
+  /** A flat colour in place of a picture, for a mockup. */
+  tone?: string;
+  /** Makes it a button: opens the face's picture, or its menu. */
+  onClick?: () => void;
+  /** Names it: The matched face, A face used, 3 of 9. Without a name it is decoration beside words that say who it is. */
+  'aria-label'?: string;
+}
+export declare function FaceCutout(props: FaceCutoutProps): JSX.Element;

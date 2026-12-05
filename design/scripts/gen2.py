@@ -126,8 +126,6 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-rel__item--action{padding-right:$sone}
 .ap-rel__item--action:hover,.ap-rel__item.is-active,.ap-rel__item.is-active>.ap-rel__row{background:$raised}
 .ap-rel__row--picture{height:auto;padding:$sone}
-.ap-rel__picture{flex:none;width:40px;height:40px;border-radius:4px;background:$chip;box-shadow:0 0 0 $hair $line;overflow:hidden}
-.ap-rel__picture img{display:block;width:100%;height:100%;object-fit:cover}
 .ap-rel__text{flex:1;min-width:0;display:flex;flex-direction:column}
 .ap-rel__text .ap-rel__name{flex:none;font-weight:500}
 .ap-rel__text .ap-rel__detail{font-size:12px;line-height:16px;overflow:hidden;text-overflow:ellipsis}
@@ -670,6 +668,14 @@ button.ap-statusbar__seg:hover,.ap-statusbar__seg.is-hover{background:$chip}
 .ap-dlbutton__words{display:flex;flex-direction:column}
 .ap-dlbutton__label{font-weight:600}
 .ap-dlbutton__detail{font-size:12px;line-height:16px;opacity:0.8}
+.ap-cutout{position:relative;flex:none;display:block;box-sizing:border-box;margin:0;padding:0;border:0;border-radius:4px;background:$chip;box-shadow:0 0 0 $hair $line;overflow:hidden;font:inherit}
+.ap-cutout--round{border-radius:$pill}
+.ap-cutout--waiting{background:$raised;box-shadow:none;border:$hair dashed $mute}
+.ap-cutout img{position:absolute;display:block;max-width:none}
+.ap-cutout img.ap-cutout__cover{position:static;width:100%;height:100%;object-fit:cover}
+button.ap-cutout{cursor:pointer}
+button.ap-cutout:hover{box-shadow:0 0 0 $hair $text}
+.ap-cutout:focus-visible{outline:0;box-shadow:$ring}
 .ap-facebox{position:absolute;display:block;box-sizing:border-box;margin:0;padding:0;border:$strong solid $panel;border-radius:4px;background:transparent;color:$text;font:inherit;text-align:left;box-shadow:0 0 0 $hair color-mix(in srgb,$text 55%,transparent)}
 button.ap-facebox{cursor:pointer}
 .ap-facebox--suggested{border-style:dashed}
@@ -804,7 +810,7 @@ add("Chip", "Inputs", 150, [
     None, None)
 add("RelationList", "Content", 250, [
     ("title", "string", "The relation, as a label: `Drawn by`, `Cosplayed by`, `Appears with`."),
-    ("items", "{name, count?, detail?, picture?, action?}[]", "The related tags, the most files first; `count` is the files they share as text the screen formatted, `detail` an optional word in `mute` such as a kind. `picture` (`{src?, tone?}`) puts a 40px cut-out before the name, such as a face of the picture (board 147): the row grows to it, the name in 500 with `detail` under it as a note. `tone` is the placeholder's colour for mockups. `action` is the label of one small Button at the row's end, such as `Confirm`."),
+    ("items", "{name, count?, detail?, picture?, action?}[]", "The related tags, the most files first; `count` is the files they share as text the screen formatted, `detail` an optional word in `mute` such as a kind. `picture` (`{src?, place?, tone?}`) puts a 40px FaceCutout before the name, a face of the picture (board 147): the row grows to it, the name in 500 with `detail` under it as a note. `place` is where the picture goes in the frame so the face fills it; `tone` is the placeholder's colour for mockups. `action` is the label of one small Button at the row's end, such as `Confirm`."),
     ("onOpen", "(index: number) => void", "A row is a button: it opens the files with both tags; a face's row opens its menu."),
     ("onAction", "(index: number) => void", "A press on a row's `action` button."),
     ("active", "number", "The row drawn as under the pointer, `raised`: the face whose box on the picture the pointer or the focus is on."),
@@ -819,7 +825,7 @@ add("RelationList", "Content", 250, [
      "The most files first; the screen shows five and puts the rest behind the last line, a plain button such as `and 14 more`.",
      "Never an other name and never a stored link: the rows say what the files show, and change with them. A stored relation (a character's series) is shown with Chips, not here.",
      "With no rows, one line in `mute` says so.",
-     "Rows with a `picture` are the faces of a picture in the viewer's panel (board 147): a 40px cut-out with 4px corners and a `line` edge, the name in 500, the note under it in `mute`, one small Button at the end (`action`). The whole row is `raised` under the pointer and when `active`; `onActive` tells the screen which face's FaceBox to draw strong. The same list, never a row drawn by a view.",
+     "Rows with a `picture` are the faces of a picture in the viewer's panel (board 147): a 40px FaceCutout, the name in 500, the note under it in `mute`, one small Button at the end (`action`). The whole row is `raised` under the pointer and when `active`; `onActive` tells the screen which face's FaceBox to draw strong. The same list, never a row drawn by a view.",
      "The words are the screen's: the list writes no text of its own."])
 
 
@@ -1740,6 +1746,24 @@ add("FaceBox", "Content", 300, [
      "With `onClick` it is a button, named by `aria-label` or its label, and opens the face's menu; keyboard focus is the `ring`. Without, it is a picture's mark (`role=\"img\"`).",
      "The boxes are drawn on request (board 147): the screen decides when; in look-only mode none is drawn."])
 
+add("FaceCutout", "Content", 150, [
+    ("src", "string", "The picture the face is cut from: the file's own thumbnail. Without one the frame is empty."),
+    ("place", "{width, height, left, top}", "Where the picture goes in the frame, in px, so that the face fills it: the picture's size and its offset from the frame's top left. The screen works it out from the face's box. Without one the picture covers the frame."),
+    ("size", "number", "The frame's side in px: 20 in a row of a list, 40 in a row of faces, 56 among a tag's faces, 72 beside Why. Default 40."),
+    ("shape", "'square' | 'round'", "`round` where the face stands for a person in place of an icon: a tag's row. Default `square`."),
+    ("waiting", "boolean", "Dashed and empty: a picture that gave no face yet and waits for the owner's answer."),
+    ("tone", "string", "A flat colour in place of a picture, for a mockup."),
+    ("onClick", "() => void", "Makes it a button: opens the face's picture, or its menu."),
+    ("aria-label", "string", "Names it: `The matched face`, `A face used, 3 of 9`. Without a name it is decoration beside words that say who it is."),
+], """row(h(A.FaceCutout,{size:72,tone:'var(--thumb-warm)','aria-label':'The matched face'}),h(A.FaceCutout,{size:56,tone:'var(--thumb-cool)','aria-label':'A face used, 1 of 9',onClick:function(){}}),h(A.FaceCutout,{size:56,waiting:true,'aria-label':'A picture with several faces, not clear which'}),h(A.FaceCutout,{tone:'var(--thumb-warm)'}),h(A.FaceCutout,{size:20,shape:'round',tone:'var(--thumb-cool)'}),h(A.FaceCutout,{size:20,shape:'round',tone:'var(--thumb-warm)'}))""",
+    "A face cut out of a picture: the picture's own thumbnail behind a small frame, placed so that the face fills it. The one way a face is shown outside its picture.",
+    ["No picture of a face is made or stored (ADR 0065): the frame hides the rest of the thumbnail. The screen gives the thumbnail's address and `place`, the picture's size and offset inside the frame; the component knows nothing of boxes.",
+     "A square frame with 4px corners and a `line` edge on `chip`; `round` where it stands in place of a kind's icon for a person recognised by face (a tag's row in the sidebar and the tag manager, board 146).",
+     "Four sizes in use: 20px in a row, 40px in a row of faces (RelationList draws it), 56px among the faces a tag is recognised by, 72px beside Why in Review.",
+     "`waiting` is the dashed frame of everything not settled yet: a picture with several faces where it is not clear which is the person.",
+     "With `onClick` it is a button, named by `aria-label`, with a `text` edge under the pointer and the `ring` on keyboard focus. Without a name it is hidden from a screen reader: the words beside it say who it is.",
+     "A small face in a large picture is soft at 72px, being cut from the large thumbnail and not from the file."])
+
 # Toggle is replaced by Switch and Checkbox
 shutil.rmtree(os.path.join(comp, "Toggle"), ignore_errors=True)
 
@@ -1805,14 +1829,14 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Sixty-three coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Sixty-four coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox, DownloadButton |
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton, PageNav, SiteHeader, SiteFooter |
-| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, StatusBar, Progress, Icon, FaceBox, Article, Callout, Figure, Wordmark, FeatureBlock |
+| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, StatusBar, Progress, Icon, FaceBox, FaceCutout, Article, Callout, Figure, Wordmark, FeatureBlock |
 | Feedback | SelectionBar, Banner, InlineError, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DragHint, DownloadRow, JobCard |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.
