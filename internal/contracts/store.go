@@ -182,6 +182,12 @@ var (
 	// ErrBadTagLink is a link that is not an http or https address, or
 	// one more than MaxTagLinks.
 	ErrBadTagLink = errors.New("a tag's link is an http or https address, at most 10 of them")
+	// ErrTagNotPerson is the switch Recognise by face on a tag that is not
+	// a person (ADR 0065 §6).
+	ErrTagNotPerson = errors.New("only a person tag is recognised by face")
+	// ErrBadTagFace is an answer for a face whose box is not in the
+	// picture, or that is neither yes nor no.
+	ErrBadTagFace = errors.New("a face's box lies in the picture and its answer is yes or no")
 )
 
 // FileStore is the file index.
@@ -497,6 +503,28 @@ type TagStore interface {
 	// SetTagMedia stores which files the tag is for (ADR 0053); a media
 	// not of TagMedias returns ErrBadTagMedia.
 	SetTagMedia(ctx context.Context, step StepID, tag TagID, media TagMedia) error
+	// SetTagByFace switches Recognise by face on or off for a tag (ADR
+	// 0065 §6); on, for a tag that is not a person, returns
+	// ErrTagNotPerson. The tag is due for the classifier when it changes.
+	SetTagByFace(ctx context.Context, step StepID, tag TagID, on bool) error
+	// TagsByFace lists the tags with Recognise by face on, by ID.
+	TagsByFace(ctx context.Context) ([]TagID, error)
+	// SetTagFace stores the owner's answer for a face of a file and a tag
+	// (board 147), the box rounded as FaceBox.Rounded; an answer of that
+	// file and tag for the same face (FaceBox.SameFace) is replaced. A box
+	// or an answer that is not valid is ErrBadTagFace, an unknown file or
+	// tag ErrNoRow. The tag is due for the classifier. It does not touch
+	// the tag on the file.
+	SetTagFace(ctx context.Context, step StepID, f TagFace) error
+	// ClearTagFace takes away the answers of the file and tag for the
+	// face of the box; none is no error.
+	ClearTagFace(ctx context.Context, step StepID, file FileID, tag TagID, box FaceBox) error
+	// TagFaces lists the answers of a tag, by file and then by box (y, x).
+	// They go with the tag and with the file; a merge of tags moves them,
+	// the kept tag's answer staying where both have one for a face.
+	TagFaces(ctx context.Context, tag TagID) ([]TagFace, error)
+	// FileTagFaces lists the answers of a file, by tag and then by box.
+	FileTagFaces(ctx context.Context, file FileID) ([]TagFace, error)
 	// TagLinks lists the links of the tags, each tag's in the owner's
 	// order; nil lists every tag's. A tag without one is left out.
 	TagLinks(ctx context.Context, tags []TagID) (map[TagID][]TagLink, error)

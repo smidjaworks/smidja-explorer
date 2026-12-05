@@ -29,6 +29,28 @@ type Tag struct {
 	// Links are the web pages the owner keeps about the tag, in their
 	// order (board 111); empty for none.
 	Links []TagLink `json:"links"`
+	// ByFace says the tag, a person, is also matched by face: its switch
+	// Recognise by face (ADR 0065 §6).
+	ByFace bool `json:"byFace"`
+}
+
+// FaceBox is a face's box as fractions of the picture after orientation:
+// the top left corner, the width and the height, each 0 to 1.
+type FaceBox struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+	W float64 `json:"w"`
+	H float64 `json:"h"`
+}
+
+// TagFace is the owner's answer for one face of a file and a person tag
+// (board 147): Answer is "yes" (this face is the tag's person) or "no"
+// (it is not). The box is as it was stored, to a millionth of the picture.
+type TagFace struct {
+	File   int64   `json:"file"`
+	Tag    int64   `json:"tag"`
+	Box    FaceBox `json:"box"`
+	Answer string  `json:"answer"`
 }
 
 // TagLink is a web page about a tag: its http or https address and the
@@ -258,6 +280,25 @@ type TagAPI interface {
 	// (ADR 0053): "any", "image" or "video". The merge then suggests it
 	// only on those files.
 	SetMedia(tag int64, media string) error
+	// SetByFace switches Recognise by face on or off for a tag (ADR 0065
+	// §6); on, for a tag that is not a person, is tag_face_not_person. One
+	// step of undo.
+	SetByFace(tag int64, on bool) error
+	// SetFace stores the owner's answer for a face of a file (board 147):
+	// "yes", this face is the tag's person, which also confirms the tag on
+	// the file, or "no", it is not, which leaves the file's tags as they
+	// are. The face is named by its box; an answer of the file and tag for
+	// a box that overlaps it by half or more is replaced. A tag that is not
+	// a person is tag_face_not_person, one with Recognise by face off
+	// tag_face_off, a box outside the picture or another answer
+	// tag_face_refused. One step of undo.
+	SetFace(file int64, tag int64, box FaceBox, answer string) error
+	// ClearFace takes the owner's answer for a face of a file and a tag
+	// away; the tag stays on the file as it is. One step of undo.
+	ClearFace(file int64, tag int64, box FaceBox) error
+	// FacesOf lists the owner's answers for the faces of a file, by tag
+	// and then by box, the top one first.
+	FacesOf(file int64) ([]TagFace, error)
 	// SetLinks replaces the tag's links, in the order given (board 111):
 	// each address trimmed, http or https, at most ten, one given twice
 	// kept once. Another address is refused with tag_link_refused. One

@@ -731,6 +731,7 @@ const newTag = (id: number, name: string): Tag => ({
   aliases: [],
   description: "",
   media: "any",
+  byFace: false,
   links: [],
 });
 
@@ -880,6 +881,13 @@ function fakeTagEdits(store: TagStore, act: () => Promise<void>) {
     setTagMedia: vi.fn(async (tag: number, media: TagMedia): Promise<void> => {
       await act();
       vocabulary.set(tag, { ...known(tag), media });
+    }),
+    /** Go's check of the switch: on for a person only. */
+    setTagByFace: vi.fn(async (tag: number, on: boolean): Promise<void> => {
+      await act();
+      const was = known(tag);
+      if (on && was.type !== "person") throw rejection("invalid", "tag_face_not_person", { name: was.name });
+      vocabulary.set(tag, { ...was, byFace: on });
     }),
     /** Go's check of a tag's links: http or https only, ten at most. */
     setTagLinks: vi.fn(async (tag: number, links: readonly TagLink[]): Promise<void> => {

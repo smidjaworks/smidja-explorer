@@ -109,6 +109,9 @@ type Tag struct {
 	// Links are the web pages the owner keeps with the tag, in order
 	// (board 111). A reader before them ignores them.
 	Links []Link `json:"links,omitempty"`
+	// ByFace is a person's switch Recognise by face, left out when off
+	// (ADR 0065 §6). A reader before it ignores it.
+	ByFace bool `json:"byFace,omitempty"`
 }
 
 // Link is a tag's link: an http or https address and the owner's title.

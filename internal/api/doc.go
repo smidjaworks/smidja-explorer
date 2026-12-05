@@ -122,6 +122,9 @@ const (
 	ReasonTagNameAmbiguous   = "tag_name_ambiguous"    // values: name; an other name of tags of several kinds, typed without a kind
 	ReasonTagKindUnknown     = "tag_kind_unknown"      // values: kind
 	ReasonTagMediaUnknown    = "tag_media_unknown"     // values: media; a tag is for any, image or video (ADR 0053)
+	ReasonTagFaceNotPerson   = "tag_face_not_person"   // values: name; only a person tag is recognised by face (ADR 0065 §6)
+	ReasonTagFaceOff         = "tag_face_off"          // values: name; an answer for a face of a tag with Recognise by face off (board 147)
+	ReasonTagFaceRefused     = "tag_face_refused"      // a face's box lies in the picture and its answer is yes or no (board 147)
 	ReasonTagLinkRefused     = "tag_link_refused"      // values: url; a tag's link is an http or https address, at most ten (board 111)
 	ReasonTagNotCharacter    = "tag_not_character"     // only a character has a series
 	ReasonTagNotSeries       = "tag_not_series"        // values: name; a character's parent must be a series

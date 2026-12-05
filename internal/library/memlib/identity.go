@@ -110,6 +110,7 @@ func (l *Library) dropEmptied(id c.BatchID) {
 // wins a clash. Attaching a file and removing a duplicate share it.
 func (l *Library) foldOwned(from, into c.FileID) {
 	l.foldTags(from, into)
+	l.foldTagFaces(from, into)
 	l.foldEvidence(from, into)
 	l.foldSources(from, into)
 	l.moveRest(from, into)

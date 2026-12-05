@@ -157,6 +157,7 @@ describe("new names", () => {
       aliases: [],
       description: "",
       media: "any",
+      byFace: false,
       links: [],
     };
     await answers.mapTo(tag);
