@@ -311,6 +311,12 @@ export interface GridTileProps {
   suggested?: boolean;
   /** The owner's turn of the picture (ADR 0042), in degrees clockwise: the thumbnail is drawn turned, a quarter turn fitted to the tile's box; the thumbnail itself is not made again. */
   turn?: 0 | 90 | 180 | 270;
+  /** For an animated file (ADR 0068, board 150): the animated preview. It is fetched and drawn over the still only while the tile plays: 300 ms after the pointer came over it, or by playing. One tile plays at a time, the one under the pointer first; leaving it brings the still back. Leave it out to keep the tile still, as with reduced motion or the setting off; the badge says the file is animated either way. */
+  animation?: string;
+  /** Play without the pointer, while it is over no other animated tile: the cursor's tile. */
+  playing?: boolean;
+  /** The animation did not load; the tile keeps its still. */
+  onAnimationError?: () => void;
 }
 export declare function GridTile(props: GridTileProps): JSX.Element;
 
