@@ -310,16 +310,14 @@ func (s *Sources) Reread(ctx context.Context, ids []c.FileID) {
 // UseSources has the sources read in the background: held with the
 // backlog, kicked by what the scans find, and saying through
 // sources.changed what a pass changed and waking the merge, whenever that
-// is set up. Call it after UseBacklog.
+// is set up.
 func (k *Core) UseSources(s *Sources) {
 	k.Sources = s
 	s.Files = k.sourceFiles
 	k.Runner.Add(s)
 	s.changed.add(func(struct{}) {
 		k.SourcesChanged.Reset()
-		if k.Merge != nil {
-			k.Merge.Kick()
-		}
+		k.Runner.Kick(api.JobMerge) // the merge, if there is one, made before or after
 	})
 	k.Scans.OnFound(func(_ context.Context, _ string, dirs []c.DirID) { s.Found(dirs) })
 }

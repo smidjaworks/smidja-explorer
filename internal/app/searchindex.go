@@ -147,7 +147,7 @@ func (x *SearchIndexer) status(ctx context.Context, rev api.Rev) (api.SearchInde
 
 // UseSearchIndex has the search index kept in the background: held with
 // the backlog, kicked by what the scans find, saying search.index as it
-// goes. Call it after UseBacklog.
+// goes.
 func (k *Core) UseSearchIndex(x *SearchIndexer) {
 	k.Index = x
 	x.Emit = k.emit

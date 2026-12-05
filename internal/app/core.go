@@ -13,6 +13,7 @@ import (
 	"reflib/internal/conv"
 	"reflib/internal/index"
 	"reflib/internal/meaning"
+	"reflib/internal/models"
 	"reflib/internal/transfer"
 	"reflib/internal/vectors"
 
@@ -91,6 +92,14 @@ type Core struct {
 	// Runner is the one handler of the background jobs: each registers
 	// with it, and it starts, kicks and stops them (jobrunner.go).
 	Runner *JobRunner
+	// embedded is told the files an embedder wrote vectors for, and
+	// textsRead those the text model wrote description vectors for, by the
+	// scheduler (Describe); rolesChanged the registry when the models in
+	// their roles change. The core carries them, so a job follows them
+	// whether it is made before the scheduler and the roles or after.
+	embedded     hooks[[]c.FileID]
+	textsRead    hooks[[]c.FileID]
+	rolesChanged hooks[*models.Registry]
 	// Work is the files each process has in hand and has processed in
 	// this run (board 95).
 	Work *WorkLog
@@ -260,10 +269,22 @@ func (k *Core) holds() (*Backlog, c.Governor) {
 }
 
 // UseGovernor hands the core the governor, which holds the background
-// work as the settings say, and has the runner run its looks.
+// work as the settings say, and has the runner run its looks. The parts
+// made before it take it here, and those made after in their own setters
+// (UseServers, UseModels, UseComparison): either order is the same.
 func (k *Core) UseGovernor(g *Governor) {
 	k.Governor = g
 	k.Runner.Add(g)
+	if k.Servers != nil {
+		k.Servers.UseGovernor(g)
+		k.Servers.CanLoad = g.CanLoad
+	}
+	if k.Describe != nil {
+		k.Describe.UseGovernor(g)
+	}
+	if k.Comparison != nil {
+		k.Comparison.Governor = g
+	}
 }
 
 // UseIntegrity hands the core the health of library.db and has the runner

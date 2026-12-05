@@ -188,8 +188,10 @@ func (k *Core) UseModels(roles *ModelRoles, d *Describe, census *Census) {
 		k.wireCensus(census)
 	}
 	k.followRoles(roles, d, census)
-	if k.Cleanup != nil {
-		roles.Promoted = k.Cleanup.RunNow
+	roles.Promoted = func() { // the clean-up as it is then: made before or after
+		if k.Cleanup != nil {
+			k.Cleanup.RunNow()
+		}
 	}
 	if err := roles.Rebuild(context.Background()); err != nil {
 		log.Print("the models in their roles: ", err)
@@ -200,6 +202,8 @@ func (k *Core) UseModels(roles *ModelRoles, d *Describe, census *Census) {
 // Queue (one per model in a role), the stand-ins and the governor.
 func (k *Core) wireDescribe(d *Describe) {
 	d.Emit = k.emit
+	d.embedded.add(k.embedded.call)
+	d.textsRead.add(k.textsRead.call)
 	d.Described = func(files []c.FileID) { k.Described.Add(conv.Plain(files)...) }
 	k.Runner.Add(d)
 	d.Held = k.Runner.Hold(api.JobDescribe, false, d.Held) // the governor is read apart, for its reason
@@ -243,6 +247,7 @@ func (k *Core) followRoles(roles *ModelRoles, d *Describe, census *Census) {
 			census.RolesChanged(reg)
 		}
 	})
+	roles.OnChange(k.rolesChanged.call) // after the core's own, as the jobs that follow it were
 	if d != nil {
 		d.SwitchDone = roles.endSwitch
 	}
@@ -289,10 +294,12 @@ func (k *Core) UseClassifier(cl *Classifier) {
 			return c.RoleCondition{TagType: w.TagType, TagName: w.TagName, Min: w.Min}
 		})
 	}
-	roles.OnChange(func(*models.Registry) { cl.Kick() })
-	if k.Describe != nil {
-		k.Describe.embedded.add(cl.Enqueue)
-		cl.Conditioned = k.Describe.ConditionsChanged
+	k.rolesChanged.add(func(*models.Registry) { cl.Kick() })
+	k.embedded.add(cl.Enqueue)
+	cl.Conditioned = func(files []c.FileID) { // the scheduler as it is then
+		if k.Describe != nil {
+			k.Describe.ConditionsChanged(files)
+		}
 	}
 }
 
@@ -315,10 +322,14 @@ func (k *Core) UseCaptionMatch(m *CaptionMatch) {
 		}
 		return out, true
 	}
-	roles.OnChange(func(*models.Registry) { m.Kick() })
-	if k.Describe != nil {
-		m.Texts = k.Describe.ShownTexts
-		k.Describe.textsRead.add(m.Enqueue)
+	k.rolesChanged.add(func(*models.Registry) { m.Kick() })
+	k.textsRead.add(m.Enqueue)
+	none := m.Texts
+	m.Texts = func(ctx context.Context, files []c.FileID) (map[c.FileID]string, error) {
+		if k.Describe != nil { // the scheduler as it is then
+			return k.Describe.ShownTexts(ctx, files)
+		}
+		return none(ctx, files)
 	}
 }
 

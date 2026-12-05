@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"reflib/internal/api"
@@ -38,9 +39,10 @@ type Integrity struct {
 	quick func(ctx context.Context, path string) error
 	full  func(ctx context.Context, path string, progress func(done, total int)) error
 
-	life group
-	mu   sync.Mutex
-	now  api.LibraryHealth
+	life    group
+	started atomic.Bool // Start ran: a second one does nothing
+	mu      sync.Mutex
+	now     api.LibraryHealth
 }
 
 // NewIntegrity follows library.db at path, with the session record of its
@@ -60,7 +62,11 @@ func NewIntegrity(path string, sessions *Sessions) *Integrity {
 // Start takes what the start-up window left in the record: a file opened
 // anyway is damaged now, and a copy put in place is said once. It then
 // runs the background check, unless the window checked the file lately.
+// Only the first Start does anything.
 func (g *Integrity) Start() {
+	if g.started.Swap(true) {
+		return
+	}
 	s := g.sessions.Now()
 	if s.OpenAnyway || s.Damaged {
 		g.markDamaged(s.Problem)

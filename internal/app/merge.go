@@ -294,7 +294,7 @@ func vocabularyWith(ctx context.Context, lib c.Library, put *c.Alias) (*merge.Vo
 // UseMerge has the library merged in the background: held with the
 // backlog, woken by every read of sources and every probe, saying through
 // tags.changed which files' suggestions changed; the review counts follow
-// the library's marks. Call it after UseEvents and UseBacklog.
+// the library's marks. Call it after UseEvents.
 func (k *Core) UseMerge(m *Merge) {
 	k.Merge = m
 	k.Runner.Add(m)

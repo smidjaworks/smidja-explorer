@@ -86,17 +86,13 @@ func NewLookalikes(core *Core) *Lookalikes {
 // UseLookalikes hands the core the job, held by the core's governor as
 // heavy work besides its own hold, and has it run after the embedder
 // wrote vectors (beside the classifier) and when the models in their
-// roles change. Call it after UseModels.
+// roles change, whichever is made first.
 func (k *Core) UseLookalikes(l *Lookalikes) {
 	k.Lookalikes = l
 	l.changed.emit = k.emit
 	k.Runner.Add(l)
-	if k.Describe != nil {
-		k.Describe.embedded.add(func([]c.FileID) { l.Kick() })
-	}
-	if k.Models != nil {
-		k.Models.OnChange(func(*models.Registry) { l.Kick() })
-	}
+	k.embedded.add(func([]c.FileID) { l.Kick() })
+	k.rolesChanged.add(func(*models.Registry) { l.Kick() })
 }
 
 // loop brings the groups up to date once, then again after each kick

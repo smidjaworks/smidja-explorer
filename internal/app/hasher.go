@@ -46,7 +46,9 @@ var errUnread = errors.New("the file could not be read now")
 type Hasher struct {
 	lib   c.Library
 	files c.Files  // the files are read through it (ADR 0050)
-	skip  []string // the extensions the worker's probe reads
+	// probed says the worker's probe reads files, so the hasher leaves it
+	// the extensions it reads; nil says it does not.
+	probed func() bool
 	// limit is the largest library file hashed ahead of a move:
 	// preHashLimit, smaller in tests.
 	limit int64
@@ -71,14 +73,20 @@ func NewHasher(lib c.Library, files c.Files) *Hasher {
 // held with the backlog, kicked by what the scans find, and each file
 // hashed handled as one the worker read first (probed): matched against
 // the missing ones, its sources read again when its name carries an MD5.
-// Call it after UseBacklog.
+// Its hold is the backlog's, made before or after.
 func (k *Core) UseHasher(h *Hasher) {
-	if k.Thumbs != nil {
-		h.skip = probedExts()
-	}
+	h.probed = func() bool { return k.Thumbs != nil } // as it is at each pass: made before or after
 	k.Runner.Add(h)
 	h.Hashed = k.probed
 	k.Scans.OnFound(func(context.Context, string, []c.DirID) { h.Kick() })
+}
+
+// skip are the extensions the hasher leaves to the worker's probe.
+func (h *Hasher) skip() []string {
+	if h.probed != nil && h.probed() {
+		return probedExts()
+	}
+	return nil
 }
 
 // probedExts are the extensions the worker's probe reads, as FileExt
@@ -117,11 +125,11 @@ func (h *Hasher) pass(ctx context.Context) error {
 	ctx = c.Acting(ctx, c.ByHash, api.JobHash)
 	run := &hashRun{}
 	defer run.report()
-	twins, err := h.lib.UnhashedTwins(ctx, h.skip)
+	twins, err := h.lib.UnhashedTwins(ctx, h.skip())
 	if err != nil {
 		return err
 	}
-	left, err := h.lib.CountUnhashed(ctx, h.skip, h.limit)
+	left, err := h.lib.CountUnhashed(ctx, h.skip(), h.limit)
 	if err != nil {
 		return err
 	}
@@ -131,7 +139,7 @@ func (h *Hasher) pass(ctx context.Context) error {
 	}
 	wrapped := h.at == c.HashCursor{}
 	for {
-		page, err := h.lib.Unhashed(ctx, h.skip, h.limit, h.at, hashPage)
+		page, err := h.lib.Unhashed(ctx, h.skip(), h.limit, h.at, hashPage)
 		if err != nil {
 			return err
 		}

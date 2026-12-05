@@ -56,16 +56,14 @@ func NewSequences(core *Core, finders ...c.SequenceFinder) *Sequences {
 
 // UseSequences has the folders a listing found looked at again, and those
 // whose pictures got vectors; held with the backlog, on its line of the
-// Queue. Call it after UseBacklog and UseModels.
+// Queue.
 func (k *Core) UseSequences(s *Sequences) {
 	k.Sequences = s
 	k.Runner.Add(s)
 	if k.Scans != nil {
 		k.Scans.OnFound(func(_ context.Context, _ string, dirs []c.DirID) { s.Due(dirs) })
 	}
-	if k.Describe != nil {
-		k.Describe.embedded.add(s.embedded)
-	}
+	k.embedded.add(s.embedded)
 }
 
 // Start looks at the folders the finders did not look at last, then at
