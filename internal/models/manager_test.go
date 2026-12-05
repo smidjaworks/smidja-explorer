@@ -19,7 +19,7 @@ import (
 	"reflib/internal/api"
 	c "reflib/internal/contracts"
 	"reflib/internal/library/memlib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 )
 
 // The model manager against a local HTTP server, the fake platform and the
@@ -30,9 +30,9 @@ var goodCard = c.GPUInfo{NVIDIA: true, Name: "Test card", Driver: "621.01", Comp
 
 // newTestManager is a manager with its default folder in a temporary
 // program folder.
-func newTestManager(t *testing.T) (*Manager, *platform.Fake, *memlib.Library) {
+func newTestManager(t *testing.T) (*Manager, *platformtest.Fake, *memlib.Library) {
 	t.Helper()
-	plat := platform.NewFake()
+	plat := platformtest.NewFake()
 	plat.Card = goodCard
 	lib := memlib.New()
 	m, err := NewManager(lib, plat, plat, t.TempDir())

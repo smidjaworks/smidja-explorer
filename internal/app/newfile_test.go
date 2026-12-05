@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
 )
@@ -20,7 +20,7 @@ import (
 // replaced, and a write that fails leaves nothing behind.
 
 // failingFiles is FakeFiles whose new files fail on their first write.
-type failingFiles struct{ *platform.FakeFiles }
+type failingFiles struct{ *platformtest.FakeFiles }
 
 func (f failingFiles) CreateNew(ctx context.Context, path string) (c.NewFile, error) {
 	n, err := f.FakeFiles.CreateNew(ctx, path)
@@ -78,13 +78,13 @@ func wantNameTaken(t *testing.T, err error) {
 
 // exportedRig is a library with a few files and its export's folder in a
 // FakeFiles.
-func exportedRig(t *testing.T) (*exportRig, *platform.FakeFiles, string) {
+func exportedRig(t *testing.T) (*exportRig, *platformtest.FakeFiles, string) {
 	t.Helper()
 	root := filepath.Join(t.TempDir(), "Refs")
 	rels := writeFiles(t, root, 30)
 	r := newExportRig(t, root)
 	r.work(t, rels)
-	files := platform.NewFakeFiles()
+	files := platformtest.NewFakeFiles()
 	out := filepath.Join(t.TempDir(), "out")
 	files.AddRoot(out)
 	r.core.Files = files
@@ -135,7 +135,7 @@ func TestAFailedExportLeavesNothing(t *testing.T) {
 }
 
 // madeAndAbandoned says the fake made a new file and dropped it.
-func madeAndAbandoned(files *platform.FakeFiles) bool {
+func madeAndAbandoned(files *platformtest.FakeFiles) bool {
 	var created, abandoned bool
 	for _, call := range files.Calls() {
 		created = created || call.Op == "create"
@@ -146,7 +146,7 @@ func madeAndAbandoned(files *platform.FakeFiles) bool {
 
 // unmatchedRig is a library that imported an export with one file it did
 // not find, and a FakeFiles for the list.
-func unmatchedRig(t *testing.T) (*exportRig, *platform.FakeFiles, string) {
+func unmatchedRig(t *testing.T) (*exportRig, *platformtest.FakeFiles, string) {
 	t.Helper()
 	base := t.TempDir()
 	rootA, rootB := filepath.Join(base, "a", "Refs"), filepath.Join(base, "b", "Refs")
@@ -158,7 +158,7 @@ func unmatchedRig(t *testing.T) (*exportRig, *platform.FakeFiles, string) {
 	copyTree(t, rootA, rootB, rels, map[string]bool{rels[0]: true})
 	b := newExportRig(t, rootB)
 	b.importInto(t, export)
-	files := platform.NewFakeFiles()
+	files := platformtest.NewFakeFiles()
 	out := filepath.Join(base, "lists")
 	files.AddRoot(out)
 	b.core.Files = files
@@ -224,7 +224,7 @@ func TestTheExportsScratchGoes(t *testing.T) {
 func TestMakeDirsMakesTheMissingChain(t *testing.T) {
 	ctx := tctx
 	base := t.TempDir()
-	files := platform.NewFake()
+	files := platformtest.NewFake()
 	deep := filepath.Join(base, "a", "b", "c")
 	must(t, makeDirs(ctx, files, deep))
 	if info, err := os.Stat(deep); err != nil || !info.IsDir() {

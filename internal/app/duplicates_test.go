@@ -15,7 +15,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/conv"
 	"reflib/internal/library/memlib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
 )
@@ -24,7 +24,7 @@ import (
 // pictures, and a file of its own.
 type dupLib struct {
 	core *Core
-	plat *platform.Fake
+	plat *platformtest.Fake
 	lib  *LibraryService
 	root string
 	id   map[string]c.FileID // by name
@@ -55,7 +55,7 @@ var dupFiles = map[string]string{
 func newDupLibWith(t *testing.T, more map[string]string, hashes map[string]uint64) *dupLib {
 	t.Helper()
 	ctx := tctx
-	d := &dupLib{root: t.TempDir(), plat: platform.NewFake(), id: map[string]c.FileID{}}
+	d := &dupLib{root: t.TempDir(), plat: platformtest.NewFake(), id: map[string]c.FileID{}}
 	files := maps.Clone(dupFiles)
 	maps.Copy(files, more)
 	d.hashes = map[string]uint64{"near-a.jpg": nearA, "near-b.jpg": nearB}
