@@ -1,5 +1,5 @@
 {
-  "about": "Outputs of the tiny models, in float64 from their float32 weights. Image input k (k = 0, 1) has at flat index i (channels first, 3x16x16) the value ((i*7 + k*3) mod 32)/16 - 1. logits are before the sigmoid and before L2 normalisation; text is the L2-normalised mean of the table's rows.",
+  "about": "Outputs of the tiny models, in float64 from their float32 weights. Image input k (k = 0, 1) has at flat index i (channels first, 3x16x16) the value ((i*7 + k*3) mod 32)/16 - 1. logits are before the sigmoid and before L2 normalisation; text is the L2-normalised mean of the table's rows. detect is tiny-detect.onnx on image input 0: boxes (1x8, the logits), scores (1x8, their sigmoid), mean (1x3x1x1, each channel's mean). warps are embeddings (pooler_output) of grid.png moved by each matrix (a, b, c, d, tx, ty: out = [a b; c d] in + [tx ty], in pixels from the centre of the top left one) into 16 by 16, bilinear, white outside, mean and std 0.5.",
   "logits": [
     [
       -0.785937503358582,
@@ -57,5 +57,122 @@
       0,
       0.29475317309752147
     ]
+  ],
+  "detect": {
+    "boxes": [
+      -0.785937503358582,
+      -0.957031263562385,
+      -0.8910937668988481,
+      -1.0237500208895653,
+      -0.5926562669919804,
+      -0.4946875143214129,
+      0.04531249825959094,
+      0.6109375103842467
+    ],
+    "scores": [
+      0.3130416311481628,
+      0.2774729789118609,
+      0.2908841639232185,
+      0.2642975858568593,
+      0.35602561567997987,
+      0.378789932440777,
+      0.5113261866994318,
+      0.6481546312006611
+    ],
+    "mean": [
+      -0.03125,
+      -0.03125,
+      -0.03125
+    ]
+  },
+  "warps": [
+    {
+      "name": "half",
+      "exact": true,
+      "matrix": [
+        0.5,
+        0,
+        0,
+        0.5,
+        0,
+        0
+      ],
+      "vector": [
+        -0.35984369816707606,
+        -0.43387291514323834,
+        -0.2714096316330127,
+        -0.14435698077451953,
+        -0.11679136822118338,
+        0.2543417793705446,
+        -0.10381569658398071,
+        0.7061565103229454
+      ]
+    },
+    {
+      "name": "quarter turn",
+      "exact": true,
+      "matrix": [
+        0,
+        -1,
+        1,
+        0,
+        23,
+        -8
+      ],
+      "vector": [
+        -0.6010642470919594,
+        -0.4461021835262996,
+        -0.32596830219544715,
+        -0.1410834340758777,
+        -0.009176643609443378,
+        0.14186111655594344,
+        0.2605233910856019,
+        0.4748405193671279
+      ]
+    },
+    {
+      "name": "shifted",
+      "exact": true,
+      "matrix": [
+        1,
+        0,
+        0,
+        1,
+        4,
+        4
+      ],
+      "vector": [
+        -0.5046061382138372,
+        -0.6205117723021649,
+        0.02493297844613038,
+        -0.1837634518524671,
+        -0.23716148391921446,
+        0.39857711641772214,
+        0.30751922367408535,
+        0.12755299269194936
+      ]
+    },
+    {
+      "name": "turned 30 degrees",
+      "exact": false,
+      "matrix": [
+        0.6928203230275509,
+        -0.4,
+        0.4,
+        0.6928203230275509,
+        2.961284993072961,
+        -9.43871500692704
+      ],
+      "vector": [
+        -0.47343078404430233,
+        -0.45437530688311145,
+        -0.30526280797190836,
+        -0.1477595224500299,
+        -0.07789322979622194,
+        0.2161932368087604,
+        0.041328554776499354,
+        0.6323552755205498
+      ]
+    }
   ]
 }

@@ -2,6 +2,7 @@ package workertest
 
 import (
 	"crypto/md5"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -73,7 +74,7 @@ func subject(req c.Request) string {
 		return p.Path
 	case c.MethodLoadRuntime:
 		return p.Dir
-	case c.MethodEmbed, c.MethodTag:
+	case c.MethodEmbed, c.MethodTag, c.MethodDetect:
 		return inputName(p.Input)
 	default:
 		return p.Model
@@ -103,6 +104,8 @@ func (f *fake) answer(req c.Request) (any, *c.WorkerError) {
 		return f.embed(req.Params)
 	case c.MethodTag:
 		return f.tag(req.Params)
+	case c.MethodDetect:
+		return f.detect(req.Params)
 	case c.MethodThumbnail:
 		return thumbnail(req.Params)
 	default:
@@ -141,26 +144,50 @@ func (f *fake) loadModel(raw json.RawMessage) (any, *c.WorkerError) {
 	return struct{}{}, nil
 }
 
-// ready finds a loaded model that reads the input, or says why not.
-func (f *fake) ready(model string, in c.InputParams) (c.LoadModelParams, *c.WorkerError) {
+// DetectorFamily is the family whose models answer detect, and nothing
+// else.
+const DetectorFamily = "yunet"
+
+// ready finds a loaded model that answers the method for the input, or
+// says why not.
+func (f *fake) ready(method, model string, in c.InputParams) (c.LoadModelParams, *c.WorkerError) {
 	p, ok := f.models[model]
+	reads := in.Kind
+	if reads == c.InputWarp {
+		reads = c.InputImage // a warp is made for a model that reads images
+	}
 	switch {
 	case !f.runtime:
 		return p, fail(c.ErrNoRuntime, "no runtime")
 	case !ok:
 		return p, fail(c.ErrModelNotReady, "model "+model+" is not loaded")
-	case !slices.Contains(p.Inputs, in.Kind):
+	case (method == c.MethodDetect) != (p.Family == DetectorFamily):
+		return p, fail(c.ErrUnsupported, "model "+model+" does not answer "+method)
+	case method == c.MethodDetect && in.Kind != c.InputImage:
+		return p, fail(c.ErrUnsupported, "detect reads an image input")
+	case !slices.Contains(p.Inputs, reads):
 		return p, fail(c.ErrUnsupported, "model "+model+" does not read "+string(in.Kind))
 	}
-	if in.Kind == c.InputImage {
-		if _, err := os.Stat(in.Path); err != nil {
-			return p, fail(c.ErrNotFound, in.Path)
+	return p, inputProblem(in)
+}
+
+// inputProblem says what is wrong with an input's own fields, or nil.
+func inputProblem(in c.InputParams) *c.WorkerError {
+	switch in.Kind {
+	case c.InputTokens:
+		if len(in.IDs) == 0 {
+			return fail(c.ErrBadRequest, "no ids")
+		}
+		return nil
+	case c.InputWarp:
+		if m := in.Matrix; len(m) != 6 || m[0]*m[3]-m[1]*m[2] == 0 {
+			return fail(c.ErrBadRequest, "input.matrix must be six numbers with an inverse")
 		}
 	}
-	if in.Kind == c.InputTokens && len(in.IDs) == 0 {
-		return p, fail(c.ErrBadRequest, "no ids")
+	if _, err := os.Stat(in.Path); err != nil {
+		return fail(c.ErrNotFound, in.Path)
 	}
-	return p, nil
+	return nil
 }
 
 // thumbnail answers a thumbnail of a file that exists with a few bytes
@@ -189,7 +216,7 @@ func (f *fake) embed(raw json.RawMessage) (any, *c.WorkerError) {
 	if err := json.Unmarshal(raw, &p); err != nil {
 		return nil, fail(c.ErrBadRequest, err.Error())
 	}
-	m, werr := f.ready(p.Model, p.Input)
+	m, werr := f.ready(c.MethodEmbed, p.Model, p.Input)
 	if werr != nil {
 		return nil, werr
 	}
@@ -205,7 +232,7 @@ func (f *fake) tag(raw json.RawMessage) (any, *c.WorkerError) {
 	if err := json.Unmarshal(raw, &p); err != nil {
 		return nil, fail(c.ErrBadRequest, err.Error())
 	}
-	if _, werr := f.ready(p.Model, p.Input); werr != nil {
+	if _, werr := f.ready(c.MethodTag, p.Model, p.Input); werr != nil {
 		return nil, werr
 	}
 	var kept []c.RawTag
@@ -219,6 +246,54 @@ func (f *fake) tag(raw json.RawMessage) (any, *c.WorkerError) {
 		}
 	}
 	return c.TagReply{Model: p.Model, Tags: kept}, nil
+}
+
+func (f *fake) detect(raw json.RawMessage) (any, *c.WorkerError) {
+	var p c.DetectParams
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return nil, fail(c.ErrBadRequest, err.Error())
+	}
+	m, werr := f.ready(c.MethodDetect, p.Model, p.Input)
+	if werr != nil {
+		return nil, werr
+	}
+	return Detected(p.Model, inputKey(p.Input), m.Outputs, p.Encoding), nil
+}
+
+// DetectOutputs are the outputs the fake's detector has when load_model
+// names none.
+var DetectOutputs = []string{"boxes", "scores"}
+
+// Detected is the fake's answer to detect for key: a picture size from
+// its hash, and for the i-th output named a tensor of 1 by i+2 by 4
+// numbers from -1 to 1, the same every run, in the encoding asked for.
+func Detected(model, key string, names []string, encoding string) c.DetectReply {
+	if len(names) == 0 {
+		names = DetectOutputs
+	}
+	h := hashOf(key)
+	r := c.DetectReply{Model: model, Width: 64 + int(h%960), Height: 64 + int(h>>32%960)}
+	for i, name := range names {
+		values := make([]float32, (i+2)*4)
+		for j := range values {
+			values[j] = float32(hashOf(fmt.Sprint(key, name, j))%2001)/1000 - 1
+		}
+		r.Outputs = append(r.Outputs, c.DetectOutput{Name: name, Shape: []int{1, i + 2, 4}, Data: tensorBytes(values, encoding)})
+	}
+	return r
+}
+
+// tensorBytes is values little endian: float32, or half precision for
+// EncodingF16.
+func tensorBytes(values []float32, encoding string) []byte {
+	if encoding == c.EncodingF16 {
+		return vectors.Encode(values)
+	}
+	out := make([]byte, 0, 4*len(values))
+	for _, v := range values {
+		out = binary.LittleEndian.AppendUint32(out, math.Float32bits(v))
+	}
+	return out
 }
 
 // inputName is the name that scripts an input: its path, or for text the
@@ -236,8 +311,11 @@ func inputName(in c.InputParams) string {
 
 // inputKey is what an input's answer is made from.
 func inputKey(in c.InputParams) string {
-	if in.Kind == c.InputTokens {
+	switch in.Kind {
+	case c.InputTokens:
 		return fmt.Sprint(in.IDs)
+	case c.InputWarp:
+		return fmt.Sprint(in.Path, in.Matrix) // each warp of a picture its own answer
 	}
 	return in.Path
 }

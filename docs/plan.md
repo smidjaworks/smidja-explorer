@@ -34,12 +34,13 @@ The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked; each i
 
 ### Recognising a person by face
 
-[0065](adr/0065-recognising-a-person-by-face.md), board 146 (canvas page Tags and review), proposed; decided by recommendation, the board waits for the owner's look before the window's part is built.
+[0065](adr/0065-recognising-a-person-by-face.md), boards 146 and 147 (canvas page Tags and review), agreed by the owner on 2026-12-05.
 
 - The worker: `detect`, a warped input for `embed`, several outputs from one run (branch `feat/worker-detect`).
 - Go: `internal/faces`, the two contracts and runners, the catalogue entries with their licences read from upstream.
 - **The gate** (0065 §9): the recognisers on public photos in a scratch folder; the default recogniser and the thresholds, or the work stops.
 - Then: the faces in `vectors.db` and the two models on the scheduler, `tags.by_face` and the match, the window to board 146, the guide's article.
+- Board 147: the faces of a picture in the viewer's panel, the boxes on the picture on request, and saying who a face is; the owner's answers for faces in `library.db`. Built after the match works end to end, with a new component FaceBox in the design system first.
 
 ### Sequences and metadata files
 

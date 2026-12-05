@@ -1,6 +1,6 @@
 //! One function per method. `hello` and `thumbnail` are here; the model
 //! methods are in ort.zig (`load_runtime`), models.zig (`load_model`,
-//! `unload_model`) and infer.zig (`embed`, `tag`).
+//! `unload_model`) and infer.zig (`embed`, `tag`, `detect`).
 //!
 //! To add a method: read its fields with `protocol.Fields`, do the work, build
 //! the result object in a `protocol.Buf`, and call `reply.ok`.
@@ -38,7 +38,7 @@ fn run(ctx: *Context, req: *protocol.Request) error{OutOfMemory}!bool {
         .load_runtime => try ort.handleLoad(ctx.reply, req),
         .load_model => try models.handleLoad(ctx.reply, req),
         .unload_model => models.handleUnload(ctx.reply, req),
-        .embed, .tag => return infer.submit(ctx.reply, req, ctx.max_file_mb.load(.monotonic), ctx.images),
+        .embed, .tag, .detect => return infer.submit(ctx.reply, req, ctx.max_file_mb.load(.monotonic), ctx.images),
     }
     return false;
 }

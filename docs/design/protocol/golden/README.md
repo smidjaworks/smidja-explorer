@@ -4,16 +4,16 @@ Real wire lines for [protocol version 2](../../protocol.md). Each `.jsonl` file 
 
 [manifest.json](manifest.json) lists every transcript and how it is used:
 
-| File                  | Mode   | Covers                                                                                                        |
-|-----------------------|--------|---------------------------------------------------------------------------------------------------------------|
-| `lifecycle.jsonl`     | shape  | `hello`, `load_runtime`, `load_model`, `unload_model`                                                         |
-| `thumbnail.jsonl`     | shape  | `thumbnail` with and without `probe`, both formats, a non-ASCII path                                          |
-| `inference.jsonl`     | shape  | `embed` of an image and of tokens, both encodings, `tag` with thresholds per namespace, an empty tag list     |
-| `errors-shape.jsonl`  | shape  | Error codes that need real files, a runtime or a fault; an input kind or tensor type the worker does not read |
-| `errors-static.jsonl` | replay | `not_found` and `runtime_missing`                                                                             |
-| `bad-request.jsonl`   | replay | Requests the schema rejects                                                                                   |
-| `malformed.jsonl`     | replay | Lines that are not a request; the response `id` is 0                                                          |
-| `first-request.jsonl` | replay | A first request that is not `hello`                                                                           |
+| File                  | Mode   | Covers                                                                                                                                                                                                       |
+|-----------------------|--------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `lifecycle.jsonl`     | shape  | `hello`, `load_runtime`, `load_model` (an embedder, taggers, a detector with and without its outputs named, a face recogniser), `unload_model`                                                               |
+| `thumbnail.jsonl`     | shape  | `thumbnail` with and without `probe`, both formats, a non-ASCII path                                                                                                                                         |
+| `inference.jsonl`     | shape  | `embed` of an image, of tokens and of a warp, both encodings, `tag` with thresholds per namespace, an empty tag list, `detect` in both encodings                                                             |
+| `errors-shape.jsonl`  | shape  | Error codes that need real files, a runtime or a fault; an input kind or tensor type the worker does not read; a method the model's role does not answer, a matrix with no inverse, an output the file lacks |
+| `errors-static.jsonl` | replay | `not_found` and `runtime_missing`                                                                                                                                                                            |
+| `bad-request.jsonl`   | replay | Requests the schema rejects                                                                                                                                                                                  |
+| `malformed.jsonl`     | replay | Lines that are not a request; the response `id` is 0                                                                                                                                                         |
+| `first-request.jsonl` | replay | A first request that is not `hello`                                                                                                                                                                          |
 
 ## Modes
 
@@ -24,7 +24,7 @@ Real wire lines for [protocol version 2](../../protocol.md). Each `.jsonl` file 
 
 - JSON is compared as values, not bytes: field order, number formatting and the Go encoder's escaping of `<`, `>` and `&` may differ.
 - `message` is never compared.
-- Values in the shape transcripts are examples: the `data` strings are not real images, and `test-embed-4` is a made-up four-dimensional model.
+- Values in the shape transcripts are examples: the `data` strings are not real images, `test-embed-4` is a made-up four-dimensional model, and `yunet-boxes-only` gives two made-up boxes.
 
 ## Adding a case
 

@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner, 2026-12-05: "we have for example 10 photos of a cosplayer and we want others to be categorized by that"; "we want this only on tags of our choice"; agreed: photos only, no step that looks for people first. ADR 0065. Nothing new in the design system: Switch, Card, DownloadRow, SourceChip (source examples), JobCard, PropertyList. -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="ADR 0065, 2026-12-05. D1 to D9 below are decided by recommendation; the board waits for the owner's look before any of it is built in the window" style="display: flex">Proposed</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-05: agreed by the owner (\"looks good, implement all\"), with board 147, which replaces D6. ADR 0065" style="display: flex">Agreed</x-import></div>
 
 <!-- 1. The tag's panel -->
 <div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -54,7 +54,7 @@ body{margin:0}
 <div role="img" aria-label="The matched face, cut out of the picture" style="width: 72px; height: 72px; border-radius: 6px; background: #b9a48a; box-shadow: 0 0 0 1px var(--line)"></div>
 <div style="flex: 1 1 320px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{why}}"></x-import></div>
 </div>
-<span style="font-size: 12px; color: var(--mute)">Why shows the face that matched, cut out of the picture at 72 px, beside its line; with several faces in the picture, the one that scored best. No boxes are drawn on the picture in the viewer. Rejecting the suggestion keeps the No as always, and that picture's best face becomes a negative for the tag's face rule.</span>
+<span style="font-size: 12px; color: var(--mute)">Why shows the face that matched, cut out of the picture at 72 px, beside its line; with several faces in the picture, the one that scored best. The boxes on the picture are board 147. Rejecting the suggestion keeps the No as always, and that picture's best face becomes a negative for the tag's face rule.</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Images for Mira Hoshi" style="display: block">The tab of board 134, unchanged. Its line under the heading says what ranked it:</x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{ranked}}"></x-import>
 </div>
@@ -142,8 +142,8 @@ const decide = [
   { n: 'D3', text: 'Which pictures are looked at?', rec: 'photos, by the medium, as the photo tagger\'s rule (board 48), and the confirmed examples whatever their medium. No step that looks for people first: the detector is that step.' },
   { n: 'D4', text: 'When does the work start?', rec: 'with the first tag switched on. Switching the last off stops it and keeps what was made.' },
   { n: 'D5', text: 'How is the source shown?', rec: 'as the image model\'s: SourceChip with source examples, the label Face model and the model\'s short name. Nothing new in the design system.' },
-  { n: 'D6', text: 'Boxes on the picture in the viewer?', rec: 'no. Why shows the matched face cut out. The viewer has no layer over the picture, and one face is all Why needs.' },
-  { n: 'D7', text: 'A picture with several faces as an example?', rec: 'the face nearest the examples already taken, when clearly nearest; else the picture is left out and the panel says so.' },
+  { n: 'D6', text: 'Boxes on the picture in the viewer?', rec: 'replaced by board 147: the boxes show in the viewer on request, and a face can be said to be a person. Why still shows the matched face cut out.' },
+  { n: 'D7', text: 'A picture with several faces as an example?', rec: 'the face you said is the person (board 147) first; without your answer, the face nearest the examples already taken, when clearly nearest; else the picture is left out and the panel says so.' },
   { n: 'D8', text: 'Unknown faces grouped and named?', rec: 'never. Only people you tagged are looked for.' },
   { n: 'D9', text: 'Does anything leave the computer?', rec: 'no. The boxes and vectors are in vectors.db only: not in the export, the metadata files, the assistants\' tools or rl.' },
 ];
