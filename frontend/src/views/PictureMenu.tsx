@@ -26,7 +26,7 @@ export function PictureMenu({ inDialog = false }: PictureMenuProps): JSX.Element
     <MenuAt
       at={open.at}
       label={t("menu.picture.label", { name: open.rows[0]?.name ?? "" })}
-      items={pictureItems<string>(open.rows, open.own)}
+      items={pictureItems<string>(open.screen, open.rows, open.own)}
       onSelect={choose}
       onClose={pm.closeMenu}
     />

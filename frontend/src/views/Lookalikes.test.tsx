@@ -148,7 +148,7 @@ describe("the group", () => {
     expect(lines.slice(0, 5).map((m) => m.textContent)).toEqual([
       "OpenEnter",
       "Find similarShift S",
-      "Like this paletteShift C",
+      "Like this palette",
       "Show in Explorer",
       "Why it is hereI",
     ]);

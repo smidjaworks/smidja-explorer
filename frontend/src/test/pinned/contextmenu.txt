@@ -1,0 +1,77 @@
+on a file
+  Open	Enter
+  Find similar	Shift S
+  Show in Explorer
+  -
+  Nothing to undo	Ctrl Z	(off)
+  Nothing to redo	Ctrl Y	(off)
+  Show history
+  -
+  Copy path	Ctrl Shift C
+  Pin to sidebar	Ctrl D
+  -
+  Cut	Ctrl X
+  Copy	Ctrl C
+  Rename	F2
+  -
+  Tags	T
+  Add to favourites	S
+  Add to a collection	
+  Write metadata files…
+  -
+  Move to the recycle bin	Switched off in Settings	(off)
+
+on two files
+  Open	Enter
+  Find images like these	Shift S
+  Show in Explorer
+  -
+  Nothing to undo	Ctrl Z	(off)
+  Nothing to redo	Ctrl Y	(off)
+  Show history
+  -
+  Copy path	Ctrl Shift C
+  Pin to sidebar	Ctrl D
+  -
+  Cut	Ctrl X
+  Copy	Ctrl C
+  Rename	F2
+  -
+  Tags	T
+  Add to favourites	S
+  Add to a collection	
+  Make a sequence of 2
+  Write metadata files…
+  -
+  Move to the recycle bin	Switched off in Settings	(off)
+
+on a folder
+  Nothing to undo	Ctrl Z	(off)
+  Nothing to redo	Ctrl Y	(off)
+  Show history
+  -
+  Open	Enter
+  Show in Explorer
+  Copy path	Ctrl Shift C
+  Pin to sidebar	Ctrl D
+  -
+  Cut	Ctrl X
+  Copy	Ctrl C
+  Copy files from subfolders here…
+  Write metadata files…
+  Rename	F2
+
+on the empty part
+  Nothing to undo	Ctrl Z	(off)
+  Nothing to redo	Ctrl Y	(off)
+  Show history
+  -
+  Paste	Ctrl V	(off)
+  -
+  Show in Explorer
+  Copy path of this folder	Ctrl Shift C
+  New folder	Ctrl Shift N
+  Copy files from subfolders here…
+  Write metadata files…
+  -
+  Look for changes now	F5

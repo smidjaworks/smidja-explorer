@@ -10,10 +10,11 @@
 
 import type { JSX } from "preact";
 import type { Step } from "../api";
+import { enabled, handle, run } from "../commands";
 import * as fi from "../folderimport";
 import { formatNumber, t } from "../i18n";
-import { historyCommandFor } from "../keymap";
-import { closeHistory, historyShown } from "../tabs";
+import { commandFor } from "../keymap";
+import { closeHistory, historyShown, openFileLog } from "../tabs";
 import { Banner, Button, Heading, Table, type TableColumn, type TableRow } from "../ui";
 import * as undo from "../undo";
 import { HistoryMenu, openStepMenu } from "./HistoryMenu";
@@ -28,13 +29,31 @@ const chosenStep = (): Step | undefined => undo.history.value?.steps.find((s) =>
 /** Escape goes back; Enter shows the chosen import's result. */
 const onKey = toolKeys({ close: closeHistory, act: showResult });
 
+/** Whether the step chosen can be undone to. */
+function canUndoToChosen(): boolean {
+  const step = chosenStep();
+  return step !== undefined && undo.canUndoTo(step);
+}
+
+/** What the chosen step's commands do: its import's result shown while it keeps one, Undo to here, and its entries in the file log. */
+handle("history", {
+  showResult: {
+    run: () => {
+      const step = chosenStep();
+      if (step?.hasResult) void fi.showKept(step.id);
+    },
+    enabled: () => chosenStep()?.hasResult === true,
+  },
+  undoTo: { run: () => void undo.undoTo(undo.chosen.value), enabled: canUndoToChosen },
+  fileLog: () => openFileLog(undo.chosen.value),
+});
+
 /** Enter: shows the chosen import's result, unless the step's menu is open. */
 function showResult(event: KeyboardEvent): void {
-  if (historyCommandFor(event) === undefined || undo.menu.value) return;
-  const step = chosenStep();
-  if (!step?.hasResult) return;
+  const command = commandFor("history", event);
+  if (command === undefined || undo.menu.value || !enabled("history", command)) return;
   event.preventDefault();
-  void fi.showKept(step.id);
+  run("history", command);
 }
 
 /** The history over the browser while its tab is shown, or nothing. */

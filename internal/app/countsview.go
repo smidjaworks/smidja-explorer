@@ -49,7 +49,7 @@ func filtersTags(q c.Query) bool {
 }
 
 // countView counts the tags of a held view.
-func countView(lib c.Library) func(context.Context, viewKey) (map[c.TagID]c.TagUse, error) {
+func countView(lib c.TagStore) func(context.Context, viewKey) (map[c.TagID]c.TagUse, error) {
 	return func(ctx context.Context, key viewKey) (map[c.TagID]c.TagUse, error) {
 		var q c.Query
 		if err := json.Unmarshal([]byte(key.query), &q); err != nil {

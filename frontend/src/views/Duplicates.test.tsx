@@ -82,7 +82,7 @@ describe("Find similar on a copy (board 71)", () => {
     expect(lines.map((m) => m.textContent)).toEqual([
       "OpenEnter",
       "Find similarShift S",
-      "Like this paletteShift C",
+      "Like this palette",
       "Show in Explorer",
     ]);
     expect(dupes.cursor.value).toBe(2);

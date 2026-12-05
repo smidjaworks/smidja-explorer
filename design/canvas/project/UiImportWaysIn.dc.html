@@ -41,7 +41,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Menu" items="{{folderMenu}}" aria-label="Characters"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Menu" items="{{emptyMenu}}" aria-label="The open folder"></x-import>
 </div>
-<span style="color: var(--mute)">One name everywhere: "Import a folder here, with tags…", Ctrl+I. On a folder's tile, on the open folder's empty part and on every library row of the sidebar's tree, the library folder's own too; it comes before Copy files from subfolders here….</span>
+<span style="color: var(--mute)">One name everywhere: "Import a folder here, with tags…". On a folder's tile, on the open folder's empty part and on every library row of the sidebar's tree, the library folder's own too; it comes before Copy files from subfolders here…. Ctrl+I is written beside it only where the key imports: on the folder selected and on the open folder's empty part, not in the tree's menu.</span>
 </div>
 
 <!-- 3 sidebar -->
@@ -118,7 +118,7 @@ const emptyMenu = [
   { label: 'Look for changes now', hint: 'F5' },
 ];
 const libItems = [
-  { label: 'Import a folder, with tags…', hint: 'Ctrl I', active: true },
+  { label: 'Import a folder, with tags…', active: true },
   '-',
   { label: 'Add a library folder…' },
   { label: 'Library folders in Settings' },

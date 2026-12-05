@@ -82,9 +82,9 @@ describe("History", () => {
     expect(menu.closest("dialog")).not.toBeNull(); // drawn inside the dialog, which lies over everything
     const lines = within(menu).getAllByRole("menuitem");
     expect(lines.map((m) => m.textContent)).toEqual([
-      "OpenEnter",
+      "Open",
       "Find similarShift S",
-      "Like this paletteShift C",
+      "Like this palette",
       "Show in Explorer",
     ]);
     fireEvent.click(lines[1] ?? menu);

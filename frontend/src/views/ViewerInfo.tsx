@@ -12,6 +12,7 @@ import type { JSX } from "preact";
 import { copyFile } from "../actions";
 import type { FileRow } from "../api";
 import { formatDateTime, formatNumber, formatSize, t } from "../i18n";
+import { hintPartsOf } from "../commandtext";
 import * as meta from "../metadata";
 import * as parts from "../panelparts";
 import * as s from "../state";
@@ -231,9 +232,12 @@ export interface LookKeysProps {
 /** The keys of the look-only viewer at the panel's foot, no heading: step, tick in Review, and back to the screen. */
 function LookKeys({ from }: LookKeysProps): JSX.Element {
   const items: KeyHint[] = [
-    { keys: [t("key.name.left"), t("key.name.right")], text: t("viewer.look.keys.step") },
+    {
+      keys: [...hintPartsOf("viewer", "previous"), ...hintPartsOf("viewer", "next")],
+      text: t("viewer.look.keys.step"),
+    },
     ...(v.list.value.tick ? [{ keys: [t("key.name.space")], text: t("viewer.look.keys.tick") }] : []),
-    { keys: [t("key.name.esc")], text: t("viewer.back", { name: fromName(from) }) },
+    { keys: hintPartsOf("viewer", "back"), text: t("viewer.back", { name: fromName(from) }) },
   ];
   return (
     <div class="viewer__keys">

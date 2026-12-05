@@ -46,10 +46,20 @@ type counter interface {
 // one is the key of a count held once.
 type one struct{}
 
+// countStores are the stores the counts read, and the one that tells
+// them what changed.
+type countStores interface {
+	c.ChangeStore
+	c.MergeStore
+	c.SettingsStore
+	c.SourceReadStore
+	c.TagStore
+}
+
 // Counts is the count service. Make it with NewCounts; it starts on its
 // first read or at Start.
 type Counts struct {
-	lib   c.Library
+	lib   countStores
 	clock countClock
 
 	mu          sync.Mutex
@@ -73,7 +83,7 @@ type Counts struct {
 
 // NewCounts makes the service over the library and has the library tell it
 // of every write.
-func NewCounts(lib c.Library) *Counts {
+func NewCounts(lib countStores) *Counts {
 	k := &Counts{lib: lib, clock: wallClock{}, stopped: make(chan struct{})}
 	k.jobLoop = newLoop(jobCounts, k.loop)
 	k.hold(lib)
@@ -82,7 +92,7 @@ func NewCounts(lib c.Library) *Counts {
 }
 
 // hold makes the held counts, in the order of §5.
-func (k *Counts) hold(lib c.Library) {
+func (k *Counts) hold(lib countStores) {
 	k.review = newHeldCount(k, "the review", 1, func(one) c.Area { return c.ReviewCountAreas },
 		func(ctx context.Context, _ one) (c.ReviewCounts, error) { return lib.ReviewCounts(ctx) })
 	k.sites = newHeldCount(k, "the sites", 1, func(one) c.Area { return c.SiteCountAreas },

@@ -58,10 +58,18 @@ func (m CaptionModel) estimate(cosine float64) float64 {
 	return m.Scale.Estimate(cosine)
 }
 
+// captionMatchStores are the stores the match reads and writes: the
+// describing tags with the owner's answers, and the evidence.
+type captionMatchStores interface {
+	c.SettingsStore
+	c.EvidenceStore
+	c.TagStore
+}
+
 // CaptionMatch runs the matching. The zero value is not usable; call
 // NewCaptionMatch.
 type CaptionMatch struct {
-	lib   c.Library
+	lib   captionMatchStores
 	texts c.VectorStore
 	// Model is the text model in its role now; false when there is none,
 	// and nothing runs. Set it before Start.
@@ -82,7 +90,7 @@ type CaptionMatch struct {
 }
 
 // NewCaptionMatch is the matching over the library and textvectors.db.
-func NewCaptionMatch(lib c.Library, texts c.VectorStore) *CaptionMatch {
+func NewCaptionMatch(lib captionMatchStores, texts c.VectorStore) *CaptionMatch {
 	k := &CaptionMatch{
 		lib: lib, texts: texts, clock: time.Now,
 		Model: func() (CaptionModel, bool) { return CaptionModel{}, false },

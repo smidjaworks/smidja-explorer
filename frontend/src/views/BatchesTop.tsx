@@ -7,6 +7,7 @@ import { useEffect, useRef } from "preact/hooks";
 import type { BatchSiteCount, BatchSummary, BatchWhen } from "../api";
 import * as bl from "../batchlist";
 import { formatList, formatNumber, t } from "../i18n";
+import { hintOf } from "../commandtext";
 import * as src from "../sources";
 import { Chip, EmptyState, Field, Heading, type MenuEntry, MenuButton } from "../ui";
 
@@ -59,7 +60,7 @@ function FindField(): JSX.Element {
         search
         aria-label={t("batches.find")}
         placeholder={t("batches.find")}
-        keyHint={t("key.filter")}
+        keyHint={hintOf("batches", "find") ?? ""}
         value={q.find}
         onChange={(text) => void bl.setFind(text)}
       >

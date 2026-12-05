@@ -11,6 +11,7 @@ import * as api from "../api";
 import * as dv from "../descriptionsview";
 import * as ask from "../describeask";
 import { formatNumber, t } from "../i18n";
+import { hintOf } from "../commandtext";
 import { nameOf } from "../modelnames";
 import * as s from "../state";
 import { EmptyState, Field, Heading, MenuButton, SegmentedControl, type MenuEntry, type SegmentOption } from "../ui";
@@ -75,7 +76,7 @@ function SearchField(): JSX.Element {
         size="lg"
         aria-label={t("descriptions.find")}
         placeholder={t(meaning ? "descriptions.find.meaning" : "descriptions.find.words")}
-        keyHint={t("key.filter")}
+        keyHint={hintOf("descriptions", "find") ?? ""}
         value={dv.query.value.text}
         onChange={(text) => void dv.setText(text)}
       />

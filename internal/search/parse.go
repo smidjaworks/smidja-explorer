@@ -190,7 +190,7 @@ func containsKind(kinds []c.MediaKind, k c.MediaKind) bool {
 
 func (p *Parsed) addWord(t term) {
 	w := c.SearchWord{Text: strings.Join(strings.Fields(Fold(t.value)), " "), Prefix: t.prefix, Negated: t.negated}
-	if w.Match() != "" { // a word without a letter or digit finds nothing to search for
+	if Match(w) != "" { // a word without a letter or digit finds nothing to search for
 		p.Words = append(p.Words, w)
 	}
 }

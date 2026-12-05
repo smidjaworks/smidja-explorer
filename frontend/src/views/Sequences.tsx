@@ -7,8 +7,9 @@
 
 import type { JSX } from "preact";
 import type * as api from "../api";
+import { handle, run } from "../commands";
 import { formatNumber, t } from "../i18n";
-import { sequencesCommandFor, type SequencesCommand } from "../keymap";
+import { commandFor } from "../keymap";
 import * as sl from "../seqlist";
 import { closeSequences, sequencesShown } from "../tabs";
 import { Heading, Status, Table, type TableColumn, type TableEmpty, type TableRow } from "../ui";
@@ -21,7 +22,7 @@ import { ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { toolKeys } from "./takesKeys";
 
 /** What each key does to the list and the sequence shown (board 125). */
-const commands: Readonly<Record<SequencesCommand, () => void>> = {
+handle("sequences", {
   previous: () => sl.stepSequence(-1),
   next: () => sl.stepSequence(1),
   previousStep: () => sl.moveCursor(-1),
@@ -30,16 +31,16 @@ const commands: Readonly<Record<SequencesCommand, () => void>> = {
   reject: () => void sl.reject(),
   notStep: () => void sl.notStep(),
   open: openFilmAt,
-};
+});
 
 /** A key of the tab; none while the film lies over it, and Enter and the arrows on a button are the button's. */
 function onSequenceKey(event: KeyboardEvent): void {
   if (v.isOpen()) return;
-  const command = sequencesCommandFor(event);
+  const command = commandFor("sequences", event);
   if (command === undefined) return;
   if (command === "open" && event.target instanceof HTMLButtonElement) return;
   event.preventDefault();
-  commands[command]();
+  run("sequences", command);
 }
 
 /** Escape closes the tab; the keys of the list act unless a question is open or a key is a field's. */

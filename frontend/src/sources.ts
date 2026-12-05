@@ -7,6 +7,7 @@
 
 import { computed, signal } from "@preact/signals";
 import * as api from "./api";
+import { handle } from "./commands";
 import * as flt from "./filter";
 import { formatShortDateTime, formatSpan, t } from "./i18n";
 import { latest } from "./latest";
@@ -36,6 +37,15 @@ export function takeLabelFocus(): boolean {
 }
 /** The open menu of a batch, at the pointer; null while none is open. */
 export const { menu, open: openMenu, close: closeMenu } = menuState<{ batch: api.Batch }>();
+
+/** How a batch's menu opens it: in the tab, in a new one, or with the cursor in its label's field. */
+export type BatchOpen = "here" | "newTab" | "rename";
+
+/** What the commands of a batch's menu act on (commands.ts): the batch, and how the screen the menu is on opens one. */
+export interface BatchTarget {
+  batch: api.Batch;
+  open: (how: BatchOpen) => void;
+}
 
 /** How many batches the sidebar lists: a library may have thousands, and "All batches" opens them all (board 52). */
 export const LATEST = 8;
@@ -207,3 +217,13 @@ export function rename(b: api.Batch): void {
   open(b);
   labelFocus.value++;
 }
+
+// ---- the menu of a batch (board 36) ----
+
+/** What each line of a batch's menu does; Clear only for a labelled batch. */
+handle("batch", {
+  open: ({ open: openIt }) => openIt("here"),
+  openTab: ({ open: openIt }) => openIt("newTab"),
+  rename: ({ open: openIt }) => openIt("rename"),
+  clear: { run: ({ batch }) => void clearLabel(batch), enabled: ({ batch }) => batch.label !== "" },
+});

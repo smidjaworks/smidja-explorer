@@ -11,6 +11,7 @@ import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import * as act from "../actions";
 import * as api from "../api";
+import { handle, run, type CommandId } from "../commands";
 import { formatClock, formatTime, t } from "../i18n";
 import { thumbUrl } from "../picture";
 import * as s from "../state";
@@ -30,8 +31,9 @@ import * as work from "../worknow";
 import { say } from "../notice";
 import * as qf from "../queuefiles";
 import * as picks from "../queuepicks";
+import { commandItem, type LineLook } from "./commandLines";
 import { MenuAt } from "./MenuAt";
-import { pickedMenu, QueuePickedBar, rowMenu, type PickedCommand, type RetryLabel } from "./QueuePicked";
+import { pickedMenu, QueuePickedBar, rowMenu, type RetryLabel } from "./QueuePicked";
 import { resultText, tookText, workText } from "./nowText";
 import { roleWork } from "./workText";
 
@@ -194,8 +196,8 @@ function ProcessedTable({ rows, reading }: ProcessedTableProps): JSX.Element {
         <MenuAt
           at={menu}
           label={picked.length > 1 ? t("queue.picked.doneLabel") : (picked[0]?.name ?? "")}
-          items={picked.length > 1 ? pickedMenu(picked.length, retryOf(picked)) : oneMenu(picked[0])}
-          onSelect={(c) => void run(c, picked)}
+          items={picked.length > 1 ? pickedMenu(lineOn(picked), picked.length, retryOf(picked)) : oneMenu(picked[0])}
+          onSelect={(c) => run("queueDone", c, picked)}
           onClose={() => setMenu(null)}
         />
       ) : null}
@@ -206,13 +208,23 @@ function ProcessedTable({ rows, reading }: ProcessedTableProps): JSX.Element {
 /** The height past which the rows scroll under their header. */
 const TABLE_HEIGHT = 380;
 
+/** What the menu runs: the commands of the processed files (commands.ts). */
+type DoneCommand = CommandId<"queueDone">;
+
+/** A line of the menu of the processed files picked. */
+const lineOn =
+  (rows: readonly api.WorkDone[]) =>
+  (id: DoneCommand, look?: LineLook): MenuEntry<DoneCommand> =>
+    commandItem("queueDone", id, look, rows);
+
 /** A row's menu: Open, Show in its folder, Copy path as every list of files; Try again on a failure, Describe again on a description. */
-function oneMenu(row: api.WorkDone | undefined): MenuEntry<PickedCommand>[] {
+function oneMenu(row: api.WorkDone | undefined): MenuEntry<DoneCommand>[] {
   if (!row) return [];
+  const line = lineOn([row]);
   const failed = row.result === "failed";
-  const out = rowMenu(failed);
+  const out = rowMenu(line, failed);
   const description = row.kind === "describe" && row.role === "captioner:image";
-  if (!failed && description) out.push("-", { value: "again", label: t("description.menu.again") });
+  if (!failed && description) out.push("-", line("again"));
   return out;
 }
 
@@ -221,23 +233,25 @@ async function retry(rows: readonly api.WorkDone[]): Promise<void> {
   if (await qf.retryDone(rows)) picks.reset("done");
 }
 
-/** Runs a command of the menu on the rows picked (or the one row). */
-async function run(c: PickedCommand, rows: readonly api.WorkDone[]): Promise<void> {
-  const [first] = rows;
-  if (!first) return;
-  if (c === "open") return rows.length > 1 ? qf.openPicked(rows) : work.openFile(first);
-  if (c === "folder") return act.showFileInFolder(first.file);
-  if (c === "show") return qf.showPicked(rows);
-  if (c === "copy") {
-    if (
-      await s.copyPaths(
-        rows.map((r) => r.file),
-        [],
-      )
-    )
-      say({ kind: "copied", count: rows.length });
-    return;
-  }
-  if (c === "again") return work.tryAgain(first);
-  return retry(rows);
+/** Copies the paths of the rows' files. */
+async function copy(rows: readonly api.WorkDone[]): Promise<void> {
+  const files = rows.map((r) => r.file);
+  if (await s.copyPaths(files, [])) say({ kind: "copied", count: rows.length });
 }
+
+/** A command on the rows picked (or the one row), the first of them named; nothing while none is. */
+const onRows =
+  (run: (rows: readonly api.WorkDone[], first: api.WorkDone) => unknown) =>
+  (rows: readonly api.WorkDone[]): void => {
+    const [first] = rows;
+    if (first) void run(rows, first);
+  };
+
+handle("queueDone", {
+  open: onRows((rows, first) => (rows.length > 1 ? qf.openPicked(rows) : work.openFile(first))),
+  folder: onRows((_, first) => act.showFileInFolder(first.file)),
+  show: onRows((rows) => qf.showPicked(rows)),
+  copy: onRows(copy),
+  retry: onRows(retry),
+  again: onRows((_, first) => work.tryAgain(first)),
+});

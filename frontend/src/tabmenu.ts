@@ -2,10 +2,12 @@
 // it, close it, close the other tabs, or those left or right of it. A
 // command with nothing to do is greyed; no command closes a pinned tab.
 
+import { enabled, handle, run as runCommand, type CommandId } from "./commands";
 import { menuState } from "./menus";
 import * as tabs from "./tabs";
 
-export type TabCommand = "pin" | "unpin" | "close" | "closeOthers" | "closeLeft" | "closeRight";
+/** What the menu runs: the commands of a tab of the strip (commands.ts). */
+export type TabCommand = CommandId<"tab">;
 
 /** The open menu: where, and on which tab. */
 export const { menu, open, close } = menuState<{ id: number }>();
@@ -18,24 +20,24 @@ export interface TabMenuEntry {
 
 /** The menu's commands for a tab, in order: the pin first, then the closes. */
 export function entries(id: number): readonly TabMenuEntry[] {
-  const pinned = tabs.isPinned(id);
-  return [
-    { command: pinned ? "unpin" : "pin", disabled: false },
-    { command: "close", disabled: pinned },
-    { command: "closeOthers", disabled: !tabs.closesAny(id, "others") },
-    { command: "closeLeft", disabled: !tabs.closesAny(id, "left") },
-    { command: "closeRight", disabled: !tabs.closesAny(id, "right") },
+  const order: readonly TabCommand[] = [
+    tabs.isPinned(id) ? "unpin" : "pin",
+    "close",
+    "closeOthers",
+    "closeLeft",
+    "closeRight",
   ];
+  return order.map((command) => ({ command, disabled: !enabled("tab", command, id) }));
 }
 
-const commands: Readonly<Record<TabCommand, (id: number) => void>> = {
+handle("tab", {
   pin: (id) => tabs.setPinned(id, true),
   unpin: (id) => tabs.setPinned(id, false),
-  close: (id) => tabs.close(id),
-  closeOthers: (id) => tabs.closeSide(id, "others"),
-  closeLeft: (id) => tabs.closeSide(id, "left"),
-  closeRight: (id) => tabs.closeSide(id, "right"),
-};
+  close: { run: (id) => tabs.close(id), enabled: (id) => !tabs.isPinned(id) },
+  closeOthers: { run: (id) => tabs.closeSide(id, "others"), enabled: (id) => tabs.closesAny(id, "others") },
+  closeLeft: { run: (id) => tabs.closeSide(id, "left"), enabled: (id) => tabs.closesAny(id, "left") },
+  closeRight: { run: (id) => tabs.closeSide(id, "right"), enabled: (id) => tabs.closesAny(id, "right") },
+});
 
 /** Runs a command on the tab its menu was opened on. */
-export const run = (command: TabCommand, id: number): void => commands[command](id);
+export const run = (command: TabCommand, id: number): void => runCommand("tab", command, id);

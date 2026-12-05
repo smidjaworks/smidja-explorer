@@ -97,7 +97,7 @@ describe("images for a tag", () => {
     expect(lines.map((m) => m.textContent)).toEqual([
       "OpenEnter",
       "Find similarShift S",
-      "Like this paletteShift C",
+      "Like this palette",
       "Show in Explorer",
       `Confirm "${tag.name}"`,
       `Reject "${tag.name}"`,

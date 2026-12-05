@@ -13,6 +13,8 @@
 
 import type { JSX } from "preact";
 import type { LookalikeGroup, LookalikeMember } from "../api";
+import { handle, isCommand, run, type CommandId } from "../commands";
+import { hintOf } from "../commandtext";
 import { formatNumber, t } from "../i18n";
 import * as dupes from "../duplicates";
 import { findSimilarOf } from "../findsimilar";
@@ -35,6 +37,7 @@ import {
   type Point,
   type SegmentOption,
 } from "../ui";
+import { commandItem } from "./commandLines";
 import { FoundTiles } from "./FoundTiles";
 import { copiesBadge, copiesNote, facts, tileCaption, whyItems } from "./lookalikeText";
 import { isPictureCommand, pictureItems, runPicture, type PictureCommand } from "./pictureLines";
@@ -207,7 +210,8 @@ function Files({ group }: GroupPanelProps): JSX.Element {
   );
 }
 
-type FileCommand = "why" | "copies" | "takeOut";
+/** What the menu's own lines run: the commands of the files picked in a group (commands.ts). */
+type FileCommand = CommandId<"lookalikeFile">;
 
 /** Whether a file stands for copies of one picture: "Show the copies" opens their duplicates group. */
 const hasCopies = (file: number): boolean => (lk.memberOf(file)?.copies.length ?? 0) > 0;
@@ -221,19 +225,42 @@ function takeOutWhy(picked: readonly LookalikeMember["file"][]): string {
 const takeOutLabel = (count: number): string =>
   count > 1 ? t("lookalikes.takeOutPicked", { count }) : t("lookalikes.takeOut");
 
-/** The picture's first lines (board 71), then Why it is here and Show the copies, Tags, favourites and a collection (board 112), and Take out. Why only for one file; Show the copies only for one with copies. */
-function fileItems(): MenuEntry<FileCommand | FileLine | PictureCommand>[] {
-  const picked = lk.selectedFiles();
+/** What each of the menu's own lines does to the files picked: Why only for one file, Take out unless one of them names the group. */
+handle("lookalikeFile", {
+  why: {
+    run: ({ files, at }) => {
+      const first = files[0];
+      if (first) lk.openWhy(first.id, at);
+    },
+    enabled: ({ files }) => files.length === 1,
+  },
+  copies: ({ files }) => {
+    const first = files[0];
+    if (first) showCopies(first);
+  },
+  takeOut: {
+    run: ({ files }) => void lk.takeOut(files),
+    enabled: ({ files }) => takeOutWhy(files) === "",
+    label: ({ files }) => takeOutLabel(files.length),
+  },
+});
+
+/** The picture's first lines (board 71), then Why it is here and Show the copies, Tags, favourites and a collection (board 112), and Take out. Why only for one file, with the tab's key for it (I); Show the copies only for one with copies. */
+function fileItems(on: lk.FileMenuTarget): MenuEntry<FileCommand | FileLine | PictureCommand>[] {
+  const picked = on.files;
   const one = picked.length === 1 ? picked[0] : undefined;
   const copies: MenuEntry<FileCommand>[] =
-    one !== undefined && hasCopies(one.id) ? [{ value: "copies", label: t("lookalikes.showCopies") }] : [];
-  const lines = fileLines(picked.map((f) => f.id));
-  return pictureItems<FileCommand | FileLine>(picked, [
-    { value: "why", label: t("lookalikes.whyHere"), hint: t("key.why"), active: true, disabled: one === undefined },
+    one !== undefined && hasCopies(one.id) ? [commandItem("lookalikeFile", "copies", {}, on)] : [];
+  const lines = fileLines(
+    "lookalikes",
+    picked.map((f) => f.id),
+  );
+  return pictureItems<FileCommand | FileLine>("lookalikes", picked, [
+    commandItem("lookalikeFile", "why", { hint: hintOf("lookalikes", "why") ?? false, active: true }, on),
     ...copies,
     ...(lines.length > 0 ? ["-" as const, ...lines] : []),
     "-",
-    { value: "takeOut", label: takeOutLabel(picked.length), disabled: takeOutWhy(picked) !== "" },
+    commandItem("lookalikeFile", "takeOut", {}, on),
   ]);
 }
 
@@ -250,12 +277,11 @@ function runFile(command: FileCommand | FileLine | PictureCommand, at: Point): v
   if (isPictureCommand(command)) runPicture(command, { rows: picked, open: () => lookInLookalikes(first.id) });
   else if (isFileLine(command))
     runFileLine(
+      "lookalikes",
       command,
       picked.map((f) => f.id),
     );
-  else if (command === "why") lk.openWhy(first.id, at);
-  else if (command === "takeOut") void lk.takeOut(picked);
-  else if (command === "copies") showCopies(first);
+  else if (isCommand("lookalikeFile", command)) run("lookalikeFile", command, { files: picked, at });
 }
 
 /** The bar of the files picked (board 112): the browse grid's, with Take these N out of the group before Clear, greyed with its reason when one of them names the group. */
@@ -285,7 +311,7 @@ function FileMenu(): JSX.Element | null {
     <MenuAt
       at={open.at}
       label={t("lookalikes.menu.label")}
-      items={fileItems()}
+      items={fileItems({ files: lk.selectedFiles(), at: open.at })}
       onSelect={(command) => runFile(command, open.at)}
       onClose={lk.closeMenu}
     />

@@ -52,6 +52,13 @@ export const whyTag = signal(0);
 export const ignoredOpen = signal(false);
 /** The open menu of a suggested chip, where it was opened (a right click there), or null. */
 export const { menu, open: openMenu, close: closeMenu } = menuState<{ tag: number }>();
+
+/** What the commands of a chip's menu act on (commands.ts): the tag suggested, the file shown and what waits on it. */
+export interface ChipTarget {
+  tag: number;
+  file: number;
+  entries: readonly api.ReviewEntry[];
+}
 /** The owner answered on the file shown: its new mark for the merge is not "not read yet". */
 export const answered = signal(false);
 

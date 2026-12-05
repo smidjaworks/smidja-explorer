@@ -10,9 +10,10 @@
 import type { JSX } from "preact";
 import type { LookalikeGroup, LookalikeOrder } from "../api";
 import * as api from "../api";
+import { enabled, handle, run } from "../commands";
 import { findSimilarOf } from "../findsimilar";
 import { t } from "../i18n";
-import { lookalikesCommandFor, type LookalikesCommand } from "../keymap";
+import { commandFor } from "../keymap";
 import * as lk from "../lookalikes";
 import { lookInLookalikes } from "../looks";
 import * as picked from "../pickedfiles";
@@ -47,65 +48,70 @@ function targetIds(): number[] {
   return (picked.length > 0 ? picked : at ? [at] : []).map((r) => r.id);
 }
 
-/** A command on the files selected, else the one under the cursor; false with none. */
-function onTargets(run: (files: readonly number[]) => void): boolean {
-  const files = targetIds();
-  if (files.length > 0) run(files);
-  return files.length > 0;
-}
-
-/** What each key does; true when it acted, and the key is used. Enter on a button is the button's. */
-const commands: Readonly<Record<LookalikesCommand, (event: KeyboardEvent) => boolean>> = {
-  selectAll: () => {
-    lk.selectAll();
-    return true;
+/** A command on the files selected, else the one under the cursor; not offered with none. */
+const onTargets = (act: (files: readonly number[]) => void): { run: () => void; enabled: () => boolean } => ({
+  run: () => {
+    const files = targetIds();
+    if (files.length > 0) act(files);
   },
-  toggle: (event) => {
-    if (event.target instanceof HTMLButtonElement) return false;
-    lk.toggleCursor();
-    return true;
-  },
-  tags: () => onTargets(picked.editTags),
-  favourite: () => onTargets(picked.toggleFavourite),
-  open: (event) => !(event.target instanceof HTMLButtonElement) && openCursor(),
-  similar: () => findFromCursor(),
-  why: () => whyCursor(),
-};
-
-/** The keys of the tab: Escape clears the selection, then closes it; Ctrl+A selects the group's files; Space and Ctrl+Space pick the file under the cursor; T and S tag the files picked or put them in favourites; Enter opens the file under the cursor in the look-only viewer (board 57); Shift+S finds similar; I says why it is in the group; Ctrl+ and Ctrl- step the size of the tiles. */
-const onKey = toolKeys({
-  close: escape,
-  tiles: true,
-  act: (event) => {
-    const command = lookalikesCommandFor(event);
-    if (command !== undefined && commands[command](event)) event.preventDefault();
-  },
+  enabled: () => targetIds().length > 0,
 });
 
-/** Shift+S (board 71): find similar on the files selected, else on the one under the cursor. */
-function findFromCursor(): boolean {
+/** The file under the cursor of the group's files, when the cursor is on one. */
+const cursorFile = (): api.FileRow | undefined => lk.files.value?.[lk.selection.value.cursor];
+
+/** The cursor is on a file. */
+const onFile = (): boolean => cursorFile() !== undefined;
+
+/** What each key does; one that is not offered has nothing to act on, and its key goes on. */
+handle("lookalikes", {
+  selectAll: lk.selectAll,
+  toggle: lk.toggleCursor,
+  tags: onTargets(picked.editTags),
+  favourite: onTargets(picked.toggleFavourite),
+  open: { run: openCursor, enabled: onFile },
+  similar: { run: findFromCursor, enabled: () => similarRows().length > 0 },
+  why: { run: whyCursor, enabled: onFile },
+});
+
+/** A key of the tab, used only when its command had something to act on. Space and Enter on a button are the button's. */
+function onLookalikeKey(event: KeyboardEvent): void {
+  const command = commandFor("lookalikes", event);
+  if (command === undefined || !enabled("lookalikes", command)) return;
+  if ((command === "toggle" || command === "open") && event.target instanceof HTMLButtonElement) return;
+  event.preventDefault();
+  run("lookalikes", command);
+}
+
+/** The keys of the tab: Escape clears the selection, then closes it; Ctrl+A selects the group's files; Space and Ctrl+Space pick the file under the cursor; T and S tag the files picked or put them in favourites; Enter opens the file under the cursor in the look-only viewer (board 57); Shift+S finds similar; I says why it is in the group; Ctrl+ and Ctrl- step the size of the tiles. */
+const onKey = toolKeys({ close: escape, tiles: true, act: onLookalikeKey });
+
+/** The files selected, else the one under the cursor: what Shift+S finds similar to (board 71). */
+function similarRows(): readonly api.FileRow[] {
   const picked = lk.selectedFiles();
-  const at = lk.files.value?.[lk.selection.value.cursor];
-  const rows = picked.length > 0 ? picked : at ? [at] : [];
+  const at = cursorFile();
+  return picked.length > 0 ? picked : at ? [at] : [];
+}
+
+/** Shift+S (board 71): find similar on the files selected, else on the one under the cursor. */
+function findFromCursor(): void {
+  const rows = similarRows();
   if (rows.length > 0) void findSimilarOf(rows);
-  return rows.length > 0;
 }
 
 /** Opens "Why it is here" for the file under the cursor, under its tile, when the cursor is on one. */
-function whyCursor(): boolean {
-  const at = lk.files.value?.[lk.selection.value.cursor];
-  if (!at) return false;
+function whyCursor(): void {
+  const at = cursorFile();
+  if (!at) return;
   const tile = document.querySelector(`.lookalikes__group [data-file="${at.id}"]`);
   const box = tile?.getBoundingClientRect();
   lk.openWhy(at.id, box ? { x: box.left, y: box.bottom } : { x: window.innerWidth / 2, y: window.innerHeight / 3 });
-  return true;
 }
 
 /** Opens the file under the cursor of the group's files, when the cursor is on one. */
-function openCursor(): boolean {
-  const at = lk.files.value?.[lk.selection.value.cursor];
+function openCursor(): void {
+  const at = cursorFile();
   if (at) lookInLookalikes(at.id);
-  return at !== undefined;
 }
 
 /** The look-alike groups over the browser while their tab is shown, or nothing. */

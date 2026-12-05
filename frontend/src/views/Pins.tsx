@@ -8,6 +8,7 @@
 
 import type { JSX } from "preact";
 import type { Pin } from "../api";
+import { run } from "../commands";
 import * as drag from "../dragging";
 import { t, textFor } from "../i18n";
 import * as pm from "../pinmenu";
@@ -136,16 +137,7 @@ function onPinKey(event: KeyboardEvent, pin: Pin): void {
   const key = pins.pinKeyFor(event);
   if (key === undefined || key === "up" || key === "down") return;
   event.preventDefault();
-  if (key === "previous" || key === "next") focusBeside(event.currentTarget, key === "next" ? 1 : -1);
-  else if (key === "rename") pins.renaming.value = pin.id;
-  else void pins.unpin(pin);
-}
-
-/** Moves the focus to the row of the pin above or below. */
-function focusBeside(press: EventTarget | null, by: -1 | 1): void {
-  if (!(press instanceof HTMLElement)) return;
-  const all = Array.from(press.closest(".ap-reorder")?.querySelectorAll<HTMLElement>(".ap-reorder__press") ?? []);
-  all[all.indexOf(press) + by]?.focus();
+  run("pin", key, { pin, row: event.currentTarget });
 }
 
 /** What the row of a pin whose target is gone says at its right: not connected, or not found. */

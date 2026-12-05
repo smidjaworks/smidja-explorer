@@ -266,7 +266,7 @@ func oneLine(text string) string {
 
 // dirPaths reads the folders' paths once each.
 type dirPaths struct {
-	lib  c.Library
+	lib  c.FileStore
 	seen map[c.DirID]string
 }
 

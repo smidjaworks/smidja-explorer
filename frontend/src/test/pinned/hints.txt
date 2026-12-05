@@ -1,0 +1,162 @@
+key.address	cs	Ctrl L
+key.address	en	Ctrl L
+key.all	cs	Ctrl A
+key.all	en	Ctrl A
+key.back	cs	Esc
+key.back	en	Esc
+key.backForward	cs	Alt Šipka vlevo, Alt Šipka vpravo
+key.backForward	en	Alt Left, Alt Right
+key.clear	cs	Esc
+key.clear	en	Esc
+key.closeTab	cs	Ctrl W
+key.closeTab	en	Ctrl W
+key.confirmAll	cs	A
+key.confirmAll	en	A
+key.copy	cs	Ctrl C
+key.copy	en	Ctrl C
+key.copyCutPaste	cs	Ctrl C, Ctrl X, Ctrl V
+key.copyCutPaste	en	Ctrl C, Ctrl X, Ctrl V
+key.copyPath	cs	Ctrl Shift C
+key.copyPath	en	Ctrl Shift C
+key.ctrlCursor	cs	Ctrl Šipka
+key.ctrlCursor	en	Ctrl Arrow
+key.ctrlToggle	cs	Ctrl Mezerník
+key.ctrlToggle	en	Ctrl Space
+key.cursor	cs	Šipky
+key.cursor	en	Arrow keys
+key.cut	cs	Ctrl X
+key.cut	en	Ctrl X
+key.delete	cs	Delete
+key.delete	en	Del
+key.descriptions	cs	Ctrl Shift D
+key.descriptions	en	Ctrl Shift D
+key.dragCopy	cs	Ctrl přetažení
+key.dragCopy	en	Ctrl Drag
+key.dragIn	cs	Přetažení z Průzkumníka
+key.dragIn	en	Drag from Explorer
+key.dragInMove	cs	Shift přetažení z Průzkumníka
+key.dragInMove	en	Shift Drag from Explorer
+key.dragMove	cs	Přetažení
+key.dragMove	en	Drag
+key.dragTag	cs	Přetažení na štítek
+key.dragTag	en	Drag onto a tag
+key.duplicates	cs	Ctrl Shift U
+key.duplicates	en	Ctrl Shift U
+key.extend	cs	Shift Šipka
+key.extend	en	Shift Arrow
+key.faces	cs	P
+key.faces	en	P
+key.favourite	cs	S
+key.favourite	en	S
+key.fill	cs	Shift F
+key.fill	en	Shift F
+key.filter	cs	Ctrl K
+key.filter	en	Ctrl K
+key.fitFull	cs	F nebo 0, 1
+key.fitFull	en	F or 0, 1
+key.flipGrey	cs	H, V, G
+key.flipGrey	en	H, V, G
+key.fullScreen	cs	F11, Enter
+key.fullScreen	en	F11, Enter
+key.groupStep	cs	Ctrl Šipka nahoru, Ctrl Šipka dolů
+key.groupStep	en	Ctrl Up, Ctrl Down
+key.history	cs	Ctrl H
+key.history	en	Ctrl H
+key.importHere	cs	Ctrl I
+key.importHere	en	Ctrl I
+key.middleClick	cs	Kliknutí prostředním tlačítkem
+key.middleClick	en	Middle click
+key.navigator	cs	N
+key.navigator	en	N
+key.newFolder	cs	Ctrl Shift N
+key.newFolder	en	Ctrl Shift N
+key.newTab	cs	Ctrl T
+key.newTab	en	Ctrl T
+key.open	cs	Enter
+key.open	en	Enter
+key.openPin	cs	Alt 1…9
+key.openPin	en	Alt 1…9
+key.palette	cs	Shift C
+key.palette	en	Shift C
+key.paste	cs	Ctrl V
+key.paste	en	Ctrl V
+key.pin	cs	Ctrl D
+key.pin	en	Ctrl D
+key.pinDown	cs	Ctrl Shift Šipka dolů
+key.pinDown	en	Ctrl Shift Down
+key.pinUp	cs	Ctrl Shift Šipka nahoru
+key.pinUp	en	Ctrl Shift Up
+key.queue	cs	Ctrl J
+key.queue	en	Ctrl J
+key.queueSection	cs	Ctrl Šipka nahoru, Ctrl Šipka dolů
+key.queueSection	en	Ctrl Up, Ctrl Down
+key.quit	cs	Ctrl Q
+key.quit	en	Ctrl Q
+key.redo	cs	Ctrl Y
+key.redo	en	Ctrl Y
+key.refresh	cs	F5
+key.refresh	en	F5
+key.rename	cs	F2
+key.rename	en	F2
+key.reveal	cs	Ctrl E
+key.reveal	en	Ctrl E
+key.review	cs	Ctrl Shift R
+key.review	en	Ctrl Shift R
+key.saveView	cs	Ctrl S
+key.saveView	en	Ctrl S
+key.settings	cs	Ctrl ,
+key.settings	en	Ctrl ,
+key.similar	cs	Shift S
+key.similar	en	Shift S
+key.size	cs	Ctrl +, Ctrl -
+key.size	en	Ctrl +, Ctrl -
+key.stepImage	cs	Šipka vlevo, Šipka vpravo
+key.stepImage	en	Left, Right
+key.stepSequence	cs	Šipka nahoru, Šipka dolů
+key.stepSequence	en	Up, Down
+key.stepTab	cs	Ctrl Tab, Ctrl Shift Tab
+key.stepTab	en	Ctrl Tab, Ctrl Shift Tab
+key.tableAll	cs	Ctrl A
+key.tableAll	en	Ctrl A
+key.tableChoose	cs	Šipky
+key.tableChoose	en	Arrow keys
+key.tableClear	cs	Esc
+key.tableClear	en	Esc
+key.tableFocus	cs	Ctrl Šipka
+key.tableFocus	en	Ctrl Arrow
+key.tableRun	cs	Shift Šipka
+key.tableRun	en	Shift Arrow
+key.tableSpace	cs	Mezerník
+key.tableSpace	en	Space
+key.tableToggle	cs	Ctrl Mezerník
+key.tableToggle	en	Ctrl Space
+key.tag	cs	T
+key.tag	en	T
+key.tags	cs	Ctrl Shift T
+key.tags	en	Ctrl Shift T
+key.tick	cs	Mezerník
+key.tick	en	Space
+key.tickAll	cs	Ctrl A
+key.tickAll	en	Ctrl A
+key.tickCursor	cs	Šipky
+key.tickCursor	en	Arrow keys
+key.tickOpen	cs	Enter
+key.tickOpen	en	Enter
+key.tickRun	cs	Shift Šipka
+key.tickRun	en	Shift Arrow
+key.toggle	cs	Mezerník
+key.toggle	en	Space
+key.turn	cs	R, Shift R
+key.turn	en	R, Shift R
+key.undo	cs	Ctrl Z
+key.undo	en	Ctrl Z
+key.up	cs	Alt Šipka nahoru
+key.up	en	Alt Up
+key.views	cs	Ctrl 1, Ctrl 2, Ctrl 3, Ctrl 4
+key.views	en	Ctrl 1, Ctrl 2, Ctrl 3, Ctrl 4
+key.why	cs	I
+key.why	en	I
+key.zoom	cs	Ctrl kolečko
+key.zoom	en	Ctrl wheel
+key.zoomStep	cs	+, −
+key.zoomStep	en	+, −

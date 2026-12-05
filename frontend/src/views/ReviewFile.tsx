@@ -52,7 +52,7 @@ function Picture({ id }: PictureProps): JSX.Element {
   const picture = pictureProps(row);
   const onMenu = (e: MouseEvent): void => {
     e.preventDefault();
-    if (row) showMenu({ at: pointOf(e), rows: [row], open: () => lookInReview(id) });
+    if (row) showMenu({ at: pointOf(e), screen: "review", rows: [row], open: () => lookInReview(id) });
   };
   return (
     <div onContextMenu={onMenu}>
