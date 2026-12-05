@@ -46,6 +46,20 @@ The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked; each i
 - Closed in the match: a face's score no longer depends on how many other faces the library has. A rule is scored by the recogniser's own calibration from its entry (`faces.match`: half and slope) and no background is read; the linear rule is the centroid less what the rejected faces share with it; a rule of five faces names the person's own photos (0065 §7, §9, the tables). Rules fitted the earlier way are fitted again.
 - Board 147: the faces of a picture in the viewer's panel, the boxes on the picture on request, and saying who a face is; the owner's answers for faces in `library.db`. Built: FaceBox, the box on the picture; RelationList with a picture, a note and one button in a row, the part's rows; FaceCutout, a face cut out of its picture's thumbnail, in every list that shows one.
 
+### The Faces view and groups of unnamed faces
+
+[0070](adr/0070-the-faces-view-and-groups-of-unnamed-faces.md), board 151 (canvas page Tags and review, `UiFacesView.dc.html`), asked for by the owner on 2026-12-05; the board is to be agreed. In two halves.
+
+- **Done, the first half** (branch `feat/faces-view`): the decision; the board; the design system's FaceCutout with `selected` for a grid of faces; `internal/facegroups`, pure and fuzzed: each free face's 10 nearest, exact and kept so as faces come and go (`State`), and the groups (`State.Groups`), with the owner's "Not the same person" as pairs never in one group; each recogniser's cut in its catalogue entry (`faces.group`, `CatalogueEntry.GroupCut`, `Installed.GroupCut`; an entry installed before takes the built-in one's); the check on public photos, which holds each cut to a floor (`internal/models/real_facegroups_test.go`, 0070 §7).
+- **Open, the second half**, after `feat/face-named-by-tag` is merged:
+  - `library.db`: the table `face_apart` (two pictures, two boxes, one way round) with undo, and its store methods (`SetFacesApart`, `ClearFacesApart`, `FacesApart`) in SQLite, `memlib` and `libtest`, with their rows in `libtest/changes.go`.
+  - `vectors.db`: the faces' neighbour lists and the groups under the recogniser (`PutFaceNeighbours`, `EachFaceNeighbours`, `ReplaceFaceGroups`, `FaceGroups`, `FaceGroupOf`), in SQLite, memory and `vectest`; removed with the recogniser's vectors and with a picture's faces put again.
+  - The job (`internal/app`, a row in `jobplan.go` after Reading faces): the stored lists brought up to date at the start, new faces a minute after the recogniser's last write, the groups replaced in one write; an answer regroups at once. It needs from the match which faces are examples and which are suggested.
+  - The calls: the view's counts and list, a page of a set's faces, Name… on a group (This is… for each face, one step of undo), Not the same person.
+  - The tab (`frontend/src/ui/FaceCutout.tsx` gains `selected` first), the Tools menu's row, the sidebar's Faces to name, Show all faces in the tag's panel, All faces in the viewer's part.
+  - The guide: an article on the Faces view, English and Czech, and a paragraph in Recognising by face; boards 146 (D8) and 147 (Q1) reworded; `canvas.json` and Start here take board 151.
+- **For the owner**: whether looking for faces may start without a person tag switched on (today the first person has to be tagged and switched on before any face is found, 0065 §1), and whether a group of strangers can be hidden for good.
+
 ### A photo's location
 
 [0067](adr/0067-showing-a-photos-location.md), board 149 (canvas page Viewer). Built: the part Location in the viewer's panel on a photo whose metadata gives a place. Open:
