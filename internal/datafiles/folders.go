@@ -3,6 +3,8 @@ package datafiles
 import (
 	"path/filepath"
 	"strings"
+
+	"reflib/internal/platform/program"
 )
 
 // The scratch files at the top of the data folder (ADR 0050 §6): made by
@@ -109,23 +111,20 @@ func rotated(n, prefix string) bool {
 	return ok && digitsAnd(num, "")
 }
 
-// installerSuffix ends the name of a release's installer, as
-// internal/update takes it (reflib-1.1.0-amd64-installer.exe); partSuffix
-// a download not finished.
-const (
-	installerSuffix = "-amd64-installer.exe"
-	partSuffix      = ".part"
-)
+// partSuffix ends the name of a download not finished.
+const partSuffix = ".part"
 
 // InstallerFile says whether a name at the top of updates\ is a release's
-// installer, whole or in part.
+// installer, whole or in part: a name with this system's ending for one, as
+// internal/update takes it (reflib-1.1.0-amd64-installer.exe on Windows;
+// internal/platform/program knows the ending).
 func InstallerFile(rel string) bool {
 	n := strings.TrimSuffix(strings.ToLower(rel), partSuffix)
 	if strings.ContainsAny(n, `/\`) {
 		return false
 	}
-	name, ok := strings.CutSuffix(n, installerSuffix)
-	return ok && name != ""
+	_, ok := program.InstallerStem(n)
+	return ok
 }
 
 // StandInFile says whether a name at the top of standins\ is a stand-in:

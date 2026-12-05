@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"reflib/internal/app"
-	"reflib/internal/platform"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
@@ -82,7 +81,7 @@ func (sh *shell) hookWindow(win *appWindow) {
 	win.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) { sh.startCleanup() })
 	// The system's questions while files go to the recycle bin open in front of it.
 	win.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {
-		platform.SetOwnerWindow(uintptr(win.NativeWindow()))
+		sh.desk.SetOwnerWindow(uintptr(win.NativeWindow()))
 	})
 	win.OnWindowEvent(events.Common.WindowFilesDropped, sh.dropped)
 	sh.takeFileDrops(win)
@@ -226,7 +225,7 @@ func (sh *shell) closeWebview() {
 	sh.gate.Shut()
 	sh.window = nil
 	win.letGo.Store(true)
-	platform.SetOwnerWindow(0)
+	sh.desk.SetOwnerWindow(0)
 	win.Close()
 	sh.core.Held.Release()     // the vectors in memory go with it (ADR 0047 §5)
 	sh.core.TextHeld.Release() // and the descriptions' (ADR 0059 §4)

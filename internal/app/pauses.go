@@ -13,6 +13,7 @@ import (
 	"reflib/internal/api"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/platform/program"
 )
 
 // The settings of "Background work" (ADR 0021): which of the governor's
@@ -240,7 +241,6 @@ func (r BackgroundRules) listed(running []string) string {
 	return ""
 }
 
-// programKey is a program's name compared: lower case, without ".exe".
-func programKey(name string) string {
-	return strings.TrimSuffix(strings.ToLower(strings.TrimSpace(name)), ".exe")
-}
+// programKey is a program's name compared: lower case, without the ending
+// the system gives a program's file (".exe").
+func programKey(name string) string { return program.Key(name) }
