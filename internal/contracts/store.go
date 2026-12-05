@@ -205,6 +205,15 @@ type FileStore interface {
 	// that is not marked missing is left alone. It returns the files removed.
 	RemoveMissing(ctx context.Context, ids []FileID) ([]FileID, error)
 	SetProbe(ctx context.Context, id FileID, p ProbeInfo) error
+	// SetDuration sets how long a file the worker has read plays, and
+	// nothing else of its probe: the sweep that reads the headers of the
+	// animations again (ADR 0068). A file not known, or not read yet, is
+	// ErrNoRow: its probe will say.
+	SetDuration(ctx context.Context, id FileID, ms int64) error
+	// ProbedByExtension lists the files of these extensions (as FileExt
+	// gives them) the worker has read, in order of ID after the given
+	// one, at most limit of them; deleted ones are left out.
+	ProbedByExtension(ctx context.Context, exts []string, after FileID, limit int) ([]FileID, error)
 	SetNote(ctx context.Context, step StepID, id FileID, note string) error
 	// SetTurn stores the quarter turns the owner gave a file in the viewer,
 	// taken through TurnOf (ADR 0042). An unknown file is ErrNoRow.
@@ -778,7 +787,8 @@ type ThumbStore interface {
 	// size, whatever it is; ok is false when nothing is. The refill uses it
 	// to remake a large thumbnail only for a file that had one (ADR 0026).
 	StoredVersion(ctx context.Context, id FileID, size ThumbSize) (version string, ok bool, err error)
-	// Delete removes every size and the preview of the files.
+	// Delete removes every size, the preview and the animation of the
+	// files.
 	Delete(ctx context.Context, ids []FileID) error
 
 	// The preview cache: one picture per file for the viewer, of an image
@@ -791,11 +801,22 @@ type ThumbStore interface {
 	// of those left are at most maxBytes. The one used last is always kept.
 	TrimPreviews(ctx context.Context, maxBytes int64) error
 
-	// The sweep (ADR 0031): FileIDs lists the files that have a thumbnail
-	// or a preview.
+	// The animation cache: one animated WebP per animated file, the start
+	// of its animation for the tile that plays (ADR 0068). It is kept as
+	// the preview cache is: PutAnimation replaces what was stored for the
+	// file, GetAnimation is a miss for another version and marks a hit as
+	// the most recently used, and TrimAnimations removes the least
+	// recently used until those left are at most maxBytes, the one used
+	// last always kept.
+	PutAnimation(ctx context.Context, id FileID, version string, webp []byte) error
+	GetAnimation(ctx context.Context, id FileID, version string) (webp []byte, ok bool, err error)
+	TrimAnimations(ctx context.Context, maxBytes int64) error
+
+	// The sweep (ADR 0031): FileIDs lists the files that have a thumbnail,
+	// a preview or an animation.
 	Swept
-	// Bytes sums the pictures stored, by size, and the previews, for
-	// Settings › Storage (board 70). It reads no picture.
+	// Bytes sums the pictures stored, by size, the previews and the
+	// animations, for Settings › Storage (board 70). It reads no picture.
 	Bytes(ctx context.Context) (ThumbBytes, error)
 }
 
@@ -812,11 +833,13 @@ type Swept interface {
 	Compact(ctx context.Context, step int64) (free int64, err error)
 }
 
-// ThumbBytes is what the thumbnails of each size and the previews take.
+// ThumbBytes is what the thumbnails of each size, the previews and the
+// animations take.
 type ThumbBytes struct {
-	Normal   int64
-	Large    int64
-	Previews int64
+	Normal     int64
+	Large      int64
+	Previews   int64
+	Animations int64
 }
 
 // StoreSpace is the size of a store, in bytes, and how much of it is free.

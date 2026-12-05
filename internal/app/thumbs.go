@@ -30,7 +30,22 @@ const (
 	PreviewCacheBytes = 512 << 20
 )
 
-// previewPlaces is how many previews are made at once. The worker holds
+// An animation is the start of an animated GIF or WebP for the tile that
+// plays (ADR 0068): an animated WebP of the normal thumbnail size, at most
+// AnimationFrames frames, those that start before AnimationMs has played.
+// The last ones played are kept in thumbs.db up to AnimationCacheBytes, the
+// least recently used going first.
+const (
+	AnimationFrames     = 48
+	AnimationMs         = 3000
+	AnimationCacheBytes = 256 << 20
+)
+
+// animatedFormats are the formats whose frames the app plays, as the
+// worker names them.
+var animatedFormats = []string{"gif", "webp"}
+
+// previewPlaces is how many previews and animations are made at once. The worker holds
 // worker.MaxInFlight requests; the thumbnails take the others, so a viewer
 // never waits behind a scrolling grid or the backlog.
 const previewPlaces = 1
@@ -94,6 +109,8 @@ type Thumbs struct {
 	// PreviewCap is how many bytes of previews are kept: PreviewCacheBytes
 	// unless a test sets less.
 	PreviewCap int64
+	// AnimationCap is the same for the animations: AnimationCacheBytes.
+	AnimationCap int64
 	// StandIns makes what the worker reads of a file it does not decode
 	// (ADR 0056); nil hands the worker every file itself.
 	StandIns *StandIns
@@ -110,7 +127,7 @@ type Thumbs struct {
 	Coloured func(ctx context.Context, id c.FileID, webp []byte)
 
 	turns    *turns // how many thumbnails are with the worker at once
-	previews *turns // the previews' own lane
+	previews *turns // the lane of the previews and the animations
 	runs     group  // the calls that make thumbnails; Close ends them
 
 	mu     sync.Mutex
@@ -141,17 +158,18 @@ type thumbCall struct {
 
 func NewThumbs(store c.ThumbStore, maker ThumbMaker, probes ProbeStore, files c.Files) *Thumbs {
 	return &Thumbs{
-		Store:      store,
-		Files:      files,
-		Maker:      maker,
-		Probes:     probes,
-		PreviewCap: PreviewCacheBytes,
-		set:        DefaultThumbSettings,
-		turns:      newTurns(worker.MaxInFlight - previewPlaces),
-		previews:   newTurns(previewPlaces),
-		making:     map[thumbKey]*thumbCall{},
-		refused:    map[thumbKey]error{},
-		probed:     map[c.FileID]string{},
+		Store:        store,
+		Files:        files,
+		Maker:        maker,
+		Probes:       probes,
+		PreviewCap:   PreviewCacheBytes,
+		AnimationCap: AnimationCacheBytes,
+		set:          DefaultThumbSettings,
+		turns:        newTurns(worker.MaxInFlight - previewPlaces),
+		previews:     newTurns(previewPlaces),
+		making:       map[thumbKey]*thumbCall{},
+		refused:      map[thumbKey]error{},
+		probed:       map[c.FileID]string{},
 	}
 }
 
@@ -487,10 +505,40 @@ func (t *Thumbs) keepMetadata(ctx context.Context, id c.FileID, meta map[string]
 // probeInfo is what a thumbnail made with the probe says about the file.
 func probeInfo(res c.ThumbnailResult) c.ProbeInfo {
 	p := c.ProbeInfo{Width: res.Width, Height: res.Height, MD5: res.MD5, Format: res.SourceFormat}
+	p.DurationMs = playedMs(res.SourceFormat, res.Frames, res.DurationMs)
 	if len(res.Grey) == phash.Side*phash.Side {
 		p.PHash = phash.Hash([phash.Side * phash.Side]byte(res.Grey))
 	}
 	return p
+}
+
+// playedMs is the length kept of a file the worker read (ADR 0068): the
+// worker's for a GIF or a WebP of two frames or more, 0 for anything else.
+// A length above 0 is what says a file is animated.
+func playedMs(format string, frames int, ms int64) int64 {
+	if frames < 2 || !slices.Contains(animatedFormats, format) {
+		return 0
+	}
+	return max(ms, 1)
+}
+
+// pictureCache is one of the store's two caches of a picture per file, as
+// the thumbnails fill it: the viewer's previews or the tiles' animations.
+type pictureCache struct {
+	name string
+	get  func(ctx context.Context, id c.FileID, version string) ([]byte, bool, error)
+	put  func(ctx context.Context, id c.FileID, version string, data []byte) error
+	trim func(ctx context.Context) error
+}
+
+func (t *Thumbs) previewCache() pictureCache {
+	trim := func(ctx context.Context) error { return t.Store.TrimPreviews(ctx, t.PreviewCap) }
+	return pictureCache{name: "preview", get: t.Store.GetPreview, put: t.Store.PutPreview, trim: trim}
+}
+
+func (t *Thumbs) animationCache() pictureCache {
+	trim := func(ctx context.Context) error { return t.Store.TrimAnimations(ctx, t.AnimationCap) }
+	return pictureCache{name: "animation", get: t.Store.GetAnimation, put: t.Store.PutAnimation, trim: trim}
 }
 
 // Preview returns a large JPEG of the image f at path for the viewer: from
@@ -499,28 +547,54 @@ func probeInfo(res c.ThumbnailResult) c.ProbeInfo {
 // fails with errNoThumb for a file the worker cannot draw.
 func (t *Thumbs) Preview(ctx context.Context, f c.File, path string) ([]byte, error) {
 	version := c.ThumbVersion(f, PreviewSize, PreviewQuality) + adapterVersion(f.Name)
-	if data, ok, err := t.Store.GetPreview(ctx, f.ID, version); err != nil || ok {
+	p := c.ThumbnailParams{Size: PreviewSize, Quality: PreviewQuality, Format: "jpeg"}
+	return t.cached(ctx, t.previewCache(), f.ID, version, path, p)
+}
+
+// animationVersion is what the caps add to the version of a file's
+// animation: other caps make it again.
+var animationVersion = fmt.Sprintf("-a%dx%d", AnimationFrames, AnimationMs)
+
+// Animation returns the start of the animated image f at path as an
+// animated WebP for the tile that plays (ADR 0068): from the cache, or made
+// by the worker and kept, in the previews' lane as Preview is. It fails
+// with errNoThumb for a file that is not animated, and for one whose
+// animation the worker refuses.
+func (t *Thumbs) Animation(ctx context.Context, f c.File, path string) ([]byte, error) {
+	if !f.Animated() {
+		return nil, errNoThumb
+	}
+	s := t.Settings()
+	p := c.ThumbnailParams{Size: s.Size, Quality: s.Quality, Frames: AnimationFrames, MaxMs: AnimationMs}
+	return t.cached(ctx, t.animationCache(), f.ID, t.version(f)+animationVersion, path, p)
+}
+
+// cached returns the picture of a file from a cache, or has the worker
+// make it as p says of the file at path and keeps it. Making one takes a
+// turn of the previews' lane and stops when ctx does.
+func (t *Thumbs) cached(ctx context.Context, k pictureCache, id c.FileID, version, path string, p c.ThumbnailParams) ([]byte, error) {
+	if data, ok, err := k.get(ctx, id, version); err != nil || ok {
 		return data, err
 	}
 	if err := t.previews.take(ctx); err != nil {
-		return nil, err // the viewer moved on while it waited
+		return nil, err // the viewer or the pointer moved on while it waited
 	}
 	defer t.previews.give()
 	// A request that waited may find what the one before it made.
-	if data, ok, err := t.Store.GetPreview(ctx, f.ID, version); err != nil || ok {
+	if data, ok, err := k.get(ctx, id, version); err != nil || ok {
 		return data, err
 	}
-	data, err := t.makePreview(ctx, f.ID, path)
+	data, err := t.makeCached(ctx, id, path, p)
 	if err != nil {
 		return nil, err
 	}
-	t.keepPreview(f.ID, version, data)
+	keepCached(k, id, version, data)
 	return data, nil
 }
 
-// makePreview asks the worker for the JPEG of file id at path, made from
-// its stand-in when it has one.
-func (t *Thumbs) makePreview(ctx context.Context, id c.FileID, path string) ([]byte, error) {
+// makeCached asks the worker for the picture p says of file id at path,
+// made from its stand-in when it has one.
+func (t *Thumbs) makeCached(ctx context.Context, id c.FileID, path string, p c.ThumbnailParams) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, thumbDeadline)
 	defer cancel()
 	src, done, err := t.source(ctx, id, path)
@@ -528,7 +602,7 @@ func (t *Thumbs) makePreview(ctx context.Context, id c.FileID, path string) ([]b
 		return nil, thumbError(err)
 	}
 	defer done()
-	p := c.ThumbnailParams{Path: src.Path, Size: PreviewSize, Quality: PreviewQuality, Format: "jpeg"}
+	p.Path = src.Path
 	res, err := t.Maker.Thumbnail(ctx, p)
 	if err != nil {
 		return nil, thumbError(err)
@@ -536,16 +610,17 @@ func (t *Thumbs) makePreview(ctx context.Context, id c.FileID, path string) ([]b
 	return res.Data, nil
 }
 
-// keepPreview stores a preview and trims the cache to its cap. A failed
-// write is logged: the viewer has its picture all the same.
-func (t *Thumbs) keepPreview(id c.FileID, version string, data []byte) {
+// keepCached stores a picture in its cache and trims the cache to its cap.
+// A failed write is logged: the viewer or the tile has its picture all the
+// same.
+func keepCached(k pictureCache, id c.FileID, version string, data []byte) {
 	ctx := context.Background() // kept even when the viewer has moved on
-	if err := t.Store.PutPreview(ctx, id, version, data); err != nil {
-		log.Printf("preview of file %d: %v", id, err)
+	if err := k.put(ctx, id, version, data); err != nil {
+		log.Printf("%s of file %d: %v", k.name, id, err)
 		return
 	}
-	if err := t.Store.TrimPreviews(ctx, t.PreviewCap); err != nil {
-		log.Printf("trimming the previews: %v", err)
+	if err := k.trim(ctx); err != nil {
+		log.Printf("trimming the %ss: %v", k.name, err)
 	}
 }
 

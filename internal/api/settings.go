@@ -52,6 +52,10 @@ type Settings struct {
 	// while the first sort key is a date (board 30). One switch for every
 	// folder and tab; on until the owner turns it off.
 	DateGroups bool `json:"dateGroups"`
+	// PlayAnimations plays an animated GIF or WebP on its tile under the
+	// pointer and at the cursor (ADR 0068, board 150). On until the owner
+	// turns it off; off, the tile keeps its still and its badge.
+	PlayAnimations bool `json:"playAnimations"`
 	// SuggestedSequences shows a suggested sequence's step on the tiles
 	// too, not only a confirmed one's (ADR 0061, board 117 D5). Off until
 	// the owner turns it on.

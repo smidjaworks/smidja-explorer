@@ -420,8 +420,17 @@ func (k *Core) fileRow(f c.File) api.FileRow {
 		Turn:       f.Turn,
 		StandIn:    f.StandIn.Source,
 		ThumbV:     k.Thumbs.Version(f),
+		AnimMs:     animMs(f),
 		Previewed:  f.Kind == c.KindImage && !shownByWebview[strings.ToLower(filepath.Ext(f.Name))],
 	}
+}
+
+// animMs is how long an animated image plays; 0 for any other file.
+func animMs(f c.File) int64 {
+	if !f.Animated() {
+		return 0
+	}
+	return f.DurationMs
 }
 
 // dir is the folder the UI names by its ID; one the library no longer

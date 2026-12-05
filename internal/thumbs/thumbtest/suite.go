@@ -28,10 +28,15 @@ func Run(t *testing.T, open func(t *testing.T) c.ThumbStore) {
 		"AnEmptyThumbnailIsStillAHit":     testAnEmptyThumbnailIsStillAHit,
 		"DeletingNothingAndUnknownIsFine": testDeletingNothingAndUnknownIsFine,
 		"StoredVersionIsWhateverIsThere":  testStoredVersionIsWhateverIsThere,
-		"APreviewIsKeptByVersion":         testAPreviewIsKeptByVersion,
-		"DeleteTakesThePreviewToo":        testDeleteTakesThePreviewToo,
-		"TrimKeepsTheRecentlyUsed":        testTrimKeepsTheRecentlyUsed,
-		"TrimAlwaysKeepsTheLastUsed":      testTrimAlwaysKeepsTheLastUsed,
+		"APreviewIsKeptByVersion":         of(previews, testACachedPictureIsKeptByVersion),
+		"DeleteTakesThePreviewToo":        of(previews, testDeleteTakesTheCachedPictureToo),
+		"TrimKeepsTheRecentlyUsed":        of(previews, testTrimKeepsTheRecentlyUsed),
+		"TrimAlwaysKeepsTheLastUsed":      of(previews, testTrimAlwaysKeepsTheLastUsed),
+		"AnAnimationIsKeptByVersion":      of(animations, testACachedPictureIsKeptByVersion),
+		"DeleteTakesTheAnimationToo":      of(animations, testDeleteTakesTheCachedPictureToo),
+		"TrimKeepsTheAnimationsUsed":      of(animations, testTrimKeepsTheRecentlyUsed),
+		"TrimKeepsTheLastAnimation":       of(animations, testTrimAlwaysKeepsTheLastUsed),
+		"TheCachesAreApart":               testTheCachesAreApart,
 		"FileIDsPageThroughBothTables":    testFileIDsPageThroughBothTables,
 		"FileIDsLimitZeroAndNegative":     testFileIDsLimitZeroAndNegative,
 		"SpaceCountsWhatIsStored":         testSpaceCountsWhatIsStored,
@@ -167,76 +172,131 @@ func testStoredVersionIsWhateverIsThere(t *testing.T, s c.ThumbStore) {
 	}
 }
 
+// cache is one of the store's two caches of a picture per file, the
+// previews and the animations: the same tests run over each.
+type cache struct {
+	name string
+	put  func(s c.ThumbStore, id c.FileID, version string, data []byte) error
+	get  func(s c.ThumbStore, id c.FileID, version string) ([]byte, bool, error)
+	trim func(s c.ThumbStore, maxBytes int64) error
+}
+
+var previews = cache{
+	name: "preview",
+	put: func(s c.ThumbStore, id c.FileID, version string, data []byte) error {
+		return s.PutPreview(ctx, id, version, data)
+	},
+	get: func(s c.ThumbStore, id c.FileID, version string) ([]byte, bool, error) {
+		return s.GetPreview(ctx, id, version)
+	},
+	trim: func(s c.ThumbStore, maxBytes int64) error { return s.TrimPreviews(ctx, maxBytes) },
+}
+
+var animations = cache{
+	name: "animation",
+	put: func(s c.ThumbStore, id c.FileID, version string, data []byte) error {
+		return s.PutAnimation(ctx, id, version, data)
+	},
+	get: func(s c.ThumbStore, id c.FileID, version string) ([]byte, bool, error) {
+		return s.GetAnimation(ctx, id, version)
+	},
+	trim: func(s c.ThumbStore, maxBytes int64) error { return s.TrimAnimations(ctx, maxBytes) },
+}
+
+// of is a test of a cache as a test of the store.
+func of(k cache, test func(*testing.T, c.ThumbStore, cache)) func(*testing.T, c.ThumbStore) {
+	return func(t *testing.T, s c.ThumbStore) { test(t, s, k) }
+}
+
+func putCached(t *testing.T, s c.ThumbStore, k cache, id c.FileID, version, data string) {
+	t.Helper()
+	if err := k.put(s, id, version, []byte(data)); err != nil {
+		t.Fatalf("put %s %d %s: %v", k.name, id, version, err)
+	}
+}
+
+// wantCached checks one read of a cache: the bytes, or a miss when data is
+// "". A hit marks the picture used.
+func wantCached(t *testing.T, s c.ThumbStore, k cache, id c.FileID, version, data string) {
+	t.Helper()
+	got, ok, err := k.get(s, id, version)
+	if err != nil {
+		t.Fatalf("get %s %d %s: %v", k.name, id, version, err)
+	}
+	if ok != (data != "") || string(got) != data {
+		t.Errorf("get %s %d %s: %q, %v; want %q", k.name, id, version, got, ok, data)
+	}
+}
+
 func putPreview(t *testing.T, s c.ThumbStore, id c.FileID, version, jpeg string) {
 	t.Helper()
-	if err := s.PutPreview(ctx, id, version, []byte(jpeg)); err != nil {
-		t.Fatalf("put preview %d %s: %v", id, version, err)
-	}
+	putCached(t, s, previews, id, version, jpeg)
 }
 
-// wantPreview checks one read of a preview: the bytes, or a miss when jpeg
-// is "". A hit marks the preview used.
-func wantPreview(t *testing.T, s c.ThumbStore, id c.FileID, version, jpeg string) {
+func trim(t *testing.T, s c.ThumbStore, k cache, maxBytes int64) {
 	t.Helper()
-	got, ok, err := s.GetPreview(ctx, id, version)
-	if err != nil {
-		t.Fatalf("get preview %d %s: %v", id, version, err)
-	}
-	if ok != (jpeg != "") || string(got) != jpeg {
-		t.Errorf("get preview %d %s: %q, %v; want %q", id, version, got, ok, jpeg)
+	if err := k.trim(s, maxBytes); err != nil {
+		t.Fatalf("trim the %ss to %d: %v", k.name, maxBytes, err)
 	}
 }
 
-func trim(t *testing.T, s c.ThumbStore, maxBytes int64) {
-	t.Helper()
-	if err := s.TrimPreviews(ctx, maxBytes); err != nil {
-		t.Fatalf("trim to %d: %v", maxBytes, err)
-	}
-}
-
-func testAPreviewIsKeptByVersion(t *testing.T, s c.ThumbStore) {
-	wantPreview(t, s, 1, "v1", "")
-	putPreview(t, s, 1, "v1", "old")
-	wantPreview(t, s, 1, "v2", "")
-	putPreview(t, s, 1, "v2", "new")
-	wantPreview(t, s, 1, "v1", "")
-	wantPreview(t, s, 1, "v2", "new")
-	put(t, s, 1, c.ThumbNormal, "v2", "thumb") // a thumbnail is not a preview
-	wantPreview(t, s, 1, "v2", "new")
+func testACachedPictureIsKeptByVersion(t *testing.T, s c.ThumbStore, k cache) {
+	wantCached(t, s, k, 1, "v1", "")
+	putCached(t, s, k, 1, "v1", "old")
+	wantCached(t, s, k, 1, "v2", "")
+	putCached(t, s, k, 1, "v2", "new")
+	wantCached(t, s, k, 1, "v1", "")
+	wantCached(t, s, k, 1, "v2", "new")
+	put(t, s, 1, c.ThumbNormal, "v2", "thumb") // a thumbnail is not in a cache
+	wantCached(t, s, k, 1, "v2", "new")
 	want(t, s, 1, c.ThumbNormal, "v2", "thumb")
 }
 
-func testDeleteTakesThePreviewToo(t *testing.T, s c.ThumbStore) {
-	putPreview(t, s, 1, "v1", "one")
-	putPreview(t, s, 2, "v1", "two")
+func testDeleteTakesTheCachedPictureToo(t *testing.T, s c.ThumbStore, k cache) {
+	putCached(t, s, k, 1, "v1", "one")
+	putCached(t, s, k, 2, "v1", "two")
 	if err := s.Delete(ctx, []c.FileID{1}); err != nil {
 		t.Fatal(err)
 	}
-	wantPreview(t, s, 1, "v1", "")
-	wantPreview(t, s, 2, "v1", "two")
+	wantCached(t, s, k, 1, "v1", "")
+	wantCached(t, s, k, 2, "v1", "two")
 }
 
-func testTrimKeepsTheRecentlyUsed(t *testing.T, s c.ThumbStore) {
+func testTrimKeepsTheRecentlyUsed(t *testing.T, s c.ThumbStore, k cache) {
 	for id := c.FileID(1); id <= 4; id++ {
-		putPreview(t, s, id, "v1", "0123456789") // 10 bytes each
+		putCached(t, s, k, id, "v1", "0123456789") // 10 bytes each
 	}
-	wantPreview(t, s, 1, "v1", "0123456789") // 1 is now the most recently used
-	trim(t, s, 40)                           // all fit
-	trim(t, s, 25)                           // 1 and 4 stay, 3 and 2 go
-	wantPreview(t, s, 2, "v1", "")
-	wantPreview(t, s, 3, "v1", "")
-	wantPreview(t, s, 4, "v1", "0123456789")
-	wantPreview(t, s, 1, "v1", "0123456789")
+	wantCached(t, s, k, 1, "v1", "0123456789") // 1 is now the most recently used
+	trim(t, s, k, 40)                          // all fit
+	trim(t, s, k, 25)                          // 1 and 4 stay, 3 and 2 go
+	wantCached(t, s, k, 2, "v1", "")
+	wantCached(t, s, k, 3, "v1", "")
+	wantCached(t, s, k, 4, "v1", "0123456789")
+	wantCached(t, s, k, 1, "v1", "0123456789")
 }
 
-func testTrimAlwaysKeepsTheLastUsed(t *testing.T, s c.ThumbStore) {
-	putPreview(t, s, 1, "v1", "an old one")
-	putPreview(t, s, 2, "v1", "larger than the cap")
-	trim(t, s, 5)
-	wantPreview(t, s, 1, "v1", "")
-	wantPreview(t, s, 2, "v1", "larger than the cap")
-	trim(t, s, 0)
-	wantPreview(t, s, 2, "v1", "larger than the cap")
+func testTrimAlwaysKeepsTheLastUsed(t *testing.T, s c.ThumbStore, k cache) {
+	putCached(t, s, k, 1, "v1", "an old one")
+	putCached(t, s, k, 2, "v1", "larger than the cap")
+	trim(t, s, k, 5)
+	wantCached(t, s, k, 1, "v1", "")
+	wantCached(t, s, k, 2, "v1", "larger than the cap")
+	trim(t, s, k, 0)
+	wantCached(t, s, k, 2, "v1", "larger than the cap")
+}
+
+// A file's preview and its animation are two pictures: neither replaces
+// the other, and trimming one cache leaves the other whole.
+func testTheCachesAreApart(t *testing.T, s c.ThumbStore) {
+	putCached(t, s, previews, 1, "v1", "a preview")
+	putCached(t, s, animations, 1, "v1", "an animation")
+	putCached(t, s, animations, 2, "v1", "another")
+	trim(t, s, animations, 0)
+	wantCached(t, s, previews, 1, "v1", "a preview")
+	wantCached(t, s, animations, 1, "v1", "")
+	wantCached(t, s, animations, 2, "v1", "another")
+	trim(t, s, previews, 0)
+	wantCached(t, s, previews, 1, "v1", "a preview")
 }
 
 func fileIDs(t *testing.T, s c.ThumbStore, after c.FileID, limit int) []c.FileID {
@@ -257,6 +317,7 @@ func testFileIDsPageThroughBothTables(t *testing.T, s c.ThumbStore) {
 	put(t, s, 2, c.ThumbNormal, "v1", "n")
 	putPreview(t, s, 9, "v1", "only a preview")
 	putPreview(t, s, 2, "v1", "and a thumbnail")
+	putCached(t, s, animations, 7, "v1", "an animation and a thumbnail")
 	put(t, s, 7, c.ThumbLarge, "v1", "l")
 	if got := fileIDs(t, s, 0, 3); !slices.Equal(got, []c.FileID{2, 5, 7}) {
 		t.Errorf("first page: %v; want [2 5 7]", got)
@@ -352,8 +413,9 @@ func testBytesAreSummedBySize(t *testing.T, s c.ThumbStore) {
 	if err := s.PutPreview(ctx, 1, "p1", []byte("eeeeeeeeee")); err != nil {
 		t.Fatal(err)
 	}
+	putCached(t, s, animations, 1, "a1", "fffffffffffff")
 	got, err := s.Bytes(ctx)
-	if want := (c.ThumbBytes{Normal: 6, Large: 8, Previews: 10}); err != nil || got != want {
+	if want := (c.ThumbBytes{Normal: 6, Large: 8, Previews: 10, Animations: 13}); err != nil || got != want {
 		t.Errorf("bytes: %+v, %v; want %+v", got, err, want)
 	}
 	if err := s.Delete(ctx, []c.FileID{1}); err != nil {

@@ -44,6 +44,7 @@ func everyJobCore(t *testing.T) *Core {
 	k.UseSources(NewSources(r.lib, k.Files))
 	k.UseSearchIndex(NewSearchIndexer(r.lib))
 	k.UsePalettes(NewPalettes(r.lib, store))
+	k.UseAnimationSweep(&fakeHeaders{})
 	k.UseHasher(NewHasher(r.lib, k.Files))
 	k.UseCleanup(NewCleanup(r.lib, store, k.Backlog.HeldFor(api.JobCleanup)))
 	k.UseCopies(everyJobCopies(t, r.lib, k.Backlog))
