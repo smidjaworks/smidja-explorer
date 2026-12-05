@@ -1,6 +1,6 @@
 // The faces of the picture the viewer shows (ADR 0065, board 147): what the
-// detector found, who each face is (the owner's answer, the match's
-// suggestion, no one), whether the boxes are drawn on the picture, the face
+// detector found, who each face is (the owner's answer, the picture's tag
+// that takes it as its example, the match's suggestion, no one), whether the boxes are drawn on the picture, the face
 // under the pointer, and the answers: this is a person, this is not, the
 // answer taken back. Read when the file is shown and again after an answer
 // or a change of its tags; a picture that waits is read again as the face
@@ -75,9 +75,13 @@ export function facesOf(id: number): readonly FileFace[] {
 
 // ---- who a face is ----
 
-/** Who a face is: named by the owner, suggested by the match, no one's, or not to be read (too small, or it failed). */
+/**
+ * Who a face is: named by the owner; taken for a person confirmed on the picture, whose example it is without an
+ * answer; suggested by the match; no one's; or not to be read (too small, or it failed).
+ */
 export type Who =
   | { look: "yours"; tag: number }
+  | { look: "taken"; tag: number }
   | { look: "suggested"; tag: number; score: number }
   | { look: "none" }
   | { look: "unread" };
@@ -88,13 +92,17 @@ export const saidYes = (face: FileFace): api.FaceAnswer | undefined => face.answ
 /** Whether a face can be named and looked for: one that counts and did not fail. */
 export const readable = (face: FileFace): boolean => face.counts && face.failed !== true;
 
-/** Who a face is, the owner's answer before the match's suggestion. */
+/** Whether the owner said a face is not a tag's person. */
+const saidNot = (face: FileFace, tag: number): boolean => face.answers.some((a) => a.answer === "no" && a.tag === tag);
+
+/** Who a face is: the owner's answer, then the picture's tag that takes it, then the match's suggestion. */
 export function whoIs(face: FileFace): Who {
   const yes = saidYes(face);
   if (yes) return { look: "yours", tag: yes.tag };
   if (!readable(face)) return { look: "unread" };
-  const refused = face.answers.some((a) => a.answer === "no" && a.tag === face.suggested);
-  if (face.suggested > 0 && !refused) return { look: "suggested", tag: face.suggested, score: face.suggestedScore };
+  if (face.taken > 0 && !saidNot(face, face.taken)) return { look: "taken", tag: face.taken };
+  if (face.suggested > 0 && !saidNot(face, face.suggested))
+    return { look: "suggested", tag: face.suggested, score: face.suggestedScore };
   return { look: "none" };
 }
 
