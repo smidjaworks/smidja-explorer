@@ -287,16 +287,71 @@ func (l *Library) DescribeDue(ctx context.Context, s c.DescribeScan) ([]c.FileID
 	if s.Limit <= 0 || len(s.Kinds) == 0 || len(s.Exts) == 0 {
 		return []c.FileID{}, nil
 	}
-	q := l.db.NewSelect().Model((*fileRow)(nil)).Column("f.id").
-		Where("f.id > ?", int64(s.After)).Where(countedFile).
+	err := l.describeScan(s).Column("f.id").Where("f.id > ?", int64(s.After)).
+		Order("f.id").Limit(int64(s.Limit)).Scan(ctx, &ids)
+	return conv.Typed[c.FileID](ids), err
+}
+
+// describeScan are the files a describe scan reads, whatever its cursor:
+// in a library folder, on disk, of its kinds and extensions, their claim
+// settled, with what it needs and without the model's evidence.
+func (l *Library) describeScan(s c.DescribeScan) *bun.SelectQuery {
+	q := l.db.NewSelect().Model((*fileRow)(nil)).Where(countedFile).
 		Where("f.kind IN (?)", bun.List(s.Kinds)).Where("f.ext IN (?)", bun.List(s.Exts)).Where(claimSettled).
 		Where("? = '' OR EXISTS (SELECT 1 FROM evidence AS n WHERE n.file_id = f.id AND n.producer = ?)", s.Needs, s.Needs).
 		Where("NOT ? OR EXISTS (SELECT 1 FROM review_items AS r WHERE r.file_id = f.id AND r.kind = ?)", s.NewNames, c.ReviewUnresolved)
 	if s.Producer != "" {
 		q = q.Where("NOT EXISTS (SELECT 1 FROM evidence AS e WHERE e.file_id = f.id AND e.model = ? AND e.producer = ?)", s.Model, s.Producer)
 	}
-	err := q.Order("f.id").Limit(int64(s.Limit)).Scan(ctx, &ids)
-	return conv.Typed[c.FileID](ids), err
+	return q
+}
+
+// The parts of CountDescribeLeft's condition. ruledDirsSQL walks down
+// from each folder with a rule of the role, so a folder's nearest rule is
+// the one met at the least depth; with no rule it reads nothing.
+const (
+	ruledDirsSQL = `SELECT rr.dir_id AS dir_id, rr.mode AS mode, 0 AS depth FROM role_rules AS rr WHERE rr.role = ?
+	UNION ALL
+	SELECT d.id, up.mode, up.depth + 1 FROM ruled AS up JOIN dirs AS d ON d.parent_id = up.dir_id`
+	nearestRuleSQL = `LEFT JOIN (SELECT dir_id, mode, MIN(depth) AS depth FROM ruled GROUP BY dir_id) AS nr ON nr.dir_id = f.dir_id`
+	// conditionYesSQL is FilesMatching's answer yes, in its order.
+	conditionYesSQL = `CASE
+		WHEN EXISTS (SELECT 1 FROM file_tags AS a WHERE a.file_id = f.id AND a.tag_id = ? AND a.state = 'confirmed') THEN 1
+		WHEN EXISTS (SELECT 1 FROM file_tags AS a WHERE a.file_id = f.id AND a.tag_id = ? AND a.state = 'rejected') THEN 0
+		WHEN nr.mode = 'always' THEN 1
+		WHEN nr.mode = 'never' THEN 0
+		ELSE COALESCE((SELECT cs.score >= ? FROM condition_scores AS cs
+			WHERE cs.file_id = f.id AND cs.tag_id = ? AND cs.model_id = ?), 0)
+	END = 1`
+	exampleSQL   = `EXISTS (SELECT 1 FROM file_tags AS x WHERE x.file_id = f.id AND x.tag_id IN (?) AND x.state = 'confirmed')`
+	notFailedSQL = `f.id NOT IN (SELECT j.file_id FROM jobs AS j WHERE j.state = ? AND j.kind = ? AND j.producer = ? AND j.model = ?)`
+)
+
+func (l *Library) CountDescribeLeft(ctx context.Context, q c.DescribeLeft) (int, error) {
+	s := q.Scan
+	if len(s.Kinds) == 0 || len(s.Exts) == 0 {
+		return 0, nil
+	}
+	sel := l.describeScan(s).Where(notFailedSQL, c.JobFailed, c.JobDescribe, s.Producer, s.Model)
+	if s.Needs != "" && q.NeedsModel != "" {
+		sel = sel.Where("EXISTS (SELECT 1 FROM evidence AS n WHERE n.file_id = f.id AND n.model = ? AND n.producer = ?)", q.NeedsModel, s.Needs)
+	}
+	if q.Cond != nil {
+		tag, err := l.conditionTag(ctx, *q.Cond)
+		if err != nil {
+			return 0, err
+		}
+		sel = sel.WithRecursive("ruled", l.db.NewRaw(ruledDirsSQL, string(q.Role))).Join(nearestRuleSQL).
+			WhereGroup(" AND ", func(w *bun.SelectQuery) *bun.SelectQuery {
+				w = w.Where(conditionYesSQL, tag, tag, q.Cond.Min, tag, q.Cond.Model)
+				if len(q.Examples) > 0 {
+					w = w.WhereOr(exampleSQL, bun.List(conv.Plain(q.Examples)))
+				}
+				return w
+			})
+	}
+	n, err := sel.Count(ctx)
+	return int(n), err
 }
 
 func (l *Library) CountModelJobs(ctx context.Context, producer, model string) (c.JobCounts, error) {

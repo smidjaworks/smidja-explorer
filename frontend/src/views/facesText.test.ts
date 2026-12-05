@@ -13,6 +13,7 @@ const face = (over: Partial<FileFace> = {}): FileFace => ({
   score: 0.9,
   counts: true,
   read: true,
+  failed: false,
   suggested: 0,
   suggestedScore: 0,
   answers: [],

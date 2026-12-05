@@ -132,6 +132,26 @@ type DescribeScan struct {
 	NewNames bool
 }
 
+// DescribeLeft asks how many files a model has still to read
+// (CountDescribeLeft): what the tag's panel says of the face models (ADR
+// 0065 §7).
+type DescribeLeft struct {
+	// Scan says which files the model reads, as for DescribeDue; its
+	// After and Limit are not read.
+	Scan DescribeScan
+	// NeedsModel, with Scan.Needs, counts only that producer's evidence of
+	// this model; "" counts any model's.
+	NeedsModel string
+	// Role and Cond are a conditional role and its condition: only the
+	// files FilesMatching answers yes for are counted. A nil Cond counts
+	// every file of the scan.
+	Role ModelRole
+	Cond *RoleCondition
+	// Examples are tags whose confirmed files count whatever the
+	// condition says of them.
+	Examples []TagID
+}
+
 // BacklogStore serves the backlog of model work (ADR 0047 §17).
 type BacklogStore interface {
 	// DescribeDue lists, by ID, up to Limit files after the cursor that are
@@ -144,6 +164,13 @@ type BacklogStore interface {
 	// CountModelJobs says how many describe jobs of one producer and model
 	// are in each state.
 	CountModelJobs(ctx context.Context, producer, model string) (JobCounts, error)
+	// CountDescribeLeft counts the files DescribeDue would list for the
+	// scan from the first file to the last, that match the condition or
+	// are an example, and have no describe job of the scan's producer and
+	// model that failed for good. A file whose condition is not decided
+	// yet is not counted. It is one pass over the files' rows, each
+	// answered from the indexes; no scan, kinds or extensions count none.
+	CountDescribeLeft(ctx context.Context, q DescribeLeft) (int, error)
 }
 
 // RoleMode is a folder's rule for a conditional role (ADR 0047 §3); no

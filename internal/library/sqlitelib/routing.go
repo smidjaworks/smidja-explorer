@@ -78,16 +78,26 @@ SELECT up.file_id, rr.mode, up.depth FROM up JOIN role_rules AS rr ON rr.dir_id 
 
 func (l *Library) FilesMatching(ctx context.Context, files []c.FileID, role c.ModelRole, cond c.RoleCondition) (map[c.FileID]c.Matching, error) {
 	out := map[c.FileID]c.Matching{}
-	var tag int64
-	err := l.db.NewSelect().Model((*tagRow)(nil)).Column("id").
-		Where("type = ?", string(cond.TagType)).Where("name_key = ?", tagkey.Fold(cond.TagName)).Scan(ctx, &tag)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	tag, err := l.conditionTag(ctx, cond)
+	if err != nil {
 		return nil, err
 	}
 	err = eachChunk(files, func(part []int64) error {
 		return l.matchChunk(ctx, part, role, cond, tag, out)
 	})
 	return out, err
+}
+
+// conditionTag is the ID of the tag a condition names, 0 when there is
+// none.
+func (l *Library) conditionTag(ctx context.Context, cond c.RoleCondition) (int64, error) {
+	var tag int64
+	err := l.db.NewSelect().Model((*tagRow)(nil)).Column("id").
+		Where("type = ?", string(cond.TagType)).Where("name_key = ?", tagkey.Fold(cond.TagName)).Scan(ctx, &tag)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return 0, err
+	}
+	return tag, nil
 }
 
 // matchChunk answers the condition for one chunk of files.

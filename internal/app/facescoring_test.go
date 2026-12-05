@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"slices"
 	"testing"
 
@@ -90,11 +91,11 @@ func TestExamplesReadAfterTheAnswerFitTheRule(t *testing.T) {
 		t.Fatalf("before the examples are looked at: %+v", got)
 	}
 	r.drain(t) // the faces read mark the tag due again
-	if _, got := faceStateOf(t, r, anna); !got.Due || got.Examples != 5 {
-		t.Fatalf("the examples read: %+v", got)
+	if _, got := faceStateOf(t, r, anna); !got.Due || got.Pictures != 5 || got.Pending != 5 {
+		t.Fatalf("the examples read, the numbers of the last fit until the next: %+v", got)
 	}
 	must(t, cl.pass(tctx))
-	if _, got := faceStateOf(t, r, anna); got.State != api.FaceStateMatching || got.RulePositives != 5 {
+	if _, got := faceStateOf(t, r, anna); got.State != api.FaceStateMatching || got.RulePositives != 5 || got.Examples != 5 || got.Pending != 0 {
 		t.Fatalf("after the pass: %+v", got)
 	}
 }
@@ -141,5 +142,112 @@ func TestWhyNamesTheFaceThatMatched(t *testing.T) {
 	}
 	if got := NewReviewService(r.core).Sources(); got.Recogniser != sfaceID {
 		t.Errorf("the sources of Found from: %+v", got)
+	}
+}
+
+// gathers counts the reads that gather a tag's pictures and their faces.
+type gathers struct{ n int }
+
+// gatheringLib counts the library's reads a gathering makes.
+type gatheringLib struct {
+	c.Library
+	seen *gathers
+}
+
+func (l gatheringLib) QueryIDs(ctx context.Context, q c.Query) ([]c.FileID, error) {
+	l.seen.n++
+	return l.Library.QueryIDs(ctx, q)
+}
+
+func (l gatheringLib) TagFaces(ctx context.Context, tag c.TagID) ([]c.TagFace, error) {
+	l.seen.n++
+	return l.Library.TagFaces(ctx, tag)
+}
+
+// gatheringVecs counts the vector store's reads a gathering makes.
+type gatheringVecs struct {
+	c.VectorStore
+	seen *gathers
+}
+
+func (v gatheringVecs) Faces(ctx context.Context, model string, files []c.FileID) (map[c.FileID]c.FileFaces, error) {
+	v.seen.n++
+	return v.VectorStore.Faces(ctx, model, files)
+}
+
+func (v gatheringVecs) GetVectors(ctx context.Context, model string, files []c.FileID) (map[c.FileID][]c.ViewVector, error) {
+	v.seen.n++
+	return v.VectorStore.GetVectors(ctx, model, files)
+}
+
+func (v gatheringVecs) EachVector(ctx context.Context, model string, fn func(c.FileID, c.ViewRef, []float32) error) error {
+	v.seen.n++
+	return v.VectorStore.EachVector(ctx, model, fn)
+}
+
+// The panel's read gathers no tag's pictures: a fitted tag's numbers are
+// those its fit recorded, a tag not fitted yet has one count.
+func TestThePanelsReadGathersNoTagsPictures(t *testing.T) {
+	r, cl := matchRig(t, 40)
+	examples := r.oneFace(t, 8)
+	anna := r.person(t, "anna", examples[:5]...)
+	r.drain(t)
+	must(t, cl.pass(tctx))
+	bea := r.person(t, "bea", examples[5:]...) // switched on, not fitted yet
+	seen := &gathers{}
+	r.core.Lib, r.core.Vectors = gatheringLib{r.core.Lib, seen}, gatheringVecs{r.core.Vectors, seen}
+	r.core.FaceMatch.lib, r.core.FaceMatch.vecs = r.core.Lib, r.core.Vectors
+	_, got := faceStateOf(t, r, anna)
+	if got.State != api.FaceStateMatching || got.Pictures != 5 || got.Gave != 5 || got.Examples != 5 || got.Pending != 0 {
+		t.Errorf("the fitted tag, from its last fit: %+v", got)
+	}
+	_, got = faceStateOf(t, r, bea)
+	if got.State != api.FaceStateFinding || got.Pictures != 3 || got.Pending != 3 || got.Examples != 0 || !got.Due {
+		t.Errorf("the tag not fitted yet, from one count: %+v", got)
+	}
+	if seen.n != 0 {
+		t.Errorf("the panel's read gathered pictures or faces %d times, want none", seen.n)
+	}
+	if _, err := NewTagService(r.core).FacesUsed(int64(anna), 0, 10); err != nil || seen.n == 0 {
+		t.Errorf("the faces a tag is recognised by are gathered when asked for: %d reads, %v", seen.n, err)
+	}
+}
+
+// How many pictures the detector has still to look at, and the recogniser
+// to read, are counted in the library, less those that failed for good.
+func TestThePanelCountsThePicturesStillToLookAtAndToRead(t *testing.T) {
+	r := faceRig(t, 12, 8)
+	r.core.Vectors = r.vecs
+	left := func() api.FaceScoring {
+		t.Helper()
+		r.core.faceLeft.forget()
+		st, err := NewTagService(r.core).Scoring()
+		must(t, err)
+		return st.Faces
+	}
+	if got := left(); got.Due != 0 || got.ToRead != 0 {
+		t.Fatalf("with no tag switched on: %+v", got)
+	}
+	r.person(t, "Mira Hoshi", r.files[10]) // an example that is no photo
+	if got := left(); got.Due != 9 || got.ToRead != 0 || got.Looked != 0 {
+		t.Fatalf("the eight photos and the example: %+v", got)
+	}
+	bad, err := r.lib.Path(tctx, r.files[2])
+	must(t, err)
+	r.describe.running() // the registry makes the fake
+	r.detector.Fail[bad] = &c.WorkerError{Code: c.ErrDecodeFailed, Message: "not an image"}
+	r.drain(t)
+	if got := left(); got.Due != 0 || got.ToRead != 0 || got.Looked != 8 || got.Waiting != 0 {
+		t.Fatalf("all looked at but the one that failed for good: %+v", got)
+	}
+	must(t, r.lib.DeleteEvidence(tctx, r.files[0], c.ProducerFaceRecogniser, sfaceID))
+	must(t, r.lib.DeleteEvidence(tctx, r.files[1], c.ProducerFaceDetector, yunetID))
+	st, err := NewTagService(r.core).Scoring()
+	must(t, err)
+	if st.Faces.Due != 0 || st.Faces.ToRead != 0 {
+		t.Errorf("counted again within the time a count is kept: %+v", st.Faces)
+	}
+	if got := left(); got.Due != 1 || got.ToRead != 1 {
+		t.Errorf("one picture to look at again and one to read: %+v", got)
 	}
 }

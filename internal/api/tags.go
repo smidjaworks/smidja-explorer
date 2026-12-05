@@ -234,7 +234,14 @@ const (
 // pictures the detector has looked at, WithFaces how many of them have a
 // face, Faces how many faces they have; Waiting is how many pictures wait
 // to be looked at or read now, at least: the photos not yet reached are
-// not counted before their turn. SuggestsAt is the score from which a face
+// not counted before their turn. Due is how many pictures the detector
+// has still to look at: the photos by its condition and the pictures
+// confirmed for a tag with the switch on, less those looked at and those
+// it failed on for good; a picture the image model has not read is not
+// known to be a photo and not counted yet. ToRead is how many pictures
+// looked at the recogniser has still to read, those without a face among
+// them, which it passes over in no time. Both are 0 while no tag has the
+// switch on, counted at most every few seconds. SuggestsAt is the score from which a face
 // alone suggests its tag, 0 to 1: the merge's suggestion floor over the
 // recogniser's trust. Tags has an entry for each tag with the switch on.
 type FaceScoring struct {
@@ -245,6 +252,8 @@ type FaceScoring struct {
 	WithFaces  int              `json:"withFaces"`
 	Faces      int              `json:"faces"`
 	Waiting    int              `json:"waiting"`
+	Due        int              `json:"due"`
+	ToRead     int              `json:"toRead"`
 	SuggestsAt float64          `json:"suggestsAt"`
 	Tags       []TagFaceScoring `json:"tags"`
 }
@@ -259,7 +268,10 @@ type FaceScoring struct {
 // are known not to be the person. Rule is the fitted rule's kind,
 // "centroid" or "linear", "" before one; Positives and Negatives of the
 // rule in use are RulePositives and RuleNegatives, and FittedMs when it
-// was fitted. Due says the rule is being fitted again.
+// was fitted. Due says the rule is being fitted again. The numbers of the
+// pictures and faces are those of the tag's last fit, so reading them
+// gathers nothing: while Due is set a newer fit is on its way and they
+// may be behind; a tag not fitted yet has only Pictures, all Pending.
 type TagFaceScoring struct {
 	Tag           int64  `json:"tag"`
 	State         string `json:"state"`

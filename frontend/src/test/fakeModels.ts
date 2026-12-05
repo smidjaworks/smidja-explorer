@@ -42,6 +42,8 @@ export const noFaceScoring = (): FaceScoring => ({
   withFaces: 0,
   faces: 0,
   waiting: 0,
+  due: 0,
+  toRead: 0,
   suggestsAt: 1,
   tags: [],
 });
