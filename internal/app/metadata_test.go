@@ -82,7 +82,7 @@ func TestThePanelIsRemembered(t *testing.T) {
 	core, _, _ := newCore(t)
 	s := NewSettingsService(core)
 	got, err := s.get()
-	first := panelOf(api.Panel{File: true, Tags: true, Description: true, Navigator: true, Sequence: true, Location: true})
+	first := panelOf(api.Panel{File: true, Tags: true, Description: true, Navigator: true, Sequence: true, Location: true, Faces: true})
 	if err != nil || !reflect.DeepEqual(got.Panel, first) {
 		t.Fatalf("the default: %+v, %v", got.Panel, err)
 	}
@@ -111,7 +111,7 @@ func TestThePanelFoldsSourceAndColoursOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := s.get()
-	if err != nil || !reflect.DeepEqual(got.Panel, panelOf(api.Panel{File: true, View: true, Description: true, Navigator: true, Sequence: true, Location: true})) {
+	if err != nil || !reflect.DeepEqual(got.Panel, panelOf(api.Panel{File: true, View: true, Description: true, Navigator: true, Sequence: true, Location: true, Faces: true})) {
 		t.Fatalf("after the step: %+v, %v", got.Panel, err)
 	}
 	if raw, _, _ := core.Lib.Setting(tctx, keyPanel); !strings.Contains(raw, `"version":2`) {
@@ -162,7 +162,7 @@ func TestTheSidebarOrderAndHiddenAreRemembered(t *testing.T) {
 func TestThePanelKeepsItsStoredKeys(t *testing.T) {
 	core, _, _ := newCore(t)
 	s := NewSettingsService(core)
-	if err := s.SavePanel(api.Panel{File: true, View: true, Source: true, Colours: true, Description: true, Sequence: true, Location: true}); err != nil {
+	if err := s.SavePanel(api.Panel{File: true, View: true, Source: true, Colours: true, Description: true, Sequence: true, Location: true, Faces: true}); err != nil {
 		t.Fatal(err)
 	}
 	raw, _, _ := core.Lib.Setting(tctx, keyPanel)
@@ -176,7 +176,7 @@ func TestThePanelKeepsItsStoredKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := s.get()
-	want2 := panelOf(api.Panel{File: true, Source: true, Colours: true, Description: true, Navigator: true, Sequence: true, Location: true})
+	want2 := panelOf(api.Panel{File: true, Source: true, Colours: true, Description: true, Navigator: true, Sequence: true, Location: true, Faces: true})
 	if err != nil || !reflect.DeepEqual(got.Panel, want2) {
 		t.Errorf("an older value: %+v, %v", got.Panel, err)
 	}
@@ -221,5 +221,25 @@ func TestAPlaceSaysWhetherTheFileIsAPhoto(t *testing.T) {
 	}
 	if m := read(r.files[2]); m.Photo || m.Place != (api.MetadataPlace{}) {
 		t.Errorf("no place: %+v", m)
+	}
+}
+
+// The part Faces is open at first and its boxes are off (board 147); a
+// fold and Show on the picture are kept as the owner left them.
+func TestThePanelKeepsTheFacesPart(t *testing.T) {
+	core, _, _ := newCore(t)
+	s := NewSettingsService(core)
+	first, err := s.get()
+	if err != nil || !first.Panel.Faces || first.Panel.FaceBoxes {
+		t.Fatalf("at first: %+v, %v", first.Panel, err)
+	}
+	next := first.Panel
+	next.Faces, next.FaceBoxes = false, true
+	if err := s.SavePanel(next); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.get()
+	if err != nil || got.Panel.Faces || !got.Panel.FaceBoxes {
+		t.Errorf("after a fold and Show on the picture: %+v, %v", got.Panel, err)
 	}
 }
