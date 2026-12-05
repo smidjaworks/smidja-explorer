@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"io"
+	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -82,6 +84,30 @@ func TestAWorkerThatKeepsExitingIsGivenUp(t *testing.T) {
 	}
 	if st := w.State(); st.Message == "" || st.Stop == "" {
 		t.Errorf("the failed state does not say what ended the worker: %+v", st)
+	}
+}
+
+// The last guard of the protocol's contract: a worker whose hello reports
+// another version is never used. It is closed, started again as an exit
+// is, and given up with the stop "protocol".
+func TestAWorkerOfAnotherProtocolVersionIsRefused(t *testing.T) {
+	w := supervise(t, workertest.ModeProtocol)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if _, err := w.Thumbnail(ctx, c.ThumbnailParams{Path: "x"}); !errors.Is(err, ErrStopped) {
+		t.Fatalf("got %v, want ErrStopped: no request reaches a worker of another version", err)
+	}
+	st := w.State()
+	if st.State != StateFailed || st.Stop != StopProtocol || st.Message != ErrProtocol.Error() {
+		t.Errorf("state %+v, want failed with the stop %q", st, StopProtocol)
+	}
+	if got := w.seen(); slices.Contains(got, StateReady) {
+		t.Errorf("states %v: the worker was made ready", got)
+	}
+	for _, sent := range workertest.Log(t) {
+		if len(sent) != 1 || !strings.HasPrefix(sent[0], c.MethodHello) {
+			t.Errorf("a worker of another version was sent %v, want hello alone", sent)
+		}
 	}
 }
 
