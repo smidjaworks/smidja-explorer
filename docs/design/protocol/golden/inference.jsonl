@@ -8,3 +8,11 @@
 {"id":23,"result":{"model":"pixai-tagger-v0.9","tags":[{"text":"1girl","ns":"general","score":0.9921},{"text":"aemeath_(wuthering_waves)","ns":"character","score":0.9342},{"text":"white_hair","ns":"general","score":0.8811}]}}
 {"id":24,"method":"tag","params":{"model":"pixai-tagger-v0.9","input":{"kind":"image","path":"D:\\refs\\blank.png"},"threshold":0.99}}
 {"id":24,"result":{"model":"pixai-tagger-v0.9","tags":[]}}
+{"id":25,"method":"detect","params":{"model":"yunet-boxes-only","input":{"kind":"image","path":"D:\\refs\\a81f.jpg"}}}
+{"id":25,"result":{"model":"yunet-boxes-only","width":1200,"height":1800,"outputs":[{"name":"cls_32","shape":[1,2,1],"data":"w/VoPwrXozw="},{"name":"bbox_32","shape":[1,2,4],"data":"hevRPpqZmT7NzEw+uB6FPpqZGT/NzMw9zcxMPSlcjz0="}]}}
+{"id":26,"method":"detect","params":{"model":"yunet-boxes-only","input":{"kind":"image","path":"D:\\refs\\a81f.jpg"},"encoding":"f16"}}
+{"id":26,"result":{"model":"yunet-boxes-only","width":1200,"height":1800,"outputs":[{"name":"cls_32","shape":[1,2,1],"data":"SDsfJQ=="},{"name":"bbox_32","shape":[1,2,4],"data":"jzbNNGYyKTTNOGYuZip7LA=="}]}}
+{"id":27,"method":"embed","params":{"model":"test-embed-4","input":{"kind":"warp","path":"D:\\refs\\a81f.jpg","matrix":[0.21,-0.03,0.03,0.21,-48.5,-17.25]}}}
+{"id":27,"result":{"model":"test-embed-4","vector":[0.5,0.5,-0.5,0.5]}}
+{"id":28,"method":"embed","params":{"model":"test-embed-4","input":{"kind":"warp","path":"D:\\refs\\a81f.jpg","matrix":[1,0,0,1,-300,-420]},"encoding":"f16"}}
+{"id":28,"result":{"model":"test-embed-4","vector_f16":"ADgAOAC4ADg="}}

@@ -63,6 +63,7 @@ pub const Method = enum {
     unload_model,
     embed,
     tag,
+    detect,
 
     pub fn fromName(s: []const u8) ?Method {
         return std.meta.stringToEnum(Method, s);
@@ -487,6 +488,28 @@ pub const Fields = struct {
             }
         }
         return v.array.items;
+    }
+
+    /// An optional list of 1 to `max_len` strings; empty when it is not there.
+    pub fn strListOr(self: *Fields, name: []const u8, max_len: usize) []const std.json.Value {
+        if (self.obj.get(name) == null) return &.{};
+        const items = self.strList(name);
+        if (items.len > max_len) self.fail(name, "is too long");
+        return items;
+    }
+
+    /// A required list of exactly `out.len` finite numbers, into `out`.
+    pub fn numbers(self: *Fields, name: []const u8, out: []f64) void {
+        const v = self.obj.get(name) orelse return self.fail(name, "is required");
+        if (v != .array or v.array.items.len != out.len) return self.fail(name, "has the wrong number of numbers");
+        for (v.array.items, out) |item, *o| {
+            o.* = switch (item) {
+                .float => |f| f,
+                .integer => |n| @floatFromInt(n),
+                else => return self.fail(name, "must be a list of numbers"),
+            };
+            if (!std.math.isFinite(o.*)) return self.fail(name, "must be a list of numbers");
+        }
     }
 
     /// An optional string that must be one of `allowed`.

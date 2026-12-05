@@ -382,8 +382,8 @@ fn stated(rc: c_int) bool {
     return rc == shims.ok or rc == shims.unsupported or rc == shims.decode_failed;
 }
 
-/// Makes a thumbnail with a probe and a model's input of bytes that may be
-/// damaged, and fails the test unless both end in a stated way.
+/// Makes a thumbnail with a probe and a model's input, fitted and warped, of
+/// bytes that may be damaged, and fails the test unless both end in a stated way.
 fn damagedOnce(name: []const u8, bytes: []const u8) !void {
     var made: Made = undefined;
     const thumb = make(bytes, testParams(shims.format_webp, true), &made);
@@ -391,10 +391,13 @@ fn damagedOnce(name: []const u8, bytes: []const u8) !void {
     var out: [16 * 16 * 3]u8 = undefined;
     const spec = [_]shims.Prep{.{ .size = 16, .fit = shims.fit_squash, .interp = shims.interp_bicubic, .pad_rgb = .{ 0, 0, 0 } }};
     const outs = [_][*]u8{&out};
-    const input = shims.rl_prepare(bytes.ptr, bytes.len, &spec, 1, &outs);
+    var w: c_int = 0;
+    var h: c_int = 0;
+    const input = shims.rl_prepare(bytes.ptr, bytes.len, &spec, 1, &outs, &w, &h);
+    const warp = shims.rl_prepare_warp(bytes.ptr, bytes.len, &spec[0], &.{ 0.5, -0.25, 0.25, 0.5, 3, -2 }, &out);
     shims.rl_vips_free(shims.rl_vips_error());
-    if (stated(thumb) and stated(input)) return;
-    std.debug.print("{s}, {d} bytes: thumbnail {d}, model input {d}\n", .{ name, bytes.len, thumb, input });
+    if (stated(thumb) and stated(input) and stated(warp)) return;
+    std.debug.print("{s}, {d} bytes: thumbnail {d}, model input {d}, warped {d}\n", .{ name, bytes.len, thumb, input, warp });
     return error.TestUnexpectedResult;
 }
 

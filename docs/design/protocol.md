@@ -46,13 +46,14 @@ Exactly one of `result` and `error` is present.
 - **Responses arrive in any order.** The app matches them by `id`.
 - **One request, one item.** There are no batch requests. The worker groups model requests into GPU batches internally (see [Batches](#batches)), so one bad file fails only its own request.
 - **Control methods are serial.** The worker handles `hello`, `load_runtime`, `load_model` and `unload_model` one at a time, in arrival order. The app waits for the response to `load_model` before sending work for that model.
-- **No cancellation.** Every request has a deadline: 10 seconds for `hello`, 60 for `thumbnail`, `embed` and `tag`, 30 for `unload_model`, 2 minutes for `load_runtime`, 5 for `load_model`. It holds even when the caller stops waiting; a request past it means the worker is hung, and the app kills and restarts it ([ADR 0005](../adr/0005-worker-process.md)). A thumbnail caller gives up after 30 seconds (`thumbDeadline` in `internal/app/thumbs.go`) and leaves the request to its 60-second deadline, so a slow image is not taken for a hung worker.
-- **Flow control** is the pipe: a full pipe blocks the writer. At most 8 `thumbnail` requests are in flight (the backlog 5 of them, the previews 1) ([ADR 0026](../adr/0026-thumbnail-sizes-and-on-screen-priority.md)), and beside them at most 32 `embed` and `tag` requests (two batches of 16), so model work never takes a thumbnail's place ([ADR 0047](../adr/0047-phase-4-fast-models.md) §13). Control methods are not counted.
+- **No cancellation.** Every request has a deadline: 10 seconds for `hello`, 60 for `thumbnail`, `embed`, `tag` and `detect`, 30 for `unload_model`, 2 minutes for `load_runtime`, 5 for `load_model`. It holds even when the caller stops waiting; a request past it means the worker is hung, and the app kills and restarts it ([ADR 0005](../adr/0005-worker-process.md)). A thumbnail caller gives up after 30 seconds (`thumbDeadline` in `internal/app/thumbs.go`) and leaves the request to its 60-second deadline, so a slow image is not taken for a hung worker.
+- **Flow control** is the pipe: a full pipe blocks the writer. At most 8 `thumbnail` requests are in flight (the backlog 5 of them, the previews 1) ([ADR 0026](../adr/0026-thumbnail-sizes-and-on-screen-priority.md)), and beside them at most 32 `embed`, `tag` and `detect` requests (two batches of 16), so model work never takes a thumbnail's place ([ADR 0047](../adr/0047-phase-4-fast-models.md) §13). Control methods are not counted.
 - **Restart.** A worker that exits or is killed is started again after a second, and the app replays `load_runtime` and each `load_model` before model work. An exit while a `load_model` was in flight counts against that model, not the worker: after three, that model is disabled and not replayed. After the third other exit within a minute while the runtime was loaded, the worker is started without the runtime, so thumbnails go on and model work is held; after the third exit within a minute without it, the app stops and shows the worker as not running ([ADR 0047](../adr/0047-phase-4-fast-models.md) §13).
 - **Paths** are absolute, in the operating system's native form, as JSON strings. The worker opens them itself and handles long Windows paths.
 - **Binary data** is base64 (standard alphabet, with padding) in a JSON string.
 - **Hashes** are lower-case hexadecimal strings. The 64-bit perceptual hash is a 16-character string, not a JSON number, so no tool in between can round it.
 - **Vectors** are L2-normalised by the worker: a JSON array of numbers, or base64 of the half-precision vector (IEEE 754 binary16, little endian, as `vectors.db` stores it) when `encoding` is `f16`.
+- **Tensors** (a detector's outputs) are base64 of their numbers, row-major and little endian: 4 bytes each as float32, or 2 as half precision when `encoding` is `f16`. A model's float16 output is widened to float32 first.
 
 ## Lifecycle
 
@@ -141,23 +142,24 @@ Opens one model: its ONNX files, as sessions of ONNX Runtime. The params are the
 
 Params:
 
-| Field                         | Type                    | Required              | Default          | Meaning                                                                                                                                                             |
-|-------------------------------|-------------------------|-----------------------|------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `model`                       | string                  | Yes                   |                  | The model ID; later requests name it                                                                                                                                |
-| `family`                      | string                  | Yes                   |                  | Selects worker code: `"siglip"`, `"danbooru-tagger"` (`"wd-tagger"` is the same)                                                                                    |
-| `dir`                         | string                  | Yes                   |                  | Folder with the model's files                                                                                                                                       |
-| `inputs`                      | array of input kinds    | Yes                   |                  | The kinds of input the model reads: `"image"`, `"tokens"`                                                                                                           |
-| `image_file`                  | string                  | With an `image` input |                  | The ONNX file for image input, relative to `dir`                                                                                                                    |
-| `text_file`                   | string                  | With a `tokens` input |                  | The ONNX file for token input. It is opened on the first `tokens` request, not by `load_model`, so a model used for images only never holds its text half in memory |
-| `labels_file`                 | string                  | Taggers               |                  | Tag names and namespaces, one per output: a CSV with `name` and `category` columns, or a plain list, one name a line, all `general`                                 |
-| `image_output`, `text_output` | string                  | No                    | The first output | The output tensor to read, `pooler_output` for SigLIP 2                                                                                                             |
-| `activation`                  | `"none"` or `"sigmoid"` | No                    | `"none"`         | Applied to a tagger's output, for a file that gives logits                                                                                                          |
-| `dim`                         | integer                 | Embedders             |                  | Length of the embedding                                                                                                                                             |
-| `preprocess`                  | object                  | With an `image` input |                  | One object per input kind that needs one; `image` is described below                                                                                                |
-| `max_batch`                   | integer, 1 to 256       | No                    | `16`             | The most requests run as one batch; `1` runs one at a time                                                                                                          |
-| `batch_wait_ms`               | integer, 0 to 1000      | No                    | `10`             | How long the oldest waiting request may wait for a batch to fill                                                                                                    |
-| `device`                      | `"cuda"` or `"cpu"`     | No                    | `"cuda"`         | `"cpu"` exists for the worker's own tests with a tiny model; the app never sends it. `"cuda"` when the provider is missing is `unsupported`, never a fallback       |
-| `gpu_mem_limit_mb`            | integer                 | No                    | `0`              | Cap on GPU memory for this model; 0 means no cap                                                                                                                    |
+| Field                         | Type                     | Required              | Default          | Meaning                                                                                                                                                                                                                 |
+|-------------------------------|--------------------------|-----------------------|------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `model`                       | string                   | Yes                   |                  | The model ID; later requests name it                                                                                                                                                                                    |
+| `family`                      | string                   | Yes                   |                  | Selects worker code, by what the model's output is read as: an embedder (`"siglip"`, `"clip"`, and `"arcface"`, a face recogniser), a tagger (`"danbooru-tagger"`; `"wd-tagger"` is the same) or a detector (`"yunet"`) |
+| `dir`                         | string                   | Yes                   |                  | Folder with the model's files                                                                                                                                                                                           |
+| `inputs`                      | array of input kinds     | Yes                   |                  | The kinds of input the model reads: `"image"`, `"tokens"`                                                                                                                                                               |
+| `image_file`                  | string                   | With an `image` input |                  | The ONNX file for image input, relative to `dir`                                                                                                                                                                        |
+| `text_file`                   | string                   | With a `tokens` input |                  | The ONNX file for token input. It is opened on the first `tokens` request, not by `load_model`, so a model used for images only never holds its text half in memory                                                     |
+| `labels_file`                 | string                   | Taggers               |                  | Tag names and namespaces, one per output: a CSV with `name` and `category` columns, or a plain list, one name a line, all `general`                                                                                     |
+| `image_output`, `text_output` | string                   | No                    | The first output | The output tensor to read, `pooler_output` for SigLIP 2                                                                                                                                                                 |
+| `outputs`                     | array of 1 to 32 strings | No                    | Every output     | Detectors: the output tensors `detect` returns, in this order. Without it, every output of the file in the file's order; a file with more than 32 then needs the list                                                   |
+| `activation`                  | `"none"` or `"sigmoid"`  | No                    | `"none"`         | Applied to a tagger's output, for a file that gives logits                                                                                                                                                              |
+| `dim`                         | integer                  | Embedders             |                  | Length of the embedding                                                                                                                                                                                                 |
+| `preprocess`                  | object                   | With an `image` input |                  | One object per input kind that needs one; `image` is described below                                                                                                                                                    |
+| `max_batch`                   | integer, 1 to 256        | No                    | `16`             | The most requests run as one batch; `1` runs one at a time. A detector runs one at a time whatever it says                                                                                                              |
+| `batch_wait_ms`               | integer, 0 to 1000       | No                    | `10`             | How long the oldest waiting request may wait for a batch to fill                                                                                                                                                        |
+| `device`                      | `"cuda"` or `"cpu"`      | No                    | `"cuda"`         | `"cpu"` exists for the worker's own tests with a tiny model; the app never sends it. `"cuda"` when the provider is missing is `unsupported`, never a fallback                                                           |
+| `gpu_mem_limit_mb`            | integer                  | No                    | `0`              | Cap on GPU memory for this model; 0 means no cap                                                                                                                                                                        |
 
 `preprocess.image`:
 
@@ -172,11 +174,13 @@ Params:
 | `bgr`         | boolean                         | No       | `false`           | Channel order is blue, green, red                                                             |
 | `nhwc`        | boolean                         | No       | `false`           | Channel-last input                                                                            |
 
-**What the worker reads from the model file**: each input's element type (`float` or `float16`; the worker converts to it, so an fp16 export needs no flag) and whether its batch dimension can vary. A fixed batch of 1 runs requests one at a time whatever `max_batch` says; another fixed size, or an element type the worker cannot write (`int8`), is `unsupported` with the input's name in the message.
+**Roles.** The family gives the model its role, and the role its method: an embedder answers `embed`, a tagger `tag`, a detector `detect`; another method is `unsupported`. A face recogniser (`arcface`: SFace, AuraFace and their like) is an embedder with an `image` input and no text half: one picture in, one vector of `dim` numbers out, L2-normalised by the worker like any other. A detector reads images only (`inputs` is `["image"]`), and nothing about its outputs is the worker's to know: `detect` returns them as they are.
+
+**What the worker reads from the model file**: each input's element type (`float` or `float16`; the worker converts to it, so an fp16 export needs no flag) and whether its batch dimension can vary. A fixed batch of 1 runs requests one at a time whatever `max_batch` says; another fixed size, or an element type the worker cannot write (`int8`), is `unsupported` with the input's name in the message. A model has one input. An output is read as `float` or `float16`; a detector's output of another type, or one `outputs` names that the file does not have, is `unsupported` with its name.
 
 Result: `{}`. Loading a model that is already loaded with the same params succeeds and changes nothing.
 
-Errors: `runtime_missing`, `not_found` (a model file), `unsupported` (unknown family, an input it cannot feed, or the device is unavailable), `out_of_memory`, `bad_request`, `internal`.
+Errors: `runtime_missing`, `not_found` (a model file), `unsupported` (unknown family, an input it cannot feed, an output it cannot read, or the device is unavailable), `out_of_memory`, `bad_request`, `internal`.
 
 ### `unload_model`
 
@@ -196,10 +200,13 @@ Params:
 
 `input`:
 
-| `kind`     | Fields                                           | Meaning                                                                                               |
-|------------|--------------------------------------------------|-------------------------------------------------------------------------------------------------------|
-| `"image"`  | `path` (string)                                  | An image file, decoded and pre-processed by the worker                                                |
-| `"tokens"` | `ids` (array of 1 to 4096 non-negative integers) | Token numbers: the app turns text into tokens, in Go, and cuts or pads them to what the model expects |
+| `kind`     | Fields                                           | Meaning                                                                                                                                                                               |
+|------------|--------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `"image"`  | `path` (string)                                  | An image file, decoded and pre-processed by the worker                                                                                                                                |
+| `"tokens"` | `ids` (array of 1 to 4096 non-negative integers) | Token numbers: the app turns text into tokens, in Go, and cuts or pads them to what the model expects                                                                                 |
+| `"warp"`   | `path` (string), `matrix` (array of 6 numbers)   | An image file, decoded as an `image` is, then moved into the model's input by an affine map instead of being fitted: an aligned face for a recogniser. For a model that reads `image` |
+
+**A `warp`'s `matrix`** is `[a, b, c, d, tx, ty]`: the point (x, y) of the picture lands at (a·x + b·y + tx, c·x + d·y + ty) of the model's `size` by `size` input. Both are counted in pixels from the centre of the top left one, and the picture is the upright one, after its orientation tag, the one `detect`'s `width` and `height` measure. The file is decoded as for an `image` (orientation, colours to sRGB, the first frame, transparent parts on `pad_rgb`); each input pixel is then read from where the inverse map puts it, between the four pixels around that point (bilinear, whatever `interp` says, and with no smoothing first, as OpenCV's `warpAffine` does), and takes `pad_rgb` outside the picture. `resize` is not used; `scale`, `mean`, `std`, `bgr` and `nhwc` apply as to any image. A matrix that is not six finite numbers, or has no inverse (a·d − b·c is 0), is `bad_request`.
 
 A later kind is a new `kind` value with its own fields (an audio clip: `path`, `start_ms`, `end_ms`), which a worker without its pre-processing answers with `unsupported`.
 
@@ -213,7 +220,7 @@ Result:
 
 A `tokens` vector is in the same space as the model's image vectors.
 
-Errors: `not_found`, `decode_failed`, `unsupported` (the model does not read this kind), `runtime_missing`, `model_not_ready`, `out_of_memory`, `bad_request`, `internal`.
+Errors: `not_found`, `decode_failed`, `unsupported` (the model does not read this kind, or is not an embedder), `runtime_missing`, `model_not_ready`, `out_of_memory`, `bad_request`, `internal`.
 
 ### `tag`
 
@@ -222,7 +229,7 @@ Params:
 | Field        | Type                                  | Required | Meaning                                                                          |
 |--------------|---------------------------------------|----------|----------------------------------------------------------------------------------|
 | `model`      | string                                | Yes      | A loaded tagger                                                                  |
-| `input`      | object                                | Yes      | As for `embed`; taggers read `image`                                             |
+| `input`      | object                                | Yes      | As for `embed`; taggers read `image` and `warp`                                  |
 | `threshold`  | number, 0 to 1                        | Yes      | Tags scoring below this are left out, in any namespace not named in `thresholds` |
 | `thresholds` | object of namespace to number, 0 to 1 | No       | A floor per namespace (`{"general": 0.25, "character": 0.5}`)                    |
 
@@ -235,11 +242,39 @@ Result:
 
 Errors: as `embed`.
 
+### `detect`
+
+Runs one picture through a detector and returns the model's outputs as they are. What they mean (boxes, scores, landmarks, how they are laid out) is the app's to decode, in Go: the worker has no code per detector.
+
+Params:
+
+| Field      | Type               | Required | Default | Meaning                                       |
+|------------|--------------------|----------|---------|-----------------------------------------------|
+| `model`    | string             | Yes      |         | A loaded detector                             |
+| `input`    | object             | Yes      |         | As for `embed`; a detector reads `image` only |
+| `encoding` | `"f32"` or `"f16"` | No       | `"f32"` | How each output's numbers come back           |
+
+The picture is pre-processed as the model's `preprocess.image` says, like any image input.
+
+Result:
+
+| Field             | Type    | Meaning                                                                                                                                                                                                                                                                                                                                                                                                    |
+|-------------------|---------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `model`           | string  | The model ID                                                                                                                                                                                                                                                                                                                                                                                               |
+| `width`, `height` | integer | Size of the picture in pixels, after applying its orientation tag: what the model's coordinates are mapped back to                                                                                                                                                                                                                                                                                         |
+| `outputs`         | array   | One object per output, those of `load_model`'s `outputs` in its order, or every output in the file's order: `name` (string), `shape` (array of integers, as the runtime gave it for this one picture, a leading batch dimension of 1 included when the model has one) and `data` (base64 of the numbers, see [Rules](#rules); as many as the product of `shape`, so an empty string when a dimension is 0) |
+
+**From the model's coordinates to the picture's.** With `resize` `pad` the picture is centred on a square of side s = max(`width`, `height`), ⌊(s − `width`)/2⌋ pixels of padding on its left and ⌊(s − `height`)/2⌋ above it, and that square is scaled to `size`. A point (u, v) of the model's input, measured from the input's top left corner, is (u·s/`size` − ⌊(s − `width`)/2⌋, v·s/`size` − ⌊(s − `height`)/2⌋) of the picture, measured from the picture's top left corner. With `squash` it is (u·`width`/`size`, v·`height`/`size`). A `warp`'s matrix counts from the centre of the top left pixel instead, half a pixel further in: a point measured from the corner is ½ less in its terms.
+
+The whole reply is one line, so at most 8 MiB: about 1.5 million numbers as `f32`, 3 million as `f16`; more is `internal`.
+
+Errors: as `embed`; `unsupported` also for a model that is not a detector and for an input that is not an `image`.
+
 ### Batches
 
-Each loaded model has a queue on one inference thread. The thread runs a batch when `max_batch` requests wait, or when the oldest has waited `batch_wait_ms`. Decoding and pre-processing run on the decode threads before a request joins the queue. A file that fails to decode fails only its own request; a batch that fails in ONNX Runtime fails each of its requests with the same code.
+Each loaded model has a queue on one inference thread. The thread runs a batch when `max_batch` requests wait, or when the oldest has waited `batch_wait_ms`. Decoding and pre-processing run on the decode threads before a request joins the queue. A file that fails to decode fails only its own request; a batch that fails in ONNX Runtime fails each of its requests with the same code. A detector's pictures wait in the same queue and run one at a time: its outputs are returned whole, so none has to be split by a batch dimension it may not have.
 
-**One decode for several models**: when the worker decodes an image for one model, it makes the resized input of every loaded image model at once and keeps them, keyed by path, size, modified time and the pre-processing, for 10 seconds and at most 96 MB in all, the oldest dropped first. A `tag` right after an `embed` of the same file reuses them; the app sends the two back to back. The decoded original is never kept.
+**One decode for several models**: when the worker decodes an image for one model, it makes the resized input of every loaded image model at once and keeps them, keyed by path, size, modified time and the pre-processing, for 10 seconds and at most 96 MB in all, the oldest dropped first. A `tag` right after an `embed` of the same file reuses them; the app sends the two back to back. A `detect` reuses and adds to them the same way, the picture's size kept beside each. The decoded original is never kept, so every `warp` input decodes its file again, several faces of one picture included.
 
 **A sticky CUDA error** (an illegal address, a launch failure: one after which the CUDA context cannot be used again) fails the request with `internal`, then the worker logs it and exits with code 3, which the app treats as a crash and restarts it, replaying the runtime and the models.
 
@@ -276,6 +311,8 @@ libvips' and GLib's own lines come the same way, their source first (`warn VIPS:
 ## Versioning
 
 `protocol` is one integer. It goes up only for a change an older peer would misread: a removed or renamed field or method, a changed meaning, a new required field. An optional field, a method or an error code does not change it; an older worker answers an unknown method with `bad_request`. The app and the worker ship together, so a mismatch means a broken install, and the check makes that obvious.
+
+`detect`, the `warp` input and `load_model`'s `outputs` came into version 2 this way: a worker without them answers `detect` with `bad_request`, a `warp` with `unsupported`, and returns nothing more for `outputs`.
 
 Version 2 (phase 4) replaced `embed_image` and `embed_text` with `embed`, moved `tag`'s `path` into `input`, made `load_model`'s `inputs` required and its `preprocess` one object per input kind, and dropped `tokenizer_file`. No version 1 peer ever answered a model method, so nothing else changed.
 

@@ -343,6 +343,12 @@ func (s *Supervisor) Tag(ctx context.Context, p c.TagParams) (c.TagReply, error)
 	return onModels(ctx, s, p.Model, func(cl *Client) (c.TagReply, error) { return cl.Tag(ctx, p) })
 }
 
+// Detect asks the worker for a detector's outputs for one picture, once
+// the replay of a new worker is done.
+func (s *Supervisor) Detect(ctx context.Context, p c.DetectParams) (c.DetectReply, error) {
+	return onModels(ctx, s, p.Model, func(cl *Client) (c.DetectReply, error) { return cl.Detect(ctx, p) })
+}
+
 // onModels is onLane for model work on model.
 func onModels[R any](ctx context.Context, s *Supervisor, model string, call func(*Client) (R, error)) (R, error) {
 	return onLane(ctx, s, lane{forModels: true, model: model}, call)

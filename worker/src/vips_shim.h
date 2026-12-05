@@ -81,8 +81,19 @@ typedef struct {
 /* Decodes a file held in memory once and makes each of the n inputs from
    it: specs[i].size squared RGB pixels, 8 bits, row by row, into outs[i]
    (size * size * 3 bytes, the caller's). The orientation tag is applied,
-   colours are converted to sRGB, an animation gives its first frame. */
-int rl_prepare(const void *file, size_t file_len, const rl_prep *specs, int n, unsigned char *const *outs);
+   colours are converted to sRGB, an animation gives its first frame.
+   *width and *height receive the picture's size after its orientation tag. */
+int rl_prepare(const void *file, size_t file_len, const rl_prep *specs, int n, unsigned char *const *outs,
+               int *width, int *height);
+
+/* Decodes a file as rl_prepare does and makes one input from it by an
+   affine map instead of a fit: m is a, b, c, d, tx, ty, and a point (x, y)
+   of the upright picture lands at (a*x + b*y + tx, c*x + d*y + ty) of the
+   spec's size by size square, both counted in pixels from the centre of the
+   top left one. Bilinear whatever the spec's resampling; what falls outside
+   the picture, and its transparent parts, take the spec's colour. The map
+   must not be singular. */
+int rl_prepare_warp(const void *file, size_t file_len, const rl_prep *spec, const double m[6], unsigned char *out);
 
 /* How much of an EXIF field as libvips writes it is the value: "Canon" of
    "Canon (Canon, ASCII, 6 components, 6 bytes)". */

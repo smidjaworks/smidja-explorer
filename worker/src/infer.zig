@@ -1,11 +1,15 @@
-//! `embed` and `tag`: a decode thread reads the request and makes its input
-//! (the image's tensor, or the token IDs), then hands it to the model's
-//! inference thread, which runs batches and answers each request.
+//! `embed`, `tag` and `detect`: a decode thread reads the request and makes
+//! its input (the image's tensor, or the token IDs), then hands it to the
+//! model's inference thread, which runs batches and answers each request.
 //!
 //! A batch is run when `max_batch` like inputs wait, or the oldest has
 //! waited `batch_wait_ms`. A request that fails before the queue is answered
 //! alone; a batch that fails in ONNX Runtime fails each of its requests
 //! with the same code; a sticky CUDA error ends the worker with code 3.
+//!
+//! A detector's outputs go back as they are, each with its shape: what they
+//! mean is the app's to read. Its pictures run one at a time, so no output
+//! has to be split by a batch dimension it may not have.
 
 const std = @import("std");
 const os = @import("os.zig");
@@ -13,12 +17,18 @@ const protocol = @import("protocol.zig");
 const ort = @import("ort.zig");
 const image = @import("image.zig");
 const prep = @import("prep.zig");
+const cache_mod = @import("cache.zig");
 const models = @import("models.zig");
 
 const Model = models.Model;
 const alloc_c = std.heap.c_allocator;
 
+/// What a model's queue holds: an image's tensor (from an `image` or a
+/// `warp` input), or token IDs.
 pub const Kind = enum { image, tokens };
+
+/// The kinds of `input` on the wire.
+const InputKind = enum { image, tokens, warp };
 
 /// A namespace's floor of `tag`.
 const Floor = struct { ns: []const u8, min: f32 };
@@ -34,6 +44,8 @@ pub const Item = struct {
     f16: bool = false,
     threshold: f32 = 0,
     floors: []const Floor = &.{},
+    /// The picture's size after its orientation tag, for `detect`.
+    of: cache_mod.Size = .{},
     at: u64 = 0,
 
     /// Whether two items can be in one batch: the same kind, and for
@@ -50,11 +62,12 @@ pub const Item = struct {
     }
 };
 
-/// The params of `embed` and `tag`.
+/// The params of `embed`, `tag` and `detect`.
 const Params = struct {
     model: []const u8,
     kind: []const u8,
     path: []const u8 = "",
+    matrix: prep.Matrix = .{ 1, 0, 0, 1, 0, 0 },
     ids: []const i64 = &.{},
     f16: bool = false,
     threshold: f32 = 0,
@@ -69,14 +82,21 @@ fn readParams(req: *protocol.Request, why: *protocol.Failure) error{ Failed, Out
         try readInput(&in, &p, req.allocator());
         f.adopt(in, "input");
     }
-    if (req.method == .embed) {
-        p.f16 = std.mem.eql(u8, f.oneOf("encoding", &.{ "f32", "f16" }, "f32"), "f16");
-    } else {
+    if (req.method == .tag) {
         p.threshold = @floatCast(f.number("threshold", 0, 1));
         p.floors = try readFloors(&f, req.allocator());
+    } else {
+        p.f16 = std.mem.eql(u8, f.oneOf("encoding", &.{ "f32", "f16" }, "f32"), "f16");
     }
     if (f.problem) |msg| return why.fail(.bad_request, "{s}", .{msg});
+    if (singular(p.matrix)) return why.fail(.bad_request, "input.matrix must not be singular", .{});
     return p;
+}
+
+/// Whether an affine map (a, b, c, d, tx, ty) has no inverse to read the
+/// picture through.
+fn singular(m: prep.Matrix) bool {
+    return !(@abs(m[0] * m[3] - m[1] * m[2]) > 1e-9);
 }
 
 /// The input's kind and that kind's fields. A kind the worker does not know
@@ -85,6 +105,9 @@ fn readInput(in: *protocol.Fields, p: *Params, alloc: std.mem.Allocator) error{O
     p.kind = in.str("kind");
     if (std.mem.eql(u8, p.kind, "image")) {
         p.path = in.str("path");
+    } else if (std.mem.eql(u8, p.kind, "warp")) {
+        p.path = in.str("path");
+        in.numbers("matrix", &p.matrix);
     } else if (std.mem.eql(u8, p.kind, "tokens")) {
         in.intList("ids", 1, 4096);
         if (in.problem != null) return;
@@ -107,7 +130,7 @@ fn readFloors(f: *protocol.Fields, alloc: std.mem.Allocator) error{OutOfMemory}!
     return out.items;
 }
 
-/// `embed` and `tag` on a decode thread. True when the request went to a
+/// `embed`, `tag` and `detect` on a decode thread. True when the request went to a
 /// model's queue, which then answers and frees it.
 pub fn submit(reply: *protocol.ReplyWriter, req: *protocol.Request, max_mb: u32, images: bool) error{OutOfMemory}!bool {
     var why: protocol.Failure = .{};
@@ -117,39 +140,44 @@ pub fn submit(reply: *protocol.ReplyWriter, req: *protocol.Request, max_mb: u32,
 fn queue(req: *protocol.Request, max_mb: u32, images: bool, why: *protocol.Failure) error{ Failed, OutOfMemory }!void {
     const p = try readParams(req, why);
     try ort.needLoaded(why);
-    const kind = std.meta.stringToEnum(Kind, p.kind) orelse return why.fail(.unsupported, "input kind \"{s}\" is not supported", .{p.kind});
+    const kind = std.meta.stringToEnum(InputKind, p.kind) orelse return why.fail(.unsupported, "input kind \"{s}\" is not supported", .{p.kind});
     const m = models.acquire(p.model) orelse return why.fail(.model_not_ready, "model \"{s}\" is not loaded", .{p.model});
     defer models.release(m);
     try checkFits(m, req.method, kind, why);
     const item = try req.allocator().create(Item);
-    item.* = .{ .req = req, .kind = kind, .ids = p.ids, .f16 = p.f16, .threshold = p.threshold, .floors = p.floors };
-    if (kind == .image) {
+    item.* = .{ .req = req, .kind = if (kind == .tokens) .tokens else .image, .ids = p.ids, .f16 = p.f16, .threshold = p.threshold, .floors = p.floors };
+    if (kind != .tokens) {
         try image.needStarted(images, why);
-        item.data = try imageTensor(m, req.allocator(), p.path, @as(u64, max_mb) * 1024 * 1024, why);
+        try imageTensor(m, item, p, kind == .warp, @as(u64, max_mb) * 1024 * 1024, why);
     }
     item.at = os.nowMs();
     if (!try m.push(item)) return why.fail(.model_not_ready, "model \"{s}\" is being unloaded", .{p.model});
 }
 
 /// Whether the model answers this method for this kind of input.
-fn checkFits(m: *Model, method: protocol.Method, kind: Kind, why: *protocol.Failure) error{Failed}!void {
+fn checkFits(m: *Model, method: protocol.Method, kind: InputKind, why: *protocol.Failure) error{Failed}!void {
     const id = m.spec.id;
-    if (method == .embed and m.spec.role == .tagger) return why.fail(.unsupported, "model \"{s}\" is a tagger; use tag", .{id});
-    if (method == .tag and m.spec.role == .embedder) return why.fail(.unsupported, "model \"{s}\" is an embedder; use embed", .{id});
-    if (kind == .image and !m.spec.image) return why.fail(.unsupported, "model \"{s}\" does not read images", .{id});
+    const role = m.spec.role;
+    if (role.method() != method) return why.fail(.unsupported, "model \"{s}\" is {s}; use {s}", .{ id, role.said(), @tagName(role.method()) });
+    if (method == .detect and kind != .image) return why.fail(.unsupported, "detect reads an image input, not {s}", .{@tagName(kind)});
+    if (kind != .tokens and !m.spec.image) return why.fail(.unsupported, "model \"{s}\" does not read images", .{id});
     if (kind == .tokens and !m.spec.tokens) return why.fail(.unsupported, "model \"{s}\" does not read tokens", .{id});
 }
 
-/// The image's pixels for this model (decoded with those of the other
-/// loaded image models, or from the cache), as its input tensor.
-fn imageTensor(m: *Model, alloc: std.mem.Allocator, path: []const u8, max_bytes: u64, why: *protocol.Failure) error{ Failed, OutOfMemory }![]u8 {
-    const p = m.spec.prep.?;
-    const others = try models.imagePreps(alloc);
-    const px = try prep.pixels(alloc, path, p.pixels, others, max_bytes, why);
+/// The item's input tensor from the picture's pixels for this model: fitted
+/// as its pre-processing says (decoded with those of the other loaded image
+/// models, or from the cache), or moved by the input's matrix.
+fn imageTensor(m: *Model, item: *Item, p: Params, warp: bool, max_bytes: u64, why: *protocol.Failure) error{ Failed, OutOfMemory }!void {
+    const alloc = item.req.allocator();
+    const spec = m.spec.prep.?;
+    const px: prep.Pixels = if (warp)
+        .{ .px = try prep.warped(alloc, p.path, spec.pixels, p.matrix, max_bytes, why) }
+    else
+        try prep.pixels(alloc, p.path, spec.pixels, try models.imagePreps(alloc), max_bytes, why);
     const elem = imageElem(&m.image.?);
-    const data = try alloc.alloc(u8, p.tensorBytes(elem));
-    p.write(px, elem, data);
-    return data;
+    item.data = try alloc.alloc(u8, spec.tensorBytes(elem));
+    item.of = px.of;
+    spec.write(px.px, elem, item.data);
 }
 
 fn imageElem(head: *const ort.Head) prep.Elem {
@@ -196,13 +224,21 @@ pub fn warmUp(m: *Model, why: *protocol.Failure) error{ Failed, OutOfMemory }!vo
     defer alloc_c.free(data);
     @memset(data, 0);
     const dims = imageDims(p, 1);
-    const out = head.run(data, &dims, why) catch |err| switch (err) {
-        error.Sticky => stickyExit(why),
-        error.Failed => return error.Failed,
-        error.OutOfMemory => return error.OutOfMemory,
-    };
+    if (m.spec.role == .detector) {
+        const outs = head.runAll(data, &dims, why) catch |err| return warmFailed(err, why);
+        return outs.free();
+    }
+    const out = head.run(data, &dims, why) catch |err| return warmFailed(err, why);
     defer out.free();
     try checkWidth(m, head, out.width, why);
+}
+
+fn warmFailed(err: ort.RunError, why: *const protocol.Failure) error{ Failed, OutOfMemory } {
+    return switch (err) {
+        error.Sticky => stickyExit(why),
+        error.Failed => error.Failed,
+        error.OutOfMemory => error.OutOfMemory,
+    };
 }
 
 /// Whether a run's rows are as long as the model's role needs.
@@ -213,6 +249,7 @@ fn checkWidth(m: *Model, head: *const ort.Head, width: usize, why: *protocol.Fai
             return why.fail(.unsupported, "{s}: output {s} gives {d} numbers; dim is {d}", .{ head.file, out, width, m.spec.dim }),
         .tagger => if (width != m.labels.len)
             return why.fail(.unsupported, "{s}: output {s} gives {d} scores; {s} has {d} names", .{ head.file, out, width, m.spec.labels_file, m.labels.len }),
+        .detector => {},
     }
 }
 
@@ -314,14 +351,15 @@ fn headFor(m: *Model, kind: Kind, why: *protocol.Failure) error{ Failed, OutOfMe
     return &m.text.?;
 }
 
-/// Runs one batch, in pieces of one for a model whose batch is fixed at 1.
+/// Runs one batch, in pieces of one for a model whose batch is fixed at 1
+/// and for a detector.
 fn run(m: *Model, items: []*Item) void {
     var why: protocol.Failure = .{};
     const head = headFor(m, items[0].kind, &why) catch |err| return switch (err) {
         error.Failed => failAll(m, items, why.code, why.message()),
         error.OutOfMemory => failAll(m, items, .out_of_memory, "out of memory"),
     };
-    const step: usize = if (head.one()) 1 else items.len;
+    const step: usize = if (head.one() or m.spec.role == .detector) 1 else items.len;
     var at: usize = 0;
     while (at < items.len) : (at += step) runPiece(m, head, items[at..@min(at + step, items.len)]);
 }
@@ -331,17 +369,69 @@ fn runPiece(m: *Model, head: *ort.Head, items: []*Item) void {
     _ = m.batches.fetchAdd(1, .monotonic);
     const input = buildInput(m, head, items) catch return failAll(m, items, .out_of_memory, "out of memory");
     defer alloc_c.free(input.data);
-    const out = head.run(input.data, input.dims[0..input.rank], &why) catch |err| switch (err) {
-        error.Sticky => {
-            failAll(m, items, .internal, why.message());
-            stickyExit(&why);
-        },
-        error.Failed => return failAll(m, items, why.code, why.message()),
-        error.OutOfMemory => return failAll(m, items, .out_of_memory, "out of memory"),
-    };
+    const dims = input.dims[0..input.rank];
+    if (m.spec.role == .detector) return detectPiece(m, head, items[0], input.data, dims);
+    const out = head.run(input.data, dims, &why) catch |err| return runFailed(m, items, err, &why);
     defer out.free();
     if (out.n != items.len) return failAll(m, items, .internal, "onnxruntime: unexpected output shape");
     for (items, 0..) |it, i| answer(m, head, it, out.row(i));
+}
+
+/// Fails every request of a piece whose run failed; a sticky error then
+/// ends the worker.
+fn runFailed(m: *Model, items: []*Item, err: ort.RunError, why: *const protocol.Failure) void {
+    switch (err) {
+        error.Sticky => {
+            failAll(m, items, .internal, why.message());
+            stickyExit(why);
+        },
+        error.Failed => failAll(m, items, why.code, why.message()),
+        error.OutOfMemory => failAll(m, items, .out_of_memory, "out of memory"),
+    }
+}
+
+/// Runs one picture through a detector and answers with every output.
+fn detectPiece(m: *Model, head: *ort.Head, it: *Item, data: []const u8, dims: []const i64) void {
+    var why: protocol.Failure = .{};
+    var one = [1]*Item{it};
+    const outs = head.runAll(data, dims, &why) catch |err| return runFailed(m, &one, err, &why);
+    defer outs.free();
+    defer it.req.destroy();
+    var b = protocol.Buf.init(it.req.allocator());
+    writeOutputs(m, it, &outs, &b) catch return m.reply.fail(it.req.id, .out_of_memory, "out of memory");
+    m.reply.ok(it.req.id, b.slice());
+}
+
+/// `{"model":...,"width":...,"height":...,"outputs":[{"name","shape","data"}]}`:
+/// each output's numbers in base64, float32 or float16, little endian.
+fn writeOutputs(m: *Model, it: *Item, outs: *const ort.Outputs, b: *protocol.Buf) error{OutOfMemory}!void {
+    const elem: prep.Elem = if (it.f16) .float16 else .float;
+    try b.byte('{');
+    try b.fields(.{ .model = m.spec.id, .width = it.of.width, .height = it.of.height });
+    try b.key("outputs");
+    try b.byte('[');
+    for (0..outs.count()) |i| {
+        if (i > 0) try b.byte(',');
+        const values = outs.values(i);
+        const bytes = try it.req.allocator().alloc(u8, values.len * elem.bytes());
+        for (values, 0..) |v, at| prep.store(bytes, at, elem, v);
+        try b.byte('{');
+        try b.fields(.{ .name = outs.name(i) });
+        try b.key("shape");
+        try writeShape(b, outs.dims(i));
+        try b.fields(.{ .data = protocol.Base64{ .bytes = bytes } });
+        try b.byte('}');
+    }
+    try b.raw("]}");
+}
+
+fn writeShape(b: *protocol.Buf, dims: []const i64) error{OutOfMemory}!void {
+    try b.byte('[');
+    for (dims, 0..) |d, i| {
+        if (i > 0) try b.byte(',');
+        try b.int(d);
+    }
+    try b.byte(']');
 }
 
 const Input = struct { data: []u8, dims: [4]i64, rank: usize };
@@ -383,6 +473,7 @@ fn answer(m: *Model, head: *const ort.Head, it: *Item, row: []const f32) void {
     const written = switch (m.spec.role) {
         .embedder => writeVector(m, head, it, row, &b, &why),
         .tagger => writeTags(m, it, row, &b, &why),
+        .detector => unreachable, // answered by detectPiece
     };
     written catch |err| return switch (err) {
         error.Failed => m.reply.fail(it.req.id, why.code, why.message()),
@@ -464,7 +555,7 @@ fn writeScore(b: *protocol.Buf, score: f32) error{OutOfMemory}!void {
 
 const t = std.testing;
 
-test "embed and tag params" {
+test "embed, tag and detect params" {
     const cases = [_]struct { []const u8, ?[]const u8 }{
         .{ "{\"id\":1,\"method\":\"tag\",\"params\":{\"input\":{\"kind\":\"image\",\"path\":\"a\"},\"model\":\"m\",\"threshold\":1.5}}", "threshold is out of range" },
         .{ "{\"id\":2,\"method\":\"tag\",\"params\":{\"input\":{\"kind\":\"image\",\"path\":\"a\"},\"model\":\"m\",\"threshold\":0.35}}", null },
@@ -475,6 +566,13 @@ test "embed and tag params" {
         .{ "{\"id\":9,\"method\":\"embed\",\"params\":{\"model\":\"m\"}}", "input is required" },
         .{ "{\"id\":10,\"method\":\"embed\",\"params\":{\"input\":{\"kind\":\"audio\"},\"model\":\"m\"}}", null },
         .{ "{\"id\":11,\"method\":\"embed\",\"params\":{\"input\":{\"kind\":\"tokens\",\"ids\":[1]},\"model\":\"m\",\"encoding\":\"f8\"}}", "encoding has an unknown value" },
+        .{ "{\"id\":13,\"method\":\"embed\",\"params\":{\"model\":\"m\",\"input\":{\"kind\":\"warp\",\"path\":\"a\",\"matrix\":[0.5,0,0,0.5,-3,4.25]}}}", null },
+        .{ "{\"id\":14,\"method\":\"embed\",\"params\":{\"model\":\"m\",\"input\":{\"kind\":\"warp\",\"path\":\"a\"}}}", "input.matrix is required" },
+        .{ "{\"id\":15,\"method\":\"embed\",\"params\":{\"model\":\"m\",\"input\":{\"kind\":\"warp\",\"path\":\"a\",\"matrix\":[1,0,0,1,0]}}}", "input.matrix has the wrong number of numbers" },
+        .{ "{\"id\":16,\"method\":\"embed\",\"params\":{\"model\":\"m\",\"input\":{\"kind\":\"warp\",\"path\":\"a\",\"matrix\":[1,0,0,\"1\",0,0]}}}", "input.matrix must be a list of numbers" },
+        .{ "{\"id\":17,\"method\":\"embed\",\"params\":{\"model\":\"m\",\"input\":{\"kind\":\"warp\",\"path\":\"a\",\"matrix\":[1,2,2,4,0,0]}}}", "input.matrix must not be singular" },
+        .{ "{\"id\":18,\"method\":\"detect\",\"params\":{\"model\":\"m\",\"input\":{\"kind\":\"image\",\"path\":\"a\"},\"encoding\":\"f16\"}}", null },
+        .{ "{\"id\":19,\"method\":\"detect\",\"params\":{\"model\":\"m\",\"input\":{\"kind\":\"image\",\"path\":\"a\"},\"encoding\":\"f8\"}}", "encoding has an unknown value" },
         .{ "{\"id\":12,\"method\":\"tag\",\"params\":{\"input\":{\"kind\":\"image\",\"path\":\"a\"},\"model\":\"m\",\"threshold\":0.3,\"thresholds\":{\"character\":2}}}", "thresholds.character is out of range" },
     };
     for (cases) |c| {
