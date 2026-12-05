@@ -27,6 +27,7 @@ describe("Settings, file log", () => {
   it("opens the file log in its own tab (board 62)", async () => {
     const { api } = await opened();
     const tabs = await import("../tabs");
+    await import("../tabscreens"); // the file log's screen, which the settings alone do not load
     fireEvent.click(screen.getByRole("button", { name: "Open the file log" }));
     expect(tabs.fileLogShown()).toBe(true);
     await vi.waitFor(() => expect(api.fileLogEntries).toHaveBeenCalled());

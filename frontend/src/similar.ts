@@ -16,6 +16,7 @@ import * as api from "./api";
 import { formatPercent } from "./i18n";
 import { latest, type Latest } from "./latest";
 import * as sel from "./selection";
+import { screen, type SimilarOn } from "./tabs";
 
 /** Why an outside image could not be searched with (board 72): it could not be read, or its tab outlived it. */
 export const REASON_CANNOT_READ = "cannot_read";
@@ -417,3 +418,14 @@ export function reset(): void {
     searches.value = new Map();
   });
 }
+
+/** Starts what a find similar tab is opened on: a search, a palette's like, an image from outside, or files as they are. */
+function aim(on: SimilarOn, tab: number): void {
+  if (on.how === "similar") void begin(tab, on.asked);
+  else if (on.how === "palette") void beginPalette(tab, on.asked);
+  else if (on.how === "outside") void beginOutside(tab, on.img, on.from);
+  else showGroup(tab, on.rows, on.view);
+}
+
+// Find similar's tabs (board 25): each starts what it is opened on, and its search goes with it when it closes.
+screen("similar", { aim, closed: forget });

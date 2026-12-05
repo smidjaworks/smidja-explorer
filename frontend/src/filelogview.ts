@@ -12,6 +12,7 @@ import { addDays, midnight } from "./days";
 import { latest } from "./latest";
 import * as problem from "./problem";
 import { WAIT_SLOW_MS } from "./ui/wait";
+import { screen } from "./tabs";
 
 /** What was done: every change, one kind of change, the reads, or everything. */
 export type What =
@@ -344,3 +345,6 @@ export function openOn(stepId = 0): void {
   days.value = stepId === 0 ? dayOf(Date.now()) : presetDays("all", Date.now());
   chosen.value = 0;
 }
+
+// The file log's tab (board 62): it reads when it comes on screen, and again when it is opened on another step.
+screen("filelog", { shown: () => void load(), again: () => void load(), aim: (step) => openOn(step) });

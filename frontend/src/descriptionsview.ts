@@ -16,6 +16,7 @@ import * as dt from "./descriptiontags";
 import { latest } from "./latest";
 import { say } from "./notice";
 import * as problem from "./problem";
+import { screen } from "./tabs";
 
 /** How many rows one read asks for. */
 export const PAGE = 200;
@@ -463,3 +464,7 @@ export function listen(isOpen: () => boolean): void {
   void recount();
   stops = [api.onDescriptionsChanged(() => changed(isOpen))];
 }
+
+// The Descriptions tab (board 96): it opens on a text to search for, reads when it comes on screen and again when
+// it is opened on another text, and keeps its choices between runs.
+screen("descriptions", { shown: () => void open(), again: () => void load(), aim: begin, kept, restore });

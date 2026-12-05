@@ -10,6 +10,7 @@ import * as api from "./api";
 import { failure } from "./apiError";
 import { menuState } from "./menus";
 import * as problem from "./problem";
+import { screen } from "./tabs";
 
 /** How many batches one read asks for. */
 export const PAGE = 200;
@@ -207,3 +208,6 @@ export function restore(text: string): void {
     ascending: typeof ascending === "boolean" ? ascending : DEFAULT.ascending,
   };
 }
+
+// The Batches tab (board 52): it reads when it comes on screen, and keeps its sort and filters between runs.
+screen("batches", { shown: () => void load(), kept, restore });

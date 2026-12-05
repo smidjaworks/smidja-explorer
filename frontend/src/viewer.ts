@@ -28,7 +28,7 @@ import * as filtering from "./filtering";
 import * as sugg from "./suggestions";
 import { findSimilarOf } from "./findsimilar";
 import { likePaletteOf } from "./palettelike";
-import { showFile } from "./tabs";
+import * as tabs from "./tabs";
 import * as tagging from "./tagging";
 import * as tf from "./transform";
 import * as vz from "./viewzoom";
@@ -610,3 +610,19 @@ export function untagLast(): void {
   const last = fileTags.value?.tags.at(-1);
   if (last) void untag(last.tag);
 }
+
+/** Opens a file in the viewer from a tool: a new tab on its folder, then the viewer on it; look only when the folder does not show it. */
+export async function showFile(id: number): Promise<void> {
+  let path = "";
+  if (!(await problem.attempt(async () => (path = (await api.detail(id)).path)))) return;
+  const cut = path.lastIndexOf("\\");
+  if (cut < 0) return;
+  const dir = cut === 2 ? path.slice(0, 3) : path.slice(0, cut); // a file at the top of a drive: "D:\"
+  await tabs.openFolder(dir, dir.slice(dir.lastIndexOf("\\") + 1));
+  openInItsFolder(id);
+}
+
+// The viewer belongs to the tab it was opened in: it closes before another tab is shown.
+tabs.over(() => {
+  if (isOpen()) close();
+});

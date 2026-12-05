@@ -16,6 +16,7 @@ import { say } from "./notice";
 import { given, run } from "./reviewTicks";
 import { toggled } from "./sets";
 import { attempt } from "./problem";
+import { screen } from "./tabs";
 
 /** How many images are found at most. */
 export const LIMIT = 200;
@@ -194,3 +195,6 @@ export function withoutFiles(m: api.TagMatches, gone: ReadonlySet<number>): api.
   const keep = m.files.map((f, i) => ({ f, sim: m.similarity[i] ?? 0 })).filter(({ f }) => !gone.has(f.id));
   return { ...m, files: keep.map((k) => k.f), similarity: keep.map((k) => k.sim) };
 }
+
+// The tab of the images for a tag (board 27): it looks afresh for the tag it is opened on.
+screen("tagmatch", { aim: (id) => void find(id) });

@@ -43,6 +43,7 @@ import * as state from "./state";
 import * as rows from "./rows";
 import * as suggestions from "./suggestions";
 import * as tabs from "./tabs";
+import "./tabscreens";
 import * as tagging from "./tagging";
 import * as tagman from "./tagmanager";
 import * as tiles from "./tilesize";

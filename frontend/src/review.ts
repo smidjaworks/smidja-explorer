@@ -33,6 +33,7 @@ import { isKind, kindRank } from "./kinds";
 import { listState, type ListState } from "./listview";
 import { pagedGroups } from "./pagedgroups";
 import * as own from "./reviewcounts";
+import { screen, type ReviewOn } from "./tabs";
 
 /** How many groups are read first, and how many "Show more" adds. */
 export const PAGE = 100;
@@ -704,3 +705,13 @@ async function readSites(): Promise<void> {
     // the filter keeps what it had
   }
 }
+
+/** Points the review at what its tab is opened on: a tag's suggestions, one group, or the new names that came with a site. */
+function pointAt(on: ReviewOn): void {
+  if ("tag" in on) openOn("suggested", tagKey(on.tag));
+  else if ("siteNames" in on) openOn("unresolved", "", true);
+  else openOn(on.kind, on.key, false, on.file);
+}
+
+// The review's tab (board 4): it reads when it comes on screen and lets go when another does.
+screen("review", { shown: () => void open(), hidden: hide, aim: pointAt });
