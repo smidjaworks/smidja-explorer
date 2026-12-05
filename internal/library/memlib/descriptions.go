@@ -121,7 +121,7 @@ func (l *Library) scanKeeps(f *c.File, d *described, s c.DescriptionScan, dirs m
 func (l *Library) captionHas(file c.FileID, words []c.SearchWord) bool {
 	searched := false
 	for _, w := range words {
-		if w.Match() == "" {
+		if search.Match(w) == "" {
 			continue
 		}
 		searched = true
@@ -188,7 +188,7 @@ func (l *Library) describedScan(s c.DescriptionScan) []keptFile {
 
 // orderDescribed orders as sqlitelib's describedOrder. The lock is held.
 func (l *Library) orderDescribed(kept []keptFile, s c.DescriptionScan) {
-	best := s.Order == c.OrderBest && slices.ContainsFunc(s.Words, func(w c.SearchWord) bool { return !w.Negated && w.Match() != "" })
+	best := s.Order == c.OrderBest && slices.ContainsFunc(s.Words, func(w c.SearchWord) bool { return !w.Negated && search.Match(w) != "" })
 	byName := s.Order == c.OrderName
 	if best {
 		scores := l.rankScores(s.Words)

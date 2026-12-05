@@ -40,10 +40,21 @@ type FaceModels struct {
 	Recogniser string
 }
 
+// faceMatchStores are the stores the match by face reads and writes: the
+// tags matched by face and their faces, the files, the rules and the
+// evidence.
+type faceMatchStores interface {
+	c.ClassifierStore
+	c.EvidenceStore
+	c.FileStore
+	c.SettingsStore
+	c.TagStore
+}
+
 // FaceMatch fits and scores the tags recognised by face. The zero value
 // is not usable; call NewFaceMatch.
 type FaceMatch struct {
-	lib  c.Library
+	lib  faceMatchStores
 	vecs c.VectorStore
 	// Models are the face models in their roles now; false while either
 	// is missing, and nothing runs. Set it before the classifier starts.
@@ -55,7 +66,7 @@ type FaceMatch struct {
 }
 
 // NewFaceMatch is the match over the library and the vectors.
-func NewFaceMatch(lib c.Library, vecs c.VectorStore) *FaceMatch {
+func NewFaceMatch(lib faceMatchStores, vecs c.VectorStore) *FaceMatch {
 	return &FaceMatch{
 		lib: lib, vecs: vecs, clock: time.Now,
 		Models: func() (FaceModels, bool) { return FaceModels{}, false },

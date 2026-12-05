@@ -35,10 +35,20 @@ var sourceKinds = []c.MediaKind{c.KindImage, c.KindVideo}
 // settingGrouped holds the version the whole library was last grouped with.
 const settingGrouped = "sources.grouped"
 
+// sourceStores are the stores the reader of sources reads and writes:
+// the files not read yet, what is read from them, and their batches.
+type sourceStores interface {
+	c.FileStore
+	c.SettingsStore
+	c.SourceReadStore
+	c.SourceStore
+	c.TagStore
+}
+
 // Sources runs the reading of sources. The zero value is not usable; call
 // NewSources.
 type Sources struct {
-	lib    c.Library
+	lib    sourceStores
 	reader sources.Reader
 	// Files lists the library's files to read: those directly in dirs, or
 	// every one when dirs is nil. Set it before Start.
@@ -126,7 +136,7 @@ func (s *Sources) labelBatches(ctx context.Context, l laterLabel) (laterLabel, e
 	return rest, nil
 }
 
-func NewSources(lib c.Library, files c.Files) *Sources {
+func NewSources(lib sourceStores, files c.Files) *Sources {
 	s := &Sources{
 		lib: lib, Fault: WriteFault,
 		dirs: map[c.DirID]bool{}, files: map[c.FileID]bool{},

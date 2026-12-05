@@ -209,7 +209,7 @@ func (l *Library) hasWord(f *c.File, w c.SearchWord) bool {
 		return true
 	}
 	doc, ok := l.search.docs[f.ID]
-	return ok && w.Match() != "" && wordCount(doc, w) > 0
+	return ok && search.Match(w) != "" && wordCount(doc, w) > 0
 }
 
 // columns is a row's text by column.
@@ -238,7 +238,7 @@ const (
 func (l *Library) rankScores(words []c.SearchWord) map[c.FileID]float64 {
 	var terms []c.SearchWord
 	for _, w := range words {
-		if !w.Negated && w.Match() != "" {
+		if !w.Negated && search.Match(w) != "" {
 			terms = append(terms, w)
 		}
 	}

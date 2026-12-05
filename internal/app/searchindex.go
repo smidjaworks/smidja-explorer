@@ -30,10 +30,18 @@ const indexReport = time.Second
 // settingIndexed holds the search.Version the index was made with.
 const settingIndexed = "search.version"
 
+// searchIndexStores are the stores the indexer reads and writes: what the
+// documents are made from, the index, and the version it was made with.
+type searchIndexStores interface {
+	search.Index
+	c.SearchStore
+	c.SettingsStore
+}
+
 // SearchIndexer keeps the search index in step. The zero value is not
 // usable; call NewSearchIndexer.
 type SearchIndexer struct {
-	lib c.Library
+	lib searchIndexStores
 	// Emit sends search.index; nil sends nothing. Set it before Start.
 	Emit Emit
 
@@ -45,7 +53,7 @@ type SearchIndexer struct {
 	remade   bool // the index is made again for a new search.Version; only the loop reads it
 }
 
-func NewSearchIndexer(lib c.Library) *SearchIndexer {
+func NewSearchIndexer(lib searchIndexStores) *SearchIndexer {
 	x := &SearchIndexer{lib: lib, reported: throttle{every: indexReport}}
 	x.jobLoop = newLoop(api.JobSearch, x.loop)
 	return x
