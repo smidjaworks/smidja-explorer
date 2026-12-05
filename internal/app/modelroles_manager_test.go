@@ -75,7 +75,9 @@ func TestOnlyAReadyModelIsPromoted(t *testing.T) {
 // The clean-up keeps what the face models made, as it keeps an embedder's
 // vectors (ADR 0065 §5): the recogniser's, active and pending, and the
 // detector's; a tagger's model has nothing in vectors.db. And the merge
-// puts no classifier rules on a recogniser: it is not the image model.
+// puts no classifier rules on a recogniser: it is not the image model. The
+// recogniser in its role has the match by face's two rule kinds, at its
+// trust (ADR 0065 §7); one pending has none.
 func TestTheFaceModelsDataIsKeptAndTheyGetNoRules(t *testing.T) {
 	ctx := tctx
 	lib := memlib.New()
@@ -118,8 +120,14 @@ func TestTheFaceModelsDataIsKeptAndTheyGetNoRules(t *testing.T) {
 			id = m.Model
 		}
 		lines[id]++
+		if id != "siglip" && m.Producer == c.ProducerClassifier {
+			t.Errorf("a classifier rule on the face model %s", id)
+		}
+		if m.Producer == c.ProducerFaceMatch && (id != "sface" || m.Trust != 0.85) {
+			t.Errorf("the match by face counted for %s at %v", id, m.Trust)
+		}
 	}
-	if lines["siglip"] < 2 || lines["sface"] != 1 || lines["aura"] != 1 || lines["yunet"] != 1 {
-		t.Errorf("the merge's models: %v; a face model has its own line and no rules", lines)
+	if lines["siglip"] < 2 || lines["sface"] != 3 || lines["aura"] != 1 || lines["yunet"] != 1 {
+		t.Errorf("the merge's models: %v; the recogniser in its role has its line and the match's two", lines)
 	}
 }

@@ -204,11 +204,78 @@ type TagScoring struct {
 // model in use, by ID, empty when there is none: then the tag manager
 // shows neither the column nor "Find images for this tag". MinExamples is
 // how many confirmed files make a rule (5). A tag not listed is not
-// scored.
+// scored. Faces is how the tags with Recognise by face on stand (board
+// 146), with or without an embedding model.
 type TagScoringState struct {
 	Embedder    string       `json:"embedder"`
 	MinExamples int          `json:"minExamples"`
 	Tags        []TagScoring `json:"tags"`
+	Faces       FaceScoring  `json:"faces"`
+}
+
+// How a tag recognised by face stands (TagFaceScoring.State).
+const (
+	// FaceStateModels: a face model is missing from its role, or the image
+	// model the match runs beside; nothing is found or matched.
+	FaceStateModels = "models"
+	// FaceStateFinding: fewer than MinFaces example faces, and some of
+	// the tag's pictures are still to be looked at or read.
+	FaceStateFinding = "finding"
+	// FaceStateFew: every picture of the tag is looked at, and they gave
+	// fewer than MinFaces example faces.
+	FaceStateFew = "few"
+	// FaceStateMatching: the tag has its rule; Rule says which.
+	FaceStateMatching = "matching"
+)
+
+// FaceScoring is how recognising by face stands (board 146). Detector and
+// Recogniser are the face models in their roles, by ID, "" when missing.
+// MinFaces is how many example faces make a rule (5). Looked is how many
+// pictures the detector has looked at, WithFaces how many of them have a
+// face, Faces how many faces they have; Waiting is how many pictures wait
+// to be looked at or read now, at least: the photos not yet reached are
+// not counted before their turn. SuggestsAt is the score from which a face
+// alone suggests its tag, 0 to 1: the merge's suggestion floor over the
+// recogniser's trust. Tags has an entry for each tag with the switch on.
+type FaceScoring struct {
+	Detector   string           `json:"detector"`
+	Recogniser string           `json:"recogniser"`
+	MinFaces   int              `json:"minFaces"`
+	Looked     int              `json:"looked"`
+	WithFaces  int              `json:"withFaces"`
+	Faces      int              `json:"faces"`
+	Waiting    int              `json:"waiting"`
+	SuggestsAt float64          `json:"suggestsAt"`
+	Tags       []TagFaceScoring `json:"tags"`
+}
+
+// TagFaceScoring is how one tag is recognised by face. State is one of
+// the FaceState values. Pictures is how many files the tag is confirmed
+// on; Gave how many of them gave an example face and Examples how many
+// faces they gave; the others gave none: NoFace have no face that counts,
+// Several have several faces while the tag has too few examples to tell
+// which is the person, Unclear have several with none clearly the person,
+// Pending are still to be looked at or read. Negatives is how many faces
+// are known not to be the person. Rule is the fitted rule's kind,
+// "centroid" or "linear", "" before one; Positives and Negatives of the
+// rule in use are RulePositives and RuleNegatives, and FittedMs when it
+// was fitted. Due says the rule is being fitted again.
+type TagFaceScoring struct {
+	Tag           int64  `json:"tag"`
+	State         string `json:"state"`
+	Pictures      int    `json:"pictures"`
+	Gave          int    `json:"gave"`
+	Examples      int    `json:"examples"`
+	NoFace        int    `json:"noFace"`
+	Several       int    `json:"several"`
+	Unclear       int    `json:"unclear"`
+	Pending       int    `json:"pending"`
+	Negatives     int    `json:"negatives"`
+	Rule          string `json:"rule"`
+	RulePositives int    `json:"rulePositives"`
+	RuleNegatives int    `json:"ruleNegatives"`
+	FittedMs      int64  `json:"fittedMs"`
+	Due           bool   `json:"due"`
 }
 
 // TagMatches are the images "Find images for this tag" found (board 27):
@@ -299,6 +366,14 @@ type TagAPI interface {
 	// FacesOf lists the owner's answers for the faces of a file, by tag
 	// and then by box, the top one first.
 	FacesOf(file int64) ([]TagFace, error)
+	// FileFaces is what the detector found in a file, each face with the
+	// owner's answers and what the match by face suggests for it, or why
+	// there is nothing to show (board 147).
+	FileFaces(file int64) (FileFaces, error)
+	// FacesUsed are the faces a tag is recognised by, a page of them (0 is
+	// 60, 500 at most), and the confirmed files that gave none, by why
+	// (board 146).
+	FacesUsed(tag int64, offset, limit int) (FacesUsed, error)
 	// SetLinks replaces the tag's links, in the order given (board 111):
 	// each address trimmed, http or https, at most ten, one given twice
 	// kept once. Another address is refused with tag_link_refused. One

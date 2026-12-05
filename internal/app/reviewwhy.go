@@ -22,7 +22,8 @@ type explained struct {
 	ignored []merge.Candidate // the names the merge drops as ignored
 	byTag   map[c.TagID]merge.Candidate
 	byKey   map[string]merge.Candidate
-	rules   map[ruleRef]c.ClassifierRule // the classifier's rules behind its pieces
+	rules   map[ruleRef]c.ClassifierRule // the classifier's rules behind its pieces, and the match by face's
+	rows    []c.Evidence                 // the file's evidence, for the face behind a match by face
 	series  func(key string) []string    // the series a tagger proposes for a new character
 }
 
@@ -47,6 +48,7 @@ func (s *ReviewService) explain(ctx context.Context, file c.FileID) (explained, 
 		series: s.core.seriesProposer(),
 	}
 	if len(inputs) == 1 {
+		e.rows = inputs[0].Evidence
 		e.all = merge.Candidates(inputs[0].Evidence, v, s.core.mergeRules())
 		e.ignored = merge.Ignored(inputs[0].Evidence, v, s.core.mergeRules())
 	}
@@ -61,15 +63,22 @@ func (s *ReviewService) explain(ctx context.Context, file c.FileID) (explained, 
 	return e, storeError(err, errFileUnknown())
 }
 
-// classifierRulesOf are the rules of the embedding models the candidates'
-// classifier pieces name, by tag and model.
+// ruled says whether a producer's evidence is a fitted rule's: the
+// classifier's, or the match by face's.
+func ruled(producer string) bool {
+	return producer == c.ProducerClassifier || producer == c.ProducerFaceMatch
+}
+
+// classifierRulesOf are the rules of the models the candidates' pieces
+// of a rule name (an embedding model, a face recogniser), by tag and
+// model.
 func classifierRulesOf(ctx context.Context, lib c.Library, cands []merge.Candidate) (map[ruleRef]c.ClassifierRule, error) {
 	out := map[ruleRef]c.ClassifierRule{}
 	read := map[string]bool{}
 	for _, cand := range cands {
 		for _, p := range cand.Pieces {
 			_, model, ok := classify.ParseEvidenceModel(p.Model)
-			if p.Producer != c.ProducerClassifier || !ok || read[model] {
+			if !ruled(p.Producer) || !ok || read[model] {
 				continue
 			}
 			read[model] = true
@@ -156,16 +165,20 @@ func (e explained) disagreed(tag c.TagID, kind c.TagType) []api.Candidate {
 }
 
 // evidence is the pieces behind a candidate of the tag (0 for a new name),
-// a model's with its ID and own score, the classifier's with its rule.
+// a model's with its ID and own score, the classifier's with its rule,
+// the match by face's with its rule and the box of the face.
 func (e explained) evidence(tag c.TagID, pieces []merge.Piece) []api.Evidence {
 	return conv.Map(pieces, func(p merge.Piece) api.Evidence {
 		out := api.Evidence{
 			Producer: p.Producer, Format: p.Format, From: p.From, Text: p.Text, Score: share(p.P),
 			Model: p.Model, Raw: share(p.Raw), Source: p.Source,
 		}
-		if kind, model, ok := classify.ParseEvidenceModel(p.Model); ok && p.Producer == c.ProducerClassifier {
+		if kind, model, ok := classify.ParseEvidenceModel(p.Model); ok && ruled(p.Producer) {
 			r := e.rules[ruleRef{tag, model}]
 			out.Model, out.Rule, out.Positives, out.Negatives = model, string(kind), r.Positives, r.Negatives
+			if p.Producer == c.ProducerFaceMatch {
+				out.Face = api.FaceBox(classify.MatchedFaces(e.rows, model)[tag].Box)
+			}
 		}
 		if p.Producer == c.ProducerCaptionMatch {
 			out.Model = captionMatchModel(p.Model) // the text model's ID; "" for the words

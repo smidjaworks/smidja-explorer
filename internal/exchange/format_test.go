@@ -116,3 +116,29 @@ func TestSeriesAreAListAndTheOldSingleIsRead(t *testing.T) {
 		}
 	}
 }
+
+// TestNoFaceIsInTheExport holds the export to what ADR 0065 lets out: a
+// tag's switch, and no face's box, answer or vector.
+func TestNoFaceIsInTheExport(t *testing.T) {
+	seen := map[reflect.Type]bool{}
+	var walk func(typ reflect.Type, path string)
+	walk = func(typ reflect.Type, path string) {
+		for typ.Kind() == reflect.Pointer || typ.Kind() == reflect.Slice || typ.Kind() == reflect.Map {
+			typ = typ.Elem()
+		}
+		if typ.Kind() != reflect.Struct || seen[typ] {
+			return
+		}
+		seen[typ] = true
+		for i := range typ.NumField() {
+			f := typ.Field(i)
+			name := strings.ToLower(f.Name)
+			if name != "byface" && (strings.Contains(name, "face") || strings.Contains(name, "box") || strings.Contains(name, "vector")) {
+				t.Errorf("%s.%s would carry a face out", path, f.Name)
+			}
+			walk(f.Type, path+"."+f.Name)
+		}
+	}
+	walk(reflect.TypeFor[Line](), "Line")
+	walk(reflect.TypeFor[Header](), "Header")
+}

@@ -9,13 +9,12 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// The embeddings' markers, for the repair of vectors.db (ADR 0027, 0047
-// §17).
+// The markers of what vectors.db holds, for its repair (ADR 0027, 0047
+// §17): the embeddings', and the face models' (ADR 0065 §5).
 
-// isMarker says whether a row is an embedding's marker, of model when it
-// is not empty.
+// isMarker says whether a row is a marker, of model when it is not empty.
 func isMarker(e c.Evidence, model string) bool {
-	return e.Producer == c.ProducerEmbedder && e.Kind == c.EvidenceEmbedding && (model == "" || e.Model == model)
+	return slices.Contains(c.MarkerProducers, e.Producer) && e.Kind == c.EvidenceEmbedding && (model == "" || e.Model == model)
 }
 
 func (l *Library) MarkerModels(_ context.Context) ([]string, error) {

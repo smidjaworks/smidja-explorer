@@ -162,7 +162,7 @@ next:
 		l.evidence = append(l.evidence, e)
 	}
 	for _, e := range rows {
-		if e.Kind != c.EvidenceEmbedding { // a marker changes no tag (ADR 0047 §10)
+		if !e.Kind.Marker() { // a marker changes no tag (ADR 0047 §10)
 			l.markDue(false, e.File)
 		}
 	}

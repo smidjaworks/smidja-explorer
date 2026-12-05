@@ -70,16 +70,41 @@ type Limits struct {
 	Largest int     // of a picture, at most this many, the largest
 }
 
+// LeastSide and MostFaces are the limits of ADR 0065 §3 that Go keeps: the
+// least shorter side of a face's box, in pixels of the picture the worker
+// read, and the most faces of one picture that count. The least score is
+// the detector's own: it keeps no face under its entry's.
+const (
+	LeastSide = 40
+	MostFaces = 20
+)
+
+// Stored are the limits for faces a detector's runner kept: every one has
+// the detector's least score already.
+func Stored() Limits { return Limits{Side: LeastSide, Largest: MostFaces} }
+
 // Counting are the faces of a picture, width by height pixels, that
 // count: scoring enough and large enough, the largest first, at most
 // Largest. The order of equal areas is the order given.
 func Counting(faces []c.Face, width, height int, lim Limits) []c.Face {
-	var out []c.Face
-	for _, f := range faces {
+	at := CountingAt(faces, width, height, lim)
+	out := make([]c.Face, len(at))
+	for i, n := range at {
+		out[i] = faces[n]
+	}
+	return out
+}
+
+// CountingAt are the places in faces of those Counting gives, in its
+// order: a face's place plus one is its number in the store.
+func CountingAt(faces []c.Face, width, height int, lim Limits) []int {
+	var out []int
+	for i, f := range faces {
 		if f.Score >= lim.Score && min(f.W*float64(width), f.H*float64(height)) >= lim.Side {
-			out = append(out, f)
+			out = append(out, i)
 		}
 	}
-	slices.SortStableFunc(out, func(a, b c.Face) int { return cmp.Compare(b.W*b.H, a.W*a.H) })
+	area := func(i int) float64 { return faces[i].W * faces[i].H }
+	slices.SortStableFunc(out, func(a, b int) int { return cmp.Compare(area(b), area(a)) })
 	return out[:min(len(out), max(lim.Largest, 0))]
 }

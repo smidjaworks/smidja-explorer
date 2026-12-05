@@ -35,17 +35,29 @@ pub fn hasCuda() bool {
 
 /// The `load_runtime` method.
 pub fn handleLoad(reply: *protocol.ReplyWriter, req: *protocol.Request) error{OutOfMemory}!void {
-    var f = protocol.Fields.init(req);
-    const dir = f.str("dir");
-    if (f.problem) |msg| return reply.fail(req.id, .bad_request, msg);
     var why: protocol.Failure = .{};
+    const dir = readParams(req, &why) catch return reply.fail(req.id, why.code, why.message());
     if (!try reply.attempt(req.id, &why, load(dir, &why))) return;
     var b = protocol.Buf.init(req.allocator());
-    try b.object(.{
-        .ort_version = std.mem.sliceTo(&state.version, 0),
-        .providers = protocol.Raw{ .json = if (state.cuda) "[\"cuda\",\"cpu\"]" else "[\"cpu\"]" },
-    });
+    try writeResult(&b, std.mem.sliceTo(&state.version, 0), state.cuda);
     reply.ok(req.id, b.slice());
+}
+
+/// The params of `load_runtime`: the pack's folder.
+pub fn readParams(req: *protocol.Request, why: *protocol.Failure) error{Failed}![]const u8 {
+    var f = protocol.Fields.init(req);
+    const dir = f.str("dir");
+    if (f.problem) |msg| return why.fail(.bad_request, "{s}", .{msg});
+    return dir;
+}
+
+/// The result of `load_runtime`: the version of the DLL that was loaded
+/// and its providers, CUDA first when it has it.
+pub fn writeResult(b: *protocol.Buf, version: []const u8, cuda: bool) error{OutOfMemory}!void {
+    try b.object(.{
+        .ort_version = version,
+        .providers = protocol.Raw{ .json = if (cuda) "[\"cuda\",\"cpu\"]" else "[\"cpu\"]" },
+    });
 }
 
 /// Loads the runtime from `dir`, once. The same folder again changes

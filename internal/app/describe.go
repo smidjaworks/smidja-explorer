@@ -80,6 +80,9 @@ type Describe struct {
 	// textsRead is told the files the text model wrote description vectors
 	// for: their tags are matched (board 111).
 	textsRead hooks[[]c.FileID]
+	// facesRead is told the files whose faces were found or read: the
+	// match by face scores them (ADR 0065 §7).
+	facesRead hooks[[]c.FileID]
 	// Drained is told each time the jobs ran out: the census counts what
 	// the taggers wrote since its last run. nil tells no one.
 	Drained func()
@@ -140,7 +143,18 @@ func NewDescribe(lib c.Library, vectors c.VectorStore, roles func() *models.Regi
 // but the text model's while there is no store of the descriptions'
 // vectors (textvectors.db, ADR 0059 §4).
 func (d *Describe) running() []models.Role {
-	return d.withStores(d.roles().Running(c.KindImage))
+	return append(d.withStores(d.roles().Running(c.KindImage)), d.faceRoles()...)
+}
+
+// shown are the roles with a line: every filled role with a store, then
+// the face models', asked for or not.
+func (d *Describe) shown() []models.Role {
+	return append(d.withStores(d.roles().Roles()), d.roles().FaceRoles()...)
+}
+
+// filled are every filled role, the face models' last.
+func (d *Describe) filled() []models.Role {
+	return append(d.roles().Roles(), d.roles().FaceRoles()...)
 }
 
 // withStores are the roles whose output has a store: the text model's
@@ -374,7 +388,7 @@ func (d *Describe) progress(now bool) {
 // Status is how far each model in a role is.
 func (d *Describe) Status(ctx context.Context) (api.DescribeProgress, error) {
 	st := api.DescribeProgress{Paused: !d.mayRun(), Models: []api.ModelProgress{}}
-	for _, role := range d.withStores(d.roles().Roles()) {
+	for _, role := range append(d.withStores(d.roles().Roles()), d.faceRoles()...) {
 		info := role.Info()
 		counts, err := d.lib.CountModelJobs(ctx, info.Producer, info.ID)
 		if err != nil {
