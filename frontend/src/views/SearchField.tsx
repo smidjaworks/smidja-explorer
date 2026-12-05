@@ -11,6 +11,7 @@ import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useRef, useState } from "preact/hooks";
 import { listsCollection } from "../filter";
 import { formatNumber, t } from "../i18n";
+import { hintOf } from "../commandtext";
 import * as outside from "../outside";
 import * as field from "../searchfield";
 import type { SearchTerm, SizeTyping, Suggestion } from "../searchterms";
@@ -273,7 +274,7 @@ export function SearchField({ children }: SearchFieldProps): JSX.Element {
         search
         aria-label={t(library ? "search.label" : "toolbar.filter.label")}
         placeholder={t(placeholderKey(library))}
-        keyHint={t("key.filter")}
+        keyHint={hintOf("browser", "filter") ?? ""}
         spellcheck={false}
         value={f.text}
         below="float"

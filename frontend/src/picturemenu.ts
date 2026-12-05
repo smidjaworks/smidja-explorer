@@ -12,8 +12,13 @@ import * as s from "./state";
 import type { MenuEntry, Point } from "./ui";
 
 /** An open picture menu: where, on which files, how the screen opens its file, and the screen's own lines. */
+/** The screen a picture's menu is on, by the scope of its keys (commands.ts); the import's result is no scope, and has only Shift+S of its own. */
+export type PictureScreen = "similar" | "lookalikes" | "review" | "dupes" | "tagMatch" | "importResult";
+
 export interface PictureMenuOpen {
   at: Point;
+  /** The screen it is opened on: the keys beside its first lines are that screen's. */
+  screen: PictureScreen;
   rows: readonly FileRow[];
   open: () => void;
   /** The folder of the scope of its Find similar; none for the one the file is in. */

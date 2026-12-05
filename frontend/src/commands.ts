@@ -6,18 +6,36 @@
 // the tables are plain data, so keymap.ts and the key help read them
 // without loading the app.
 
-import type { DirNode } from "./api";
-import { browser, pin, tabs } from "./commands/browser";
+import type { Collection, DirNode, JobFailure, SavedView, WorkDone } from "./api";
+import { browser, tabs } from "./commands/browser";
 import type { Definition, Rules, Table } from "./commands/define";
+import * as filemenus from "./commands/filemenus";
 import { folder, picture, tree } from "./commands/menus";
+import * as sidemenus from "./commands/sidemenus";
 import * as tools from "./commands/tools";
+import type { FileMenuTarget } from "./lookalikes";
 import type { PictureTarget } from "./picturemenu";
+import type { PinTarget } from "./pinmenu";
+import type { Section } from "./sidebarorder";
+import type { BatchTarget } from "./sources";
+import type { ChipTarget } from "./suggestions";
+import type { TagTarget } from "./tagging";
 import { viewer } from "./commands/viewer";
 
 export type { Definition, Match, PlainKey, Rules } from "./commands/define";
 
 /** Every command, by its scope: where its keys work, or the menu it is a line of. */
-export const tables = { browser, tabs, pin, viewer, ...tools, tree, folder, picture } as const;
+export const tables = {
+  browser,
+  tabs,
+  ...sidemenus, // the pin's first, then the sidebar's other things and the small menus
+  viewer,
+  ...tools,
+  tree,
+  folder,
+  picture,
+  ...filemenus,
+} as const;
 
 export type Scope = keyof typeof tables;
 
@@ -47,6 +65,23 @@ export interface Targets {
   tree: DirNode;
   folder: DirNode;
   picture: PictureTarget;
+  tag: TagTarget;
+  sidebarSection: Section;
+  batch: BatchTarget;
+  lookalikeFile: FileMenuTarget;
+  suggestion: ChipTarget;
+  pin: PinTarget;
+  collection: Collection;
+  savedView: SavedView;
+  queueFailed: readonly JobFailure[];
+  queueDone: readonly WorkDone[];
+  swatch: SwatchTarget;
+}
+
+/** A colour of a picture's palette: the file it is of, and its code. */
+export interface SwatchTarget {
+  file: number;
+  hex: string;
 }
 
 /** What `run`, `enabled` and `labelOf` take after the id: the scope's target, or nothing. */

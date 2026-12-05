@@ -71,6 +71,7 @@ handle("dupes", {
   keep: () => void dupes.keepPicked(),
   bin: dupes.binPicked,
   notDuplicate: () => void dupes.notDuplicatesPicked(),
+  keepOnly: dupes.keepOnlyPicked,
   open: () => onCursor(lookInDuplicates),
   similar: {
     run: () => {

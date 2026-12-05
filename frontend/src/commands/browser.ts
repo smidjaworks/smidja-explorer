@@ -72,13 +72,3 @@ export const tabs = table({
   "edit.undo": { label: "help.undo", keys: ["ctrl+z"], fields: true },
   "edit.redo": { label: "history.redo", keys: ["ctrl+y", "ctrl+shift+z"], fields: true },
 });
-
-/** What a key does on a pin that has the focus (board 34). */
-export const pin = table({
-  rename: { label: "pins.menu.rename", keys: ["F2"] },
-  unpin: { label: "pins.menu.unpin", keys: ["ctrl+d", "Delete"] },
-  up: { label: "pins.menu.up", keys: ["ctrl+shift+ArrowUp"] },
-  down: { label: "pins.menu.down", keys: ["ctrl+shift+ArrowDown"] },
-  previous: { label: "command.pin.previous", keys: ["ArrowUp"] },
-  next: { label: "command.pin.next", keys: ["ArrowDown"] },
-});

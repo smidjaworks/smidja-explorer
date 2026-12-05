@@ -14,7 +14,7 @@ import { enabled, handle, run } from "../commands";
 import * as fi from "../folderimport";
 import { formatNumber, t } from "../i18n";
 import { commandFor } from "../keymap";
-import { closeHistory, historyShown } from "../tabs";
+import { closeHistory, historyShown, openFileLog } from "../tabs";
 import { Banner, Button, Heading, Table, type TableColumn, type TableRow } from "../ui";
 import * as undo from "../undo";
 import { HistoryMenu, openStepMenu } from "./HistoryMenu";
@@ -29,7 +29,13 @@ const chosenStep = (): Step | undefined => undo.history.value?.steps.find((s) =>
 /** Escape goes back; Enter shows the chosen import's result. */
 const onKey = toolKeys({ close: closeHistory, act: showResult });
 
-/** Shows the chosen import's result, while the step chosen keeps one. */
+/** Whether the step chosen can be undone to. */
+function canUndoToChosen(): boolean {
+  const step = chosenStep();
+  return step !== undefined && undo.canUndoTo(step);
+}
+
+/** What the chosen step's commands do: its import's result shown while it keeps one, Undo to here, and its entries in the file log. */
 handle("history", {
   showResult: {
     run: () => {
@@ -38,6 +44,8 @@ handle("history", {
     },
     enabled: () => chosenStep()?.hasResult === true,
   },
+  undoTo: { run: () => void undo.undoTo(undo.chosen.value), enabled: canUndoToChosen },
+  fileLog: () => openFileLog(undo.chosen.value),
 });
 
 /** Enter: shows the chosen import's result, unless the step's menu is open. */

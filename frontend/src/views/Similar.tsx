@@ -280,7 +280,7 @@ function Nothing({ tab, search }: BodyProps): JSX.Element {
 
 /** Runs a line of the menu, the picture's first lines (board 71) or those on the files picked (board 112), on the files selected. */
 function runFile(tab: number, command: PictureCommand | FileLine): void {
-  if (isFileLine(command)) runFileLine(command, targetIds(tab));
+  if (isFileLine(command)) runFileLine("similar", command, targetIds(tab));
   else runPicture(command, { rows: similar.targets(tab), open: () => openFirst(tab), folder: folderOf(tab) });
 }
 
@@ -292,7 +292,7 @@ function FileMenu({ tab }: SimilarTabProps): JSX.Element | null {
     <MenuAt
       at={open.at}
       label={t("similar.menu.label")}
-      items={pictureItems(similar.targets(tab), fileLines(targetIds(tab)))}
+      items={pictureItems("similar", similar.targets(tab), fileLines("similar", targetIds(tab)))}
       onSelect={(c) => runFile(tab, c)}
       onClose={similar.closeMenu}
     />

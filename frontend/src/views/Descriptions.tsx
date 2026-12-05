@@ -9,10 +9,11 @@
 
 import type { JSX } from "preact";
 import type { DescriptionRow, FileRow } from "../api";
-import { handle, run } from "../commands";
+import { handle, run, type CommandId } from "../commands";
 import * as describing from "../describing";
 import * as dv from "../descriptionsview";
 import { formatPercent, formatShortDateTime, t, textFor } from "../i18n";
+import { hintPartsOf } from "../commandtext";
 import { commandFor } from "../keymap";
 import { nameOf } from "../modelnames";
 import { pictureProps } from "../picture";
@@ -227,13 +228,16 @@ function RowPicture({ row }: RowPictureProps): JSX.Element {
   );
 }
 
-/** What the keys do, under the list. */
+/** The key of a command of the tab, as the strip draws it. */
+const key = (id: CommandId<"descriptions">): string[] => hintPartsOf("descriptions", id);
+
+/** What the keys do, under the list, from the bindings of the tab's commands. */
 function KeyHints(): JSX.Element {
   const items = [
-    { keys: [t("key.name.up"), t("key.name.down")], text: t("descriptions.keys.choose") },
-    { keys: [t("key.name.enter")], text: t("descriptions.keys.open") },
-    { keys: [t("key.rename")], text: t("descriptions.keys.edit") },
-    { keys: [t("key.name.ctrl"), t("key.name.k")], text: t("descriptions.keys.find") },
+    { keys: [...key("previous"), ...key("next")], text: t("descriptions.keys.choose") },
+    { keys: key("open"), text: t("descriptions.keys.open") },
+    { keys: key("rename"), text: t("descriptions.keys.edit") },
+    { keys: key("find"), text: t("descriptions.keys.find") },
   ];
   return <Hints items={items} aria-label={t("descriptions.keys.label")} />;
 }

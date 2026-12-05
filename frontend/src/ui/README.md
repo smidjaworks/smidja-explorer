@@ -123,5 +123,5 @@ Where the port differs from the design system (whose typings list every prop nam
 
 ## Gaps
 
-- `GridTile` draws focus and selection from its `state` prop; the keys are handled in `keymap.ts`.
+- `GridTile` draws focus and selection from its `state` prop; the keys are bindings of the command registry (`commands.ts`), found by `keymap.ts`.
 - The design system has no toolbar or spinner; those are layout in `views/` and `style.css` until it has them.

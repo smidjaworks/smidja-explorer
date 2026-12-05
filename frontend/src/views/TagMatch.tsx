@@ -204,7 +204,7 @@ function openMenu(e: MouseEvent, file: FileRow): void {
       rows.map((r) => r.id),
       name,
     );
-  showMenu({ at: pointOf(e), rows, open: () => void showFile(file.id), own, onOwn });
+  showMenu({ at: pointOf(e), screen: "tagMatch", rows, open: () => void showFile(file.id), own, onOwn });
 }
 
 /** A click on a tile's box ticks as a click on the tile does, once: the tile's own click does not follow. */

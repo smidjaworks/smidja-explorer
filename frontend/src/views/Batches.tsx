@@ -11,7 +11,8 @@
 import type { JSX } from "preact";
 import type { Batch, BatchSort } from "../api";
 import * as bl from "../batchlist";
-import { handle, run } from "../commands";
+import { handle, run, type CommandId } from "../commands";
+import { hintPartsOf } from "../commandtext";
 import { formatMonthYear, formatNumber, formatShortDateTime, t } from "../i18n";
 import { commandFor } from "../keymap";
 import * as src from "../sources";
@@ -29,7 +30,7 @@ import {
   type TableSort,
 } from "../ui";
 import { BatchesEmpty, BatchesTop } from "./BatchesTop";
-import { BatchMenuAt, type BatchCommand } from "./BatchMenu";
+import { BatchMenuAt } from "./BatchMenu";
 import { Problem } from "./Problem";
 import { ToolFailed, ToolTab } from "./ToolTab";
 import { toolKeys } from "./takesKeys";
@@ -218,29 +219,31 @@ function BatchPicture({ id, onOpen }: BatchPictureProps): JSX.Element {
   );
 }
 
-/** What the keys do, under the list. */
+/** The key of a command of the tab, as the strip draws it. */
+const key = (id: CommandId<"batches">): string[] => hintPartsOf("batches", id);
+
+/** What the keys do, under the list, from the bindings of the tab's commands. */
 function KeyHints(): JSX.Element {
   const items = [
-    { keys: [t("key.name.up"), t("key.name.down")], text: t("batches.keys.choose") },
-    { keys: [t("key.name.enter")], text: t("batches.keys.open") },
-    { keys: [t("key.name.ctrl"), t("key.name.enter")], text: t("batches.keys.openTab") },
-    { keys: [t("key.rename")], text: t("batches.keys.rename") },
-    { keys: [t("key.name.ctrl"), t("key.name.k")], text: t("batches.keys.find") },
+    { keys: [...key("previous"), ...key("next")], text: t("batches.keys.choose") },
+    { keys: key("open"), text: t("batches.keys.open") },
+    { keys: [t("key.name.ctrl"), ...key("open")], text: t("batches.keys.openTab") },
+    { keys: key("rename"), text: t("batches.keys.rename") },
+    { keys: key("find"), text: t("batches.keys.find") },
   ];
   return <Hints items={items} aria-label={t("batches.keys.label")} />;
 }
 
-/** What a command of a row's menu does: as the sidebar's, from this tab. */
-function choose(b: Batch, command: BatchCommand): void {
-  if (command === "open") void openListedBatch(b, "here");
-  else if (command === "openTab") void openListedBatch(b, "newTab");
-  else if (command === "rename") void openListedBatch(b, "rename");
-  else void src.clearLabel(b);
-}
-
-/** The open menu of a row, or nothing. */
+/** The open menu of a row, or nothing: as the sidebar's, a batch opened from this tab. */
 function ListMenu(): JSX.Element | null {
   const open = bl.menu.value;
   if (!open) return null;
-  return <BatchMenuAt batch={open.batch} at={open.at} onChoose={(c) => choose(open.batch, c)} onClose={bl.closeMenu} />;
+  return (
+    <BatchMenuAt
+      batch={open.batch}
+      at={open.at}
+      onOpen={(how) => void openListedBatch(open.batch, how)}
+      onClose={bl.closeMenu}
+    />
+  );
 }

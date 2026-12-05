@@ -55,9 +55,11 @@ export const descriptions = table({
   find: { label: "descriptions.keys.find", keys: ["ctrl+k"] },
 });
 
-/** The History tab (board 62): Enter, with whatever held, shows the result of the import chosen. */
+/** The History tab (board 62): Enter, with whatever held, shows the result of the import chosen; the rest of the chosen step's menu (boards 42 and 63) has no key. */
 export const history = table({
   showResult: { label: "folderImport.result.show", keys: ["Enter"] },
+  undoTo: { label: "history.undoTo" },
+  fileLog: { label: "history.menu.fileLog" },
 });
 
 /** The tag manager: Ctrl+N alone is "New tag" (board 49, Q1). */
@@ -82,6 +84,7 @@ export const dupes = table({
   keep: { label: "dupes.keys.keep", keys: ["k"] },
   bin: { label: "dupes.keys.bin", keys: ["Delete"] },
   notDuplicate: { label: "dupes.keys.notDuplicates", keys: ["n"] },
+  keepOnly: { label: "command.dupes.keepOnly" }, // of the menu of the copies picked: no key
   open: { label: "review.keys.open", keys: ["Enter"] },
   similar: { label: "action.findSimilar", keys: ["shift+s"] },
 });

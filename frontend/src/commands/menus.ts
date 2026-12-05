@@ -24,10 +24,10 @@ export const folder = table({
   metadataDir: { label: "metafiles.menu" },
 });
 
-/** The first lines of every picture's menu (board 71), on the files of the screen it is opened on: Open, Find similar, Like this palette (board 80), Show in Explorer. The keys beside them are the screen's own for the same. */
+/** The first lines of every picture's menu (board 71), on the files of the screen it is opened on: Open, Find similar, Like this palette (board 80), Show in Explorer. The key beside one is the screen's own for the same (views/pictureLines.ts); Shift+S here is the import result's, which is no scope. */
 export const picture = table({
-  open: { label: "action.open", hint: "Enter" },
+  open: { label: "action.open" },
   similar: { label: "action.findSimilar", hint: "shift+s" },
-  palette: { label: "action.likePalette", hint: "shift+c" },
+  palette: { label: "action.likePalette" },
   reveal: { label: "action.reveal" },
 });
