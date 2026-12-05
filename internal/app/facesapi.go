@@ -26,7 +26,8 @@ func errFaceNotRead() error {
 }
 
 // FileFaces is what the detector found in a file, each face with the
-// owner's answers for it and the tag the match by face suggests.
+// owner's answers for it, the tag of the picture that takes it as its
+// example, and the tag the match by face suggests.
 func (s *TagService) FileFaces(file int64) (api.FileFaces, error) {
 	ctx := context.Background()
 	id := c.FileID(file)
@@ -110,7 +111,11 @@ func (k *Core) fileFaces(ctx context.Context, m FaceModels, file c.FileID, ff c.
 	if err != nil {
 		return nil, storeError(err, errFileUnknown())
 	}
-	read, matched, err := k.faceReads(ctx, m, file)
+	r, err := k.faceReads(ctx, m, file)
+	if err != nil {
+		return nil, storeError(err, errFileUnknown())
+	}
+	taken, err := k.takenFaces(ctx, m, file, ff, answers, r)
 	if err != nil {
 		return nil, storeError(err, errFileUnknown())
 	}
@@ -119,65 +124,80 @@ func (k *Core) fileFaces(ctx context.Context, m FaceModels, file c.FileID, ff c.
 	for i, f := range ff.Faces {
 		face := api.FileFace{
 			Number: i + 1, Box: api.FaceBox(f.Box()), Score: f.Score,
-			Counts: slices.Contains(counting, i), Read: read[i+1], Answers: []api.FaceAnswer{},
+			Counts: slices.Contains(counting, i), Read: r.read[i+1], Answers: []api.FaceAnswer{},
 		}
 		for _, a := range answers {
 			if a.Box.SameFace(f.Box()) {
 				face.Answers = append(face.Answers, api.FaceAnswer{Tag: int64(a.Tag), Answer: string(a.Answer), Box: api.FaceBox(a.Box)})
 			}
 		}
-		face.Suggested, face.SuggestedScore = suggestedFor(f.Box(), face.Answers, matched)
+		face.Taken = takenFor(taken, i+1, face.Answers)
+		face.Suggested, face.SuggestedScore = suggestedFor(f.Box(), face.Answers, face.Taken, r.matched)
 		out[i] = face
 	}
 	return out, nil
 }
 
-// faceReads are the numbers of a file's faces the recogniser has read,
-// and the tags the match by face names on it at the merge's Not sure floor
-// or more, without those rejected on the file.
-func (k *Core) faceReads(ctx context.Context, m FaceModels, file c.FileID) (map[int]bool, map[c.TagID]classify.MatchedFace, error) {
-	read := map[int]bool{}
+// fileRead is what the recogniser and the match have of a file: the
+// numbers of its faces read, with their vectors; the tags the match by
+// face names on it at the merge's Not sure floor or more, without those
+// rejected on the file; and the tags confirmed on it, by ID.
+type fileRead struct {
+	read      map[int]bool
+	vecs      []c.ViewVector
+	matched   map[c.TagID]classify.MatchedFace
+	confirmed []c.TagID
+}
+
+// faceReads reads them; nothing without a recogniser.
+func (k *Core) faceReads(ctx context.Context, m FaceModels, file c.FileID) (fileRead, error) {
+	r := fileRead{read: map[int]bool{}}
 	if m.Recogniser == "" {
-		return read, nil, nil
+		return r, nil
 	}
 	vecs, err := k.Vectors.GetVectors(ctx, m.Recogniser, []c.FileID{file})
 	if err != nil {
-		return nil, nil, err
+		return r, err
 	}
-	for _, v := range vecs[file] {
-		read[v.View.Index] = v.View.Kind == c.ViewFace
+	r.vecs = vecs[file]
+	for _, v := range r.vecs {
+		r.read[v.View.Index] = v.View.Kind == c.ViewFace
 	}
 	have, err := k.Lib.EvidenceOf(ctx, c.ProducerFaceMatch, []c.FileID{file})
 	if err != nil {
-		return nil, nil, err
+		return r, err
 	}
-	matched := classify.MatchedFaces(have[file], m.Recogniser)
+	r.matched = classify.MatchedFaces(have[file], m.Recogniser)
 	states, err := k.Lib.Assignments(ctx, file)
 	if err != nil {
-		return nil, nil, err
+		return r, err
 	}
 	floor := k.mergeRules().Unsure
 	for _, a := range states {
-		if a.State == c.TagRejected {
-			delete(matched, a.Tag)
+		switch a.State {
+		case c.TagRejected:
+			delete(r.matched, a.Tag)
+		case c.TagConfirmed:
+			r.confirmed = append(r.confirmed, a.Tag)
 		}
 	}
-	for tag, hit := range matched {
+	slices.Sort(r.confirmed)
+	for tag, hit := range r.matched {
 		if hit.P*k.faceTrust() < floor {
-			delete(matched, tag)
+			delete(r.matched, tag)
 		}
 	}
-	return read, matched, nil
+	return r, nil
 }
 
 // suggestedFor is the tag the match by face suggests for a face, the best
 // of those whose matched face it is, without the tags the owner answered
-// for it; 0 for none.
-func suggestedFor(box c.FaceBox, answers []api.FaceAnswer, matched map[c.TagID]classify.MatchedFace) (int64, float64) {
+// for it and the tag it is taken for; 0 for none.
+func suggestedFor(box c.FaceBox, answers []api.FaceAnswer, taken int64, matched map[c.TagID]classify.MatchedFace) (int64, float64) {
 	tag, score := c.TagID(0), 0.0
 	for id, m := range matched {
 		answered := slices.ContainsFunc(answers, func(a api.FaceAnswer) bool { return a.Tag == int64(id) })
-		if answered || !m.Box.SameFace(box) {
+		if answered || int64(id) == taken || !m.Box.SameFace(box) {
 			continue
 		}
 		if m.P > score || (m.P == score && id < tag) {
