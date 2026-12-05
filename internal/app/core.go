@@ -137,6 +137,9 @@ type Core struct {
 	// FaceMatch is the match by face, run by the classifier (ADR 0065
 	// §7); nil without vectors.db or the classifier.
 	FaceMatch *FaceMatch
+	// faceLeft keeps the count of the pictures the face models have still
+	// to read, for the tag's panel.
+	faceLeft faceLeftCache
 	// CaptionMatch matches the tags against the pictures' descriptions
 	// (board 111); nil means none: set it with UseCaptionMatch.
 	CaptionMatch *CaptionMatch

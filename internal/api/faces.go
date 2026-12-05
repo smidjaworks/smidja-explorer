@@ -25,6 +25,10 @@ const (
 	// FacesReady: the detector looked at it; Faces is what it found, none
 	// included.
 	FacesReady = "ready"
+	// FacesFailed: the detector failed on the file for good (it cannot be
+	// decoded, or its faces cannot be kept); it is not looked at again
+	// until the file changes or the owner tries the failed work again.
+	FacesFailed = "failed"
 )
 
 // The reasons of FindSimilarFace.
@@ -37,9 +41,14 @@ const (
 // one of the Faces values; only FacesReady has Width, Height and Faces.
 // Width and Height are the picture's size as the detector read it, in
 // pixels, after orientation. Detector and Recogniser are the face models
-// in their roles, by ID, "" when missing.
+// in their roles, by ID, "" when missing. Reason is the code a face model
+// failed on the file for good with, as a failed job's (decode_failed,
+// unsupported, not_found, no_preview), "" for none: the detector's with
+// FacesFailed, the recogniser's with FacesReady, where the faces it will
+// not read have Failed set.
 type FileFaces struct {
 	State      string     `json:"state"`
+	Reason     string     `json:"reason"`
 	Detector   string     `json:"detector"`
 	Recogniser string     `json:"recogniser"`
 	Width      int        `json:"width"`
@@ -51,7 +60,10 @@ type FileFaces struct {
 // it within the file, from 1. Score is the detector's, 0 to 1. Counts
 // says it is large enough to be read (40 px, among the 20 largest); Read
 // that the recogniser has its vector, without which it is neither an
-// example nor matched. Answers are the owner's answers for it, by tag.
+// example nor matched. Failed says a face that counts will not be read:
+// the recogniser failed on the file for good (FileFaces.Reason); a face
+// that counts with neither Read nor Failed is still to be read. Answers
+// are the owner's answers for it, by tag.
 // Suggested is the tag the match by face proposes for it, 0 for none: the
 // best of the tags whose match on the file is this face, at the merge's
 // Not sure floor or more, without the tags answered for the face and those
@@ -62,6 +74,7 @@ type FileFace struct {
 	Score          float64      `json:"score"`
 	Counts         bool         `json:"counts"`
 	Read           bool         `json:"read"`
+	Failed         bool         `json:"failed"`
 	Answers        []FaceAnswer `json:"answers"`
 	Suggested      int64        `json:"suggested"`
 	SuggestedScore float64      `json:"suggestedScore"`

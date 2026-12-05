@@ -31,6 +31,12 @@ import (
 const (
 	settingFacesFitted = "faces.fitted"
 	settingFacesCursor = "faces.cursor"
+	// settingFacesStand is how each tag's pictures stood as examples at
+	// its last fit (faceStand): what the tag's panel reads.
+	settingFacesStand = "faces.stand"
+	// settingFacesRetired are the recognisers that left the role and
+	// whose rules and evidence are still to be deleted.
+	settingFacesRetired = "faces.retired"
 )
 
 // FaceModels are the face models in their roles: the detector, whose
@@ -112,6 +118,7 @@ func (k *Core) faceChanged(ctx context.Context, tag c.TagID) {
 	if err := k.Lib.MarkClassifierDue(ctx, []c.TagID{tag}); err != nil {
 		log.Print("marking a tag due for the match by face: ", err)
 	}
+	k.faceLeft.forget()
 	if k.Classifier != nil {
 		k.Classifier.Kick()
 	}
@@ -122,30 +129,30 @@ func (k *Core) faceChanged(ctx context.Context, tag c.TagID) {
 
 // Read is told the pictures whose faces a recogniser read: they are
 // scored against every rule soon, and the tags recognised by face that
-// are confirmed on them are fitted again, their example faces being there
-// now.
+// are confirmed or rejected on them are fitted again: an example's face,
+// or a rejected picture's, which is a negative, is there now.
 func (f *FaceMatch) Read(ctx context.Context, files []c.FileID) error {
 	f.Enqueue(files)
 	on, err := f.lib.TagsByFace(ctx)
-	if err != nil || len(on) == 0 {
+	if err != nil || len(on) == 0 || len(files) == 0 {
 		return err
 	}
-	confirmed, err := f.lib.TagsOf(ctx, files)
-	if err != nil {
-		return err
-	}
-	due := map[c.TagID]bool{}
-	for _, tags := range confirmed {
-		for _, tag := range tags {
-			if slices.Contains(on, tag) {
-				due[tag] = true
-			}
+	var due []c.TagID
+	for _, tag := range on {
+		answered, err := f.lib.QueryIDs(ctx, c.Query{
+			AllTags: []c.TagID{tag}, TagStates: []c.TagState{c.TagConfirmed, c.TagRejected}, Only: files, ShowHidden: true,
+		})
+		if err != nil {
+			return err
+		}
+		if len(answered) > 0 {
+			due = append(due, tag)
 		}
 	}
 	if len(due) == 0 {
 		return nil
 	}
-	return f.lib.MarkClassifierDue(ctx, slices.Sorted(maps.Keys(due)))
+	return f.lib.MarkClassifierDue(ctx, due)
 }
 
 // models are the face models in their roles; false for no match.
@@ -162,6 +169,12 @@ func (f *FaceMatch) models() (FaceModels, bool) {
 // no longer recognised by face (its switch off by a changed kind, a merge
 // or an undo) has its tag marked due, which takes the rule away.
 func (f *FaceMatch) checkFitted(ctx context.Context) error {
+	if f == nil {
+		return nil
+	}
+	if err := f.noteLeft(ctx); err != nil {
+		return err
+	}
 	m, ok := f.models()
 	if !ok {
 		return nil
@@ -222,6 +235,7 @@ func (f *FaceMatch) faceRules(ctx context.Context, recogniser string) (map[c.Tag
 // refit fits the tickets' tags by face and scores every face against the
 // rules that changed, storing the evidence before the rules: a quit part
 // way leaves the old rules and the tickets, which the classifier clears.
+// How each tag's pictures stood is kept last, for the tag's panel.
 func (f *FaceMatch) refit(ctx context.Context, tags map[c.TagID]c.Tag, tickets []c.ClassifierTicket) error {
 	m, ok := f.models()
 	if !ok {
@@ -245,33 +259,67 @@ func (f *FaceMatch) refit(ctx context.Context, tags map[c.TagID]c.Tag, tickets [
 	if err != nil {
 		return err
 	}
+	stand, err := f.stand(ctx, m)
+	if err != nil {
+		return err
+	}
 	next := maps.Clone(old)
 	for _, id := range redone {
 		delete(next, id)
-		rule, ok, err := f.fit(ctx, m, all, tags[id])
-		if err != nil {
+		delete(stand.Tags, id)
+		if err := f.fitInto(ctx, m, all, tags[id], next, stand); err != nil {
 			return err
-		}
-		if ok {
-			next[id] = rule
 		}
 	}
 	if err := f.rescore(ctx, m, all, old, next, redone); err != nil {
 		return err
 	}
-	return f.storeRules(ctx, m.Recogniser, tags, old, next, redone)
+	if err := f.storeRules(ctx, m.Recogniser, tags, old, next, redone); err != nil {
+		return err
+	}
+	maps.DeleteFunc(stand.Tags, func(id c.TagID, _ faceCounts) bool { return !byFace(tags[id]) }) // a tag deleted
+	return writeSetting(ctx, f.lib, settingFacesStand, stand)
 }
 
-// fit fits a tag's rule on its example faces; ok is false for a tag not
-// matched by face, or with too few.
-func (f *FaceMatch) fit(ctx context.Context, m FaceModels, all *faceVectors, tag c.Tag) (c.ClassifierRule, bool, error) {
+// faceStand is how the tags' pictures stood as examples when each was
+// last fitted, for the face models named: the tag's panel reads it in
+// place of gathering each tag's pictures (board 146).
+type faceStand struct {
+	Models string                 `json:"models"`
+	Tags   map[c.TagID]faceCounts `json:"tags"`
+}
+
+// stand reads what the last fits recorded for the face models; none for
+// other models, whose tags are all due.
+func (f *FaceMatch) stand(ctx context.Context, m FaceModels) (faceStand, error) {
+	st, err := readSetting[faceStand](ctx, f.lib, settingFacesStand)
+	if want := m.Recogniser + "|" + m.Detector; st.Models != want || st.Tags == nil {
+		st = faceStand{Models: want, Tags: map[c.TagID]faceCounts{}}
+	}
+	return st, err
+}
+
+// fitInto fits a tag and puts its rule, when it has one, among next, and
+// how its pictures stood among the stand's.
+func (f *FaceMatch) fitInto(ctx context.Context, m FaceModels, all *faceVectors, tag c.Tag, next map[c.TagID]c.ClassifierRule, stand faceStand) error {
 	if !byFace(tag) {
-		return c.ClassifierRule{}, false, nil
+		return nil
 	}
 	g, err := f.gather(ctx, m, tag.ID)
 	if err != nil {
-		return c.ClassifierRule{}, false, err
+		return err
 	}
+	stand.Tags[tag.ID] = g.counts()
+	rule, ok, err := f.fit(ctx, m, all, tag, g)
+	if err == nil && ok {
+		next[tag.ID] = rule
+	}
+	return err
+}
+
+// fit fits a tag's rule on its gathered example faces; ok is false with
+// too few.
+func (f *FaceMatch) fit(ctx context.Context, m FaceModels, all *faceVectors, tag c.Tag, g gathered) (c.ClassifierRule, bool, error) {
 	ex := classify.Examples{Positives: g.positives(), Negatives: g.negatives()}
 	if len(ex.Positives) >= classify.MinPositives {
 		ex.Background = all.background(conv.Set(g.confirmed), uint64(tag.ID))
@@ -649,10 +697,14 @@ func nearest(list []c.ViewVector, centre []float32) (c.ViewVector, bool) {
 // 146): how many gave a face, how many faces, and why the others gave
 // none.
 type faceCounts struct {
-	pictures, faces, gave    int
-	noFace, waiting, unclear int
-	pending                  int // not looked at yet, or with a face not read yet
-	negatives                int
+	Pictures  int `json:"pictures"`
+	Faces     int `json:"faces"`
+	Gave      int `json:"gave"`
+	NoFace    int `json:"noFace"`
+	Waiting   int `json:"waiting"`
+	Unclear   int `json:"unclear"`
+	Pending   int `json:"pending"` // not looked at yet, or with a face not read yet
+	Negatives int `json:"negatives"`
 }
 
 // pending says whether a confirmed picture is still to be looked at, or
@@ -663,23 +715,23 @@ func (g gathered) pending(i int) bool {
 
 // counts sorts the gathered pictures by what they gave.
 func (g gathered) counts() faceCounts {
-	n := faceCounts{pictures: len(g.confirmed), faces: len(g.picked.Examples), negatives: len(g.negatives())}
+	n := faceCounts{Pictures: len(g.confirmed), Faces: len(g.picked.Examples), Negatives: len(g.negatives())}
 	gave := map[int]bool{}
 	for _, t := range g.picked.Examples {
 		gave[t.Picture] = true
 	}
-	n.gave = len(gave)
+	n.Gave = len(gave)
 	for i, why := range g.picked.Why {
 		switch {
 		case gave[i]:
 		case why == faces.Waiting:
-			n.waiting++
+			n.Waiting++
 		case why == faces.Unclear:
-			n.unclear++
+			n.Unclear++
 		case g.pending(i):
-			n.pending++
+			n.Pending++
 		default:
-			n.noFace++
+			n.NoFace++
 		}
 	}
 	return n

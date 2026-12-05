@@ -134,3 +134,45 @@ func TestFindPicturesWithThisFace(t *testing.T) {
 		t.Errorf("without a recogniser: %v", err)
 	}
 }
+
+// A picture a face model failed on for good says so, and is not said to
+// wait (board 147).
+func TestAPictureAFaceModelFailedOnSaysSo(t *testing.T) {
+	r := faceRig(t, 40, 40)
+	r.core.Vectors = r.vecs
+	tags := NewTagService(r.core)
+	r.person(t, "Mira Hoshi")
+	one := r.oneFace(t, 2)
+	unseen, unread := one[0], one[1]
+	r.describe.running() // the registry makes the fakes
+	for file, fails := range map[c.FileID]map[string]error{unseen: r.detector.Fail, unread: r.recognisers[sfaceID].Fail} {
+		path, err := r.lib.Path(tctx, file)
+		must(t, err)
+		fails[path] = &c.WorkerError{Code: c.ErrDecodeFailed, Message: "not an image"}
+	}
+	if got, err := tags.FileFaces(int64(unseen)); err != nil || got.State != api.FacesWaiting || got.Reason != "" {
+		t.Fatalf("before its turn: %+v, %v", got, err)
+	}
+	r.drain(t)
+	got, err := tags.FileFaces(int64(unseen))
+	if err != nil || got.State != api.FacesFailed || got.Reason != c.ErrDecodeFailed || len(got.Faces) != 0 {
+		t.Errorf("the picture the detector failed on: %+v, %v", got, err)
+	}
+	got, err = tags.FileFaces(int64(unread))
+	if err != nil || got.State != api.FacesReady || got.Reason != c.ErrDecodeFailed || len(got.Faces) != 1 {
+		t.Fatalf("the picture the recogniser failed on: %+v, %v", got, err)
+	}
+	if f := got.Faces[0]; !f.Counts || f.Read || !f.Failed {
+		t.Errorf("its face: %+v, want one that counts, not read and not to be", f)
+	}
+	for _, f := range r.files {
+		got, err := tags.FileFaces(int64(f))
+		must(t, err)
+		if f == unseen || f == unread {
+			continue
+		}
+		if got.State != api.FacesReady || got.Reason != "" || slices.ContainsFunc(got.Faces, func(x api.FileFace) bool { return x.Failed }) {
+			t.Errorf("a picture no model failed on: %+v", got)
+		}
+	}
+}

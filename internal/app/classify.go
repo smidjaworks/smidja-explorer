@@ -149,7 +149,8 @@ func (k *Classifier) pass(ctx context.Context) error {
 		return err
 	}
 	scoreFaces := func(ctx context.Context, _ ClassifierModel) (int, error) { return k.Faces.scoreNew(ctx) }
-	for _, step := range []func(context.Context, ClassifierModel) (int, error){k.refitDue, k.scoreNew, scoreFaces} {
+	retire := func(ctx context.Context, _ ClassifierModel) (int, error) { return k.Faces.retire(ctx) }
+	for _, step := range []func(context.Context, ClassifierModel) (int, error){retire, k.refitDue, k.scoreNew, scoreFaces} {
 		for turn(ctx, k.Held) {
 			n, err := step(ctx, m)
 			if err != nil || n == 0 {
