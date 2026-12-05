@@ -44,7 +44,7 @@ func (o *Outside) save(id int64, title, name string) (api.OutsideSaved, error) {
 		}
 		return api.OutsideSaved{}, nil
 	}
-	ctx := owner(c.BySaveImage)
+	ctx := o.core.owner(c.BySaveImage)
 	dir = c.CleanDirPath(dir)
 	path, err := o.write(ctx, e, dir, name)
 	if err != nil {

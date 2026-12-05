@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"sync/atomic"
+	"time"
 
 	"reflib/internal/app"
 	"reflib/internal/audit"
@@ -20,6 +21,10 @@ type gateway struct {
 	dataDir string
 	log     *audit.Log
 	files   contracts.Files
+	// run is this run of the app: the one source of the action IDs the log
+	// records, and how it tells its own unfinished changes from those a
+	// crash left.
+	run *contracts.Run
 
 	lib     atomic.Pointer[contracts.Library]
 	manager atomic.Pointer[models.Manager]
@@ -28,7 +33,7 @@ type gateway struct {
 
 // newGateway wraps the system's files with the log in the data folder.
 func newGateway(dataDir string) *gateway {
-	g := &gateway{dataDir: dataDir, log: audit.NewLog(app.LogDir(dataDir))}
+	g := &gateway{dataDir: dataDir, run: contracts.NewRun(time.Now()), log: audit.NewLog(app.LogDir(dataDir))}
 	g.reads.Store(audit.ReadsOff)
 	g.files = audit.Wrap(platform.NewFiles(), g.log, audit.Options{Levels: g.levels, Roots: g.roots, Own: g.own})
 	return g

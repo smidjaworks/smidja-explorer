@@ -103,14 +103,14 @@ func newModelRig(t *testing.T, n int) *modelRig {
 		infos: map[string]c.ModelInfo{}, whens: map[string]*models.When{}, taggers: map[string]*modeltest.FakeTagger{},
 		server: &fakeModelServer{},
 	}
-	r.core = NewCore(r.lib, platformtest.NewFake(), platformtest.NewFake())
+	r.core = NewCore(r.lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
 	t.Cleanup(r.core.TagsChanged.Close)
 	r.merge = NewMerge(r.lib)
 	r.core.UseMerge(r.merge)
 	r.roles = NewModelRoles(r.lib, r.read, models.Runners{
 		Tagger: r.tagger, Embedder: r.embed, Server: r.serve, FaceDetector: r.detect, FaceRecogniser: r.recognise,
 	})
-	r.describe = NewDescribe(r.lib, r.vecs, r.roles.Registry, platformtest.NewFake())
+	r.describe = NewDescribe(r.lib, r.vecs, r.roles.Registry, platformtest.NewFake(), aRun())
 	r.describe.UseGovernor(r.gov)
 	r.describe.UseTexts(r.texts)
 	r.core.UseModels(r.roles, r.describe, NewCensus(r.lib, r.roles.Registry))

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/app"
@@ -90,7 +91,7 @@ func openRig(ctx context.Context, data string) (*rig, func(), error) {
 
 // load builds the registry and reads the library's images.
 func (r *rig) load(ctx context.Context) error {
-	mgr, err := models.NewManager(r.lib, platform.New(), platform.NewFiles(), "")
+	mgr, err := models.NewManager(r.lib, platform.New(), platform.NewFiles(), "", c.NewRun(time.Now()))
 	if err != nil {
 		return err
 	}
@@ -460,7 +461,7 @@ func mapKeys(m map[string]int) func(func(string) bool) {
 
 // lookalikes is the service the UI calls, over the report's stores.
 func (r *rig) lookalikes() *app.LookalikeService {
-	core := app.NewCore(r.lib, platform.New(), platform.NewFiles())
+	core := app.NewCore(r.lib, platform.New(), platform.NewFiles(), c.NewRun(time.Now()))
 	core.Vectors = r.vecs
 	core.Held = vectors.NewLoader(r.vecs)
 	return app.NewLookalikeService(core)

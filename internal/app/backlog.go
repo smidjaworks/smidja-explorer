@@ -62,6 +62,7 @@ type backlogStores interface {
 type Backlog struct {
 	lib    backlogStores
 	thumbs *Thumbs
+	appRun *c.Run      // names the action of each batch in the file log
 	ready  func() bool // whether the worker takes requests: it answers, or it rests and one wakes it
 	places int         // jobs with the worker at once
 	// Skip leaves out a file by its name: the excluded names. nil skips none. Set it before Start.
@@ -107,8 +108,8 @@ type Backlog struct {
 	refill   bool            // the queue holds a refill after the thumbnail settings changed
 }
 
-func NewBacklog(lib backlogStores, thumbs *Thumbs, ready func() bool) *Backlog {
-	b := &Backlog{lib: lib, thumbs: thumbs, ready: ready, places: backlogPlaces, Fault: WriteFault}
+func NewBacklog(lib backlogStores, thumbs *Thumbs, ready func() bool, run *c.Run) *Backlog {
+	b := &Backlog{lib: lib, thumbs: thumbs, appRun: run, ready: ready, places: backlogPlaces, Fault: WriteFault}
 	b.jobLoop = newLoop(api.JobThumbnail, b.loop)
 	return b
 }
@@ -212,7 +213,7 @@ func (b *Backlog) loop(ctx context.Context) {
 			b.wait(ctx, 0)  // until a kick
 		default:
 			b.Line.Start(0)
-			b.run(c.Acting(ctx, c.ByThumbnail, api.JobThumbnail), batch) // a batch is a pass of the job
+			b.run(b.appRun.Acting(ctx, c.ByThumbnail, api.JobThumbnail), batch) // a batch is a pass of the job
 			b.progress(false)
 		}
 	}

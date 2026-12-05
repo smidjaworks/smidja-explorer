@@ -26,6 +26,7 @@ const settleTime = 2 * time.Second
 type Scans struct {
 	scan    *index.Scanner
 	watcher index.Watcher
+	appRun  *c.Run // names the action of each walk and of each watch in the file log
 	// Emit sends the events of the walks and of what they changed. nil sends nothing.
 	Emit Emit
 	// Settle is how long a watched folder must be quiet before its changes
@@ -56,9 +57,9 @@ type Scans struct {
 	done     sync.WaitGroup
 }
 
-func NewScans(scan *index.Scanner, watcher index.Watcher) *Scans {
+func NewScans(scan *index.Scanner, watcher index.Watcher, run *c.Run) *Scans {
 	return &Scans{
-		scan: scan, watcher: watcher, Settle: settleTime,
+		scan: scan, watcher: watcher, appRun: run, Settle: settleTime,
 		status: map[string]api.ScanStatus{}, watches: map[string]watching{},
 	}
 }
@@ -168,7 +169,7 @@ func (s *Scans) next() (path string, ctx context.Context, ok bool) {
 		return "", nil, false
 	}
 	path, s.waiting = s.waiting[0], s.waiting[1:]
-	ctx, s.cancel = context.WithCancel(c.Acting(context.Background(), c.ByScan, api.JobScan)) // a walk is a pass of the job
+	ctx, s.cancel = context.WithCancel(s.appRun.Acting(context.Background(), c.ByScan, api.JobScan)) // a walk is a pass of the job
 	s.running = c.PathKey(path)
 	return path, ctx, true
 }

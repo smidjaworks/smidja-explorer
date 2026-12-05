@@ -80,7 +80,7 @@ func TestHubEventsLeaveInTheOrderOfTheirRevisions(t *testing.T) {
 
 // What Queue says of the folders it queues takes the scans' sequence.
 func TestQueuedFoldersTakeTheScansSequence(t *testing.T) {
-	s := NewScans(nil, nil)
+	s := NewScans(nil, nil, aRun())
 	ev := &events{}
 	s.Emit = ev.add
 	s.stopped = true // queue, walk nothing

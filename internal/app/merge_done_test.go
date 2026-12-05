@@ -68,7 +68,7 @@ func newMergeRig(t *testing.T) *mergeRig {
 	}
 	t.Cleanup(func() { _ = lib.Close() })
 	r := &mergeRig{lib: &settleSpy{Library: lib}, ev: &events{}, tags: map[string]c.TagID{}, files: map[int][]c.FileID{}, path: path}
-	r.core = NewCore(r.lib, platformtest.NewFake(), platformtest.NewFake())
+	r.core = NewCore(r.lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
 	r.core.UseEvents(r.ev.add)
 	t.Cleanup(r.core.TagsChanged.Close)
 	r.core.Counts.Start()

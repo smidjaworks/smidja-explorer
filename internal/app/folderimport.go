@@ -67,7 +67,7 @@ func (s *FolderImportService) Plan(opts api.FolderImportOptions) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	k := s.core
-	ctx := owner(c.ByImport)
+	ctx := s.core.owner(c.ByImport)
 	opts.From, opts.Into = c.CleanDirPath(opts.From), c.CleanDirPath(opts.Into)
 	library, err := k.importPlaces(ctx, opts)
 	if err != nil {
@@ -122,7 +122,7 @@ func (k *Core) startLook(look func(ctx context.Context) error, opts api.FolderIm
 	if x.state.get().Phase == api.FolderImportCopying {
 		return errImportBusy()
 	}
-	started := x.state.start(c.Acting(context.Background(), c.ByImport, api.JobTransfer), &k.life, runStart[api.FolderImport]{
+	started := x.state.start(k.Run.Acting(context.Background(), c.ByImport, api.JobTransfer), &k.life, runStart[api.FolderImport]{
 		reset: func(now *api.FolderImport) {
 			*now = api.FolderImport{
 				ID: now.ID + 1, Phase: api.FolderImportLooking, From: opts.From, FromName: filepath.Base(opts.From),

@@ -33,7 +33,7 @@ type searchRig struct {
 
 func newSearchRig(t *testing.T, lib c.Library) *searchRig {
 	t.Helper()
-	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake())
+	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
 	return &searchRig{core: core, svc: NewLibraryService(core), lib: lib, root: t.TempDir(), dirs: map[string]c.DirID{}}
 }
 

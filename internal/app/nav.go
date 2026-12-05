@@ -21,7 +21,7 @@ func NewNavService(core *Core) *NavService { return &NavService{core} }
 
 // Roots lists the library folders, the standard folders and the drives.
 func (s *NavService) Roots() (api.Roots, error) {
-	ctx := browse()
+	ctx := s.core.browse()
 	roots := api.Roots{Library: []api.DirNode{}, Known: []api.DirNode{}, Drives: []api.DirNode{}}
 	marked, err := s.core.Lib.LibraryDirs(ctx)
 	if err != nil {
@@ -54,7 +54,7 @@ func (s *NavService) Roots() (api.Roots, error) {
 }
 
 func (s *NavService) Children(ctx context.Context, dir int64) ([]api.DirNode, error) {
-	ctx = browsing(ctx)
+	ctx = s.core.browsing(ctx)
 	d, err := s.core.dir(ctx, dir)
 	if err != nil {
 		return nil, err
@@ -70,7 +70,7 @@ func (s *NavService) Children(ctx context.Context, dir int64) ([]api.DirNode, er
 
 // Open is the one call that takes a path typed by the user.
 func (s *NavService) Open(ctx context.Context, path string) (api.Location, error) {
-	ctx = browsing(ctx)
+	ctx = s.core.browsing(ctx)
 	if !filepath.IsAbs(path) {
 		return api.Location{}, errPathNotFull()
 	}
@@ -78,7 +78,7 @@ func (s *NavService) Open(ctx context.Context, path string) (api.Location, error
 }
 
 func (s *NavService) OpenDir(ctx context.Context, dir int64) (api.Location, error) {
-	ctx = browsing(ctx)
+	ctx = s.core.browsing(ctx)
 	d, err := s.core.dir(ctx, dir)
 	if err != nil {
 		return api.Location{}, err
@@ -167,7 +167,7 @@ func (s *NavService) list(ctx context.Context, path string) (api.Location, error
 }
 
 func (s *NavService) Stored(ctx context.Context, dir int64) (api.Location, error) {
-	ctx = browsing(ctx)
+	ctx = s.core.browsing(ctx)
 	d, err := s.core.dir(ctx, dir)
 	if err != nil {
 		return api.Location{}, err
@@ -215,7 +215,7 @@ func (s *NavService) Reveal(dir int64) error {
 	if err != nil {
 		return err
 	}
-	if err := s.core.Files.Reveal(owner(c.ByOpen), d.Path); err != nil {
+	if err := s.core.Files.Reveal(s.core.owner(c.ByOpen), d.Path); err != nil {
 		return withDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the folder", err)
 	}
 	return nil

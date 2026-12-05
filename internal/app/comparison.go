@@ -49,6 +49,7 @@ type Comparison struct {
 	dataDir string // the data folder the report is kept in
 	report  string // the report's file
 	extract c.Extractor
+	appRun  *c.Run // names the action of a comparison in the file log
 	// Held (in jobParts) is the owner's pause, the light hold; the
 	// governor's hold is read apart, for its reason.
 	jobParts
@@ -65,9 +66,9 @@ type Comparison struct {
 
 // NewComparison compares the taggers of roles over lib's files, at the
 // merge's rules now, keeping its report in the data folder dataDir.
-func NewComparison(lib comparisonStores, roles *ModelRoles, rules func() merge.Rules, dataDir string, files c.Files) *Comparison {
+func NewComparison(lib comparisonStores, roles *ModelRoles, rules func() merge.Rules, dataDir string, files c.Files, run *c.Run) *Comparison {
 	k := &Comparison{
-		lib: lib, roles: roles, rules: rules, dataDir: dataDir, report: filepath.Join(dataDir, ComparisonFile), extract: imageExtractor{files: files},
+		lib: lib, roles: roles, rules: rules, appRun: run, dataDir: dataDir, report: filepath.Join(dataDir, ComparisonFile), extract: imageExtractor{files: files},
 	}
 	k.state.set(api.ComparisonProgress{State: api.ComparisonIdle})
 	k.UseEmit(nil)
@@ -153,7 +154,7 @@ func (k *Comparison) kinds(ctx context.Context) ([]c.TagType, error) {
 
 // begin starts the run, unless one started meanwhile.
 func (k *Comparison) begin(taggers pair, kinds []c.TagType) error {
-	started := k.state.start(c.Acting(context.Background(), c.ByCompare, api.JobCompare), &k.life, runStart[api.ComparisonProgress]{
+	started := k.state.start(k.appRun.Acting(context.Background(), c.ByCompare, api.JobCompare), &k.life, runStart[api.ComparisonProgress]{
 		reset: func(now *api.ComparisonProgress) {
 			*now = api.ComparisonProgress{State: api.ComparisonRunning, Active: taggers[0].Info().ID, Candidate: taggers[1].Info().ID}
 		},

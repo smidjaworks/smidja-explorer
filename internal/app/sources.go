@@ -50,6 +50,7 @@ type sourceStores interface {
 type Sources struct {
 	lib    sourceStores
 	reader sources.Reader
+	appRun *c.Run // names the action of each pass in the file log
 	// Files lists the library's files to read: those directly in dirs, or
 	// every one when dirs is nil. Set it before Start.
 	Files func(ctx context.Context, dirs []c.DirID) ([]c.FileID, error)
@@ -136,9 +137,9 @@ func (s *Sources) labelBatches(ctx context.Context, l laterLabel) (laterLabel, e
 	return rest, nil
 }
 
-func NewSources(lib sourceStores, files c.Files) *Sources {
+func NewSources(lib sourceStores, files c.Files, run *c.Run) *Sources {
 	s := &Sources{
-		lib: lib, Fault: WriteFault,
+		lib: lib, appRun: run, Fault: WriteFault,
 		dirs: map[c.DirID]bool{}, files: map[c.FileID]bool{},
 	}
 	s.reader = sources.Reader{Lib: lib, Files: files, Fatal: s.fatal}
@@ -189,7 +190,7 @@ func (s *Sources) loop(ctx context.Context) {
 // pass reads every file not read with this version among those to look
 // at, then groups them.
 func (s *Sources) pass(ctx context.Context) error {
-	ctx = c.Acting(ctx, c.BySources, api.JobSources)
+	ctx = s.appRun.Acting(ctx, c.BySources, api.JobSources)
 	whole, dirs, files := s.work()
 	ids, err := s.toLook(ctx, whole, dirs, files)
 	if err != nil {

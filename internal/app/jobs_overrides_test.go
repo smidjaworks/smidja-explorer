@@ -16,7 +16,7 @@ import (
 // (board 6, board 7), on the governor's fake clock and platform.
 
 func jobsOn(gt *govTest) *JobService {
-	core := NewCore(memlib.New(), gt.plat, gt.plat)
+	core := NewCore(memlib.New(), gt.plat, gt.plat, aRun())
 	core.Governor = gt.g
 	return NewJobService(core)
 }
@@ -130,7 +130,7 @@ func TestOverridesWithoutAGovernor(t *testing.T) {
 
 func TestTheBacklogsStateCarriesTheHeavyHold(t *testing.T) {
 	gt := newGovTest(t)
-	b := NewBacklog(memlib.New(), nil, func() bool { return true })
+	b := NewBacklog(memlib.New(), nil, func() bool { return true }, aRun())
 	b.Heavy = gt.g.Fill
 	gt.use(gamePID, 50, 0)
 	gt.wait(gpuWindow + governorEvery)

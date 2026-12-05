@@ -110,7 +110,7 @@ func (s *FileLogService) Reveal() error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	ctx := owner(c.ByOpen)
+	ctx := s.core.owner(c.ByOpen)
 	in := s.core.fileLog.log.Info()
 	path := in.Path
 	if !in.Exists {

@@ -103,7 +103,7 @@ func TestAFailedCheckLeavesNoLibraryBehindAndDeletesNothing(t *testing.T) {
 func movingCore(t *testing.T) (svc *AppService, core *Core, plat *platformtest.Fake, restarted *int) {
 	t.Helper()
 	plat = platformtest.NewFake()
-	core = NewCore(memlib.New(), plat, plat)
+	core = NewCore(memlib.New(), plat, plat, aRun())
 	core.DataDir = dataFolderWith(t)
 	core.Folder = DataFolder{Path: core.DataDir, Default: core.DataDir}
 	n := 0

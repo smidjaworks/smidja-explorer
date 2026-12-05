@@ -60,7 +60,7 @@ func open(ctx context.Context, dir string, plat c.Platform, logs io.Writer) (*ha
 	h.host = app.NewWorkerHost(nil, logs)
 	h.host.Lower = plat.LowerPriority
 	files := platform.NewFiles()
-	core := app.NewCore(lib, plat, files)
+	core := app.NewCore(lib, plat, files, c.NewRun(time.Now()))
 	core.DataDir = dir
 	h.host.Problems = core.Problems
 	h.timeFound(core, &h.listed) // told before the backlog queues

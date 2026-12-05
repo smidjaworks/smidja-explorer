@@ -56,6 +56,7 @@ type Describe struct {
 	vectors c.VectorStore // where embeddings go; nil runs no embedder
 	texts   c.VectorStore // where the descriptions' vectors go; nil runs no text model
 	files   c.Files       // the owner's files: whether a library folder can be reached
+	appRun  *c.Run        // names the action of each turn in the file log
 	roles   func() *models.Registry
 	extract c.Extractor
 	// exts are the extensions the worker decodes (probedExts): a file of
@@ -130,9 +131,9 @@ type Describe struct {
 
 // NewDescribe runs the models of roles over lib's files, storing
 // embeddings in vectors.
-func NewDescribe(lib c.Library, vectors c.VectorStore, roles func() *models.Registry, files c.Files) *Describe {
+func NewDescribe(lib c.Library, vectors c.VectorStore, roles func() *models.Registry, files c.Files, run *c.Run) *Describe {
 	d := &Describe{
-		lib: lib, vectors: vectors, files: files, roles: roles, extract: imageExtractor{files: files},
+		lib: lib, vectors: vectors, files: files, appRun: run, roles: roles, extract: imageExtractor{files: files},
 		exts: probedExts(), sent: throttle{every: progressEvery},
 		caught: map[string]bool{}, done: map[string]int{}, waits: map[string]string{},
 	}
@@ -293,7 +294,7 @@ func (d *Describe) turn(ctx context.Context, running []models.Role) (int, error)
 		return 0, err
 	}
 	batches := batchesOf(d.unasked(ctx, jobs), running)
-	ctx = c.Acting(ctx, c.ByDescribe, api.JobDescribe) // a turn is a pass of the job
+	ctx = d.appRun.Acting(ctx, c.ByDescribe, api.JobDescribe) // a turn is a pass of the job
 	for i, b := range batches {
 		if turn.Err() != nil || !d.mayRun() {
 			d.release(ctx, batches[i:])

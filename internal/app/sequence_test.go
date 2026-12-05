@@ -39,7 +39,7 @@ func (l *heldCountLib) CountJobs(ctx context.Context, kind c.JobKind) (c.JobCoun
 // read after: the pill would say a job is left when none is.
 func TestAProgressReadEarlierNeverCarriesALaterRevision(t *testing.T) {
 	lib := &heldCountLib{Library: memlib.New(), held: make(chan struct{}), release: make(chan struct{})}
-	b := NewBacklog(lib, NewThumbs(thumbs.NewMemory(), &fakeMaker{}, lib, platformtest.NewFake()), func() bool { return true })
+	b := NewBacklog(lib, NewThumbs(thumbs.NewMemory(), &fakeMaker{}, lib, platformtest.NewFake()), func() bool { return true }, aRun())
 	board := NewJobBoard(lib)
 	b.Line = board.Line(api.JobThumbnail, "")
 	b.Line.Fill(b.fillLine)

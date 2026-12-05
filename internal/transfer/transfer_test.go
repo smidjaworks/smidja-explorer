@@ -133,7 +133,7 @@ func newRig(t *testing.T) *rig {
 	for _, d := range []string{r.src, r.dest, r.lib.bin} {
 		must(t, os.MkdirAll(d, 0o755))
 	}
-	r.e = New(r.disk, r.lib, func(State) {})
+	r.e = New(r.disk, c.NewRun(time.Now()), r.lib, func(State) {})
 	t.Cleanup(r.e.Close)
 	return r
 }

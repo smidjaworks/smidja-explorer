@@ -50,7 +50,7 @@ func (o *OpenWatch) Follow(d c.Dir) {
 	if d.Library {
 		return
 	}
-	w, ok := startWatch(o.watcher, d.Path, false, o.scans.Settle, func(ctx context.Context, r index.Refresh) { o.refresh(ctx, d.Path, r) })
+	w, ok := startWatch(o.scans.appRun, o.watcher, d.Path, false, o.scans.Settle, func(ctx context.Context, r index.Refresh) { o.refresh(ctx, d.Path, r) })
 	if !ok {
 		return
 	}

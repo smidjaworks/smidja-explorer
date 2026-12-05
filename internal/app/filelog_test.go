@@ -218,7 +218,7 @@ func TestAnUnfinishedChangeOfThisRunStillRuns(t *testing.T) {
 		}
 	})
 	svc := NewFileLogService(core)
-	now := c.NewAction()
+	now := core.Run.NewAction()
 	text := fmt.Sprintf(`{"t":1,"seq":1,"phase":"begin","op":"mkdir","path":"x","by":"ui.new-folder","action":"a1-1"}
 {"t":2,"seq":2,"phase":"begin","op":"mkdir","path":"y","by":"ui.new-folder","action":%q}
 `, now)
@@ -230,5 +230,33 @@ func TestAnUnfinishedChangeOfThisRunStillRuns(t *testing.T) {
 	}
 	if len(told) == 0 || told[0] != (api.FileLogReading{Read: 1, Of: 1}) || told[len(told)-1].Read > 1 {
 		t.Errorf("the reading told %v", told)
+	}
+}
+
+// Two runs of the app wrote the log: the change the earlier one left
+// unfinished is one the app stopped during, the same change of this run
+// still runs. Each run knows only its own actions.
+func TestAnUnfinishedChangeOfAnEarlierRunIsNotRunning(t *testing.T) {
+	core, _, _ := newCore(t)
+	logs := t.TempDir()
+	core.UseFileLog(audit.NewLog(logs), nil, nil)
+	earlier := c.NewRun(time.Now().Add(-time.Hour))
+	before, now := earlier.NewAction(), core.Run.NewAction()
+	text := fmt.Sprintf(`{"t":1,"seq":1,"phase":"begin","op":"mkdir","path":"x","by":"ui.new-folder","action":%q}
+{"t":2,"seq":2,"phase":"begin","op":"mkdir","path":"y","by":"ui.new-folder","action":%q}
+`, before, now)
+	must(t, os.WriteFile(filepath.Join(logs, audit.FileName), []byte(text), 0o644))
+	page, err := NewFileLogService(core).Entries(api.FileLogQuery{Kind: api.FileLogChange, Result: []string{api.FileLogUnfinished}})
+	must(t, err)
+	if len(page.Entries) != 2 {
+		t.Fatalf("the unfinished changes: %+v", page.Entries)
+	}
+	for _, e := range page.Entries {
+		if want := e.Action == now; e.Running != want {
+			t.Errorf("the change of action %s: running %v, want %v", e.Action, e.Running, want)
+		}
+	}
+	if !earlier.ThisRun(before) || earlier.ThisRun(now) {
+		t.Error("the earlier run does not know its own action from this run's")
 	}
 }

@@ -29,7 +29,7 @@ type doomed struct {
 // no longer what the library listed (gone, changed, not a plain file) is
 // skipped, not deleted.
 func (s *LibraryService) Delete(fileIDs []int64) (api.DeleteResult, error) {
-	ctx := owner(c.ByDelete)
+	ctx := s.core.owner(c.ByDelete)
 	none := api.DeleteResult{Recycled: []int64{}}
 	if !s.core.deleteAllowed(ctx) {
 		return none, errDeleteOff()
