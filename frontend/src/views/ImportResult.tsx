@@ -22,7 +22,7 @@ import * as s from "../state";
 import * as tiles from "../tilesize";
 import { Button, Dialog, FORM_WIDTH, GridTile, Heading, PropertyList, Status } from "../ui";
 import * as undo from "../undo";
-import { SameRows } from "./FolderImport";
+import { SameRows } from "./ImportSame";
 import { PictureMenu } from "./PictureMenu";
 import { tileAction } from "./TileFind";
 

@@ -82,7 +82,7 @@ import type {
   WorkerState,
 } from "../api";
 import { valid } from "../order";
-import { failInto, toApiError, type ApiError } from "../apiError";
+import { failInto, toApiError } from "../apiError";
 import { describeConstants, descriptionsConstants, fakeDescribe, type DescribeData } from "./fakeDescribe";
 import { fakeSuggest, suggestConstants, type SuggestData } from "./fakeSuggest";
 import type { DescriptionDTO } from "../api";
@@ -91,6 +91,7 @@ import { fakeExchange, metadataConstants, type ExchangeData } from "./fakeExchan
 import { fakeFileWork, type FileWorkData } from "./fakeFileWork";
 import { fakeIdentity, matchOf, splitKind, type IdentityData } from "./fakeIdentity";
 import { fakeModels, type HeavyState, type ModelsData } from "./fakeModels";
+import { rejection } from "./rejection";
 import { fakeQueue, PAUSABLE_KINDS, type LimitsData } from "./fakeQueue";
 import { fakePins } from "./fakePins";
 import { fakeStorage } from "./fakeStorage";
@@ -110,6 +111,8 @@ import { fakeSources, type SourceData } from "./fakeSources";
 import { NO_PLACE } from "./metadata";
 import { fakeCompare, type CompareData } from "./fakeCompare";
 import { fakeSearch, searchStateOf, sentenceFound, sortKeys, wordsOf, type SearchData } from "./fakeSearch";
+
+export { rejection };
 
 interface Folder {
   id: number;
@@ -358,12 +361,6 @@ const folders: readonly Folder[] = [
   { id: 8, parent: 5, name: "Poses", files: [401] },
   { id: 9, parent: 0, name: "D:", files: [] },
 ];
-
-/** What a rejected call throws: an error whose cause is the Go side's APIError. */
-export function rejection(code: string, reason: string, values?: Record<string, string>): Error {
-  const cause: ApiError = { code, reason, message: `fake ${reason}`, ...(values ? { values } : {}) };
-  return new Error(cause.message, { cause });
-}
 
 /** Folders made by NewFolder, and names given by a rename, over the fixed disk. */
 const made: Folder[] = [];

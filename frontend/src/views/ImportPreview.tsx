@@ -27,7 +27,7 @@ import {
   type MenuEntry,
   under,
 } from "../ui";
-import { kindLabel } from "./FolderImport";
+import { kindLabel } from "./ImportSame";
 import { MenuAt } from "./MenuAt";
 
 export interface ImportPreviewProps {
