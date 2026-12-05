@@ -37,6 +37,9 @@ type shell struct {
 	// gw is the owner's files under the file log (ADR 0050): gw.files is
 	// the one everything is given.
 	gw *gateway
+	// desk is the system's desktop, for the window: the owner of the
+	// system's questions and the files dragged in (window.go, filedrop.go).
+	desk contracts.Desktop
 	// sessions is the record of the run in the data folder: the running
 	// marker and what the start-up window decided (ADR 0046).
 	sessions *app.Sessions
@@ -330,7 +333,7 @@ func (sh *shell) modelServers(plat contracts.Platform, manager *models.Manager) 
 	s := app.NewModelServers(sh.lib)
 	s.Program = func() (string, []string) { return manager.LlamaProgram(context.Background()) }
 	s.Logs = log.Writer()
-	s.Prepare = plat.HideConsole
+	s.Prepare = windowless(plat)
 	s.Bind = plat.BindLifetime
 	s.Imager = sh.host
 	s.FreeCard = sh.host.FreeCard // the worker's idle models make room for a server's
@@ -483,7 +486,7 @@ const workerIdleAfter = 5 * time.Minute
 func (sh *shell) newHost(plat contracts.Platform) *app.WorkerHost {
 	host := app.NewWorkerHost(sh.emit, log.Writer())
 	host.Lower = plat.LowerPriority
-	host.Prepare = plat.HideConsole
+	host.Prepare = windowless(plat)
 	host.Bind = plat.BindLifetime
 	host.IdleAfter = workerIdleAfter
 	return host

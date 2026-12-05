@@ -20,7 +20,7 @@ type Process struct {
 
 // StartProcess starts exe with args. name says whose lines they are in the
 // log; prepare, when not nil, is given the command before it starts: the
-// platform's HideConsole.
+// platform's WindowlessChild.
 func StartProcess(name, exe string, args []string, logs io.Writer, prepare func(*exec.Cmd)) (*Process, error) {
 	cmd, out, err := startLogged(name, exe, args, logs, prepare, func(cmd *exec.Cmd, out *stderrLog) error {
 		cmd.Stdout, cmd.Stderr = out, out
@@ -36,7 +36,7 @@ func StartProcess(name, exe string, args []string, logs io.Writer, prepare func(
 
 // startLogged starts exe with args, the one way the app starts a program
 // of its own: prepare, when not nil, is given the command first (the
-// platform's HideConsole); wire sets its pipes, out among them, the log
+// platform's WindowlessChild); wire sets its pipes, out among them, the log
 // its lines go to named name, whose first lines wait for the process ID.
 func startLogged(name, exe string, args []string, logs io.Writer, prepare func(*exec.Cmd),
 	wire func(cmd *exec.Cmd, out *stderrLog) error,

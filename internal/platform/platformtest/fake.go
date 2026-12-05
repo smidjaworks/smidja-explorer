@@ -16,15 +16,16 @@ import (
 	"io"
 	"net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"reflib/internal/contracts"
 	"reflib/internal/platform"
+	"reflib/internal/platform/anyos"
 )
 
 // Fake is a contracts.Platform with no operating system behind it. The zero
@@ -228,7 +229,7 @@ func (f *Fake) Proxy(*url.URL) (*url.URL, error) {
 func (f *Fake) ChildProcesses(pid int) ([]int, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return platform.Descendants(pid, f.Children), f.Err
+	return anyos.Descendants(pid, f.Children), f.Err
 }
 
 // RunningPrograms answers Programs.
@@ -278,7 +279,7 @@ func (f *Fake) Trash(ctx context.Context, paths []string) error {
 		item := binItem{from: p, at: time.Now()}
 		if f.BinDir != "" {
 			item.held = filepath.Join(f.BinDir, fmt.Sprintf("%d-%d-%s", len(f.Trashed), i, filepath.Base(p)))
-			if err := platform.RenameChecked(p, item.held); err != nil {
+			if err := anyos.RenameChecked(p, item.held); err != nil {
 				return err
 			}
 		}
@@ -318,7 +319,7 @@ func (f *Fake) Restore(ctx context.Context, path string, after time.Time) error 
 		return fmt.Errorf("restore %s: %w", path, contracts.ErrNameTaken)
 	}
 	if held := f.bin[at].held; held != "" {
-		if err := platform.RenameChecked(held, path); err != nil {
+		if err := anyos.RenameChecked(held, path); err != nil {
 			return err
 		}
 	}
@@ -454,8 +455,8 @@ func (f *Fake) DriveKind(path string) (string, error) {
 	return kind, f.Err
 }
 
-// HideConsole leaves the command as it is.
-func (f *Fake) HideConsole(*exec.Cmd) {}
+// WindowlessChild has nothing to set.
+func (f *Fake) WindowlessChild() *syscall.SysProcAttr { return nil }
 
 // ListenLocal serves the system's real local channel: a test talks to it
 // as a client would.
@@ -512,7 +513,7 @@ var onePixelPNG = func() []byte {
 }()
 
 // CheckName applies the rules of Windows, so tests see what the owner sees.
-func (f *Fake) CheckName(name string) contracts.NameCheck { return platform.WindowsName(name) }
+func (f *Fake) CheckName(name string) contracts.NameCheck { return anyos.WindowsName(name) }
 
 // Rename renames on the real disk, refusing a taken name, and records it.
 // RenameErr, when set, is returned instead and nothing is renamed; so is
@@ -532,7 +533,7 @@ func (f *Fake) Rename(ctx context.Context, from, to string) error {
 	if f.RenameErr != nil {
 		return f.RenameErr
 	}
-	if err := platform.RenameChecked(from, to); err != nil {
+	if err := anyos.RenameChecked(from, to); err != nil {
 		return err
 	}
 	f.Renamed = append(f.Renamed, [2]string{from, to})
@@ -548,7 +549,7 @@ func (f *Fake) CopyFile(ctx context.Context, from, to string, progress func(done
 	if err := f.failFor(from); err != nil {
 		return err
 	}
-	if err := platform.CopyChecked(from, to, progress); err != nil {
+	if err := anyos.CopyChecked(from, to, progress); err != nil {
 		return err
 	}
 	f.mu.Lock()
@@ -565,7 +566,7 @@ func (f *Fake) MoveFile(ctx context.Context, from, to string, progress func(done
 	if err := f.failFor(from); err != nil {
 		return err
 	}
-	if err := platform.RenameChecked(from, to); err != nil {
+	if err := anyos.RenameChecked(from, to); err != nil {
 		return err
 	}
 	if progress != nil {
@@ -584,7 +585,7 @@ func (f *Fake) RemoveEmptyDir(ctx context.Context, path string) error {
 	if f.Error() != nil {
 		return f.Error()
 	}
-	return platform.RemoveEmpty(path)
+	return anyos.RemoveEmpty(path)
 }
 
 // failFor is the error set for a source, or the one for every method.
@@ -636,7 +637,7 @@ func (f *Fake) Walk(ctx context.Context, root string, visit func(contracts.Entry
 	if err := f.acted(ctx, "walk", root, ""); err != nil {
 		return err
 	}
-	return platform.WalkWith(ctx, root, f.list, visit)
+	return anyos.WalkWith(ctx, root, f.list, visit)
 }
 
 // Open opens a file of the real disk.

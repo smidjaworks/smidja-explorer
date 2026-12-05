@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"net/url"
 	"time"
+
+	"reflib/internal/platform/program"
 )
 
 // Release is the newest full release as GitHub lists it: its version, its
@@ -33,7 +35,6 @@ type Asset struct {
 // the installer is InstallerName of the release's version.
 const (
 	installerPrefix = "reflib-"
-	installerSuffix = "-amd64-installer.exe"
 	SumsName        = "SHA256SUMS"
 	SignatureName   = "SHA256SUMS.sig"
 )
@@ -83,12 +84,13 @@ func parseRelease(data []byte, secure bool) (Release, error) {
 }
 
 // InstallerName is the name of a version's installer
-// ("reflib-1.1.0-amd64-installer.exe"). Only a file of exactly this name is
+// ("reflib-1.1.0-amd64-installer.exe" on Windows; internal/platform/program
+// knows the ending), empty on a system no installer is built for. Only a file of exactly this name is
 // taken, and the signed SHA256SUMS lists it by name, so the signature ties
 // the installer to the version the tag says: an older signed installer
 // cannot be offered as a newer one.
 func InstallerName(version string) string {
-	return installerPrefix + version + installerSuffix
+	return program.InstallerFile(installerPrefix + version)
 }
 
 // fetchable says whether a file's address may be fetched: https, or http
