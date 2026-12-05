@@ -32,6 +32,15 @@ The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked; each i
 - The tags from descriptions are scored by the owner's answers from 50 (board 134, [0036](adr/0036-tags-with-a-description-matched-on-demand.md)); to see with the real text model whether a tenth more answers is the right moment to fit again, and whether the floor of 0.3 should follow the fit.
 - Later: find similar by the descriptions' vectors as well as the images', either or both joined ([0059](adr/0059-model-contracts-and-search-by-meaning.md) §4).
 
+### Recognising a person by face
+
+[0065](adr/0065-recognising-a-person-by-face.md), board 146 (canvas page Tags and review), proposed; decided by recommendation, the board waits for the owner's look before the window's part is built.
+
+- The worker: `detect`, a warped input for `embed`, several outputs from one run (branch `feat/worker-detect`).
+- Go: `internal/faces`, the two contracts and runners, the catalogue entries with their licences read from upstream.
+- **The gate** (0065 §9): the recognisers on public photos in a scratch folder; the default recogniser and the thresholds, or the work stops.
+- Then: the faces in `vectors.db` and the two models on the scheduler, `tags.by_face` and the match, the window to board 146, the guide's article.
+
 ### Sequences and metadata files
 
 - Fitting the sequence finder's table (`sequences.Weights`: the weights, the bias, `Sure` 0.75) on the labelled pairs the owner's answers leave ([0061](adr/0061-sequences-and-metadata-files.md) §2, §3), with a line in Settings saying how many pairs there are and when the table was last fitted. Needs a board first.

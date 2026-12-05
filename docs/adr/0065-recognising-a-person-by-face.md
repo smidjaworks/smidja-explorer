@@ -1,0 +1,118 @@
+# 0065: A person is recognised by face, on the tags the owner chooses
+
+Status: Proposed; the owner asked for it on 2026-12-05 and agreed the scope (photos only, no step that looks for people first). The models, the least size of a face and the thresholds are proposals, settled at the gate of section 9. Adds a second clue to how [0010](0010-typed-tags-and-character-identification.md) and [0044](0044-the-classifier-learns-rules-not-models.md) learn a person tag; uses the person kind of [0049](0049-tag-identity-aliases-and-relations.md).
+
+## Context
+
+The owner has ten photos of a cosplayer and wants the others found. A person tag already learns from five confirmed pictures (0044), but on the vector of the whole picture: it follows the costume, the set and the shoot as much as the person. The same cosplayer in another costume scores low, and another person in the same costume scores high. Nothing in the app finds a face or compares two.
+
+Most of the library is drawn. Models that find and compare faces are trained on photos; on drawings they find little, and what they find is noise.
+
+## Decision
+
+### 1. What it is, and what it is not
+
+**A person tag the owner switches on is also matched by face.** The faces in the tag's confirmed pictures are its examples; a photo with a face like them gets the tag as a suggestion in Review, beside what the whole picture suggests.
+
+- **Only on tags the owner chooses.** A tag has a switch, Recognise by face, off at first, offered on the person kind only.
+- **Nothing is looked for until a tag asks.** While no tag has the switch on, no face is found and no face is compared.
+- **No one is recognised that the owner did not name.** Faces are never grouped into unknown people, and nothing asks who a face is.
+- **Nothing leaves the computer** ([0016](0016-privacy-local-and-remote-producers.md), [0032](0032-no-reverse-lookup.md)). The boxes and the faces' vectors are not in the export, the metadata files, the MCP tools or `rl`. A suggestion's list of producers says `face_match`, as it says `classifier`, and no more.
+
+### 2. Two purposes, two models, chosen as the others are
+
+| Purpose         | Role              | Contract                   | Does                                                             |
+|-----------------|-------------------|----------------------------|------------------------------------------------------------------|
+| Find faces      | `detector:face`   | `contracts.FaceDetector`   | A picture in; each face's box, score and five points out         |
+| Recognise faces | `recogniser:face` | `contracts.FaceRecogniser` | A face cut out and set straight in; one vector of unit length out |
+
+Each is a catalogue entry with a role, downloaded and chosen on Settings › Models in a section of its own, Faces, as every other model is ([0047](0047-phase-4-fast-models.md) §15, [0059](0059-model-contracts-and-search-by-meaning.md)). A new recogniser waits as Pending until its vectors are made, as a new image model does. The roles do not start with `embedder:`: every `embedder:` role is the picture's embedding model to the registry, the merge and the vectors' clean-up.
+
+**The first catalogue has one model for each**: YuNet finds, and SFace or AuraFace recognises, whichever separates people better at the gate (section 9). Their licences are reported as MIT and Apache 2.0; an entry goes in only with the upstream licence text read and its SHA-256 recorded (0047 §11). InsightFace's models (SCRFD, ArcFace) are for non-commercial research only and are not in the catalogue.
+
+Everything particular to a model is in its entry: the strides and the outputs' names the boxes are read from, the five points' places in the recogniser's picture, the least score.
+
+### 3. Which pictures
+
+In this order:
+
+1. **Photos.** The detector's role is conditional, as the photo tagger's is (0047 §3): it runs where the medium is photo (0.5 or more), where photo is confirmed, or where a folder's rule says always. A drawing is never looked at.
+2. **And every picture confirmed for a tag with the switch on**, whatever its medium: an example is never lost to a wrong guess of the medium.
+3. **Faces large and clear enough get a vector**: the detector's score at the entry's least or more, and the box's shorter side at least 40 px of the picture the worker read. The twenty largest of a picture at most.
+
+No model decides beforehand whether a picture shows a person. The detector is that test, and it is far cheaper than anything that could run before it; a test in front would lose every photo it got wrong, unseen.
+
+**The count of faces is kept for each picture looked at**, none included: it is what makes a picture done. It means a face can be seen, not that a person is shown: someone seen from behind counts as none.
+
+### 4. The worker and Go
+
+| Part   | Does                                                                                                                                                     |
+|--------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Worker | `detect`: the picture through the model, its outputs as they are, the picture's size after orientation. `embed` of a picture warped by a matrix it is given |
+| Go     | The boxes read from the outputs, overlapping boxes dropped, the matrix from the five points, which faces count, the examples, the rules, the evidence    |
+
+The worker never sees a box, a tag or an example (0044). `internal/faces` holds the Go part, pure and fuzzed: the outputs are a model's, and no offset in them is trusted.
+
+A face's box and points are kept as fractions of the picture after orientation, so a stand-in ([0056](0056-stand-in-images-for-more-formats.md)) and its original agree.
+
+### 5. What is stored
+
+In `vectors.db` ([0027](0027-embeddings-in-their-own-file.md)), which can be made again from the files:
+
+| What             | Where                                                                                             |
+|------------------|---------------------------------------------------------------------------------------------------|
+| A picture's faces | Table `faces`: the detector, the file, the face's number, its box, score and points                |
+| A face's vector  | Table `vectors`, under the recogniser's id, view kind `face`, the view's index the face's number  |
+
+A picture looked at carries the detector's marker in its evidence, with the count, as an embedded picture carries the embedder's. A new detector or recogniser makes its part again; removing a model on Settings › Models removes what it made. Switching the last tag off stops the work and keeps what was made, so switching one on again costs nothing.
+
+### 6. The switch
+
+`tags.by_face`, set by `SetTagByFace`, refused on a tag that is not a person (`tag_face_not_person`). One step of undo. It is part of the vocabulary's export and import.
+
+### 7. The match
+
+A second classifier on the recogniser's vectors, with the fitting and the scoring of 0044 as they are:
+
+- **The examples.** A confirmed picture with one face gives that face. In a confirmed picture with several, the face nearest the faces already taken is the person's, if it is clearly nearer than the next; else the picture gives none. Until one-face pictures gave three faces, pictures with several wait.
+- **The rule** from five faces: the centroid, then the linear rule from five rejections. A rejected picture gives its best-scoring face as a negative. The background is 2,000 other faces.
+- **A picture's score is its best face's**, as a file's is the best of its views.
+- **The evidence**: producer `face_match`, model the rule's kind and the recogniser's id, from 0.5. In the merge it is rank 4 with the taggers, capped at 0.8, at the trust of the recogniser's entry: a face says more about who is shown than the whole picture does, and less than what the post or the file's own metadata say.
+
+The whole-picture rule of 0044 stays for the tag; the two are separate evidence and the merge joins them.
+
+### 8. What the owner sees
+
+Board 146 (Tags and review).
+
+- **The tag's panel**: the switch, and under it one line of state: the models are missing (with the way to Settings › Models), how many of the confirmed pictures have a face that counts, how many more are wanted, or that it is matching.
+- **Settings › Models**: the section Faces with its two purposes.
+- **Review and Images for a tag**: the source reads as the image model's does, the face model named, "your examples"; Why shows the matched face cut out of the picture and its score. No boxes are drawn on the picture in the viewer.
+- **The Queue**: a line for each of the two models; with no tag switched on they say what they wait for.
+
+### 9. The gate
+
+After the worker and the runners are built and before anything is stored: both recognisers on a scratch folder of public photos, several of each of a few people, never the owner's folders. The cosines of the same person against those of different people decide the default recogniser and the first thresholds. If neither separates people, the work stops there and this ADR is withdrawn.
+
+## Limits
+
+- **A face hidden, masked or turned away is not found**, and heavy make-up or a prosthetic moves a face's vector. Such pictures are left to the whole-picture rule.
+- **Drawings are out.** A drawn face of a real person is not matched.
+- **People who look alike overlap**, as characters do; rejections move the boundary.
+- **Ten examples in one costume and one light** make a narrow rule. Examples from different shoots widen it more than more of the same.
+
+## Alternatives considered
+
+- **OpenCV for the detector.** It would bring the reading of YuNet's outputs ready-made, and a large native dependency with it. The models are plain ONNX files the worker already runs; the reading is a small, tested piece of Go.
+- **InsightFace's models.** The most accurate, and not licensed for anything but non-commercial research.
+- **A model that first says whether a person is shown.** Costs more than the detector and loses what it gets wrong; section 3.
+- **Grouping every face and asking who each group is.** Finds people the owner did not ask about; against section 1.
+- **Reading the boxes in the worker.** Each detector family reads differently; that is a model's particular, which belongs to its entry and to Go.
+- **A setting for the whole library in place of a switch on the tag.** The owner wants it on chosen tags only.
+
+## Consequences
+
+- The worker gains a method, an input kind and several outputs from one run; the protocol's version stays.
+- `vectors.db` gains a table and a view kind; `library.db` a column on `tags`. Both through new migrations.
+- A new producer, listed wherever producers are: the merge, Review's sources and Why, the census, the public JSON's golden files.
+- Two more models to download, and the detector's pass over every photo once a tag is switched on.
