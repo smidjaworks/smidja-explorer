@@ -11,6 +11,7 @@ import { toggled } from "./sets";
 import * as s from "./state";
 import * as problem from "./problem";
 import * as rows from "./rows";
+import { live } from "./live";
 
 /** How many files are missing, for the sidebar. */
 export const count = signal(0);
@@ -196,3 +197,6 @@ export async function remove(): Promise<void> {
   }
   await reload();
 }
+
+// Kept up to date with Go (live.ts).
+live("missing", { listen, readAgain: () => void refresh() });

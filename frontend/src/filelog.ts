@@ -8,6 +8,7 @@ import * as api from "./api";
 import { updateSettings } from "./settings";
 import * as problem from "./problem";
 import * as boot from "./boot";
+import { live } from "./live";
 
 /** The newest filelog.state taken; 0 before the first. */
 let rev = 0;
@@ -58,3 +59,6 @@ export function listen(): () => void {
     writable.value = now.writable;
   });
 }
+
+// Kept up to date with Go (live.ts).
+live("filelog", { listen });

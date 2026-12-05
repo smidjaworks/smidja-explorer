@@ -8,6 +8,7 @@ import { signal } from "@preact/signals";
 import * as api from "./api";
 import { say } from "./notice";
 import * as problem from "./problem";
+import { live } from "./live";
 
 /** The photo tagger's rules, by folder; empty until read. */
 export const rules = signal<readonly api.RoleRule[]>([]);
@@ -82,3 +83,13 @@ export async function set(target: Target, mode: api.RoleMode): Promise<void> {
   });
   await load();
 }
+
+// Kept up to date with Go (live.ts).
+live("photorules", {
+  listen: () => {
+    listen();
+    void load();
+  },
+  readAgain: () => void load(),
+  after: ["undo"],
+});

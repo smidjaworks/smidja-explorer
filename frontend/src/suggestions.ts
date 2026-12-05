@@ -19,6 +19,7 @@ import * as problem from "./problem";
 import { display, forViewer, type Display } from "./tagdisplay";
 import { readVocabulary, withSeries } from "./tagging";
 import { isKind, kindRank } from "./tagmanager";
+import { live } from "./live";
 
 /** What waits on the file, in the panel's parts. */
 export interface Parts {
@@ -227,3 +228,6 @@ export function explain(tag: number): void {
   });
   if (!meta.panel.value.why) meta.setOpen("why", true);
 }
+
+// Kept up to date with Go (live.ts).
+live("suggestions", { readAgain: () => tagsChanged([], true) });

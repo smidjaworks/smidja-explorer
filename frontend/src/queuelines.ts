@@ -9,6 +9,7 @@ import { signal } from "@preact/signals";
 import * as api from "./api";
 import * as jobs from "./jobs";
 import { ROLES } from "./modelwork";
+import { live } from "./live";
 
 /** The lines as Go last sent them; empty until read. */
 export const lines = signal<readonly api.JobStatus[]>([]);
@@ -225,3 +226,6 @@ export function reset(): void {
   passes.value = [];
   passesRead.value = false;
 }
+
+// Kept up to date with Go (live.ts).
+live("queuelines", { listen: start, after: ["jobs"] });

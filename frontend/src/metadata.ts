@@ -9,6 +9,7 @@ import { formatCoordinate, formatDateTime, formatList, formatNumber, t, textFor 
 import { fileRead, type OfFile } from "./fileread";
 import * as problem from "./problem";
 import * as tagging from "./tagging";
+import { live } from "./live";
 
 /** The metadata of one file, as it was read. */
 export type Shown = OfFile<api.FileMetadata>;
@@ -207,3 +208,6 @@ export function copyAll(): void {
   const now = shown.value;
   if (now && now.file === reader.wanted()) copy(copyAllText(now.data));
 }
+
+// Kept up to date with Go (live.ts).
+live("metadata", { readAgain: () => thumbsReady([], true) });

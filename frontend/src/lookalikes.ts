@@ -24,6 +24,7 @@ import * as problem from "./problem";
 import * as rows from "./rows";
 import * as tagging from "./tagging";
 import { screen } from "./tabs";
+import { live } from "./live";
 
 /** How many groups "Show 20 more" adds, and how many are read first. */
 export const PAGE = 20;
@@ -453,3 +454,6 @@ export function listen(): void {
 
 // The look-alike groups' tab (board 11): it reads when it comes on screen and lets go when another does.
 screen("lookalikes", { shown: () => void open(), hidden: hide });
+
+// Kept up to date with Go (live.ts).
+live("lookalikes", { listen, readAgain: changed });

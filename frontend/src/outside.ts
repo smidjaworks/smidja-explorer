@@ -19,6 +19,7 @@ import { savedAs } from "./similar";
 import * as s from "./state";
 import * as problem from "./problem";
 import { openOutside, openSimilar } from "./tabs";
+import { live } from "./live";
 
 /** Why an image cannot be searched with now, a reason code; "" when it can. Until Go has said, there is no model. */
 export const blocked = signal<string>(api.REASON_NO_EMBEDDER);
@@ -139,3 +140,6 @@ export function reset(): void {
   blocked.value = api.REASON_NO_EMBEDDER;
   popover.value = null;
 }
+
+// Kept up to date with Go (live.ts).
+live("outside", { listen });

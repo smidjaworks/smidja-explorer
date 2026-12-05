@@ -11,6 +11,7 @@ import { latest } from "./latest";
 import { menuState } from "./menus";
 import { say } from "./notice";
 import * as problem from "./problem";
+import { live } from "./live";
 
 /** How many steps the history lists: all Go keeps. */
 export const HISTORY = 50;
@@ -179,3 +180,6 @@ export function next(h: api.UndoHistory | null, back: boolean): api.Step | undef
   const step = back ? h?.undo : h?.redo;
   return step && step.id !== 0 ? step : undefined;
 }
+
+// Kept up to date with Go (live.ts).
+live("undo", { listen, readAgain: () => void load() });

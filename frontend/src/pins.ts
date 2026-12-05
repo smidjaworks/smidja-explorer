@@ -17,6 +17,7 @@ import * as tabs from "./tabs";
 import type { Items } from "./transfers";
 import type { IconName, IconTint } from "./ui";
 import * as viewer from "./viewer";
+import { live } from "./live";
 
 /** The icons a pin may take, as the design system offers them. */
 export const pinIcons = [
@@ -290,3 +291,6 @@ export async function copyPath(pin: api.Pin): Promise<void> {
   const dirs = pin.kind === "dir" && pin.dir !== 0 ? [pin.dir] : [];
   if (files.length + dirs.length > 0 && (await shellcalls.copyPaths(files, dirs))) say({ kind: "copied", count: 1 });
 }
+
+// Kept up to date with Go (live.ts).
+live("pins", { listen: start, readAgain: () => void load() });

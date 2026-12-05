@@ -14,6 +14,7 @@ import { folderPath } from "./folderpath";
 import * as resume from "./resumenow";
 import { sentenceTerm } from "./searchterms";
 import * as problem from "./problem";
+import { live } from "./live";
 
 /** The role of the description model. */
 export const CAPTIONER = ask.CAPTIONER;
@@ -130,3 +131,6 @@ export function listen(): void {
   stops.forEach((stop) => stop());
   stops = [api.onDescriptionsChanged(changed)];
 }
+
+// Kept up to date with Go (live.ts).
+live("describing", { listen });

@@ -12,6 +12,8 @@ import { latest } from "./latest";
 import { say } from "./notice";
 import * as s from "./state";
 import * as problem from "./problem";
+import { live } from "./live";
+import { wasWatched } from "./transfers";
 
 /** The choices of the first dialog, while it is open. */
 export interface Choices {
@@ -406,3 +408,6 @@ export function listen(watched: (transfer: number) => boolean): () => void {
   const stops = [api.onFolderImport(take), api.onFolderImportDropped((d) => void dropped(d))];
   return () => stops.forEach((stop) => stop());
 }
+
+// Kept up to date with Go (live.ts).
+live("folderimport", { listen: () => listen(wasWatched) });

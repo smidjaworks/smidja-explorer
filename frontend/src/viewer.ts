@@ -33,6 +33,7 @@ import * as tagging from "./tagging";
 import * as tf from "./transform";
 import * as vz from "./viewzoom";
 import type { Size } from "./zoom";
+import { live } from "./live";
 
 /** What a key or a button asks of the viewer (commands.ts). */
 export type ViewerCommand = CommandId<"viewer">;
@@ -626,3 +627,6 @@ export async function showFile(id: number): Promise<void> {
 tabs.over(() => {
   if (isOpen()) close();
 });
+
+// Kept up to date with Go (live.ts).
+live("viewer", { readAgain: () => tagsChanged([], true) });

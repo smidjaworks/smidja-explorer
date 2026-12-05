@@ -8,6 +8,7 @@ import { holdOf, stopOf, type Hold, type Stop } from "./holds";
 import { load as loadLimits, runNowMinutes } from "./limits";
 import * as modelwork from "./modelwork";
 import * as problem from "./problem";
+import { live } from "./live";
 
 /** The thumbnail backlog; null until it is known. */
 export const thumbnails = signal<api.JobStatus | null>(null);
@@ -235,3 +236,6 @@ export const runningNow = (): boolean => background.value?.override === api.OVER
 /** Minutes left of an override that ends at untilMs, rounded up; 0 once it is over. */
 export const minutesLeft = (untilMs: number, now = clock.value): number =>
   Math.max(0, Math.ceil((untilMs - now) / 60_000));
+
+// Kept up to date with Go (live.ts).
+live("jobs", { listen: start });

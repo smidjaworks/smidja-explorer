@@ -15,6 +15,7 @@ import { menuState } from "./menus";
 import * as s from "./state";
 import * as problem from "./problem";
 import * as filtering from "./filtering";
+import { live } from "./live";
 
 /** The sites with files, "not known" last. */
 export const sites = signal<readonly api.SiteCount[]>([]);
@@ -229,3 +230,6 @@ handle("batch", {
   rename: ({ open: openIt }) => openIt("rename"),
   clear: { run: ({ batch }) => void clearLabel(batch), enabled: ({ batch }) => batch.label !== "" },
 });
+
+// Kept up to date with Go (live.ts).
+live("sources", { listen: () => void load(), readAgain: () => void load() });

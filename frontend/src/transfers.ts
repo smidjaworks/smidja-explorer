@@ -10,6 +10,7 @@ import { t } from "./i18n";
 import { say } from "./notice";
 import * as s from "./state";
 import * as problem from "./problem";
+import { live } from "./live";
 
 /** The last state of each transfer Go reported that is still wanted, oldest first: an ended one goes once nothing shows it. */
 export const all = signal<readonly api.Transfer[]>([]);
@@ -235,3 +236,6 @@ export function secondsLeft(tr: api.Transfer, now: number): number | undefined {
   if (tr.bytesDone <= 0 || spent < 1 || tr.bytes <= tr.bytesDone) return undefined;
   return Math.ceil(((tr.bytes - tr.bytesDone) / tr.bytesDone) * spent);
 }
+
+// Kept up to date with Go (live.ts).
+live("transfers", { listen });

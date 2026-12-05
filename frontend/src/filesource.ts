@@ -7,6 +7,7 @@ import { formatList, formatPercent, t, textFor } from "./i18n";
 import { fileRead, type OfFile } from "./fileread";
 import * as problem from "./problem";
 import { batchSpan } from "./sources";
+import { live } from "./live";
 
 /** The source of one file, as it was read. */
 export type Shown = OfFile<api.FileSource>;
@@ -77,3 +78,6 @@ export const batchLine = (b: api.Batch): string => t("viewer.batch.value", { spa
 /** The rows of the Batch group under its line: its label when it has one. */
 export const batchRows = (b: api.Batch): SourceRow[] =>
   b.label !== "" ? [{ label: t("viewer.batch.label"), value: b.label }] : [];
+
+// Kept up to date with Go (live.ts).
+live("filesource", { readAgain: changed });

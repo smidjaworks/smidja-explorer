@@ -6,6 +6,7 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import * as problem from "./problem";
+import { live } from "./live";
 
 /** The copies; null until they are known. */
 export const copies = signal<api.LibraryCopies | null>(null);
@@ -119,3 +120,6 @@ export function failure(c: api.LibraryCopies | null): api.CopyFailed | null {
   const f = c?.failed;
   return f === "check_failed" || f === "disk_full" || f === "write_failed" ? f : null;
 }
+
+// Kept up to date with Go (live.ts).
+live("copies", { readAgain: reread });

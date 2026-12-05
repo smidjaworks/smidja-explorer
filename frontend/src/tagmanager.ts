@@ -18,7 +18,8 @@ import { holds, listState, sortRows, type Columns, type ListState } from "./list
 import type { TableSort } from "./ui/tableSort";
 import { normal } from "./tagging";
 import { undescribed } from "./tagcontext";
-import { screen } from "./tabs";
+import { tagsShown, screen } from "./tabs";
+import { live } from "./live";
 
 /** The kinds, in the order the list on the left shows them. */
 export { isKind, kindOrder, kindRank, KINDS } from "./kinds";
@@ -492,3 +493,10 @@ export function renameKeeping(name: string): Promise<boolean> {
 
 // The tag manager's tab (board 38): it reads when it comes on screen, and opens on a tag.
 screen("tags", { shown: () => void load(), aim: (tag) => openOn(tag) });
+
+// Kept up to date with Go (live.ts).
+live("tagmanager", {
+  readAgain: () => {
+    if (tagsShown()) void load();
+  },
+});

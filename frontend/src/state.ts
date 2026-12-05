@@ -34,6 +34,7 @@ import * as tree from "./treeState";
 import * as viewmode from "./viewmode";
 import * as walking from "./walking";
 import { WAIT_SLOW_MS } from "./ui/wait";
+import { live } from "./live";
 
 /** One stop in the history: a folder, and how far down it was scrolled when it was left. */
 export interface Visit {
@@ -700,3 +701,6 @@ export function resume(p: Place): void {
   }
   followWalk(true);
 }
+
+// Kept up to date with Go (live.ts).
+live("state", { readAgain: reloadShown });

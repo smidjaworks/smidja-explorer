@@ -21,6 +21,7 @@ import * as review from "./review";
 import * as resume from "./resumenow";
 import * as problem from "./problem";
 import * as scoring from "./tagscoring";
+import { live } from "./live";
 
 /** Whether "Suggest tags" is offered: only with an image similarity model (board 27). */
 export const offered = (): boolean => scoring.shown();
@@ -160,3 +161,6 @@ export function reset(): void {
     library.value = null;
   });
 }
+
+// Kept up to date with Go (live.ts).
+live("suggesting", { listen });

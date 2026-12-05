@@ -14,6 +14,7 @@ import * as s from "./state";
 import * as problem from "./problem";
 import * as rows from "./rows";
 import * as filtering from "./filtering";
+import { live } from "./live";
 
 /** Every tag, most used first, as the Go side lists them. */
 export const vocabulary = signal<readonly api.Tag[]>([]);
@@ -325,3 +326,6 @@ export async function takeOffAll(tag: number): Promise<void> {
   const files = editing.value;
   if (files && (await takeOff(files, tag))) await readCounts();
 }
+
+// Kept up to date with Go (live.ts).
+live("tagging", { readAgain: () => void changedElsewhere([], true) });

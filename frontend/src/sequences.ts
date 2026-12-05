@@ -14,6 +14,7 @@ import { updateSettings } from "./settings";
 import * as problem from "./problem";
 import * as boot from "./boot";
 import * as rows from "./rows";
+import { live } from "./live";
 
 /** The sequence of the file the viewer shows; null for none or until it is read. */
 export const shown = signal<api.Sequence | null>(null);
@@ -218,3 +219,6 @@ export function confirmPick(): Promise<boolean> {
   picking.value = null;
   return now ? addTo(now.id, now.picked) : Promise.resolve(false);
 }
+
+// Kept up to date with Go (live.ts).
+live("sequences", { listen, readAgain: () => changed([], true) });

@@ -6,6 +6,7 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import * as problem from "./problem";
+import { live } from "./live";
 
 /** The folder the files are copied into. */
 export interface Folder {
@@ -98,3 +99,6 @@ export async function confirm(): Promise<void> {
 export function listen(): () => void {
   return api.onCopyUpLook(progress);
 }
+
+// Kept up to date with Go (live.ts).
+live("copyup", { listen });

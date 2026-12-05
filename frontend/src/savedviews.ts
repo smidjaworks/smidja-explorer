@@ -23,6 +23,7 @@ import * as sorting from "./sorting";
 import * as filtering from "./filtering";
 import * as tagging from "./tagging";
 import * as tiles from "./tilesize";
+import { live } from "./live";
 
 /** The saved views in the owner's order. */
 export const list = signal<readonly api.SavedView[]>([]);
@@ -341,3 +342,6 @@ export async function moveTo(id: number, to: number): Promise<void> {
 export async function remove(id: number): Promise<void> {
   await change(() => api.deleteView(id));
 }
+
+// Kept up to date with Go (live.ts).
+live("savedviews", { listen, readAgain: () => void load() });

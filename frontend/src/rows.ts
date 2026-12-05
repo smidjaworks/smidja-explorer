@@ -8,6 +8,7 @@ import { signal } from "@preact/signals";
 import * as api from "./api";
 import { forgetFailedPictures, picturesReady } from "./picture";
 import { complain } from "./problem";
+import { live } from "./live";
 
 /** Goes up whenever the list is replaced, even by an equal one: the rows held for the old one are gone. */
 export const generation = signal(0);
@@ -136,3 +137,6 @@ export function need(wanted: readonly number[]): void {
       complain(err);
     });
 }
+
+// Kept up to date with Go (live.ts).
+live("rows", { readAgain: () => thumbsReady([], true) });

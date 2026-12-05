@@ -11,6 +11,7 @@ import { latest } from "./latest";
 import type { MarkRange } from "./ui";
 import * as s from "./state";
 import * as problem from "./problem";
+import { live } from "./live";
 
 // ---- where each row matched ----
 
@@ -197,3 +198,6 @@ export function countLibrary(dir: number, listing: api.Listing, search: api.Sear
     () => undefined,
   );
 }
+
+// Kept up to date with Go (live.ts).
+live("searching", { listen });

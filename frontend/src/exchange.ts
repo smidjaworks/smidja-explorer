@@ -10,6 +10,7 @@ import { toApiError, type ApiError } from "./api";
 import { dismiss, say } from "./notice";
 import * as problem from "./problem";
 import * as undo from "./undo";
+import { live } from "./live";
 
 /** Where a folder of the export is on this computer, or that it is left out. */
 export interface RootChoice {
@@ -326,3 +327,6 @@ export async function undoImport(step: number): Promise<void> {
     problem.complain(err);
   }
 }
+
+// Kept up to date with Go (live.ts).
+live("exchange", { listen, readAgain: reread });

@@ -34,6 +34,7 @@ import { listState, type ListState } from "./listview";
 import { pagedGroups } from "./pagedgroups";
 import * as own from "./reviewcounts";
 import { screen, type ReviewOn } from "./tabs";
+import { live } from "./live";
 
 /** How many groups are read first, and how many "Show more" adds. */
 export const PAGE = 100;
@@ -715,3 +716,6 @@ function pointAt(on: ReviewOn): void {
 
 // The review's tab (board 4): it reads when it comes on screen and lets go when another does.
 screen("review", { shown: () => void open(), hidden: hide, aim: pointAt });
+
+// Kept up to date with Go (live.ts).
+live("review", { listen, readAgain: missed });

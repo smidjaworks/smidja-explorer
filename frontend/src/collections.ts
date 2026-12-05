@@ -14,6 +14,7 @@ import { menuState } from "./menus";
 import * as s from "./state";
 import * as problem from "./problem";
 import * as filtering from "./filtering";
+import { live } from "./live";
 
 /** Favourites, then the owner's collections in their order. */
 export const list = signal<readonly api.Collection[]>([]);
@@ -245,3 +246,6 @@ export async function moveTo(id: number, to: number): Promise<void> {
 export async function remove(id: number): Promise<void> {
   await change(() => api.deleteCollection(id));
 }
+
+// Kept up to date with Go (live.ts).
+live("collections", { listen, readAgain: () => void load() });

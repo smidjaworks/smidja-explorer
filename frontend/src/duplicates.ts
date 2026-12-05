@@ -21,7 +21,8 @@ import { allowDelete } from "./settings";
 import * as sel from "./selection";
 import * as problem from "./problem";
 import * as undo from "./undo";
-import { screen } from "./tabs";
+import { duplicatesShown, screen } from "./tabs";
+import { live } from "./live";
 
 /** How many groups "Show 20 more" adds, and how many are read first. */
 export const PAGE = 20;
@@ -663,3 +664,12 @@ export function listen(shown: () => boolean): void {
 
 // The duplicates' tab (board 12): it looks again when it comes on screen.
 screen("duplicates", { shown: () => void lookAgain() });
+
+// Kept up to date with Go (live.ts).
+live("duplicates", {
+  listen: () => listen(duplicatesShown),
+  readAgain: () => {
+    if (duplicatesShown()) void load();
+    recountSoon();
+  },
+});
