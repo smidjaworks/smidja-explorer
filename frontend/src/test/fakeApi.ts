@@ -247,6 +247,10 @@ export interface Controls {
   thumbFailed: Map<number, string>;
   /** Files shown from a stand-in (board 81), each with what the viewer is told of it. */
   standIns: Map<number, FileDetail["standIn"]>;
+  /** Animated files (board 150), each with how long it plays in ms. */
+  animated: Map<number, number>;
+  /** Names of files other than the fixed disk's, as a rename gives them. */
+  fileNames: Map<number, string>;
   /** Sends a thumbs.ready event: these files' thumbnails were stored, or all when too many to name. */
   thumbsReady: (files: number[], all?: boolean) => void;
   /** Sends a tags.changed event: these files' tags changed, or all when too many to name. */
@@ -377,6 +381,7 @@ const away = new Map<number, string>();
 const offered = new Set<number>();
 const thumbFailed = new Map<number, string>();
 const standIns = new Map<number, FileDetail["standIn"]>();
+const animated = new Map<number, number>();
 /** Folders a test made library folders. */
 const libraryRoots = new Set<number>();
 /** Folders a test left unlisted. */
@@ -474,6 +479,7 @@ export function fileRow(id: number): FileRow {
     review: 0,
     previewed: false,
     standIn: standIns.get(id)?.source ?? "",
+    animMs: animated.get(id) ?? 0,
     tags: [],
     suggested: [],
     turn: 0,
@@ -666,6 +672,7 @@ function fakeFolders({ act }: Refusals) {
     offered.clear();
     thumbFailed.clear();
     standIns.clear();
+    animated.clear();
     listings.reset();
     walks.reset();
     libraryRoots.clear();
@@ -1074,6 +1081,7 @@ function fakeSettings({ act }: Refusals) {
   let showHidden = false;
   let showAppFiles = false;
   let dateGroups: boolean | undefined; // on, the app's default, until a test stores it
+  let playAnimations: boolean | undefined; // on, the app's default, until a test stores it
   let thumbs: Pick<Settings, "thumbSize" | "thumbQuality"> | null = null; // the app's defaults until a test stores others
   let thumbCleanup = ""; // every week, the default, until a test stores another
   let closeAction = ""; // keep running in the tray, the default, until a test stores another
@@ -1099,6 +1107,7 @@ function fakeSettings({ act }: Refusals) {
         | "thumbQuality"
         | "thumbCleanup"
         | "dateGroups"
+        | "playAnimations"
         | "closeAction"
         | "startWithWindows"
         | "tagDisplay"
@@ -1114,6 +1123,7 @@ function fakeSettings({ act }: Refusals) {
     allowDelete,
     ...(tabs ? { tabs } : {}),
     ...(dateGroups === undefined ? {} : { dateGroups }),
+    ...(playAnimations === undefined ? {} : { playAnimations }),
     ...(thumbCleanup ? { thumbCleanup } : {}),
     ...(showHidden ? { showHidden } : {}),
     ...(showAppFiles ? { showAppFiles } : {}),
@@ -1148,6 +1158,7 @@ function fakeSettings({ act }: Refusals) {
               | "thumbQuality"
               | "thumbCleanup"
               | "dateGroups"
+              | "playAnimations"
               | "closeAction"
               | "tagDisplay"
               | "sidebarTagsFill"
@@ -1165,6 +1176,7 @@ function fakeSettings({ act }: Refusals) {
         if (next.showHidden !== undefined) showHidden = next.showHidden;
         if (next.showAppFiles !== undefined) showAppFiles = next.showAppFiles;
         if (next.dateGroups !== undefined) dateGroups = next.dateGroups;
+        if (next.playAnimations !== undefined) playAnimations = next.playAnimations;
         if (next.closeAction) closeAction = next.closeAction;
         if (next.tagDisplay) tagShown = { ...tagShown, tagDisplay: next.tagDisplay };
         if (next.sidebarTagsFill) tagShown = { ...tagShown, sidebarTagsFill: next.sidebarTagsFill };
@@ -1214,6 +1226,7 @@ function fakeSettings({ act }: Refusals) {
     showHidden = false;
     showAppFiles = false;
     dateGroups = undefined;
+    playAnimations = undefined;
     thumbs = null;
     thumbCleanup = "";
     closeAction = "";
@@ -2030,6 +2043,8 @@ export async function fakeApi() {
     offered,
     thumbFailed,
     standIns,
+    animated,
+    fileNames,
     listing: dirs.listing,
     walked: dirs.walked,
     thumbsReady: events.thumbsReady,

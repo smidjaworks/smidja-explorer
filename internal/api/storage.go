@@ -80,6 +80,7 @@ const (
 	StorageThumbsNormal = "thumbs_normal"  // the thumbnails of the normal size
 	StorageThumbsLarge  = "thumbs_large"   // the large ones
 	StoragePreviews     = "previews"       // the viewer's previews
+	StorageAnimations   = "animations"     // the animated previews of the tiles (ADR 0068)
 	StorageThumbsRest   = "thumbs_rest"    // the rest of thumbs.db: free room, keys
 	StorageVectorsFile  = "vectors_file"   // vectors.db, while its parts are measured
 	StorageVectors      = "vectors"        // one model's vectors

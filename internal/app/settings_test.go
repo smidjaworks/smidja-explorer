@@ -122,6 +122,22 @@ func TestStoredSwitchesThatDoNotParseAreTheDefaults(t *testing.T) {
 	}
 }
 
+func TestAnimationsPlayUntilTurnedOffAndKept(t *testing.T) {
+	core, _, _ := newCore(t)
+	set := NewSettingsService(core)
+	got, err := set.get()
+	if err != nil || !got.PlayAnimations {
+		t.Fatalf("before any change: %+v, %v", got, err)
+	}
+	got.PlayAnimations = false
+	if err := set.Set(got); err != nil {
+		t.Fatal(err)
+	}
+	if back, err := NewSettingsService(core).get(); err != nil || back.PlayAnimations {
+		t.Errorf("read back: %+v, %v", back, err)
+	}
+}
+
 func TestTheDateGroupsAreOnUntilTurnedOffAndKept(t *testing.T) {
 	core, _, _ := newCore(t)
 	set := NewSettingsService(core)

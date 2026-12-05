@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/preact";
+import { act, fireEvent, render, screen } from "@testing-library/preact";
 import type { JSX } from "preact";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Button } from "./Button";
 import { GridTile } from "./GridTile";
+import { nothingPointed, playDelay } from "./tileplays";
 
 describe("GridTile", () => {
   it("draws the picture and says when it did not load", () => {
@@ -258,6 +259,129 @@ describe("GridTile", () => {
       rerender(<GridTile src="a.jpg" turn={0} />);
       expect(tile()?.className).not.toContain("ap-tile--turn");
       expect(tile()?.getAttribute("style")).toBeNull();
+    });
+  });
+  describe("animation", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      nothingPointed();
+    });
+    afterEach(() => vi.useRealTimers());
+
+    const anims = (container: Element): string[] =>
+      [...container.querySelectorAll("img.ap-tile__anim")].map((img) => img.getAttribute("src") ?? "");
+    const tileOf = (container: Element, n: number): Element => {
+      const tile = container.querySelectorAll(".ap-tile")[n];
+      if (!tile) throw new Error(`no tile ${n}`);
+      return tile;
+    };
+    const rest = (ms: number): void => {
+      act(() => void vi.advanceTimersByTime(ms));
+    };
+
+    it("stays still until the pointer has rested on it, and keeps the still under the animation", () => {
+      const { container } = render(<GridTile src="/thumb/1" animation="/anim/1" badge="GIF" />);
+      expect(anims(container)).toEqual([]);
+      fireEvent.mouseEnter(tileOf(container, 0));
+      rest(playDelay - 1);
+      expect(anims(container)).toEqual([]);
+      rest(1);
+      expect(anims(container)).toEqual(["/anim/1"]);
+      expect(container.querySelector(".ap-tile__img > img")?.getAttribute("src")).toBe("/thumb/1");
+      expect(container.querySelector(".ap-tile__badge")?.textContent).toBe("GIF");
+    });
+
+    it("starts nothing when the pointer only passes over it", () => {
+      const { container } = render(<GridTile src="/thumb/1" animation="/anim/1" />);
+      fireEvent.mouseEnter(tileOf(container, 0));
+      rest(playDelay - 1);
+      fireEvent.mouseLeave(tileOf(container, 0));
+      rest(playDelay * 2);
+      expect(anims(container)).toEqual([]);
+    });
+
+    it("goes back to the still when the pointer leaves", () => {
+      const { container } = render(<GridTile src="/thumb/1" animation="/anim/1" />);
+      fireEvent.mouseEnter(tileOf(container, 0));
+      rest(playDelay);
+      fireEvent.mouseLeave(tileOf(container, 0));
+      expect(anims(container)).toEqual([]);
+    });
+
+    it("plays the cursor's tile while the pointer is on no animated tile", () => {
+      const { container } = render(
+        <>
+          <GridTile src="/thumb/1" animation="/anim/1" playing />
+          <GridTile src="/thumb/2" animation="/anim/2" />
+          <GridTile src="/thumb/3" />
+        </>,
+      );
+      expect(anims(container)).toEqual(["/anim/1"]);
+      fireEvent.mouseEnter(tileOf(container, 2));
+      rest(playDelay);
+      expect(anims(container)).toEqual(["/anim/1"]);
+    });
+
+    it("plays one tile at a time: the pointer's, then the cursor's again", () => {
+      const { container } = render(
+        <>
+          <GridTile src="/thumb/1" animation="/anim/1" playing />
+          <GridTile src="/thumb/2" animation="/anim/2" />
+        </>,
+      );
+      fireEvent.mouseEnter(tileOf(container, 1));
+      rest(playDelay);
+      expect(anims(container)).toEqual(["/anim/2"]);
+      fireEvent.mouseLeave(tileOf(container, 1));
+      expect(anims(container)).toEqual(["/anim/1"]);
+    });
+
+    it("never plays without an animation: the setting off, or reduced motion", () => {
+      const { container } = render(<GridTile src="/thumb/1" badge="GIF" playing />);
+      fireEvent.mouseEnter(tileOf(container, 0));
+      rest(playDelay);
+      expect(anims(container)).toEqual([]);
+      expect(container.querySelector(".ap-tile__badge")?.textContent).toBe("GIF");
+    });
+
+    it("keeps a tile that is gone, failed or not a picture still", () => {
+      const { container } = render(
+        <>
+          <GridTile src="/thumb/1" animation="/anim/1" playing state="gone" />
+          <GridTile src="/thumb/2" animation="/anim/2" playing state="error" reason="Damaged" />
+          <GridTile kind="PDF" animation="/anim/3" playing />
+        </>,
+      );
+      expect(anims(container)).toEqual([]);
+    });
+
+    it("lets the pointer go when the tile under it is taken away", () => {
+      const { container, rerender } = render(
+        <>
+          <GridTile key="a" src="/thumb/1" animation="/anim/1" playing />
+          <GridTile key="b" src="/thumb/2" animation="/anim/2" />
+        </>,
+      );
+      fireEvent.mouseEnter(tileOf(container, 1));
+      rest(playDelay);
+      rerender(
+        <>
+          <GridTile key="a" src="/thumb/1" animation="/anim/1" playing />
+        </>,
+      );
+      expect(anims(container)).toEqual(["/anim/1"]);
+    });
+
+    it("shows the animation once it has loaded, and says when it did not load", () => {
+      const failed = vi.fn<() => void>();
+      const { container } = render(<GridTile src="/thumb/1" animation="/anim/1" playing onAnimationError={failed} />);
+      const img = container.querySelector("img.ap-tile__anim");
+      if (!img) throw new Error("no animation");
+      expect(img.hasAttribute("data-loaded")).toBe(false);
+      fireEvent.load(img);
+      expect(img.hasAttribute("data-loaded")).toBe(true);
+      fireEvent.error(img);
+      expect(failed).toHaveBeenCalledTimes(1);
     });
   });
 });

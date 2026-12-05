@@ -4,6 +4,7 @@
 // registered before the list is walked. A new module with a `listen` is
 // added here; live.test.ts fails when one is not registered.
 
+import "./animations";
 import "./batchlist";
 import "./collections";
 import "./copies";

@@ -26,6 +26,7 @@ const (
 	keyShowHidden   = "showHidden"
 	keyShowAppFiles = "showAppFiles"
 	keyDateGroups   = "dateGroups"
+	keyPlayAnims    = "playAnimations"
 	keySuggestedSeq = "suggestedSequences"
 )
 
@@ -89,6 +90,7 @@ func (k *Core) switchesOut(ctx context.Context, s *api.Settings) error {
 		func() (err error) { s.ShowHidden, err = readSetting[bool](ctx, k.Lib, keyShowHidden); return err },
 		func() (err error) { s.ShowAppFiles, err = readSetting[bool](ctx, k.Lib, keyShowAppFiles); return err },
 		func() (err error) { s.DateGroups, err = readSettingOr(ctx, k.Lib, keyDateGroups, true); return err },
+		func() (err error) { s.PlayAnimations, err = readSettingOr(ctx, k.Lib, keyPlayAnims, true); return err },
 		func() (err error) {
 			s.SuggestedSequences, err = readSetting[bool](ctx, k.Lib, keySuggestedSeq)
 			return err
@@ -200,7 +202,7 @@ func NewSettingsService(core *Core) *SettingsService { return &SettingsService{c
 // deleting, the default order, the theme, the switch for hidden files, the
 // switches that pause the background work and the heavy work's mode, hours
 // and programs, the level of reads in the file log, the switch for the
-// date groups,
+// date groups, the switch for playing animations on the tiles,
 // what closing the window does, where the tags of each kind show (ADR
 // 0054) and what follows the chosen tags in "Tags in this view" (board 89). Starting with Windows has a call of its own.
 // The folder lists have calls of their own. A thumbnail size, quality or
@@ -228,6 +230,7 @@ func (s *SettingsService) Set(next api.Settings) error {
 		func() error { return k.putFileLog(ctx, next.FileLog) },
 		func() error { return k.put(ctx, keyTheme, themeOf(next.Theme)) },
 		func() error { return k.put(ctx, keyDateGroups, next.DateGroups) },
+		func() error { return k.put(ctx, keyPlayAnims, next.PlayAnimations) },
 		func() error { return k.put(ctx, keySuggestedSeq, next.SuggestedSequences) },
 		func() error { return k.putCloseAction(ctx, next.CloseAction) },
 		func() error { return k.putTagDisplay(ctx, display) },

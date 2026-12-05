@@ -448,6 +448,7 @@ func (sh *shell) useBackground(plat contracts.Platform, core *app.Core, backlog 
 	core.UseMerge(app.NewMerge(core.Lib))
 	core.UseSearchIndex(app.NewSearchIndexer(core.Lib))
 	core.UsePalettes(app.NewPalettes(core.Lib, sh.thumbs))
+	core.UseAnimationSweep(sh.host)
 	if err := core.LoadThumbSettings(context.Background()); err != nil {
 		log.Print("the thumbnail settings: ", err)
 	}

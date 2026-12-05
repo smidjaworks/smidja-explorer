@@ -13,7 +13,7 @@
     {
       "file": "thumbnail.jsonl",
       "mode": "shape",
-      "covers": "thumbnail with and without probe, both formats, a non-ASCII path"
+      "covers": "thumbnail with and without probe, both formats, a non-ASCII path, an animation and the probe of one; header"
     },
     {
       "file": "inference.jsonl",

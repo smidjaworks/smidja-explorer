@@ -41,15 +41,27 @@ type thumbRow struct {
 	WebP    []byte `bun:"webp"`
 }
 
-// previewRow is one row of the table previews.
-type previewRow struct {
-	bun.BaseModel `bun:"table:previews"`
+// cache is one of the two tables that keep one picture per file, the least
+// recently used going first: the viewer's previews (ADR 0026) and the
+// tiles' animations (ADR 0068). They differ in their names only.
+type cache struct {
+	table bun.Ident // the table
+	blob  bun.Ident // its column of the picture
+}
 
-	FileID  int64  `bun:"file_id,pk"`
-	Version string `bun:"version"`
-	JPEG    []byte `bun:"jpeg"`
-	Bytes   int64  `bun:"bytes"`
-	Used    int64  `bun:"used"`
+var (
+	previews   = cache{table: "previews", blob: "jpeg"}
+	animations = cache{table: "animations", blob: "webp"}
+)
+
+// caches are both, for what is done to each.
+var caches = []cache{previews, animations}
+
+// cacheRow is what is read of a row of a cache.
+type cacheRow struct {
+	FileID int64  `bun:"file_id"`
+	Data   []byte `bun:"data"`
+	Bytes  int64  `bun:"bytes"`
 }
 
 // Store implements contracts.ThumbStore. Create it with Open.
@@ -113,8 +125,8 @@ func (s *Store) StoredVersion(ctx context.Context, id c.FileID, size c.ThumbSize
 	return row.Version, true, nil
 }
 
-// Delete removes the thumbnails and the previews of the files, in one
-// transaction.
+// Delete removes the thumbnails, the previews and the animations of the
+// files, in one transaction.
 func (s *Store) Delete(ctx context.Context, ids []c.FileID) error {
 	if len(ids) == 0 {
 		return nil
@@ -124,44 +136,71 @@ func (s *Store) Delete(ctx context.Context, ids []c.FileID) error {
 		if _, err := tx.NewDelete().Model((*thumbRow)(nil)).Where("file_id IN (?)", list).Exec(ctx); err != nil {
 			return err
 		}
-		_, err := tx.NewDelete().Model((*previewRow)(nil)).Where("file_id IN (?)", list).Exec(ctx)
-		return err
+		for _, k := range caches {
+			if _, err := tx.NewDelete().TableExpr("?", k.table).Where("file_id IN (?)", list).Exec(ctx); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 }
 
-// nextUse is the value of previews.used that makes a row the most recently
-// used.
-const nextUse = "(SELECT COALESCE(MAX(used), 0) + 1 FROM previews)"
-
 func (s *Store) PutPreview(ctx context.Context, id c.FileID, version string, jpeg []byte) error {
-	if jpeg == nil {
-		jpeg = []byte{} // nil would be written as NULL
+	return s.putCached(ctx, previews, id, version, jpeg)
+}
+
+func (s *Store) GetPreview(ctx context.Context, id c.FileID, version string) ([]byte, bool, error) {
+	return s.getCached(ctx, previews, id, version)
+}
+
+func (s *Store) TrimPreviews(ctx context.Context, maxBytes int64) error {
+	return s.trimCache(ctx, previews, maxBytes)
+}
+
+func (s *Store) PutAnimation(ctx context.Context, id c.FileID, version string, webp []byte) error {
+	return s.putCached(ctx, animations, id, version, webp)
+}
+
+func (s *Store) GetAnimation(ctx context.Context, id c.FileID, version string) ([]byte, bool, error) {
+	return s.getCached(ctx, animations, id, version)
+}
+
+func (s *Store) TrimAnimations(ctx context.Context, maxBytes int64) error {
+	return s.trimCache(ctx, animations, maxBytes)
+}
+
+// nextUse is the value of a cache's used that makes a row the most
+// recently used.
+const nextUse = "(SELECT COALESCE(MAX(used), 0) + 1 FROM ?)"
+
+// putCached stores the picture of a file in a cache, in place of the one
+// it had, as the most recently used.
+func (s *Store) putCached(ctx context.Context, k cache, id c.FileID, version string, data []byte) error {
+	if data == nil {
+		data = []byte{} // nil would be written as NULL
 	}
-	row := previewRow{FileID: int64(id), Version: version, JPEG: jpeg, Bytes: int64(len(jpeg))}
-	_, err := s.DB.NewInsert().Model(&row).
-		Value("used", nextUse).
-		On("CONFLICT (file_id) DO UPDATE").
-		Set("version = EXCLUDED.version").
-		Set("jpeg = EXCLUDED.jpeg").
-		Set("bytes = EXCLUDED.bytes").
-		Set("used = EXCLUDED.used").
-		Exec(ctx)
+	_, err := s.DB.NewRaw(`INSERT INTO ?0 (file_id, version, ?1, bytes, used)
+		VALUES (?2, ?3, ?4, ?5, (SELECT COALESCE(MAX(used), 0) + 1 FROM ?0))
+		ON CONFLICT (file_id) DO UPDATE SET version = EXCLUDED.version, ?1 = EXCLUDED.?1,
+			bytes = EXCLUDED.bytes, used = EXCLUDED.used`,
+		k.table, k.blob, int64(id), version, data, int64(len(data))).Exec(ctx)
 	return err
 }
 
-// GetPreview reads the preview and marks it used, in one transaction.
-func (s *Store) GetPreview(ctx context.Context, id c.FileID, version string) ([]byte, bool, error) {
-	var row previewRow
+// getCached reads a file's picture of a cache and marks it used, in one
+// transaction.
+func (s *Store) getCached(ctx context.Context, k cache, id c.FileID, version string) ([]byte, bool, error) {
+	var row cacheRow
 	err := s.DB.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-		err := tx.NewSelect().Model(&row).Column("jpeg").
+		err := tx.NewSelect().TableExpr("?", k.table).ColumnExpr("? AS data", k.blob).
 			Where("file_id = ?", int64(id)).
 			Where("version = ?", version).
-			Scan(ctx)
+			Scan(ctx, &row)
 		if err != nil {
 			return err
 		}
-		_, err = tx.NewUpdate().Model((*previewRow)(nil)).
-			Set("used = "+nextUse).
+		_, err = tx.NewUpdate().TableExpr("?", k.table).
+			Set("used = "+nextUse, k.table).
 			Where("file_id = ?", int64(id)).
 			Exec(ctx)
 		return err
@@ -172,14 +211,14 @@ func (s *Store) GetPreview(ctx context.Context, id c.FileID, version string) ([]
 	if err != nil {
 		return nil, false, err
 	}
-	return row.JPEG, true, nil
+	return row.Data, true, nil
 }
 
-// TrimPreviews keeps the most recently used previews whose bytes add up to
-// at most maxBytes, and at least the last one used.
-func (s *Store) TrimPreviews(ctx context.Context, maxBytes int64) error {
-	var rows []previewRow
-	err := s.DB.NewSelect().Model(&rows).Column("file_id", "bytes").Order("used DESC").Scan(ctx)
+// trimCache keeps the most recently used pictures of a cache whose bytes
+// add up to at most maxBytes, and at least the last one used.
+func (s *Store) trimCache(ctx context.Context, k cache, maxBytes int64) error {
+	var rows []cacheRow
+	err := s.DB.NewSelect().TableExpr("?", k.table).Column("file_id", "bytes").Order("used DESC").Scan(ctx, &rows)
 	if err != nil {
 		return err
 	}
@@ -194,19 +233,26 @@ func (s *Store) TrimPreviews(ctx context.Context, maxBytes int64) error {
 	if len(gone) == 0 {
 		return nil
 	}
-	_, err = s.DB.NewDelete().Model((*previewRow)(nil)).
+	_, err = s.DB.NewDelete().TableExpr("?", k.table).
 		Where("file_id IN (?)", bun.List(conv.Plain(gone))).
 		Exec(ctx)
 	return err
 }
 
-// FileIDs lists the files with a thumbnail or a preview after the given
-// one, in order of ID. Both tables are read through their keys.
+// cachedBytes is what the pictures of a cache take, by their kept length.
+func (s *Store) cachedBytes(ctx context.Context, k cache) (n int64, err error) {
+	err = s.DB.NewRaw("SELECT COALESCE(SUM(bytes), 0) FROM ?", k.table).Scan(ctx, &n)
+	return n, err
+}
+
+// FileIDs lists the files with a thumbnail, a preview or an animation after
+// the given one, in order of ID. Each table is read through its key.
 func (s *Store) FileIDs(ctx context.Context, after c.FileID, limit int) ([]c.FileID, error) {
 	var ids []int64
-	err := s.DB.NewRaw(`SELECT file_id FROM thumbs WHERE file_id > ?
-		UNION SELECT file_id FROM previews WHERE file_id > ?
-		ORDER BY file_id LIMIT ?`, int64(after), int64(after), limit).Scan(ctx, &ids)
+	err := s.DB.NewRaw(`SELECT file_id FROM thumbs WHERE file_id > ?0
+		UNION SELECT file_id FROM previews WHERE file_id > ?0
+		UNION SELECT file_id FROM animations WHERE file_id > ?0
+		ORDER BY file_id LIMIT ?1`, int64(after), limit).Scan(ctx, &ids)
 	if err != nil {
 		return nil, err
 	}
@@ -219,7 +265,8 @@ type sizeBytes struct {
 	Bytes int64  `bun:"bytes"`
 }
 
-// Bytes sums the pictures by size, and the previews by their kept length.
+// Bytes sums the pictures by size, and the previews and the animations by
+// their kept length.
 // length() of a blob reads its length from the row, not the picture.
 func (s *Store) Bytes(ctx context.Context) (c.ThumbBytes, error) {
 	var sizes []sizeBytes
@@ -236,6 +283,9 @@ func (s *Store) Bytes(ctx context.Context) (c.ThumbBytes, error) {
 			out.Normal += r.Bytes
 		}
 	}
-	err = s.DB.NewSelect().Model((*previewRow)(nil)).ColumnExpr("COALESCE(SUM(bytes), 0)").Scan(ctx, &out.Previews)
+	if out.Previews, err = s.cachedBytes(ctx, previews); err != nil {
+		return out, err
+	}
+	out.Animations, err = s.cachedBytes(ctx, animations)
 	return out, err
 }

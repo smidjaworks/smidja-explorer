@@ -239,7 +239,14 @@ export function Entries(): JSX.Element {
   const dim = (item: Item): boolean => isCut(item) || (away && typeof item !== "number");
   const renderItem = (item: Item, index: number): JSX.Element => (
     <Entry index={index} folder={typeof item === "number" ? undefined : item} cut={dim(item)}>
-      {cellFor(mode, { item, selected: has(selection, index), editing: editing(item), cut: dim(item), gone: away })}
+      {cellFor(mode, {
+        item,
+        selected: has(selection, index),
+        editing: editing(item),
+        cut: dim(item),
+        gone: away,
+        cursor: selection.cursor === index,
+      })}
     </Entry>
   );
   return (

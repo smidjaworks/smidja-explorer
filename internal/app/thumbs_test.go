@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -21,7 +22,8 @@ import (
 )
 
 // fakeMaker stands in for the worker: it draws every file but a .tif, and
-// counts what it was asked for.
+// counts what it was asked for. A file with "animated" in its name is a GIF
+// of six frames that play for 700 ms; no other file gives an animation.
 type fakeMaker struct {
 	calls atomic.Int32
 	last  atomic.Value  // the last c.ThumbnailParams
@@ -44,9 +46,19 @@ func (m *fakeMaker) Thumbnail(_ context.Context, p c.ThumbnailParams) (c.Thumbna
 	case strings.HasSuffix(p.Path, ".tif"):
 		return c.ThumbnailResult{}, &c.WorkerError{Code: c.ErrDecodeFailed, Message: "not a TIFF"}
 	}
-	res := c.ThumbnailResult{Width: 4, Height: 3, Data: []byte("webp of " + p.Path)}
+	animated := strings.Contains(filepath.Base(p.Path), "animated")
+	if p.Frames > 0 {
+		if !animated {
+			return c.ThumbnailResult{}, &c.WorkerError{Code: c.ErrUnsupported, Message: "not an animation"}
+		}
+		return c.ThumbnailResult{Width: 4, Height: 3, Data: []byte("animation of " + p.Path)}, nil
+	}
+	res := c.ThumbnailResult{Width: 4, Height: 3, Data: []byte("webp of " + p.Path), Frames: 1}
 	if p.Probe {
 		res.MD5, res.SourceFormat, res.Grey = "md5 of "+p.Path, "png", make([]byte, 32*32)
+		if animated {
+			res.SourceFormat, res.Frames, res.DurationMs = "gif", 6, 700
+		}
 		if strings.HasSuffix(p.Path, ".jpg") {
 			res.Metadata = map[string]string{"exif.Make": "Canon", "xmp.packet": "<x:xmpmeta/>"}
 		}
