@@ -6,7 +6,8 @@ import type { DropProps } from "./drop";
 import { EmptyState } from "./EmptyState";
 import { Heading } from "./Heading";
 import { ListRow, type ListCell, type ListRowProps } from "./ListRow";
-import { pointOf, type Point } from "./place";
+import { asksMenu } from "./keys";
+import { centreOf, pointOf, type Point } from "./place";
 import { nextSort, stepTo, tableTracks, type SortDir, type TableSort } from "./tableSort";
 import type { LayoutRun } from "./tableWindow";
 import { ROW_HEIGHT, useTableWindow, type TableWindow } from "./useTableWindow";
@@ -248,15 +249,6 @@ export function pageRows(table: HTMLElement | null): number {
   return Math.max(1, Math.floor(seen / row.offsetHeight) - 1);
 }
 
-/** The middle of a row on screen, where its menu opens from the keyboard. */
-function middleOfRow(el: Element): Point {
-  const r = el.getBoundingClientRect();
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-}
-
-/** Whether the key asks for the row's menu: the menu key, or Shift+F10. */
-const asksMenu = (e: KeyboardEvent): boolean => e.key === "ContextMenu" || (e.shiftKey && e.key === "F10");
-
 /** Whether the key is Ctrl+A. */
 const isAll = (e: KeyboardEvent): boolean => e.ctrlKey && !e.shiftKey && (e.key === "a" || e.key === "A");
 
@@ -277,7 +269,7 @@ function focusRow(b: Boxes, place: number): void {
 function rowCommand(e: KeyboardEvent, on: number, r: Rows, opens: boolean): boolean {
   if (asksMenu(e)) {
     if (!r.menu || !(e.target instanceof Element)) return false;
-    r.menu(on, middleOfRow(e.target), e);
+    r.menu(on, centreOf(e.target), e);
     return true;
   }
   if (e.key === " ") {
