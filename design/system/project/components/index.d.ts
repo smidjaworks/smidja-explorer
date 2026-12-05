@@ -193,12 +193,12 @@ export interface RelationListProps {
 export declare function RelationList(props: RelationListProps): JSX.Element;
 
 export interface TabsProps {
-  /** The tabs, left to right. A plain string is both value and label; give values when two tabs may share a title. hovered and focused draw a tab under the pointer or with the keyboard focus, for a still board. over draws the tab as a DropTarget with files held over it (board 23); in the app the drag sets it. */
-  items?: (string | {value, label, hovered?, focused?, over?})[];
+  /** The tabs, left to right. A plain string is both value and label; give values when two tabs may share a title. pinned draws the pin before the name and leaves the close button out; the screen keeps the pinned tabs first (board 148). hovered and focused draw a tab under the pointer or with the keyboard focus, for a still board. over draws the tab as a DropTarget with files held over it (board 23); in the app the drag sets it. */
+  items?: (string | {value, label, pinned?, hovered?, focused?, over?})[];
   /** The value of the active tab. Leave out to let it keep its own state. */
   value?: string;
   onChange?: (value: string) => void;
-  /** The close button of a tab, and a middle click on it. */
+  /** The close button of a tab, and a middle click on it. Never called for a pinned tab. */
   onClose?: (value: string) => void;
   /** Names a tab's close button by the tab: a function of its label (Close Refs), or one text with {name} in it. Default Close {name}. */
   closeLabel?: string | ((label: string) => string);
@@ -206,6 +206,10 @@ export interface TabsProps {
   onNew?: () => void;
   /** Names the plus button. Default New tab. */
   newLabel?: string;
+  /** A right click on a tab, or the menu key or Shift+F10 on the focused one, asks for its menu at at, the pointer or the tab's middle; the screen draws the Menu there (board 148). */
+  onMenu?: (value: string, at: {x, y}) => void;
+  /** Names a pinned tab for a screen reader: a function of its label (Refs, pinned), or one text with {name} in it. Default {name}, pinned. */
+  pinnedLabel?: string | ((label: string) => string);
   /** Past the width of the strip: wrap (default) puts the tabs on a second line; shrink narrows them to tab-min (each at most tab-max), cuts their labels with an ellipsis and the full label as the tooltip, then scrolls the strip; the plus button never shrinks. The window's strip is shrink (ADR 0022). */
   fit?: 'wrap' | 'shrink';
   /** What the tabs are. */

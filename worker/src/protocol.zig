@@ -218,6 +218,10 @@ pub const Buf = struct {
     }
 };
 
+/// The result of a method that has nothing to say: `load_model`,
+/// `unload_model`.
+pub const empty_result = "{}";
+
 /// A field's value written as base64 (`Buf.fields`).
 pub const Base64 = struct { bytes: []const u8 };
 /// A field's value that is JSON already (`Buf.fields`).
@@ -253,6 +257,8 @@ pub const Request = struct {
     id: u64,
     method: Method,
     params: std.json.ObjectMap,
+    /// Tests only: the fields the handler's reader asks for are noted here.
+    asked: ?*Asked = null,
 
     pub fn allocator(self: *Request) std.mem.Allocator {
         return self.arena.allocator();
@@ -262,6 +268,21 @@ pub const Request = struct {
         const backing = self.arena.child_allocator;
         self.arena.deinit();
         backing.destroy(self);
+    }
+};
+
+/// The names of the fields a reader asked for, each on a line of its own
+/// with its path from the params: `model`, `input.kind`. Tests only: the
+/// contract test finds a field of a golden request the worker never reads.
+pub const Asked = struct {
+    names: Buf,
+
+    pub fn has(self: *const Asked, path: []const u8) bool {
+        var lines = std.mem.splitScalar(u8, self.names.slice(), '\n');
+        while (lines.next()) |line| {
+            if (std.mem.eql(u8, line, path)) return true;
+        }
+        return false;
     }
 };
 
@@ -333,9 +354,21 @@ pub const Fields = struct {
     obj: std.json.ObjectMap,
     alloc: std.mem.Allocator,
     problem: ?[]const u8 = null,
+    /// Tests only: where the names asked for are noted, and this object's
+    /// path from the params, ending in a dot.
+    asked: ?*Asked = null,
+    path: []const u8 = "",
 
     pub fn init(req: *Request) Fields {
-        return .{ .obj = req.params, .alloc = req.allocator() };
+        return .{ .obj = req.params, .alloc = req.allocator(), .asked = req.asked };
+    }
+
+    /// The field `name`, or null when the object does not have it.
+    fn get(self: *Fields, name: []const u8) ?std.json.Value {
+        if (self.asked) |asked| {
+            for ([_][]const u8{ self.path, name, "\n" }) |part| asked.names.raw(part) catch {};
+        }
+        return self.obj.get(name);
     }
 
     fn fail(self: *Fields, name: []const u8, comptime what: []const u8) void {
@@ -345,7 +378,7 @@ pub const Fields = struct {
 
     /// A required string.
     pub fn str(self: *Fields, name: []const u8) []const u8 {
-        const v = self.obj.get(name) orelse {
+        const v = self.get(name) orelse {
             self.fail(name, "is required");
             return "";
         };
@@ -358,13 +391,13 @@ pub const Fields = struct {
 
     /// An optional string.
     pub fn strOr(self: *Fields, name: []const u8, default: []const u8) []const u8 {
-        if (self.obj.get(name) == null) return default;
+        if (self.get(name) == null) return default;
         return self.str(name);
     }
 
     /// An integer within `min..max`. Required when `default` is null.
     pub fn int(self: *Fields, name: []const u8, min: i64, max: i64, default: ?i64) i64 {
-        const v = self.obj.get(name) orelse {
+        const v = self.get(name) orelse {
             if (default) |d| return d;
             self.fail(name, "is required");
             return min;
@@ -382,7 +415,7 @@ pub const Fields = struct {
 
     /// An optional boolean.
     pub fn boolOr(self: *Fields, name: []const u8, default: bool) bool {
-        const v = self.obj.get(name) orelse return default;
+        const v = self.get(name) orelse return default;
         if (v != .bool) {
             self.fail(name, "must be true or false");
             return default;
@@ -392,7 +425,7 @@ pub const Fields = struct {
 
     /// A required list of `min_len` to `max_len` non-negative integers.
     pub fn intList(self: *Fields, name: []const u8, min_len: usize, max_len: usize) void {
-        const v = self.obj.get(name) orelse return self.fail(name, "is required");
+        const v = self.get(name) orelse return self.fail(name, "is required");
         if (v != .array) return self.fail(name, "must be a list of non-negative integers");
         for (v.array.items) |item| {
             if (item != .integer or item.integer < 0) return self.fail(name, "must be a list of non-negative integers");
@@ -403,7 +436,7 @@ pub const Fields = struct {
     /// The object `name` as its own `Fields`, or null when it is not there
     /// (a problem when `required`). Read it, then hand it to `adopt`.
     pub fn nested(self: *Fields, name: []const u8, required: bool) ?Fields {
-        const v = self.obj.get(name) orelse {
+        const v = self.get(name) orelse {
             if (required) self.fail(name, "is required");
             return null;
         };
@@ -411,7 +444,9 @@ pub const Fields = struct {
             self.fail(name, "must be an object");
             return null;
         }
-        return .{ .obj = v.object, .alloc = self.alloc };
+        var inner: Fields = .{ .obj = v.object, .alloc = self.alloc, .asked = self.asked };
+        if (self.asked != null) inner.path = std.mem.concat(self.alloc, u8, &.{ self.path, name, "." }) catch "";
+        return inner;
     }
 
     /// Takes the first problem of a nested object's fields, named under
@@ -425,14 +460,14 @@ pub const Fields = struct {
 
     /// An optional number from `min` to `max`.
     pub fn numberOr(self: *Fields, name: []const u8, min: f64, max: f64, default: f64) f64 {
-        if (self.obj.get(name) == null) return default;
+        if (self.get(name) == null) return default;
         return self.number(name, min, max);
     }
 
     /// A required list of three numbers.
     pub fn triple(self: *Fields, name: []const u8) [3]f32 {
         var out: [3]f32 = .{ 0, 0, 1 };
-        const v = self.obj.get(name) orelse {
+        const v = self.get(name) orelse {
             self.fail(name, "is required");
             return out;
         };
@@ -455,7 +490,7 @@ pub const Fields = struct {
 
     /// An optional colour: three integers from 0 to 255.
     pub fn rgbOr(self: *Fields, name: []const u8, default: [3]u8) [3]u8 {
-        const v = self.obj.get(name) orelse return default;
+        const v = self.get(name) orelse return default;
         var out = default;
         if (v != .array or v.array.items.len != 3) {
             self.fail(name, "must be three integers from 0 to 255");
@@ -473,7 +508,7 @@ pub const Fields = struct {
 
     /// A required, non-empty list of strings.
     pub fn strList(self: *Fields, name: []const u8) []const std.json.Value {
-        const v = self.obj.get(name) orelse {
+        const v = self.get(name) orelse {
             self.fail(name, "is required");
             return &.{};
         };
@@ -492,7 +527,7 @@ pub const Fields = struct {
 
     /// An optional list of 1 to `max_len` strings; empty when it is not there.
     pub fn strListOr(self: *Fields, name: []const u8, max_len: usize) []const std.json.Value {
-        if (self.obj.get(name) == null) return &.{};
+        if (self.get(name) == null) return &.{};
         const items = self.strList(name);
         if (items.len > max_len) self.fail(name, "is too long");
         return items;
@@ -500,7 +535,7 @@ pub const Fields = struct {
 
     /// A required list of exactly `out.len` finite numbers, into `out`.
     pub fn numbers(self: *Fields, name: []const u8, out: []f64) void {
-        const v = self.obj.get(name) orelse return self.fail(name, "is required");
+        const v = self.get(name) orelse return self.fail(name, "is required");
         if (v != .array or v.array.items.len != out.len) return self.fail(name, "has the wrong number of numbers");
         for (v.array.items, out) |item, *o| {
             o.* = switch (item) {
@@ -524,7 +559,7 @@ pub const Fields = struct {
 
     /// A number from `min` to `max`; integers are accepted.
     pub fn number(self: *Fields, name: []const u8, min: f64, max: f64) f64 {
-        const v = self.obj.get(name) orelse {
+        const v = self.get(name) orelse {
             self.fail(name, "is required");
             return min;
         };

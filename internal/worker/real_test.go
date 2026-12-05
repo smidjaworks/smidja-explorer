@@ -8,6 +8,7 @@ import (
 	"image/color"
 	"image/png"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,6 +16,8 @@ import (
 	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/metadata"
+	"reflib/internal/metadata/metatest"
 )
 
 // realWorker starts the built rlworker.exe, or skips the test when the
@@ -113,5 +116,34 @@ func TestTheRealWorkerSaysWhyAFileGivesNoThumbnail(t *testing.T) {
 		if got != want {
 			t.Errorf("%s: got %q, want %q", filepath.Base(path), got, want)
 		}
+	}
+}
+
+// A JPEG's GPS fields reach the app as the place of the picture: the
+// position, and an altitude below sea level by its reference (ADR 0067).
+// The place is the shore of the Dead Sea.
+func TestTheRealWorkerHandsOverAPhotosPlace(t *testing.T) {
+	cl := realWorker(t)
+	pic, err := metatest.JPEG(metatest.GPS{Lat: 31.5, Lon: 35.4667, Altitude: -430, HasAltitude: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "shore.jpg")
+	if err := os.WriteFile(path, pic, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	got, err := cl.Thumbnail(ctx, c.ThumbnailParams{Path: path, Size: 32, Quality: 80, Probe: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("the probe's fields: %v", got.Metadata)
+	p := metadata.Read(got.Metadata, time.UTC).Place
+	if !p.HasPosition || math.Abs(p.Lat-31.5) > 1e-4 || math.Abs(p.Lon-35.4667) > 1e-4 {
+		t.Errorf("position: %+v", p)
+	}
+	if !p.HasAltitude || p.Altitude != -430 {
+		t.Errorf("altitude: %+v", p)
 	}
 }

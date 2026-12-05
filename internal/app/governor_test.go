@@ -6,11 +6,11 @@ import (
 
 	"reflib/internal/api"
 	c "reflib/internal/contracts"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 )
 
 func TestTheGovernorHoldsForAGameAndForTheBattery(t *testing.T) {
-	g := NewGovernor(platform.NewFake(), nil, nil)
+	g := NewGovernor(platformtest.NewFake(), nil, nil)
 	t0 := time.Date(2026, 11, 24, 20, 0, 0, 0, time.UTC)
 	steps := []struct {
 		at      time.Duration
@@ -40,7 +40,7 @@ func TestAHoldPausesTheBacklogAndSaysWhy(t *testing.T) {
 	bt := newBacklogTest(t)
 	bt.addLibrary(t)
 	jobs := NewJobService(bt.core)
-	plat := platform.NewFake()
+	plat := platformtest.NewFake()
 	plat.Now.FullScreenBusy = true
 	g := NewGovernor(plat, func() []int { return nil }, bt.b.Hold)
 	g.look(time.Now())
@@ -70,7 +70,7 @@ func TestAHoldPausesTheBacklogAndSaysWhy(t *testing.T) {
 }
 
 func TestASwitchTurnedOffHoldsNothingAndEndsItsHoldAtOnce(t *testing.T) {
-	g := NewGovernor(platform.NewFake(), nil, nil)
+	g := NewGovernor(platformtest.NewFake(), nil, nil)
 	t0 := time.Date(2026, 11, 25, 20, 0, 0, 0, time.UTC)
 	game, battery := c.Activity{FullScreenBusy: true}, c.Activity{OnBattery: true}
 	if got, _ := g.step(game, t0); got != api.ReasonGame {

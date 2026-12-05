@@ -31,3 +31,13 @@ export const picture = table({
   palette: { label: "action.likePalette" },
   reveal: { label: "action.reveal" },
 });
+
+/** A tab of the window's strip (board 148): pin or unpin it, close it, close the other tabs, or those left or right of it. Ctrl+W is the tabs' own, and closes the tab in front. */
+export const tab = table({
+  pin: { label: "tabs.menu.pin" },
+  unpin: { label: "tabs.menu.unpin" },
+  close: { label: "tabs.menu.close" },
+  closeOthers: { label: "tabs.menu.closeOthers" },
+  closeLeft: { label: "tabs.menu.closeLeft" },
+  closeRight: { label: "tabs.menu.closeRight" },
+});

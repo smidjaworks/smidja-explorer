@@ -338,6 +338,14 @@
       if (typeof p.closeLabel === 'function') return p.closeLabel(label);
       return (p.closeLabel || 'Close {name}').replace('{name}', label);
     }
+    // A pinned tab named for a screen reader: a function of the label, or one text with {name} in it.
+    function pinnedName(label) {
+      if (typeof p.pinnedLabel === 'function') return p.pinnedLabel(label);
+      return (p.pinnedLabel || '{name}, pinned').replace('{name}', label);
+    }
+    // A tab's menu is asked for at the pointer, or from the keys (the menu key, Shift+F10) at the tab's middle.
+    function menuAt(t, e, at) { if (!p.onMenu) return; e.preventDefault(); p.onMenu(t.value, at, e); }
+    function middle(el) { var r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
     // The tab list owns the tabs alone (aria-owns): the close and plus buttons sit in the strip, outside the list,
     // which may hold only tabs.
     // fit 'shrink': past the strip's width the tabs narrow and cut their labels, the full label as the tooltip.
@@ -346,16 +354,22 @@
       h('div', { className: 'ap-tabs__list', role: 'tablist', 'aria-label': p['aria-label'], 'aria-owns': items.map(function (_, i) { return idOf(i); }).join(' ') }),
       items.map(function (t, i) {
         var on = t.value === st[0];
-        function close() { if (p.onClose) p.onClose(t.value); }
-        // Every tab has its close button, hidden but holding its room until the tab is active, under the pointer or
+        function close() { if (p.onClose && !t.pinned) p.onClose(t.value); }
+        // A pinned tab has the pin before its name and no close button; a middle click does not close it.
+        // Every other tab has its close button, hidden but holding its room until the tab is active, under the pointer or
         // holds the focus, so no tab moves; a middle click closes the tab, and its press does not start the scroll.
         return h('div', {
-          key: t.value, className: cx('ap-tab', on && 'is-active', t.hovered && 'is-hover', t.focused && 'is-focus', t.over && 'ap-drop is-over'), role: 'presentation',
+          key: t.value, className: cx('ap-tab', on && 'is-active', t.pinned && 'is-pinned', t.hovered && 'is-hover', t.focused && 'is-focus', t.over && 'ap-drop is-over'), role: 'presentation',
           onMouseDown: function (e) { if (e.button === 1) e.preventDefault(); },
-          onAuxClick: function (e) { if (e.button === 1) { e.preventDefault(); close(); } }
+          onAuxClick: function (e) { if (e.button === 1) { e.preventDefault(); close(); } },
+          onContextMenu: function (e) { menuAt(t, e, { x: e.clientX, y: e.clientY }); }
         },
-          h('button', { id: idOf(i), type: 'button', role: 'tab', 'aria-selected': on, className: 'ap-tab__label', title: shrink && typeof t.label === 'string' ? t.label : undefined, onClick: function () { st[1](t.value); } }, t.label),
-          h('button', { type: 'button', className: 'ap-tab__x', 'aria-label': closeName(t.label), title: closeName(t.label), onClick: close }, h(Icon, { name: 'close', size: 10 })));
+          h('button', {
+            id: idOf(i), type: 'button', role: 'tab', 'aria-selected': on, className: 'ap-tab__label', 'aria-label': t.pinned ? pinnedName(t.label) : undefined,
+            title: shrink && typeof t.label === 'string' ? t.label : undefined, onClick: function () { st[1](t.value); },
+            onKeyDown: function (e) { if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) menuAt(t, e, middle(e.currentTarget)); }
+          }, t.pinned ? h(Icon, { name: 'pin', size: 12, className: 'ap-tab__pin' }) : null, t.label),
+          t.pinned ? null : h('button', { type: 'button', className: 'ap-tab__x', 'aria-label': closeName(t.label), title: closeName(t.label), onClick: close }, h(Icon, { name: 'close', size: 10 })));
       }),
       h('button', { type: 'button', className: 'ap-tabs__new', 'aria-label': p.newLabel || 'New tab', onClick: p.onNew }, h(Icon, { name: 'plus' })));
   }

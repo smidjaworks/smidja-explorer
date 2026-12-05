@@ -7,7 +7,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
@@ -58,7 +58,7 @@ func TestThumbnailJobsOfAnUnpluggedDriveWait(t *testing.T) {
 // drive is back, the thumbnail is asked for again.
 func TestAFileOnAnUnpluggedDriveIsNotRefused(t *testing.T) {
 	m := &notFoundMaker{}
-	th := NewThumbs(thumbs.NewMemory(), m, nil, platform.NewFake())
+	th := NewThumbs(thumbs.NewMemory(), m, nil, platformtest.NewFake())
 	ctx := tctx
 	here := filepath.Join(t.TempDir(), "gone.png")
 	away := filepath.Join(t.TempDir(), "unplugged", "a.png")

@@ -105,6 +105,7 @@ const parts = [
   part('colours', 'Colours', false, 'Images'),
   part('view', 'View', false, 'Images'),
   part('metadata', 'Metadata', false),
+  part('location', 'Location', true, 'Photos with a location in the file'),
   part('note', 'Note', false, 'Open on a file with a note'),
 ];
 const dropAt = 1;
@@ -115,10 +116,10 @@ const facts = [
 ];
 const keys = [{ keys: ['Left', 'Right'], text: 'Step through the folder' }, { keys: ['T'], text: 'Add a tag' }, { keys: ['Esc'], text: 'Back' }];
 const rules = [
-  { n: '1', text: 'Every part of the viewer\'s panel (board 88) has one row in Settings › Viewer: its name, a note where it shows only on some files (Images; Pictures in a sequence; Open on a file with a note), its fold at the end, its cross to hide it.' },
+  { n: '1', text: 'Every part of the viewer\'s panel (board 88) has one row in Settings › Viewer: its name, a note where it shows only on some files (Images; Pictures in a sequence; Photos with a location in the file; Open on a file with a note), its fold at the end, its cross to hide it.' },
   { n: '2', text: 'The fold in Settings and the fold in the viewer are one value: folding Source in the viewer shows Folded here, and the next file opens so. No second "default" to keep apart from it.' },
-  { n: '3', text: 'Open at first, from this change: File, Tags and Description, and Sequence (board 117), drawn only on a picture in a sequence. Folded: Source, Colours, View, Metadata, Collections, Note (a note shows open on a file that has one, as today).' },
-  { n: '4', text: 'The order is the owner\'s; the default is board 88\'s with Sequence after Source (board 117): File, View, Metadata, Description, Source, Sequence, Tags, Collections, Colours, Note. The look-only viewer (board 57) keeps the same order for the parts it has.' },
+  { n: '3', text: 'Open at first, from this change: File, Tags and Description, and Sequence (board 117), drawn only on a picture in a sequence, and Location (board 149), drawn only on a photo whose metadata gives a place. Folded: Source, Colours, View, Metadata, Collections, Note (a note shows open on a file that has one, as today).' },
+  { n: '4', text: 'The order is the owner\'s; the default is board 88\'s with Location after Metadata (board 149) and Sequence after Source (board 117): File, View, Metadata, Location, Description, Source, Sequence, Tags, Collections, Colours, Note. The look-only viewer (board 57) keeps the same order for the parts it has.' },
   { n: '5', text: 'A hidden part is not drawn at all. A key that needs it (T, Add a tag, with Tags hidden) shows it for that file, open, and says nothing else; the setting stays.' },
   { n: '6', text: 'Groups inside a part (Taggers on this file, Batch, Not sure, Why) are not in the list: they fold in place, kept as today.' },
   { n: '7', text: 'Back to the defaults puts the order, the folds and the hidden parts back, without asking; it is no step of undo, as every setting.' },

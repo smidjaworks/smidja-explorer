@@ -10,7 +10,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/library/memlib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
@@ -54,7 +54,7 @@ func TestAMovedFileTakesItsRowWhenItIsRead(t *testing.T) {
 	was := filepath.Join(root, "inbox", "a.png")
 	must(t, os.MkdirAll(filepath.Dir(was), 0o755))
 	must(t, os.WriteFile(was, []byte("picture"), 0o644))
-	k := NewCore(memlib.New(), platform.NewFake(), platform.NewFake())
+	k := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake())
 	k.Thumbs = NewThumbs(thumbs.NewMemory(), contentMaker{}, k.Lib, k.Files)
 	ev := &events{}
 	k.Scans.Emit = ev.add

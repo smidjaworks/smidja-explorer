@@ -3,16 +3,17 @@
 // folds, which are kept between starts. Read-only: nothing is written to
 // the file.
 
-import { signal } from "@preact/signals";
+import { effect, signal } from "@preact/signals";
 import * as api from "./api";
 import { formatCoordinate, formatDateTime, formatList, formatNumber, t, textFor } from "./i18n";
 import { fileRead, type OfFile } from "./fileread";
 import * as s from "./state";
+import * as tagging from "./tagging";
 
 /** The metadata of one file, as it was read. */
 export type Shown = OfFile<api.FileMetadata>;
 
-/** A part of the viewer's panel that folds, remembered between starts (boards 88 and 102): "file", "description" (board 83) and "tags" open at first; "view", "metadata", "source", "collections" and "colours" closed; "why" is the fold under the suggestions (board 39), "mergeHelp" is "Merge or other name?" in the tag manager and Review (board 49), "taggers" is "Taggers on this file" in Tags (boards 39, 48 and 88), "note" is the note's fold for a file without a note (board 20), all three closed at first. */
+/** A part of the viewer's panel that folds, remembered between starts (boards 88 and 102): "file", "description" (board 83) and "tags" open at first; "view", "metadata", "source", "collections" and "colours" closed; "sequence" (board 117) and "location" (board 149) open; "why" is the fold under the suggestions (board 39), "mergeHelp" is "Merge or other name?" in the tag manager and Review (board 49), "taggers" is "Taggers on this file" in Tags (boards 39, 48 and 88), "note" is the note's fold for a file without a note (board 20), all three closed at first. */
 export type PanelPart = Exclude<keyof api.Panel, "navigator" | "order" | "hidden">;
 
 /** The panel's folds until the owner changes them (board 102): File, Description and Tags open; the rest closed; the navigator shown; the parts in board 88's order, none hidden. */
@@ -31,6 +32,7 @@ export const defaultPanel = (): api.Panel => ({
   taggers: false,
   note: false,
   sequence: true,
+  location: true,
   order: [],
   hidden: [],
 });
@@ -65,6 +67,19 @@ export function thumbsReady(files: readonly number[], all: boolean): void {
   const now = shown.value;
   if (wanted === undefined || now?.file !== wanted || now.data.state !== "not_read") return;
   if (all || files.includes(wanted)) void reader.again();
+}
+
+/** Whether the metadata gives a place: a position or a name. */
+export const hasPlace = (m: api.FileMetadata): boolean =>
+  m.place.hasPosition || [m.place.sublocation, m.place.city, m.place.state, m.place.country].some((n) => n !== "");
+
+/** Tags changed: a file with a place is asked again whether it is a photo (board 149). Returns the function that stops it. */
+export function start(): () => void {
+  return effect(() => {
+    void tagging.changes.value;
+    const now = shown.peek();
+    if (now && now.data.state === "found" && hasPlace(now.data)) void reader.again();
+  });
 }
 
 // ---- the folds ----
@@ -143,9 +158,16 @@ export function exposureText(e: api.MetadataExposure): string {
   ]);
 }
 
-/** A place as two numbers: "48.1486, 17.1077". No map; nothing is sent anywhere. */
-export const locationText = (f: api.MetadataField): string =>
-  t("metadata.location", { lat: formatCoordinate(f.lat), lon: formatCoordinate(f.lon) });
+/** A latitude or a longitude with its side in words: "48.1486° N". */
+const sideText = (degrees: number, positive: "north" | "east", negative: "south" | "west"): string =>
+  t(`metadata.position.${degrees < 0 ? negative : positive}`, { degrees: formatCoordinate(Math.abs(degrees)) });
+
+/** A position as the app writes one everywhere: "48.1486° N, 17.1077° E". No map; nothing is sent anywhere. */
+export const positionText = (lat: number, lon: number): string =>
+  t("metadata.location", { lat: sideText(lat, "north", "south"), lon: sideText(lon, "east", "west") });
+
+/** The position of the camera's Location field. */
+export const locationText = (f: api.MetadataField): string => positionText(f.lat, f.lon);
 
 /** The value of a field as the panel shows it: dates and numbers formatted, text as written. */
 export function fieldValue(f: api.MetadataField): string {

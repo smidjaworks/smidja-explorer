@@ -3,7 +3,7 @@
 // order, so it holds only a position in it. Opened from the browser, the
 // list is the open folder's files (`state.ids`) and the viewer is the full
 // one. A screen of its own (Review, Duplicates, Look-alikes, Find similar,
-// Batches, an import's result) gives its own list and what happens on
+// Batches, an import's result, Images for a tag, Descriptions) gives its own list and what happens on
 // closing, and the viewer is look-only: nothing there changes the file.
 // Views and the viewer's keys call the actions here.
 
@@ -56,7 +56,8 @@ export interface Stretch {
 export type ViewerMode = "full" | "look";
 
 /** The screens a look-only viewer opens from; each names the back button. */
-export type ViewerFrom = "review" | "duplicates" | "lookalikes" | "similar" | "batches" | "import" | "folder";
+export type ViewerFrom =
+  "review" | "duplicates" | "lookalikes" | "similar" | "batches" | "import" | "tagmatch" | "descriptions" | "folder";
 
 /** What the viewer walks and where it goes back to (board 57, rule 7). */
 export interface ViewerList {

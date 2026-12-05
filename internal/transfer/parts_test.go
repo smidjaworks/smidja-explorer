@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	c "reflib/internal/contracts"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 )
 
 // Every file lands under a part name and takes its own only once whole, so
@@ -22,7 +22,7 @@ var errKilled = errors.New("the app was stopped here")
 // hooked is the fake disk with a hook after each copy and before each
 // rename, recording the copies, moves and renames in order.
 type hooked struct {
-	*platform.Fake
+	*platformtest.Fake
 	cut    bool                        // a copy stops halfway, its half written, as when the app is stopped
 	copied func(to string) error       // after a copy landed at to
 	rename func(from, to string) error // before a rename; an error refuses it

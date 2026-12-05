@@ -10,7 +10,7 @@ import type { Collection, DirNode, JobFailure, SavedView, WorkDone } from "./api
 import { browser, tabs } from "./commands/browser";
 import type { Definition, Rules, Table } from "./commands/define";
 import * as filemenus from "./commands/filemenus";
-import { folder, picture, tree } from "./commands/menus";
+import { folder, picture, tab, tree } from "./commands/menus";
 import * as sidemenus from "./commands/sidemenus";
 import * as tools from "./commands/tools";
 import type { FileMenuTarget } from "./lookalikes";
@@ -34,6 +34,7 @@ export const tables = {
   tree,
   folder,
   picture,
+  tab,
   ...filemenus,
 } as const;
 
@@ -65,6 +66,8 @@ export interface Targets {
   tree: DirNode;
   folder: DirNode;
   picture: PictureTarget;
+  /** The id of a tab of the strip. */
+  tab: number;
   tag: TagTarget;
   sidebarSection: Section;
   batch: BatchTarget;

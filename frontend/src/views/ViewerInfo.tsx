@@ -1,6 +1,7 @@
 // The panel beside the stage (boards 3, 31, 36, 83 and 88): every part a
 // Disclosure with its summary while folded and at most one small control at
-// its end, in order: File, View (images), Metadata, Description (images),
+// its end, in order: File, View (images), Metadata, Location (a photo
+// whose metadata gives a place, board 149), Description (images),
 // Source, Sequence (a picture in one, board 117), Tags, Collections,
 // Colours (images), Note, or in the order the
 // owner set in Settings › Viewer, without the parts hidden there (board
@@ -22,6 +23,7 @@ import { changes } from "../transform";
 import { kindText } from "./kind";
 import { changesText } from "./look";
 import { ViewerDescription } from "./ViewerDescription";
+import { ViewerLocation } from "./ViewerLocation";
 import { ViewerMetadata } from "./ViewerMetadata";
 import { ViewerSource } from "./ViewerSource";
 import { ViewerColours } from "./ViewerColours";
@@ -204,9 +206,9 @@ export interface LookInfoProps extends ViewerInfoProps {
 }
 
 /** The parts the look-only viewer has (board 57). */
-const LOOK_PARTS: readonly parts.Part[] = ["file", "metadata", "source"];
+const LOOK_PARTS: readonly parts.Part[] = ["file", "metadata", "location", "source"];
 
-/** The look-only viewer's panel (board 57): File, Metadata and Source as in the full one, in the owner's order; from Review, the group's item; the keys. */
+/** The look-only viewer's panel (board 57): File, Metadata, Location and Source as in the full one, in the owner's order; from Review, the group's item; the keys. */
 function LookInfo({ id, row, from }: LookInfoProps): JSX.Element {
   return (
     <aside class="panel viewer__info">
@@ -255,6 +257,7 @@ const PART_DRAW: Readonly<Record<parts.Part, (p: PanelPartProps) => JSX.Element 
   file: ({ id, row, actions }) => <FilePart id={id} row={row} actions={actions ?? false} />,
   view: ({ row }) => (isImage(row) ? <ViewPart /> : null),
   metadata: ({ id, row }) => (row ? <ViewerMetadata id={id} kind={row.kind} /> : null),
+  location: ({ id, row }) => (isImage(row) ? <ViewerLocation id={id} /> : null),
   description: ({ id, row }) => (isImage(row) ? <ViewerDescription id={id} /> : null),
   source: ({ id }) => <ViewerSource id={id} />,
   sequence: ({ id, row }) => (isImage(row) ? <ViewerSequence id={id} /> : null),

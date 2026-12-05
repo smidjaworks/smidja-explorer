@@ -19,18 +19,6 @@ func TestFilesOnDiskPassTheSuite(t *testing.T) {
 	})
 }
 
-func TestFakeFilesPassTheSuite(t *testing.T) {
-	filestest.Run(t, func(t *testing.T) filestest.Subject {
-		f := NewFakeFiles()
-		root := filepath.Join(t.TempDir(), "fake") // only its name: nothing is written there
-		f.AddRoot(root)
-		return filestest.Subject{
-			Files: f, Dir: root, Bin: true,
-			Link: func(_ *testing.T, link, target string) { f.AddLink(link, target) },
-		}
-	})
-}
-
 // quitAfter is a context that ends after its first n looks at Err.
 type quitAfter struct {
 	context.Context

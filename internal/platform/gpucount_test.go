@@ -37,8 +37,8 @@ func TestTheCountersAreSummedForTheOtherProcessesOnTheCard(t *testing.T) {
 
 func TestDescendantsFollowTheTreeOnce(t *testing.T) {
 	children := map[int][]int{1: {2, 3}, 2: {4}, 4: {1}, 9: {10}}
-	got := descendants(1, children)
+	got := Descendants(1, children)
 	if len(got) != 3 || got[0] != 2 || got[1] != 3 || got[2] != 4 {
-		t.Errorf("descendants of 1: %v, want [2 3 4]", got)
+		t.Errorf("Descendants of 1: %v, want [2 3 4]", got)
 	}
 }

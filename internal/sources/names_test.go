@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"reflib/internal/library/memlib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
 )
@@ -234,7 +234,7 @@ func TestPassSplitsByTheLibrarysArtists(t *testing.T) {
 	other, err := lib.PutTag(ctx, 0, c.Tag{Type: c.TagArtist, Name: "o. artist"})
 	must(t, err)
 	must(t, lib.PutAlias(ctx, 0, c.Alias{Text: "other artist", Tag: other, Origin: c.AliasManual}))
-	tally, err := Reader{Lib: lib, Files: platform.NewFake()}.NewPass().Read(ctx, ids)
+	tally, err := Reader{Lib: lib, Files: platformtest.NewFake()}.NewPass().Read(ctx, ids)
 	must(t, err)
 	if tally.Read != 1 {
 		t.Fatalf("tally %+v", tally)

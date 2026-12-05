@@ -1,7 +1,6 @@
 package app
 
 import (
-	"database/sql"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -9,6 +8,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/conv"
+	"reflib/internal/sqlitedb"
 
 	c "reflib/internal/contracts"
 )
@@ -57,7 +57,7 @@ func TestUndoOfATaggingOf500FilesDoneWhen(t *testing.T) {
 // SQLite gives it, in the order of its key.
 func tableRows(t *testing.T, path, table string) [][]any {
 	t.Helper()
-	db, err := sql.Open("sqlite", "file:"+filepath.ToSlash(path)+"?mode=ro")
+	db, err := sqlitedb.ConnectReadOnly(path)
 	if err != nil {
 		t.Fatal(err)
 	}
