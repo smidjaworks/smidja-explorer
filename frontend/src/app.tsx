@@ -1,5 +1,6 @@
 // The entry of the UI: the window, and what starts its state.
 
+import * as animations from "./animations";
 import * as api from "./api";
 import * as batchlist from "./batchlist";
 import * as closing from "./closing";
@@ -87,6 +88,7 @@ function listenToWork(): void {
   outside.listen(); // a drop on the search field, and whether an image can be searched with (board 72)
   review.listen();
   pins.start();
+  animations.watchMotion(); // the system's reduced motion keeps the tiles still (board 150)
   void sources.load();
   searching.listen();
   palettes.listen(); // the palette job's steps: the viewer's colours and the colour search's banner (boards 78, 79)

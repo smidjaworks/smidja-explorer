@@ -66,4 +66,80 @@ describe("Grid tiles", () => {
     expect(view.container.querySelector(".ap-tile__badge")?.textContent).toBe("PNG");
     expect(tile?.getAttribute("title")).toBe(`${name}, from the file's embedded preview`);
   });
+  describe("of animated files (board 150)", () => {
+    /** The open folder drawn, its first two files animated. */
+    async function animated() {
+      const { api, fake, s } = await startedApp();
+      const { Folder } = await import("./Folder");
+      const view = render(<Folder />);
+      await vi.waitFor(() => expect(view.container.querySelectorAll(".ap-tile--loading")).toHaveLength(0));
+      const [first, second] = s.ids.value;
+      if (first === undefined || second === undefined) throw new Error("no files");
+      fake.animated.set(first, 700).set(second, 1200);
+      s.reread([first, second]);
+      await vi.waitFor(() => expect(view.container.querySelectorAll(".ap-tile__badge")).toHaveLength(2));
+      const playing = (): string[] =>
+        [...view.container.querySelectorAll("img.ap-tile__anim")].map((img) => img.getAttribute("src") ?? "");
+      const tile = (n: number): Element => {
+        const found = view.container.querySelectorAll(".ap-tile__badge")[n]?.closest(".ap-tile");
+        if (!found) throw new Error(`no animated tile ${n}`);
+        return found;
+      };
+      return { api, s, view, first, second, playing, tile };
+    }
+
+    it("have their type as a badge and stay still until pointed at", async () => {
+      const { view, playing } = await animated();
+      expect([...view.container.querySelectorAll(".ap-tile__badge")].map((b) => b.textContent)).toEqual(["PNG", "PNG"]);
+      expect(playing()).toEqual([]);
+    });
+
+    it("play under the pointer after a moment, one at a time, and stop when it leaves", async () => {
+      const { first, second, playing, tile } = await animated();
+      fireEvent.mouseEnter(tile(0));
+      await vi.waitFor(() => expect(playing()).toEqual([`/anim/${first}?v=`]));
+      fireEvent.mouseLeave(tile(0));
+      fireEvent.mouseEnter(tile(1));
+      expect(playing()).toEqual([]);
+      await vi.waitFor(() => expect(playing()).toEqual([`/anim/${second}?v=`]));
+      fireEvent.mouseLeave(tile(1));
+      expect(playing()).toEqual([]);
+    });
+
+    it("play at the cursor while the pointer is on no animated tile", async () => {
+      const { s, first, second, playing, tile } = await animated();
+      s.selection.value = { ranges: [], anchor: s.dirs().length, cursor: s.dirs().length };
+      await vi.waitFor(() => expect(playing()).toEqual([`/anim/${first}?v=`]));
+      fireEvent.mouseEnter(tile(1));
+      await vi.waitFor(() => expect(playing()).toEqual([`/anim/${second}?v=`]));
+      fireEvent.mouseLeave(tile(1));
+      await vi.waitFor(() => expect(playing()).toEqual([`/anim/${first}?v=`]));
+    });
+
+    it("keep the badge and never play with the setting off", async () => {
+      const { api, s, view, playing, tile } = await animated();
+      const set = await import("../animations");
+      await set.setPlaySetting(false);
+      expect(api.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ playAnimations: false }));
+      s.selection.value = { ranges: [], anchor: s.dirs().length, cursor: s.dirs().length };
+      fireEvent.mouseEnter(tile(1));
+      await new Promise((done) => setTimeout(done, 400));
+      expect(playing()).toEqual([]);
+      expect(view.container.querySelectorAll(".ap-tile__badge")).toHaveLength(2);
+    });
+
+    it("keep the still when the animation cannot be made, and do not ask again", async () => {
+      const { view, playing, tile } = await animated();
+      fireEvent.mouseEnter(tile(0));
+      await vi.waitFor(() => expect(playing()).toHaveLength(1));
+      const img = view.container.querySelector("img.ap-tile__anim");
+      if (img) fireEvent.error(img);
+      await vi.waitFor(() => expect(playing()).toEqual([]));
+      expect(tile(0).querySelector(".ap-tile__img > img")).not.toBeNull();
+      fireEvent.mouseLeave(tile(0));
+      fireEvent.mouseEnter(tile(0));
+      await new Promise((done) => setTimeout(done, 400));
+      expect(playing()).toEqual([]);
+    });
+  });
 });

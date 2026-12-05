@@ -2191,6 +2191,9 @@ export const en = defineMessages({
   "settings.thumbs.quality.90": "Sharper",
   "settings.thumbs.large":
     "Large tiles and high-density screens get thumbnails twice this size, made when they are first shown.",
+  "settings.animations.play": "Play animations in the grid",
+  "settings.animations.hint":
+    "An animated GIF or WebP plays on its tile under the pointer and at the cursor, one at a time. Off, and with the system's reduced motion, the tile stays still and keeps its badge.",
   "settings.thumbs.refill": "Remaking thumbnails · {done} of {total}",
   "settings.thumbs.refillPaused": "Remaking thumbnails, paused · {done} of {total}",
   "settings.thumbs.refillHint": "What is on screen is made first; the rest follows in the background.",
@@ -4288,6 +4291,7 @@ export const en = defineMessages({
   "storage.item.thumbs_normal": "Thumbnails, normal size",
   "storage.item.thumbs_large": "Thumbnails, large size",
   "storage.item.previews": "The viewer's previews",
+  "storage.item.animations": "Animated previews",
   "storage.item.thumbs_rest": "Free room and keys of thumbs.db",
   "storage.item.vectors_file": "Image similarity",
   "storage.item.vectors": "Image similarity, {model}",
@@ -4312,6 +4316,7 @@ export const en = defineMessages({
   "storage.note.thumbs_normal": "Those of files no longer in the library go with the clean-up",
   "storage.note.thumbs_large": "For large tiles and Look-alikes; made again when needed",
   "storage.note.previews": "Made again when needed",
+  "storage.note.animations": "Made again when a tile plays",
   "storage.note.thumbs_rest": "The clean-up gives free room back",
   "storage.note.vectors_file": "Measured by model in the background",
   "storage.note.vectorsHeld": "In its role",

@@ -1,6 +1,7 @@
 // What kind of file a row is, as text: for the tile of a file without a
 // picture and for the kind column of the details view.
 
+import { isAnimated } from "../animations";
 import type { FileRow } from "../api";
 import { t, textFor } from "../i18n";
 import { hasNoPreview } from "../standin";
@@ -27,6 +28,9 @@ export function kindText(r: FileRow): string {
 /** A tile drawn from the file's embedded preview (board 81): its format on the badge, as GIF's, and the tooltip says so; nothing for any other file. */
 export const standInTile = (r: FileRow): { badge?: string; title?: string } =>
   r.standIn === "" ? {} : { badge: extension(r.name), title: t("standin.tile", { name: r.name }) };
+
+/** The badge of an animated file's tile, whether or not it may play: its type, GIF or WEBP (ADR 0068, board 150). */
+export const animatedTile = (r: FileRow): { badge?: string } => (isAnimated(r) ? { badge: extension(r.name) } : {});
 
 /** The tooltip of a tile drawn without a picture: the name, and for a file without an embedded preview that it has none (board 81, rule 6). */
 export const plainTitle = (r: FileRow): string => (hasNoPreview(r) ? t("standin.none.tile", { name: r.name }) : r.name);

@@ -47,13 +47,20 @@ export interface FileCardCellProps extends CellProps {
 }
 
 /** A file's card: the picture as the grid draws it, its words, then where a search matched and its tags, as the tiles show them. */
-function FileCardCell({ id, selected, editing, cut = false, gone = false }: FileCardCellProps): JSX.Element {
+function FileCardCell({
+  id,
+  selected,
+  editing,
+  cut = false,
+  gone = false,
+  cursor = false,
+}: FileCardCellProps): JSX.Element {
   const r = row(id);
   if (!r) return <GridTile state="loading" height={size.value} />;
   const below = caption(r, false).label;
   return (
     <FileCard name={r.name} picked={selected} rowHeight={cardRow()}>
-      <FileTile id={id} selected={false} editing={false} cut={cut} gone={gone} bare />
+      <FileTile id={id} selected={false} editing={false} cut={cut} gone={gone} cursor={cursor} bare />
       <CardWords row={r} order={order.value} {...(editing ? { name: <NameField onTab={renameNext} /> } : {})} />
       {below ? <div class="file-card__caption">{below}</div> : null}
       <CardTags row={r} />
