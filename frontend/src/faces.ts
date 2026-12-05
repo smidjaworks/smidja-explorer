@@ -101,7 +101,8 @@ export function whoIs(face: FileFace): Who {
   if (yes) return { look: "yours", tag: yes.tag };
   if (!readable(face)) return { look: "unread" };
   if (face.taken > 0 && !saidNot(face, face.taken)) return { look: "taken", tag: face.taken };
-  if (face.suggested > 0 && !saidNot(face, face.suggested)) return { look: "suggested", tag: face.suggested, score: face.suggestedScore };
+  if (face.suggested > 0 && !saidNot(face, face.suggested))
+    return { look: "suggested", tag: face.suggested, score: face.suggestedScore };
   return { look: "none" };
 }
 

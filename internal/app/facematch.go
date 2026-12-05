@@ -262,7 +262,7 @@ func (f *FaceMatch) faceRules(ctx context.Context, recogniser string) (map[c.Tag
 func (f *FaceMatch) refit(ctx context.Context, tags map[c.TagID]c.Tag, tickets []c.ClassifierTicket) error {
 	m, ok := f.models()
 	if !ok {
-		f.picks.forget()
+		f.forgetPicks()
 		return nil
 	}
 	old, err := f.faceRules(ctx, m.Recogniser)

@@ -181,6 +181,13 @@ func (h *heldPicks) forget() {
 	}
 }
 
+// forgetPicks drops the picks kept, when there is a match to keep them.
+func (f *FaceMatch) forgetPicks() {
+	if f != nil {
+		f.picks.forget()
+	}
+}
+
 // takenFor is the tag a face is shown as taken for: none for a face the
 // owner said is a person, whose answer names it.
 func takenFor(taken map[int]c.TagID, number int, answers []api.FaceAnswer) int64 {

@@ -165,4 +165,3 @@ func (r *modelRig) faceModels(t *testing.T) FaceModels {
 	}
 	return m
 }
-
