@@ -46,6 +46,7 @@ var jobStarts = []jobStart{
 	{kind: api.JobSequences},
 	{kind: jobPurge},
 	{kind: api.JobThumbnail},
+	{kind: jobAnimSweep}, // once, then nothing
 	{kind: api.JobSources},
 	{kind: api.JobMerge},
 	{kind: api.JobCensus},
@@ -119,6 +120,7 @@ var jobStops = [stopStages][]string{
 	StopModelWork: {
 		api.JobDescribe,  // its batch dropped, before the worker, llama-server and vectors.db
 		api.JobCompare,   // its batch dropped, before the worker
+		jobAnimSweep,     // between two files, before the worker
 		api.JobThumbnail, // before the worker, so the jobs with it end well
 		api.JobCleanup,
 		api.JobCopy,  // a copy under way, before the library closes

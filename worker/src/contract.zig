@@ -232,6 +232,8 @@ fn thumbnailOf(a: std.mem.Allocator, r: Object) !image.Result {
         .md5 = try str(r, "md5"),
         .grey = try bytesOf(a, r, "grey"),
         .source_format = try str(r, "source_format"),
+        .frames = try int(r, "frames"),
+        .duration_ms = try int(r, "duration_ms"),
         .meta = try metaOf(a, (try field(r, "metadata")).object),
     };
     return out;
@@ -292,6 +294,13 @@ fn writeResult(a: std.mem.Allocator, b: *protocol.Buf, method: protocol.Method, 
             try handlers.writeHello(b, .{ .version = try str(r, "version"), .formats = formats, .ort_version = try str(r, "ort_version") });
         },
         .thumbnail => try image.writeResult(b, try thumbnailOf(a, r)),
+        .header => try image.writeHeader(b, .{
+            .width = try int(r, "width"),
+            .height = try int(r, "height"),
+            .source_format = try str(r, "source_format"),
+            .frames = try int(r, "frames"),
+            .duration_ms = try int(r, "duration_ms"),
+        }),
         .load_runtime => {
             const first = (try list(r, "providers"))[0].string;
             try ort.writeResult(b, try str(r, "ort_version"), std.mem.eql(u8, first, "cuda"));

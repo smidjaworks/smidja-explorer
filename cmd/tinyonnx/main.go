@@ -16,8 +16,8 @@
 // is written by hand (proto.go): no ONNX library, no Python. Beside them, a
 // few small images for the worker to read: a wide one with transparent
 // parts, a tall JPEG, one stored on its side with an orientation tag, a
-// gradient to warp (warp.go), a PNG cut inside its header and a file that is
-// no image.
+// gradient to warp (warp.go), an animated GIF, a PNG cut inside its header
+// and a file that is no image.
 package main
 
 import (
@@ -27,6 +27,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"image/gif"
 	"image/jpeg"
 	"image/png"
 	"math"
@@ -68,8 +69,13 @@ func files() (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	anim, err := animGIF()
+	if err != nil {
+		return nil, err
+	}
 	batch := dim{param: "batch_size"}
 	return map[string][]byte{
+		"anim.gif":         anim,
 		"wide.png":         wide,
 		"tall.jpg":         tall,
 		"turned.jpg":       turned,
@@ -314,6 +320,32 @@ const tagsCSV = `id,tag_id,name,category,count,ips
 `
 
 const tagsTXT = "red\nround\nhatsune_miku\nvocaloid\ngeneral\nsay_\"hi\", twice\nblue\nartist_x"
+
+// animDelays are the delays of anim.gif's frames, in hundredths of a
+// second: 100 ms each, one of 200 ms and one of none, which plays as 100 ms.
+var animDelays = []int{10, 10, 0, 20, 10, 10}
+
+// animGIF is anim.gif: 40 by 24, six frames, a red square that moves to the
+// right on blue, looping for ever. It plays for 700 ms.
+func animGIF() ([]byte, error) {
+	pal := color.Palette{color.RGBA{B: 160, A: 255}, color.RGBA{R: 255, A: 255}}
+	g := &gif.GIF{}
+	for i, delay := range animDelays {
+		frame := image.NewPaletted(image.Rect(0, 0, 40, 24), pal)
+		for y := 8; y < 16; y++ {
+			for x := i * 6; x < i*6+8; x++ {
+				frame.SetColorIndex(x, y, 1)
+			}
+		}
+		g.Image = append(g.Image, frame)
+		g.Delay = append(g.Delay, delay)
+	}
+	var b bytes.Buffer
+	if err := gif.EncodeAll(&b, g); err != nil {
+		return nil, err
+	}
+	return b.Bytes(), nil
+}
 
 // images are the test pictures: wide.png, 32 by 16, red on the left half and
 // fully transparent on the right; tall.jpg, 16 by 32, a gradient.

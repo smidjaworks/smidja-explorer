@@ -19,6 +19,7 @@ import (
 	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 	"reflib/internal/library/changes"
 )
 
@@ -635,6 +636,29 @@ func (l *Library) MarkDeleted(_ context.Context, ids []c.FileID, when time.Time)
 
 func (l *Library) SetProbe(_ context.Context, id c.FileID, p c.ProbeInfo) error {
 	return edit(l, l.files, id, func(f *c.File) { f.ProbeInfo, f.Probed = p, true })
+}
+
+func (l *Library) SetDuration(_ context.Context, id c.FileID, ms int64) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	f := l.files[id]
+	if f == nil || !f.Probed {
+		return c.ErrNoRow
+	}
+	f.DurationMs = ms
+	return nil
+}
+
+func (l *Library) ProbedByExtension(_ context.Context, exts []string, after c.FileID, limit int) ([]c.FileID, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	found := map[c.FileID]bool{}
+	for id, f := range l.files {
+		if f.Probed && f.DeletedAt.IsZero() && slices.Contains(exts, c.FileExt(f.Name)) {
+			found[id] = true
+		}
+	}
+	return conv.PageOf(found, after, max(limit, 0)), nil
 }
 
 func (l *Library) setNote(id c.FileID, note string) error {

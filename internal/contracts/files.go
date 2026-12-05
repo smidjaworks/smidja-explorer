@@ -39,9 +39,13 @@ type ScanEntry struct {
 
 // ProbeInfo is what the worker learns by reading the file.
 type ProbeInfo struct {
-	Width      int
-	Height     int
-	DurationMs int64  // video and audio only
+	Width  int
+	Height int
+	// DurationMs is how long the file plays, 0 for one that does not: an
+	// animated GIF or WebP as the webview plays it, a frame of 10 ms or
+	// less counted as 100 ms (ADR 0068); video and audio when they are
+	// read. An image is animated when it is above 0.
+	DurationMs int64
 	MD5        string // hex; finds exact duplicates and matches a file name that is a hash
 	PHash      uint64 // perceptual hash
 	Format     string // from the content: "jpeg", "png", ...; decides /file or /preview
@@ -49,6 +53,9 @@ type ProbeInfo struct {
 	// format it does not decode (ADR 0056); zero for a file it read itself.
 	StandIn StandIn
 }
+
+// Animated says the file is an image whose frames play (ADR 0068).
+func (f File) Animated() bool { return f.Kind == KindImage && f.DurationMs > 0 }
 
 // StandIn is what a stand-in image was (ADR 0056): where in the file it
 // came from ("embedded-jpeg") and its own size, as shown, to compare with

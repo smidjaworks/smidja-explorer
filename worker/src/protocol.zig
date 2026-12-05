@@ -58,6 +58,7 @@ pub const Failure = struct {
 pub const Method = enum {
     hello,
     thumbnail,
+    header,
     load_runtime,
     load_model,
     unload_model,
