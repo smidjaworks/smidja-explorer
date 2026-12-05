@@ -1,4 +1,5 @@
 // The strip at the top of the window (design boards 10 and 11): the tabs,
+// a tab's menu with its pin and its closes (board 148),
 // the background work's pill, the Tools menu (board 130), and the window's
 // own buttons. The window has
 // no system title bar (ADR 0022): the empty part of the strip drags it, and
@@ -18,6 +19,7 @@ import * as s from "../state";
 import * as coll from "../collections";
 import type { Filter } from "../filter";
 import * as views from "../savedviews";
+import * as tabmenu from "../tabmenu";
 import * as tabs from "../tabs";
 import * as undo from "../undo";
 import { nameOf } from "./Collections";
@@ -30,6 +32,7 @@ import { WorkPill } from "./WorkPill";
 import { ResumeAsk } from "./ResumeAsk";
 import { CheckPill } from "./CheckPill";
 import { SuggestAsk } from "./SuggestAsk";
+import { TabMenu } from "./TabMenu";
 import { ToolsMenu } from "./ToolsMenu";
 import { TOOL_TITLES } from "./toolTitles";
 
@@ -57,9 +60,12 @@ export function WindowStrip(): JSX.Element {
         closeLabel={(name) => t("tabs.close", { name })}
         onNew={tabs.newTab}
         newLabel={t("tabs.new")}
+        onMenu={(id, at) => tabmenu.open({ id }, at)}
+        pinnedLabel={(name) => t("tabs.pinned", { name })}
         aria-label={t("tabs.label")}
         fit="shrink"
       />
+      <TabMenu labelOf={labelOf} />
       <span class="window-strip__drag" />
       <TransferPill />
       <ExchangePill />
@@ -78,11 +84,13 @@ export function WindowStrip(): JSX.Element {
 function item(tab: tabs.Tab): TabItem<number> {
   const label = labelOf(tab);
   const path = folderOf(tab);
-  if (!path) return { value: tab.id, label };
+  const pinned = tab.pinned === true;
+  if (!path) return { value: tab.id, label, pinned };
   const dest = { name: label };
   return {
     value: tab.id,
     label,
+    pinned,
     drop: {
       attributes: drag.dropTarget({ path }),
       onDragOver: (e) => drag.over(e, dest),

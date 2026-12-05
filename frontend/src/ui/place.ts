@@ -60,10 +60,14 @@ export function sideOfMiddle(box: Box, at: Point, axis: "x" | "y"): -1 | 0 | 1 {
   return at[axis] > middle ? 1 : 0;
 }
 
+/** The middle of an element on screen, where its menu opens from the keyboard (a table's row, a tab). */
+export function centreOf(el: Element): Point {
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
 /** The middle of the element inside `grid` that `selector` finds, while it is drawn; undefined when it is not. */
 export function middleOf(grid: EventTarget | null, selector: string): Point | undefined {
   const el = grid instanceof Element ? grid.querySelector(selector) : null;
-  if (!el) return undefined;
-  const r = el.getBoundingClientRect();
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  return el ? centreOf(el) : undefined;
 }

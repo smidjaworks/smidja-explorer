@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { clampStep, keepKeys, wrapping } from "./keys";
+import { asksMenu, clampStep, keepKeys, wrapping } from "./keys";
 
 /** A keydown that tells whether it was stopped and its default prevented. */
 function press(key: string): KeyboardEvent {
@@ -7,6 +7,12 @@ function press(key: string): KeyboardEvent {
 }
 
 describe("keys", () => {
+  it("takes the menu key and Shift+F10 as asking for a menu, F10 alone not", () => {
+    expect(asksMenu(press("ContextMenu"))).toBe(true);
+    expect(asksMenu(new KeyboardEvent("keydown", { key: "F10", shiftKey: true }))).toBe(true);
+    expect(asksMenu(press("F10"))).toBe(false);
+  });
+
   it("holds a step at both ends", () => {
     expect(clampStep(0, -1, 5)).toBe(0);
     expect(clampStep(3, 1, 5)).toBe(4);

@@ -223,6 +223,32 @@ export function begin(text?: string): void {
 
 // ---- choosing and picking ----
 
+/** The rows read and the files of them in the list's order, worked out once per read. */
+let ordered: {
+  of: ReadonlyMap<number, api.DescriptionRow>;
+  files: readonly number[];
+  places: ReadonlyMap<number, number>;
+} = {
+  of: new Map(),
+  files: [],
+  places: new Map(),
+};
+
+/** The order of the rows read, for the rows as they are now. */
+function order(): typeof ordered {
+  const of = rows.value;
+  if (ordered.of === of) return ordered;
+  const sorted = [...of.entries()].sort(([a], [b]) => a - b);
+  ordered = { of, files: sorted.map(([, r]) => r.file), places: new Map(sorted.map(([place, r]) => [r.file, place])) };
+  return ordered;
+}
+
+/** The files of the rows read, in the list's order: what the viewer walks from this tab (board 57). */
+export const fileOrder = (): readonly number[] => order().files;
+
+/** The place of a file's row in the list; -1 when its row is not read. */
+export const placeOf = (file: number): number => order().places.get(file) ?? -1;
+
 /** The chosen row, once read. */
 export const chosenRow = (): api.DescriptionRow | undefined => rows.value.get(cursor.value);
 

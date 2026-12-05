@@ -144,6 +144,8 @@
 .ap-tab.is-active .ap-tab__x,.ap-tab:hover .ap-tab__x,.ap-tab.is-hover .ap-tab__x,.ap-tab:focus-within .ap-tab__x,.ap-tab.is-focus .ap-tab__x{visibility:visible}
 .ap-tab__x:hover{background:var(--chip, #e6e6e6);color:var(--text, #151515)}
 .ap-tabs__new{width:32px;height:32px;border-radius:var(--radius-sm, 6px)}
+.ap-tab.is-pinned{padding:0 12px}
+.ap-tab__label .ap-tab__pin{display:inline-block;margin-right:6px;vertical-align:-2px}
 
 .ap-row{display:flex;align-items:center;gap:8px;width:100%;height:var(--row, 32px);padding:0 10px;border:0;border-radius:var(--radius-sm, 6px);background:transparent;color:var(--text, #151515);font:inherit;text-align:left;cursor:pointer}
 .ap-row:hover,.ap-row.is-hover{background:var(--raised, #f2f2f2)}

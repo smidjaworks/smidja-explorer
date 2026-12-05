@@ -26,8 +26,8 @@
   },
   "lastChange": {
     "by": "Claude",
-    "at": "2026-12-05T12:00:00Z",
+    "at": "2026-12-05T18:00:00Z",
     "via": "Claude Code",
-    "note": "Faces in the viewer (board 147): one component, FaceBox, a mark on a picture: a box round a face placed by fractions of the picture, in four looks (yours, a full line and the name; suggested, dashed with the name and its score; none, thin; unread, thin and dotted, never pressed), with an active state, a button when it can be pressed. RelationList gains rows with a picture, a note under the name and one small button (items' picture and action, onAction), and the row under the pointer (active, onActive): the faces of a picture in the viewer's panel. No new token: the line is panel with a stroke hairline in text. Before it: the user guide and the product site (boards 138 to 145), nine components, three icons, the type styles reading and hero and the sizes measure-text and site-max."
+    "note": "Pinned tabs and a tab's menu (board 148): Tabs gains pinned on an item (the pin icon before the name, no close button, a middle click does not close it), pinnedLabel (the tab's name for a screen reader) and onMenu (a right click, the menu key or Shift+F10 asks the screen for the tab's menu at a point). No new component, icon or token. Before it: Faces in the viewer (board 147): one component, FaceBox, a mark on a picture: a box round a face placed by fractions of the picture, in four looks (yours, a full line and the name; suggested, dashed with the name and its score; none, thin; unread, thin and dotted, never pressed), with an active state, a button when it can be pressed. RelationList gains rows with a picture, a note under the name and one small button (items' picture and action, onAction), and the row under the pointer (active, onActive): the faces of a picture in the viewer's panel. No new token: the line is panel with a stroke hairline in text. Before it: the user guide and the product site (boards 138 to 145), nine components, three icons, the type styles reading and hero and the sizes measure-text and site-max."
   }
 }

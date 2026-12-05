@@ -1,6 +1,7 @@
 package metadata
 
 import (
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -154,17 +155,17 @@ func readExposure(exif map[string]string, _ *time.Location) (Field, []string, bo
 
 // readLocation is the GPS position in degrees.
 func readLocation(exif map[string]string, _ *time.Location) (Field, []string, bool) {
-	lat, okLat := degrees(exif["GPSLatitude"], exif["GPSLatitudeRef"], "S")
-	lon, okLon := degrees(exif["GPSLongitude"], exif["GPSLongitudeRef"], "W")
-	if !okLat || !okLon || lat < -90 || lat > 90 || lon < -180 || lon > 180 {
+	lat, lon, ok := exifPosition(exif)
+	if !ok {
 		return Field{}, nil, false
 	}
-	used := []string{"GPSLatitude", "GPSLatitudeRef", "GPSLongitude", "GPSLongitudeRef"}
-	return Field{Code: Location, Name: "GPSLatitude", Lat: lat, Lon: lon}, used, true
+	used := []string{gpsLatitude, gpsLatitudeRef, gpsLongitude, gpsLongitudeRef}
+	return Field{Code: Location, Name: gpsLatitude, Lat: lat, Lon: lon}, used, true
 }
 
 // degrees reads "48/1 8/1 5496/100", degrees, minutes and seconds, as
-// degrees; negative when ref is the negative side.
+// degrees; negative when ref is the negative side. No part is negative:
+// the side is the reference's to say.
 func degrees(dms, ref, negative string) (float64, bool) {
 	parts := strings.Fields(dms)
 	if len(parts) == 0 || len(parts) > 3 {
@@ -173,7 +174,7 @@ func degrees(dms, ref, negative string) (float64, bool) {
 	total, scale := 0.0, 1.0
 	for _, p := range parts {
 		n, ok := number(p)
-		if !ok {
+		if !ok || n < 0 {
 			return 0, false
 		}
 		total += n / scale
@@ -185,7 +186,8 @@ func degrees(dms, ref, negative string) (float64, bool) {
 	return total, true
 }
 
-// number reads the first component of a field: "1/250", "400", "2.8".
+// number reads the first component of a field: "1/250", "400", "2.8". What
+// is no finite number ("NaN", "1/0") does not read.
 func number(s string) (float64, bool) {
 	parts := strings.Fields(s)
 	if len(parts) == 0 {
@@ -193,15 +195,19 @@ func number(s string) (float64, bool) {
 	}
 	num, den, isRational := strings.Cut(parts[0], "/")
 	n, err := strconv.ParseFloat(num, 64)
-	if err != nil {
+	if err != nil || !finite(n) {
 		return 0, false
 	}
 	if !isRational {
 		return n, true
 	}
 	d, err := strconv.ParseFloat(den, 64)
-	if err != nil || d == 0 {
+	if err != nil || d == 0 || !finite(d) {
 		return 0, false
 	}
 	return n / d, true
+}
+
+func finite(f float64) bool {
+	return !math.IsNaN(f) && !math.IsInf(f, 0)
 }

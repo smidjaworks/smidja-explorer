@@ -60,6 +60,7 @@ describe("Settings › Viewer (board 102)", () => {
       "File",
       "View",
       "Metadata",
+      "Location",
       "Description",
       "Source",
       "Sequence",

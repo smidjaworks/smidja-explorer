@@ -4,7 +4,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { FileMetadata } from "./api";
 import { freshApi } from "./test/app";
-import { TAKEN_MS, field, photo } from "./test/metadata";
+import { EIFFEL, NO_PLACE, TAKEN_MS, field, photo } from "./test/metadata";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
@@ -26,14 +26,17 @@ describe("reading", () => {
     await vi.waitFor(() => expect(m.shown.value?.file).toBe(2));
     answer(photo);
     await Promise.resolve();
-    expect(m.shown.value).toEqual({ file: 2, data: { state: "none", parts: [], keywords: [], other: [] } });
+    expect(m.shown.value).toEqual({
+      file: 2,
+      data: { state: "none", parts: [], keywords: [], other: [], place: NO_PLACE, photo: false },
+    });
     m.forget();
     expect(m.shown.value).toBeNull();
   });
 
   it("reads a file not read yet again when its thumbnail is made, and only then", async () => {
     const { api, fake, m } = await started();
-    fake.metadata.set(7, { state: "not_read", parts: [], keywords: [], other: [] });
+    fake.metadata.set(7, { state: "not_read", parts: [], keywords: [], other: [], place: NO_PLACE, photo: false });
     m.read(7);
     await vi.waitFor(() => expect(m.shown.value?.data.state).toBe("not_read"));
     m.thumbsReady([8], false);
@@ -62,6 +65,7 @@ describe("reading", () => {
       taggers: false,
       note: false,
       sequence: true,
+      location: true,
       order: [],
       hidden: [],
     };
@@ -101,9 +105,29 @@ describe("values", () => {
     expect(m.fieldValue({ ...taken, atMs: 0, text: "    :  :" })).toBe("    :  :");
   });
 
-  it("writes a place as two numbers", async () => {
+  it("writes a position in degrees with its side, never a sign", async () => {
     const { m } = await started();
-    expect(m.fieldValue(field({ code: "location", lat: 48.14856, lon: -17.1077 }))).toBe("48.1486, -17.1077");
+    expect(m.fieldValue(field({ code: "location", lat: 48.14856, lon: -17.1077 }))).toBe("48.1486° N, 17.1077° W");
+    expect(m.positionText(-33.85686, 151.2151)).toBe("33.8569° S, 151.2151° E");
+  });
+
+  it("asks again whether a file with a place is a photo when tags change, and no other file", async () => {
+    const { api, fake, m } = await started();
+    const tagging = await import("./tagging");
+    const stop = m.start();
+    fake.metadata.set(1, photo);
+    m.read(1);
+    await vi.waitFor(() => expect(m.shown.value?.file).toBe(1));
+    tagging.changes.value++;
+    expect(api.fileMetadata).toHaveBeenCalledTimes(1);
+    fake.metadata.set(2, { ...photo, place: EIFFEL });
+    m.read(2);
+    await vi.waitFor(() => expect(m.shown.value?.file).toBe(2));
+    fake.metadata.set(2, { ...photo, place: EIFFEL, photo: true });
+    tagging.changes.value++;
+    await vi.waitFor(() => expect(m.shown.value?.data.photo).toBe(true));
+    expect(api.fileMetadata).toHaveBeenCalledTimes(3);
+    stop();
   });
 
   it("names a well-known field plainly and any other by its own name and origin", async () => {
@@ -120,7 +144,7 @@ describe("values", () => {
       "Camera: Canon EOS R6",
       `Taken: ${i18n.formatDateTime(TAKEN_MS)}`,
       "Exposure: 1/250 s · f/4 · ISO 400 · 50 mm",
-      "Location: 48.1486, -17.1077",
+      "Location: 48.1486° N, 17.1077° W",
       "Creator: M. Ilves",
       "Keywords (IPTC): portrait, studio light",
       "Orientation (EXIF): 1",
