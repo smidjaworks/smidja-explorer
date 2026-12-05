@@ -7,7 +7,8 @@ import (
 )
 
 // jobParts are what a background job is wired with: its hold and its line
-// of the Queue. A job embeds it, and Core.useJob fills it.
+// of the Queue. A job embeds it, and the runner fills it when the job
+// registers (JobRunner.Add).
 type jobParts struct {
 	// Held says whether the work is held; nil holds never. Set it before Start.
 	Held func() bool
@@ -15,23 +16,8 @@ type jobParts struct {
 	Line *JobLine
 }
 
-// useJob gives a job the line of its kind and its hold (useHold).
-func (k *Core) useJob(kind string, p *jobParts, heavy bool) {
-	p.Line = k.Jobs.Line(kind, "")
-	k.useHold(kind, &p.Held, heavy)
-}
-
-// useHold sets held to the backlog's hold of the kind, when there is a
-// backlog; a hold set before is kept when there is none. Heavy work, which
-// runs on the card, is held by the core's governor too (heavyOr).
-func (k *Core) useHold(kind string, held *func() bool, heavy bool) {
-	if k.Backlog != nil {
-		*held = k.Backlog.HeldFor(kind)
-	}
-	if heavy {
-		*held = k.heavyOr(*held)
-	}
-}
+// wiring hands the runner the parts to fill.
+func (p *jobParts) wiring() *jobParts { return p }
 
 // passes is the loop of a job that works after each kick: it waits for a
 // kick, runs pass and ends line with its result. A failure is logged under

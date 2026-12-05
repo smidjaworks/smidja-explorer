@@ -1,0 +1,121 @@
+package main
+
+import (
+	"reflect"
+	"slices"
+	"testing"
+
+	"reflib/internal/app"
+	"reflib/internal/platform/platformtest"
+)
+
+// assembled is the shell's parts as the app makes them (shell.assemble),
+// without Wails: the real stores in a scratch data folder, the files
+// under the file log, and the fake platform. The parts are stopped and
+// the stores closed when the test ends.
+func assembled(t *testing.T) (*shell, *app.Core) {
+	t.Helper()
+	dir := t.TempDir()
+	plat := platformtest.NewFake()
+	gw := newGateway(dir)
+	sh := &shell{
+		dataDir: dir, folder: app.DataFolder{Path: dir}, sessions: app.OpenSessions(dir),
+		gw: gw, lang: app.NewLanguageService(dir, plat),
+	}
+	core, err := sh.assemble(plat)
+	if err != nil {
+		gw.close()
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if !within(shutdownLimit, sh.stop) {
+			t.Errorf("the parts had not stopped after %s", shutdownLimit)
+		}
+		gw.close()
+	})
+	return sh, core
+}
+
+// The kinds of the background jobs the app runs, in the order they start
+// (internal/app/jobplan.go). A job added or taken away changes this list.
+var shellJobs = []string{
+	"counts", "check", "governor", "prune", "hash", "palette", "sequences", "purge", "thumbnail",
+	"sources", "merge", "census", "describe", "classify", "caption_match", "lookalike",
+	"repair.vectors", "repair.textvectors", "search", "updates", "runs", "compare", "cleanup", "copy",
+}
+
+// The shell registers every job of the plan with the runner, and no job
+// the core holds is left outside it.
+func TestTheShellRegistersEveryJob(t *testing.T) {
+	_, core := assembled(t)
+	if missing := core.Runner.Missing(); len(missing) != 0 {
+		t.Errorf("the shell makes no job for %v", missing)
+	}
+	if got := core.Runner.Kinds(); !slices.Equal(got, shellJobs) {
+		t.Errorf("the jobs registered are\n%v, want\n%v", got, shellJobs)
+	}
+	job := reflect.TypeFor[app.Job]()
+	v := reflect.ValueOf(core).Elem()
+	held := 0
+	for i := range v.NumField() {
+		f := v.Type().Field(i)
+		if !f.IsExported() || !f.Type.Implements(job) {
+			continue
+		}
+		held++
+		if v.Field(i).IsNil() {
+			t.Errorf("the core's %s, a job, was not made", f.Name)
+			continue
+		}
+		made, ok := v.Field(i).Interface().(app.Job)
+		if !ok {
+			t.Fatalf("the core's %s is not a job", f.Name)
+		}
+		if registered, _ := core.Runner.Job(made.Kind()); registered != made {
+			t.Errorf("the core's %s (%s) is made and not registered with the runner", f.Name, made.Kind())
+		}
+	}
+	if held < 10 {
+		t.Errorf("the core holds %d jobs: the check looks at the wrong fields", held)
+	}
+}
+
+// No service the UI calls is registered as nil, or made on a part that is.
+func TestTheShellsServicesAreMade(t *testing.T) {
+	sh, core := assembled(t)
+	services := sh.allServices(core)
+	if len(services) < 30 {
+		t.Fatalf("%d services", len(services))
+	}
+	for _, svc := range services {
+		v := reflect.ValueOf(svc.Instance())
+		if !v.IsValid() || v.Kind() != reflect.Pointer || v.IsNil() {
+			t.Errorf("a service is registered as %v", svc.Instance())
+			continue
+		}
+		for i := range v.Elem().NumField() {
+			f := v.Elem().Field(i)
+			if nillable(f.Kind()) && f.IsNil() {
+				t.Errorf("%s is made with no %s", v.Type(), v.Elem().Type().Field(i).Name)
+			}
+		}
+	}
+}
+
+// nillable says a field of the kind can be nil.
+func nillable(k reflect.Kind) bool {
+	return k == reflect.Pointer || k == reflect.Interface || k == reflect.Func
+}
+
+// The jobs of the shell start and, with the parts between them, stop in
+// time, in the order of the app's end.
+func TestTheShellsJobsStartAndStop(t *testing.T) {
+	_, core := assembled(t)
+	core.Runner.Start()
+	core.Runner.StartShown()
+	for _, kind := range shellJobs {
+		if !core.Runner.Kick(kind) {
+			t.Errorf("no job takes the kick of %s", kind)
+		}
+	}
+}

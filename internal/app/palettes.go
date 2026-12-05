@@ -35,7 +35,9 @@ type Palettes struct {
 }
 
 func NewPalettes(lib c.Library, thumbs c.ThumbStore) *Palettes {
-	return &Palettes{lib: lib, thumbs: thumbs, exts: probedExts(), jobLoop: newLoop()}
+	p := &Palettes{lib: lib, thumbs: thumbs, exts: probedExts()}
+	p.jobLoop = newLoop(api.JobPalette, p.loop)
+	return p
 }
 
 // UsePalettes has the palettes made as the thumbnails are and filled in
@@ -43,7 +45,7 @@ func NewPalettes(lib c.Library, thumbs c.ThumbStore) *Palettes {
 // after StartThumbWork and UseBacklog.
 func (k *Core) UsePalettes(p *Palettes) {
 	k.Palettes = p
-	k.useJob(api.JobPalette, &p.jobParts, false)
+	k.Runner.Add(p)
 	if k.Thumbs != nil {
 		k.Thumbs.Coloured = p.Made
 	}
@@ -52,7 +54,7 @@ func (k *Core) UsePalettes(p *Palettes) {
 // Start fills in what the library lacks, then waits for a kick.
 func (p *Palettes) Start() {
 	p.Kick()
-	p.start(p.loop)
+	p.jobLoop.Start()
 }
 
 func (p *Palettes) loop(ctx context.Context) {
