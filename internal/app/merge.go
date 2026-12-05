@@ -42,7 +42,8 @@ const settingMergeRules = "merge.rules"
 // mergeStores are the stores the merge reads and writes: what is due,
 // its inputs and results, and the vocabulary.
 type mergeStores interface {
-	c.FileStore
+	c.FileLookup
+	c.TagStore
 	vocabularyStores
 }
 
@@ -53,7 +54,7 @@ type vocabularyStores interface {
 	c.MergeStore
 	c.SettingsStore
 	c.SourceStore
-	c.TagStore
+	c.TagNames
 }
 
 // Merge runs the merge. The zero value is not usable; call NewMerge.
@@ -229,7 +230,7 @@ func (m *Merge) hinted(ctx context.Context, inputs []c.MergeInput, rules merge.R
 
 // withHints is v with the census's stated kinds of the inputs' names and
 // the labels' kinds.
-func withHints(ctx context.Context, lib c.TagStore, v *merge.Vocabulary, inputs []c.MergeInput, rules merge.Rules, labels map[string]c.TagType) (*merge.Vocabulary, error) {
+func withHints(ctx context.Context, lib c.TagNames, v *merge.Vocabulary, inputs []c.MergeInput, rules merge.Rules, labels map[string]c.TagType) (*merge.Vocabulary, error) {
 	var keys []string
 	for _, in := range inputs {
 		keys = append(keys, merge.Keys(in.Evidence, rules)...)

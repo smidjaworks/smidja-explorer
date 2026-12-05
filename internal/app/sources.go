@@ -38,11 +38,11 @@ const settingGrouped = "sources.grouped"
 // sourceStores are the stores the reader of sources reads and writes:
 // the files not read yet, what is read from them, and their batches.
 type sourceStores interface {
-	c.FileStore
+	c.FileLookup
 	c.SettingsStore
 	c.SourceReadStore
 	c.SourceStore
-	c.TagStore
+	c.TagNames
 }
 
 // Sources runs the reading of sources. The zero value is not usable; call

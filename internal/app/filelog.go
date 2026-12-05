@@ -32,7 +32,7 @@ func readLevel(v string) audit.ReadLevel {
 }
 
 // FileLogRoots are the library folders, for the file log's lines.
-func FileLogRoots(ctx context.Context, lib c.FileStore) ([]audit.Root, error) {
+func FileLogRoots(ctx context.Context, lib c.FileLookup) ([]audit.Root, error) {
 	dirs, err := lib.LibraryDirs(ctx)
 	if err != nil {
 		return nil, err

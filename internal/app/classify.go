@@ -75,10 +75,10 @@ type classifierStores interface {
 	c.ChangeStore
 	c.ClassifierStore
 	c.EvidenceStore
-	c.FileStore
+	c.FileLookup
 	c.RoutingStore
 	c.SettingsStore
-	c.TagStore
+	c.TagNames
 }
 
 // Classifier runs the classifier. The zero value is not usable; call

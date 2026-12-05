@@ -45,7 +45,7 @@ var errUnread = errors.New("the file could not be read now")
 // hasherStores are the stores the hasher reads and writes: the files
 // without a hash, and where they are.
 type hasherStores interface {
-	c.FileStore
+	c.FileLookup
 	c.IdentityStore
 }
 

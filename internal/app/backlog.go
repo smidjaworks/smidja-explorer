@@ -53,7 +53,7 @@ var errStopped = errors.New("a write failed; the backlog stopped")
 // backlogStores are the stores the backlog reads and writes: the queue of
 // jobs and the files they are for.
 type backlogStores interface {
-	c.FileStore
+	c.FileLookup
 	c.JobQueue
 }
 

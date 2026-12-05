@@ -35,7 +35,8 @@ const (
 // comparisonStores are the stores the comparison reads: the owner's
 // answers, the files they are on, and the vocabulary.
 type comparisonStores interface {
-	c.FileStore
+	c.FileLookup
+	c.TagAnswers
 	vocabularyStores
 }
 
