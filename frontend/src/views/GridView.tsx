@@ -8,6 +8,7 @@ import type { JSX } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { renameNext } from "../actions";
 import type { DirNode, FileRow, SourceFit } from "../api";
+import { animationProps } from "../animations";
 import * as coll from "../collections";
 import * as medium from "../medium";
 import { formatList, formatNumber, formatPercent, t, textFor } from "../i18n";
@@ -24,7 +25,7 @@ import * as tagging from "../tagging";
 import { cellWidth, size, wantsLargeAt } from "../tilesize";
 import { Button, Chip, FolderTile, GridTile, Marked, Palette, SourceChip, type GridSection, Heading } from "../ui";
 import { asTurn } from "../transform";
-import { plainTitle, standInTile, tileType } from "./kind";
+import { animatedTile, plainTitle, standInTile, tileType } from "./kind";
 import { tileTurn, turnBadge } from "./look";
 import { tileAction } from "./TileFind";
 import { NameField } from "./NameField";
@@ -126,6 +127,8 @@ export interface FileTileProps {
   gone: boolean;
   /** No name and no caption under the picture: a card draws them (board 115). */
   bare?: boolean;
+  /** The cursor is on it: an animated file plays without the pointer (board 150). */
+  cursor?: boolean;
 }
 
 /** The title of a section with how many it holds. */
@@ -224,10 +227,20 @@ function withTags(tile: JSX.Element, r: FileRow | undefined): JSX.Element {
 }
 
 /** One entry of the grid: a folder tile or a file tile, with the name field over it while it is renamed. */
-export function GridCell({ item, selected, editing, cut = false, gone = false }: CellProps): JSX.Element {
+export function GridCell({
+  item,
+  selected,
+  editing,
+  cut = false,
+  gone = false,
+  cursor = false,
+}: CellProps): JSX.Element {
   const tile =
     typeof item === "number" ? (
-      withTags(<FileTile id={item} selected={selected} editing={editing} cut={cut} gone={gone} />, row(item))
+      withTags(
+        <FileTile id={item} selected={selected} editing={editing} cut={cut} gone={gone} cursor={cursor} />,
+        row(item),
+      )
     ) : (
       <FolderTile
         name={editing ? "" : item.name}
@@ -301,6 +314,8 @@ export interface PictureTileProps {
   height: number;
   /** The name under the tile; not while it is renamed. */
   named: boolean;
+  /** The cursor is on it: an animated file plays without the pointer. */
+  cursor: boolean;
 }
 
 /** How a file's tile is drawn. */
@@ -354,7 +369,17 @@ function fitBadge(id: number): { badge?: string } {
 }
 
 /** A file's thumbnail as a tile, drawn turned with a mark when the owner turned the file in the viewer (board 35); its medium badge top right. */
-function PictureTile({ row: r, heart, label, src, state, reason, height, named }: PictureTileProps): JSX.Element {
+function PictureTile({
+  row: r,
+  heart,
+  label,
+  src,
+  state,
+  reason,
+  height,
+  named,
+  cursor,
+}: PictureTileProps): JSX.Element {
   const turn = asTurn(r.turn);
   return (
     <GridTile
@@ -365,6 +390,8 @@ function PictureTile({ row: r, heart, label, src, state, reason, height, named }
       title={r.name}
       onPictureError={() => pictureFailed(src)}
       {...heart}
+      {...animatedTile(r)}
+      {...animationProps(r, cursor)}
       {...standInTile(r)}
       {...turnBadge(turn)}
       {...sequenceBadge(r)}
@@ -388,7 +415,15 @@ const failedText = (code: string): string => textFor(`tile.failed.${code}`) ?? t
  * preview is the plain tile of its type (board 81). No name while it is
  * renamed.
  */
-export function FileTile({ id, selected, editing, cut, gone, bare = false }: FileTileProps): JSX.Element {
+export function FileTile({
+  id,
+  selected,
+  editing,
+  cut,
+  gone,
+  bare = false,
+  cursor = false,
+}: FileTileProps): JSX.Element {
   const r = row(id);
   const height = size.value;
   if (!r) return <GridTile state="loading" height={height} />;
@@ -403,7 +438,7 @@ export function FileTile({ id, selected, editing, cut, gone, bare = false }: Fil
   const why = reason === undefined ? {} : { reason };
   const src = hasNoPreview(r) ? undefined : pictureUrl(r, failedPictures.value, wantsLargeAt(height));
   if (src !== undefined) {
-    const tile = { row: r, heart, label: named.label, src, state, reason, height, named: !editing && !bare };
+    const tile = { row: r, heart, label: named.label, src, state, reason, height, named: !editing && !bare, cursor };
     return <PictureTile {...tile} />;
   }
   const icon = iconUrl(r, iconWidth(height) * (window.devicePixelRatio || 1), failedPictures.value);

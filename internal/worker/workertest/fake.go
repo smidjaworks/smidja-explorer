@@ -61,6 +61,16 @@ const (
 	CrashAgain = "crash-again"
 	Hang       = "hang"
 	Busy       = "busy"
+	// Animated is an animation of AnimFrames frames that play for AnimMs,
+	// read as a GIF: the probe and the header say so, and a thumbnail
+	// asked for with frames is made of it. Any other file has one frame.
+	Animated = "animated"
+)
+
+// What the fake says of an Animated file.
+const (
+	AnimFrames = 6
+	AnimMs     = 700
 )
 
 // Main runs the fake and reports true when Env is set; a TestMain calls it

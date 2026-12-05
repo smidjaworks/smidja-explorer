@@ -32,6 +32,7 @@ const (
 	jobVectorFix  = "repair.vectors"     // the repair of vectors.db
 	jobTextFix    = "repair.textvectors" // the repair of textvectors.db
 	jobUpdateLook = "updates"            // the daily look for a newer release
+	jobAnimSweep  = "sweep.animations"   // the headers of the animations read before the probe told their length (ADR 0068)
 )
 
 // ownerRuns is the Job of work the owner starts, one run at a time, on a

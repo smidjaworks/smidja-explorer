@@ -46,6 +46,17 @@ describe("Settings, thumbnails", () => {
     );
   });
 
+  it("plays animations in the grid until the switch is turned off, and stores it", async () => {
+    const { api } = await opened();
+    const play = screen.getByRole("switch", { name: "Play animations in the grid" });
+    expect(play.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(play);
+    await vi.waitFor(() =>
+      expect(api.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ playAnimations: false })),
+    );
+    await vi.waitFor(() => expect(play.getAttribute("aria-checked")).toBe("false"));
+  });
+
   it("stores nothing when the choice in use is clicked again", async () => {
     const { api } = await opened();
     fireEvent.click(screen.getByRole("button", { name: "384 px" }));

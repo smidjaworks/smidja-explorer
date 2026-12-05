@@ -199,6 +199,18 @@ func (h *WorkerHost) Thumbnail(ctx context.Context, p contracts.ThumbnailParams)
 	return super.Thumbnail(ctx, p)
 }
 
+// Header asks the worker for a file's header, as Thumbnail asks for a
+// preview.
+func (h *WorkerHost) Header(ctx context.Context, p contracts.HeaderParams) (contracts.HeaderResult, error) {
+	h.mu.Lock()
+	super := h.super
+	h.mu.Unlock()
+	if super == nil {
+		return contracts.HeaderResult{}, worker.ErrStopped
+	}
+	return super.Header(ctx, p)
+}
+
 // Restart starts the worker again after its supervisor gave up, with a
 // clean count of exits; the owner asked for it (board 28). It does nothing
 // while a worker runs or starts, nor after Stop.
