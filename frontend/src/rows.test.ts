@@ -2,7 +2,7 @@
 // recently wanted go, and come back when they are wanted again.
 
 import { describe, expect, it, vi } from "vitest";
-import { freshApi } from "./test/app";
+import { freshApi, startedApp } from "./test/app";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
@@ -47,5 +47,72 @@ describe("the rows of a big folder", () => {
     await vi.waitFor(() => expect(rows.row(rest[0] ?? 0)).toBeDefined());
     expect(rows.row(ids[0] ?? 0)).toBeDefined();
     expect(rows.row(ids[1] ?? 0)).toBeUndefined();
+  });
+});
+
+describe("the rows of the list on screen", () => {
+  it("fetches the rows asked for once, and drops them with the list", async () => {
+    const { s, api, rows } = await startedApp();
+    rows.need([101, 102]);
+    rows.need([102, 103]);
+    await vi.waitFor(() => expect(rows.row(103)?.name).toBe("file_103.png"));
+    expect(api.rows.mock.calls).toEqual([[[101, 102]], [[103]]]);
+    await s.openDir(5);
+    expect(rows.row(101)).toBeUndefined();
+  });
+
+  it("keeps the rows of files still there, and lets those of files that left go", async () => {
+    const { fake, s, rows } = await startedApp();
+    rows.need([103, 102, 101]);
+    await vi.waitFor(() => expect(rows.row(101)).toBeDefined());
+    fake.removeFile(101);
+    s.changedOnDisk([4]);
+    await vi.waitFor(() => expect(s.ids.value).toEqual([103, 102]));
+    expect(rows.row(103)).toBeDefined(); // held until it is fetched again, so nothing blinks
+    expect(rows.row(101)).toBeUndefined();
+  });
+
+  it("shows a changed row at once, and reads again only the rows it holds", async () => {
+    const { api, rows } = await startedApp();
+    rows.need([101]);
+    await vi.waitFor(() => expect(rows.row(101)).toBeDefined());
+    const held = rows.row(101);
+    if (!held) throw new Error("no row");
+    const version = rows.rowsVersion.value;
+    rows.rowChanged({ ...held, name: "renamed.png" });
+    expect(rows.row(101)?.name).toBe("renamed.png");
+    expect(rows.rowsVersion.value).toBe(version + 1);
+    api.rows.mockClear();
+    rows.reread([101, 102]);
+    expect(api.rows).toHaveBeenCalledWith([101]);
+    await vi.waitFor(() => expect(rows.row(101)?.name).toBe("file_101.png"));
+    api.rows.mockClear();
+    rows.reread([102]);
+    expect(api.rows).not.toHaveBeenCalled();
+  });
+
+  it("drops an answer that comes after the list was replaced", async () => {
+    const { rows } = await startedApp();
+    rows.need([101]);
+    rows.forget();
+    rows.listReplaced();
+    await new Promise((done) => setTimeout(done, 0));
+    expect(rows.row(101)).toBeUndefined();
+  });
+
+  it("reads again the rows whose thumbnail had failed, once thumbnails are stored", async () => {
+    const { api, rows } = await startedApp();
+    rows.need([101, 102]);
+    await vi.waitFor(() => expect(rows.row(102)).toBeDefined());
+    const held = rows.row(101);
+    if (!held) throw new Error("no row");
+    rows.rowChanged({ ...held, thumbFailed: "decode_failed" });
+    api.rows.mockClear();
+    rows.thumbsReady([101, 102], false);
+    expect(api.rows).toHaveBeenCalledWith([101]);
+    api.rows.mockClear();
+    rows.rowChanged({ ...held, thumbFailed: "decode_failed" });
+    rows.thumbsReady([], true);
+    expect(api.rows).toHaveBeenCalledWith([101]);
   });
 });

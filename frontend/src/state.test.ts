@@ -1,13 +1,12 @@
-// The state of the browser over a fake API: navigation and its history, the
-// scroll position kept per visit, the folder states, the view per folder,
-// and the folder tree that follows the open folder.
+// The browser's folder over a fake API: navigation and its history, the
+// scroll position kept per visit, the folder states, changes on disk, and
+// the folder tree that follows the open folder. The filter, the order, the
+// view and the rows have their tests beside their modules.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { freshApi } from "./test/app";
 import { canGoBack, canGoForward } from "./history";
 import { only } from "./selection";
-import type { SortBy } from "./api";
-import { none } from "./filter";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
@@ -255,172 +254,6 @@ describe("the list of a folder", () => {
     expect(s.selection.value.ranges).toEqual([]);
     expect(s.selection.value.cursor).toBe(-1);
   });
-
-  it("fetches the rows asked for once, and drops them with the list", async () => {
-    const { s, api, rows } = await started();
-    rows.need([101, 102]);
-    rows.need([102, 103]);
-    await vi.waitFor(() => expect(rows.row(103)?.name).toBe("file_103.png"));
-    expect(api.rows.mock.calls).toEqual([[[101, 102]], [[103]]]);
-    await s.openDir(5);
-    expect(rows.row(101)).toBeUndefined();
-  });
-
-  it("turns the order around when the chosen sort key is chosen again", async () => {
-    const { api, sorting } = await started();
-    sorting.setSort("name");
-    await vi.waitFor(() =>
-      expect(api.filesIn).toHaveBeenLastCalledWith(
-        4,
-        expect.objectContaining({ order: [{ key: "name", ascending: true }] }),
-      ),
-    );
-    sorting.setSort("name");
-    await vi.waitFor(() =>
-      expect(api.filesIn).toHaveBeenLastCalledWith(
-        4,
-        expect.objectContaining({ order: [{ key: "name", ascending: false }] }),
-      ),
-    );
-    sorting.setSort("size");
-    await vi.waitFor(() =>
-      expect(api.filesIn).toHaveBeenLastCalledWith(
-        4,
-        expect.objectContaining({ order: [{ key: "size", ascending: false }] }),
-      ),
-    );
-  });
-});
-
-describe("the filter of a folder", () => {
-  it("narrows the files and the folders by a part of the name, without reading the folder again", async () => {
-    const { s, api, filtering } = await started();
-    const opened = api.openDir.mock.calls.length + api.openPath.mock.calls.length;
-    filtering.setFilterText("102");
-    await vi.waitFor(() => expect(s.ids.value).toEqual([102]));
-    expect(s.dirs()).toEqual([]);
-    expect(api.openDir.mock.calls.length + api.openPath.mock.calls.length).toBe(opened);
-    filtering.setFilterText("ART");
-    expect(s.dirs().map((d) => d.name)).toEqual(["Art"]);
-    await vi.waitFor(() => expect(s.ids.value).toEqual([]));
-  });
-
-  it("waits for the typing to stop before it asks", async () => {
-    const { s, api, filtering } = await started();
-    const asked = api.filesIn.mock.calls.length;
-    filtering.setFilterText("1");
-    filtering.setFilterText("10");
-    filtering.setFilterText("103");
-    await vi.waitFor(() => expect(s.ids.value).toEqual([103]));
-    expect(api.filesIn.mock.calls.length).toBe(asked + 1);
-  });
-
-  it("narrows by kind", async () => {
-    const { s, filtering } = await started();
-    filtering.setFilterKind("other");
-    await vi.waitFor(() => expect(s.ids.value).toEqual([]));
-    expect(s.dirs().length).toBe(2);
-    await s.openDir(7);
-    expect(s.ids.value).toEqual([301]);
-    filtering.setFilterKind("image");
-    await vi.waitFor(() => expect(s.ids.value).toEqual([]));
-  });
-
-  it("drops the name when another folder is opened, and gives each folder the kind picked in it", async () => {
-    const { s, api, filtering } = await started();
-    filtering.setFilterKind("media");
-    filtering.setFilterText("102");
-    await vi.waitFor(() => expect(s.ids.value).toEqual([102]));
-    expect(api.setShows).toHaveBeenLastCalledWith(4, "media");
-    await s.openDir(5);
-    expect(filtering.filter.value).toEqual({ ...none, kind: "all" });
-    expect(s.ids.value.length).toBe(60);
-    await s.openDir(4);
-    expect(filtering.filter.value).toEqual({ ...none, kind: "media" });
-    expect(s.ids.value.length).toBe(3);
-    filtering.setFilterKind("all");
-    expect(api.setShows).toHaveBeenLastCalledWith(4, "");
-  });
-
-  it("shows only the files with the tags chosen, and drops them when another folder is opened", async () => {
-    const { s, api, filtering } = await started();
-    await api.addNewTag([102, 103], "dusk");
-    await api.addNewTag([103], "pose");
-    filtering.toggleTagFilter(1);
-    await vi.waitFor(() => expect(s.ids.value).toEqual([103, 102]));
-    filtering.toggleTagFilter(2);
-    await vi.waitFor(() => expect(s.ids.value).toEqual([103]));
-    filtering.toggleTagFilter(1);
-    await vi.waitFor(() => expect(s.ids.value).toEqual([103]));
-    expect(filtering.filter.value.tags).toEqual([2]);
-    await s.openDir(5);
-    expect(filtering.filter.value.tags).toEqual([]);
-    expect(s.ids.value.length).toBe(60);
-  });
-
-  it("lists a site or a batch across the library, without subfolders, and drops it when another folder is opened", async () => {
-    const { s, api, fake, filtering } = await started();
-    fake.libraryFolder(4);
-    await s.openDir(4);
-    filtering.toggleBatchFilter(7);
-    await vi.waitFor(() => expect(api.filesIn).toHaveBeenLastCalledWith(4, expect.objectContaining({ batch: 7 })));
-    expect(s.dirs()).toEqual([]);
-    filtering.toggleSiteFilter("-");
-    await vi.waitFor(() =>
-      expect(api.filesIn).toHaveBeenLastCalledWith(4, expect.objectContaining({ batch: 0, site: "-" })),
-    );
-    filtering.showBatch(7);
-    expect(filtering.filter.value.site).toBe("");
-    expect(filtering.filter.value.batch).toBe(7);
-    filtering.toggleBatchFilter(7);
-    expect(filtering.filter.value.batch).toBe(0);
-    await s.openDir(5);
-    expect(filtering.filter.value.site).toBe("");
-    expect(s.dirs().map((d) => d.name)).toEqual(["Poses"]);
-  });
-
-  it("keeps the name through a refresh, and shows everything when cleared", async () => {
-    const { s, filtering } = await started();
-    filtering.setFilterText("102");
-    await vi.waitFor(() => expect(s.ids.value).toEqual([102]));
-    s.refresh();
-    await vi.waitFor(() => expect(s.busy.value).toBe(false));
-    expect(s.ids.value).toEqual([102]);
-    filtering.clearFilter();
-    await vi.waitFor(() => expect(s.ids.value.length).toBe(3));
-    expect(s.dirs().length).toBe(2);
-  });
-});
-
-describe("the view of a folder", () => {
-  it("is the grid at first", async () => {
-    const { viewmode } = await started();
-    expect(viewmode.view.value).toBe("grid");
-  });
-
-  it("is kept by the folder it was chosen for, and taken by folders not seen yet", async () => {
-    const { s, viewmode } = await started();
-    viewmode.setView("details");
-    await s.openDir(5);
-    expect(viewmode.view.value).toBe("details");
-    viewmode.setView("list");
-    await s.openDir(4);
-    expect(viewmode.view.value).toBe("details");
-    await s.openDir(5);
-    expect(viewmode.view.value).toBe("list");
-    await s.openDir(7);
-    expect(viewmode.view.value).toBe("list");
-  });
-
-  it("starts at the top when the view changes", async () => {
-    const { s, viewmode } = await started();
-    viewmode.scrolled(600);
-    await s.openDir(5);
-    s.goBack();
-    await vi.waitFor(() => expect(viewmode.startTop.value).toBe(600));
-    viewmode.setView("list");
-    expect(viewmode.startTop.value).toBe(0);
-  });
 });
 
 describe("the folder tree", () => {
@@ -483,17 +316,6 @@ describe("changes on disk", () => {
     expect(api.openDir).toHaveBeenLastCalledWith(4);
   });
 
-  it("keeps the rows of files still there, and lets those of files that left go", async () => {
-    const { fake, s, rows } = await started();
-    rows.need([103, 102, 101]);
-    await vi.waitFor(() => expect(rows.row(101)).toBeDefined());
-    fake.removeFile(101);
-    s.changedOnDisk([4]);
-    await vi.waitFor(() => expect(s.ids.value).toEqual([103, 102]));
-    expect(rows.row(103)).toBeDefined(); // held until it is fetched again, so nothing blinks
-    expect(rows.row(101)).toBeUndefined();
-  });
-
   it("leaves the open folder alone when another folder changed", async () => {
     const { api, s } = await started();
     const before = api.openDir.mock.calls.length;
@@ -519,56 +341,5 @@ describe("changes on disk", () => {
     await going;
     await new Promise((r) => setTimeout(r, 20));
     expect(s.location.value?.dir.id).toBe(5);
-  });
-});
-
-describe("the order of a folder", () => {
-  const kindThenName: SortBy[] = [
-    { key: "kind", ascending: true },
-    { key: "name", ascending: true },
-  ];
-
-  it("is stored with the folder and comes back when the folder is opened again", async () => {
-    const { s, api, sorting } = await started();
-    sorting.pickOrder(kindThenName);
-    await vi.waitFor(() =>
-      expect(api.filesIn).toHaveBeenLastCalledWith(4, expect.objectContaining({ order: kindThenName })),
-    );
-    expect(api.setOrder).toHaveBeenLastCalledWith(4, kindThenName);
-    expect(sorting.ownOrder.value).toBe(true);
-    await s.openDir(5);
-    expect(sorting.order.value).toEqual([{ key: "created", ascending: false }]);
-    expect(sorting.ownOrder.value).toBe(false);
-    s.goBack();
-    await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(4));
-    await vi.waitFor(() => expect(sorting.order.value).toEqual(kindThenName));
-    expect(sorting.ownOrder.value).toBe(true);
-  });
-
-  it("adds a key after the others with thenSort, and goes back to the default", async () => {
-    const { api, sorting } = await started();
-    sorting.setSort("name");
-    sorting.thenSort("size");
-    expect(sorting.order.value).toEqual([
-      { key: "name", ascending: true },
-      { key: "size", ascending: false },
-    ]);
-    sorting.useDefaultOrder();
-    expect(sorting.order.value).toEqual([{ key: "created", ascending: false }]);
-    expect(sorting.ownOrder.value).toBe(false);
-    expect(api.setOrder).toHaveBeenLastCalledWith(4, []);
-  });
-
-  it("follows a new default order, unless it has its own", async () => {
-    const { boot, sorting } = await started();
-    const held = boot.info.value;
-    if (!held) throw new Error("not booted");
-    boot.info.value = { ...held, settings: { ...held.settings, defaultOrder: [{ key: "size", ascending: true }] } };
-    sorting.followDefault();
-    expect(sorting.order.value).toEqual([{ key: "size", ascending: true }]);
-    sorting.setSort("name");
-    boot.info.value = { ...held, settings: { ...held.settings, defaultOrder: [{ key: "ext", ascending: true }] } };
-    sorting.followDefault();
-    expect(sorting.order.value).toEqual([{ key: "name", ascending: true }]);
   });
 });
