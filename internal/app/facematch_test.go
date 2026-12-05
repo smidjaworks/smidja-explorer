@@ -33,6 +33,10 @@ type faceMatchRig struct {
 	centre []float32
 }
 
+// faceScale is the tests' recogniser's calibration: a half at a cosine of
+// 0.5 to the examples' centre.
+var faceScale = classify.Scale{Logit: 8, Bias: -4}
+
 // The boxes of a picture's first and second face.
 var (
 	firstBox  = modeltest.FaceAt(0.1, 0.1, 0.2, 0.9)
@@ -60,7 +64,9 @@ func newFaceMatchRig(t *testing.T) *faceMatchRig {
 	must(t, err)
 	must(t, r.lib.SetTagByFace(r.ctx, 0, r.anna, true))
 	r.k.Faces = NewFaceMatch(r.lib, r.vecs)
-	r.k.Faces.Models = func() (FaceModels, bool) { return FaceModels{Detector: faceDetector, Recogniser: faceRecogniser}, true }
+	r.k.Faces.Models = func() (FaceModels, bool) {
+		return FaceModels{Detector: faceDetector, Recogniser: faceRecogniser, Scale: faceScale}, true
+	}
 	return r
 }
 
@@ -147,7 +153,7 @@ func TestAPictureOfSeveralGivesTheFaceNearestTheExamples(t *testing.T) {
 	both := r.photos[annaIn]
 	r.confirm(t, append(slices.Clone(r.photos[:4]), both)...)
 	r.pass(t)
-	g, err := r.k.Faces.gather(r.ctx, FaceModels{Detector: faceDetector, Recogniser: faceRecogniser}, r.anna)
+	g, err := r.k.Faces.gather(r.ctx, FaceModels{Detector: faceDetector, Recogniser: faceRecogniser, Scale: faceScale}, r.anna)
 	must(t, err)
 	n := g.counts()
 	if n.Pictures != 5 || n.Gave != 5 || n.Faces != 5 || n.Waiting+n.Unclear+n.NoFace+n.Pending != 0 {
@@ -196,6 +202,70 @@ func TestNewFacesAreScoredAsTheyAreRead(t *testing.T) {
 	r.pass(t)
 	if _, ok := r.matched(t)[fresh]; ok {
 		t.Error("the evidence of a face that is gone is kept")
+	}
+}
+
+// A rule fitted by another version of the fitting, or for another
+// calibration of the recogniser's, is fitted again: no old rule is scored
+// by the new formula.
+func TestRulesOfAnotherFittingAreFittedAgain(t *testing.T) {
+	r := newFaceMatchRig(t)
+	r.confirm(t, r.photos[:5]...)
+	r.pass(t)
+	old, ok := r.faceRule(t)
+	if !ok || old.Version != classify.FaceVersion || old.CalibA != faceScale.Logit {
+		t.Fatalf("the rule: %+v, %v", old, ok)
+	}
+	old.Version, old.CalibA, old.CalibB = classify.Version, 30, -20 // as Platt scaling left one
+	must(t, r.lib.PutClassifierRule(r.ctx, old))
+	must(t, writeSetting(r.ctx, r.lib, settingFacesFitted, faceRecogniser+"|"+faceDetector+"|2"))
+	r.pass(t)
+	if got, _ := r.faceRule(t); got.Version != classify.FaceVersion || got.CalibA != faceScale.Logit || got.CalibB != faceScale.Bias {
+		t.Errorf("the rule of the earlier fitting stands: %+v", got)
+	}
+	next := classify.Scale{Logit: 10, Bias: -6}
+	r.k.Faces.Models = func() (FaceModels, bool) {
+		return FaceModels{Detector: faceDetector, Recogniser: faceRecogniser, Scale: next}, true
+	}
+	r.pass(t)
+	if got, _ := r.faceRule(t); got.CalibA != next.Logit || got.CalibB != next.Bias {
+		t.Errorf("the rule of the earlier calibration stands: %+v", got)
+	}
+}
+
+// A look-alike the owner rejects on five pictures is matched no more: the
+// rule is linear from then, and the person's own pictures stay.
+func TestRejectedLookAlikesAreMatchedNoMore(t *testing.T) {
+	r := newFaceMatchRig(t)
+	twin := r.gen.At(r.centre, 0.75)
+	alike := r.photos[annaIn+10 : annaIn+18]
+	for _, f := range alike {
+		r.putFaces(t, f, c.FileFaces{Width: 640, Height: 480, Faces: []c.Face{firstBox}}, [][]float32{r.gen.At(twin, 0.9)})
+	}
+	r.confirm(t, r.photos[:5]...)
+	r.pass(t)
+	before := r.matched(t)
+	for _, f := range alike {
+		if _, ok := before[f]; !ok {
+			t.Fatalf("the look-alike in file %d is no match for the centroid", f)
+		}
+	}
+	must(t, r.lib.SettleTags(r.ctx, 0, alike[:5], []c.TagDecision{{Tag: r.anna, State: c.TagRejected}}))
+	r.pass(t)
+	rule, _ := r.faceRule(t)
+	if rule.Kind != c.RuleLinear || rule.Negatives != 5 {
+		t.Fatalf("the rule after five rejections: %+v", rule)
+	}
+	after := r.matched(t)
+	for _, f := range alike {
+		if m, ok := after[f]; ok {
+			t.Errorf("the look-alike in file %d is still matched at %.2f, %.2f before", f, m.P, before[f].P)
+		}
+	}
+	for _, f := range r.photos[5:annaIn] {
+		if _, ok := after[f]; !ok {
+			t.Errorf("file %d, which shows her, is matched no more", f)
+		}
 	}
 }
 
@@ -274,7 +344,9 @@ func TestARecogniserThatLeftLosesItsRulesAndItsEvidence(t *testing.T) {
 	const next = "aura-fake"
 	must(t, r.lib.PutModel(r.ctx, c.InstalledModel{ID: next, Role: c.RoleRecogniserFace, Manifest: []byte(`{}`), State: c.ModelReady}))
 	must(t, r.lib.SetActive(r.ctx, c.RoleRecogniserFace, next))
-	r.k.Faces.Models = func() (FaceModels, bool) { return FaceModels{Detector: faceDetector, Recogniser: next}, true }
+	r.k.Faces.Models = func() (FaceModels, bool) {
+		return FaceModels{Detector: faceDetector, Recogniser: next, Scale: faceScale}, true
+	}
 	r.pass(t)
 	if _, ok := r.faceRule(t); ok {
 		t.Error("the rule of the recogniser that left is kept")

@@ -2,10 +2,10 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"maps"
 	"slices"
-	"strconv"
 	"sync"
 	"time"
 
@@ -40,10 +40,19 @@ const (
 )
 
 // FaceModels are the face models in their roles: the detector, whose
-// faces the vectors are numbered by, and the recogniser.
+// faces the vectors are numbered by, and the recogniser, with its own
+// calibration of a face's cosine to a person's example faces (its
+// entry's match, ADR 0065 §7).
 type FaceModels struct {
 	Detector   string
 	Recogniser string
+	Scale      classify.Scale
+}
+
+// fitted names what the rules are fitted for: the models, the fitting's
+// version and the recogniser's calibration. Another of any fits again.
+func (m FaceModels) fitted() string {
+	return fmt.Sprintf("%s|%s|%d|%g|%g", m.Recogniser, m.Detector, classify.FaceVersion, m.Scale.Logit, m.Scale.Bias)
 }
 
 // FaceMatch fits and scores the tags recognised by face. The zero value
@@ -89,6 +98,7 @@ func (k *Core) faceModels() (FaceModels, bool) {
 	}
 	if role, ok := reg.FaceRecogniser(); ok {
 		m.Recogniser = role.Info().ID
+		m.Scale = scaleOf(reg, m.Recogniser)
 	}
 	return m, m.Detector != "" && m.Recogniser != ""
 }
@@ -182,7 +192,7 @@ func (f *FaceMatch) checkFitted(ctx context.Context) error {
 	if err := f.markLeft(ctx, m.Recogniser); err != nil {
 		return err
 	}
-	want := m.Recogniser + "|" + m.Detector + "|" + strconv.Itoa(classify.Version)
+	want := m.fitted()
 	if same, err := storedVersionIs(ctx, f.lib, settingFacesFitted, want); err != nil || same {
 		return err
 	}
@@ -267,7 +277,7 @@ func (f *FaceMatch) refit(ctx context.Context, tags map[c.TagID]c.Tag, tickets [
 	for _, id := range redone {
 		delete(next, id)
 		delete(stand.Tags, id)
-		if err := f.fitInto(ctx, m, all, tags[id], next, stand); err != nil {
+		if err := f.fitInto(ctx, m, tags[id], next, stand); err != nil {
 			return err
 		}
 	}
@@ -301,7 +311,7 @@ func (f *FaceMatch) stand(ctx context.Context, m FaceModels) (faceStand, error) 
 
 // fitInto fits a tag and puts its rule, when it has one, among next, and
 // how its pictures stood among the stand's.
-func (f *FaceMatch) fitInto(ctx context.Context, m FaceModels, all *faceVectors, tag c.Tag, next map[c.TagID]c.ClassifierRule, stand faceStand) error {
+func (f *FaceMatch) fitInto(ctx context.Context, m FaceModels, tag c.Tag, next map[c.TagID]c.ClassifierRule, stand faceStand) error {
 	if !byFace(tag) {
 		return nil
 	}
@@ -310,7 +320,7 @@ func (f *FaceMatch) fitInto(ctx context.Context, m FaceModels, all *faceVectors,
 		return err
 	}
 	stand.Tags[tag.ID] = g.counts()
-	rule, ok, err := f.fit(ctx, m, all, tag, g)
+	rule, ok, err := f.fit(ctx, m, tag, g)
 	if err == nil && ok {
 		next[tag.ID] = rule
 	}
@@ -318,13 +328,11 @@ func (f *FaceMatch) fitInto(ctx context.Context, m FaceModels, all *faceVectors,
 }
 
 // fit fits a tag's rule on its gathered example faces; ok is false with
-// too few.
-func (f *FaceMatch) fit(ctx context.Context, m FaceModels, all *faceVectors, tag c.Tag, g gathered) (c.ClassifierRule, bool, error) {
+// too few. The library's other faces are not read: a face is scored by
+// the recogniser's own calibration (classify.FitFace).
+func (f *FaceMatch) fit(ctx context.Context, m FaceModels, tag c.Tag, g gathered) (c.ClassifierRule, bool, error) {
 	ex := classify.Examples{Positives: g.positives(), Negatives: g.negatives()}
-	if len(ex.Positives) >= classify.MinPositives {
-		ex.Background = all.background(conv.Set(g.confirmed), uint64(tag.ID))
-	}
-	return classify.Fit(ctx, classify.Fitting{Tag: tag.ID, Model: m.Recogniser, At: f.clock()}, ex)
+	return classify.FitFace(ctx, classify.Fitting{Tag: tag.ID, Model: m.Recogniser, Scale: m.Scale, At: f.clock()}, ex)
 }
 
 // rescore scores every face with the redone tags' rules before and after
@@ -474,9 +482,7 @@ func (f *FaceMatch) nextFiles(ctx context.Context, recogniser string) ([]c.FileI
 // faceVectors are every face vector of a recogniser, by picture: read
 // for one refit, a few megabytes for a library's photos.
 type faceVectors struct {
-	files  []c.FileID // by ID
 	byFile map[c.FileID][]c.ViewVector
-	count  int
 }
 
 // load reads the recogniser's face vectors.
@@ -485,11 +491,9 @@ func (f *FaceMatch) load(ctx context.Context, recogniser string) (*faceVectors, 
 	err := f.vecs.EachVector(ctx, recogniser, func(file c.FileID, view c.ViewRef, vec []float32) error {
 		if view.Kind == c.ViewFace {
 			all.byFile[file] = append(all.byFile[file], c.ViewVector{View: view, Vec: slices.Clone(vec)})
-			all.count++
 		}
 		return ctx.Err()
 	})
-	all.files = slices.Sorted(maps.Keys(all.byFile))
 	for _, list := range all.byFile {
 		slices.SortFunc(list, func(a, b c.ViewVector) int { return a.View.Index - b.View.Index })
 	}
@@ -498,20 +502,6 @@ func (f *FaceMatch) load(ctx context.Context, recogniser string) (*faceVectors, 
 
 // views are the faces a picture at a time, by file ID.
 func (a *faceVectors) views() classify.FaceViews { return classify.GivenFaces(a.byFile) }
-
-// background is a tag's weak negatives: faces of pictures not confirmed
-// for it, picked by a seed of the tag.
-func (a *faceVectors) background(confirmed map[c.FileID]bool, seed uint64) [][]float32 {
-	flat := make([]c.ViewVector, 0, a.count)
-	skip := make([]bool, 0, a.count)
-	for _, file := range a.files {
-		for _, v := range a.byFile[file] {
-			flat, skip = append(flat, v), append(skip, confirmed[file])
-		}
-	}
-	picked := classify.Background(len(flat), classify.BackgroundSize, func(i int) bool { return skip[i] }, seed)
-	return conv.Map(picked, func(i int) []float32 { return flat[i].Vec })
-}
 
 // gathered is what a tag's rule is fitted on: its confirmed pictures with
 // their faces that count, what Pick chose among them, and the negatives
