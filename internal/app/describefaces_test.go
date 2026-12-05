@@ -38,6 +38,9 @@ func recogniserInfo(id string) c.ModelInfo {
 }
 
 func (r *modelRig) detect(e models.Entry) c.FaceDetector {
+	if _, ok := r.realFaces[e.Info.ID]; ok {
+		return models.NewWorkerFaceDetector(e, r.realWorker)
+	}
 	r.detector = modeltest.NewFakeFaceDetector(e.Info)
 	return failingDetector{r.detector, func() error { return r.detectErr }}
 }
@@ -57,6 +60,9 @@ func (d failingDetector) Detect(ctx context.Context, in []c.Input) ([]c.FacesRes
 }
 
 func (r *modelRig) recognise(e models.Entry) c.FaceRecogniser {
+	if _, ok := r.realFaces[e.Info.ID]; ok {
+		return models.NewWorkerFaceRecogniser(e, r.realWorker)
+	}
 	if r.recognisers == nil {
 		r.recognisers = map[string]*modeltest.FakeFaceRecogniser{}
 	}

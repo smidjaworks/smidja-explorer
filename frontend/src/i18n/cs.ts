@@ -3692,6 +3692,8 @@ export const cs = defineLanguage({
   "error.read_not_now": "Obrázek teď nelze přečíst. Důvod najdete v protokolu.",
   "error.entry_gone": "Tento záznam už v protokolu souborů není.",
   "error.not_embedded": "Žádný z těchto souborů model zatím nezpracoval",
+  "error.no_face_models": "Modely pro hledání a čtení obličejů se nepoužívají",
+  "error.face_not_read": "Model obličejů tento obličej nepřečetl",
   "error.lookalike_group": "Tato skupina už neexistuje",
   "error.sequence_unknown": "Tato sekvence už neexistuje",
   "error.sequence_bad": "Sekvence má 2 až 50 obrázků a název",

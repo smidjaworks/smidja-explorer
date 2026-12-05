@@ -3030,6 +3030,8 @@ export const en = defineMessages({
   "error.read_not_now": "The image could not be read now. The log says why.",
   "error.entry_gone": "This entry is no longer in the file log.",
   "error.not_embedded": "None of these files has been looked at by the model yet",
+  "error.no_face_models": "The models for finding and reading faces are not in use",
+  "error.face_not_read": "The face model has not read this face",
   "error.lookalike_group": "This group is no longer there",
   "error.sequence_unknown": "This sequence is no longer there",
   "error.sequence_bad": "A sequence is 2 to 50 pictures with a name",

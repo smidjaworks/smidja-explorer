@@ -366,6 +366,14 @@ type TagAPI interface {
 	// FacesOf lists the owner's answers for the faces of a file, by tag
 	// and then by box, the top one first.
 	FacesOf(file int64) ([]TagFace, error)
+	// FileFaces is what the detector found in a file, each face with the
+	// owner's answers and what the match by face suggests for it, or why
+	// there is nothing to show (board 147).
+	FileFaces(file int64) (FileFaces, error)
+	// FacesUsed are the faces a tag is recognised by, a page of them (0 is
+	// 60, 500 at most), and the confirmed files that gave none, by why
+	// (board 146).
+	FacesUsed(tag int64, offset, limit int) (FacesUsed, error)
 	// SetLinks replaces the tag's links, in the order given (board 111):
 	// each address trimmed, http or https, at most ten, one given twice
 	// kept once. Another address is refused with tag_link_refused. One

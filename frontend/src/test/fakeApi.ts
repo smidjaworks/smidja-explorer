@@ -99,6 +99,7 @@ import { fakeAssistants } from "./fakeAssistants";
 import { fakeWork, type WorkData } from "./fakeWork";
 import { fakeUndo, type Answer, type Made } from "./fakeUndo";
 import { fakeDuplicates, type DuplicateData } from "./fakeDuplicates";
+import { fakeFaces, type FacesData } from "./fakeFaces";
 import { fakeLookalikes, type LookalikeData } from "./fakeLookalikes";
 import { fakeOutside, type OutsideData } from "./fakeOutside";
 import { fakePalette, type PaletteData } from "./fakePalette";
@@ -284,6 +285,8 @@ export interface Controls {
   review: ReviewData;
   /** What find similar and the look-alike groups answer (boards 25 and 11). */
   lookalikes: LookalikeData;
+  /** The faces of files and of tags, and what find pictures with this face answers (boards 146 and 147). */
+  faces: FacesData;
   /** The sequences (board 117), as a test sets them. */
   sequences: SequenceData;
   /** Sends sequences.changed for the files, or for all. */
@@ -1904,6 +1907,7 @@ export function fakeApi() {
   const sources = fakeSources(refused.act, rejection);
   const duplicates = fakeDuplicates(refused.act);
   const lookalikes = fakeLookalikes(hooks);
+  const faces = fakeFaces(refused.act);
   const outside = fakeOutside(refused.act, rejection);
   const palettes = fakePalette();
   const sequences = fakeSequences({ act: refused.act, reject: rejection, made: undo.made, row: fileRow });
@@ -1941,6 +1945,7 @@ export function fakeApi() {
     sources,
     duplicates,
     lookalikes,
+    faces,
     outside,
     palettes,
     sequences,
@@ -1968,6 +1973,7 @@ export function fakeApi() {
     ...sources.spies,
     ...duplicates.spies,
     ...lookalikes.spies,
+    ...faces.spies,
     ...outside.spies,
     ...palettes.spies,
     ...sequences.spies,
@@ -2030,6 +2036,7 @@ export function fakeApi() {
     sourcesChanged: sources.changed,
     duplicates: duplicates.data,
     lookalikes: lookalikes.data,
+    faces: faces.data,
     lookalikesChanged: lookalikes.changed,
     sequences: sequences.data,
     sequencesChanged: sequences.send,
@@ -2129,6 +2136,8 @@ export function fakeApi() {
     JOB_WAIT_WATCHING: "watching",
     JOB_WAIT_FACE_TAG: "face_tag",
     JOB_WAIT_FACES: "faces",
+    REASON_NO_FACE_MODELS: "no_face_models",
+    REASON_FACE_NOT_READ: "face_not_read",
     JOB_CHECK_PASSED: "passed",
     JOB_NOT_ASKED: "not_asked",
     JOB_NOT_IN_USE: "not_in_use",
