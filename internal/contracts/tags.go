@@ -45,6 +45,11 @@ type Tag struct {
 	// TagForAny. PutTag stores it with a new tag and never changes it;
 	// SetTagMedia does.
 	Media TagMedia
+	// ByFace says the tag is also matched by face (ADR 0065 §6): on a
+	// person only, off on a new tag. PutTag never switches it on and
+	// switches it off when a tag stops being a person; SetTagByFace
+	// changes it.
+	ByFace bool
 }
 
 // Alias maps a raw spelling (another language, a hashtag, a booru tag, a

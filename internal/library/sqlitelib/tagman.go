@@ -76,6 +76,9 @@ func (l *Library) MergeTags(ctx context.Context, step c.StepID, from, into c.Tag
 		if err := mergeTagLinks(ctx, tx, c.TagID(src.ID), c.TagID(dst.ID)); err != nil {
 			return err
 		}
+		if err := mergeTagFaces(ctx, tx, src, dst); err != nil {
+			return err
+		}
 		if err := dropPairs(ctx, tx, src.ID, dst.ID); err != nil {
 			return err
 		}

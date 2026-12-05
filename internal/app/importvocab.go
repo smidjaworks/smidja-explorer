@@ -103,7 +103,11 @@ func (k *Core) settleTags(ctx context.Context, step c.StepID, run *importRun) er
 		v.tagHere[t.ID] = id
 		if !exists {
 			made = append(made, t)
-			err = k.fillLinks(ctx, step, id, t.Links)
+			old = c.Tag{ID: id, Type: tag.Type}
+			if err := k.fillLinks(ctx, step, id, t.Links); err != nil {
+				return err
+			}
+			err = k.fillByFace(ctx, step, old, t)
 		} else {
 			err = k.fillTag(ctx, step, old, t)
 		}
@@ -114,8 +118,8 @@ func (k *Core) settleTags(ctx context.Context, step c.StepID, run *importRun) er
 	return k.settleSeries(ctx, step, v, made)
 }
 
-// fillTag gives a tag here the file's description, media and links where
-// it has none of its own. A link this version does not take is left out.
+// fillTag gives a tag here the file's description, media, links and
+// switch Recognise by face where it has none of its own. A link this version does not take is left out.
 func (k *Core) fillTag(ctx context.Context, step c.StepID, old c.Tag, t exchange.Tag) error {
 	if err := k.fillLinks(ctx, step, old.ID, t.Links); err != nil {
 		return err
@@ -126,9 +130,20 @@ func (k *Core) fillTag(ctx context.Context, step c.StepID, old c.Tag, t exchange
 		}
 	}
 	if m := mediaRead(t.Media); old.Media.Or() == c.TagForAny && m != c.TagForAny {
-		return k.Lib.SetTagMedia(ctx, step, old.ID, m)
+		if err := k.Lib.SetTagMedia(ctx, step, old.ID, m); err != nil {
+			return err
+		}
 	}
-	return nil
+	return k.fillByFace(ctx, step, old, t)
+}
+
+// fillByFace switches Recognise by face on for a person the file has it
+// on for (ADR 0065 §6); a tag here that has it on keeps it.
+func (k *Core) fillByFace(ctx context.Context, step c.StepID, old c.Tag, t exchange.Tag) error {
+	if !t.ByFace || old.ByFace || old.Type != c.TagPerson {
+		return nil
+	}
+	return k.Lib.SetTagByFace(ctx, step, old.ID, true)
 }
 
 // fillLinks gives a tag the file's links when it has none (board 111, D4).

@@ -71,10 +71,11 @@ In `vectors.db` ([0027](0027-embeddings-in-their-own-file.md)), which can be mad
 
 | What             | Where                                                                                             |
 |------------------|---------------------------------------------------------------------------------------------------|
-| A picture's faces | Table `faces`: the detector, the file, the face's number, its box, score and points                |
+| A picture's faces | Table `faces`: the detector, the file, the face's number from 1, its box, score and points         |
+| A picture looked at | Table `faces_seen`: the detector, the file, the size of the picture the detector read, the count of faces, none included |
 | A face's vector  | Table `vectors`, under the recogniser's id, view kind `face`, the view's index the face's number  |
 
-A picture looked at carries the detector's marker in its evidence, with the count, as an embedded picture carries the embedder's. A new detector or recogniser makes its part again; removing a model on Settings › Models removes what it made. Switching the last tag off stops the work and keeps what was made, so switching one on again costs nothing.
+A picture looked at carries the detector's marker in its evidence, with the count, as an embedded picture carries the embedder's. A picture's faces put again take its faces' vectors with them, since a vector is named by its face's number. A new detector or recogniser makes its part again; removing a model on Settings › Models removes what it made. Switching the last tag off stops the work and keeps what was made, so switching one on again costs nothing.
 
 ### 6. The switch
 

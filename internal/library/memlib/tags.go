@@ -48,7 +48,8 @@ func (l *Library) putTag(t c.Tag) (c.TagID, error) {
 		}
 		t.Description = old.Description // changed only by SetTagDescription
 		t.Media = old.Media             // changed only by SetTagMedia
-		t.Series = nil                  // changed only by SetSeries
+		t.ByFace = old.ByFace && t.Type == c.TagPerson
+		t.Series = nil // changed only by SetSeries
 		l.tags[t.ID] = t
 		l.dropUnfitSeries(t)
 		return t.ID, nil
@@ -57,7 +58,7 @@ func (l *Library) putTag(t c.Tag) (c.TagID, error) {
 		return id, nil
 	}
 	l.nextTag++
-	t.ID, t.Series = l.nextTag, nil
+	t.ID, t.Series, t.ByFace = l.nextTag, nil, false
 	t.Media = t.Media.Or()
 	l.tags[t.ID] = t
 	return t.ID, nil

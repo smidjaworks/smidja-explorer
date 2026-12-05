@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"},{"name":"FaceBox"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -930,16 +930,28 @@
   }
 
   // What a tag goes with on the files: a label, a row per related tag with the files they share, and "and N more".
+  // A row's 40px cut-out before the name: a face of the picture (board 147). Beside the name, so it says nothing itself.
+  function relPicture(pic) {
+    return h('span', { className: 'ap-rel__picture', 'aria-hidden': true, style: pic.tone ? { background: pic.tone } : undefined },
+      pic.src ? h('img', { src: pic.src, alt: '' }) : null);
+  }
+  function relRow(p, it, i) {
+    var words = [h('span', { key: 'n', className: 'ap-rel__name' }, it.name),
+      has(it.detail) ? h('span', { key: 'd', className: 'ap-rel__detail' }, it.detail) : null];
+    var active = p.onActive ? function () { p.onActive(i); } : undefined;
+    return h('li', { key: i, className: cx('ap-rel__item', has(it.action) && 'ap-rel__item--action', p.active === i && 'is-active'), onMouseEnter: active, onFocus: active },
+      h('button', { type: 'button', className: cx('ap-rel__row', it.picture && 'ap-rel__row--picture'), onClick: p.onOpen ? function () { p.onOpen(i); } : undefined },
+        it.picture ? relPicture(it.picture) : null,
+        it.picture ? h('span', { className: 'ap-rel__text' }, words) : words,
+        has(it.count) ? h('span', { className: 'ap-rel__count' }, it.count) : null),
+      has(it.action) ? h(Button, { size: 'sm', onClick: p.onAction ? function () { p.onAction(i); } : undefined }, it.action) : null);
+  }
   function RelationList(p) {
     var items = Array.isArray(p.items) ? p.items : [];
+    var left = p.onActive ? function () { p.onActive(null); } : undefined;
     return h('div', { className: cx('ap-rel', p.className) },
       has(p.title) ? h('span', { className: 'ap-rel__title' }, p.title) : null,
-      items.length ? h('ul', { className: 'ap-rel__list' }, items.map(function (it, i) {
-        return h('li', { key: i }, h('button', { type: 'button', className: 'ap-rel__row', onClick: p.onOpen ? function () { p.onOpen(i); } : undefined },
-          h('span', { className: 'ap-rel__name' }, it.name),
-          has(it.detail) ? h('span', { className: 'ap-rel__detail' }, it.detail) : null,
-          has(it.count) ? h('span', { className: 'ap-rel__count' }, it.count) : null));
-      })) : (has(p.empty) ? h('span', { className: 'ap-rel__empty' }, p.empty) : null),
+      items.length ? h('ul', { className: 'ap-rel__list', onMouseLeave: left, onBlur: left }, items.map(function (it, i) { return relRow(p, it, i); })) : (has(p.empty) ? h('span', { className: 'ap-rel__empty' }, p.empty) : null),
       p.moreLabel ? h(Button, { size: 'xs', variant: 'plain', onClick: p.onMore }, p.moreLabel) : null);
   }
 
@@ -1309,6 +1321,24 @@
       h('span', { className: 'ap-dlbutton__words' }, h('span', { className: 'ap-dlbutton__label' }, p.label), has(p.detail) ? h('span', { className: 'ap-dlbutton__detail' }, p.detail) : null));
   }
 
+  // A mark on a picture: a box round a face, placed by fractions of the picture inside a positioned element that has
+  // the picture's box (it takes the viewer's transform; the box knows nothing of zoom or turn). Four looks: yours (a
+  // full line and the name), suggested (dashed, the name and its score), none (thin, no words), unread (thin and
+  // dotted, never pressed). A button with onClick, else a picture's mark.
+  var FACE_LOOKS = { yours: 1, suggested: 1, none: 1, unread: 1 };
+  function facePart(v) { return +((Number(v) || 0) * 100).toFixed(4) + '%'; }
+  function FaceBox(p) {
+    var look = FACE_LOOKS[p.look] ? p.look : 'none';
+    var press = !!p.onClick && look !== 'unread';
+    var named = (look === 'yours' || look === 'suggested') && has(p.label);
+    return h(press ? 'button' : 'div', Object.assign({
+      className: cx('ap-facebox', 'ap-facebox--' + look, p.active && 'is-active', p.className),
+      style: { left: facePart(p.x), top: facePart(p.y), width: facePart(p.width), height: facePart(p.height) },
+      'aria-label': has(p['aria-label']) ? p['aria-label'] : (named ? p.label : undefined)
+    }, press ? { type: 'button', onClick: p.onClick } : { role: 'img' }),
+      named ? h('span', { className: 'ap-facebox__label' }, p.label) : null);
+  }
+
   window.AtelierPaper = {
     Button: Button, SegmentedControl: SegmentedControl, Switch: Switch, Checkbox: Checkbox, Slider: Slider, Picker: Picker, Field: Field, Chip: Chip,
     Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, IconPicker: IconPicker, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow, Table: Table, Marked: Marked,
@@ -1318,6 +1348,7 @@
     ToastHost: ToastHost, Popover: Popover, MenuButton: MenuButton, MediumBadge: MediumBadge, SourceChip: SourceChip, JobCard: JobCard,
     DropTarget: DropTarget, DragHint: DragHint, TabState: TabState, LoadFailed: LoadFailed, Swatch: Swatch, PaletteStrip: PaletteStrip, Palette: Palette,
     InlineError: InlineError, KeyHints: KeyHints, ReorderList: ReorderList, Card: Card, Facts: Facts, Snippet: Snippet,
-    Article: Article, Callout: Callout, Figure: Figure, PageNav: PageNav, Wordmark: Wordmark, SiteHeader: SiteHeader, SiteFooter: SiteFooter, FeatureBlock: FeatureBlock, DownloadButton: DownloadButton
+    Article: Article, Callout: Callout, Figure: Figure, PageNav: PageNav, Wordmark: Wordmark, SiteHeader: SiteHeader, SiteFooter: SiteFooter, FeatureBlock: FeatureBlock, DownloadButton: DownloadButton,
+    FaceBox: FaceBox
   };
 })();

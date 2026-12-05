@@ -29,6 +29,50 @@ describe("RelationList", () => {
     expect(more).toHaveBeenCalledTimes(1);
   });
 
+  it("lists the faces of a picture: a cut-out, the name over its note, and a button of its own", () => {
+    const opened = vi.fn<(index: number) => void>();
+    const acted = vi.fn<(index: number) => void>();
+    const { container } = render(
+      <RelationList
+        items={[
+          { name: "Mira Hoshi", detail: "You said so", picture: { src: "face-1.jpg" }, action: "Change" },
+          { name: "No one you named", picture: { tone: "#7d6b5a" }, action: "This is" },
+        ]}
+        active={1}
+        onOpen={opened}
+        onAction={acted}
+      />,
+    );
+    const rows = [...container.querySelectorAll("li")];
+    expect(rows.map((r) => r.classList.contains("is-active"))).toEqual([false, true]);
+    expect(rows[0]?.querySelector(".ap-rel__picture img")?.getAttribute("src")).toBe("face-1.jpg");
+    expect(rows[0]?.querySelector(".ap-rel__text")?.textContent).toBe("Mira HoshiYou said so");
+    expect(rows[1]?.querySelector(".ap-rel__picture img")).toBeNull();
+    expect(rows[1]?.querySelector(".ap-rel__detail")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    expect(acted).toHaveBeenCalledWith(0);
+    expect(opened).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "No one you named" }));
+    expect(opened).toHaveBeenCalledWith(1);
+  });
+
+  it("tells the row the pointer or the focus is on, and when they leave the rows", () => {
+    const active = vi.fn<(index: number | null) => void>();
+    const { container } = render(
+      <RelationList items={[{ name: "Mira Hoshi" }, { name: "Kei Arima?", action: "Confirm" }]} onActive={active} />,
+    );
+    const rows = [...container.querySelectorAll("li")];
+    fireEvent.mouseEnter(rows[1] ?? document.body);
+    expect(active).toHaveBeenLastCalledWith(1);
+    fireEvent.focusIn(screen.getByRole("button", { name: "Mira Hoshi" }));
+    expect(active).toHaveBeenLastCalledWith(0);
+    fireEvent.focusOut(screen.getByRole("button", { name: "Mira Hoshi" }));
+    expect(active).toHaveBeenLastCalledWith(null);
+    fireEvent.mouseEnter(rows[0] ?? document.body);
+    fireEvent.mouseLeave(container.querySelector("ul") ?? document.body);
+    expect(active).toHaveBeenLastCalledWith(null);
+  });
+
   it("says so in one line when it has no rows", () => {
     const { container } = render(<RelationList title="Appears with" items={[]} empty="No other character yet" />);
     expect(container.querySelector(".ap-rel__empty")?.textContent).toBe("No other character yet");

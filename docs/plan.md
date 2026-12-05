@@ -40,7 +40,7 @@ The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked; each i
 - Go: `internal/faces`, the two contracts and runners (done); the catalogue entries `yunet-2023mar`, `sface-2021dec` and `auraface-v1` with their licences read from upstream, their known-answer checks, their roles in the registry and the section Faces on Settings › Models (done).
 - **The gate** (0065 §9): passed; SFace is the default recogniser, AuraFace the larger choice. The thresholds are fitted on the owner's examples, not taken from the gate.
 - Then: the faces in `vectors.db` and the two models on the scheduler, `tags.by_face` and the match, the window to board 146, the guide's article.
-- Board 147: the faces of a picture in the viewer's panel, the boxes on the picture on request, and saying who a face is; the owner's answers for faces in `library.db`. Built after the match works end to end, with a new component FaceBox in the design system first.
+- Board 147: the faces of a picture in the viewer's panel, the boxes on the picture on request, and saying who a face is; the owner's answers for faces in `library.db`. Built after the match works end to end. Its two components are in the design system and in `frontend/src/ui`, used by no view yet: FaceBox, the box on the picture, and RelationList with a picture, a note and one button in a row, the part's rows.
 
 ### Sequences and metadata files
 

@@ -120,7 +120,7 @@ func tagDTO(t c.Tag, count int) api.Tag {
 	return api.Tag{
 		ID: int64(t.ID), Name: t.Name, Type: string(t.Type), Series: series,
 		Count: count, Aliases: []string{}, OtherNames: []api.Alias{}, Description: t.Description,
-		Media: string(t.Media.Or()), Links: []api.TagLink{},
+		Media: string(t.Media.Or()), Links: []api.TagLink{}, ByFace: t.ByFace,
 	}
 }
 

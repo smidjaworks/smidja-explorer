@@ -77,7 +77,7 @@ var writeAreas = map[string]c.Area{
 	"RetryFailed": 0, "RewriteEvidence": 0, "SaveSearch": 0, "SaveView": 0, "SetActive": 0, "SetDirOrder": 0, "SetDirShows": 0,
 	"SetDownload": 0, "SetIgnored": 0, "SetMD5": 0, "SetModelState": 0, "QueueModel": 0, "SetNotDuplicate": 0, "SetNote": 0,
 	"SetPending": 0, "SetProbe": 0, "SetRoleRule": 0, "SetSeries": 0, "SetStepState": 0,
-	"SetTagDescription": 0, "SetTagLinks": 0, "SetTagMedia": 0, "SetTurn": 0, "SetVisible": 0, "Take": 0, "UpdatePin": 0, "UpdateView": 0,
+	"SetTagDescription": 0, "SetTagLinks": 0, "SetTagMedia": 0, "SetTagByFace": 0, "SetTagFace": 0, "ClearTagFace": 0, "SetTurn": 0, "SetVisible": 0, "Take": 0, "UpdatePin": 0, "UpdateView": 0,
 	"VisitDir": 0, "CheckAlias": 0, "PutImportResult": 0, "PutImportTaggings": 0, "DropImportTaggings": 0,
 	"SetPalette": 0, "RetryFailedByExtension": 0, "DropDescribedByExtension": 0, "CancelJobs": 0, "CancelJobsBelow": 0,
 	// MergeDue lists the files due and drops the marks of files the merge
@@ -106,7 +106,7 @@ var reads = []string{
 	"Unhashed", "Descriptions", "CountDescriptions",
 	"UnhashedTwins", "Views", "Palettes", "Unpaletted", "CountUnpaletted", "PalettesLike",
 	"Sequence", "SequenceOf", "SequenceMarks", "SequencesIn", "SequenceNots", "SequenceInputs", "SequenceDirs", "SequenceDirsDue", "CountSequences", "SuggestedSequences", "SequenceLabels",
-	"WrittenFiles",
+	"WrittenFiles", "TagsByFace", "TagFaces", "FileTagFaces",
 }
 
 // A new method of the Library is a write in the table or a read, so a new

@@ -60,6 +60,9 @@ func changeTag(ctx context.Context, tx bun.Tx, row tagRow) error {
 	if err := changed(tx.NewUpdate().Model(&row).Column("type", "name", "name_key").WherePK().Exec(ctx)); err != nil {
 		return err
 	}
+	if err := dropUnfitByFace(ctx, tx, row); err != nil {
+		return err
+	}
 	return dropUnfitSeries(ctx, tx, row)
 }
 

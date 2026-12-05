@@ -182,6 +182,12 @@ var (
 	// ErrBadTagLink is a link that is not an http or https address, or
 	// one more than MaxTagLinks.
 	ErrBadTagLink = errors.New("a tag's link is an http or https address, at most 10 of them")
+	// ErrTagNotPerson is the switch Recognise by face on a tag that is not
+	// a person (ADR 0065 §6).
+	ErrTagNotPerson = errors.New("only a person tag is recognised by face")
+	// ErrBadTagFace is an answer for a face whose box is not in the
+	// picture, or that is neither yes nor no.
+	ErrBadTagFace = errors.New("a face's box lies in the picture and its answer is yes or no")
 )
 
 // FileStore is the file index.
@@ -497,6 +503,28 @@ type TagStore interface {
 	// SetTagMedia stores which files the tag is for (ADR 0053); a media
 	// not of TagMedias returns ErrBadTagMedia.
 	SetTagMedia(ctx context.Context, step StepID, tag TagID, media TagMedia) error
+	// SetTagByFace switches Recognise by face on or off for a tag (ADR
+	// 0065 §6); on, for a tag that is not a person, returns
+	// ErrTagNotPerson. The tag is due for the classifier when it changes.
+	SetTagByFace(ctx context.Context, step StepID, tag TagID, on bool) error
+	// TagsByFace lists the tags with Recognise by face on, by ID.
+	TagsByFace(ctx context.Context) ([]TagID, error)
+	// SetTagFace stores the owner's answer for a face of a file and a tag
+	// (board 147), the box rounded as FaceBox.Rounded; an answer of that
+	// file and tag for the same face (FaceBox.SameFace) is replaced. A box
+	// or an answer that is not valid is ErrBadTagFace, an unknown file or
+	// tag ErrNoRow. The tag is due for the classifier. It does not touch
+	// the tag on the file.
+	SetTagFace(ctx context.Context, step StepID, f TagFace) error
+	// ClearTagFace takes away the answers of the file and tag for the
+	// face of the box; none is no error.
+	ClearTagFace(ctx context.Context, step StepID, file FileID, tag TagID, box FaceBox) error
+	// TagFaces lists the answers of a tag, by file and then by box (y, x).
+	// They go with the tag and with the file; a merge of tags moves them,
+	// the kept tag's answer staying where both have one for a face.
+	TagFaces(ctx context.Context, tag TagID) ([]TagFace, error)
+	// FileTagFaces lists the answers of a file, by tag and then by box.
+	FileTagFaces(ctx context.Context, file FileID) ([]TagFace, error)
 	// TagLinks lists the links of the tags, each tag's in the owner's
 	// order; nil lists every tag's. A tag without one is left out.
 	TagLinks(ctx context.Context, tags []TagID) (map[TagID][]TagLink, error)
@@ -542,17 +570,22 @@ type VectorStore interface {
 	HasVectors(ctx context.Context, model string, files []FileID) (map[FileID]bool, error)
 	// Models lists the models that have anything stored, by ID.
 	Models(ctx context.Context) ([]string, error)
-	// FilesOf lists the files with a vector of model, in order of ID after
-	// the given one, at most limit of them: the start-up repair's pages.
+	// FilesOf lists the files with a vector of model, or looked at by it
+	// when it is a detector (PutFaces), in order of ID after the given
+	// one, at most limit of them: the start-up repair's pages.
 	FilesOf(ctx context.Context, model string, after FileID, limit int) ([]FileID, error)
 
 	// DeleteModelData removes everything of one model: its vectors, cells,
 	// neighbours and groups, in steps, so no write waits long behind it.
 	// After a re-embed the old model's data goes this way (ADR 0047 §6).
+	// A detector's faces and looks go too, and with them the face vectors
+	// (ViewFace, every model) of the pictures no other detector has
+	// looked at: their numbers name faces that are gone.
 	DeleteModelData(ctx context.Context, model string) error
 	// DeleteFileVectors removes what is stored for files that are gone,
-	// every model: vectors, neighbour lists and group places. The lists of
-	// other files that name them are the look-alike work's to mend.
+	// every model: vectors, faces and looks, neighbour lists and group
+	// places. The lists of other files that name them are the look-alike
+	// work's to mend.
 	DeleteFileVectors(ctx context.Context, files []FileID) error
 
 	// The look-alike groups' storage (ADR 0047 §7), each tied to a model.
@@ -586,12 +619,32 @@ type VectorStore interface {
 	TagVectors(ctx context.Context, model string) ([]TagVector, error)
 	DeleteTagVectors(ctx context.Context, model string, tags []TagID) error
 
+	// The faces of the pictures (ADR 0065 §5), each list tied to the
+	// detector that found it, model its ID.
+	// PutFaces replaces what the detector has for a picture and records
+	// that it looked, and the size of the picture it read, with no face
+	// too. found.Faces[i] is face i+1: the Index of its ViewFace vector.
+	// The picture's face vectors of every model go in the same write,
+	// since their numbers named the faces before. What FileFaces.Check
+	// refuses is ErrBadFaces, and nothing is written.
+	PutFaces(ctx context.Context, model string, file FileID, found FileFaces) error
+	// Faces returns what the detector found in the files it has looked at,
+	// by file, the faces in order of number: a picture looked at without a
+	// face has its size and no faces, one not looked at is left out.
+	Faces(ctx context.Context, model string, files []FileID) (map[FileID]FileFaces, error)
+	// FacesSeen returns how many faces the detector found in each of the
+	// files it has looked at, without reading a face; a file not looked at
+	// is left out.
+	FacesSeen(ctx context.Context, model string, files []FileID) (map[FileID]int, error)
+	// CountFaces counts what the detector has looked at and found.
+	CountFaces(ctx context.Context, model string) (FaceCounts, error)
+
 	// The sweep (ADR 0031): FileIDs lists the files that have anything
 	// stored, any model.
 	Swept
-	// ModelBytes sums the bytes of each model's vectors as stored, by
-	// model ID, for Settings › Storage (board 70). A model without vectors
-	// is left out.
+	// ModelBytes sums the bytes of each model's vectors as stored, and of
+	// a detector's faces (vectors.FaceBytes each), by model ID, for
+	// Settings › Storage (board 70). A model without either is left out.
 	ModelBytes(ctx context.Context) (map[string]int64, error)
 }
 
