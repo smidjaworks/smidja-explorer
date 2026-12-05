@@ -110,13 +110,12 @@ const decide = [
   { n: 'D4', text: 'One way to write a position everywhere: 48.8583° N, 2.2945° E. Metadata › Camera\'s Location, which had two signed numbers, is written so too.' },
   { n: 'D5', text: 'Copy coordinates puts plain degrees on the clipboard (48.85831, 2.29450), the form maps and other programs take, the same in every language.' },
   { n: 'D6', text: 'Nothing is looked up and nothing is sent: no map, no tiles, no name found for a position. The part reads what the probe already stored.' },
-  { n: 'D7', text: 'Open in maps is not built: it would send the position to a website when pressed. It waits for the owner\'s word.' },
+  { n: 'D7', text: 'No Open in maps: it would send the position to a website when pressed. The owner chose to show that a place is there, and no more.' },
   { n: 'D8', text: 'A position of 0, 0, outside the globe or not a number is no position: a camera without a fix writes zeros.' },
 ];
 const later = [
   { n: '1', text: 'Search and filter by place, a map of the library, grouping by place.' },
-  { n: '2', text: 'Open in maps (D7), if the owner wants it, with the sent list saying so.' },
-  { n: '3', text: 'Whether the position should be left out of what an assistant (MCP) and rl are told of a file\'s metadata; today they get Metadata › Camera\'s Location as before this change, and nothing of this part.' },
+  { n: '2', text: 'An assistant (MCP) is never told a picture\'s position: it is left out of the metadata it is sent. The owner\'s own rl command gives it.' },
 ];
 return { yes: true, full, states, camera, decide, later };
 }

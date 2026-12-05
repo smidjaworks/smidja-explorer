@@ -46,7 +46,7 @@ The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked; each i
 
 [0067](adr/0067-showing-a-photos-location.md), board 149 (canvas page Viewer). Built: the part Location in the viewer's panel on a photo whose metadata gives a place. Open:
 
-- **The owner's word:** Open in maps, which would send the position to a map's website when pressed (0067 §6); and whether an assistant (MCP) and `rl` should be told a picture's position, which they get today in the metadata's Camera part, as before 0067 (§5).
+- **Decided by the owner:** no Open in maps, the app only shows that a place is there; and an assistant (MCP) is never told a picture's position, while `rl`, the owner's own command, gives it (0067 §5, §6).
 - Later, each with a board first: search and filter by place, a map of the library, grouping by place.
 
 ### Sequences and metadata files

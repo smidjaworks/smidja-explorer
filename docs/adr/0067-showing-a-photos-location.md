@@ -53,17 +53,16 @@ The part reads the library. There is no map and no tiles, no name is found for a
 
 ### 5. What programs outside the window get
 
-Nothing more than before this change:
+Less than before this change:
 
-- **MCP `get_file` and `rl info`** with the part `metadata` ([0028](0028-command-line-and-mcp-server.md), [0062](0062-the-public-json-shape.md)) give the viewer panel's parts as before: Camera's `location` with `lat` and `lon` was in them and still is, for a file in the assistant's scope, while MCP is on, recorded in the sent list. They give neither the other fields nor the new `Place` or `Photo`: the altitude and the names do not reach them. `internal/shape` is unchanged, its version 1.
+- **An assistant is never told a picture's position.** MCP's `get_file` with the part `metadata` ([0028](0028-command-line-and-mcp-server.md), [0062](0062-the-public-json-shape.md)) gives the viewer panel's parts without Camera's `location`; a part left empty by that is left out. Before this change it was in them. The altitude, the names, `Place` and `Photo` never reached an assistant and do not now.
+- **`rl info`**, the owner's own command, gives the parts whole, the position among them, as before. `internal/shape` is unchanged, its version 1.
 - **The export and the metadata files beside the pictures** ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §4, [0061](0061-sequences-and-metadata-files.md) §5) carry no embedded metadata, before or after.
 - **The describing models** ([0016](0016-privacy-local-and-remote-producers.md)) get the picture, not its metadata.
 
-Whether an assistant should be told a picture's position at all is the owner's to say (open, below); this change leaves it as it was.
-
 ### 6. Not built
 
-- **Open in maps**: a button that opens the system's browser at a map of the position. It sends the position to a website when pressed, so it is a choice for the owner, not a default. If wanted: OpenStreetMap, said beside the button, recorded in the sent list.
+- **Open in maps**: a button that opens the system's browser at a map of the position. It sends the position to a website when pressed, and the owner chose not to have it: the app shows that a place is there, and no more.
 - Search and filter by place, a map of the library, grouping by place.
 
 ## Consequences
