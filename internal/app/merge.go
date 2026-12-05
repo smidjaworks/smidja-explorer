@@ -64,12 +64,10 @@ type Merge struct {
 
 func NewMerge(lib c.Library) *Merge {
 	r := merge.DefaultRules()
-	return &Merge{lib: lib, rules: r, now: r, jobLoop: newLoop(), every: mergeCountEvery}
+	m := &Merge{lib: lib, rules: r, now: r, every: mergeCountEvery}
+	m.jobLoop = newLoop(api.JobMerge, m.loop)
+	return m
 }
-
-// Start merges what is due, the whole library first when the rules are
-// new, then waits for more.
-func (m *Merge) Start() { m.start(m.loop) }
 
 // VocabularyChanged has the vocabulary read again before the next chunk.
 func (m *Merge) VocabularyChanged() {
@@ -296,10 +294,10 @@ func vocabularyWith(ctx context.Context, lib c.Library, put *c.Alias) (*merge.Vo
 // UseMerge has the library merged in the background: held with the
 // backlog, woken by every read of sources and every probe, saying through
 // tags.changed which files' suggestions changed; the review counts follow
-// the library's marks. Call it after UseEvents and UseBacklog.
+// the library's marks. Call it after UseEvents.
 func (k *Core) UseMerge(m *Merge) {
 	k.Merge = m
-	k.useJob(api.JobMerge, &m.jobParts, false)
+	k.Runner.Add(m)
 	m.Changed = func(files []c.FileID) { k.TagsChanged.Add(conv.Plain(files)...) }
 }
 

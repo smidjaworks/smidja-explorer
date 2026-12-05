@@ -8,7 +8,7 @@ import type * as api from "./api";
 import { arranged, hiddenOf, movedAmongShown, shownAgain } from "./arranged";
 import * as meta from "./metadata";
 
-/** The panel's parts in board 88's order, the default, with board 149's Location after Metadata and board 117's Sequence after Source. */
+/** The panel's parts in board 88's order, the default, with board 149's Location after Metadata, board 117's Sequence after Source and board 147's Faces after Tags. */
 export const PARTS = [
   "file",
   "view",
@@ -18,6 +18,7 @@ export const PARTS = [
   "source",
   "sequence",
   "tags",
+  "faces",
   "collections",
   "colours",
   "note",

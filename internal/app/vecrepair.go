@@ -54,6 +54,7 @@ type VectorRepair struct {
 	// leaving the other's markers alone. nil takes every model.
 	Takes func(ctx context.Context, model string) bool
 
+	kind    string
 	life    group
 	started atomic.Bool
 }
@@ -61,8 +62,20 @@ type VectorRepair struct {
 // NewVectorRepair repairs store against marks. held says whether
 // background work is held; the repair waits while it is. nil holds never.
 func NewVectorRepair(marks EmbeddingMarkers, store c.VectorStore, held func() bool) *VectorRepair {
-	return &VectorRepair{marks: marks, store: store, held: held}
+	return &VectorRepair{marks: marks, store: store, held: held, kind: jobVectorFix}
 }
+
+// ForTexts names the repair textvectors.db's, of the two the app runs.
+func (r *VectorRepair) ForTexts() *VectorRepair {
+	r.kind = jobTextFix
+	return r
+}
+
+// Kind names the job (Job): the repair of vectors.db or of textvectors.db.
+func (r *VectorRepair) Kind() string { return r.kind }
+
+// Kick does nothing: the repair runs once, at the start.
+func (*VectorRepair) Kick() {}
 
 // Start runs the repair in the background. Only the first Start does
 // anything, and none after Stop.

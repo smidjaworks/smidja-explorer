@@ -65,6 +65,24 @@ func (u *Updates) skip(ctx context.Context, version string) error {
 	return nil
 }
 
+// updatesJob is the updates as a Job. They roll their own life, a timer
+// set again after each check and the download the owner starts, so they
+// stand behind this instead of a loop; and Updates.Stop is the owner's
+// stop of a download, so the job's stop is Close. nil updates do nothing.
+type updatesJob struct{ u *Updates }
+
+func (updatesJob) Kind() string { return jobUpdateLook }
+
+// Start schedules the daily check while the setting says so.
+func (j updatesJob) Start() { j.u.Start() }
+
+// Stop stops the daily check and a download, and waits for both.
+func (j updatesJob) Stop() { j.u.Close() }
+
+// Kick does nothing: the check keeps its own timer, and the owner asks
+// for one with Check.
+func (updatesJob) Kick() {}
+
 // Start schedules the daily check while the setting says so.
 func (u *Updates) Start() {
 	if u != nil {

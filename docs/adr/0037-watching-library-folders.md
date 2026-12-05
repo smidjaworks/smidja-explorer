@@ -8,14 +8,14 @@ Library folders are walked when added and at every start ([0025](0025-library-fo
 
 ## Decision
 
-**The system's own change notices, behind `contracts.Files` ([0050](0050-one-gateway-for-file-operations.md)).** `Files.Watch(ctx, root, tree, changed)` follows a folder and everything below it; with a flag it follows the folder's own entries only. Each system has its file in `internal/platform`:
+**The system's own change notices, behind `contracts.Files` ([0050](0050-one-gateway-for-file-operations.md)).** `Files.Watch(ctx, root, tree, changed)` follows a folder and everything below it; with a flag it follows the folder's own entries only. Each system has its file in its package under `internal/platform`:
 
-| File               | System             | How                                                                                                                               |
-|--------------------|--------------------|-----------------------------------------------------------------------------------------------------------------------------------|
-| `watch_windows.go` | Windows            | `ReadDirectoryChangesW` with the subtree flag (or without, for the flag), one handle per folder, overlapped reads, a 64 KB buffer |
-| `watch_linux.go`   | Linux, later       | `inotify`, one watch per folder, added as folders appear; the watch limit may need raising (`fanotify` is the alternative)        |
-| `other.go`         | Every other system | `ErrWatchNotSupported`: the app relies on its walks                                                                               |
-| `platformtest/`    | Tests              | Changes are played by hand                                                                                                        |
+| File                       | System             | How                                                                                                                               |
+|----------------------------|--------------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| `windows/watch_windows.go` | Windows            | `ReadDirectoryChangesW` with the subtree flag (or without, for the flag), one handle per folder, overlapped reads, a 64 KB buffer |
+| a Linux package's, later   | Linux              | `inotify`, one watch per folder, added as folders appear; the watch limit may need raising (`fanotify` is the alternative)        |
+| `other.go`                 | Every other system | `ErrWatchNotSupported`: the app relies on its walks                                                                               |
+| `platformtest/`            | Tests              | Changes are played by hand                                                                                                        |
 
 **A watch reports which folder changed, not what happened to which file.** `FolderChange` names a folder whose entries changed, a folder that appeared (`New`: walk it whole), dropped changes (`Lost`: walk the root again), or the end of the watch (`Ended`: the root went away). The app lists the folder again with the existing scanner, so renames, moves and overwrites need no logic of their own.
 
@@ -45,4 +45,4 @@ Rejected: fsnotify (no watch of a whole tree: thousands of handles, or a fork), 
 
 ## Consequences
 
-- Linux needs only `watch_linux.go`; nothing outside `internal/platform` changes.
+- Linux needs only its package's watch; nothing outside `internal/platform` changes.
