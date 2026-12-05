@@ -70,7 +70,12 @@ describe("a tab's menu in the strip", () => {
       "Close tabs to the right",
     ]);
     expect(usable(menu)).toEqual(["Pin tab", "Close tab", "Close other tabs", "Close tabs to the right"]);
-    expect(itemsOf(menu)[1]?.querySelector("kbd")?.textContent).toBe("Ctrl W");
+    expect(itemsOf(menu)[1]?.querySelector("kbd")).toBeNull();
+  });
+
+  it("writes Ctrl W beside Close on the tab in front alone, the one the key closes", async () => {
+    await started();
+    expect(itemsOf(menuOf(2))[1]?.querySelector("kbd")?.textContent).toBe("Ctrl W");
   });
 
   it("pins a tab to the left end without a close button, and unpins it", async () => {

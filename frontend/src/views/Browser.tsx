@@ -28,7 +28,7 @@ const covered = (): boolean => viewerOpen() || toolShown() || questionOpen();
 
 /** Ctrl+V over a tool, outside a text field and a question: a picture on the clipboard is searched with (board 72); the viewer keeps its keys. */
 function pasteOverATool(event: KeyboardEvent): void {
-  if (viewerOpen() || questionOpen() || commandFor(event) !== "paste" || !outside.pastesPicture()) return;
+  if (viewerOpen() || questionOpen() || commandFor("browser", event) !== "paste" || !outside.pastesPicture()) return;
   event.preventDefault();
   void outside.paste();
 }
@@ -46,7 +46,7 @@ function onKey(event: KeyboardEvent): void {
     openNumbered(pin);
     return;
   }
-  const command = commandFor(event);
+  const command = commandFor("browser", event);
   if (command === undefined) return;
   event.preventDefault();
   run(command);

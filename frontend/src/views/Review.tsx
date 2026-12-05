@@ -6,10 +6,11 @@
 // markup written here is layout.
 
 import type { JSX } from "preact";
-import { REVIEW_KINDS, type ReviewKind } from "../api";
+import { enabled, handle, run } from "../commands";
+import { REVIEW_KINDS, type FileRow, type ReviewKind } from "../api";
 import { findSimilarOf } from "../findsimilar";
 import { t } from "../i18n";
-import { reviewCommandFor, type ReviewCommand } from "../keymap";
+import { commandFor } from "../keymap";
 import * as review from "../review";
 import * as answers from "../reviewAnswers";
 import { lookInReview } from "../looks";
@@ -22,8 +23,14 @@ import { ReviewGroup } from "./ReviewGroup";
 import { ReviewGroups } from "./ReviewGroups";
 import { toolKeys, unpickOrClose } from "./takesKeys";
 
-/** What each key of the key hints does. */
-const commands: Readonly<Record<Exclude<ReviewCommand, "similar">, () => void>> = {
+/** The file under the cursor, when it is read. */
+function cursorRow(): FileRow | undefined {
+  const id = review.cursorFile();
+  return id === undefined ? undefined : review.rows.value.get(id);
+}
+
+/** What each key of the key hints does. Shift+S (board 71): find similar on the file under the cursor alone; the ticks answer a tag and are no selection. */
+handle("review", {
   tick: review.tickCursor,
   confirm: () => void answers.onTicked("confirm"),
   reject: () => void answers.onTicked("reject"),
@@ -33,30 +40,28 @@ const commands: Readonly<Record<Exclude<ReviewCommand, "similar">, () => void>> 
     const id = review.cursorFile();
     if (id !== undefined) lookInReview(id);
   },
-};
+  similar: {
+    run: () => {
+      const row = cursorRow();
+      if (row) void findSimilarOf([row]);
+    },
+    enabled: () => cursorRow() !== undefined,
+  },
+});
 
 /** Space and Enter on a button are the button's. */
 const isButton = (target: EventTarget | null): boolean => target instanceof HTMLButtonElement;
 
-/** Shift+S (board 71): find similar on the file under the cursor alone; the ticks answer a tag and are no selection. */
-function findCursor(event: KeyboardEvent): void {
-  const id = review.cursorFile();
-  const row = id === undefined ? undefined : review.rows.value.get(id);
-  if (!row) return;
-  event.preventDefault();
-  void findSimilarOf([row]);
-}
-
 /** Escape goes back; Shift+S finds similar; the keys of the key hints act, and Ctrl+ and Ctrl- step the size of the tiles, unless a question is open or the key is a field's or a button's. */
 const onKey = toolKeys({ close: unpickOrClose(review.unpickNames, closeReview), tiles: true, act: onHintKey });
 
-/** A key of the key hints, or Shift+S. */
+/** A key of the key hints, or Shift+S, which is left alone with no file under the cursor. */
 function onHintKey(event: KeyboardEvent): void {
-  const command = reviewCommandFor(event);
-  if (command === "similar") return findCursor(event);
+  const command = commandFor("review", event);
   if (command === undefined || ((command === "tick" || command === "open") && isButton(event.target))) return;
+  if (command === "similar" && !enabled("review", "similar")) return;
   event.preventDefault();
-  commands[command]();
+  run("review", command);
 }
 
 /** The review over the browser while its tab is shown, or nothing. */

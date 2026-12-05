@@ -8,10 +8,13 @@
 
 import type { JSX } from "preact";
 import type { DuplicateCopy, DuplicateGroup } from "../api";
+import { isCommand, run, type CommandId } from "../commands";
+import { hintPartsOf } from "../commandtext";
 import * as dupes from "../duplicates";
 import { lookInDuplicates } from "../looks";
 import { showMenu } from "../picturemenu";
 import { pointOf } from "../ui";
+import { commandItem } from "./commandLines";
 import { tileAction } from "./TileFind";
 import { formatDate, formatList, formatNumber, formatSize, namesAndMore, t, textFor } from "../i18n";
 import { pictureProps } from "../picture";
@@ -143,44 +146,32 @@ function copyMenu(e: MouseEvent, group: DuplicateGroup, copy: DuplicateCopy): vo
   const picked = dupes.pickedCopies(group);
   showMenu({
     at: pointOf(e),
+    screen: "dupes",
     rows: picked.map((c) => c.row),
     open: () => lookInDuplicates(copy.id),
     ...(picked.length > 1 ? { own: pickedMenu(group, picked.length), onOwn: runPicked } : {}),
   });
 }
 
-type PickedCommand = "keep" | "only" | "bin" | "notDuplicates";
-
-/** The answers in the menu of the copies picked, each greyed as the bar's. */
+/** The answers in the menu of the copies picked, each greyed as the bar's: the duplicates' own commands (commands.ts), with the keys that answer the copies picked. */
 function pickedMenu(group: DuplicateGroup, count: number): MenuEntry<string>[] {
   const why = dupes.pickedAnswers(group);
-  const entries: MenuEntry<string>[] = [
-    { value: "keep", label: t("dupes.pick.keep", { count }), hint: t("key.name.k"), disabled: why.keep !== "" },
-    { value: "only", label: t("dupes.pick.only", { count }), disabled: why.only !== "" },
-    { value: "bin", label: t("dupes.pick.bin", { count }), hint: t("key.delete"), disabled: why.bin !== "" },
+  const line = (id: CommandId<"dupes">, label: string, off: boolean): MenuEntry<string> =>
+    commandItem("dupes", id, { label, disabled: off });
+  const entries = [
+    line("keep", t("dupes.pick.keep", { count }), why.keep !== ""),
+    line("keepOnly", t("dupes.pick.only", { count }), why.only !== ""),
+    line("bin", t("dupes.pick.bin", { count }), why.bin !== ""),
   ];
   if (why.notDuplicates !== null) {
-    entries.push({
-      value: "notDuplicates",
-      label: t("dupes.pick.notDuplicates"),
-      hint: t("key.name.n"),
-      disabled: why.notDuplicates !== "",
-    });
+    entries.push(line("notDuplicate", t("dupes.pick.notDuplicates"), why.notDuplicates !== ""));
   }
   return entries;
 }
 
-/** What each answer on the copies picked runs. */
-const pickedRuns: Readonly<Record<PickedCommand, () => void>> = {
-  keep: () => void dupes.keepPicked(),
-  only: dupes.keepOnlyPicked,
-  bin: dupes.binPicked,
-  notDuplicates: () => void dupes.notDuplicatesPicked(),
-};
-
 /** Runs a line of the menu of the copies picked. */
 function runPicked(value: string): void {
-  if (value === "keep" || value === "only" || value === "bin" || value === "notDuplicates") pickedRuns[value]();
+  if (isCommand("dupes", value)) run("dupes", value);
 }
 
 /** Why a button of the bar is greyed, as its tooltip. */
@@ -203,16 +194,15 @@ function whyText(why: dupes.PickedWhy): string {
 
 /** The keys of the copies (board 107): move, pick, and answer the picked. */
 function CopyKeys(): JSX.Element {
-  const ctrl = t("key.name.ctrl");
   const items = [
     { keys: [t("key.name.arrows")], text: t("dupes.keys.choose") },
     { keys: [t("key.name.shift"), t("key.name.arrows")], text: t("dupes.keys.run") },
-    { keys: [ctrl, t("key.name.a")], text: t("dupes.keys.all") },
+    { keys: hintPartsOf("dupes", "pickAll"), text: t("dupes.keys.all") },
     { keys: [t("key.name.esc")], text: t("dupes.keys.none") },
-    { keys: [t("key.name.k")], text: t("dupes.keys.keep") },
-    { keys: [t("key.delete")], text: t("dupes.keys.bin") },
-    { keys: [t("key.name.n")], text: t("dupes.keys.notDuplicates") },
-    { keys: [ctrl, t("key.name.z")], text: t("dupes.keys.undo") },
+    { keys: hintPartsOf("dupes", "keep"), text: t("dupes.keys.keep") },
+    { keys: hintPartsOf("dupes", "bin"), text: t("dupes.keys.bin") },
+    { keys: hintPartsOf("dupes", "notDuplicate"), text: t("dupes.keys.notDuplicates") },
+    { keys: hintPartsOf("tabs", "edit.undo"), text: t("dupes.keys.undo") },
   ];
   return <KeyHints items={items} aria-label={t("dupes.keys.label")} />;
 }

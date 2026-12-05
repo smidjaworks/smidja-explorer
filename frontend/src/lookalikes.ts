@@ -400,6 +400,12 @@ const fileMenu = menuState<object>();
 /** The menu of the group's files that is open, at the pointer; null while none is. */
 export const { menu, close: closeMenu } = fileMenu;
 
+/** What the commands of the menu act on (commands.ts): the files selected, and where the menu was opened, where "Why it is here" floats. */
+export interface FileMenuTarget {
+  files: readonly api.FileRow[];
+  at: Point;
+}
+
 /** A right click on a file of the group: it is selected unless it is already, and the menu opens. */
 export function openMenu(index: number, at: Point): void {
   if (!sel.has(selection.value, index)) click(index, { ctrlKey: false, shiftKey: false });

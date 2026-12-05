@@ -8,6 +8,7 @@ import { batch, computed, effect, signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
 import { menuState } from "./menus";
+import type { Point } from "./ui";
 import { shownTagName } from "./shipped";
 import * as s from "./state";
 
@@ -244,6 +245,12 @@ export const tagById = (id: number): api.Tag | undefined => byId.value.get(id);
 // ---- the menu of a tag: in the sidebar and on a file ----
 
 export const { menu, open: openMenu, close: closeMenu } = menuState<{ tag: number }>();
+
+/** What the commands of a tag's menu act on (commands.ts): the tag, and where its menu was opened, where About this tag floats. */
+export interface TagTarget {
+  tag: number;
+  at: Point;
+}
 
 /** The menu of a tag chip of the filter (board 53), at the chip; null while closed. */
 export const { menu: filterMenu, open: openFilterMenu, close: closeFilterMenu } = menuState<{ tag: number }>();

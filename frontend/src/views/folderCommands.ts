@@ -7,35 +7,50 @@
 // folder (board 118).
 
 import type { DirNode } from "../api";
+import { handle, isCommand, run, type CommandId } from "../commands";
+import { hintOf } from "../commandtext";
 import * as cu from "../copyup";
 import * as ask from "../describeask";
 import * as fi from "../folderimport";
 import * as meta from "../metafiles";
 import { t } from "../i18n";
 import type { MenuEntry } from "../ui";
+import { commandItem } from "./commandLines";
 
-export type FolderCommand = "copyUp" | "importHere" | "describeDir" | "metadataDir";
+/** What the lines run: the commands of a folder (commands.ts). */
+export type FolderCommand = CommandId<"folder">;
 
-const commands: readonly string[] = ["copyUp", "importHere", "describeDir", "metadataDir"];
+export const isFolderCommand = (command: string): command is FolderCommand => isCommand("folder", command);
 
-export const isFolderCommand = (command: string): command is FolderCommand => commands.includes(command);
+handle("folder", {
+  importHere: (dir) => void fi.begin(dir.path, t("folderImport.pickFrom")),
+  copyUp: { run: (dir) => void cu.begin({ id: dir.id, name: dir.name }), enabled: (dir) => dir.hasChildren },
+  describeDir: (dir) => ask.askFolder(dir.id),
+  metadataDir: (dir) => meta.openFolder(dir.id),
+});
 
 /** "Describe this folder…" on a library folder not left out, while a description model is in use. */
 function describeItems(dir: DirNode): MenuEntry<FolderCommand>[] {
   if (!dir.library || dir.excluded || !ask.inUse()) return [];
-  return [{ value: "describeDir", label: t("describeAsk.menu.dir") }];
+  return [commandItem("folder", "describeDir", {}, dir)];
 }
 
 /** "Write metadata files…" on any folder but a drive and one Windows refuses (board 118). */
 const metadataItems = (dir: DirNode): MenuEntry<FolderCommand>[] =>
-  dir.parent === 0 || dir.denied ? [] : [{ value: "metadataDir", label: t("metafiles.menu") }];
+  dir.parent === 0 || dir.denied ? [] : [commandItem("folder", "metadataDir", {}, dir)];
 
-/** The items for a folder. */
-export function folderCommandItems(dir: DirNode): MenuEntry<FolderCommand>[] {
-  const copyUp: MenuEntry<FolderCommand> = { value: "copyUp", label: t("copyUp.menu"), disabled: !dir.hasChildren };
+/**
+ * The items for a folder. `keyed` where the folder is the one Ctrl+I
+ * imports into (the one selected alone, or the open one with nothing
+ * selected): there the import's line has the key; on any other folder (the
+ * tree's) the key would import somewhere else, and none is written.
+ */
+export function folderCommandItems(dir: DirNode, keyed = false): MenuEntry<FolderCommand>[] {
+  const copyUp = commandItem("folder", "copyUp", {}, dir);
   if (!fi.takesImport(dir)) return [copyUp, ...describeItems(dir), ...metadataItems(dir)];
+  const key = keyed ? hintOf("browser", "importHere") : undefined;
   return [
-    { value: "importHere", label: t("folderImport.menu"), hint: t("key.importHere") },
+    commandItem("folder", "importHere", key === undefined ? {} : { hint: key }, dir),
     copyUp,
     ...describeItems(dir),
     ...metadataItems(dir),
@@ -44,8 +59,5 @@ export function folderCommandItems(dir: DirNode): MenuEntry<FolderCommand>[] {
 
 /** Runs one of them on the folder. */
 export function runFolderCommand(command: FolderCommand, dir: DirNode): void {
-  if (command === "copyUp") void cu.begin({ id: dir.id, name: dir.name });
-  else if (command === "describeDir") ask.askFolder(dir.id);
-  else if (command === "metadataDir") meta.openFolder(dir.id);
-  else void fi.begin(dir.path, t("folderImport.pickFrom"));
+  run("folder", command, dir);
 }

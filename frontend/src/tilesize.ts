@@ -44,7 +44,7 @@ export function startSize(boot: api.BootInfo | null): void {
 
 /** Which way Ctrl+ and Ctrl- step the size, or undefined for any other key. */
 export function sizeStepFor(press: KeyPress): -1 | 1 | undefined {
-  const command = commandFor(press);
+  const command = commandFor("browser", press);
   if (command === "bigger") return 1;
   return command === "smaller" ? -1 : undefined;
 }

@@ -7,9 +7,10 @@
 
 import type { JSX } from "preact";
 import type { FileLogEntry } from "../api";
+import { handle, run } from "../commands";
 import * as fv from "../filelogview";
 import { t } from "../i18n";
-import { fileLogCommandFor } from "../keymap";
+import { commandFor } from "../keymap";
 import { closeFileLog, fileLogShown } from "../tabs";
 import { Button, EmptyState, Progress, Table, type TableColumn, type TableRow } from "../ui";
 import { FileLogChosen } from "./FileLogChosen";
@@ -35,14 +36,20 @@ const columns = (): TableColumn<Column>[] => [
   { key: "took", label: t("filelog.col.took"), width: "64px", align: "end", mono: true },
 ];
 
+/** Up and Down choose the entry before or after the one chosen. */
+handle("fileLog", {
+  previous: () => fv.choose(fv.cursor.value - 1),
+  next: () => fv.choose(fv.cursor.value + 1),
+});
+
 /** A key of the tab: Up and Down choose an entry, Escape goes back. */
 const onKey = toolKeys({
   close: closeFileLog,
   act: (event) => {
-    const command = fileLogCommandFor(event);
+    const command = commandFor("fileLog", event);
     if (command === undefined) return;
     event.preventDefault();
-    fv.choose(fv.cursor.value + (command === "next" ? 1 : -1));
+    run("fileLog", command);
   },
 });
 

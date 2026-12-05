@@ -6,7 +6,7 @@
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { tabCommandFor } from "../keymap";
+import { commandFor } from "../keymap";
 import { startedApp } from "../test/app";
 import { modelOf, modelsStateOf } from "../test/fakeModels";
 import { layoutEachTest } from "../test/layout";
@@ -95,9 +95,9 @@ describe("the sidebar's Descriptions row", () => {
 
 describe("Ctrl+Shift+D", () => {
   it("is the Descriptions tab's key, free of Ctrl+D's pin", () => {
-    expect(tabCommandFor({ key: "D", ctrlKey: true, shiftKey: true, altKey: false })).toBe("tab.descriptions");
-    expect(tabCommandFor({ key: "d", ctrlKey: true, shiftKey: false, altKey: false })).toBeUndefined();
-    expect(tabCommandFor({ key: "D", ctrlKey: false, shiftKey: true, altKey: false })).toBeUndefined();
+    expect(commandFor("tabs", { key: "D", ctrlKey: true, shiftKey: true, altKey: false })).toBe("tab.descriptions");
+    expect(commandFor("tabs", { key: "d", ctrlKey: true, shiftKey: false, altKey: false })).toBeUndefined();
+    expect(commandFor("tabs", { key: "D", ctrlKey: false, shiftKey: true, altKey: false })).toBeUndefined();
   });
 
   it("opens the Descriptions tab from any tab", async () => {

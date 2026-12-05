@@ -8,11 +8,12 @@
 
 import type { JSX } from "preact";
 import * as frame from "../windowframe";
-import * as closing from "../closing";
+import { run } from "../commands";
 import * as drag from "../dragging";
 import { t } from "../i18n";
 import * as jobs from "../jobs";
-import { tabCommandAt, type TabCommand } from "../keymap";
+import { commandAt } from "../keymap";
+import "../tabcommands";
 import * as searching from "../searching";
 import * as similar from "../similar";
 import * as s from "../state";
@@ -21,7 +22,6 @@ import type { Filter } from "../filter";
 import * as views from "../savedviews";
 import * as tabmenu from "../tabmenu";
 import * as tabs from "../tabs";
-import * as undo from "../undo";
 import { nameOf } from "./Collections";
 import { similarTitle } from "./similarText";
 import { Icon, Status, Tabs, type TabItem, useWindowKey } from "../ui";
@@ -140,31 +140,13 @@ function labelOf(tab: tabs.Tab): string {
   return name || t("tabs.starting");
 }
 
-/** What each tab command does. */
-const tabActions: Readonly<Record<TabCommand, () => void>> = {
-  "edit.undo": () => void undo.undo(),
-  "edit.redo": () => void undo.redo(),
-  "tab.new": () => tabs.newTab(),
-  "tab.close": () => tabs.closeActive(),
-  "tab.settings": () => tabs.openSettings(),
-  "tab.descriptions": () => tabs.openDescriptions(),
-  "tab.queue": () => tabs.openQueue(),
-  "tab.review": () => tabs.openReview(),
-  "tab.tags": () => tabs.openTags(),
-  "tab.duplicates": () => tabs.openDuplicates(),
-  "tab.history": () => tabs.openHistory(),
-  "app.quit": () => void closing.quit(),
-  "tab.next": () => tabs.step(1),
-  "tab.previous": () => tabs.step(-1),
-};
-
 /** Ctrl+T, Ctrl+W, Ctrl+Tab, Ctrl+Shift+Tab, the tools' keys (board 130), Ctrl+Q, and Ctrl+Z and Ctrl+Y outside a text field, on every tab, unless a question is asked. */
 function onTabKey(event: KeyboardEvent): void {
   if (event.defaultPrevented || questionOpen()) return;
-  const command = tabCommandAt(event, event.target);
+  const command = commandAt("tabs", event, event.target);
   if (command === undefined) return;
   event.preventDefault();
-  tabActions[command]();
+  run("tabs", command);
 }
 
 /** How far the work is, with its one button, or why it waits; nothing when there is no backlog. */

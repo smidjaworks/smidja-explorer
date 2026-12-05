@@ -63,7 +63,7 @@ describe("Find similar on Review's pictures (board 71)", () => {
     expect(lines.map((m) => m.textContent)).toEqual([
       "OpenEnter",
       "Find similarShift S",
-      "Like this paletteShift C",
+      "Like this palette",
       "Show in Explorer",
     ]);
     expect(review.cursor.value).toBe(1);

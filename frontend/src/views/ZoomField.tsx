@@ -6,6 +6,7 @@
 import type { JSX } from "preact";
 import { useRef, useState } from "preact/hooks";
 import { t } from "../i18n";
+import { hintOf } from "../commandtext";
 import { Field, Floating, Menu, type MenuEntry } from "../ui";
 import { isStandIn } from "../standin";
 import * as v from "../viewer";
@@ -23,9 +24,9 @@ const percentText = (value: number): string => t("viewer.zoom.percent", { value:
 function choices(): MenuEntry<Choice>[] {
   const mode = vz.mode.value;
   return [
-    { value: "fit", label: t("viewer.zoom.fit"), hint: t("viewer.zoom.fit.key"), checked: mode === "fit" },
-    { value: "fill", label: t("viewer.zoom.fill"), hint: t("viewer.zoom.fill.key"), checked: mode === "fill" },
-    { value: "full", label: t("viewer.zoom.full"), hint: t("viewer.zoom.full.key"), checked: mode === "full" },
+    { value: "fit", label: t("viewer.zoom.fit"), hint: hintOf("viewer", "fit") ?? "", checked: mode === "fit" },
+    { value: "fill", label: t("viewer.zoom.fill"), hint: hintOf("viewer", "fill") ?? "", checked: mode === "fill" },
+    { value: "full", label: t("viewer.zoom.full"), hint: hintOf("viewer", "full") ?? "", checked: mode === "full" },
     "-",
     ...LISTED.map((p): MenuEntry<Choice> => ({ value: `${p}`, label: percentText(p) })),
   ];

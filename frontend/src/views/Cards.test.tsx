@@ -53,6 +53,8 @@ describe("Cards view", () => {
     run("view.cards");
     expect(s.view.value).toBe("cards");
     const { commandFor } = await import("../keymap");
-    expect(commandFor({ key: "4", ctrlKey: true, altKey: false, shiftKey: false, metaKey: false })).toBe("view.cards");
+    expect(commandFor("browser", { key: "4", ctrlKey: true, altKey: false, shiftKey: false, metaKey: false })).toBe(
+      "view.cards",
+    );
   });
 });

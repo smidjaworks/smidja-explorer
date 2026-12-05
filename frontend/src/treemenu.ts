@@ -5,6 +5,8 @@
 
 import * as api from "./api";
 import type { DirNode } from "./api";
+import { handle, run as runCommand, type CommandId } from "./commands";
+import { t } from "./i18n";
 import * as lib from "./library";
 import * as pins from "./pins";
 import { menuState } from "./menus";
@@ -12,7 +14,8 @@ import * as s from "./state";
 import * as tabs from "./tabs";
 import * as tree from "./treeState";
 
-export type TreeCommand = "newTab" | "reveal" | "copyPath" | "pin" | "exclude" | "remove" | "lookAgain";
+/** What the menu runs: the commands of a folder of the tree (commands.ts). */
+export type TreeCommand = CommandId<"tree">;
 
 /** The open menu: where, and on which folder. */
 export const { menu, open, close } = menuState<{ node: DirNode }>();
@@ -29,11 +32,17 @@ export const isLibraryRoot = (node: DirNode): boolean =>
 export const canExclude = (node: DirNode): boolean => node.library && !node.excluded && !isLibraryRoot(node);
 
 /** Runs a command on the folder its menu was opened on. A refusal shows as the window's problem. */
-export async function run(command: TreeCommand, node: DirNode): Promise<void> {
-  await s.attempt(async () => {
-    await commands[command](node);
-  });
+export function run(command: TreeCommand, node: DirNode): void {
+  runCommand("tree", command, node);
 }
+
+/** A command of the tree's menu: what it does to the folder, a refusal shown as the window's problem. */
+const attempt =
+  (act: (node: DirNode) => Promise<unknown>) =>
+  (node: DirNode): void =>
+    void s.attempt(async () => {
+      await act(node);
+    });
 
 /** Reads the folder again: the library is scanned when it is in it, the tree's list of its folders, and the folder when it is open. */
 async function lookAgain(node: DirNode): Promise<void> {
@@ -49,12 +58,15 @@ async function exclude(node: DirNode): Promise<void> {
   if (node.parent !== 0 && tree.children.value.has(node.parent)) tree.load(node.parent);
 }
 
-const commands: Readonly<Record<TreeCommand, (node: DirNode) => Promise<void>>> = {
-  newTab: (node) => tabs.openFolder(node.path, node.name),
-  reveal: (node) => api.revealDir(node.id),
-  copyPath: (node) => api.copyPaths([], [node.id]),
-  pin: (node) => pins.togglePinned([{ kind: "dir", id: node.id }]),
-  exclude,
-  remove: (node) => lib.remove(node.path),
-  lookAgain,
-};
+handle("tree", {
+  newTab: attempt((node) => tabs.openFolder(node.path, node.name)),
+  reveal: attempt((node) => api.revealDir(node.id)),
+  copyPath: attempt((node) => api.copyPaths([], [node.id])),
+  pin: {
+    run: attempt((node) => pins.togglePinned([{ kind: "dir", id: node.id }])),
+    label: (node) => t(isPinned(node) ? "pins.menu.unpinSelected" : "pins.menu.pin"),
+  },
+  exclude: { run: attempt(exclude), enabled: canExclude },
+  remove: { run: attempt((node) => lib.remove(node.path)), enabled: isLibraryRoot },
+  lookAgain: attempt(lookAgain),
+});

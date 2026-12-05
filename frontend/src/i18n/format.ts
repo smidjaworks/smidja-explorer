@@ -206,6 +206,43 @@ const coordinates = cached(
 /** A latitude or a longitude in degrees, to four places: about ten metres. */
 export const coordinateIn = (locale: string, degrees: number): string => coordinates(locale).format(degrees);
 
+/** What a binding may name as held, as the registry of commands writes them (commands.ts). */
+const HELD: readonly string[] = ["ctrl", "alt", "shift"];
+
+/** The keys the catalogue has a name for, by the code the name is under (key.name.<code>); any other key by its own name in lower case. */
+const KEY_CODES: Readonly<Record<string, string>> = {
+  ArrowUp: "up",
+  ArrowDown: "down",
+  ArrowLeft: "left",
+  ArrowRight: "right",
+  Escape: "esc",
+  " ": "space",
+};
+
+/** The parts of a binding such as ctrl+shift+c: what is held, then the key (which may be + itself). */
+export function bindingParts(binding: string): string[] {
+  const held: string[] = [];
+  let rest = binding;
+  for (;;) {
+    const next = HELD.find((h) => rest.startsWith(`${h}+`) && rest.length > h.length + 1);
+    if (next === undefined) return [...held, rest];
+    held.push(next);
+    rest = rest.slice(next.length + 1);
+  }
+}
+
+/**
+ * A binding as its keys are written, one text per key: each by the name
+ * the language has for it (`name`, by the key's code), else a single
+ * character in capitals, else the key's own name (F5).
+ */
+export function keyPartsIn(binding: string, name: (code: string) => string | undefined): string[] {
+  return bindingParts(binding).map((part) => {
+    const named = name(Object.hasOwn(KEY_CODES, part) ? (KEY_CODES[part] ?? part) : part.toLowerCase());
+    return named ?? (part.length === 1 ? part.toUpperCase() : part);
+  });
+}
+
 /** A file size: whole bytes, one decimal from kilobytes up. */
 export function sizeIn(locale: string, bytes: number): string {
   let value = bytes;

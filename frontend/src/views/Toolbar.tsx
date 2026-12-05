@@ -5,16 +5,17 @@
 
 import type { JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { newFolder } from "../actions";
+import { run } from "../actions";
 import type { SortBy } from "../api";
 import * as coll from "../collections";
+import { enabled, run as runCommand } from "../commands";
+import { labelOf } from "../commandtext";
 import { kindFilters, listsCollection } from "../filter";
 import * as fi from "../folderimport";
 import { canGroup, groupsOn, setGroupsOn } from "../grouping";
-import { canGoBack, canGoForward } from "../history";
 import { t } from "../i18n";
 import * as ord from "../order";
-import { openSettings } from "../tabs";
+import "../tabcommands";
 import * as missing from "../missing";
 import * as pins from "../pins";
 import { inLibrary } from "../searchfield";
@@ -22,7 +23,7 @@ import * as src from "../sources";
 import * as seq from "../sequences";
 import * as s from "../state";
 import * as tiles from "../tilesize";
-import { Button, Chip, Field, SegmentedControl, Slider, Switch, type SegmentOption } from "../ui";
+import { Button, Chip, Field, SegmentedControl, Slider, Switch, type IconName, type SegmentOption } from "../ui";
 import { ColourSearchButton } from "./ColourSearch";
 import { ImageSearchButton } from "./ImageSearch";
 import { SearchField } from "./SearchField";
@@ -59,12 +60,12 @@ export function Toolbar(): JSX.Element {
         <TileSize />
         <SuggestedSequences />
         {listsCollection(s.filter.value) ? null : (
-          <Button icon="plus" onClick={() => void newFolder()}>
-            {t("action.newFolder")}
+          <Button icon="plus" onClick={() => run("newFolder")}>
+            {labelOf("browser", "newFolder")}
           </Button>
         )}
         <ImportButton />
-        <Button variant="plain" onClick={openSettings}>
+        <Button variant="plain" onClick={() => runCommand("tabs", "tab.settings")}>
           {t("toolbar.settings")}
         </Button>
       </div>
@@ -87,41 +88,34 @@ function ImportButton(): JSX.Element | null {
   );
 }
 
-/** Back, forward and up. A button that leads nowhere now is mute, as the design draws it. */
+export interface NavButtonProps {
+  command: "back" | "forward" | "up";
+  icon: IconName;
+}
+
+/** A button of the toolbar that runs a command of the browser; mute while the command leads nowhere, as the design draws it. */
+function NavButton({ command, icon }: NavButtonProps): JSX.Element {
+  const label = labelOf("browser", command);
+  return (
+    <Button
+      variant="plain"
+      icon={icon}
+      iconOnly
+      muted={!enabled("browser", command)}
+      aria-label={label}
+      title={label}
+      onClick={() => run(command)}
+    />
+  );
+}
+
+/** Back, forward and up, read from the history and the open folder (the signals the commands read). */
 function History(): JSX.Element {
-  const history = s.history.value;
-  const up = Boolean(s.location.value?.dir.parent);
   return (
     <div class="toolbar__nav">
-      <Button
-        variant="plain"
-        icon="arrow-left"
-        iconOnly
-        muted={!canGoBack(history)}
-        aria-label={t("toolbar.back")}
-        title={t("toolbar.back")}
-        onClick={s.goBack}
-      />
-      <Button
-        variant="plain"
-        icon="arrow-right"
-        iconOnly
-        muted={!canGoForward(history)}
-        aria-label={t("toolbar.forward")}
-        title={t("toolbar.forward")}
-        onClick={s.goForward}
-      />
-      {listsCollection(s.filter.value) ? null : (
-        <Button
-          variant="plain"
-          icon="arrow-up"
-          iconOnly
-          muted={!up}
-          aria-label={t("toolbar.up")}
-          title={t("toolbar.up")}
-          onClick={s.goUp}
-        />
-      )}
+      <NavButton command="back" icon="arrow-left" />
+      <NavButton command="forward" icon="arrow-right" />
+      {listsCollection(s.filter.value) ? null : <NavButton command="up" icon="arrow-up" />}
     </div>
   );
 }

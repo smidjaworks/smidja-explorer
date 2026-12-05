@@ -4,7 +4,7 @@
 // in the Graphite colours. The only markup written here is layout.
 
 import type { JSX } from "preact";
-import { commandFor as browserCommandFor, isTyping } from "../keymap";
+import { commandFor, isTyping } from "../keymap";
 import { togglePinned } from "../pins";
 import * as v from "../viewer";
 import { cx } from "../ui/cx";
@@ -43,7 +43,7 @@ function onKey(event: KeyboardEvent): void {
 /** Ctrl+D pins the file shown, or unpins it (board 34). Says whether the key was it. */
 function pinShown(event: KeyboardEvent): boolean {
   const id = v.file();
-  if (browserCommandFor(event) !== "togglePin" || id === undefined || isTyping(event.target)) return false;
+  if (commandFor("browser", event) !== "togglePin" || id === undefined || isTyping(event.target)) return false;
   event.preventDefault();
   void togglePinned([{ kind: "file", id }]);
   return true;
