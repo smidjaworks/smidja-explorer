@@ -88,7 +88,23 @@ const (
 	EvidenceCaption   EvidenceKind = "caption"   // Caption; the only stored copy of the text
 	EvidenceEmbedding EvidenceKind = "embedding" // marker row; the vector is in the vector table
 	EvidenceMetadata  EvidenceKind = "metadata"  // map[string]string
+	// EvidenceFaces is a recogniser's row for a picture whose faces it has
+	// read, with how many got a vector, none included (ADR 0065 §5): what
+	// makes the picture done for it. Each vector has its own marker beside
+	// it, as an embedding's has.
+	EvidenceFaces EvidenceKind = "faces"
 )
+
+// Marker says a row of the kind only records work done in vectors.db: it
+// names no tag, and writing it leaves the file's merge as it is (ADR 0047
+// §10).
+func (k EvidenceKind) Marker() bool { return k == EvidenceEmbedding || k == EvidenceFaces }
+
+// MarkerProducers are the producers whose rows of kind EvidenceEmbedding
+// each stand for something in vectors.db, which the repair at start
+// compares them with: a picture's vector of a view, a detector's look at
+// a picture, a face's vector (ADR 0027, 0065 §5).
+var MarkerProducers = []string{ProducerEmbedder, ProducerFaceDetector, ProducerFaceRecogniser}
 
 // RawTag is a tag exactly as a producer emitted it, before normalisation.
 type RawTag struct {

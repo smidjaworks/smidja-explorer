@@ -206,7 +206,7 @@ func (k *Core) wireDescribe(d *Describe) {
 	k.Jobs.Models = d.Lines
 	d.loadDescribeAll(context.Background())
 	d.Work = k.Work
-	k.Work.Roles = func() []models.Role { return d.roles().Roles() }
+	k.Work.Roles = d.filled
 	if x, ok := d.extractor(); ok {
 		x.standIns = k.standIns()
 		d.extract = x

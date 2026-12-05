@@ -85,6 +85,11 @@ type modelRig struct {
 	// The description model's other tasks on the server.
 	resolver *modeltest.FakeResolver
 	matcher  *modeltest.FakeMatcher
+	// The face models (ADR 0065): the fakes by ID, and an error each batch
+	// of the detector fails with, when set.
+	detector    *modeltest.FakeFaceDetector
+	recognisers map[string]*modeltest.FakeFaceRecogniser
+	detectErr   error
 }
 
 func newModelRig(t *testing.T, n int) *modelRig {
@@ -98,7 +103,9 @@ func newModelRig(t *testing.T, n int) *modelRig {
 	t.Cleanup(r.core.TagsChanged.Close)
 	r.merge = NewMerge(r.lib)
 	r.core.UseMerge(r.merge)
-	r.roles = NewModelRoles(r.lib, r.read, models.Runners{Tagger: r.tagger, Embedder: r.embed, Server: r.serve})
+	r.roles = NewModelRoles(r.lib, r.read, models.Runners{
+		Tagger: r.tagger, Embedder: r.embed, Server: r.serve, FaceDetector: r.detect, FaceRecogniser: r.recognise,
+	})
 	r.describe = NewDescribe(r.lib, r.vecs, r.roles.Registry, platform.NewFake())
 	r.describe.UseGovernor(r.gov)
 	r.describe.UseTexts(r.texts)

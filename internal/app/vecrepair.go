@@ -20,7 +20,9 @@ import (
 // the file is due again, and a vector without a marker gets its marker when
 // library.db has its file; the vector of a file it does not have goes, as
 // one keyed by a file ID an older library never had (review 2026-12-04,
-// A5): it is never taken for embedded.
+// A5): it is never taken for embedded. The face models' markers are
+// compared the same way (ADR 0065 §5): a detector's with the pictures it
+// has looked at, a recogniser's with its faces' vectors.
 
 // repairPage is how many files of each side one step reads.
 const repairPage = 5_000
@@ -122,7 +124,7 @@ func (r *VectorRepair) repair(ctx context.Context, model string) error {
 	if err != nil {
 		return err
 	}
-	stored, err := r.store.CountVectors(ctx, model)
+	stored, err := r.stored(ctx, model)
 	if err != nil || marked == stored {
 		return err
 	}
@@ -133,6 +135,17 @@ func (r *VectorRepair) repair(ctx context.Context, model string) error {
 	}
 	log.Printf("repair: %s: %d markers without a vector deleted, %d markers written", model, w.unmarked, w.marked)
 	return nil
+}
+
+// stored is what vectors.db holds of a model that a marker stands for:
+// its vectors, and for a detector the pictures it has looked at.
+func (r *VectorRepair) stored(ctx context.Context, model string) (int, error) {
+	n, err := r.store.CountVectors(ctx, model)
+	if err != nil {
+		return 0, err
+	}
+	looks, err := r.store.CountFaces(ctx, model)
+	return n + looks.Files, err
 }
 
 // walker walks the files of one model's markers and vectors side by side.
@@ -209,9 +222,13 @@ func (w *walker) unmark(ctx context.Context) error {
 		return nil
 	}
 	w.unmarked += len(w.toUnmark)
-	err := w.r.marks.DeleteEvidenceOf(ctx, w.toUnmark, c.ProducerEmbedder, w.model)
-	w.toUnmark = w.toUnmark[:0]
-	return err
+	defer func() { w.toUnmark = w.toUnmark[:0] }()
+	for _, producer := range c.MarkerProducers { // a model is of one of them; the others have no row of it
+		if err := w.r.marks.DeleteEvidenceOf(ctx, w.toUnmark, producer, w.model); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // flush writes the markers of the vectors gathered so far, one per view,
@@ -228,11 +245,18 @@ func (w *walker) flush(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	looks, err := w.r.store.FacesSeen(ctx, w.model, files)
+	if err != nil {
+		return err
+	}
 	at := time.Now()
 	var rows []c.Evidence
 	for _, file := range files {
 		for _, v := range views[file] {
-			rows = append(rows, embeddingMarker(file, v.View, w.model, at))
+			rows = append(rows, vectorMarker(file, v.View, w.model, at))
+		}
+		if n, ok := looks[file]; ok {
+			rows = append(rows, lookMarker(file, w.model, n, at))
 		}
 	}
 	w.marked += len(rows)
@@ -270,6 +294,25 @@ func embeddingMarker(file c.FileID, view c.ViewRef, model string, at time.Time) 
 	return c.Evidence{
 		File: file, View: view, Producer: c.ProducerEmbedder, Model: model,
 		Kind: c.EvidenceEmbedding, Payload: markerPayload, CreatedAt: at,
+	}
+}
+
+// vectorMarker is the marker row of a stored vector: an embedder's of a
+// picture's view, a recogniser's of a face.
+func vectorMarker(file c.FileID, view c.ViewRef, model string, at time.Time) c.Evidence {
+	row := embeddingMarker(file, view, model, at)
+	if view.Kind == c.ViewFace {
+		row.Producer = c.ProducerFaceRecogniser
+	}
+	return row
+}
+
+// lookMarker is the marker row of a picture a detector looked at, with
+// the count of the faces it found (ADR 0065 §5).
+func lookMarker(file c.FileID, model string, faces int, at time.Time) c.Evidence {
+	return c.Evidence{
+		File: file, View: c.ViewRef{Kind: c.ViewImage}, Producer: c.ProducerFaceDetector, Model: model,
+		Kind: c.EvidenceEmbedding, Payload: mustJSON(facesMark{Faces: faces}), CreatedAt: at,
 	}
 }
 

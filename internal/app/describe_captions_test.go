@@ -477,7 +477,10 @@ func TestARoleWithoutAModelHasALineNotInUse(t *testing.T) {
 			unused = append(unused, l.Role)
 		}
 	}
-	want := []string{string(c.RoleEmbedderImage), string(c.RoleTaggerImage), string(c.RoleTaggerImagePhoto), string(c.RoleEmbedderText)}
+	want := []string{
+		string(c.RoleEmbedderImage), string(c.RoleTaggerImage), string(c.RoleTaggerImagePhoto), string(c.RoleEmbedderText),
+		string(c.RoleDetectorFace), string(c.RoleRecogniserFace),
+	}
 	if !slices.Equal(unused, want) {
 		t.Errorf("roles not in use: %v, want %v", unused, want)
 	}

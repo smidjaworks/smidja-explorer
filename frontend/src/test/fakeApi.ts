@@ -2127,6 +2127,8 @@ export function fakeApi() {
     JOB_WAIT_QUIET: "quiet",
     JOB_WAIT_SCHEDULE: "schedule",
     JOB_WAIT_WATCHING: "watching",
+    JOB_WAIT_FACE_TAG: "face_tag",
+    JOB_WAIT_FACES: "faces",
     JOB_CHECK_PASSED: "passed",
     JOB_NOT_ASKED: "not_asked",
     JOB_NOT_IN_USE: "not_in_use",
