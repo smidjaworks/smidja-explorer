@@ -21,18 +21,20 @@
       "minItems": 3,
       "maxItems": 3
     },
-    "input_kind": { "type": "string", "minLength": 1, "description": "image and tokens in version 2; another kind is answered unsupported" },
+    "input_kind": { "type": "string", "minLength": 1, "description": "image, tokens and warp in version 2; another kind is answered unsupported" },
     "input": {
       "type": "object",
       "required": ["kind"],
       "properties": {
         "kind": { "$ref": "#/$defs/input_kind" },
         "path": { "$ref": "#/$defs/path" },
-        "ids": { "type": "array", "minItems": 1, "maxItems": 4096, "items": { "type": "integer", "minimum": 0 } }
+        "ids": { "type": "array", "minItems": 1, "maxItems": 4096, "items": { "type": "integer", "minimum": 0 } },
+        "matrix": { "type": "array", "minItems": 6, "maxItems": 6, "items": { "type": "number" }, "description": "a, b, c, d, tx, ty; a matrix with no inverse is bad_request" }
       },
       "allOf": [
         { "if": { "properties": { "kind": { "const": "image" } } }, "then": { "required": ["path"] } },
-        { "if": { "properties": { "kind": { "const": "tokens" } } }, "then": { "required": ["ids"] } }
+        { "if": { "properties": { "kind": { "const": "tokens" } } }, "then": { "required": ["ids"] } },
+        { "if": { "properties": { "kind": { "const": "warp" } } }, "then": { "required": ["path", "matrix"] } }
       ]
     },
 
@@ -44,7 +46,7 @@
         "method": {
           "enum": [
             "hello", "thumbnail", "load_runtime", "load_model",
-            "unload_model", "embed", "tag"
+            "unload_model", "embed", "tag", "detect"
           ]
         },
         "params": { "type": "object" }
@@ -63,7 +65,9 @@
         { "if": { "properties": { "method": { "const": "embed" } } },
           "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params_embed" } } } },
         { "if": { "properties": { "method": { "const": "tag" } } },
-          "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params_tag" } } } }
+          "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params_tag" } } } },
+        { "if": { "properties": { "method": { "const": "detect" } } },
+          "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params_detect" } } } }
       ]
     },
 
@@ -188,6 +192,7 @@
         "labels_file": { "type": "string", "minLength": 1 },
         "image_output": { "type": "string", "minLength": 1 },
         "text_output": { "type": "string", "minLength": 1 },
+        "outputs": { "type": "array", "minItems": 1, "maxItems": 32, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
         "activation": { "enum": ["none", "sigmoid"] },
         "dim": { "type": "integer", "minimum": 1 },
         "preprocess": {
@@ -200,7 +205,7 @@
         "gpu_mem_limit_mb": { "type": "integer", "minimum": 0 }
       },
       "allOf": [
-        { "if": { "properties": { "family": { "enum": ["siglip", "clip"] } } },
+        { "if": { "properties": { "family": { "enum": ["siglip", "clip", "arcface"] } } },
           "then": { "required": ["dim"] } },
         { "if": { "properties": { "family": { "enum": ["danbooru-tagger", "wd-tagger"] } } },
           "then": { "required": ["labels_file"] } },
@@ -266,6 +271,39 @@
               "text": { "type": "string", "minLength": 1 },
               "ns": { "type": "string" },
               "score": { "$ref": "#/$defs/unit" }
+            }
+          }
+        }
+      }
+    },
+
+    "params_detect": {
+      "type": "object",
+      "required": ["model", "input"],
+      "properties": {
+        "model": { "$ref": "#/$defs/model_id" },
+        "input": { "$ref": "#/$defs/input" },
+        "encoding": { "enum": ["f32", "f16"] }
+      }
+    },
+    "result_detect": {
+      "type": "object",
+      "required": ["model", "width", "height", "outputs"],
+      "properties": {
+        "model": { "$ref": "#/$defs/model_id" },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "outputs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "required": ["name", "shape", "data"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "shape": { "type": "array", "maxItems": 8, "items": { "type": "integer", "minimum": 0 } },
+              "data": { "$ref": "#/$defs/base64" }
             }
           }
         }

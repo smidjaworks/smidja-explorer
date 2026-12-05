@@ -16,6 +16,13 @@
 // folder holding "missing" is runtime_missing; a model ID holding "oom" is
 // out_of_memory. Otherwise it answers the methods in order: the runtime
 // must be loaded before a model, a model before its requests.
+//
+// An embedding and the tags are made from the input (Vector, Tags): a warp
+// input, which a model reading images takes, gives each matrix of a picture
+// its own; a matrix that is not six numbers with an inverse is bad_request.
+// detect is answered by a model of DetectorFamily alone, which answers
+// nothing else, for an image input: a picture size and the outputs
+// load_model named (DetectOutputs when none), made from the path (Detected).
 package workertest
 
 import (

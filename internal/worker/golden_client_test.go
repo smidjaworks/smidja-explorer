@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -88,7 +89,7 @@ func goTypesHold(req c.Request) bool {
 		Input *c.InputParams `json:"input"`
 	}
 	_ = json.Unmarshal(req.Params, &p)
-	return p.Input == nil || p.Input.Kind == c.InputImage || p.Input.Kind == c.InputTokens
+	return p.Input == nil || slices.Contains([]c.InputKind{c.InputImage, c.InputTokens, c.InputWarp}, p.Input.Kind)
 }
 
 // callAs decodes a transcript's request into its Go params and makes the
@@ -113,6 +114,8 @@ func callAs(ctx context.Context, cl *Client, req c.Request) (any, error) {
 		return call(ctx, req, cl.Embed)
 	case c.MethodTag:
 		return call(ctx, req, cl.Tag)
+	case c.MethodDetect:
+		return call(ctx, req, cl.Detect)
 	}
 	return nil, errors.New("no client call for " + req.Method)
 }

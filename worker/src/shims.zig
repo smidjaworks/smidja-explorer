@@ -46,7 +46,8 @@ pub const Prep = extern struct {
     pad_rgb: [3]u8,
 };
 
-pub extern fn rl_prepare(file: [*]const u8, file_len: usize, specs: [*]const Prep, n: c_int, outs: [*]const [*]u8) c_int;
+pub extern fn rl_prepare(file: [*]const u8, file_len: usize, specs: [*]const Prep, n: c_int, outs: [*]const [*]u8, width: *c_int, height: *c_int) c_int;
+pub extern fn rl_prepare_warp(file: [*]const u8, file_len: usize, spec: *const Prep, m: *const [6]f64, out: [*]u8) c_int;
 pub extern fn rl_exif_value_length(s: [*:0]const u8) usize;
 pub extern fn rl_vips_error() ?[*:0]u8;
 pub extern fn rl_vips_free(p: ?*anyopaque) void;
@@ -68,12 +69,20 @@ pub const ort = struct {
     pub const float16: c_int = 10;
 
     pub const max_rank = 8;
+    pub const max_outputs = 32;
 
     pub const Session = opaque {};
 
     pub const Io = extern struct {
         name: [128]u8,
         elem: c_int,
+        rank: c_int,
+        dims: [max_rank]i64,
+    };
+
+    /// One output of a run; `values` is freed with `rl_ort_free`.
+    pub const Out = extern struct {
+        values: ?[*]f32,
         rank: c_int,
         dims: [max_rank]i64,
     };
@@ -97,10 +106,9 @@ pub const ort = struct {
         bytes: usize,
         dims: [*]const i64,
         rank: c_int,
-        output: [*:0]const u8,
-        out: *?[*]f32,
-        out_dims: *[max_rank]i64,
-        out_rank: *c_int,
+        outputs: [*]const [*:0]const u8,
+        n: c_int,
+        outs: [*]Out,
         err: [*]u8,
         err_len: usize,
     ) c_int;

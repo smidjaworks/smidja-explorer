@@ -12,3 +12,9 @@
 {"id":6,"result":{}}
 {"id":7,"method":"unload_model","params":{"model":"never-loaded"}}
 {"id":7,"result":{}}
+{"id":8,"method":"load_model","params":{"model":"yunet-2023mar","family":"yunet","dir":"C:\\Users\\me\\reflib\\models\\models\\yunet-2023mar","inputs":["image"],"image_file":"face_detection_yunet_2023mar.onnx","preprocess":{"image":{"size":640,"resize":"pad","interp":"bilinear","pad_rgb":[0,0,0],"mean":[0,0,0],"std":[1,1,1],"scale":1,"bgr":true}},"max_batch":1}}
+{"id":8,"result":{}}
+{"id":9,"method":"load_model","params":{"model":"yunet-boxes-only","family":"yunet","dir":"C:\\Users\\me\\reflib\\models\\models\\yunet-2023mar","inputs":["image"],"image_file":"face_detection_yunet_2023mar.onnx","outputs":["cls_32","bbox_32"],"preprocess":{"image":{"size":640,"resize":"pad","pad_rgb":[0,0,0],"mean":[0,0,0],"std":[1,1,1],"scale":1,"bgr":true}}}}
+{"id":9,"result":{}}
+{"id":10,"method":"load_model","params":{"model":"sface-2021dec","family":"arcface","dir":"C:\\Users\\me\\reflib\\models\\models\\sface-2021dec","inputs":["image"],"image_file":"face_recognition_sface_2021dec.onnx","dim":128,"preprocess":{"image":{"size":112,"resize":"squash","mean":[0,0,0],"std":[1,1,1],"scale":1,"bgr":true}}}}
+{"id":10,"result":{}}

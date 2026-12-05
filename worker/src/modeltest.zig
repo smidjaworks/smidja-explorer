@@ -69,7 +69,13 @@ fn expectUnit(v: []const f32) !void {
 }
 
 /// tiny.json, the outputs the generator computed.
-const Reference = struct { logits: [][]f64, ids: [][]i64, text: [][]f64 };
+const Reference = struct {
+    logits: [][]f64,
+    ids: [][]i64,
+    text: [][]f64,
+    detect: struct { boxes: []f64, scores: []f64, mean: []f64 },
+    warps: []struct { name: []const u8, exact: bool, matrix: [6]f64, vector: []f64 },
+};
 
 fn reference(arena: std.mem.Allocator) !Reference {
     const path = try std.mem.concat(arena, u8, &.{ paths.testdata, "\\tiny.json" });
@@ -77,7 +83,7 @@ fn reference(arena: std.mem.Allocator) !Reference {
     return std.json.parseFromSliceLeaky(Reference, arena, text, .{ .ignore_unknown_fields = true });
 }
 
-test "the tiny models on the CPU: runtime, loading, embed, tag, batches, errors, unload" {
+test "the tiny models on the CPU: runtime, loading, embed, tag, batches, detect, warp, errors, unload" {
     var arena_state = std.heap.ArenaAllocator.init(t.allocator);
     defer arena_state.deinit();
     const a = arena_state.allocator();
@@ -97,6 +103,8 @@ test "the tiny models on the CPU: runtime, loading, embed, tag, batches, errors,
     try testTagger(&h, a);
     try testRefusedModels(&h, a);
     try testFixedBatch(&h, a);
+    try testDetector(&h, a);
+    try testWarp(&h, a);
     try testUnload(&h, a);
 }
 
@@ -267,4 +275,230 @@ fn testUnload(h: *Harness, a: std.mem.Allocator) !void {
     try t.expectEqualStrings("model_not_ready", try h.failed(a, 72, "{\"id\":72,\"method\":\"embed\",\"params\":{\"model\":\"tiny-embed\",\"input\":{\"kind\":\"tokens\",\"ids\":[3,4]}}}"));
     _ = try h.ok(a, 73, "{\"id\":73,\"method\":\"unload_model\",\"params\":{\"model\":\"never-loaded\"}}");
     for ([_][]const u8{ "tiny-tag", "tiny-logits", "tiny-one" }) |id| models.unload(id);
+}
+
+// ---------------------------------------------------------------------------
+// `detect` and the `warp` input
+// ---------------------------------------------------------------------------
+
+const detector = "\"family\":\"yunet\",\"inputs\":[\"image\"],\"image_file\":\"tiny-detect.onnx\",\"batch_wait_ms\":0," ++
+    "\"preprocess\":{\"image\":{\"size\":16,\"resize\":\"pad\",\"pad_rgb\":[0,0,255],\"mean\":[0,0,0],\"std\":[1,1,1]}}";
+
+/// A face recogniser's shape: an image in, one vector out, no text half. Its
+/// pre-processing is the detector's, so the two can be compared.
+const recogniser = "\"family\":\"arcface\",\"dim\":8,\"inputs\":[\"image\"],\"image_file\":\"tiny.onnx\",\"image_output\":\"pooler_output\",\"batch_wait_ms\":0," ++
+    "\"preprocess\":{\"image\":{\"size\":16,\"resize\":\"pad\",\"pad_rgb\":[0,0,255],\"mean\":[0,0,0],\"std\":[1,1,1]}}";
+
+/// An embedder that cuts the centre square out, white outside a warp.
+const cropper = "\"family\":\"arcface\",\"dim\":8,\"inputs\":[\"image\"],\"image_file\":\"tiny.onnx\",\"image_output\":\"pooler_output\",\"batch_wait_ms\":0," ++
+    "\"preprocess\":{\"image\":{\"size\":16,\"resize\":\"crop\",\"mean\":[0.5,0.5,0.5],\"std\":[0.5,0.5,0.5]}}";
+
+/// A request of a model method: `input` is the input object's fields, `rest`
+/// what follows it in the params (with its leading comma).
+fn modelLine(a: std.mem.Allocator, id: u64, method: []const u8, model: []const u8, input: []const u8, rest: []const u8) ![]u8 {
+    return std.fmt.allocPrint(a, "{{\"id\":{d},\"method\":\"{s}\",\"params\":{{\"model\":\"{s}\",\"input\":{{{s}}}{s}}}}}", .{ id, method, model, input, rest });
+}
+
+fn imageInput(a: std.mem.Allocator, file: []const u8) ![]u8 {
+    return std.fmt.allocPrint(a, "\"kind\":\"image\",\"path\":{s}", .{try testFile(a, file)});
+}
+
+fn warpInput(a: std.mem.Allocator, file: []const u8, m: [6]f64) ![]u8 {
+    return std.fmt.allocPrint(a, "\"kind\":\"warp\",\"path\":{s},\"matrix\":[{d},{d},{d},{d},{d},{d}]", .{ try testFile(a, file), m[0], m[1], m[2], m[3], m[4], m[5] });
+}
+
+/// One output of a `detect` reply, its numbers decoded.
+const Detected = struct { name: []const u8, shape: []i64, values: []f32 };
+
+fn detectedOf(a: std.mem.Allocator, result: std.json.Value, half: bool) ![]Detected {
+    const items = result.object.get("outputs").?.array.items;
+    const out = try a.alloc(Detected, items.len);
+    for (items, out) |item, *o| {
+        const dims = item.object.get("shape").?.array.items;
+        const shape = try a.alloc(i64, dims.len);
+        for (dims, shape) |d, *s| s.* = d.integer;
+        const text = item.object.get("data").?.string;
+        const bytes = try a.alloc(u8, try std.base64.standard.Decoder.calcSizeForSlice(text));
+        try std.base64.standard.Decoder.decode(bytes, text);
+        const width: usize = if (half) 2 else 4;
+        const values = try a.alloc(f32, bytes.len / width);
+        for (values, 0..) |*v, i| v.* = if (half)
+            @floatCast(@as(f16, @bitCast(std.mem.readInt(u16, bytes[i * 2 ..][0..2], .little))))
+        else
+            @bitCast(std.mem.readInt(u32, bytes[i * 4 ..][0..4], .little));
+        o.* = .{ .name = item.object.get("name").?.string, .shape = shape, .values = values };
+    }
+    return out;
+}
+
+fn expectSize(result: std.json.Value, width: i64, height: i64) !void {
+    try t.expectEqual(width, result.object.get("width").?.integer);
+    try t.expectEqual(height, result.object.get("height").?.integer);
+}
+
+fn testDetector(h: *Harness, a: std.mem.Allocator) !void {
+    _ = try h.ok(a, 80, try loadLine(a, 80, "tiny-detect", detector));
+    _ = try h.ok(a, 81, try loadLine(a, 81, "tiny-face", recogniser));
+    const wide = try imageInput(a, "wide.png");
+
+    // Every output, in the file's order, each with its own shape, and the
+    // picture's size: wide.png is 32 by 16.
+    const r = try h.ok(a, 82, try modelLine(a, 82, "detect", "tiny-detect", wide, ""));
+    try t.expectEqualStrings("tiny-detect", r.object.get("model").?.string);
+    try expectSize(r, 32, 16);
+    const outs = try detectedOf(a, r, false);
+    try t.expectEqual(@as(usize, 3), outs.len);
+    for (outs, [_][]const u8{ "boxes", "scores", "mean" }, [_][]const i64{ &.{ 1, 8 }, &.{ 1, 8 }, &.{ 1, 3, 1, 1 } }) |o, name, shape| {
+        try t.expectEqualStrings(name, o.name);
+        try t.expectEqualSlices(i64, shape, o.shape);
+    }
+    try testDetectedNumbers(h, a, outs);
+    try testDetectForms(h, a, outs);
+    try testDetectErrors(h, a);
+    try testOutputNumbers(a);
+    for ([_][]const u8{ "tiny-detect", "tiny-face" }) |id| models.unload(id);
+}
+
+/// What the picture gives: its left half red, its right half transparent
+/// and so the padding's blue, a quarter of the padded square each way; the
+/// scores are the boxes' sigmoid, and the boxes point where the recogniser's
+/// vector does, since both are the same layer over the same input.
+fn testDetectedNumbers(h: *Harness, a: std.mem.Allocator, outs: []const Detected) !void {
+    for (outs[2].values, [_]f32{ 0.25, 0, 0.75 }) |got, want| try t.expectApproxEqAbs(want, got, 0.02);
+    var sum: f64 = 0;
+    for (outs[0].values, outs[1].values) |x, s| {
+        try t.expectApproxEqAbs(1 / (1 + @exp(-x)), s, 1e-5);
+        sum += @as(f64, x) * x;
+    }
+    const v = try vectorOf(a, try h.ok(a, 83, try modelLine(a, 83, "embed", "tiny-face", try imageInput(a, "wide.png"), "")));
+    try expectUnit(v);
+    for (outs[0].values, v) |x, w| try t.expectApproxEqAbs(w, @as(f32, @floatCast(x / @sqrt(sum))), 1e-5);
+}
+
+/// Half precision, a picture stored on its side, the outputs named at load,
+/// and several requests at once on a batch fixed at 1.
+fn testDetectForms(h: *Harness, a: std.mem.Allocator, outs: []const Detected) !void {
+    const wide = try imageInput(a, "wide.png");
+    const halves = try detectedOf(a, try h.ok(a, 84, try modelLine(a, 84, "detect", "tiny-detect", wide, ",\"encoding\":\"f16\"")), true);
+    for (outs, halves) |o, half| {
+        try t.expectEqualSlices(i64, o.shape, half.shape);
+        for (o.values, half.values) |x, y| try t.expectEqual(@as(f32, @floatCast(@as(f16, @floatCast(x)))), y);
+    }
+    // turned.jpg is stored 32 by 16 and tagged to be shown turned: 16 by 32.
+    try expectSize(try h.ok(a, 85, try modelLine(a, 85, "detect", "tiny-detect", try imageInput(a, "turned.jpg"), "")), 16, 32);
+    // The size comes with the cached input too.
+    try expectSize(try h.ok(a, 86, try modelLine(a, 86, "detect", "tiny-detect", try imageInput(a, "turned.jpg"), "")), 16, 32);
+
+    const named = try std.mem.concat(a, u8, &.{ detector, ",\"outputs\":[\"mean\",\"scores\"]" });
+    _ = try h.ok(a, 87, try loadLine(a, 87, "tiny-detect-two", named));
+    const two = try detectedOf(a, try h.ok(a, 88, try modelLine(a, 88, "detect", "tiny-detect-two", wide, "")), false);
+    try t.expectEqual(@as(usize, 2), two.len);
+    try t.expectEqualStrings("mean", two[0].name);
+    try t.expectEqualSlices(f32, outs[1].values, two[1].values);
+    models.unload("tiny-detect-two");
+
+    for (0..3) |i| try h.send(try modelLine(a, 90 + i, "detect", "tiny-detect", wide, ""));
+    for (0..3) |i| try expectSize((try h.result(a, 90 + i)).object.get("result").?, 32, 16);
+}
+
+fn testDetectErrors(h: *Harness, a: std.mem.Allocator) !void {
+    const wide = try imageInput(a, "wide.png");
+    const cases = [_]struct { u64, []const u8, []const u8, []const u8, []const u8, []const u8 }{
+        .{ 100, "detect", "tiny-face", wide, "", "unsupported" },
+        .{ 101, "embed", "tiny-detect", wide, "", "unsupported" },
+        .{ 102, "tag", "tiny-detect", wide, ",\"threshold\":0.5", "unsupported" },
+        .{ 103, "detect", "tiny-detect", "\"kind\":\"tokens\",\"ids\":[1]", "", "unsupported" },
+        .{ 104, "detect", "tiny-detect", try warpInput(a, "wide.png", .{ 1, 0, 0, 1, 0, 0 }), "", "unsupported" },
+        .{ 105, "detect", "tiny-detect", "\"kind\":\"image\",\"path\":\"Z:\\\\does\\\\not\\\\exist.jpg\"", "", "not_found" },
+        .{ 106, "detect", "tiny-detect", try imageInput(a, "broken.png"), "", "decode_failed" },
+        .{ 107, "detect", "nope", wide, "", "model_not_ready" },
+        .{ 108, "detect", "tiny-detect", wide, ",\"encoding\":\"f8\"", "bad_request" },
+    };
+    for (cases) |c| try t.expectEqualStrings(c[5], try h.failed(a, c[0], try modelLine(a, c[0], c[1], c[2], c[3], c[4])));
+    try t.expectEqualStrings("model \"tiny-face\" is an embedder; use embed", try h.message(a, 100));
+    try t.expectEqualStrings("model \"tiny-detect\" is a detector; use detect", try h.message(a, 101));
+    // An output the file does not have is refused at load, by name.
+    const missing = try std.mem.concat(a, u8, &.{ detector, ",\"outputs\":[\"boxes\",\"landmarks\"]" });
+    try t.expectEqualStrings("unsupported", try h.failed(a, 109, try loadLine(a, 109, "refused", missing)));
+    try t.expectEqualStrings("tiny-detect.onnx: no output named landmarks", try h.message(a, 109));
+}
+
+/// The detector's session gives the generator's numbers for its input, each
+/// output with its shape.
+fn testOutputNumbers(a: std.mem.Allocator) !void {
+    const ref = try reference(a);
+    var why: protocol.Failure = .{};
+    const path = try std.mem.concat(a, u8, &.{ paths.testdata, "\\tiny-detect.onnx" });
+    var head = try ort.Head.open(a, path, "tiny-detect.onnx", "", .{ .cuda = false }, &why);
+    defer head.close();
+    try head.wantOutputs(a, &.{}, &why);
+    const data = try a.alloc(u8, 768 * 4);
+    for (0..768) |i| prep.store(data, i, .float, @floatCast(@as(f64, @floatFromInt((i * 7) % 32)) / 16 - 1));
+    const outs = try head.runAll(data, &.{ 1, 3, 16, 16 }, &why);
+    defer outs.free();
+    try t.expectEqual(@as(usize, 3), outs.count());
+    try t.expectEqualSlices(i64, &.{ 1, 3, 1, 1 }, outs.dims(2));
+    for ([_][]const f64{ ref.detect.boxes, ref.detect.scores, ref.detect.mean }, 0..) |want, i| {
+        try t.expectEqual(want.len, outs.values(i).len);
+        for (outs.values(i), want) |g, w| try t.expectApproxEqAbs(@as(f32, @floatCast(w)), g, 1e-4);
+    }
+}
+
+fn expectClose(got: []const f32, want: []const f32, tolerance: f32) !void {
+    try t.expectEqual(want.len, got.len);
+    for (got, want) |g, w| try t.expectApproxEqAbs(w, g, tolerance);
+}
+
+fn testWarp(h: *Harness, a: std.mem.Allocator) !void {
+    _ = try h.ok(a, 120, try loadLine(a, 120, "tiny-crop", cropper));
+    _ = try h.ok(a, 119, try loadLine(a, 119, "tiny-text-only", "\"family\":\"siglip\",\"dim\":8,\"inputs\":[\"tokens\"],\"text_file\":\"tiny-text.onnx\""));
+    // The centre square of tall.jpg, 16 by 32, cut out by the fit and by a
+    // shift of eight rows: the same pixels, the same vector.
+    const fitted = try vectorOf(a, try h.ok(a, 121, try modelLine(a, 121, "embed", "tiny-crop", try imageInput(a, "tall.jpg"), "")));
+    const shifted = try vectorOf(a, try h.ok(a, 122, try modelLine(a, 122, "embed", "tiny-crop", try warpInput(a, "tall.jpg", .{ 1, 0, 0, 1, 0, -8 }), "")));
+    try expectClose(shifted, fitted, 1e-6);
+    // Elsewhere it is another vector.
+    const top = try vectorOf(a, try h.ok(a, 123, try modelLine(a, 123, "embed", "tiny-crop", try warpInput(a, "tall.jpg", .{ 1, 0, 0, 1, 0, 0 }), "")));
+    var apart: f32 = 0;
+    for (top, fitted) |x, y| apart = @max(apart, @abs(x - y));
+    try t.expect(apart > 1e-3);
+
+    // The generator's maps of grid.png: exact where whole pixels are read;
+    // between pixels libvips weighs in steps of its own, so a pixel may come
+    // out a level away, which moves a number of the vector by thousandths (a
+    // map a pixel off moves it by hundredths).
+    const ref = try reference(a);
+    try t.expectEqual(@as(usize, 4), ref.warps.len);
+    for (ref.warps, 0..) |w, i| {
+        const got = try vectorOf(a, try h.ok(a, 130 + i, try modelLine(a, 130 + i, "embed", "tiny-crop", try warpInput(a, "grid.png", w.matrix), "")));
+        const want = try a.alloc(f32, w.vector.len);
+        for (want, w.vector) |*o, x| o.* = @floatCast(x);
+        try expectUnit(got);
+        try expectClose(got, want, if (w.exact) 1e-5 else 6e-3);
+    }
+    try testWarpErrors(h, a);
+    for ([_][]const u8{ "tiny-crop", "tiny-text-only" }) |id| models.unload(id);
+}
+
+fn testWarpErrors(h: *Harness, a: std.mem.Allocator) !void {
+    const grid = try testFile(a, "grid.png");
+    const cases = [_]struct { u64, []const u8, []const u8 }{
+        .{ 140, "\"matrix\":[1,2,2,4,0,0]", "bad_request" },
+        .{ 141, "\"matrix\":[0,0,0,0,0,0]", "bad_request" },
+        .{ 142, "\"matrix\":[1,0,0,1,0]", "bad_request" },
+        .{ 143, "\"matrix\":[1,0,0,\"1\",0,0]", "bad_request" },
+        .{ 144, "\"x\":1", "bad_request" },
+    };
+    for (cases) |c| {
+        const input = try std.fmt.allocPrint(a, "\"kind\":\"warp\",\"path\":{s},{s}", .{ grid, c[1] });
+        try t.expectEqualStrings(c[2], try h.failed(a, c[0], try modelLine(a, c[0], "embed", "tiny-crop", input, "")));
+    }
+    try t.expectEqualStrings("input.matrix must not be singular", try h.message(a, 140));
+    const gone = "\"kind\":\"warp\",\"path\":\"Z:\\\\does\\\\not\\\\exist.jpg\",\"matrix\":[1,0,0,1,0,0]";
+    try t.expectEqualStrings("not_found", try h.failed(a, 145, try modelLine(a, 145, "embed", "tiny-crop", gone, "")));
+    try t.expectEqualStrings("decode_failed", try h.failed(a, 146, try modelLine(a, 146, "embed", "tiny-crop", try warpInput(a, "broken.png", .{ 1, 0, 0, 1, 0, 0 }), "")));
+    // A model with no image half does not read a warp; a tagger does.
+    try t.expectEqualStrings("unsupported", try h.failed(a, 147, try modelLine(a, 147, "embed", "tiny-text-only", try warpInput(a, "grid.png", .{ 1, 0, 0, 1, 0, 0 }), "")));
+    const tags = try h.ok(a, 148, try modelLine(a, 148, "tag", "tiny-tag", try warpInput(a, "grid.png", .{ 0.5, 0, 0, 0.5, 0, 0 }), ",\"threshold\":0"));
+    try t.expectEqual(@as(usize, 8), tags.object.get("tags").?.array.items.len);
 }
