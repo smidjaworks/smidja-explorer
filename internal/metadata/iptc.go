@@ -59,6 +59,9 @@ func readIPTC(data string) read {
 }
 
 func (r *read) addIPTC(number byte, values []string) {
+	if part, ok := iptcPlaceNames[number]; ok {
+		r.keepName(part, joinValues(values))
+	}
 	f := Field{Origin: FromIPTC, Name: iptcName(number), Text: joinValues(values)}
 	if code, ok := iptcCodes[number]; ok {
 		f.Code = code

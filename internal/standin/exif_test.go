@@ -25,6 +25,8 @@ func TestARawsOwnEXIFIsItsMetadata(t *testing.T) {
 		"exif.GPSLatitude":        "48/1 8/1 5496/100",
 		"exif.GPSLongitudeRef":    "E",
 		"exif.GPSLongitude":       "17/1 6/1 2772/100",
+		"exif.GPSAltitudeRef":     "Sea level reference",
+		"exif.GPSAltitude":        "4300/10",
 	}
 	if !maps.Equal(p.Metadata, want) {
 		t.Errorf("got %v\nwant %v: IFD0's, not IFD1's; no padded artist; no metering mode, which libexif names in words", p.Metadata, want)

@@ -5,7 +5,7 @@ import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FileMetadata } from "../api";
 import { freshApi } from "../test/app";
-import { field, photo } from "../test/metadata";
+import { NO_PLACE, field, photo } from "../test/metadata";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -25,7 +25,7 @@ async function opened(data?: FileMetadata) {
   return { api, fake, m, view };
 }
 
-const empty = { parts: [], keywords: [], other: [] };
+const empty = { parts: [], keywords: [], other: [], place: NO_PLACE, photo: false };
 
 /** Makes every element report more lines than it shows while clamped. */
 function measure(): void {
@@ -63,7 +63,7 @@ describe("the metadata part", () => {
     expect(await screen.findByText("Camera (EXIF)")).toBeTruthy();
     expect(screen.getByText("Description and rights (XMP)")).toBeTruthy();
     expect(screen.getByText("1/250 s · f/4 · ISO 400 · 50 mm")).toBeTruthy();
-    expect(screen.getByText("48.1486, -17.1077")).toBeTruthy();
+    expect(screen.getByText("48.1486° N, 17.1077° W")).toBeTruthy();
     expect(screen.getByText("studio light").classList.contains("is-muted")).toBe(true);
     expect(screen.queryByText("Orientation (EXIF)")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Other fields (1)" }));
@@ -84,7 +84,14 @@ describe("the metadata part", () => {
     measure();
     const prompt = "full body, long coat, winter street,\nsoft rim light\nSteps: 30";
     const png = field({ origin: "png", name: "parameters", text: prompt });
-    const { api } = await opened({ state: "found", parts: [{ code: "text", fields: [png] }], keywords: [], other: [] });
+    const { api } = await opened({
+      state: "found",
+      parts: [{ code: "text", fields: [png] }],
+      keywords: [],
+      other: [],
+      place: NO_PLACE,
+      photo: false,
+    });
     const value = await screen.findByText((_, el) => el?.textContent === prompt && el.tagName === "SPAN");
     expect(value.classList.contains("is-clamped")).toBe(true);
     expect(value.closest("dd")?.classList.contains("ap-mono")).toBe(true);

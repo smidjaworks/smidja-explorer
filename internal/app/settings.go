@@ -349,7 +349,7 @@ func (s *SettingsService) SaveTabs(tabs string) error {
 
 // keptPanel is the viewer's panel as the setting keeps it. A part open at
 // first is kept as folded (SourceFolded, TagsFolded, ColoursFolded,
-// DescriptionFolded) and the navigator as hidden (NavigatorOff), so a
+// DescriptionFolded, SequenceFolded, LocationFolded) and the navigator as hidden (NavigatorOff), so a
 // value stored before the part was kept reads as open; the rest are kept
 // as open. The UI sees api.Panel, where every part is true when open.
 // Order and Hidden are the parts' order and those not drawn (board 102), as
@@ -370,6 +370,7 @@ type keptPanel struct {
 	Taggers           bool     `json:"taggers"`
 	Note              bool     `json:"note"`
 	SequenceFolded    bool     `json:"sequenceFolded,omitempty"`
+	LocationFolded    bool     `json:"locationFolded,omitempty"`
 	Order             []string `json:"order,omitempty"`
 	Hidden            []string `json:"hidden,omitempty"`
 	Version           int      `json:"version,omitempty"`
@@ -390,7 +391,8 @@ func (p keptPanel) open() api.Panel {
 		File: p.File, View: p.View, Metadata: p.Metadata, Source: !p.SourceFolded, Tags: !p.TagsFolded,
 		Collections: p.Collections, Colours: !p.ColoursFolded, Description: !p.DescriptionFolded,
 		Navigator: !p.NavigatorOff, Why: p.Why, MergeHelp: p.MergeHelp, Taggers: p.Taggers, Note: p.Note,
-		Sequence: !p.SequenceFolded, Order: namesOf(p.Order), Hidden: namesOf(p.Hidden),
+		Sequence: !p.SequenceFolded, Location: !p.LocationFolded,
+		Order: namesOf(p.Order), Hidden: namesOf(p.Hidden),
 	}
 }
 
@@ -400,7 +402,8 @@ func keptOf(p api.Panel) keptPanel {
 		File: p.File, View: p.View, Metadata: p.Metadata, SourceFolded: !p.Source, TagsFolded: !p.Tags,
 		Collections: p.Collections, ColoursFolded: !p.Colours, DescriptionFolded: !p.Description,
 		NavigatorOff: !p.Navigator, Why: p.Why, MergeHelp: p.MergeHelp, Taggers: p.Taggers, Note: p.Note,
-		SequenceFolded: !p.Sequence, Order: namesOf(p.Order), Hidden: namesOf(p.Hidden), Version: panelVersion,
+		SequenceFolded: !p.Sequence, LocationFolded: !p.Location,
+		Order: namesOf(p.Order), Hidden: namesOf(p.Hidden), Version: panelVersion,
 	}
 }
 

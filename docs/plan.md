@@ -42,6 +42,13 @@ The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked; each i
 - Then: the faces in `vectors.db` and the two models on the scheduler, `tags.by_face` and the match, the window to board 146, the guide's article.
 - Board 147: the faces of a picture in the viewer's panel, the boxes on the picture on request, and saying who a face is; the owner's answers for faces in `library.db`. Built after the match works end to end. Its two components are in the design system and in `frontend/src/ui`, used by no view yet: FaceBox, the box on the picture, and RelationList with a picture, a note and one button in a row, the part's rows.
 
+### A photo's location
+
+[0067](adr/0067-showing-a-photos-location.md), board 149 (canvas page Viewer). Built: the part Location in the viewer's panel on a photo whose metadata gives a place. Open:
+
+- **The owner's word:** Open in maps, which would send the position to a map's website when pressed (0067 §6); and whether an assistant (MCP) and `rl` should be told a picture's position, which they get today in the metadata's Camera part, as before 0067 (§5).
+- Later, each with a board first: search and filter by place, a map of the library, grouping by place.
+
 ### Sequences and metadata files
 
 - Fitting the sequence finder's table (`sequences.Weights`: the weights, the bias, `Sure` 0.75) on the labelled pairs the owner's answers leave ([0061](adr/0061-sequences-and-metadata-files.md) §2, §3), with a line in Settings saying how many pairs there are and when the table was last fitted. Needs a board first.

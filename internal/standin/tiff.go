@@ -284,6 +284,7 @@ func (w *tiffWalk) collect(es map[uint16]entry, depth int, kind ifdKind) {
 		w.fields(es, exifFields)
 	case ifdGPS:
 		w.fields(es, gpsFields)
+		w.altitudeRef(es)
 		return
 	case ifdInterop:
 		if e, ok := es[tagInteropIndex]; ok && w.text(e) == "R03" {

@@ -186,11 +186,34 @@ const (
 // of the viewer's panel. Parts are in the order shown and only those with a
 // field: "camera" (EXIF), "text" (PNG text chunks), "rights" (description
 // and rights: XMP, then IPTC and EXIF where XMP has none).
+//
+// Place is where the picture was taken, as the file says; Photo says the
+// picture is a photo, the one case the panel shows the place in a part of
+// its own (ADR 0067, board 149). Both stay in the window: no answer to a
+// program outside it carries them.
 type Metadata struct {
 	State    string          `json:"state"` // a Metadata constant
 	Parts    []MetadataPart  `json:"parts"`
 	Keywords []string        `json:"keywords"` // IPTC keywords and XMP subjects, each once; not tags
 	Other    []MetadataField `json:"other"`    // every other field, under its own name
+	Place    MetadataPlace   `json:"place"`
+	Photo    bool            `json:"photo"` // only asked for a file with a place
+}
+
+// MetadataPlace is the place a file's metadata gives: a position from its
+// GPS fields (EXIF, else XMP) and the names written into it (XMP, else
+// IPTC), each as written. Nothing is looked up. All zero when the file
+// gives none.
+type MetadataPlace struct {
+	HasPosition bool    `json:"hasPosition"`
+	Lat         float64 `json:"lat"` // degrees; south is negative
+	Lon         float64 `json:"lon"` // west is negative
+	HasAltitude bool    `json:"hasAltitude"`
+	AltitudeM   float64 `json:"altitudeM"` // metres; below sea level is negative
+	Sublocation string  `json:"sublocation"`
+	City        string  `json:"city"`
+	State       string  `json:"state"`
+	Country     string  `json:"country"`
 }
 
 // MetadataPart is a group of fields under one code.
