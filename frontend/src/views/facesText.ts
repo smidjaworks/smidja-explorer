@@ -20,14 +20,14 @@ const nameOf = (tag: number): string => {
   return found ? shownTagName(found) : "";
 };
 
-/** The person a face is said or suggested to be, by name; "" for no one. */
+/** The person a face is said, taken or suggested to be, by name; "" for no one. */
 export function personOf(who: faces.Who): string {
-  return who.look === "yours" || who.look === "suggested" ? nameOf(who.tag) : "";
+  return who.look === "yours" || who.look === "taken" || who.look === "suggested" ? nameOf(who.tag) : "";
 }
 
 /** The name on the box's plate: the person, a suggestion with its score; none for a face no one is named for. */
 export function boxLabel(who: faces.Who): string {
-  if (who.look === "yours") return nameOf(who.tag);
+  if (who.look === "yours" || who.look === "taken") return nameOf(who.tag);
   if (who.look === "suggested")
     return t("faces.box.suggested", { name: nameOf(who.tag), score: formatPercent(who.score) });
   return "";
@@ -36,12 +36,13 @@ export function boxLabel(who: faces.Who): string {
 /** What a box is called for a screen reader. */
 export function boxName(who: faces.Who): string {
   if (who.look === "yours") return nameOf(who.tag);
+  if (who.look === "taken") return t("faces.box.takenName", { name: nameOf(who.tag) });
   if (who.look === "suggested") return t("faces.box.suggestedName", { name: nameOf(who.tag) });
   return t(who.look === "unread" ? "faces.box.unread" : "faces.box.none");
 }
 
-/** The look of a face's box. */
-export const lookOf = (who: faces.Who): FaceLook => who.look;
+/** The look of a face's box: a face taken for the picture's tag is the person's, as one the owner named. */
+export const lookOf = (who: faces.Who): FaceLook => (who.look === "taken" ? "yours" : who.look);
 
 /** The note under a face no one is named for: what the owner said it is not, or that it is not read yet. */
 function noneNote(face: faces.FileFace): string {
@@ -55,6 +56,8 @@ function rowWords(face: faces.FileFace, who: faces.Who, actions: boolean): Omit<
   const act = (label: string): { action?: string } => (actions ? { action: label } : {});
   if (who.look === "yours")
     return { name: nameOf(who.tag), detail: t("faces.row.yours"), ...act(t("faces.action.change")) };
+  if (who.look === "taken")
+    return { name: nameOf(who.tag), detail: t("faces.row.taken"), ...act(t("faces.action.confirm")) };
   if (who.look === "suggested")
     return {
       name: t("faces.row.suggestedName", { name: nameOf(who.tag) }),
@@ -91,18 +94,18 @@ export function rowOf(
 /** What a line of a face's menu does: This is…, find the pictures with the face, or an answer for a tag. */
 export type FaceCommand = "name" | "find" | `${"yes" | "no" | "clear"}:${number}`;
 
-/** The people confirmed on the picture that a face could be said to be: recognised by face, and not answered for this face. */
+/** The people confirmed on the picture that a face could be said to be: recognised by face, not answered for this face, and not the one it is taken for. */
 function onPicture(face: faces.FileFace, onFile: readonly TagOnFile[]): TagOnFile[] {
-  const answered = new Set(face.answers.map((a) => a.tag));
+  const answered = new Set([...face.answers.map((a) => a.tag), face.taken]);
   const people = new Set(faces.people().map((p) => p.id));
   return onFile.filter((x) => x.state === "confirmed" && people.has(x.tag) && !answered.has(x.tag));
 }
 
-/** The first lines: Yes and Not for a suggestion; This is…; Not and Clear for a face the owner named. */
+/** The first lines: Yes and Not for a suggestion and for a face taken for the picture's tag; This is…; Not and Clear for a face the owner named. */
 function answerLines(face: faces.FileFace, who: faces.Who): MenuEntry<FaceCommand>[] {
   const naming: MenuEntry<FaceCommand> = { value: "name", label: t("faces.menu.name") };
   const name = personOf(who);
-  if (who.look === "suggested")
+  if (who.look === "suggested" || who.look === "taken")
     return [
       { value: `yes:${who.tag}`, label: t("faces.menu.yes", { name }), active: true },
       { value: `no:${who.tag}`, label: t("faces.menu.not", { name }) },

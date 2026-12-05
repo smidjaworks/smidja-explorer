@@ -79,6 +79,9 @@ type FaceMatch struct {
 
 	mu     sync.Mutex
 	queued []c.FileID
+	// picks are the faces each tag's last fit took without an answer,
+	// which a picture's faces are named by (facetaken.go).
+	picks heldPicks
 }
 
 // NewFaceMatch is the match over the library and the vectors.
@@ -259,6 +262,7 @@ func (f *FaceMatch) faceRules(ctx context.Context, recogniser string) (map[c.Tag
 func (f *FaceMatch) refit(ctx context.Context, tags map[c.TagID]c.Tag, tickets []c.ClassifierTicket) error {
 	m, ok := f.models()
 	if !ok {
+		f.picks.forget()
 		return nil
 	}
 	old, err := f.faceRules(ctx, m.Recogniser)
@@ -323,6 +327,7 @@ func (f *FaceMatch) stand(ctx context.Context, m FaceModels) (faceStand, error) 
 // how its pictures stood among the stand's.
 func (f *FaceMatch) fitInto(ctx context.Context, m FaceModels, tag c.Tag, next map[c.TagID]c.ClassifierRule, stand faceStand) error {
 	if !byFace(tag) {
+		f.picks.keep(m, tag.ID, nil)
 		return nil
 	}
 	g, err := f.gather(ctx, m, tag.ID)
@@ -330,6 +335,7 @@ func (f *FaceMatch) fitInto(ctx context.Context, m FaceModels, tag c.Tag, next m
 		return err
 	}
 	stand.Tags[tag.ID] = g.counts()
+	f.picks.keep(m, tag.ID, g.unsaid())
 	rule, ok, err := f.fit(ctx, m, tag, g)
 	if err == nil && ok {
 		next[tag.ID] = rule
