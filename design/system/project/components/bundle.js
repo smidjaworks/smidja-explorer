@@ -554,18 +554,49 @@
   function loaded(e) { e.currentTarget.setAttribute('data-loaded', ''); }
   function shown(el) { if (el && el.complete && el.naturalWidth) el.setAttribute('data-loaded', ''); }
 
+  // Which animated tile the pointer plays (ADR 0068, board 150): one at a time, 300 ms after the pointer came over
+  // it. While it is over none, a tile with `playing` plays: the cursor's.
+  var TILE_PLAY_DELAY = 300;
+  var tilePointed = null;
+  var tileWatchers = [];
+  function pointTile(key) {
+    if (tilePointed === key) return;
+    tilePointed = key;
+    tileWatchers.slice().forEach(function (f) { f(); });
+  }
+  function useTilePlays(animation, playing) {
+    var key = React.useRef({}).current;
+    var timer = React.useRef(0);
+    var tick = useState(0)[1];
+    React.useEffect(function () {
+      var f = function () { tick(function (n) { return n + 1; }); };
+      tileWatchers.push(f);
+      return function () {
+        tileWatchers.splice(tileWatchers.indexOf(f), 1);
+        clearTimeout(timer.current);
+        if (tilePointed === key) pointTile(null);
+      };
+    }, []);
+    var enter = function () { clearTimeout(timer.current); timer.current = setTimeout(function () { pointTile(key); }, TILE_PLAY_DELAY); };
+    var leave = function () { clearTimeout(timer.current); if (tilePointed === key) pointTile(null); };
+    var plays = !!animation && (tilePointed === key || (!!playing && tilePointed === null));
+    return { plays: plays, own: animation ? { onMouseEnter: enter, onMouseLeave: leave } : {} };
+  }
+
   function GridTile(p) {
     var state = p.state || 'default';
     var kind = has(p.kind) || has(p.icon);
     var flat = state === 'loading' || state === 'error' || kind;
+    var anim = useTilePlays(flat || state === 'gone' ? undefined : p.animation, p.playing);
     var style = {};
     if (has(p.height)) style.height = parseFloat(p.height); else style.aspectRatio = p.ratio || '3 / 4';
     if (p.tone && !flat) style.background = p.tone;
     // The owner's turn (ADR 0042): the thumbnail drawn turned; a quarter turn fits the picture to the box.
     var turn = [90, 180, 270].indexOf(Number(p.turn)) >= 0 ? Number(p.turn) : 0;
-    return h('div', { className: cx('ap-tile', 'ap-tile--' + state, p.suggested && 'ap-tile--suggested', kind && 'ap-tile--kind', turn && 'ap-tile--turn', turn % 180 && 'ap-tile--side', p.className), style: turn ? { '--tile-turn': turn + 'deg' } : undefined, title: p.title, onDoubleClick: p.onDblClick },
+    return h('div', Object.assign({ className: cx('ap-tile', 'ap-tile--' + state, p.suggested && 'ap-tile--suggested', kind && 'ap-tile--kind', turn && 'ap-tile--turn', turn % 180 && 'ap-tile--side', p.className), style: turn ? { '--tile-turn': turn + 'deg' } : undefined, title: p.title, onDoubleClick: p.onDblClick }, anim.own),
       h('div', { className: 'ap-tile__img', style: style },
         p.src && !flat ? h('img', { src: p.src, alt: p.alt || '', ref: shown, onLoad: loaded, onError: p.onPictureError }) : null,
+        anim.plays ? h('img', { className: 'ap-tile__anim', src: p.animation, alt: '', ref: shown, onLoad: loaded, onError: p.onAnimationError }) : null,
         flat ? null : p.children,
         state === 'error' ? h('span', null, p.reason || 'No preview') : null,
         state === 'gone' && has(p.reason) ? h('span', { className: 'ap-tile__gone' }, p.reason) : null,

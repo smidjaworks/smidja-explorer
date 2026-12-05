@@ -100,6 +100,8 @@ func callAs(ctx context.Context, cl *Client, req c.Request) (any, error) {
 		return call(ctx, req, cl.Hello)
 	case c.MethodThumbnail:
 		return call(ctx, req, cl.Thumbnail)
+	case c.MethodHeader:
+		return call(ctx, req, cl.Header)
 	case c.MethodLoadRuntime:
 		return call(ctx, req, cl.LoadRuntime)
 	case c.MethodLoadModel:

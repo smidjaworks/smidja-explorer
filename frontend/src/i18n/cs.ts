@@ -2587,6 +2587,9 @@ export const cs = defineLanguage({
   "settings.thumbs.quality.90": "Ostřejší",
   "settings.thumbs.large":
     "Velké dlaždice a obrazovky s vysokou hustotou dostanou náhledy dvojnásobné velikosti, vytvořené při prvním zobrazení.",
+  "settings.animations.play": "Přehrávat animace v mřížce",
+  "settings.animations.hint":
+    "Animovaný GIF nebo WebP se přehrává na své dlaždici pod ukazatelem a na kurzoru, vždy jen jeden. Při vypnutí a při omezeném pohybu v systému zůstává dlaždice nehybná a ponechá si svůj štítek.",
   "settings.thumbs.refill": "Opětovné vytváření náhledů · {done} z {total}",
   "settings.thumbs.refillPaused": "Opětovné vytváření náhledů, pozastaveno · {done} z {total}",
   "settings.thumbs.refillHint": "Nejdřív se vytvoří to, co je na obrazovce; zbytek následuje na pozadí.",
@@ -5309,6 +5312,7 @@ export const cs = defineLanguage({
   "storage.item.thumbs_normal": "Náhledy, normální velikost",
   "storage.item.thumbs_large": "Náhledy, velká velikost",
   "storage.item.previews": "Náhledy prohlížeče",
+  "storage.item.animations": "Animované náhledy",
   "storage.item.thumbs_rest": "Volné místo a klíče souboru thumbs.db",
   "storage.item.vectors_file": "Podobnost obrázků",
   "storage.item.vectors": "Podobnost obrázků, {model}",
@@ -5335,6 +5339,7 @@ export const cs = defineLanguage({
   "storage.note.thumbs_normal": "Náhledy souborů, které už nejsou v knihovně, odstraní úklid",
   "storage.note.thumbs_large": "Pro velké dlaždice a Podobné obrázky; v případě potřeby se vytvoří znovu",
   "storage.note.previews": "V případě potřeby se vytvoří znovu",
+  "storage.note.animations": "Vytvoří se znovu, až se dlaždice přehraje",
   "storage.note.thumbs_rest": "Úklid uvolní místo",
   "storage.note.vectors_file": "Měří se po modelech na pozadí",
   "storage.note.vectorsHeld": "Ve své roli",

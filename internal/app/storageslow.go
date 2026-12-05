@@ -136,7 +136,8 @@ func itemsByKey(items []api.StorageItem) map[string]*api.StorageItem {
 	return out
 }
 
-// thumbParts is thumbs.db as its sizes, its previews and the rest.
+// thumbParts is thumbs.db as its sizes, its previews, its animations and
+// the rest.
 func (p *slowPart) thumbParts(file api.StorageItem) []api.StorageItem {
 	b := *p.thumbs
 	where := thumbsFile
@@ -144,7 +145,8 @@ func (p *slowPart) thumbParts(file api.StorageItem) []api.StorageItem {
 		{Kind: api.StorageThumbsNormal, Where: where, Bytes: b.Normal},
 		{Kind: api.StorageThumbsLarge, Where: where, Bytes: b.Large},
 		{Kind: api.StoragePreviews, Where: where, Bytes: b.Previews},
-		{Kind: api.StorageThumbsRest, Where: file.Where, Bytes: max(0, file.Bytes-b.Normal-b.Large-b.Previews), Files: file.Files},
+		{Kind: api.StorageAnimations, Where: where, Bytes: b.Animations},
+		{Kind: api.StorageThumbsRest, Where: file.Where, Bytes: max(0, file.Bytes-b.Normal-b.Large-b.Previews-b.Animations), Files: file.Files},
 	}
 }
 
