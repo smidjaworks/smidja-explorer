@@ -31,6 +31,13 @@ export const animUrl = (id: number, version: string): string => `/anim/${id}?v=$
 /** The address of a large picture the app makes of an image the webview cannot draw. */
 export const previewUrl = (id: number, version: string): string => `/preview/${id}?v=${encodeURIComponent(version)}`;
 
+/**
+ * A GIF or a WebP whose row was read before the file was: whether it is animated is known only once its
+ * thumbnail was made (ADR 0068), so its row is read again then.
+ */
+export const mayYetAnimate = (r: Pick<FileRow, "name" | "width" | "kind">): boolean =>
+  r.kind === "image" && r.width === 0 && /\.(gif|webp)$/i.test(r.name);
+
 const failed = signal<ReadonlySet<string>>(new Set());
 
 /** Every address that failed to load, so a tile that reads it is drawn again when one is added. */

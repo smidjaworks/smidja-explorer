@@ -176,32 +176,15 @@ func testStoredVersionIsWhateverIsThere(t *testing.T, s c.ThumbStore) {
 // previews and the animations: the same tests run over each.
 type cache struct {
 	name string
-	put  func(s c.ThumbStore, id c.FileID, version string, data []byte) error
-	get  func(s c.ThumbStore, id c.FileID, version string) ([]byte, bool, error)
-	trim func(s c.ThumbStore, maxBytes int64) error
+	put  func(s c.ThumbStore, ctx context.Context, id c.FileID, version string, data []byte) error
+	get  func(s c.ThumbStore, ctx context.Context, id c.FileID, version string) ([]byte, bool, error)
+	trim func(s c.ThumbStore, ctx context.Context, maxBytes int64) error
 }
 
-var previews = cache{
-	name: "preview",
-	put: func(s c.ThumbStore, id c.FileID, version string, data []byte) error {
-		return s.PutPreview(ctx, id, version, data)
-	},
-	get: func(s c.ThumbStore, id c.FileID, version string) ([]byte, bool, error) {
-		return s.GetPreview(ctx, id, version)
-	},
-	trim: func(s c.ThumbStore, maxBytes int64) error { return s.TrimPreviews(ctx, maxBytes) },
-}
-
-var animations = cache{
-	name: "animation",
-	put: func(s c.ThumbStore, id c.FileID, version string, data []byte) error {
-		return s.PutAnimation(ctx, id, version, data)
-	},
-	get: func(s c.ThumbStore, id c.FileID, version string) ([]byte, bool, error) {
-		return s.GetAnimation(ctx, id, version)
-	},
-	trim: func(s c.ThumbStore, maxBytes int64) error { return s.TrimAnimations(ctx, maxBytes) },
-}
+var (
+	previews   = cache{"preview", c.ThumbStore.PutPreview, c.ThumbStore.GetPreview, c.ThumbStore.TrimPreviews}
+	animations = cache{"animation", c.ThumbStore.PutAnimation, c.ThumbStore.GetAnimation, c.ThumbStore.TrimAnimations}
+)
 
 // of is a test of a cache as a test of the store.
 func of(k cache, test func(*testing.T, c.ThumbStore, cache)) func(*testing.T, c.ThumbStore) {
@@ -210,7 +193,7 @@ func of(k cache, test func(*testing.T, c.ThumbStore, cache)) func(*testing.T, c.
 
 func putCached(t *testing.T, s c.ThumbStore, k cache, id c.FileID, version, data string) {
 	t.Helper()
-	if err := k.put(s, id, version, []byte(data)); err != nil {
+	if err := k.put(s, ctx, id, version, []byte(data)); err != nil {
 		t.Fatalf("put %s %d %s: %v", k.name, id, version, err)
 	}
 }
@@ -219,7 +202,7 @@ func putCached(t *testing.T, s c.ThumbStore, k cache, id c.FileID, version, data
 // "". A hit marks the picture used.
 func wantCached(t *testing.T, s c.ThumbStore, k cache, id c.FileID, version, data string) {
 	t.Helper()
-	got, ok, err := k.get(s, id, version)
+	got, ok, err := k.get(s, ctx, id, version)
 	if err != nil {
 		t.Fatalf("get %s %d %s: %v", k.name, id, version, err)
 	}
@@ -235,7 +218,7 @@ func putPreview(t *testing.T, s c.ThumbStore, id c.FileID, version, jpeg string)
 
 func trim(t *testing.T, s c.ThumbStore, k cache, maxBytes int64) {
 	t.Helper()
-	if err := k.trim(s, maxBytes); err != nil {
+	if err := k.trim(s, ctx, maxBytes); err != nil {
 		t.Fatalf("trim the %ss to %d: %v", k.name, maxBytes, err)
 	}
 }

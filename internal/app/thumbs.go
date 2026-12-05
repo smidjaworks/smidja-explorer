@@ -41,8 +41,9 @@ const (
 	AnimationCacheBytes = 256 << 20
 )
 
-// animatedFormats are the formats whose frames the app plays, as the
-// worker names them.
+// animatedFormats are the formats whose frames the app plays, as the worker
+// names them; a file of one has its name as its extension, which the sweep
+// of the files read before lists by (animsweep.go).
 var animatedFormats = []string{"gif", "webp"}
 
 // previewPlaces is how many previews and animations are made at once. The worker holds

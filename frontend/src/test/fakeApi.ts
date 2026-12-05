@@ -246,6 +246,8 @@ export interface Controls {
   standIns: Map<number, FileDetail["standIn"]>;
   /** Animated files (board 150), each with how long it plays in ms. */
   animated: Map<number, number>;
+  /** Names of files other than the fixed disk's, as a rename gives them. */
+  fileNames: Map<number, string>;
   /** Sends a thumbs.ready event: these files' thumbnails were stored, or all when too many to name. */
   thumbsReady: (files: number[], all?: boolean) => void;
   /** Sends a tags.changed event: these files' tags changed, or all when too many to name. */
@@ -2031,6 +2033,7 @@ export function fakeApi() {
     thumbFailed,
     standIns,
     animated,
+    fileNames,
     listing: dirs.listing,
     walked: dirs.walked,
     thumbsReady: events.thumbsReady,

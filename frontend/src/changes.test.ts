@@ -72,6 +72,17 @@ describe("thumbs.ready", () => {
     expect(api.rows).toHaveBeenCalledWith([259]);
   });
 
+  it("reads the row of a GIF or WebP listed before it was read: it may now be animated (board 150)", async () => {
+    const { api, fake, s } = await started((f) => f.fileNames.set(259, "loop.gif"));
+    await vi.waitFor(() => expect(s.row(259)?.name).toBe("loop.gif"));
+    expect(s.row(259)?.animMs).toBe(0);
+    fake.animated.set(259, 700);
+    api.rows.mockClear();
+    fake.thumbsReady([259, 260]);
+    await vi.waitFor(() => expect(s.row(259)?.animMs).toBe(700));
+    expect(api.rows).toHaveBeenCalledWith([259]);
+  });
+
   it("forgets every failure when too many were stored to name", async () => {
     const { fake, picture } = await started();
     picture.pictureFailed("/thumb/259?v=a");

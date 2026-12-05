@@ -23,10 +23,6 @@ const settingAnimSwept = "animations.swept"
 // is kept after each.
 const animSweepPage = 200
 
-// animatedExts are the extensions the sweep reads again, as FileExt gives
-// them: those of animatedFormats.
-var animatedExts = []string{"gif", "webp"}
-
 // animSwept is how far the sweep came: every file up to After was read,
 // and Done says all were, for good.
 type animSwept struct {
@@ -127,7 +123,7 @@ func (s *AnimationSweep) Run(ctx context.Context) error {
 // page reads the next files after state and moves it past them; it says
 // how many are animated.
 func (s *AnimationSweep) page(ctx context.Context, state *animSwept) (found int, err error) {
-	ids, err := s.lib.ProbedByExtension(ctx, animatedExts, c.FileID(state.After), animSweepPage)
+	ids, err := s.lib.ProbedByExtension(ctx, animatedFormats, c.FileID(state.After), animSweepPage)
 	if err != nil {
 		return 0, err
 	}

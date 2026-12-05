@@ -17,7 +17,7 @@ import * as api from "./api";
 import * as flt from "./filter";
 import * as hist from "./history";
 import * as ord from "./order";
-import { forgetFailedPictures, picturesReady } from "./picture";
+import { forgetFailedPictures, mayYetAnimate, picturesReady } from "./picture";
 import * as scope from "./scope";
 import * as sel from "./selection";
 import * as tree from "./treeState";
@@ -1031,18 +1031,23 @@ export function rereadAll(): void {
 
 /**
  * Thumbnails of these files were stored (thumbs.ready), all of them when too many to name. A tile that
- * fell back to the file's type loads its picture again, and a file marked as failed for good reads its
- * row again, as after Retry all. Nothing else is drawn again.
+ * fell back to the file's type loads its picture again; a file marked as failed for good reads its row
+ * again, as after Retry all, and so does a GIF or WebP listed before it was read, which may now be
+ * animated (board 150). Nothing else is drawn again.
  */
 export function thumbsReady(files: readonly number[], all: boolean): void {
   if (all) {
     forgetFailedPictures();
-    reread([...rowCache.values()].filter((r) => r.thumbFailed).map((r) => r.id));
+    reread([...rowCache.values()].filter(staleOnceMade).map((r) => r.id));
     return;
   }
   picturesReady(files);
-  reread(files.filter((id) => row(id)?.thumbFailed));
+  reread(files.filter((id) => staleOnceMade(row(id))));
 }
+
+/** A row that a made thumbnail leaves behind: it says the thumbnail failed, or it may yet be animated. */
+const staleOnceMade = (r: api.FileRow | undefined): boolean =>
+  r !== undefined && (r.thumbFailed !== "" || mayYetAnimate(r));
 
 /** The rows wanted now become the newest held; past ROWS_KEPT, the least recently wanted go. */
 function keepRecent(wanted: readonly number[]): void {
