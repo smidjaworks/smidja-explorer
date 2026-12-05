@@ -36,7 +36,7 @@ func newBacklogTest(t *testing.T) *backlogTest {
 	}
 	maker := &fakeMaker{}
 	core.Thumbs = NewThumbs(thumbs.NewMemory(), maker, lib, core.Files)
-	b := NewBacklog(lib, core.Thumbs, func() bool { return !maker.gone.Load() })
+	b := NewBacklog(lib, core.Thumbs, func() bool { return !maker.gone.Load() }, aRun())
 	ev := &events{}
 	core.Jobs.Every = 5 * time.Millisecond
 	core.Jobs.UseEmit(ev.add)

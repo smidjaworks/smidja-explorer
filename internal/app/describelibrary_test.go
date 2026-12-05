@@ -84,7 +84,7 @@ func TestTheLibraryWalkRunsOnSQLite(t *testing.T) {
 	must(t, err)
 	t.Cleanup(func() { _ = lib.Close() })
 	_, files := settledImages(t, lib, 3)
-	d := NewDescribe(lib, vectors.NewMemory(), nil, platformtest.NewFake())
+	d := NewDescribe(lib, vectors.NewMemory(), nil, platformtest.NewFake(), aRun())
 	var walked []c.FileID
 	for after := c.FileID(0); ; {
 		chunk, next, err := d.libraryChunk(tctx, after)

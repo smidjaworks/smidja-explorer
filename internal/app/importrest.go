@@ -141,7 +141,7 @@ func (k *Core) unmatched(limit int) ([]api.UnmatchedFile, error) {
 	}
 	names := map[int]string{}
 	out := []api.UnmatchedFile{}
-	err := k.eachLine(browse(), path, func(line exchange.Line) error {
+	err := k.eachLine(k.browse(), path, func(line exchange.Line) error {
 		if col := line.Collection; col != nil {
 			names[col.ID] = col.Name + col.Builtin
 		}
@@ -175,7 +175,7 @@ func (k *Core) lookAgain() error {
 	if path == "" {
 		return errNoUnmatched()
 	}
-	f, h, _, err := k.openExport(browse(), path)
+	f, h, _, err := k.openExport(k.browse(), path)
 	if err != nil {
 		return err
 	}

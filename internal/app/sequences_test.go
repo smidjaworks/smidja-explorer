@@ -36,7 +36,7 @@ func newSeqLib(t *testing.T) *seqLib {
 func newSeqLibWith(t *testing.T, finders ...c.SequenceFinder) *seqLib {
 	t.Helper()
 	s := &seqLib{dir: t.TempDir(), ids: map[string]c.FileID{}}
-	s.core = NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake())
+	s.core = NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
 	s.job = NewSequences(s.core, finders...)
 	s.core.UseSequences(s.job)
 	s.api = NewSequenceService(s.core)

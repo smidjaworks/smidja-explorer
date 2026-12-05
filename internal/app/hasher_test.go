@@ -31,9 +31,9 @@ func newHashLib(t *testing.T) *hashLib {
 	t.Helper()
 	ctx := tctx
 	h := &hashLib{root: t.TempDir()}
-	h.core = NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake())
+	h.core = NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
 	h.core.Thumbs = NewThumbs(thumbs.NewMemory(), contentMaker{}, h.core.Lib, h.core.Files)
-	h.hash = NewHasher(h.core.Lib, h.core.Files)
+	h.hash = NewHasher(h.core.Lib, h.core.Files, aRun())
 	h.core.UseHasher(h.hash)
 	lib := filepath.Join(h.root, "lib")
 	must(t, os.MkdirAll(lib, 0o755))

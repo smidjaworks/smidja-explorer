@@ -74,7 +74,7 @@ func (m *Merge) updating(ctx context.Context, inputs []c.MergeInput) {
 
 // mostIn is the path of the folder most of the files are in, the first
 // one's on a tie; "" for none.
-func mostIn(ctx context.Context, lib c.FileStore, files []c.FileID) (string, error) {
+func mostIn(ctx context.Context, lib c.FileLookup, files []c.FileID) (string, error) {
 	rows, err := lib.Files(ctx, files)
 	if err != nil {
 		return "", err

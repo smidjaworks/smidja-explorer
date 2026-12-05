@@ -39,7 +39,7 @@ func newCompareRig(t *testing.T, n int, run models.Runners) *compareRig {
 	roles := NewModelRoles(r.lib, r.read, run)
 	must(t, roles.Rebuild(tctx))
 	r.roles = roles
-	r.cmp = NewComparison(r.lib, roles, r.core.mergeRules, t.TempDir(), r.core.Files)
+	r.cmp = NewComparison(r.lib, roles, r.core.mergeRules, t.TempDir(), r.core.Files, aRun())
 	r.cmp.Governor = r.gov
 	t.Cleanup(r.cmp.Stop)
 	return r

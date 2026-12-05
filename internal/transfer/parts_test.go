@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	c "reflib/internal/contracts"
 	"reflib/internal/platform/platformtest"
@@ -66,7 +67,7 @@ func (h *hooked) Rename(ctx context.Context, from, to string) error {
 // over makes the rig's engine one on its disk with the hooks of h.
 func (r *rig) over(h *hooked) *Engine {
 	h.Fake = r.disk
-	r.e = New(h, r.lib, func(State) {})
+	r.e = New(h, c.NewRun(time.Now()), r.lib, func(State) {})
 	r.t.Cleanup(r.e.Close)
 	return r.e
 }

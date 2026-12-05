@@ -84,7 +84,7 @@ func (s *AppService) OpenKeptCopy() error {
 	if kept == "" {
 		return nil
 	}
-	if err := s.core.Files.OpenWithSystem(owner(c.ByOpen), kept); err != nil {
+	if err := s.core.Files.OpenWithSystem(s.core.owner(c.ByOpen), kept); err != nil {
 		return withDetail(api.APIFileSystem, api.ReasonOpenFailed, "Could not open the old data folder", err)
 	}
 	return nil

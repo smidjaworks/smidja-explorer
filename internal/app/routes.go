@@ -87,7 +87,7 @@ func (k *Core) serveThumb(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Get("s") == string(c.ThumbLarge) {
 		size = c.ThumbLarge
 	}
-	data, err := k.Thumbs.Get(browsing(r.Context()), f, path, size)
+	data, err := k.Thumbs.Get(k.browsing(r.Context()), f, path, size)
 	switch {
 	case len(data) > 0: // made and stored; only the probe made with it may have failed
 	case errors.Is(err, errNoThumb):
@@ -125,7 +125,7 @@ func (k *Core) servePreview(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	data, err := k.Thumbs.Preview(browsing(r.Context()), f, path)
+	data, err := k.Thumbs.Preview(k.browsing(r.Context()), f, path)
 	switch {
 	case errors.Is(err, errNoThumb):
 		http.Error(w, "no preview can be made of this file", http.StatusUnsupportedMediaType)

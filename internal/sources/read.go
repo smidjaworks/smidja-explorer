@@ -35,9 +35,9 @@ var sidecarNames = []struct {
 // Stores are the stores the reader reads and writes: the files and where
 // they are, what is read from them, and the artists' tags and aliases.
 type Stores interface {
-	c.FileStore
+	c.FileLookup
 	c.SourceReadStore
-	c.TagStore
+	c.TagNames
 }
 
 // Reader reads the sources of library files and saves what it found.

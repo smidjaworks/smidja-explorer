@@ -50,7 +50,7 @@ func (s *UndoService) Redo() (api.UndoResult, error) { return s.walk(false) }
 func (s *UndoService) UndoTo(step int64) ([]api.UndoResult, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	ctx := owner(c.ByUndo)
+	ctx := s.core.owner(c.ByUndo)
 	steps, err := s.core.Lib.Steps(ctx, c.UndoKeep)
 	if err != nil {
 		return nil, storeError(err, errNotBuilt())
@@ -83,7 +83,7 @@ func (s *UndoService) UndoTo(step int64) ([]api.UndoResult, error) {
 func (s *UndoService) walk(back bool) (api.UndoResult, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	ctx := owner(c.ByUndo)
+	ctx := s.core.owner(c.ByUndo)
 	steps, err := s.core.Lib.Steps(ctx, c.UndoKeep)
 	if err != nil {
 		return api.UndoResult{}, storeError(err, errNotBuilt())

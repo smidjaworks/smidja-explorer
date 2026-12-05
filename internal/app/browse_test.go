@@ -31,7 +31,7 @@ func newCore(t *testing.T) (*Core, *platformtest.Fake, string) {
 		}
 	}
 	plat := platformtest.NewFake()
-	return NewCore(memlib.New(), plat, plat), plat, root
+	return NewCore(memlib.New(), plat, plat, aRun()), plat, root
 }
 
 func code(err error) string {

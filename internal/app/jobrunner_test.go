@@ -206,7 +206,7 @@ func TestTheRunnerGivesTheHoldAndTheLine(t *testing.T) {
 	if !light.Held() {
 		t.Error("with no backlog, the hold the job had is not kept")
 	}
-	backlog = NewBacklog(memlib.New(), nil, func() bool { return true }) // made after the jobs registered
+	backlog = NewBacklog(memlib.New(), nil, func() bool { return true }, aRun()) // made after the jobs registered
 	if light.Held() {
 		t.Error("with a backlog, the hold the job had still holds")
 	}

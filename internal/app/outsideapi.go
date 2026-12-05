@@ -56,7 +56,7 @@ func (s *OutsideService) ChooseImage(title, filter string) (api.OutsideImage, er
 	if err != nil || path == "" {
 		return withFiles(api.OutsideImage{}, err)
 	}
-	return withFiles(o.fromPaths(browse(), []string{filepath.Clean(path)}, api.OutsideChosen))
+	return withFiles(o.fromPaths(s.core.browse(), []string{filepath.Clean(path)}, api.OutsideChosen))
 }
 
 // ReadOutside has the worker read the image held.

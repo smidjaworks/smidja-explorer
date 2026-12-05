@@ -87,7 +87,7 @@ func standInCore(t *testing.T) (*Core, *fakeMaker, []api.FileRow, []byte) {
 		}
 	}
 	plat := platformtest.NewFake()
-	core := NewCore(memlib.New(), plat, plat)
+	core := NewCore(memlib.New(), plat, plat, aRun())
 	core.DataDir = t.TempDir()
 	maker := &fakeMaker{}
 	core.Thumbs = NewThumbs(thumbs.NewMemory(), maker, core.Lib, core.Files)
@@ -326,7 +326,7 @@ func TestTheSweepReadsAnAdaptersFilesAgainOnce(t *testing.T) {
 	tagged := c.Evidence{File: raw, Producer: c.ProducerTagger, Model: "wd", Kind: c.EvidenceRawTags, Payload: []byte(`[]`)}
 	must(t, lib.PutEvidence(tctx, []c.Evidence{tagged}))
 	plat := platformtest.NewFake()
-	core := NewCore(lib, plat, plat)
+	core := NewCore(lib, plat, plat, aRun())
 
 	must(t, core.SweepStandIns(tctx))
 	if ev, _ := lib.EvidenceFor(tctx, raw); len(ev) != 0 {

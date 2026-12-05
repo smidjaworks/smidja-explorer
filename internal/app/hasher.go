@@ -45,7 +45,7 @@ var errUnread = errors.New("the file could not be read now")
 // hasherStores are the stores the hasher reads and writes: the files
 // without a hash, and where they are.
 type hasherStores interface {
-	c.FileStore
+	c.FileLookup
 	c.IdentityStore
 }
 
@@ -53,6 +53,8 @@ type hasherStores interface {
 type Hasher struct {
 	lib   hasherStores
 	files c.Files // the files are read through it (ADR 0050)
+	// appRun names the action of each pass in the file log.
+	appRun *c.Run
 	// probed says the worker's probe reads files, so the hasher leaves it
 	// the extensions it reads; nil says it does not.
 	probed func() bool
@@ -70,8 +72,8 @@ type Hasher struct {
 	jobLoop
 }
 
-func NewHasher(lib hasherStores, files c.Files) *Hasher {
-	h := &Hasher{lib: lib, files: files, limit: preHashLimit}
+func NewHasher(lib hasherStores, files c.Files, run *c.Run) *Hasher {
+	h := &Hasher{lib: lib, files: files, appRun: run, limit: preHashLimit}
 	h.jobLoop = newLoop(api.JobHash, h.loop)
 	return h
 }
@@ -129,7 +131,7 @@ const hashPage = 1000
 // once in a pass, for the files found behind the cursor and those that
 // could not be read.
 func (h *Hasher) pass(ctx context.Context) error {
-	ctx = c.Acting(ctx, c.ByHash, api.JobHash)
+	ctx = h.appRun.Acting(ctx, c.ByHash, api.JobHash)
 	run := &hashRun{}
 	defer run.report()
 	twins, err := h.lib.UnhashedTwins(ctx, h.skip())

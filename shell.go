@@ -199,7 +199,7 @@ func (sh *shell) useSweeps(core *app.Core, backlog *app.Backlog) *app.Cleanup {
 	check := func(ctx context.Context) error { return sqlitedb.QuickCheckReadOnly(ctx, path) }
 	core.UseCopies(app.NewCopies(sh.lib, path, sh.lib.ScheduledCopy, check, backlog.PausedFor(api.JobCopy)))
 	core.UseSweeps()
-	core.UseHasher(app.NewHasher(sh.lib, sh.gw.files))
+	core.UseHasher(app.NewHasher(sh.lib, sh.gw.files, sh.gw.run))
 	return cleanup
 }
 
@@ -212,7 +212,7 @@ func (sh *shell) openParts(plat contracts.Platform) (core *app.Core, thumbsRemad
 	}
 	sh.lib, sh.thumbs, sh.vectors, sh.texts = opened.lib, opened.thumbs, opened.vectors, opened.texts
 	sh.host = sh.newHost(plat)
-	return app.NewCore(opened.lib, plat, sh.gw.files), opened.thumbsRemade, nil
+	return app.NewCore(opened.lib, plat, sh.gw.files, sh.gw.run), opened.thumbsRemade, nil
 }
 
 // wireCore hands the core what the shell knows: the WebView, the
@@ -261,7 +261,7 @@ func (sh *shell) useModelManager(plat contracts.Platform, core *app.Core, gov *a
 	if err != nil {
 		return nil, err
 	}
-	mgr, err := models.NewManager(sh.lib, plat, sh.gw.files, filepath.Dir(exe))
+	mgr, err := models.NewManager(sh.lib, plat, sh.gw.files, filepath.Dir(exe), sh.gw.run)
 	if err != nil {
 		return nil, err
 	}
@@ -348,7 +348,7 @@ func (sh *shell) modelServers(plat contracts.Platform, manager *models.Manager) 
 // builds the registry of the models in their roles (ADR 0047 §12, §15);
 // then the Queue's lines, every part being made.
 func (sh *shell) useModels(core *app.Core, manager *models.Manager, gov *app.Governor) {
-	d := app.NewDescribe(core.Lib, core.Vectors, sh.roles.Registry, sh.gw.files)
+	d := app.NewDescribe(core.Lib, core.Vectors, sh.roles.Registry, sh.gw.files, sh.gw.run)
 	d.UseTexts(core.Texts)
 	census := app.NewCensus(core.Lib, sh.roles.Registry)
 	d.Tagged = census.Tagged
@@ -444,7 +444,7 @@ func (sh *shell) useLifetime(core *app.Core) {
 // palettes and the governor that holds them and the thumbnail backlog,
 // with their stored settings. It returns the governor.
 func (sh *shell) useBackground(plat contracts.Platform, core *app.Core, backlog *app.Backlog) *app.Governor {
-	core.UseSources(app.NewSources(core.Lib, sh.gw.files))
+	core.UseSources(app.NewSources(core.Lib, sh.gw.files, sh.gw.run))
 	core.UseMerge(app.NewMerge(core.Lib))
 	core.UseSearchIndex(app.NewSearchIndexer(core.Lib))
 	core.UsePalettes(app.NewPalettes(core.Lib, sh.thumbs))
