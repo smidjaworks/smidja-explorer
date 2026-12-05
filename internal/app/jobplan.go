@@ -29,7 +29,9 @@ type jobStart struct {
 	// not with the app.
 	shown bool
 	// inTurn keeps the job out of the halt at the app's end: its stop
-	// comes in its turn, and it works until then.
+	// comes in its turn, and it works until then. The governor,
+	// which holds the others, and the owner's runs are kept so; a loop that
+	// reads the library in the background is halted.
 	inTurn bool
 }
 
@@ -49,8 +51,7 @@ var jobStarts = []jobStart{
 	{kind: api.JobCensus},
 	{kind: api.JobDescribe}, // the governor is read apart, for its reason
 	{kind: api.JobClassify, heavy: true},
-	// Not halted: it was not before the runner, and stops in its turn.
-	{kind: api.JobCaptionMatch, heavy: true, inTurn: true},
+	{kind: api.JobCaptionMatch, heavy: true},
 	{kind: api.JobLookalike, heavy: true},
 	{kind: jobVectorFix},
 	{kind: jobTextFix},
