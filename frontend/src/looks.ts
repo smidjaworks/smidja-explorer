@@ -14,7 +14,7 @@ import * as lk from "./lookalikes";
 import * as review from "./review";
 import * as sel from "./selection";
 import * as similar from "./similar";
-import * as s from "./state";
+import * as problem from "./problem";
 import * as tm from "./tagmatch";
 import * as v from "./viewer";
 
@@ -109,7 +109,7 @@ export function lookInSimilar(tab: number, id: number): void {
 /** Batches (board 52): the files of the batch, oldest first, read when asked; the batch's row stays chosen. */
 export async function lookInBatch(batch: api.Batch, id: number, name: string): Promise<void> {
   let files: number[] = [];
-  if (!(await s.attempt(async () => (files = await api.batchFiles(batch.id))))) return;
+  if (!(await problem.attempt(async () => (files = await api.batchFiles(batch.id))))) return;
   const rows = [...bl.pictures.value.values()];
   v.openOver({ ids: () => files, mode: "look", from: "batches", name, rows, closed: () => undefined }, id);
 }

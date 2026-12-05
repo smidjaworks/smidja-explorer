@@ -54,19 +54,22 @@ describe("the Medium section", () => {
   });
 
   it("filters on a group as a chip of the search field; Ctrl and a click adds a second; a click again takes it out", async () => {
-    const { section, s, api } = await drawn();
+    const { section, api } = await drawn();
+    const filtering = await import("../filtering");
     const art = await section.findByRole("button", { name: /^Art/ });
     fireEvent.click(art);
-    await vi.waitFor(() => expect(s.filter.value.terms).toEqual([{ key: "medium", value: "art", negated: false }]));
+    await vi.waitFor(() =>
+      expect(filtering.filter.value.terms).toEqual([{ key: "medium", value: "art", negated: false }]),
+    );
     await vi.waitFor(() =>
       expect(api.filesIn).toHaveBeenLastCalledWith(4, expect.objectContaining({ text: "medium:art" })),
     );
     expect(art.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { name: "Take Art out of the search" })).toBeTruthy();
     fireEvent.click(section.getByRole("button", { name: /^Photo/ }), { ctrlKey: true });
-    await vi.waitFor(() => expect(s.filter.value.terms.map((t) => t.value)).toEqual(["art", "photo"]));
+    await vi.waitFor(() => expect(filtering.filter.value.terms.map((t) => t.value)).toEqual(["art", "photo"]));
     fireEvent.click(section.getByRole("button", { name: /^Photo/ }));
-    await vi.waitFor(() => expect(s.filter.value.terms.map((t) => t.value)).toEqual(["art"]));
+    await vi.waitFor(() => expect(filtering.filter.value.terms.map((t) => t.value)).toEqual(["art"]));
   });
 
   it("says no file has a medium yet while every group is at 0, and folds", async () => {
@@ -79,11 +82,12 @@ describe("the Medium section", () => {
 
 describe("the medium badge", () => {
   it("is on a tile once the medium kind's tiles show it, named by its group", async () => {
-    const { s } = await drawn();
+    await drawn();
+    const rows = await import("../rows");
     const show = await import("../tagdisplay");
     const { GridCell } = await import("./GridView");
-    s.need([102]);
-    await vi.waitFor(() => expect(s.row(102)?.tags?.length).toBe(1));
+    rows.need([102]);
+    await vi.waitFor(() => expect(rows.row(102)?.tags?.length).toBe(1));
     const before = render(<GridCell item={102} selected={false} editing={false} />);
     expect(before.container.querySelector(".ap-tile__medium")).toBeNull();
     before.unmount();

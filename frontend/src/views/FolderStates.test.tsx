@@ -46,11 +46,12 @@ describe("a library folder that cannot be reached", () => {
   });
 
   it("is a muted row in the tree that says it is not connected", async () => {
-    const { fake, s } = await startedApp(async (api) => {
+    const { fake } = await startedApp(async (api) => {
       await api.addLibraryDir(ART);
     });
+    const boot = await import("../boot");
     fake.away.set(5, "drive");
-    await s.reloadRoots();
+    await boot.reloadRoots();
     const { Sidebar } = await import("./Sidebar");
     render(<Sidebar />);
     const row = await screen.findByTitle(ART);

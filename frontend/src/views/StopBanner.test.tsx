@@ -9,13 +9,14 @@ vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
 /** The open folder and the strip, with the state and the background work listened to. */
 async function drawn() {
-  const { api, fake, s } = await startedApp();
+  const { api, fake } = await startedApp();
+  const boot = await import("../boot");
   const jobs = await import("../jobs");
   const { Folder } = await import("./Folder");
   const { WindowStrip } = await import("./WindowStrip");
   const { DamagedBanner } = await import("./StopBanner");
   jobs.start();
-  await vi.waitFor(() => expect(s.info.value).not.toBeNull());
+  await vi.waitFor(() => expect(boot.info.value).not.toBeNull());
   render(
     <>
       <WindowStrip />

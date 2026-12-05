@@ -10,6 +10,9 @@ import * as ord from "./order";
 import * as sel from "./selection";
 import { updateSettings } from "./settings";
 import * as s from "./state";
+import * as boot from "./boot";
+import * as sorting from "./sorting";
+import * as filtering from "./filtering";
 
 /** A date group with its files, cut from the list once for every drawing of it. */
 export interface FileGroup extends DateGroup {
@@ -17,11 +20,11 @@ export interface FileGroup extends DateGroup {
 }
 
 /** The switch "Groups": on until the owner turns it off, for every folder and tab. */
-export const groupsOn = (): boolean => s.info.value?.settings?.dateGroups ?? true;
+export const groupsOn = (): boolean => boot.info.value?.settings?.dateGroups ?? true;
 
 /** The open folder can be grouped: its first key is a date, and no search orders it by best match. The switch shows only then. */
 export const canGroup = (): boolean =>
-  ord.isDate(ord.firstShownKey(s.order.value, s.filter.value.bestMatch, s.yourOrder()));
+  ord.isDate(ord.firstShownKey(sorting.order.value, filtering.filter.value.bestMatch, sorting.yourOrder()));
 
 /** Stores the switch; the groups follow once the Go side has it. */
 export async function setGroupsOn(on: boolean): Promise<void> {

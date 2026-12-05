@@ -11,6 +11,9 @@ import { isKind } from "./kinds";
 import { latest } from "./latest";
 import { say } from "./notice";
 import * as s from "./state";
+import * as problem from "./problem";
+import { live } from "./live";
+import { wasWatched } from "./transfers";
 
 /** The choices of the first dialog, while it is open. */
 export interface Choices {
@@ -98,7 +101,7 @@ export function showLast(): void {
 
 /** Reads the result kept with an import's step and opens its dialog (board 63): from History. */
 export async function showKept(step: number): Promise<void> {
-  await s.attempt(async () => {
+  await problem.attempt(async () => {
     const result = await api.folderImportResult(step);
     resultOpen.value = false;
     resultChosen.value = 0;
@@ -313,7 +316,7 @@ export function hideLook(): void {
 
 /** Stops the look, or the copy. */
 export function stop(): void {
-  void api.stopFolderImport().catch(s.complain);
+  void api.stopFolderImport().catch(problem.complain);
 }
 
 /** The key of a subfolder name's answer. */
@@ -350,7 +353,7 @@ export async function start(label: string): Promise<void> {
     await api.startFolderImport(plan.id, sameAnswer.value === true, [...answers.value.values()], label);
   } catch (err) {
     planOpen.value = true;
-    s.complain(err);
+    problem.complain(err);
   }
 }
 
@@ -367,7 +370,7 @@ export function take(next: api.FolderImport): void {
   if (next.phase !== "looking" && next.phase !== "waiting") lookShown.value = false;
   if (next.phase === "ready") planOpen.value = true;
   if (next.phase === "done") ended(next);
-  if (next.phase === "failed" && next.failure) s.complain(next.failure);
+  if (next.phase === "failed" && next.failure) problem.complain(next.failure);
 }
 
 /** The import ended: the toast, and the result's dialog when it was watched or nothing was copied. */
@@ -382,14 +385,14 @@ function ended(f: api.FolderImport): void {
 
 /** Puts the import's tags on the files it skipped (Q5). */
 export async function tagSkipped(): Promise<void> {
-  await s.attempt(async () => {
+  await problem.attempt(async () => {
     await api.tagSkipped();
   });
 }
 
 /** Saves the list of the skipped files where the owner picks. */
 export async function saveSkipped(title: string, name: string): Promise<void> {
-  await s.attempt(async () => {
+  await problem.attempt(async () => {
     await api.saveSkipped(title, name);
   });
 }
@@ -401,7 +404,10 @@ export function listen(watched: (transfer: number) => boolean): () => void {
     if (f.id === 0 || now.value) return;
     now.value = f;
     planOpen.value = f.phase === "ready";
-  }, s.complain);
+  }, problem.complain);
   const stops = [api.onFolderImport(take), api.onFolderImportDropped((d) => void dropped(d))];
   return () => stops.forEach((stop) => stop());
 }
+
+// Kept up to date with Go (live.ts).
+live("folderimport", { listen: () => listen(wasWatched) });

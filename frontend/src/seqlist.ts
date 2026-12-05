@@ -15,6 +15,8 @@ import { listState, type ListState } from "./listview";
 import { pagedGroups } from "./pagedgroups";
 import * as queuelines from "./queuelines";
 import * as undo from "./undo";
+import { sequencesShown, screen } from "./tabs";
+import { live } from "./live";
 
 /** How many suggestions are read first, and how many "Show 20 more" adds. */
 export const PAGE = 20;
@@ -243,3 +245,16 @@ export function listen(shown: () => boolean): void {
   api.onSequencesChanged(() => changedSoon(shown));
   undo.onWalked(() => changedSoon(shown));
 }
+
+// The Sequences tab (board 125): it reads when it comes on screen.
+screen("sequences", { shown: () => void open() });
+
+// Kept up to date with Go (live.ts).
+live("seqlist", {
+  listen: () => listen(sequencesShown),
+  readAgain: () => {
+    void recount();
+    if (sequencesShown()) void load();
+  },
+  after: ["sequences"],
+});

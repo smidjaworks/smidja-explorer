@@ -16,7 +16,8 @@ async function started() {
   const tagging = await import("../tagging");
   const act = await import("../actions");
   await s.openDir(5);
-  return { api, s, v, tagging, act };
+  const problem = await import("../problem");
+  return { api, s, v, tagging, act, problem };
 }
 
 const type = (field: HTMLElement, text: string): boolean => fireEvent.input(field, { target: { value: text } });
@@ -49,7 +50,7 @@ describe("the tags of the file in the viewer", () => {
   });
 
   it("shows Go's refusal of Enter as the window's problem, and adds nothing", async () => {
-    const { api, s, v } = await started();
+    const { api, v, problem } = await started();
     const { Viewer } = await import("./Viewer");
     v.open(260);
     render(<Viewer />);
@@ -58,7 +59,7 @@ describe("the tags of the file in the viewer", () => {
     await screen.findByRole("menuitem", { name: /New tag "rim light"/ });
     api.completeTag.mockRejectedValueOnce(rejection("unavailable", "library_closing"));
     press("Enter", field);
-    await vi.waitFor(() => expect(s.problem.value?.reason).toBe("library_closing"));
+    await vi.waitFor(() => expect(problem.problem.value?.reason).toBe("library_closing"));
     expect(api.addNewTag).not.toHaveBeenCalled();
   });
 

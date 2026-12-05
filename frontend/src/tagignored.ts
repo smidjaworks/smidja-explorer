@@ -8,7 +8,7 @@ import { signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
 import { say } from "./notice";
-import * as s from "./state";
+import * as problem from "./problem";
 
 /** The ignored names: the owner's, then the built-in ones. */
 export const names = signal<readonly api.IgnoredName[]>([]);
@@ -17,7 +17,7 @@ const reads = latest();
 
 /** Reads the list again; an older read that answers late is dropped. */
 export function load(): Promise<void> {
-  return reads.read(api.ignoredNames, (list) => (names.value = list), s.complain);
+  return reads.read(api.ignoredNames, (list) => (names.value = list), problem.complain);
 }
 
 /** Runs a change, then reads the list again; a refusal is the window's problem. */
@@ -25,7 +25,7 @@ async function change(call: () => Promise<unknown>): Promise<boolean> {
   try {
     await call();
   } catch (err) {
-    s.problem.value = api.toApiError(err);
+    problem.problem.value = api.toApiError(err);
     return false;
   }
   await load();

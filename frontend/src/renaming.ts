@@ -9,6 +9,7 @@ import type { NameCheck } from "./api";
 import { latest } from "./latest";
 import { say } from "./notice";
 import * as s from "./state";
+import * as rows from "./rows";
 
 /** Where the field is: among the entries of the open folder, or in the tree. */
 export type Where = "entries" | "tree";
@@ -158,7 +159,7 @@ export async function answerEnding(change: boolean): Promise<boolean> {
 /** Renames on disk and in the library, then shows the result. */
 async function apply(now: Target, name: string): Promise<boolean> {
   try {
-    if (now.kind === "file") s.rowChanged(await api.rename(now.id, name));
+    if (now.kind === "file") rows.rowChanged(await api.rename(now.id, name));
     else await s.renamedDir(await api.renameDir(now.id, name));
   } catch (err) {
     return failed(now, name, err);

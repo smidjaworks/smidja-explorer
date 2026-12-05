@@ -5,7 +5,7 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
-import * as s from "./state";
+import * as problem from "./problem";
 
 /** A limit by its JSON name. */
 export type LimitKey = keyof api.BackgroundLimits;
@@ -43,7 +43,7 @@ export async function load(): Promise<void> {
   try {
     limits.value = await api.backgroundLimits();
   } catch (err: unknown) {
-    s.complain(err);
+    problem.complain(err);
   }
 }
 
@@ -80,7 +80,7 @@ export async function set(key: LimitKey, text: string): Promise<boolean> {
   } catch (err: unknown) {
     const e = api.toApiError(err);
     if (e.reason === api.REASON_LIMIT_OUT_OF_RANGE) mark(key, "range");
-    else s.complain(err);
+    else problem.complain(err);
     return false;
   }
   limits.value = { ...now, values };
@@ -96,7 +96,7 @@ export async function reset(): Promise<void> {
     problems.value = {};
     resets.value += 1;
   } catch (err: unknown) {
-    s.complain(err);
+    problem.complain(err);
   }
 }
 

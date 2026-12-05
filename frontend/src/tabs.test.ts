@@ -20,10 +20,12 @@ async function started(kept = "") {
   const s = await import("./state");
   const set = await import("./settings");
   const tabs = await import("./tabs");
+  await import("./tabscreens");
   s.start(tabs.start);
   await vi.waitFor(() => expect(s.location.value).not.toBeNull());
   await vi.waitFor(() => expect(s.busy.value).toBe(false));
-  return { api, fake, s, set, tabs };
+  const sorting = await import("./sorting");
+  return { api, fake, s, set, tabs, sorting };
 }
 
 /** Waits until the open folder is this one and nothing is under way. */
@@ -54,9 +56,9 @@ describe("folder tabs", () => {
   });
 
   it("keep their folder, history, order and selection while another is shown", async () => {
-    const { s, tabs } = await started();
+    const { s, tabs, sorting } = await started();
     await s.openDir(5);
-    s.setSort("name");
+    sorting.setSort("name");
     await vi.waitFor(() => expect(s.busy.value).toBe(false));
     s.selection.value = only(3);
     const first = tabs.active.value;
@@ -66,7 +68,7 @@ describe("folder tabs", () => {
     tabs.activate(first);
     await at(s, 5);
     expect(s.history.value.entries.map((v) => v.dir)).toEqual([4, 5]);
-    expect(s.order.value).toEqual([{ key: "name", ascending: true }]);
+    expect(sorting.order.value).toEqual([{ key: "name", ascending: true }]);
     expect(s.selection.value).toEqual(only(3));
   });
 
@@ -428,11 +430,53 @@ describe("parentPath", () => {
   });
 });
 
+describe("the screens", () => {
+  it("are registered for every kind of tab that has one, once tabscreens.ts is loaded", async () => {
+    vi.resetModules();
+    const fresh = await import("./tabs");
+    expect(fresh.SCREEN_KINDS.filter(fresh.screened)).toEqual([]);
+    await import("./tabscreens");
+    expect(fresh.SCREEN_KINDS.filter((kind) => !fresh.screened(kind))).toEqual([]);
+  });
+
+  it("are told when their tab comes on screen and when another does, and what they are opened on", async () => {
+    vi.resetModules();
+    const fresh = await import("./tabs");
+    const said: string[] = [];
+    fresh.screen("review", {
+      shown: () => said.push("review shown"),
+      hidden: () => said.push("review hidden"),
+      aim: (on) => said.push(`review on ${JSON.stringify(on)}`),
+    });
+    fresh.screen("filelog", {
+      shown: () => said.push("log shown"),
+      again: () => said.push("log again"),
+      aim: (step) => said.push(`log on ${step}`),
+    });
+    fresh.over(() => said.push("viewer closed"));
+    fresh.reviewTag(7);
+    expect(said).toEqual(['review on {"tag":7}', "viewer closed", "review shown"]);
+    said.length = 0;
+    fresh.openFileLog(3);
+    expect(said).toEqual(["log on 3", "viewer closed", "review hidden", "log shown"]);
+    said.length = 0;
+    fresh.openFileLog(4);
+    expect(said).toEqual(["log on 4", "log again"]);
+  });
+
+  it("do nothing while no screen is loaded: the tab still opens", async () => {
+    vi.resetModules();
+    const fresh = await import("./tabs");
+    fresh.openTags(3);
+    expect(fresh.activeTab()?.kind).toBe("tags");
+  });
+});
+
 describe("a file opened from a tool", () => {
   it("opens the full viewer over its folder", async () => {
     const { tabs } = await started();
-    await tabs.showFile(401);
     const v = await import("./viewer");
+    await v.showFile(401);
     expect(tabs.activeTab()?.path).toBe(pathOf(8));
     expect(v.file()).toBe(401);
     expect(v.looking()).toBe(false);
@@ -441,8 +485,8 @@ describe("a file opened from a tool", () => {
   it("opens a file its folder's kind filter leaves out alone, look only", async () => {
     const { api, s, tabs } = await started();
     await api.setShows(7, "image"); // file 301 is a text file
-    await tabs.showFile(301);
     const v = await import("./viewer");
+    await v.showFile(301);
     expect(tabs.activeTab()?.path).toBe(pathOf(7));
     expect(s.ids.value).not.toContain(301);
     expect(v.file()).toBe(301);

@@ -18,7 +18,7 @@ async function opened() {
   app.fake.made({ action: "file.import", args: { from: "gallery-dl" }, files: 60, hasResult: true });
   app.fake.made({ action: "tags.add", args: { tag: "rim light" }, files: 5 });
   const tabs = await import("../tabs");
-  tabs.start(app.s.info.value);
+  tabs.start(app.boot.info.value);
   const undo = await import("../undo");
   await undo.load();
   const step = { id: undo.history.value?.steps.find((st) => st.hasResult)?.id ?? -1 };

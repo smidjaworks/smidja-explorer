@@ -12,7 +12,7 @@ import { findSimilarOf } from "../findsimilar";
 import { lookInDuplicates } from "../looks";
 import { formatNumber, formatSize, t } from "../i18n";
 import { commandFor } from "../keymap";
-import * as s from "../state";
+import * as boot from "../boot";
 import { closeDuplicates, duplicatesShown } from "../tabs";
 import {
   Button,
@@ -295,7 +295,7 @@ function kindOption(kind: dupes.DupKind): SegmentOption<dupes.DupKind> {
 
 /** The find over the copies' names, with the Folder filter (the library folders) and the switch of kinds. */
 function DupesFind(): JSX.Element {
-  const folders = s.places.value?.library ?? [];
+  const folders = boot.places.value?.library ?? [];
   const folder: FindFilter = {
     label: t("dupes.filter.folder"),
     value: dupes.list.filters.value.folder,

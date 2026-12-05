@@ -13,7 +13,7 @@ import { commandFor } from "../keymap";
 import * as lines from "../queuelines";
 import * as nav from "../queuenav";
 import * as picks from "../queuepicks";
-import * as s from "../state";
+import * as boot from "../boot";
 import { closeQueue } from "../tabs";
 import { Heading, SidebarRow, useWindowKey } from "../ui";
 import * as work from "../worknow";
@@ -41,7 +41,7 @@ function partCount(section: Part): { count?: string; alert?: boolean } {
 
 /** The words beside a kind of work's row: its failures as an alert count, else held, paused or at work. */
 function groupMark(group: lines.Group): { count?: string; alert?: boolean; note?: string } {
-  const mark = nav.markOf(group, s.worker.value?.state);
+  const mark = nav.markOf(group, boot.worker.value?.state);
   if (mark.failed > 0) return { count: formatNumber(mark.failed), alert: true };
   if (mark.state === "held" || mark.state === "paused" || mark.state === "working")
     return { note: t(`queue.nav.${mark.state}`) };

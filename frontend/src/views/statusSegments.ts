@@ -12,7 +12,7 @@ import { nameOf } from "../modelnames";
 import * as server from "../modelserver";
 import * as lines from "../queuelines";
 import type { Section } from "../queuenav";
-import * as s from "../state";
+import * as boot from "../boot";
 import { openSettingsAt } from "../tabs";
 import * as updates from "../updates";
 import type { IconName, Tone } from "../ui";
@@ -70,7 +70,7 @@ function pausedAll(): Segment | null {
 
 /** Light work: stopped, paused by you, the line at work, held by the machine, or up to date and when it last finished. */
 export function lightSegment(): Segment {
-  const stop = jobs.stop(s.worker.value?.state);
+  const stop = jobs.stop(boot.worker.value?.state);
   if (stop && stop !== "worker")
     return {
       key: "light",
@@ -117,7 +117,7 @@ export function modelsSegment(): Segment | null {
   const mine = modelLines();
   if (mine.length === 0) return null;
   const base = { key: "models", section: "models" as const };
-  if (jobs.stop(s.worker.value?.state) === "worker" || mine.some(lines.serverStopped))
+  if (jobs.stop(boot.worker.value?.state) === "worker" || mine.some(lines.serverStopped))
     return { ...base, tone: "danger", icon: "alert", label: t("bar.models.stopped") };
   const held = jobs.heavyHold(jobs.background.value?.heavyReason);
   if (held && mine.some((l) => l.state !== "idle"))
@@ -172,7 +172,7 @@ function workerTitle(w: api.WorkerState | null): string {
 
 /** The worker: drawn from the start as Starting, so the line never shifts when its first state comes. */
 export function workerSegment(): Segment {
-  const w = s.worker.value;
+  const w = boot.worker.value;
   const state = w?.state ?? "starting";
   const given = disabledOf(w).length > 0;
   const tone = given && state === "ready" ? "warn" : (workerTones[state] ?? "idle");

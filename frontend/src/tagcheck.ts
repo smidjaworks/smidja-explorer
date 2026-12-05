@@ -9,7 +9,7 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
-import * as s from "./state";
+import * as problem from "./problem";
 import * as suggesting from "./suggesting";
 
 /** Why a tag's check cannot run: no description model, or a tag found by examples alone. */
@@ -52,7 +52,7 @@ export function read(tag: number): Promise<void> {
 /** Starts the tag's check; the bar follows at once. */
 export async function check(tag: number): Promise<void> {
   let run: api.SuggestRun | undefined;
-  if (!(await s.attempt(async () => (run = await api.runForTag(tag)))) || !run) return;
+  if (!(await problem.attempt(async () => (run = await api.runForTag(tag)))) || !run) return;
   started.value = { tag, queued: run.queued };
   await suggesting.refresh();
 }

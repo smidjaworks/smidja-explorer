@@ -17,7 +17,7 @@ import * as rows from "../itemorder";
 import * as medium from "../medium";
 import type { MediumKey } from "../searchterms";
 import { applies } from "../sources";
-import * as s from "../state";
+import * as filtering from "../filtering";
 import * as tagdrop from "../tagdrop";
 import { shownTagName } from "../shipped";
 import * as tagging from "../tagging";
@@ -58,7 +58,7 @@ function MediumRow({ value, label, count, icon, level = 0, drop }: MediumRowProp
         label={label}
         count={formatNumber(count)}
         level={level}
-        pressed={medium.isChosen(s.filter.value, value)}
+        pressed={medium.isChosen(filtering.filter.value, value)}
         title={t("medium.add.hint")}
         onClick={(event) => medium.pick(value, event.ctrlKey)}
         {...(icon ? { icon } : {})}

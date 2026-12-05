@@ -20,7 +20,7 @@ The viewer is not a tab; it opens over its tab and returns to it. Opening a tab 
 
 Tabs live in the UI ([wails.md](../wails.md#state)); Go does not know about them, since every call names its folder or query. The on-screen set that drives thumbnail priority ([0004](0004-thumbnail-cache-and-asset-handler.md)) comes from the active tab only.
 
-**State by swapping.** `state.ts` keeps one set of signals, always holding the active tab. A tab that is left keeps its part as a `TabState` (folder, list of files, order, filter, history, selection, scroll position, error, an open under way); the tab shown gets its own back and reads its folder again from the disk, so a hidden tab needs no stale mark. An answer from Go for a tab that was left is dropped. `tabs.ts` keeps the list of tabs.
+**State by swapping.** The browser's state modules (`state.ts` for the folder, its list and history, `sorting.ts`, `filtering.ts`, `viewmode.ts`, `problem.ts`) keep one set of signals, always holding the active tab. A tab that is left keeps its part as a `TabState` (`tabstate.ts`: folder, list of files, order, filter, history, selection, scroll position, error, an open under way); the tab shown gets its own back and reads its folder again from the disk, so a hidden tab needs no stale mark. An answer from Go for a tab that was left is dropped. `tabs.ts` keeps the list of tabs; it knows no tool's screen: each registers with it what its tab does when shown, hidden, stored and closed (`tabs.screen`).
 
 ### Keys and limits
 

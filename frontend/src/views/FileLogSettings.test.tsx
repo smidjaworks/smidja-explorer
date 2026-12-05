@@ -27,19 +27,21 @@ describe("Settings, file log", () => {
   it("opens the file log in its own tab (board 62)", async () => {
     const { api } = await opened();
     const tabs = await import("../tabs");
+    await import("../tabscreens"); // the file log's screen, which the settings alone do not load
     fireEvent.click(screen.getByRole("button", { name: "Open the file log" }));
     expect(tabs.fileLogShown()).toBe(true);
     await vi.waitFor(() => expect(api.fileLogEntries).toHaveBeenCalled());
   });
 
   it("stores the reads, and warns while every read is on", async () => {
-    const { api, s } = await opened();
+    const { api } = await opened();
+    const boot = await import("../boot");
     fireEvent.click(screen.getByRole("button", { name: "Every read" }));
     await vi.waitFor(() =>
       expect(api.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ fileLog: "every" })),
     );
     await screen.findByText(/Every read is on/);
-    expect(s.info.value?.settings.fileLog).toBe("every");
+    expect(boot.info.value?.settings.fileLog).toBe("every");
     fireEvent.click(screen.getByRole("button", { name: "Turn it off" }));
     await vi.waitFor(() =>
       expect(api.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ fileLog: "off" })),

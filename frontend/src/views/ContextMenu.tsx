@@ -13,6 +13,8 @@ import { t } from "../i18n";
 import type { MenuEntry } from "../ui";
 import { MenuAt } from "./MenuAt";
 import * as s from "../state";
+import * as sorting from "../sorting";
+import * as filtering from "../filtering";
 import { commandItem, type LineLook } from "./commandLines";
 import {
   collectionSubmenu,
@@ -103,7 +105,7 @@ function photoItems(): MenuEntry<MenuCommand>[] {
 
 /** On a file in a collection (board 41): the picture's first lines, then Remove from this collection, which is what Delete does; the recycle bin is apart. */
 function inCollectionItems(): MenuEntry<MenuCommand>[] {
-  const order: MenuEntry<MenuCommand>[] = s.yourOrder() ? [line("toStart"), line("toEnd"), "-"] : [];
+  const order: MenuEntry<MenuCommand>[] = sorting.yourOrder() ? [line("toStart"), line("toEnd"), "-"] : [];
   return pictureMenu([
     ...undoItems(),
     line("showInFolder"),
@@ -133,7 +135,7 @@ function ownItems(): MenuEntry<MenuCommand>[] {
 
 /** On a file: the picture's first lines (board 71), then undo and the rest; on folders alone, undo, Open and Show in Explorer first. */
 function entryItems(): MenuEntry<MenuCommand>[] {
-  if (listsCollection(s.filter.value)) return inCollectionItems();
+  if (listsCollection(filtering.filter.value)) return inCollectionItems();
   if (act.selectedFiles().length > 0) return pictureMenu([...undoItems(), ...ownItems()]);
   return [...undoItems(), line("open", { active: true }), line("reveal", { hint: false }), ...ownItems()];
 }

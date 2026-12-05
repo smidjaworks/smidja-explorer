@@ -8,7 +8,7 @@ import type { JSX } from "preact";
 import { useRef } from "preact/hooks";
 import { takesSuggested } from "../filter";
 import { t } from "../i18n";
-import * as s from "../state";
+import * as filtering from "../filtering";
 import * as tagging from "../tagging";
 import { Chip, type MenuEntry, under } from "../ui";
 import { MenuAt } from "./MenuAt";
@@ -29,7 +29,7 @@ const choices = (both: boolean): MenuEntry<Takes>[] => [
 /** One tag of the filter: its name, or "name, confirmed or suggested"; its menu, and its cross. */
 function TagFilterChip({ tag }: TagFilterChipProps): JSX.Element {
   const name = tagging.tagById(tag)?.name ?? "";
-  const both = takesSuggested(s.filter.value, tag);
+  const both = takesSuggested(filtering.filter.value, tag);
   const box = useRef<HTMLSpanElement>(null);
   const open = (): void => {
     tagging.openFilterMenu({ tag }, under(box.current));
@@ -42,7 +42,7 @@ function TagFilterChip({ tag }: TagFilterChipProps): JSX.Element {
         onMenu={open}
         menuLabel={t("tags.filter.menu", { name })}
         menuOpen={tagging.filterMenu.value?.tag === tag}
-        onRemove={() => s.toggleTagFilter(tag)}
+        onRemove={() => filtering.toggleTagFilter(tag)}
         removeLabel={t("tags.filter.remove", { name })}
       >
         {both ? t("tags.filter.suggested", { name }) : name}
@@ -55,9 +55,9 @@ function TagFilterChip({ tag }: TagFilterChipProps): JSX.Element {
 export function TagFilterMenu(): JSX.Element | null {
   const open = tagging.filterMenu.value;
   if (!open) return null;
-  const both = takesSuggested(s.filter.value, open.tag);
+  const both = takesSuggested(filtering.filter.value, open.tag);
   const pick = (takes: Takes): void => {
-    s.setTagSuggested(open.tag, takes === "both");
+    filtering.setTagSuggested(open.tag, takes === "both");
   };
   return (
     <MenuAt
@@ -72,7 +72,7 @@ export function TagFilterMenu(): JSX.Element | null {
 
 /** The tags the folder is filtered by, in the order they were added. */
 export function TagFilterChips(): JSX.Element | null {
-  const tags = s.filter.value.tags;
+  const tags = filtering.filter.value.tags;
   if (tags.length === 0) return null;
   return (
     <>

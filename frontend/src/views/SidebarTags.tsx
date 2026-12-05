@@ -22,6 +22,7 @@ import { isCut } from "../cut";
 import { formatNumber, t } from "../i18n";
 import { KIND_ICONS, kindOf } from "../kinds";
 import * as s from "../state";
+import * as filtering from "../filtering";
 import { openTags } from "../tabs";
 import * as show from "../tagdisplay";
 import * as tagdrop from "../tagdrop";
@@ -87,7 +88,7 @@ function itemOf(use: TagInView): ReorderItem<number> | [] {
     icon: KIND_ICONS[kindOf(use.kind)],
     ...faceOf(use.tag),
     count: formatNumber(show.filesOf(use)),
-    pressed: s.filter.value.tags.includes(use.tag),
+    pressed: filtering.filter.value.tags.includes(use.tag),
     title: tipOf(use),
     drop: tagdrop.tagDrop(placeOf(use, known.name)),
   };
@@ -109,7 +110,7 @@ function TagRows({ rows, label, onMove }: TagRowsProps): JSX.Element | null {
       <ReorderList
         aria-label={label}
         items={known.flatMap(itemOf)}
-        onPress={(tag) => s.toggleTagFilter(tag, true)}
+        onPress={(tag) => filtering.toggleTagFilter(tag, true)}
         onContextMenu={(tag, e) => onTagContextMenu(tag)(e)}
         {...(onMove ? { onMove } : {})}
       />

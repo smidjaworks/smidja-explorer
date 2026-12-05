@@ -101,10 +101,11 @@ describe("opening", () => {
   });
 
   it("shows the system's refusal as the problem", async () => {
-    const { s, fake, act } = await started();
+    const { fake, act } = await started();
+    const problem = await import("./problem");
     fake.refuse("open_failed");
     act.open(2);
-    await vi.waitFor(() => expect(s.problem.value?.reason).toBe("open_failed"));
+    await vi.waitFor(() => expect(problem.problem.value?.reason).toBe("open_failed"));
   });
 });
 
@@ -145,11 +146,12 @@ describe("copying paths", () => {
   });
 
   it("says nothing when the clipboard refuses, and shows the problem", async () => {
-    const { s, fake, act } = await started();
+    const { fake, act } = await started();
+    const problem = await import("./problem");
     fake.refuse("copy_failed");
     await act.copyPath();
     expect(act.notice.value).toBeNull();
-    expect(s.problem.value?.reason).toBe("copy_failed");
+    expect(problem.problem.value?.reason).toBe("copy_failed");
   });
 });
 
@@ -192,6 +194,7 @@ describe("the context menu", () => {
 describe("commands", () => {
   it("run what the key map names", async () => {
     const { s, act } = await started();
+    const viewmode = await import("./viewmode");
     await s.openDir(5);
     act.run("back");
     await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(4));
@@ -200,8 +203,8 @@ describe("commands", () => {
     act.run("up");
     await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(4));
     act.run("view.details");
-    expect(s.view.value).toBe("details");
+    expect(viewmode.view.value).toBe("details");
     act.run("view.grid");
-    expect(s.view.value).toBe("grid");
+    expect(viewmode.view.value).toBe("grid");
   });
 });

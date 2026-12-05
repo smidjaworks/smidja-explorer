@@ -12,6 +12,9 @@ import { latest } from "./latest";
 import { say } from "./notice";
 import { menuState } from "./menus";
 import * as s from "./state";
+import * as problem from "./problem";
+import * as filtering from "./filtering";
+import { live } from "./live";
 
 /** Favourites, then the owner's collections in their order. */
 export const list = signal<readonly api.Collection[]>([]);
@@ -110,7 +113,7 @@ export function load(): Promise<void> {
       list.value = all;
       favourites.value = new Set(fav);
     },
-    s.complain,
+    problem.complain,
   );
 }
 
@@ -125,7 +128,7 @@ export function listen(): void {
     void load();
     const member = membership.value;
     if (member) void readMembership(member.file);
-    if (s.filter.value.collection !== 0) void s.relistShown();
+    if (filtering.filter.value.collection !== 0) void s.relistShown();
   });
 }
 
@@ -133,7 +136,7 @@ export function listen(): void {
 export const byId = (id: number): api.Collection | undefined => list.value.find((c) => c.id === id);
 
 /** The collection the open tab lists, if any. */
-export const shown = (): api.Collection | undefined => byId(s.filter.value.collection);
+export const shown = (): api.Collection | undefined => byId(filtering.filter.value.collection);
 
 // ---- changes ----
 
@@ -142,7 +145,7 @@ async function change<T>(call: () => Promise<T>): Promise<T | undefined> {
   try {
     return await call();
   } catch (err) {
-    s.complain(err);
+    problem.complain(err);
     return undefined;
   } finally {
     void load();
@@ -243,3 +246,6 @@ export async function moveTo(id: number, to: number): Promise<void> {
 export async function remove(id: number): Promise<void> {
   await change(() => api.deleteCollection(id));
 }
+
+// Kept up to date with Go (live.ts).
+live("collections", { listen, readAgain: () => void load() });

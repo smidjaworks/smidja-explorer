@@ -50,9 +50,9 @@ async function opened(which: "Mira Hoshi" | "Shenhe" = "Mira Hoshi") {
   const tags = await api.tags();
   const mira = tags.find((x) => x.name === "Mira Hoshi")?.id ?? 0;
   const chosen = tags.find((x) => x.name === which)?.id ?? 0;
-  await vi.waitFor(() => expect(app.s.info.value).not.toBeNull());
+  await vi.waitFor(() => expect(app.boot.info.value).not.toBeNull());
   const tabs = await import("../tabs");
-  tabs.start(app.s.info.value);
+  tabs.start(app.boot.info.value);
   await (await import("../tagging")).readVocabulary();
   const tm = await import("../tagmanager");
   const { TagManager } = await import("./TagManager");

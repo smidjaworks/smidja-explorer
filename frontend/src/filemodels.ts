@@ -7,6 +7,7 @@
 
 import * as api from "./api";
 import { fileRead } from "./fileread";
+import { live } from "./live";
 
 /** A failure shows no models: the fold then says the file was not read. */
 const reader = fileRead<readonly api.ModelOnFile[]>(
@@ -38,3 +39,6 @@ export const conditional = (m: api.ModelOnFile): boolean => m.role === api.ROLE_
 /** Whether the photo tagger would read the file, had it a model: the owner said it is a photo, its folder says always, or its photo score reaches the bar. Its row then says the photo has the main tagger's tags only (board 88). */
 export const wouldRead = (m: api.ModelOnFile): boolean =>
   m.why === "confirmed" || m.why === "folder_always" || (m.why === "score" && m.score >= m.min);
+
+// Kept up to date with Go (live.ts).
+live("filemodels", { readAgain: () => tagsChanged([], true) });

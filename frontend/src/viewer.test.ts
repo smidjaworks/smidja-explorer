@@ -14,7 +14,10 @@ async function started() {
   const v = await import("./viewer");
   const act = await import("./actions");
   await s.openDir(5);
-  return { fake, api, s, v, act };
+  const boot = await import("./boot");
+  const problem = await import("./problem");
+  const rows = await import("./rows");
+  return { fake, api, s, v, act, boot, problem, rows };
 }
 
 const key = (name: string, held: Partial<KeyboardEventInit> = {}) => ({
@@ -29,11 +32,11 @@ afterEach(() => vi.useRealTimers());
 
 describe("opening and walking", () => {
   it("opens on a file of the folder and asks for the rows around it", async () => {
-    const { api, s, v } = await started();
+    const { api, v, rows } = await started();
     v.open(250);
     expect(v.at.value).toBe(10);
     expect(v.file()).toBe(250);
-    await vi.waitFor(() => expect(s.row(250)?.name).toBe("file_250.png"));
+    await vi.waitFor(() => expect(rows.row(250)?.name).toBe("file_250.png"));
     expect(api.rows).toHaveBeenCalledWith(expect.arrayContaining([258, 250, 242]));
   });
 
@@ -77,12 +80,12 @@ describe("opening and walking", () => {
   });
 
   it("turns the file shown and keeps the turn in the library, and Reset puts it back", async () => {
-    const { api, s, v } = await started();
+    const { api, v, rows } = await started();
     v.open(260);
-    await vi.waitFor(() => expect(s.row(260)).toBeDefined());
+    await vi.waitFor(() => expect(rows.row(260)).toBeDefined());
     v.run("turnRight");
     expect(v.turn()).toBe(1);
-    expect(s.row(260)?.turn).toBe(1);
+    expect(rows.row(260)?.turn).toBe(1);
     expect(api.setTurn).toHaveBeenLastCalledWith(260, 1);
     v.run("turnLeft");
     v.run("turnLeft");
@@ -97,13 +100,13 @@ describe("opening and walking", () => {
   });
 
   it("puts the turn back when the library refuses it", async () => {
-    const { api, s, v } = await started();
+    const { api, v, problem, rows } = await started();
     v.open(260);
-    await vi.waitFor(() => expect(s.row(260)).toBeDefined());
+    await vi.waitFor(() => expect(rows.row(260)).toBeDefined());
     vi.mocked(api.setTurn).mockRejectedValueOnce(new Error("disk full"));
     v.run("turnRight");
-    await vi.waitFor(() => expect(s.row(260)?.turn).toBe(0));
-    expect(s.problem.value).not.toBeNull();
+    await vi.waitFor(() => expect(rows.row(260)?.turn).toBe(0));
+    expect(problem.problem.value).not.toBeNull();
   });
 
   it("goes full screen and out, Escape leaves full screen before the viewer, and closing leaves it too", async () => {
@@ -223,12 +226,12 @@ describe("the note", () => {
   });
 
   it("reports a note that could not be saved", async () => {
-    const { fake, s, v } = await started();
+    const { fake, v, problem } = await started();
     v.open(260);
     fake.refuse("busy");
     v.setNote("x");
     v.saveNote();
-    await vi.waitFor(() => expect(s.problem.value?.reason).toBe("busy"));
+    await vi.waitFor(() => expect(problem.problem.value?.reason).toBe("busy"));
   });
 });
 
@@ -292,19 +295,19 @@ describe("keys", () => {
 
 describe("opening an entry", () => {
   it("opens an image in the viewer and not with its program", async () => {
-    const { api, s, v, act } = await started();
-    s.need([260]);
-    await vi.waitFor(() => expect(s.row(260)).toBeDefined());
+    const { api, v, act, rows } = await started();
+    rows.need([260]);
+    await vi.waitFor(() => expect(rows.row(260)).toBeDefined());
     act.open(1);
     expect(v.file()).toBe(260);
     expect(api.openExternal).not.toHaveBeenCalled();
   });
 
   it("opens a file that is no image with its program", async () => {
-    const { api, s, v, act } = await started();
+    const { api, s, v, act, rows } = await started();
     await s.openDir(7);
-    s.need([301]);
-    await vi.waitFor(() => expect(s.row(301)?.kind).toBe("text"));
+    rows.need([301]);
+    await vi.waitFor(() => expect(rows.row(301)?.kind).toBe("text"));
     act.open(0);
     expect(v.isOpen()).toBe(false);
     expect(api.openExternal).toHaveBeenCalledWith(301);
@@ -325,7 +328,7 @@ describe("after a delete", () => {
     const set = await import("./settings");
     const del = await import("./deleting");
     all.s.start();
-    await vi.waitFor(() => expect(all.s.info.value).not.toBeNull());
+    await vi.waitFor(() => expect(all.boot.info.value).not.toBeNull());
     await set.setAllowDelete(true);
     await all.s.openDir(5);
     all.v.open(260);

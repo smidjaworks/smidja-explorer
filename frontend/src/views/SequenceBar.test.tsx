@@ -30,7 +30,8 @@ describe("Make a sequence in the browse grid's bar", () => {
 
 describe("Show suggested sequences", () => {
   it("sits in the toolbar in Grid and Cards, not in List or Details", async () => {
-    const { s } = await startedApp();
+    await startedApp();
+    const viewmode = await import("../viewmode");
     const { Toolbar } = await import("./Toolbar");
     render(<Toolbar />);
     const has = (): boolean => screen.queryByRole("switch", { name: "Show suggested sequences" }) !== null;
@@ -40,7 +41,7 @@ describe("Show suggested sequences", () => {
       ["list", false],
       ["details", false],
     ] as const) {
-      s.setView(view);
+      viewmode.setView(view);
       await vi.waitFor(() => expect(has()).toBe(shown));
     }
   });

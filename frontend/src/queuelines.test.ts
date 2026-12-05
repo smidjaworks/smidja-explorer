@@ -175,3 +175,15 @@ describe("a card's state (board 61)", () => {
     expect(lines.modelsPaused()).toBe(true);
   });
 });
+
+describe("a model server that ended twice", () => {
+  it("is started again from its card, and a refusal shows as the window's problem", async () => {
+    const { api, lines } = await started();
+    const problem = await import("./problem");
+    await expect(lines.startServerAgain()).resolves.toBe(true);
+    expect(api.startServerAgain).toHaveBeenCalledTimes(1);
+    api.startServerAgain.mockRejectedValueOnce(new Error("refused"));
+    await expect(lines.startServerAgain()).resolves.toBe(false);
+    expect(problem.problem.value).not.toBeNull();
+  });
+});
