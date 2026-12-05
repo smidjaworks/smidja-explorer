@@ -108,6 +108,95 @@ describe("Tabs", () => {
     });
   });
 
+  describe("a pinned tab", () => {
+    const items = [
+      { value: 1, label: "Refs", pinned: true },
+      { value: 2, label: "Poses" },
+    ];
+
+    it("has the pin, its own name for a screen reader, and no close button", () => {
+      render(
+        <Tabs
+          items={items}
+          value={2}
+          onClose={vi.fn()}
+          closeLabel={(name) => `Close ${name}`}
+          pinnedLabel={(name) => `${name}, pinned`}
+        />,
+      );
+      const [refs, poses] = screen.getAllByRole("tab");
+      expect(refs?.getAttribute("aria-label")).toBe("Refs, pinned");
+      expect(refs?.querySelector(".ap-tab__pin")).not.toBeNull();
+      expect(refs?.parentElement?.className).toBe("ap-tab is-pinned");
+      expect(poses?.hasAttribute("aria-label")).toBe(false);
+      expect(poses?.querySelector(".ap-tab__pin")).toBeNull();
+      const closes = screen.getAllByRole("button", { name: /^Close / });
+      expect(closes.map((x) => x.getAttribute("aria-label"))).toEqual(["Close Poses"]);
+    });
+
+    it("is not closed by a middle click, and still keeps the scroll from starting", () => {
+      const onClose = vi.fn<(value: number) => void>();
+      render(<Tabs items={items} value={2} onClose={onClose} closeLabel={(name) => `Close ${name}`} />);
+      const [refs, poses] = screen.getAllByRole("tab");
+      const press = new MouseEvent("mousedown", { button: 1, bubbles: true, cancelable: true });
+      refs?.dispatchEvent(press);
+      expect(press.defaultPrevented).toBe(true);
+      fireEvent(refs ?? document.body, new MouseEvent("auxclick", { button: 1, bubbles: true }));
+      expect(onClose).not.toHaveBeenCalled();
+      fireEvent(poses ?? document.body, new MouseEvent("auxclick", { button: 1, bubbles: true }));
+      expect(onClose.mock.calls).toEqual([[2]]);
+    });
+
+    it("is reached by the arrow keys like any tab", () => {
+      render(<Tabs items={items} value={2} />);
+      const [refs, poses] = screen.getAllByRole("tab");
+      poses?.focus();
+      fireEvent.keyDown(poses ?? document.body, { key: "ArrowLeft" });
+      expect(document.activeElement).toBe(refs);
+    });
+  });
+
+  describe("a tab's menu", () => {
+    const items = [
+      { value: 1, label: "Refs" },
+      { value: 2, label: "Poses" },
+    ];
+
+    it("is asked for at the pointer by a right click, which the window's own menu does not follow", () => {
+      const onMenu = vi.fn<(value: number, at: { x: number; y: number }) => void>();
+      const onChange = vi.fn<(value: number) => void>();
+      render(<Tabs items={items} value={1} onChange={onChange} onMenu={onMenu} />);
+      const [, poses] = screen.getAllByRole("tab");
+      const click = new MouseEvent("contextmenu", { clientX: 40, clientY: 12, bubbles: true, cancelable: true });
+      poses?.dispatchEvent(click);
+      expect(click.defaultPrevented).toBe(true);
+      expect(onMenu.mock.calls.map(([value, at]) => [value, at])).toEqual([[2, { x: 40, y: 12 }]]);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("is asked for at the tab's middle by the menu key and by Shift+F10", () => {
+      const onMenu = vi.fn<(value: number, at: { x: number; y: number }) => void>();
+      render(<Tabs items={items} value={1} onMenu={onMenu} />);
+      const [refs, poses] = screen.getAllByRole("tab");
+      if (refs) refs.getBoundingClientRect = () => new DOMRect(10, 20, 100, 30);
+      fireEvent.keyDown(refs ?? document.body, { key: "ContextMenu" });
+      fireEvent.keyDown(poses ?? document.body, { key: "F10", shiftKey: true });
+      fireEvent.keyDown(poses ?? document.body, { key: "F10" });
+      expect(onMenu.mock.calls.map(([value, at]) => [value, at])).toEqual([
+        [1, { x: 60, y: 35 }],
+        [2, { x: 0, y: 0 }],
+      ]);
+    });
+
+    it("is not asked for without onMenu: the right click is left alone", () => {
+      render(<Tabs items={items} value={1} />);
+      const [refs] = screen.getAllByRole("tab");
+      const click = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+      refs?.dispatchEvent(click);
+      expect(click.defaultPrevented).toBe(false);
+    });
+  });
+
   it("marks a tab that takes drops and hands it the drag", () => {
     const drop: TabDrop = {
       attributes: { "data-file-drop-target": "", "data-drop-path": "C:\\Art" },

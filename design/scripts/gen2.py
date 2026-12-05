@@ -175,6 +175,8 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-tab.is-active .ap-tab__x,.ap-tab:hover .ap-tab__x,.ap-tab.is-hover .ap-tab__x,.ap-tab:focus-within .ap-tab__x,.ap-tab.is-focus .ap-tab__x{visibility:visible}
 .ap-tab__x:hover{background:$chip;color:$text}
 .ap-tabs__new{width:32px;height:32px;border-radius:$rsm}
+.ap-tab.is-pinned{padding:0 12px}
+.ap-tab__label .ap-tab__pin{display:inline-block;margin-right:6px;vertical-align:-2px}
 
 .ap-row{display:flex;align-items:center;gap:8px;width:100%;height:$rowh;padding:0 10px;border:0;border-radius:$rsm;background:transparent;color:$text;font:inherit;text-align:left;cursor:pointer}
 .ap-row:hover,.ap-row.is-hover{background:$raised}
@@ -821,17 +823,19 @@ add("RelationList", "Content", 250, [
      "The words are the screen's: the list writes no text of its own."])
 
 
-add("Tabs", "Navigation", 80, [
-    ("items", "(string | {value, label, hovered?, focused?, over?})[]", "The tabs, left to right. A plain string is both value and label; give values when two tabs may share a title. `hovered` and `focused` draw a tab under the pointer or with the keyboard focus, for a still board. `over` draws the tab as a DropTarget with files held over it (board 23); in the app the drag sets it."),
+add("Tabs", "Navigation", 130, [
+    ("items", "(string | {value, label, pinned?, hovered?, focused?, over?})[]", "The tabs, left to right. A plain string is both value and label; give values when two tabs may share a title. `pinned` draws the pin before the name and leaves the close button out; the screen keeps the pinned tabs first (board 148). `hovered` and `focused` draw a tab under the pointer or with the keyboard focus, for a still board. `over` draws the tab as a DropTarget with files held over it (board 23); in the app the drag sets it."),
     ("value", "string", "The value of the active tab. Leave out to let it keep its own state."),
     ("onChange", "(value: string) => void", ""),
-    ("onClose", "(value: string) => void", "The close button of a tab, and a middle click on it."),
+    ("onClose", "(value: string) => void", "The close button of a tab, and a middle click on it. Never called for a pinned tab."),
     ("closeLabel", "string | ((label: string) => string)", "Names a tab's close button by the tab: a function of its label (`Close Refs`), or one text with `{name}` in it. Default `Close {name}`."),
     ("onNew", "() => void", "The plus button at the end."),
     ("newLabel", "string", "Names the plus button. Default `New tab`."),
+    ("onMenu", "(value: string, at: {x, y}) => void", "A right click on a tab, or the menu key or Shift+F10 on the focused one, asks for its menu at `at`, the pointer or the tab's middle; the screen draws the Menu there (board 148)."),
+    ("pinnedLabel", "string | ((label: string) => string)", "Names a pinned tab for a screen reader: a function of its label (`Refs, pinned`), or one text with `{name}` in it. Default `{name}, pinned`."),
     ("fit", "'wrap' | 'shrink'", "Past the width of the strip: `wrap` (default) puts the tabs on a second line; `shrink` narrows them to `tab-min` (each at most `tab-max`), cuts their labels with an ellipsis and the full label as the tooltip, then scrolls the strip; the plus button never shrinks. The window's strip is `shrink` (ADR 0022)."),
     ("aria-label", "string", "What the tabs are."),
-], """col(h('div',{style:{padding:'8px 8px 0',borderRadius:'8px 8px 0 0',background:'var(--bg)'}},h(A.Tabs,{items:[{value:'characters',label:'characters'},{value:'environments',label:'environments'},{value:'poses',label:'poses',hovered:true},{value:'review',label:'Review',focused:true},{value:'queue',label:'Queue'}],defaultValue:'environments'})),h('div',{style:{width:420,padding:'8px 8px 0',borderRadius:'8px 8px 0 0',background:'var(--bg)'}},h(A.Tabs,{fit:'shrink',items:['characters','environments (all of them)','poses for the knight','Review','Queue'],defaultValue:'Review'})))""")
+], """col(h('div',{style:{padding:'8px 8px 0',borderRadius:'8px 8px 0 0',background:'var(--bg)'}},h(A.Tabs,{items:[{value:'characters',label:'characters'},{value:'environments',label:'environments'},{value:'poses',label:'poses',hovered:true},{value:'review',label:'Review',focused:true},{value:'queue',label:'Queue'}],defaultValue:'environments'})),h('div',{style:{padding:'8px 8px 0',borderRadius:'8px 8px 0 0',background:'var(--bg)'}},h(A.Tabs,{items:[{value:'refs',label:'Refs',pinned:true},{value:'review',label:'Review',pinned:true},{value:'environments',label:'environments'},{value:'poses',label:'poses'}],defaultValue:'refs'})),h('div',{style:{width:420,padding:'8px 8px 0',borderRadius:'8px 8px 0 0',background:'var(--bg)'}},h(A.Tabs,{fit:'shrink',items:['characters','environments (all of them)','poses for the knight','Review','Queue'],defaultValue:'Review'})))""")
 
 add("SidebarRow", "Navigation", 170, [
     ("label", "string", ""),
