@@ -198,18 +198,18 @@ func (native) CheckName(name string) contracts.NameCheck {
 
 // Rename checks the name is free, then renames. The gap between the two is
 // left until this system has an implementation of its own.
-func (disk) Rename(_ context.Context, from, to string) error { return renameChecked(from, to) }
+func (disk) Rename(_ context.Context, from, to string) error { return RenameChecked(from, to) }
 
 func (disk) CopyFile(_ context.Context, from, to string, progress func(done int64) bool) error {
-	return copyChecked(from, to, progress)
+	return CopyChecked(from, to, progress)
 }
 
 // MoveFile renames; a move to another drive is not built for these systems.
 func (disk) MoveFile(_ context.Context, from, to string, _ func(done int64) bool) error {
-	return renameChecked(from, to)
+	return RenameChecked(from, to)
 }
 
-func (disk) RemoveEmptyDir(_ context.Context, path string) error { return removeEmpty(path) }
+func (disk) RemoveEmptyDir(_ context.Context, path string) error { return RemoveEmpty(path) }
 
 // CreateNew writes a part made only if free (O_EXCL) under a name new for
 // this call. Commit links it to path, which fails rather than replace, and

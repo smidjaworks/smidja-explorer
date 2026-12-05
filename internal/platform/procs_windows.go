@@ -48,7 +48,7 @@ func (native) ChildProcesses(pid int) ([]int, error) {
 			children[p.parent] = append(children[p.parent], p.pid)
 		}
 	}
-	return descendants(pid, children), nil
+	return Descendants(pid, children), nil
 }
 
 // olderThan says whether process a started before process b. Either one

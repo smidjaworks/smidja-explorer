@@ -9,7 +9,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/library/memlib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
@@ -22,7 +22,7 @@ type backlogTest struct {
 	b     *Backlog
 	maker *fakeMaker
 	lib   *memlib.Library
-	plat  *platform.Fake
+	plat  *platformtest.Fake
 	root  string
 	ev    *events
 }

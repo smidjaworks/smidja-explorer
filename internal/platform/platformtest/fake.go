@@ -1,7 +1,10 @@
-// Package platform holds the OS-specific operations, one file per operating
-// system. Fake is the stand-in for tests: it answers from fields the test
-// sets and records what it was asked to do.
-package platform
+// Package platformtest holds the stand-ins of internal/platform for tests,
+// never part of the app: Fake, a contracts.Platform that answers from fields
+// the test sets and records what it was asked to do, and FakeFiles, a
+// contracts.Files in memory. What they share with the real implementation
+// (the walk, the checked rename and copy, the rules of a name) they call in
+// internal/platform; nothing is copied here.
+package platformtest
 
 import (
 	"bytes"
@@ -21,6 +24,7 @@ import (
 	"time"
 
 	"reflib/internal/contracts"
+	"reflib/internal/platform"
 )
 
 // Fake is a contracts.Platform with no operating system behind it. The zero
@@ -224,7 +228,7 @@ func (f *Fake) Proxy(*url.URL) (*url.URL, error) {
 func (f *Fake) ChildProcesses(pid int) ([]int, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return descendants(pid, f.Children), f.Err
+	return platform.Descendants(pid, f.Children), f.Err
 }
 
 // RunningPrograms answers Programs.
@@ -274,7 +278,7 @@ func (f *Fake) Trash(ctx context.Context, paths []string) error {
 		item := binItem{from: p, at: time.Now()}
 		if f.BinDir != "" {
 			item.held = filepath.Join(f.BinDir, fmt.Sprintf("%d-%d-%s", len(f.Trashed), i, filepath.Base(p)))
-			if err := renameChecked(p, item.held); err != nil {
+			if err := platform.RenameChecked(p, item.held); err != nil {
 				return err
 			}
 		}
@@ -314,7 +318,7 @@ func (f *Fake) Restore(ctx context.Context, path string, after time.Time) error 
 		return fmt.Errorf("restore %s: %w", path, contracts.ErrNameTaken)
 	}
 	if held := f.bin[at].held; held != "" {
-		if err := renameChecked(held, path); err != nil {
+		if err := platform.RenameChecked(held, path); err != nil {
 			return err
 		}
 	}
@@ -456,12 +460,12 @@ func (f *Fake) HideConsole(*exec.Cmd) {}
 // ListenLocal serves the system's real local channel: a test talks to it
 // as a client would.
 func (f *Fake) ListenLocal(name string) (contracts.LocalListener, error) {
-	return newNative().ListenLocal(name)
+	return platform.New().ListenLocal(name)
 }
 
 // DialLocal opens the system's real local channel.
 func (f *Fake) DialLocal(name string) (io.ReadWriteCloser, error) {
-	return newNative().DialLocal(name)
+	return platform.New().DialLocal(name)
 }
 
 // StartApart records the program and its arguments in Started and starts
@@ -508,7 +512,7 @@ var onePixelPNG = func() []byte {
 }()
 
 // CheckName applies the rules of Windows, so tests see what the owner sees.
-func (f *Fake) CheckName(name string) contracts.NameCheck { return windowsName(name) }
+func (f *Fake) CheckName(name string) contracts.NameCheck { return platform.WindowsName(name) }
 
 // Rename renames on the real disk, refusing a taken name, and records it.
 // RenameErr, when set, is returned instead and nothing is renamed; so is
@@ -528,7 +532,7 @@ func (f *Fake) Rename(ctx context.Context, from, to string) error {
 	if f.RenameErr != nil {
 		return f.RenameErr
 	}
-	if err := renameChecked(from, to); err != nil {
+	if err := platform.RenameChecked(from, to); err != nil {
 		return err
 	}
 	f.Renamed = append(f.Renamed, [2]string{from, to})
@@ -544,7 +548,7 @@ func (f *Fake) CopyFile(ctx context.Context, from, to string, progress func(done
 	if err := f.failFor(from); err != nil {
 		return err
 	}
-	if err := copyChecked(from, to, progress); err != nil {
+	if err := platform.CopyChecked(from, to, progress); err != nil {
 		return err
 	}
 	f.mu.Lock()
@@ -561,7 +565,7 @@ func (f *Fake) MoveFile(ctx context.Context, from, to string, progress func(done
 	if err := f.failFor(from); err != nil {
 		return err
 	}
-	if err := renameChecked(from, to); err != nil {
+	if err := platform.RenameChecked(from, to); err != nil {
 		return err
 	}
 	if progress != nil {
@@ -580,7 +584,7 @@ func (f *Fake) RemoveEmptyDir(ctx context.Context, path string) error {
 	if f.Error() != nil {
 		return f.Error()
 	}
-	return removeEmpty(path)
+	return platform.RemoveEmpty(path)
 }
 
 // failFor is the error set for a source, or the one for every method.
@@ -613,7 +617,7 @@ func (f *Fake) list(ctx context.Context, dir string) ([]contracts.Entry, error) 
 	if err := f.Error(); err != nil {
 		return nil, err
 	}
-	return disk{}.List(ctx, dir)
+	return platform.NewFiles().List(ctx, dir)
 }
 
 // Stat reads the real disk.
@@ -624,7 +628,7 @@ func (f *Fake) Stat(ctx context.Context, path string) (contracts.Entry, error) {
 	if err := f.Error(); err != nil {
 		return contracts.Entry{}, err
 	}
-	return disk{}.Stat(ctx, path)
+	return platform.NewFiles().Stat(ctx, path)
 }
 
 // Walk walks the real disk.
@@ -632,7 +636,7 @@ func (f *Fake) Walk(ctx context.Context, root string, visit func(contracts.Entry
 	if err := f.acted(ctx, "walk", root, ""); err != nil {
 		return err
 	}
-	return walkWith(ctx, root, f.list, visit)
+	return platform.WalkWith(ctx, root, f.list, visit)
 }
 
 // Open opens a file of the real disk.
@@ -643,7 +647,7 @@ func (f *Fake) Open(ctx context.Context, path string) (contracts.ReadFile, error
 	if err := f.Error(); err != nil {
 		return nil, err
 	}
-	return disk{}.Open(ctx, path)
+	return platform.NewFiles().Open(ctx, path)
 }
 
 // HandOver records the path.
@@ -662,7 +666,7 @@ func (f *Fake) MakeDir(ctx context.Context, path string) error {
 	if err := f.Error(); err != nil {
 		return err
 	}
-	return disk{}.MakeDir(ctx, path)
+	return platform.NewFiles().MakeDir(ctx, path)
 }
 
 // CreateNew writes on the real disk, as the system's does.
@@ -673,7 +677,7 @@ func (f *Fake) CreateNew(ctx context.Context, path string) (contracts.NewFile, e
 	if err := f.Error(); err != nil {
 		return nil, err
 	}
-	return disk{}.CreateNew(ctx, path)
+	return platform.NewFiles().CreateNew(ctx, path)
 }
 
 // ReplaceOwn writes on the real disk, as the system's does.
@@ -684,7 +688,7 @@ func (f *Fake) ReplaceOwn(ctx context.Context, path, md5 string) (contracts.NewF
 	if err := f.Error(); err != nil {
 		return nil, err
 	}
-	return disk{}.ReplaceOwn(ctx, path, md5)
+	return platform.NewFiles().ReplaceOwn(ctx, path, md5)
 }
 
 // acted records a call of Files and refuses it when its context names no

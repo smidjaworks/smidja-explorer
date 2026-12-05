@@ -13,7 +13,7 @@ import (
 )
 
 // CheckName applies the rules of Windows (board 15).
-func (native) CheckName(name string) contracts.NameCheck { return windowsName(name) }
+func (native) CheckName(name string) contracts.NameCheck { return WindowsName(name) }
 
 // Rename moves without MOVEFILE_REPLACE_EXISTING, so the system itself
 // refuses a name that is taken: there is no gap between a check and the
