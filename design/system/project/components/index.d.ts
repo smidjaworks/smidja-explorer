@@ -1279,7 +1279,7 @@ export interface FaceCutoutProps {
   src?: string;
   /** Where the picture goes in the frame, in px, so that the face fills it: the picture's size and its offset from the frame's top left. The screen works it out from the face's box. Without one the picture covers the frame. */
   place?: {width, height, left, top};
-  /** The frame's side in px: 20 in a row of a list, 40 in a row of faces, 56 among a tag's faces, 72 beside Why. Default 40. */
+  /** The frame's side in px: 20 in a row of a list, 40 in a row of faces, 56 among a tag's faces, 72 beside Why, 96 in the grid of the Faces view. Default 40. */
   size?: number;
   /** round where the face stands for a person in place of an icon: a tag's row. Default square. */
   shape?: 'square' | 'round';
@@ -1287,8 +1287,12 @@ export interface FaceCutoutProps {
   waiting?: boolean;
   /** A flat colour in place of a picture, for a mockup. */
   tone?: string;
-  /** Makes it a button: opens the face's picture, or its menu. */
-  onClick?: () => void;
+  /** Ticked in a grid of faces (the Faces view, board 151): the 3px accent edge of a selected GridTile, and aria-pressed on the button. Leave out where faces are not selected. */
+  selected?: boolean;
+  /** For a still board: drawn with the ring, the face the keys are on. */
+  focused?: boolean;
+  /** Makes it a button: opens the face's picture, or its menu; in a grid of faces the screen reads Ctrl and Shift from the event to select. */
+  onClick?: (event) => void;
   /** Names it: The matched face, A face used, 3 of 9. Without a name it is decoration beside words that say who it is. */
   'aria-label'?: string;
 }
