@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"reflib/internal/library/memlib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
@@ -54,12 +54,12 @@ func TestEveryJobIsToldWhateverOrderItWasSetUpIn(t *testing.T) {
 	for name, order := range orders {
 		t.Run(name, func(t *testing.T) {
 			lib := memlib.New()
-			k := NewCore(lib, platform.NewFake(), platform.NewFake())
+			k := NewCore(lib, platformtest.NewFake(), platformtest.NewFake())
 			h, x := NewHasher(lib, k.Files), NewSearchIndexer(lib)
 			s, m := NewSources(lib, k.Files), NewMerge(lib)
 			use := map[string]func(){
 				"backlog": func() {
-					k.UseBacklog(NewBacklog(lib, NewThumbs(thumbs.NewMemory(), &fakeMaker{}, lib, platform.NewFake()), func() bool { return true }))
+					k.UseBacklog(NewBacklog(lib, NewThumbs(thumbs.NewMemory(), &fakeMaker{}, lib, platformtest.NewFake()), func() bool { return true }))
 				},
 				"hasher":  func() { k.UseHasher(h) },
 				"search":  func() { k.UseSearchIndex(x) },

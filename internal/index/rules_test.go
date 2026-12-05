@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"reflib/internal/library/memlib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
 )
@@ -48,7 +48,7 @@ func excludedTree(t *testing.T) (root string, lib *memlib.Library, s *Scanner) {
 	if err := lib.SetLibrary(bg, d.ID, true); err != nil {
 		t.Fatal(err)
 	}
-	s = &Scanner{Files: platform.NewFake(), Store: lib}
+	s = &Scanner{Files: platformtest.NewFake(), Store: lib}
 	s.SetRules(Rules{Dirs: []string{filepath.Join(root, "CHOSEN")}, Patterns: []string{"_wip*"}})
 	return root, lib, s
 }

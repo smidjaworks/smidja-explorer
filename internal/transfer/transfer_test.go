@@ -13,7 +13,7 @@ import (
 	"time"
 
 	c "reflib/internal/contracts"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 )
 
 // fakeLib records what the library was told.
@@ -119,7 +119,7 @@ type rig struct {
 	root string
 	src  string
 	dest string
-	disk *platform.Fake
+	disk *platformtest.Fake
 	lib  *fakeLib
 	e    *Engine
 }
@@ -128,7 +128,7 @@ func newRig(t *testing.T) *rig {
 	root := t.TempDir()
 	r := &rig{
 		t: t, root: root, src: filepath.Join(root, "src"), dest: filepath.Join(root, "dest"),
-		disk: platform.NewFake(), lib: &fakeLib{bin: filepath.Join(root, "bin")},
+		disk: platformtest.NewFake(), lib: &fakeLib{bin: filepath.Join(root, "bin")},
 	}
 	for _, d := range []string{r.src, r.dest, r.lib.bin} {
 		must(t, os.MkdirAll(d, 0o755))

@@ -19,6 +19,7 @@ import (
 	"reflib/internal/mcp"
 	"reflib/internal/models/modeltest"
 	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"
@@ -41,7 +42,7 @@ type assistantRig struct {
 
 func newAssistantRig(t *testing.T) *assistantRig {
 	t.Helper()
-	k := NewCore(memlib.New(), platform.NewFake(), platform.NewFake())
+	k := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake())
 	r := &assistantRig{k: k, root: filepath.Join(t.TempDir(), "Refs"), ids: map[string]c.FileID{}}
 	r.scan(t, r.root, "a.png", "b.png")
 	r.scan(t, filepath.Join(r.root, "private"), "c.png")

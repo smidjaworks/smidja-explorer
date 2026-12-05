@@ -31,9 +31,9 @@ func TestWindowsNames(t *testing.T) {
 		{strings.Repeat("😀", 128), contracts.NameLong, ""},
 	}
 	for _, c := range cases {
-		got := windowsName(c.name)
+		got := WindowsName(c.name)
 		if got.Problem != c.problem || got.Chars != c.chars {
-			t.Errorf("windowsName(%q) = %+v, want %q %q", c.name, got, c.problem, c.chars)
+			t.Errorf("WindowsName(%q) = %+v, want %q %q", c.name, got, c.problem, c.chars)
 		}
 	}
 }

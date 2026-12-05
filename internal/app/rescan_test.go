@@ -13,7 +13,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/index"
 	"reflib/internal/library/sqlitelib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
 )
@@ -163,7 +163,7 @@ func rescanFindsNothing(t *testing.T, core *Core, root, after string) {
 // B, with a folder outside the library beside them.
 type opsRig struct {
 	core *Core
-	plat *platform.Fake
+	plat *platformtest.Fake
 	ops  *FileOpsService
 	lib  *LibraryService
 	root string
@@ -177,7 +177,7 @@ func newOpsRig(t *testing.T) *opsRig {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = lib.Close() })
-	plat := platform.NewFake()
+	plat := platformtest.NewFake()
 	plat.BinDir = t.TempDir()
 	core := NewCore(lib, plat, plat)
 	core.UseTransfers(nil)

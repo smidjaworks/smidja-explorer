@@ -8,13 +8,13 @@ import (
 	"testing"
 
 	c "reflib/internal/contracts"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 )
 
 func TestFreeNameCountsFromTwo(t *testing.T) {
 	ctx := c.WithActor(context.Background(), c.Actor{By: c.ByRename})
 	dir := t.TempDir()
-	files := platform.NewFake()
+	files := platformtest.NewFake()
 	path := filepath.Join(dir, "a.png")
 	if got, err := FreeName(ctx, files, path, MaxFreeName); err != nil || got != path {
 		t.Fatalf("a free name: %q, %v", got, err)

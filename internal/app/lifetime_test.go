@@ -9,7 +9,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/library/memlib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
@@ -50,7 +50,7 @@ func returnsWithin(t *testing.T, d time.Duration, what string, f func()) {
 func TestStoppingTheCoreCancelsARefillAndWaitsForIt(t *testing.T) {
 	ctx := tctx
 	lib := &stallingLib{Library: memlib.New()}
-	core := NewCore(lib, platform.NewFake(), platform.NewFake())
+	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake())
 	core.Thumbs = NewThumbs(thumbs.NewMemory(), &fakeMaker{}, lib, core.Files)
 	core.UseBacklog(NewBacklog(lib, core.Thumbs, func() bool { return true }))
 	d, err := lib.EnsureDir(ctx, t.TempDir())
