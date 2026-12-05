@@ -77,8 +77,9 @@ type Cleanup struct {
 	Line *JobLine
 
 	force atomic.Bool // the owner asked for a run
-	wake  chan struct{}
-	looks periodic
+	// periodic is the schedule: the job starts once the first screen is
+	// ready, ends a run at its next step, and a kick has it look now.
+	periodic
 
 	revs    sequence // of thumbs.cleanup
 	mu      sync.Mutex
@@ -89,13 +90,16 @@ type Cleanup struct {
 func (k *Core) UseCleanup(u *Cleanup) {
 	k.Cleanup = u
 	u.Emit = k.emit
+	u.Line = k.Jobs.Line(api.JobCleanup, "")
+	k.Runner.Add(u)
 }
 
 // NewCleanup sweeps store against lib. held says whether background work is
 // held (the owner's pause, the governor, a failed write); the sweep waits
 // while it is. nil holds never.
 func NewCleanup(lib c.Library, store c.ThumbStore, held func() bool) *Cleanup {
-	u := &Cleanup{lib: lib, wake: make(chan struct{}, 1), held: held}
+	u := &Cleanup{lib: lib, held: held}
+	u.periodic = newPeriodic(api.JobCleanup, cleanupFirstWait, cleanupLookEvery, u.look)
 	u.sweep = thumbSweeper(lib, store, u.turn)
 	return u
 }
@@ -103,19 +107,10 @@ func NewCleanup(lib c.Library, store c.ThumbStore, held func() bool) *Cleanup {
 // turn waits while background work is held.
 func (u *Cleanup) turn(ctx context.Context) error { return waitWhile(ctx, u.held) }
 
-// Start begins the schedule. Call it once the first screen is ready.
-func (u *Cleanup) Start() { u.looks.Start(cleanupFirstWait, cleanupLookEvery, u.wake, u.look) }
-
-// Stop ends a run at its next step and waits for it.
-func (u *Cleanup) Stop() { u.looks.Stop() }
-
-// Halt ends a sweep running without waiting for it; Stop waits.
-func (u *Cleanup) Halt() { u.looks.Halt() }
-
 // RunNow asks for a run whatever the schedule says.
 func (u *Cleanup) RunNow() {
 	u.force.Store(true)
-	kick(u.wake)
+	u.Kick()
 }
 
 // look runs the sweep when the owner asked for it or when it is due.

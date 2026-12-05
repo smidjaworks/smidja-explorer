@@ -46,13 +46,13 @@ type SearchIndexer struct {
 }
 
 func NewSearchIndexer(lib c.Library) *SearchIndexer {
-	return &SearchIndexer{lib: lib, jobLoop: newLoop(), reported: throttle{every: indexReport}}
+	x := &SearchIndexer{lib: lib, reported: throttle{every: indexReport}}
+	x.jobLoop = newLoop(api.JobSearch, x.loop)
+	return x
 }
 
-// Start makes the index again if it was made with another version, then
+// loop makes the index again if it was made with another version, then
 // writes what is due and waits for more.
-func (x *SearchIndexer) Start() { x.start(x.loop) }
-
 func (x *SearchIndexer) loop(ctx context.Context) {
 	if err := x.ensureVersion(ctx); err != nil && ctx.Err() == nil {
 		log.Printf("search index: %v", err)
@@ -147,11 +147,11 @@ func (x *SearchIndexer) status(ctx context.Context, rev api.Rev) (api.SearchInde
 
 // UseSearchIndex has the search index kept in the background: held with
 // the backlog, kicked by what the scans find, saying search.index as it
-// goes. Call it after UseBacklog.
+// goes.
 func (k *Core) UseSearchIndex(x *SearchIndexer) {
 	k.Index = x
 	x.Emit = k.emit
-	k.useJob(api.JobSearch, &x.jobParts, false)
+	k.Runner.Add(x)
 	k.Scans.OnFound(func(context.Context, string, []c.DirID) { x.Kick() })
 }
 

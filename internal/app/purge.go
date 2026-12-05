@@ -47,19 +47,15 @@ func (k *Core) Purge(ctx context.Context, now time.Time) (int, error) {
 type Purger struct {
 	core *Core
 	now  func() time.Time // the clock; tests replace it
-	runs periodic
+	// periodic is the schedule.
+	periodic
 }
 
-func NewPurger(core *Core) *Purger { return &Purger{core: core, now: time.Now} }
-
-// Start begins the schedule, once.
-func (p *Purger) Start() { p.runs.Start(purgeFirst, purgeEvery, nil, p.run) }
-
-// Stop ends the schedule and waits for a pass under way.
-func (p *Purger) Stop() { p.runs.Stop() }
-
-// Halt ends a pass running without waiting for it; Stop waits.
-func (p *Purger) Halt() { p.runs.Halt() }
+func NewPurger(core *Core) *Purger {
+	p := &Purger{core: core, now: time.Now}
+	p.periodic = newPeriodic(jobPurge, purgeFirst, purgeEvery, p.run)
+	return p
+}
 
 // run purges once and says what went.
 func (p *Purger) run(ctx context.Context) {

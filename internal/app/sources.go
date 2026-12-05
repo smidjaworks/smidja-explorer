@@ -128,10 +128,11 @@ func (s *Sources) labelBatches(ctx context.Context, l laterLabel) (laterLabel, e
 
 func NewSources(lib c.Library, files c.Files) *Sources {
 	s := &Sources{
-		lib: lib, jobLoop: newLoop(), Fault: WriteFault,
+		lib: lib, Fault: WriteFault,
 		dirs: map[c.DirID]bool{}, files: map[c.FileID]bool{},
 	}
 	s.reader = sources.Reader{Lib: lib, Files: files, Fatal: s.fatal}
+	s.jobLoop = newLoop(api.JobSources, s.loop)
 	return s
 }
 
@@ -142,7 +143,7 @@ func (s *Sources) fatal(err error) bool { return s.Fault != nil && s.Fault(err) 
 // Start reads what is not read in the whole library, then waits for more.
 func (s *Sources) Start() {
 	s.Found(nil)
-	s.start(s.loop)
+	s.jobLoop.Start()
 }
 
 // Found says that the scans found files in these folders, or anywhere in
@@ -309,16 +310,14 @@ func (s *Sources) Reread(ctx context.Context, ids []c.FileID) {
 // UseSources has the sources read in the background: held with the
 // backlog, kicked by what the scans find, and saying through
 // sources.changed what a pass changed and waking the merge, whenever that
-// is set up. Call it after UseBacklog.
+// is set up.
 func (k *Core) UseSources(s *Sources) {
 	k.Sources = s
 	s.Files = k.sourceFiles
-	k.useJob(api.JobSources, &s.jobParts, false)
+	k.Runner.Add(s)
 	s.changed.add(func(struct{}) {
 		k.SourcesChanged.Reset()
-		if k.Merge != nil {
-			k.Merge.Kick()
-		}
+		k.Runner.Kick(api.JobMerge) // the merge, if there is one, made before or after
 	})
 	k.Scans.OnFound(func(_ context.Context, _ string, dirs []c.DirID) { s.Found(dirs) })
 }
