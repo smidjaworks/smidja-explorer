@@ -93,13 +93,9 @@ func (sh *shell) hookWindow(win *appWindow) {
 // after a restore the clean-up runs at once.
 func (sh *shell) startCleanup() {
 	sh.cleanup.Do(func() {
-		sh.core.Cleanup.Start()
+		sh.core.Runner.StartShown() // the clean-up and the copies; the repair started with the app
 		if sh.restored {
 			sh.core.Cleanup.RunNow()
-		}
-		sh.core.Copies.Start()
-		if sh.repair != nil {
-			sh.repair.Start()
 		}
 	})
 }

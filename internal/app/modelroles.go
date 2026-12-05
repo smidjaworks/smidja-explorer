@@ -191,8 +191,10 @@ func (k *Core) UseModels(roles *ModelRoles, d *Describe, census *Census) {
 		k.wireCensus(census)
 	}
 	k.followRoles(roles, d, census)
-	if k.Cleanup != nil {
-		roles.Promoted = k.Cleanup.RunNow
+	roles.Promoted = func() { // the clean-up as it is then: made before or after
+		if k.Cleanup != nil {
+			k.Cleanup.RunNow()
+		}
 	}
 	if err := roles.Rebuild(context.Background()); err != nil {
 		log.Print("the models in their roles: ", err)
@@ -203,8 +205,12 @@ func (k *Core) UseModels(roles *ModelRoles, d *Describe, census *Census) {
 // Queue (one per model in a role), the stand-ins and the governor.
 func (k *Core) wireDescribe(d *Describe) {
 	d.Emit = k.emit
+	d.embedded.add(k.embedded.call)
+	d.textsRead.add(k.textsRead.call)
+	d.facesRead.add(k.facesRead.call)
 	d.Described = func(files []c.FileID) { k.Described.Add(conv.Plain(files)...) }
-	k.useHold(api.JobDescribe, &d.Held, false) // the governor is read apart, for its reason
+	k.Runner.Add(d)
+	d.Held = k.Runner.Hold(api.JobDescribe, false, d.Held) // the governor is read apart, for its reason
 	d.Jobs = k.Jobs
 	k.Jobs.Models = d.Lines
 	d.loadDescribeAll(context.Background())
@@ -221,7 +227,7 @@ func (k *Core) wireDescribe(d *Describe) {
 
 // wireCensus gives the census its hold, its line and what it tells.
 func (k *Core) wireCensus(census *Census) {
-	k.useJob(api.JobCensus, &census.jobParts, false)
+	k.Runner.Add(census)
 	if census.Counted == nil {
 		census.Counted = func() { k.Counts.SendReview(context.Background()) }
 	}
@@ -245,6 +251,7 @@ func (k *Core) followRoles(roles *ModelRoles, d *Describe, census *Census) {
 			census.RolesChanged(reg)
 		}
 	})
+	roles.OnChange(k.rolesChanged.call) // after the core's own, as the jobs that follow it were
 	if d != nil {
 		d.SwitchDone = roles.endSwitch
 	}
@@ -261,22 +268,12 @@ func (k *Core) claimSettled(ctx context.Context, files ...c.FileID) {
 	}
 }
 
-// heavyOr is held, or the core's governor holding heavy work: the hold of
-// a job that runs on the card. nil held and no governor hold never.
-func (k *Core) heavyOr(held func() bool) func() bool {
-	var g c.Governor // nil, not a nil *Governor, when there is none
-	if k.Governor != nil {
-		g = k.Governor
-	}
-	return func() bool { return heavyHeld(held, g) != "" }
-}
-
 // UseClassifier has the classifier run on the active embedder with its
 // scale, held by the core's governor as heavy work besides its own hold, keep the condition scores of the roles' conditions, and score
 // the files the scheduler embeds. Call it after UseModels.
 func (k *Core) UseClassifier(cl *Classifier) {
 	k.Classifier = cl
-	k.useJob(api.JobClassify, &cl.jobParts, true)
+	k.Runner.Add(cl)
 	roles := k.Models
 	cl.Model = func() (ClassifierModel, bool) {
 		reg := roles.Registry()
@@ -291,11 +288,13 @@ func (k *Core) UseClassifier(cl *Classifier) {
 			return c.RoleCondition{TagType: w.TagType, TagName: w.TagName, Min: w.Min}
 		})
 	}
-	roles.OnChange(func(*models.Registry) { cl.Kick() })
+	k.rolesChanged.add(func(*models.Registry) { cl.Kick() })
 	k.useFaceMatch(cl)
-	if k.Describe != nil {
-		k.Describe.embedded.add(cl.Enqueue)
-		cl.Conditioned = k.Describe.ConditionsChanged
+	k.embedded.add(cl.Enqueue)
+	cl.Conditioned = func(files []c.FileID) { // the scheduler as it is then
+		if k.Describe != nil {
+			k.Describe.ConditionsChanged(files)
+		}
 	}
 }
 
@@ -304,7 +303,7 @@ func (k *Core) UseClassifier(cl *Classifier) {
 // text model reads their descriptions. Call it after UseModels.
 func (k *Core) UseCaptionMatch(m *CaptionMatch) {
 	k.CaptionMatch = m
-	k.useJob(api.JobCaptionMatch, &m.jobParts, true)
+	k.Runner.Add(m)
 	roles := k.Models
 	m.Model = func() (CaptionModel, bool) {
 		reg := roles.Registry()
@@ -318,10 +317,14 @@ func (k *Core) UseCaptionMatch(m *CaptionMatch) {
 		}
 		return out, true
 	}
-	roles.OnChange(func(*models.Registry) { m.Kick() })
-	if k.Describe != nil {
-		m.Texts = k.Describe.ShownTexts
-		k.Describe.textsRead.add(m.Enqueue)
+	k.rolesChanged.add(func(*models.Registry) { m.Kick() })
+	k.textsRead.add(m.Enqueue)
+	none := m.Texts
+	m.Texts = func(ctx context.Context, files []c.FileID) (map[c.FileID]string, error) {
+		if k.Describe != nil { // the scheduler as it is then
+			return k.Describe.ShownTexts(ctx, files)
+		}
+		return none(ctx, files)
 	}
 }
 

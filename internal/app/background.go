@@ -88,22 +88,37 @@ func (g *group) Halt() {
 	g.cancel()
 }
 
-// periodic runs a task in the background on a schedule until Stop. The
-// zero value is ready.
+// periodic is a job that runs a task on a schedule until Stop: first
+// after first, then every after each run ends, and at once at each kick.
+// A job embeds it and is a Job by it; the zero value is not usable, call
+// newPeriodic.
 type periodic struct {
-	g       group
-	started atomic.Bool
+	kind         string
+	first, every time.Duration
+	run          func(ctx context.Context)
+	wake         chan struct{}
+	g            group
+	started      atomic.Bool
 }
 
-// Start runs run first after first, then every after each run ends, and at
-// once at each wake (nil wakes never). Only the first Start does anything,
-// and none after Stop.
-func (p *periodic) Start(first, every time.Duration, wake <-chan struct{}, run func(ctx context.Context)) {
+func newPeriodic(kind string, first, every time.Duration, run func(ctx context.Context)) periodic {
+	return periodic{kind: kind, first: first, every: every, run: run, wake: make(chan struct{}, 1)}
+}
+
+// Kind names the job (Job).
+func (p *periodic) Kind() string { return p.kind }
+
+// Start begins the schedule. Only the first Start does anything, and none
+// after Stop.
+func (p *periodic) Start() {
 	if p.started.Swap(true) {
 		return
 	}
-	p.g.Go(func(ctx context.Context) { repeat(ctx, first, every, wake, run) })
+	p.g.Go(func(ctx context.Context) { repeat(ctx, p.first, p.every, p.wake, p.run) })
 }
+
+// Kick has the task run now, whatever the schedule says. It never blocks.
+func (p *periodic) Kick() { kick(p.wake) }
 
 // Stop cancels the context run gets and waits for a run under way. It may
 // be called before Start and more than once.
@@ -129,28 +144,47 @@ func repeat(ctx context.Context, first, every time.Duration, wake <-chan struct{
 	}
 }
 
-// jobLoop is the loop of a background job: its life, and the wake that
-// kicks tell it by. A kick while the loop works waits for it; more kicks
-// meanwhile are one. A job embeds it; the zero value is not usable, call
-// newLoop. (Not named loop: the jobs' loop methods are.)
+// jobLoop is the loop of a background job: its kind, its life, and the
+// wake that kicks tell it by. A kick while the loop works waits for it;
+// more kicks meanwhile are one. A job embeds it and is a Job by it; the
+// zero value is not usable, call newLoop. (Not named loop: the jobs' loop
+// methods are.)
 type jobLoop struct {
+	kind string
+	run  func(ctx context.Context)
 	wake chan struct{}
 	life group
+	// started says Start ran: a second one starts no second loop.
+	started atomic.Bool
 }
 
-func newLoop() jobLoop { return jobLoop{wake: make(chan struct{}, 1)} }
+// newLoop is the loop of the job of a kind, which Start runs as run.
+func newLoop(kind string, run func(ctx context.Context)) jobLoop {
+	return jobLoop{kind: kind, run: run, wake: make(chan struct{}, 1)}
+}
+
+// Kind names the job (Job).
+func (l *jobLoop) Kind() string { return l.kind }
+
+// Start runs the loop on a goroutine of its own. Only the first Start does
+// anything, and none after Stop.
+func (l *jobLoop) Start() {
+	if !l.started.Swap(true) {
+		l.start(l.run)
+	}
+}
 
 // Kick wakes the loop. It never blocks.
 func (l *jobLoop) Kick() { kick(l.wake) }
 
-// Stop ends the loop and waits for it. It may be called before start and
+// Stop ends the loop and waits for it. It may be called before Start and
 // more than once.
 func (l *jobLoop) Stop() { l.life.Stop() }
 
 // Halt ends the loop's context without waiting; Stop waits for it.
 func (l *jobLoop) Halt() { l.life.Halt() }
 
-// start runs the loop on a goroutine of its own, none after Stop.
+// start runs run as the loop, on a goroutine of its own, none after Stop.
 func (l *jobLoop) start(run func(ctx context.Context)) { l.life.Go(run) }
 
 // woke is what ended a wait.

@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"reflib/internal/api"
 	"reflib/internal/classify"
 	"reflib/internal/tagkey"
 	"reflib/internal/vectors"
@@ -111,15 +112,13 @@ type heldRules struct {
 // UseClassifier has it held by the governor's heavy class too.
 func NewClassifier(lib c.Library, vecs c.VectorStore, loader *vectors.Loader) *Classifier {
 	k := &Classifier{
-		lib: lib, vecs: vecs, loader: loader, clock: time.Now, jobLoop: newLoop(),
+		lib: lib, vecs: vecs, loader: loader, clock: time.Now,
 		Model:   func() (ClassifierModel, bool) { return ClassifierModel{}, false },
 		Watched: []c.RoleCondition{{TagType: c.TagMedium, TagName: "photo"}},
 	}
+	k.jobLoop = newLoop(api.JobClassify, k.loop)
 	return k
 }
-
-// Start fits and scores what is due, then waits for more.
-func (k *Classifier) Start() { k.start(k.loop) }
 
 // Enqueue has files scored against every rule soon: files whose vectors
 // were written again, or "Suggest tags" putting them first (ADR 0047 §8).
