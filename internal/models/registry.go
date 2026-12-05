@@ -36,8 +36,13 @@ type Role struct {
 	// server (ADR 0012 step 3, 0036); set with a captioner on a server.
 	Resolver c.LeftoverResolver
 	Matcher  c.Matcher
-	When     *When
-	Pending  bool
+	// Detector and Recogniser are set for a face model (ADR 0065 §2); a
+	// role with either is one of the registry's face roles, apart from
+	// Roles and Running.
+	Detector   c.FaceDetector
+	Recogniser c.FaceRecogniser
+	When       *When
+	Pending    bool
 	// Server is the server the model runs on, for a model llama-server
 	// runs (ADR 0059 §2); nil for a model the worker runs.
 	Server c.ModelServer
@@ -54,6 +59,10 @@ func (r Role) Info() c.ModelInfo {
 		return r.Tagger.Info()
 	case r.Captioner != nil:
 		return r.Captioner.Info()
+	case r.Detector != nil:
+		return r.Detector.Info()
+	case r.Recogniser != nil:
+		return r.Recogniser.Info()
 	}
 	return r.Embedder.Info()
 }
@@ -100,6 +109,9 @@ type Runners struct {
 	Tagger   func(Entry) c.Tagger
 	Embedder func(Entry) c.Embedder
 	Server   func(ServerModel) (Served, error)
+	// The face models' (ADR 0065 §2).
+	FaceDetector   func(Entry) c.FaceDetector
+	FaceRecogniser func(Entry) c.FaceRecogniser
 }
 
 // ServerModel is what a server runner and its server need of a model
@@ -133,6 +145,7 @@ type Registry struct {
 	infos  map[string]c.ModelInfo // every installed model whose entry reads
 	scales map[string]Scale
 	roles  []Role          // the ready models in roles: active, then pending, in role order
+	faces  []Role          // the same of the face models' roles (ADR 0065 §2)
 	held   map[string]bool // every model in a role, active or pending, ready or not
 }
 
@@ -196,7 +209,11 @@ func (r *Registry) fillRoles(roles []c.RoleSlot, entries map[string]Installed, r
 	delete(r.held, "")
 	for _, pending := range []bool{false, true} {
 		for _, slot := range roles {
-			if role, ok := fill(slot, pending, entries, run); ok {
+			role, ok := fill(slot, pending, entries, run)
+			switch {
+			case ok && role.ofFaces():
+				r.faces = append(r.faces, role)
+			case ok:
 				r.roles = append(r.roles, role)
 			}
 		}
@@ -222,11 +239,20 @@ func fill(slot c.RoleSlot, pending bool, entries map[string]Installed, run Runne
 		role.Tagger = run.Tagger(in.Entry)
 	case in.Entry.Info.Producer == c.ProducerEmbedder && run.Embedder != nil:
 		role.Embedder = run.Embedder(in.Entry)
+	case in.Entry.Info.Producer == c.ProducerFaceDetector && run.FaceDetector != nil:
+		role.Detector = run.FaceDetector(in.Entry)
+	case in.Entry.Info.Producer == c.ProducerFaceRecogniser && run.FaceRecogniser != nil:
+		role.Recogniser = run.FaceRecogniser(in.Entry)
 	default:
 		return Role{}, false
 	}
 	return role, true
 }
+
+// ofFaces says the role's model is a face model: found or recognised
+// faces are not a file's description, so the scheduler of the describing
+// models never sees the role.
+func (r Role) ofFaces() bool { return r.Detector != nil || r.Recogniser != nil }
 
 // serverRole is a role with its model on a server, when a runner can run
 // it; one that cannot is left out and logged.
@@ -308,6 +334,32 @@ func (r *Registry) TextEmbedder() (Role, bool) {
 	return Role{}, false
 }
 
+// FaceDetector is the active face detector's role (detector:face), with
+// its condition: the pictures it looks at by itself (ADR 0065 §3).
+func (r *Registry) FaceDetector() (Role, bool) {
+	for _, role := range r.faces {
+		if role.Detector != nil && !role.Pending {
+			return role, true
+		}
+	}
+	return Role{}, false
+}
+
+// FaceRecogniser is the active face recogniser's role (recogniser:face).
+func (r *Registry) FaceRecogniser() (Role, bool) {
+	for _, role := range r.faces {
+		if role.Recogniser != nil && !role.Pending {
+			return role, true
+		}
+	}
+	return Role{}, false
+}
+
+// FaceRoles are the face models' filled roles, the active first: the
+// detector, the recogniser, then the recogniser of a switch, pending
+// until its vectors are made (ADR 0065 §2).
+func (r *Registry) FaceRoles() []Role { return slices.Clone(r.faces) }
+
 // Servers are the servers the roles' models run on, each once.
 func (r *Registry) Servers() []c.ModelServer {
 	var out []c.ModelServer
@@ -360,7 +412,8 @@ func (r *Registry) CountedModels() []c.ModelInfo {
 	return out
 }
 
-// Roles are every filled role, the active first, in role order.
+// Roles are every filled role of the models that describe files, the
+// active first, in role order; the face models' are FaceRoles.
 func (r *Registry) Roles() []Role { return slices.Clone(r.roles) }
 
 // errNoInfo is an entry with nothing to run.
@@ -370,10 +423,11 @@ func errNoInfo(id string) error { return fmt.Errorf("the entry of %s has no prod
 // entry gives none.
 func (r *Registry) Scale(id string) Scale { return r.scales[id] }
 
-// Conditions are the conditions of the roles filled, each once.
+// Conditions are the conditions of the roles filled, the face models'
+// too, each once.
 func (r *Registry) Conditions() []When {
 	var out []When
-	for _, role := range r.roles {
+	for _, role := range slices.Concat(r.roles, r.faces) {
 		if role.When != nil && !slices.Contains(out, *role.When) {
 			out = append(out, *role.When)
 		}

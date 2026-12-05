@@ -92,15 +92,17 @@ const (
 	tokenizerLength = 64
 )
 
-// WorkerRunners run the models of the registry in the worker: one tagger
-// and one embedder type for every entry. An embedder whose folder holds a
-// tokenizer embeds text too.
+// WorkerRunners run the models of the registry in the worker: one tagger,
+// one embedder, one face detector and one face recogniser type for every
+// entry. An embedder whose folder holds a tokenizer embeds text too.
 func WorkerRunners(w models.Worker) models.Runners {
 	return models.Runners{
 		Tagger: func(e models.Entry) c.Tagger { return models.NewWorkerTagger(e, w) },
 		Embedder: func(e models.Entry) c.Embedder {
 			return models.NewWorkerEmbedder(e, w, openTokenizer(e))
 		},
+		FaceDetector:   func(e models.Entry) c.FaceDetector { return models.NewWorkerFaceDetector(e, w) },
+		FaceRecogniser: func(e models.Entry) c.FaceRecogniser { return models.NewWorkerFaceRecogniser(e, w) },
 	}
 }
 

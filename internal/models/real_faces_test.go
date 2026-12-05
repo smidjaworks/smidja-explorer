@@ -24,7 +24,8 @@ import (
 // and REFLIB_TEST_RUNTIME to a folder with onnxruntime.dll (the GPU pack,
 // or the CPU build in worker\deps). It reports how far apart the faces of
 // one person and of two people are; it fails only when a model does not
-// run. Public photos only, never the owner's.
+// run. Public photos only, never the owner's. The models are the built-in
+// catalogue's entries, so the gate measures what the app would run.
 
 const (
 	gatePeople = 30 // people read, those with the most photos first by name
@@ -32,38 +33,26 @@ const (
 	gateKnown  = 5  // of them the examples; the rest are looked for
 )
 
-func yunetEntry(dir string) Entry {
-	return Entry{
-		Info: c.ModelInfo{
-			ID: "yunet-2023mar", Name: "YuNet", Producer: c.ProducerFaceDetector,
-			FileKinds: []c.MediaKind{c.KindImage}, Inputs: []c.ViewKind{c.ViewImage}, Licence: c.Licence{SPDX: "MIT"},
-		},
-		Load: c.LoadModelParams{
-			Model: "yunet-2023mar", Family: familyDetector, Dir: filepath.Join(dir, "yunet"),
-			Inputs: []c.InputKind{c.InputImage}, ImageFile: "face_detection_yunet_2023mar.onnx",
-			Preprocess: map[c.InputKind]c.Preprocess{c.InputImage: {
-				Size: 640, Resize: "pad", PadRGB: []int{0, 0, 0}, Scale: 1, Std: [3]float32{1, 1, 1}, BGR: true,
-			}},
-		},
-		Faces: FaceSpec{Strides: []int{8, 16, 32}, Cls: "cls_", Obj: "obj_", Box: "bbox_", Points: "kps_", Least: 0.6, Overlap: 0.3},
-	}
-}
+// The face models' folders under REFLIB_TEST_FACES, by the catalogue's ID.
+var gateFolders = map[string]string{"yunet-2023mar": "yunet", "sface-2021dec": "sface", "auraface-v1": "auraface"}
 
-// arcfaceTemplate is where the ArcFace family wants the five points, 112 px.
-var arcfaceTemplate = [][2]float64{{38.2946, 51.6963}, {73.5318, 51.5014}, {56.0252, 71.7366}, {41.5493, 92.3655}, {70.7299, 92.2041}}
-
-func recogniserEntry(dir, id, folder, file string, dim int, pre c.Preprocess) Entry {
-	return Entry{
-		Info: c.ModelInfo{
-			ID: id, Name: id, Producer: c.ProducerFaceRecogniser, Dim: dim,
-			FileKinds: []c.MediaKind{c.KindImage}, Inputs: []c.ViewKind{c.ViewImage}, Licence: c.Licence{SPDX: "Apache-2.0"},
-		},
-		Load: c.LoadModelParams{
-			Model: id, Family: familyRecogniser, Dir: filepath.Join(dir, folder), Inputs: []c.InputKind{c.InputImage},
-			ImageFile: file, Dim: dim, Preprocess: map[c.InputKind]c.Preprocess{c.InputImage: pre},
-		},
-		Faces: FaceSpec{Template: arcfaceTemplate},
+// gateEntry is a face model as the built-in catalogue has it, its files
+// in its folder under dir, loaded on device; ok is false when the files
+// are not there.
+func gateEntry(t *testing.T, dir, id, device string) (CatalogueEntry, Entry, bool) {
+	t.Helper()
+	cat, err := BuiltIn()
+	if err != nil {
+		t.Fatal(err)
 	}
+	e, ok := cat.Entry(id)
+	if !ok || !e.Supported() {
+		t.Fatalf("the catalogue does not offer %s", id)
+	}
+	run := e.Runner(filepath.Join(dir, gateFolders[id]), nil)
+	run.Load.Device = device
+	_, err = os.Stat(filepath.Join(run.Load.Dir, run.Load.ImageFile))
+	return e, run, err == nil
 }
 
 // gateSupervisor runs the built worker with REFLIB_TEST_RUNTIME loaded,
@@ -138,21 +127,19 @@ func TestTheGateOfTheFaceModels(t *testing.T) {
 	}
 	s, device := gateSupervisor(t)
 	people := gatePhotos(t, dir)
-	yunet := yunetEntry(dir)
-	yunet.Load.Device = device
+	_, yunet, ok := gateEntry(t, dir, "yunet-2023mar", device)
+	if !ok {
+		t.Fatal("the detector's file is not there")
+	}
 	found, missed := gateDetect(t, NewWorkerFaceDetector(yunet, s), people)
 	t.Logf("%d people, %d photos each; no face that counts in %d photos", len(people), gateEach, missed)
-	sface := recogniserEntry(dir, "sface-2021dec", "sface", "face_recognition_sface_2021dec.onnx", 128,
-		c.Preprocess{Size: 112, Resize: "squash", Scale: 1, Std: [3]float32{1, 1, 1}})
-	aura := recogniserEntry(dir, "auraface-v1", "auraface", "glintr100.onnx", 512,
-		c.Preprocess{Size: 112, Resize: "squash", Mean: [3]float32{0.5, 0.5, 0.5}, Std: [3]float32{0.5, 0.5, 0.5}})
-	for _, e := range []Entry{sface, aura} {
-		if _, err := os.Stat(filepath.Join(e.Load.Dir, e.Load.ImageFile)); err != nil {
-			t.Logf("%s: not there, left out", e.Info.ID)
+	for _, id := range []string{"sface-2021dec", "auraface-v1"} {
+		_, e, ok := gateEntry(t, dir, id, device)
+		if !ok {
+			t.Logf("%s: not there, left out", id)
 			continue
 		}
-		e.Load.Device = device
-		gateReport(t, e.Info.ID, gateEmbed(t, NewWorkerFaceRecogniser(e, s), found))
+		gateReport(t, id, gateEmbed(t, NewWorkerFaceRecogniser(e, s), found))
 	}
 }
 

@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -257,7 +258,7 @@ func (f *fake) detect(raw json.RawMessage) (any, *c.WorkerError) {
 	if werr != nil {
 		return nil, werr
 	}
-	return Detected(p.Model, inputKey(p.Input), m.Outputs, p.Encoding), nil
+	return DetectedAt(p.Model, inputKey(p.Input), m.Outputs, m.Preprocess[c.InputImage].Size, p.Encoding), nil
 }
 
 // DetectOutputs are the outputs the fake's detector has when load_model
@@ -268,17 +269,46 @@ var DetectOutputs = []string{"boxes", "scores"}
 // its hash, and for the i-th output named a tensor of 1 by i+2 by 4
 // numbers from -1 to 1, the same every run, in the encoding asked for.
 func Detected(model, key string, names []string, encoding string) c.DetectReply {
+	return DetectedAt(model, key, names, 0, encoding)
+}
+
+// gridParts are the numbers a cell of YuNet's outputs has, by the
+// output's prefix.
+var gridParts = map[string]int{"cls_": 1, "obj_": 1, "bbox_": 4, "kps_": 10}
+
+// gridShape is the shape of an output named as one of YuNet's grids, a
+// prefix and a stride that divides size (cls_8): one row a cell of the
+// grid of size/stride cells a side. ok is false for any other name.
+func gridShape(name string, size int) (shape []int, ok bool) {
+	for prefix, per := range gridParts {
+		stride, err := strconv.Atoi(strings.TrimPrefix(name, prefix))
+		if strings.HasPrefix(name, prefix) && err == nil && stride > 0 && size > 0 && size%stride == 0 {
+			side := size / stride
+			return []int{1, side * side, per}, true
+		}
+	}
+	return nil, false
+}
+
+// DetectedAt is Detected for a model whose input is size pixels a side:
+// an output named as one of YuNet's grids has that grid's shape, so the
+// answer can be read by a layout; the numbers are made the same way.
+func DetectedAt(model, key string, names []string, size int, encoding string) c.DetectReply {
 	if len(names) == 0 {
 		names = DetectOutputs
 	}
 	h := hashOf(key)
 	r := c.DetectReply{Model: model, Width: 64 + int(h%960), Height: 64 + int(h>>32%960)}
 	for i, name := range names {
-		values := make([]float32, (i+2)*4)
+		shape, ok := gridShape(name, size)
+		if !ok {
+			shape = []int{1, i + 2, 4}
+		}
+		values := make([]float32, shape[1]*shape[2])
 		for j := range values {
 			values[j] = float32(hashOf(fmt.Sprint(key, name, j))%2001)/1000 - 1
 		}
-		r.Outputs = append(r.Outputs, c.DetectOutput{Name: name, Shape: []int{1, i + 2, 4}, Data: tensorBytes(values, encoding)})
+		r.Outputs = append(r.Outputs, c.DetectOutput{Name: name, Shape: shape, Data: tensorBytes(values, encoding)})
 	}
 	return r
 }

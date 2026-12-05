@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 	"math"
+	"slices"
+	"strings"
 	"testing"
 
 	"reflib/internal/api"
@@ -67,5 +69,57 @@ func TestOnlyAReadyModelIsPromoted(t *testing.T) {
 	must(t, err)
 	if len(slots) != 1 || slots[0].Active != "new" || slots[0].Pending != "" {
 		t.Fatalf("the role: %+v", slots)
+	}
+}
+
+// The clean-up keeps what the face models made, as it keeps an embedder's
+// vectors (ADR 0065 §5): the recogniser's, active and pending, and the
+// detector's; a tagger's model has nothing in vectors.db. And the merge
+// puts no classifier rules on a recogniser: it is not the image model.
+func TestTheFaceModelsDataIsKeptAndTheyGetNoRules(t *testing.T) {
+	ctx := tctx
+	lib := memlib.New()
+	infos := map[string]c.ModelInfo{}
+	for id, m := range map[string]struct {
+		role     c.ModelRole
+		producer string
+	}{
+		"siglip": {c.RoleEmbedderImage, c.ProducerEmbedder}, "pixai": {c.RoleTaggerImage, c.ProducerTagger},
+		"yunet": {c.RoleDetectorFace, c.ProducerFaceDetector}, "sface": {c.RoleRecogniserFace, c.ProducerFaceRecogniser},
+		"aura": {c.RoleRecogniserFace, c.ProducerFaceRecogniser},
+	} {
+		must(t, lib.PutModel(ctx, c.InstalledModel{ID: id, Role: m.role, State: c.ModelReady}))
+		infos[id] = c.ModelInfo{ID: id, Producer: m.producer, FileKinds: []c.MediaKind{c.KindImage}, Inputs: []c.ViewKind{c.ViewImage}, Trust: 0.85}
+		if id != "aura" {
+			must(t, lib.SetActive(ctx, m.role, id))
+		}
+	}
+	must(t, lib.SetPending(ctx, c.RoleRecogniserFace, "aura"))
+	roles := NewModelRoles(lib, func(m c.InstalledModel) (models.Installed, error) {
+		return models.Installed{Entry: models.Entry{Info: infos[m.ID]}}, nil
+	}, models.Runners{
+		Embedder:       func(e models.Entry) c.Embedder { return modeltest.NewFakeEmbedder(e.Info) },
+		FaceRecogniser: func(e models.Entry) c.FaceRecogniser { return modeltest.NewFakeFaceRecogniser(e.Info) },
+	})
+	must(t, roles.Rebuild(ctx))
+	kept, err := roles.KeepModels(ctx)
+	must(t, err)
+	if want := []string{"aura", "sface", "siglip", "yunet"}; !slices.Equal(kept, want) {
+		t.Errorf("kept %v, want %v", kept, want)
+	}
+	reg := roles.Registry()
+	if e, ok := reg.Embedder(c.KindImage); !ok || e.Info().ID != "siglip" {
+		t.Errorf("the image model: %v", ok)
+	}
+	lines := map[string]int{}
+	for _, m := range MergeModels(reg) {
+		_, id, ruled := strings.Cut(m.Model, ":")
+		if !ruled {
+			id = m.Model
+		}
+		lines[id]++
+	}
+	if lines["siglip"] < 2 || lines["sface"] != 1 || lines["aura"] != 1 || lines["yunet"] != 1 {
+		t.Errorf("the merge's models: %v; a face model has its own line and no rules", lines)
 	}
 }

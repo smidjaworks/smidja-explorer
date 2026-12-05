@@ -127,8 +127,16 @@ func (m *ModelRoles) pendingReady(ctx context.Context, role c.ModelRole) error {
 	return nil
 }
 
+// keepsData says whether vectors.db keeps the data of a role's models:
+// an embedder's vectors, a face recogniser's, and the faces a detector
+// found (ADR 0065 §5).
+func keepsData(role c.ModelRole) bool {
+	return strings.HasPrefix(string(role), "embedder:") || role == c.RoleRecogniserFace || role == c.RoleDetectorFace
+}
+
 // KeepModels are the models whose data vectors.db keeps: those in an
-// embedder's role, active or pending, whatever their state.
+// embedder's role or a face model's, active or pending, whatever their
+// state.
 func (m *ModelRoles) KeepModels(ctx context.Context) ([]string, error) {
 	roles, err := m.lib.Roles(ctx)
 	if err != nil {
@@ -136,7 +144,7 @@ func (m *ModelRoles) KeepModels(ctx context.Context) ([]string, error) {
 	}
 	var out []string
 	for _, r := range roles {
-		if !strings.HasPrefix(string(r.Role), "embedder:") {
+		if !keepsData(r.Role) {
 			continue
 		}
 		for _, id := range []string{r.Active, r.Pending} {
@@ -151,7 +159,9 @@ func (m *ModelRoles) KeepModels(ctx context.Context) ([]string, error) {
 
 // MergeModels are the counted models with their trust (ADR 0047 §8): each
 // model in a role at its catalogue entry's trust, and for each embedder in
-// a role the classifier's rule kinds on it.
+// a role the classifier's rule kinds on it. A face recogniser is not an
+// embedder of pictures: the rules on its vectors are another producer's
+// (ADR 0065 §7).
 func MergeModels(reg *models.Registry) []merge.ModelTrust {
 	var out []merge.ModelTrust
 	for _, info := range reg.CountedModels() {

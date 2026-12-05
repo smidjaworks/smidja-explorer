@@ -155,7 +155,8 @@ type VocabularySpec struct {
 
 // CheckSpec is the known-answer check of an entry (ADR 0047 §1):
 // "embedding" or "tags" against the reference Ref in the known answers,
-// or "sanity" for a model that has none yet.
+// "faces" or "face_embedding" against a face model's (ADR 0065 §2), or
+// "sanity" for a model that has none yet.
 type CheckSpec struct {
 	Kind      string  `json:"kind,omitempty"`
 	Ref       string  `json:"ref,omitempty"`
@@ -170,6 +171,10 @@ const (
 	CheckEmbedding = "embedding"
 	CheckTags      = "tags"
 	CheckSanity    = "sanity"
+	// The face models': a detector's faces, a recogniser's vector of the
+	// reference face.
+	CheckFaces         = "faces"
+	CheckFaceEmbedding = "face_embedding"
 )
 
 // allowedHosts are the only hosts a catalogue entry may download from.

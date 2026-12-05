@@ -161,7 +161,8 @@ func TestTheBuiltInCatalogueIsWhole(t *testing.T) {
 	want := []string{
 		"siglip2-so400m-16-384-v1", "siglip2-base-16-384-v1", "pixai-tagger-v0.9",
 		"wd-eva02-large-tagger-v3", "joytag-v1", "qwen3.5-2b-q8-v1", "minicpm-v-4.6-q8-v1",
-		"qwen3-embedding-0.6b-q8-v1", "gpu-pack-1.32.0", "llama-server-b12774",
+		"qwen3-embedding-0.6b-q8-v1", "yunet-2023mar", "sface-2021dec", "auraface-v1",
+		"gpu-pack-1.32.0", "llama-server-b12774",
 	}
 	var got []string
 	for _, e := range cat.Entries {
@@ -232,6 +233,9 @@ func TestTheEmbeddedLicenceAndImagesAreTheOnesNamed(t *testing.T) {
 		if s[0] != s[1] {
 			t.Errorf("%s: %s, expected.json says %s", name, s[1], s[0])
 		}
+	}
+	if name, want, got, err := knownFaceSum(); err != nil || want != got {
+		t.Errorf("%s: %s, its expected.json says %s (%v)", name, got, want, err)
 	}
 	cat, _ := BuiltIn()
 	for _, e := range cat.Entries {
@@ -345,7 +349,7 @@ func TestTheStateListsTheCatalogueWithWhatIsInstalled(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !st.Features.On || len(st.Models) != 10 || st.Models[0].State != "" || st.Models[0].LicenceKey == "" {
+	if !st.Features.On || len(st.Models) != 13 || st.Models[0].State != "" || st.Models[0].LicenceKey == "" {
 		t.Fatalf("%+v", st)
 	}
 	for _, d := range st.Models {
