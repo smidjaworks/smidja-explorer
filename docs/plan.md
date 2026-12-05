@@ -40,6 +40,7 @@ The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked; each i
 - Go: `internal/faces`, the two contracts and runners, the catalogue entries with their licences read from upstream.
 - **The gate** (0065 §9): the recognisers on public photos in a scratch folder; the default recogniser and the thresholds, or the work stops.
 - Then: the faces in `vectors.db` and the two models on the scheduler, `tags.by_face` and the match, the window to board 146, the guide's article.
+- Asked by the owner on 2026-12-05, proposed on board 147: the faces of a picture in the viewer's panel, the boxes on the picture on request, and saying who a face is. Waits for the owner; built after the match works end to end, with a new component FaceBox in the design system first.
 
 ### Sequences and metadata files
 
