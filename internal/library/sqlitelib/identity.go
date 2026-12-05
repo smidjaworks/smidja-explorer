@@ -185,10 +185,13 @@ func foldFileRows(ctx context.Context, tx bun.Tx, from, into int64) error {
 }
 
 // foldOwned moves what is stored for the file from to the file into, but
-// for its jobs: tags, then the rows of keptTables and movedTables; into's
+// for its jobs: tags, the answers for faces, then the rows of keptTables and movedTables; into's
 // row wins a clash. Attaching a file and removing a duplicate share it.
 func foldOwned(ctx context.Context, tx bun.Tx, from, into int64) error {
 	if err := foldTags(ctx, tx, from, into); err != nil {
+		return err
+	}
+	if err := moveTagFaces(ctx, tx, facesOfFile, from, into); err != nil {
 		return err
 	}
 	for _, t := range keptTables {

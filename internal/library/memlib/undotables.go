@@ -96,6 +96,11 @@ var undoTables = []undoTable{
 		softOf: func(v *c.TagAssignment) bool { return v == nil || v.State == c.TagSuggested },
 	},
 	table[c.TagID, c.Tag]{tbl: "tags", rows: func(l *Library) map[c.TagID]c.Tag { return maps.Clone(l.tags) }, set: setIn(func(l *Library) map[c.TagID]c.Tag { return l.tags })},
+	table[faceKey, c.FaceAnswer]{
+		tbl: "tag_faces", rows: func(l *Library) map[faceKey]c.FaceAnswer { return maps.Clone(l.tagFaces) },
+		set:    setIn(func(l *Library) map[faceKey]c.FaceAnswer { return l.tagFaces }),
+		fileOf: func(k faceKey) []c.FileID { return []c.FileID{k.file} },
+	},
 	table[string, c.Alias]{tbl: "aliases", rows: func(l *Library) map[string]c.Alias { return maps.Clone(l.aliases) }, set: setIn(func(l *Library) map[string]c.Alias { return l.aliases })},
 	table[c.TagID, []c.TagLink]{tbl: "tag_links", rows: func(l *Library) map[c.TagID][]c.TagLink { return maps.Clone(l.tagLinks) }, set: setIn(func(l *Library) map[c.TagID][]c.TagLink { return l.tagLinks })},
 	table[seriesKey, bool]{tbl: "character_series", rows: func(l *Library) map[seriesKey]bool { return maps.Clone(l.charSeries) }, set: setIn(func(l *Library) map[seriesKey]bool { return l.charSeries })},

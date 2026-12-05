@@ -20,6 +20,7 @@ const tag = (id: number, name: string, count: number, suggested = 0, type = "gen
   aliases: [],
   description: "",
   media: "any",
+  byFace: false,
   links: [],
 });
 

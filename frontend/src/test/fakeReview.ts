@@ -197,6 +197,7 @@ export function fakeReview(act: () => Promise<void>) {
         aliases: [],
         description: "",
         media: "any",
+        byFace: false,
         links: [],
       }));
     }),
@@ -216,6 +217,7 @@ export function fakeReview(act: () => Promise<void>) {
         aliases: [key],
         description: "",
         media: "any",
+        byFace: false,
         links: [],
       };
     }),

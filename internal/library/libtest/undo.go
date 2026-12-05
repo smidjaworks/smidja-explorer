@@ -83,6 +83,7 @@ type libraryState struct {
 	Tags        []c.Tag
 	Aliases     []c.Alias
 	Links       map[c.TagID][]c.TagLink
+	Faces       map[c.FileID][]c.TagFace
 	Assigned    map[c.FileID][]c.TagAssignment
 	NotDupes    []c.TagPair
 	Ignored     []c.IgnoredName
@@ -119,8 +120,11 @@ func stateOf(t *testing.T, l Store, files []c.FileID) libraryState {
 	s.Views, err = l.Views(ctx)
 	must(t, err)
 	s.Assigned, s.Notes, s.InThem = map[c.FileID][]c.TagAssignment{}, map[c.FileID]string{}, map[c.CollectionID][]c.FileID{}
+	s.Faces = map[c.FileID][]c.TagFace{}
 	for _, f := range files {
 		s.Assigned[f], err = l.Assignments(ctx, f)
+		must(t, err)
+		s.Faces[f], err = l.FileTagFaces(ctx, f)
 		must(t, err)
 		rows, err := l.Files(ctx, []c.FileID{f})
 		must(t, err)

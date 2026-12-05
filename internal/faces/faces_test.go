@@ -14,10 +14,14 @@ var tiny = Layout{Size: 32, Strides: []int{8, 16}, Cls: "cls_", Obj: "obj_", Box
 // empty are the tiny layout's outputs with no face in them.
 func empty() []Output {
 	return []Output{
-		{"cls_8", make([]float32, 16)}, {"obj_8", make([]float32, 16)},
-		{"bbox_8", make([]float32, 64)}, {"kps_8", make([]float32, 160)},
-		{"cls_16", make([]float32, 4)}, {"obj_16", make([]float32, 4)},
-		{"bbox_16", make([]float32, 16)}, {"kps_16", make([]float32, 40)},
+		{"cls_8", make([]float32, 16)},
+		{"obj_8", make([]float32, 16)},
+		{"bbox_8", make([]float32, 64)},
+		{"kps_8", make([]float32, 160)},
+		{"cls_16", make([]float32, 4)},
+		{"obj_16", make([]float32, 4)},
+		{"bbox_16", make([]float32, 16)},
+		{"kps_16", make([]float32, 40)},
 	}
 }
 
@@ -88,7 +92,7 @@ func TestDecodeRefusesOutputsThatDoNotFit(t *testing.T) {
 func TestKeepDropsTheOverlappingAndTheRest(t *testing.T) {
 	boxes := []Box{
 		{X: 0, Y: 0, W: 10, H: 10, Score: 0.7},
-		{X: 1, Y: 1, W: 10, H: 10, Score: 0.9},  // overlaps the first, better
+		{X: 1, Y: 1, W: 10, H: 10, Score: 0.9},   // overlaps the first, better
 		{X: 50, Y: 50, W: 10, H: 10, Score: 0.6}, // apart
 		{X: 80, Y: 80, W: 10, H: 10, Score: 0.5}, // apart, past the limit
 	}

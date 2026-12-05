@@ -92,6 +92,20 @@ func errTagMediaUnknown(media string) error {
 		map[string]string{"media": media})
 }
 
+func errTagFaceNotPerson(name string) error {
+	return fail(api.APIInvalid, api.ReasonTagFaceNotPerson, "Only a person tag is recognised by face, not "+name,
+		map[string]string{api.ValueName: name})
+}
+
+func errTagFaceOff(name string) error {
+	return fail(api.APIInvalid, api.ReasonTagFaceOff, name+" is not recognised by face",
+		map[string]string{api.ValueName: name})
+}
+
+func errTagFaceRefused() error {
+	return fail(api.APIInvalid, api.ReasonTagFaceRefused, "A face's box lies in the picture and its answer is yes or no", nil)
+}
+
 func errTagDisplaySetting(kind string, show api.TagShow) error {
 	return fail(api.APIInvalid, api.ReasonTagDisplaySetting, "Tags of "+kind+" cannot show so",
 		map[string]string{api.ValueKind: kind, "sidebar": show.Sidebar, "tiles": show.Tiles, "viewer": show.Viewer})
