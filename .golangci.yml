@@ -181,6 +181,15 @@ linters:
           deny:
             - pkg: reflib/
               desc: "internal/contracts and internal/api import no package of this module."
+        # The contracts say what a program started in the background needs
+        # (Platform.WindowlessChild), not how a program is started.
+        contracts-start-nothing:
+          files:
+            - "**/internal/contracts/**"
+            - "!$test"
+          deny:
+            - pkg: os/exec
+              desc: "internal/contracts starts no program and names no command: the platform gives the attributes of a child (WindowlessChild), the caller sets them."
         # The pure packages compute from what they are given: no files, no
         # network, no database, no programs, nothing of the app or the machine.
         # A trailing $ is the package itself, not those below it (net/url).
