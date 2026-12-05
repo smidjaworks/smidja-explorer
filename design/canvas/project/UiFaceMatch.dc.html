@@ -109,11 +109,11 @@ const states = [
 ];
 const roles = [
   { name: 'Finds faces', note: 'In photos, each face\'s place', models: [
-    { name: 'YuNet 2023mar', mark: 'Recommended', detail: '227.1 kB · 0.3 GB of GPU memory', state: 'done', status: 'Ready', action: 'Remove', about: 'A small, fast face detector from OpenCV\'s model zoo. Finds faces turned towards the camera; small or hidden faces are missed.' },
+    { name: 'YuNet 2023mar', mark: 'Recommended', detail: '227.1 kB · about 300 MB of GPU memory', state: 'done', status: 'Ready', action: 'Remove', about: 'A small, fast face detector from OpenCV\'s model zoo. Finds faces turned towards the camera; small or hidden faces are missed.' },
   ] },
   { name: 'Recognises faces', note: 'Compares a face with your examples', models: [
-    { name: 'SFace 2021dec', mark: 'Recommended', detail: '36.9 MB · 0.4 GB of GPU memory', state: 'waiting', status: 'Not downloaded', action: 'Download', about: 'Turns a face into numbers that are close for the same person. Trained on photos of real people.' },
-    { name: 'AuraFace v1', mark: '', detail: '248.6 MB · 1.2 GB of GPU memory', state: 'waiting', status: 'Not downloaded', action: 'Download', about: 'A larger face recognition model; the other choice. One recogniser is in use at a time.' },
+    { name: 'SFace 2021dec', mark: 'Recommended', detail: '36.9 MB · about 400 MB of GPU memory', state: 'waiting', status: 'Not downloaded', action: 'Download', about: 'Turns a face into numbers that are close for the same person. Trained on photos of real people.' },
+    { name: 'AuraFace v1', mark: '', detail: '248.6 MB · about 1.2 GB of GPU memory', state: 'waiting', status: 'Not downloaded', action: 'Download', about: 'A larger face recognition model; the other choice. One recogniser is in use at a time.' },
   ] },
 ];
 const sources = [
