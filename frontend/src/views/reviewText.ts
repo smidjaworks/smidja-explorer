@@ -2,7 +2,7 @@
 // (board 4), from the codes Go sends: the producer of a piece of evidence,
 // the kind of an item, the confidence as a percentage.
 
-import type { Candidate, EntryKind, Evidence, ReviewEntry, ReviewFile, ReviewGroup } from "../api";
+import type { Candidate, EntryKind, Evidence, FaceBox, ReviewEntry, ReviewFile, ReviewGroup } from "../api";
 import { formatChoices, formatList, formatPercent, t, textFor } from "../i18n";
 import type { PropertyItem } from "../ui";
 import { nameOf, shortNameOf } from "../modelnames";
@@ -188,3 +188,12 @@ export const candidateRow = (c: Candidate): PropertyItem => ({
   label: tagName(c.tag),
   value: t("review.why.value", { text: foundFrom(c), score: formatPercent(c.score) }),
 });
+
+/** The face that matched (board 146, section 3): the box of the item's surest evidence found by face; undefined for an item no face found, and for a conflict. */
+export function matchedFace(e: ReviewEntry): FaceBox | undefined {
+  if (e.kind === "conflict") return undefined;
+  const found = (e.candidates[0]?.evidence ?? [])
+    .filter((p) => p.producer === "face_match" && p.face !== undefined && p.face.w > 0 && p.face.h > 0)
+    .sort((a, b) => b.score - a.score)[0];
+  return found?.face;
+}

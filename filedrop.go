@@ -8,7 +8,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app"
-	"reflib/internal/platform"
+	"reflib/internal/contracts"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
@@ -16,7 +16,7 @@ import (
 
 // Files dragged in from Explorer. The web view is hosted by composition
 // (ADR 0022), and a web view hosted so takes no drop itself: the window
-// registers its own drop target (platform.TakeFileDrops) and tells the page
+// registers its own drop target (contracts.Desktop's TakeFileDrops) and tells the page
 // each step (api.EvFileDrag). The page shows what a drop would do as for a
 // drag it saw, and on the drop names the place through Wails' drop, which
 // comes back as WindowFilesDropped (dropped).
@@ -32,7 +32,7 @@ func (sh *shell) takeFileDrops(win *appWindow) {
 			hwnd := uintptr(win.NativeWindow())
 			drag := sh.fileDrag()
 			application.InvokeSync(func() {
-				if _, err := platform.TakeFileDrops(hwnd, drag); err != nil {
+				if _, err := sh.desk.TakeFileDrops(hwnd, drag); err != nil {
 					log.Print("the window takes no files from Explorer: ", err)
 				}
 			})
@@ -43,7 +43,7 @@ func (sh *shell) takeFileDrops(win *appWindow) {
 // fileDrag tells the page each step of a drag, in order, off the window's
 // thread, which the system holds while the drag lasts; a move to where the
 // pointer already was is not told again.
-func (sh *shell) fileDrag() platform.FileDrag {
+func (sh *shell) fileDrag() contracts.FileDrag {
 	steps := make(chan api.FileDrag, dragSteps)
 	go func() {
 		for s := range steps {
@@ -68,14 +68,14 @@ func (sh *shell) fileDrag() platform.FileDrag {
 		default: // the page is behind: this move is left out, the next one says where
 		}
 	}
-	return platform.FileDrag{
-		Enter: func(paths []string, at platform.DragPoint) {
+	return contracts.FileDrag{
+		Enter: func(paths []string, at contracts.DragPoint) {
 			sh.dragTaken(false)
 			tell(dragStep(api.DragEnter, paths, app.DraggedTypes(paths), at))
 		},
-		Over:  func(at platform.DragPoint) { tell(dragStep(api.DragOver, nil, nil, at)) },
-		Leave: func() { tell(dragStep(api.DragLeave, nil, nil, platform.DragPoint{})) },
-		Drop: func(paths []string, at platform.DragPoint) {
+		Over:  func(at contracts.DragPoint) { tell(dragStep(api.DragOver, nil, nil, at)) },
+		Leave: func() { tell(dragStep(api.DragLeave, nil, nil, contracts.DragPoint{})) },
+		Drop: func(paths []string, at contracts.DragPoint) {
 			tell(dragStep(api.DragDrop, paths, nil, at))
 		},
 		Taken: func() bool { return sh.core != nil && sh.core.DragTaken.Load() },
@@ -94,7 +94,7 @@ func sameMove(s, last api.FileDrag) bool {
 	return s.Phase == last.Phase && s.X == last.X && s.Y == last.Y && s.Shift == last.Shift && s.Ctrl == last.Ctrl
 }
 
-func dragStep(phase string, paths, types []string, at platform.DragPoint) api.FileDrag {
+func dragStep(phase string, paths, types []string, at contracts.DragPoint) api.FileDrag {
 	return api.FileDrag{Phase: phase, Paths: paths, Types: types, Files: []int64{}, X: at.X, Y: at.Y, Shift: at.Shift, Ctrl: at.Ctrl}
 }
 

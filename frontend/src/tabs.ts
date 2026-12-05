@@ -19,7 +19,7 @@ import * as api from "./api";
 import type { Filter } from "./filter";
 import type { Section as QueueSection } from "./queuenav";
 import * as set from "./settings";
-import type { Asked, GroupView } from "./similar";
+import type { Asked, FaceLook, GroupView } from "./similar";
 import * as sources from "./sources";
 import * as s from "./state";
 import * as boot from "./boot";
@@ -85,6 +85,7 @@ export type ReviewOn = { tag: number } | { kind: api.ReviewKind; key: string; fi
 export type SimilarOn =
   | { how: "similar"; asked: Asked }
   | { how: "palette"; asked: Asked }
+  | { how: "face"; asked: Asked; face: Omit<FaceLook, "boxes"> }
   | { how: "outside"; img: api.OutsideImage; from: { dir: number; dirName: string } }
   | { how: "group"; rows: readonly api.FileRow[]; view?: GroupView };
 
@@ -493,6 +494,11 @@ export function openSimilar(asked: Asked): void {
 /** Opens Like this palette in find similar's tab (board 80): the files whose colours are like one picture's. */
 export function openPalette(asked: Asked): void {
   if (asked.files.length === 1) similarTab({ how: "palette", asked });
+}
+
+/** Opens Find pictures with this face in find similar's tab (board 147, Q4): the pictures with a face like one face of a picture. */
+export function openFace(asked: Asked, face: Omit<FaceLook, "boxes">): void {
+  if (asked.files.length === 1) similarTab({ how: "face", asked, face });
 }
 
 /** Opens a new tab in a folder and searches the whole library from it (board 79): a colour picked in the viewer, best match first. */

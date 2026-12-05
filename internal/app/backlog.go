@@ -50,10 +50,17 @@ var errWorkerGone = errors.New("the worker is not running")
 // errStopped says a write failed under a job, and the backlog stopped.
 var errStopped = errors.New("a write failed; the backlog stopped")
 
+// backlogStores are the stores the backlog reads and writes: the queue of
+// jobs and the files they are for.
+type backlogStores interface {
+	c.FileStore
+	c.JobQueue
+}
+
 // Backlog runs the thumbnail jobs. The zero value is not usable; call
 // NewBacklog.
 type Backlog struct {
-	lib    c.Library
+	lib    backlogStores
 	thumbs *Thumbs
 	ready  func() bool // whether the worker takes requests: it answers, or it rests and one wakes it
 	places int         // jobs with the worker at once
@@ -100,7 +107,7 @@ type Backlog struct {
 	refill   bool            // the queue holds a refill after the thumbnail settings changed
 }
 
-func NewBacklog(lib c.Library, thumbs *Thumbs, ready func() bool) *Backlog {
+func NewBacklog(lib backlogStores, thumbs *Thumbs, ready func() bool) *Backlog {
 	b := &Backlog{lib: lib, thumbs: thumbs, ready: ready, places: backlogPlaces, Fault: WriteFault}
 	b.jobLoop = newLoop(api.JobThumbnail, b.loop)
 	return b

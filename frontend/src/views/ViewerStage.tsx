@@ -20,6 +20,7 @@ import * as vz from "../viewzoom";
 import { SHARP_ABOVE, type Size } from "../zoom";
 import { plainTitle, tileType } from "./kind";
 import { changesText, tileTurn } from "./look";
+import { FaceLayer } from "./FaceLayer";
 import { Navigator } from "./Navigator";
 import { SequenceStrip } from "./SequenceStrip";
 import { usePointer } from "./stagePointer";
@@ -192,6 +193,7 @@ export function ViewerStage({ id, index }: OpenViewerProps): JSX.Element {
       <div class="panel viewer__stage">
         <div ref={measure} class={cx("viewer__frame", pointer.pans && "is-pannable")} {...pointer.handlers}>
           <Picture row={row} />
+          {v.list.value.from === undefined ? <FaceLayer id={id} /> : null}
         </div>
         <div class="viewer__step viewer__step--previous">
           <Button

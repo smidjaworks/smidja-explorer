@@ -281,6 +281,16 @@ func (l *Library) DeleteEvidenceOf(ctx context.Context, files []c.FileID, produc
 	})
 }
 
+func (l *Library) EvidenceFiles(ctx context.Context, producer, model string, limit int) ([]c.FileID, error) {
+	ids := []int64{}
+	if limit <= 0 {
+		return []c.FileID{}, nil
+	}
+	err := l.db.NewSelect().Model((*evidenceRow)(nil)).Distinct().Column("file_id").
+		Where("model = ?", model).Where("producer = ?", producer).Order("file_id").Limit(int64(limit)).Scan(ctx, &ids)
+	return conv.Typed[c.FileID](ids), err
+}
+
 func (l *Library) FilesWithEvidence(ctx context.Context, producer, model string, files []c.FileID) ([]c.FileID, error) {
 	out := []c.FileID{}
 	err := eachChunk(files, func(part []int64) error {

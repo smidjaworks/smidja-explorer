@@ -148,3 +148,57 @@ func TestAnAnswerForAFaceIsRefused(t *testing.T) {
 		t.Errorf("a refused answer changed the file's tags: %v", on)
 	}
 }
+
+// unkick takes a kick that waits, so the next is seen.
+func unkick(l *jobLoop) {
+	select {
+	case <-l.wake:
+	default:
+	}
+}
+
+// An undo or a redo of an answer for a face, or of the switch, has the tag
+// fitted again at once, as the change itself does (ADR 0065 §7).
+func TestUndoOfAFaceAnswerOrTheSwitchFitsTheTagAgainAtOnce(t *testing.T) {
+	r, cl := matchRig(t, 40)
+	tags, undo := NewTagService(r.core), NewUndoService(r.core)
+	examples := r.oneFace(t, 6)
+	anna := r.person(t, "anna", examples[:5]...)
+	r.drain(t)
+	must(t, cl.pass(tctx))
+	box := api.FaceBox(r.facesIn(t, examples[5])[0].Box())
+	must(t, tags.SetFace(int64(examples[5]), int64(anna), box, "yes"))
+	must(t, cl.pass(tctx))
+	positives := func(want int) {
+		t.Helper()
+		if _, got := faceStateOf(t, r, anna); got.RulePositives != want || got.Due {
+			t.Fatalf("the rule: %+v, want %d example faces and nothing due", got, want)
+		}
+	}
+	positives(6)
+	turned := func(what string, turn func() (api.UndoResult, error), state string) {
+		t.Helper()
+		unkick(&cl.jobLoop)
+		unkick(&r.describe.jobLoop)
+		mustTurn(t, turn, state)
+		if _, got := faceStateOf(t, r, anna); !got.Due && got.State != api.FaceStateModels {
+			t.Errorf("%s: the tag is not due: %+v", what, got)
+		}
+		if !cl.kicked() || !r.describe.kicked() {
+			t.Errorf("%s: the classifier and the scheduler were not woken", what)
+		}
+		must(t, cl.pass(tctx))
+	}
+	turned("the answer undone", undo.Undo, api.StepUndone)
+	positives(5)
+	turned("the answer done again", undo.Redo, api.StepDone)
+	positives(6)
+
+	must(t, tags.SetByFace(int64(anna), false))
+	must(t, cl.pass(tctx))
+	if got, err := tags.Scoring(); err != nil || len(got.Faces.Tags) != 0 {
+		t.Fatalf("with the switch off: %+v, %v", got.Faces, err)
+	}
+	turned("the switch undone", undo.Undo, api.StepUndone)
+	positives(6)
+}

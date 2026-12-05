@@ -51,10 +51,18 @@ var statingProducers = []string{
 	c.ProducerSidecar, c.ProducerFilename, c.ProducerOrigin, c.ProducerSourcePost, c.ProducerMetadata, c.ProducerTagger,
 }
 
+// censusStores are the stores the census reads and writes: the evidence
+// it counts and its counts, the vocabulary, and the files whose merge is
+// due again.
+type censusStores interface {
+	c.CensusStore
+	vocabularyStores
+}
+
 // Census runs the census in the background. The zero value is not usable;
 // call NewCensus.
 type Census struct {
-	lib   c.Library
+	lib   censusStores
 	roles func() *models.Registry
 	// Counted is told after each census: the count of names waiting may
 	// have changed. nil tells no one. Set it before Start.
@@ -71,7 +79,7 @@ type Census struct {
 	due   bool // run at the next wake
 }
 
-func NewCensus(lib c.Library, roles func() *models.Registry) *Census {
+func NewCensus(lib censusStores, roles func() *models.Registry) *Census {
 	s := &Census{lib: lib, roles: roles}
 	s.jobLoop = newLoop(api.JobCensus, s.loop)
 	return s

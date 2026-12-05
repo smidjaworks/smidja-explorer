@@ -20,6 +20,8 @@ import * as picks from "../tagpicks";
 import * as scoring from "../tagscoring";
 import * as tagdrop from "../tagdrop";
 import { shownTagName } from "../shipped";
+import * as pf from "../personfaces";
+import { PersonName } from "./PersonFace";
 import * as tagging from "../tagging";
 import { useKeepChosen } from "../listview";
 import {
@@ -281,12 +283,18 @@ type TagColumn = tm.TagSort | "aliases" | "scored";
 /** Whether a column sorts the tags. */
 const sorts = (key: TagColumn): key is tm.TagSort => key !== "aliases" && key !== "scored";
 
+/** A tag's name; a person recognised by face has one of its faces before it (board 146, section 6). */
+function nameCell(tag: Tag): string | ListCell {
+  const face = tag.byFace ? pf.faceOf.value.get(tag.id) : undefined;
+  return face ? { text: <PersonName name={shownTagName(tag)} face={face} /> } : shownTagName(tag);
+}
+
 /** A tag as a row of the table: picked with others, drawn so; on no file, muted. */
 const tagRow = (tag: Tag, scored: boolean): TableRow => ({
   ...(picks.picked.value.has(tag.id) ? { selected: true } : {}),
   key: tag.id,
   cells: [
-    shownTagName(tag),
+    nameCell(tag),
     kindName(tag.type),
     mediaText(tag),
     formatList((tag.otherNames ?? []).map((a) => a.text)),

@@ -8,6 +8,7 @@ import (
 
 	c "reflib/internal/contracts"
 	"reflib/internal/conv"
+	"reflib/internal/search"
 )
 
 // The descriptions' list (board 96): the library pictures by where their
@@ -130,7 +131,7 @@ func byCaption(q *bun.SelectQuery, words []c.SearchWord) *bun.SelectQuery {
 func captionMatch(words []c.SearchWord) (has, hasNot string) {
 	var yes, no []string
 	for _, w := range words {
-		m := w.Match()
+		m := search.Match(w)
 		switch {
 		case m == "":
 		case w.Negated:

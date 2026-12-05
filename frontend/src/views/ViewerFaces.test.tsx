@@ -1,0 +1,149 @@
+// The Faces part of the viewer's panel and the boxes on the picture (board
+// 147), drawn in the viewer over a fake API on file 260.
+
+import { fireEvent, render, screen, within } from "@testing-library/preact";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { FileFace, FileFaces } from "../api";
+import { freshApi } from "../test/app";
+
+vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
+
+const face = (number: number, over: Partial<FileFace> = {}): FileFace => ({
+  number,
+  box: { x: 0.1 * number, y: 0.2, w: 0.08, h: 0.1 },
+  score: 0.9,
+  counts: true,
+  read: true,
+  failed: false,
+  suggested: 0,
+  suggestedScore: 0,
+  answers: [],
+  ...over,
+});
+
+const ready = (faces: FileFace[]): FileFaces => ({
+  state: "ready",
+  reason: "",
+  detector: "yunet",
+  recogniser: "sface",
+  width: 800,
+  height: 600,
+  faces,
+});
+
+/** The viewer drawn on file 260, whose faces are `data`; Mira and Jun are persons recognised by face. */
+async function opened(data: FileFaces) {
+  const { api, fake } = await freshApi();
+  const mira = await api.createTag("person", "Mira Hoshi");
+  const jun = await api.createTag("person", "Jun Park");
+  await api.setTagByFace(mira.id, true);
+  await api.setTagByFace(jun.id, true);
+  fake.faces.files.set(260, data);
+  const s = await import("../state");
+  const v = await import("../viewer");
+  const f = await import("../faces");
+  await (await import("../tagging")).readVocabulary();
+  const { Viewer } = await import("./Viewer");
+  await s.openDir(5);
+  v.open(260);
+  render(<Viewer />);
+  await screen.findByText("file_260.png", { selector: ".viewer__name" });
+  await vi.waitFor(() => expect(f.shown.value?.file).toBe(260));
+  return { api, fake, f, v, mira: mira.id, jun: jun.id };
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+describe("the faces part", () => {
+  it("is not there while no tag is recognised by face, nor for a picture that is no photo", async () => {
+    await opened({ ...ready([]), state: "off" });
+    expect(screen.queryByRole("button", { name: "Faces" })).toBeNull();
+  });
+
+  it("says a picture waits, that the models are missing, and that none was found", async () => {
+    const { fake, f } = await opened({ ...ready([]), state: "waiting" });
+    expect(await screen.findByText("This picture waits for the face models to look at it.")).toBeTruthy();
+    fake.faces.files.set(260, { ...ready([]), state: "no_model" });
+    f.read(260);
+    expect(await screen.findByRole("button", { name: "Open Settings › Models" })).toBeTruthy();
+    fake.faces.files.set(260, ready([]));
+    f.read(260);
+    expect(await screen.findByText("No face was found in this picture.")).toBeTruthy();
+    fake.faces.files.set(260, { ...ready([]), state: "failed" });
+    f.read(260);
+    expect(await screen.findByText("The face models could not look at this picture.")).toBeTruthy();
+  });
+
+  it("lists a row per face: named, suggested with Confirm, no one with This is…, and one too small", async () => {
+    const { api, fake, f, mira, jun } = await opened(ready([]));
+    fake.faces.files.set(
+      260,
+      ready([
+        face(1, { answers: [{ tag: mira, answer: "yes", box: face(1).box }] }),
+        face(2, { suggested: jun, suggestedScore: 0.84 }),
+        face(3),
+        face(4, { counts: false, read: false }),
+      ]),
+    );
+    f.read(260);
+    expect(await screen.findByText("Mira Hoshi")).toBeTruthy();
+    expect(screen.getByText("You said so")).toBeTruthy();
+    expect(screen.getByText("Jun Park?")).toBeTruthy();
+    expect(screen.getByText(/^Suggested by face, 84/)).toBeTruthy();
+    expect(screen.getAllByText("No one you named")).toHaveLength(2);
+    expect(screen.getByText("Too small to be read")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await vi.waitFor(() => expect(api.setFace).toHaveBeenCalledWith(260, jun, face(2).box, "yes"));
+    await vi.waitFor(() => expect(screen.getAllByText("You said so")).toHaveLength(2));
+  });
+
+  it("draws the boxes with the switch or the key, and a box opens the face's menu", async () => {
+    const { api, fake, f, v, jun } = await opened(ready([face(1), face(2)]));
+    fake.faces.files.set(260, ready([face(1, { suggested: jun, suggestedScore: 0.8 }), face(2)]));
+    f.read(260);
+    await screen.findByText("Jun Park?");
+    v.measured({ width: 800, height: 600 });
+    expect(screen.queryByRole("group", { name: "Faces on the picture" })).toBeNull();
+    fireEvent.click(screen.getByRole("switch", { name: "Show on the picture" }));
+    const layer = await screen.findByRole("group", { name: "Faces on the picture" });
+    expect(api.savePanel).toHaveBeenCalledWith(expect.objectContaining({ faceBoxes: true }));
+    const box = within(layer).getByRole("button", { name: "Jun Park, suggested" });
+    expect(box.style.left).toBe("10%");
+    fireEvent.click(box);
+    const menu = await screen.findByRole("menu", { name: "This face" });
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Not Jun Park" }));
+    await vi.waitFor(() => expect(api.setFace).toHaveBeenCalledWith(260, jun, face(1).box, "no"));
+    expect(await screen.findByText("You said: not Jun Park")).toBeTruthy();
+    const command = v.commandFor({ key: "p", ctrlKey: false, altKey: false, shiftKey: false, metaKey: false });
+    expect(command).toBe("faces");
+    v.run("faces");
+    await vi.waitFor(() => expect(f.boxesOn()).toBe(false));
+  });
+
+  it("names a face in the field of This is…, a new person switched on and said in one go", async () => {
+    const { api } = await opened(ready([face(1)]));
+    fireEvent.click(await screen.findByRole("button", { name: "This is…" }));
+    const field = await screen.findByRole("textbox", { name: /Who is this/ });
+    fireEvent.input(field, { target: { value: "Ada Lim" } });
+    fireEvent.click(await screen.findByRole("menuitem", { name: /New person “Ada Lim”/ }));
+    await vi.waitFor(() => expect(api.createTag).toHaveBeenCalledWith("person", "Ada Lim"));
+    const ada = (await api.tags()).find((x) => x.name === "Ada Lim")?.id ?? 0;
+    await vi.waitFor(() => expect(api.setFace).toHaveBeenCalledWith(260, ada, face(1).box, "yes"));
+    expect(api.setTagByFace).toHaveBeenCalledWith(ada, true);
+  });
+
+  it("finds the pictures with a face in find similar's tab", async () => {
+    const { api } = await opened(ready([face(1)]));
+    const tabs = await import("../tabs");
+    const similar = await import("../similar");
+    fireEvent.click(await screen.findByRole("button", { name: /No one you named/ }));
+    const menu = await screen.findByRole("menu", { name: "This face" });
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Find pictures with this face" }));
+    await vi.waitFor(() =>
+      expect(api.findSimilarFace).toHaveBeenCalledWith(
+        expect.objectContaining({ file: 260, face: 1, scope: "library" }),
+      ),
+    );
+    expect(similar.searchOf(tabs.activeTab()?.id ?? 0)?.face?.box).toEqual(face(1).box);
+  });
+});

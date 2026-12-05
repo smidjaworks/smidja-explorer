@@ -13,6 +13,7 @@ import { listenAll, readAllAgain } from "./live";
 import "./liveparts";
 import * as medium from "./medium";
 import * as metadata from "./metadata";
+import * as personfaces from "./personfaces";
 import * as review from "./review";
 import * as rows from "./rows";
 import * as savedviews from "./savedviews";
@@ -62,6 +63,7 @@ export function listenToChanges(): void {
     viewer.tagsChanged(files, all);
     suggestions.tagsChanged(files, all);
     filemodels.tagsChanged(files, all);
+    personfaces.tagsChanged();
     if (all && tabs.tagsShown()) void tagman.load(); // its uses follow counts.changed
     if (tabs.duplicatesShown() && dupes.shows(files, all)) void dupes.load();
     review.tagsChanged(files, all);

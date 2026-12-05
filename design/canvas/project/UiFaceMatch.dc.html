@@ -15,33 +15,34 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2600px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
-<!-- The owner, 2026-12-05: "we have for example 10 photos of a cosplayer and we want others to be categorized by that"; "we want this only on tags of our choice"; agreed: photos only, no step that looks for people first. ADR 0065. Nothing new in the design system: Switch, Card, DownloadRow, SourceChip (source examples), JobCard, PropertyList. -->
+<!-- The owner, 2026-12-05: "we have for example 10 photos of a cosplayer and we want others to be categorized by that"; "we want this only on tags of our choice"; agreed: photos only, no step that looks for people first. ADR 0065. Switch, Card, DownloadRow, SourceChip (source examples), JobCard, PropertyList; section 6 uses FaceCutout and ReorderList's face. As built 2026-12-05: sections 1, 2, 3, 4 brought in step with the app, section 6 added. -->
 <div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-05: agreed by the owner (\"looks good, implement all\"), with board 147, which replaces D6. ADR 0065" style="display: flex">Agreed</x-import></div>
 
 <!-- 1. The tag's panel -->
 <div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="1. The tag's panel: Recognise by face" style="display: block">In the tag manager's panel of a person tag (board 38), under Applies to. A switch and one line of state under it. Tags of another kind do not have the row.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="1. The tag's panel: Recognise by face" style="display: block">In the tag manager's panel of a person tag (board 38), under Applies to. A switch and how the tag stands under it, a sentence a line. Tags of another kind do not have the row.</x-import>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px">
-<sc-for list="{{states}}" as="s" hint-placeholder-count="6"><div style="box-sizing: border-box; padding: 12px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{states}}" as="s" hint-placeholder-count="7"><div style="box-sizing: border-box; padding: 12px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 8px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">{{s.when}}</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Mira Hoshi" note="Person" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Switch" checked="{{s.on}}" label="Recognise by face"></x-import>
-<span style="color: var(--mute)">{{s.line}}</span>
+<sc-for list="{{s.lines}}" as="l" hint-placeholder-count="2"><span style="color: var(--mute)">{{l}}</span></sc-for>
+<sc-if value="{{s.waiting}}"><div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="check">{{s.waiting}}</x-import></div></sc-if>
 <sc-if value="{{s.action}}"><div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">{{s.action}}</x-import></div></sc-if>
 </div></sc-for>
 </div>
-<span style="font-size: 12px; color: var(--mute)">Switching it on or off is one step of undo, with a toast: Mira Hoshi is now recognised by face. The first tag switched on starts the face models' work on the photos (section 4); a tag switched on later starts matching at once. A face that counts: found with a score of 0.6 or more and at least 40 px on its shorter side.</span>
+<span style="font-size: 12px; color: var(--mute)">Switching it on or off is one step of undo, announced by the toast every step has, with Undo. Find images for this tag stays where it is, in the panel's Scoring. Under the lines, once the tag matches: the pictures that wait in Review found by face (section 6), then Faces used (board 147). The first tag switched on starts the face models' work on the photos (section 4); a tag switched on later starts matching at once. A face that counts: found with a score of 0.6 or more and at least 40 px on its shorter side.</span>
 </div>
 
 <!-- 2. Settings › Models: Faces -->
 <div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="2. Settings › Models: a fourth purpose, Faces" style="display: block">A card as the other purposes are (board 99), after Descriptions. Two roles in it, each with its model; one model each in the first catalogue.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="2. Settings › Models: a fifth purpose, Faces" style="display: block">A card as the other purposes are (board 99), the last, after Search by meaning. Two roles in it, each with its models, as the catalogue has them.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Card" level="2" title="Faces" lead="Recognises a person you tagged by their face, in photos, for the tags you switch it on for. Without it a person tag is suggested by the whole picture only." end="{{facesStatus}}" style="display: flex">
 <sc-for list="{{roles}}" as="r" hint-placeholder-count="2"><div style="display: flex; flex-direction: column; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="{{r.name}}" note="{{r.note}}" one-line="{{yes}}" style="display: block"></x-import><sc-for list="{{r.models}}" as="m" hint-placeholder-count="1"><x-import component-from-global-scope="AtelierPaper.DownloadRow" name="{{m.name}}" mark="{{m.mark}}" detail="{{m.detail}}" state="{{m.state}}" status="{{m.status}}" action="{{m.action}}" style="display: block"><span>{{m.about}}</span></x-import></sc-for></div></sc-for>
 </x-import>
-<span style="font-size: 12px; color: var(--mute)">The card's state: Not downloaded, One of two downloaded, Ready, as the other cards say theirs. A model's row opens its licence before the download, as every model's does. Removing a face model removes the faces or the vectors it made. The names and sizes are the catalogue's; the recogniser is chosen at the gate of ADR 0065 §9, so the row here is a stand-in.</span>
+<span style="font-size: 12px; color: var(--mute)">The card's state: Not downloaded, One of two downloaded, Ready, as the other cards say theirs. A model's row opens its licence before the download, as every model's does. Removing a face model removes the faces or the vectors it made. The names and sizes are the catalogue's: YuNet 2023mar, SFace 2021dec (the default) and AuraFace v1.</span>
 </div>
 
 <!-- 3. Review and Images for a tag -->
@@ -51,23 +52,35 @@ body{margin:0}
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Found from" value="Face model (SFace): your examples" items="{{found}}"></x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Why Mira Hoshi" style="display: block"></x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px">
-<div role="img" aria-label="The matched face, cut out of the picture" style="width: 72px; height: 72px; border-radius: 6px; background: #b9a48a; box-shadow: 0 0 0 1px var(--line)"></div>
+<x-import component-from-global-scope="AtelierPaper.FaceCutout" size="72" tone="#b9a48a" aria-label="The matched face, cut out of the picture"></x-import>
 <div style="flex: 1 1 320px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{why}}"></x-import></div>
 </div>
 <span style="font-size: 12px; color: var(--mute)">Why shows the face that matched, cut out of the picture at 72 px, beside its line; with several faces in the picture, the one that scored best. The boxes on the picture are board 147. Rejecting the suggestion keeps the No as always, and that picture's best face becomes a negative for the tag's face rule.</span>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Images for Mira Hoshi" style="display: block">The tab of board 134, unchanged. Its line under the heading says what ranked it:</x-import>
-<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{ranked}}"></x-import>
+<span style="font-size: 12px; color: var(--mute)">Images for a tag (board 134) is unchanged and ranks by the whole picture, as today; ranking it by the faces is not built. From a face, Find pictures with this face (board 147) is the way to the pictures with it.</span>
 </div>
 
 <!-- 4. The Queue -->
 <div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="4. The Queue: two lines, and nothing until a tag asks" style="display: block">One card per model, as the other models have (board 62). With no tag switched on they wait and say for what.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="4. The Queue: two lines, and nothing until a tag asks" style="display: block">One card per model, as the other models have (board 61): the work as the name, the model beside it. With no tag switched on they wait and say for what.</x-import>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 8px">
 <sc-for list="{{jobs}}" as="j" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.JobCard" name="{{j.name}}" detail="{{j.detail}}" state="{{j.state}}" status="{{j.status}}" reason="{{j.reason}}" count="{{j.count}}" value="{{j.value}}" max="{{j.max}}" style="display: block"></x-import></sc-for>
 </div>
 <span style="font-size: 12px; color: var(--mute)">Heavy work, held and paused as the other models' is. The count is of photos: drawings are never looked at.</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Which pictures, in order" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Which pictures are looked at" columns="{{stepCols}}" rows="{{stepRows}}" style="display: flex"></x-import>
+</div>
+
+<!-- 6. A person tag in a list -->
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="6. A person tag in a list: its face, and what waits for it" style="display: block">A person tag with the switch on shows one of the faces it is recognised by, round at the icon's size, in place of the kind's icon: in the sidebar's Tags (ReorderList's face) and before its name in the tag manager's table. A person with the switch off, or with no face yet, keeps the icon.</x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<div style="flex: 0 0 260px"><x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="Tags" items="{{people}}" style="display: block"></x-import></div>
+<div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: inline-flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.FaceCutout" size="16" shape="round" tone="#b9a48a"></x-import><span>Mira Hoshi</span><span style="color: var(--mute)">the name's cell in the tag manager's table</span></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="check">12 pictures wait in Review, found by face</x-import></div>
+</div>
+</div>
+<span style="font-size: 12px; color: var(--mute)">The count is of the pictures that wait in Review for the tag, suggested or not sure, found by the face model. In the sidebar it is the row's own press after the files' count (a small button with a check and the number, its tooltip the sentence); in the tag manager it is a button in the tag's panel under Recognise by face, and the table's Suggested column stays as it is. Either opens Review on the tag's group with Found from set to the face model. The face is the first of Faces used (board 147), cut from the file's thumbnail: no picture of a face is made.</span>
 </div>
 
 <!-- 5. Decisions and Go -->
@@ -82,23 +95,25 @@ body{margin:0}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2600}}'>
 class Component extends DCLogic {
 renderVals() {
 const states = [
-  { when: 'Off (as every tag starts)', on: false, line: 'Photos with a face like the ones in this tag\'s pictures are suggested for it. Works on photos only.', action: '' },
-  { when: 'On, the face models are not downloaded', on: true, line: 'The face models are not downloaded yet. Nothing is matched until they are.', action: 'Open Settings › Models' },
-  { when: 'On, too few examples', on: true, line: '3 of your 4 pictures of Mira Hoshi have a face that counts. Confirm 2 more photos where the face is clear.', action: '' },
-  { when: 'On, the photos are still being looked at', on: true, line: 'Faces found in 12,400 of 31,880 photos. Matching starts on the ones done.', action: '' },
-  { when: 'On, matching', on: true, line: 'Using 9 faces from your 11 pictures of Mira Hoshi. 2 pictures have no face that counts.', action: 'Find images for this tag' },
-  { when: 'On, a picture with several faces', on: true, line: 'Using 9 faces from your 11 pictures. In 1 picture with several faces it is not clear which is Mira Hoshi; it is left out.', action: '' },
+  { when: 'Off (as every tag starts)', on: false, lines: ['Photos with a face like the ones in this tag\'s pictures are suggested for it. Works on photos only.'], action: '' },
+  { when: 'On, a face model is not in use', on: true, lines: ['The models that find and recognise faces are not both in use yet. Nothing is matched until they are.'], action: 'Open Settings › Models' },
+  { when: 'On, the image similarity model is not in use', on: true, lines: ['The image similarity model is not in use. Faces are matched beside it, so nothing is matched until it is.'], action: 'Open Settings › Models' },
+  { when: 'On, too few examples', on: true, lines: ['3 of your 4 pictures of Mira Hoshi have a face that counts.', 'Confirm 2 more photos where the face is clear.', '1 picture has no face that counts.'], action: '' },
+  { when: 'On, the photos are still being looked at', on: true, lines: ['Faces looked for in 12,400 of 31,880 photos. Matching starts on the ones done.'], action: '' },
+  { when: 'On, matching', on: true, lines: ['Using 9 faces from your 11 pictures of Mira Hoshi.', '2 pictures have no face that counts.'], action: '', waiting: '12 pictures wait in Review, found by face' },
+  { when: 'On, a picture with several faces', on: true, lines: ['Using 9 faces from your 11 pictures of Mira Hoshi.', 'In 1 picture with several faces it is not clear which is Mira Hoshi; it is left out.'], action: '' },
 ];
 const roles = [
   { name: 'Finds faces', note: 'In photos, each face\'s place', models: [
-    { name: 'YuNet', mark: 'Recommended', detail: '0.3 MB · 0.2 GB of GPU memory', state: 'done', status: 'Ready', action: 'Remove', about: 'A small, fast face detector from OpenCV\'s model zoo. Finds faces turned towards the camera; small or hidden faces are missed.' },
+    { name: 'YuNet 2023mar', mark: 'Recommended', detail: '227.1 kB · about 300 MB of GPU memory', state: 'done', status: 'Ready', action: 'Remove', about: 'A small, fast face detector from OpenCV\'s model zoo. Finds faces turned towards the camera; small or hidden faces are missed.' },
   ] },
   { name: 'Recognises faces', note: 'Compares a face with your examples', models: [
-    { name: 'SFace', mark: 'Recommended', detail: '37 MB · 0.4 GB of GPU memory', state: 'waiting', status: 'Not downloaded', action: 'Download', about: 'Turns a face into numbers that are close for the same person. Trained on photos of real people.' },
+    { name: 'SFace 2021dec', mark: 'Recommended', detail: '36.9 MB · about 400 MB of GPU memory', state: 'waiting', status: 'Not downloaded', action: 'Download', about: 'Turns a face into numbers that are close for the same person. Trained on photos of real people.' },
+    { name: 'AuraFace v1', mark: '', detail: '248.6 MB · about 1.2 GB of GPU memory', state: 'waiting', status: 'Not downloaded', action: 'Download', about: 'A larger face recognition model; the other choice. One recogniser is in use at a time.' },
   ] },
 ];
 const sources = [
@@ -115,15 +130,16 @@ const why = [
   { label: 'Face model (SFace)', value: 'A face in this picture is like the faces in your 9 examples: 91%. 2 faces were found in the picture.' },
   { label: 'Image model (SigLIP 2)', value: 'The picture is like your 11 examples: 58%.' },
 ];
-const ranked = [
-  { label: 'Recognise by face on', value: 'Ranked by the faces in your examples of the tag: 9 faces, 1 rejected.' },
-  { label: 'Off, or fewer than 5 faces', value: 'Ranked by your examples of the tag: 11 confirmed, 1 rejected. (As today.)' },
-];
 const jobs = [
-  { name: 'Faces found with YuNet', detail: 'Finds faces', state: 'working', status: 'Working', reason: '', count: '12,400 of 31,880', value: 12400, max: 31880 },
-  { name: 'Faces read with SFace', detail: 'Recognises faces', state: 'waiting', status: 'Waiting for faces to be found', reason: '', count: '8,112 of 9,640', value: 8112, max: 9640 },
-  { name: 'Faces found with YuNet', detail: 'Finds faces', state: 'idle', status: 'Waiting for a tag with Recognise by face on', reason: '', count: '', value: 0, max: 0 },
-  { name: 'Faces read with SFace', detail: 'Recognises faces', state: 'idle', status: 'Up to date', reason: '', count: 'Last finished 12:40', value: 0, max: 0 },
+  { name: 'Finding faces', detail: 'YuNet 2023mar', state: 'working', status: 'Working', reason: '', count: '12,400 of 31,880', value: 12400, max: 31880 },
+  { name: 'Reading faces', detail: 'SFace 2021dec', state: 'waiting', status: 'Waiting for faces to be found', reason: '', count: '8,112 of 9,640', value: 8112, max: 9640 },
+  { name: 'Finding faces', detail: 'YuNet 2023mar', state: 'idle', status: 'Waiting for a tag with Recognise by face on', reason: '', count: '', value: 0, max: 0 },
+  { name: 'Reading faces', detail: 'SFace 2021dec', state: 'idle', status: 'Up to date', reason: '', count: 'Last finished 12:40', value: 0, max: 0 },
+];
+const people = [
+  { key: 1, label: 'Mira Hoshi', icon: 'user', face: { tone: '#b9a48a' }, count: '124', end: (window.React && window.AtelierPaper) ? window.React.createElement(window.AtelierPaper.Button, { size: 'xs', variant: 'plain', icon: 'check', title: '12 pictures wait in Review, found by face' }, '12') : null },
+  { key: 2, label: 'Jun Park', icon: 'user', face: { tone: '#8f9aa8' }, count: '61' },
+  { key: 3, label: 'Ada Lim', icon: 'user', count: '9' },
 ];
 const stepCols = [
   { key: 'n', label: 'Step', width: 'minmax(0, 0.7fr)' },
@@ -159,7 +175,7 @@ const goSide = [
 const R = window.React;
 const A = window.AtelierPaper;
 const facesStatus = R && A && A.Status ? R.createElement(A.Status, { tone: 'warn', detail: 'YuNet is ready; SFace is not downloaded' }, 'One of two downloaded') : null;
-return { yes: true, states, roles, sources, found, why, ranked, jobs, stepCols, stepRows, decide, goSide, facesStatus };
+return { yes: true, states, roles, sources, found, why, jobs, people, stepCols, stepRows, decide, goSide, facesStatus };
 }
 }
 </script>

@@ -11,6 +11,7 @@ import (
 
 	"reflib/internal/api"
 	c "reflib/internal/contracts"
+	"reflib/internal/platform/program"
 )
 
 // The models folder (ADR 0047 §4): models in the program folder by
@@ -230,10 +231,11 @@ func (e CatalogueEntry) Place(f File) string {
 
 // Where llama-server is kept: its download's folder in the models folder,
 // llama-server\<version>\ (ADR 0059 §2).
-const (
-	llamaDir  = "llama-server"
-	llamaFile = "llama-server.exe" // the CUDA build for Windows
-)
+const llamaDir = "llama-server"
+
+// llamaFile is llama-server's program in its download (the CUDA build for
+// Windows: llama-server.exe).
+var llamaFile = program.File(llamaDir)
 
 // LlamaProgram is llama-server's program as installed and ready, and the
 // folders it loads its libraries from: the GPU pack's, for cuBLAS. exe is

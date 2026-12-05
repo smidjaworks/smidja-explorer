@@ -32,10 +32,17 @@ const (
 	compareRetries = 3
 )
 
+// comparisonStores are the stores the comparison reads: the owner's
+// answers, the files they are on, and the vocabulary.
+type comparisonStores interface {
+	c.FileStore
+	vocabularyStores
+}
+
 // Comparison runs the comparison. The zero value is not usable; call
 // NewComparison.
 type Comparison struct {
-	lib     c.Library
+	lib     comparisonStores
 	roles   *ModelRoles
 	rules   func() merge.Rules
 	dataDir string // the data folder the report is kept in
@@ -57,7 +64,7 @@ type Comparison struct {
 
 // NewComparison compares the taggers of roles over lib's files, at the
 // merge's rules now, keeping its report in the data folder dataDir.
-func NewComparison(lib c.Library, roles *ModelRoles, rules func() merge.Rules, dataDir string, files c.Files) *Comparison {
+func NewComparison(lib comparisonStores, roles *ModelRoles, rules func() merge.Rules, dataDir string, files c.Files) *Comparison {
 	k := &Comparison{
 		lib: lib, roles: roles, rules: rules, dataDir: dataDir, report: filepath.Join(dataDir, ComparisonFile), extract: imageExtractor{files: files},
 	}

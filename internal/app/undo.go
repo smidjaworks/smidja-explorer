@@ -189,6 +189,16 @@ func (k *Core) rowsTurned(ctx context.Context, res c.UndoResult) {
 		logError("undo: the merge", k.Lib.MarkMergeDue(ctx, res.Files, true))
 		k.mergeDue()
 	}
+	k.listsTurned(tables)
+	if tables["tags"] || tables["file_tags"] || tables["tag_faces"] {
+		k.examplesTurned()
+	}
+	k.indexChanged()
+}
+
+// listsTurned tells the views of the lists an undo or a redo wrote:
+// collections, saved views, batches, look-alike answers and sequences.
+func (k *Core) listsTurned(tables map[string]bool) {
 	if tables["collections"] || tables["collection_files"] {
 		k.colls.send()
 	}
@@ -204,7 +214,21 @@ func (k *Core) rowsTurned(ctx context.Context, res c.UndoResult) {
 	if tables["sequences"] || tables["sequence_steps"] || tables["sequence_not"] {
 		k.SequencesChanged.Reset()
 	}
-	k.indexChanged()
+}
+
+// examplesTurned has the tags an undo or a redo marked due fitted again
+// soon, as the change itself does: the store marks a tag whose examples,
+// answers for faces or switch Recognise by face were written back, and
+// the loops are woken here (ADR 0065 §7). The scheduler looks again too:
+// a switch back on has its examples looked at.
+func (k *Core) examplesTurned() {
+	k.faceLeft.forget()
+	if k.Classifier != nil {
+		k.Classifier.Kick()
+	}
+	if k.Describe != nil {
+		k.Describe.Kick()
+	}
 }
 
 // stepOut is a step as the history lists it.

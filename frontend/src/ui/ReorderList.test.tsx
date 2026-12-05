@@ -55,6 +55,26 @@ describe("ReorderList", () => {
     expect(press("zeronis").getAttribute("aria-describedby")).toBe(hint.id);
   });
 
+  it("draws a person's face in place of the icon, round at the icon's size", () => {
+    const people: readonly ReorderItem<string>[] = [
+      {
+        key: "mira",
+        label: "Mira Hoshi",
+        icon: "user",
+        face: { src: "/thumb/7?v=1", place: { width: 64, height: 48, left: -20, top: -8 } },
+      },
+      { key: "jun", label: "Jun Park", icon: "user" },
+    ];
+    const { container } = render(<ReorderList items={people} aria-label="People" />);
+    const rows = container.querySelectorAll(".ap-reorder__press");
+    const cut = rows[0]?.querySelector<HTMLElement>(".ap-cutout--round");
+    expect(cut?.style.width).toBe("16px");
+    expect(cut?.querySelector("img")?.getAttribute("src")).toBe("/thumb/7?v=1");
+    expect(rows[0]?.querySelector(".ap-icon")).toBeNull();
+    expect(rows[1]?.querySelector(".ap-cutout")).toBeNull();
+    expect(rows[1]?.querySelector(".ap-icon")).not.toBeNull();
+  });
+
   it("draws a row's own control after its press and before its cross, outside the press", () => {
     const onRemove = vi.fn();
     const onPress = vi.fn();

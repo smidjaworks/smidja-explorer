@@ -67,10 +67,24 @@ type ClassifierModel struct {
 	Scale    classify.Scale
 }
 
+// classifierStores are the stores the classifier reads and writes: its
+// rules and what is due, the tags and the files they are fitted on, the
+// evidence, the conditions' scores, when the tags last changed, and its
+// own place.
+type classifierStores interface {
+	c.ChangeStore
+	c.ClassifierStore
+	c.EvidenceStore
+	c.FileStore
+	c.RoutingStore
+	c.SettingsStore
+	c.TagStore
+}
+
 // Classifier runs the classifier. The zero value is not usable; call
 // NewClassifier.
 type Classifier struct {
-	lib    c.Library
+	lib    classifierStores
 	vecs   c.VectorStore
 	loader *vectors.Loader
 	// Model is the embedding model in its role now; false when there is
@@ -110,7 +124,7 @@ type heldRules struct {
 
 // NewClassifier is the classifier over the library and the vectors.
 // UseClassifier has it held by the governor's heavy class too.
-func NewClassifier(lib c.Library, vecs c.VectorStore, loader *vectors.Loader) *Classifier {
+func NewClassifier(lib classifierStores, vecs c.VectorStore, loader *vectors.Loader) *Classifier {
 	k := &Classifier{
 		lib: lib, vecs: vecs, loader: loader, clock: time.Now,
 		Model:   func() (ClassifierModel, bool) { return ClassifierModel{}, false },
@@ -148,7 +162,8 @@ func (k *Classifier) pass(ctx context.Context) error {
 		return err
 	}
 	scoreFaces := func(ctx context.Context, _ ClassifierModel) (int, error) { return k.Faces.scoreNew(ctx) }
-	for _, step := range []func(context.Context, ClassifierModel) (int, error){k.refitDue, k.scoreNew, scoreFaces} {
+	retire := func(ctx context.Context, _ ClassifierModel) (int, error) { return k.Faces.retire(ctx) }
+	for _, step := range []func(context.Context, ClassifierModel) (int, error){retire, k.refitDue, k.scoreNew, scoreFaces} {
 		for turn(ctx, k.Held) {
 			n, err := step(ctx, m)
 			if err != nil || n == 0 {

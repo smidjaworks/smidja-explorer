@@ -399,3 +399,60 @@ func TestTheRepairComparesTheFaceModelsMarkers(t *testing.T) {
 		t.Errorf("the picture vectors.db lost was not looked at again: %v", got)
 	}
 }
+
+// lineOfModel is the Queue's line of a model.
+func lineOfModel(t *testing.T, r *modelRig, model string) api.JobStatus {
+	t.Helper()
+	lines, err := r.describe.Lines(tctx)
+	must(t, err)
+	for _, l := range lines {
+		if l.Model == model {
+			return l
+		}
+	}
+	t.Fatalf("no line of %s", model)
+	return api.JobStatus{}
+}
+
+// While no tag asks, a recogniser chosen takes the role at once when the
+// one in it made no vector; else it stays pending, its line waiting for a
+// tag, until one asks and it has read the faces (ADR 0065 §5).
+func TestARecogniserChosenWhileNoTagAsks(t *testing.T) {
+	r := faceRig(t, 6, 6)
+	choose := func(id string) {
+		t.Helper()
+		r.infos[id] = recogniserInfo(id)
+		must(t, r.lib.PutModel(tctx, c.InstalledModel{ID: id, Role: c.RoleRecogniserFace, Manifest: json.RawMessage(`{}`), State: c.ModelReady}))
+		must(t, r.lib.SetPending(tctx, c.RoleRecogniserFace, id))
+		must(t, r.roles.Rebuild(tctx))
+		r.describe.endIdleSwitch(tctx)
+	}
+	choose(auraID)
+	if active, pending := r.slot(t, c.RoleRecogniserFace); active != auraID || pending != "" {
+		t.Fatalf("nothing to make again: active %q, pending %q, want the new one in the role at once", active, pending)
+	}
+	tag := r.person(t, "Mira Hoshi")
+	r.drain(t)
+	if n, _ := r.vecs.CountVectors(tctx, auraID); n == 0 {
+		t.Fatal("the recogniser in the role read no face")
+	}
+	must(t, r.lib.SetTagByFace(tctx, 0, tag, false))
+	choose(sfaceID)
+	if active, pending := r.slot(t, c.RoleRecogniserFace); active != auraID || pending != sfaceID {
+		t.Fatalf("with vectors to make again and no tag asking: active %q, pending %q, want it pending", active, pending)
+	}
+	if l := lineOfModel(t, r, sfaceID); l.State != api.JobIdle || l.Reason != api.JobWaitFaceTag {
+		t.Errorf("the pending recogniser's line: %+v, want it waiting for a tag", l)
+	}
+	must(t, r.lib.SetTagByFace(tctx, 0, tag, true))
+	r.describe.Kick()
+	r.describe.endIdleSwitch(tctx)
+	if _, pending := r.slot(t, c.RoleRecogniserFace); pending != sfaceID {
+		t.Fatal("the switch ended before the faces were read")
+	}
+	r.drain(t)
+	r.describe.endSwitches(tctx, r.describe.running())
+	if active, pending := r.slot(t, c.RoleRecogniserFace); active != sfaceID || pending != "" {
+		t.Errorf("once a tag asked and the faces were read: active %q, pending %q", active, pending)
+	}
+}

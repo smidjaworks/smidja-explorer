@@ -19,6 +19,7 @@ export const viewer = table({
   flipY: { label: "command.viewer.flipY", keys: ["v"] },
   grey: { label: "viewer.grey", keys: ["g"] },
   navigator: { label: "help.navigator", keys: ["n"] },
+  faces: { label: "help.faces", keys: ["p"] }, // the faces on the picture (board 147); F is Fit
   fullScreen: { label: "help.fullScreen", keys: ["F11", "Enter"] },
   back: { label: "help.back", keys: ["Escape"] },
   delete: { label: "viewer.delete", keys: ["Delete"] },

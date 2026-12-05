@@ -124,6 +124,10 @@ viewer	n	navigator
 viewer	shift+N	navigator
 viewer	win+n	navigator
 viewer	win+shift+N	navigator
+viewer	p	faces
+viewer	shift+P	faces
+viewer	win+p	faces
+viewer	win+shift+P	faces
 viewer	r	turnRight
 viewer	shift+R	turnLeft
 viewer	win+r	turnRight

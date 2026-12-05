@@ -173,7 +173,7 @@ export declare function Chip(props: ChipProps): JSX.Element;
 export interface RelationListProps {
   /** The relation, as a label: Drawn by, Cosplayed by, Appears with. */
   title?: string;
-  /** The related tags, the most files first; count is the files they share as text the screen formatted, detail an optional word in mute such as a kind. picture ({src?, tone?}) puts a 40px cut-out before the name, such as a face of the picture (board 147): the row grows to it, the name in 500 with detail under it as a note. tone is the placeholder's colour for mockups. action is the label of one small Button at the row's end, such as Confirm. */
+  /** The related tags, the most files first; count is the files they share as text the screen formatted, detail an optional word in mute such as a kind. picture ({src?, place?, tone?}) puts a 40px FaceCutout before the name, a face of the picture (board 147): the row grows to it, the name in 500 with detail under it as a note. place is where the picture goes in the frame so the face fills it; tone is the placeholder's colour for mockups. action is the label of one small Button at the row's end, such as Confirm. */
   items?: {name, count?, detail?, picture?, action?}[];
   /** A row is a button: it opens the files with both tags; a face's row opens its menu. */
   onOpen?: (index: number) => void;
@@ -1031,8 +1031,8 @@ export interface KeyHintsProps {
 export declare function KeyHints(props: KeyHintsProps): JSX.Element;
 
 export interface ReorderListProps {
-  /** The rows in the owner's order: the label (a name the user owns, as it is), an Icon before it (a pin's icon, a tag's kind) in mute, or in the slate or clay the owner gave a pin (tint: cool, warm), a count after it (alert: as something that needs attention, an alert Badge, as SidebarRow's), a short note at the right (Not found), a tooltip. current: the place the owner is in, drawn as a sidebar's current row with aria-current; pressed: a filter turned on, such as a tag or a site of the sidebar, drawn the same with aria-pressed; muted: cannot be opened now. drop: the row also takes a drop, as a DropTarget ({over, files, onDragOver, onDragLeave, onDrop}): a collection takes files, a tag tags them (board 104); a row of the list dragged over it is never that drop. end: one small control of the row's own after the press and before the cross, such as a MenuButton (xs, plain) with how a part opens (Settings › Viewer panel and Settings › Sidebar, boards 102 and 103). */
-  items?: {key, label, icon?, tint?, count?, alert?, note?, title?, current?, pressed?, muted?, drop?, end?}[];
+  /** The rows in the owner's order: the label (a name the user owns, as it is), an Icon before it, or in its place face, a round 16px FaceCutout of a person recognised by face ({src, place}) (a pin's icon, a tag's kind) in mute, or in the slate or clay the owner gave a pin (tint: cool, warm), a count after it (alert: as something that needs attention, an alert Badge, as SidebarRow's), a short note at the right (Not found), a tooltip. current: the place the owner is in, drawn as a sidebar's current row with aria-current; pressed: a filter turned on, such as a tag or a site of the sidebar, drawn the same with aria-pressed; muted: cannot be opened now. drop: the row also takes a drop, as a DropTarget ({over, files, onDragOver, onDragLeave, onDrop}): a collection takes files, a tag tags them (board 104); a row of the list dragged over it is never that drop. end: one small control of the row's own after the press and before the cross, such as a MenuButton (xs, plain) with how a part opens (Settings › Viewer panel and Settings › Sidebar, boards 102 and 103). */
+  items?: {key, label, icon?, face?, tint?, count?, alert?, note?, title?, current?, pressed?, muted?, drop?, end?}[];
   /** A drop or Ctrl+Shift+Up or Down: the row key goes to position to. The screen stores the order; the list draws it. Without it the rows are not dragged (is-fixed): a list in an order kept elsewhere, such as the most used tags after the chosen ones. */
   onMove?: (key, to: number) => void;
   /** A click, Enter or Space on a row, such as opening a pin. */
@@ -1273,3 +1273,23 @@ export interface FaceBoxProps {
   'aria-label'?: string;
 }
 export declare function FaceBox(props: FaceBoxProps): JSX.Element;
+
+export interface FaceCutoutProps {
+  /** The picture the face is cut from: the file's own thumbnail. Without one the frame is empty. */
+  src?: string;
+  /** Where the picture goes in the frame, in px, so that the face fills it: the picture's size and its offset from the frame's top left. The screen works it out from the face's box. Without one the picture covers the frame. */
+  place?: {width, height, left, top};
+  /** The frame's side in px: 20 in a row of a list, 40 in a row of faces, 56 among a tag's faces, 72 beside Why. Default 40. */
+  size?: number;
+  /** round where the face stands for a person in place of an icon: a tag's row. Default square. */
+  shape?: 'square' | 'round';
+  /** Dashed and empty: a picture that gave no face yet and waits for the owner's answer. */
+  waiting?: boolean;
+  /** A flat colour in place of a picture, for a mockup. */
+  tone?: string;
+  /** Makes it a button: opens the face's picture, or its menu. */
+  onClick?: () => void;
+  /** Names it: The matched face, A face used, 3 of 9. Without a name it is decoration beside words that say who it is. */
+  'aria-label'?: string;
+}
+export declare function FaceCutout(props: FaceCutoutProps): JSX.Element;

@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"reflib/internal/conv"
+
 	c "reflib/internal/contracts"
 )
 
@@ -193,6 +195,19 @@ func (l *Library) DeleteEvidenceOf(_ context.Context, files []c.FileID, producer
 	})
 	l.markDue(false, files...)
 	return nil
+}
+
+func (l *Library) EvidenceFiles(_ context.Context, producer, model string, limit int) ([]c.FileID, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []c.FileID{}
+	for _, e := range l.evidence {
+		if e.Producer == producer && e.Model == model {
+			out = append(out, e.File)
+		}
+	}
+	slices.Sort(out)
+	return conv.First(slices.Compact(out), max(limit, 0)), nil
 }
 
 func (l *Library) FilesWithEvidence(_ context.Context, producer, model string, files []c.FileID) ([]c.FileID, error) {

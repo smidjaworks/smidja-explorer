@@ -12,11 +12,12 @@ import { Button, Heading, Switch } from "../ui";
 import { PartsOrder, type Part, type ShownPart } from "./PartsOrder";
 
 /** When a part shows only on some files, in mute. */
-const NOTES: Partial<Record<parts.Part, "images" | "note" | "sequence" | "location">> = {
+const NOTES: Partial<Record<parts.Part, "images" | "note" | "sequence" | "location" | "faces">> = {
   view: "images",
   location: "location",
   description: "images",
   sequence: "sequence",
+  faces: "faces",
   colours: "images",
   note: "note",
 };
