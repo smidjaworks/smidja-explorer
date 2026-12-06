@@ -2,21 +2,36 @@
 
 What the structure review of 2026-12-05 left open, in the order to do it. Done so far, each its own merge and green on `main`: the fakes out of the app, the worker protocol checked on both sides, one `Job` and `JobRunner`, Windows under `internal/platform/windows`, one command registry, smaller UI states, the jobs on the store parts they read, `contracts.Run`, and [ADR 0069](adr/0069-internal-app-divided-by-feature.md) steps 1 to 3 (`apierr`, `event`, `setting`).
 
-The rules for every step below are those of `AGENTS.md`: a worktree and branch each, `fmt`, `lint`, `build` and `test` pass, `main` merged in just before the merge, the tests run again on `main` after it, nothing visible changes.
+The rules for every step below are those of `AGENTS.md` (a worktree and branch each, `main` merged in just before the merge, nothing visible changes), with the checks cut as the next section says. That section holds for this plan only; `AGENTS.md` is unchanged.
+
+## The checks in this plan
+
+The owner agreed on 2026-12-06 to fewer test runs for this work: about 40 merges at 25 minutes of checks each was most of its time.
+
+| When | What runs |
+|---|---|
+| While a step is worked on | `go build ./...`, then `go vet` and `go test` of `internal/app` and the packages the step makes or changes; not the full suite after every edit |
+| At the end of a step, before the merge | `wails3 task fmt`, `wails3 task lint` (always: its depguard rules hold the new borders), `wails3 build`, and the tests the step can affect |
+| A step that changes Go only | `go vet ./...` and `go test -short ./...`; the worker's tests (Zig) and the UI's (Vitest) are left out: nothing they test changed |
+| A step that moves a Wails service, or touches `frontend/` | the whole `wails3 task test`, and the app run on test folders with the moved screen opened (the UI's import paths change) |
+| After the merge into `main` | nothing, when the merge commit's files are the step's checked files (`git rev-parse HEAD^{tree}` equals the branch tip's); `go test -short ./...` when `main` had moved and the merge brought other work |
+| At the end of each block | the whole `wails3 task test` once on `main` |
+
+The flaky counts test (block 2) is fixed before step 6: with fewer runs, a failure that comes and goes costs more.
 
 ## The day's order
 
 | Block | What | Runs | About |
 |---|---|---|---|
 | 0 | Start: `main` green, leftover worktree folders gone | first | 15 min |
-| 1 | ADR 0069 steps 4 to 6: `job`, `apptest`, `scans` and `counts` | one after another | 4 to 6 h |
+| 1 | ADR 0069 steps 4 to 6: `job`, `apptest`, `scans` and `counts` | one after another | 3 to 4 h |
 | 2 | Small fixes beside block 1, outside `internal/app` | in parallel with 1 | 2 to 3 h |
-| 3 | ADR 0069 steps 7 to 9: `base` | one after another, after 1 | 5 to 8 h |
-| 4 | ADR 0069 steps 10 to 25: the features | two or three at a time, after 3 | 1 to 1.5 days |
+| 3 | ADR 0069 steps 7 to 9: `base` | one after another, after 1 | 4 to 6 h |
+| 4 | ADR 0069 steps 10 to 25: the features | two or three at a time, after 3 | about 1 day |
 | 5 | `internal/models` divided | after 4 | half a day |
 | 6 | The owner's checks and answers | any time | 30 min of the owner's |
 
-Blocks 0 to 2 fit one day. Blocks 3 to 5 take one to two more; every step leaves `main` working, so the work can stop after any of them.
+Blocks 0 to 2 fit one day. Blocks 3 to 5 take about one more, with the checks cut as above; every step leaves `main` working, so the work can stop after any of them.
 
 ## 0. Start
 
@@ -40,7 +55,7 @@ What steps 1 to 3 taught:
 - A test that parses the package reads through `ownSources`; the refusal scan knows `fail`, `err*`, `apierr.*` and a bare `New`.
 - New text in `AGENTS.md` goes in new rows: the long `internal/app` row conflicts with every feature branch.
 - `errors.go` and `hooks.go` are not followed as renames; a branch that edits them meets a conflict.
-- One full pass of the four checks takes 10 to 15 minutes; golangci-lint has one lock for every session.
+- One full pass of the four checks takes 10 to 15 minutes, lint about 5 of it; golangci-lint has one lock for every session.
 
 ## 2. Small fixes, beside block 1
 
@@ -67,7 +82,7 @@ The helpers chosen for the base (about 40) were picked by how often they are use
 
 ## 4. ADR 0069 steps 10 to 25: the features
 
-Each feature is two merges: loosen (still `package app`), then move (`git mv`, the package clause, its callers, the UI's import lines in `frontend/src/api/`). The app is run with the moved screen opened. Two or three at a time, never two that hand each other something in the same round.
+Each feature is two merges: loosen (still `package app`), then move (`git mv`, the package clause, its callers, the UI's import lines in `frontend/src/api/`). The small ones (10 `updates`, 11 `governor`, 12 `window`, 13 `lookalikes`, 14 `palettes`) loosen and move in one merge, as two commits on one branch; the `git mv` stays a commit of its own so merges still follow the renames. The app is run with the moved screen opened. Two or three at a time, never two that hand each other something in the same round.
 
 | Round | Steps |
 |---|---|
