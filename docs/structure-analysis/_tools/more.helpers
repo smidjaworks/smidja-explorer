@@ -1,0 +1,8 @@
+duplicates.go:Core.deleteAllowed
+sequenceapi.go:Core.withSequences
+exportapi.go:Core.exportFolder
+updates.go:keyUpdateSent
+thumbs.go:Thumbs.Version
+tagman.go:tagVocab
+tags.go:tagError
+settings.go:Core.showsHidden
