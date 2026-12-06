@@ -106,7 +106,7 @@ It is complete. Every new en key has a cs key [read]. There are tests for facts,
      - Imports: the union `api`, `conv`, `facts`, `mcp`, `metadata`, `shape`, plus `c`.
      - In `fill`: `out.Metadata, err = a.metadataOf(f.ID, s.owner)`. `main` added the `owner` argument (photo location, ADR 0067). The branch passes `f.ID`, not `id`.
      - Keep the branch's `factsFor`, `sequenceOf` and `sourcesOf(ctx, f)`, and `main`'s `withoutLocation`.
-     - [trial: compiles; the resolved hunk is in `trial-ff-conflicts-resolved.patch` beside this file]
+     - [trial: compiles; the resolved hunk is in `_tools/trial-ff-conflicts-resolved.patch`]
    - **`internal/library/libtest/changes.go`**, the `reads` list: `"WrittenFiles", "WrittenOf", "WrittenSequencesOf", "TagsByFace", "TagFaces", "FileTagFaces", "CountDescribeLeft", "EvidenceFiles",`.
    - **`design/canvas/project/canvas.json`**: see "The design canvas" below (script `canvasmerge.py`). The branch adds two boards on page `library` at (0, 9840) and (3040, 9840), and two `order` entries after `UiMetadataFiles.dc.html`. Nothing overlaps on `main` [trial].
 4. `UiStartHere.dc.html` merges by itself [trial]. Check it with `starthere.py`: every page's `note` equals its rows. Library and sources goes from 7 to 9.
@@ -185,7 +185,7 @@ This part looks finished and consistent: no old key is left used, and the test m
      func (s *Sequences) Start() { s.loadTable(); s.Kick(); s.jobLoop.Start() }
      func (s *Sequences) loop(ctx context.Context) { s.passes(ctx, "sequences", s.Line, s.Held, s.pass, s.Kick) }
      ```
-     Keep `main`'s `UseSequences` (`k.Runner.Add`, `k.embedded.Add`). The job is already in `jobplan.go`; no new row is needed. A fully merged copy is `trial-seq-sequences.go.merged` beside this file.
+     Keep `main`'s `UseSequences` (`k.Runner.Add`, `k.embedded.Add`). The job is already in `jobplan.go`; no new row is needed. A fully merged copy is `_tools/trial-seq-sequences.go.merged`.
    - **`internal/library/libtest/changes.go`**: the sequences line keeps `"ConfirmedSequences"`, then the line `"WrittenFiles", ...` with `main`'s face reads. Once `file-facts` is in, it also has `"WrittenOf", "WrittenSequencesOf"`. [trial: without `ConfirmedSequences` the libtest table check fails]
    - **Rename the migration**: `git mv` both files `internal/library/sqlitelib/migrations/20261230000010_sequence_maybe.tx.{up,down}.sql` to `20261231000010_sequence_maybe.tx.{up,down}.sql`. The number is after `file-facts`' `20261230000030`. Then update:
      - `docs/adr/0061-sequences-and-metadata-files.md:155`, the migration name
@@ -341,7 +341,7 @@ Not found: a TODO, a half-written function or a failing-looking test. Whether it
    - **`internal/app/webdrop_test.go`** (two places): `sentSince(tctx, w.core.Lib, …)` becomes `w.core.Sent.Since(…)`.
    - Optional, for consistency: move `api.SentWebPicture` beside the other `Sent*` codes in `internal/api/updates.go`.
    - Other Go merged by itself and compiles: `core.go` `WebClient`, `jobhooks.go` `JobAsking`, `settings.go` `keyFetchDropped`, `transfers.go` `KindWeb`, `scratch.go`, `undofiles.go`, `datafiles/folders.go`, `transfer.go`, and `main.go`'s `RegisterEvent[api.WebPictureDrop]`.
-   - The full Go port as applied in the trial is in `trial-small-open-go-on-main.patch` beside this file (a diff against `main`; non-Go conflicts there took `main`'s side, so use it for Go only).
+   - The full Go port as applied in the trial is in `_tools/trial-small-open-go-on-main.patch` (a diff against `main`; non-Go conflicts there took `main`'s side, so use it for Go only).
 5. **UI** [read]:
    - **`app.tsx`**: take `main`'s. Add `import { watchScreenRatio } from "./ui/screenRatio";` and call `watchScreenRatio();` in `start()`, for example after `void booted.then(tiles.startSize);`. It does not listen to Go, so it does not go through `live`.
    - **`tilesize.ts`** imports: `import * as problem from "./problem"; import { screenRatio } from "./ui/screenRatio";` (no `state`).
@@ -393,7 +393,7 @@ Not found: a TODO, a half-written function or a failing-looking test. Whether it
 
 `canvas.json` is one line of JSON, so git always conflicts on it. Merge it by board, not by text:
 
-- **[trial]** `canvasmerge.py` (beside this file; listed at the end) takes `main`'s file whole, then applies the branch's own changes:
+- **[trial]** `_tools/canvasmerge.py` (also listed at the end) takes `main`'s file whole, then applies the branch's own changes:
   - boards added, changed field by field, or removed
   - notes added or changed
   - `order` entries inserted after the same predecessor
@@ -401,7 +401,7 @@ Not found: a TODO, a half-written function or a failing-looking test. Whether it
 
   It writes JSON exactly as the file is written (`json.dumps(…, ensure_ascii=True)`, no newline at the end). `main`'s file round-trips byte for byte.
   ```
-  python <scratch>/analysis/canvasmerge.py <merge-base> <branch-tip> main > design/canvas/project/canvas.json
+  python docs/structure-analysis/_tools/canvasmerge.py <merge-base> <branch-tip> main > design/canvas/project/canvas.json
   ```
   Merge bases: `file-facts` and `seq-round2`: `5916ff62`; `small-open`: `dbda59e7`. For the second and third branch, `main` already holds the earlier ones. Then fix `small-open`'s positions as in its step 7.
 - **Board numbers**: `main`'s app boards go to 150. The only numbers missing are 10 (dropped, ADR 0032), 126 to 128, 132, 133, 136 and 137, which are exactly these branches' boards. Nothing collides. After the three merges, boards 1 to 150 are all present except 10. "Boards 1 to 150" in `AGENTS.md` and `design/README.md` stays true. [trial]
@@ -449,7 +449,7 @@ Effort, honestly:
 - **ADR renumbering**: a bulk replace of `0065` would also rewrite the faces' references, which are many in `internal/` and `docs/`. Replace only the lines listed in the `file-facts` section. Once `feat/faces-view` (ADR 0070) is merged later, its `docs/adr/README.md` will conflict trivially with the new 0066 row.
 - **Checks not done here**: the UI was not type-checked or tested in the trial; lint and the full Go tests were not run (only `go vet ./...` and `go test -short` of `internal/library/...`, `shape`, `exchange`, `xmp`, `facts`, `sequences`, `search`, `contracts`). All three merged Go trees vet clean.
 
-## Helper scripts (in this folder)
+## Helper scripts (in [`_tools/`](_tools/README.md))
 
 - `canvasmerge.py BASE BRANCH [THEIRS=main]`: the board-wise merge of `canvas.json`, written to stdout.
 - `starthere.py [REV]`: checks Start here against `canvas.json`. Without REV, reads the working tree; run it from the repository root.
@@ -458,7 +458,7 @@ Effort, honestly:
 - `stateuse.py BASE TIP`: the branch's new uses of `state.ts` exports that `main` moved.
 - `trial-ff-conflicts-resolved.patch`, `trial-seq-sequences.go.merged`, `trial-small-open-go-on-main.patch`, `trial-all-three-go-on-main.patch`: the trial's Go resolutions, for reference. They are not to be applied blindly: the non-Go conflicts in them took `main`'s side.
 
-The scratch folder can be cleared by a reboot. `canvasmerge.py` is short; here it is in full:
+`canvasmerge.py` is short; here it is in full:
 
 ```python
 """Three-way merge of design/canvas/project/canvas.json by board.

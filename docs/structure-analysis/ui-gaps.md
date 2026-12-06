@@ -5,7 +5,7 @@ Read-only audit of `main` at `029c41ca` (2026-12-06). Sources: `docs/structure-p
 How each claim was checked:
 - **[tsc]**: checked with the type checker (`typescript7`, `npm run typecheck`) and ESLint in the throwaway worktree `.claude/worktrees/analysis-ui` (now removed).
 - **[test]**: checked by running a temporary Vitest file there.
-- **[ast]**: checked by a script that parses `frontend/src` with the TypeScript compiler API (`scratchpad/analysis/apiuse.cjs`, output `apiuse.tsv`). For every `api/*.ts` export it decides whether the export reaches a value import from `bindings/` (models excluded) or `@wailsio`, following calls between exports in `api/`.
+- **[ast]**: checked by a script that parses `frontend/src` with the TypeScript compiler API (`_tools/apiuse.cjs`; its output `apiuse.tsv` was not kept). For every `api/*.ts` export it decides whether the export reaches a value import from `bindings/` (models excluded) or `@wailsio`, following calls between exports in `api/`.
 - **[read]**: checked by reading the code only.
 
 ## Summary

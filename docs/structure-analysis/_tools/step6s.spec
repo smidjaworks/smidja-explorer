@@ -1,0 +1,10 @@
+scans.go
+watches.go
+openwatch.go
+Scans.*
+scans_test.go
+watches_test.go
+openwatch_test.go
+walks_test.go
+watch_scale_test.go
+rescan_test.go
