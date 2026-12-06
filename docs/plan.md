@@ -21,6 +21,8 @@ The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked; each i
 
 ## Open work
 
+The structure work of 2026-12-05 (ADR 0069 steps 4 to 25, `internal/models` divided, the small fixes it found) is ordered in [structure-plan.md](structure-plan.md).
+
 ### Browse, Queue and selection
 
 - Pictures dragged from a web browser saved as a new file in the open folder, through the gateway (board 104, D2).

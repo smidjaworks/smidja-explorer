@@ -1,0 +1,104 @@
+# The structure work: what is left
+
+What the structure review of 2026-12-05 left open, in the order to do it. Done so far, each its own merge and green on `main`: the fakes out of the app, the worker protocol checked on both sides, one `Job` and `JobRunner`, Windows under `internal/platform/windows`, one command registry, smaller UI states, the jobs on the store parts they read, `contracts.Run`, and [ADR 0069](adr/0069-internal-app-divided-by-feature.md) steps 1 to 3 (`apierr`, `event`, `setting`).
+
+The rules for every step below are those of `AGENTS.md`: a worktree and branch each, `fmt`, `lint`, `build` and `test` pass, `main` merged in just before the merge, the tests run again on `main` after it, nothing visible changes.
+
+## The day's order
+
+| Block | What | Runs | About |
+|---|---|---|---|
+| 0 | Start: `main` green, leftover worktree folders gone | first | 15 min |
+| 1 | ADR 0069 steps 4 to 6: `job`, `apptest`, `scans` and `counts` | one after another | 4 to 6 h |
+| 2 | Small fixes beside block 1, outside `internal/app` | in parallel with 1 | 2 to 3 h |
+| 3 | ADR 0069 steps 7 to 9: `base` | one after another, after 1 | 5 to 8 h |
+| 4 | ADR 0069 steps 10 to 25: the features | two or three at a time, after 3 | 1 to 1.5 days |
+| 5 | `internal/models` divided | after 4 | half a day |
+| 6 | The owner's checks and answers | any time | 30 min of the owner's |
+
+Blocks 0 to 2 fit one day. Blocks 3 to 5 take one to two more; every step leaves `main` working, so the work can stop after any of them.
+
+## 0. Start
+
+- `wails3 task test` on `main`; the last run (`13bbea92`) passed, 2,536 UI tests.
+- Remove the empty folders left by finished worktrees (`.claude/worktrees/store-parts` and any other not in `git worktree list`); Windows held them while a shell sat in them.
+
+## 1. ADR 0069 steps 4 to 6
+
+**Step 4, `job`** (the 12 files of the ADR's §3; cuts first: `holds` and the backlog's three constants).
+- A first commit renames, with a current gopls (v0.24.0; the one on `PATH` is v0.8.0 and cannot read this code), the unexported names a moved type is reached by: `group` (`enter`, `init`), `jobLoop` (`await`, `wait`, `kicked`, `start`, fields `wake`, `life`), `periodic`, `oneRun` (`begin`, `in`, `end`, `running`, `stop`), `runState.start`. `hooks_test.go` reads `h.wake` of jobs.
+- `turn` in `background.go` uses `backlogIdle`; `heavyHeld` imports only `api` and `contracts` and goes with `job`.
+- `job` gets its own depguard rule (`app-job`) beside `app-leaves`.
+
+**Step 5, `apptest`**: `tctx`, `must`, `eventually`, `events`, `reason` from `actors_test.go`, `identity_test.go`, `watches_test.go`, `browse_test.go`. A test inside a leaf or `job` cannot import it (it imports them): those keep their own small helpers (`event/helpers_test.go`). `idEvents` is in both `internal/app/hub_test.go` and `event/hub_test.go`; keep one.
+
+**Step 6, `scans`, then `counts`** (cuts first: `waitingNames` in `census.go`, `siteCounts` in `sourceapi.go`). Fix the flaky counts test (block 2) before this step, so a failure here means the move.
+
+What steps 1 to 3 taught:
+- Functions forward as `var`, types as aliases (generic aliases work), generic functions only as wrapper functions (`forwards.go`); lint's `unused` names a forward nobody calls any more, which is how they are retired.
+- Before moving a type, grep for its composite literals and field reads from outside: they decide what must be exported.
+- A test that parses the package reads through `ownSources`; the refusal scan knows `fail`, `err*`, `apierr.*` and a bare `New`.
+- New text in `AGENTS.md` goes in new rows: the long `internal/app` row conflicts with every feature branch.
+- `errors.go` and `hooks.go` are not followed as renames; a branch that edits them meets a conflict.
+- One full pass of the four checks takes 10 to 15 minutes; golangci-lint has one lock for every session.
+
+## 2. Small fixes, beside block 1
+
+Each its own branch; none touches the files steps 4 to 6 move.
+
+| Fix | Where | Why |
+|---|---|---|
+| The flaky counts test `TestTagsInViewAreHeldForTheViewsReadLast` (failed 1 of 8 full runs: `counts_test.go:429`) | `internal/app/counts*_test.go`, the counts' timing | A wide run that fails at random hides a real failure in the move |
+| "failed command: … test.exe" in the worker's test output while the task exits 0 | `worker/build.zig`, the test step | A line saying "failed" in a passing run stops being read; find whether it is libvips writing to stderr or a test failing quietly |
+| About 25 views still import `../api` as values | `frontend/src/views/` | Sort the pure helpers from the calls to Go; move the calls into their state modules, as round 6 did for four |
+| What the command registry does not hold yet | `frontend/src/` | The viewer's button titles with a key in the sentence, the toolbar's Import, pin, view, sort and size, Duplicates' moves, Batches' Ctrl+Enter, the Queue's F6 |
+| What the live registry does not hold yet | `frontend/src/app.tsx` | The early starts and the fan-out of tags, counts and sources changing still name their modules |
+| The order trap left in the jobs | `internal/app` setters | `x.Emit = k.emit` is copied when a job is wired, so `UseEvents` must come first; read it at call time instead (after step 4, since it touches `job`) |
+| The race detector over the job runner | `go test -race ./internal/app/...` | Not run yet; needs a C compiler for cgo on Windows. If there is none, say so and leave it |
+
+## 3. ADR 0069 steps 7 to 9: `base`
+
+The turn of the move: after these a feature is written without `Core`. One after another, each its own merge.
+- **7**, the fields: `Core` embeds `*base.Base`; the 10 `&Core{…}` literals of four test files.
+- **8**, the steps and the actors: `steps.go`, `actors.go`, `convert.go`, `page.go`, `scratch.go`, `sentlist.go`, `filedialog.go`.
+- **9**, the reads: the rest of `core.go`, `rows`, `put`, `embedder`, `delete.go`; `mergeDue` and `vocabularyChanged` become hooks.
+
+The helpers chosen for the base (about 40) were picked by how often they are used, not read one by one: read each before step 8, and leave one that a single feature uses with that feature.
+
+## 4. ADR 0069 steps 10 to 25: the features
+
+Each feature is two merges: loosen (still `package app`), then move (`git mv`, the package clause, its callers, the UI's import lines in `frontend/src/api/`). The app is run with the moved screen opened. Two or three at a time, never two that hand each other something in the same round.
+
+| Round | Steps |
+|---|---|
+| a | 10 `updates`, 11 `governor`, 12 `window` |
+| b | 13 `lookalikes`, 14 `palettes`, 16 `sequencing` |
+| c | 15 `origins`, 17 `startup` and `datafolder` |
+| d | 18 `undo` with the file log, 19 `duplicates`, 20 `outside` |
+| e | 21 `exchanges`, 22 `metafiles` |
+| f | 23 `folderimport`, 24 `thumbwork` |
+| g | 25 `browse` (two packages if it loosens that way) |
+
+After step 25: count the centre's ties again (tags, review and merge, the classifier, the match by face, the roles, describe) and edit ADR 0069 §7 with its packages, or with the plain statement that it stays one.
+
+## 5. `internal/models` divided
+
+After block 4, so the services' new home is settled.
+- The Wails service, the screen and the status' DTOs (`service.go`, `screen.go`, `status.go`, `details.go`, `errors.go`) move to the app's side, so `models` no longer imports `internal/api`.
+- The server's process and its HTTP calls (`servers.go`, `server_*.go`, `openai.go`, `hold.go`) become `internal/models/serve`; download and install (`download.go`, `install.go`, `queue.go`, `pack.go`, `remote.go`, `updates.go`) `internal/models/fetch`.
+- A short ADR first, in the form of 0069, for the owner to agree.
+
+## 6. The owner's checks and answers
+
+- **Right-click menus and keys by hand**, in the built app: the context menus' key hints and a few shortcuts in the browser and the viewer. The command registry's live check could not right-click or press keys.
+- **A file dropped from Explorer, and a system dialog over the window**: not exercised live since the Windows code moved.
+- **Board 90** (Library and sources): is the folder menu drawn for "Characters" a tile's or a row of the folder tree? A tile keeps Ctrl I; a tree row loses it.
+- **Board 107** (Duplicates and look-alikes): "Copy paths" draws Ctrl Shift C, the built UI shows no key. The recommendation is to drop it from the board.
+- **`npm install`** refused here (403 on `typescript-7.0.2`): already under [Waiting on the owner](plan.md#waiting-on-the-owner).
+
+## Not in this plan
+
+- The centre's division: decided after step 25 (block 4).
+- The Linux estimate on `docs/linux-port-plan`, not brought in step with the new platform layout; deferred with the port.
+- Tests that spell Windows' program names (`rlworker.exe`); they matter only with a second system.
+- Narrower stores for the services: ADR 0069 gives them one `base.Base`; a separate decision.
