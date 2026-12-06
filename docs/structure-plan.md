@@ -24,6 +24,7 @@ The flaky counts test (block 2) is fixed before step 6: with fewer runs, a failu
 | Block | What | Runs | About |
 |---|---|---|---|
 | 0 | Start: `main` green, leftover worktree folders gone | first | 15 min |
+| 0b | The three branches paused on 12-04 finished and merged | in parallel with each other, before step 4 | 4 to 6 h |
 | 1 | ADR 0069 steps 4 to 6: `job`, `apptest`, `scans` and `counts` | one after another | 3 to 4 h |
 | 2 | Small fixes beside block 1, outside `internal/app` | in parallel with 1 | 2 to 3 h |
 | 3 | ADR 0069 steps 7 to 9: `base` | one after another, after 1 | 4 to 6 h |
@@ -31,12 +32,26 @@ The flaky counts test (block 2) is fixed before step 6: with fewer runs, a failu
 | 5 | `internal/models` divided | after 4 | half a day |
 | 6 | The owner's checks and answers | any time | 30 min of the owner's |
 
-Blocks 0 to 2 fit one day. Blocks 3 to 5 take about one more, with the checks cut as above; every step leaves `main` working, so the work can stop after any of them.
+Blocks 0, 0b and 1 fit one day; block 2 runs beside them where it touches nothing they do. Blocks 3 to 5 take about one more, with the checks cut as above; every step leaves `main` working, so the work can stop after any of them.
 
 ## 0. Start
 
 - `wails3 task test` on `main`; the last run (`13bbea92`) passed, 2,536 UI tests.
 - Remove the empty folders left by finished worktrees (`.claude/worktrees/store-parts` and any other not in `git worktree list`); Windows held them while a shell sat in them.
+
+## 0b. The paused branches, before step 4
+
+The owner paused three branches on 2026-12-04 ("we will finish later"). Each is about 157 commits behind `main` and edits files that steps 4 to 25 move; finished after the moves, each would need its work redone by hand. So they are finished and merged first, and step 4 starts only when all three are in `main`. These are feature work: the checks of `AGENTS.md` in full, and the app looked at, not the cut checks of this plan.
+
+| Branch (worktree) | State | To do | Conflicts with `main` |
+|---|---|---|---|
+| `feat/file-facts` (`file-facts`) | Done: one model of a file's facts (review C19), the metadata files following their picture (C22), the XMP sidecar merged in; 5 commits | Its ADR is numbered 0065, which the faces now hold: renumber to 0066 (free) and fix its links; merge `main`; checks; merge; publish boards 132 and 133 on the canvas | 4 files: `canvas.json`, `docs/adr/README.md`, `internal/app/assistantfile.go`, `libtest/changes.go` |
+| `feat/sequences-round2` (`seq-round2`) | 2 commits and 11 files never committed: the agent stopped in its last checks | Commit the 11 files as they are first; review the diff; merge `main`; the menus and toasts it adds go through the command registry and `noticetext.ts`; checks; merge; boards 126 to 128 | 14 files, most in what rounds 5 and 6 rewrote: `Notice.tsx`, `ContextMenu.tsx`, `Toolbar.tsx`, `folderCommands.ts`, `GridTile` and the design system's bundle, `sequences.ts`, `internal/app/sequences.go` |
+| `feat/small-open` (`small-open`) | No commits; 70 files changed and never committed (13 in `internal/app`): pictures dragged in from a browser, the Queue's filter, scaling by the screen's DPI | Commit them as they are first; review; merge `main`; checks; merge; boards 136 and 137 | Not known until committed |
+
+- Nothing in these worktrees is thrown away: the uncommitted files are committed on their own branch before `main` is merged in.
+- The three can be worked on at the same time and are merged one after another; the second and third merge `main` again first.
+- Block 2's UI fixes wait until `feat/sequences-round2` is in, since both edit the same views. Its Go fixes (the flaky test, the worker's output) do not wait.
 
 ## 1. ADR 0069 steps 4 to 6
 
