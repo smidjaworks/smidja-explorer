@@ -31,6 +31,7 @@ The flaky counts test (block 2) is fixed before step 6: with fewer runs, a failu
 | 4 | ADR 0069 steps 10 to 25: the features | two or three at a time, after 3 | about 1 day |
 | 5 | `internal/models` divided | after 4 | half a day |
 | 6 | The owner's checks and answers | any time | 30 min of the owner's |
+| 7 | The owner's ideas of 2026-12-06: bugs and boards | beside the blocks above | 3 to 4 h |
 
 Blocks 0, 0b and 1 fit one day; block 2 runs beside them where it touches nothing they do. Blocks 3 to 5 take about one more, with the checks cut as above; every step leaves `main` working, so the work can stop after any of them.
 
@@ -122,9 +123,37 @@ After block 4, so the services' new home is settled.
 
 - **Right-click menus and keys by hand**, in the built app: the context menus' key hints and a few shortcuts in the browser and the viewer. The command registry's live check could not right-click or press keys.
 - **A file dropped from Explorer, and a system dialog over the window**: not exercised live since the Windows code moved.
-- **Board 90** (Library and sources): is the folder menu drawn for "Characters" a tile's or a row of the folder tree? A tile keeps Ctrl I; a tree row loses it.
-- **Board 107** (Duplicates and look-alikes): "Copy paths" draws Ctrl Shift C, the built UI shows no key. The recommendation is to drop it from the board.
+- **Board 90** (Library and sources): answered: the folder menu drawn for "Characters" is a tile's, so it keeps Ctrl I. Nothing to change.
+- **Board 107** (Duplicates and look-alikes): answered: drop Ctrl Shift C beside "Copy paths" from the board, as built. The design agent of block 7 does it.
 - **`npm install`** refused here (403 on `typescript-7.0.2`): already under [Waiting on the owner](plan.md#waiting-on-the-owner).
+
+## 7. The owner's ideas of 2026-12-06
+
+The owner's list (`ideas.md`, not in git), answered on 2026-12-06. Bugs need no board; the rest is drawn on the canvas first and agreed before any code.
+
+**Bugs**, each its own branch:
+
+| # | Bug | Where | When |
+|---|---|---|---|
+| 2 | Escape from a picture opened in Find images for a tag goes to the main page, not back to that tab | UI: tabs and viewer | after `feat/sequences-round2` merges (block 0b), with block 2's UI fixes, one agent |
+| 6 | After resolving conflicts the page is empty instead of going back | UI: Review | same agent |
+| 11 | Tools and the progress are not centred vertically in the top bar | UI styles, held to the board | same agent |
+| 12 | Settings says tags and sections can be dragged into order; they cannot | UI: Settings | same agent |
+| 7 | Importing a folder with a chosen tag does not add the tag | Go: `internal/app/folderimport*.go` (moves at step 23) | from the start; find the cause first, with a test that fails before the fix |
+
+**Boards**, one design agent, from the start (no code, nothing it touches moves):
+
+| # | Board | The owner's answer |
+|---|---|---|
+| 3 | Conflicts answered per picture | With pictures picked, the answer applies to those only and the rest stay open; with none picked, to the whole group, as today. Built with #6's fix once agreed |
+| 8, 13 | Descriptions | Out of Library folders, into the tools beside Review: the Tools menu, the sidebar's tools, a tab |
+| 1 | The grid's gap | Two spacings, one setting for every grid: Comfortable (today's) and Compact (the rows closer, as on the other screens; today the gap under the names is about as tall as a row's label again) |
+| 10 | Changes made outside the app | In the file log, as a kind of their own with a filter, not a screen of their own; built after step 6 (the scans move) |
+| 9 | A found face declined as not a face; a missed face drawn | Drawn now; built after the faces view's branch (`feat/faces-view`) is merged |
+
+**Decided, nothing to build:** the Faces view's cold start keeps the rule. No face is looked for until a person tag has "Recognise by face" on; the empty tab says how to start; then every photo is scanned.
+
+**To talk about first, not in this plan:** #4, a search that matches faces only (finding pictures by a face exists; a search mode for it does not), and #5, NSFW pictures found and hidden on request (a new model, its licence, a setting, an ADR).
 
 ## Not in this plan
 
