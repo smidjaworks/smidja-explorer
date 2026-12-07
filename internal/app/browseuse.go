@@ -46,10 +46,10 @@ func (k *Core) useBrowser() {
 		k.Sentences.ApplySentence(ctx, sentence, st)
 	}
 	b.ModelsFolder = func() string {
-		if k.Data.ModelsDir == nil {
+		if k.ModelsDir == nil {
 			return ""
 		}
-		return k.Data.ModelsDir()
+		return k.ModelsDir()
 	}
 	k.Browser = b
 }
