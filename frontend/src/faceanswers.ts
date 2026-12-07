@@ -155,3 +155,9 @@ export function showGroup(): Promise<boolean> {
   if (set?.kind !== "hidden") return Promise.resolve(false);
   return answered(() => api.showFaces(set.group));
 }
+
+/** Confirm on a suggested face of the photo in the face's pane: the owner's yes for it, as in the viewer; the list is read again. */
+export async function confirmInPhoto(file: number, face: api.FileFace): Promise<boolean> {
+  if (face.suggested === 0) return false;
+  return answered(() => api.setFace(file, face.suggested, face.box, "yes"));
+}

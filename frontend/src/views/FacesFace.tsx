@@ -7,6 +7,7 @@
 
 import type { JSX } from "preact";
 import * as api from "../api";
+import * as answers from "../faceanswers";
 import { findWithShown } from "../facefind";
 import * as fp from "../faceparts";
 import * as faces from "../faces";
@@ -14,7 +15,6 @@ import * as fv from "../faceview";
 import { formatDate, formatNumber, formatPercent, t } from "../i18n";
 import { lookInFaces } from "../looks";
 import { pictureProps } from "../picture";
-import { attempt } from "../problem";
 import { Button, FaceBox, GridTile, Heading, PropertyList, RelationList, type PropertyItem } from "../ui";
 import { boxLabel, boxName, lookOf, rowOf } from "./facesText";
 
@@ -107,12 +107,6 @@ function ThisFace({ face, part }: ThisFaceProps): JSX.Element {
   );
 }
 
-/** Confirm on a face of the photo the match suggests: the owner's yes, as in the viewer; the list is read again. */
-async function confirmIn(file: number, f: api.FileFace): Promise<void> {
-  if (f.suggested === 0) return;
-  if (await attempt(() => api.setFace(file, f.suggested, f.box, "yes"))) await fv.load();
-}
-
 /** The faces of the photo, the one under the cursor drawn as under the pointer; a suggested one with Confirm. */
 function InPhoto({ face }: FaceProps): JSX.Element | null {
   const read = photoFaces(face);
@@ -129,7 +123,7 @@ function InPhoto({ face }: FaceProps): JSX.Element | null {
         items={items}
         onAction={(i) => {
           const f = read.faces[i];
-          if (f) void confirmIn(face.file.id, f);
+          if (f) void answers.confirmInPhoto(face.file.id, f);
         }}
         {...(active >= 0 ? { active } : {})}
       />
