@@ -7,6 +7,7 @@ import (
 	"log"
 
 	"golang.org/x/image/webp"
+
 	"reflib/internal/api"
 	"reflib/internal/app/job"
 	"reflib/internal/palette"
