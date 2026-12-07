@@ -14,7 +14,7 @@ import (
 )
 
 // File is one file with the parts asked for (get_file). Its tags, note,
-// sources and sequence are a view of its facts (ADR 0065), built once.
+// sources and sequence are a view of its facts (ADR 0066), built once.
 func (a *Assistant) File(ctx context.Context, args mcp.FileArgs) (mcp.FileAnswer, error) {
 	parts, err := partsAsked(args.Parts)
 	if err != nil {

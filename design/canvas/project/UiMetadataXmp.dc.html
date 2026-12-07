@@ -17,7 +17,7 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
-<!-- Board 118's dialog with the XMP row built (ADR 0061 §5), and one file's facts in four formats (review C19, ADR 0065). Another branch may hide the disabled XMP row on board 118; this board is the built row. -->
+<!-- Board 118's dialog with the XMP row built (ADR 0061 §5), and one file's facts in four formats (review C19, ADR 0066). Another branch may hide the disabled XMP row on board 118; this board is the built row. -->
 <div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The owner asked to go with the recommendations (2026-12-04): D1 to D6 below, decided by recommendation; built on feat/file-facts (review C19, the XMP file). Another branch may hide the disabled XMP row on board 118; this board is the built row." style="display: flex">Agreed by recommendation</x-import></div>
 
 <!-- 1. The dialog -->
@@ -72,7 +72,7 @@ body{margin:0}
 
 <!-- 4. Four formats -->
 <div style="flex: 1 1 100%; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. One file's facts, four formats (ADR 0065)</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. One file's facts, four formats (ADR 0066)</span>
 <x-import component-from-global-scope="AtelierPaper.Table" columns="{{formatColumns}}" rows="{{formatRows}}" aria-label="One file's facts, four formats" style="display: block"></x-import>
 <span style="color: var(--mute)">The facts of a file are read once from the library (internal/facts) and each format is a view of them, so the four cannot drift apart. Each keeps its public shape, its golden files and its own version; a field added keeps the version.</span>
 </div>

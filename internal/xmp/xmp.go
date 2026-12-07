@@ -1,5 +1,5 @@
 // Package xmp is the XMP sidecar beside a picture (ADR 0061 §5, ADR
-// 0065): a view of the picture's facts in the properties the photo tools
+// 0066): a view of the picture's facts in the properties the photo tools
 // share — tags as dc:subject and lr:hierarchicalSubject, the description
 // as dc:description, the post as dc:source, the other steps of its
 // sequence as dc:relation — and the app's own in its namespace. Another
