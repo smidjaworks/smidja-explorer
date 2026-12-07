@@ -72,17 +72,16 @@ textarea {
   flex: 0 1 auto;
 }
 
-.window-strip .ap-pill {
-  margin-bottom: var(--space-half);
+/* The pills of the work going on and the Tools menu (board 130), between the tabs and the window's buttons: their
+   middles on the tabs' middle line. */
+.window-strip .ap-pill,
+.window-strip__tools {
+  align-self: center;
 }
 
-/* The Tools menu (board 130): before the window's buttons, its middle on the line of theirs. */
+/* Its box is its button's, with no line around it. */
 .window-strip__tools {
   display: flex;
-  align-items: center;
-  align-self: flex-start;
-  height: var(--caption-h);
-  margin-top: calc(-1 * var(--space-2));
 }
 
 .window-strip__buttons {
