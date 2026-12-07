@@ -220,7 +220,7 @@ func (k *Core) settle(ctx context.Context, info c.StepInfo, files []int64, decis
 		return err
 	}
 	k.TagsChanged.Add(files...)
-	k.mergeDue()
+	k.MergeDue()
 	return nil
 }
 
@@ -245,7 +245,7 @@ func (s *ReviewService) mapName(key string, tag int64) error {
 		return errAliasEmpty()
 	}
 	ctx := context.Background()
-	vocab, err := s.core.vocabulary(ctx)
+	vocab, err := s.core.Vocabulary(ctx)
 	if err != nil {
 		return tagError(err)
 	}
@@ -354,7 +354,7 @@ type newTag struct {
 
 // plan checks every new name before anything is made.
 func (s *ReviewService) plan(ctx context.Context, names []api.NewTag) ([]newTag, error) {
-	vocab, err := s.core.vocabulary(ctx)
+	vocab, err := s.core.Vocabulary(ctx)
 	if err != nil {
 		return nil, tagError(err)
 	}
@@ -454,7 +454,7 @@ func (s *ReviewService) recheck(files []int64, tag int64, keep bool) error {
 			return err
 		}
 		s.core.TagsChanged.Add(files...)
-		s.core.mergeDue()
+		s.core.MergeDue()
 	}
 	return tagError(s.core.Lib.ResolveRecheck(ctx, conv.Typed[c.FileID](files), c.TagID(tag)))
 }

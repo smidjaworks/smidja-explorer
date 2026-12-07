@@ -115,7 +115,7 @@ func (s *assistantScope) limited(q c.Query) c.Query {
 		q.Dirs = []c.DirID{-1} // no library folder: nothing
 	}
 	q.Recursive, q.InLibrary, q.WholeLibrary = true, true, false
-	q.ShowHidden, q.Missing, q.Collection = s.owner && s.k.showsHidden(), false, 0
+	q.ShowHidden, q.Missing, q.Collection = s.owner && s.k.ShowsHidden(), false, 0
 	q.TagStates = nil
 	q.NotUnder = append(slices.Clone(q.NotUnder), s.never...)
 	for tag := range s.tags {
@@ -232,7 +232,7 @@ func (s *assistantScope) folderNamed(ctx context.Context, name string) (c.Dir, e
 	if err != nil {
 		return c.Dir{}, notFoundOr(err, name)
 	}
-	hiddenShown := s.owner && s.k.showsHidden()
+	hiddenShown := s.owner && s.k.ShowsHidden()
 	for up := d; ; {
 		if !up.Library || up.Missing || (up.Hidden && !hiddenShown) {
 			return c.Dir{}, mcp.NotFound(name)
@@ -291,7 +291,7 @@ const refsChunk = 2000
 // refs are the files as an answer names them, each checked again against
 // the rules, in order: a file the rules now leave out is dropped.
 func (s *assistantScope) refs(ctx context.Context, ids []c.FileID) ([]mcp.FileRef, error) {
-	vocab, err := s.k.vocabulary(ctx)
+	vocab, err := s.k.Vocabulary(ctx)
 	if err != nil {
 		return nil, err
 	}

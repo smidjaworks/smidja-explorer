@@ -52,7 +52,7 @@ func (s *FolderImportService) Levels(ctx context.Context, from string) (api.Fold
 func (k *Core) subfolderLevels(ctx context.Context, from string) ([][]string, error) {
 	var levels [][]string
 	seen := map[string]bool{}
-	hidden := k.showsHidden()
+	hidden := k.ShowsHidden()
 	err := k.Files.Walk(ctx, from, func(e c.Entry) error {
 		if !e.Dir || e.Link || (e.Hidden && !hidden) {
 			return skipOf(e)

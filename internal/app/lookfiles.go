@@ -42,7 +42,7 @@ func (k *Core) walkBelow(ctx context.Context, root string, own bool) (walked, er
 	var w walked
 	inLib := k.inLibraryTree(ctx, root)
 	rules := k.Scan.Rules()
-	hidden := k.showsHidden()
+	hidden := k.ShowsHidden()
 	err := k.Files.Walk(ctx, root, func(e c.Entry) error {
 		if err := ctx.Err(); err != nil {
 			return err

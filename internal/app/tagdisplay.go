@@ -122,7 +122,7 @@ func (k *Core) putTagDisplay(ctx context.Context, display map[string]api.TagShow
 	if display == nil {
 		return nil
 	}
-	return k.put(ctx, keyTagDisplay, display)
+	return k.Put(ctx, keyTagDisplay, display)
 }
 
 // isFill says whether "Tags in this view" offers what follows the chosen
@@ -163,7 +163,7 @@ func (k *Core) storedTagList(ctx context.Context, key string) ([]int64, error) {
 	if err != nil || len(pinned) == 0 {
 		return []int64{}, err
 	}
-	vocab, err := k.vocabulary(ctx)
+	vocab, err := k.Vocabulary(ctx)
 	if err != nil {
 		return []int64{}, err
 	}
@@ -187,7 +187,7 @@ func (s *SettingsService) SaveSidebarTagsOut(tags []int64) error {
 // have refuses the call; one given twice is kept once.
 func (s *SettingsService) saveTagList(key string, tags []int64) error {
 	ctx := context.Background()
-	vocab, err := s.core.vocabulary(ctx)
+	vocab, err := s.core.Vocabulary(ctx)
 	if err != nil {
 		return storeError(err, errNotBuilt())
 	}
@@ -200,7 +200,7 @@ func (s *SettingsService) saveTagList(key string, tags []int64) error {
 			out = append(out, id)
 		}
 	}
-	return s.core.put(ctx, key, out)
+	return s.core.Put(ctx, key, out)
 }
 
 func errTagDisplaySetting(kind string, show api.TagShow) error {

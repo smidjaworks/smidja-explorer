@@ -72,7 +72,7 @@ func (s *PrivacyService) folders(ctx context.Context, scope *assistantScope, pat
 // tags are the never-send tags with the files that carry them; a tag
 // merged away or deleted is left out.
 func (s *PrivacyService) tags(ctx context.Context, ids []c.TagID) ([]api.NeverSendTag, error) {
-	vocab, err := s.core.vocabulary(ctx)
+	vocab, err := s.core.Vocabulary(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -116,7 +116,7 @@ func (k *Core) changeRules(ctx context.Context, change func(r *neverSend)) error
 		return err
 	}
 	change(&r)
-	return k.put(ctx, keyNeverSend, r)
+	return k.Put(ctx, keyNeverSend, r)
 }
 
 // AddNeverSendFolder adds a library folder, or a folder inside one.
@@ -146,7 +146,7 @@ func (s *PrivacyService) RemoveNeverSendFolder(path string) error {
 // AddNeverSendTag adds a tag the library has.
 func (s *PrivacyService) AddNeverSendTag(tag int64) error {
 	ctx := context.Background()
-	vocab, err := s.core.vocabulary(ctx)
+	vocab, err := s.core.Vocabulary(ctx)
 	if err != nil {
 		return err
 	}

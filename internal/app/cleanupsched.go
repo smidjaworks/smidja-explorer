@@ -222,7 +222,7 @@ func (k *Core) putCleanupEvery(ctx context.Context, every string) error {
 	if every == "" {
 		return nil
 	}
-	return k.put(ctx, keyCleanupEvery, every)
+	return k.Put(ctx, keyCleanupEvery, every)
 }
 
 // ThumbCleanup is the clean-up of thumbs.db: whether it runs and what the

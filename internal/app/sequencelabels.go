@@ -191,7 +191,7 @@ func (k *Core) imageVectors(ctx context.Context, ids []c.FileID) (map[c.FileID][
 	if k.Vectors == nil {
 		return nil, nil
 	}
-	model, err := k.embedder(ctx)
+	model, err := k.Embedder(ctx)
 	if err != nil || model == "" {
 		return nil, err
 	}

@@ -187,7 +187,7 @@ func (k *Core) rowsTurned(ctx context.Context, res c.UndoResult) {
 	} else if tables["file_tags"] {
 		k.TagsChanged.Add(conv.Plain(res.Files)...)
 		logError("undo: the merge", k.Lib.MarkMergeDue(ctx, res.Files, true))
-		k.mergeDue()
+		k.MergeDue()
 	}
 	k.listsTurned(tables)
 	if tables["tags"] || tables["file_tags"] || tables["tag_faces"] {

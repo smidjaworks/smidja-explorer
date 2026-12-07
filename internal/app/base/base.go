@@ -51,6 +51,10 @@ type Base struct {
 	// file dialog starts before one ended anywhere; "" for none. The
 	// assembly sets it; nil starts it in Documents.
 	ExportFolder func() string
+	// ThumbVersion is the version of a file's thumbnail a row names, ""
+	// for none: the thumbnails' (ADR 0069 §2, handed by the assembly); nil
+	// names none.
+	ThumbVersion func(f c.File) string
 	// StepLine writes the file log's line that closes an action with its
 	// undo step (ADR 0050 §3). main.go sets it; nil writes none.
 	StepLine func(ctx context.Context, step int64) error
@@ -83,6 +87,8 @@ type Base struct {
 	// whether it is made before the scheduler and the roles or after.
 	Embedded     event.Hooks[[]c.FileID]
 	RolesChanged event.Hooks[*models.Registry]
+	// mergeDue is told that files are due for the merge (MergeDue).
+	mergeDue event.Hooks[struct{}]
 
 	// The jobs.
 

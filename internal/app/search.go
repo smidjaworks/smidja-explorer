@@ -133,7 +133,7 @@ type tagKeys map[string][]c.Tag
 func tagKey(text string) string { return tagkey.Alias(text) }
 
 func (k *Core) tagsByKey(ctx context.Context) (tagKeys, error) {
-	byID, err := k.vocabulary(ctx)
+	byID, err := k.Vocabulary(ctx)
 	if err != nil {
 		return nil, err
 	}

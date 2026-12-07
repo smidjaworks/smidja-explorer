@@ -73,5 +73,5 @@ func (s *SettingsService) SaveItemOrder(list string, order api.ItemOrder) error 
 	} else {
 		orders[list] = itemOrderOf(order)
 	}
-	return s.core.put(ctx, keyItemOrders, orders)
+	return s.core.Put(ctx, keyItemOrders, orders)
 }

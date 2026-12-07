@@ -59,7 +59,7 @@ func TestLsBelowMatchesWhatTheBrowserShows(t *testing.T) {
 	if len(rows) != 3 || len(l.Files) != len(rows) {
 		t.Fatalf("ls -r gave %v; the browser %d files", fullPaths(l.Files), len(rows))
 	}
-	vocab, err := r.k.vocabulary(tctx)
+	vocab, err := r.k.Vocabulary(tctx)
 	must(t, err)
 	for i, row := range rows {
 		f := l.Files[i]

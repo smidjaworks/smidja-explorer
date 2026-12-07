@@ -92,7 +92,7 @@ func (s *LookalikeService) SimilarReady(files []int64) (api.SimilarReady, error)
 	if s.core.Vectors == nil || s.core.Held == nil {
 		return off, nil
 	}
-	model, err := s.core.embedder(ctx)
+	model, err := s.core.Embedder(ctx)
 	if err != nil || model == "" {
 		return off, err
 	}
@@ -143,7 +143,7 @@ func (k *Core) embedderOrFail(ctx context.Context) (string, error) {
 	if k.Vectors == nil || k.Held == nil {
 		return "", errEmbedderNotInUse()
 	}
-	model, err := k.embedder(ctx)
+	model, err := k.Embedder(ctx)
 	if err != nil {
 		return "", storeError(err, errEmbedderNotInUse())
 	}
@@ -203,7 +203,7 @@ func (k *Core) keepIn(ctx context.Context, scope c.Query, asked []c.FileID) (fun
 // only while they are shown.
 func (k *Core) scopeQuery(q api.ScopeQuery) c.Query {
 	scope, dir := q.Scope, q.Dir
-	query := c.Query{ShowHidden: k.showsHidden(), WholeLibrary: true}
+	query := c.Query{ShowHidden: k.ShowsHidden(), WholeLibrary: true}
 	if dir != 0 && (scope == api.ScopeFolder || scope == api.ScopeBelow) {
 		query.WholeLibrary, query.Dirs = false, []c.DirID{c.DirID(dir)}
 		query.Recursive, query.InLibrary = scope == api.ScopeBelow, scope == api.ScopeBelow
@@ -280,7 +280,7 @@ func (s *LookalikeService) pageRows(ctx context.Context, model string, page []c.
 		}
 		want = append(append(want, g.Medoid), conv.Typed[c.FileID](others[g.Medoid])...)
 	}
-	rows, err := s.core.rows(ctx, want)
+	rows, err := s.core.Rows(ctx, want)
 	if err != nil {
 		return nil, err
 	}

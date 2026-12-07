@@ -261,7 +261,7 @@ func under(path, folder string) bool {
 
 // explainScore says the condition's score on the file, or that it has none.
 func (k *Core) explainScore(ctx context.Context, file c.FileID, tag c.TagID, m *api.ModelOnFile) error {
-	model, err := k.embedder(ctx)
+	model, err := k.Embedder(ctx)
 	if err != nil {
 		return storeError(err, errNotBuilt())
 	}

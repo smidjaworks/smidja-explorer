@@ -29,7 +29,7 @@ var ErrNoneInLibrary = errors.New("none of the files dropped on the tag is in th
 // pick in review does, one step of undo.
 func (s *TagService) SetMedium(files []int64, tag int64) error {
 	ctx := context.Background()
-	vocab, err := s.core.vocabulary(ctx)
+	vocab, err := s.core.Vocabulary(ctx)
 	if err != nil {
 		return tagError(err)
 	}
@@ -48,7 +48,7 @@ func (s *TagService) SetMedium(files []int64, tag int64) error {
 		return err
 	}
 	s.core.TagsChanged.Add(files...)
-	s.core.mergeDue()
+	s.core.MergeDue()
 	return nil
 }
 

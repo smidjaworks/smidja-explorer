@@ -83,7 +83,7 @@ func (k *Core) LoadPauses(ctx context.Context) error {
 // follows them at its next look.
 func (k *Core) putPauses(ctx context.Context, next api.Settings) error {
 	p := pausesIn(next)
-	if err := k.put(ctx, keyPauses, p); err != nil {
+	if err := k.Put(ctx, keyPauses, p); err != nil {
 		return err
 	}
 	if k.Governor != nil && k.Governor.SetPauses(p) {
@@ -144,7 +144,7 @@ func (k *Core) PutBackgroundRules(ctx context.Context, r BackgroundRules) error 
 			r.Before = was.Mode
 		}
 	}
-	if err := k.put(ctx, keyBackgroundRules, r); err != nil {
+	if err := k.Put(ctx, keyBackgroundRules, r); err != nil {
 		return err
 	}
 	if k.Governor != nil && k.Governor.SetRules(r) {

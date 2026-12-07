@@ -54,7 +54,7 @@ func (s *TagService) Scoring() (api.TagScoringState, error) {
 	if out.Faces, err = s.core.faceScoring(ctx, marked); err != nil {
 		return out, storeError(err, errNotBuilt())
 	}
-	model, err := s.core.embedder(ctx)
+	model, err := s.core.Embedder(ctx)
 	if err != nil || model == "" {
 		return out, storeError(err, errNotBuilt())
 	}
@@ -152,14 +152,14 @@ func (k *Core) tagMatches(ctx context.Context, matches []classify.Match, answere
 // embeddedShare is how many library images the model in use has read, of
 // how many there are.
 func (k *Core) embeddedShare(ctx context.Context) (embedded, images int, err error) {
-	model, err := k.embedder(ctx)
+	model, err := k.Embedder(ctx)
 	if err != nil || model == "" {
 		return 0, 0, err
 	}
 	if embedded, err = k.Lib.CountMarkers(ctx, model); err != nil {
 		return 0, 0, err
 	}
-	all, err := k.Lib.QueryIDs(ctx, c.Query{WholeLibrary: true, Kinds: []c.MediaKind{c.KindImage}, ShowHidden: k.showsHidden()})
+	all, err := k.Lib.QueryIDs(ctx, c.Query{WholeLibrary: true, Kinds: []c.MediaKind{c.KindImage}, ShowHidden: k.ShowsHidden()})
 	return embedded, len(all), err
 }
 

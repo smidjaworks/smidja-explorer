@@ -89,7 +89,7 @@ func (k *Core) newMetaRun(ctx context.Context, t metaTargets, choices api.Metada
 		k: k, choices: choices, look: newMetaLook(k), content: content,
 		result: api.MetadataResult{Failures: []api.MetadataFailure{}}, steps: map[c.FileID]metaPicture{},
 		turn:        func(ctx context.Context) bool { return ctx.Err() == nil },
-		mergeTheirs: choices.XMP && choices.MergeXMP && k.deleteAllowed(ctx),
+		mergeTheirs: choices.XMP && choices.MergeXMP && k.DeleteAllowed(ctx),
 	}, nil
 }
 

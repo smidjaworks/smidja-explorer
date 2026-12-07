@@ -103,7 +103,7 @@ func (k *Core) viewIn(ctx context.Context, v api.ViewInput) (c.SavedView, error)
 		if v.Dir == 0 {
 			break
 		}
-		d, err := k.dir(ctx, v.Dir)
+		d, err := k.Dir(ctx, v.Dir)
 		if err != nil {
 			return out, err
 		}

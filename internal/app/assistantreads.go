@@ -104,7 +104,7 @@ func (a *Assistant) ready(ctx context.Context, s *assistantScope) (mcp.Ready, er
 	}
 	share := func(n int) float64 { return float64(int(float64(n)/float64(len(images))*1000)) / 1000 }
 	var out mcp.Ready
-	if model, err := a.k.embedder(ctx); err == nil && model != "" && a.k.Vectors != nil {
+	if model, err := a.k.Embedder(ctx); err == nil && model != "" && a.k.Vectors != nil {
 		has, err := a.k.Vectors.HasVectors(ctx, model, images)
 		if err != nil {
 			return mcp.Ready{}, err

@@ -69,7 +69,7 @@ func (k *Core) UseFileLog(lg *audit.Log, reads func(audit.ReadLevel), emit Emit)
 // putFileLog stores the level of reads and has the gateway follow it.
 func (k *Core) putFileLog(ctx context.Context, v string) error {
 	level := readLevel(v)
-	if err := k.put(ctx, keyFileLog, string(level)); err != nil {
+	if err := k.Put(ctx, keyFileLog, string(level)); err != nil {
 		return err
 	}
 	if k.fileLog != nil && k.fileLog.reads != nil {

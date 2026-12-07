@@ -62,7 +62,7 @@ func (k *Core) metaTargets(ctx context.Context, scope api.MetadataScope) (metaTa
 	case scope.Dir != 0:
 		t.pictures, err = k.Lib.QueryIDs(ctx, c.Query{
 			Dirs: []c.DirID{c.DirID(scope.Dir)}, Recursive: scope.Below, InLibrary: scope.Below,
-			Kinds: []c.MediaKind{c.KindImage}, ShowHidden: k.showsHidden(),
+			Kinds: []c.MediaKind{c.KindImage}, ShowHidden: k.ShowsHidden(),
 		})
 	default:
 		t.pictures, err = k.picturesOf(ctx, conv.Typed[c.FileID](scope.Files))
@@ -146,7 +146,7 @@ func errMetadataNothing() error {
 // metaPlan counts what writing the files would meet.
 func (k *Core) metaPlan(ctx context.Context, t metaTargets) (api.MetadataPlan, error) {
 	plan := api.MetadataPlan{
-		Pictures: len(t.pictures), SequenceName: t.name, Sequences: len(t.seqs), DeleteAllowed: k.deleteAllowed(ctx),
+		Pictures: len(t.pictures), SequenceName: t.name, Sequences: len(t.seqs), DeleteAllowed: k.DeleteAllowed(ctx),
 	}
 	look := newMetaLook(k)
 	folders := map[string]string{}

@@ -16,7 +16,7 @@ import (
 // (design board 31).
 func (s *LibraryService) FileMetadata(id int64) (api.Metadata, error) {
 	ctx := context.Background()
-	f, err := s.core.file(ctx, c.FileID(id))
+	f, err := s.core.File(ctx, c.FileID(id))
 	if err != nil {
 		return api.Metadata{}, err
 	}
@@ -50,7 +50,7 @@ func (k *Core) isPhoto(ctx context.Context, file c.FileID) (bool, error) {
 	if role, ok := k.activeRoles()[c.RoleTaggerImagePhoto]; ok && role.When != nil {
 		when = *role.When
 	}
-	model, err := k.embedder(ctx)
+	model, err := k.Embedder(ctx)
 	if err != nil {
 		return false, storeError(err, errNotBuilt())
 	}

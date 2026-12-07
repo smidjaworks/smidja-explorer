@@ -88,7 +88,7 @@ func (s *FileOpsService) CopyUpPlan(ctx context.Context, folder int64) (api.Copy
 	}
 	defer end()
 	ctx = s.core.Run.Acting(ctx, c.ByTransfer, api.JobTransfer)
-	d, err := k.dir(ctx, folder)
+	d, err := k.Dir(ctx, folder)
 	if err != nil {
 		return api.CopyUpPlan{}, err
 	}
@@ -150,7 +150,7 @@ func (k *Core) ownFiles(ctx context.Context, dir string) ([]found, error) {
 	}
 	var out []found
 	for _, e := range entries {
-		if !e.Dir && !e.Link && (!e.Hidden || k.showsHidden()) {
+		if !e.Dir && !e.Link && (!e.Hidden || k.ShowsHidden()) {
 			out = append(out, found{path: e.Path, rel: e.Name, size: e.Size})
 		}
 	}

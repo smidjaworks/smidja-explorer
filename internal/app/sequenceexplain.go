@@ -48,7 +48,7 @@ func (s *SequenceService) Explain(files []int64) (api.SequenceExplain, error) {
 	if err != nil {
 		return api.SequenceExplain{}, storeError(err, errFileUnknown())
 	}
-	rows, err := s.core.rows(ctx, ids)
+	rows, err := s.core.Rows(ctx, ids)
 	if err != nil {
 		return api.SequenceExplain{}, err
 	}

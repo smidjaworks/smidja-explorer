@@ -256,7 +256,7 @@ func TestMakingASequenceByHand(t *testing.T) {
 	if stepNames(seq)[0] != "knight_rough.png" || seq.Steps[2].Role != api.RoleShading {
 		t.Errorf("after a move and a role: %+v", seq)
 	}
-	rows, err := s.core.rows(tctx, []c.FileID{s.ids["knight_final.png"], s.ids["other.png"]})
+	rows, err := s.core.Rows(tctx, []c.FileID{s.ids["knight_final.png"], s.ids["other.png"]})
 	must(t, err)
 	want := &api.SequenceMark{ID: seq.ID, Name: "knight", Step: 3, Steps: 3, Role: api.RoleShading, State: api.SequenceConfirmed}
 	if !reflect.DeepEqual(rows[0].Sequence, want) || rows[1].Sequence != nil {

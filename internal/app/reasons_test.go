@@ -109,15 +109,16 @@ func refusalReasons(t *testing.T) []string {
 	return out
 }
 
-// refuses says whether a call makes a refusal: fail, an err* function, a
-// function of apierr, or New inside apierr.
+// refuses says whether a call makes a refusal: fail, an err* or Err*
+// function (the base's are exported), a function of apierr, or New
+// inside apierr.
 func refuses(call *ast.CallExpr) bool {
 	if sel, ok := call.Fun.(*ast.SelectorExpr); ok {
 		pkg, ok := sel.X.(*ast.Ident)
 		return ok && pkg.Name == "apierr"
 	}
 	id, ok := call.Fun.(*ast.Ident)
-	return ok && (id.Name == "fail" || id.Name == "New" || strings.HasPrefix(id.Name, "err"))
+	return ok && (id.Name == "fail" || id.Name == "New" || strings.HasPrefix(id.Name, "err") || strings.HasPrefix(id.Name, "Err"))
 }
 
 // apiReason is the name of an api.Reason* selector.

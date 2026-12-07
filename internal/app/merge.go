@@ -316,6 +316,7 @@ func vocabularyWith(ctx context.Context, lib vocabularyStores, put *c.Alias) (*m
 func (k *Core) UseMerge(m *Merge) {
 	k.Merge = m
 	k.Runner.Add(m)
+	k.OnMergeDue(m.Kick)
 	m.Changed = func(files []c.FileID) { k.TagsChanged.Add(conv.Plain(files)...) }
 }
 
@@ -324,14 +325,6 @@ func (k *Core) UseMerge(m *Merge) {
 func (k *Core) namesCounted() {
 	if k.Merge != nil {
 		k.Merge.VocabularyChanged()
-	}
-}
-
-// mergeDue wakes the merge, if there is one: a write of evidence or an
-// answer marked files due.
-func (k *Core) mergeDue() {
-	if k.Merge != nil {
-		k.Merge.Kick()
 	}
 }
 

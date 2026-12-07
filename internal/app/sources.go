@@ -348,7 +348,7 @@ func (k *Core) sourceFiles(ctx context.Context, dirs []c.DirID) ([]c.FileID, err
 	for _, d := range roots {
 		q := c.Query{
 			Kinds: sourceKinds, Dirs: []c.DirID{d.ID}, Recursive: true, InLibrary: true,
-			ShowHidden: k.showsHidden(),
+			ShowHidden: k.ShowsHidden(),
 		}
 		ids, err := k.Lib.QueryIDs(ctx, q)
 		if err != nil {
@@ -375,21 +375,21 @@ func (k *Core) libraryFilesIn(ctx context.Context, dirs []c.DirID) ([]c.FileID, 
 		if err != nil && !errors.Is(err, c.ErrNoRow) {
 			return nil, err
 		}
-		if err == nil && d.Library && !slices.Contains(kept, id) && (!d.Hidden || k.showsHidden()) {
+		if err == nil && d.Library && !slices.Contains(kept, id) && (!d.Hidden || k.ShowsHidden()) {
 			kept = append(kept, id)
 		}
 	}
 	if len(kept) == 0 {
 		return []c.FileID{}, nil
 	}
-	return k.Lib.QueryIDs(ctx, c.Query{Kinds: sourceKinds, Dirs: kept, ShowHidden: k.showsHidden()})
+	return k.Lib.QueryIDs(ctx, c.Query{Kinds: sourceKinds, Dirs: kept, ShowHidden: k.ShowsHidden()})
 }
 
 // probed runs what waits for a file's first read by the worker: the match
 // against the missing files, then a new read of the sources of a file
 // whose name carries an MD5, which the file's own now confirms or not.
 func (k *Core) probed(ctx context.Context, id c.FileID) {
-	k.mergeDue() // the probe wrote the file's metadata
+	k.MergeDue() // the probe wrote the file's metadata
 	k.matchNew(ctx, id)
 	if k.Sources == nil {
 		return

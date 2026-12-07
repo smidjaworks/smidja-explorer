@@ -84,7 +84,7 @@ func (a *Assistant) pendingOf(ctx context.Context, s *assistantScope, id c.FileI
 	if err != nil {
 		return nil, err
 	}
-	vocab, err := a.k.vocabulary(ctx)
+	vocab, err := a.k.Vocabulary(ctx)
 	if err != nil {
 		return nil, err
 	}

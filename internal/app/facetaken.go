@@ -27,7 +27,7 @@ func (k *Core) takenFaces(ctx context.Context, m FaceModels, file c.FileID, ff c
 	if k.FaceMatch == nil || m.Recogniser == "" || len(r.confirmed) == 0 {
 		return nil, nil
 	}
-	vocab, err := k.vocabulary(ctx)
+	vocab, err := k.Vocabulary(ctx)
 	if err != nil {
 		return nil, err
 	}

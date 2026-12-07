@@ -438,14 +438,8 @@ func named(vocab map[c.TagID]c.Tag, t c.Tag) (c.Tag, bool) {
 
 // vocabulary is every tag by ID.
 func (s *tagVocab) vocabulary() (map[c.TagID]c.Tag, error) {
-	vocab, err := s.core.vocabulary(context.Background())
+	vocab, err := s.core.Vocabulary(context.Background())
 	return vocab, tagError(err)
-}
-
-// vocabulary is every tag by ID, as the store has them.
-func (k *Core) vocabulary(ctx context.Context) (map[c.TagID]c.Tag, error) {
-	tags, err := k.Lib.Tags(ctx, "")
-	return keyed(tags, func(t c.Tag) c.TagID { return t.ID }), err
 }
 
 // aliasOwner is the tag an alias belongs to; 0 if none.

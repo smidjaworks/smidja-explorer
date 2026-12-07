@@ -143,7 +143,7 @@ func (f *follower) Replace(ctx context.Context, path string) error {
 	}
 	// The file replaced takes its companions with it: they describe it,
 	// not the file arriving (ADR 0061 §5.4).
-	if err := f.k.Files.Trash(ctx, append([]string{path}, f.k.companionsOf(ctx, []string{path})...)); err != nil {
+	if err := f.k.Files.Trash(ctx, append([]string{path}, f.k.CompanionsOf(ctx, []string{path})...)); err != nil {
 		return err
 	}
 	log.Printf("replace: moved to the recycle bin: %s", path)
@@ -353,7 +353,7 @@ func (s *FileOpsService) Move(files, dirs []int64, dest int64) (int64, error) {
 
 func (s *FileOpsService) start(op transfer.Op, files, dirs []int64, dest int64) (int64, error) {
 	ctx := context.Background()
-	to, err := s.core.dir(ctx, dest)
+	to, err := s.core.Dir(ctx, dest)
 	if err != nil {
 		return 0, err
 	}
@@ -376,7 +376,7 @@ func (k *Core) sourcePaths(ctx context.Context, files, dirs []int64) ([]string, 
 		out = append(out, p)
 	}
 	for _, id := range dirs {
-		d, err := k.dir(ctx, id)
+		d, err := k.Dir(ctx, id)
 		if err != nil {
 			return nil, err
 		}
@@ -485,7 +485,7 @@ func (k *Core) Dropped(ctx context.Context, paths []string, at DropTarget) (int6
 // dropDest is the folder a drop goes into: by ID, else an existing folder's path.
 func (k *Core) dropDest(ctx context.Context, at DropTarget) (string, error) {
 	if id, err := strconv.ParseInt(at.Dir, 10, 64); err == nil {
-		d, err := k.dir(ctx, id)
+		d, err := k.Dir(ctx, id)
 		return d.Path, err
 	}
 	if at.Path == "" || !filepath.IsAbs(at.Path) {

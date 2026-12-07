@@ -33,5 +33,5 @@ func (s *SettingsService) SaveGridSpacing(spacing string) error {
 		return fail(api.APIInvalid, api.ReasonGridSpacing, "The grids do not offer this spacing",
 			map[string]string{"spacing": spacing})
 	}
-	return s.core.put(context.Background(), keyGridSpacing, spacing)
+	return s.core.Put(context.Background(), keyGridSpacing, spacing)
 }

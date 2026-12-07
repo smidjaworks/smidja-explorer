@@ -55,7 +55,7 @@ func (s *NavService) Roots() (api.Roots, error) {
 
 func (s *NavService) Children(ctx context.Context, dir int64) ([]api.DirNode, error) {
 	ctx = s.core.Browsing(ctx)
-	d, err := s.core.dir(ctx, dir)
+	d, err := s.core.Dir(ctx, dir)
 	if err != nil {
 		return nil, err
 	}
@@ -79,7 +79,7 @@ func (s *NavService) Open(ctx context.Context, path string) (api.Location, error
 
 func (s *NavService) OpenDir(ctx context.Context, dir int64) (api.Location, error) {
 	ctx = s.core.Browsing(ctx)
-	d, err := s.core.dir(ctx, dir)
+	d, err := s.core.Dir(ctx, dir)
 	if err != nil {
 		return api.Location{}, err
 	}
@@ -168,7 +168,7 @@ func (s *NavService) list(ctx context.Context, path string) (api.Location, error
 
 func (s *NavService) Stored(ctx context.Context, dir int64) (api.Location, error) {
 	ctx = s.core.Browsing(ctx)
-	d, err := s.core.dir(ctx, dir)
+	d, err := s.core.Dir(ctx, dir)
 	if err != nil {
 		return api.Location{}, err
 	}
@@ -211,7 +211,7 @@ func (s *NavService) SetShows(dir int64, shows string) error {
 
 // Reveal shows a folder in the file manager.
 func (s *NavService) Reveal(dir int64) error {
-	d, err := s.core.dir(context.Background(), dir)
+	d, err := s.core.Dir(context.Background(), dir)
 	if err != nil {
 		return err
 	}
