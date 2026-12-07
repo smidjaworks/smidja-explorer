@@ -181,7 +181,6 @@ var (
 	endsWith      = job.EndsWith
 	embedderBusy  = job.EmbedderBusy
 	nextIn        = job.NextIn
-	checked       = job.Checked
 	retryReason   = job.RetryReason
 	pausableKinds = job.PausableKinds
 )

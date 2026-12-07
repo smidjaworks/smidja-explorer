@@ -6,9 +6,10 @@
 package app
 
 import (
-	"reflib/internal/app/feature/datafolder"
 	"context"
 	"path/filepath"
+
+	"reflib/internal/app/feature/datafolder"
 
 	"reflib/internal/api"
 	c "reflib/internal/contracts"

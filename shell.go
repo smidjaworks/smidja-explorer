@@ -36,7 +36,7 @@ import (
 type shell struct {
 	dataDir string
 	folder  datafolder.DataFolder // how the data folder was found
-	webView string         // the version of the web view, found before the window opened
+	webView string                // the version of the web view, found before the window opened
 	logs    *datafolder.LogFile   // nil when the log could not be opened
 	// gw is the owner's files under the file log (ADR 0050): gw.files is
 	// the one everything is given.

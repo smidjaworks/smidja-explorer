@@ -124,10 +124,10 @@ func TestAMoveIsRefusedWhereItCannotGo(t *testing.T) {
 	write(t, filepath.Join(folders, "updates", "notes.txt"))
 	cases := map[string]string{
 		d.DataDir: api.ReasonMoveSameFolder,
-		inside:       api.ReasonMoveInside,
-		holding:      api.ReasonMoveHasLibrary,
-		owners:       api.ReasonMoveNotEmpty,
-		folders:      api.ReasonMoveNotEmpty,
+		inside:    api.ReasonMoveInside,
+		holding:   api.ReasonMoveHasLibrary,
+		owners:    api.ReasonMoveNotEmpty,
+		folders:   api.ReasonMoveNotEmpty,
 	}
 	for path, want := range cases {
 		if got := reason(d.checkMoveTarget(path, 100)); got != want {

@@ -22,7 +22,7 @@ type StartupService struct {
 	folders startupFolders
 
 	progress event.Guarded[api.MoveProgress] // how far a move is
-	moving   DataFolder                // the folder to move; Path is empty when there is none
+	moving   DataFolder                      // the folder to move; Path is empty when there is none
 	begun    sync.Once
 	update   *updating // the databases to bring up to date; nil when there are none
 	check    *checking // the check of library.db before it opens; nil when there is none

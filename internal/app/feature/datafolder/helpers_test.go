@@ -15,7 +15,6 @@ var (
 	aRun   = apptest.ARun
 	code   = apptest.Code
 	reason = apptest.Reason
-	exists = apptest.Exists
 )
 
 // write makes a file of one byte at path, with the folders above it.

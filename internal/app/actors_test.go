@@ -1,13 +1,14 @@
 package app
 
 import (
-	"reflib/internal/smallfile"
 	"context"
 	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"reflib/internal/smallfile"
 
 	c "reflib/internal/contracts"
 )

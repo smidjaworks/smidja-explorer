@@ -1,7 +1,6 @@
 package app
 
 import (
-	"reflib/internal/app/feature/datafolder"
 	"context"
 	"os"
 	"path/filepath"
@@ -9,6 +8,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"reflib/internal/app/feature/datafolder"
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/lookalikes"

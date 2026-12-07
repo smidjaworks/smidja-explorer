@@ -14,7 +14,6 @@ import (
 	"reflib/internal/app/base"
 	"reflib/internal/datafiles"
 	"reflib/internal/instance"
-	"reflib/internal/smallfile"
 
 	c "reflib/internal/contracts"
 )
@@ -243,7 +242,3 @@ func DatabaseFiles(dir string) []DBFile {
 	}
 	return files
 }
-
-// errOutsideDataFolder refuses a write of the app's own small files to a
-// path outside the data folder.
-var errOutsideDataFolder = smallfile.ErrOutside

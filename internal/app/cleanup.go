@@ -5,8 +5,6 @@ import (
 	"log"
 	"time"
 
-	"reflib/internal/app/job"
-
 	c "reflib/internal/contracts"
 )
 
@@ -20,10 +18,6 @@ import (
 
 // sweepChunk is how many files of thumbs.db one step of the sweep reads.
 const sweepChunk = 5_000
-
-// sweepRest is the pause between two steps, which leaves the disk to what
-// is on screen: the sweep runs at low priority.
-const sweepRest = job.SweepRest
 
 // compactStep is how much free room one step of the compaction gives back.
 // The file's auto_vacuum is INCREMENTAL, so a step is a short write.
@@ -178,4 +172,3 @@ func (s sweeper) compact(ctx context.Context) error {
 func compactSteps(free int64) int64 {
 	return free/compactStep + 8
 }
-

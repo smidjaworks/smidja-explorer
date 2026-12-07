@@ -49,4 +49,3 @@ func (k *Core) recordExport(path string, at time.Time) {
 		log.Printf("export: record the last one: %v", err)
 	}
 }
-

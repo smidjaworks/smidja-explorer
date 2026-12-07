@@ -1,13 +1,14 @@
 package app
 
 import (
-	"reflib/internal/app/feature/datafolder"
 	"context"
 	"log"
 	"net/http"
 	"path/filepath"
 	"sync/atomic"
 	"time"
+
+	"reflib/internal/app/feature/datafolder"
 
 	"reflib/internal/api"
 	"reflib/internal/app/base"
@@ -162,8 +163,8 @@ type Core struct {
 	look looks     // the look through a folder before a copy, and the last plan made
 	// folderImport is the import from a folder that runs or ran last.
 	folderImport folderImports
-	icons        iconCache    // the system's icons the /icon/ route gave
-	dupes        dupeFinder   // the duplicate groups kept between calls
+	icons        iconCache  // the system's icons the /icon/ route gave
+	dupes        dupeFinder // the duplicate groups kept between calls
 }
 
 // Stop cancels the core's own background work and waits for it: the
@@ -275,7 +276,7 @@ func (k *Core) UseEvents(emit Emit) {
 	k.Undo = changeEvent{Name: api.EvUndoChanged, Emit: emit}
 	k.Views = changeEvent{Name: api.EvViewsChanged, Emit: emit}
 	k.Colls = changeEvent{Name: api.EvCollectionsChanged, Emit: emit}
-	k.Data.UseEmit(emit)
+	k.UseEmit(emit)
 	k.exch.state.Use(api.EvExchange, emit, exchangeEvery)
 	k.look.emit = emit
 	k.folderImport.state.Use(api.EvFolderImport, emit, exchangeEvery)

@@ -15,9 +15,9 @@ import (
 	"reflib/internal/audit"
 	"reflib/internal/datafiles"
 	"reflib/internal/library/sqlitelib"
-	"reflib/internal/thumbs/sqlitethumbs"
 	"reflib/internal/sqlitedb"
 	"reflib/internal/sqlitedb/dbcopy"
+	"reflib/internal/thumbs/sqlitethumbs"
 	"reflib/internal/uninstall"
 	"reflib/internal/vectors/sqlitevec"
 )

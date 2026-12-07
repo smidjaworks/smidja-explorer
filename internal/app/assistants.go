@@ -1,11 +1,12 @@
 package app
 
 import (
-	"reflib/internal/app/feature/datafolder"
 	"context"
 	"slices"
 	"sync"
 	"time"
+
+	"reflib/internal/app/feature/datafolder"
 
 	"reflib/internal/api"
 	"reflib/internal/conv"
