@@ -33,6 +33,7 @@ import (
 	"reflib/internal/contracts"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/models"
+	"reflib/internal/models/fetch"
 	"reflib/internal/models/serve"
 	"reflib/internal/sequences"
 	"reflib/internal/sqlitedb"
@@ -396,7 +397,7 @@ func (sh *shell) useModels(core *app.Core, manager *models.Manager, gov *app.Gov
 	core.UseFaceGroups()                                                              // after the classifier, whose match by face names the faces
 	core.UseSequences(sequencing.NewSequences(core.Sequencing, sequenceFinders()...)) // after the descriptions: their vectors make a folder due
 	core.UseOutside(sh.emit)
-	core.WebClient = models.ExternalClient(core.Plat) // a picture a browser drags in as its address (board 136)
+	core.WebClient = fetch.ExternalClient(core.Plat) // a picture a browser drags in as its address (board 136)
 	sh.useLines(core, manager)
 }
 

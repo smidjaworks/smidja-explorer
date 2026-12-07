@@ -16,6 +16,8 @@ import (
 	"strings"
 	"time"
 
+	"reflib/internal/models/fetch"
+
 	"reflib/internal/api"
 )
 
@@ -250,7 +252,7 @@ func (m *Manager) fetchCatalogue(ctx context.Context, addr string) (body []byte,
 	if err != nil {
 		return nil, api.ReasonCatalogueAddress, err.Error()
 	}
-	req.Header.Set("User-Agent", userAgent)
+	req.Header.Set("User-Agent", fetch.UserAgent)
 	resp, err := m.http.Do(req)
 	if err != nil {
 		m.tellSent(api.SentCatalogue, addr, "", api.UpdateUnreachable)

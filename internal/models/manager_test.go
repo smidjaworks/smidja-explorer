@@ -16,6 +16,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/models/fetch"
+
 	"reflib/internal/api"
 	c "reflib/internal/contracts"
 	"reflib/internal/library/memlib"
@@ -366,13 +368,13 @@ func TestTheStateListsTheCatalogueWithWhatIsInstalled(t *testing.T) {
 
 func TestTheSentListNamesWhatADownloadGot(t *testing.T) {
 	cases := []struct {
-		got  outcome
+		got  fetch.Outcome
 		want string
 	}{
-		{outcomeFile, "model.onnx"},
-		{outcomeStopped, api.SentStopped},
-		{outcomeBadReply, api.UpdateBadReply},
-		{outcomeUnreachable, api.UpdateUnreachable},
+		{fetch.OutcomeFile, "model.onnx"},
+		{fetch.OutcomeStopped, api.SentStopped},
+		{fetch.OutcomeBadReply, api.UpdateBadReply},
+		{fetch.OutcomeUnreachable, api.UpdateUnreachable},
 	}
 	for _, tc := range cases {
 		if got := sentGot("model.onnx", tc.got); got != tc.want {

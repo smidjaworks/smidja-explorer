@@ -10,7 +10,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/job"
-	"reflib/internal/models"
+	"reflib/internal/models/fetch"
 	"reflib/internal/update"
 )
 
@@ -103,9 +103,9 @@ func (u *Updates) download(ctx context.Context, rel update.Release) (path, sum s
 		return "", "", err
 	}
 	u.setDownload(func(d *api.UpdateDownload) { d.State = api.UpdateDownloading })
-	f := models.File{Name: rel.Installer.Name, URL: rel.Installer.URL, Size: rel.Installer.Size, SHA256: want}
-	err = models.FetchFile(ctx, u.cfg.Client, f, path, func(done int64) { u.progress(rel, done) })
-	if want, got, ok := models.WrongHash(err); ok {
+	f := fetch.File{Name: rel.Installer.Name, URL: rel.Installer.URL, Size: rel.Installer.Size, SHA256: want}
+	err = fetch.FetchFile(ctx, u.cfg.Client, f, path, func(done int64) { u.progress(rel, done) })
+	if want, got, ok := fetch.WrongHash(err); ok {
 		return "", "", &checkError{expected: want, got: got}
 	}
 	return path, want, err

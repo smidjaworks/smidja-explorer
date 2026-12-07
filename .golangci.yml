@@ -112,6 +112,40 @@ linters:
               desc: "internal/mcp reaches the library only through mcp.Library, which the app implements (ADR 0028)."
             - pkg: os/exec
               desc: "An assistant never starts a program (ADR 0028)."
+        # What runs a model knows nothing of the screens or the app (ADR 0071
+        # §4): fetch and serve now; the root joins when the manager has left it.
+        models-below:
+          files:
+            - "**/internal/models/fetch/**"
+            - "**/internal/models/serve/**"
+          deny:
+            - pkg: reflib/internal/api
+              desc: "Nothing under internal/models imports internal/api: the manager names the downloader's outcomes with the UI's codes (ADR 0071)."
+            - pkg: reflib/internal/app
+              desc: "Nothing under internal/models imports internal/app (ADR 0071)."
+        # The model servers and the downloader are apart (ADR 0071 §4). A
+        # package never imports itself, so denying both holds the pair.
+        models-parts:
+          files:
+            - "**/internal/models/serve/**"
+            - "**/internal/models/fetch/**"
+          deny:
+            - pkg: reflib/internal/models/serve
+              desc: "The downloader and the model servers never import each other (ADR 0071)."
+            - pkg: reflib/internal/models/fetch
+              desc: "The downloader and the model servers never import each other (ADR 0071)."
+        # What runs a model starts no program (ADR 0071 §4): llama-server is
+        # serve's. net/http joins when the manager, which still makes
+        # requests in the root, has left it (step 4).
+        models-root:
+          files:
+            - "**/internal/models/**"
+            - "!**/internal/models/serve/**"
+            - "!**/internal/models/fetch/**"
+            - "!$test"
+          deny:
+            - pkg: os/exec
+              desc: "internal/models starts no program; the model servers are internal/models/serve (ADR 0071)."
         # Test support stays out of the app: the fakes, the shared suites and the
         # library in memory are imported only by _test files and by one another.
         # No program in cmd/ needs one; a tool that comes to need one is
@@ -286,30 +320,6 @@ linters:
               desc: "job and scans do not import the counts (ADR 0069)."
             - pkg: reflib/internal/app/apptest
               desc: "apptest may import job, scans and counts; their tests keep small helpers of their own (ADR 0069 §3)."
-        # What runs a model starts no program (ADR 0071 §4): llama-server is
-        # serve's. The root's denial of net/http waits for the downloader
-        # (step 3) and the manager (step 4), which still make requests there.
-        models-root:
-          files:
-            - "**/internal/models/**"
-            - "!**/internal/models/serve/**"
-            - "!**/internal/models/fetch/**"
-            - "!$test"
-          deny:
-            - pkg: os/exec
-              desc: "internal/models starts no program; the model servers are internal/models/serve (ADR 0071)."
-        # The parts below internal/models (ADR 0071 §4): the servers and the
-        # downloader never import each other. A package never imports
-        # itself, so denying both holds the pair.
-        models-parts:
-          files:
-            - "**/internal/models/serve/**"
-            - "**/internal/models/fetch/**"
-          deny:
-            - pkg: reflib/internal/models/serve
-              desc: "The downloader does not import the model servers (ADR 0071)."
-            - pkg: reflib/internal/models/fetch
-              desc: "The model servers do not import the downloader (ADR 0071)."
     errcheck:
       exclude-functions:
         - (io.Closer).Close
@@ -366,7 +376,9 @@ linters:
         linters: [forbidigo]
       - path: ^internal/ownfiles/ # the copy of the app's own files: the databases, the build's and the tools' scratch files
         linters: [forbidigo]
-      - path: ^internal/models/(byhand|check|check_faces|download|files|folder|install|labels|layout|move|pack|part|status|updates)\.go$ # the models folder: downloads, the pack, the manifest, its parts, its move, the files put there by hand, the labels and licence texts read from it, the checks' outputs
+      - path: ^internal/models/fetch/(download|part)\.go$ # the downloader: a file through its part, checked and renamed when whole (ADR 0047 §4, 0071)
+        linters: [forbidigo]
+      - path: ^internal/models/(byhand|check|check_faces|files|folder|install|labels|layout|move|pack|status|updates)\.go$ # the models folder: downloads, the pack, the manifest, its parts, its move, the files put there by hand, the labels and licence texts read from it, the checks' outputs
         linters: [forbidigo]
       - path: ^internal/smallfile/ # the one writer of the data folder's small files (ADR 0050 §6)
         linters: [forbidigo]
