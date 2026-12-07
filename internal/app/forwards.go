@@ -283,7 +283,7 @@ type doomed = base.Doomed
 
 var (
 	ms               = base.Ms
-	compareNames = base.CompareNames
+	compareNames     = base.CompareNames
 	rowFiles         = base.RowFiles
 	companionChanges = base.CompanionChanges
 	errDeleteOff     = base.ErrDeleteOff

@@ -1,11 +1,12 @@
 package app
 
 import (
-	"reflib/internal/app/feature/sequencing"
 	"context"
 	"maps"
 	"path/filepath"
 	"slices"
+
+	"reflib/internal/app/feature/sequencing"
 
 	"reflib/internal/conv"
 	"reflib/internal/exchange"

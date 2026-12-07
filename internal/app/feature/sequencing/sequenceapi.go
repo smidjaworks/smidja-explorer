@@ -356,4 +356,3 @@ func sequenceError(err error) error {
 	}
 	return apierr.Store(err, apierr.SequenceUnknown())
 }
-

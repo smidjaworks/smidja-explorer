@@ -1,7 +1,6 @@
 package app
 
 import (
-	"reflib/internal/app/feature/sequencing"
 	"cmp"
 	"context"
 	"fmt"
@@ -11,6 +10,8 @@ import (
 	"slices"
 	"strconv"
 	"time"
+
+	"reflib/internal/app/feature/sequencing"
 
 	"reflib/internal/api"
 	"reflib/internal/exchange"
