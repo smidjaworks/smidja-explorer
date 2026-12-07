@@ -3,6 +3,7 @@ package app
 import (
 	"testing"
 
+	"reflib/internal/app/feature/origins"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
@@ -33,7 +34,7 @@ func TestEveryJobIsToldWhateverOrderItWasSetUpIn(t *testing.T) {
 			lib := memlib.New()
 			k := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
 			h, x := NewHasher(lib, k.Files, aRun()), NewSearchIndexer(lib)
-			s, m := NewSources(lib, k.Files, aRun()), NewMerge(lib)
+			s, m := origins.NewSources(lib, k.Files, aRun()), NewMerge(lib)
 			use := map[string]func(){
 				"backlog": func() {
 					k.UseBacklog(NewBacklog(lib, NewThumbs(thumbs.NewMemory(), &fakeMaker{}, lib, platformtest.NewFake()), func() bool { return true }, aRun()))
@@ -51,7 +52,7 @@ func TestEveryJobIsToldWhateverOrderItWasSetUpIn(t *testing.T) {
 			if !woken(h.Wake) || !woken(x.Wake) || !woken(s.Wake) {
 				t.Errorf("a walk woke the hasher %v, the index %v, the sources %v", len(h.Wake), len(x.Wake), len(s.Wake))
 			}
-			s.changed.Call(struct{}{})
+			s.Changed.Call(struct{}{})
 			if !woken(m.Wake) {
 				t.Error("a pass of the sources did not wake the merge")
 			}

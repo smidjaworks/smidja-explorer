@@ -86,7 +86,7 @@ func NewHasher(lib hasherStores, files c.Files, run *c.Run) *Hasher {
 func (k *Core) UseHasher(h *Hasher) {
 	h.probed = func() bool { return k.Thumbs != nil } // as it is at each pass: made before or after
 	k.Runner.Add(h)
-	h.Hashed = k.probed
+	h.Hashed = k.Origins.Probed
 	k.Scans.OnFound(func(context.Context, string, []c.DirID) { h.Kick() })
 }
 

@@ -74,9 +74,9 @@ func (k *Core) listedSequences(ctx context.Context) ([]listedSequence, error) {
 		return nil, err
 	}
 	byID := keyed(files, func(f c.File) c.FileID { return f.ID })
-	where := k.newPlaces(ctx)
+	where := k.NewPlaces(ctx)
 	return conv.Map(seqs, func(s c.Sequence) listedSequence {
-		return listedSequence{seq: s, folder: k.pathOf(ctx, where, byID[s.Steps[0].File].Dir)}
+		return listedSequence{seq: s, folder: k.PathOf(ctx, where, byID[s.Steps[0].File].Dir)}
 	}), nil
 }
 

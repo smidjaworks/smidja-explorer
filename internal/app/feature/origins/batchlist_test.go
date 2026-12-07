@@ -1,4 +1,4 @@
-package app
+package origins
 
 import (
 	"path/filepath"
@@ -58,7 +58,7 @@ func TestBatchMonths(t *testing.T) {
 // its rows are named as the sidebar's.
 func TestSourceServiceBatchList(t *testing.T) {
 	ctx := tctx
-	k := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
+	k := newRig(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
 	root := filepath.Join(t.TempDir(), "Refs")
 	d, err := k.Lib.EnsureDir(ctx, root)
 	must(t, err)
@@ -73,7 +73,7 @@ func TestSourceServiceBatchList(t *testing.T) {
 	_, err = k.Lib.CreateBatch(ctx, c.Batch{Dir: d.ID, StartedAt: started.Add(time.Hour)}, files[1:])
 	must(t, err)
 
-	svc := NewSourceService(k)
+	svc := NewSourceService(k.Origins)
 	sum, err := svc.BatchSummary(api.BatchListQuery{Find: "PIX"})
 	must(t, err)
 	month := time.Date(2025, 3, 1, 0, 0, 0, 0, time.Local).UnixMilli()

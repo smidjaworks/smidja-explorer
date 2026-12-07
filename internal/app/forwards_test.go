@@ -21,6 +21,7 @@ var (
 	exists     = apptest.Exists
 	free       = apptest.Free
 	eventually = apptest.Eventually
+	wantReason = apptest.WantReason
 )
 
 // The governor's times and reasons, as the tests of the work it holds name

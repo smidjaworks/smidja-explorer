@@ -116,7 +116,7 @@ func TestMovedVideosAndTGAsKeepTheirTags(t *testing.T) {
 	must(t, err)
 	for _, now := range moved {
 		f, _ := h.row(t, now)
-		h.core.probed(ctx, f.ID)
+		h.core.Origins.Probed(ctx, f.ID)
 	}
 	must(t, h.hash.pass(ctx))
 
