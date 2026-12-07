@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/app/feature/datafolder"
+
 	"reflib/internal/api"
 	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/app/feature/origins"
@@ -63,7 +65,7 @@ func everyJobCore(t *testing.T) *Core {
 	k.UseLookalikes(lookalikes.NewLookalikes(k.Base))
 	k.UseFaceGroups()
 	k.UseSequences(NewSequences(k, sequences.Rules{}))
-	k.UseIntegrity(NewIntegrity(filepath.Join(dir, "library.db"), OpenSessions(dir)))
+	k.UseIntegrity(datafolder.NewIntegrity(filepath.Join(dir, "library.db"), datafolder.OpenSessions(dir)))
 	if err := k.UseUpdates(tctx, updates.UpdatesConfig{Version: "0.1.0", Quit: func() {}}); err != nil {
 		t.Fatal(err)
 	}
@@ -73,14 +75,14 @@ func everyJobCore(t *testing.T) *Core {
 }
 
 // everyJobCopies are the copies of a library.db of a few bytes.
-func everyJobCopies(t *testing.T, lib *memlib.Library, b *Backlog) *Copies {
+func everyJobCopies(t *testing.T, lib *memlib.Library, b *Backlog) *datafolder.Copies {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "library.db")
 	if err := os.WriteFile(path, []byte("library"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	made := func(context.Context, int) (string, error) { return path + ".copy", nil }
-	return NewCopies(lib, path, made, func(context.Context) error { return nil }, b.PausedFor(api.JobCopy))
+	return datafolder.NewCopies(lib, path, made, func(context.Context) error { return nil }, b.PausedFor(api.JobCopy))
 }
 
 // The core of the suite has a job for every kind of the plan: the suite

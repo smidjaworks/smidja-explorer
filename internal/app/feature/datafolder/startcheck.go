@@ -1,4 +1,4 @@
-package app
+package datafolder
 
 import (
 	"context"
@@ -10,7 +10,11 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
+	"reflib/internal/app/event"
 	"reflib/internal/sqlitedb"
+	"reflib/internal/sqlitedb/dbcopy"
 )
 
 // LibraryCheckPlan is what the start-up window checks and what it may do
@@ -39,7 +43,7 @@ type LibraryCheckPlan struct {
 type checking struct {
 	plan     LibraryCheckPlan
 	sessions *Sessions
-	now      guarded[api.LibraryCheck]
+	now      event.Guarded[api.LibraryCheck]
 	started  sync.Once
 }
 
@@ -183,8 +187,8 @@ func (c *checking) failed(err error) {
 	})
 	c.now.Update(func(p *api.LibraryCheck) {
 		p.State, p.Problem = api.CheckFailed, problem
-		p.CopyPath, p.CopyMs, p.CopyKind = copyPath, ms(copyAt), copyKind(c.plan.Path, copyPath)
-		p.ExportPath, p.ExportMs = exportPath, ms(exportAt)
+		p.CopyPath, p.CopyMs, p.CopyKind = copyPath, base.Ms(copyAt), copyKind(c.plan.Path, copyPath)
+		p.ExportPath, p.ExportMs = exportPath, base.Ms(exportAt)
 	})
 }
 
@@ -223,9 +227,9 @@ var errNotDamaged = errors.New("library.db is not known to be damaged")
 // notReplaced is a choice for the damaged file that could not be done.
 func notReplaced(message string, err error) error {
 	if err == nil {
-		return fail(api.APIInternal, api.ReasonLibraryNotReplaced, message, nil)
+		return apierr.New(api.APIInternal, api.ReasonLibraryNotReplaced, message, nil)
 	}
-	return withDetail(api.APIFileSystem, api.ReasonLibraryNotReplaced, message, err)
+	return apierr.WithDetail(api.APIFileSystem, api.ReasonLibraryNotReplaced, message, err)
 }
 
 // UseCopy sets the damaged file aside, with its journal, puts the copy from
@@ -284,10 +288,23 @@ func (s *StartupService) OpenAnyway() error {
 // ShowLog opens the folder of the log.
 func (s *StartupService) ShowLog() error {
 	if s.check == nil || s.check.plan.ShowLog == nil {
-		return errNotBuilt()
+		return apierr.NotBuilt()
 	}
 	if err := s.check.plan.ShowLog(); err != nil {
-		return withDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the log", err)
+		return apierr.WithDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the log", err)
 	}
 	return nil
+}
+
+// copyKind is the kind of a copy of the file at path: an api.Copy
+// constant, "" for none. The copy older builds made is one before an
+// update.
+func copyKind(path, copyPath string) string {
+	if copyPath == "" {
+		return ""
+	}
+	if kind, _, ok := dbcopy.Parse(path, copyPath); ok {
+		return kind
+	}
+	return api.CopyBeforeUpdate
 }

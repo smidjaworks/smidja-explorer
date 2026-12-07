@@ -15,6 +15,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app"
+	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/app/feature/origins"
 	"reflib/internal/app/feature/updates"
@@ -34,9 +35,9 @@ import (
 // beside it, and the window.
 type shell struct {
 	dataDir string
-	folder  app.DataFolder // how the data folder was found
-	webView string         // the version of the web view, found before the window opened
-	logs    *app.LogFile   // nil when the log could not be opened
+	folder  datafolder.DataFolder // how the data folder was found
+	webView string                // the version of the web view, found before the window opened
+	logs    *datafolder.LogFile   // nil when the log could not be opened
 	// gw is the owner's files under the file log (ADR 0050): gw.files is
 	// the one everything is given.
 	gw *gateway
@@ -45,10 +46,10 @@ type shell struct {
 	desk contracts.Desktop
 	// sessions is the record of the run in the data folder: the running
 	// marker and what the start-up window decided (ADR 0046).
-	sessions *app.Sessions
+	sessions *datafolder.Sessions
 	// lang is the language the owner chose, also read by the start-up
 	// window (ADR 0030).
-	lang *app.LanguageService
+	lang *datafolder.LanguageService
 	// restart asks for a new copy of the app once this one has stopped. It
 	// is set by a call of the UI and read by the shutdown.
 	restart atomic.Bool
@@ -95,8 +96,8 @@ type shell struct {
 // startLog sends the log to logs/reflib.log in the data folder, as well as
 // to stderr, and a crash of the Go runtime to logs/crash.log.
 func (sh *shell) startLog() {
-	dir := app.LogDir(sh.dataDir)
-	logs, err := app.OpenLog(dir)
+	dir := datafolder.LogDir(sh.dataDir)
+	logs, err := datafolder.OpenLog(dir)
 	if err != nil {
 		log.Print(err) // the log stays on stderr
 		return
@@ -104,7 +105,7 @@ func (sh *shell) startLog() {
 	sh.logs = logs
 	log.SetOutput(io.MultiWriter(logs, os.Stderr))
 	log.SetFlags(log.LstdFlags | log.Lmicroseconds)
-	if crash, err := os.OpenFile(filepath.Join(dir, app.CrashName), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644); err == nil {
+	if crash, err := os.OpenFile(filepath.Join(dir, datafolder.CrashName), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644); err == nil {
 		if err := debug.SetCrashOutput(crash, debug.CrashOptions{}); err != nil {
 			log.Print("crash output: ", err)
 		}
@@ -203,7 +204,7 @@ func (sh *shell) useSweeps(core *app.Core, backlog *app.Backlog) *app.Cleanup {
 	core.UseCleanup(cleanup)
 	path := filepath.Join(sh.dataDir, sqlitelib.FileName)
 	check := func(ctx context.Context) error { return sqlitedb.QuickCheckReadOnly(ctx, path) }
-	core.UseCopies(app.NewCopies(sh.lib, path, sh.lib.ScheduledCopy, check, backlog.PausedFor(api.JobCopy)))
+	core.UseCopies(datafolder.NewCopies(sh.lib, path, sh.lib.ScheduledCopy, check, backlog.PausedFor(api.JobCopy)))
 	core.UseSweeps()
 	core.UseHasher(app.NewHasher(sh.lib, sh.gw.files, sh.gw.run))
 	return cleanup
@@ -414,7 +415,7 @@ func (sh *shell) useDialogs(core *app.Core) {
 // stopping the backlog for the run, and records this version in it,
 // unless the file is damaged.
 func (sh *shell) useIntegrity(core *app.Core, backlog *app.Backlog, thumbsRemade bool) {
-	check := app.NewIntegrity(filepath.Join(sh.dataDir, sqlitelib.FileName), sh.sessions)
+	check := datafolder.NewIntegrity(filepath.Join(sh.dataDir, sqlitelib.FileName), sh.sessions)
 	check.Damaged = backlog.Damaged
 	core.UseIntegrity(check)
 	sh.restored = sh.sessions.Now().RestoredMs != 0
@@ -424,7 +425,7 @@ func (sh *shell) useIntegrity(core *app.Core, backlog *app.Backlog, thumbsRemade
 	if s := sh.sessions.Now(); s.Damaged || s.OpenAnyway {
 		return
 	}
-	if err := app.RecordVersion(context.Background(), sh.lib, version); err != nil {
+	if err := datafolder.RecordVersion(context.Background(), sh.lib, version); err != nil {
 		log.Print("record the version in the library: ", err)
 	}
 }
@@ -523,7 +524,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewRoleService(core)),
 		application.NewService(app.NewFileLogService(core)),
 		application.NewService(app.NewFolderImportService(core)),
-		application.NewService(app.NewStorageService(core)),
+		application.NewService(datafolder.NewStorageService(core.Data)),
 		application.NewService(app.NewOutsideService(core)),
 		application.NewService(app.NewPaletteService(core)),
 		application.NewService(app.NewSequenceService(core)),

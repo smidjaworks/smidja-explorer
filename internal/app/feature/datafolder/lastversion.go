@@ -1,7 +1,9 @@
-package app
+package datafolder
 
 import (
 	"context"
+
+	"reflib/internal/app/setting"
 
 	c "reflib/internal/contracts"
 )
@@ -14,7 +16,7 @@ const keyLastVersion = "app.lastVersion"
 // LastVersion is the version that last opened the library; empty when none
 // was recorded.
 func LastVersion(ctx context.Context, store c.SettingsStore) (string, error) {
-	return readSetting[string](ctx, store, keyLastVersion)
+	return setting.Read[string](ctx, store, keyLastVersion)
 }
 
 // RecordVersion records version as the one that opened the library, when
@@ -24,5 +26,5 @@ func RecordVersion(ctx context.Context, store c.SettingsStore, version string) e
 	if err != nil || last == version {
 		return err
 	}
-	return writeSetting(ctx, store, keyLastVersion, version)
+	return setting.Write(ctx, store, keyLastVersion, version)
 }

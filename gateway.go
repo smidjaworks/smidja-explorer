@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"reflib/internal/app"
+	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/audit"
 	"reflib/internal/contracts"
 	"reflib/internal/models"
@@ -33,7 +34,7 @@ type gateway struct {
 
 // newGateway wraps the system's files with the log in the data folder.
 func newGateway(dataDir string) *gateway {
-	g := &gateway{dataDir: dataDir, run: contracts.NewRun(time.Now()), log: audit.NewLog(app.LogDir(dataDir))}
+	g := &gateway{dataDir: dataDir, run: contracts.NewRun(time.Now()), log: audit.NewLog(datafolder.LogDir(dataDir))}
 	g.reads.Store(audit.ReadsOff)
 	g.files = audit.Wrap(platform.NewFiles(), g.log, audit.Options{Levels: g.levels, Roots: g.roots, Own: g.own})
 	return g

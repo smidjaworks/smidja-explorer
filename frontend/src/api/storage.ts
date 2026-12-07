@@ -11,7 +11,7 @@ import type {
   StorageItem,
   StorageTable,
 } from "../../bindings/reflib/internal/api/models";
-import * as StorageService from "../../bindings/reflib/internal/app/storageservice";
+import * as StorageService from "../../bindings/reflib/internal/app/feature/datafolder/storageservice";
 import { on } from "./internal";
 
 export type { StorageDuplicates, StorageFormat, StorageItem, StorageTable };

@@ -1,4 +1,4 @@
-package app
+package datafolder
 
 import (
 	"context"
@@ -7,6 +7,8 @@ import (
 	"sync"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/event"
 
 	c "reflib/internal/contracts"
 )
@@ -19,8 +21,8 @@ type StartupService struct {
 	problem api.StartupProblem
 	folders startupFolders
 
-	progress guarded[api.MoveProgress] // how far a move is
-	moving   DataFolder                // the folder to move; Path is empty when there is none
+	progress event.Guarded[api.MoveProgress] // how far a move is
+	moving   DataFolder                      // the folder to move; Path is empty when there is none
 	begun    sync.Once
 	update   *updating // the databases to bring up to date; nil when there are none
 	check    *checking // the check of library.db before it opens; nil when there is none
@@ -109,7 +111,7 @@ func (s *StartupService) TryAgain() bool {
 // says so and the window asks before StartNew makes a new library there.
 func (s *StartupService) Choose(title string) (api.StartupChoice, error) {
 	if s.folders.pick == nil { // a window that moves or updates the folder offers no choice
-		return api.StartupChoice{}, errNotBuilt()
+		return api.StartupChoice{}, apierr.NotBuilt()
 	}
 	path, err := s.folders.pick(title)
 	if err != nil || path == "" {
@@ -132,7 +134,7 @@ func (s *StartupService) Choose(title string) (api.StartupChoice, error) {
 // agreed to. A folder that holds a library is simply used.
 func (s *StartupService) StartNew(path string) error {
 	if !filepath.IsAbs(path) {
-		return errPathNotFull()
+		return apierr.PathNotFull()
 	}
 	return s.use(c.CleanDirPath(path))
 }
@@ -144,11 +146,11 @@ func (s *StartupService) Quit() { s.folders.quit() }
 // does not know the default folder, where the record goes, records none.
 func (s *StartupService) use(path string) error {
 	if s.folders.defaultDir == "" {
-		return errNotBuilt()
+		return apierr.NotBuilt()
 	}
 	if err := SaveDataFolder(s.folders.defaultDir, path); err != nil {
 		log.Printf("start-up: record the data folder: %v", err)
-		return withDetail(api.APIFileSystem, api.ReasonDataFolderNotSaved, "Could not record the data folder", err)
+		return apierr.WithDetail(api.APIFileSystem, api.ReasonDataFolderNotSaved, "Could not record the data folder", err)
 	}
 	log.Printf("start-up: data folder is now %s", path)
 	s.folders.restart()

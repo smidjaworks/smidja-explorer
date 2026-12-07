@@ -19,10 +19,6 @@ import (
 // sweepChunk is how many files of thumbs.db one step of the sweep reads.
 const sweepChunk = 5_000
 
-// sweepRest is the pause between two steps, which leaves the disk to what
-// is on screen: the sweep runs at low priority.
-const sweepRest = 20 * time.Millisecond
-
 // compactStep is how much free room one step of the compaction gives back.
 // The file's auto_vacuum is INCREMENTAL, so a step is a short write.
 const compactStep = 16 << 20
@@ -175,23 +171,4 @@ func (s sweeper) compact(ctx context.Context) error {
 // it runs.
 func compactSteps(free int64) int64 {
 	return free/compactStep + 8
-}
-
-// waitWhile returns once held says no, or with the context's error. It
-// rests sweepRest first in any case.
-func waitWhile(ctx context.Context, held func() bool) error {
-	wait := sweepRest
-	for {
-		timer := time.NewTimer(wait)
-		select {
-		case <-ctx.Done():
-			timer.Stop()
-			return ctx.Err()
-		case <-timer.C:
-		}
-		if held == nil || !held() {
-			return nil
-		}
-		wait = backlogIdle
-	}
 }

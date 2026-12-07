@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/app/feature/datafolder"
+
 	"reflib/internal/api"
 	"reflib/internal/audit"
 
@@ -41,7 +43,7 @@ func TestTheFileLogsLevelIsStoredAndToldAtOnce(t *testing.T) {
 func TestShowTheFileLogSelectsTheNewestFile(t *testing.T) {
 	core, plat, _ := newCore(t)
 	core.DataDir = t.TempDir()
-	logs := LogDir(core.DataDir)
+	logs := datafolder.LogDir(core.DataDir)
 	core.UseFileLog(audit.NewLog(logs), nil, nil)
 	svc := NewFileLogService(core)
 	must(t, svc.Reveal())

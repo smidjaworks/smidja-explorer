@@ -6,6 +6,7 @@ import (
 	"log"
 
 	"reflib/internal/app"
+	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/contracts"
 	"reflib/internal/instance"
 	"reflib/internal/mcp"
@@ -17,7 +18,7 @@ import (
 type assistants struct {
 	pipe   contracts.LocalListener // nil when the channel could not be made
 	server *mcp.Server
-	calls  *app.CallFile
+	calls  *datafolder.CallFile
 	cancel context.CancelFunc
 	done   chan struct{}
 }
@@ -26,7 +27,7 @@ type assistants struct {
 // it can: without it the app runs and no program can connect.
 func (sh *shell) useAssistants(plat contracts.Platform, core *app.Core) {
 	a := &sh.mcp
-	calls, err := app.OpenCalls(app.LogDir(sh.dataDir))
+	calls, err := datafolder.OpenCalls(datafolder.LogDir(sh.dataDir))
 	if err != nil {
 		log.Print("assistants: the call log: ", err)
 	}

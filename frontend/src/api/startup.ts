@@ -11,7 +11,7 @@ import type {
   StartupProblem,
   UpdateProgress,
 } from "../../bindings/reflib/internal/api/models";
-import * as StartupService from "../../bindings/reflib/internal/app/startupservice";
+import * as StartupService from "../../bindings/reflib/internal/app/feature/datafolder/startupservice";
 import { on } from "./internal";
 
 /** What stopped the start. */

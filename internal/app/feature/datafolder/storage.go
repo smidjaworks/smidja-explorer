@@ -1,4 +1,4 @@
-package app
+package datafolder
 
 import (
 	"context"
@@ -8,6 +8,9 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
+	"reflib/internal/app/event"
 	"reflib/internal/sqlitedb"
 )
 
@@ -23,16 +26,16 @@ import (
 
 // StorageService is api.StorageAPI.
 type StorageService struct {
-	core *Core
+	d *Data
 }
 
 var _ api.StorageAPI = (*StorageService)(nil)
 
-func NewStorageService(core *Core) *StorageService { return &StorageService{core: core} }
+func NewStorageService(d *Data) *StorageService { return &StorageService{d: d} }
 
 // Storage is the measurement kept, made now when there is none.
 func (s *StorageService) Storage() (api.Storage, error) {
-	if kept, ok := s.core.storage.get(); ok {
+	if kept, ok := s.d.storage.get(); ok {
 		return kept, nil
 	}
 	return s.MeasureStorage()
@@ -41,16 +44,16 @@ func (s *StorageService) Storage() (api.Storage, error) {
 // MeasureStorage measures the quick part now and starts the slow one.
 func (s *StorageService) MeasureStorage() (api.Storage, error) {
 	ctx := context.Background()
-	quick, err := s.core.measureQuick(ctx)
+	quick, err := s.d.measureQuick(ctx)
 	if err != nil {
-		return api.Storage{}, storeError(err, errNotBuilt())
+		return api.Storage{}, apierr.Store(err, apierr.NotBuilt())
 	}
 	quick.Measuring = true
-	gen := s.core.storage.start(quick)
-	if !s.core.Life.Go(func(ctx context.Context) { s.core.measureSlow(ctx, gen) }) {
-		s.core.storage.finish(gen, nil)
+	gen := s.d.storage.start(quick)
+	if !s.d.Life.Go(func(ctx context.Context) { s.d.measureSlow(ctx, gen) }) {
+		s.d.storage.finish(gen, nil)
 	}
-	kept, _ := s.core.storage.get()
+	kept, _ := s.d.storage.get()
 	return kept, nil
 }
 
@@ -61,7 +64,7 @@ type storageMeter struct {
 	kept api.Storage
 	has  bool
 	gen  int
-	done changeEvent // storage.measured; UseEvents gives it the emitter
+	done event.Change // storage.measured; UseEvents gives it the emitter
 }
 
 // get is the measurement kept, and whether there is one.
@@ -99,21 +102,21 @@ func (m *storageMeter) finish(gen int, slow *slowPart) {
 // measureQuick is the quick part: the data folder's files by a stat each,
 // the models folder by a walk of its few folders, the pictures by sums in
 // library.db and the room on each drive.
-func (k *Core) measureQuick(ctx context.Context) (api.Storage, error) {
-	out := api.Storage{MeasuredMs: ms(time.Now()), DataPath: k.DataDir}
-	out.Data = dataItems(k.DataDir)
-	if k.ModelsDir != nil {
-		out.ModelsPath = k.ModelsDir()
+func (d *Data) measureQuick(ctx context.Context) (api.Storage, error) {
+	out := api.Storage{MeasuredMs: base.Ms(time.Now()), DataPath: d.DataDir}
+	out.Data = dataItems(d.DataDir)
+	if d.ModelsDir != nil {
+		out.ModelsPath = d.ModelsDir()
 		out.Models = modelItems(out.ModelsPath)
 	}
-	folders, err := k.pictureSums(ctx)
+	folders, err := d.pictureSums(ctx)
 	if err != nil {
 		return api.Storage{}, err
 	}
 	out.Folders = folders
-	out.Drives = k.drives(out.DataPath, out.ModelsPath, folders)
+	out.Drives = d.drives(out.DataPath, out.ModelsPath, folders)
 	out.Tables = []api.StorageTable{}
-	if f := k.folder(); f.KeptCopy != "" {
+	if f := d.folder(); f.KeptCopy != "" {
 		if kept := databaseBytes(f.KeptCopy); kept > 0 {
 			out.KeptCopy, out.KeptBytes = f.KeptCopy, kept
 		}
@@ -123,9 +126,9 @@ func (k *Core) measureQuick(ctx context.Context) (api.Storage, error) {
 
 // measureSlow is the slow part, kept into the measurement of generation
 // gen. A part that fails is logged and left pending.
-func (k *Core) measureSlow(ctx context.Context, gen int) {
+func (d *Data) measureSlow(ctx context.Context, gen int) {
 	slow := &slowPart{}
-	for _, step := range []func(context.Context, *slowPart) error{k.slowTables, k.slowThumbs, k.slowVectors, k.slowDuplicates} {
+	for _, step := range []func(context.Context, *slowPart) error{d.slowTables, d.slowThumbs, d.slowVectors, d.slowDuplicates} {
 		if ctx.Err() != nil {
 			break
 		}
@@ -133,21 +136,21 @@ func (k *Core) measureSlow(ctx context.Context, gen int) {
 			log.Printf("storage: %v", err)
 		}
 	}
-	k.storage.finish(gen, slow)
+	d.storage.finish(gen, slow)
 }
 
 // RemoveBeforeRestore removes the library as it was before a restore, with
 // its journal (board 122), and measures again. Only the owner's press in
 // Settings › Storage removes it; the app's own file, never the owner's.
 func (s *StorageService) RemoveBeforeRestore() (api.Storage, error) {
-	lib := filepath.Join(s.core.DataDir, libraryFile)
+	lib := filepath.Join(s.d.DataDir, libraryFile)
 	n, err := sqlitedb.RemoveBeforeRestore(lib)
 	if err != nil {
-		return api.Storage{}, withDetail(api.APIFileSystem, api.ReasonRestoreNotRemoved, "Could not remove the library before the restore", err)
+		return api.Storage{}, apierr.WithDetail(api.APIFileSystem, api.ReasonRestoreNotRemoved, "Could not remove the library before the restore", err)
 	}
 	log.Printf("storage: %d copies of the library before a restore removed", n)
-	if s.core.Copies != nil {
-		s.core.Copies.changed()
+	if s.d.Copies != nil {
+		s.d.Copies.changed()
 	}
 	return s.MeasureStorage()
 }

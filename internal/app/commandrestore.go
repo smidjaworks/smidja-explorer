@@ -23,7 +23,7 @@ func (cl *CommandLine) restore(req instance.Request) (shape.Copies, error) {
 			return shape.Copies{}, err
 		}
 	case req.Query != "":
-		k, err := dbcopy.Find(u.path, req.Query)
+		k, err := dbcopy.Find(u.Path(), req.Query)
 		if errors.Is(err, dbcopy.ErrNoCopy) || errors.Is(err, dbcopy.ErrSeveral) {
 			return shape.Copies{}, &mcp.Error{Code: mcp.CodeNotFound, Message: err.Error(), Name: req.Query}
 		}
@@ -34,5 +34,5 @@ func (cl *CommandLine) restore(req instance.Request) (shape.Copies, error) {
 			return shape.Copies{}, err
 		}
 	}
-	return dbcopy.Shaped(u.path)
+	return dbcopy.Shaped(u.Path())
 }

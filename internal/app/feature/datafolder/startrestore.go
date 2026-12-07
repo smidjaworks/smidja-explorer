@@ -1,4 +1,4 @@
-package app
+package datafolder
 
 import (
 	"context"
@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
 	"reflib/internal/sqlitedb"
 	"reflib/internal/sqlitedb/dbcopy"
 	"reflib/internal/vectors/sqlitevec"
@@ -100,7 +102,7 @@ func clearPending(dir string) {
 func restoring(p *api.LibraryCheck, lib, copyPath string) {
 	k, _ := dbcopy.Of(lib, copyPath, dbcopy.Kinds...)
 	p.State, p.Problem, p.Done = api.CheckRunning, "", 0
-	p.RestorePath, p.RestoreMs, p.RestoreKind, p.Total = k.Path, ms(k.Made), k.Kind, k.Bytes
+	p.RestorePath, p.RestoreMs, p.RestoreKind, p.Total = k.Path, base.Ms(k.Made), k.Kind, k.Bytes
 }
 
 // runRestore checks the copy; when it passes, puts it in the library's
@@ -147,11 +149,11 @@ var errNotCopyFailed = notReplaced("No copy failed its check", nil)
 // newest first.
 func (s *StartupService) RestoreCopies() ([]api.LibraryCopy, error) {
 	if s.check == nil {
-		return nil, errNotBuilt()
+		return nil, apierr.NotBuilt()
 	}
 	all, err := dbcopy.List(s.check.plan.Path, dbcopy.Kinds...)
 	if err != nil {
-		return nil, withDetail(api.APIFileSystem, api.ReasonCopiesUnread, "Could not list the copies", err)
+		return nil, apierr.WithDetail(api.APIFileSystem, api.ReasonCopiesUnread, "Could not list the copies", err)
 	}
 	out := make([]api.LibraryCopy, 0, len(all))
 	for _, k := range slices.Backward(all) {
@@ -172,7 +174,7 @@ func (s *StartupService) RestoreFrom(path string) error {
 	}
 	dir := filepath.Dir(now.Path)
 	if err := dbcopy.WritePending(dir, dbcopy.Pending{Path: path, AskedMs: time.Now().UnixMilli()}); err != nil {
-		return withDetail(api.APIFileSystem, api.ReasonRestoreNotWritten, "Could not write the restore", err)
+		return apierr.WithDetail(api.APIFileSystem, api.ReasonRestoreNotWritten, "Could not write the restore", err)
 	}
 	s.check.now.Update(func(p *api.LibraryCheck) { restoring(p, now.Path, path) })
 	go s.runRestore()
@@ -187,10 +189,10 @@ func (s *StartupService) KeepLibrary() error {
 		return err
 	}
 	if err := sqlitedb.CancelRestore(now.Path); err != nil {
-		return withDetail(api.APIFileSystem, api.ReasonRestoreNotWritten, "Could not put the library back as it was", err)
+		return apierr.WithDetail(api.APIFileSystem, api.ReasonRestoreNotWritten, "Could not put the library back as it was", err)
 	}
 	if err := dbcopy.WritePending(filepath.Dir(now.Path), dbcopy.Pending{}); err != nil {
-		return withDetail(api.APIFileSystem, api.ReasonRestoreNotWritten, "Could not cancel the restore", err)
+		return apierr.WithDetail(api.APIFileSystem, api.ReasonRestoreNotWritten, "Could not cancel the restore", err)
 	}
 	log.Printf("restore: dropped; the library opens as it was")
 	s.folders.restart()

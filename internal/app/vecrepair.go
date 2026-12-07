@@ -8,6 +8,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"reflib/internal/app/job"
+
 	c "reflib/internal/contracts"
 )
 
@@ -174,7 +176,7 @@ type walker struct {
 func (r *VectorRepair) walker(model string) *walker {
 	turned := func(page func(context.Context, string, c.FileID, int) ([]c.FileID, error)) idCursor {
 		return idCursor{page: func(ctx context.Context, after c.FileID) ([]c.FileID, error) {
-			if err := waitWhile(ctx, r.held); err != nil {
+			if err := job.WaitWhile(ctx, r.held); err != nil {
 				return nil, err
 			}
 			return page(ctx, model, after, repairPage)

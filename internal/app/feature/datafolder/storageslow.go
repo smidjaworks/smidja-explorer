@@ -1,4 +1,4 @@
-package app
+package datafolder
 
 import (
 	"context"
@@ -24,8 +24,8 @@ type slowPart struct {
 }
 
 // slowTables is library.db by table.
-func (k *Core) slowTables(ctx context.Context, slow *slowPart) error {
-	tables, err := k.Lib.TableSpace(ctx)
+func (d *Data) slowTables(ctx context.Context, slow *slowPart) error {
+	tables, err := d.Lib.TableSpace(ctx)
 	if err != nil {
 		return err
 	}
@@ -34,36 +34,36 @@ func (k *Core) slowTables(ctx context.Context, slow *slowPart) error {
 }
 
 // slowThumbs is thumbs.db by size.
-func (k *Core) slowThumbs(ctx context.Context, slow *slowPart) error {
-	if k.Thumbs == nil || k.Thumbs.Store == nil {
+func (d *Data) slowThumbs(ctx context.Context, slow *slowPart) error {
+	if d.ThumbBytes == nil {
 		return nil
 	}
-	b, err := k.Thumbs.Store.Bytes(ctx)
+	b, err := d.ThumbBytes(ctx)
 	if err != nil {
 		return err
 	}
-	slow.thumbs = &b
+	slow.thumbs = b
 	return nil
 }
 
 // slowVectors is vectors.db and textvectors.db by model, and which models a role keeps.
-func (k *Core) slowVectors(ctx context.Context, slow *slowPart) error {
-	if k.Vectors == nil {
+func (d *Data) slowVectors(ctx context.Context, slow *slowPart) error {
+	if d.Vectors == nil {
 		return nil
 	}
-	if k.Cleanup != nil && len(k.Cleanup.vectors) > 0 && k.Cleanup.vectors[0].keep != nil {
-		held, err := k.Cleanup.vectors[0].keep(ctx)
+	if d.HeldModels != nil {
+		held, err := d.HeldModels(ctx)
 		if err != nil {
 			return err
 		}
-		slow.held = append([]string{}, held...)
+		slow.held = held
 	}
-	by, err := k.Vectors.ModelBytes(ctx)
+	by, err := d.Vectors.ModelBytes(ctx)
 	if err != nil {
 		return err
 	}
-	if k.Texts != nil { // the text model's, in textvectors.db, by model too
-		texts, err := k.Texts.ModelBytes(ctx)
+	if d.TextBytes != nil { // the text model's, in textvectors.db, by model too
+		texts, err := d.TextBytes(ctx)
 		if err != nil {
 			return err
 		}
@@ -78,8 +78,8 @@ func (k *Core) slowVectors(ctx context.Context, slow *slowPart) error {
 
 // slowDuplicates is the bytes exact duplicates take beyond one copy each,
 // the groups the owner answered left out, as Duplicates shows them.
-func (k *Core) slowDuplicates(ctx context.Context, slow *slowPart) error {
-	hashes, err := k.Lib.DuplicateHashes(ctx)
+func (d *Data) slowDuplicates(ctx context.Context, slow *slowPart) error {
+	hashes, err := d.Lib.DuplicateHashes(ctx)
 	if err != nil {
 		return err
 	}
@@ -87,18 +87,21 @@ func (k *Core) slowDuplicates(ctx context.Context, slow *slowPart) error {
 	for _, h := range hashes {
 		size[h.ID] = h.Size
 	}
-	groups, err := k.duplicateGroups(ctx)
+	if d.DuplicateGroups == nil {
+		return nil
+	}
+	groups, err := d.DuplicateGroups(ctx)
 	if err != nil {
 		return err
 	}
-	d := api.StorageDuplicates{Ready: true}
+	dup := api.StorageDuplicates{Ready: true}
 	for _, g := range groups {
 		if g.Exact && len(g.Files) > 1 {
-			d.Groups++
-			d.Bytes += size[g.Files[0]] * int64(len(g.Files)-1)
+			dup.Groups++
+			dup.Bytes += size[g.Files[0]] * int64(len(g.Files)-1)
 		}
 	}
-	slow.duplicates = &d
+	slow.duplicates = &dup
 	return nil
 }
 

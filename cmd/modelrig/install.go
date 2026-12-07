@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"reflib/internal/app"
+	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/models"
 	"reflib/internal/platform"
@@ -101,7 +102,7 @@ func runInstall(ctx context.Context, args []string) error {
 // prepareLibrary records the app's version, marks the library folder, and
 // stores the models folder and the program that holds heavy work.
 func prepareLibrary(ctx context.Context, lib *sqlitelib.Library, o installOptions) error {
-	if err := app.RecordVersion(ctx, lib, appVersion); err != nil {
+	if err := datafolder.RecordVersion(ctx, lib, appVersion); err != nil {
 		return err
 	}
 	d, err := lib.EnsureDir(ctx, c.CleanDirPath(o.lib))

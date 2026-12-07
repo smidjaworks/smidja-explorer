@@ -1,4 +1,4 @@
-package app
+package datafolder
 
 import (
 	"context"
@@ -12,6 +12,11 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
+	"reflib/internal/app/event"
+	"reflib/internal/app/job"
+	"reflib/internal/app/setting"
 	"reflib/internal/sqlitedb"
 	"reflib/internal/sqlitedb/dbcopy"
 
@@ -72,11 +77,11 @@ func keepOffered(n int) bool { return slices.Contains(api.CopiesKeep, n) }
 // stored or no longer offered.
 func storedCopySettings(ctx context.Context, store c.SettingsStore) (api.CopySettings, error) {
 	offered := func(v string) bool { return slices.Contains(CopyIntervals, v) }
-	every, err := readOffered(ctx, store, keyCopyEvery, offered, CopyIntervals[0])
+	every, err := setting.ReadOffered(ctx, store, keyCopyEvery, offered, CopyIntervals[0])
 	if err != nil {
 		return api.CopySettings{}, err
 	}
-	keep, err := readOffered(ctx, store, keyCopyKeep, keepOffered, api.CopiesKeepDefault)
+	keep, err := setting.ReadOffered(ctx, store, keyCopyKeep, keepOffered, api.CopiesKeepDefault)
 	return api.CopySettings{Every: every, Keep: keep}, err
 }
 
@@ -90,16 +95,16 @@ type Copies struct {
 	check    func(ctx context.Context) error
 	held     func() bool
 	// Line is the copies' line of the Queue. nil reports to no one.
-	Line *JobLine
+	Line *job.JobLine
 	// Emit sends library.copies. nil sends nothing.
-	Emit Emit
+	Emit event.Emit
 
 	force atomic.Bool // the owner asked for a copy
 	// periodic is the schedule: the job starts once the first screen is
 	// ready, ends a copy under way, and a kick has it look now.
-	periodic
+	job.Periodic
 
-	revs            sequence
+	revs            event.Sequence
 	mu              sync.Mutex
 	running, paused bool
 	done, total     int64
@@ -114,16 +119,16 @@ func NewCopies(store c.SettingsStore, path string, makeCopy func(ctx context.Con
 	check func(ctx context.Context) error, held func() bool,
 ) *Copies {
 	u := &Copies{store: store, path: path, makeCopy: makeCopy, check: check, held: held}
-	u.periodic = newPeriodic(api.JobCopy, copyFirstWait, copyLookEvery, u.look)
+	u.Periodic = job.NewPeriodic(api.JobCopy, copyFirstWait, copyLookEvery, u.look)
 	return u
 }
 
 // UseCopies hands the core the copies and the emitter.
-func (k *Core) UseCopies(u *Copies) {
-	k.Copies = u
-	u.Emit = k.Send
-	u.Line = k.Jobs.Line(api.JobCopy, "")
-	k.Runner.Add(u)
+func (d *Data) UseCopies(u *Copies) {
+	d.Copies = u
+	u.Emit = d.Send
+	u.Line = d.Jobs.Line(api.JobCopy, "")
+	d.Runner.Add(u)
 }
 
 // RunNow asks for a copy whatever the schedule says.
@@ -154,22 +159,22 @@ func (u *Copies) due(ctx context.Context, now time.Time) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	every, on := cleanupEvery[s.Every]
+	every, on := job.Intervals[s.Every]
 	if !on {
 		return false, nil
 	}
-	last, err := readSetting[CopyRun](ctx, u.store, keyCopyLast)
+	last, err := setting.Read[CopyRun](ctx, u.store, keyCopyLast)
 	if err != nil {
 		return false, err
 	}
-	return cleanupDue(last.At, now, every), nil
+	return job.Due(last.At, now, every), nil
 }
 
 // run makes one copy, once the owner's pause has ended.
 func (u *Copies) run(ctx context.Context) {
 	if u.held != nil && u.held() {
 		u.set(func() { u.paused = true })
-		err := waitWhile(ctx, u.held)
+		err := job.WaitWhile(ctx, u.held)
 		u.set(func() { u.paused = false })
 		if err != nil {
 			return
@@ -227,13 +232,13 @@ func (u *Copies) copyOnce(ctx context.Context) error {
 	}
 	log.Printf("library copy: %s", name)
 	u.Line.Add(1)
-	return writeSetting(ctx, u.store, keyCopyLast, CopyRun{At: time.Now(), Path: name})
+	return setting.Write(ctx, u.store, keyCopyLast, CopyRun{At: time.Now(), Path: name})
 }
 
 // recordFailure keeps why the last copy was not made, for the settings.
 func (u *Copies) recordFailure(ctx context.Context, why string, err error) {
 	run := CopyRun{At: time.Now(), Failed: why, Problem: sqlitedb.FirstProblem(err)}
-	if werr := writeSetting(ctx, u.store, keyCopyFailed, run); werr != nil {
+	if werr := setting.Write(ctx, u.store, keyCopyFailed, run); werr != nil {
 		log.Printf("library copy: record the failure: %v", werr)
 	}
 }
@@ -255,12 +260,12 @@ func (u *Copies) copyNext(ctx context.Context) {
 	if err != nil {
 		return
 	}
-	last, err := readSetting[CopyRun](ctx, u.store, keyCopyLast)
+	last, err := setting.Read[CopyRun](ctx, u.store, keyCopyLast)
 	if err != nil {
 		return
 	}
 	next, reason := int64(0), ""
-	if every, on := cleanupEvery[s.Every]; !on {
+	if every, on := job.Intervals[s.Every]; !on {
 		reason = api.JobOff
 	} else if !last.At.IsZero() {
 		next = last.At.Add(every).UnixMilli()
@@ -338,26 +343,26 @@ func (u *Copies) fillKept(st *api.LibraryCopies) error {
 // fillFailed fills in why the last copy was not made, when it failed
 // after the last one that was.
 func (u *Copies) fillFailed(ctx context.Context, st *api.LibraryCopies) error {
-	failed, err := readSetting[CopyRun](ctx, u.store, keyCopyFailed)
+	failed, err := setting.Read[CopyRun](ctx, u.store, keyCopyFailed)
 	if err != nil {
 		return err
 	}
-	last, err := readSetting[CopyRun](ctx, u.store, keyCopyLast)
+	last, err := setting.Read[CopyRun](ctx, u.store, keyCopyLast)
 	if err != nil {
 		return err
 	}
 	if failed.Failed != "" && failed.At.After(last.At) {
-		st.Failed, st.FailedMs, st.Problem = failed.Failed, ms(failed.At), failed.Problem
+		st.Failed, st.FailedMs, st.Problem = failed.Failed, base.Ms(failed.At), failed.Problem
 	}
 	return nil
 }
 
 // copyOut is a copy as the UI gets it.
 func copyOut(k dbcopy.Copy) api.LibraryCopy {
-	return api.LibraryCopy{Path: k.Path, Kind: k.Kind, MadeMs: ms(k.Made), Bytes: k.Bytes}
+	return api.LibraryCopy{Path: k.Path, Kind: k.Kind, MadeMs: base.Ms(k.Made), Bytes: k.Bytes}
 }
 
 func errCopySetting(s api.CopySettings) error {
-	return fail(api.APIInvalid, api.ReasonCopySetting, "The settings do not offer this interval or count of library copies",
+	return apierr.New(api.APIInvalid, api.ReasonCopySetting, "The settings do not offer this interval or count of library copies",
 		map[string]string{"every": s.Every, "keep": strconv.Itoa(s.Keep)})
 }

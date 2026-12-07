@@ -1,4 +1,4 @@
-package app
+package datafolder
 
 import (
 	"context"
@@ -11,12 +11,13 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 	"reflib/internal/datafiles"
+	"reflib/internal/ownfiles"
 	"reflib/internal/sqlitedb"
 	"reflib/internal/sqlitedb/dbcopy"
 
 	c "reflib/internal/contracts"
-	"reflib/internal/ownfiles"
 )
 
 // Moving the data folder (design board 7 and the board "Start-up", ADR 0017):
@@ -32,13 +33,13 @@ import (
 // the folder no longer holds a library, and never deleted.
 const failedSuffix = datafiles.FailedCopySuffix
 
-// ChooseDataFolder asks for a folder to move the data folder to and checks
+// ChooseTarget asks for a folder to move the data folder to and checks
 // it. Nothing is recorded yet.
-func (s *AppService) ChooseDataFolder(title string) (api.MoveTarget, error) {
-	if s.core.Pick == nil {
-		return api.MoveTarget{}, errNotBuilt()
+func (d *Data) ChooseTarget(title string) (api.MoveTarget, error) {
+	if d.Pick == nil {
+		return api.MoveTarget{}, apierr.NotBuilt()
 	}
-	path, err := s.core.Pick(title)
+	path, err := d.Pick(title)
 	if err != nil || path == "" {
 		if err != nil {
 			log.Printf("data folder: folder dialog: %v", err)
@@ -46,54 +47,54 @@ func (s *AppService) ChooseDataFolder(title string) (api.MoveTarget, error) {
 		return api.MoveTarget{}, nil
 	}
 	path = c.CleanDirPath(path)
-	need := movedBytes(s.core.DataDir)
-	if err := s.core.checkMoveTarget(path, need); err != nil {
+	need := movedBytes(d.DataDir)
+	if err := d.checkMoveTarget(path, need); err != nil {
 		return api.MoveTarget{}, err
 	}
 	return api.MoveTarget{Path: path, Bytes: need}, nil
 }
 
-// MoveDataFolder records the move in the bootstrap file and starts the app
+// MoveTo records the move in the bootstrap file and starts the app
 // again; the copy is made at that start, before any database is opened.
-func (s *AppService) MoveDataFolder(path string) error {
+func (d *Data) MoveTo(path string) error {
 	if !filepath.IsAbs(path) {
-		return errPathNotFull()
+		return apierr.PathNotFull()
 	}
 	path = c.CleanDirPath(path)
-	if err := s.core.checkMoveTarget(path, movedBytes(s.core.DataDir)); err != nil {
+	if err := d.checkMoveTarget(path, movedBytes(d.DataDir)); err != nil {
 		return err
 	}
-	err := s.core.changeFolder(func(now *DataFolder) error {
+	err := d.changeFolder(func(now *DataFolder) error {
 		f := now.settled() // recorded for the next start; this one keeps its own
-		f.Path, f.MoveTo = s.core.DataDir, path
+		f.Path, f.MoveTo = d.DataDir, path
 		return f.save()
 	})
 	if err != nil {
-		return withDetail(api.APIFileSystem, api.ReasonDataFolderNotSaved, "Could not record the data folder", err)
+		return apierr.WithDetail(api.APIFileSystem, api.ReasonDataFolderNotSaved, "Could not record the data folder", err)
 	}
-	log.Printf("data folder: moves from %s to %s at the next start", s.core.DataDir, path)
-	if s.core.Restart != nil {
-		s.core.Restart()
+	log.Printf("data folder: moves from %s to %s at the next start", d.DataDir, path)
+	if d.Restart != nil {
+		d.Restart()
 	}
 	return nil
 }
 
 // OpenKeptCopy opens the old data folder a move kept.
-func (s *AppService) OpenKeptCopy() error {
-	kept := s.core.folder().KeptCopy
+func (d *Data) OpenKeptCopy() error {
+	kept := d.folder().KeptCopy
 	if kept == "" {
 		return nil
 	}
-	if err := s.core.Files.OpenWithSystem(s.core.Owner(c.ByOpen), kept); err != nil {
-		return withDetail(api.APIFileSystem, api.ReasonOpenFailed, "Could not open the old data folder", err)
+	if err := d.Files.OpenWithSystem(d.Owner(c.ByOpen), kept); err != nil {
+		return apierr.WithDetail(api.APIFileSystem, api.ReasonOpenFailed, "Could not open the old data folder", err)
 	}
 	return nil
 }
 
 // HideKeptCopy stops naming the old data folder. The folder is not touched.
-func (s *AppService) HideKeptCopy() error {
+func (d *Data) HideKeptCopy() error {
 	var kept string
-	err := s.core.changeFolder(func(f *DataFolder) error {
+	err := d.changeFolder(func(f *DataFolder) error {
 		kept, f.KeptCopy = f.KeptCopy, ""
 		if kept == "" {
 			return nil
@@ -101,7 +102,7 @@ func (s *AppService) HideKeptCopy() error {
 		return f.settled().save()
 	})
 	if err != nil {
-		return withDetail(api.APIFileSystem, api.ReasonDataFolderNotSaved, "Could not record the data folder", err)
+		return apierr.WithDetail(api.APIFileSystem, api.ReasonDataFolderNotSaved, "Could not record the data folder", err)
 	}
 	if kept != "" {
 		log.Printf("data folder: the note on the old copy %s is hidden; the folder stays", kept)
@@ -115,20 +116,20 @@ func (s *AppService) HideKeptCopy() error {
 // without room for need and a tenth more. The data folder holds only the
 // app's files: some it removes by name, and a folder of the owner's must
 // never hold such a name (ADR 0033).
-func (k *Core) checkMoveTarget(to string, need int64) error {
+func (d *Data) checkMoveTarget(to string, need int64) error {
 	at := map[string]string{api.ValuePath: to}
 	switch {
-	case c.PathKey(to) == c.PathKey(k.DataDir):
-		return fail(api.APIInvalid, api.ReasonMoveSameFolder, "The data folder is there already: "+to, at)
-	case c.Within(to, k.DataDir):
-		return fail(api.APIInvalid, api.ReasonMoveInside, "A folder inside the data folder: "+to, at)
-	case len(databaseFiles(to)) > 0:
-		return fail(api.APIInvalid, api.ReasonMoveHasLibrary, "This folder holds a library already: "+to, at)
+	case c.PathKey(to) == c.PathKey(d.DataDir):
+		return apierr.New(api.APIInvalid, api.ReasonMoveSameFolder, "The data folder is there already: "+to, at)
+	case c.Within(to, d.DataDir):
+		return apierr.New(api.APIInvalid, api.ReasonMoveInside, "A folder inside the data folder: "+to, at)
+	case len(DatabaseFiles(to)) > 0:
+		return apierr.New(api.APIInvalid, api.ReasonMoveHasLibrary, "This folder holds a library already: "+to, at)
 	}
 	if err := emptyFolder(to); err != nil {
 		return err
 	}
-	return k.checkMoveRoom(to, need)
+	return d.checkMoveRoom(to, need)
 }
 
 // emptyFolder refuses a path that is not a folder, and a folder that holds
@@ -140,11 +141,11 @@ func emptyFolder(to string) error {
 		if info, serr := os.Stat(to); serr == nil && !info.IsDir() {
 			err = fmt.Errorf("%s is not a folder", to)
 		}
-		return diskError(to, err)
+		return apierr.Disk(to, err)
 	}
 	for _, e := range entries {
 		if e.IsDir() || datafiles.Of(e.Name()) == datafiles.Foreign {
-			return fail(api.APIInvalid, api.ReasonMoveNotEmpty, "This folder is not empty: "+to, map[string]string{api.ValuePath: to})
+			return apierr.New(api.APIInvalid, api.ReasonMoveNotEmpty, "This folder is not empty: "+to, map[string]string{api.ValuePath: to})
 		}
 	}
 	return nil
@@ -152,14 +153,14 @@ func emptyFolder(to string) error {
 
 // checkMoveRoom refuses a drive without room for need and a tenth more; a
 // drive whose room cannot be read is taken.
-func (k *Core) checkMoveRoom(to string, need int64) error {
-	free, err := k.Plat.FreeSpace(to)
+func (d *Data) checkMoveRoom(to string, need int64) error {
+	free, err := d.Plat.FreeSpace(to)
 	if err != nil {
 		log.Printf("data folder: free space on %s: %v", to, err)
 		return nil
 	}
 	if free < need+need/10 {
-		return fail(api.APIInvalid, api.ReasonMoveNoSpace, "Not enough free space for the data folder: "+to, map[string]string{api.ValuePath: to})
+		return apierr.New(api.APIInvalid, api.ReasonMoveNoSpace, "Not enough free space for the data folder: "+to, map[string]string{api.ValuePath: to})
 	}
 	return nil
 }
@@ -210,8 +211,8 @@ var copyKinds = []datafiles.Kind{datafiles.UpdateCopy, datafiles.Scheduled, data
 
 // movedFiles are the files a move copies: the databases with their
 // journals, and the library's finished copies, by internal/datafiles' list.
-func movedFiles(dir string) []dbFile {
-	files := databaseFiles(dir)
+func movedFiles(dir string) []DBFile {
+	files := DatabaseFiles(dir)
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return files
@@ -222,7 +223,7 @@ func movedFiles(dir string) []dbFile {
 			continue
 		}
 		if info, err := e.Info(); err == nil && info.Mode().IsRegular() {
-			files = append(files, dbFile{name: name, size: info.Size()})
+			files = append(files, DBFile{Name: name, Size: info.Size()})
 		}
 	}
 	return files
@@ -232,20 +233,20 @@ func movedFiles(dir string) []dbFile {
 func movedBytes(dir string) int64 {
 	var total int64
 	for _, f := range movedFiles(dir) {
-		total += f.size
+		total += f.Size
 	}
 	return total
 }
 
 // carryRestore writes in to the restore waiting in from, its path made the
 // copy's in to; a restore of a copy that was not carried is not.
-func carryRestore(from, to string, files []dbFile) error {
+func carryRestore(from, to string, files []DBFile) error {
 	p, err := dbcopy.ReadPending(from)
 	if err != nil || !p.Waiting() {
 		return err
 	}
 	name := filepath.Base(p.Path)
-	if c.PathKey(filepath.Dir(p.Path)) != c.PathKey(from) || !slices.ContainsFunc(files, func(f dbFile) bool { return strings.EqualFold(f.name, name) }) {
+	if c.PathKey(filepath.Dir(p.Path)) != c.PathKey(from) || !slices.ContainsFunc(files, func(f DBFile) bool { return strings.EqualFold(f.Name, name) }) {
 		log.Printf("data folder: the restore of %s does not move with the folder", p.Path)
 		return nil
 	}
@@ -254,17 +255,17 @@ func carryRestore(from, to string, files []dbFile) error {
 }
 
 // copyAll copies the files one by one, counting the bytes for progress.
-func copyAll(from, to string, files []dbFile, progress func(api.MoveProgress)) error {
+func copyAll(from, to string, files []DBFile, progress func(api.MoveProgress)) error {
 	var total, done int64
 	for _, f := range files {
-		total += f.size
+		total += f.Size
 	}
 	for _, f := range files {
 		step := func(n int64) {
 			done += n
-			progress(api.MoveProgress{File: f.name, Done: done, Total: total})
+			progress(api.MoveProgress{File: f.Name, Done: done, Total: total})
 		}
-		if err := ownfiles.Copy(filepath.Join(from, f.name), filepath.Join(to, f.name), ownfiles.CopyOptions{Progress: step}); err != nil {
+		if err := ownfiles.Copy(filepath.Join(from, f.Name), filepath.Join(to, f.Name), ownfiles.CopyOptions{Progress: step}); err != nil {
 			return err
 		}
 	}
@@ -273,17 +274,17 @@ func copyAll(from, to string, files []dbFile, progress func(api.MoveProgress)) e
 
 // checkAll runs SQLite's check on every database copied. A journal is
 // folded into its database as the check opens it.
-func checkAll(ctx context.Context, to string, files []dbFile, progress func(api.MoveProgress)) error {
+func checkAll(ctx context.Context, to string, files []DBFile, progress func(api.MoveProgress)) error {
 	var total int64
 	for _, f := range files {
-		total += f.size
+		total += f.Size
 	}
 	for _, f := range files {
-		if !strings.HasSuffix(strings.ToLower(f.name), ".db") {
+		if !strings.HasSuffix(strings.ToLower(f.Name), ".db") {
 			continue
 		}
-		progress(api.MoveProgress{File: f.name, Checking: true, Done: total, Total: total})
-		if err := sqlitedb.QuickCheck(ctx, filepath.Join(to, f.name)); err != nil {
+		progress(api.MoveProgress{File: f.Name, Checking: true, Done: total, Total: total})
+		if err := sqlitedb.QuickCheck(ctx, filepath.Join(to, f.Name)); err != nil {
 			return err
 		}
 	}
@@ -292,9 +293,9 @@ func checkAll(ctx context.Context, to string, files []dbFile, progress func(api.
 
 // setAside renames the copies a failed move made, so the folder they are in
 // holds no library. A name that is not there was not copied.
-func setAside(to string, files []dbFile) {
+func setAside(to string, files []DBFile) {
 	for _, f := range files {
-		path := filepath.Join(to, f.name)
+		path := filepath.Join(to, f.Name)
 		if _, err := os.Lstat(path); err != nil {
 			continue
 		}

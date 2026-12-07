@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"reflib/internal/smallfile"
+
 	c "reflib/internal/contracts"
 )
 
@@ -63,11 +65,11 @@ func TestWriteReplaceStaysInTheDataFolder(t *testing.T) {
 	for _, path := range []string{
 		filepath.Join(other, "x.json"), data, filepath.Join(data, "..", "y.json"), "x.json", filepath.Join(data+"-not", "x.json"),
 	} {
-		if err := writeReplace(data, path, []byte("{}")); !errors.Is(err, errOutsideDataFolder) {
+		if err := writeReplace(data, path, []byte("{}")); !errors.Is(err, smallfile.ErrOutside) {
 			t.Errorf("%s: %v", path, err)
 		}
 	}
-	if err := writeReplace("", filepath.Join(other, "x.json"), nil); !errors.Is(err, errOutsideDataFolder) {
+	if err := writeReplace("", filepath.Join(other, "x.json"), nil); !errors.Is(err, smallfile.ErrOutside) {
 		t.Errorf("no data folder: %v", err)
 	}
 	if entries, _ := os.ReadDir(other); len(entries) != 0 {

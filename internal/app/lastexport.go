@@ -49,13 +49,3 @@ func (k *Core) recordExport(path string, at time.Time) {
 		log.Printf("export: record the last one: %v", err)
 	}
 }
-
-// TakeImport is the export the start-up window chose to fill the new
-// library from, once: the record forgets it.
-func (g *Integrity) TakeImport() string {
-	path := g.sessions.Now().ImportPath
-	if path != "" {
-		g.record(func(r *Session) { r.ImportPath = "" })
-	}
-	return path
-}

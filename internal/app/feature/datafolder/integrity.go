@@ -1,4 +1,4 @@
-package app
+package datafolder
 
 import (
 	"context"
@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/job"
 	"reflib/internal/sqlitedb"
 )
 
@@ -30,16 +32,16 @@ type Integrity struct {
 	// nil tells no one. Set it before Start.
 	Damaged func()
 	// Problems is told of a failed check. nil tells no one.
-	Problems *Problems
+	Problems *job.Problems
 	// Line is the library check's line of the Queue. nil reports to no one.
-	Line *JobLine
+	Line *job.JobLine
 	// After is how long after Start the background check runs.
 	After time.Duration
 	// quick and full are the checks; the tests replace them.
 	quick func(ctx context.Context, path string) error
 	full  func(ctx context.Context, path string, progress func(done, total int)) error
 
-	life    group
+	life    job.Group
 	started atomic.Bool // Start ran: a second one does nothing
 	mu      sync.Mutex
 	now     api.LibraryHealth
@@ -139,7 +141,7 @@ func (g *Integrity) run(ctx context.Context, kind string, check func(context.Con
 		g.Line.End(ctx.Err())
 		return
 	}
-	checked(g.Line, err)
+	job.Checked(g.Line, err)
 	at := time.Now().UnixMilli()
 	g.set(func(h *api.LibraryHealth) { h.CheckedMs, h.CheckKind, h.CheckOK = at, kind, err == nil })
 	g.record(func(r *Session) { r.CheckedMs, r.CheckKind, r.CheckOK = at, kind, err == nil })
@@ -177,18 +179,28 @@ func (g *Integrity) record(change func(*Session)) {
 
 // LibraryHealth is the last check of library.db, a full check running, and
 // what the start did to a damaged file.
-func (s *AppService) LibraryHealth() (api.LibraryHealth, error) {
-	if s.core.Integrity == nil {
-		return api.LibraryHealth{}, errNotBuilt()
+func (d *Data) LibraryHealth() (api.LibraryHealth, error) {
+	if d.Integrity == nil {
+		return api.LibraryHealth{}, apierr.NotBuilt()
 	}
-	return s.core.Integrity.Health(), nil
+	return d.Integrity.Health(), nil
 }
 
 // CheckLibrary starts the full check of library.db.
-func (s *AppService) CheckLibrary() error {
-	if s.core.Integrity == nil {
-		return errNotBuilt()
+func (d *Data) CheckLibrary() error {
+	if d.Integrity == nil {
+		return apierr.NotBuilt()
 	}
-	s.core.Integrity.CheckNow()
+	d.Integrity.CheckNow()
 	return nil
+}
+
+// TakeImport is the export the start-up window chose to fill the new
+// library from, once: the record forgets it.
+func (g *Integrity) TakeImport() string {
+	path := g.sessions.Now().ImportPath
+	if path != "" {
+		g.record(func(r *Session) { r.ImportPath = "" })
+	}
+	return path
 }

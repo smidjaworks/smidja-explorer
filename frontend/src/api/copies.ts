@@ -4,8 +4,8 @@
 import { LibraryCopies as LibraryCopiesEvent } from "../../bindings/events";
 import type { CopySettings, LibraryCopies, LibraryCopy } from "../../bindings/reflib/internal/api/models";
 import * as SettingsService from "../../bindings/reflib/internal/app/settingsservice";
-import * as StartupService from "../../bindings/reflib/internal/app/startupservice";
-import * as StorageService from "../../bindings/reflib/internal/app/storageservice";
+import * as StartupService from "../../bindings/reflib/internal/app/feature/datafolder/startupservice";
+import * as StorageService from "../../bindings/reflib/internal/app/feature/datafolder/storageservice";
 import { on } from "./internal";
 import { storageOf, type Storage } from "./storage";
 

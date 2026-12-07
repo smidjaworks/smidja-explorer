@@ -6,6 +6,8 @@ import (
 	"sync"
 	"time"
 
+	"reflib/internal/app/feature/datafolder"
+
 	"reflib/internal/api"
 	"reflib/internal/conv"
 	"reflib/internal/mcp"
@@ -19,7 +21,7 @@ import (
 // server runs.
 type Assistants struct {
 	// Calls is the call log; nil means calls are not kept.
-	Calls *CallFile
+	Calls *datafolder.CallFile
 	// Sessions are the sessions open now; nil means no server runs.
 	Sessions interface{ Connected() []mcp.Connected }
 	// Program is rl.exe beside the app, and Found whether it is there.
@@ -183,7 +185,7 @@ func (s *AssistantService) RevealCalls() error {
 	ctx := s.core.Owner(c.ByOpen)
 	path := s.core.Assistants.Calls.Path()
 	if _, err := s.core.Files.Stat(ctx, path); err != nil {
-		path = LogDir(s.core.DataDir)
+		path = datafolder.LogDir(s.core.DataDir)
 	}
 	if err := s.core.Files.Reveal(ctx, path); err != nil {
 		return withDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the call log", err)

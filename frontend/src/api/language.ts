@@ -3,7 +3,7 @@
 // Only the files of this folder talk to Go (ADR 0019).
 
 import type { Language as LanguageInfo } from "../../bindings/reflib/internal/api/models";
-import * as LanguageService from "../../bindings/reflib/internal/app/languageservice";
+import * as LanguageService from "../../bindings/reflib/internal/app/feature/datafolder/languageservice";
 
 export type { LanguageInfo };
 

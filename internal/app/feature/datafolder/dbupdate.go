@@ -1,4 +1,4 @@
-package app
+package datafolder
 
 import (
 	"context"
@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"reflib/internal/api"
+	"reflib/internal/app/event"
 	"reflib/internal/sqlitedb"
 )
 
@@ -29,7 +30,7 @@ type DatabaseUpdate struct {
 type updating struct {
 	files   []DatabaseUpdate
 	logDir  string
-	now     guarded[api.UpdateProgress]
+	now     event.Guarded[api.UpdateProgress]
 	started sync.Once
 }
 

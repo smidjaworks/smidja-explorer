@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"reflib/internal/app"
+	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/thumbs/sqlitethumbs"
 	"reflib/internal/vectors/sqlitevec"
@@ -117,7 +117,7 @@ func TestTheLastVersionIsReadWithoutChangingTheLibrary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := app.RecordVersion(ctx, lib, "0.0.9"); err != nil {
+	if err := datafolder.RecordVersion(ctx, lib, "0.0.9"); err != nil {
 		t.Fatal(err)
 	}
 	_ = lib.Close()
