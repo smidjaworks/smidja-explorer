@@ -120,7 +120,43 @@ func (k *Core) renameFile(ctx context.Context, f c.File, path, name string) erro
 		return k.notRecorded(ctx, filepath.Dir(path), f.Name, err)
 	}
 	k.pinsFollow(ctx)
+	k.renameCompanions(ctx, f.Dir, path, to)
 	return nil
+}
+
+// renameCompanions gives a renamed picture's companions, its sidecar and
+// its XMP file, its new name (ADR 0061 §5.4): each there, on disk and in
+// its row and record. One whose new name is taken stays as it is.
+func (k *Core) renameCompanions(ctx context.Context, dir c.DirID, from, to string) {
+	if c.IsCompanionName(from) {
+		return
+	}
+	for _, comp := range c.Companions(from) {
+		e, err := k.Files.Stat(ctx, comp)
+		if err != nil || e.Dir || e.Link {
+			continue
+		}
+		dest := to + comp[len(from):]
+		if err := k.Files.Rename(ctx, comp, dest); err != nil {
+			log.Printf("rename: %s stays, beside no %s: %v", comp, filepath.Base(to), err)
+			continue
+		}
+		k.companionRow(ctx, dir, comp, dest)
+		k.writtenFollow(ctx, comp, dest)
+	}
+}
+
+// companionRow moves the row of a companion renamed in its folder, when
+// it has one.
+func (k *Core) companionRow(ctx context.Context, dir c.DirID, from, to string) {
+	rows, err := k.Lib.FilesAt(ctx, []string{from})
+	if err != nil || len(rows) == 0 {
+		return
+	}
+	name := filepath.Base(to)
+	if err := k.Lib.MoveFile(ctx, rows[0].ID, dir, name, index.KindOf(name)); err != nil {
+		log.Printf("rename: the row of %s: %v", from, err)
+	}
 }
 
 // statOf is the size and the changed time of the file at path; zero when

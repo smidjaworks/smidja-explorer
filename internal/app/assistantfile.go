@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
+	"reflib/internal/facts"
 	"reflib/internal/mcp"
 	"reflib/internal/metadata"
 	"reflib/internal/shape"
@@ -13,7 +15,8 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// File is one file with the parts asked for (get_file).
+// File is one file with the parts asked for (get_file). Its tags, note,
+// sources and sequence are a view of its facts (ADR 0066), built once.
 func (a *Assistant) File(ctx context.Context, args mcp.FileArgs) (mcp.FileAnswer, error) {
 	parts, err := partsAsked(args.Parts)
 	if err != nil {
@@ -27,73 +30,88 @@ func (a *Assistant) File(ctx context.Context, args mcp.FileArgs) (mcp.FileAnswer
 	if err != nil {
 		return mcp.FileAnswer{}, err
 	}
+	f, err := a.factsFor(ctx, c.FileID(ref.Ref), parts)
+	if err != nil {
+		return mcp.FileAnswer{}, err
+	}
 	out := mcp.FileAnswer{File: ref}
 	for _, part := range parts {
-		if err := a.fill(ctx, s, c.FileID(ref.Ref), part, &out); err != nil {
+		if err := a.fill(ctx, s, f, part, &out); err != nil {
 			return mcp.FileAnswer{}, err
 		}
 	}
 	return out, nil
 }
 
+// factsFor are a file's facts with the parts asked for.
+func (a *Assistant) factsFor(ctx context.Context, id c.FileID, parts []string) (facts.File, error) {
+	want := factsWant{names: slices.Contains(parts, mcp.PartTags), sequence: slices.Contains(parts, mcp.PartSequence)}
+	fs, err := a.k.factsOf(ctx, []c.FileID{id}, want)
+	if err != nil || len(fs) == 0 {
+		return facts.File{ID: id}, err
+	}
+	return fs[0], nil
+}
+
 // fill puts one part of a file into its answer.
-func (a *Assistant) fill(ctx context.Context, s *assistantScope, id c.FileID, part string, out *mcp.FileAnswer) error {
+func (a *Assistant) fill(ctx context.Context, s *assistantScope, f facts.File, part string, out *mcp.FileAnswer) error {
 	var err error
 	switch part {
-	case mcp.PartTags, mcp.PartSuggestions:
-		err = a.fillTags(ctx, s, id, part, out)
+	case mcp.PartTags:
+		out.Tags = facts.ShapeTags(f, func(t facts.Tag) bool { return s.tagShown(t.ID) })
+	case mcp.PartSuggestions:
+		out.Suggestions, err = a.pendingOf(ctx, s, f.ID)
 	case mcp.PartDescription:
-		out.Description, err = a.descriptionOf(ctx, id)
+		out.Description, err = a.descriptionOf(ctx, f.ID)
 	case mcp.PartPalette:
-		out.Palette, err = a.paletteOf(id)
+		out.Palette, err = a.paletteOf(f.ID)
 	case mcp.PartMetadata:
-		out.Metadata, err = a.metadataOf(id, s.owner)
+		out.Metadata, err = a.metadataOf(f.ID, s.owner)
 	case mcp.PartSources:
-		out.Sources, err = a.sourcesOf(ctx, id)
+		out.Sources, err = a.sourcesOf(ctx, f)
 	case mcp.PartNote:
-		var files []c.File
-		if files, err = a.k.Lib.Files(ctx, []c.FileID{id}); err == nil && len(files) > 0 {
-			out.Note = files[0].Note
-		}
+		out.Note = f.Note
+	case mcp.PartSequence:
+		out.Sequence, err = a.sequenceOf(ctx, s, f)
 	}
 	return err
 }
 
-// fillTags puts a file's confirmed tags, or its pending suggestions, into
-// its answer; a never-send tag is never named.
-func (a *Assistant) fillTags(ctx context.Context, s *assistantScope, id c.FileID, part string, out *mcp.FileAnswer) error {
+// pendingOf are a file's pending suggestions; a never-send tag is
+// never named.
+func (a *Assistant) pendingOf(ctx context.Context, s *assistantScope, id c.FileID) ([]mcp.Suggested, error) {
 	as, err := a.k.Lib.Assignments(ctx, id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	vocab, err := a.k.vocabulary(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
+	var out []mcp.Suggested
 	for _, as := range as {
 		t, ok := vocab[as.Tag]
-		if !ok || !s.tagShown(as.Tag) {
-			continue
-		}
-		switch {
-		case part == mcp.PartTags && as.State == c.TagConfirmed:
-			out.Tags = append(out.Tags, fileTag(vocab, t, as.Producers))
-		case part == mcp.PartSuggestions && as.State == c.TagSuggested:
-			out.Suggestions = append(out.Suggestions, mcp.Suggested{
+		if ok && s.tagShown(as.Tag) && as.State == c.TagSuggested {
+			out = append(out, mcp.Suggested{
 				Name: t.Name, Kind: string(t.Type), Confidence: share(float64(as.Confidence)), Producers: as.Producers,
 			})
 		}
 	}
-	return nil
+	return out, nil
 }
 
-// byOf says whether a confirmed tag was put on by hand or accepted from a
-// suggestion or a source.
-func byOf(producers []string) string {
-	if !slices.ContainsFunc(producers, func(p string) bool { return p != c.ProducerManual }) {
-		return "hand"
+// sequenceOf is a picture's place in its sequence, naming only the steps
+// the assistant may see.
+func (a *Assistant) sequenceOf(ctx context.Context, s *assistantScope, f facts.File) (*mcp.Sequence, error) {
+	if f.Sequence == nil {
+		return nil, nil
 	}
-	return "accepted"
+	seen, err := s.visible(ctx, f.Sequence.Files)
+	if err != nil {
+		return nil, err
+	}
+	shown := conv.Set(seen)
+	return facts.ShapeSequence(f, func(id c.FileID) bool { return shown[id] }), nil
 }
 
 // descriptionOf is a file's description, nil when it has none.
@@ -150,20 +168,18 @@ func withoutLocation(parts []api.MetadataPart) []api.MetadataPart {
 
 // sourcesOf is where a file came from: its recorded origin, the posts it
 // is linked to, and its batch.
-func (a *Assistant) sourcesOf(ctx context.Context, id c.FileID) (*mcp.Sources, error) {
-	d, err := (&LibraryService{core: a.k}).Detail(int64(id))
-	if err != nil {
-		return nil, err
-	}
-	out := &mcp.Sources{Origin: d.OriginURL, Posts: shapePosts(d.Sources)}
-	if d.Batch == 0 {
-		return out, nil
-	}
-	batches, err := a.k.Lib.Batches(ctx)
-	for _, b := range batches {
-		if int64(b.ID) == d.Batch {
-			out.Batch = strings.TrimSpace(b.Label)
+func (a *Assistant) sourcesOf(ctx context.Context, f facts.File) (*mcp.Sources, error) {
+	label := ""
+	if f.Batch != 0 {
+		batches, err := a.k.Lib.Batches(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, b := range batches {
+			if b.ID == f.Batch {
+				label = strings.TrimSpace(b.Label)
+			}
 		}
 	}
-	return out, err
+	return facts.ShapeSources(f, label), nil
 }

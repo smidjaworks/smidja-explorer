@@ -73,7 +73,8 @@ export type PlainAct =
   | "openModels"
   | "showCheckFailures"
   | "whatsNew"
-  | "openLogFolder";
+  | "openLogFolder"
+  | "openSequences";
 
 /** A button of a toast: its label and what it does. */
 export interface Offered {
@@ -190,6 +191,13 @@ function lookalikesSentence(told: Extract<Told, { kind: "lookalikes" }>): Senten
   return say(told.tighter ? "lookalikes.toast.tighter" : "lookalikes.toast.looser", values);
 }
 
+/** A folder looked at for sequences: how many suggested, and how many of them only maybe (board 126). */
+function lookedSentence(told: Extract<Told, { kind: "sequencesLooked" }>): Sentence {
+  if (told.suggested === 0) return say("sequences.look.none");
+  if (told.maybe === 0) return say("sequences.look.found", { count: told.suggested });
+  return say("sequences.look.foundMaybe", { count: told.suggested, maybe: told.maybe });
+}
+
 /** Why an outside image was not searched with (board 72). */
 const refusalKeys = {
   noCard: "similar.off.noCard",
@@ -304,6 +312,7 @@ function otherSentence(told: OtherTold): Said {
   if (told.kind === "renamed") return say("toast.renamed", { name: told.name });
   if (told.kind === "unignored") return say("toast.unignored", { name: told.name });
   if (told.kind === "lookalikes") return lookalikesSentence(told);
+  if (told.kind === "sequencesLooked") return lookedSentence(told);
   if (told.kind === "resumed") return say("toast.resumed", { name: told.name });
   if (told.kind === "runningNow") return say("toast.runningNow", { time: time(told.untilMs) });
   return say(told.made ? "toast.taggerMade" : "toast.taggerKept", { name: told.name });
@@ -364,11 +373,14 @@ function exchangeOffers(told: Told): Offered[] | null {
   return [{ label: say("exchange.undo"), act: { id: "undoImport", step: told.step } }];
 }
 
-/** The one button of the toasts that lead somewhere: Redo, Stop, the queue, the settings, the history; none for the others. */
+/** The one button of the toasts that lead somewhere: Redo, Stop, the queue, the settings, the history, the sequences found (board 126); none for the others. */
 function leadOffers(told: Told): Offered[] {
   if (told.kind === "undone") return [{ label: say("toast.redo"), act: { id: "redo" } }];
   if (told.kind === "runningNow") return [{ label: say("work.stop"), act: { id: "stopRunNow" } }];
   if (told.kind === "asked") return [{ label: say("toast.openQueue"), act: { id: "openQueue" } }];
+  if (told.kind === "sequencesLooked") {
+    return told.suggested > 0 ? [{ label: say("toast.showThem"), act: { id: "openSequences" } }] : [];
+  }
   if (told.kind === "deletingOff")
     return [{ label: say("toast.openSettings"), act: { id: "openSettings", section: "files" } }];
   if (told.kind === "partly") return [{ label: say("toast.showThem"), act: { id: "openHistory" } }];

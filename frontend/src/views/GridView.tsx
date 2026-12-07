@@ -20,6 +20,7 @@ import { shownSize } from "../sizes";
 import { row } from "../rows";
 import { location, searched } from "../state";
 import * as seq from "../sequences";
+import * as viewer from "../viewer";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
 import { cellWidth, size, wantsLargeAt } from "../tilesize";
@@ -362,6 +363,28 @@ function sequenceBadge(r: FileRow): { badge?: string; title?: string } {
   };
 }
 
+/** A confirmed sequence folded into its tile (board 128): the stack and its count, which opens the film on this step; nothing otherwise. */
+function sequenceStack(r: FileRow): { stack?: JSX.Element } {
+  const mark = seq.foldedMark(r.sequence, seq.foldShown());
+  if (!mark) return {};
+  const { id, name, steps } = mark;
+  const label = t("sequences.fold.open", { count: steps, name });
+  return {
+    stack: (
+      <Button
+        variant="plain"
+        size="xs"
+        icon="film"
+        aria-label={label}
+        title={label}
+        onClick={() => void viewer.openFilm(id, r.id)}
+      >
+        {formatNumber(steps)}
+      </Button>
+    ),
+  };
+}
+
 /** How well a file found by a sentence fits it, as its tile's badge in place of the turn's (board 73); nothing otherwise. */
 function fitBadge(id: number): { badge?: string } {
   const fit = searched.value.fit.get(id);
@@ -395,6 +418,7 @@ function PictureTile({
       {...standInTile(r)}
       {...turnBadge(turn)}
       {...sequenceBadge(r)}
+      {...sequenceStack(r)}
       {...fitBadge(r.id)}
       {...badgeProps(r)}
       {...(named ? { name: r.name } : {})}

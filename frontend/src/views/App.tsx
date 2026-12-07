@@ -16,6 +16,9 @@ import { NewCollectionDialog, SaveViewDialog } from "./CollectDialogs";
 import { CloseDialog, QuitDialog } from "./ClosingDialogs";
 import { DeleteDialog } from "./DeleteDialog";
 import { SequencePick } from "./SequencePick";
+import { SequenceExplain } from "./SequenceExplain";
+import { SequenceAddTo } from "./SequenceAddTo";
+import { SequenceRename } from "./SequenceRename";
 import { DragLabel } from "./DragHint";
 import { FileLogBanner } from "./FileLogSettings";
 import { ExchangeDialogs } from "./Exchange";
@@ -78,6 +81,9 @@ export function App(): JSX.Element {
       </ToastHost>
       <DeleteDialog />
       <SequencePick />
+      <SequenceExplain />
+      <SequenceAddTo />
+      <SequenceRename />
       <EndingDialog />
       <TransferDialog />
       <ClashDialog />

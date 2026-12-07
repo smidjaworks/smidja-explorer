@@ -84,7 +84,7 @@ var writeAreas = map[string]c.Area{
 	// does not read: a write, though no count reads merge_due
 	"MergeDue": 0,
 	// the metadata files the app wrote (no count)
-	"RecordWritten": 0, "ForgetWritten": 0,
+	"RecordWritten": 0, "ForgetWritten": 0, "RepathWritten": 0,
 }
 
 // reads are the methods that change nothing stored, and OnChange.
@@ -105,8 +105,8 @@ var reads = []string{
 	"SourcesOf", "SourcesUnread", "StepPaths", "Steps", "SuggestedCounts", "SuggestedTagsOf", "TableSpace", "TagLinks", "Tags", "TagsOf",
 	"Unhashed", "Descriptions", "CountDescriptions",
 	"UnhashedTwins", "Views", "Palettes", "Unpaletted", "CountUnpaletted", "PalettesLike",
-	"Sequence", "SequenceOf", "SequenceMarks", "SequencesIn", "SequenceNots", "SequenceInputs", "SequenceDirs", "SequenceDirsDue", "CountSequences", "SuggestedSequences", "SequenceLabels",
-	"WrittenFiles", "TagsByFace", "TagFaces", "FileTagFaces", "CountDescribeLeft", "EvidenceFiles",
+	"Sequence", "SequenceOf", "SequenceMarks", "SequencesIn", "SequenceNots", "SequenceInputs", "SequenceDirs", "SequenceDirsDue", "CountSequences", "SuggestedSequences", "ConfirmedSequences", "SequenceLabels",
+	"WrittenFiles", "WrittenOf", "WrittenSequencesOf", "TagsByFace", "TagFaces", "FileTagFaces", "CountDescribeLeft", "EvidenceFiles",
 }
 
 // A new method of the Library is a write in the table or a read, so a new

@@ -20,12 +20,17 @@ export const CONTENT_CHOICES: readonly ContentChoice[] = [
   "sequence",
 ];
 /** The ticks of which files. */
-export type FileChoice = "sidecars" | "sequenceFiles";
+export type FileChoice = "sidecars" | "sequenceFiles" | "xmp" | "mergeXmp";
 
-/** The dialog's ticks as it opens: everything of the owner's, the model's description only when ticked (D5), a file there skipped. */
+/**
+ * The dialog's ticks as it opens: everything of the owner's, the model's description only when ticked (D5), a file
+ * there skipped; XMP when ticked, another program's XMP merged while deleting is allowed (board 133, D5).
+ */
 export const FIRST_CHOICES: api.MetadataChoices = {
   sidecars: true,
   sequenceFiles: true,
+  xmp: false,
+  mergeXmp: true,
   tags: true,
   sources: true,
   description: true,
@@ -86,15 +91,25 @@ export function setBelow(below: boolean): void {
 /** How many files the counts of one kind would write with the ticks. */
 const writes = (c: api.MetadataCounts, again: boolean): number => c.new + (again ? c.ours : 0);
 
-/** How many files Write would write: those beside the pictures and the sequences', as ticked. */
+/** Whether another program's XMP files are merged: ticked, and deleting allowed. */
+export const merging = (p: api.MetadataPlan, ch: api.MetadataChoices): boolean =>
+  ch.xmp && ch.mergeXmp && p.deleteAllowed;
+
+/** How many XMP files Write would write: new, the app's own again, and another program's merged. */
+export function xmpToWrite(p: api.MetadataPlan, ch: api.MetadataChoices): number {
+  if (!ch.xmp) return 0;
+  return writes(p.xmp, ch.again) + (merging(p, ch) ? p.xmp.theirs : 0);
+}
+
+/** How many files Write would write: those beside the pictures, the XMP and the sequences', as ticked. */
 export function toWrite(p: api.MetadataPlan, ch: api.MetadataChoices): number {
   const side = ch.sidecars ? writes(p.sidecars, ch.again) : 0;
-  return side + (ch.sequenceFiles ? writes(p.sequenceFiles, ch.again) : 0);
+  return side + xmpToWrite(p, ch) + (ch.sequenceFiles ? writes(p.sequenceFiles, ch.again) : 0);
 }
 
 /** The counts of the files ticked, added up. */
 export function ticked(p: api.MetadataPlan, ch: api.MetadataChoices): api.MetadataCounts {
-  const kinds = [ch.sidecars ? p.sidecars : null, ch.sequenceFiles ? p.sequenceFiles : null];
+  const kinds = [ch.sidecars ? p.sidecars : null, ch.xmp ? p.xmp : null, ch.sequenceFiles ? p.sequenceFiles : null];
   const sum = { new: 0, ours: 0, theirs: 0, cannot: 0 };
   for (const k of kinds) {
     if (!k) continue;
@@ -108,7 +123,7 @@ export function ticked(p: api.MetadataPlan, ch: api.MetadataChoices): api.Metada
 
 /** Whether anything goes in the files: one file kind and one content tick. */
 export const canWrite = (ch: api.MetadataChoices): boolean =>
-  (ch.sidecars || ch.sequenceFiles) && CONTENT_CHOICES.some((c) => ch[c]);
+  (ch.sidecars || ch.sequenceFiles || ch.xmp) && CONTENT_CHOICES.some((c) => ch[c]);
 
 /** Cancel: nothing is written. */
 export function cancel(): void {

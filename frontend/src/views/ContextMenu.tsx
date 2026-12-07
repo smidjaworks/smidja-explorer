@@ -92,7 +92,7 @@ function tagItems(): MenuEntry<MenuCommand>[] {
     line("tags"),
     line("favourite"),
     collectionSubmenu(false),
-    ...offered("makeSequence", "suggest", "describe"),
+    ...offered("makeSequence", "addToSequence", "explainSequence", "suggest", "describe"),
     line("metadataFiles"),
   ];
 }

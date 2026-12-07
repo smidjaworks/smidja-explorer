@@ -113,6 +113,18 @@
         "a.txt"
       ]
     },
-    "note": "The owner's note."
+    "note": "The owner's note.",
+    "sequence": {
+      "name": "knight",
+      "step": 3,
+      "of": 5,
+      "role": "shading",
+      "others": [
+        "knight_01.png",
+        "knight_02.png",
+        "knight_04.png",
+        "knight_05.png"
+      ]
+    }
   }
 }

@@ -5,6 +5,12 @@ import { SequencesChanged as SequencesChangedEvent } from "../../bindings/events
 import type {
   FileRow,
   Sequence as SequenceDTO,
+  SequenceBrief,
+  SequenceClue,
+  SequenceExplain as ExplainDTO,
+  SequenceLearning,
+  SequenceLook,
+  SequencePair as PairDTO,
   SequenceMade,
   SequenceMark,
   SequenceStep,
@@ -20,7 +26,17 @@ import { on } from "./internal";
 // Every change is one step of undo; Go sends sequences.changed and
 // undo.changed after it.
 
-export type { SequenceFolder, SequenceMade, SequenceMark, SequenceQuery, SequenceStep };
+export type {
+  SequenceBrief,
+  SequenceClue,
+  SequenceFolder,
+  SequenceLearning,
+  SequenceLook,
+  SequenceMade,
+  SequenceMark,
+  SequenceQuery,
+  SequenceStep,
+};
 
 /** A step's role, in the order a drawing takes; "" is none (api.RoleNone, ...). */
 export type StepRole = "" | "sketch" | "lines" | "flats" | "shading" | "final";
@@ -47,9 +63,9 @@ export const sequenceOfFile = (file: number): Promise<Sequence | null> =>
 export const sequenceById = (id: number): Promise<Sequence | null> =>
   SequenceService.Get(id).then((s) => (s ? sequenceOf(s) : null));
 /** How sure a suggestion is, in a word (api.SureAlmost, ...); board 125. */
-export type Sure = "almost" | "likely";
+export type Sure = "almost" | "likely" | "maybe";
 /** A code Go sent, as one of the words; one the UI does not know is likely. */
-const sureOf = (code: string): Sure => (code === "almost" ? "almost" : "likely");
+const sureOf = (code: string): Sure => (code === "almost" || code === "maybe" ? code : "likely");
 
 /** A suggestion as the Sequences tab lists it (board 125): the sequence, its first step's folder, how sure. */
 export interface SuggestedSequence {
@@ -107,3 +123,41 @@ export const notStep = (id: number, file: number): Promise<void> => SequenceServ
 /** Calls back with the files whose step of a sequence changed; all says too many to name. Returns the function that stops it. */
 export const onSequencesChanged = (fn: (files: number[], all: boolean) => void): (() => void) =>
   on(SequencesChangedEvent, (d) => fn(d.ids ?? [], d.reset));
+
+// ---- the owner's own questions (boards 126 to 128) ----
+
+/** Looks at a library folder again at the lower confidence: what it finds below sure is suggested as Maybe (board 126). */
+export const lookHere = (dir: number): Promise<SequenceLook> => SequenceService.LookHere(dir);
+
+/** Why a pair is never one, whatever the clues: "" none, "copy", "generic" or "folders". */
+export type Never = "" | "copy" | "generic" | "folders";
+const nevers: readonly Never[] = ["", "copy", "generic", "folders"];
+
+/** What the rules read between two pictures (board 127), its lists never null. */
+export interface SequencePair extends Omit<PairDTO, "clues" | "never"> {
+  clues: SequenceClue[];
+  never: Never;
+}
+
+/** Explain's answer: each picture with the next, Sure and Candidate, and whether the table is fitted on the answers. */
+export interface SequenceExplain extends Omit<ExplainDTO, "pairs"> {
+  pairs: SequencePair[];
+}
+
+/** Each clue between each picture and the next, in the order given (board 127). */
+export const explainSequence = (files: readonly number[]): Promise<SequenceExplain> =>
+  SequenceService.Explain([...files]).then((x: ExplainDTO) => ({
+    ...x,
+    pairs: (x.pairs ?? []).map((p) => ({
+      ...p,
+      clues: p.clues ?? [],
+      never: nevers.find((n) => n === p.never) ?? "",
+    })),
+  }));
+/** The sequences with a step in a file's folder, by name: what "Add to a sequence…" offers (board 128). */
+export const sequencesInFolder = (file: number): Promise<SequenceBrief[]> =>
+  SequenceService.InFolder(file).then((r) => r ?? []);
+/** How the rules learn from the answers: the Settings line (board 128). */
+export const sequenceLearning = (): Promise<SequenceLearning> => SequenceService.Learning();
+/** Uses the table fitted on the answers, or goes back to the starting rules. */
+export const setSequenceLearning = (use: boolean): Promise<void> => SequenceService.SetLearning(use);

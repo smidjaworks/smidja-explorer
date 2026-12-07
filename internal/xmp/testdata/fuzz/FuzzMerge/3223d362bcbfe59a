@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("<x:xmpmeta xmlns:x=\"\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">0<rdf:Description xmlns000=\"\"xmlns000=\"\"xmlns:reflib=\"\">0<reflib:owned></reflib:owned>0</rdf:Description>0</rdf:RDF>0</x:xmpmeta >")

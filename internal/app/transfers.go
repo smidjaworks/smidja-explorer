@@ -84,6 +84,7 @@ type follower struct {
 var _ transfer.Library = (*follower)(nil)
 
 func (f *follower) FileMoved(ctx context.Context, from, to string) error {
+	f.k.writtenFollow(ctx, from, to)
 	id, err := f.rowAt(ctx, from)
 	if err != nil || id == 0 {
 		return err
@@ -113,6 +114,7 @@ func (f *follower) DirMoved(ctx context.Context, from, to string) error {
 	if err := f.k.Lib.MoveDir(ctx, d.ID, up.ID, filepath.Base(to)); err != nil {
 		return err
 	}
+	f.k.writtenFollow(ctx, from, to)
 	f.k.pinsFollow(ctx)
 	return nil
 }
@@ -135,7 +137,9 @@ func (f *follower) Replace(ctx context.Context, path string) error {
 	if err != nil {
 		return err
 	}
-	if err := f.k.Files.Trash(ctx, []string{path}); err != nil {
+	// The file replaced takes its companions with it: they describe it,
+	// not the file arriving (ADR 0061 §5.4).
+	if err := f.k.Files.Trash(ctx, append([]string{path}, f.k.companionsOf(ctx, []string{path})...)); err != nil {
 		return err
 	}
 	log.Printf("replace: moved to the recycle bin: %s", path)
@@ -144,6 +148,14 @@ func (f *follower) Replace(ctx context.Context, path string) error {
 		return nil
 	}
 	return f.k.replaced(ctx, id)
+}
+
+// writtenFollow moves the app's records of the metadata files it wrote at
+// from, a file or a folder, to to, so an undo finds them there.
+func (k *Core) writtenFollow(ctx context.Context, from, to string) {
+	if err := k.Lib.RepathWritten(ctx, from, to); err != nil {
+		log.Printf("metadata files: the records at %s did not follow to %s: %v", from, to, err)
+	}
 }
 
 // replaced hides the row of a file another took the place of.

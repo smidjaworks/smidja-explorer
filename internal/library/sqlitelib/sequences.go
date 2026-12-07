@@ -28,6 +28,7 @@ type sequenceRow struct {
 	FoundBy    string  `bun:"found_by"`
 	FoundWith  string  `bun:"found_with"`
 	Confidence float64 `bun:"confidence"`
+	Maybe      bool    `bun:"maybe"`
 	CreatedAt  int64   `bun:"created_at"`
 	ChangedAt  int64   `bun:"changed_at"`
 }
@@ -60,7 +61,7 @@ type sequenceNotRow struct {
 func (r sequenceRow) sequence(steps []c.SequenceStep) c.Sequence {
 	return c.Sequence{
 		ID: c.SequenceID(r.ID), UID: r.UID, Name: r.Name, State: c.SequenceState(r.State), FoundBy: r.FoundBy,
-		FoundWith: c.ParseFinders(r.FoundWith), Confidence: r.Confidence, CreatedAt: fromNanos(r.CreatedAt),
+		FoundWith: c.ParseFinders(r.FoundWith), Confidence: r.Confidence, Maybe: r.Maybe, CreatedAt: fromNanos(r.CreatedAt),
 		ChangedAt: fromNanos(r.ChangedAt), Steps: steps,
 	}
 }
@@ -203,6 +204,12 @@ func (l *Library) SequenceDirsDue(ctx context.Context, with []c.FinderRef) ([]c.
 		Where("NOT EXISTS (SELECT 1 FROM sequence_dirs AS sd WHERE sd.dir_id = f.dir_id AND sd.found_with = ?)", c.FindersKey(with)).
 		Group("f.dir_id").Having("count(*) >= 2").Order("f.dir_id").Scan(ctx, &ids)
 	return conv.Typed[c.DirID](ids), err
+}
+
+func (l *Library) ConfirmedSequences(ctx context.Context) ([]c.Sequence, error) {
+	return readSequences(ctx, l.db, func(q *bun.SelectQuery) *bun.SelectQuery {
+		return q.Where("sq.state = ?", string(c.SequenceConfirmed)).Where("sq.id IN (?)", onDisk(l.db))
+	})
 }
 
 func (l *Library) SuggestedSequences(ctx context.Context) ([]c.Sequence, error) {
@@ -406,7 +413,7 @@ func (l *Library) saveFound(ctx context.Context, tx bun.Tx, s c.Sequence) error 
 	now := nanos(l.clock())
 	row := sequenceRow{
 		UID: c.NewSequenceUID(), Name: s.Name, State: string(c.SequenceSuggested), FoundBy: s.FoundBy,
-		FoundWith: c.FindersKey(s.FoundWith), Confidence: s.Confidence, CreatedAt: now, ChangedAt: now,
+		FoundWith: c.FindersKey(s.FoundWith), Confidence: s.Confidence, Maybe: s.Maybe, CreatedAt: now, ChangedAt: now,
 	}
 	if _, err := tx.NewInsert().Model(&row).Exec(ctx); err != nil {
 		return err
@@ -414,12 +421,13 @@ func (l *Library) saveFound(ctx context.Context, tx bun.Tx, s c.Sequence) error 
 	return insertSteps(ctx, tx, row.ID, 0, free)
 }
 
-// refound sets the signals, the finders and the confidence of a suggested
-// sequence found again; a confirmed one keeps its own.
+// refound sets the signals, the finders, the confidence and whether it is
+// a maybe of a suggested sequence found again; a confirmed one keeps its
+// own.
 func refound(ctx context.Context, tx bun.Tx, s c.Sequence) error {
 	_, err := tx.NewUpdate().Model((*sequenceRow)(nil)).Set("found_by = ?", s.FoundBy).
 		Set("found_with = ?", c.FindersKey(s.FoundWith)).Set("confidence = ?", s.Confidence).
-		Where("id = ?", int64(s.ID)).Where("state = ?", string(c.SequenceSuggested)).Exec(ctx)
+		Set("maybe = ?", s.Maybe).Where("id = ?", int64(s.ID)).Where("state = ?", string(c.SequenceSuggested)).Exec(ctx)
 	return err
 }
 

@@ -47,8 +47,8 @@ type Library struct {
 	nextDir   c.DirID
 	nextFile  c.FileID
 
-	// written are the metadata files the app wrote, by PathKey.
-	written map[string]c.WrittenFile
+	// written are the metadata files the app wrote, by what they describe.
+	written map[writtenKey]c.WrittenFile
 
 	origins map[c.FileID]c.Origin
 	sources map[c.SourceID]c.Source
@@ -554,6 +554,7 @@ func (l *Library) dropFileRows(id c.FileID) {
 	l.sent = slices.DeleteFunc(l.sent, func(r c.SentRecord) bool { return r.File == id })
 	maps.DeleteFunc(l.reviews, func(_ c.ReviewID, r c.ReviewItem) bool { return r.File == id })
 	maps.DeleteFunc(l.jobs, func(_ c.JobID, j *c.Job) bool { return j.File == id })
+	maps.DeleteFunc(l.written, func(k writtenKey, _ c.WrittenFile) bool { return k.file == id && k.kind != c.WrittenSequence })
 }
 
 // ---- files ----

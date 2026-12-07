@@ -333,7 +333,7 @@ info worker 0.1.0 started, 16 decode threads
 warn thumbnail D:\refs\a81f.jpg: premature end of JPEG data
 ```
 
-libvips' and GLib's own lines come the same way, their source first (`warn VIPS: Unexpected end of GIF source data`). The app copies each line, with the time and the worker's process ID, to its log, cutting it at 4 KiB; lines without a level (a native library's output) are copied the same way. The level is set by `--log=<level>`, the worker's only argument. Later: keeping the last lines before a crash for the queue screen.
+libvips' and GLib's own lines come the same way, their source first (`warn VIPS: Unexpected end of GIF source data`). The app copies each line, with the time and the worker's process ID, to its log, cutting it at 4 KiB; lines without a level (a native library's output) are copied the same way. The level is set by `--log=<level>`, the worker's only argument; the worker's own tests log errors only, so a passing `zig build test` prints nothing. Later: keeping the last lines before a crash for the queue screen.
 
 ## Versioning
 

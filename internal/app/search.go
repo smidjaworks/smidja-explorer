@@ -50,7 +50,7 @@ func (k *Core) filterQuery(ctx context.Context, f api.Filter) (q c.Query, state 
 // applySearch puts what the text asks for into the query and what it
 // names that the library lacks into the state.
 func (k *Core) applySearch(ctx context.Context, q *c.Query, p search.Parsed, state *api.SearchState) error {
-	q.Words, q.Colours, q.Sizes = p.Words, p.Colours, p.Sizes
+	q.Words, q.Colours, q.Sizes, q.Sequences = p.Words, p.Colours, p.Sizes, p.Sequences
 	state.UnknownKinds = append(state.UnknownKinds, p.BadKind...)
 	for _, bad := range p.BadSizes {
 		state.UnknownSizes = append(state.UnknownSizes, api.BadSize{Code: bad.Code, Value: bad.Value})

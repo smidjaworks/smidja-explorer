@@ -29,7 +29,7 @@ import {
 import * as outside from "../outside";
 import * as s from "../state";
 import * as suggesting from "../suggesting";
-import { openFileLog, openHistory, openModels, openQueue, openSettingsAt } from "../tabs";
+import { openFileLog, openHistory, openModels, openQueue, openSequences, openSettingsAt } from "../tabs";
 import { Toast, type UiAction } from "../ui";
 import * as undo from "../undo";
 import * as updates from "../updates";
@@ -74,6 +74,7 @@ const plain: Readonly<Record<PlainAct, () => void>> = {
   showCheckFailures: suggesting.showFailures,
   whatsNew: () => updates.open("notes"),
   openLogFolder: () => void about.openLogFolder(),
+  openSequences,
 };
 
 /** Does what a button of a toast does. */

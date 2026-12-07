@@ -34,7 +34,8 @@ type walked struct {
 // walkBelow walks root through Files: every file below it, root's own only
 // with own. Hidden files and folders are left out while they are not
 // shown, links are not followed, and inside a library folder an excluded
-// folder or name is left out as the browser leaves it out (Q10, Q17). The
+// folder or name is left out as the browser leaves it out (Q10, Q17); a
+// picture's companions are left out, as they go with it. The
 // files come in the order of their folder's path, then their name (board
 // 55, rule 5).
 func (k *Core) walkBelow(ctx context.Context, root string, own bool) (walked, error) {
@@ -62,8 +63,27 @@ func (k *Core) walkBelow(ctx context.Context, root string, own bool) (walked, er
 		}
 		return nil
 	})
+	w.files = withoutCompanions(w.files)
 	sortFound(w.files)
 	return w, err
+}
+
+// withoutCompanions leaves out the files that describe another (ADR 0061
+// §5.4): the app's own metadata files, never items of their own, and an
+// XMP file beside a picture found. A picture copied takes its companions
+// with it, under its name there (internal/transfer).
+func withoutCompanions(files []found) []found {
+	at := map[string]bool{}
+	for _, f := range files {
+		at[c.PathKey(f.path)] = true
+	}
+	return slices.DeleteFunc(files, func(f found) bool {
+		if c.IsAppMetaFile(f.path) {
+			return true
+		}
+		picture, _, ok := c.CompanionOf(f.path)
+		return ok && at[c.PathKey(picture)]
+	})
 }
 
 // skipOf leaves an entry out: a folder with all it holds.

@@ -28,6 +28,7 @@ const (
 	keyDateGroups   = "dateGroups"
 	keyPlayAnims    = "playAnimations"
 	keySuggestedSeq = "suggestedSequences"
+	keyFoldSeq      = "foldSequences"
 )
 
 // themes are the themes the settings offer; the first is the default.
@@ -95,6 +96,7 @@ func (k *Core) switchesOut(ctx context.Context, s *api.Settings) error {
 			s.SuggestedSequences, err = readSetting[bool](ctx, k.Lib, keySuggestedSeq)
 			return err
 		},
+		func() (err error) { s.FoldSequences, err = readSetting[bool](ctx, k.Lib, keyFoldSeq); return err },
 	)
 }
 
@@ -232,6 +234,7 @@ func (s *SettingsService) Set(next api.Settings) error {
 		func() error { return k.put(ctx, keyDateGroups, next.DateGroups) },
 		func() error { return k.put(ctx, keyPlayAnims, next.PlayAnimations) },
 		func() error { return k.put(ctx, keySuggestedSeq, next.SuggestedSequences) },
+		func() error { return k.putFoldSequences(ctx, next.FoldSequences) },
 		func() error { return k.putCloseAction(ctx, next.CloseAction) },
 		func() error { return k.putTagDisplay(ctx, display) },
 		func() error { return k.put(ctx, keySidebarFill, fillOf(next.SidebarTagsFill)) },
@@ -248,14 +251,31 @@ func (k *Core) loadShowHidden(ctx context.Context) error {
 	return err
 }
 
-// loadShowAppFiles reads the stored switch for the app's own metadata
-// files, which the browse queries follow.
+// loadShowAppFiles reads the stored switches for the app's own metadata
+// files and for folding the sequences, which the browse queries follow.
 func (k *Core) loadShowAppFiles(ctx context.Context) error {
 	on, err := readSetting[bool](ctx, k.Lib, keyShowAppFiles)
 	if err == nil {
 		k.appFiles.Store(on)
 	}
+	if err != nil {
+		return err
+	}
+	fold, err := readSetting[bool](ctx, k.Lib, keyFoldSeq)
+	if err == nil {
+		k.foldSeq.Store(fold)
+	}
 	return err
+}
+
+// putFoldSequences stores the switch that folds a confirmed sequence into
+// one tile, which the browse queries follow.
+func (k *Core) putFoldSequences(ctx context.Context, on bool) error {
+	if err := k.put(ctx, keyFoldSeq, on); err != nil {
+		return err
+	}
+	k.foldSeq.Store(on)
+	return nil
 }
 
 // putShowAppFiles stores the switch for the app's own metadata files.
