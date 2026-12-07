@@ -96,8 +96,19 @@ type Query struct {
 	// medium confirmed, or suggested while it has none confirmed. NoMedia
 	// are those it must have none of, read the same way. TagStates does
 	// not apply to them.
-	Media       []TagID
-	NoMedia     []TagID
+	Media   []TagID
+	NoMedia []TagID
+	// People are the person: terms of a search (board 159, ADR 0065 §7):
+	// for each set, the file carries one of its tags confirmed, or
+	// suggested with the match by face (ProducerFaceMatch) among the
+	// producers. NoPeople are tags it carries neither way. TagStates does
+	// not apply to them.
+	People   [][]TagID
+	NoPeople []TagID
+	// FaceUnsure keeps only the files with a Not sure item of one of these
+	// tags that the match by face supports: the strip's "N more are not
+	// sure" (board 159).
+	FaceUnsure  []TagID
 	NeedsReview bool // only files with suggestions or review items
 	Kinds       []MediaKind
 	Site        string
@@ -150,7 +161,7 @@ func (q Query) Sorts(key SortKey) bool {
 // Coloured, a leading SortPosition only while it lists a collection.
 func (q Query) Ordered() []SortBy {
 	order := CleanSearchOrder(q.Order)
-	if len(order) > 0 && order[0].Key == SortMatch && !q.Ranked() && !q.Coloured() {
+	if len(order) > 0 && order[0].Key == SortMatch && !q.Ranked() && !q.Coloured() && !q.Faced() {
 		order = order[1:]
 	}
 	if len(order) > 0 && order[0].Key == SortPosition && q.Collection == 0 {

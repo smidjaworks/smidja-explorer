@@ -23,6 +23,7 @@ const person = (over: Partial<Tag> = {}): Tag => ({
   description: "",
   media: "any",
   byFace: true,
+  foundByFace: 0,
   links: [],
   aliases: [],
   ...over,

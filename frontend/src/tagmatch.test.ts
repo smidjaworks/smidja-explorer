@@ -22,6 +22,7 @@ const tag = (id: number, count: number, description = ""): Tag => ({
   description,
   media: "any",
   byFace: false,
+  foundByFace: 0,
   links: [],
   aliases: [],
 });

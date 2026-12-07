@@ -75,7 +75,7 @@ func (l *Library) matching(q c.Query) (*bun.SelectQuery, error) {
 	if q.Collection == 0 {
 		sel = sel.Where("f.missing = ?", q.Missing) // a collection keeps its missing files in their place
 	}
-	for _, filter := range []func(*bun.SelectQuery, c.Query) *bun.SelectQuery{byPlace, byCollection, byTags, bySuggestedTags, byMedia, bySource, byWords, byColours, bySizes, bySequences} {
+	for _, filter := range []func(*bun.SelectQuery, c.Query) *bun.SelectQuery{byPlace, byCollection, byTags, bySuggestedTags, byPeople, byMedia, bySource, byWords, byColours, bySizes, bySequences} {
 		sel = filter(sel, q)
 	}
 	return sel, nil
@@ -278,11 +278,7 @@ func inOrder(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 	for _, by := range order {
 		switch by.Key {
 		case c.SortMatch:
-			if q.Ranked() {
-				sel = byRank(sel, q, by.Ascending)
-			} else {
-				sel = byCover(sel, q, by.Ascending)
-			}
+			sel = byMatch(sel, q, by.Ascending)
 		case c.SortPosition:
 			sel = sel.OrderExpr(inCollection+direction(by.Ascending), int64(q.Collection))
 		case c.SortPixels:
@@ -292,6 +288,18 @@ func inOrder(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 		}
 	}
 	return sel.OrderExpr("f.id" + direction(order[len(order)-1].Ascending))
+}
+
+// byMatch sorts by the best match: by the words' rank, else by how much
+// of each image the colours cover, else by how a person was found.
+func byMatch(sel *bun.SelectQuery, q c.Query, ascending bool) *bun.SelectQuery {
+	switch {
+	case q.Ranked():
+		return byRank(sel, q, ascending)
+	case q.Coloured():
+		return byCover(sel, q, ascending)
+	}
+	return byPerson(sel, q, ascending)
 }
 
 // rankJoin gives each file its bm25 score for the words searched, the

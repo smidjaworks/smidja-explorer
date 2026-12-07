@@ -21,6 +21,7 @@ const tag = (id: number, name: string, count: number, suggested = 0, type = "gen
   description: "",
   media: "any",
   byFace: false,
+  foundByFace: 0,
   links: [],
 });
 

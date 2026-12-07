@@ -40,6 +40,9 @@ func (s *LibraryService) Query(ctx context.Context, f api.Filter) (api.QueryResu
 		res, err = s.core.Sentences.ListedLike(ctx, q, sentence, &state.Sentence)
 	default:
 		res, err = s.core.Listed(ctx, q)
+		if err == nil {
+			err = s.core.PersonCounts(ctx, q, len(res.IDs), &state)
+		}
 	}
 	if err == nil && found {
 		err = s.core.Sentences.SizeCounts(ctx, q, len(res.IDs), &state.Size)

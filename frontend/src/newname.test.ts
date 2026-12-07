@@ -16,6 +16,7 @@ const tag = (id: number, name: string, type: string): Tag => ({
   description: "",
   media: "any",
   byFace: false,
+  foundByFace: 0,
   links: [],
 });
 

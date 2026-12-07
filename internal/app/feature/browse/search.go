@@ -20,10 +20,23 @@ import (
 // the library does not have, or a sentence no model can read: the search
 // then finds nothing.
 func (k *Browser) FilterQuery(ctx context.Context, f api.Filter) (q c.Query, state api.SearchState, found bool, err error) {
+	return k.filterQuery(ctx, f, k.faceSearch())
+}
+
+// TagFilterQuery is FilterQuery for the assistants and rl: a person is
+// found by the tag alone, as tag: finds it; no face match leaves the
+// window (ADR 0065 §1, board 159).
+func (k *Browser) TagFilterQuery(ctx context.Context, f api.Filter) (q c.Query, state api.SearchState, found bool, err error) {
+	return k.filterQuery(ctx, f, facesNever)
+}
+
+// filterQuery is FilterQuery with people found by face as far as faces
+// says.
+func (k *Browser) filterQuery(ctx context.Context, f api.Filter, faces faceSearch) (q c.Query, state api.SearchState, found bool, err error) {
 	q = k.toQuery(f)
 	state = api.SearchState{
 		UnknownTags: []string{}, UnknownBatches: []string{}, UnknownKinds: []string{}, UnknownColours: []string{},
-		UnknownSizes: []api.BadSize{},
+		UnknownSizes: []api.BadSize{}, People: []api.PersonSearch{}, UnknownPeople: []string{},
 	}
 	state.Sentence.Ready, state.Sentence.Sources = k.MeaningReady(), []string{}
 	if f.Semantic {
@@ -34,20 +47,20 @@ func (k *Browser) FilterQuery(ctx context.Context, f api.Filter) (q c.Query, sta
 	if p.Empty() && f.Scope == "" {
 		return q, state, true, nil
 	}
-	if err := k.applySearch(ctx, &q, p, &state); err != nil {
+	if err := k.applySearch(ctx, &q, p, faces, &state); err != nil {
 		return q, state, false, err
 	}
 	k.ApplySentence(ctx, p.Like, &state.Sentence)
 	state.Active, state.Words, state.Colours, state.Size.Asked = true, q.Ranked(), q.Coloured(), q.Sized()
 	state.Scope = withScope(&q, f.Scope)
 	unknown := len(state.UnknownTags) + len(state.UnknownBatches) + len(state.UnknownKinds) + len(state.UnknownColours) +
-		len(state.UnknownSizes)
+		len(state.UnknownSizes) + len(state.UnknownPeople)
 	return q, state, unknown == 0 && !noKinds(q, f, p) && state.Sentence.Reason == "", nil
 }
 
 // applySearch puts what the text asks for into the query and what it
 // names that the library lacks into the state.
-func (k *Browser) applySearch(ctx context.Context, q *c.Query, p search.Parsed, state *api.SearchState) error {
+func (k *Browser) applySearch(ctx context.Context, q *c.Query, p search.Parsed, faces faceSearch, state *api.SearchState) error {
 	q.Words, q.Colours, q.Sizes, q.Sequences = p.Words, p.Colours, p.Sizes, p.Sequences
 	state.UnknownKinds = append(state.UnknownKinds, p.BadKind...)
 	for _, bad := range p.BadSizes {
@@ -60,7 +73,7 @@ func (k *Browser) applySearch(ctx context.Context, q *c.Query, p search.Parsed, 
 	if p.Site != "" {
 		q.Site = p.Site
 	}
-	if err := k.applyTags(ctx, q, p.Tags, state); err != nil {
+	if err := k.applyTags(ctx, q, p.Tags, faces, state); err != nil {
 		return err
 	}
 	if err := k.applyMedia(ctx, q, p.Media, state); err != nil {
@@ -100,8 +113,9 @@ func noKinds(q c.Query, f api.Filter, p search.Parsed) bool {
 
 // applyTags looks up each tag the text names, by name or alias and of the
 // kind it asks for: a tag to have is one set of the query, every tag of
-// that name a file may carry; a tag not to have, every one of them.
-func (k *Browser) applyTags(ctx context.Context, q *c.Query, terms []search.TagTerm, state *api.SearchState) error {
+// that name a file may carry; a tag not to have, every one of them. A
+// person is found by face too as far as faces allows (people.go).
+func (k *Browser) applyTags(ctx context.Context, q *c.Query, terms []search.TagTerm, faces faceSearch, state *api.SearchState) error {
 	if len(terms) == 0 {
 		return nil
 	}
@@ -112,8 +126,12 @@ func (k *Browser) applyTags(ctx context.Context, q *c.Query, terms []search.TagT
 	for _, term := range terms {
 		ids := named.find(term)
 		switch {
+		case len(ids) == 0 && isPersonTerm(term) && faces != facesNever:
+			state.UnknownPeople = append(state.UnknownPeople, term.Name)
 		case len(ids) == 0:
 			state.UnknownTags = append(state.UnknownTags, term.Name)
+		case isPersonTerm(term):
+			applyPerson(q, term, named.tags(term), faces, state)
 		case term.Negated:
 			q.NoTags = append(q.NoTags, ids...)
 		default:
