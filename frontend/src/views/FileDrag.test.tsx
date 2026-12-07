@@ -3,40 +3,15 @@
 // leaves without a drop target (ADR 0022), and sends its steps; the page
 // turns each into the drag events it would have had. Here the steps come
 // from the fake API, and the browser's drag events, which happy-dom lacks,
-// are given as Chromium makes them.
+// are given as Chromium makes them (test/pointerdrag.ts).
 
 import { render } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FileDragStep } from "../api";
 import { startedApp } from "../test/app";
+import { ChromeDataTransfer, ChromeDragEvent } from "../test/pointerdrag";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
-
-/** The items of a drag as Chromium lists them: a file by its type. */
-class Items extends Array<{ kind: string; type: string }> {
-  add(file: File): void {
-    this.push({ kind: "file", type: file.type });
-  }
-}
-
-/** Chromium's DataTransfer of files: its types say only "Files". */
-class ChromeDataTransfer {
-  dropEffect = "none";
-  effectAllowed = "none";
-  readonly items = new Items();
-  get types(): string[] {
-    return this.items.length > 0 ? ["Files"] : [];
-  }
-}
-
-/** A drag event with its data, as the browser makes them. */
-class ChromeDragEvent extends MouseEvent {
-  readonly dataTransfer: unknown;
-  constructor(type: string, init: MouseEventInit & { dataTransfer?: unknown }) {
-    super(type, init);
-    this.dataTransfer = init.dataTransfer ?? null;
-  }
-}
 
 beforeEach(() => {
   vi.stubGlobal("DataTransfer", ChromeDataTransfer);

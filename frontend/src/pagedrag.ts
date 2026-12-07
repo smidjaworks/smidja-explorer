@@ -14,7 +14,7 @@
 // would do. Files dragged in from Explorer are another path: Go relays their
 // steps (filedrag.ts), and nothing here touches them.
 
-import { elementAt, fireDrag } from "./dragevents";
+import { dragData, elementAt, fireDrag } from "./dragevents";
 
 /** How far the pointer moves, in CSS pixels, before a press becomes a drag. */
 export const THRESHOLD = 4;
@@ -115,7 +115,7 @@ function chosen(data: DataTransfer | null, effectAllowed: string): Effect {
 
 /** A copy of what the source put in, for one event: every event gets its own, with the effect it starts with. */
 function fresh(d: Drag, effect: Effect): DataTransfer {
-  const out = new DataTransfer();
+  const out = dragData();
   for (const type of d.data.types) if (type !== "Files") out.setData(type, d.data.getData(type));
   out.effectAllowed = d.data.effectAllowed;
   out.dropEffect = effect;
@@ -194,7 +194,7 @@ function tick(): void {
 /** The press moved far enough: the source says what it carries, and the drag starts unless it refuses. */
 function begin(p: Press, e: PointerEvent): void {
   press = null;
-  const data = new DataTransfer();
+  const data = dragData();
   const init = { clientX: p.x, clientY: p.y, ...keysOf(e) };
   if (fireDrag("dragstart", p.source, init, data).defaultPrevented) return;
   const { pointerId, source } = p;
