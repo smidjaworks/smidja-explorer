@@ -55,9 +55,9 @@ type (
 
 	hooks[A any]   = event.Hooks[A]
 	guarded[T any] = event.Guarded[T]
-	sequence    = event.Sequence
-	throttle    = event.Throttle
-	changeEvent = event.Change
+	sequence       = event.Sequence
+	throttle       = event.Throttle
+	changeEvent    = event.Change
 )
 
 var (
@@ -116,16 +116,16 @@ type (
 	// StopStage is a stage of the app's end.
 	StopStage = job.StopStage
 
-	group                  = job.Group
-	jobLoop                = job.Loop
-	periodic               = job.Periodic
-	jobParts               = job.Parts
-	ownerRuns              = job.OwnerRuns
+	group           = job.Group
+	jobLoop         = job.Loop
+	periodic        = job.Periodic
+	jobParts        = job.Parts
+	ownerRuns       = job.OwnerRuns
 	// WorkLog is the files in hand and the files processed (board 95).
-	WorkLog  = job.WorkLog
-	workTask = job.WorkTask
-	workOut  = job.WorkOut
-	runStart[T any]        = job.RunStart[T]
+	WorkLog         = job.WorkLog
+	workTask        = job.WorkTask
+	workOut         = job.WorkOut
+	runStart[T any] = job.RunStart[T]
 	runState[T any, P interface {
 		*T
 		SetRev(rev api.Rev)

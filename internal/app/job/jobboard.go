@@ -72,7 +72,7 @@ type JobBoard struct {
 	Every time.Duration
 
 	revs   event.Sequence // of jobs.progress
-	saving sync.Mutex // one write of keyJobsLast at a time
+	saving sync.Mutex     // one write of keyJobsLast at a time
 
 	mu sync.Mutex
 	// emit sends jobs.progress and jobs.activity; nil sends nothing.
