@@ -63,6 +63,10 @@ type Base struct {
 	// StepLine writes the file log's line that closes an action with its
 	// undo step (ADR 0050 §3). main.go sets it; nil writes none.
 	StepLine func(ctx context.Context, step int64) error
+	// SeenOutside writes the file log's entries of the changes seen made
+	// outside the app (ADR 0050 §12), leaving out those the app made
+	// itself. The assembly sets it; nil writes none.
+	SeenOutside func(ctx context.Context, seen []c.Seen)
 	// Sent is Privacy › Sent's list of the requests to the internet (board
 	// 131): the updates', the models' and the pictures fetched from an
 	// address a browser dragged in.

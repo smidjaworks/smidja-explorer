@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner's list of 2026-12-06, #10: "can we have a view where to look at file changes that were detected outside of the app?" Answered 2026-12-06: in the file log, as a kind of their own with a filter, not a screen of their own. Board 62's tab, with a third kind beside changes and reads -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-07, for the owner's answer: the questions at the right. Built after step 18 (round c), with ADR 0050 edited for the new kind" style="display: flex">Suggested</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="The File log tab (board 62): What, By, the summary and the chosen entry; ADR 0050 §12. The owner's answers of 2026-12-07: as recommended" style="display: flex">Built</x-import></div>
 
 <!-- The tab with Outside the app chosen -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; gap: 8px; align-items: stretch">
@@ -145,6 +145,7 @@ const resultWords = [
   { label: 'Seen by the watch', value: 'A library folder\'s watch saw it while the app ran' },
   { label: 'Seen at start-up', value: 'The scan at the start found it: done while the app was closed. The time is the scan\'s' },
   { label: 'Seen by Look again', value: 'A scan you asked for (Missing files, Settings › Folders)' },
+  { label: 'Seen when the folder was opened', value: 'A library folder listed as you opened it, before its watch did' },
   { label: 'Read again', value: 'Changed: the thumbnail, the hash and the models\' reads are made again' },
   { label: 'Marked missing', value: 'Gone: hidden, kept with its tags, never removed by itself (ADR 0024)' },
   { label: 'By', value: 'Outside the app, always: the app cannot tell which program did it' },

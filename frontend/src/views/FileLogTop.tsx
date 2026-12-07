@@ -49,11 +49,14 @@ export function FileLogTop(): JSX.Element {
   );
 }
 
-/** The items of the What menu: every change, each kind of change, then the reads and everything. */
+/** The items of the What menu: every change, each kind of change, every change outside the app and each kind of them (board 155), then the reads and everything. */
 const whatItems = (): MenuEntry<fv.What>[] => [
   { value: "changes", label: t("filelog.what.changes") },
   "-",
   ...fv.CHANGES.map((w) => ({ value: w, label: whatLabel(w) })),
+  "-",
+  { value: "outside", label: t("filelog.what.outside") },
+  ...fv.OUTSIDE.map((w) => ({ value: w, label: whatLabel(w) })),
   "-",
   { value: "reads", label: t("filelog.what.reads") },
   { value: "all", label: t("filelog.what.all") },
@@ -61,7 +64,9 @@ const whatItems = (): MenuEntry<fv.What>[] => [
 
 /** A choice of the What menu in words. */
 function whatLabel(w: fv.What): string {
-  if (w === "changes" || w === "reads" || w === "all" || w === "written") return t(`filelog.what.${w}`);
+  if (w === "changes" || w === "reads" || w === "all" || w === "written" || w === "outside") {
+    return t(`filelog.what.${w}`);
+  }
   return opText(w);
 }
 
@@ -78,11 +83,13 @@ const resultItems = (): MenuEntry<fv.ResultChoice>[] => [
 const callerLabel = (c: fv.Caller): string =>
   c === "any" ? t("filelog.callers.any") : c === "scans" ? t("filelog.callers.scans") : byText(c);
 
-/** The items of the By menu. */
+/** The items of the By menu: the app's callers, then Outside the app apart (board 155). */
 const byItems = (): MenuEntry<fv.Caller>[] => [
   { value: "any", label: callerLabel("any") },
   "-",
   ...fv.CALLERS.map((c) => ({ value: c, label: callerLabel(c) })),
+  "-",
+  { value: "outside", label: callerLabel("outside") },
 ];
 
 /** What, Result, By, and Clear the filters. */
@@ -172,33 +179,101 @@ const RESULT_LOOK: Readonly<Record<fv.Result, { tone: "ok" | "warn" | "danger"; 
   unfinished: { tone: "warn", alert: true },
 };
 
-/** The days' counts: by what was done, and by how it ended, each but Done with Show. */
+/** The days' changes outside the app by their kind, in the order of the What menu (board 155). */
+export function outsideCounts(outside: Readonly<Record<string, number | undefined>>): OpCount[] {
+  return fv.OUTSIDE.map((op) => ({ key: op, label: opText(op), n: outside[op] ?? 0 })).filter((c) => c.n > 0);
+}
+
+/**
+ * The days' counts: by what was done, and by how it ended, each but Done with Show; and the changes
+ * seen outside the app with Show (board 155). While What picks those, the counts are theirs and the
+ * results are left out: they have none.
+ */
 function Summary(): JSX.Element | null {
   const sum = fv.summary.value;
   if (!sum) return null;
-  const one = fv.days.value.preset === "day";
-  const ops = opCounts(sum.ops ?? {});
-  const results = sum.results ?? {};
+  const outside = fv.isOutside(fv.filters.value.what);
+  const ops = outside ? outsideCounts(sum.outside ?? {}) : opCounts(sum.ops ?? {});
   return (
     <div class="filelog__summary">
-      <div class="filelog__sum filelog__sum--ops">
-        <Heading level={3} flush title={t(one ? "filelog.summary.ops" : "filelog.summary.opsDays")} />
-        <div class="filelog__counts">
-          {ops.length === 0 ? <span class="filelog__mute">{t("filelog.summary.none")}</span> : null}
-          {ops.map((o) => (
-            <span key={o.key} class="filelog__count">
-              {o.label} <Badge>{formatNumber(o.n)}</Badge>
-            </span>
-          ))}
-        </div>
+      <OpCounts ops={ops} />
+      {outside ? null : <ResultCounts results={sum.results ?? {}} />}
+      <OutsideCounts outside={sum.outside ?? {}} />
+    </div>
+  );
+}
+
+export interface OpCountsProps {
+  ops: readonly OpCount[];
+}
+
+/** The days' counts by what was done. */
+function OpCounts({ ops }: OpCountsProps): JSX.Element {
+  const one = fv.days.value.preset === "day";
+  return (
+    <div class="filelog__sum filelog__sum--ops">
+      <Heading level={3} flush title={t(one ? "filelog.summary.ops" : "filelog.summary.opsDays")} />
+      <div class="filelog__counts">
+        {ops.length === 0 ? <span class="filelog__mute">{t("filelog.summary.none")}</span> : null}
+        {ops.map((o) => (
+          <span key={o.key} class="filelog__count">
+            {o.label} <Badge>{formatNumber(o.n)}</Badge>
+          </span>
+        ))}
       </div>
-      <div class="filelog__sum filelog__sum--results">
-        <Heading level={3} flush title={t("filelog.summary.results")} />
-        <div class="filelog__counts">
-          {fv.RESULTS.filter((r) => (results[r] ?? 0) > 0).map((r) => (
-            <ResultCount key={r} result={r} count={results[r] ?? 0} />
-          ))}
-        </div>
+    </div>
+  );
+}
+
+export interface ResultCountsProps {
+  results: Readonly<Record<string, number | undefined>>;
+}
+
+/** The days' counts by how they ended. */
+function ResultCounts({ results }: ResultCountsProps): JSX.Element {
+  return (
+    <div class="filelog__sum filelog__sum--results">
+      <Heading level={3} flush title={t("filelog.summary.results")} />
+      <div class="filelog__counts">
+        {fv.RESULTS.filter((r) => (results[r] ?? 0) > 0).map((r) => (
+          <ResultCount key={r} result={r} count={results[r] ?? 0} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export interface OutsideCountsProps {
+  outside: Readonly<Record<string, number | undefined>>;
+}
+
+/** How many changes were seen outside the app, and how many are gone, each with Show, which sets What; nothing when none were. */
+function OutsideCounts({ outside }: OutsideCountsProps): JSX.Element | null {
+  const all = Object.values(outside).reduce((a: number, b) => a + (b ?? 0), 0);
+  if (all === 0) return null;
+  const gone = outside["outside.gone"] ?? 0;
+  return (
+    <div class="filelog__sum filelog__sum--results">
+      <Heading level={3} flush title={t("filelog.summary.outside")} />
+      <div class="filelog__counts">
+        <Status
+          tone="idle"
+          icon="eye"
+          action={t("filelog.summary.show")}
+          onAction={() => void fv.setFilter("what", "outside")}
+        >
+          {t("filelog.summary.seen", { count: all })}
+        </Status>
+        {gone > 0 ? (
+          <Status
+            tone="warn"
+            icon="alert"
+            action={t("filelog.summary.show")}
+            onAction={() => void fv.setFilter("what", "outside.gone")}
+          >
+            {t("filelog.summary.gone", { count: gone })}
+          </Status>
+        ) : null}
       </div>
     </div>
   );

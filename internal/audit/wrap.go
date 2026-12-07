@@ -211,6 +211,7 @@ func (w *audited) change(ctx context.Context, op string, a at, sync bool, do fun
 		_, err := do()
 		return err
 	}
+	w.log.own.touch(a.all(), w.log.now())
 	begin := *r
 	begin.Phase = phaseBegin
 	if err := w.log.put(&begin, sync); err != nil {
@@ -219,6 +220,7 @@ func (w *audited) change(ctx context.Context, op string, a at, sync bool, do fun
 	}
 	start := time.Now()
 	size, err := do()
+	w.log.own.touch(a.all(), w.log.now()) // a long copy: its own from its end too
 	end := *r
 	end.Phase, end.Size, end.Begin = phaseEnd, size, begin.Seq
 	end.Result, end.Err = outcome(err)

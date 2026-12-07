@@ -32,23 +32,26 @@ const faceGroupSettle = time.Minute
 // faceListChunk is how many lists one write to vectors.db holds.
 const faceListChunk = 5000
 
-// faceApartReader is what the job reads of the library itself: the
-// owner's answers that two faces are not the same person. The rest of
-// what a face is comes with the census.
-type faceApartReader interface {
+// faceAnswersReader is what the job reads of the library itself: the
+// owner's answers that two faces are not the same person, and the faces
+// hidden. The rest of what a face is comes with the census.
+type faceAnswersReader interface {
 	FacesApart(ctx context.Context) ([]c.FaceApart, error)
+	faceHiddenReader
 }
 
-// facesMade is the census the groups were last made of, and the groups.
+// facesMade is the census the groups were last made of, the groups shown,
+// and those hidden.
 type facesMade struct {
 	census *faceCensus
 	groups []c.FaceGroup
+	hidden []hiddenGroup
 }
 
 // FaceGroups keeps the groups. The zero value is not usable; call
 // NewFaceGroups.
 type FaceGroups struct {
-	lib  faceApartReader
+	lib  faceAnswersReader
 	vecs c.VectorStore
 	// census reads what every face is now; nil while a face model is
 	// missing.
@@ -70,7 +73,7 @@ type FaceGroups struct {
 
 // NewFaceGroups keeps the groups of the faces census reads, the lists and
 // groups in vecs; held holds the job (nil holds never).
-func NewFaceGroups(lib faceApartReader, vecs c.VectorStore, census func(context.Context) (*faceCensus, error), held func() bool) *FaceGroups {
+func NewFaceGroups(lib faceAnswersReader, vecs c.VectorStore, census func(context.Context) (*faceCensus, error), held func() bool) *FaceGroups {
 	g := &FaceGroups{
 		lib: lib, vecs: vecs, census: census, held: held, Settle: faceGroupSettle,
 		changed: event.Change{Name: api.EvFacesChanged},
@@ -158,7 +161,11 @@ func (g *FaceGroups) Refresh(ctx context.Context) error {
 	if err := g.vecs.ReplaceFaceGroups(ctx, cen.m.Recogniser, groups); err != nil {
 		return err
 	}
-	g.made = &facesMade{census: cen, groups: groups}
+	shown, hidden, err := splitHidden(ctx, g.lib, cen, groups)
+	if err != nil {
+		return err
+	}
+	g.made = &facesMade{census: cen, groups: shown, hidden: hidden}
 	g.changed.Send()
 	return nil
 }
@@ -251,7 +258,8 @@ func (g *FaceGroups) group(ctx context.Context, cen *faceCensus) ([]c.FaceGroup,
 // View is what the Faces view shows: the census and groups last made for
 // the face models in their roles, or, before the job made them, the
 // census now with the groups stored, the faces in them that are no
-// longer free left out. Nil while a face model is missing.
+// longer free left out; the groups hidden apart. Nil while a face model
+// is missing.
 func (g *FaceGroups) View(ctx context.Context, m FaceModels) (*facesMade, error) {
 	g.mu.Lock()
 	made := g.made
@@ -276,7 +284,11 @@ func (g *FaceGroups) View(ctx context.Context, m FaceModels) (*facesMade, error)
 			groups = append(groups, gr)
 		}
 	}
-	return &facesMade{census: cen, groups: groups}, nil
+	shown, hidden, err := splitHidden(ctx, g.lib, cen, groups)
+	if err != nil {
+		return nil, err
+	}
+	return &facesMade{census: cen, groups: shown, hidden: hidden}, nil
 }
 
 // faceGroupsTurned makes the groups again after an undo or a redo changed

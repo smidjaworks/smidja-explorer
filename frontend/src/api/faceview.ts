@@ -1,6 +1,6 @@
 // The UI's calls to Go for the Faces view (ADR 0070, board 151): the
-// heading and the list, a page of a set's faces, Name… and Not the same
-// person. Only the files of this folder talk to Go (ADR 0019).
+// heading and the list, a page of a set's faces, Name…, Not the same
+// person, and hiding a group of strangers and showing it again. Only the files of this folder talk to Go (ADR 0019).
 
 import { FacesChanged as FacesChangedEvent } from "../../bindings/events";
 import type {
@@ -18,8 +18,8 @@ export type { FaceGroupRow, FacePerson, FaceRef, ShownFace };
 /** What the view can say: no tag asks and nothing was found, a face model is missing, looking and nothing found yet, faces found, or faces found before and none looked for now. */
 export type FacesViewState = "off" | "no_model" | "looking" | "ready" | "stopped";
 
-/** The kinds of a set: a person's faces, faces waiting for an answer, a group, read and in no group, too small or unclear, not read yet, or of a picture the model failed on. */
-export type FaceSetKind = "person" | "waiting" | "group" | "loose" | "small" | "unread" | "failed";
+/** The kinds of a set: a person's faces, faces waiting for an answer, a group, a group the owner hid, read and in no group, too small or unclear, not read yet, or of a picture the model failed on. */
+export type FaceSetKind = "person" | "waiting" | "group" | "hidden" | "loose" | "small" | "unread" | "failed";
 
 /** One set of faces: a person by tag, those that wait (tag 0 for every person's), a group by its first face, or the others. */
 export interface FaceSet {
@@ -31,11 +31,12 @@ export interface FaceSet {
 /** The face that names no group. */
 export const NO_FACE: FaceRef = { file: 0, face: 0 };
 
-/** The view's heading and its list. */
-export interface FacesOverview extends Omit<FacesOverviewDTO, "state" | "people" | "groups"> {
+/** The view's heading and its list: the groups shown and those hidden, each largest first. */
+export interface FacesOverview extends Omit<FacesOverviewDTO, "state" | "people" | "groups" | "hidden"> {
   state: FacesViewState;
   people: readonly FacePerson[];
   groups: readonly FaceGroupRow[];
+  hidden: readonly FaceGroupRow[];
 }
 
 /** A page of a set's faces, of total. */
@@ -57,6 +58,7 @@ export const facesOverview = (): Promise<FacesOverview> =>
     state: stateOf(o.state),
     people: o.people ?? [],
     groups: o.groups ?? [],
+    hidden: o.hidden ?? [],
   }));
 
 /** A page of a set's faces; limit 0 is 200. */
@@ -71,6 +73,12 @@ export const nameFaces = (faces: readonly FaceRef[], tag: number, name: string):
 export const facesApart = (faces: readonly FaceRef[], from: FaceRef): Promise<void> =>
   FacesService.Apart([...faces], from);
 
+/** Hide these faces: a group leaves the list and the count of Faces to name, new faces like it hidden too; one step of undo. Returns how many faces. */
+export const hideFaces = (group: FaceRef): Promise<number> => FacesService.Hide(group);
+
+/** Show again: a hidden group comes back to the list; one step of undo. Returns how many faces. */
+export const showFaces = (group: FaceRef): Promise<number> => FacesService.Show(group);
+
 /** Calls back when the faces' sets were made again. Returns the function that stops it. */
 export const onFacesChanged = (fn: () => void): (() => void) => on(FacesChangedEvent, () => fn());
 
@@ -78,5 +86,5 @@ export const onFacesChanged = (fn: () => void): (() => void) => on(FacesChangedE
 export const faceSetOf = (face: FaceRef): Promise<FaceSet> =>
   FacesService.SetOf(face).then((s) => ({ kind: kindOf(s.kind), tag: s.tag, group: s.group }));
 
-const kinds: readonly FaceSetKind[] = ["person", "waiting", "group", "loose", "small", "unread", "failed"];
+const kinds: readonly FaceSetKind[] = ["person", "waiting", "group", "hidden", "loose", "small", "unread", "failed"];
 const kindOf = (k: string): FaceSetKind => kinds.find((x) => x === k) ?? "loose";

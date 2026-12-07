@@ -20,7 +20,7 @@ import (
 )
 
 // Ctx names an actor, as every caller does: the fakes refuse a call of
-// Files without one (ADR 0050 §8).
+// Files without one (ADR 0050 §12).
 var Ctx = c.WithActor(context.Background(), c.Actor{By: "test", Action: "a0-1"})
 
 // Must fails the test at once on an error.

@@ -61,7 +61,8 @@ func faceError(err error, t c.Tag) error {
 }
 
 // SetFace stores the owner's answer for a face of a file, as one step:
-// yes also confirms the tag on the file, as Review's Confirm does.
+// yes also confirms the tag on the file, as Review's Confirm does, and
+// takes the face out of the faces hidden (ADR 0070 §4).
 func (s *TagService) SetFace(file, tag int64, box api.FaceBox, answer string) error {
 	ctx := context.Background()
 	face := c.TagFace{File: c.FileID(file), Tag: c.TagID(tag), Box: c.FaceBox(box), Answer: c.FaceAnswer(answer)}
@@ -78,6 +79,9 @@ func (s *TagService) SetFace(file, tag int64, box api.FaceBox, answer string) er
 		if yes {
 			confirm := []c.TagDecision{{Tag: t.ID, State: c.TagConfirmed}}
 			if err := faceError(s.core.Lib.SettleTags(ctx, step, []c.FileID{face.File}, confirm), t); err != nil {
+				return err
+			}
+			if err := s.core.unhide(ctx, step, []c.FaceSpot{{File: face.File, Box: face.Box}}); err != nil {
 				return err
 			}
 		}
