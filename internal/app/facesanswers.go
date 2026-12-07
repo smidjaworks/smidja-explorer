@@ -82,7 +82,8 @@ func (s *FacesService) Name(faces []api.FaceRef, tag int64, name string) (int64,
 
 // nameFaces writes Name… in the step: the new tag, the switch, and for
 // each face the tag confirmed on its picture, another person's Yes for
-// it taken back and a Yes for this one.
+// it taken back and a Yes for this one; a face hidden leaves the faces
+// hidden.
 func (k *Core) nameFaces(ctx context.Context, step c.StepID, cen *faceCensus, spots []c.FaceSpot, tag c.TagID, made c.Tag) (c.TagID, error) {
 	t, err := k.namedTag(ctx, step, tag, made)
 	if err != nil {
@@ -102,7 +103,7 @@ func (k *Core) nameFaces(ctx context.Context, step c.StepID, cen *faceCensus, sp
 			return 0, err
 		}
 	}
-	return t.ID, nil
+	return t.ID, k.unhide(ctx, step, spots)
 }
 
 // namedTag is the person the faces are named for: made new in the step,

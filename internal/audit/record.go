@@ -27,6 +27,8 @@ type record struct {
 	Begin  int64          `json:"begin,omitempty"`  // an end line: the seq of its begin line
 	Counts map[string]int `json:"counts,omitempty"` // a reads line: how many of each op
 	Bytes  int64          `json:"bytes,omitempty"`  // a reads line: the bytes read from opened files
+	Was    int64          `json:"was,omitempty"`    // a seen line of a file changed: its size before
+	Seen   string         `json:"seen,omitempty"`   // a seen line: how the app saw it, a contracts.SeenBy constant
 	Result string         `json:"result,omitempty"`
 	Err    string         `json:"err,omitempty"`
 	Ms     *int64         `json:"ms,omitempty"`
@@ -39,6 +41,7 @@ const (
 	phaseBegin = "begin"
 	phaseEnd   = "end"
 	phaseRead  = "read"
+	phaseSeen  = "seen" // a change made outside the app that the app saw (ADR 0050 §12)
 )
 
 // The results of a change.

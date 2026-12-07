@@ -95,7 +95,10 @@ func (j *join) entryOf(r *record) *Entry {
 	e := &Entry{
 		Seq: r.Seq, Kind: KindRead, T: r.T, Op: r.Op, Area: r.Area, Root: r.Root,
 		Size: r.Size, By: r.By, Action: r.Action, Job: r.Job, Counts: r.Counts, Bytes: r.Bytes,
-		Result: r.Result, Err: r.Err, Ms: r.Ms,
+		Result: r.Result, Err: r.Err, Ms: r.Ms, Was: r.Was, Seen: r.Seen,
+	}
+	if r.Phase == phaseSeen {
+		e.Kind = KindOutside
 	}
 	if r.Phase == phaseBegin {
 		e.Kind, e.Result = KindChange, Unfinished

@@ -70,6 +70,7 @@ type Library struct {
 	tagLinks   map[c.TagID][]c.TagLink  // a tag's links, in the owner's order (board 111)
 	tagFaces   map[faceKey]c.FaceAnswer // the owner's answers for faces (board 147)
 	facesApart map[c.FaceApart]bool     // faces the owner said are not the same person (ADR 0070 §4)
+	facesHid   map[c.FaceSpot]bool      // faces of groups of strangers the owner hid (ADR 0070 §4)
 	nameKinds  []c.NameKind
 	assigned   map[c.FileID]map[c.TagID]c.TagAssignment
 	reviews    map[c.ReviewID]c.ReviewItem
@@ -143,6 +144,7 @@ func New() *Library {
 		tagLinks:   map[c.TagID][]c.TagLink{},
 		tagFaces:   map[faceKey]c.FaceAnswer{},
 		facesApart: map[c.FaceApart]bool{},
+		facesHid:   map[c.FaceSpot]bool{},
 		assigned:   map[c.FileID]map[c.TagID]c.TagAssignment{},
 		reviews:    map[c.ReviewID]c.ReviewItem{},
 		notDupes:   map[c.TagPair]bool{},
@@ -385,6 +387,22 @@ func (l *Library) FileNames(_ context.Context, dir c.DirID) ([]c.FileName, error
 	return out, nil
 }
 
+func (l *Library) ScanState(_ context.Context, dir c.DirID) ([]c.ScanKnown, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []c.ScanKnown{}
+	for _, f := range l.files {
+		if f.Dir != dir || l.fileByKey[fileKey{dir, c.NameKey(f.Name)}] != f.ID {
+			continue // another folder's, or set aside
+		}
+		out = append(out, c.ScanKnown{
+			ID: f.ID, Name: f.Name, Size: f.Size, ModifiedAt: f.ModifiedAt, Missing: f.Missing, Deleted: !f.DeletedAt.IsZero(),
+		})
+	}
+	slices.SortFunc(out, func(a, b c.ScanKnown) int { return cmp.Compare(a.ID, b.ID) })
+	return out, nil
+}
+
 func (l *Library) SetLibrary(_ context.Context, id c.DirID, on bool) (err error) {
 	defer l.changes.Told(c.AreaFiles, &err)
 	return edit(l, l.dirs, id, func(d *dir) { d.own = on })
@@ -456,6 +474,11 @@ func (l *Library) hasUserData(f *c.File) bool {
 	}
 	for k := range l.facesApart {
 		if k.A.File == f.ID || k.B.File == f.ID {
+			return true
+		}
+	}
+	for k := range l.facesHid {
+		if k.File == f.ID {
 			return true
 		}
 	}
@@ -550,6 +573,7 @@ func (l *Library) dropFile(id c.FileID) {
 	l.dropAnswers(id)
 	maps.DeleteFunc(l.tagFaces, func(k faceKey, _ c.FaceAnswer) bool { return k.file == id })
 	maps.DeleteFunc(l.facesApart, func(k c.FaceApart, _ bool) bool { return k.A.File == id || k.B.File == id })
+	maps.DeleteFunc(l.facesHid, func(k c.FaceSpot, _ bool) bool { return k.File == id })
 	l.dropSeqFile(id)
 	l.dropPhase4File(id)
 	l.dropFileRows(id)

@@ -9,7 +9,7 @@ import (
 )
 
 // ErrNoActor refuses a call of the fakes whose context names no actor, so a
-// test finds the caller that does not say who it is (ADR 0050 §8).
+// test finds the caller that does not say who it is (ADR 0050 §12).
 var ErrNoActor = errors.New("the context names no actor")
 
 // named is ErrNoActor, with the call, when ctx names no actor.

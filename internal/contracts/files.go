@@ -26,6 +26,18 @@ type FileName struct {
 	Name string
 }
 
+// ScanKnown is a file of one folder as the scanner compares a listing
+// with it (ScanState): its name, the size and modified time it was last
+// listed with, and whether it is missing or deleted.
+type ScanKnown struct {
+	ID         FileID
+	Name       string
+	Size       int64
+	ModifiedAt time.Time
+	Missing    bool
+	Deleted    bool
+}
+
 // ScanEntry is what a directory listing gives without opening the file. The
 // scanner writes only these columns, so a rescan never wipes probe results.
 type ScanEntry struct {

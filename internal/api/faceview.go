@@ -29,6 +29,7 @@ const (
 	FaceSetPerson  = "person"  // a person's faces; Tag names the person
 	FaceSetWaiting = "waiting" // faces the match suggests; Tag the person, 0 for every person's
 	FaceSetGroup   = "group"   // a group; Group is its representative
+	FaceSetHidden  = "hidden"  // a group the owner hid; Group is its representative
 	FaceSetLoose   = "loose"   // read, no one named for them, in no group
 	FaceSetSmall   = "small"   // found, too small or unclear to be read
 	FaceSetUnread  = "unread"  // not read yet
@@ -81,20 +82,23 @@ type FacePerson struct {
 }
 
 // FaceGroupRow is a group in the view's list: its representative, how
-// many faces and pictures it has, and the representative to show.
+// many faces and pictures it has, and the representative to show; of a
+// group hidden, Since is how many of its faces came after it was hidden.
 type FaceGroupRow struct {
 	Group  FaceRef   `json:"group"`
 	Faces  int       `json:"faces"`
 	Photos int       `json:"photos"`
 	Face   ShownFace `json:"face"`
+	Since  int       `json:"since"`
 }
 
 // FacesOverview is the view's heading and its list. Faces and Photos
 // count every face found and the photos they are in; Looked the photos
 // the detector looked at; Due and ToRead the photos the detector and the
 // recogniser have still to look at and read while a tag asks. People are
-// the persons by name, Groups the groups largest first; Waiting, Loose,
-// Small, Unread and Failed count the faces of those sets.
+// the persons by name, Groups the groups largest first, Hidden the groups
+// the owner hid, largest first; Waiting, Loose, Small, Unread and Failed
+// count the faces of those sets.
 type FacesOverview struct {
 	State   string         `json:"state"`
 	Faces   int            `json:"faces"`
@@ -104,6 +108,7 @@ type FacesOverview struct {
 	ToRead  int            `json:"toRead"`
 	People  []FacePerson   `json:"people"`
 	Groups  []FaceGroupRow `json:"groups"`
+	Hidden  []FaceGroupRow `json:"hidden"`
 	Waiting int            `json:"waiting"`
 	Loose   int            `json:"loose"`
 	Small   int            `json:"small"`
@@ -137,6 +142,15 @@ type FacesAPI interface {
 	// faces of a group taken out of it, or two groups kept apart by their
 	// representatives. One step of undo.
 	Apart(faces []FaceRef, from FaceRef) error
+	// Hide hides a group of faces no one is named for (ADR 0070 §4): each
+	// of its faces is kept as hidden, and the group leaves the list and
+	// the count of Faces to name; faces that fall into it later are
+	// hidden with it. One step of undo; it returns how many faces were
+	// hidden. face_gone for a group no longer made.
+	Hide(group FaceRef) (int, error)
+	// Show shows a hidden group again: the answer is taken back for all
+	// its faces. One step of undo; it returns how many faces.
+	Show(group FaceRef) (int, error)
 	// SetOf is the set a face is in, for All faces in the viewer.
 	// face_gone for a face no longer found.
 	SetOf(face FaceRef) (FaceSet, error)

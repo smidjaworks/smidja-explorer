@@ -1,8 +1,9 @@
 // The Faces tab as it is drawn (design board 151), over a fake API: the
 // sidebar's Faces to name, the heading, the list in three parts, a group
 // chosen with its faces, Not the same person on faces selected, Name… with
-// a new person, a person with the faces that wait for an answer, and the
-// state before any tag asks.
+// a new person, a person with the faces that wait for an answer, Hide
+// these faces in a group's More and Show again under Hidden, and the state
+// before any tag asks.
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
@@ -34,7 +35,7 @@ function face(id: number, tag = 0, score = 0): ShownFace {
 /** A group of the faces of these files, the first its representative. */
 function group(ids: number[]): FaceGroupRow {
   const first = face(ids[0] ?? 0);
-  return { group: { file: first.file.id, face: 1 }, faces: ids.length, photos: ids.length, face: first };
+  return { group: { file: first.file.id, face: 1 }, faces: ids.length, photos: ids.length, face: first, since: 0 };
 }
 
 const groupSet = (ids: number[]) => ({ kind: "group" as const, tag: 0, group: { file: ids[0] ?? 0, face: 1 } });
@@ -137,6 +138,43 @@ describe("the Faces tab", () => {
     fireEvent.click(screen.getByRole("button", { name: "A face, 1 of 2" }));
     fireEvent.click(screen.getByRole("button", { name: "Yes, Mira Hoshi" }));
     await vi.waitFor(() => expect(api.setFace).toHaveBeenCalledWith(41, 7, expect.anything(), "yes"));
+  });
+
+  it("hides a group from its More, and a named person has none", async () => {
+    const { fake } = await started();
+    fireEvent.click(await screen.findByRole("button", { name: /Faces to name/ }));
+    await screen.findByRole("heading", { name: "These 4 faces look like one person" });
+    fireEvent.click(screen.getByRole("button", { name: "More for this group" }));
+    const menu = await screen.findByRole("menu");
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((m) => m.textContent),
+    ).toEqual([expect.stringContaining("Name…"), expect.stringContaining("Open the photos"), "Hide these faces"]);
+    fireEvent.click(within(menu).getByRole("menuitem", { name: /Hide these faces/ }));
+    await vi.waitFor(() => expect(fake.faces.hidden).toEqual([{ file: 10, face: 1 }]));
+    fireEvent.click(await screen.findByRole("button", { name: /^Mira Hoshi/ }));
+    await screen.findByRole("heading", { name: "Mira Hoshi's faces" });
+    expect(screen.queryByRole("button", { name: "More for this group" })).toBeNull();
+  });
+
+  it("lists the groups hidden under Hidden, each with Show again", async () => {
+    const hidden = { ...group([30, 31, 32]), faces: 4, since: 1 };
+    const { fake } = await started({ ...overview(), hidden: [hidden] });
+    fake.faces.sets.set(setKey({ kind: "hidden", tag: 0, group: { file: 30, face: 1 } }), [
+      face(30),
+      face(31),
+      face(32),
+      face(33),
+    ]);
+    fireEvent.click(await screen.findByRole("button", { name: /Faces to name/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Hidden 1" }));
+    const list = await screen.findByRole("group", { name: "Hidden groups" });
+    expect(within(list).getByText("In 3 photos; 1 came since you hid it")).toBeTruthy();
+    await screen.findByRole("heading", { name: "These 4 faces look like one person" });
+    const again = screen.getAllByRole("button", { name: "Show again" });
+    fireEvent.click(again[again.length - 1] ?? document.body);
+    await vi.waitFor(() => expect(fake.faces.shown).toEqual([{ file: 30, face: 1 }]));
   });
 
   it("says how to start before any tag asks", async () => {

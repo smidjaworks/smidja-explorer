@@ -38,6 +38,13 @@ Každý obličej skupiny se stane příkladem té osoby a štítek se potvrdí n
 
 Obličeje skupinu opustí a už se k ní nikdy nepřidají. Chcete-li držet dvě skupiny odděleně, stiskněte první, druhou s <kbd>Ctrl</kbd> a stiskněte <kbd>R</kbd>.
 
+## Skryjte skupinu cizích lidí
+
+1. Vyberte skupinu.
+2. Stiskněte tlačítko nabídky dole vedle **Otevřít fotografie** a zvolte **Skrýt tyto obličeje**.
+
+Skupina zmizí ze seznamu i z počtu **Obličeje k pojmenování** a nové podobné obličeje se skryjí také. Nic se nesmaže: obličeje zůstanou na svých fotografiích a rozpoznávání žádné osoby se nezmění. Chcete-li skupinu vrátit, stiskněte **Skryté** pod hledáním a na řádku skupiny **Znovu zobrazit**. Obličej, který později pojmenujete, skrytou skupinu opustí. Obojí je jeden krok zpět.
+
 ## Odpovězte na obličeje, které čekají
 
 1. Vyberte **Čeká na vaši odpověď** nebo osobu.

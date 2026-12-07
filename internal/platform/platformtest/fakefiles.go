@@ -18,7 +18,7 @@ import (
 )
 
 // FakeFiles is a contracts.Files that keeps its files in memory and records
-// every call with the actor its context carries (ADR 0050 §8). Paths are
+// every call with the actor its context carries (ADR 0050 §12). Paths are
 // matched without regard to case, as on Windows. The zero value is not
 // usable; call NewFakeFiles.
 type FakeFiles struct {
