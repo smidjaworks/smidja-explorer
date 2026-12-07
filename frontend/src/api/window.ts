@@ -87,9 +87,13 @@ function runtimeCall(name: string): ((...args: unknown[]) => void) | undefined {
   };
 }
 
-/** Hands the files dropped at (x, y), in CSS pixels, to Wails: it names the drop target there and reports the drop to Go as one it saw. */
+/**
+ * Hands the files dropped at (x, y), in CSS pixels, to Wails: it names the drop target there and reports the drop to
+ * Go as one it saw. The point goes in whole pixels: Wails' Go side reads it into ints, and a point between pixels (the
+ * window's pixels over a scaled screen's ratio) fails to decode there, losing the drop without a word.
+ */
 export function dropFilesAt(paths: readonly string[], x: number, y: number): void {
-  runtimeCall("handlePlatformFileDrop")?.([...paths], x, y);
+  runtimeCall("handlePlatformFileDrop")?.([...paths], Math.round(x), Math.round(y));
 }
 
 /** The drag left the window: Wails takes its mark off the drop target. */
