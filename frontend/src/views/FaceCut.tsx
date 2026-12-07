@@ -23,7 +23,9 @@ export interface FaceCutProps {
   shape?: "square" | "round";
   /** Cut from the large thumbnail (default), or from the small one a tile already shows. */
   large?: boolean;
-  onClick?: () => void;
+  onClick?: (event: MouseEvent) => void;
+  /** Ticked in a grid of faces (board 151); left out where faces are not selected. */
+  selected?: boolean;
   "aria-label"?: string;
 }
 
@@ -36,6 +38,7 @@ export function FaceCut({
   size,
   shape = "square",
   large = true,
+  selected,
   onClick,
   "aria-label": ariaLabel,
 }: FaceCutProps): JSX.Element {
@@ -48,6 +51,7 @@ export function FaceCut({
       shape={shape}
       {...picture}
       {...(onClick ? { onClick } : {})}
+      {...(selected === undefined ? {} : { selected })}
       {...(ariaLabel === undefined ? {} : { "aria-label": ariaLabel })}
     />
   );

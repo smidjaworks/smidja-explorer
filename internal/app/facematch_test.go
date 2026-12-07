@@ -37,6 +37,9 @@ type faceMatchRig struct {
 // 0.5 to the examples' centre.
 var faceScale = classify.Scale{Logit: 8, Bias: -4}
 
+// faceGroupCut is the fake recogniser's cut for the groups of faces.
+const faceGroupCut = 0.5
+
 // The boxes of a picture's first and second face.
 var (
 	firstBox  = modeltest.FaceAt(0.1, 0.1, 0.2, 0.9)

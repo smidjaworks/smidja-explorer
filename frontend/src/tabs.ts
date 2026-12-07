@@ -39,6 +39,7 @@ export type ToolKind =
   | "history"
   | "filelog"
   | "lookalikes"
+  | "faces"
   | "sequences"
   | "tagmatch"
   | "batches"
@@ -104,6 +105,8 @@ export interface OpenedOn {
   /** The text to search the descriptions for, if any. */
   descriptions: string | undefined;
   similar: SimilarOn;
+  /** The set of faces to show, or undefined for the one shown last. */
+  faces: api.FaceSet | undefined;
 }
 
 /** A screen whose tab is opened on something is pointed at it; the tab's id says which tab, for the kinds with several. */
@@ -129,6 +132,7 @@ const HAS_SCREEN: Readonly<Record<ScreenKind, true>> = {
   review: true,
   filelog: true,
   lookalikes: true,
+  faces: true,
   sequences: true,
   tagmatch: true,
   batches: true,
@@ -213,6 +217,9 @@ export const fileLogShown = (): boolean => activeTab()?.kind === "filelog";
 
 /** The look-alike groups are on screen (board 11). */
 export const lookalikesShown = (): boolean => activeTab()?.kind === "lookalikes";
+
+/** The Faces tab is on screen (board 151). */
+export const facesShown = (): boolean => activeTab()?.kind === "faces";
 
 /** The Sequences tab is on screen (board 125). */
 export const sequencesShown = (): boolean => activeTab()?.kind === "sequences";
@@ -469,6 +476,15 @@ export const openLookalikes = (): void => openTool("lookalikes");
 /** Closes the look-alike groups' tab. */
 export const closeLookalikes = (): void => leaveTool("lookalikes");
 
+/** Shows the Faces tab (board 151): on a set of faces when one is given, else on the set shown last. */
+export function openFaces(on?: api.FaceSet): void {
+  screens.faces?.aim(on, 0);
+  openTool("faces");
+}
+
+/** Closes the Faces tab. */
+export const closeFaces = (): void => leaveTool("faces");
+
 /** Shows the suggested sequences in their own tab (board 125), from "This might be a sequence" in the sidebar. */
 export const openSequences = (): void => openTool("sequences");
 
@@ -702,6 +718,7 @@ const tabKinds: readonly TabKind[] = [
   "history",
   "filelog",
   "lookalikes",
+  "faces",
   "sequences",
   "batches",
   "descriptions",

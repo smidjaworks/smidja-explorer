@@ -114,6 +114,7 @@ describe("the rows of the sidebar's sections (board 123)", () => {
       "Duplicates",
       "Look-alikes",
       "This might be a sequence",
+      "Faces to name",
       "Missing files",
     ]);
     fireEvent.keyDown(within(list).getByRole("button", { name: /Missing files/ }), {
@@ -124,7 +125,7 @@ describe("the rows of the sidebar's sections (board 123)", () => {
     await vi.waitFor(() =>
       expect(api.saveItemOrder).toHaveBeenLastCalledWith("work", {
         sort: "own",
-        keys: ["review", "descriptions", "dupes", "lookalikes", "missing", "sequences"],
+        keys: ["review", "descriptions", "dupes", "lookalikes", "sequences", "missing", "faces"],
       }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Back to the defaults" }));

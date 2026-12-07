@@ -6,7 +6,7 @@
 
 import type { JSX } from "preact";
 import type { FileRow, Tag } from "../api";
-import { findWith } from "../facefind";
+import { allFacesOf, findWith } from "../facefind";
 import * as faces from "../faces";
 import { formatNumber, t } from "../i18n";
 import * as meta from "../metadata";
@@ -144,6 +144,7 @@ function run(command: FaceCommand, id: number, row: FileRow, read: faces.FileFac
   const { act, tag } = commandOf(command);
   if (act === "name") faces.startNaming(face.number);
   else if (act === "find") void findWith(row, read, face);
+  else if (act === "all") void allFacesOf(id, face.number);
   else if (act === "clear") {
     const answer = face.answers.find((a) => a.tag === tag);
     if (answer) void faces.takeBack(id, answer);

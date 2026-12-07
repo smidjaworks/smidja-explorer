@@ -15,10 +15,10 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 3000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 3300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner, 2026-12-05: "we should also have a view where we can view all the found faces", and "go" on grouping the faces no one is named for. ADR 0070; it takes back board 146's D8 and board 147's Q1 (no grouping of unknown faces). Laid out as Duplicates (board 12) and Sequences (board 125): the list at the left, the one chosen at the right. Every part is the design system's; FaceCutout gains selected for the grid. -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" detail="The owner asked for the view and agreed to groups of the faces no one is named for (2026-12-05); the board is to be agreed. ADR 0070. The grouping is built and checked on public photos (internal/facegroups); the store, the job, the calls and the tab follow" style="display: flex">Proposed</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The owner asked for the view and agreed to groups of the faces no one is named for (2026-12-05); built by recommendation 2026-12-07, D1 to D11 as recommended, for the owner to look at. ADR 0070. The cold start keeps the rule (the owner, 2026-12-06): no face is looked for until a person tag has Recognise by face on, and the empty tab says how to start (7). As built: Left and Right move among the faces, Up and Down (J, K) choose a set; Ctrl and a click on a group picks it for Not the same person on two groups, whose toast reads as a face taken out; the note of 11 (shown once, with Got it) waits" style="display: flex">Built</x-import></div>
 
 <!-- The screen -->
 <div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -53,6 +53,7 @@ body{margin:0}
 <div style="margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
 <span style="flex: 1 1 300px; color: var(--mute)">Name… says who all 12 are: each face becomes an example of that person, and the tag is confirmed on its photo. One step of undo.</span>
 <x-import component-from-global-scope="AtelierPaper.Button">Open the photos</x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" icon="menu" icon-only="{{yes}}" aria-label="More for this group" items="{{groupMenu}}" align="end"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="primary" icon="tag">Name…</x-import>
 </div>
 </div>
@@ -144,7 +145,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">12. Czech, the longest</span>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Vše,Pojmenované,K pojmenování,Nepřečtené" value="Vše" fill="{{yes}}" aria-label="Které obličeje"></x-import>
-<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="tag">Tohle je…</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Není to stejná osoba</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Najít obrázky s tímto obličejem</x-import></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="tag">To je…</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Není to stejná osoba</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Najít obrázky s tímto obličejem</x-import></div>
 <span style="color: var(--mute)">The four choices fit the list's 420 px at 13 px; the SelectionBar moves what does not fit into More (board 113).</span>
 </div>
 
@@ -158,6 +159,22 @@ body{margin:0}
 <sc-for list="{{changes}}" as="r" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
 </div>
 
+<!-- D8, decided 2026-12-07 (the owner left it to the coordinator): a group of strangers can be hidden, and shown again -->
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">13. Hiding a group of strangers (D8)</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The group's menu: More, at the foot of a chosen group</span><div style="display: flex; justify-content: flex-end"><x-import component-from-global-scope="AtelierPaper.MenuButton" icon="menu" icon-only="{{yes}}" aria-label="More for this group" items="{{groupMenu}}" default-open="{{yes}}" align="end"></x-import></div>
+<span style="color: var(--mute); margin-top: 120px">A named person has no More and no Hide these faces: hiding is for faces no one is named for.</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">After it: the toast</span><div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">4 faces hidden. New faces like them are hidden too.</x-import></div>
+<span style="color: var(--mute)">The group leaves These look like one person, and the count of Faces to name (the list's heading, the sidebar's row) goes from 41 to 40.</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The filter Hidden, under the find, and what it lists</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" pressed="{{yes}}">Hidden 3</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.RelationList" items="{{hiddenGroups}}" aria-label="Hidden groups" style="display: block"></x-import></div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{hideWords}}" style="display: block"></x-import>
+<span style="color: var(--mute)">More (the menu icon) sits at the foot of a chosen group, beside Open the photos. The list's rows keep their one button, Name…. Hidden is a toggle button under the find, shown while any group is hidden, with how many; pressed, the list holds only the hidden groups, and the right shows the chosen one's faces with Show again in place of Name…. Show again puts the group back where its size puts it, with a toast and Undo. Hiding never deletes a face, never takes it out of its photo's faces in the viewer, and tells the recogniser nothing about any named person: no person gains or loses an example, no suggestion changes. A face that comes later and falls into a hidden group is hidden with it; a hidden face named later, from the viewer or by This is…, is named, and leaves the hidden group.</span>
+</div>
+
 <div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
 <sc-for list="{{decide}}" as="q" hint-placeholder-count="11"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
@@ -166,7 +183,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3000}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3300}}'>
 class Component extends DCLogic {
 renderVals() {
 const tones = ['#b9a48a', '#9a8d7b', '#85665c', '#c9c1b2', '#7d6b5a', '#6f7b84', '#d8d2c6', '#5e6a63', '#a08f7d', '#8d8376', '#b3a79a', '#74675b', '#9c8f86', '#c2b5a3'];
@@ -242,7 +259,7 @@ const goSide = [
   { n: '2', text: 'The answers: a table face_apart in library.db beside tag_faces, two faces by their photos and boxes, with undo; SQLite, memlib and libtest.' },
   { n: '3', text: 'vectors.db: each unnamed face\'s neighbours and the groups, under the recogniser, made again from the vectors; a migration; SQLite, memory and vectest.' },
   { n: '4', text: 'A job after Reading faces, a minute after the last face: new faces take their place, faces named or gone leave, the groups are written in one step. Your answers regroup at once, without waiting on it.' },
-  { n: '5', text: 'FaceService: Overview (the counts and the list\'s three parts), Faces (a page of a set\'s faces: a person, the suggested, a group, the others), NameGroup, Apart, and the calls of board 147 for single faces.' },
+  { n: '5', text: 'FacesService (built): Overview (the counts and the list\'s three parts), Faces (a page of a set\'s faces: a person, the suggested, a group, the others), Name (Name… on a group, This is… on faces; a new name made a person in the same step), Apart, SetOf (the set of a face, for All faces), and the calls of board 147 for single faces.' },
   { n: '6', text: 'Nothing new leaves the computer: no face, group or answer in the export, the metadata files, MCP or rl; internal/capabilities gains no operation.' },
 ];
 const changes = [
@@ -260,12 +277,31 @@ const decide = [
   { n: 'D5', text: 'The least size of a group?', rec: '3 faces. Two faces alike are too often two takes of one shot.' },
   { n: 'D6', text: 'Does the app offer a name for a group?', rec: 'no. A group like a person you named shows as suggested faces under that person, by the match of board 146; the group itself is never named by the app.' },
   { n: 'D7', text: 'Tighter and Looser, as Look-alikes has?', rec: 'no: the cut is the recogniser\'s own, checked on real faces, and a looser one mixes people. Wrong faces are taken out by Not the same person.' },
-  { n: 'D8', text: 'A way to hide a group of strangers for good?', rec: 'not in this round: the groups are largest first, so one-off strangers stay at the end. To be asked again once the tab is used on the library.' },
+  { n: 'D8', text: 'A way to hide a group of strangers? Decided 2026-12-07 (section 13):', rec: 'yes, and it can be taken back. Hide these faces is on a group\'s menu, never on a named person\'s. A hidden group leaves the list and the count of Faces to name; new faces that fall into it are hidden too. The filter Hidden lists the hidden groups, each with Show again; hiding gives a toast with Undo. Hiding never deletes a face and never tells the recogniser anything about a named person.' },
   { n: 'D9', text: 'Does looking for faces start without a tag switched on?', rec: 'no, ADR 0065 §1 stays: the first person is tagged and switched on, then everyone else in those photos shows here. A switch for the whole library would be a new decision; see the report.' },
   { n: 'D10', text: 'Where does Esc in the viewer return?', rec: 'to this tab, the face selected and in view, as every screen that opens the viewer.' },
-  { n: 'D11', text: 'When is it built?', rec: 'the grouping and its check are built; the store, the job, the calls and the tab follow once this board is agreed.' },
+  { n: 'D11', text: 'When is it built?', rec: 'built: the grouping and its check, then (2026-12-07) the stores, the job, the calls and the tab, by recommendation.' },
 ];
-return { yes: true, noop: () => {}, chosen: 1, people, groups, others, faces, suggested, named, keys, tools, work, who, rest, goSide, changes, decide };
+const groupMenu = [
+  { label: 'Name…', hint: 'T', active: true },
+  { label: 'Open the photos', hint: 'Enter' },
+  '-',
+  { label: 'Hide these faces' },
+];
+const hiddenGroups = [
+  { name: '6 faces', detail: 'In 6 photos; 1 came since you hid it', picture: { tone: tones[12] }, action: 'Show again' },
+  { name: '4 faces', detail: 'In 3 photos', picture: { tone: tones[8] }, action: 'Show again' },
+  { name: '3 faces', detail: 'In 3 photos', picture: { tone: tones[13] }, action: 'Show again' },
+];
+const hideWords = [
+  { label: 'Hide these faces', value: 'Skrýt tyto obličeje' },
+  { label: 'Hidden {count}', value: 'Skryté {count}' },
+  { label: 'Show again', value: 'Znovu zobrazit' },
+  { label: '{count} faces hidden. New faces like them are hidden too.', value: 'Skryto obličejů: {count}. Nové podobné obličeje se skryjí také.' },
+  { label: 'The group is shown again.', value: 'Skupina se znovu zobrazuje.' },
+  { label: 'No hidden groups', value: 'Žádné skryté skupiny' },
+];
+return { yes: true, noop: () => {}, chosen: 1, people, groups, others, faces, suggested, named, keys, tools, work, who, rest, goSide, changes, decide, groupMenu, hiddenGroups, hideWords };
 }
 }
 </script>

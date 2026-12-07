@@ -42,16 +42,17 @@ type facesMark struct {
 // ofFaces says the role's model is a face model.
 func ofFaces(role models.Role) bool { return role.Detector != nil || role.Recogniser != nil }
 
-// facesAsked says whether a tag has Recognise by face on.
+// facesAsked is the gate of looking for faces (facesLookedFor), an error
+// read as no.
 func (d *Describe) facesAsked(ctx context.Context) bool {
-	tags, err := d.lib.TagsByFace(ctx)
+	asked, err := facesLookedFor(ctx, d.lib)
 	if err != nil {
 		if ctx.Err() == nil {
 			log.Printf("describe: the tags recognised by face: %v", err)
 		}
 		return false
 	}
-	return len(tags) > 0
+	return asked
 }
 
 // faceRoles are the face models' roles the job runs now: none without a

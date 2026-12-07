@@ -18,7 +18,8 @@ import (
 // (20261202000010_tag_identity, 20261207000010_tag_media,
 // 20261217000010_tag_links, 20261218000010_sequences,
 // 20261220000010_sequence_finders, 20261228000010_sequence_labels,
-// 20261230000010_tag_faces, 20261231000010_sequence_maybe) write their
+// 20261230000010_tag_faces, 20261231000010_sequence_maybe,
+// 20261231000020_face_apart) write their
 // rows as JSON objects of these columns, in this order; undo reads a row
 // the same way, so a row as the step left it is the same text.
 
@@ -51,6 +52,10 @@ func init() {
 		{
 			name: "tag_faces", keys: []string{"id", "file_id"}, files: []string{"file_id"},
 			cols: []string{"id", "file_id", "tag_id", "x", "y", "w", "h", "answer"},
+		},
+		{
+			name: "face_apart", keys: []string{"id", "file_a", "file_b"}, files: []string{"file_a", "file_b"},
+			cols: []string{"id", "file_a", "xa", "ya", "wa", "ha", "file_b", "xb", "yb", "wb", "hb"},
 		},
 		{name: "aliases", keys: []string{"text"}, cols: []string{"text", "tag_id", "origin", "site", "checked_at"}},
 		{name: "tag_links", keys: []string{"tag_id", "position"}, cols: []string{"tag_id", "position", "url", "title"}},

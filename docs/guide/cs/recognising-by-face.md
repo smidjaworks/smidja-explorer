@@ -5,13 +5,13 @@ chapter: Štítky a kontrola
 lead: Pro osobu, kterou jste označili štítkem, umí aplikace navrhnout vaše další fotografie s ní podle obličeje. Zapnete to u štítků, které si vyberete, potvrdíte, co je správně, a v prohlížeči řeknete, čí obličej to je.
 version: 0.1.0
 minutes: 4
-screens: [boards 146, 147]
-translatedFrom: cc91938ce17e48f8c0d9750801e947da547027236223f0d74a9814a5a110ca8d
+screens: [boards 146, 147, 151]
+translatedFrom: 0065f25ac342577839834952702134924ff827eff508b162a06996c289b252a2
 ---
 
 # Rozpoznání osoby podle obličeje
 
-Řekněme, že máte deset fotografií cosplayerky nebo modelky označených jejím jménem a stovky dalších bez štítku. Aplikace se podívá na obličeje na označených fotografiích a navrhne stejný štítek tam, kde uvidí podobný obličej. Dělá to jen u štítků osob, u kterých to zapnete, a jen na fotografiích. Nikdy neseskupuje ani nepojmenovává lidi, které jste neoznačili, a nic neopouští váš počítač.
+Řekněme, že máte deset fotografií cosplayerky nebo modelky označených jejím jménem a stovky dalších bez štítku. Aplikace se podívá na obličeje na označených fotografiích a navrhne stejný štítek tam, kde uvidí podobný obličej. Dělá to jen u štítků osob, u kterých to zapnete, a jen na fotografiích. Nikdy nepojmenovává lidi, které jste neoznačili: jejich obličeje se ukážou ve skupinách v části **Obličeje**, abyste je pojmenovali, pokud budete chtít. Nic neopouští váš počítač.
 
 ## Stáhněte si modely obličejů
 
@@ -60,8 +60,10 @@ P: Obličeje na obrázku zapnout, vypnout
 > **Tip**
 > **Najít obrázky s tímto obličejem** v nabídce obličeje vypíše fotografie s podobným obličejem, nejpodobnější jako první. Nepotřebuje žádný štítek a nic neukládá.
 
+Každý nalezený obličej, podle osob i ve skupinách, je na kartě **Obličeje**: **Ukázat všechny obličeje** pod **Použité obličeje** ji otevře u osoby a **Všechny obličeje** v nabídce obličeje tam, kde ten obličej je.
+
 ## Related
 
 - [Navržené štítky a kontrola](review.md)
-- [Správce štítků](tag-manager.md)
+- [Pojmenování lidí na vašich fotografiích](faces-view.md)
 - [Zpět a znovu](undo-and-redo.md)

@@ -1269,7 +1269,7 @@ export interface FaceBoxProps {
   width?: number;
   /** Its height as a fraction of the picture's height. */
   height?: number;
-  /** yours: the owner said who it is, a full 2px line and the name. suggested: a dashed 2px line, the name and its score. none: no one named, a thin 1px line and no words. unread: too small or unclear to be read, thin and dotted, never pressed. Default none. */
+  /** yours: a person's, the owner said who it is or the picture's tag takes it as its example (board 147), a full 2px line and the name. suggested: a dashed 2px line, the name and its score. none: no one named, a thin 1px line and no words. unread: too small or unclear to be read, thin and dotted, never pressed. Default none. */
   look?: 'yours' | 'suggested' | 'none' | 'unread';
   /** The name (Mira Hoshi), for a suggestion with its score (Kei Arima? 84%), on a small plate under the lower left corner, on one line. Shown for yours and suggested only. */
   label?: string;

@@ -92,7 +92,7 @@ export function rowOf(
 // ---- a face's menu ----
 
 /** What a line of a face's menu does: This is…, find the pictures with the face, or an answer for a tag. */
-export type FaceCommand = "name" | "find" | `${"yes" | "no" | "clear"}:${number}`;
+export type FaceCommand = "name" | "find" | "all" | `${"yes" | "no" | "clear"}:${number}`;
 
 /** The people confirmed on the picture that a face could be said to be: recognised by face, not answered for this face, and not the one it is taken for. */
 function onPicture(face: faces.FileFace, onFile: readonly TagOnFile[]): TagOnFile[] {
@@ -134,12 +134,20 @@ export function menuItems(face: faces.FileFace, onFile: readonly TagOnFile[]): M
   for (const a of face.answers.filter((x) => x.answer === "no"))
     lines.push({ value: `clear:${a.tag}`, label: t("faces.menu.takeBack", { name: nameOf(a.tag) }) });
   if (!faces.readable(face)) return lines;
-  return [...lines, "-", { value: "find", label: t("faces.menu.find"), disabled: !face.read }];
+  return [
+    ...lines,
+    "-",
+    { value: "find", label: t("faces.menu.find"), disabled: !face.read },
+    { value: "all", label: t("faceview.allFaces") },
+  ];
 }
 
 /** A command of the menu taken apart: what it does, and for which tag (0 for none). */
-export function commandOf(command: FaceCommand): { act: "name" | "find" | "yes" | "no" | "clear"; tag: number } {
-  if (command === "name" || command === "find") return { act: command, tag: 0 };
+export function commandOf(command: FaceCommand): {
+  act: "name" | "find" | "all" | "yes" | "no" | "clear";
+  tag: number;
+} {
+  if (command === "name" || command === "find" || command === "all") return { act: command, tag: 0 };
   const [act, tag] = command.split(":");
   return { act: act === "yes" || act === "no" ? act : "clear", tag: Number(tag) };
 }

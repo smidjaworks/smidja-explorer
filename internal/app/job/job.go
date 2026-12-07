@@ -33,6 +33,7 @@ const (
 	KindTextFix    = "repair.textvectors" // the repair of textvectors.db
 	KindUpdateLook = "updates"            // the daily look for a newer release
 	KindAnimSweep  = "sweep.animations"   // the headers of the animations read before the probe told their length (ADR 0068)
+	KindFaceGroups = "facegroups"         // the groups of the faces no one is named for (ADR 0070 §5)
 )
 
 // OwnerRuns is the Job of work the owner starts, one run at a time, on a

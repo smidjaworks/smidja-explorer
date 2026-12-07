@@ -8,6 +8,7 @@
 import "./batchlist";
 import "./descriptionsview";
 import "./duplicates";
+import "./faceview";
 import "./filelogview";
 import "./lookalikes";
 import "./queuenav";

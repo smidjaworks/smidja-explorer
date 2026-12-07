@@ -53,4 +53,19 @@ describe("FaceCutout", () => {
     fireEvent.click(screen.getByRole("button", { name: "A face used, 1 of 9" }));
     expect(pressed).toHaveBeenCalledTimes(1);
   });
+
+  it("is ticked in a grid of faces, pressed and edged", () => {
+    const picked = vi.fn<(e: MouseEvent) => void>();
+    render(<FaceCutout size={96} selected aria-label="A face, 2 of 12" onClick={picked} />);
+    const face = screen.getByRole("button", { name: "A face, 2 of 12" });
+    expect(face.getAttribute("aria-pressed")).toBe("true");
+    expect(face.classList.contains("is-selected")).toBe(true);
+    fireEvent.click(face, { ctrlKey: true });
+    expect(picked.mock.calls[0]?.[0].ctrlKey).toBe(true);
+  });
+
+  it("is no toggle where faces are not selected", () => {
+    render(<FaceCutout aria-label="A face used" onClick={() => undefined} />);
+    expect(screen.getByRole("button", { name: "A face used" }).hasAttribute("aria-pressed")).toBe(false);
+  });
 });

@@ -69,6 +69,7 @@ type Library struct {
 	charSeries map[seriesKey]bool
 	tagLinks   map[c.TagID][]c.TagLink  // a tag's links, in the owner's order (board 111)
 	tagFaces   map[faceKey]c.FaceAnswer // the owner's answers for faces (board 147)
+	facesApart map[c.FaceApart]bool     // faces the owner said are not the same person (ADR 0070 §4)
 	nameKinds  []c.NameKind
 	assigned   map[c.FileID]map[c.TagID]c.TagAssignment
 	reviews    map[c.ReviewID]c.ReviewItem
@@ -141,6 +142,7 @@ func New() *Library {
 		charSeries: map[seriesKey]bool{},
 		tagLinks:   map[c.TagID][]c.TagLink{},
 		tagFaces:   map[faceKey]c.FaceAnswer{},
+		facesApart: map[c.FaceApart]bool{},
 		assigned:   map[c.FileID]map[c.TagID]c.TagAssignment{},
 		reviews:    map[c.ReviewID]c.ReviewItem{},
 		notDupes:   map[c.TagPair]bool{},
@@ -452,6 +454,11 @@ func (l *Library) hasUserData(f *c.File) bool {
 			return true
 		}
 	}
+	for k := range l.facesApart {
+		if k.A.File == f.ID || k.B.File == f.ID {
+			return true
+		}
+	}
 	return false
 }
 
@@ -542,6 +549,7 @@ func (l *Library) dropFile(id c.FileID) {
 	delete(l.reads, id)
 	l.dropAnswers(id)
 	maps.DeleteFunc(l.tagFaces, func(k faceKey, _ c.FaceAnswer) bool { return k.file == id })
+	maps.DeleteFunc(l.facesApart, func(k c.FaceApart, _ bool) bool { return k.A.File == id || k.B.File == id })
 	l.dropSeqFile(id)
 	l.dropPhase4File(id)
 	l.dropFileRows(id)

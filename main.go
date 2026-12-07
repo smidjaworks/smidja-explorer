@@ -92,6 +92,7 @@ func init() {
 	application.RegisterEvent[api.UpdateStatus](api.EvUpdatesChanged)
 	// Find similar and the look-alike groups (WP11c)
 	application.RegisterEvent[api.Rev](api.EvLookalikesChanged)
+	application.RegisterEvent[api.Rev](api.EvFacesChanged) // the Faces view (ADR 0070)
 	application.RegisterEvent[api.OutsideDrop](api.EvOutsideImage)
 }
 

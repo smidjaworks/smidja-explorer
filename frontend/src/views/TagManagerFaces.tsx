@@ -7,10 +7,10 @@
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
-import type { Tag, UsedFace } from "../api";
+import { NO_FACE, type Tag, type UsedFace } from "../api";
 import { formatNumber, t } from "../i18n";
 import * as pf from "../personfaces";
-import { openModels } from "../tabs";
+import { openFaces, openModels } from "../tabs";
 import * as tf from "../tagfaces";
 import * as tm from "../tagmanager";
 import * as scoring from "../tagscoring";
@@ -80,7 +80,13 @@ function FacesUsed({ tag }: ByFaceProps): JSX.Element | null {
   if (total === 0 && unclear.length === 0) return <Without tag={tag} used={used} />;
   return (
     <>
-      <Heading level={4} title={t("tagman.faces.title")} count={formatNumber(total)} />
+      <Heading
+        level={4}
+        title={t("tagman.faces.title")}
+        count={formatNumber(total)}
+        action={t("faceview.showAll")}
+        onAction={() => openFaces({ kind: "person", tag: tag.id, group: NO_FACE })}
+      />
       <div class="tagman__faces">
         {faces.map((face, i) => (
           <FaceCut

@@ -1,0 +1,82 @@
+// The UI's calls to Go for the Faces view (ADR 0070, board 151): the
+// heading and the list, a page of a set's faces, Name… and Not the same
+// person. Only the files of this folder talk to Go (ADR 0019).
+
+import { FacesChanged as FacesChangedEvent } from "../../bindings/events";
+import type {
+  FaceGroupRow,
+  FacePerson,
+  FaceRef,
+  FacesOverview as FacesOverviewDTO,
+  ShownFace,
+} from "../../bindings/reflib/internal/api/models";
+import * as FacesService from "../../bindings/reflib/internal/app/facesservice";
+import { on } from "./internal";
+
+export type { FaceGroupRow, FacePerson, FaceRef, ShownFace };
+
+/** What the view can say: no tag asks and nothing was found, a face model is missing, looking and nothing found yet, faces found, or faces found before and none looked for now. */
+export type FacesViewState = "off" | "no_model" | "looking" | "ready" | "stopped";
+
+/** The kinds of a set: a person's faces, faces waiting for an answer, a group, read and in no group, too small or unclear, not read yet, or of a picture the model failed on. */
+export type FaceSetKind = "person" | "waiting" | "group" | "loose" | "small" | "unread" | "failed";
+
+/** One set of faces: a person by tag, those that wait (tag 0 for every person's), a group by its first face, or the others. */
+export interface FaceSet {
+  kind: FaceSetKind;
+  tag: number;
+  group: FaceRef;
+}
+
+/** The face that names no group. */
+export const NO_FACE: FaceRef = { file: 0, face: 0 };
+
+/** The view's heading and its list. */
+export interface FacesOverview extends Omit<FacesOverviewDTO, "state" | "people" | "groups"> {
+  state: FacesViewState;
+  people: readonly FacePerson[];
+  groups: readonly FaceGroupRow[];
+}
+
+/** A page of a set's faces, of total. */
+export interface FacesPage {
+  total: number;
+  faces: readonly ShownFace[];
+}
+
+/** A face found is no longer among those found. */
+export const REASON_FACE_GONE = "face_gone";
+
+const states: readonly FacesViewState[] = ["off", "no_model", "looking", "ready", "stopped"];
+const stateOf = (s: string): FacesViewState => states.find((x) => x === s) ?? "off";
+
+/** The view's heading and its list, in one call. */
+export const facesOverview = (): Promise<FacesOverview> =>
+  FacesService.Overview().then((o) => ({
+    ...o,
+    state: stateOf(o.state),
+    people: o.people ?? [],
+    groups: o.groups ?? [],
+  }));
+
+/** A page of a set's faces; limit 0 is 200. */
+export const facesPage = (set: FaceSet, offset: number, limit: number): Promise<FacesPage> =>
+  FacesService.Faces(set, offset, limit).then((p) => ({ total: p.total, faces: p.faces ?? [] }));
+
+/** Name… and This is…: the faces are the person tag's, or a new person's of the name with tag 0; one step of undo. Returns the tag. */
+export const nameFaces = (faces: readonly FaceRef[], tag: number, name: string): Promise<number> =>
+  FacesService.Name([...faces], tag, name);
+
+/** Not the same person: each face is not the same person as `from`; one step of undo. */
+export const facesApart = (faces: readonly FaceRef[], from: FaceRef): Promise<void> =>
+  FacesService.Apart([...faces], from);
+
+/** Calls back when the faces' sets were made again. Returns the function that stops it. */
+export const onFacesChanged = (fn: () => void): (() => void) => on(FacesChangedEvent, () => fn());
+
+/** The set a face is in: what All faces in the viewer opens the Faces tab on. */
+export const faceSetOf = (face: FaceRef): Promise<FaceSet> =>
+  FacesService.SetOf(face).then((s) => ({ kind: kindOf(s.kind), tag: s.tag, group: s.group }));
+
+const kinds: readonly FaceSetKind[] = ["person", "waiting", "group", "loose", "small", "unread", "failed"];
+const kindOf = (k: string): FaceSetKind => kinds.find((x) => x === k) ?? "loose";

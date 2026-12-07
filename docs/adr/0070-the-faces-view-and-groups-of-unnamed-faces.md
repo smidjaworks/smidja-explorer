@@ -1,6 +1,6 @@
 # 0070: The Faces view, and groups of the faces no one is named for
 
-Status: Accepted by recommendation: the owner asked for the view on 2026-12-05 ("we should also have a view where we can view all the found faces") and agreed to grouping the faces no one is named for. [Board 151](../../design/canvas/project/UiFacesView.dc.html) is proposed and to be agreed. Built: the grouping, `internal/facegroups`, and its check on public photos (section 7). Open: the stores, the job, the calls and the tab ([plan](../plan.md)). Changes one line of [0065](0065-recognising-a-person-by-face.md) §1, which said faces are never grouped into unknown people; everything else of 0065 holds.
+Status: Accepted by recommendation: the owner asked for the view on 2026-12-05 ("we should also have a view where we can view all the found faces") and agreed to grouping the faces no one is named for; on 2026-12-06 that looking for faces still starts only with a person tag switched on (section 1). [Board 151](../../design/canvas/project/UiFacesView.dc.html) is built by recommendation, for the owner to look at. Built: the grouping, `internal/facegroups`, and its check on public photos (section 7); the stores, the job, the calls and the tab with its ways in (2026-12-07). Open: whether a group of strangers can be hidden for good ([plan](../plan.md)). Changes one line of [0065](0065-recognising-a-person-by-face.md) §1, which said faces are never grouped into unknown people; everything else of 0065 holds.
 
 ## Context
 
@@ -15,7 +15,7 @@ Naming the others one face at a time does not scale: a convention's photos hold 
 **The faces no one is named for are shown in groups of faces that look alike.** That takes back "faces are never grouped into unknown people" (0065 §1). What holds:
 
 - **The app names no one.** A group says only that its faces look like one person. It has no name, no number that stands for a person and no guess at who it is, until the owner names it.
-- **Nothing is looked for until a tag asks.** Faces are found only in photos, and only while a person tag has Recognise by face on (0065 §3). The Faces view shows what that found; it starts no looking of its own.
+- **Nothing is looked for until a tag asks.** Faces are found only in photos, and only while a person tag has Recognise by face on (0065 §3). There is no switch to look in the whole library (the owner, 2026-12-06): the gate is one function, `facesLookedFor` in `internal/app/facecensus.go`, which the scheduler asks, and the empty Faces view says how to start. The view shows what was found; it starts no looking of its own.
 - **Nothing leaves the computer.** The faces, their vectors, the groups and the owner's answers about them are not in the export, the metadata files, the MCP tools or `rl` (section 6).
 
 ### 2. The Faces view
@@ -37,6 +37,10 @@ The view's heading says how many faces were found in how many of the photos, how
 A face is shown cut out of its picture's own thumbnail (0065 §8); no picture of a face is made or stored for the view. Opening a face opens its picture in the viewer with the boxes shown and that face's drawn strong; Escape and the back button return to the view with the face selected, as from every screen that opens the viewer.
 
 **The states**: no tag has the switch on and nothing was found: the view says how to start. A face model is missing: it says so, with the way to Settings › Models. Looking and nothing found yet: it says how far the looking is. With the last switch off and faces found before, the view shows them and says nothing new is looked for (section 5).
+
+**The ways in**: Faces in the Tools menu after Look-alikes; Faces to name in the sidebar's To sort out, with how many groups wait, while one does; Show all faces under Faces used in a person tag's panel, on that person; All faces in the menu of a face in the viewer, on the set the face is in. Over the view the look-only viewer draws the boxes and has the part Faces, so a face is answered there too.
+
+**The calls** (`FacesService`): `Overview`, the heading and the list; `Faces`, a page of a set's faces; `Name`, Name… on a group and This is… on faces, a new name made a person tag in the same step; `Apart`, Not the same person; `SetOf`, the set a face is in. The answers for single faces are those of 0065 §8 (`SetFace`, `ClearFace`).
 
 ### 3. A group
 
@@ -71,10 +75,13 @@ A face is shown cut out of its picture's own thumbnail (0065 §8); no picture of
 | Yes, and Not, on a suggested face               | As in the viewer and Review (0065 §7, §8)                                                                                                                                                            | `tag_faces`, the review answer; one step         |
 | Not the same person, on faces of a group        | Each is remembered as not the same person as the group's representative                                                                                                                              | `face_apart`; one step                           |
 | Not the same person, on two groups              | Their representatives are remembered as not the same person                                                                                                                                          | `face_apart`; one step                           |
+| Hide these faces, on a group (board 151, D8)    | The group leaves the list and the count of Faces to name; Show again, under the filter Hidden, brings it back                                                                                       | `face_hidden`; one step                          |
 
 **Not the same person is one kind of answer: two faces that are apart.** It is kept in `library.db`, in a table `face_apart` beside `tag_faces`: the two pictures and the two faces' boxes, as fractions of the picture, the pair stored one way round. By the box, not the face's number, so it holds when the detector changes: an answer is for the found face that overlaps its box by half or more (0065 §7). It goes with either picture's row, is part of undo, and is never read by anything but the grouping.
 
 **What it does to the groups** follows from step 3: the two faces are never in one set. A face taken out of a group leaves it; faces more like it than like the rest go with it, and can make a group of their own, which is what is wanted when three faces of someone else sat in a group. Two groups said apart stay two however many faces are read between them, each new face going to the side it is more like. The answers are heeded every time the groups are made, so they outlive every regrouping.
+
+**Hiding a group of strangers is an answer about the grouping only** (decided 2026-12-07, board 151's D8). Hide these faces is on a group's menu, never on a named person's. It is kept in `library.db`, in a table `face_hidden` beside `face_apart`: each face of the group by its picture and box, as `face_apart` keeps them, with undo. When the groups are made again, a group with half or more of its faces hidden is hidden, and the new faces that fall into it are hidden with it. A hidden group leaves the list and the count of Faces to name; the filter Hidden lists the hidden groups, each with Show again, which takes the answer back for all its faces. Hiding never deletes a face, never takes it out of its picture's faces in the viewer, and is never read by the recogniser or a person's rule: no person gains or loses an example by it. A hidden face named later leaves the hidden group.
 
 **A face answered Not for a person is not offered that person again**: its No in `tag_faces` makes it a negative of the tag's rule and keeps the tag's suggestion off that face (0065 §7, §8); in the view it is never under Waiting for your answer for that person, whatever its score.
 
@@ -84,7 +91,7 @@ Named faces leave the grouping at once (section 5), so a group named is gone fro
 
 **Derived data, in `vectors.db`, as the look-alike groups are** (0047 §7): each free face's neighbour list and the groups with their members, under the recogniser's id. They are made again from the vectors and the answers; deleting them loses nothing.
 
-**A background job makes them**, registered with the `JobRunner` after Reading faces. It takes the vector store and, of the library, a small interface of exactly what it reads: the answers for faces (`tag_faces`, `face_apart`) and the match's examples and suggestions.
+**A background job makes them** (`facegroups`, in the plan of the jobs after the look-alike groups, with no line of the Queue of its own), held and paused as heavy work is. It takes the vector store and, of the library, the one read of its own: the answers that two faces are apart (`face_apart`). What each face is, a person's, waiting under a person, free to be grouped or not read, comes with the census the core reads for it and for the view (`internal/app/facecensus.go`): the faces found, their vectors, the answers for faces (`tag_faces`), the examples each tag's pick takes (0065 §7) and the faces the match suggests at the merge's Not sure floor.
 
 - **At its first run for a recogniser** it reads the recogniser's face vectors and builds every list (a scan per face: for 50,000 faces of 128 numbers about a minute of processor time, estimated; held and paused as heavy work is, [0021](0021-activity-aware-background-work.md)).
 - **After that it is incremental**, from the lists it holds in memory (`facegroups.State`): a minute after the recogniser last wrote, each new face gets its list by one scan and takes its place in the lists of the faces it is nearer to; a face named, suggested or gone leaves, and the lists that named it are made again. The lists are exact after every step, so the groups do not depend on the order of the work. At the app's start the stored lists are brought up to date against the vectors the same way.
@@ -138,7 +145,7 @@ The test holds each entry's cut to a floor: a purity of 99.8 % and at most 1.5 g
 
 - **A person can be in several groups**: faces far apart in age, angle or make-up do not pair. Naming each the same joins them.
 - **People who look alike can share a group**, as twins do; Not the same person parts them, and the answer is kept.
-- **Faces of strangers make groups too.** The groups are largest first, so those seen once or twice stay out of the way or make none; there is no way to hide a group for good in this round.
+- **Faces of strangers make groups too.** The groups are largest first, so those seen once or twice stay out of the way or make none; a group of strangers can be hidden (section 4), and shown again.
 - **Exact neighbours cost a scan per face.** At 200,000 faces a first build is tens of minutes; the look-alike groups' cells would go under it then.
 - **Nothing is grouped before a tag is switched on**, since nothing is found before (section 1).
 

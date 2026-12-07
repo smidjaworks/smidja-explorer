@@ -10,6 +10,8 @@ import * as api from "./api";
 import * as bl from "./batchlist";
 import * as dv from "./descriptionsview";
 import * as dupes from "./duplicates";
+import * as fv from "./faceview";
+import * as faces from "./faces";
 import * as lk from "./lookalikes";
 import * as review from "./review";
 import * as sel from "./selection";
@@ -74,6 +76,39 @@ export function lookInLookalikes(id: number): void {
       closed: (_id, index) => void (lk.selection.value = sel.only(index)),
     },
     id,
+  );
+}
+
+/** The face of each picture among the faces shown first, by file: what the viewer draws strong on it. */
+function firstFaces(list: readonly api.ShownFace[]): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const f of list) if (!out.has(f.file.id)) out.set(f.file.id, f.number);
+  return out;
+}
+
+/** The Faces view (board 151): the photos of the set's faces in its order, the face opened drawn strong on each; the face ended on is selected. */
+export function lookInFaces(index: number): void {
+  const list = fv.faces.value ?? [];
+  const face = list[index];
+  if (!face) return;
+  const strong = firstFaces(list);
+  strong.set(face.file.id, face.number);
+  const ids = [...strong.keys()];
+  const mark = (id: number): void => void (faces.opened.value = { file: id, face: strong.get(id) ?? 0 });
+  mark(face.file.id);
+  v.openOver(
+    {
+      ids: () => ids,
+      mode: "look",
+      from: "faces",
+      rows: list.map((f) => f.file),
+      shown: (id) => mark(id),
+      closed: (id) => {
+        const at = (fv.faces.value ?? []).findIndex((f) => f.file.id === id && f.number === strong.get(id));
+        if (at >= 0) fv.selection.value = sel.only(at);
+      },
+    },
+    face.file.id,
   );
 }
 

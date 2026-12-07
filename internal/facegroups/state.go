@@ -203,3 +203,6 @@ func (p *Points) nearest(k int) []c.FaceNeighbour {
 func nearer(a, b c.FaceNeighbour) int {
 	return cmp.Or(cmp.Compare(b.Similarity, a.Similarity), a.Face.Compare(b.Face))
 }
+
+// Faces are the state's faces, by picture and number.
+func (s *State) Faces() []c.FaceRef { return s.p.Faces() }

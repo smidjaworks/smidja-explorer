@@ -56,6 +56,7 @@ var jobStarts = []jobStart{
 	{kind: api.JobClassify, heavy: true},
 	{kind: api.JobCaptionMatch, heavy: true},
 	{kind: api.JobLookalike, heavy: true},
+	{kind: KindFaceGroups, heavy: true}, // after Reading faces, a minute after its last write
 	{kind: KindVectorFix},
 	{kind: KindTextFix},
 	{kind: api.JobSearch},
@@ -112,6 +113,7 @@ var jobStops = [stopStages][]string{
 		api.JobClassify,     // between two batches, before the worker and the vector files
 		api.JobCaptionMatch, // the same: both score stored vectors
 		api.JobLookalike,    // between two steps, before vectors.db
+		KindFaceGroups,      // between two steps, before vectors.db
 		api.JobSequences,    // between two folders, before vectors.db
 		api.JobHash,         // within a chunk of the file it reads; it needs only the library
 		api.JobPalette,      // between two files, before thumbs.db closes

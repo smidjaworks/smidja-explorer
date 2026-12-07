@@ -147,9 +147,10 @@ type RoleReader interface {
 type Registry struct {
 	infos  map[string]c.ModelInfo // every installed model whose entry reads
 	scales map[string]Scale
-	roles  []Role          // the ready models in roles: active, then pending, in role order
-	faces  []Role          // the same of the face models' roles (ADR 0065 §2)
-	held   map[string]bool // every model in a role, active or pending, ready or not
+	cuts   map[string]float32 // the recognisers' cuts for the groups of unnamed faces
+	roles  []Role             // the ready models in roles: active, then pending, in role order
+	faces  []Role             // the same of the face models' roles (ADR 0065 §2)
+	held   map[string]bool    // every model in a role, active or pending, ready or not
 }
 
 // Build reads the models and the roles from the store and makes the
@@ -170,7 +171,7 @@ func Build(ctx context.Context, store RoleReader, read Reader, run Runners) (*Re
 // model whose entry cannot be read is left out and logged; a role is
 // filled only by a model that is ready.
 func NewRegistry(models []c.InstalledModel, roles []c.RoleSlot, read Reader, run Runners) *Registry {
-	r := &Registry{infos: map[string]c.ModelInfo{}, scales: map[string]Scale{}, held: map[string]bool{}}
+	r := &Registry{infos: map[string]c.ModelInfo{}, scales: map[string]Scale{}, cuts: map[string]float32{}, held: map[string]bool{}}
 	entries := r.readEntries(models, read)
 	r.fillRoles(roles, entries, run)
 	r.rank()
@@ -195,6 +196,7 @@ func (r *Registry) readEntries(models []c.InstalledModel, read Reader) map[strin
 		}
 		r.infos[m.ID] = in.Entry.Info
 		r.scales[m.ID] = in.Scale
+		r.cuts[m.ID] = in.GroupCut
 		if m.State == c.ModelReady {
 			entries[m.ID] = in
 		}
@@ -437,3 +439,8 @@ func (r *Registry) Conditions() []When {
 	}
 	return out
 }
+
+// GroupCut is an installed recogniser's cosine for the groups of unnamed
+// faces (ADR 0070 §3), zero when its entry gives none: then its faces are
+// not grouped.
+func (r *Registry) GroupCut(id string) float32 { return r.cuts[id] }

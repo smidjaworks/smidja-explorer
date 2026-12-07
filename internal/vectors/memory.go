@@ -3,6 +3,7 @@ package vectors
 import (
 	"context"
 	"maps"
+	"reflect"
 	"slices"
 	"sync"
 
@@ -32,10 +33,12 @@ type Memory struct {
 	m          map[key]entry
 	cells      map[string][][]float32
 	neighbours map[string]map[c.FileID]c.Neighbours
-	groups     map[string]map[c.FileID]c.FileID         // file to its group's medoid
-	made       map[string]map[c.FileID]c.LookalikeGroup // a group's medoid to its Alike and Tau
-	tags       map[string]map[c.TagID]c.TagVector       // the tags' vectors, rounded
-	faces      map[string]map[c.FileID]c.FileFaces      // a detector's faces; a file looked at has an entry
+	groups     map[string]map[c.FileID]c.FileID          // file to its group's medoid
+	made       map[string]map[c.FileID]c.LookalikeGroup  // a group's medoid to its Alike and Tau
+	tags       map[string]map[c.TagID]c.TagVector        // the tags' vectors, rounded
+	faces      map[string]map[c.FileID]c.FileFaces       // a detector's faces; a file looked at has an entry
+	faceLists  map[string]map[c.FaceRef]c.FaceNeighbours // a recogniser's lists of the faces no one is named for
+	faceGroups map[string][]c.FaceGroup                  // a recogniser's groups of them, in the stores' order
 }
 
 var _ c.VectorStore = (*Memory)(nil)
@@ -49,6 +52,8 @@ func NewMemory() *Memory {
 		made:       map[string]map[c.FileID]c.LookalikeGroup{},
 		tags:       map[string]map[c.TagID]c.TagVector{},
 		faces:      map[string]map[c.FileID]c.FileFaces{},
+		faceLists:  map[string]map[c.FaceRef]c.FaceNeighbours{},
+		faceGroups: map[string][]c.FaceGroup{},
 	}
 }
 
@@ -118,32 +123,23 @@ func (s *Memory) Models(context.Context) ([]string, error) {
 	for k := range s.m {
 		seen[k.model] = true
 	}
-	for model, cells := range s.cells {
-		if len(cells) > 0 {
-			seen[model] = true
-		}
-	}
-	for model, lists := range s.neighbours {
-		if len(lists) > 0 {
-			seen[model] = true
-		}
-	}
-	for model, places := range s.groups {
-		if len(places) > 0 {
-			seen[model] = true
-		}
-	}
-	for model, tags := range s.tags {
-		if len(tags) > 0 {
-			seen[model] = true
-		}
-	}
-	for model, files := range s.faces {
-		if len(files) > 0 {
-			seen[model] = true
-		}
-	}
+	noteModels(seen, s.cells)
+	noteModels(seen, s.neighbours)
+	noteModels(seen, s.groups)
+	noteModels(seen, s.tags)
+	noteModels(seen, s.faces)
+	noteModels(seen, s.faceLists)
+	noteModels(seen, s.faceGroups)
 	return slices.Sorted(maps.Keys(seen)), nil
+}
+
+// noteModels marks the models that hold anything in one of the maps.
+func noteModels[V any](seen map[string]bool, by map[string]V) {
+	for model, held := range by {
+		if reflect.ValueOf(held).Len() > 0 {
+			seen[model] = true
+		}
+	}
 }
 
 func (s *Memory) FilesOf(_ context.Context, model string, after c.FileID, limit int) ([]c.FileID, error) {
@@ -169,6 +165,8 @@ func (s *Memory) DeleteModelData(_ context.Context, model string) error {
 	delete(s.groups, model)
 	delete(s.made, model)
 	delete(s.tags, model)
+	delete(s.faceLists, model)
+	delete(s.faceGroups, model)
 	return nil
 }
 
@@ -192,6 +190,7 @@ func (s *Memory) DeleteFileVectors(_ context.Context, files []c.FileID) error {
 			delete(looked, f)
 		}
 	}
+	s.dropFaceGroupsOf(func(f c.FileID) bool { return gone[f] })
 	return nil
 }
 
@@ -227,6 +226,18 @@ func (s *Memory) FileIDs(_ context.Context, after c.FileID, limit int) ([]c.File
 	for _, looked := range s.faces {
 		for f := range looked {
 			seen[f] = true
+		}
+	}
+	for _, lists := range s.faceLists {
+		for f := range lists {
+			seen[f.File] = true
+		}
+	}
+	for _, groups := range s.faceGroups {
+		for _, g := range groups {
+			for _, f := range g.Members {
+				seen[f.File] = true
+			}
 		}
 	}
 	return conv.PageOf(seen, after, limit), nil
