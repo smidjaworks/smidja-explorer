@@ -30,6 +30,7 @@ async function opened() {
   const tabs = await import("../tabs");
   tabs.start(app.boot.info.value);
   review.listen();
+  (await import("../liveevents")).listenToTopics();
   const { Sidebar } = await import("./Sidebar");
   const { Review } = await import("./Review");
   render(

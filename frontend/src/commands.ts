@@ -46,7 +46,7 @@ export type CommandId<S extends Scope> = keyof (typeof tables)[S] & string;
 /** How a scope reads a press (./commands/define), for those that do not read it exactly. */
 const read: Readonly<Partial<Record<Scope, Rules>>> = {
   viewer: { match: "viewer" },
-  review: { match: "exact", noWindows: ["similar"] },
+  review: { match: "exact", noWindows: ["similar", "find"] },
   tagMatch: { match: "exact", noWindows: "all" },
   fileLog: { match: "loose" },
   batches: { match: "loose" },
@@ -79,6 +79,8 @@ export interface Targets {
   queueFailed: readonly JobFailure[];
   queueDone: readonly WorkDone[];
   swatch: SwatchTarget;
+  /** The file of a step of the sequence shown. */
+  sequenceStep: number;
 }
 
 /** A colour of a picture's palette: the file it is of, and its code. */

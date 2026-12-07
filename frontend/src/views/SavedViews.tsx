@@ -9,6 +9,7 @@
 import type { JSX } from "preact";
 import type { SavedView } from "../api";
 import { handle, run, type CommandId } from "../commands";
+import { commandFor } from "../keymap";
 import { formatNumber, t, textFor } from "../i18n";
 import * as views from "../savedviews";
 import * as filtering from "../filtering";
@@ -36,15 +37,18 @@ export function SavedViews(): JSX.Element | null {
           e.preventDefault();
           views.openMenu({ id }, pointOf(e));
         }}
-        onKeyDown={(id, e) => {
-          if (e.key !== "F2") return;
-          e.preventDefault();
-          views.renaming.value = id;
-        }}
+        onKeyDown={(id, e) => withView(id, (v) => onRowKey(e, v))}
         {...(editing ? { editing } : {})}
       />
     </SidebarSection>
   );
+}
+
+/** A key on a view's row: F2 renames; the list moves it on Ctrl+Shift+Up and Down. */
+function onRowKey(event: KeyboardEvent, view: SavedView): void {
+  if (commandFor("savedView", event) !== "rename") return;
+  event.preventDefault();
+  run("savedView", "rename", view);
 }
 
 /** Runs `act` on a view of the list, while it is still there. */

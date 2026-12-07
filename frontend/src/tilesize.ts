@@ -7,9 +7,10 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { commandFor, type KeyPress } from "./keymap";
+import { live } from "./live";
 import { thumbSize } from "./settings";
 import * as problem from "./problem";
-import { screenRatio } from "./ui/screenRatio";
+import { screenRatio, watchScreenRatio } from "./ui/screenRatio";
 
 export const sizes = [120, 168, 240, 320, 480, 640] as const;
 export type TileSize = (typeof sizes)[number];
@@ -85,3 +86,6 @@ export function wantsLarge(tile: number, ratio: number, normal: number): boolean
 
 /** Whether a tile whose picture is this high on this screen asks for the large thumbnail; it follows the window to another monitor. */
 export const wantsLargeAt = (tile: number): boolean => wantsLarge(tile, screenRatio.value, thumbSize());
+
+// Kept up to date with Go (live.ts); the screen's ratio is followed from the start, so the grids and the viewer follow the window to a monitor of another scaling (board 136).
+live("tilesize", { early: () => void watchScreenRatio(), booted: startSize });

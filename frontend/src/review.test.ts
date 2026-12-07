@@ -162,6 +162,7 @@ describe("reading again on events", () => {
   it("takes the review counts of counts.changed without reading the lists again, and reads them at the next group", async () => {
     const { review, fake, api } = await started();
     review.listen();
+    (await import("./liveevents")).listenToTopics();
     await review.open();
     const before = review.groups.value?.map((g) => g.key);
     api.reviewGroups.mockClear();
@@ -244,6 +245,7 @@ describe("reading again on events", () => {
   it("only counts while the tab is closed", async () => {
     const { review, fake, api } = await started();
     review.listen();
+    (await import("./liveevents")).listenToTopics();
     await review.open();
     review.hide();
     api.reviewGroups.mockClear();

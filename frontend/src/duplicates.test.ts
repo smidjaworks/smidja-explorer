@@ -317,6 +317,7 @@ describe("the count for the sidebar", () => {
     vi.useFakeTimers();
     try {
       dupes.listen(() => true);
+      (await import("./liveevents")).listenToTopics();
       await vi.waitFor(() => expect(dupes.count.value).toBe(1));
       api.duplicateCount.mockClear();
       fake.duplicates.groups = [];

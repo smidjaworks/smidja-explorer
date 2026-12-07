@@ -344,4 +344,4 @@ export async function remove(id: number): Promise<void> {
 }
 
 // Kept up to date with Go (live.ts).
-live("savedviews", { listen, readAgain: () => void load() });
+live("savedviews", { listen, readAgain: () => void load(), onTags: tagsChanged });

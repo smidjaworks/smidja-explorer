@@ -1,15 +1,38 @@
 // What is kept up to date with Go while the app runs. A module that holds
-// something Go changes registers itself here by its own name (`live`): how
-// it starts listening to the events, and how it reads again what it holds
-// after an event was missed (ADR 0019). app.tsx walks the list once Boot
-// has answered (`listenAll`) and at each missed event (`readAllAgain`), so
+// something Go changes registers itself here by its own name (`live`): what
+// it starts before Boot answers (`early`), what it takes from Boot
+// (`booted`), how it starts listening to the events, how it reads again what
+// it holds after an event was missed (ADR 0019), and what it does when Go
+// says thumbnails were stored, tags, counts or sources changed (the topics,
+// which liveevents.ts listens to once for all). app.tsx walks the list, so
 // it names no module. liveparts.ts loads every one of them.
 //
 // The parts run in the order they registered, except where one names the
 // parts it comes `after`: those listen to the same event and are told first.
 
+import type { BootInfo, CountsChange } from "./api";
+
+/** The events of Go that several parts follow, each with what it carries. */
+export interface Topics {
+  /** thumbs.ready: thumbnails were stored for these files, or for any. */
+  onThumbs: [files: number[], all: boolean];
+  /** tags.changed: the tags of these files changed, or of any. */
+  onTags: [files: number[], all: boolean];
+  /** counts.changed (ADR 0051): which counts moved. */
+  onCounts: [change: CountsChange];
+  /** sources.changed: where files came from changed. */
+  onSources: [];
+}
+
+/** What a part does on each topic it follows. */
+export type Heard = { [T in keyof Topics]?: (...args: Topics[T]) => void };
+
 /** What a module does to stay up to date. */
-export interface Live {
+export interface Live extends Heard {
+  /** Starts what needs nothing from Boot, before Boot answers: one-off reads and effects. */
+  early?: () => void;
+  /** Boot answered: it takes what Boot carries, after every part has started listening. */
+  booted?: (boot: BootInfo | null) => void;
   /** Starts it, once Boot has answered: it listens to Go's events and reads what they keep up to date. */
   listen?: () => void;
   /** An event was missed: it reads again what it holds or shows. */
@@ -50,4 +73,23 @@ export function listenAll(): void {
 /** An event was missed: every part reads again what it holds, in order. */
 export function readAllAgain(): void {
   for (const name of names()) parts.get(name)?.readAgain?.();
+}
+
+/** Starts what every part needs before Boot answers, in order. */
+export function startEarly(): void {
+  for (const name of names()) parts.get(name)?.early?.();
+}
+
+/** Hands what Boot carries to every part that takes it, in order. */
+export function bootAll(boot: BootInfo | null): void {
+  for (const name of names()) parts.get(name)?.booted?.(boot);
+}
+
+/** Tells every part that follows a topic, in order. */
+export function tell<T extends keyof Topics>(topic: T, ...args: Topics[T]): void {
+  for (const name of names()) {
+    const part: Heard | undefined = parts.get(name);
+    const heard = part?.[topic];
+    heard?.(...args);
+  }
 }

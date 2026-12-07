@@ -1,12 +1,15 @@
 // The find over a list (design board 50): a field in the search look, the
 // filters that fit the list as Pickers, and each filter that is on as a
-// chip in the field, its cross taking it off. Ctrl K puts the focus in the
-// field. When nothing matches, the list's Table says so under its header,
+// chip in the field, its cross taking it off. The tab's `find` command
+// (Ctrl K) puts the focus in the field. When nothing matches, the list's Table says so under its header,
 // with "Clear the find".
 
 import type { ComponentChildren, JSX } from "preact";
-import { useRef } from "preact/hooks";
+import { useEffect, useRef } from "preact/hooks";
+import { hintOf } from "../commandtext";
 import { t } from "../i18n";
+import { commandFor } from "../keymap";
+import { findWanted, wantFind } from "../listfind";
 import { Chip, Field, type MenuEntry, MenuButton } from "../ui";
 import { useWindowKey } from "../ui/windowKey";
 
@@ -34,7 +37,12 @@ export interface FindFilter {
   mono?: boolean;
 }
 
+/** The tabs whose list has a find, each with its command `find` (Ctrl K). */
+export type ListFindScope = "dupes" | "review" | "sequences" | "tagManager";
+
 export interface ListFindProps {
+  /** The tab the list is in: its `find` command puts the focus in the field. */
+  scope: ListFindScope;
   /** What the field finds, as its label and placeholder. */
   label: string;
   text: string;
@@ -44,17 +52,18 @@ export interface ListFindProps {
   children?: ComponentChildren;
 }
 
-/** Ctrl K and nothing else. */
-const isFindKey = (e: KeyboardEvent): boolean =>
-  e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey && e.key.toLowerCase() === "k";
-
-/** The find field with the filters on as chips, and a picker per filter; Ctrl K goes to the field. */
-export function ListFind({ label, text, onText, filters, children }: ListFindProps): JSX.Element {
+/** The find field with the filters on as chips, and a picker per filter; the tab's `find` (Ctrl K) goes to the field, from anywhere, its fields too. */
+export function ListFind({ scope, label, text, onText, filters, children }: ListFindProps): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
+  const wanted = findWanted.value;
+  const atMount = useRef(wanted); // asked before it was drawn: not for it
+  useEffect(() => {
+    if (wanted !== atMount.current) box.current?.querySelector<HTMLInputElement>("input")?.focus();
+  }, [wanted]);
   useWindowKey((e) => {
-    if (e.defaultPrevented || !isFindKey(e)) return;
+    if (e.defaultPrevented || commandFor(scope, e) !== "find") return;
     e.preventDefault();
-    box.current?.querySelector<HTMLInputElement>("input")?.focus();
+    wantFind(); // what the tab's own `find` does
   });
   return (
     <div class="list-find" ref={box}>
@@ -64,7 +73,7 @@ export function ListFind({ label, text, onText, filters, children }: ListFindPro
           aria-label={label}
           placeholder={label}
           spellcheck={false}
-          keyHint={t("list.findKey")}
+          keyHint={hintOf(scope, "find") ?? ""}
           value={text}
           onChange={onText}
         >

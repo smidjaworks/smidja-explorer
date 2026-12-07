@@ -10,6 +10,7 @@ import { useEffect, useRef } from "preact/hooks";
 import type { Tag } from "../api";
 import { handle, run } from "../commands";
 import { formatList, formatNumber, t } from "../i18n";
+import { wantFind } from "../listfind";
 import { commandFor } from "../keymap";
 import * as review from "../review";
 import { closeTags, reviewSiteNames, reviewTag, tagsShown } from "../tabs";
@@ -50,8 +51,8 @@ import { openPickedMenu, PickedMenu, PickedPanel, showsPicked } from "./TagManag
 import { TagManagerTaggers } from "./TagManagerTaggers";
 import { toolKeys } from "./takesKeys";
 
-/** Ctrl+N: "New tag" (board 49, Q1). */
-handle("tagManager", { newTag: tm.askNew });
+/** Ctrl+N: "New tag" (board 49, Q1); Ctrl+K: the find. */
+handle("tagManager", { newTag: tm.askNew, find: wantFind });
 
 /** Escape clears the tags picked, else goes back. */
 const keys = toolKeys({ close: () => (picks.picked.value.size > 0 ? picks.clear() : closeTags()) });
@@ -108,6 +109,7 @@ function Bar(): JSX.Element {
       <Heading title={t("tagman.title")} />
       <div class="tagman__search">
         <ListFind
+          scope="tagManager"
           label={t("tagman.search")}
           text={tm.query.value}
           onText={(text) => (tm.query.value = text)}

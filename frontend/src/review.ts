@@ -590,7 +590,6 @@ export function listen(): void {
   void recount();
   if (listening) return;
   listening = true;
-  api.onCountsChanged(countsChanged);
 }
 
 // ---- the find, the filters and the sort (board 50) ----
@@ -718,4 +717,11 @@ function pointAt(on: ReviewOn): void {
 screen("review", { shown: () => void open(), hidden: hide, aim: pointAt });
 
 // Kept up to date with Go (live.ts).
-live("review", { listen, readAgain: missed });
+live("review", {
+  listen,
+  readAgain: missed,
+  onTags: tagsChanged,
+  onCounts: (change) => {
+    if (listening) countsChanged(change);
+  },
+});

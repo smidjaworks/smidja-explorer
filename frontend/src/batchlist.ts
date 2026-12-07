@@ -214,8 +214,8 @@ export function restore(text: string): void {
 screen("batches", { shown: () => void load(), kept, restore });
 
 // Kept up to date with Go (live.ts).
-live("batchlist", {
-  readAgain: () => {
-    if (batchesShown()) void load();
-  },
-});
+const loadShown = (): void => {
+  if (batchesShown()) void load();
+};
+
+live("batchlist", { readAgain: loadShown, onSources: loadShown });
