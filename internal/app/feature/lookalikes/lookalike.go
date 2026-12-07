@@ -1,4 +1,4 @@
-package app
+package lookalikes
 
 import (
 	"context"
@@ -8,7 +8,9 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/base"
+	"reflib/internal/app/event"
 	"reflib/internal/app/job"
+	"reflib/internal/app/setting"
 	"reflib/internal/dupes"
 	"reflib/internal/lookalike"
 
@@ -56,9 +58,9 @@ type lookalikeBuilt struct {
 
 // Lookalikes builds and keeps the groups of the active embedding model.
 type Lookalikes struct {
-	// Held (in jobParts) is the owner's pause and the governor's hold of
+	// Held (in job.Parts) is the owner's pause and the governor's hold of
 	// heavy work, as for the classifier.
-	jobParts
+	job.Parts
 	// Settle is how long the job waits after the last batch of new vectors
 	// before it runs, so a backlog being embedded is taken in one go.
 	Settle time.Duration
@@ -82,18 +84,18 @@ type Lookalikes struct {
 	// build, so the owner does not wait on a build.
 	mu      sync.Mutex
 	made    *madeGroups
-	changed changeEvent
-	jobLoop
+	changed event.Change
+	job.Loop
 }
 
 // lookalikeSettle is Settle as the app runs it.
 const lookalikeSettle = time.Minute
 
-// NewLookalikes keeps the groups of the base's vectors. UseLookalikes
-// has it say when they changed (lookalike.changed).
+// NewLookalikes keeps the groups of the base's vectors, and says when
+// they changed (lookalike.changed) through the base's emitter.
 func NewLookalikes(b *base.Base) *Lookalikes {
-	l := &Lookalikes{base: b, Settle: lookalikeSettle, changed: changeEvent{Name: api.EvLookalikesChanged}}
-	l.jobLoop = newLoop(api.JobLookalike, l.loop)
+	l := &Lookalikes{base: b, Settle: lookalikeSettle, changed: event.Change{Name: api.EvLookalikesChanged, Emit: b.Send}}
+	l.Loop = job.NewLoop(api.JobLookalike, l.loop)
 	return l
 }
 
@@ -104,7 +106,7 @@ func NewLookalikes(b *base.Base) *Lookalikes {
 // another.
 func (l *Lookalikes) loop(ctx context.Context) {
 	for {
-		if turn(ctx, l.Held) {
+		if job.Turn(ctx, l.Held) {
 			err := l.Refresh(ctx)
 			l.Line.End(err)
 			if err != nil && ctx.Err() == nil {
@@ -157,7 +159,7 @@ func (l *Lookalikes) Refresh(ctx context.Context) error {
 // the model changed or the library grew by a fifth since, else updates
 // them; the lists of every point either way.
 func (l *Lookalikes) refreshLists(ctx context.Context, model string, p *lookalike.Points) ([]c.Neighbours, error) {
-	built, err := readSettingOr(ctx, l.base.Lib, keyLookalikeBuilt, lookalikeBuilt{})
+	built, err := setting.ReadOr(ctx, l.base.Lib, keyLookalikeBuilt, lookalikeBuilt{})
 	if err != nil {
 		return nil, err
 	}
@@ -185,7 +187,7 @@ func (l *Lookalikes) Regroup(ctx context.Context) error {
 
 // Tau is τ as the owner made it.
 func (l *Lookalikes) Tau(ctx context.Context) (float32, error) {
-	return readSettingOr(ctx, l.base.Lib, keyLookalikeTau, lookalike.DefaultTau)
+	return setting.ReadOr(ctx, l.base.Lib, keyLookalikeTau, lookalike.DefaultTau)
 }
 
 // MoveTau changes τ by move (lookalike.Tighter or Looser), makes the
@@ -201,7 +203,7 @@ func (l *Lookalikes) MoveTau(ctx context.Context, move func(float32) float32) (f
 	if err := l.regroupAt(ctx, tau); err != nil {
 		return 0, err
 	}
-	return tau, writeSetting(ctx, l.base.Lib, keyLookalikeTau, tau)
+	return tau, setting.Write(ctx, l.base.Lib, keyLookalikeTau, tau)
 }
 
 // regroupAt makes the groups at tau with the owner's answers from the
@@ -392,7 +394,7 @@ func (l *Lookalikes) buildLists(ctx context.Context, model string, p *lookalike.
 	if err := l.putLists(ctx, model, b.Lists); err != nil {
 		return nil, err
 	}
-	return b.Lists, writeSetting(ctx, l.base.Lib, keyLookalikeBuilt, lookalikeBuilt{Model: model, Files: p.Len()})
+	return b.Lists, setting.Write(ctx, l.base.Lib, keyLookalikeBuilt, lookalikeBuilt{Model: model, Files: p.Len()})
 }
 
 // update gives each file without a list its neighbours, and takes the

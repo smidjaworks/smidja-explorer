@@ -1,9 +1,10 @@
-package app
+package lookalikes
 
 import (
 	"context"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 	"reflib/internal/conv"
 	"reflib/internal/vectors"
 
@@ -80,11 +81,11 @@ func (l *Lookalikes) whyInGroup(ctx context.Context, model string, g c.Lookalike
 	}
 	sims, err := l.medoidCosines(ctx, model, g)
 	if err != nil {
-		return nil, storeError(err, errLookalikeGroup())
+		return nil, apierr.Store(err, errLookalikeGroup())
 	}
 	mutual, err := l.mutualWithMedoid(ctx, model, g, tau)
 	if err != nil {
-		return nil, storeError(err, errLookalikeGroup())
+		return nil, apierr.Store(err, errLookalikeGroup())
 	}
 	reason := api.LookalikeMutual
 	if tau > owner+splitAbove {

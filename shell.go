@@ -15,6 +15,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app"
+	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/app/feature/updates"
 	"reflib/internal/contracts"
 	"reflib/internal/library/sqlitelib"
@@ -376,7 +377,7 @@ func (sh *shell) useModels(core *app.Core, manager *models.Manager, gov *app.Gov
 		core.UseCaptionMatch(app.NewCaptionMatch(core.Lib, core.Texts))
 	}
 	core.UseSuggest()
-	core.UseLookalikes(app.NewLookalikes(core.Base))
+	core.UseLookalikes(lookalikes.NewLookalikes(core.Base))
 	core.UseSequences(app.NewSequences(core, sequenceFinders()...)) // after the descriptions: their vectors make a folder due
 	core.UseOutside(sh.emit)
 	core.WebClient = models.ExternalClient(core.Plat) // a picture a browser drags in as its address (board 136)
@@ -515,7 +516,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewCollectionService(core)),
 		application.NewService(app.NewUndoService(core)),
 		application.NewService(app.NewExportService(core)),
-		application.NewService(app.NewLookalikeService(core.Lookalikes)),
+		application.NewService(lookalikes.NewLookalikeService(core.Lookalikes)),
 		application.NewService(app.NewRoleService(core)),
 		application.NewService(app.NewFileLogService(core)),
 		application.NewService(app.NewFolderImportService(core)),

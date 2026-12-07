@@ -1,4 +1,4 @@
-package app
+package lookalikes
 
 import (
 	"context"
@@ -102,7 +102,7 @@ func (l *Lookalikes) copiesAmong(ctx context.Context, members []c.FileID, rows [
 	if err != nil {
 		return nil, err
 	}
-	return markCopies(sets, keyed(files, func(f c.File) c.FileID { return f.ID }), keyed(rows, func(r api.FileRow) c.FileID { return c.FileID(r.ID) })), nil
+	return markCopies(sets, conv.Keyed(files, func(f c.File) c.FileID { return f.ID }), conv.Keyed(rows, func(r api.FileRow) c.FileID { return c.FileID(r.ID) })), nil
 }
 
 // markCopies marks each set: its copy to keep shown, the others under it.

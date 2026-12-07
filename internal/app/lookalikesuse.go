@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 
+	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/models"
 
 	c "reflib/internal/contracts"
@@ -17,13 +18,12 @@ import (
 // wrote vectors (beside the classifier) and when the models in their
 // roles change, whichever is made first. It hands the job the
 // duplicates groups, the models' names and the match by face.
-func (k *Core) UseLookalikes(l *Lookalikes) {
+func (k *Core) UseLookalikes(l *lookalikes.Lookalikes) {
 	k.Lookalikes = l
 	l.DuplicateGroups = k.duplicateGroups
 	l.DuplicateCopies = k.duplicateCopies
 	l.ModelName = k.modelName
 	l.SimilarFace = k.findSimilarFace
-	l.changed.Emit = k.Send
 	k.Runner.Add(l)
 	k.Embedded.Add(func([]c.FileID) { l.Kick() })
 	k.RolesChanged.Add(func(*models.Registry) { l.Kick() })
