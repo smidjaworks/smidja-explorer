@@ -1,5 +1,6 @@
 // The Faces tab as it is drawn (design board 163), over a fake API: the
-// sidebar's Faces to name, the bar with the kinds and their counts, a
+// sidebar's People in In the pictures (board 153), its badge the groups to
+// name; the bar with the kinds and their counts, a
 // person in two parts whose confirmed faces show however many wait, the
 // ticks as Review's with one call for every face ticked, Not <name> on the
 // confirmed, a group with every face ticked named in one call, Not the same
@@ -91,23 +92,60 @@ async function started(view: FacesOverview = overview()) {
       <Faces />
     </>,
   );
-  fireEvent.click(await screen.findByRole("button", { name: /Faces to name/ }));
   return { ...app, tabs, fv };
 }
 
+/** People in the sidebar's In the pictures. */
+async function people(): Promise<HTMLElement> {
+  const list = await screen.findByRole("list", { name: "In the pictures" });
+  return within(list).getByRole("button", { name: /^People/ });
+}
+
+/** The app with the tab opened from People. */
+async function opened(view: FacesOverview = overview()) {
+  const app = await started(view);
+  fireEvent.click(await people());
+  return app;
+}
+
+describe("People in the sidebar's In the pictures (board 153)", () => {
+  it("has the groups waiting for a name as an alert badge and the tooltip, and is not in To sort out", async () => {
+    await started();
+    const row = await people();
+    expect(row.textContent).toBe("People2");
+    expect(row.querySelector(".ap-badge--alert")).not.toBeNull();
+    expect(row.closest("[title]")?.getAttribute("title")).toBe(
+      "Groups of faces that look like one person, no one named for them",
+    );
+    expect(screen.queryByRole("list", { name: "To sort out" })).toBeNull();
+  });
+
+  it("shows with no badge once a tag asks, before any face is found", async () => {
+    await started({ ...noFacesFound(), state: "looking", asked: true });
+    const row = await people();
+    expect(row.textContent).toBe("People");
+  });
+
+  it("is not there while no tag asks and no face is found", async () => {
+    const { fv } = await started(noFacesFound());
+    await vi.waitFor(() => expect(fv.inUse.value).toBe(false));
+    expect(screen.queryByRole("list", { name: "In the pictures" })).toBeNull();
+  });
+});
+
 /** Shows the kind To name and waits for the first group. */
 async function toName(): Promise<void> {
-  fireEvent.click(await screen.findByRole("radio", { name: "To name 2" }));
+  fireEvent.click(await screen.findByRole("button", { name: "To name 2" }));
   await screen.findByRole("heading", { name: "These 4 faces look like one person" });
 }
 
 describe("the Faces tab", () => {
   it("opens with the kinds and their counts, and a person with faces waiting in two parts", async () => {
-    await started();
+    await opened();
     await screen.findByRole("heading", { name: "Faces" });
     expect(screen.getByText("14 faces in 14 photos")).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "People 1" }).getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByRole("radio", { name: "The others 2" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "People 1" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "The others 2" })).toBeTruthy();
     await screen.findByRole("heading", { name: /^Mira Hoshi/ });
     expect(screen.getByText("2 confirmed faces in 2 photos; 2 suggested wait for your answer.")).toBeTruthy();
     // The root of board 163: the confirmed show beside what waits, each part with its own count.
@@ -119,7 +157,7 @@ describe("the Faces tab", () => {
   });
 
   it("ticks a sure suggestion first and confirms the ticked in one call", async () => {
-    const { fake } = await started();
+    const { fake } = await opened();
     const confirm = await screen.findByRole("button", { name: "Confirm 1 ticked" });
     expect(screen.getByRole("checkbox", { name: "A face suggested for Mira Hoshi, 91%" })).toHaveProperty(
       "checked",
@@ -147,7 +185,7 @@ describe("the Faces tab", () => {
   });
 
   it("says Not the person on the confirmed ticked, nothing ticked first", async () => {
-    const { fake } = await started();
+    const { fake } = await opened();
     const not = await screen.findByRole("button", { name: "Not Mira Hoshi: 0 ticked" });
     expect(not.hasAttribute("disabled")).toBe(true);
     expect(screen.getByText("Nothing is ticked first. Tick a face that is not Mira Hoshi.")).toBeTruthy();
@@ -162,7 +200,7 @@ describe("the Faces tab", () => {
   });
 
   it("names a group with every face ticked in one call, a new person", async () => {
-    const { fake } = await started();
+    const { fake } = await opened();
     await toName();
     const apart = screen.getByRole("button", { name: "Not the same person: 3 ticked" });
     expect(apart.hasAttribute("disabled")).toBe(true);
@@ -177,7 +215,7 @@ describe("the Faces tab", () => {
   });
 
   it("takes the ticked strangers out of a group, never its first face", async () => {
-    const { fake } = await started();
+    const { fake } = await opened();
     await toName();
     fireEvent.click(screen.getByRole("checkbox", { name: "All 4" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "A face, 2 of 4" }));
@@ -189,7 +227,7 @@ describe("the Faces tab", () => {
 
   it("hides a group from its More, and shows a hidden one again under the filter Hidden", async () => {
     const hidden = { ...group([30, 31, 32]), faces: 4, since: 1 };
-    const { fake } = await started({ ...overview(), hidden: [hidden] });
+    const { fake } = await opened({ ...overview(), hidden: [hidden] });
     fake.faces.sets.set(setKey({ kind: "hidden", tag: 0, group: { file: 30, face: 1 } }), [
       face(30),
       face(31),
@@ -214,7 +252,7 @@ describe("the Faces tab", () => {
   });
 
   it("holds the list still and offers the faces that came once their count held still", async () => {
-    const { fake } = await started();
+    const { fake } = await opened();
     await screen.findByRole("heading", { name: /^Mira Hoshi/ });
     vi.useFakeTimers();
     fake.faces.found = 17;
@@ -223,7 +261,9 @@ describe("the Faces tab", () => {
       await vi.advanceTimersByTimeAsync(4000);
     });
     expect(screen.queryByText(/since this list was read/)).toBeNull();
-    await act(() => vi.advanceTimersByTimeAsync(1000));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
     expect(screen.getByText("3 new faces since this list was read.")).toBeTruthy();
     vi.useRealTimers();
     fake.faces.overview = { ...overview(), faces: 17 };
@@ -231,8 +271,8 @@ describe("the Faces tab", () => {
     await vi.waitFor(() => expect(screen.queryByText(/since this list was read/)).toBeNull());
   });
 
-  it("says how to start before any tag asks", async () => {
-    await started(noFacesFound());
-    await screen.findByText("No face is looked for yet");
+  it("says how to start before a tag asks, once a face is found by none", async () => {
+    await opened({ ...noFacesFound(), asked: true });
+    await screen.findByText(/Looking for faces|No face is looked for yet/);
   });
 });

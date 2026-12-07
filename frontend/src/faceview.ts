@@ -46,8 +46,18 @@ export const groupSort = signal<TableSort<GroupSort>>({ key: "faces", dir: "desc
 export const picked = signal<readonly api.FaceRef[]>([]);
 /** How many new faces came since the list was read, once their count held still; 0 while none shows. */
 export const arrived = signal(0);
-/** How many groups wait for a name, for the sidebar's Faces to name. */
+/** How many groups wait for a name: People's badge in the sidebar's In the pictures (board 153). */
 export const count = signal(0);
+/** Whether faces are in use: a person tag with Recognise by face on, or a face found; People shows in the sidebar while they are. */
+export const inUse = signal(false);
+
+/** Takes the sidebar's count and whether faces are in use from the list. */
+function tally(o: api.FacesOverview): void {
+  batch(() => {
+    count.value = o.groups.length;
+    inUse.value = o.asked || o.faces > 0;
+  });
+}
 
 /** The tab is shown: faces.changed is told to the Banner. */
 let shown = false;
@@ -170,7 +180,7 @@ export function load(): Promise<void> {
       batch(() => {
         overview.value = o;
         loadFailed.value = null;
-        count.value = o.groups.length;
+        tally(o);
         arrived.value = 0;
         picked.value = picked.value.filter((g) => o.groups.some((x) => sameFace(x.group, g)));
         if (first) kind.value = firstKind(o);
@@ -287,10 +297,10 @@ export const showArrived = (): Promise<void> => load();
 
 let listening = false;
 
-/** Counts the groups now. A failure counts none. */
+/** Counts the groups now, and whether faces are in use. A failure counts none and leaves the use as it was. */
 export async function recount(): Promise<void> {
   try {
-    count.value = (await api.facesOverview()).groups.length;
+    tally(await api.facesOverview());
   } catch {
     count.value = 0;
   }

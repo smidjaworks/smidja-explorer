@@ -214,7 +214,7 @@ Open, each before the block it blocks:
 | `faces-design` and `fix-settings-width`: keep or remove | block 0's clean-up of those two |
 | Board for #3, conflicts answered per picture | #3 (block 7) |
 | Board for #1: whether Compact also changes the cards and the Duplicates and Sequences grids | #1 (block 7) |
-| Board for #8 and #13: whether the Descriptions row shows a count | the Descriptions move (block 7) |
+| Board for #8 and #13: whether the Descriptions row shows a count | Answered 2026-12-07: no count, in a section of its own (board 153 C); built on `feat/in-the-pictures` |
 | Board for #10 | #10 (block 7) |
 | Board for #9 | Agreed 2026-12-07 and built on `feat/faces-decline-draw` |
 | The ADR of block 5 | block 5 |
@@ -254,7 +254,7 @@ The drag's acceptance, by the owner in the built app, since no agent can drag li
 | # | Board | The owner's answer | Built |
 |---|---|---|---|
 | 3 | Conflicts answered per picture | With pictures picked, the answer applies to those only and the rest stay open; with none picked, to the whole group, as today | Built on `feat/conflict-ticks` as drawn: ticks on a conflict's files, the answer for the ticked only, keys 1 and 2 |
-| 8, 13 | Descriptions | Out of Library folders, into the tools beside Review: the Tools menu, the sidebar's tools, a tab | UI agent 1, once agreed; UI only; under 1 h |
+| 8, 13 | Descriptions | Out of Library folders, into the tools beside Review: the Tools menu, the sidebar's tools, a tab; then (2026-12-07, board 153 C) a section of its own, In the pictures, with People | Built on `feat/in-the-pictures` |
 | 1 | The grid's gap | Two spacings, one setting for every grid: Comfortable (today's) and Compact (the rows closer, as on the other screens; today the gap under the names is about as tall as a row's label again) | UI agent 1, once agreed, after `feat/sequences-round2` and after step 9: it adds `internal/app/gridspacing.go` and edits `internal/app/settings.go`, `internal/api/settings.go`, `GridView.tsx` and the GridTile design files; about 1.5 to 2 h |
 | 10 | Changes made outside the app | In the file log, as a kind of their own with a filter, not a screen of their own | After step 18 (round c) merges, since the file log moves there; ADR 0050 edited for the new kind |
 | 9 | A found face declined as not a face; a missed face drawn | Drawn now | After `feat/faces-view`'s second half, which resumes after step 9 |

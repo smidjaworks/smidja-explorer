@@ -117,6 +117,7 @@ func (s *FacesService) Overview() (api.FacesOverview, error) {
 	if err != nil {
 		return out, storeError(err, errNotBuilt())
 	}
+	out.Asked = asked
 	sets, m, err := k.faceSets(ctx)
 	if err != nil || sets == nil {
 		return out, err

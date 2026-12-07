@@ -106,9 +106,12 @@ type FaceGroupRow struct {
 // recogniser have still to look at and read while a tag asks. People are
 // the persons by name, Groups the groups largest first, Hidden the groups
 // the owner hid, largest first; Waiting, Loose, Small, Unread and Failed
-// count the faces of those sets.
+// count the faces of those sets. Asked says a person tag has Recognise by
+// face on, whatever the state: with a face found, the faces are in use and
+// the sidebar shows People (board 153).
 type FacesOverview struct {
 	State   string         `json:"state"`
+	Asked   bool           `json:"asked"`
 	Faces   int            `json:"faces"`
 	Photos  int            `json:"photos"`
 	Looked  int            `json:"looked"`
@@ -153,9 +156,9 @@ type FacesAPI interface {
 	Apart(faces []FaceRef, from FaceRef) error
 	// Hide hides a group of faces no one is named for (ADR 0070 §4): each
 	// of its faces is kept as hidden, and the group leaves the list and
-	// the count of Faces to name; faces that fall into it later are
-	// hidden with it. One step of undo; it returns how many faces were
-	// hidden. face_gone for a group no longer made.
+	// the count of faces to name (People's badge); faces that fall into it
+	// later are hidden with it. One step of undo; it returns how many
+	// faces were hidden. face_gone for a group no longer made.
 	Hide(group FaceRef) (int, error)
 	// Show shows a hidden group again: the answer is taken back for all
 	// its faces. One step of undo; it returns how many faces.
