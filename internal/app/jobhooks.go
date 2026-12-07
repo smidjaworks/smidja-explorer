@@ -197,6 +197,9 @@ func (k *Core) transferLine(s transfer.State) {
 			code = api.NowMoving
 		}
 		l.Doing(code, s.Dest, s.Files)
+		if s.Phase == transfer.Asking {
+			l.Set(func(st *api.JobStatus) { st.Reason = api.JobAsking }) // it waits on the owner (board 137)
+		}
 	case transfer.Finished:
 		l.Failed(len(s.Failed))
 		l.Progress(s.Done, s.Files)
