@@ -61,12 +61,16 @@ export function DateHeader({ group, table }: DateHeaderProps): JSX.Element {
   );
 }
 
-/** The files as one section per date group, each under its header, with the measures of the view. */
-export function groupSections(groups: readonly FileGroup[], measure: Measure, table = false): GridSection<Item>[] {
+/** The files as one section per date group, each under its header, with the measures of the view, or those of each group's files. */
+export function groupSections(
+  groups: readonly FileGroup[],
+  measure: Measure | ((ids: readonly number[]) => Measure),
+  table = false,
+): GridSection<Item>[] {
   return groups.map((group) => ({
     key: `${GROUP}${group.key}`,
     items: group.files,
-    ...measure,
+    ...(typeof measure === "function" ? measure(group.files) : measure),
     heading: <DateHeader group={group} table={table} />,
     headingHeight: GROUP_HEADING,
     sticky: true,

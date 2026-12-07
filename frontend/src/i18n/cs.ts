@@ -2662,6 +2662,9 @@ export const cs = defineLanguage({
   "settings.theme.paper": "Papír",
   "settings.theme.graphite": "Grafit",
   "settings.theme.system": "Podle Windows",
+  "settings.spacing": "Rozestupy v mřížkách",
+  "settings.spacing.comfortable": "Volné",
+  "settings.spacing.compact": "Těsné",
   "settings.section.language": "Jazyk",
   "settings.language.intro":
     "Jazyk textů aplikace. Názvy, které jste zadali vy, tedy složky, štítky, kolekce a poznámky, zůstávají tak, jak jste je napsali.",
@@ -3887,6 +3890,7 @@ export const cs = defineLanguage({
   "error.tag_display_setting": "Nastavení nenabízí takové zobrazení štítků tohoto druhu.",
   "error.thumb_setting": "Nastavení nenabízí náhledy {size} px s kvalitou {quality}.",
   "error.tile_size": "Mřížky nenabízejí dlaždice {size} px.",
+  "error.grid_spacing": "Mřížky nenabízejí rozestupy {spacing}.",
   "error.item_order": "Nastavení toto pořadí řádků neuchovává.",
   "error.not_colour": "Není barva: „{value}“. Barva je hexadecimální kód, například #1f8f86.",
   "error.reveal_failed": "Nelze zobrazit v Průzkumníkovi: {detail}",

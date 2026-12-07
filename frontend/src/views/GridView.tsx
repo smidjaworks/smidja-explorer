@@ -24,6 +24,7 @@ import * as viewer from "../viewer";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
 import { cellWidth, size, wantsLargeAt } from "../tilesize";
+import { underName } from "../gridspacing";
 import {
   Button,
   Chip,
@@ -45,17 +46,33 @@ import { roleText } from "./ViewerSequence";
 import { groupSections } from "./DateHeader";
 import { FILES, FOLDERS, type CellProps, type Files, type Item, type Measure } from "./sections";
 
-const rowOf = (picture: number): number => picture + 6 + 20 + 12; // picture, the tile's own gap, one line of name, the space under it
+/** A tile's row: its picture, the tile's own gap, one line of name, and the space under it, as the grids' spacing says (board 154). */
+const rowOf = (picture: number): number => picture + 6 + 20 + underName();
 const CAPTION = 20; // the line under the name that says where a search matched (board 37)
 const STRIP = 4 + 8; // the space above, and the palette's strip while a colour is searched (board 78)
 
 const TAG_LINES = 4 + 24 + 4 + 24; // the space above, and two lines of tag chips (board 59)
 
-/** A tile's height in the grid: one line more while words are searched, for where each file matched, or a sentence, for the sources that found it (board 86); the palette's strip while a colour is; a line for its size while a size is (board 114); two lines of chips more while the tiles show tags. */
-const rowFor = (picture: number): number => {
-  const { line, strip, size: sized, chips } = extraLines();
+/**
+ * A tile's height in a section of the grid: one line more while words are searched, for where each file matched, or
+ * a sentence, for the sources that found it (board 86); the palette's strip while a colour is; a line for its size
+ * while a size is (board 114); two lines of chips more only while some file of the section shows a tag (board 154).
+ */
+const rowFor = (picture: number, ids: readonly number[]): number => {
+  const { line, strip, size: sized } = extraLines();
+  const chips = sectionHasChips(ids);
   return rowOf(picture) + (line ? CAPTION : 0) + (strip ? STRIP : 0) + (sized ? CAPTION : 0) + (chips ? TAG_LINES : 0);
 };
+
+/** Whether some file of a section, of those read, draws a tag's chip under its tile: the section then holds the two lines. */
+function sectionHasChips(ids: readonly number[]): boolean {
+  const d = show.display();
+  if (!show.tilesHaveChips(d)) return false;
+  return ids.some((id) => {
+    const r = row(id);
+    return r !== undefined && show.hasTileTags(r, tagging.tagById, d);
+  });
+}
 
 /** Where a file matched the words searched; nothing while not known or not searched, nor for a sentence, whose sources show as chips (board 86). */
 function matchLine(id: number): JSX.Element | null {
@@ -152,10 +169,10 @@ function SectionHead({ title, count }: SectionHeadProps): JSX.Element {
   );
 }
 
-/** How the grid measures a file's tile at the size chosen. */
-const tileMeasure = (): Measure => {
+/** How the grid measures the tiles of a section's files at the size chosen. */
+const tileMeasure = (ids: readonly number[]): Measure => {
   const picture = size.value;
-  return { cellWidth: cellWidth(picture), fixed: true, rowHeight: rowFor(picture) };
+  return { cellWidth: cellWidth(picture), fixed: true, rowHeight: rowFor(picture, ids) };
 };
 
 /** The lines a tile has under its name: where a search matched, the palette's strip, the tags' chips; what a card adds under its facts too (board 115). */
@@ -169,11 +186,11 @@ export function extraLines(): { line: boolean; strip: boolean; size: boolean; ch
   };
 }
 
-/** Folders and files as sections of tiles: the folders under their heading, the files under theirs or under their date groups' headers; measured as tiles unless told otherwise (Cards, board 115). */
+/** Folders and files as sections of tiles: the folders under their heading, the files under theirs or under their date groups' headers; measured as tiles, each section by its files, unless told otherwise (Cards, board 115). */
 export function gridSections(
   dirs: readonly DirNode[],
   files: Files,
-  tiles: Measure = tileMeasure(),
+  tiles: Measure | ((ids: readonly number[]) => Measure) = tileMeasure,
 ): GridSection<Item>[] {
   const folders: GridSection<Item> = {
     key: FOLDERS,
@@ -189,7 +206,7 @@ export function gridSections(
     {
       key: FILES,
       items: files.ids,
-      ...tiles,
+      ...(typeof tiles === "function" ? tiles(files.ids) : tiles),
       heading: <SectionHead title={t("folder.files")} count={files.ids.length} />,
       headingHeight: dirs.length > 0 ? HEADING + BETWEEN : HEADING,
     },
@@ -226,14 +243,16 @@ export function TileTags({ tags }: TileTagsProps): JSX.Element {
   );
 }
 
-/** A file's tile with its tags under it, while the tiles show tags. */
+/** A file's tile with its tags under it, while it has tags the tiles show. */
 function withTags(tile: JSX.Element, r: FileRow | undefined): JSX.Element {
   const d = show.display();
   if (!r || !show.tilesHaveChips(d)) return tile;
+  const tags = show.tileTags(r, tagging.tagById, d);
+  if (tags.length === 0) return tile;
   return (
     <div class="tile-tagged">
       {tile}
-      <TileTags tags={show.tileTags(r, tagging.tagById, d)} />
+      <TileTags tags={tags} />
     </div>
   );
 }

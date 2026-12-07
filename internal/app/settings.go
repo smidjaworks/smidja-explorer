@@ -162,6 +162,7 @@ func (k *Core) foldsOut(ctx context.Context, s *api.Settings) error {
 			return err
 		},
 		func() (err error) { s.TileSize, err = storedTileSize(ctx, k.Lib); return err },
+		func() (err error) { s.GridSpacing, err = storedGridSpacing(ctx, k.Lib); return err },
 		func() (err error) { s.RecentColours, err = k.storedRecentColours(ctx); return err },
 		func() error { return k.tagDisplayOut(ctx, s) },
 		func() (err error) { s.ItemOrders, err = storedItemOrders(ctx, k); return err },
