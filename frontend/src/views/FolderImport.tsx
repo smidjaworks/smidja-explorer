@@ -6,7 +6,6 @@
 // ImportPreview and ImportResult. The only markup written here is layout.
 
 import type { JSX } from "preact";
-import { useState } from "preact/hooks";
 import type { FolderImport, FolderImportPlan, FolderLevel } from "../api";
 import { errorText, namesAndMore, t } from "../i18n";
 import * as fi from "../folderimport";
@@ -156,11 +155,10 @@ export interface TagsForAllProps {
 
 /** The tags for every file, typed as in the tag field; Enter adds one. */
 function TagsForAll({ tags }: TagsForAllProps): JSX.Element {
-  const [text, setText] = useState("");
   const add = (event: Event): void => {
     event.preventDefault();
-    fi.addTag(text);
-    setText("");
+    fi.addTag(fi.typedTag.value);
+    fi.typedTag.value = "";
   };
   return (
     <form class="folder-import__group" onSubmit={add}>
@@ -170,9 +168,11 @@ function TagsForAll({ tags }: TagsForAllProps): JSX.Element {
         aria-label={t("folderImport.tags")}
         placeholder={t("folderImport.addTag")}
         hint={t("folderImport.tags.hint")}
-        value={text}
+        value={fi.typedTag.value}
         spellcheck={false}
-        onChange={setText}
+        onChange={(text) => {
+          fi.typedTag.value = text;
+        }}
       >
         {tags.map((tag) => (
           <TypedChip key={tag} text={tag} />

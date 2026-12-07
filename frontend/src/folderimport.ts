@@ -29,6 +29,8 @@ export interface Choices {
 
 /** The first dialog, while it is open. */
 export const choices = signal<Choices | null>(null);
+/** The tag being typed for every file, not yet added with Enter; Look adds it. */
+export const typedTag = signal("");
 /** Why Go refused the choices. */
 export const refused = signal<api.ApiError | null>(null);
 
@@ -193,6 +195,7 @@ export async function begin(into: string, pickTitle: string): Promise<void> {
   refused.value = null;
   donePill.value = false;
   choices.value = empty(into);
+  typedTag.value = "";
   if (into !== "") await chooseFrom(pickTitle);
 }
 
@@ -224,6 +227,7 @@ export async function dropped(drop: api.FolderImportDrop): Promise<void> {
   refused.value = null;
   donePill.value = false;
   choices.value = empty(drop.into);
+  typedTag.value = "";
   try {
     await takeFrom(drop.from);
   } catch (err) {
@@ -272,6 +276,7 @@ export function splitTyped(text: string): { kind: string; name: string } {
 
 export function close(): void {
   choices.value = null;
+  typedTag.value = "";
   refused.value = null;
 }
 
@@ -280,6 +285,8 @@ let looked: Choices | null = null;
 
 /** Hands the choices to Go, which looks through From; the dialog closes once it starts. */
 export async function look(): Promise<void> {
+  addTag(typedTag.value);
+  typedTag.value = "";
   const c = choices.value;
   if (!c) return;
   refused.value = null;

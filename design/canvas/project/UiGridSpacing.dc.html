@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The grid's spacing: Comfortable and Compact, one setting for every grid with names</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner's list of 2026-12-06, #1: "can we reduce the gap between images; this should maybe be a setting; the current option is fine, but we should also have an option to look more like the other screens". Answered 2026-12-06: two spacings, one setting for every grid, Comfortable (today's) and Compact. The owner's screenshot of 2026-12-05 is measured in section 1. Boards 66, 115 and 7 -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-07, for the owner's answer: which grids Compact changes (recommended at the right), and what the screenshot's gap really is (Q1). Built by UI agent 1 after feat/sequences-round2 and step 9" style="display: flex">Suggested</x-import></div>
+
+<!-- 1. Three grids at one width: the screenshot, Comfortable, Compact -->
+<div style="flex: 1 1 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
+<sc-for list="{{grids}}" as="g" hint-placeholder-count="3">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" meta="{{g.meta}}" style="display: block">{{g.body}}</x-import>
+<div style="display: grid; grid-template-columns: repeat(4, 160px); column-gap: 8px; row-gap: {{g.under}}px; justify-content: center; align-items: start">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.GridTile" height="{{pic}}" tone="{{t.bg}}" name="{{t.name}}" style="display: block"></x-import></sc-for>
+</div>
+<span style="font-size: 12px; color: var(--mute)">{{g.note}}</span>
+</div>
+</sc-for>
+</div>
+
+<!-- 2. The setting -->
+<div style="flex: 1 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="2. Settings › Appearance: Spacing, under Theme" style="display: block">One setting for every grid that writes names under its pictures. It is kept with the other settings and read at the start, as the tile size is (board 66).</x-import>
+<div style="box-sizing: border-box; padding: 16px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Appearance" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Theme</span><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Paper,Graphite,Same as Windows" default-value="Paper" aria-label="Theme"></x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Spacing in the grids</span><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Comfortable,Compact" default-value="Compact" aria-label="Spacing in the grids"></x-import></div>
+</div>
+<div style="box-sizing: border-box; padding: 16px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Vzhled" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Motiv</span><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Papír,Grafit,Podle Windows" default-value="Papír" aria-label="Motiv"></x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Rozestupy v mřížkách</span><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Volné,Těsné" default-value="Těsné" aria-label="Rozestupy v mřížkách"></x-import></div>
+</div>
+<span style="color: var(--mute)">Texts: settings.spacing "Spacing in the grids" (cs "Rozestupy v mřížkách"), settings.spacing.comfortable "Comfortable" ("Volné"), settings.spacing.compact "Compact" ("Těsné"). The Czech theme names are as built.</span>
+</div>
+
+<!-- 3. Which grids -->
+<div style="flex: 1 1 1700px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="3. Which grids it changes" style="display: block">Compact takes the space under a name from 12px (space-3) to 4px (space-1); a grid laid out by the stylesheet takes its row gap from space-3 to space-2, the gap beside a tile. Grids that write no name under a picture are 8px apart already and do not change.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The grids" columns="{{whereCols}}" rows="{{where}}" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1900}}'>
+class Component extends DCLogic {
+renderVals() {
+const pic = 120;
+const tones = ['#6b7f93', '#8c7767', '#7d6a85', '#4f5d72', '#85665c', '#5f7c80', '#7a7a6a', '#6a7f74'];
+const names = ['F4csPPebAAAyNlh.jpg', 'F4NPIN_bOAAsx6L.jpg', 'F4HZ-cmbEAAvot7.jpg', 'F6JH6OXaUAAqf3V.jpg', 'F-PPBoQa4AAyQr3.jpg', 'F_nKB5saMAAOanr.jpg', 'GBIEcFcaAAATLj8.jpg', 'GAAZnypaoAAabLL.jpg'];
+const tiles = names.map((name, i) => ({ bg: tones[i], name }));
+// The grid's rows as the app lays them: columns 4/3 of the picture plus the 8px gap; the row gap is the space under the name.
+const grids = [
+  { title: 'The screenshot of 2026-12-05, measured', meta: '94px under each picture', under: 12 + 56,
+    body: 'At 100% the pictures are 168px tall (the default size) and 94px from one picture to the next, where the grid holds 38 (6 + 20 + 12). 94 is 38 and the 56 of two lines of tag chips (board 59) held empty.',
+    note: 'Drawn here at 120px. The 56px are held for every row while tiles show tags of any kind, whether a file has a tag to show or not. Compact alone takes 8 of these 56 + 12 away: see Q1.' },
+  { title: 'Comfortable', meta: 'today\'s, 12px under a name', under: 12,
+    body: 'The picture, 6px, the name on its 20px line, then 12px before the next picture: about 16px from the letters to the next picture, twice the 8px beside it.',
+    note: 'The default, so nothing changes for anyone who does not choose.' },
+  { title: 'Compact', meta: '4px under a name', under: 4,
+    body: 'The same picture and name, then 4px: about 8px from the letters to the next picture, the gap beside a tile, as Review and Images for a tag are spaced.',
+    note: 'Rows of 168px pictures: 206px a row in Comfortable, 198px in Compact; a 1080p window shows the same rows, and a 1440p one often one row more.' },
+];
+const whereCols = [
+  { key: 'grid', label: 'Grid', width: 'minmax(0, 1.2fr)' },
+  { key: 'today', label: 'Today', width: 'minmax(0, 1fr)' },
+  { key: 'compact', label: 'Compact', width: 'minmax(0, 1fr)' },
+  { key: 'where', label: 'Where', width: 'minmax(0, 1.4fr)' },
+];
+const where = [
+  { key: 'grid', cells: ['The browser\'s grid (Grid view), with its extra lines (where a search matched, the palette, the size, the tags)', '12 under the name', 'Yes: 4', 'GridView.tsx rowOf'] },
+  { key: 'found', cells: ['Find similar, and the results of a search by picture or colour, as tiles', '12 under the caption', 'Yes: 4', 'FoundTiles.tsx captionedRowOf, stripRowOf'] },
+  { key: 'dupes', cells: ['Duplicates\' copies', 'row gap space-3', 'Yes: space-2', 'style.css .dupes__cards'] },
+  { key: 'seqs', cells: ['Sequences\' steps', 'row gap space-3', 'Yes: space-2', 'style.css .seqs__steps'] },
+  { key: 'cards', cells: ['Cards (board 115), in the browser and in Find similar', '8 between cards', { text: 'No: a card is a box of its own, already 8 apart' }, 'FileCard.tsx cardRowHeight'] },
+  { key: 'plain', cells: ['Review, Images for a tag, the found tiles without names', '8, no name', { text: 'No: already compact' }, 'ReviewGroup.tsx, TagMatch.tsx, FoundTiles.tsx rowOf'] },
+];
+const rules = [
+  { n: '1', text: 'One setting, Spacing in the grids: Comfortable (the default, today\'s) or Compact. Kept with the settings, the same in every window and tab, read at the start before the first grid is laid out.' },
+  { n: '2', text: 'Compact changes only the space under a tile\'s last line: 4px where Comfortable has 12. The gap beside a tile, the tile size, the picture, the name and the lines under it stay as they are.' },
+  { n: '3', text: 'It applies to every grid that writes a name under its pictures: the browser\'s grid, Find similar and the other found tiles, Duplicates\' copies and Sequences\' steps. Cards and the grids without names do not change.' },
+  { n: '4', text: 'Changing it lays the grid out again at once, keeping the file under the cursor in view, as a change of size does (board 66).' },
+  { n: '5', text: 'The two values are tokens of the design system (space-1 and space-3, space-2 and space-3): no number is typed into a stylesheet; the layout\'s TypeScript reads the same values from one place.' },
+  { n: '6', text: 'No new component. SegmentedControl in Settings, as Theme; GridTile does not change (the space is the grid\'s, not the tile\'s).' },
+];
+const decide = [
+  { n: 'Q1', text: 'The screenshot\'s tall gap is most likely the two empty lines of tag chips held while tiles show tags (94 = 38 + 56). Should a section hold them only while some file in it has a tag to show, so a folder with no tags shown is laid out as without them?', rec: 'yes, as its own fix, in both spacings: it removes the 56px the screenshot shows, which Compact alone would not. To confirm first: in Settings › Tags, does any kind show its tags on the tiles?' },
+  { n: 'Q2', text: 'Compact also in Duplicates and Sequences?', rec: 'yes: they are grids of tiles with names, and one setting for every such grid is the owner\'s answer.' },
+  { n: 'Q3', text: 'Compact also in Cards?', rec: 'no: each card is a box with its padding and already 8px from the next; nothing in it is the tall gap.' },
+  { n: 'Q4', text: 'Compact as 4px rather than 0?', rec: '4: the letters\' lower half of the line leaves about 4px more, so a name ends about 8px above the next picture, the same as beside it. At 0 the name would touch the picture below.' },
+  { n: 'Q5', text: 'The default stays Comfortable?', rec: 'yes: the owner said the current one is fine; Compact is a choice.' },
+];
+return { yes: true, pic, tiles, grids, whereCols, where, rules, decide };
+}
+}
+</script>

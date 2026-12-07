@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>File log: changes made outside the app, a kind of their own</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner's list of 2026-12-06, #10: "can we have a view where to look at file changes that were detected outside of the app?" Answered 2026-12-06: in the file log, as a kind of their own with a filter, not a screen of their own. Board 62's tab, with a third kind beside changes and reads -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-07, for the owner's answer: the questions at the right. Built after step 18 (round c), with ADR 0050 edited for the new kind" style="display: flex">Suggested</x-import></div>
+
+<!-- The tab with Outside the app chosen -->
+<div style="flex: 1 1 1900px; min-width: 0; display: flex; gap: 8px; align-items: stretch">
+<div style="flex: 1 1 1200px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="File log" count="1,341 entries" style="display: block">Every change the app made to your files, newest first, and the changes it saw made by other programs in the library folders.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Button" icon="arrow-left" icon-only="{{yes}}" aria-label="The day before" title="The day before"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Day" value="Today, 7 December 2026" items="{{days}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" icon="arrow-right" icon-only="{{yes}}" disabled="{{yes}}" aria-label="The day after" title="The day after"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Part of a path" aria-label="Part of a path" spellcheck="{{no}}" style="flex: 1 1 260px; min-width: 0"></x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="What" value="Every change outside the app" items="{{ops}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Result" value="Any" items="{{results}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="By" value="Anyone" items="{{actors}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">Clear the filters</x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<div style="flex: 2 1 520px; min-width: 0; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 4px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="On this day, by what was done" style="display: block; margin-left: -8px"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 16px"><sc-for list="{{opCounts}}" as="o" hint-placeholder-count="6"><span style="display: inline-flex; align-items: center; gap: 6px">{{o.label}} <x-import component-from-global-scope="AtelierPaper.Badge">{{o.n}}</x-import></span></sc-for></div>
+</div>
+<div style="flex: 3 1 640px; min-width: 0; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 4px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Outside the app: press Show to see only those" style="display: block; margin-left: -8px"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 16px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" icon="eye" action="Show">57 changes seen outside the app</x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" icon="alert" action="Show">2 gone</x-import></div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="{{cols}}" style="display: block"></x-import>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="10"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" tone="{{r.tone}}" selected="{{r.selected}}" columns="{{cols}}" style="display: block"></x-import></sc-for>
+</div>
+<span style="color: var(--mute)">The newest 9 of 57 seen outside the app on this day. Took is empty: the app did not do these, it saw them.</span>
+</div>
+
+<div style="flex: 0 0 440px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Moved outside the app" meta="10:41:12 AM" style="display: block">Another program moved this file; the app knew it by its content and kept its tags, notes and sources.</x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{entry}}" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="image">Show in the browser</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="folder">Show the file in Explorer</x-import>
+</div>
+<span style="color: var(--mute)">For a file gone, the buttons are Show in Missing files (board 18) and Show the folder in Explorer.</span>
+</div>
+</div>
+
+<!-- The menus and the kinds -->
+<div style="flex: 1 1 980px; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="What: the third kind, beside changes and reads" style="display: block"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{ops}}" aria-label="What"></x-import></div>
+<span style="color: var(--mute)">Every change stays the app's own, as today, so the log opens as before. Every change outside the app and its five kinds are new; Everything is the three kinds together.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Result and By for these" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{resultWords}}" style="display: block"></x-import>
+</div>
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="With Everything: the app's and the outside changes together" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="{{cols}}" style="display: block"></x-import>
+<sc-for list="{{mixed}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" tone="{{r.tone}}" columns="{{cols}}" style="display: block"></x-import></sc-for>
+</div>
+<span style="color: var(--mute)">The By column tells them apart: Outside the app, never a part of the app. A copy the app made itself is never listed again as Appeared (rule 5).</span>
+</div>
+</div>
+
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (board 62; ADR 0024, 0037, 0043, 0050)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1900}}'>
+class Component extends DCLogic {
+renderVals() {
+const n = (text) => ({ text, mono: true });
+const ok = (text) => ({ text, tone: 'ok' });
+const warn = (text) => ({ text, tone: 'warn' });
+const days = ['Today, 7 December', 'Yesterday, 6 December', 'Saturday, 5 December', 'Friday, 4 December', '-', 'The last 7 days', 'The last 30 days', 'All the log keeps', '-', 'Choose days...'];
+const ops = ['Every change', '-', 'Copied', 'Moved', 'Renamed', 'New folder', 'To the recycle bin', 'Back from the recycle bin', 'Folder removed', 'Written (export, saved list)', '-',
+  { label: 'Every change outside the app', checked: true }, 'Appeared', 'Changed', 'Gone', 'Came back', 'Moved outside the app', '-', 'Reads', 'Everything'];
+const results = ['Any', '-', 'Done', 'Refused', 'Failed', 'Stopped', 'Unfinished', '-', 'Anything but done'];
+const actors = ['Anyone', '-', 'You: rename', 'You: new folder', 'You: delete', 'Copy and move', 'Import from a folder', 'Folder scans and watching', '-', 'Outside the app'];
+const opCounts = [
+  { label: 'Appeared', n: '48' }, { label: 'Changed', n: '5' }, { label: 'Gone', n: '2' },
+  { label: 'Came back', n: '1' }, { label: 'Moved outside the app', n: '1' },
+];
+const cols = '12ch 170px minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 64px';
+const head = ['Time', 'What was done', 'File', 'By', 'Result', 'Took'];
+const out = 'Outside the app';
+const rows = [
+  { cells: [n('10:52:40 AM'), 'Appeared', 'D:\\Refs\\Downloads\\GEMIbJxa4AAilGi.jpg', out, ok('Seen by the watch'), n('')] },
+  { cells: [n('10:52:40 AM'), 'Appeared', 'D:\\Refs\\Downloads\\GDJkRpobwAANDn4.jpg', out, ok('Seen by the watch'), n('')] },
+  { cells: [n('10:47:03 AM'), 'Changed', 'D:\\Refs\\Armor\\plate_sketch.psd, 12.4 MB to 14.1 MB', out, ok('Seen by the watch; read again'), n('')] },
+  { cells: [n('10:41:12 AM'), 'Moved outside the app', 'D:\\Refs\\Downloads\\helm_08.jpg to D:\\Refs\\Armor\\Helms', out, ok('Known by its content; tags kept'), n('')], selected: true },
+  { cells: [n('10:40:55 AM'), 'Gone', 'D:\\Refs\\Armor\\old\\plate_03.jpg', out, warn('Marked missing'), n('')], tone: 'warn' },
+  { cells: [n('10:40:55 AM'), 'Gone', 'D:\\Refs\\Armor\\old\\plate_04.jpg', out, warn('Marked missing'), n('')], tone: 'warn' },
+  { cells: [n('09:13:02 AM'), 'Came back', 'E:\\Scans\\sheet_12.tif', out, ok('Seen at start-up; its drive is back'), n('')] },
+  { cells: [n('09:13:02 AM'), 'Appeared', 'E:\\Scans\\sheet_40.tif', out, ok('Seen at start-up'), n('')] },
+  { cells: [n('09:13:01 AM'), 'Changed', 'E:\\Scans\\sheet_02.tif, a new date', out, ok('Seen at start-up; read again'), n('')] },
+];
+const mixed = [
+  { cells: [n('10:52:40 AM'), 'Appeared', 'D:\\Refs\\Downloads\\GEMIbJxa4AAilGi.jpg', out, ok('Seen by the watch'), n('')] },
+  { cells: [n('10:49:18 AM'), 'Renamed', 'D:\\Refs\\Armor\\coat ref.jpg to coat_folds.jpg', 'You: rename', ok('Done'), n('3 ms')] },
+  { cells: [n('10:41:12 AM'), 'Moved outside the app', 'D:\\Refs\\Downloads\\helm_08.jpg to D:\\Refs\\Armor\\Helms', out, ok('Known by its content; tags kept'), n('')] },
+  { cells: [n('10:31:51 AM'), 'Moved', 'D:\\Refs\\Armor\\plates_ref.webp to D:\\Refs\\Armor\\Plates', 'Copy and move', ok('Done'), n('9 ms')] },
+];
+const entry = [
+  { label: 'What', value: 'Moved outside the app' },
+  { label: 'From', value: 'D:\\Refs\\Downloads\\helm_08.jpg', mono: true },
+  { label: 'To', value: 'D:\\Refs\\Armor\\Helms\\helm_08.jpg', mono: true },
+  { label: 'By', value: 'Outside the app: another program' },
+  { label: 'Seen', value: 'By the watch of D:\\Refs, December 7, 2026 at 10:40:55 AM; known as the same file at 10:41:12 AM' },
+  { label: 'How', value: 'Its MD5 matched the file gone from Downloads (file identity, ADR 0043)' },
+  { label: 'Kept', value: '4 tags, a note, 1 source' },
+  { label: 'Line', value: 'seq 52,310 in files.jsonl', mono: true },
+];
+const resultWords = [
+  { label: 'Seen by the watch', value: 'A library folder\'s watch saw it while the app ran' },
+  { label: 'Seen at start-up', value: 'The scan at the start found it: done while the app was closed. The time is the scan\'s' },
+  { label: 'Seen by Look again', value: 'A scan you asked for (Missing files, Settings › Folders)' },
+  { label: 'Read again', value: 'Changed: the thumbnail, the hash and the models\' reads are made again' },
+  { label: 'Marked missing', value: 'Gone: hidden, kept with its tags, never removed by itself (ADR 0024)' },
+  { label: 'By', value: 'Outside the app, always: the app cannot tell which program did it' },
+];
+const rules = [
+  { n: '1', text: 'A third kind of entry, outside, beside the changes and the reads: a change to a file of a library folder that the app did not make and saw. Appeared, Changed (its size or date), Gone, Came back (a missing file found at its path again), Moved outside the app (a new file known by its content as one that went, ADR 0043).' },
+  { n: '2', text: 'Written by the scanner when a listing of a library folder finds the difference (the watch, the scan at start-up, Look again), one entry per file, never through the gateway: nothing is changed, so there is nothing to refuse.' },
+  { n: '3', text: 'The time is when the app saw it. A change made while the app was closed is dated by the scan at the start, and its result says Seen at start-up.' },
+  { n: '4', text: 'Only the library folders: they are the ones watched and listed. A folder only browsed is not recorded.' },
+  { n: '5', text: 'Never the app\'s own changes: a path the app changed through the gateway (its entry already in this log) is not recorded again when the listing finds it. A rename is safe already (the row is renamed with the disk, ADR 0024); a copy or a move into a library folder needs the scanner to know the gateway\'s recent paths.' },
+  { n: '6', text: 'A move is first a Gone and, once the content is read and matched, a Moved outside the app; the Gone stays in the log, as it was what the app saw first. A file still not matched stays Gone and Appeared.' },
+  { n: '7', text: 'The filters as built: What gains Every change outside the app and its five kinds; By gains Outside the app; Everything shows the three kinds. Every change stays the app\'s, so the log opens as today.' },
+  { n: '8', text: 'The summary strip says how many were seen outside the app on the days chosen, and how many are gone, each with Show, which sets What.' },
+  { n: '9', text: 'No new component: MenuButton, Menu, ListRow with tone warn for Gone, PropertyList, Status.' },
+];
+const decide = [
+  { n: 'Q1', text: 'Every change keeps meaning the app\'s, with outside a choice in What (as Reads), rather than showing both by default?', rec: 'yes: the log stays what it is, the record of what the app did to your files; a folder a downloader fills would otherwise bury it. The summary\'s Show makes the outside kind one press away.' },
+  { n: 'Q2', text: 'One entry per file, also when 3,000 appear in one listing?', rec: 'yes: a path can then be searched, and 3,000 lines are about 1 MB of the 100 the log keeps. The reads are counted per minute only because they come every minute.' },
+  { n: 'Q3', text: 'Record them always, with no switch?', rec: 'yes: they are few beside the app\'s own, and a switch would leave the question unanswered on the day it is asked. A switch can come later, as the reads have.' },
+  { n: 'Q4', text: 'Folders that are only browsed, not in the library?', rec: 'no: the app does not watch them, and listing a folder twice would not say who changed it.' },
+  { n: 'Q5', text: 'The name of the kind: Outside the app?', rec: 'yes: short, and true without guessing the program. In Czech Mimo aplikaci.' },
+];
+return { yes: true, no: false, days, ops, results, actors, opCounts, cols, head, rows, mixed, entry, resultWords, rules, decide };
+}
+}
+</script>
