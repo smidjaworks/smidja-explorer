@@ -49,7 +49,7 @@ func themeOf(v string) string {
 func (k *Core) settings(ctx context.Context) (api.Settings, error) {
 	s := api.Settings{LibraryDirs: []string{}, ExcludedDirs: []string{}, ExcludePatterns: []string{}, Theme: "system"}
 	for _, read := range []func(context.Context, *api.Settings) error{
-		k.switchesOut, k.lookOut, k.scanRulesOut, k.backgroundOut, k.foldsOut, k.closingOut,
+		k.switchesOut, k.lookOut, k.scanRulesOut, k.backgroundOut, k.foldsOut, k.ClosingOut,
 	} {
 		if err := read(ctx, &s); err != nil {
 			return s, err
@@ -232,7 +232,7 @@ func (s *SettingsService) Set(next api.Settings) error {
 		func() error { return k.Put(ctx, keySuggestedSeq, next.SuggestedSequences) },
 		func() error { return k.Put(ctx, keyFetchDropped, next.FetchDropped) },
 		func() error { return k.putFoldSequences(ctx, next.FoldSequences) },
-		func() error { return k.putCloseAction(ctx, next.CloseAction) },
+		func() error { return k.PutCloseAction(ctx, next.CloseAction) },
 		func() error { return k.putTagDisplay(ctx, display) },
 		func() error { return k.Put(ctx, keySidebarFill, fillOf(next.SidebarTagsFill)) },
 		func() error { return k.Put(ctx, keyDefaultOrder, orderOut(orderIn(next.DefaultOrder))) },
@@ -469,5 +469,5 @@ func (s *SettingsService) RemoveLibraryDir(path string) error {
 
 // SetStartWithWindows has the app start with Windows, in the tray, or not.
 func (s *SettingsService) SetStartWithWindows(on bool) error {
-	return s.core.setStartWithSystem(on)
+	return s.core.SetStartWithSystem(on)
 }

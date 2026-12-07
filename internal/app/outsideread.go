@@ -195,5 +195,5 @@ func (o *Outside) find(ctx context.Context, q api.OutsideQuery) (api.SimilarResu
 	if !ok {
 		return api.SimilarResult{}, errCannotRead()
 	}
-	return o.core.similarIn(ctx, e.model, query, api.SimilarQuery{ScopeQuery: q.ScopeQuery}, e.files)
+	return o.core.SimilarIn(ctx, e.model, query, api.SimilarQuery{ScopeQuery: q.ScopeQuery}, e.files)
 }

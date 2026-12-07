@@ -83,7 +83,7 @@ func (s *PaletteService) PaletteLike(ctx context.Context, q api.PaletteQuery) (a
 		return empty, err
 	}
 	limit := scopedLimit(q.ScopeQuery)
-	hits, err := s.core.Lib.PalettesLike(ctx, p, s.core.scopeQuery(q.ScopeQuery), limit+1)
+	hits, err := s.core.Lib.PalettesLike(ctx, p, s.core.ScopeQuery(q.ScopeQuery), limit+1)
 	if err != nil {
 		return api.PaletteResult{}, storeError(err, errFolderUnknown())
 	}

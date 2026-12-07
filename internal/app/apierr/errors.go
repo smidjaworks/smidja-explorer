@@ -179,3 +179,15 @@ func Store(err, missing error) error {
 	log.Printf("library: %v", err)
 	return New(api.APIInternal, "", "internal error; see the log", nil)
 }
+
+// EmbedderNotInUse refuses a search by likeness while no embedding model
+// is in use.
+func EmbedderNotInUse() error {
+	return New(api.APIUnavailable, api.ReasonNoEmbedder, "No embedding model is in use", nil)
+}
+
+// NotEmbedded refuses a search by likeness from files the model has not
+// read.
+func NotEmbedded() error {
+	return New(api.APIUnavailable, api.ReasonNotEmbedded, "None of these files has been looked at by the model yet", nil)
+}

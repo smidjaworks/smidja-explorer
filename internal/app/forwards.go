@@ -9,6 +9,7 @@ import (
 	"reflib/internal/app/counts"
 	"reflib/internal/app/event"
 	"reflib/internal/app/feature/governor"
+	appwindow "reflib/internal/app/feature/window"
 	"reflib/internal/app/job"
 	"reflib/internal/app/scans"
 	"reflib/internal/app/setting"
@@ -45,6 +46,8 @@ var (
 	errNotBuilt         = apierr.NotBuilt
 	errCopyFailed       = apierr.CopyFailed
 	errModelNotReady    = apierr.ModelNotReady
+	errEmbedderNotInUse = apierr.EmbedderNotInUse
+	errNotEmbedded      = apierr.NotEmbedded
 )
 
 // Of event: the ways an event is sent. The shell and the tools make a
@@ -342,3 +345,36 @@ var (
 )
 
 const keyLimits = governor.KeyLimits
+
+// Of the window (ADR 0069 step 12): the shell and main.go name it as before.
+type (
+	// Tray keeps what the tray icon shows (ADR 0040).
+	Tray = appwindow.Tray
+	// TrayView is what the tray icon shows now.
+	TrayView = appwindow.TrayView
+	// Lifetime hides, shows and ends the app.
+	Lifetime = appwindow.Lifetime
+	// Autostart starts the app with Windows, in the tray.
+	Autostart = appwindow.Autostart
+	// WindowPlace is where the window was and whether it was maximised.
+	WindowPlace = appwindow.WindowPlace
+	// Area is a rectangle of the screen.
+	Area = appwindow.Area
+)
+
+const (
+	// TrayArg starts the app in the tray.
+	TrayArg = appwindow.TrayArg
+	// WindowPlaceName is the file in the data folder that holds where the
+	// window was.
+	WindowPlaceName = appwindow.WindowPlaceName
+)
+
+// LoadWindowPlace reads where the window was.
+var LoadWindowPlace = appwindow.LoadWindowPlace
+
+// The reads by likeness (ADR 0069 step 13's first part).
+var (
+	readIn      = base.ReadIn
+	scopedLimit = base.ScopedLimit
+)
