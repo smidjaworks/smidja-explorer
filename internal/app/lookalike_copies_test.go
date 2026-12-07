@@ -31,7 +31,7 @@ func TestLookalikesLeaveOutTheCopiesNotKept(t *testing.T) {
 	must(t, d.lib.SetNote(int64(d.id["refused.png"]), "the one with notes"))
 	counter := &filesCounter{Library: d.core.Lib}
 	d.core.Lib = counter
-	skip, err := d.core.duplicateCopies(ctx)
+	skip, err := d.core.Duplicates.Copies(ctx)
 	must(t, err)
 	if counter.reads != 1 {
 		t.Errorf("the files of 2 groups were read in %d reads, want 1", counter.reads)
@@ -80,7 +80,7 @@ func TestTheCopiesOfAPictureAreKeptUnderTheCopyShown(t *testing.T) {
 	for _, m := range members {
 		marks[c.FileID(m.File.ID)] = m
 	}
-	skip, err := l.core.duplicateCopies(ctx)
+	skip, err := l.core.Duplicates.Copies(ctx)
 	must(t, err)
 	if !skip(inside) || !slices.Contains(memberIDs(members), inside) {
 		t.Errorf("the copy left out of the points is not stored with the group: %v", memberIDs(members))

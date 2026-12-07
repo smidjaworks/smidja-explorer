@@ -280,7 +280,6 @@ var (
 	logError         = base.LogError
 	reach            = base.Reach
 	awayIn           = base.AwayIn
-	compareNames     = base.CompareNames
 	rowFiles         = base.RowFiles
 	companionChanges = base.CompanionChanges
 	errDeleteOff     = base.ErrDeleteOff
@@ -369,12 +368,7 @@ const (
 var LoadWindowPlace = appwindow.LoadWindowPlace
 
 // The names of the places of the files (ADR 0069 step 15).
-type places = base.Places
-
-var (
-	placeOf  = base.PlaceOf
-	siteName = base.SiteName
-)
+var siteName = base.SiteName
 
 // The reads by likeness (ADR 0069 step 13's first part).
 var (
