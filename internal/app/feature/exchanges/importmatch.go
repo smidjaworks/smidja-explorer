@@ -57,7 +57,7 @@ func (k *Exchanges) matchExport(ctx context.Context, job importJob) (*importRun,
 			return nil
 		}
 		chunk = append(chunk, fileRef{n: n, line: line.File, path: filepath.Join(here, filepath.FromSlash(line.File.Path))})
-		if len(chunk) < ImportChunk {
+		if len(chunk) < importChunk {
 			return nil
 		}
 		err := k.matchChunk(ctx, run, chunk)

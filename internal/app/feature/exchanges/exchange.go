@@ -17,8 +17,8 @@ import (
 // at a time: exchange.progress says how far, the pause and the governor
 // hold them between two chunks, and Stop ends them there.
 
-// Every is how often exchange.progress is sent while one runs.
-const Every = 250 * time.Millisecond
+// exchangeEvery is how often exchange.progress is sent while one runs.
+const exchangeEvery = 250 * time.Millisecond
 
 // Exchanges is the export and the import of the library (ADR 0046 §4,
 // §5): the one that runs or ran last, the file of the lines the last import
@@ -53,7 +53,7 @@ type Exchanges struct {
 func NewExchanges(b *base.Base) *Exchanges { return &Exchanges{Base: b} }
 
 // UseEvents has exchange.progress sent through emit.
-func (k *Exchanges) UseEvents(emit event.Emit) { k.state.Use(api.EvExchange, emit, Every) }
+func (k *Exchanges) UseEvents(emit event.Emit) { k.state.Use(api.EvExchange, emit, exchangeEvery) }
 
 // errExchangeBusy says an export or an import runs.
 func errExchangeBusy() error {
@@ -97,7 +97,7 @@ func (k *Exchanges) endExchange(err error, stopped bool) {
 }
 
 // Set changes the state of the job that runs and says so, at most
-// every Every unless now.
+// every exchangeEvery unless now.
 func (k *Exchanges) Set(now bool, change func(x *api.Exchange)) {
 	x := k.state.Update(change)
 	k.exchangeLine(x, k.state.Run.Running())

@@ -22,8 +22,8 @@ import (
 // size and MD5, and what they carried written to them as one step of undo,
 // adding to the library and never overriding it.
 
-// ImportChunk is how many files are matched or written at a time.
-const ImportChunk = 1000
+// importChunk is how many files are matched or written at a time.
+const importChunk = 1000
 
 // importStall is how long the wait for the MD5s goes on with no file read,
 // once the folders are listed, before the matching starts all the same: a

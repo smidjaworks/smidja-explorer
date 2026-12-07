@@ -144,7 +144,7 @@ func (k *Exchanges) writeMatched(ctx context.Context, w *importWriter) error {
 			return nil
 		}
 		w.take(line.File, id)
-		if len(w.chunk) < ImportChunk {
+		if len(w.chunk) < importChunk {
 			return nil
 		}
 		return k.writeChunk(ctx, w)
@@ -218,7 +218,7 @@ func (k *Exchanges) settleCollections(ctx context.Context, w *importWriter) erro
 		if err != nil || id == 0 {
 			return err
 		}
-		for part := range slices.Chunk(files, ImportChunk) {
+		for part := range slices.Chunk(files, importChunk) {
 			if _, err := k.Lib.AddToCollection(ctx, w.step, id, part); err != nil {
 				return err
 			}
