@@ -24,10 +24,12 @@ type ScopeQuery struct {
 }
 
 // SortMatch is the order key "Best match": offered while words, a
-// sentence or a colour are searched (SearchState.Words, Sentence.Asked,
-// Colours), and only as the first key. With a sentence it is the
-// sentence's order; with colours and no words, how much of each image the
-// colours cover, the most first.
+// sentence, a colour or a person found by face are searched
+// (SearchState.Words, Sentence.Asked, Colours, People), and only as the
+// first key. With a sentence it is the sentence's order; with colours and
+// no words, how much of each image the colours cover, the most first; with
+// a person alone, the files tagged first, then those found by face by
+// their score (board 159).
 const SortMatch = "match"
 
 // SortPosition is "Your order", the owner's order of a collection's files
@@ -62,6 +64,51 @@ type SearchState struct {
 	Size SizeState `json:"size"`
 	// Sentence is search by a sentence, like:"…" (ADR 0059, board 73).
 	Sentence SentenceState `json:"sentence"`
+	// People are the people the search asks for by person:, cosplayer:
+	// or model: (board 159), in the order typed; one without a minus only.
+	People []PersonSearch `json:"people"`
+	// UnknownPeople are the names of those terms no person tag has, as
+	// typed: the field says "No person is named …"; they too make the
+	// search find nothing.
+	UnknownPeople []string `json:"unknownPeople"`
+}
+
+// How a person searched is found (PersonSearch.Faces, board 159).
+const (
+	// PersonFacesOn: tagged, or recognised by face.
+	PersonFacesOn = "on"
+	// PersonFacesOff: by the tag alone, Recognise by face is off for the
+	// person.
+	PersonFacesOff = "off"
+	// PersonNoModels: by the tag alone, the face models are not there.
+	PersonNoModels = "models"
+)
+
+// PersonSearch is a person the search asks for (board 159): the tag the
+// name names (the one recognised by face, when one is), its name, how it
+// is found, a PersonFaces constant, and while it is found by face, of the
+// files found, how many are tagged and how many by face alone; Unsure is
+// how many more files have a Not sure item of the person by face, Looking
+// how many photos the face models have still to look at or read.
+type PersonSearch struct {
+	Tag     int64  `json:"tag"`
+	Name    string `json:"name"`
+	Faces   string `json:"faces"`
+	Tagged  int    `json:"tagged"`
+	ByFace  int    `json:"byFace"`
+	Unsure  int    `json:"unsure"`
+	Looking int    `json:"looking"`
+}
+
+// PersonMatch is how a row on screen was found by the first person
+// searched (board 159): Tagged when the tag is confirmed on it, Face when
+// the face match suggests it, with the face's score, 0 to 1, and its box.
+type PersonMatch struct {
+	ID     int64   `json:"id"`
+	Tagged bool    `json:"tagged"`
+	Face   bool    `json:"face"`
+	Score  float64 `json:"score"`
+	Box    FaceBox `json:"box"`
 }
 
 // The codes of a size term that cannot be read (BadSize.Code): a size in

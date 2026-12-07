@@ -58,6 +58,11 @@ func (q Query) Coloured() bool {
 	return false
 }
 
+// Faced says whether the query searches a person who may be found by face
+// (board 159): without words or a colour, "Best match" puts the files
+// tagged first, then those found by face, the surest first.
+func (q Query) Faced() bool { return len(q.People) > 0 }
+
 // CleanSearchOrder is CleanOrder for the order of a query: a leading
 // SortMatch or SortPosition is kept, the keys after it cleaned. A folder's stored order
 // never holds SortMatch; CleanOrder drops it.

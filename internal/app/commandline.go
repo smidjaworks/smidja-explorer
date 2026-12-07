@@ -104,7 +104,7 @@ func (cl *CommandLine) list(ctx context.Context, req instance.Request) (shape.Li
 	if err != nil {
 		return shape.Listing{}, err
 	}
-	q, _, _, err := cl.a.k.FilterQuery(ctx, api.Filter{Dirs: []int64{int64(d.ID)}, Recursive: req.Below, Order: order})
+	q, _, _, err := cl.a.k.TagFilterQuery(ctx, api.Filter{Dirs: []int64{int64(d.ID)}, Recursive: req.Below, Order: order})
 	if err != nil {
 		return shape.Listing{}, err
 	}

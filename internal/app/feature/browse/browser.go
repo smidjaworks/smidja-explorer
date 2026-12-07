@@ -62,6 +62,12 @@ type Browser struct {
 	MeaningReady  func() bool
 	ApplySentence func(ctx context.Context, sentence string, st *api.SentenceState)
 
+	// FacesReady says the face models are in their roles, and FacesLeft
+	// how many photos they have still to look at or read: a person is
+	// searched by face too (board 159; the match by face's).
+	FacesReady func() bool
+	FacesLeft  func(ctx context.Context) (int, error)
+
 	pins pinEvents // pins.changed; UsePins gives it the emitter
 }
 

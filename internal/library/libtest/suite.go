@@ -54,6 +54,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"OnlyKeepsTheFilesNamed":                       testOnlyKeepsTheFilesNamed,
 		"CountingTagsLeavesFilesOut":                   testCountingTagsLeavesFilesOut,
 		"FilteringOnSuggestedTags":                     testFilteringOnSuggestedTags,
+		"SearchingAPersonByFace":                       testSearchingAPersonByFace,
 		"TagDescriptionAndTagsOf":                      testTagDescriptionAndTagsOf,
 		"TagLinksKeepTheOwnersOrder":                   testTagLinksKeepTheOwnersOrder,
 		"TagLinksFollowAMergeAndADelete":               testTagLinksFollowAMergeAndADelete,
