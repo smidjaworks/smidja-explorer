@@ -50,6 +50,7 @@ import "./tagging";
 import "./tagmanager";
 import "./tagscoring";
 import "./tilesize";
+import "./gridspacing";
 import "./transfers";
 import "./undo";
 import "./updates";

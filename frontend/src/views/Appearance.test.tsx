@@ -1,5 +1,5 @@
 // The section "Appearance" of the settings, over a fake API: the theme is
-// stored and shown at once.
+// stored and shown at once, and so is the grids' spacing (board 154).
 
 import { fireEvent, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
@@ -18,5 +18,17 @@ describe("Settings, appearance", () => {
     expect(document.documentElement.getAttribute("data-theme")).toBe("graphite");
     fireEvent.click(screen.getByRole("button", { name: "Same as Windows" }));
     await vi.waitFor(() => expect(document.documentElement.hasAttribute("data-theme")).toBe(false));
+  });
+
+  it("stores the grids' spacing, Comfortable until changed, and lays the grids out with it", async () => {
+    const { api } = await startedApp();
+    const spacing = await import("../gridspacing");
+    await openSettingsAt("Appearance");
+    const group = await screen.findByRole("group", { name: "Spacing in the grids" });
+    expect(group.querySelector("[aria-pressed='true']")?.textContent).toBe("Comfortable");
+    fireEvent.click(screen.getByRole("button", { name: "Compact" }));
+    await vi.waitFor(() => expect(api.saveGridSpacing).toHaveBeenLastCalledWith("compact"));
+    expect(spacing.underName()).toBe(4);
+    expect(document.documentElement.getAttribute("data-spacing")).toBe("compact");
   });
 });

@@ -13,6 +13,7 @@
 import type { JSX } from "preact";
 import type { FileRow, SimilarFolder } from "../api";
 import { foundView, foundViews, setFoundView } from "../foundview";
+import { underName } from "../gridspacing";
 import { t } from "../i18n";
 import { pictureProps } from "../picture";
 import type { Point } from "../ui";
@@ -25,10 +26,10 @@ import { tileAction } from "./TileFind";
 
 /** The row a tile sits in at a picture height (the one size, board 66), with the gap under it. */
 const rowOf = (tile: number): number => tile + 8;
-/** With captions: two lines taller (the name, then the likeness and reason), each with the tile's gap. */
-const captionedRowOf = (tile: number): number => tile + 6 + 20 + 6 + 20 + 12;
-/** With palettes: the name, then the 8px strip with the space above it (board 80). */
-const stripRowOf = (tile: number): number => tile + 6 + 20 + 4 + 8 + 12;
+/** With captions: two lines taller (the name, then the likeness and reason), each with the tile's gap, then the space of the grids' spacing (board 154). */
+const captionedRowOf = (tile: number): number => tile + 6 + 20 + 6 + 20 + underName();
+/** With palettes: the name, then the 8px strip with the space above it (board 80), then the space of the grids' spacing. */
+const stripRowOf = (tile: number): number => tile + 6 + 20 + 4 + 8 + underName();
 /** A card's caption: the likeness and reason on one line, or the palette's strip with the space above it. */
 const cardCaption = (kind: CaptionKind): number => (kind === "strip" ? 4 + 8 : 20);
 /** The results are drawn as cards. */
