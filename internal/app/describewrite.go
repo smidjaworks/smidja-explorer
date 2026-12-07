@@ -7,6 +7,7 @@ import (
 	"math"
 	"time"
 
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/models"
 
 	c "reflib/internal/contracts"
@@ -123,7 +124,7 @@ func (d *Describe) rows(ctx context.Context, info c.ModelInfo, labels map[labelK
 			if err := d.vectorsOf(info).PutVector(ctx, info.ID, a.file, a.ref, a.vector); err != nil {
 				return nil, err
 			}
-			rows = append(rows, EmbeddingMarker(a.file, a.ref, info.ID, at))
+			rows = append(rows, thumbwork.EmbeddingMarker(a.file, a.ref, info.ID, at))
 			continue
 		}
 		kind, payload := tagPayload(a.tags, labels)

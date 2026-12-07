@@ -15,6 +15,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform"
 	"reflib/internal/thumbs/sqlitethumbs"
@@ -34,7 +35,7 @@ type harness struct {
 	thumbs  *sqlitethumbs.Store
 	host    *app.WorkerHost
 	core    *app.Core
-	backlog *app.Backlog
+	backlog *thumbwork.Backlog
 	nav     *app.NavService
 	files   *app.LibraryService
 	routes  http.Handler

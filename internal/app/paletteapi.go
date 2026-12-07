@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/conv"
 	"reflib/internal/palette"
 	"reflib/internal/search"
@@ -126,7 +127,7 @@ func closeness(distance int) string {
 // without one of it are all of them.
 func (s *PaletteService) Coverage() (api.PaletteCoverage, error) {
 	ctx := context.Background()
-	exts := ProbedExts()
+	exts := thumbwork.ProbedExts()
 	images, err := s.core.Lib.CountUnpaletted(ctx, 0, exts)
 	if err != nil {
 		return api.PaletteCoverage{}, storeError(err, errFileUnknown())

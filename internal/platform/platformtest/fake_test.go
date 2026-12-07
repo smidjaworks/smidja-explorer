@@ -42,7 +42,7 @@ func TestFake(t *testing.T) {
 var testCtx = contracts.WithActor(context.Background(), contracts.Actor{By: "test", Action: "a1-1"})
 
 // Both fakes refuse a call whose context names no actor, and record the
-// actor of the others (ADR 0050 §8).
+// actor of the others (ADR 0050 §12).
 func TestFakesRefuseNoActor(t *testing.T) {
 	dir := t.TempDir()
 	mem := NewFakeFiles()

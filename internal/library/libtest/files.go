@@ -66,6 +66,45 @@ func testFileNamesAreTheFolderOnDisk(t *testing.T, l Store) {
 	}
 }
 
+// ScanState lists a folder's files with what they were last listed with,
+// missing and deleted ones marked, by ID: not those below it, and not a
+// row set aside.
+func testScanStateIsWhatWasListed(t *testing.T, l Store) {
+	at := t0.Add(time.Hour)
+	must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{entry("a.png", 1, t0), entry("m.png", 2, at), entry("d.png", 3, t0)}))
+	must(t, l.UpsertScan(ctx, p("/lib/a/deep"), []c.ScanEntry{entry("c.png", 4, t0)}))
+	dir, err := l.DirByPath(ctx, p("/lib/a"))
+	must(t, err)
+	byName := map[string]c.FileID{}
+	for _, id := range query(t, l, c.Query{Dirs: []c.DirID{dir.ID}}) {
+		byName[fileOf(t, l, id).Name] = id
+	}
+	must(t, l.MarkMissing(ctx, []c.FileID{byName["m.png"]}))
+	must(t, l.MarkDeleted(ctx, []c.FileID{byName["d.png"]}, t0))
+	got, err := l.ScanState(ctx, dir.ID)
+	must(t, err)
+	want := []c.ScanKnown{
+		{ID: byName["a.png"], Name: "a.png", Size: 1, ModifiedAt: t0},
+		{ID: byName["m.png"], Name: "m.png", Size: 2, ModifiedAt: at, Missing: true},
+		{ID: byName["d.png"], Name: "d.png", Size: 3, ModifiedAt: t0, Deleted: true},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("state %+v, want %+v", got, want)
+	}
+	for i := range want {
+		if g, w := got[i], want[i]; g.ID != w.ID || g.Name != w.Name || g.Size != w.Size || !g.ModifiedAt.Equal(w.ModifiedAt) ||
+			g.Missing != w.Missing || g.Deleted != w.Deleted {
+			t.Errorf("file %d: %+v, want %+v", i, g, w)
+		}
+	}
+	must(t, l.SetFileAside(ctx, byName["m.png"]))
+	got, err = l.ScanState(ctx, dir.ID)
+	must(t, err)
+	if len(got) != 2 {
+		t.Errorf("a row set aside is listed: %+v", got)
+	}
+}
+
 // saveMerge stores one merge result for a file, as the merge job does.
 func saveMerge(l Store, file c.FileID, r c.MergeResult) error {
 	_, err := l.SaveMerges(ctx, []c.MergeOutput{{File: file, Result: r}})

@@ -1,5 +1,5 @@
 // Package filestest is the set of tests every contracts.Files must pass
-// (ADR 0050 §8). The real implementation runs it in t.TempDir() and the
+// (ADR 0050 §12). The real implementation runs it in t.TempDir() and the
 // in-memory fake runs it too, so a test written against the fake holds for
 // the disk.
 package filestest
@@ -61,7 +61,7 @@ func Run(t *testing.T, open func(t *testing.T) Subject) {
 	suite.Run(t, open, tests)
 }
 
-// ctx names an actor: the fakes refuse a call without one (ADR 0050 §8).
+// ctx names an actor: the fakes refuse a call without one (ADR 0050 §12).
 var ctx = c.WithActor(context.Background(), c.Actor{By: "test", Action: "a1-1"})
 
 // put writes a new file through CreateNew.

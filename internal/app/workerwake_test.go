@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/app/job"
 	"reflib/internal/library/memlib"
 	"reflib/internal/models/modeltest"
@@ -29,7 +30,7 @@ func TestMain(m *testing.M) {
 // the scripted fake worker and lets it rest after a short idle.
 type wakeTest struct {
 	host *WorkerHost
-	b    *Backlog
+	b    *thumbwork.Backlog
 	bt   *backlogTest
 }
 
@@ -45,8 +46,8 @@ func newWakeTest(t *testing.T, idle time.Duration) *wakeTest {
 	t.Setenv("REFLIB_WORKER", workertest.Exe(t, workertest.ModeScripted))
 	host := NewWorkerHost(nil, io.Discard)
 	host.IdleAfter = idle
-	core.Thumbs = NewThumbs(thumbs.NewMemory(), host, lib, core.Files)
-	b := NewBacklog(lib, core.Thumbs, host.Available, aRun())
+	core.Thumbs = thumbwork.NewThumbs(thumbs.NewMemory(), host, lib, core.Files)
+	b := thumbwork.NewBacklog(lib, core.Thumbs, host.Available, aRun())
 	host.Changed = b.Kick
 	core.UseBacklog(b)
 	core.Scans.Settle = 10 * time.Millisecond

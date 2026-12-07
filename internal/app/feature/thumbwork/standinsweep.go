@@ -1,9 +1,10 @@
-package app
+package thumbwork
 
 import (
 	"context"
 	"log"
 
+	"reflib/internal/app/setting"
 	"reflib/internal/standin"
 )
 
@@ -52,11 +53,11 @@ func (k *Thumbwork) sweepExt(ctx context.Context, ext string, version int) error
 		return err
 	}
 	log.Printf("stand-ins: .%s files read again for adapter version %d, %d failed jobs back", ext, version, n)
-	return writeSetting(ctx, k.Lib, settingSwept+ext, version)
+	return setting.Write(ctx, k.Lib, settingSwept+ext, version)
 }
 
 // sweptVersion is the adapter version an extension was last swept for, 0
 // for none; a setting that does not read is 0, swept again.
 func (k *Thumbwork) sweptVersion(ctx context.Context, ext string) (int, error) {
-	return readSetting[int](ctx, k.Lib, settingSwept+ext)
+	return setting.Read[int](ctx, k.Lib, settingSwept+ext)
 }

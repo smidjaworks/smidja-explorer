@@ -8,6 +8,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/base"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/worker"
 
 	c "reflib/internal/contracts"
@@ -72,7 +73,7 @@ func TestAFullDriveStopsTheBacklogUntilTryAgain(t *testing.T) {
 }
 
 func TestAnErrorThatMayPassDoesNotStopTheBacklog(t *testing.T) {
-	if got := WriteFault(errors.New("busy")); got != "" {
+	if got := thumbwork.WriteFault(errors.New("busy")); got != "" {
 		t.Errorf("WriteFault = %q, want none", got)
 	}
 	bt := newBacklogTest(t)
@@ -112,14 +113,14 @@ func TestRestartGivesAFailedWorkerAFreshStart(t *testing.T) {
 	}
 	before := ev.Count(api.EvWorkerState)
 	b := &base.Base{}
-	core := &Core{Base: b, Thumbwork: NewThumbwork(b), RestartWorker: h.Restart}
+	core := &Core{Base: b, Thumbwork: thumbwork.NewThumbwork(b), RestartWorker: h.Restart}
 	if err := NewJobService(core).RestartWorker(); err != nil {
 		t.Fatal(err)
 	}
 	if ev.Count(api.EvWorkerState) <= before {
 		t.Error("Restart started no new worker")
 	}
-	if err := NewJobService(&Core{Base: &base.Base{}, Thumbwork: &Thumbwork{}}).RestartWorker(); err == nil {
+	if err := NewJobService(&Core{Base: &base.Base{}, Thumbwork: &thumbwork.Thumbwork{}}).RestartWorker(); err == nil {
 		t.Error("RestartWorker with no worker host did not fail")
 	}
 }

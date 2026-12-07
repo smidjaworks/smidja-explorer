@@ -10,7 +10,10 @@ import (
 // feature's package.
 
 // events keeps what a test is sent, by name.
-type events = apptest.Events
+type (
+	events    = apptest.Events
+	fakeMaker = apptest.FakeMaker
+)
 
 var (
 	tctx       = apptest.Ctx
@@ -22,6 +25,10 @@ var (
 	free       = apptest.Free
 	eventually = apptest.Eventually
 	wantReason = apptest.WantReason
+	sweepLib   = apptest.SweepLib
+	putThumbs  = apptest.PutThumbs
+	storedIDs  = apptest.StoredIDs
+	putVectors = apptest.PutVectors
 )
 
 // The governor's times and reasons, as the tests of the work it holds name

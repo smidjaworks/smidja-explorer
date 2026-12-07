@@ -5,6 +5,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/origins"
+	"reflib/internal/app/feature/thumbwork"
 
 	c "reflib/internal/contracts"
 )
@@ -20,7 +21,7 @@ import (
 func (k *Core) UseSources(s *origins.Sources) {
 	k.Origins.Sources = s
 	s.Files = k.Origins.SourceFiles
-	s.Fault = WriteFault
+	s.Fault = thumbwork.WriteFault
 	k.Runner.Add(s)
 	s.Changed.Add(func(struct{}) {
 		k.SourcesChanged.Reset()

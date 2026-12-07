@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/app/job"
 	"reflib/internal/models"
 
@@ -135,7 +136,7 @@ type Describe struct {
 func NewDescribe(lib c.Library, vectors c.VectorStore, roles func() *models.Registry, files c.Files, run *c.Run) *Describe {
 	d := &Describe{
 		lib: lib, vectors: vectors, files: files, appRun: run, roles: roles, extract: imageExtractor{files: files},
-		exts: ProbedExts(), sent: throttle{Every: progressEvery},
+		exts: thumbwork.ProbedExts(), sent: throttle{Every: progressEvery},
 		caught: map[string]bool{}, done: map[string]int{}, waits: map[string]string{},
 	}
 	d.jobLoop = newLoop(api.JobDescribe, d.loop)

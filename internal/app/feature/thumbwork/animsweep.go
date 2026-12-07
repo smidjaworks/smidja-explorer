@@ -1,10 +1,14 @@
-package app
+package thumbwork
 
 import (
 	"context"
 	"errors"
 	"log"
 	"sync/atomic"
+
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/job"
+	"reflib/internal/app/setting"
 
 	c "reflib/internal/contracts"
 )
@@ -56,7 +60,7 @@ type AnimationSweep struct {
 	appRun *c.Run
 	held   func() bool
 
-	life    group
+	life    job.Group
 	started atomic.Bool
 }
 
@@ -70,7 +74,7 @@ func NewAnimationSweep(
 }
 
 // Kind names the job (Job).
-func (*AnimationSweep) Kind() string { return jobAnimSweep }
+func (*AnimationSweep) Kind() string { return job.KindAnimSweep }
 
 // Kick does nothing: the sweep runs once, at the start.
 func (*AnimationSweep) Kick() {}
@@ -98,7 +102,7 @@ func (s *AnimationSweep) Halt() { s.life.Halt() }
 // Run reads the files not swept yet, a page at a time, and keeps how far
 // it came after each. It returns at once when the sweep was done before.
 func (s *AnimationSweep) Run(ctx context.Context) error {
-	state, err := readSetting[animSwept](ctx, s.lib, settingAnimSwept)
+	state, err := setting.Read[animSwept](ctx, s.lib, settingAnimSwept)
 	if err != nil {
 		return err
 	}
@@ -109,7 +113,7 @@ func (s *AnimationSweep) Run(ctx context.Context) error {
 			return err
 		}
 		found += n
-		if err := writeSetting(ctx, s.lib, settingAnimSwept, state); err != nil {
+		if err := setting.Write(ctx, s.lib, settingAnimSwept, state); err != nil {
 			return err
 		}
 	}
@@ -127,7 +131,7 @@ func (s *AnimationSweep) page(ctx context.Context, state *animSwept) (found int,
 		return 0, err
 	}
 	for _, id := range ids {
-		if !turn(ctx, s.held) {
+		if !job.Turn(ctx, s.held) {
 			return found, ctx.Err()
 		}
 		animated, err := s.one(ctx, id)
@@ -155,7 +159,7 @@ func (s *AnimationSweep) one(ctx context.Context, id c.FileID) (animated bool, e
 	ctx, cancel := context.WithTimeout(ctx, thumbDeadline)
 	defer cancel()
 	res, err := s.worker.Header(ctx, c.HeaderParams{Path: path})
-	if fileFault(err) {
+	if apierr.FileFault(err) {
 		return false, nil
 	}
 	if err != nil {

@@ -18,9 +18,10 @@ export type { FileLogEntry, FileLogInfo, FileLogPage, FileLogQuery, FileLogReadi
 /** How much of the reading of files the file log writes down: the setting fileLog. */
 export type FileLogLevel = "off" | "counted" | "every";
 export const FILE_LOG_LEVELS: readonly FileLogLevel[] = ["off", "counted", "every"];
-/** The kinds of an entry of the file log: a change, or a read. */
+/** The kinds of an entry of the file log: a change, a read, or a change made outside the app that it saw. */
 export const FILE_LOG_CHANGE = "change";
 export const FILE_LOG_READ = "read";
+export const FILE_LOG_OUTSIDE = "outside";
 
 /** Where the file log is, how large, and how many older files it has. */
 export const fileLogInfo = (): Promise<FileLogInfo> => FileLogService.Info();
@@ -38,10 +39,17 @@ export const fileLogEntries = (q: FileLogQuery): Promise<FileLogPage> =>
  * for one day, 0 for an open end).
  */
 export const fileLogSummary = (from: number, to: number): Promise<FileLogSummary> =>
-  FileLogService.Summary(from, to).then((s) => ({ ...s, ops: s.ops ?? {}, results: s.results ?? {} }));
+  FileLogService.Summary(from, to).then((s) => ({
+    ...s,
+    ops: s.ops ?? {},
+    results: s.results ?? {},
+    outside: s.outside ?? {},
+  }));
 /** Calls back when the file log can no longer be written, and when it can again. */
 export const onFileLog = (fn: (state: FileLogState) => void): (() => void) => on(FileLogEvent, fn);
 /** Shows the file of an entry in Explorer: where it is now, or the folder it was in (board 62). */
 export const revealFileLogEntry = (seq: number): Promise<void> => FileLogService.RevealEntry(seq);
+/** The library's file at the path of an entry, for Show in the browser (board 155); 0 when there is none on disk. */
+export const fileLogEntryFile = (seq: number): Promise<number> => FileLogService.FileOf(seq);
 /** Calls back after each log file a read of the file log has read. */
 export const onFileLogReading = (fn: (reading: FileLogReading) => void): (() => void) => on(FileLogReadingEvent, fn);

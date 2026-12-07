@@ -4,7 +4,7 @@ Status: Accepted (the owner asked for the capability on 2026-12-01; the research
 
 ## Context
 
-The scanner already counts PSD and camera raw files as images (`internal/index/scanner.go`), but only JPEG, PNG, GIF, WebP, AVIF, TIFF and SVG get a thumbnail (`internal/app/thumbs.go`). The libvips `web` build reads no PSD, no raw and no HEIC. The owner wants thumbnails for Clip Studio Paint (`.clip`), PSD and camera raw files including DNG, through an extensible design with one registered adapter per format. HEIC is not wanted now.
+The scanner already counts PSD and camera raw files as images (`internal/index/scanner.go`), but only JPEG, PNG, GIF, WebP, AVIF, TIFF and SVG get a thumbnail (`internal/app/feature/thumbwork/thumbs.go`). The libvips `web` build reads no PSD, no raw and no HEIC. The owner wants thumbnails for Clip Studio Paint (`.clip`), PSD and camera raw files including DNG, through an extensible design with one registered adapter per format. HEIC is not wanted now.
 
 ## Decision
 

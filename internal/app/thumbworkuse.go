@@ -4,6 +4,8 @@ import (
 	"context"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/thumbwork"
+
 	c "reflib/internal/contracts"
 )
 
@@ -17,16 +19,16 @@ import (
 // backlog, kicked when the worker changes, sending through the core's
 // events; and what the scans find handed to it. Nothing runs yet: the
 // backlog starts with Start.
-func (k *Core) StartThumbWork(store c.ThumbStore, host *WorkerHost, files c.Files, emit Emit) *Backlog {
-	k.Thumbs = NewThumbs(store, host, k.Lib, files)
-	k.Thumbs.StandIns = NewStandIns(k.ScratchDir(), files)
+func (k *Core) StartThumbWork(store c.ThumbStore, host *WorkerHost, files c.Files, emit Emit) *thumbwork.Backlog {
+	k.Thumbs = thumbwork.NewThumbs(store, host, k.Lib, files)
+	k.Thumbs.StandIns = thumbwork.NewStandIns(k.ScratchDir(), files)
 	if k.Palettes != nil { // made first: UsePalettes hands them on when made after
 		k.Thumbs.Coloured = k.Palettes.Made
 	}
 	if emit != nil {
 		k.UseEvents(emit)
 	}
-	b := NewBacklog(k.Lib, k.Thumbs, host.Available, k.Run)
+	b := thumbwork.NewBacklog(k.Lib, k.Thumbs, host.Available, k.Run)
 	host.Changed = b.Kick
 	k.UseBacklog(b)
 	return b
@@ -34,13 +36,13 @@ func (k *Core) StartThumbWork(store c.ThumbStore, host *WorkerHost, files c.File
 
 // UseAnimationSweep has the runner run the sweep of the animations at the
 // start, held with the backlog. Call it after UseBacklog.
-func (k *Core) UseAnimationSweep(worker HeaderReader) {
+func (k *Core) UseAnimationSweep(worker thumbwork.HeaderReader) {
 	held := k.Runner.Hold(jobAnimSweep, false, nil)
-	k.Runner.Add(NewAnimationSweep(k.Lib, worker, k.Files, k.Run, held))
+	k.Runner.Add(thumbwork.NewAnimationSweep(k.Lib, worker, k.Files, k.Run, held))
 }
 
 // UseCleanup hands the core the clean-up and the emitter.
-func (k *Core) UseCleanup(u *Cleanup) {
+func (k *Core) UseCleanup(u *thumbwork.Cleanup) {
 	k.Cleanup = u
 	u.Emit = k.Send
 	u.Line = k.Jobs.Line(api.JobCleanup, "")
@@ -52,7 +54,7 @@ func (k *Core) UseCleanup(u *Cleanup) {
 // hashed handled as one the worker read first (probed): matched against
 // the missing ones, its sources read again when its name carries an MD5.
 // Its hold is the backlog's, made before or after.
-func (k *Core) UseHasher(h *Hasher) {
+func (k *Core) UseHasher(h *thumbwork.Hasher) {
 	h.Probing = func() bool { return k.Thumbs != nil } // as it is at each pass: made before or after
 	k.Runner.Add(h)
 	h.Hashed = k.Origins.Probed

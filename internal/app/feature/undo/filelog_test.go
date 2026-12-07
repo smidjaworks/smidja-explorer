@@ -203,3 +203,43 @@ func TestAnUnfinishedChangeOfAnEarlierRunIsNotRunning(t *testing.T) {
 		t.Error("the earlier run does not know its own action from this run's")
 	}
 }
+
+// A change seen outside the app reads as its own kind, with how it was
+// seen and the size before, counted apart in the summary; FileOf finds
+// the library's file at its path.
+func TestTheFileLogsChangesSeenOutside(t *testing.T) {
+	u, _, root := newUndoing(t)
+	lg := audit.NewLog(t.TempDir())
+	t.Cleanup(func() { _ = lg.Close() })
+	u.UseFileLog(lg, nil, nil)
+	svc := NewFileLogService(u)
+	_, err := u.Scan.ScanDir(tctx, root)
+	must(t, err)
+	watch := c.WithActor(tctx, c.Actor{By: c.ByWatch, Action: "w1"})
+	lg.Outside(watch, []c.Seen{{Op: c.SeenChanged, Path: filepath.Join(root, "a.png"), Size: 9, Was: 4}})
+	lg.Outside(watch, []c.Seen{{Op: c.SeenGone, Path: filepath.Join(root, "gone.png")}})
+	page, err := svc.Entries(api.FileLogQuery{Kind: api.FileLogOutside})
+	must(t, err)
+	if len(page.Entries) != 2 {
+		t.Fatalf("entries %+v", page.Entries)
+	}
+	changed := page.Entries[1]
+	if changed.Kind != api.FileLogOutside || changed.By != c.ByOutside || changed.Seen != c.SeenByWatch || changed.Was != 4 || changed.TookMs != -1 {
+		t.Errorf("the change: %+v", changed)
+	}
+	if page, _ := svc.Entries(api.FileLogQuery{Kind: api.FileLogChange}); len(page.Entries) != 0 {
+		t.Errorf("every change of the app's has the outside ones: %+v", page.Entries)
+	}
+	now := time.Now().UnixMilli()
+	sum, err := svc.Summary(now, now)
+	must(t, err)
+	if sum.Outside[c.SeenChanged] != 1 || sum.Outside[c.SeenGone] != 1 || len(sum.Results) != 0 {
+		t.Errorf("the summary: %+v", sum)
+	}
+	if id, err := svc.FileOf(changed.Seq); err != nil || id == 0 {
+		t.Errorf("the file of a change: %d, %v", id, err)
+	}
+	if id, err := svc.FileOf(page.Entries[0].Seq); err != nil || id != 0 {
+		t.Errorf("the file of a gone one: %d, %v", id, err)
+	}
+}

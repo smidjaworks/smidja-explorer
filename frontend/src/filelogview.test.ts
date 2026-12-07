@@ -90,6 +90,11 @@ describe("the query", () => {
     expect(q({ what: "all" })).toMatchObject({ kind: "", op: null, from: 0, to: 0 });
     expect(q({ result: "notOk" }).result).toEqual(["failed", "refused", "stopped", "unfinished"]);
     expect(q({ by: "scans" }).by).toEqual(["job.scan", "job.watch"]);
+    expect(q({ what: "outside" })).toMatchObject({ kind: "outside", op: null });
+    expect(q({ what: "outside.gone" })).toMatchObject({ kind: "outside", op: ["outside.gone"] });
+    expect(q({ by: "outside" }).by).toEqual(["outside"]);
+    expect(fv.isOutside("outside.moved")).toBe(true);
+    expect(fv.isOutside("changes")).toBe(false);
     expect(q({ path: "  Armor " }).path).toBe("Armor");
     expect(fv.filtered({ ...fv.NO_FILTERS, path: " " })).toBe(false);
     expect(fv.filtered({ ...fv.NO_FILTERS, by: "ui.undo" })).toBe(true);

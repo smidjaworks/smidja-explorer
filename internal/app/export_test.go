@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/exchange"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform/platformtest"
@@ -43,8 +44,23 @@ func newExportRig(t *testing.T, root string) *exportRig {
 	must(t, lib.SetLibrary(ctx, d.ID, true))
 	_, err = r.core.Scan.ScanTree(ctx, root, nil)
 	must(t, err)
-	must(t, NewHasher(lib, r.core.Files, aRun()).pass(ctx))
+	hashAll(t, r.core)
 	return r
+}
+
+// hashAll has the hasher read every file of the library, as it does in
+// the background, and waits until it has.
+func hashAll(t *testing.T, k *Core) {
+	t.Helper()
+	h := thumbwork.NewHasher(k.Lib, k.Files, aRun())
+	k.Runner.Add(h)
+	h.Start()
+	t.Cleanup(h.Stop)
+	eventually(t, "every file is hashed", func() bool {
+		left, err := k.Lib.CountUnhashed(tctx, nil, thumbwork.PreHashLimit)
+		return err == nil && left == 0
+	})
+	h.Stop()
 }
 
 // writeFiles makes n files of random bytes below root, in a few folders.

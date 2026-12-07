@@ -34,6 +34,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"ExtSpaceSumsTheLibraryFolder":                 testExtSpaceSumsTheLibraryFolder,
 		"TableSpaceIsLargestFirst":                     testTableSpaceIsLargestFirst,
 		"FileNamesAreTheFolderOnDisk":                  testFileNamesAreTheFolderOnDisk,
+		"ScanStateIsWhatWasListed":                     testScanStateIsWhatWasListed,
 		"DeletedFilesAreHiddenUntilFoundAgain":         testDeletedFilesAreHiddenUntilFoundAgain,
 		"MissingFilesAreRemovedByHand":                 testMissingFilesAreRemovedByHand,
 		"ExistingFilesAreTheRowsThatAreLeft":           testExistingFilesAreTheRowsThatAreLeft,

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
 
@@ -244,7 +245,7 @@ func TestReplaceDoesNotReviveTheReplacedRow(t *testing.T) {
 	ctx := tctx
 	r.plat.BinDir = t.TempDir()
 	store := thumbs.NewMemory()
-	r.core.Thumbs = NewThumbs(store, &fakeMaker{}, r.core.Lib, r.core.Files)
+	r.core.Thumbs = thumbwork.NewThumbs(store, &fakeMaker{}, r.core.Lib, r.core.Files)
 	if err := writeSetting(ctx, r.core.Lib, keyAllowDelete, true); err != nil {
 		t.Fatal(err)
 	}

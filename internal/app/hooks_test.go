@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"reflib/internal/app/feature/origins"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
@@ -33,11 +34,11 @@ func TestEveryJobIsToldWhateverOrderItWasSetUpIn(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			lib := memlib.New()
 			k := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
-			h, x := NewHasher(lib, k.Files, aRun()), NewSearchIndexer(lib)
+			h, x := thumbwork.NewHasher(lib, k.Files, aRun()), NewSearchIndexer(lib)
 			s, m := origins.NewSources(lib, k.Files, aRun()), NewMerge(lib)
 			use := map[string]func(){
 				"backlog": func() {
-					k.UseBacklog(NewBacklog(lib, NewThumbs(thumbs.NewMemory(), &fakeMaker{}, lib, platformtest.NewFake()), func() bool { return true }, aRun()))
+					k.UseBacklog(thumbwork.NewBacklog(lib, thumbwork.NewThumbs(thumbs.NewMemory(), &fakeMaker{}, lib, platformtest.NewFake()), func() bool { return true }, aRun()))
 				},
 				"hasher":  func() { k.UseHasher(h) },
 				"search":  func() { k.UseSearchIndex(x) },

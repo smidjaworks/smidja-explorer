@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
@@ -55,7 +56,7 @@ func TestAMovedFileTakesItsRowWhenItIsRead(t *testing.T) {
 	must(t, os.MkdirAll(filepath.Dir(was), 0o755))
 	must(t, os.WriteFile(was, []byte("picture"), 0o644))
 	k := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
-	k.Thumbs = NewThumbs(thumbs.NewMemory(), contentMaker{}, k.Lib, k.Files)
+	k.Thumbs = thumbwork.NewThumbs(thumbs.NewMemory(), contentMaker{}, k.Lib, k.Files)
 	ev := &events{}
 	k.Scans.Emit = ev.Add
 	k.UseEvents(ev.Add)

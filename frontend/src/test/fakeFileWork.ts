@@ -153,6 +153,8 @@ export const fileLogEntryOf = (e: Partial<FileLogEntry>): FileLogEntry => ({
   err: "",
   tookMs: 12,
   running: false,
+  was: 0,
+  seen: "",
   ...e,
 });
 
@@ -192,11 +194,16 @@ function summaryOf(all: readonly FileLogEntry[], from: number, to: number): File
   const end = to === 0 ? 0 : endDay.getTime();
   const ops: Record<string, number> = {};
   const results: Record<string, number> = {};
+  const outside: Record<string, number> = {};
   for (const e of all.filter((x) => (start === 0 || x.startMs >= start) && (end === 0 || x.startMs < end))) {
+    if (e.kind === "outside") {
+      outside[e.op] = (outside[e.op] ?? 0) + 1;
+      continue;
+    }
     ops[e.op] = (ops[e.op] ?? 0) + 1;
     if (e.result) results[e.result] = (results[e.result] ?? 0) + 1;
   }
-  return { from: start, to: end, ops, results };
+  return { from: start, to: end, ops, results, outside };
 }
 
 function listenersOf<T>() {
@@ -227,6 +234,7 @@ export function fakeFileWork() {
       summaryOf(data.entries, from, to),
     ),
     revealFileLogEntry: vi.fn(async (_seq: number): Promise<void> => undefined),
+    fileLogEntryFile: vi.fn(async (_seq: number): Promise<number> => 0),
     onFileLogReading: vi.fn(readings.on),
     copyUpPlan: vi.fn(async (_folder: number): Promise<CopyUpPlan> => data.copyUp),
     stopCopyUpPlan: vi.fn(async (): Promise<void> => undefined),

@@ -28,8 +28,8 @@ The structure work of 2026-12-05 (ADR 0069 steps 4 to 25, `internal/models` divi
 Ordered in [structure-plan.md](structure-plan.md) block 7; each board is agreed before its code.
 
 - Bugs: no drag inside the window works (#12, a pointer-event drag in the UI); Tools and the progress level on the tabs' middle line (#11); the tags chosen in Import from a folder put on files all already there, which "Nothing to import" offers no way to do (#7, the rest: a board first).
-- Boards, drawn and waiting for the owner's answer: Descriptions among the tools beside Review (#8, #13, board 153); the grid's gap, Comfortable and Compact (#1, board 154); changes made outside the app in the file log (#10, board 155).
-- Built: a face declined or drawn by hand (#9, board 156, [0065](adr/0065-recognising-a-person-by-face.md) §8).
+- Built: changes made outside the app in the file log, a kind of their own (#10, board 155, ADR 0050 §12); a face declined or drawn by hand (#9, board 156, [0065](adr/0065-recognising-a-person-by-face.md) §8).
+- Boards, drawn and waiting for the owner's answer: Descriptions among the tools beside Review (#8, #13, board 153); the grid's gap, Comfortable and Compact (#1, board 154).
 - To talk about first: a search by faces only (#4); NSFW pictures found and hidden on request (#5).
 
 ### Browse, Queue and selection
@@ -66,7 +66,7 @@ Ordered in [structure-plan.md](structure-plan.md) block 7; each board is agreed 
 
 ### Animated previews in the grid
 
-[0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page Browse). Built: the probe's length of a GIF or an animated WebP and the sweep of the files read before (`internal/app/animsweep.go`), the type as the tile's badge, `/anim/<id>` made on demand by the worker into the table `animations` of `thumbs.db`, the tile that plays under the pointer or at the cursor (`GridTile`, `ui/tileplays.ts`, `animations.ts`), the switch in Settings › Data and thumbnails, the line in Settings › Storage. Open:
+[0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page Browse). Built: the probe's length of a GIF or an animated WebP and the sweep of the files read before (`internal/app/feature/thumbwork/animsweep.go`), the type as the tile's badge, `/anim/<id>` made on demand by the worker into the table `animations` of `thumbs.db`, the tile that plays under the pointer or at the cursor (`GridTile`, `ui/tileplays.ts`, `animations.ts`), the switch in Settings › Data and thumbnails, the line in Settings › Storage. Open:
 
 - Board 150 is drawn (`design/canvas/project/UiAnimatedTiles.dc.html`) and waits for its place on the canvas page Browse and in Start here; the design system and the canvas wait to be published.
 - Later, each with its own decision: video, stepping through frames in the viewer, APNG, animated AVIF and JPEG XL, an animation at the large thumbnail's size.

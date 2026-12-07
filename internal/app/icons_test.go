@@ -34,7 +34,7 @@ func TestIconRoute(t *testing.T) {
 	}
 
 	first := get("/icon/psd?s=48")
-	if first.Code != 200 || first.Header().Get("Content-Type") != "image/png" || first.Header().Get("Cache-Control") != typeIconMaxAge {
+	if first.Code != 200 || first.Header().Get("Content-Type") != "image/png" || first.Header().Get("Cache-Control") != "private, max-age=86400" {
 		t.Fatalf("a type: %d %v", first.Code, first.Header())
 	}
 	get("/icon/PSD?s=48")

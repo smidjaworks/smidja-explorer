@@ -180,7 +180,6 @@ var (
 	heavyHeld     = job.HeavyHeld
 	turn          = job.Turn
 	sleep         = job.Sleep
-	endsWith      = job.EndsWith
 	embedderBusy  = job.EmbedderBusy
 	nextIn        = job.NextIn
 	retryReason   = job.RetryReason
@@ -196,7 +195,6 @@ var NewWorkLog = job.NewWorkLog
 var (
 	done       = job.Finished
 	failedFor  = job.FailedFor
-	laneFile   = job.LaneFile
 	queueRoles = job.QueueRoles
 )
 
@@ -264,9 +262,6 @@ var (
 	copyScratch     = base.CopyScratch
 	dropScratch     = base.DropScratch
 	dropScratchFile = base.DropScratchFile
-	writeStandIn    = base.WriteStandIn
-	dropStandIn     = base.DropStandIn
-	dropStandIns    = base.DropStandIns
 	writeReplace    = base.WriteReplace
 )
 

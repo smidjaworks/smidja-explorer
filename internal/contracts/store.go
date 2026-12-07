@@ -292,6 +292,11 @@ type FileStore interface {
 	// that are on disk and not deleted, hidden ones too: their ID and
 	// name only, what the scanner reads to find the ones gone. By ID.
 	FileNames(ctx context.Context, dir DirID) ([]FileName, error)
+	// ScanState lists the files of one folder, not of the folders below,
+	// as a listing is compared with them: on disk, missing or deleted,
+	// never a row set aside, each with the size and modified time it was
+	// last listed with. By ID.
+	ScanState(ctx context.Context, dir DirID) ([]ScanKnown, error)
 	// HasChildren says which of the folders have a subfolder the UI shows:
 	// one not missing, and not hidden unless showHidden. A folder with none
 	// is left out of the map. It is one read for all of them.

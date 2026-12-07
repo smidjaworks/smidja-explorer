@@ -1,4 +1,4 @@
-package app
+package thumbwork
 
 import (
 	"context"
@@ -57,19 +57,19 @@ type VectorRepair struct {
 	Takes func(ctx context.Context, model string) bool
 
 	kind    string
-	life    group
+	life    job.Group
 	started atomic.Bool
 }
 
 // NewVectorRepair repairs store against marks. held says whether
 // background work is held; the repair waits while it is. nil holds never.
 func NewVectorRepair(marks EmbeddingMarkers, store c.VectorStore, held func() bool) *VectorRepair {
-	return &VectorRepair{marks: marks, store: store, held: held, kind: jobVectorFix}
+	return &VectorRepair{marks: marks, store: store, held: held, kind: job.KindVectorFix}
 }
 
 // ForTexts names the repair textvectors.db's, of the two the app runs.
 func (r *VectorRepair) ForTexts() *VectorRepair {
-	r.kind = jobTextFix
+	r.kind = job.KindTextFix
 	return r
 }
 

@@ -239,3 +239,101 @@ describe("a read of the log that failed", () => {
     await vi.waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 });
+
+/** Changes seen outside the app (board 155), newest first: a move known by its content, a file gone, a file grown, beside the app's rename. */
+const OUTSIDE: FileLogEntry[] = [
+  fileLogEntryOf({
+    seq: 90,
+    kind: "outside",
+    startMs: at(90),
+    op: "outside.moved",
+    from: "D:\\Refs\\Downloads\\helm_08.jpg",
+    to: "D:\\Refs\\Armor\\Helms\\helm_08.jpg",
+    by: "outside",
+    job: "",
+    seen: "content",
+    counts: { tags: 4, notes: 1, sources: 1 },
+    tookMs: -1,
+  }),
+  fileLogEntryOf({
+    seq: 80,
+    kind: "outside",
+    startMs: at(80),
+    op: "outside.gone",
+    from: "",
+    to: "",
+    path: "D:\\Refs\\Armor\\old\\plate_03.jpg",
+    by: "outside",
+    job: "",
+    seen: "watch",
+    tookMs: -1,
+  }),
+  fileLogEntryOf({
+    seq: 70,
+    kind: "outside",
+    startMs: at(70),
+    op: "outside.changed",
+    from: "",
+    to: "",
+    path: "D:\\Refs\\Armor\\plate_sketch.psd",
+    size: 2048,
+    was: 1024,
+    by: "outside",
+    job: "",
+    seen: "start",
+    tookMs: -1,
+  }),
+  ...ENTRIES.slice(3, 4),
+];
+
+describe("the changes made outside the app (board 155)", () => {
+  it("are left out of Every change; the summary's Show picks them, with their words", async () => {
+    const { api, table } = await opened(OUTSIDE);
+    if (!table) throw new Error("no table");
+    expect(rowsOf(table)).toHaveLength(1);
+    expect(screen.getByText("3 changes seen outside the app")).toBeDefined();
+    fireEvent.click(
+      within(screen.getByText("3 changes seen outside the app").parentElement as HTMLElement).getByRole("button", {
+        name: "Show",
+      }),
+    );
+    await vi.waitFor(() =>
+      expect(api.fileLogEntries).toHaveBeenLastCalledWith(expect.objectContaining({ kind: "outside", op: null })),
+    );
+    await vi.waitFor(() => expect(rowsOf(table)).toHaveLength(3));
+    const cells = (i: number): string[] =>
+      within(rowsOf(table)[i] as HTMLElement)
+        .getAllByRole("cell")
+        .map((c) => c.textContent ?? "");
+    expect(cells(0).slice(1, 6)).toEqual([
+      "Moved outside the app",
+      "D:\\Refs\\Downloads\\helm_08.jpg to D:\\Refs\\Armor\\Helms",
+      "Outside the app",
+      "Known by its content; tags kept",
+      "",
+    ]);
+    expect(cells(1)[4]).toBe("Marked missing");
+    expect(cells(2)[2]).toBe("D:\\Refs\\Armor\\plate_sketch.psd, 1 kB to 2 kB");
+    expect(cells(2)[4]).toBe("Seen at start-up; read again");
+    expect(screen.getByRole("button", { name: /What.*Every change outside the app/ })).toBeDefined();
+  });
+
+  it("show the chosen one's panel: a move with what its row kept, a file gone leading to Missing files", async () => {
+    const { api, table } = await opened(OUTSIDE);
+    if (!table) throw new Error("no table");
+    const fv = await import("../filelogview");
+    await act(() => fv.setFilter("what", "outside"));
+    await vi.waitFor(() => expect(rowsOf(table)).toHaveLength(3));
+    const panel = within(screen.getByRole("complementary", { name: "The chosen entry" }));
+    expect(panel.getByText(/Another program moved this file/)).toBeDefined();
+    expect(panel.getByText("Outside the app: another program")).toBeDefined();
+    expect(panel.getByText("Its MD5 matched the file gone from Downloads")).toBeDefined();
+    expect(panel.getByText("4 tags, a note, 1 source")).toBeDefined();
+    fireEvent.click(panel.getByRole("button", { name: "Show in the browser" }));
+    await vi.waitFor(() => expect(api.fileLogEntryFile).toHaveBeenCalledWith(90));
+    fireEvent.click(within(rowsOf(table)[1] as HTMLElement).getAllByRole("cell")[0] as HTMLElement);
+    expect(panel.getByRole("button", { name: "Show in Missing files" })).toBeDefined();
+    fireEvent.click(panel.getByRole("button", { name: "Show the folder in Explorer" }));
+    expect(api.revealFileLogEntry).toHaveBeenCalledWith(80);
+  });
+});

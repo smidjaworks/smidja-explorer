@@ -9,10 +9,11 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/conv"
+	"reflib/internal/platform/program"
 
 	c "reflib/internal/contracts"
-	"reflib/internal/platform/program"
 )
 
 // JobService is the background work as the UI sees it: how far the
@@ -57,7 +58,7 @@ func (s *JobService) Pause(kind string) error {
 	if kind == api.JobDescribe {
 		return s.core.PauseModels(context.Background(), true)
 	}
-	return s.paused(kind, func(b *Backlog) {
+	return s.paused(kind, func(b *thumbwork.Backlog) {
 		if kind == "" {
 			b.Pause(true)
 		} else {
@@ -75,7 +76,7 @@ func (s *JobService) Resume(kind string) error {
 			return storeError(err, errNotBuilt())
 		}
 	}
-	return s.paused(kind, func(b *Backlog) {
+	return s.paused(kind, func(b *thumbwork.Backlog) {
 		if kind == "" {
 			b.ResumeAll()
 		} else {
@@ -92,7 +93,7 @@ func (s *JobService) ResumeNow(kind string, overrideHolds bool) error {
 	if s.core.Governor == nil {
 		return errNotBuilt()
 	}
-	if err := CheckKind(kind); err != nil {
+	if err := thumbwork.CheckKind(kind); err != nil {
 		return err
 	}
 	if s.core.Backlog != nil {
@@ -104,8 +105,8 @@ func (s *JobService) ResumeNow(kind string, overrideHolds bool) error {
 }
 
 // paused checks the kind and changes the backlog's pauses.
-func (s *JobService) paused(kind string, set func(*Backlog)) error {
-	if err := CheckKind(kind); err != nil {
+func (s *JobService) paused(kind string, set func(*thumbwork.Backlog)) error {
+	if err := thumbwork.CheckKind(kind); err != nil {
 		return err
 	}
 	if s.core.Backlog == nil {
