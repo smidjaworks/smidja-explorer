@@ -1,10 +1,12 @@
-package app
+package window
 
 import (
 	"context"
 	"log"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/setting"
 	"reflib/internal/instance"
 )
 
@@ -44,10 +46,10 @@ func (k *Window) SetStartWithSystem(on bool) error {
 		change = k.Autostart.Enable
 	}
 	if change == nil {
-		return errNotBuilt()
+		return apierr.NotBuilt()
 	}
 	if err := change(); err != nil {
-		return withDetail(api.APIInternal, api.ReasonAutostartFailed, "Could not change starting with Windows", err)
+		return apierr.WithDetail(api.APIInternal, api.ReasonAutostartFailed, "Could not change starting with Windows", err)
 	}
 	return nil
 }
@@ -55,7 +57,7 @@ func (k *Window) SetStartWithSystem(on bool) error {
 // ClosingOut adds what closing the window does and whether the app starts
 // with the system to the settings.
 func (k *Window) ClosingOut(ctx context.Context, s *api.Settings) error {
-	action, err := readOffered(ctx, k.Lib, keyCloseAction, isCloseAction, closeActions[0])
+	action, err := setting.ReadOffered(ctx, k.Lib, keyCloseAction, isCloseAction, closeActions[0])
 	s.CloseAction = action
 	s.StartWithWindows = k.startsWithSystem()
 	return err

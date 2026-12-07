@@ -1,9 +1,11 @@
-package app
+package window
 
 import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+
+	"reflib/internal/app/base"
 )
 
 // WindowPlaceName is the file in the data folder that holds where the
@@ -46,7 +48,7 @@ func (p WindowPlace) Save(dataDir string) error {
 	if err != nil {
 		return err
 	}
-	return writeReplace(dataDir, filepath.Join(dataDir, WindowPlaceName), data)
+	return base.WriteReplace(dataDir, filepath.Join(dataDir, WindowPlaceName), data)
 }
 
 // OnScreen is whether the top of the window, where it is dragged, lies far

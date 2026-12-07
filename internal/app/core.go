@@ -11,6 +11,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/base"
+	appwindow "reflib/internal/app/feature/window"
 	"reflib/internal/app/feature/updates"
 	"reflib/internal/conv"
 	"reflib/internal/index"
@@ -29,7 +30,7 @@ type Core struct {
 	*base.Base
 	// Window is the tray, the closing and quitting, and starting with the
 	// system (ADR 0069 step 12); its fields and methods read as the core's.
-	*Window
+	*appwindow.Window
 
 	// fileLog is the file log's row in the settings (UseFileLog); nil in
 	// tests that do not need it.
@@ -278,7 +279,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 		Open: newOpenWatch(files, scan, scans), About: About{Started: time.Now()},
 		Work: NewWorkLog(lib),
 	}
-	k.Window = &Window{Base: k.Base}
+	k.Window = &appwindow.Window{Base: k.Base}
 	k.ExportFolder = k.exportFolder
 	k.ThumbVersion = func(f c.File) string { return k.Thumbs.Version(f) }
 	k.Counts.Hidden = k.ShowsHidden

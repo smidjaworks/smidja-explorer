@@ -1,6 +1,8 @@
-package app
+package window
 
-import "reflib/internal/app/base"
+import (
+	"reflib/internal/app/base"
+)
 
 // Window is the window's and the tray's part of the app (ADR 0040): what
 // the tray icon shows, the closing and quitting, starting with the system.

@@ -1,4 +1,4 @@
-package app
+package window
 
 import (
 	"context"
@@ -7,6 +7,8 @@ import (
 	"sync"
 
 	"reflib/internal/api"
+	"reflib/internal/app/event"
+	"reflib/internal/app/setting"
 	"reflib/internal/transfer"
 )
 
@@ -19,7 +21,7 @@ type Lifetime struct {
 	Show func() // shows the window, built again when its webview was closed
 	End  func() // runs the shutdown and ends the app
 
-	reqs    sequence // of app.request
+	reqs    event.Sequence // of app.request
 	mu      sync.Mutex
 	pending []string // what was asked while no UI listened; Boot hands it over
 }
@@ -70,12 +72,12 @@ func closeStepFor(action string, asked, uiUp bool) closeStep {
 // closeSettings are the setting of closing and whether the question was
 // answered for good. A read that fails keeps the app running.
 func (k *Window) closeSettings(ctx context.Context) (action string, asked bool) {
-	action, err := readOffered(ctx, k.Lib, keyCloseAction, isCloseAction, closeActions[0])
+	action, err := setting.ReadOffered(ctx, k.Lib, keyCloseAction, isCloseAction, closeActions[0])
 	if err != nil {
 		log.Print("the setting of closing: ", err)
 		return api.CloseToTray, true
 	}
-	asked, err = readSetting[bool](ctx, k.Lib, keyCloseAsked)
+	asked, err = setting.Read[bool](ctx, k.Lib, keyCloseAsked)
 	if err != nil {
 		log.Print("the setting of closing: ", err)
 		return api.CloseToTray, true

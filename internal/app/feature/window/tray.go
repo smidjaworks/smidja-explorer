@@ -1,18 +1,19 @@
-package app
+package window
 
 import (
 	"context"
 	"strings"
 	"sync"
 
-	"reflib/internal/api"
-	"reflib/internal/worker"
-
-	c "reflib/internal/contracts"
-
 	"golang.org/x/text/feature/plural"
 	"golang.org/x/text/language"
 	"golang.org/x/text/message"
+	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/setting"
+	"reflib/internal/worker"
+
+	c "reflib/internal/contracts"
 )
 
 // The icons of the tray (TrayView.Icon), one per state of board 33.
@@ -253,7 +254,7 @@ const keyTrayText = "trayText"
 
 // LoadTrayText hands the tray the text stored at the last Boot.
 func (k *Window) LoadTrayText(ctx context.Context) error {
-	text, err := readSetting[api.TrayText](ctx, k.Lib, keyTrayText)
+	text, err := setting.Read[api.TrayText](ctx, k.Lib, keyTrayText)
 	if err == nil && k.Tray != nil && text.Open != "" {
 		k.Tray.SetText(text)
 	}
@@ -263,7 +264,7 @@ func (k *Window) LoadTrayText(ctx context.Context) error {
 // SetTray takes the text the UI sent and keeps it for the next start.
 func (k *Window) SetTray(ctx context.Context, text api.TrayText) error {
 	if text.Open == "" || text.Quit == "" {
-		return fail(api.APIInvalid, api.ReasonTrayText, "The tray needs the text of its menu", nil)
+		return apierr.New(api.APIInvalid, api.ReasonTrayText, "The tray needs the text of its menu", nil)
 	}
 	if k.Tray != nil {
 		k.Tray.SetText(text)
