@@ -1,6 +1,6 @@
 # 0069: `internal/app` divided by feature, from the edges in
 
-Status: Accepted. Steps 1 to 5 of §6 are done (the leaves `apierr`, `event`, `setting`, the page helpers in `internal/conv`, `job` with the work log, and `apptest`); the order in §6 is the plan for the rest. Builds on the one `Job` and `JobRunner`, the shell's `assemble` and the narrow stores of the jobs, and adds rules to the linter beside those of [0050](0050-one-gateway-for-file-operations.md).
+Status: Accepted. Steps 1 to 5 of §6 and the scans of step 6 are done (the leaves `apierr`, `event`, `setting`, the page helpers in `internal/conv`, `job` with the work log, `apptest` and `scans`); the order in §6 is the plan for the rest. Builds on the one `Job` and `JobRunner`, the shell's `assemble` and the narrow stores of the jobs, and adds rules to the linter beside those of [0050](0050-one-gateway-for-file-operations.md).
 
 ## Context
 

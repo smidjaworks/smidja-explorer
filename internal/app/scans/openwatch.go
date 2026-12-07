@@ -1,4 +1,4 @@
-package app
+package scans
 
 import (
 	"context"
@@ -19,7 +19,7 @@ import (
 type OpenWatch struct {
 	watcher index.Watcher
 	scan    *index.Scanner
-	scans   *Scans // sends the events, so that their numbers stay one sequence
+	scans   *Scans // sends the events, so that their numbers stay one event.Sequence
 
 	follow sync.Mutex     // one Follow or Stop at a time
 	ended  sync.WaitGroup // watches that ended by themselves, being stopped

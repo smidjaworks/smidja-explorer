@@ -340,7 +340,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 	problems := NewProblems()
 	scans.Problems = problems
 	k := &Core{
-		Lib: lib, Plat: plat, Files: files, Run: run, Scan: scan, Scans: scans, Open: NewOpenWatch(files, scan, scans),
+		Lib: lib, Plat: plat, Files: files, Run: run, Scan: scan, Scans: scans, Open: newOpenWatch(files, scan, scans),
 		Problems: problems, About: About{Started: time.Now()}, Jobs: NewJobBoard(lib),
 		Work: NewWorkLog(lib), Counts: NewCounts(lib), Sent: NewSentList(lib, nil),
 	}

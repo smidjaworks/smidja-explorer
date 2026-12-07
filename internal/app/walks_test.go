@@ -119,7 +119,7 @@ func TestAWalkOf50000Files(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipped with -short")
 	}
-	walkAndStop(t, 100, 500, ScanEvery)
+	walkAndStop(t, 100, 500, scanEvery)
 }
 
 // TestAWalkOf5000Files is TestAWalkOf50000Files in every run of the tests,
