@@ -124,7 +124,15 @@ export interface NotFaceMarkProps {
 function NotFaceMark({ box }: NotFaceMarkProps): JSX.Element {
   return (
     <span class="viewer__face viewer__face--mark">
-      <FaceBox x={box.x} y={box.y} width={box.w} height={box.h} look="unread" active={false} aria-label={t("faces.box.notFace")} />
+      <FaceBox
+        x={box.x}
+        y={box.y}
+        width={box.w}
+        height={box.h}
+        look="unread"
+        active={false}
+        aria-label={t("faces.box.notFace")}
+      />
     </span>
   );
 }

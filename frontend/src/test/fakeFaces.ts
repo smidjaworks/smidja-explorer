@@ -135,10 +135,21 @@ export function fakeFaces(act: () => Promise<void>) {
   const draw = (file: number, box: FaceBox): number => {
     const had = data.files.get(file);
     if (!had) return 0;
-    const number = Math.max(0, ...had.faces.map((f) => f.number), ...(data.declined.get(file) ?? []).map((f) => f.number)) + 1;
+    const number =
+      Math.max(0, ...had.faces.map((f) => f.number), ...(data.declined.get(file) ?? []).map((f) => f.number)) + 1;
     const face: FileFace = {
-      number, box, score: 1, counts: true, read: false, failed: false, answers: [], taken: 0,
-      suggested: 0, suggestedScore: 0, drawn: true, byBox: false,
+      number,
+      box,
+      score: 1,
+      counts: true,
+      read: false,
+      failed: false,
+      answers: [],
+      taken: 0,
+      suggested: 0,
+      suggestedScore: 0,
+      drawn: true,
+      byBox: false,
     };
     data.files.set(file, { ...had, faces: [...had.faces, face] });
     return number;

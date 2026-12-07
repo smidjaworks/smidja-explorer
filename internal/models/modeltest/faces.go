@@ -52,8 +52,8 @@ func (f *FakeFaceDetector) DetectIn(ctx context.Context, in c.FaceArea) ([]c.Fac
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	if f.Fail[in.ImagePath] != nil || !in.Box.Valid() {
-		return nil, nil
+	if _, failing := f.Fail[in.ImagePath]; failing || !in.Box.Valid() {
+		return []c.Face{}, nil
 	}
 	side := 0.9 * min(in.Box.W, in.Box.H)
 	face := FaceAt(in.Box.X+(in.Box.W-side)/2, in.Box.Y+(in.Box.H-side)/2, side, 0.5)

@@ -146,7 +146,7 @@ func (s *TagService) DrawFace(file int64, box api.FaceBox) (int, error) {
 	if min(b.W*float64(ff.Width), b.H*float64(ff.Height)) < faces.LeastSide {
 		return 0, errFaceTooSmall()
 	}
-	if slices.ContainsFunc(ff.Faces, func(f c.Face) bool { return !(f.Drawn && f.Declined) && f.Box().SameFace(b) }) {
+	if slices.ContainsFunc(ff.Faces, func(f c.Face) bool { return (!f.Drawn || !f.Declined) && f.Box().SameFace(b) }) {
 		return 0, errFaceThere()
 	}
 	mark := c.FaceMark{File: id, Kind: c.FaceDrawn, Box: b, Points: k.drawnPoints(ctx, id, ff, b)}

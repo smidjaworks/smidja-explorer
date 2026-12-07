@@ -112,7 +112,9 @@ func notFaces(ff c.FileFaces) []api.FaceBox {
 			out = append(out, api.FaceBox(f.Box()))
 		}
 	}
-	slices.SortFunc(out, func(a, b api.FaceBox) int { return c.FaceSpot{Box: c.FaceBox(a)}.Compare(c.FaceSpot{Box: c.FaceBox(b)}) })
+	slices.SortFunc(out, func(a, b api.FaceBox) int {
+		return c.FaceSpot{Box: c.FaceBox(a)}.Compare(c.FaceSpot{Box: c.FaceBox(b)})
+	})
 	return out
 }
 

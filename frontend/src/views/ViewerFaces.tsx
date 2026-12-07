@@ -76,7 +76,11 @@ export interface FoundProps extends ViewerFacesProps {
 function Found({ id, row, read }: FoundProps): JSX.Element {
   return (
     <>
-      {read.faces.length === 0 ? <span class="viewer__note">{t("faces.none")}</span> : <Rows id={id} row={row} read={read} />}
+      {read.faces.length === 0 ? (
+        <span class="viewer__note">{t("faces.none")}</span>
+      ) : (
+        <Rows id={id} row={row} read={read} />
+      )}
       <NotFaces id={id} row={row} read={read} />
       <Naming id={id} read={read} />
       <Drawing />

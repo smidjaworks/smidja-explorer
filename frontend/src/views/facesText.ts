@@ -141,7 +141,11 @@ export function menuItems(face: faces.FileFace, onFile: readonly TagOnFile[]): M
   for (const a of face.answers.filter((x) => x.answer === "no"))
     lines.push({ value: `clear:${a.tag}`, label: t("faces.menu.takeBack", { name: nameOf(a.tag) }) });
   const looks: MenuEntry<FaceCommand>[] = faces.readable(face)
-    ? ["-", { value: "find", label: t("faces.menu.find"), disabled: !face.read }, { value: "all", label: t("faceview.allFaces") }]
+    ? [
+        "-",
+        { value: "find", label: t("faces.menu.find"), disabled: !face.read },
+        { value: "all", label: t("faceview.allFaces") },
+      ]
     : [];
   return [...lines, ...looks, ...lastLine(face, lines.length + looks.length > 0)];
 }
