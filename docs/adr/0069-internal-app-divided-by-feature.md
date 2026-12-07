@@ -1,6 +1,6 @@
 # 0069: `internal/app` divided by feature, from the edges in
 
-Status: Accepted. Steps 1 to 7 of §6 are done (the leaves `apierr`, `event`, `setting`, the page helpers in `internal/conv`, `job` with the work log, `apptest`, `scans`, `counts`, and the base's fields); the order in §6 is the plan for the rest. Builds on the one `Job` and `JobRunner`, the shell's `assemble` and the narrow stores of the jobs, and adds rules to the linter beside those of [0050](0050-one-gateway-for-file-operations.md).
+Status: Accepted. Steps 1 to 8 of §6 are done (the leaves `apierr`, `event`, `setting`, the page helpers in `internal/conv`, `job` with the work log, `apptest`, `scans`, `counts`, and the base's fields, steps, actors, file dialog and scratch files); the order in §6 is the plan for the rest. Builds on the one `Job` and `JobRunner`, the shell's `assemble` and the narrow stores of the jobs, and adds rules to the linter beside those of [0050](0050-one-gateway-for-file-operations.md).
 
 ## Context
 
@@ -151,7 +151,7 @@ A feature moves in two merges. **Loosen**, still in `package app`: the feature g
 | 5 (done) | `apptest` | the helpers of §3, from `actors_test.go`, `identity_test.go`, `watches_test.go`, `browse_test.go` and the others that declare them | the six tests that read `events.got` or `events.mu` get a method first |
 | 6 (done) | `scans`, then `counts` | 3 files, 555 lines; 4 files, 701 lines | `waitingNames` (`census.go`), `siteCounts` (`sourceapi.go`) |
 | 7 (done) | `base`, the fields: `Core` embeds `*base.Base` | `core.go`; the 10 `&Core{…}` literals of four test files | none: the fields read as before through the embedding |
-| 8 | `base`, the steps and the actors | `steps.go` without `tagStep`, `tagArg` and `notUndoable`, `actors.go`, `scratch.go`, `filedialog.go`; `writeReplace` | `exportFolder` (`exportapi.go`) handed as a func; `pickFile` becomes `ChooseFile` |
+| 8 (done) | `base`, the steps and the actors | `steps.go` without `tagStep`, `tagArg` and `notUndoable`, `actors.go`, `scratch.go`, `filedialog.go`; `writeReplace` | `exportFolder` (`exportapi.go`) handed as a func; `pickFile` becomes `ChooseFile` |
 | 9 | `base`, the reads | of `core.go` `ms`, `shownByWebview`, `fileRow`, `animMs`, `dir`, `file`, `showsHidden`; `rows`, `rowsWith`, `rowFiles`, `withFailures`, `withTags` of `library.go`, `withSequences`; `put`; `embedder`; `vocabulary`; `delete.go` with `deleteAllowed` and `keyAllowDelete` | the thumbnails' version handed as a func; `mergeDue` becomes a hook |
 | 10 | `updates` | `updatefile.go`, `updates.go`, `updatesdownload.go`, `updatesettings.go`, `updatesinstall.go`, `sentlist.go` | none: `writeReplace` went to the base in step 8 |
 | 11 | `governor` | `governor.go`, `governor_gpu.go`, `limits.go`, the rules' types of `pauses.go` (`BackgroundRules`, `Pauses`) | none |

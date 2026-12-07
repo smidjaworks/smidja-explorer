@@ -286,6 +286,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 		Open: newOpenWatch(files, scan, scans), About: About{Started: time.Now()},
 		Work: NewWorkLog(lib), Sent: NewSentList(lib, nil),
 	}
+	k.ExportFolder = k.exportFolder
 	k.Counts.Hidden = k.showsHidden
 	k.Runner = newJobRunner(k.Jobs, k.holds)
 	k.Runner.Add(k.Counts)

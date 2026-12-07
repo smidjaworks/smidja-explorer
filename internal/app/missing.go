@@ -113,3 +113,17 @@ func (k *Core) stillGone(ctx context.Context, files []c.FileID) ([]c.FileID, int
 	}
 	return gone, back, nil
 }
+
+// notUndoable lists an action of the owner's that cannot be undone, with
+// why, so the history shows it (ADR 0046 §3). It is done, so a failure
+// here only loses the line, and is logged.
+func (k *Core) notUndoable(ctx context.Context, info c.StepInfo, reason string) {
+	if info.Files == 0 {
+		return
+	}
+	info.NotUndoable = reason
+	if _, err := k.Lib.NewStep(context.WithoutCancel(ctx), info); err != nil {
+		log.Printf("undo: the line of %s was not kept: %v", info.Action, err)
+	}
+	k.Undo.Send()
+}

@@ -182,13 +182,6 @@ func saveLanguage(defaultDir, chosen string) error {
 	return writeReplace(defaultDir, filepath.Join(defaultDir, LanguageName), text)
 }
 
-// writeReplace writes a file of the app's own in its data folder dataDir
-// whole, through smallfile, the one writer of the data folder's small
-// files (ADR 0050 §6); it refuses any path that is not inside dataDir.
-func writeReplace(dataDir, path string, data []byte) error {
-	return smallfile.Write(dataDir, path, data)
-}
-
 // DataFolder says where the data folder is and how much its databases hold,
 // and names the old one a move kept while it still holds databases.
 func (s *AppService) DataFolder() (api.DataFolderInfo, error) {

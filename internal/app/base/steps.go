@@ -1,9 +1,10 @@
-package app
+package base
 
 import (
 	"context"
 	"log"
 
+	"reflib/internal/app/apierr"
 	"reflib/internal/mcp"
 
 	c "reflib/internal/contracts"
@@ -15,9 +16,9 @@ import (
 // store call of the action; the store writes the rows before and after in
 // the change's transaction.
 
-// stepOf is a step's info: its action, how many files it touches, and the
+// StepOf is a step's info: its action, how many files it touches, and the
 // names and values of its label, in pairs.
-func stepOf(action string, files int, pairs ...string) c.StepInfo {
+func StepOf(action string, files int, pairs ...string) c.StepInfo {
 	args := make(map[string]string, len(pairs)/2)
 	for i := 0; i+1 < len(pairs); i += 2 {
 		args[pairs[i]] = pairs[i+1]
@@ -25,37 +26,13 @@ func stepOf(action string, files int, pairs ...string) c.StepInfo {
 	return c.StepInfo{Action: action, Args: args, Files: files}
 }
 
-// tagArg names a tag in a step's label.
-type tagArg struct {
-	key string
-	tag c.TagID
-}
-
-// tagStep is a step's info whose label names tags: each as it is called
-// now, with its kind beside it (key "tagKind"), so the history reads the
-// same after a rename.
-func (k *Core) tagStep(ctx context.Context, action string, files int, tags ...tagArg) c.StepInfo {
-	info := stepOf(action, files)
-	vocab, err := k.vocabulary(ctx)
-	if err != nil {
-		log.Printf("undo: the tags of a step's label: %v", err)
-	}
-	for _, a := range tags {
-		if t, ok := vocab[a.tag]; ok {
-			info.Args[a.key] = t.Name
-			info.Args[a.key+"Kind"] = string(t.Type)
-		}
-	}
-	return info
-}
-
-// asStep makes a step and runs do with it. A step that do wrote nothing
+// AsStep makes a step and runs do with it. A step that do wrote nothing
 // with is not listed, and the next step drops it.
-func asStep[T any](ctx context.Context, k *Core, info c.StepInfo, do func(step c.StepID) (T, error)) (T, error) {
+func AsStep[T any](ctx context.Context, k *Base, info c.StepInfo, do func(step c.StepID) (T, error)) (T, error) {
 	step, err := k.Lib.NewStep(ctx, byWhom(ctx, info))
 	if err != nil {
 		var none T
-		return none, storeError(err, errNotBuilt())
+		return none, apierr.Store(err, apierr.NotBuilt())
 	}
 	v, err := do(step)
 	k.Undo.Send()
@@ -84,16 +61,16 @@ func byWhom(ctx context.Context, info c.StepInfo) c.StepInfo {
 	return info
 }
 
-// InStep is asStep for an action that returns only an error.
-func (k *Core) InStep(ctx context.Context, info c.StepInfo, do func(step c.StepID) error) error {
-	_, err := asStep(ctx, k, info, func(step c.StepID) (struct{}, error) { return struct{}{}, do(step) })
+// InStep is AsStep for an action that returns only an error.
+func (k *Base) InStep(ctx context.Context, info c.StepInfo, do func(step c.StepID) error) error {
+	_, err := AsStep(ctx, k, info, func(step c.StepID) (struct{}, error) { return struct{}{}, do(step) })
 	return err
 }
 
 // FileStep records a file operation the app made on disk as one step: the
 // paths it changed. The operation is done, so a failure here only loses the
 // step, and is logged.
-func (k *Core) FileStep(ctx context.Context, info c.StepInfo, changes []c.PathChange) c.StepID {
+func (k *Base) FileStep(ctx context.Context, info c.StepInfo, changes []c.PathChange) c.StepID {
 	if len(changes) == 0 {
 		return 0
 	}
@@ -112,16 +89,3 @@ func (k *Core) FileStep(ctx context.Context, info c.StepInfo, changes []c.PathCh
 	return step
 }
 
-// notUndoable lists an action of the owner's that cannot be undone, with
-// why, so the history shows it (ADR 0046 §3). It is done, so a failure
-// here only loses the line, and is logged.
-func (k *Core) notUndoable(ctx context.Context, info c.StepInfo, reason string) {
-	if info.Files == 0 {
-		return
-	}
-	info.NotUndoable = reason
-	if _, err := k.Lib.NewStep(context.WithoutCancel(ctx), info); err != nil {
-		log.Printf("undo: the line of %s was not kept: %v", info.Action, err)
-	}
-	k.Undo.Send()
-}
