@@ -12,11 +12,11 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/base"
 	"reflib/internal/app/feature/updates"
+	appwindow "reflib/internal/app/feature/window"
 	"reflib/internal/conv"
 	"reflib/internal/index"
 	"reflib/internal/meaning"
 	"reflib/internal/vectors"
-	appwindow "reflib/internal/app/feature/window"
 
 	c "reflib/internal/contracts"
 )
