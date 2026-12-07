@@ -41,7 +41,7 @@ async function settle(call: () => Promise<number>, lowers: Lowers): Promise<bool
   const done = await problem.attempt(async () => {
     review.answered(await call(), lowers.kind, lowers.by, lowers.fromSites ?? 0);
   });
-  await Promise.all([review.load(), review.recount()]);
+  await review.afterAnswer();
   return done;
 }
 
