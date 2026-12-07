@@ -58,6 +58,10 @@ type Base struct {
 	// StepLine writes the file log's line that closes an action with its
 	// undo step (ADR 0050 §3). main.go sets it; nil writes none.
 	StepLine func(ctx context.Context, step int64) error
+	// Sent is Privacy › Sent's list of the requests to the internet (board
+	// 131): the updates', the models' and the pictures fetched from an
+	// address a browser dragged in.
+	Sent *SentList
 	// Transfers copies and moves for the owner. Set it with UseTransfers.
 	Transfers *transfer.Engine
 

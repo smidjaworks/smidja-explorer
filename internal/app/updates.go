@@ -78,7 +78,6 @@ const (
 	keyUpdateSkipped = "updates.skipped"
 	keyUpdateChecked = "updates.checkedMs"
 	keyUpdateTried   = "updates.triedMs"
-	keyUpdateSent    = "updates.sent"
 	keyUpdateFound   = "updates.found" // the newer release the last check found
 )
 

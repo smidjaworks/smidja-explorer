@@ -291,3 +291,13 @@ var (
 func rowsWith[V any](ctx context.Context, k *Core, ids []c.FileID, value map[c.FileID]V) ([]api.FileRow, []V, error) {
 	return base.RowsWith(ctx, k.Base, ids, value)
 }
+
+// SentList is Privacy › Sent's list of the requests to the internet.
+type SentList = base.SentList
+
+var (
+	// NewSentList keeps the sent list in store.
+	NewSentList = base.NewSentList
+
+	requestHost = base.RequestHost
+)
