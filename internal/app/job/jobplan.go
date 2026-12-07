@@ -122,10 +122,10 @@ var jobStops = [stopStages][]string{
 	StopModelWork: {
 		api.JobDescribe,  // its batch dropped, before the worker, llama-server and vectors.db
 		api.JobCompare,   // its batch dropped, before the worker
-		KindAnimSweep,     // between two files, before the worker
+		KindAnimSweep,    // between two files, before the worker
 		api.JobThumbnail, // before the worker, so the jobs with it end well
 		api.JobCleanup,
-		api.JobCopy,  // a copy under way, before the library closes
+		api.JobCopy,   // a copy under way, before the library closes
 		KindVectorFix, // between two pages, before vectors.db closes
 		KindTextFix,   // the same for textvectors.db
 	},
