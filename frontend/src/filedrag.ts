@@ -7,11 +7,14 @@
 // or a medium, which reads the library's files Go named on entering) says
 // what a drop there would do, as for any drag, and whether the place takes
 // the files goes back to Go for the pointer. On the drop the label by the
-// pointer goes, and Wails names the place, as for a drop it saw.
+// pointer goes, and Wails names the place, as for a drop it saw. A picture
+// dragged from a web browser comes the same way, as one file of the name it
+// would be saved under; only a folder takes it (board 136).
 
 import * as api from "./api";
 import * as drag from "./dragging";
-import { elementAt, fireDrag } from "./dragevents";
+import { dragData, elementAt, fireDrag } from "./dragevents";
+import { say } from "./notice";
 import * as tagdrop from "./tagdrop";
 import { live } from "./live";
 
@@ -38,7 +41,7 @@ function pagePoint(d: api.FileDragStep): { x: number; y: number } {
 
 /** Sends a drag event of the files to an element, as the browser would; the event, to read what the page did with it. */
 function fire(type: string, to: Element, init: DragEventInit, files: readonly File[]): DragEvent {
-  const data = new DataTransfer();
+  const data = dragData();
   data.effectAllowed = "copyMove";
   for (const f of files) data.items.add(f);
   return fireDrag(type, to, init, data);
@@ -85,11 +88,12 @@ function dropped(under: Under, d: api.FileDragStep): void {
   answer(under, false);
 }
 
-/** One step of a drag from Explorer, as Go sends it. */
+/** One step of a drag from Explorer, or of a picture from a web browser, as Go sends it. */
 export function step(d: api.FileDragStep): void {
   if (d.phase === api.DRAG_ENTER) {
     now = { files: filesOf(d.paths, d.types), at: null, taken: false };
     tagdrop.fromExplorer(d.files);
+    drag.fromBrowser(d.web ? (d.paths[0] ?? "") : null);
   }
   const under = now;
   if (!under) return;
@@ -105,10 +109,20 @@ export function step(d: api.FileDragStep): void {
 
 let stop: (() => void) | null = null;
 
-/** Listens to the drags Go takes for the page. */
+/** A picture from a web browser not saved (board 136): the toast says why. */
+function refused(d: api.WebPictureDrop): void {
+  say({ kind: "webRefused", reason: d.reason, host: d.values["host"] ?? "" });
+}
+
+/** Listens to the drags Go takes for the page, and to what became of a picture from a web browser. */
 export function listen(): void {
   stop?.();
-  stop = api.onFileDrag(step);
+  const drags = api.onFileDrag(step);
+  const pictures = api.onWebPicture(refused);
+  stop = () => {
+    drags();
+    pictures();
+  };
 }
 
 /** Stops listening and forgets the drag; for the tests. */

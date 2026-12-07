@@ -54,7 +54,11 @@ func (k *Core) transferOut(ctx context.Context, s transfer.State) api.Transfer {
 		t.Dest, t.DestName = int64(d.ID), d.Name
 	}
 	for _, f := range s.Failed {
-		t.Failed = append(t.Failed, api.TransferFailure{Name: filepath.Base(f.Path), DirPath: filepath.Dir(f.Path), Code: f.Code})
+		at := f.Path
+		if s.Kind == transfer.KindWeb && f.To != "" {
+			at = f.To // a browser's picture is named where it was to go, not by its scratch file
+		}
+		t.Failed = append(t.Failed, api.TransferFailure{Name: filepath.Base(at), DirPath: filepath.Dir(at), Code: f.Code})
 	}
 	if cl := s.Clash; cl != nil {
 		t.Clash = &api.TransferClash{
@@ -186,6 +190,9 @@ func (f *follower) Landed(ctx context.Context, dest string, below []string) {
 // undo; a transfer that undid one is not a step. A step that replaced a
 // file cannot be undone: the file replaced is in the recycle bin.
 func (f *follower) Finished(ctx context.Context, r transfer.Request, done []transfer.Done) {
+	if r.Kind == transfer.KindWeb {
+		f.k.webCopied(r)
+	}
 	var result *api.FolderImportResult
 	if r.Kind == transfer.KindImport {
 		result = f.k.folderImport.finished(ctx, f.k, done)
@@ -195,7 +202,9 @@ func (f *follower) Finished(ctx context.Context, r transfer.Request, done []tran
 	}
 	at := time.Now()
 	info := stepOf(stepAction(r), 0, "dest", filepath.Base(r.Dest), "count", strconv.Itoa(len(r.Sources)))
-	if len(r.Sources) > 0 {
+	if len(r.To) > 0 && r.To[0] != "" {
+		info.Args["name"] = filepath.Base(r.To[0]) // a browser's picture: not its scratch file's name
+	} else if len(r.Sources) > 0 {
 		info.Args["name"] = filepath.Base(r.Sources[0])
 	}
 	maps.Copy(info.Args, r.Args)

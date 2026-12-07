@@ -3,7 +3,8 @@
 // key that changes it. Over the search field it says the files are searched
 // with, not copied (board 72); over a tag or a medium, how many files would
 // get it, how many have it already and how many are left out, or why the
-// place takes nothing (board 104).
+// place takes nothing (board 104); over a folder, that a picture from a web
+// browser is saved there (board 136).
 
 import type { JSX } from "preact";
 import * as drag from "../dragging";
@@ -27,8 +28,15 @@ function linesOf(now: drag.Hint): [string, string] {
 
 /** What a drop on a folder does, and the line under it: imported with tags (board 90), or copied or moved and the key that changes it. */
 export function dropLines(now: drag.Hint): [string, string] {
+  if (now.web) return webLines(now.web.name, now.dest);
   if (now.import) return [t("drop.import", { dest: now.dest }), t("drop.import.how")];
   return [t(now.op === "copy" ? "drop.copy" : "drop.move", { count: now.count, dest: now.dest }), t(howKey(now))];
+}
+
+/** A picture from a web browser over a folder (board 136): saved there as a new file, under its name when the browser gives one. */
+export function webLines(name: string, dest: string): [string, string] {
+  const what = name === "" ? t("drop.web", { dest }) : t("drop.web.named", { name, dest });
+  return [what, t("drop.web.how")];
 }
 
 /** What a drop on the search field does, and the line under it: searched with, not added; or why it is not taken. */

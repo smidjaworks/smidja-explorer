@@ -35,6 +35,7 @@ var fileTurns = map[string]fileTurn{
 	"file.copy":      turnCopy,
 	"file.copyup":    turnCopy,
 	"file.import":    turnCopy,
+	"file.web":       turnCopy,
 }
 
 // turnFiles undoes a file step or does it again. Unless every file was left,

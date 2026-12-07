@@ -64,8 +64,9 @@ export const groupHintOf = (name: string, d: Dragged): drag.TagHint => ({
   refused: "group",
 });
 
-/** The files a drag event holds: the app's own, or Explorer's that the library has; null for a drag of no files. */
+/** The files a drag event holds: the app's own, or Explorer's that the library has; null for a drag of no files or a browser's picture. */
 export function draggedOf(event: drag.DragPress): Dragged | null {
+  if (drag.fromWeb(event)) return null; // a browser's picture has no file to tag (board 136)
   if (drag.fromOutside(event)) {
     const total = event.dataTransfer?.items.length ?? 0;
     return { files: libraryFiles.value ?? [], total, outside: true };

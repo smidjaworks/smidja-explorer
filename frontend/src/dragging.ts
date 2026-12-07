@@ -7,7 +7,9 @@
 // reach Go by the window's drop, with the attributes of the place they land
 // on: this module keeps data-drop-move on it in step with Shift. A tag or
 // a medium takes the files too, tagging them (board 104, tagdrop.ts); the
-// label by the pointer (Hint) says what any of these drops would do.
+// label by the pointer (Hint) says what any of these drops would do. A
+// picture dragged from a web browser has no path: only a folder or a
+// folder's tab takes it, and Go saves it there as a new file (board 136).
 
 import { signal } from "@preact/signals";
 import * as transfers from "./transfers";
@@ -30,6 +32,8 @@ export interface Hint {
   search?: SearchDrop;
   /** Over a tag or a medium (board 104): the files are tagged, not copied; or why not. */
   tag?: TagHint;
+  /** A picture from a web browser (board 136): saved into the folder as a new file, under this name when the browser gives one. */
+  web?: { name: string };
 }
 
 /** What a drop on a tag or a medium would do (board 104), or why it would not. */
@@ -69,6 +73,14 @@ export const hint = signal<Hint | null>(null);
 export const TYPE = "application/x-reflib-items";
 
 let carried: transfers.Items | null = null;
+
+/** The drag from outside is a picture from a web browser, and the name it would be saved under (board 136); null for files from Explorer. */
+let web: { name: string } | null = null;
+
+/** Says whether the drag from outside that starts is a picture from a web browser, and its name ("" when the browser gives none). */
+export function fromBrowser(name: string | null): void {
+  web = name === null ? null : { name };
+}
 
 /** What of a drag's DataTransfer is read and set here. */
 export interface DragData {
@@ -123,6 +135,9 @@ const takes = (dest: Target): dest is Target & { id: number } =>
 export const fromOutside = (event: DragPress): boolean =>
   carried === null && (event.dataTransfer?.types.includes("Files") ?? false);
 
+/** Whether what is dragged in is a picture from a web browser (board 136): only a folder takes it. */
+export const fromWeb = (event: DragPress): boolean => fromOutside(event) && web !== null;
+
 /** The pointer is over a folder: allow the drop there and say what it would do. An inner folder answers first. */
 export function over(event: DragPress, dest: Target): void {
   if (event.defaultPrevented) return;
@@ -138,9 +153,14 @@ export function over(event: DragPress, dest: Target): void {
   hint.value = { ...where(event, dest), op, count, outside: false };
 }
 
-/** Files from Explorer over a folder: copied, or moved while Shift is held. */
+/** Files from Explorer over a folder: copied, or moved while Shift is held. A browser's picture: saved there (board 136). */
 function overFromOutside(event: DragPress, dest: Target): void {
   event.preventDefault();
+  if (web !== null) {
+    if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+    hint.value = { ...where(event, dest), op: "copy", count: 1, outside: true, web };
+    return;
+  }
   const op = event.shiftKey ? "move" : "copy";
   if (event.dataTransfer) event.dataTransfer.dropEffect = op;
   if (event.currentTarget instanceof Element)
@@ -231,7 +251,7 @@ export function searchDropOf(data: DragData, blocked?: "noCard" | "noModel"): Se
 
 /** Files from Explorer over the search field or its button: they are searched with (board 72); the app's own items are not taken. */
 export function overSearch(event: DragPress, blocked?: "noCard" | "noModel"): void {
-  if (event.defaultPrevented || !fromOutside(event) || !event.dataTransfer) return;
+  if (event.defaultPrevented || !fromOutside(event) || fromWeb(event) || !event.dataTransfer) return;
   event.preventDefault();
   event.dataTransfer.dropEffect = "copy";
   const search = searchDropOf(event.dataTransfer, blocked);
@@ -242,5 +262,6 @@ export function overSearch(event: DragPress, blocked?: "noCard" | "noModel"): vo
 /** The drag ended, dropped or not. */
 export function end(): void {
   carried = null;
+  web = null;
   hint.value = null;
 }

@@ -15,6 +15,7 @@ import (
 // The keys of the settings that are stored so far.
 const (
 	keyAllowDelete  = "allowDelete"
+	keyFetchDropped = "fetchDropped"
 	keyTabs         = "tabs"
 	keyPanel        = "panel"
 	keyFolded       = "folded"
@@ -96,6 +97,7 @@ func (k *Core) switchesOut(ctx context.Context, s *api.Settings) error {
 			s.SuggestedSequences, err = readSetting[bool](ctx, k.Lib, keySuggestedSeq)
 			return err
 		},
+		func() (err error) { s.FetchDropped, err = readSettingOr(ctx, k.Lib, keyFetchDropped, true); return err },
 		func() (err error) { s.FoldSequences, err = readSetting[bool](ctx, k.Lib, keyFoldSeq); return err },
 	)
 }
@@ -234,6 +236,7 @@ func (s *SettingsService) Set(next api.Settings) error {
 		func() error { return k.put(ctx, keyDateGroups, next.DateGroups) },
 		func() error { return k.put(ctx, keyPlayAnims, next.PlayAnimations) },
 		func() error { return k.put(ctx, keySuggestedSeq, next.SuggestedSequences) },
+		func() error { return k.put(ctx, keyFetchDropped, next.FetchDropped) },
 		func() error { return k.putFoldSequences(ctx, next.FoldSequences) },
 		func() error { return k.putCloseAction(ctx, next.CloseAction) },
 		func() error { return k.putTagDisplay(ctx, display) },

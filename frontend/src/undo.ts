@@ -42,6 +42,7 @@ const saidByCaller: ReadonlySet<string> = new Set([
   "file.copy",
   "file.copyup",
   "file.import",
+  "file.web",
   "review.confirm",
   "review.reject",
   "review.stopIgnoring",

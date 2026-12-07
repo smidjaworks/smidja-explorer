@@ -90,4 +90,5 @@ export { Toast, type ToastProps } from "./Toast";
 export { ToastHost, TOASTS_SHOWN, type ToastHostProps } from "./ToastHost";
 export { useTableSort } from "./useTableSort";
 export { useWindowKey } from "./windowKey";
+export { onDevicePixels, screenRatio, watchScreenRatio } from "./screenRatio";
 export { VirtualGrid, type DrawnRange, type GridSection, type VirtualGridProps } from "./VirtualGrid";

@@ -345,3 +345,18 @@ export function keepRename(): Promise<boolean> {
 
 // Kept up to date with Go (live.ts).
 live("sequences", { listen, readAgain: () => changed([], true) });
+
+/** What the sequence finder's rules learned from the owner's answers (Settings › Background work), or null until read. */
+export const learning = signal<api.SequenceLearning | null>(null);
+
+/** Reads what the rules learned; a failure goes to the window's problem. */
+export function readLearning(): void {
+  void api.sequenceLearning().then((l) => {
+    learning.value = l;
+  }, problem.complain);
+}
+
+/** Uses what the rules learned, or goes back to the starting table, then reads the state again. */
+export function setLearned(use: boolean): void {
+  void api.setSequenceLearning(use).then(readLearning, problem.complain);
+}

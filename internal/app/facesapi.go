@@ -232,7 +232,7 @@ func (s *TagService) FacesUsed(tag int64, offset, limit int) (api.FacesUsed, err
 	}
 	g.leftOut(&out)
 	out.Pictures, out.Total = len(g.confirmed), len(g.picked.Examples)
-	page := pageOf(g.picked.Examples, max(offset, 0), pageLimit(limit, facesUsedLimit, facesUsedMax))
+	page := conv.Window(g.picked.Examples, max(offset, 0), pageLimit(limit, facesUsedLimit, facesUsedMax))
 	rows, err := s.core.rows(ctx, conv.Map(page, func(t faces.Taken) c.FileID { return g.confirmed[t.Picture] }))
 	if err != nil {
 		return out, err

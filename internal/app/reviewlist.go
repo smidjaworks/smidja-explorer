@@ -99,7 +99,7 @@ func (s *ReviewService) reviewGroups(ctx context.Context, k c.ReviewKind, q api.
 	}
 	all = filterGroups(all, q, named)
 	sortGroups(all, k, q, named)
-	return pageOf(all, offset, limit), len(all), nil
+	return conv.Window(all, offset, limit), len(all), nil
 }
 
 // groupNamer gives the names a group is found by, folded, the first the

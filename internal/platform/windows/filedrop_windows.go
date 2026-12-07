@@ -79,6 +79,7 @@ type dropTarget struct {
 	window uintptr
 	drag   contracts.FileDrag
 	paths  []string // what the drag carries, read on entering; nil for anything but files
+	web    bool     // the drag carries a picture from a web browser, without a path
 }
 
 var (
@@ -140,15 +141,28 @@ func dtRelease(this *dropTarget) uintptr { return uintptr(this.refs.Add(-1)) }
 
 func dtDragEnter(this *dropTarget, data unsafe.Pointer, keys uint32, pt point, effect *uint32) uintptr {
 	this.paths = droppedPaths(data)
-	if this.paths != nil && this.drag.Enter != nil {
-		this.drag.Enter(this.paths, this.at(keys, pt))
+	this.web = false
+	switch {
+	case this.paths != nil:
+		if this.drag.Enter != nil {
+			this.drag.Enter(this.paths, this.at(keys, pt))
+		}
+	case this.drag.EnterWeb != nil:
+		if name, address, ok := webName(data); ok {
+			this.web = true
+			this.drag.EnterWeb(name, address, this.at(keys, pt))
+		}
 	}
 	*effect = this.effect(keys, *effect)
 	return sOK
 }
 
+// carries says whether the drag is one the window takes: files, or a
+// picture from a web browser.
+func (t *dropTarget) carries() bool { return t.paths != nil || t.web }
+
 func dtDragOver(this *dropTarget, keys uint32, pt point, effect *uint32) uintptr {
-	if this.paths != nil && this.drag.Over != nil {
+	if this.carries() && this.drag.Over != nil {
 		this.drag.Over(this.at(keys, pt))
 	}
 	*effect = this.effect(keys, *effect)
@@ -156,20 +170,24 @@ func dtDragOver(this *dropTarget, keys uint32, pt point, effect *uint32) uintptr
 }
 
 func dtDragLeave(this *dropTarget) uintptr {
-	if this.paths != nil && this.drag.Leave != nil {
+	if this.carries() && this.drag.Leave != nil {
 		this.drag.Leave()
 	}
-	this.paths = nil
+	this.paths, this.web = nil, false
 	return sOK
 }
 
 func dtDrop(this *dropTarget, data unsafe.Pointer, keys uint32, pt point, effect *uint32) uintptr {
-	paths := droppedPaths(data)
 	*effect = this.effect(keys, *effect)
-	if paths != nil && this.drag.Drop != nil {
-		this.drag.Drop(paths, this.at(keys, pt))
+	at := this.at(keys, pt)
+	if paths := droppedPaths(data); paths != nil {
+		if this.drag.Drop != nil {
+			this.drag.Drop(paths, at)
+		}
+	} else if this.web && this.drag.DropWeb != nil && *effect != dropNone {
+		this.drag.DropWeb(readWeb(data), at)
 	}
-	this.paths = nil
+	this.paths, this.web = nil, false
 	return sOK
 }
 
@@ -181,11 +199,15 @@ func (t *dropTarget) at(keys uint32, pt point) contracts.DragPoint {
 }
 
 // effect is what the drop would do, of those the source allows: nothing
-// for anything but files or where the page takes none; a move while Shift
-// is held; else a copy.
+// for anything but files or a browser's picture, or where the page takes
+// none; a copy of a browser's picture; a move of files while Shift is
+// held; else a copy.
 func (t *dropTarget) effect(keys, allowed uint32) uint32 {
-	if t.paths == nil || (t.drag.Taken != nil && !t.drag.Taken()) {
+	if !t.carries() || (t.drag.Taken != nil && !t.drag.Taken()) {
 		return dropNone
+	}
+	if t.web {
+		return allowed & dropCopy
 	}
 	if keys&mkShift != 0 && allowed&dropMove != 0 {
 		return dropMove
@@ -202,17 +224,43 @@ func droppedPaths(data unsafe.Pointer) []string {
 	if data == nil {
 		return nil
 	}
-	format := formatEtc{Format: cfHDrop, Aspect: dvAspectContent, Index: -1, Tymed: tymedHGlobal}
-	var medium stgMedium
-	table := *(**[8]uintptr)(data)
-	hr, _, _ := syscall.SyscallN(table[vtGetData], uintptr(data),
-		uintptr(unsafe.Pointer(&format)), uintptr(unsafe.Pointer(&medium)))
-	if int32(hr) < 0 {
+	medium, ok := getData(data, cfHDrop, -1, tymedHGlobal)
+	if !ok {
 		return nil
 	}
-	defer func() { _, _, _ = procRelMed.Call(uintptr(unsafe.Pointer(&medium))) }()
+	defer medium.release()
 	return dropList(medium.Data)
 }
+
+// getData asks the data object for a format, the item index (-1 for
+// all) by one of the media in tymed; ok false when it has none. A medium
+// had is released with release. Both structures are on the heap: the
+// data object may be Go's own, whose callback can move this goroutine's
+// stack while it writes the medium.
+func getData(data unsafe.Pointer, format uint16, index int32, tymed uint32) (*stgMedium, bool) {
+	f := onHeap(formatEtc{Format: format, Aspect: dvAspectContent, Index: index, Tymed: tymed})
+	medium := onHeap(stgMedium{})
+	table := *(**[8]uintptr)(data)
+	hr, _, _ := syscall.SyscallN(table[vtGetData], uintptr(data),
+		uintptr(unsafe.Pointer(f)), uintptr(unsafe.Pointer(medium)))
+	return medium, int32(hr) >= 0
+}
+
+// heapSink is where onHeap leaves its last value, so that escape analysis
+// must put each on the heap.
+var heapSink atomic.Pointer[any]
+
+// onHeap is a pointer to a copy of v on the heap, never on the stack, for
+// a structure handed to a COM call that may call back into Go.
+func onHeap[T any](v T) *T {
+	p := &v
+	var held any = p
+	heapSink.Store(&held)
+	return p
+}
+
+// release gives a medium back to the system.
+func (m *stgMedium) release() { _, _, _ = procRelMed.Call(uintptr(unsafe.Pointer(m))) }
 
 // dropList reads the paths of an HDROP.
 func dropList(drop uintptr) []string {

@@ -258,6 +258,43 @@ describe("a list under the pointer", () => {
   });
 });
 
+describe("the browser's own drag", () => {
+  /** style.css, as text. */
+  const css = Object.values(
+    import.meta.glob<string>("./style.css", { query: "?raw", import: "default", eager: true }),
+  ).join("");
+
+  it("never starts from a source, a picture or a link: style.css turns -webkit-user-drag off on each", () => {
+    const rule = /\[draggable="true"\],\s*img,\s*a\s*\{\s*-webkit-user-drag:\s*none;/;
+    expect(css).toMatch(rule);
+    expect(css).toMatch(/\[draggable="true"\]\s*\{\s*touch-action:\s*none;/);
+  });
+
+  it("is cancelled should one start anyway, and the page's own dragstart passes", () => {
+    const native = new Event("dragstart", { bubbles: true, cancelable: true });
+    Object.defineProperty(native, "isTrusted", { value: true });
+    source.dispatchEvent(native);
+    expect(native.defaultPrevented).toBe(true);
+    const own = new Event("dragstart", { bubbles: true, cancelable: true });
+    source.dispatchEvent(own);
+    expect(own.defaultPrevented).toBe(false);
+  });
+});
+
+describe("Chromium's new DataTransfer(), which keeps no effect", () => {
+  it("is not what a drag carries: the source's effectAllowed and the target's dropEffect hold, and the drop is made", async () => {
+    const bare = new DataTransfer();
+    bare.dropEffect = "move";
+    expect(bare.dropEffect).toBe("none"); // as Chromium's own: a clipboard's
+    under(target);
+    await startDrag(source);
+    expect(heard.at(-1)).toMatchObject({ type: "target:dragover", effect: "move" });
+    await release(40, 40);
+    expect(types()).toContain("target:drop");
+    expect(heard.at(-1)).toMatchObject({ type: "source:dragend", effect: "move" });
+  });
+});
+
 describe("files dragged in from Explorer", () => {
   it("keep their relay through Go, and an in-page drag never answers Go nor is taken for one", async () => {
     const api = await import("./api");
