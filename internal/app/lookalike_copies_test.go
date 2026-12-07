@@ -61,7 +61,7 @@ func TestTheCopiesOfAPictureAreKeptUnderTheCopyShown(t *testing.T) {
 	l.put(t, outside, got[inside][0].Vec) // a copy looks the same to the model
 
 	must(t, l.core.Lookalikes.Refresh(ctx))
-	svc := NewLookalikeService(l.core)
+	svc := NewLookalikeService(l.core.Lookalikes)
 	page := groupsOf(t, svc)
 	if page.Total != 3 || page.Files != 13 {
 		t.Fatalf("groups %d, files %d; want 3 groups of 13 files, both copies counted", page.Total, page.Files)

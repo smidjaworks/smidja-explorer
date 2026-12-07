@@ -33,17 +33,6 @@ func (m madeWith) mark(g *api.LookalikeGroup) {
 	}
 }
 
-// modelName is a model's name in the catalogue, else its ID.
-func (k *Core) modelName(model string) string {
-	if k.Models == nil {
-		return model
-	}
-	if info, ok := k.Models.Registry().Info(model); ok && info.Name != "" {
-		return info.Name
-	}
-	return model
-}
-
 // LookalikeGroupFiles lists the files of the group named by its medoid,
 // each with its likeness to the medoid, why it is in the group, and the
 // copies of one picture among them.
@@ -57,15 +46,15 @@ func (s *LookalikeService) LookalikeGroupFiles(id int64) ([]api.LookalikeMember,
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.core.Rows(ctx, g.Members)
+	rows, err := s.l.base.Rows(ctx, g.Members)
 	if err != nil {
 		return nil, err
 	}
-	why, err := s.core.whyInGroup(ctx, model, g, owner)
+	why, err := s.l.whyInGroup(ctx, model, g, owner)
 	if err != nil {
 		return nil, err
 	}
-	copies, err := s.core.copiesAmong(ctx, g.Members, rows)
+	copies, err := s.l.copiesAmong(ctx, g.Members, rows)
 	if err != nil {
 		return nil, err
 	}
@@ -84,16 +73,16 @@ func (s *LookalikeService) LookalikeGroupFiles(id int64) ([]api.LookalikeMember,
 
 // whyInGroup is each member's likeness to the medoid, whether the pair is
 // mutual, and its reason, by file.
-func (k *Core) whyInGroup(ctx context.Context, model string, g c.LookalikeGroup, owner float32) (map[c.FileID]api.LookalikeMember, error) {
+func (l *Lookalikes) whyInGroup(ctx context.Context, model string, g c.LookalikeGroup, owner float32) (map[c.FileID]api.LookalikeMember, error) {
 	tau := g.Tau
 	if tau == 0 {
 		tau = owner
 	}
-	sims, err := k.medoidCosines(ctx, model, g)
+	sims, err := l.medoidCosines(ctx, model, g)
 	if err != nil {
 		return nil, storeError(err, errLookalikeGroup())
 	}
-	mutual, err := k.mutualWithMedoid(ctx, model, g, tau)
+	mutual, err := l.mutualWithMedoid(ctx, model, g, tau)
 	if err != nil {
 		return nil, storeError(err, errLookalikeGroup())
 	}
@@ -114,8 +103,8 @@ func (k *Core) whyInGroup(ctx context.Context, model string, g c.LookalikeGroup,
 
 // medoidCosines is each member's cosine similarity to the medoid, by the
 // stored vectors' whole-file views; a file without a vector is left out.
-func (k *Core) medoidCosines(ctx context.Context, model string, g c.LookalikeGroup) (map[c.FileID]float32, error) {
-	got, err := k.Vectors.GetVectors(ctx, model, g.Members)
+func (l *Lookalikes) medoidCosines(ctx context.Context, model string, g c.LookalikeGroup) (map[c.FileID]float32, error) {
+	got, err := l.base.Vectors.GetVectors(ctx, model, g.Members)
 	if err != nil {
 		return nil, err
 	}
@@ -152,8 +141,8 @@ func wholeView(views []c.ViewVector) c.ViewVector {
 
 // mutualWithMedoid says, by member, whether it and the medoid name each
 // other in their lists at tau or more, as the groups join them.
-func (k *Core) mutualWithMedoid(ctx context.Context, model string, g c.LookalikeGroup, tau float32) (map[c.FileID]bool, error) {
-	lists, err := k.Vectors.NeighboursOf(ctx, model, g.Members)
+func (l *Lookalikes) mutualWithMedoid(ctx context.Context, model string, g c.LookalikeGroup, tau float32) (map[c.FileID]bool, error) {
+	lists, err := l.base.Vectors.NeighboursOf(ctx, model, g.Members)
 	if err != nil {
 		return nil, err
 	}

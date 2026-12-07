@@ -464,7 +464,7 @@ func (r *rig) lookalikes() *app.LookalikeService {
 	core := app.NewCore(r.lib, platform.New(), platform.NewFiles(), c.NewRun(time.Now()))
 	core.Vectors = r.vecs
 	core.Held = vectors.NewLoader(r.vecs)
-	return app.NewLookalikeService(core)
+	return app.NewLookalikeService(app.NewLookalikes(core.Base))
 }
 
 // similar: find similar answers each photo-like image with its two near

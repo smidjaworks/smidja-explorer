@@ -39,7 +39,7 @@ func cosineTo(t *testing.T, k *Core, a, b c.FileID) float64 {
 
 func TestAGroupSaysItsModelAndTau(t *testing.T) {
 	l := newLookalikeLib(t)
-	svc := NewLookalikeService(l.core)
+	svc := NewLookalikeService(l.core.Lookalikes)
 	must(t, l.core.Lookalikes.Refresh(tctx))
 	if g := groupsOf(t, svc).Groups[0]; g.Model != "m" || g.ModelName != "m" {
 		t.Errorf("without the catalogue: model %q named %q; want the ID for both", g.Model, g.ModelName)
@@ -54,7 +54,7 @@ func TestAGroupSaysItsModelAndTau(t *testing.T) {
 
 func TestAGroupsFilesSayWhyTheyAreInIt(t *testing.T) {
 	l := newLookalikeLib(t)
-	svc := NewLookalikeService(l.core)
+	svc := NewLookalikeService(l.core.Lookalikes)
 	must(t, l.core.Lookalikes.Refresh(tctx))
 	for _, g := range groupsOf(t, svc).Groups {
 		files, err := svc.LookalikeGroupFiles(g.ID)
@@ -77,7 +77,7 @@ func TestAGroupsFilesSayWhyTheyAreInIt(t *testing.T) {
 // takes the owner's.
 func TestASplitGroupAndAPairNotMutual(t *testing.T) {
 	l := newLookalikeLib(t)
-	svc := NewLookalikeService(l.core)
+	svc := NewLookalikeService(l.core.Lookalikes)
 	must(t, l.core.Lookalikes.Refresh(tctx))
 	split, old := l.clusters[0], l.clusters[1]
 	must(t, l.core.Vectors.ReplaceGroups(tctx, "m", []c.LookalikeGroup{

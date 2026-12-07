@@ -70,7 +70,7 @@ func newLookalikeLib(t *testing.T) *lookalikeLib {
 	store := vectors.NewMemory()
 	core.Held = vectors.NewLoader(store)
 	core.Vectors = core.Held.Watch(store)
-	core.Lookalikes = NewLookalikes(core)
+	core.UseLookalikes(NewLookalikes(core.Base))
 	l := &lookalikeLib{core: core, root: root.ID, sub: sub.ID, r: rand.New(rand.NewPCG(3, 4))}
 	l.fill(t, idsIn(t, core, sub.ID), idsIn(t, core, root.ID))
 	return l
@@ -116,7 +116,7 @@ func memberIDs(members []api.LookalikeMember) []c.FileID {
 
 func TestWithoutAnEmbedderNothingIsFound(t *testing.T) {
 	core := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
-	svc := NewLookalikeService(core)
+	svc := NewLookalikeService(NewLookalikes(core.Base))
 	if _, err := svc.FindSimilar(tctx, api.SimilarQuery{Files: []int64{1}}); reason(err) != api.ReasonNoEmbedder {
 		t.Errorf("find similar without vectors: %v", err)
 	}
@@ -133,7 +133,7 @@ func TestWithoutAnEmbedderNothingIsFound(t *testing.T) {
 // folder a file is in (board 71).
 func TestSimilarReadyNamesTheFilesRead(t *testing.T) {
 	l := newLookalikeLib(t)
-	svc := NewLookalikeService(l.core)
+	svc := NewLookalikeService(l.core.Lookalikes)
 	in := idsIn(t, l.core, l.sub)
 	must(t, l.core.Vectors.DeleteFileVectors(tctx, []c.FileID{in[1]}))
 	ready, err := svc.SimilarReady([]int64{int64(in[0]), int64(in[1]), int64(in[2])})
@@ -153,7 +153,7 @@ func TestSimilarReadyNamesTheFilesRead(t *testing.T) {
 
 func TestFindSimilarFindsTheMatesFirstInItsScope(t *testing.T) {
 	l := newLookalikeLib(t)
-	svc := NewLookalikeService(l.core)
+	svc := NewLookalikeService(l.core.Lookalikes)
 	asked := l.clusters[1][0]
 	res, err := svc.FindSimilar(tctx, api.SimilarQuery{Files: []int64{int64(asked)}, Limit: 5})
 	must(t, err)
@@ -187,7 +187,7 @@ func TestFindSimilarFindsTheMatesFirstInItsScope(t *testing.T) {
 // A file the model has not read counts in the scope, not among those read.
 func TestFindSimilarCountsTheFilesNotRead(t *testing.T) {
 	l := newLookalikeLib(t)
-	svc := NewLookalikeService(l.core)
+	svc := NewLookalikeService(l.core.Lookalikes)
 	gone := idsIn(t, l.core, l.root)[27]
 	must(t, l.core.Vectors.DeleteFileVectors(tctx, []c.FileID{gone}))
 	res, err := svc.FindSimilar(tctx, api.SimilarQuery{Files: []int64{int64(l.clusters[1][0])}, Scope: api.ScopeBelow, Dir: int64(l.root)})
@@ -201,7 +201,7 @@ func TestFindSimilarCountsTheFilesNotRead(t *testing.T) {
 // one step of undo bringing them all back.
 func TestTakeOutOfSeveralIsOneStep(t *testing.T) {
 	l := newLookalikeLib(t)
-	svc := NewLookalikeService(l.core)
+	svc := NewLookalikeService(l.core.Lookalikes)
 	must(t, l.core.Lookalikes.Refresh(tctx))
 	g := groupsOf(t, svc).Groups[0]
 	files, err := svc.LookalikeGroupFiles(g.ID)
@@ -231,7 +231,7 @@ func TestTakeOutOfSeveralIsOneStep(t *testing.T) {
 // similar, by its new vector.
 func TestAFileEmbeddedAfterTheLoadIsFound(t *testing.T) {
 	l := newLookalikeLib(t)
-	svc := NewLookalikeService(l.core)
+	svc := NewLookalikeService(l.core.Lookalikes)
 	asked := []int64{int64(l.clusters[1][0])}
 	first, err := svc.FindSimilar(tctx, api.SimilarQuery{Files: asked, Limit: 3})
 	must(t, err)
@@ -249,7 +249,7 @@ func TestAFileEmbeddedAfterTheLoadIsFound(t *testing.T) {
 
 func TestImagesLikeTheseUseTheMeanOfTheSelection(t *testing.T) {
 	l := newLookalikeLib(t)
-	svc := NewLookalikeService(l.core)
+	svc := NewLookalikeService(l.core.Lookalikes)
 	two := []int64{int64(l.clusters[2][0]), int64(l.clusters[2][1])}
 	res, err := svc.FindSimilar(tctx, api.SimilarQuery{Files: two, Limit: 2})
 	must(t, err)
@@ -270,7 +270,7 @@ func groupsOf(t *testing.T, svc *LookalikeService) api.LookalikePage {
 
 func TestTheJobMakesTheGroupsAndTauMovesThem(t *testing.T) {
 	l := newLookalikeLib(t)
-	svc := NewLookalikeService(l.core)
+	svc := NewLookalikeService(l.core.Lookalikes)
 	if page := groupsOf(t, svc); page.Total != 0 || page.Tau != float64(lookalike.DefaultTau) {
 		t.Fatalf("before the job: %+v", page)
 	}
@@ -314,7 +314,7 @@ func TestTheJobMakesTheGroupsAndTauMovesThem(t *testing.T) {
 
 func TestNotAlikeHidesAGroupAndUndoBringsItBack(t *testing.T) {
 	l := newLookalikeLib(t)
-	svc := NewLookalikeService(l.core)
+	svc := NewLookalikeService(l.core.Lookalikes)
 	must(t, l.core.Lookalikes.Refresh(tctx))
 	first := groupsOf(t, svc).Groups[0]
 	must(t, svc.NotAlike(first.ID))
@@ -332,7 +332,7 @@ func TestNotAlikeHidesAGroupAndUndoBringsItBack(t *testing.T) {
 
 func TestTakeOutLeavesTheRestOfTheGroup(t *testing.T) {
 	l := newLookalikeLib(t)
-	svc := NewLookalikeService(l.core)
+	svc := NewLookalikeService(l.core.Lookalikes)
 	must(t, l.core.Lookalikes.Refresh(tctx))
 	g := groupsOf(t, svc).Groups[0]
 	files, err := svc.LookalikeGroupFiles(g.ID)
@@ -389,7 +389,7 @@ func TestTheJobRunsAfterTheEmbedderAndWaitsWhileHeld(t *testing.T) {
 	r.core.Held = vectors.NewLoader(r.vecs)
 	r.core.Vectors = r.vecs
 	r.core.UseClassifier(NewClassifier(r.lib, r.vecs, r.core.Held))
-	look := NewLookalikes(r.core)
+	look := NewLookalikes(r.core.Base)
 	look.Settle = 0
 	var held atomic.Bool
 	held.Store(true)

@@ -17,10 +17,6 @@ import (
 // picture's faces with what is said or suggested for each, the faces a
 // tag is recognised by, and the pictures with a face like one.
 
-func errNoFaceModels() error {
-	return fail(api.APIUnavailable, api.ReasonNoFaceModels, "The face models are not in use", nil)
-}
-
 func errFaceNotRead() error {
 	return fail(api.APIUnavailable, api.ReasonFaceNotRead, "This face has not been read by the face model", nil)
 }
@@ -280,11 +276,11 @@ func (g gathered) leftOut(out *api.FacesUsed) {
 	}
 }
 
-// FindSimilarFace scans every face vector of the recogniser in use for
+// findSimilarFace scans every face vector of the recogniser in use for
 // the pictures with a face most like one face of a file, in the query's
-// scope: each with its face that matched. Nothing is stored.
-func (s *LookalikeService) FindSimilarFace(ctx context.Context, q api.FaceQuery) (api.FaceMatches, error) {
-	k := s.core
+// scope: each with its face that matched. Nothing is stored. It is the
+// look-alikes' FindSimilarFace (UseLookalikes).
+func (k *Core) findSimilarFace(ctx context.Context, q api.FaceQuery) (api.FaceMatches, error) {
 	m, ok := k.faceModels()
 	if !ok {
 		return api.FaceMatches{}, errNoFaceModels()

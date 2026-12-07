@@ -21,8 +21,8 @@ import (
 // withCopies gives each group the other copies of its files' duplicates
 // groups, each copy in one group only: a copy that is a member of a group
 // already stays where it is.
-func (k *Core) withCopies(ctx context.Context, groups []c.LookalikeGroup) ([]c.LookalikeGroup, error) {
-	dup, err := k.duplicateGroups(ctx)
+func (l *Lookalikes) withCopies(ctx context.Context, groups []c.LookalikeGroup) ([]c.LookalikeGroup, error) {
+	dup, err := l.duplicateGroups(ctx)
 	if err != nil || len(dup) == 0 {
 		return groups, err
 	}
@@ -77,8 +77,8 @@ type copyMark struct {
 // (one duplicates group, exact or near): the copy Duplicates suggests
 // keeping among them, by size, tags or note and age, is shown for the
 // others. rows are the members' rows, for their tags.
-func (k *Core) copiesAmong(ctx context.Context, members []c.FileID, rows []api.FileRow) (map[c.FileID]copyMark, error) {
-	dup, err := k.duplicateGroups(ctx)
+func (l *Lookalikes) copiesAmong(ctx context.Context, members []c.FileID, rows []api.FileRow) (map[c.FileID]copyMark, error) {
+	dup, err := l.duplicateGroups(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -98,7 +98,7 @@ func (k *Core) copiesAmong(ctx context.Context, members []c.FileID, rows []api.F
 	if len(sets) == 0 {
 		return map[c.FileID]copyMark{}, nil
 	}
-	files, err := k.Lib.Files(ctx, all)
+	files, err := l.base.Lib.Files(ctx, all)
 	if err != nil {
 		return nil, err
 	}

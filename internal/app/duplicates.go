@@ -349,3 +349,59 @@ func (k *Core) folded(ctx context.Context, kept c.FileID) {
 		k.Sources.Reread(ctx, []c.FileID{kept})
 	}
 }
+
+// groupFilesChunk is how many files of the duplicates groups one read takes.
+const groupFilesChunk = 5000
+
+// filesOfGroups reads the files of every duplicates group, a chunk of
+// groups at a time rather than one read a group.
+func (k *Core) filesOfGroups(ctx context.Context, groups []dupes.Group) (map[c.FileID]c.File, error) {
+	out := map[c.FileID]c.File{}
+	var ids []c.FileID
+	flush := func() error {
+		files, err := k.Lib.Files(ctx, ids)
+		for _, f := range files {
+			out[f.ID] = f
+		}
+		ids = ids[:0]
+		return err
+	}
+	for _, g := range groups {
+		ids = append(ids, g.Files...)
+		if len(ids) >= groupFilesChunk {
+			if err := flush(); err != nil {
+				return nil, err
+			}
+		}
+	}
+	return out, flush()
+}
+
+// duplicateCopies names the copies of each duplicates group but the one
+// suggested to keep: a duplicates group counts as one file in a
+// look-alike group (handed to the look-alikes as DuplicateCopies). Whether a copy has tags is not asked here, only its
+// note, size and age.
+func (k *Core) duplicateCopies(ctx context.Context) (func(c.FileID) bool, error) {
+	groups, err := k.duplicateGroups(ctx)
+	if err != nil {
+		return nil, err
+	}
+	byID, err := k.filesOfGroups(ctx, groups)
+	if err != nil {
+		return nil, err
+	}
+	copies := map[c.FileID]bool{}
+	for _, g := range groups {
+		choices := make([]dupes.Choice, 0, len(g.Files))
+		for _, id := range g.Files {
+			if f, ok := byID[id]; ok {
+				choices = append(choices, dupes.Choice{ID: f.ID, Size: f.Size, Created: f.CreatedAt, Owned: f.Note != ""})
+			}
+		}
+		keep, _ := dupes.SuggestKeep(choices)
+		for _, f := range g.Files {
+			copies[f] = f != keep
+		}
+	}
+	return func(f c.FileID) bool { return copies[f] }, nil
+}

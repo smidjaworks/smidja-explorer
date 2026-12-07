@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 	"reflib/internal/conv"
 	"reflib/internal/lookalike"
 
@@ -16,11 +17,12 @@ import (
 // calls them. The groups are made by Lookalikes, in lookalike.go.
 
 // LookalikeService is find similar and the look-alike groups.
-type LookalikeService struct{ core *Core }
+type LookalikeService struct{ l *Lookalikes }
 
 var _ api.LookalikeAPI = (*LookalikeService)(nil)
 
-func NewLookalikeService(core *Core) *LookalikeService { return &LookalikeService{core: core} }
+// NewLookalikeService is find similar and the groups over l.
+func NewLookalikeService(l *Lookalikes) *LookalikeService { return &LookalikeService{l: l} }
 
 // The size of a page of look-alike groups.
 const (
@@ -35,16 +37,26 @@ func errLookalikeGroup() error {
 // FindSimilar scans every vector of the model in use for the files most
 // like the query's, in its scope.
 func (s *LookalikeService) FindSimilar(ctx context.Context, q api.SimilarQuery) (api.SimilarResult, error) {
-	model, err := s.core.EmbedderOrFail(ctx)
+	model, err := s.l.base.EmbedderOrFail(ctx)
 	if err != nil {
 		return api.SimilarResult{}, err
 	}
 	asked := conv.Typed[c.FileID](q.Files)
-	query, err := s.core.SimilarQuery(ctx, model, asked)
+	query, err := s.l.base.SimilarQuery(ctx, model, asked)
 	if err != nil {
 		return api.SimilarResult{}, err
 	}
-	return s.core.SimilarIn(ctx, model, query, q, asked)
+	return s.l.base.SimilarIn(ctx, model, query, q, asked)
+}
+
+// FindSimilarFace finds the pictures with a face most like one face of a
+// file, in the query's scope, each with its face that matched (ADR 0065):
+// the match by face's, which the assembly hands (SimilarFace).
+func (s *LookalikeService) FindSimilarFace(ctx context.Context, q api.FaceQuery) (api.FaceMatches, error) {
+	if s.l.SimilarFace == nil {
+		return api.FaceMatches{}, apierr.NoFaceModels()
+	}
+	return s.l.SimilarFace(ctx, q)
 }
 
 // SimilarReady says whether find similar can start from the files: the
@@ -53,14 +65,14 @@ func (s *LookalikeService) FindSimilar(ctx context.Context, q api.SimilarQuery) 
 func (s *LookalikeService) SimilarReady(files []int64) (api.SimilarReady, error) {
 	ctx := context.Background()
 	off := api.SimilarReady{Read: []int64{}}
-	if s.core.Vectors == nil || s.core.Held == nil {
+	if s.l.base.Vectors == nil || s.l.base.Held == nil {
 		return off, nil
 	}
-	model, err := s.core.Embedder(ctx)
+	model, err := s.l.base.Embedder(ctx)
 	if err != nil || model == "" {
 		return off, err
 	}
-	has, err := s.core.Vectors.HasVectors(ctx, model, conv.Typed[c.FileID](files))
+	has, err := s.l.base.Vectors.HasVectors(ctx, model, conv.Typed[c.FileID](files))
 	if err != nil {
 		return api.SimilarReady{}, storeError(err, errNotEmbedded())
 	}
@@ -76,14 +88,14 @@ func (s *LookalikeService) SimilarReady(files []int64) (api.SimilarReady, error)
 // SimilarFolder is the folder the file is in.
 func (s *LookalikeService) SimilarFolder(file int64) (api.SimilarFolder, error) {
 	ctx := context.Background()
-	got, err := s.core.Lib.Files(ctx, []c.FileID{c.FileID(file)})
+	got, err := s.l.base.Lib.Files(ctx, []c.FileID{c.FileID(file)})
 	if err != nil {
 		return api.SimilarFolder{}, storeError(err, errFileUnknown())
 	}
 	if len(got) == 0 {
 		return api.SimilarFolder{}, errFileUnknown()
 	}
-	d, err := s.core.Lib.Dir(ctx, got[0].Dir)
+	d, err := s.l.base.Lib.Dir(ctx, got[0].Dir)
 	if err != nil {
 		return api.SimilarFolder{}, storeError(err, errFolderUnknown())
 	}
@@ -92,11 +104,11 @@ func (s *LookalikeService) SimilarFolder(file int64) (api.SimilarFolder, error) 
 
 // LookalikeGroups lists a page of the groups, largest or most alike first.
 func (s *LookalikeService) LookalikeGroups(ctx context.Context, order string, offset, limit int) (api.LookalikePage, error) {
-	model, err := s.core.EmbedderOrFail(ctx)
+	model, err := s.l.base.EmbedderOrFail(ctx)
 	if err != nil {
 		return api.LookalikePage{}, err
 	}
-	all, err := s.core.Vectors.Groups(ctx, model, 0, -1)
+	all, err := s.l.base.Vectors.Groups(ctx, model, 0, -1)
 	if err != nil {
 		return api.LookalikePage{}, storeError(err, errNotBuilt())
 	}
@@ -114,7 +126,7 @@ func (s *LookalikeService) LookalikeGroups(ctx context.Context, order string, of
 	if out.Groups, err = s.pageRows(ctx, model, conv.Window(all, offset, pageLimit(limit, lookalikePage, lookalikePageMax))); err != nil {
 		return api.LookalikePage{}, err
 	}
-	made := madeWith{model: model, name: s.core.modelName(model), tau: tau}
+	made := madeWith{model: model, name: s.l.modelName(model), tau: tau}
 	for i := range out.Groups {
 		made.mark(&out.Groups[i])
 	}
@@ -131,7 +143,7 @@ func (s *LookalikeService) pageRows(ctx context.Context, model string, page []c.
 	others := make(map[c.FileID][]int64, len(page))
 	want := []c.FileID{}
 	for _, g := range page {
-		full, ok, err := s.core.Vectors.GroupOf(ctx, model, g.Medoid)
+		full, ok, err := s.l.base.Vectors.GroupOf(ctx, model, g.Medoid)
 		if err != nil {
 			return nil, storeError(err, errNotBuilt())
 		}
@@ -142,7 +154,7 @@ func (s *LookalikeService) pageRows(ctx context.Context, model string, page []c.
 		}
 		want = append(append(want, g.Medoid), conv.Typed[c.FileID](others[g.Medoid])...)
 	}
-	rows, err := s.core.Rows(ctx, want)
+	rows, err := s.l.base.Rows(ctx, want)
 	if err != nil {
 		return nil, err
 	}
@@ -157,12 +169,9 @@ func (s *LookalikeService) pageRows(ctx context.Context, model string, page []c.
 	return out, nil
 }
 
-// tau is τ as it stands; DefaultTau before the job exists.
+// tau is τ as it stands.
 func (s *LookalikeService) tau(ctx context.Context) (float32, error) {
-	if s.core.Lookalikes == nil {
-		return lookalike.DefaultTau, nil
-	}
-	tau, err := s.core.Lookalikes.Tau(ctx)
+	tau, err := s.l.Tau(ctx)
 	return tau, storeError(err, errNotBuilt())
 }
 
@@ -174,11 +183,11 @@ func (s *LookalikeService) group(ctx context.Context, id int64) (c.LookalikeGrou
 
 // groupOf is the model in use and its group named by the medoid id.
 func (s *LookalikeService) groupOf(ctx context.Context, id int64) (string, c.LookalikeGroup, error) {
-	model, err := s.core.EmbedderOrFail(ctx)
+	model, err := s.l.base.EmbedderOrFail(ctx)
 	if err != nil {
 		return "", c.LookalikeGroup{}, err
 	}
-	g, ok, err := s.core.Vectors.GroupOf(ctx, model, c.FileID(id))
+	g, ok, err := s.l.base.Vectors.GroupOf(ctx, model, c.FileID(id))
 	if err != nil {
 		return "", c.LookalikeGroup{}, storeError(err, errLookalikeGroup())
 	}
@@ -195,10 +204,7 @@ func (s *LookalikeService) LookalikesTighter() (float64, error) { return s.moveT
 func (s *LookalikeService) LookalikesLooser() (float64, error) { return s.moveTau(lookalike.Looser) }
 
 func (s *LookalikeService) moveTau(move func(float32) float32) (float64, error) {
-	if s.core.Lookalikes == nil {
-		return 0, errNotBuilt()
-	}
-	tau, err := s.core.Lookalikes.MoveTau(context.Background(), move)
+	tau, err := s.l.MoveTau(context.Background(), move)
 	return float64(tau), storeError(err, errNotBuilt())
 }
 
@@ -238,11 +244,11 @@ func (s *LookalikeService) TakeOutOfGroup(id int64, files []int64) error {
 // dismiss stores the answer as one step of undo and makes the groups
 // again, so the next list heeds it.
 func (s *LookalikeService) dismiss(ctx context.Context, info c.StepInfo, anchor c.FileID, files []c.FileID) error {
-	err := s.core.InStep(ctx, info, func(step c.StepID) error {
-		return storeError(s.core.Lib.DismissLookalikes(ctx, step, anchor, files), errFileUnknown())
+	err := s.l.base.InStep(ctx, info, func(step c.StepID) error {
+		return storeError(s.l.base.Lib.DismissLookalikes(ctx, step, anchor, files), errFileUnknown())
 	})
-	if err != nil || s.core.Lookalikes == nil {
+	if err != nil {
 		return err
 	}
-	return storeError(s.core.Lookalikes.Regroup(ctx), errNotBuilt())
+	return storeError(s.l.Regroup(ctx), errNotBuilt())
 }

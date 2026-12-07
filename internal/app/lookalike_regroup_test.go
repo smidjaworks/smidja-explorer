@@ -94,7 +94,7 @@ func within(t *testing.T, what string, f func()) {
 func TestTheOwnerDoesNotWaitOnABuild(t *testing.T) {
 	l := newLookalikeLib(t)
 	k := l.core
-	svc := NewLookalikeService(k)
+	svc := NewLookalikeService(k.Lookalikes)
 	must(t, k.Lookalikes.Refresh(tctx))
 	k.Lookalikes.build.Lock() // a build of the lists is running
 	defer k.Lookalikes.build.Unlock()
@@ -124,7 +124,7 @@ func TestTheOwnerDoesNotWaitOnABuild(t *testing.T) {
 // While new groups are being made, the old ones are read as they were.
 func TestTheOldGroupsStayReadableWhileNewOnesAreMade(t *testing.T) {
 	l := newLookalikeLib(t)
-	svc := NewLookalikeService(l.core)
+	svc := NewLookalikeService(l.core.Lookalikes)
 	must(t, l.core.Lookalikes.Refresh(tctx))
 	before := groupsOf(t, svc)
 	l.core.Lookalikes.mu.Lock() // a regroup is running
@@ -144,7 +144,7 @@ func TestTheOldGroupsStayReadableWhileNewOnesAreMade(t *testing.T) {
 func TestARegroupBesideABuildAndReaders(t *testing.T) {
 	l := newLookalikeLib(t)
 	k := l.core
-	svc := NewLookalikeService(k)
+	svc := NewLookalikeService(k.Lookalikes)
 	must(t, k.Lookalikes.Refresh(tctx))
 	var wg sync.WaitGroup
 	wg.Go(func() {
