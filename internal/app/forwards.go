@@ -45,7 +45,6 @@ var (
 	errModelNotReady    = apierr.ModelNotReady
 	errEmbedderNotInUse = apierr.EmbedderNotInUse
 	errNoFaceModels     = apierr.NoFaceModels
-	errSequenceUnknown  = apierr.SequenceUnknown
 	errStepUnknown      = apierr.StepUnknown
 	errNotInLibrary     = apierr.NotInLibrary
 )

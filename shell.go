@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"reflib/internal/app/feature/browse"
+	"reflib/internal/app/feature/metafiles"
+
 	"reflib/internal/app/feature/exchanges"
 
 	"reflib/internal/api"
@@ -537,7 +539,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(outside.NewOutsideService(core.Outside)),
 		application.NewService(palettes.NewPaletteService(core.Base, thumbwork.ProbedExts())),
 		application.NewService(sequencing.NewSequenceService(core.Sequencing)),
-		application.NewService(app.NewMetadataService(core)),
+		application.NewService(metafiles.NewMetadataService(core.Metafiles)),
 		application.NewService(app.NewDescribeService(core)),
 		application.NewService(app.NewDescriptionsService(core)),
 		application.NewService(app.NewSuggestService(core)),

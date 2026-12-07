@@ -88,11 +88,6 @@ func ends(p c.PathChange, back bool) (from, to string) {
 	return p.Before, p.After
 }
 
-// Leave adds a file left as it is to a result.
-func Leave(r *api.UndoResult, path, why string) {
-	r.Left = append(r.Left, api.UndoLeft{Path: path, Reason: why})
-}
-
 // movable says why the file or folder at from may not go to to; empty means
 // it may. sameTime asks for the changed time the step recorded too.
 func (k *Undoing) movable(ctx context.Context, p c.PathChange, from, to string, sameTime bool) string {
@@ -136,12 +131,12 @@ func turnRenames(k *Undoing, ctx context.Context, paths []c.PathChange, back boo
 	for _, p := range paths {
 		from, to := ends(p, back)
 		if why := k.movable(ctx, p, from, to, true); why != "" {
-			Leave(&r, from, why)
+			base.Leave(&r, from, why)
 			continue
 		}
 		if err := k.RenameAt(ctx, p, from, filepath.Base(to)); err != nil {
 			log.Printf("undo: renaming %s: %v", from, err)
-			Leave(&r, from, api.UndoFileFailed)
+			base.Leave(&r, from, api.UndoFileFailed)
 			continue
 		}
 		r.Done++
@@ -156,7 +151,7 @@ func turnNewFolders(k *Undoing, ctx context.Context, paths []c.PathChange, back 
 	for _, p := range paths {
 		why := k.newFolder(ctx, p.After, back)
 		if why != "" {
-			Leave(&r, p.After, why)
+			base.Leave(&r, p.After, why)
 			continue
 		}
 		r.Done++
@@ -229,7 +224,7 @@ func (k *Undoing) TurnDeletes(ctx context.Context, paths []c.PathChange, back bo
 	dirs := map[string]string{}
 	for _, p := range paths {
 		if why := restoreError(k.Files.Restore(ctx, p.Before, p.At)); why != "" {
-			Leave(&r, p.Before, why)
+			base.Leave(&r, p.Before, why)
 			continue
 		}
 		if p.ID != 0 {
@@ -272,7 +267,7 @@ func (k *Undoing) deleteAgain(ctx context.Context, paths []c.PathChange) (api.Un
 	r := api.UndoResult{Done: len(moved)}
 	for _, p := range paths {
 		if !slices.Contains(moved, c.FileID(p.ID)) {
-			Leave(&r, p.Before, api.UndoFileChanged)
+			base.Leave(&r, p.Before, api.UndoFileChanged)
 		}
 	}
 	if err != nil {
@@ -303,7 +298,7 @@ func turnCopy(k *Undoing, ctx context.Context, paths []c.PathChange, back bool) 
 			continue
 		}
 		if why := k.asLeft(ctx, p, p.After, true); why != "" {
-			Leave(&r, p.After, why)
+			base.Leave(&r, p.After, why)
 			continue
 		}
 		doomed = append(doomed, k.DoomedAt(ctx, p.After))
@@ -350,7 +345,7 @@ func (k *Undoing) transferBack(ctx context.Context, op transfer.Op, paths []c.Pa
 			continue
 		}
 		if why := k.movable(ctx, p, from, to, sameTime); why != "" {
-			Leave(&r, from, why)
+			base.Leave(&r, from, why)
 			continue
 		}
 		base.LogError("undo: making "+filepath.Dir(to), makeDirs(ctx, k.Files, filepath.Dir(to)))

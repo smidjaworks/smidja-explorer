@@ -1,4 +1,4 @@
-package app
+package metafiles
 
 import (
 	"context"
@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
 	"reflib/internal/conv"
 	"reflib/internal/exchange"
 
@@ -28,8 +29,8 @@ import (
 // chose to; anything else there is skipped. What was written is one step
 // of undo, kept also when the job is stopped.
 
-// stepMetadata is the action of a writing's step of undo.
-const stepMetadata = "file.metadata"
+// StepMetadata is the action of a writing's step of undo.
+const StepMetadata = "file.metadata"
 
 // metaChoicesArg is the step's argument naming what went in the files, so
 // a redo writes them the same way.
@@ -40,26 +41,26 @@ const metaChoicesArg = "choices"
 const maxOwnFile = 4 << 20
 
 // startMetadata checks there is something to write and starts the job.
-func (k *Core) startMetadata(scope api.MetadataScope, choices api.MetadataChoices) error {
+func (k *Metafiles) startMetadata(scope api.MetadataScope, choices api.MetadataChoices) error {
 	if !choices.Sidecars && !choices.SequenceFiles && !choices.XMP {
 		return errMetadataNothing()
 	}
 	asked := k.Run.Acting(context.Background(), c.ByMetadata, api.JobMetadata)
-	t, err := k.metaTargets(asked, scope)
+	t, err := k.TargetsOf(asked, scope)
 	if err != nil {
 		return err
 	}
 	if len(t.pictures) == 0 {
 		return errMetadataNothing()
 	}
-	return k.Exchanges.Start(asked, api.ExchangeMetadata, "", func(ctx context.Context) error {
-		return k.runMetadata(ctx, t, choices)
+	return k.StartExchange(asked, api.ExchangeMetadata, "", func(ctx context.Context) error {
+		return k.RunWriting(ctx, t, choices)
 	})
 }
 
 // metaRun is one writing: what it wrote, for its step and the record.
 type metaRun struct {
-	k       *Core
+	k       *Metafiles
 	choices api.MetadataChoices
 	look    *metaLook
 	content *metaContent
@@ -80,7 +81,7 @@ type metaRun struct {
 }
 
 // newMetaRun reads what the writing's files share.
-func (k *Core) newMetaRun(ctx context.Context, t metaTargets, choices api.MetadataChoices) (*metaRun, error) {
+func (k *Metafiles) newMetaRun(ctx context.Context, t Targets, choices api.MetadataChoices) (*metaRun, error) {
 	content, err := k.newMetaContent(ctx, choices, t)
 	if err != nil {
 		return nil, err
@@ -93,9 +94,9 @@ func (k *Core) newMetaRun(ctx context.Context, t metaTargets, choices api.Metada
 	}, nil
 }
 
-// runMetadata writes the files, and keeps what it wrote as one step even
+// RunWriting writes the files, and keeps what it wrote as one step even
 // when stopped.
-func (k *Core) runMetadata(ctx context.Context, t metaTargets, choices api.MetadataChoices) error {
+func (k *Metafiles) RunWriting(ctx context.Context, t Targets, choices api.MetadataChoices) error {
 	r, err := k.newMetaRun(ctx, t, choices)
 	if err != nil {
 		return err
@@ -110,17 +111,17 @@ func (k *Core) runMetadata(ctx context.Context, t metaTargets, choices api.Metad
 	if choices.SequenceFiles {
 		total += len(t.seqs)
 	}
-	k.Exchanges.Set(true, func(x *api.Exchange) { x.State, x.Total = api.ExchangeWriting, total })
-	r.progress = func(done int) { k.Exchanges.Set(false, func(x *api.Exchange) { x.Done = done }) }
-	r.turn = k.Exchanges.Turn
+	k.SetExchange(true, func(x *api.Exchange) { x.State, x.Total = api.ExchangeWriting, total })
+	r.progress = func(done int) { k.SetExchange(false, func(x *api.Exchange) { x.Done = done }) }
+	r.turn = k.ExchangeTurn
 	err = r.writeAll(ctx, t)
 	result := r.finish(ctx)
-	k.Exchanges.Set(true, func(x *api.Exchange) { x.Metadata = &result })
+	k.SetExchange(true, func(x *api.Exchange) { x.Metadata = &result })
 	return err
 }
 
 // writeAll writes the pictures' files, then the sequences'.
-func (r *metaRun) writeAll(ctx context.Context, t metaTargets) error {
+func (r *metaRun) writeAll(ctx context.Context, t Targets) error {
 	if err := r.writePictures(ctx, t.pictures, t.seqs); err != nil {
 		return err
 	}
@@ -337,7 +338,7 @@ func (r *metaRun) failed(target, reason string, err error) {
 func (r *metaRun) finish(ctx context.Context) api.MetadataResult {
 	ctx = context.WithoutCancel(ctx)
 	n := len(r.changes)
-	info := stepOf(stepMetadata, n, "count", strconv.Itoa(n), metaChoicesArg, choicesArg(r.choices))
+	info := base.StepOf(StepMetadata, n, "count", strconv.Itoa(n), metaChoicesArg, choicesArg(r.choices))
 	step := r.k.FileStep(ctx, info, r.changes)
 	r.record(ctx, step)
 	r.result.Step = int64(step)

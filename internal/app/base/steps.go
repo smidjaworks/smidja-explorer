@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 
+	"reflib/internal/api"
 	"reflib/internal/app/apierr"
 	"reflib/internal/mcp"
 
@@ -87,4 +88,9 @@ func (k *Base) FileStep(ctx context.Context, info c.StepInfo, changes []c.PathCh
 	}
 	k.Undo.Send()
 	return step
+}
+
+// Leave adds a file an undo or a redo left as it is to a result.
+func Leave(r *api.UndoResult, path, why string) {
+	r.Left = append(r.Left, api.UndoLeft{Path: path, Reason: why})
 }
