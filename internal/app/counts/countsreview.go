@@ -1,4 +1,4 @@
-package app
+package counts
 
 import (
 	"context"

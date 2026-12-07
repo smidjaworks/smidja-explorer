@@ -536,3 +536,6 @@ func errorAs(err error, e **api.APIError) bool { return errors.As(err, e) }
 
 // itoa is a tag's ID as an error's values give it.
 func itoa(id c.TagID) string { return strconv.FormatInt(int64(id), 10) }
+
+// second is the error of a call that returns a value too.
+func second[T any](_ T, err error) error { return err }

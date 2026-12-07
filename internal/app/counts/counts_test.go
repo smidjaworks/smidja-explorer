@@ -1,4 +1,4 @@
-package app
+package counts
 
 import (
 	"context"
@@ -20,21 +20,6 @@ import (
 
 // second is the error of a call that returns a value too.
 func second[T any](_ T, err error) error { return err }
-
-// reviewNow is the review counts once the service counted them again after
-// every write so far.
-func reviewNow(t *testing.T, k *Core) api.ReviewCount {
-	t.Helper()
-	seq := int64(k.Counts.Seq())
-	k.Counts.Start() // every count again, the review's with them
-	var out api.ReviewCount
-	eventually(t, "the review counts as of the last write", func() bool {
-		var err error
-		out, err = NewReviewService(k).Counts()
-		return err == nil && out.AsOf >= seq
-	})
-	return out
-}
 
 // testClock is a clock the test moves; its timers never fire, so only the
 // test runs rounds (tick).
@@ -411,7 +396,7 @@ func TestTagsInViewAreHeldForTheViewsReadLast(t *testing.T) {
 	uses(whole) // read last
 	// The first reads started the real loop, which would race the ticks
 	// below for each round; from here only the test counts.
-	r.k.jobLoop.Stop()
+	r.k.Loop.Stop()
 	must(t, r.mem.SettleTags(tctx, 0, ids[:1], []c.TagDecision{{Tag: tags[0], State: c.TagConfirmed}}))
 	r.clock.advance(countsSettle)
 	r.k.tick(tctx)

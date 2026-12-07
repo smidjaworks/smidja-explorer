@@ -494,3 +494,18 @@ func (r *mergeRig) checkIgnored(t *testing.T, file c.FileID, name string) {
 	}
 	t.Errorf("%s is not listed ignored on file %d: %+v", name, file, fr.Entries)
 }
+
+// reviewNow is the review counts once the service counted them again after
+// every write so far.
+func reviewNow(t *testing.T, k *Core) api.ReviewCount {
+	t.Helper()
+	seq := int64(k.Counts.Seq())
+	k.Counts.Start() // every count again, the review's with them
+	var out api.ReviewCount
+	eventually(t, "the review counts as of the last write", func() bool {
+		var err error
+		out, err = NewReviewService(k).Counts()
+		return err == nil && out.AsOf >= seq
+	})
+	return out
+}

@@ -18,7 +18,7 @@ import (
 // grouped across files, with its evidence, and the owner's answers. Each
 // answer is one store call in one transaction; its files are merged again
 // at once, and tags.changed says what changed; the count service sends
-// the counts (counts.go), and each answer returns its write's sequence.
+// the counts (counts/counts.go), and each answer returns its write's sequence.
 
 // The size of a page of review groups: the most one page lists.
 const (

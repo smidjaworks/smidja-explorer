@@ -5,6 +5,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/apierr"
+	"reflib/internal/app/counts"
 	"reflib/internal/app/event"
 	"reflib/internal/app/job"
 	"reflib/internal/app/scans"
@@ -209,3 +210,19 @@ var (
 )
 
 const scanEvery = scans.ScanEvery
+
+// Of counts: the held counts (ADR 0051, ADR 0069 step 6).
+
+// Counts holds the counts and recounts them in the background.
+type Counts = counts.Counts
+
+// settingWaiting holds how many general names the last census found
+// under the gate; the census writes it, the counts read it.
+const settingWaiting = counts.SettingWaiting
+
+var (
+	// NewCounts makes the count service over the library.
+	NewCounts = counts.NewCounts
+
+	siteCounts = counts.SiteCounts
+)

@@ -1,4 +1,4 @@
-package app
+package counts
 
 import (
 	"context"
@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/event"
+	"reflib/internal/app/job"
 
 	c "reflib/internal/contracts"
 )
@@ -75,17 +77,17 @@ type Counts struct {
 	Hidden      func() bool // whether hidden files are shown: the tag uses the start counts
 	order       []counter   // in the order of §5
 
-	jobLoop
+	job.Loop
 	stopped chan struct{}
-	Emit    Emit
-	events  sequence
+	Emit    event.Emit
+	events  event.Sequence
 }
 
 // NewCounts makes the service over the library and has the library tell it
 // of every write.
 func NewCounts(lib countStores) *Counts {
 	k := &Counts{lib: lib, clock: wallClock{}, stopped: make(chan struct{})}
-	k.jobLoop = newLoop(jobCounts, k.loop)
+	k.Loop = job.NewLoop(job.KindCounts, k.loop)
 	k.hold(lib)
 	lib.OnChange(k.told)
 	return k
@@ -132,7 +134,7 @@ func (k *Counts) wantAll(hidden bool) {
 
 // run starts the loop, once, and wakes it.
 func (k *Counts) run() {
-	k.jobLoop.Start()
+	k.Loop.Start()
 	k.Kick()
 }
 
@@ -146,7 +148,7 @@ func (k *Counts) Stop() {
 		close(k.stopped)
 	}
 	k.mu.Unlock()
-	k.jobLoop.Stop()
+	k.Loop.Stop()
 }
 
 // told is the library telling one committed write: the counts read from
@@ -278,7 +280,7 @@ func (k *Counts) send(ctx context.Context, asOf uint64) {
 	changed := k.reviewChanged(&ev, waiting, asOf)
 	if k.sites.takeMoved() {
 		sites, _, _ := k.sites.last()
-		ev.Sites, changed = siteCounts(sites), true
+		ev.Sites, changed = SiteCounts(sites), true
 	}
 	ev.TagUses, ev.InView, ev.Suggested = k.tagUses.takeMoved(), k.inView.takeMoved(), k.suggested.takeMoved()
 	changed = changed || ev.TagUses || ev.InView || ev.Suggested
@@ -312,7 +314,7 @@ func (k *Counts) sendEvent(ev api.CountsChanged) {
 
 // waitingNames reads the names waiting for the census; a failure counts none.
 func (k *Counts) waitingNames(ctx context.Context) int {
-	n, err := waitingNames(ctx, k.lib)
+	n, err := WaitingNames(ctx, k.lib)
 	if err != nil && ctx.Err() == nil {
 		log.Printf("review counts: the names waiting: %v", err)
 	}
