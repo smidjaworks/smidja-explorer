@@ -1,4 +1,4 @@
-package models
+package serve
 
 import (
 	"context"
@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/models"
 )
 
 // The description model's two other tasks on its server (ADR 0036, 0012
@@ -48,7 +49,7 @@ Answer with a JSON object whose keys are the numbers.`
 // ServerResolver is the leftover resolver on the description model's
 // server: one text chat per file, at temperature 0 with the entry's seed.
 type ServerResolver struct {
-	entry  ServerEntry
+	entry  models.ServerEntry
 	srv    c.ModelServer
 	client *http.Client
 }
@@ -56,7 +57,7 @@ type ServerResolver struct {
 var _ c.LeftoverResolver = (*ServerResolver)(nil)
 
 // NewServerResolver is the resolver of a captioner's entry on srv.
-func NewServerResolver(e ServerEntry, srv c.ModelServer) *ServerResolver {
+func NewServerResolver(e models.ServerEntry, srv c.ModelServer) *ServerResolver {
 	return &ServerResolver{entry: e, srv: srv, client: loopbackClient(requestLimit)}
 }
 
@@ -72,7 +73,7 @@ func (r *ServerResolver) Resolve(ctx context.Context, in []c.ResolveInput) ([]c.
 	if err != nil {
 		return nil, err
 	}
-	return results(in, answers, errs, func(in c.ResolveInput, a []c.LeftoverAnswer, err error) c.ResolveResult {
+	return models.Results(in, answers, errs, func(in c.ResolveInput, a []c.LeftoverAnswer, err error) c.ResolveResult {
 		return c.ResolveResult{File: in.File, Answers: a, Err: err}
 	}), nil
 }
@@ -120,9 +121,9 @@ func (r *ServerResolver) request(text string, props []any) chatRequest {
 // ServerMatcher is the matcher on the description model's server: one
 // chat per image with its tags, at temperature 0 with the entry's seed.
 type ServerMatcher struct {
-	entry  ServerEntry
+	entry  models.ServerEntry
 	srv    c.ModelServer
-	img    Imager
+	img    models.Imager
 	client *http.Client
 }
 
@@ -130,7 +131,7 @@ var _ c.Matcher = (*ServerMatcher)(nil)
 
 // NewServerMatcher is the matcher of a captioner's entry on srv, its
 // images made by img.
-func NewServerMatcher(e ServerEntry, srv c.ModelServer, img Imager) *ServerMatcher {
+func NewServerMatcher(e models.ServerEntry, srv c.ModelServer, img models.Imager) *ServerMatcher {
 	return &ServerMatcher{entry: e, srv: srv, img: img, client: loopbackClient(requestLimit)}
 }
 
@@ -145,14 +146,14 @@ func (m *ServerMatcher) Match(ctx context.Context, in []c.MatchInput) ([]c.Match
 	if err != nil {
 		return nil, err
 	}
-	return results(in, applies, errs, func(in c.MatchInput, a []c.TagID, err error) c.MatchResult {
+	return models.Results(in, applies, errs, func(in c.MatchInput, a []c.TagID, err error) c.MatchResult {
 		return c.MatchResult{File: in.File, Ref: in.View.Ref, Applies: a, Err: err}
 	}), nil
 }
 
 func (m *ServerMatcher) one(ctx context.Context, at endpoint, in c.MatchInput) ([]c.TagID, error) {
 	if in.View.Ref.Kind != c.ViewImage {
-		return nil, inputError(in.Input, "%s checks images only", m.entry.Info.ID)
+		return nil, models.InputError(in.Input, "%s checks images only", m.entry.Info.ID)
 	}
 	if len(in.Tags) == 0 {
 		return []c.TagID{}, nil
@@ -179,7 +180,7 @@ func (m *ServerMatcher) one(ctx context.Context, at endpoint, in c.MatchInput) (
 	for i, tc := range in.Tags {
 		var yes bool
 		if err := json.Unmarshal(got[strconv.Itoa(i+1)], &yes); err != nil {
-			return nil, answerError("no yes or no for tag %d", i+1)
+			return nil, models.AnswerError("no yes or no for tag %d", i+1)
 		}
 		if yes {
 			out = append(out, tc.Tag)
@@ -197,7 +198,7 @@ func taskInfo(info c.ModelInfo, producer string, prompt int) c.ModelInfo {
 // taskRequest is a task's chat: the parts, the entry's seed and token
 // limit, temperature 0, answered as an object of the properties, keyed 1
 // to n in their order, each required and no other.
-func taskRequest(e ServerEntry, parts []chatPart, schemas []any) chatRequest {
+func taskRequest(e models.ServerEntry, parts []chatPart, schemas []any) chatRequest {
 	props := make(map[string]any, len(schemas))
 	required := make([]string, len(schemas))
 	for i, s := range schemas {
@@ -221,7 +222,7 @@ func askObject(ctx context.Context, hc *http.Client, at endpoint, req chatReques
 		return nil, err
 	}
 	if len(reply.Choices) == 0 {
-		return nil, answerError("an answer without a choice")
+		return nil, models.AnswerError("an answer without a choice")
 	}
 	ch := reply.Choices[0]
 	if ch.FinishReason == "length" {
@@ -229,7 +230,7 @@ func askObject(ctx context.Context, hc *http.Client, at endpoint, req chatReques
 	}
 	var got map[string]json.RawMessage
 	if err := json.Unmarshal([]byte(strings.TrimSpace(ch.Message.Content)), &got); err != nil {
-		return nil, answerError("an answer that is not the schema's object: %v", err)
+		return nil, models.AnswerError("an answer that is not the schema's object: %v", err)
 	}
 	return got, nil
 }
@@ -282,14 +283,14 @@ func captionContext(caps []c.Caption) string {
 func chosen(raw json.RawMessage, labels []string, cands []c.Tag) (c.TagID, error) {
 	var label string
 	if err := json.Unmarshal(raw, &label); err != nil {
-		return 0, answerError("an answer that is not a name: %s", short(raw))
+		return 0, models.AnswerError("an answer that is not a name: %s", short(raw))
 	}
 	if label == noneLabel {
 		return 0, nil
 	}
 	i := slices.Index(labels, label)
 	if i < 0 {
-		return 0, answerError("an answer outside the candidates: %q", label)
+		return 0, models.AnswerError("an answer outside the candidates: %q", label)
 	}
 	return cands[i].ID, nil
 }

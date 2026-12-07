@@ -113,22 +113,39 @@ linters:
             - pkg: os/exec
               desc: "An assistant never starts a program (ADR 0028)."
         # What runs a model knows nothing of the screens or the app (ADR 0071
-        # §4): fetch now; the root joins when the manager has left it.
+        # §4): fetch and serve now; the root joins when the manager has left it.
         models-below:
           files:
             - "**/internal/models/fetch/**"
+            - "**/internal/models/serve/**"
           deny:
             - pkg: reflib/internal/api
               desc: "Nothing under internal/models imports internal/api: the manager names the downloader's outcomes with the UI's codes (ADR 0071)."
             - pkg: reflib/internal/app
               desc: "Nothing under internal/models imports internal/app (ADR 0071)."
-        # The model servers and the downloader are apart (ADR 0071 §4).
+        # The model servers and the downloader are apart (ADR 0071 §4). A
+        # package never imports itself, so denying both holds the pair.
         models-parts:
           files:
+            - "**/internal/models/serve/**"
             - "**/internal/models/fetch/**"
           deny:
             - pkg: reflib/internal/models/serve
               desc: "The downloader and the model servers never import each other (ADR 0071)."
+            - pkg: reflib/internal/models/fetch
+              desc: "The downloader and the model servers never import each other (ADR 0071)."
+        # What runs a model starts no program (ADR 0071 §4): llama-server is
+        # serve's. net/http joins when the manager, which still makes
+        # requests in the root, has left it (step 4).
+        models-root:
+          files:
+            - "**/internal/models/**"
+            - "!**/internal/models/serve/**"
+            - "!**/internal/models/fetch/**"
+            - "!$test"
+          deny:
+            - pkg: os/exec
+              desc: "internal/models starts no program; the model servers are internal/models/serve (ADR 0071)."
         # Test support stays out of the app: the fakes, the shared suites and the
         # library in memory are imported only by _test files and by one another.
         # No program in cmd/ needs one; a tool that comes to need one is

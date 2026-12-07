@@ -14,6 +14,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/models"
+	"reflib/internal/models/serve"
 )
 
 // The model server's call surface (board 84): who runs it, the owner's
@@ -68,9 +69,9 @@ func (s *ServerService) SetServer(address string) (api.ServerStatus, error) {
 	}
 	address = strings.TrimSpace(address)
 	if address != "" {
-		_, err := models.NewOwnServer(address, "")
+		_, err := serve.NewOwnServer(address, "")
 		switch {
-		case errors.Is(err, models.ErrRemoteServer):
+		case errors.Is(err, serve.ErrRemoteServer):
 			return api.ServerStatus{}, errNotLoopback(address)
 		case err != nil:
 			return api.ServerStatus{}, errServerAddress(address)
@@ -248,7 +249,7 @@ func listModels(ctx context.Context, base, key string, limit time.Duration) ([]s
 	if key != "" {
 		req.Header.Set("Authorization", "Bearer "+key)
 	}
-	resp, err := models.ServerClient(limit).Do(req)
+	resp, err := serve.ServerClient(limit).Do(req)
 	if err != nil {
 		return []string{}, api.ReasonNoAnswer
 	}

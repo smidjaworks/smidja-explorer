@@ -13,6 +13,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/models"
 	"reflib/internal/models/modeltest"
+	"reflib/internal/models/serve"
 	"reflib/internal/search"
 
 	c "reflib/internal/contracts"
@@ -225,7 +226,7 @@ func TestTheServersReasons(t *testing.T) {
 	cases := map[error]string{
 		errNoProgram:                   api.ReasonNoProgram,
 		errServerMemory:                api.ReasonGPUMemory,
-		models.ErrServerCrashed:        api.ReasonEndedTwice,
+		serve.ErrServerCrashed:         api.ReasonEndedTwice,
 		errors.New("connection reset"): api.ReasonServerDown,
 	}
 	for err, want := range cases {

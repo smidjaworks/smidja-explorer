@@ -10,6 +10,7 @@ import (
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/conv"
 	"reflib/internal/models"
+	"reflib/internal/models/serve"
 	"reflib/internal/worker"
 
 	c "reflib/internal/contracts"
@@ -342,7 +343,7 @@ func serverReason(err error) string {
 		return api.ReasonNoProgram
 	case errors.Is(err, errServerMemory):
 		return api.ReasonGPUMemory
-	case errors.Is(err, models.ErrServerCrashed):
+	case errors.Is(err, serve.ErrServerCrashed):
 		return api.ReasonEndedTwice
 	}
 	return api.ReasonServerDown

@@ -16,6 +16,7 @@ import (
 	"reflib/internal/library/memlib"
 	"reflib/internal/models"
 	"reflib/internal/models/modeltest"
+	"reflib/internal/models/serve"
 
 	c "reflib/internal/contracts"
 )
@@ -72,7 +73,7 @@ func TestTheOwnersAddressIsOnThisComputerAndKept(t *testing.T) {
 	s := NewModelServers(lib)
 	changed := 0
 	s.Changed = func() { changed++ }
-	if err := s.SetAddress(tctx, "http://192.168.1.5:8080/v1"); !errors.Is(err, models.ErrRemoteServer) {
+	if err := s.SetAddress(tctx, "http://192.168.1.5:8080/v1"); !errors.Is(err, serve.ErrRemoteServer) {
 		t.Fatalf("a remote address: %v", err)
 	}
 	must(t, s.SetAddress(tctx, "http://localhost:8080/v1"))
@@ -83,7 +84,7 @@ func TestTheOwnersAddressIsOnThisComputerAndKept(t *testing.T) {
 	}
 	served, err := again.Run(serverModel(t))
 	must(t, err)
-	if _, ok := served.Server.(*models.OwnServer); !ok {
+	if _, ok := served.Server.(*serve.OwnServer); !ok {
 		t.Errorf("the owner's address runs on %T", served.Server)
 	}
 	must(t, again.SetAddress(tctx, ""))

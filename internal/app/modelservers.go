@@ -14,6 +14,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/models"
+	"reflib/internal/models/serve"
 
 	c "reflib/internal/contracts"
 )
@@ -22,7 +23,7 @@ import (
 // text model run in llama-server, one process per model, which the app
 // starts on a loopback address when there is work, stops when the work is
 // done, and has stopped by the governor's hold of heavy work like the
-// taggers (models.HoldServer). Or the owner's own server, at an address on
+// taggers (serve.HoldServer). Or the owner's own server, at an address on
 // this computer kept in the settings, takes every such model: the app
 // never starts or stops it, and its requests wait while heavy work is held.
 
@@ -74,12 +75,12 @@ type ModelServers struct {
 	OnChange func()
 
 	mu  sync.Mutex
-	own *models.OwnServer     // the owner's server, while an address is set
+	own *serve.OwnServer      // the owner's server, while an address is set
 	key string                // the owner's server's API key
 	app map[string]*appServer // the app's servers, by model ID
 	// checks are the app's servers made for an install check alone, until
 	// the check stops them: their processes are the app's too (PIDs).
-	checks []*models.LlamaServer
+	checks []*serve.LlamaServer
 	clock  func() time.Time
 	stops  group // the servers stopped on their own goroutine; StopAll waits for them
 	// freeing says FreeCard runs, so a server that waits asks it once.
@@ -109,7 +110,7 @@ func (s *ModelServers) Load(ctx context.Context) error {
 	if addr == "" {
 		return nil
 	}
-	own, err := models.NewOwnServer(addr, key)
+	own, err := serve.NewOwnServer(addr, key)
 	if err != nil {
 		log.Printf("the model server: the address in the settings: %v", err)
 		return nil
@@ -139,13 +140,13 @@ func (s *ModelServers) KeySet() bool {
 
 // SetAddress makes the owner's server at addr the one every model a
 // server runs uses, or the app's own again for "". An address not on this
-// computer is refused (models.ErrRemoteServer). The app's servers stop,
+// computer is refused (serve.ErrRemoteServer). The app's servers stop,
 // and the registry is built again.
 func (s *ModelServers) SetAddress(ctx context.Context, addr string) error {
-	var own *models.OwnServer
+	var own *serve.OwnServer
 	if addr != "" {
 		var err error
-		if own, err = models.NewOwnServer(addr, s.ownKey()); err != nil {
+		if own, err = serve.NewOwnServer(addr, s.ownKey()); err != nil {
 			return err
 		}
 		addr = own.BaseURL()
@@ -171,7 +172,7 @@ func (s *ModelServers) SetKey(ctx context.Context, key string) error {
 	s.key = key
 	var err error
 	if s.own != nil {
-		s.own, err = models.NewOwnServer(s.own.BaseURL(), key)
+		s.own, err = serve.NewOwnServer(s.own.BaseURL(), key)
 	}
 	s.mu.Unlock()
 	if err != nil {
@@ -195,7 +196,7 @@ func (s *ModelServers) tellChanged() {
 }
 
 // Own is the owner's server while an address is set.
-func (s *ModelServers) Own() (*models.OwnServer, bool) {
+func (s *ModelServers) Own() (*serve.OwnServer, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.own, s.own != nil
@@ -209,11 +210,11 @@ func (s *ModelServers) Run(m models.ServerModel) (models.Served, error) {
 	switch entry.Info.Producer {
 	case c.ProducerCaptioner:
 		return models.Served{
-			Captioner: models.NewServerCaptioner(entry, srv, s.Imager), Server: srv,
-			Resolver: models.NewServerResolver(entry, srv), Matcher: models.NewServerMatcher(entry, srv, s.Imager),
+			Captioner: serve.NewServerCaptioner(entry, srv, s.Imager), Server: srv,
+			Resolver: serve.NewServerResolver(entry, srv), Matcher: serve.NewServerMatcher(entry, srv, s.Imager),
 		}, nil
 	case c.ProducerEmbedder:
-		return models.Served{Embedder: models.NewServerEmbedder(entry, srv, nil), Server: srv}, nil
+		return models.Served{Embedder: serve.NewServerEmbedder(entry, srv, nil), Server: srv}, nil
 	}
 	return models.Served{}, errors.New("a model a server runs is a captioner or a text embedder")
 }
@@ -247,12 +248,12 @@ func (s *ModelServers) newAppServer(m models.ServerModel) *appServer {
 
 // llamaConfig is how the app runs llama-server for the entry's model in
 // dir; its program and libraries are filled in when it starts.
-func (s *ModelServers) llamaConfig(e models.CatalogueEntry, dir string) models.LlamaConfig {
+func (s *ModelServers) llamaConfig(e models.CatalogueEntry, dir string) serve.LlamaConfig {
 	logs := s.Logs
 	if logs == nil {
 		logs = io.Discard
 	}
-	return models.LlamaConfig{
+	return serve.LlamaConfig{
 		Entry: e, Dir: dir, Logs: logs, Prepare: s.Prepare, Bind: s.Bind,
 		OnChange: func() {
 			if s.OnChange != nil {
@@ -279,7 +280,7 @@ func (s *ModelServers) ForCheck(e models.CatalogueEntry, dir string) (c.ModelSer
 	}
 	cfg := s.llamaConfig(e, dir)
 	cfg.Exe, cfg.Libs = exe, libs
-	return s.forCheck(models.NewLlamaServer(cfg)), ""
+	return s.forCheck(serve.NewLlamaServer(cfg)), ""
 }
 
 // checkServer is a server of the app's made for one install check: its
@@ -287,7 +288,7 @@ func (s *ModelServers) ForCheck(e models.CatalogueEntry, dir string) (c.ModelSer
 // it, so the governor never takes its use of the card for another
 // program's (gpu_busy).
 type checkServer struct {
-	*models.LlamaServer
+	*serve.LlamaServer
 	forget func()
 }
 
@@ -298,13 +299,13 @@ func (k checkServer) Stop(ctx context.Context) error {
 }
 
 // forCheck keeps srv among the check servers until it is stopped.
-func (s *ModelServers) forCheck(srv *models.LlamaServer) checkServer {
+func (s *ModelServers) forCheck(srv *serve.LlamaServer) checkServer {
 	s.mu.Lock()
 	s.checks = append(s.checks, srv)
 	s.mu.Unlock()
 	return checkServer{LlamaServer: srv, forget: func() {
 		s.mu.Lock()
-		s.checks = slices.DeleteFunc(s.checks, func(k *models.LlamaServer) bool { return k == srv })
+		s.checks = slices.DeleteFunc(s.checks, func(k *serve.LlamaServer) bool { return k == srv })
 		s.mu.Unlock()
 	}}
 }
@@ -373,7 +374,7 @@ func (s *ModelServers) stopLater(a *appServer) {
 }
 
 // Stop ends every server the app runs: the governor's hold of heavy work
-// (through models.HoldServer). The owner's is left alone.
+// (through serve.HoldServer). The owner's is left alone.
 func (s *ModelServers) Stop(ctx context.Context) error {
 	return s.stopEvery(ctx, api.ServerStopHeld)
 }
@@ -475,12 +476,12 @@ func (s *ModelServers) PIDs() []int {
 	return pids
 }
 
-var _ models.Stopper = (*ModelServers)(nil)
+var _ serve.Stopper = (*ModelServers)(nil)
 
 // UseGovernor has the governor stop the app's servers when heavy work
 // becomes held, which frees the card (ADR 0008, 0059 §2).
 func (s *ModelServers) UseGovernor(g c.Governor) {
-	models.HoldServer(g, s, func(err error) { log.Printf("the model servers, held: %v", err) })
+	serve.HoldServer(g, s, func(err error) { log.Printf("the model servers, held: %v", err) })
 }
 
 // UseServers has the models a server runs use servers: the governor

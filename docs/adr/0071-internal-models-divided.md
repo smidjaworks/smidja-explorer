@@ -1,6 +1,6 @@
 # 0071: `internal/models` divided: what runs a model below, the manager as a feature
 
-Status: Accepted (the owner, 2026-12-07: the manager as a feature, `serve` its own package, steps 1 to 3 after the feature moves of 0069 and step 4 on a day with no faces work under way). Follows [0069](0069-internal-app-divided-by-feature.md) and replaces its §5 line that `internal/models`' service stays where it is and its §7 line that `internal/models` is not divided; both point here. Step 3 made. Counted on `main` at `39a118c7`.
+Status: Accepted (the owner, 2026-12-07: the manager as a feature, `serve` its own package, steps 1 to 3 after the feature moves of 0069 and step 4 on a day with no faces work under way). Follows [0069](0069-internal-app-divided-by-feature.md) and replaces its §5 line that `internal/models`' service stays where it is and its §7 line that `internal/models` is not divided; both point here. Steps 2 and 3 made. Counted on `main` at `39a118c7`.
 
 ## Context
 
@@ -51,7 +51,7 @@ internal/app/feature/modelmanager/
                             and Service
 ```
 
-`serve` imports `internal/models`; `fetch` imports nothing of it. A download needs a name, an address, a size and a SHA-256, so `fetch` has its own `File` and owns `PartSuffix`: it stands below the manager while the manager is still in the root (step 3 before step 4), and the manager hands it a catalogue's file (`fetchable`). The app's own update hands it its installer as a `fetch.File`. The manager imports all three. `serve` and `fetch` do not import each other. `internal/models` imports neither; the root's `partSuffix`, which names the write probe and the parts the uninstaller knows, is held equal to `fetch.PartSuffix` by a test of the root.
+`serve` imports `internal/models`; `fetch` imports nothing of it. A download needs a name, an address, a size and a SHA-256, so `fetch` has its own `File` and owns `PartSuffix`: it stands below the manager while the manager is still in the root (step 3 before step 4), and the manager hands it a catalogue's file (`fetchable`). The app's own update hands it its installer as a `fetch.File`. The manager imports all three. `serve` and `fetch` do not import each other. `internal/models` imports neither; the root's `partSuffix`, which names the write probe and the parts the uninstaller knows, is held equal to `fetch.PartSuffix` by a test of the root. Until step 4 the manager is still in the root, which cannot import `serve`: it is handed the two runners its check of a served model runs through (`Manager.Served`, a `ServedRunners` of two funcs the shell sets to `serve.CheckRunners()`), and that check's test is an external one, `models_test`, reaching the manager through `export_test.go`. Step 4 drops both: the feature imports `serve`.
 
 | Part | Files | Lines (tests) |
 |---|---|---|
@@ -73,7 +73,7 @@ Made first, in `package models`, where no cycle can be (step 1):
 - The known answers to `knownanswer.go`: the embedded files of `testdata/known-answer/`, their types and readers (`readKnown`, `readKnownFaces`) and their sums (`knownImageSums`, `knownFaceSum`), from `check.go` and `check_faces.go`. `ownFiles` lists the check images a model's folder holds, and `KnownFiles` gives them to the uninstaller, so the root needs their names and SHA-256; the checks that run on them stay the manager's and read them from the root.
 - `userAgent` to the downloader's `httpclient.go`. The downloader tells the sent list an outcome of its own (`outcomeFile`, `outcomeStopped`, `outcomeBadReply`, `outcomeUnreachable`, from `outcomeOf`; exported in step 3); the manager's `sentGot` names it with `api`'s codes, so `fetch` needs no `api`.
 
-The step is done when the count of the Context shows no upward tie. Then each move is `git mv`, the package clause, the names exported, the qualified names and the callers. A name exported only because a sibling package now reads it is exported by tool in one commit of the move: about 6 for `serve`, 17 and 8 fields for `fetch`, about 25 of the root for the manager (`detail…`, `readLabels`, `merged`, `errNoInfo`, `errNotNewer`, `familyRecogniser`, `served`, `whole`, the layout's names).
+The step is done when the count of the Context shows no upward tie. Then each move is `git mv`, the package clause, the names exported, the qualified names and the callers. A name exported only because a sibling package now reads it is exported by tool in one commit of the move: 8 for `serve`, 17 and 8 fields for `fetch`, about 25 of the root for the manager (`detail…`, `readLabels`, `merged`, `errNoInfo`, `errNotNewer`, `familyRecogniser`, `served`, `whole`, the layout's names).
 
 ### 3. The manager as a feature
 
@@ -88,11 +88,13 @@ The step is done when the count of the Context shows no upward tie. Then each mo
 
 | Rule | Files | Denied |
 |---|---|---|
-| `models-below` | `**/internal/models/**` (`fetch` from step 3; the whole from step 4) | `reflib/internal/api`, `reflib/internal/app`: what runs a model knows nothing of the screens or the app |
+| `models-below` | `**/internal/models/**` (`serve` from step 2, `fetch` from step 3; the whole from step 4) | `reflib/internal/api`, `reflib/internal/app`: what runs a model knows nothing of the screens or the app |
 | `models-root` | `**/internal/models/**` but `!**/internal/models/serve/**`, `!**/internal/models/fetch/**`, `!$test` | `net/http`, `os/exec`: the root starts no program and makes no request |
 | `models-parts` | `**/internal/models/serve/**`, `**/internal/models/fetch/**` | each the other |
 | `app-features` (0069) | `internal/app/feature/**` | as it is; it now holds `modelmanager` too |
 | `assistants` (0028) | as it is | `reflib/internal/models` is a prefix and takes `serve` and `fetch`; `internal/app` is denied already |
+
+Step 2 adds `models-root` with `os/exec` alone, and `models-parts`; `net/http` joins `models-root` when the root makes no request, after step 4 (the manager's `manager.go` and `updates.go` take the external client).
 
 A rule is added in the step that makes its first package. The `forbidigo` path list of `.golangci.yml` that names the files of the models folder allowed to touch the disk is split by where they go: `labels.go` and `layout.go` in the root, `download.go` and `part.go` in `fetch`, the rest under `^internal/app/(.+/)?(…)`, the form 0069 uses.
 

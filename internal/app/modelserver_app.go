@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"reflib/internal/models"
+	"reflib/internal/models/serve"
 
 	c "reflib/internal/contracts"
 )
@@ -30,13 +31,13 @@ type appServer struct {
 	vramMB     int
 	program    func() (string, []string)
 	canLoad    func(needMB int) (bool, string)
-	cfg        models.LlamaConfig // its program and libraries filled in at each start
+	cfg        serve.LlamaConfig // its program and libraries filled in at each start
 	clock      func() time.Time
 
 	mu        sync.Mutex
-	srv       *models.LlamaServer // nil until it first starts
-	used      time.Time           // the last Start
-	stopped   string              // why it last stopped: an api.ServerStop constant, "" for none said
+	srv       *serve.LlamaServer // nil until it first starts
+	used      time.Time          // the last Start
+	stopped   string             // why it last stopped: an api.ServerStop constant, "" for none said
 	stoppedAt time.Time
 }
 
@@ -53,7 +54,7 @@ func (a *appServer) Start(ctx context.Context) error {
 
 // ready is the server to start, after its checks: one running already, or
 // one with the program as it is now and the card's memory free.
-func (a *appServer) ready() (*models.LlamaServer, error) {
+func (a *appServer) ready() (*serve.LlamaServer, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.used = a.clock()
@@ -69,7 +70,7 @@ func (a *appServer) ready() (*models.LlamaServer, error) {
 	}
 	if a.srv == nil || a.cfg.Exe != exe {
 		a.cfg.Exe, a.cfg.Libs = exe, libs
-		a.srv = models.NewLlamaServer(a.cfg)
+		a.srv = serve.NewLlamaServer(a.cfg)
 	}
 	if a.canLoad != nil && a.srv.Failed() == nil {
 		if ok, _ := a.canLoad(a.vramMB); !ok {
@@ -80,7 +81,7 @@ func (a *appServer) ready() (*models.LlamaServer, error) {
 }
 
 // server is the server once made; nil before it first started.
-func (a *appServer) server() *models.LlamaServer {
+func (a *appServer) server() *serve.LlamaServer {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return a.srv
@@ -108,7 +109,7 @@ func (a *appServer) Health(ctx context.Context) error {
 	if srv := a.server(); srv != nil {
 		return srv.Health(ctx)
 	}
-	return models.ErrServerStopped
+	return serve.ErrServerStopped
 }
 
 func (a *appServer) BaseURL() string {
@@ -134,7 +135,7 @@ func (a *appServer) idleFor() time.Duration {
 
 // appFacts is the server's facts and why it last stopped.
 type appFacts struct {
-	models.ServerFacts
+	serve.ServerFacts
 	stopped   string
 	stoppedAt time.Time
 }

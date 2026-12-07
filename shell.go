@@ -34,6 +34,7 @@ import (
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/models"
 	"reflib/internal/models/fetch"
+	"reflib/internal/models/serve"
 	"reflib/internal/sequences"
 	"reflib/internal/sqlitedb"
 	"reflib/internal/thumbs/sqlitethumbs"
@@ -315,6 +316,7 @@ func (sh *shell) useVectors(plat contracts.Platform, core *app.Core, manager *mo
 	sh.servers = sh.modelServers(plat, manager)
 	manager.ServerFor = sh.servers.ForCheck // a model llama-server runs is checked through it
 	manager.Imager = sh.host
+	manager.Served = serve.CheckRunners()
 	manager.StopServers = func(ctx context.Context) error { sh.servers.Reset(ctx); return nil }
 	run := app.WorkerRunners(sh.host)
 	run.Server = sh.servers.Run

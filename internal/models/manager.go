@@ -78,6 +78,10 @@ type Manager struct {
 	// Imager makes the images a description model is checked with: the
 	// worker's thumbnail.
 	Imager Imager
+	// Served makes the runners such a model is checked through:
+	// internal/models/serve's, handed in, as that package imports this one.
+	// Without them the checks wait, as without ServerFor.
+	Served ServedRunners
 	// StopServers stops the app's model servers before llama-server's
 	// files or a model it runs are moved or removed. nil stops none.
 	StopServers func(ctx context.Context) error

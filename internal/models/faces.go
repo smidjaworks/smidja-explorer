@@ -140,14 +140,14 @@ func (d *WorkerFaceDetector) Detect(ctx context.Context, in []c.Input) ([]c.Face
 	if err != nil {
 		return nil, err
 	}
-	return results(in, got, errs, func(in c.Input, f found, err error) c.FacesResult {
+	return Results(in, got, errs, func(in c.Input, f found, err error) c.FacesResult {
 		return c.FacesResult{File: in.File, Ref: in.View.Ref, Width: f.width, Height: f.height, Faces: f.faces, Err: err}
 	}), nil
 }
 
 func (d *WorkerFaceDetector) one(ctx context.Context, in c.Input) (found, error) {
 	if in.View.Ref.Kind != c.ViewImage || !d.entry.Info.Reads(c.ViewImage) {
-		return found{}, inputError(in, "%s reads images only", d.entry.Info.ID)
+		return found{}, InputError(in, "%s reads images only", d.entry.Info.ID)
 	}
 	r, err := d.w.Detect(ctx, c.DetectParams{
 		Model: d.entry.Load.Model, Input: c.InputParams{Kind: c.InputImage, Path: in.View.ImagePath}, Encoding: c.EncodingF16,
@@ -157,7 +157,7 @@ func (d *WorkerFaceDetector) one(ctx context.Context, in c.Input) (found, error)
 	}
 	list, err := d.read(r)
 	if err != nil {
-		return found{}, answerError("detect: %v", err)
+		return found{}, AnswerError("detect: %v", err)
 	}
 	return found{width: r.Width, height: r.Height, faces: list}, nil
 }
@@ -188,7 +188,7 @@ func (d *WorkerFaceDetector) within(ctx context.Context, in c.FaceArea) ([]c.Fac
 	}
 	boxes, err := d.boxes(r, spec.Least/2)
 	if err != nil {
-		return nil, answerError("detect: %v", err)
+		return nil, AnswerError("detect: %v", err)
 	}
 	var list []c.Face
 	for _, b := range faces.Keep(boxes, spec.Overlap, mostFaces) {
@@ -255,7 +255,7 @@ func (r *WorkerFaceRecogniser) Embed(ctx context.Context, in []c.FaceInput) ([]c
 	if err != nil {
 		return nil, err
 	}
-	return results(in, vecs, errs, func(in c.FaceInput, vec []float32, err error) c.EmbedResult {
+	return Results(in, vecs, errs, func(in c.FaceInput, vec []float32, err error) c.EmbedResult {
 		return c.EmbedResult{File: in.File, Ref: in.Ref, Vector: vec, Err: err}
 	}), nil
 }
@@ -273,10 +273,10 @@ func (r *WorkerFaceRecogniser) one(ctx context.Context, in c.FaceInput) ([]float
 	}
 	vec, err := vectors.Decode(reply.VectorF16)
 	if err != nil {
-		return nil, answerError("embed: %v", err)
+		return nil, AnswerError("embed: %v", err)
 	}
 	if len(vec) != r.entry.Info.Dim {
-		return nil, vectorError(len(vec), r.entry.Info.Dim)
+		return nil, VectorError(len(vec), r.entry.Info.Dim)
 	}
 	return vec, nil
 }

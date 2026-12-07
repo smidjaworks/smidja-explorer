@@ -36,17 +36,17 @@ type Worker interface {
 
 var _ Worker = (*worker.Supervisor)(nil)
 
-// inputError is the error of one input the runner refuses itself, coded as
+// InputError is the error of one input the runner refuses itself, coded as
 // the worker would.
-func inputError(in c.Input, format string, args ...any) error {
+func InputError(in c.Input, format string, args ...any) error {
 	return &c.WorkerError{Code: c.ErrUnsupported, Message: fmt.Sprintf("view %s: ", in.View.Ref.Kind) + fmt.Sprintf(format, args...)}
 }
 
-// ownError reports whether err belongs to one input alone: the file is
+// OwnError reports whether err belongs to one input alone: the file is
 // missing, corrupt or of a kind the model cannot read, or the worker failed
 // on it. Anything else (no runtime, a model not ready or disabled, the card
 // out of memory, a cancelled context) is the whole batch's.
-func ownError(err error) bool {
+func OwnError(err error) bool {
 	var werr *c.WorkerError
 	if !errors.As(err, &werr) {
 		return false
@@ -68,7 +68,7 @@ func ownError(err error) bool {
 func runBatch[I, R any](ctx context.Context, w Worker, load c.LoadModelParams, in []I,
 	one func(context.Context, I) (R, error),
 ) ([]R, []error, error) {
-	if ok, err := readyBatch(ctx, in, func(ctx context.Context) error { return w.LoadModel(ctx, load) }); !ok {
+	if ok, err := ReadyBatch(ctx, in, func(ctx context.Context) error { return w.LoadModel(ctx, load) }); !ok {
 		return nil, nil, err
 	}
 	out, errs := make([]R, len(in)), make([]error, len(in))
@@ -81,17 +81,17 @@ func runBatch[I, R any](ctx context.Context, w Worker, load c.LoadModelParams, i
 		return nil, nil, err
 	}
 	for _, err := range errs {
-		if err != nil && !ownError(err) && !errors.Is(err, worker.ErrStopped) {
+		if err != nil && !OwnError(err) && !errors.Is(err, worker.ErrStopped) {
 			return nil, nil, err
 		}
 	}
 	return out, errs, nil
 }
 
-// readyBatch is the start of every runner's batch: nothing once ctx has
+// ReadyBatch is the start of every runner's batch: nothing once ctx has
 // ended or for no input, else the model made ready (loaded in the worker,
 // or its server started). ok says there is a batch to run; err why not.
-func readyBatch[I any](ctx context.Context, in []I, ready func(context.Context) error) (ok bool, err error) {
+func ReadyBatch[I any](ctx context.Context, in []I, ready func(context.Context) error) (ok bool, err error) {
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
@@ -130,22 +130,31 @@ func rerunStopped[I, R any](ctx context.Context, w Worker, load c.LoadModelParam
 	return nil
 }
 
-// answerError is an input's error for an answer that cannot be read.
-func answerError(format string, args ...any) error {
+// AnswerError is an input's error for an answer that cannot be read.
+func AnswerError(format string, args ...any) error {
 	return &c.WorkerError{Code: c.ErrUnreadable, Message: fmt.Sprintf(format, args...)}
 }
 
-// vectorError is an input's error for a vector of got numbers where the
+// VectorError is an input's error for a vector of got numbers where the
 // entry says want: an answer that does not read, whichever runner had it.
-func vectorError(got, want int) error {
-	return answerError("an embedding of %d numbers, the entry says %d", got, want)
+func VectorError(got, want int) error {
+	return AnswerError("an embedding of %d numbers, the entry says %d", got, want)
 }
 
-// results are a batch's answers as results, one per input in order.
-func results[I, V, R any](in []I, vals []V, errs []error, of func(I, V, error) R) []R {
+// Results are a batch's answers as results, one per input in order.
+func Results[I, V, R any](in []I, vals []V, errs []error, of func(I, V, error) R) []R {
 	out := make([]R, len(in))
 	for i, input := range in {
 		out[i] = of(input, vals[i], errs[i])
 	}
 	return out
 }
+
+// Imager makes the image a captioner is sent: the file shrunk to the
+// entry's long edge as a JPEG. *worker.Supervisor's thumbnail does it, so
+// the worker reads the owner's file, as it does for every model.
+type Imager interface {
+	Thumbnail(ctx context.Context, p c.ThumbnailParams) (c.ThumbnailResult, error)
+}
+
+var _ Imager = (*worker.Supervisor)(nil)
