@@ -142,7 +142,7 @@ type OwnProcesses struct {
 	plat   c.Platform
 	self   int
 	worker func() int // the worker's process, 0 while none runs
-	clock  func() time.Time
+	Clock  func() time.Time // the time, time.Now; a test sets its own
 
 	mu       sync.Mutex
 	children []int
@@ -150,7 +150,7 @@ type OwnProcesses struct {
 }
 
 func NewOwnProcesses(plat c.Platform, self int, worker func() int) *OwnProcesses {
-	return &OwnProcesses{plat: plat, self: self, worker: worker, clock: time.Now}
+	return &OwnProcesses{plat: plat, self: self, worker: worker, Clock: time.Now}
 }
 
 // PIDs lists the processes, the children as last looked up.
@@ -172,7 +172,7 @@ func (o *OwnProcesses) PIDs() []int {
 func (o *OwnProcesses) descendants() []int {
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	if now := o.clock(); o.at.IsZero() || now.Sub(o.at) >= ownEvery {
+	if now := o.Clock(); o.at.IsZero() || now.Sub(o.at) >= ownEvery {
 		o.at = now
 		if kids, err := o.plat.ChildProcesses(o.self); err == nil {
 			o.children = kids

@@ -36,9 +36,9 @@ func newGovTest(t *testing.T) *govTest {
 	plat.Children = map[int][]int{appPID: {webViewPID}}
 	gt := &govTest{t: t, plat: plat, now: time.Date(2026, 11, 30, 20, 0, 0, 0, time.UTC)}
 	own := NewOwnProcesses(plat, appPID, func() int { return 0 })
-	own.clock = gt.clock
+	own.Clock = gt.clock
 	gt.g = NewGovernor(plat, own.PIDs, func(reason string) { gt.lightNow = reason })
-	gt.g.clock = gt.clock
+	gt.g.Clock = gt.clock
 	gt.g.FreeCard = func() { gt.freed++ }
 	gt.g.OnChange(func(class c.WorkClass, a c.Allowance, reason string) {
 		if class == c.WorkHeavy {
@@ -59,7 +59,7 @@ func (gt *govTest) use(pid, pct, enc int) {
 func (gt *govTest) wait(d time.Duration) {
 	for end := gt.now.Add(d); gt.now.Before(end); {
 		gt.now = gt.now.Add(governorEvery)
-		gt.g.look(gt.now)
+		gt.g.Look(gt.now)
 	}
 }
 
@@ -245,7 +245,7 @@ func TestACardThatCannotBeReadHoldsNothing(t *testing.T) {
 func TestTheRulesAreStoredMadeSoundAndLoaded(t *testing.T) {
 	ctx := tctx
 	core, _, _ := newCore(t)
-	if r, err := storedBackgroundRules(ctx, core.Lib); err != nil || !r.equal(DefaultBackgroundRules) {
+	if r, err := storedBackgroundRules(ctx, core.Lib); err != nil || !r.Equal(DefaultBackgroundRules) {
 		t.Errorf("before any change: %+v, %v", r, err)
 	}
 	in := BackgroundRules{Mode: "sometimes", Hours: [2]int{25, 3}, Programs: []string{" game.exe ", "GAME", "", "obs64"}}
@@ -257,7 +257,7 @@ func TestTheRulesAreStoredMadeSoundAndLoaded(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := BackgroundRules{Mode: ModeAuto, Hours: [2]int{1, 7}, Programs: []string{"game.exe", "obs64"}}
-	if got := core.Governor.heavyRules(); !got.equal(want) {
+	if got := core.Governor.Rules(); !got.Equal(want) {
 		t.Errorf("loaded: %+v, want %+v", got, want)
 	}
 }

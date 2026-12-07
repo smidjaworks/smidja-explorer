@@ -59,7 +59,8 @@ type Governor struct {
 	// counts as idle.
 	ModelBusy func() bool
 
-	clock func() time.Time
+	// Clock is the governor's time, time.Now; a test sets its own.
+	Clock func() time.Time
 
 	// The full-screen and battery holds of phase 1a: step's.
 	reason string    // the hold now, or empty
@@ -104,11 +105,11 @@ type signals struct {
 
 func NewGovernor(plat c.Platform, own func() []int, hold func(reason string)) *Governor {
 	g := &Governor{
-		plat: plat, own: own, hold: hold, clock: time.Now,
+		plat: plat, own: own, hold: hold, Clock: time.Now,
 		pauses: DefaultPauses, rules: DefaultBackgroundRules, limits: limits(DefaultLimits),
 		card: c.GPUUsage{MemFreeMB: -1},
 	}
-	g.periodic = newPeriodic(jobGovernor, 0, governorEvery, func(context.Context) { g.look(g.clock()) })
+	g.periodic = newPeriodic(jobGovernor, 0, governorEvery, func(context.Context) { g.Look(g.Clock()) })
 	return g
 }
 
@@ -127,7 +128,7 @@ func (g *Governor) SetPauses(p Pauses) bool {
 func (g *Governor) SetRules(r BackgroundRules) bool {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	changed := !r.equal(g.rules)
+	changed := !r.Equal(g.rules)
 	g.rules = r
 	return changed
 }
@@ -161,15 +162,18 @@ func (g *Governor) limitsNow() limits {
 	return g.limits
 }
 
-// switches are the switches now.
-func (g *Governor) switches() Pauses {
+// Limits are the limits the governor holds the work to now.
+func (g *Governor) Limits() api.BackgroundLimits { return api.BackgroundLimits(g.limitsNow()) }
+
+// Switches are the switches now.
+func (g *Governor) Switches() Pauses {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	return g.pauses
 }
 
-// heavyRules are the heavy work's rules now.
-func (g *Governor) heavyRules() BackgroundRules {
+// Rules are the heavy work's rules now.
+func (g *Governor) Rules() BackgroundRules {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	return g.rules
@@ -282,7 +286,7 @@ func (g *Governor) EndPause() {
 
 // override changes the owner's overrides and decides again at once.
 func (g *Governor) override(set func(now time.Time)) {
-	now := g.clock()
+	now := g.Clock()
 	g.state.Lock()
 	set(now)
 	changes := g.decide(now)
@@ -338,7 +342,7 @@ func (g *Governor) pastAt(now time.Time, in inForce) string {
 // Fill adds the heavy work's hold and the owner's override to a state of
 // the background work (board 6).
 func (g *Governor) Fill(st *api.BackgroundState) {
-	now := g.clock()
+	now := g.Clock()
 	g.state.Lock()
 	defer g.state.Unlock()
 	if g.heavy != "" {
@@ -346,7 +350,7 @@ func (g *Governor) Fill(st *api.BackgroundState) {
 	} else if st.Heavy == api.BackgroundPaused {
 		st.HeavyReason = st.Reason
 	}
-	if g.heavyRules().Mode == ModeManual && !slices.Contains(st.PausedKinds, api.JobDescribe) {
+	if g.Rules().Mode == ModeManual && !slices.Contains(st.PausedKinds, api.JobDescribe) {
 		st.PausedKinds = slices.Sorted(slices.Values(append(slices.Clone(st.PausedKinds), api.JobDescribe)))
 	}
 	in := g.overrideAt(now)
@@ -403,8 +407,8 @@ type reading struct {
 	busy     bool
 }
 
-// look reads the machine once and holds or releases the work.
-func (g *Governor) look(now time.Time) {
+// Look reads the machine once and holds or releases the work.
+func (g *Governor) Look(now time.Time) {
 	r, err := g.read()
 	if err != nil {
 		log.Printf("governor: %v", err)
@@ -426,7 +430,7 @@ func (g *Governor) read() (reading, error) {
 		return r, err
 	}
 	r.card, r.cardErr = g.plat.GPUUsage(g.own())
-	if len(g.heavyRules().Programs) > 0 {
+	if len(g.Rules().Programs) > 0 {
 		r.programs, _ = g.plat.RunningPrograms()
 	}
 	r.busy = g.ModelBusy != nil && g.ModelBusy()
@@ -437,7 +441,7 @@ func (g *Governor) read() (reading, error) {
 func (g *Governor) observe(r reading, now time.Time) {
 	g.sig.base, _ = g.step(r.act, now)
 	g.sig.gpuBusy, g.sig.checking = g.gpu.step(r.card, r.cardErr, r.busy, now, g.limitsNow())
-	g.sig.program = g.heavyRules().listed(r.programs)
+	g.sig.program = g.Rules().listed(r.programs)
 	g.card, g.readable = c.GPUUsage{MemFreeMB: -1}, r.cardErr == nil
 	if r.cardErr == nil {
 		g.card = r.card
@@ -449,7 +453,7 @@ func (g *Governor) observe(r reading, now time.Time) {
 // the program left. A signal whose switch is off holds nothing, and
 // turning the switch off ends its hold at once.
 func (g *Governor) step(a c.Activity, now time.Time) (string, bool) {
-	p, quiet := g.switches(), g.limitsNow().quiet()
+	p, quiet := g.Switches(), g.limitsNow().quiet()
 	a.OnBattery = a.OnBattery && p.Battery
 	a.FullScreenBusy = a.FullScreenBusy && p.FullScreen
 	next := ""
@@ -533,13 +537,13 @@ func (g *Governor) heavyReason(now time.Time, base string) string {
 // force: the mode, a listed program, a busy card, the hours, the short
 // check of the card; empty for none. The caller holds state.
 func (g *Governor) ownHeavyReason(now time.Time) string {
-	rules := g.heavyRules()
+	rules := g.Rules()
 	switch {
 	case rules.Mode == ModeManual:
 		return reasonManual
 	case g.sig.program != "":
 		return reasonProgram + g.sig.program
-	case g.sig.gpuBusy && g.switches().GPU:
+	case g.sig.gpuBusy && g.Switches().GPU:
 		return reasonGPU
 	case rules.Mode == ModeScheduled && !rules.inHours(now):
 		return reasonHours

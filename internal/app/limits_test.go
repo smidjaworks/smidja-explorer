@@ -58,18 +58,18 @@ func TestTheLimitsAreStoredLoadedAndReset(t *testing.T) {
 		GPUWindowSeconds: 20, RunNowMinutes: 30, ModelHeadroomMB: 512,
 	}
 	must(t, s.SetBackgroundLimits(l))
-	if got := core.Governor.limitsNow(); got != limits(l) {
+	if got := core.Governor.Limits(); got != l {
 		t.Errorf("the governor follows %+v, want %+v", got, l)
 	}
 	core.Governor = NewGovernor(platformtest.NewFake(), nil, nil) // as at the next start
 	must(t, core.LoadPauses(tctx))
-	if got := core.Governor.limitsNow(); got != limits(l) {
+	if got := core.Governor.Limits(); got != l {
 		t.Errorf("loaded %+v, want %+v", got, l)
 	}
 	back, err := s.ResetBackgroundLimits()
 	must(t, err)
-	if back != DefaultLimits || core.Governor.limitsNow() != limits(DefaultLimits) {
-		t.Errorf("after reset: %+v, the governor %+v", back, core.Governor.limitsNow())
+	if back != DefaultLimits || core.Governor.Limits() != DefaultLimits {
+		t.Errorf("after reset: %+v, the governor %+v", back, core.Governor.Limits())
 	}
 }
 

@@ -43,7 +43,7 @@ func TestAHoldPausesTheBacklogAndSaysWhy(t *testing.T) {
 	plat := platformtest.NewFake()
 	plat.Now.FullScreenBusy = true
 	g := NewGovernor(plat, func() []int { return nil }, bt.b.Hold)
-	g.look(time.Now())
+	g.Look(time.Now())
 	bt.start(t)
 	time.Sleep(50 * time.Millisecond)
 	if bt.maker.calls.Load() != 0 {

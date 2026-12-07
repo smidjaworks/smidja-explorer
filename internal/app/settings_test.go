@@ -94,7 +94,7 @@ func TestTheSwitchesOfTheBackgroundWorkAreOnUntilTurnedOffAndReachTheGovernor(t 
 	if err := set.Set(got); err != nil {
 		t.Fatal(err)
 	}
-	if p := core.Governor.switches(); p != (Pauses{FullScreen: true, GPU: true}) {
+	if p := core.Governor.Switches(); p != (Pauses{FullScreen: true, GPU: true}) {
 		t.Errorf("the governor has %+v", p)
 	}
 	back, err := set.get()
@@ -105,7 +105,7 @@ func TestTheSwitchesOfTheBackgroundWorkAreOnUntilTurnedOffAndReachTheGovernor(t 
 	if err := core.LoadPauses(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if p := core.Governor.switches(); p != (Pauses{FullScreen: true, GPU: true}) {
+	if p := core.Governor.Switches(); p != (Pauses{FullScreen: true, GPU: true}) {
 		t.Errorf("loaded at start: %+v", p)
 	}
 }
@@ -187,10 +187,10 @@ func TestTheHeavyWorksRulesRoundTripAndReachTheGovernor(t *testing.T) {
 		!slices.Equal(back.BackgroundPrograms, []string{"blender.exe", "obs64.exe"}) || back.PauseGPU {
 		t.Errorf("read back: %+v", back)
 	}
-	if r := core.Governor.heavyRules(); r.Mode != ModeScheduled || r.Hours != [2]int{22, 6} || len(r.Programs) != 2 {
+	if r := core.Governor.Rules(); r.Mode != ModeScheduled || r.Hours != [2]int{22, 6} || len(r.Programs) != 2 {
 		t.Errorf("the governor has %+v", r)
 	}
-	if p := core.Governor.switches(); p.GPU {
+	if p := core.Governor.Switches(); p.GPU {
 		t.Errorf("the card's switch: %+v", p)
 	}
 	back.BackgroundMode, back.BackgroundFrom = "sometimes", 30
