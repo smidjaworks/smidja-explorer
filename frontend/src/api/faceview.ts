@@ -73,7 +73,7 @@ export const nameFaces = (faces: readonly FaceRef[], tag: number, name: string):
 export const facesApart = (faces: readonly FaceRef[], from: FaceRef): Promise<void> =>
   FacesService.Apart([...faces], from);
 
-/** Hide these faces: a group leaves the list and the count of Faces to name, new faces like it hidden too; one step of undo. Returns how many faces. */
+/** Hide these faces: a group leaves the list and the count of faces to name (People's badge), new faces like it hidden too; one step of undo. Returns how many faces. */
 export const hideFaces = (group: FaceRef): Promise<number> => FacesService.Hide(group);
 
 /** Show again: a hidden group comes back to the list; one step of undo. Returns how many faces. */

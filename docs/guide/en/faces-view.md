@@ -14,7 +14,7 @@ Once a person tag has **Recognise by face** on, the app looks for faces in your 
 
 ## Open the Faces tab
 
-1. Open **Tools** and choose **Faces**, or press **Faces to name** in the sidebar.
+1. Open **Tools** and choose **Faces**, or press **People** under **In the pictures** in the sidebar. Its badge says how many groups wait for a name.
 2. At the left, choose a person, a group or one of the others.
 
 The left is one list in three parts. **People you named** has each person recognised by face, with how many faces they have; **Waiting for your answer** first. **These look like one person** has the groups, the largest first. **The others** has the faces in no group and those that could not be read. **All**, **Named**, **To name** and **Not read** above the list keep one part.
@@ -42,7 +42,7 @@ The faces leave the group and are never put with it again. To keep two groups ap
 1. Choose the group.
 2. Press the menu button at the bottom, beside **Open the photos**, and choose **Hide these faces**.
 
-The group leaves the list and the count of **Faces to name**, and new faces like it are hidden too. Nothing is deleted: the faces stay on their photos, and no person's recognition changes. To bring it back, press **Hidden** under the find, and **Show again** at the group's row. A face you name later leaves the hidden group. Both are one step of undo.
+The group leaves the list and the count on **People** in the sidebar, and new faces like it are hidden too. Nothing is deleted: the faces stay on their photos, and no person's recognition changes. To bring it back, press **Hidden** under the find, and **Show again** at the group's row. A face you name later leaves the hidden group. Both are one step of undo.
 
 ## Answer the faces that wait
 

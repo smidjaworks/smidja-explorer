@@ -1,9 +1,10 @@
 // The panel at the left (board 65): a section per group, each a level 3
 // Disclosure with its rows indented under its heading and space, not lines,
 // between them. The pins (board 34), the collections and saved views (board
-// 40), "To sort out": what waits for review (board 4), the way in to the
-// descriptions (boards 96 and 153), the duplicates (board 12), the
-// look-alikes (board 11) and the missing files (board 18); the folder tree
+// 40), "To sort out": what waits for review (board 4), the duplicates
+// (board 12), the look-alikes (board 11) and the missing files (board 18);
+// "In the pictures": People, the Faces tab, and Descriptions (board 153);
+// the folder tree
 // under a heading per group of roots, with the sites and batches of the
 // library below them (board 36), the Medium section
 // (board 58), and the tags of the open folder with the way to the tag
@@ -31,6 +32,7 @@ import { BatchesGroup, SitesGroup } from "./Sources";
 import { SidebarHeadingMenu } from "./SidebarSectionMenu";
 import * as order from "../sidebarorder";
 import { TagsInView } from "./SidebarTags";
+import { InThePictures } from "./SidebarPictures";
 import { ToSortOut } from "./SidebarWork";
 
 export interface TreeGroupProps {
@@ -64,6 +66,7 @@ const SECTION_DRAW: Readonly<Record<order.Section, () => JSX.Element | null>> = 
   collections: Collections,
   views: SavedViews,
   work: ToSortOut,
+  pictures: InThePictures,
   library: LibraryGroup,
   medium: SidebarMedium,
   sites: SitesGroup,

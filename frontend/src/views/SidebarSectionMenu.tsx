@@ -32,7 +32,7 @@ function showItem(key: order.Section): MenuEntry<SectionCommand> {
 
 /**
  * The sections the sidebar draws now, as its headings say: a section shown
- * only at times (To sort out, Sites, Batches) is not among them while it
+ * only at times (To sort out, In the pictures, Sites, Batches) is not among them while it
  * has nothing; before the sidebar is drawn, those not hidden.
  */
 function drawnNow(): order.Section[] {

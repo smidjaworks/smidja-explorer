@@ -15,14 +15,15 @@ import * as boot from "./boot";
 export type Sort = "name" | "count" | "own";
 
 /** The lists whose order is kept here. */
-export type List = "work" | "library" | "medium" | "sites" | "pc" | "tags" | "kinds";
+export type List = "work" | "pictures" | "library" | "medium" | "sites" | "pc" | "tags" | "kinds";
 
 /** The lists the sidebar's Back to the defaults puts back: all but the kinds, which Settings › Tags sets. */
-export const SIDEBAR_LISTS: readonly List[] = ["work", "library", "medium", "sites", "pc", "tags"];
+export const SIDEBAR_LISTS: readonly List[] = ["work", "pictures", "library", "medium", "sites", "pc", "tags"];
 
 /** The sorts each list offers, its default first, as Go checks them (api.ItemOrderLists). */
 export const SORTS: Readonly<Record<List, readonly Sort[]>> = {
   work: ["own"],
+  pictures: ["own"],
   library: ["name", "own"],
   medium: ["own"],
   sites: ["count", "name", "own"],

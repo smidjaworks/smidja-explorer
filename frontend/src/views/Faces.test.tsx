@@ -1,5 +1,6 @@
 // The Faces tab as it is drawn (design board 151), over a fake API: the
-// sidebar's Faces to name, the heading, the list in three parts, a group
+// sidebar's People in In the pictures (board 153), its badge the groups to
+// name, the heading, the list in three parts, a group
 // chosen with its faces, Not the same person on faces selected, Name… with
 // a new person, a person with the faces that wait for an answer, Hide
 // these faces in a group's More and Show again under Hidden, and the state
@@ -87,10 +88,41 @@ async function started(view: FacesOverview = overview()) {
   return { ...app, tabs, fv };
 }
 
-describe("the Faces tab", () => {
-  it("opens from Faces to name with the heading, the people, the groups and the others", async () => {
+/** People in the sidebar's In the pictures. */
+async function people(): Promise<HTMLElement> {
+  const list = await screen.findByRole("list", { name: "In the pictures" });
+  return within(list).getByRole("button", { name: /^People/ });
+}
+
+describe("People in the sidebar's In the pictures (board 153)", () => {
+  it("has the groups waiting for a name as an alert badge and the tooltip, and is not in To sort out", async () => {
     await started();
-    fireEvent.click(await screen.findByRole("button", { name: /Faces to name/ }));
+    const row = await people();
+    expect(row.textContent).toBe("People2");
+    expect(row.querySelector(".ap-badge--alert")).not.toBeNull();
+    expect(row.closest("[title]")?.getAttribute("title")).toBe(
+      "Groups of faces that look like one person, no one named for them",
+    );
+    expect(screen.queryByRole("list", { name: "To sort out" })).toBeNull();
+  });
+
+  it("shows with no badge once a tag asks, before any face is found", async () => {
+    await started({ ...noFacesFound(), state: "looking", asked: true });
+    const row = await people();
+    expect(row.textContent).toBe("People");
+  });
+
+  it("is not there while no tag asks and no face is found", async () => {
+    const { fv } = await started(noFacesFound());
+    await vi.waitFor(() => expect(fv.inUse.value).toBe(false));
+    expect(screen.queryByRole("list", { name: "In the pictures" })).toBeNull();
+  });
+});
+
+describe("the Faces tab", () => {
+  it("opens from People with the heading, the people, the groups and the others", async () => {
+    await started();
+    fireEvent.click(await people());
     await screen.findByRole("heading", { name: "Faces" });
     expect(
       screen.getByText("12 faces in 12 photos. 1 person named, 1 face waits for your answer, 2 groups to name."),
@@ -105,7 +137,7 @@ describe("the Faces tab", () => {
 
   it("takes faces selected out of their group", async () => {
     const { fake } = await started();
-    fireEvent.click(await screen.findByRole("button", { name: /Faces to name/ }));
+    fireEvent.click(await people());
     const second = await screen.findByRole("button", { name: "A face, 2 of 4" });
     fireEvent.click(second);
     expect(second.getAttribute("aria-pressed")).toBe("true");
@@ -117,7 +149,7 @@ describe("the Faces tab", () => {
 
   it("names a whole group a new person", async () => {
     const { fake } = await started();
-    fireEvent.click(await screen.findByRole("button", { name: /Faces to name/ }));
+    fireEvent.click(await people());
     await screen.findByRole("heading", { name: "These 4 faces look like one person" });
     const names = screen.getAllByRole("button", { name: "Name…" });
     fireEvent.click(names[names.length - 1] ?? document.body);
@@ -131,7 +163,7 @@ describe("the Faces tab", () => {
 
   it("shows a person's faces that wait first, with Yes and Not", async () => {
     const { api } = await started();
-    fireEvent.click(await screen.findByRole("button", { name: /Faces to name/ }));
+    fireEvent.click(await people());
     fireEvent.click(await screen.findByRole("button", { name: /^Mira Hoshi/ }));
     await screen.findByRole("heading", { name: "Mira Hoshi's faces" });
     expect(screen.getByText("Mira Hoshi, 91%")).toBeTruthy();
@@ -142,7 +174,7 @@ describe("the Faces tab", () => {
 
   it("hides a group from its More, and a named person has none", async () => {
     const { fake } = await started();
-    fireEvent.click(await screen.findByRole("button", { name: /Faces to name/ }));
+    fireEvent.click(await people());
     await screen.findByRole("heading", { name: "These 4 faces look like one person" });
     fireEvent.click(screen.getByRole("button", { name: "More for this group" }));
     const menu = await screen.findByRole("menu");
@@ -167,7 +199,7 @@ describe("the Faces tab", () => {
       face(32),
       face(33),
     ]);
-    fireEvent.click(await screen.findByRole("button", { name: /Faces to name/ }));
+    fireEvent.click(await people());
     fireEvent.click(await screen.findByRole("button", { name: "Hidden 1" }));
     const list = await screen.findByRole("group", { name: "Hidden groups" });
     expect(within(list).getByText("In 3 photos; 1 came since you hid it")).toBeTruthy();

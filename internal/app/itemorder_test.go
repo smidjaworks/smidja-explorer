@@ -20,6 +20,7 @@ func TestItemOrdersAreKeptByList(t *testing.T) {
 	}
 	must(t, set.SaveItemOrder("sites", api.ItemOrder{Sort: api.SortOwn, Keys: []string{"pixiv", "x", "pixiv"}}))
 	must(t, set.SaveItemOrder("kinds", api.ItemOrder{Keys: []string{"artist", "character"}}))
+	must(t, set.SaveItemOrder("pictures", api.ItemOrder{Sort: api.SortOwn, Keys: []string{"descriptions", "people"}}))
 	must(t, set.Set(got)) // carries no orders, which Set leaves
 	back, err := NewSettingsService(core).get()
 	must(t, err)
@@ -29,9 +30,12 @@ func TestItemOrdersAreKeptByList(t *testing.T) {
 	if o := back.ItemOrders["kinds"]; o.Sort != "" || !slices.Equal(o.Keys, []string{"artist", "character"}) {
 		t.Errorf("kinds, saved beside sites: %+v", o)
 	}
+	if o := back.ItemOrders["pictures"]; o.Sort != api.SortOwn || !slices.Equal(o.Keys, []string{"descriptions", "people"}) {
+		t.Errorf("In the pictures (board 153): %+v", o)
+	}
 	must(t, set.SaveItemOrder("sites", api.ItemOrder{}))
-	if back, _ = set.get(); len(back.ItemOrders) != 1 {
-		t.Errorf("sites back to the default, kinds kept: %v", back.ItemOrders)
+	if back, _ = set.get(); len(back.ItemOrders) != 2 {
+		t.Errorf("sites back to the default, kinds and pictures kept: %v", back.ItemOrders)
 	}
 }
 
@@ -43,7 +47,7 @@ func TestItemOrdersAreChecked(t *testing.T) {
 	for _, c := range []struct {
 		list string
 		sort string
-	}{{"batches", api.SortOwn}, {"tags", api.SortOwn}, {"work", api.SortByName}, {"sites", "size"}} {
+	}{{"batches", api.SortOwn}, {"tags", api.SortOwn}, {"work", api.SortByName}, {"pictures", api.SortByName}, {"sites", "size"}} {
 		var apiErr *api.APIError
 		err := set.SaveItemOrder(c.list, api.ItemOrder{Sort: c.sort, Keys: []string{"a"}})
 		if !errors.As(err, &apiErr) || apiErr.Reason != api.ReasonItemOrder || apiErr.Values["list"] != c.list {
