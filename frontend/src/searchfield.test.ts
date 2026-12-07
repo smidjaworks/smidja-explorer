@@ -20,6 +20,8 @@ const state = (over: Partial<SearchState> = {}): SearchState => ({
   unknownSizes: [],
   size: { asked: false, unknown: 0, unread: 0, others: 0 },
   sentence: { ready: false, asked: false, reason: "", tooLong: false, images: 0, read: 0, sources: [], described: 0 },
+  people: [],
+  unknownPeople: [],
   ...over,
 });
 
@@ -107,6 +109,9 @@ describe("what the search says", () => {
       'No batch is labelled "refs".',
     );
     expect(searchfield.unknownText(state({ unknownKinds: ["gif"] }))).toBe('No kind of file is named "gif".');
+    expect(searchfield.unknownText(state({ unknownPeople: ["sunset"], unknownTags: ["x"] }))).toBe(
+      'No person is named "sunset".',
+    );
   });
 
   it("counts the files where the search looked", async () => {

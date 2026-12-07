@@ -20,7 +20,7 @@ import { dropLines } from "./DragHint";
 import { Entries } from "./Entries";
 import { MissingFiles } from "./Missing";
 import { RenameBanner } from "./RenameNotices";
-import { ColourBanner, IndexBanner, SearchEmpty, SentenceBanner, SizeBanner } from "./SearchStrip";
+import { ColourBanner, IndexBanner, PersonBanner, SearchEmpty, SentenceBanner, SizeBanner } from "./SearchStrip";
 import { TransferBanner } from "./Transfers";
 import { SelectionActions } from "./SelectionActions";
 import { StopBanner } from "./StopBanner";
@@ -72,6 +72,7 @@ export function Folder(): JSX.Element {
       {missing.shown.value ? null : <SentenceBanner />}
       {missing.shown.value ? null : <ColourBanner />}
       {missing.shown.value ? null : <SizeBanner />}
+      {missing.shown.value ? null : <PersonBanner />}
       <Content />
       <WalkProgress />
       <ListingProgress />

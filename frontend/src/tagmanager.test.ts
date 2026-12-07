@@ -20,6 +20,7 @@ const tag = (id: number, name: string, type: string, count: number, aliases: str
   description: "",
   media: "any",
   byFace: false,
+  foundByFace: 0,
   links: [],
 });
 

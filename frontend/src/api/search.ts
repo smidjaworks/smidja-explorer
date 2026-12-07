@@ -4,6 +4,8 @@
 import { SearchIndex as SearchIndexEvent } from "../../bindings/events";
 import type {
   BadSize,
+  PersonMatch,
+  PersonSearch as PersonSearchDTO,
   RowMatch as RowMatchDTO,
   SearchIndex,
   SentenceState,
@@ -12,7 +14,15 @@ import type {
 import * as LibraryService from "../../bindings/reflib/internal/app/libraryservice";
 import { on } from "./internal";
 
-export type { BadSize, SearchIndex, SizeState };
+export type { BadSize, PersonMatch, SearchIndex, SizeState };
+
+/** How a person searched is found (board 159): tagged or by face; by the tag alone, Recognise by face off; by the tag alone, no face models. */
+export type PersonFaces = "on" | "off" | "models";
+
+/** A person the search asks for (board 159): its tag and name, how it is found, and, found by face, how many of the files are tagged and how many by face, how many more are Not sure, how many photos the face models have left. */
+export interface PersonSearch extends Omit<PersonSearchDTO, "faces"> {
+  faces: PersonFaces;
+}
 
 /** A source of a sentence's estimates: the pictures, by the image similarity model, or their descriptions, by the text model (board 86). */
 export type FitSource = "image" | "caption";
@@ -45,6 +55,10 @@ export interface SearchState {
   /** A search by a picture's size: asked, and what it left out (board 114). */
   size: SizeState;
   sentence: Sentence;
+  /** The people asked for by person:, cosplayer: or model:, without a minus (board 159). */
+  people: PersonSearch[];
+  /** Names after those keys that no person tag has, as typed. */
+  unknownPeople: string[];
 }
 /** No sentence asked for, and none can be. */
 const noSentence: Sentence = {
@@ -70,6 +84,8 @@ export const notSearched: SearchState = {
   unknownSizes: [],
   size: { asked: false, unknown: 0, unread: 0, others: 0 },
   sentence: noSentence,
+  people: [],
+  unknownPeople: [],
 };
 /** Where a row matched the words: the field, as a code; a short excerpt, with text cut before or after it; the words in it by UTF-16 offsets. */
 export interface RowMatch extends Omit<RowMatchDTO, "marks"> {
@@ -79,6 +95,10 @@ export interface RowMatch extends Omit<RowMatchDTO, "marks"> {
 export async function matches(ids: readonly number[], text: string): Promise<RowMatch[]> {
   const got = (await LibraryService.Matches([...ids], text)) ?? [];
   return got.map((m) => ({ ...m, marks: m.marks ?? [] }));
+}
+/** How each of the rows on screen was found by the first person the text searches by face (board 159); a row found neither way is left out. */
+export async function personMatches(ids: readonly number[], text: string): Promise<PersonMatch[]> {
+  return (await LibraryService.PersonMatches([...ids], text)) ?? [];
 }
 /** How many library files there are and how many the search index covers. */
 export const searchIndex = (): Promise<SearchIndex> => LibraryService.SearchIndex();

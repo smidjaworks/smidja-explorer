@@ -16,6 +16,7 @@ import { failedPictures, iconUrl, pictureFailed, pictureUrl } from "../picture";
 import { hasNoPreview } from "../standin";
 import { rowPalette, stripOf } from "../palettes";
 import { bothSources, captionLine, matchOf } from "../searching";
+import * as person from "../personsearch";
 import { shownSize } from "../sizes";
 import { row } from "../rows";
 import { location, searched } from "../state";
@@ -28,6 +29,7 @@ import { underName } from "../gridspacing";
 import {
   Button,
   Chip,
+  FaceBox,
   FolderTile,
   GridTile,
   Marked,
@@ -118,9 +120,15 @@ function sizeLine(r: FileRow): JSX.Element | null {
   return <span class="tile-size">{t("size.tile", { width: shown.width, height: shown.height })}</span>;
 }
 
-/** The lines under a tile's name: where the words matched or which sources found it by a sentence, the palette while a colour is searched, and the size while a size is (left out on a card, whose facts give it). */
+/** How a file was found by the person searched (board 159): Tagged, By face with its score, or Tagged and by face; nothing while not known or no person is searched by face. */
+function personLine(id: number): JSX.Element | null {
+  const match = person.personMatchOf(id);
+  return match ? <>{person.captionText(match)}</> : null;
+}
+
+/** The lines under a tile's name: where the words matched, which sources found it by a sentence or how the person searched was found, the palette while a colour is searched, and the size while a size is (left out on a card, whose facts give it). */
 export function caption(r: FileRow, withSize = true): { label?: JSX.Element } {
-  const words = matchLine(r.id) ?? fitsLine(r.id);
+  const words = matchLine(r.id) ?? fitsLine(r.id) ?? personLine(r.id);
   const strip = stripLine(r.id, r.name);
   const pixels = withSize ? sizeLine(r) : null;
   if (!words && !strip && !pixels) return {};
@@ -177,9 +185,10 @@ const tileMeasure = (ids: readonly number[]): Measure => {
 
 /** The lines a tile has under its name: where a search matched, the palette's strip, the tags' chips; what a card adds under its facts too (board 115). */
 export function extraLines(): { line: boolean; strip: boolean; size: boolean; chips: boolean } {
-  const { words, colours, sentence, size } = searched.value.search;
+  const { search } = searched.value;
+  const { words, colours, sentence, size } = search;
   return {
-    line: words || sentence.sources.length > 1,
+    line: words || sentence.sources.length > 1 || person.facePerson(search) !== undefined,
     strip: colours,
     size: size.asked,
     chips: show.tilesHaveChips(show.display()),
@@ -421,6 +430,18 @@ function fitBadge(id: number): { badge?: string } {
   return fit === undefined ? {} : { badge: formatPercent(fit) };
 }
 
+/** The tile's width over its height: four thirds (tilesize.tileWidth). */
+const TILE_RATIO = 4 / 3;
+
+/** The face that matched the person searched, dashed as a suggestion is and without a name, on a picture found by face (board 159); nothing otherwise. */
+function matchedFace(r: FileRow): JSX.Element | null {
+  const match = person.personMatchOf(r.id);
+  if (!match?.face) return null;
+  const shown = shownSize(r);
+  const b = person.boxOnTile(match.box, r.turn, shown ? shown.width / shown.height : 0, TILE_RATIO);
+  return <FaceBox x={b.x} y={b.y} width={b.w} height={b.h} look="suggested" aria-label={t("person.box")} />;
+}
+
 /** A file's thumbnail as a tile, drawn turned with a mark when the owner turned the file in the viewer (board 35); its medium badge top right. */
 function PictureTile({
   row: r,
@@ -454,7 +475,9 @@ function PictureTile({
       {...(named ? { name: r.name } : {})}
       {...(label ? { label } : {})}
       {...tileTurn(turn)}
-    />
+    >
+      {matchedFace(r)}
+    </GridTile>
   );
 }
 

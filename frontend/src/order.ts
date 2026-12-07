@@ -115,11 +115,11 @@ export const listedOrder = (order: readonly SortBy[], bestMatch: boolean, yourOr
   return yourOrder ? [YOUR_ORDER, ...order] : [...order];
 };
 
-/** Best match is offered: words are searched, a sentence orders the files, or a colour (boards 37, 73, 78). */
-export const ranked = (search: Pick<SearchState, "words" | "sentence" | "colours">): boolean =>
-  search.words || search.sentence.asked || search.colours;
+/** Best match is offered: words are searched, a sentence orders the files, a colour, or a person found by face (boards 37, 73, 78, 159). */
+export const ranked = (search: Pick<SearchState, "words" | "sentence" | "colours" | "people">): boolean =>
+  search.words || search.sentence.asked || search.colours || search.people.some((p) => p.faces === "on");
 
-/** The best match stays picked only while words, a sentence or a colour are searched; without them the folder's order is back. */
+/** The best match stays picked only while words, a sentence, a colour or a person found by face are searched; without them the folder's order is back. */
 export const keepsBestMatch = (picked: boolean, words: boolean): boolean => picked && words;
 
 /** The first key of the list as it is shown: undefined while the best match or "Your order" orders it. */

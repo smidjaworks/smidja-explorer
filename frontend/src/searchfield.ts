@@ -13,6 +13,7 @@ import * as terms from "./searchterms";
 import { isSizeKey } from "./sizes";
 import * as sizes from "./sizesearch";
 import { termName } from "./medium";
+import { stripPerson } from "./personsearch";
 import * as src from "./sources";
 import * as s from "./state";
 import * as filtering from "./filtering";
@@ -28,9 +29,9 @@ export function inLibrary(): boolean {
 /** The chips a completed term makes: one, or one per colour typed at once. */
 const madeOf = (done: terms.Completed): terms.SearchTerm[] => [done.term, ...(done.more ?? [])];
 
-/** A chip that picks Best match: a sentence (board 73), or a colour the files must have (board 78). */
+/** A chip that picks Best match: a sentence (board 73), a colour the files must have (board 78), or a person (board 159: the tagged first, then by face). */
 const picksBestMatch = (term: terms.SearchTerm): boolean =>
-  term.key === "like" || (term.key === "color" && !term.negated);
+  term.key === "like" || ((term.key === "color" || term.key === "person") && !term.negated);
 
 /** The filter with the chips added and the text left; a sentence or a colour picks Best match, its order. A colour is remembered among the recent ones. */
 function withTerm(f: Filter, done: terms.Completed): Filter {
@@ -147,9 +148,17 @@ export function chipName(term: terms.SearchTerm): string {
   return terms.tagChipName(term, tagging.vocabulary.value);
 }
 
+/** Whether a person chip's person is found by face too, as Go said with the list on screen (board 159). */
+export function searchedByFace(term: terms.SearchTerm): boolean {
+  const tags = terms.tagsNamed("person", term.value, tagging.vocabulary.value).map((x) => x.id);
+  return s.searched.value.search.people.some((p) => p.faces === "on" && tags.includes(p.tag));
+}
+
 /** The error under the field: a sentence no model reads, or the first name the search used that the library lacks; either makes it find nothing. */
 export function unknownText(search: api.SearchState): string | undefined {
   if (search.sentence.reason !== "") return t("search.sentence.noModel");
+  const person = search.unknownPeople[0];
+  if (person !== undefined) return t("search.unknown.person", { name: terms.shownName(person) });
   const tag = search.unknownTags[0];
   if (tag !== undefined) return t("search.unknown.tag", { name: terms.shownName(tag) });
   const batch = search.unknownBatches[0];
@@ -183,11 +192,13 @@ export const sentenceHint = (search: api.SearchState): string | undefined =>
 /** The scope Go used, as one of the strip's. */
 const usedScope = (search: api.SearchState): scope.Scope => scope.scopes.find((x) => x === search.scope) ?? "below";
 
-/** The line of the strip: how many files match, and where; of a sentence only while it was searched, not when a name the library lacks stopped the search (the error under the field says why). */
+/** The line of the strip: how many files match, and where; of a sentence only while it was searched, not when a name the library lacks stopped the search (the error under the field says why); of a person found by face, how many tagged and how many by face (board 159). */
 export function foundText(search: api.SearchState, count: number, folder: string): string {
   const where = usedScope(search);
   if (search.sentence.asked && unknownText(search) === undefined)
     return t(`search.sentence.found.${where}`, { found: count, count: search.sentence.read, folder });
+  const person = stripPerson(search);
+  if (person) return t(`person.found.${where}`, { count, tagged: person.tagged, faces: person.byFace, folder });
   if (where === "library") return t("search.found.library", { count });
   return t(where === "folder" ? "search.found.folder" : "search.found.below", { count, folder });
 }

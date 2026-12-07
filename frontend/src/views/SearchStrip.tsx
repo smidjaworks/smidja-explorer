@@ -9,6 +9,7 @@ import { t } from "../i18n";
 import * as views from "../savedviews";
 import * as scope from "../scope";
 import { partlyText } from "../palettes";
+import * as person from "../personsearch";
 import * as field from "../searchfield";
 import { coverText, index, libraryCount } from "../searching";
 import * as sizes from "../sizesearch";
@@ -72,8 +73,10 @@ export function ScopeStrip(): JSX.Element | null {
       <span class="search-strip__found">
         {field.foundText(search, s.ids.value.length, field.folderName())}
         <LeftOut />
+        <Unsure />
       </span>
       <span class="search-strip__more">
+        <PersonButtons />
         <WholeLibraryButton />
         <SaveButtons />
       </span>
@@ -85,6 +88,46 @@ export function ScopeStrip(): JSX.Element | null {
 function LeftOut(): JSX.Element | null {
   const text = field.leftOutText(s.searched.value.search);
   return text === undefined ? null : <span class="search-strip__left-out">{text}</span>;
+}
+
+/** After the strip's count while a person is found by face: how many more are Not sure (board 159). */
+function Unsure(): JSX.Element | null {
+  const text = person.unsureText(s.searched.value.search);
+  return text === undefined ? null : <span class="search-strip__left-out">{text}</span>;
+}
+
+/** "Only by face: N" and "Review N" while a person is found by face (board 159): the pictures recognised and not tagged yet, and the Not sure ones in Review. */
+function PersonButtons(): JSX.Element | null {
+  const p = person.stripPerson(s.searched.value.search);
+  if (!p) return null;
+  return (
+    <>
+      {p.byFace > 0 ? (
+        <Button variant="plain" size="sm" onClick={() => person.onlyByFace(p)}>
+          {t("person.onlyByFace", { count: p.byFace })}
+        </Button>
+      ) : null}
+      {p.unsure > 0 ? (
+        <Button variant="plain" size="sm" onClick={() => person.reviewUnsure(p)}>
+          {t("person.review", { count: p.unsure })}
+        </Button>
+      ) : null}
+    </>
+  );
+}
+
+/** Above the results of a person (board 159): why the person is found by the tag alone, with the way to the switch or the models, or that faces are still looked for. */
+export function PersonBanner(): JSX.Element | null {
+  const banner = person.bannerOf(s.searched.value.search, field.inLibrary());
+  if (!banner) return null;
+  const { action } = banner;
+  return action ? (
+    <Banner action={action.label} onAction={action.run}>
+      {banner.text}
+    </Banner>
+  ) : (
+    <Banner>{banner.text}</Banner>
+  );
 }
 
 /** Above the results while the index does not cover every library file yet. */

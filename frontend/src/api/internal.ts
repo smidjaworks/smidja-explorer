@@ -5,7 +5,7 @@
 import { Events } from "@wailsio/runtime";
 import type { Filter, SearchState as SearchStateDTO, SimilarResult } from "../../bindings/reflib/internal/api/models";
 import type { Listing } from "./files";
-import type { FitSource, SearchState } from "./search";
+import type { FitSource, PersonFaces, SearchState } from "./search";
 import type { Similar } from "./similar";
 
 /** The name of an event the Go side sends, and what it carries. */
@@ -56,7 +56,12 @@ export const searchState = (s: SearchStateDTO): SearchState => ({
   unknownSizes: s.unknownSizes ?? [],
   size: s.size,
   sentence: { ...s.sentence, sources: (s.sentence.sources ?? []).map(fitSourceOf) },
+  people: (s.people ?? []).map((p) => ({ ...p, faces: personFacesOf(p.faces) })),
+  unknownPeople: s.unknownPeople ?? [],
 });
+
+/** How a person searched is found, as Go sent it; by the tag alone for a code this UI does not know. */
+const personFacesOf = (code: string): PersonFaces => (code === "on" || code === "models" ? code : "off");
 
 /** A source of a sentence's estimates Go sent; the pictures' for one this UI does not know. */
 export const fitSourceOf = (code: string): FitSource => (code === "caption" ? "caption" : "image");
