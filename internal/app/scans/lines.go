@@ -1,8 +1,8 @@
 package scans
 
 import (
-	"reflib/internal/index"
 	"reflib/internal/api"
+	"reflib/internal/index"
 )
 
 // What the scans tell their line of the Queue (board 6).

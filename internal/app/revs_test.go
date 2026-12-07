@@ -61,4 +61,3 @@ func TestSearchIndexEventsLeaveInTheOrderOfTheirRevisions(t *testing.T) {
 		t.Errorf("Status = %+v, %v; want revision 20", st, err)
 	}
 }
-
