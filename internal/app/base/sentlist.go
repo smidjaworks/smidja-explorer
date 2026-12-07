@@ -1,4 +1,4 @@
-package app
+package base
 
 import (
 	"context"
@@ -10,8 +10,13 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/setting"
+
 	c "reflib/internal/contracts"
 )
+
+// keySent is the setting the sent list is kept in.
+const keySent = "updates.sent"
 
 // keptSent is how many requests the sent list keeps at most.
 const keptSent = 200
@@ -44,19 +49,19 @@ func (l *SentList) Record(what, asked, answered, got string) {
 		return
 	}
 	ctx := context.Background()
-	host := requestHost(asked)
+	host := RequestHost(asked)
 	r := api.SentRequest{AtMs: l.now().UnixMilli(), What: what, Host: host, Got: got}
-	if via := requestHost(answered); answered != "" && !strings.EqualFold(via, host) {
+	if via := RequestHost(answered); answered != "" && !strings.EqualFold(via, host) {
 		r.Via = via
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	list, _ := readSetting[[]api.SentRequest](ctx, l.store, keyUpdateSent)
+	list, _ := setting.Read[[]api.SentRequest](ctx, l.store, keySent)
 	list = append([]api.SentRequest{r}, list...)
 	if len(list) > keptSent {
 		list = list[:keptSent]
 	}
-	if err := writeSetting(ctx, l.store, keyUpdateSent, list); err != nil {
+	if err := setting.Write(ctx, l.store, keySent, list); err != nil {
 		log.Printf("the sent list: %v", err)
 	}
 }
@@ -66,14 +71,14 @@ func (l *SentList) Since(since time.Time) []api.SentRequest {
 	if l == nil || l.store == nil {
 		return []api.SentRequest{}
 	}
-	list, _ := readSetting[[]api.SentRequest](context.Background(), l.store, keyUpdateSent)
+	list, _ := setting.Read[[]api.SentRequest](context.Background(), l.store, keySent)
 	return slices.DeleteFunc(append([]api.SentRequest{}, list...), func(r api.SentRequest) bool {
 		return r.AtMs < since.UnixMilli()
 	})
 }
 
-// requestHost is the host of an address, as the sent list names it.
-func requestHost(address string) string {
+// RequestHost is the host of an address, as the sent list names it.
+func RequestHost(address string) string {
 	if u, err := url.Parse(address); err == nil && u.Host != "" {
 		return u.Host
 	}

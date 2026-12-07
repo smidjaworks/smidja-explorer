@@ -11,6 +11,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/base"
+	"reflib/internal/app/feature/updates"
 	"reflib/internal/conv"
 	"reflib/internal/index"
 	"reflib/internal/meaning"
@@ -119,10 +120,7 @@ type Core struct {
 	Comparison *Comparison
 	// Updates finds and installs a newer release of the app (ADR 0058);
 	// nil, or one without a source, is off: set it with UseUpdates.
-	Updates *Updates
-	// Sent is Privacy › Sent's list of the requests to the internet
-	// (board 131): the updates' and the models'.
-	Sent *SentList
+	Updates *updates.Updates
 	// Classifier fits the tags' rules and scores the vectors (ADR 0044);
 	// nil means none: set it with UseClassifier.
 	Classifier *Classifier
@@ -280,10 +278,10 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 	k := &Core{
 		Base: &base.Base{
 			Lib: lib, Plat: plat, Files: files, Run: run, Scan: scan, Scans: scans,
-			Problems: problems, Jobs: NewJobBoard(lib), Counts: NewCounts(lib),
+			Problems: problems, Jobs: NewJobBoard(lib), Counts: NewCounts(lib), Sent: NewSentList(lib, nil),
 		},
 		Open: newOpenWatch(files, scan, scans), About: About{Started: time.Now()},
-		Work: NewWorkLog(lib), Sent: NewSentList(lib, nil),
+		Work: NewWorkLog(lib),
 	}
 	k.ExportFolder = k.exportFolder
 	k.ThumbVersion = func(f c.File) string { return k.Thumbs.Version(f) }

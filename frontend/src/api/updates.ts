@@ -8,7 +8,7 @@ import type {
   UpdateRelease,
   UpdateStatus as UpdateStatusDTO,
 } from "../../bindings/reflib/internal/api/models";
-import * as UpdatesService from "../../bindings/reflib/internal/app/updatesservice";
+import * as UpdatesService from "../../bindings/reflib/internal/app/feature/updates/updatesservice";
 import { on } from "./internal";
 
 export type { UpdateDownload, UpdateOutcome, UpdateRelease };

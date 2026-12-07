@@ -250,6 +250,19 @@ linters:
               desc: "The base names no feature (ADR 0069): what it needs of one is handed to it as a func."
             - pkg: reflib/internal/app/apptest
               desc: "apptest may import the base; the base's tests keep small helpers of their own (ADR 0069 §3)."
+        # The features of internal/app (ADR 0069 §1, §4): each imports the
+        # leaves, the jobs, the scans, the counts and the base, never the
+        # assembly and never another feature. What a feature needs of another
+        # is handed to it as a func by the assembly. A package never imports
+        # itself, so denying the feature folder holds every pair.
+        app-features:
+          files:
+            - "**/internal/app/feature/**"
+          deny:
+            - pkg: reflib/internal/app$
+              desc: "A feature does not import the assembly (ADR 0069)."
+            - pkg: reflib/internal/app/feature
+              desc: "A feature imports no other feature (ADR 0069): what it needs of one is handed to it as a func."
         # The jobs, the scans and the counts of internal/app (ADR 0069 §3,
         # §4): above the leaves, below the base and every feature. A trailing
         # $ is the assembly alone, not the packages below it. A package never

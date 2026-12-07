@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/updates"
 	"reflib/internal/app/job"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
@@ -60,7 +61,7 @@ func everyJobCore(t *testing.T) *Core {
 	k.UseLookalikes(NewLookalikes(k))
 	k.UseSequences(NewSequences(k, sequences.Rules{}))
 	k.UseIntegrity(NewIntegrity(filepath.Join(dir, "library.db"), OpenSessions(dir)))
-	if err := k.UseUpdates(tctx, UpdatesConfig{Version: "0.1.0", Quit: func() {}}); err != nil {
+	if err := k.UseUpdates(tctx, updates.UpdatesConfig{Version: "0.1.0", Quit: func() {}}); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(k.Runner.StopAll)

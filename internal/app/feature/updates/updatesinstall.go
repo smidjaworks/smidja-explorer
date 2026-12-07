@@ -1,10 +1,11 @@
-package app
+package updates
 
 import (
 	"context"
 	"log"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 )
 
 // The install of a ready update (board 120, 7, 8, D10, D11): the second
@@ -16,14 +17,14 @@ import (
 // InstallerArgs are what the installer is run with: silent, as an update.
 var InstallerArgs = []string{"/S", "/UPDATE"}
 
-// updateHoldKinds are the kinds of work an install waits for (rule 7): an
+// UpdateHoldKinds are the kinds of work an install waits for (rule 7): an
 // export, an import, a copy or move, metadata files being written, a
 // copy of the library.
-var updateHoldKinds = []string{api.JobExport, api.JobImport, api.JobTransfer, api.JobMetadata, api.JobCopy}
+var UpdateHoldKinds = []string{api.JobExport, api.JobImport, api.JobTransfer, api.JobMetadata, api.JobCopy}
 
 // errUpdateHeld refuses Restart and install while work runs it waits for.
 func errUpdateHeld(kind string) error {
-	return fail(api.APIBusy, api.ReasonUpdateHeld, "The update waits for running work to end", map[string]string{"kind": kind})
+	return apierr.New(api.APIBusy, api.ReasonUpdateHeld, "The update waits for running work to end", map[string]string{"kind": kind})
 }
 
 // Install is Restart and install: the app quits and the installer runs.
@@ -136,44 +137,30 @@ func (u *Updates) OpenReleasePage() error {
 
 // UpdatesService is api.UpdatesAPI: the Updates part of About and the
 // dialogs of board 120.
-type UpdatesService struct{ core *Core }
+type UpdatesService struct{ u *Updates }
 
 var _ api.UpdatesAPI = (*UpdatesService)(nil)
 
-func NewUpdatesService(k *Core) *UpdatesService { return &UpdatesService{core: k} }
+func NewUpdatesService(u *Updates) *UpdatesService { return &UpdatesService{u: u} }
 
-func (s *UpdatesService) Status() (api.UpdateStatus, error) { return s.core.Updates.Status(), nil }
+func (s *UpdatesService) Status() (api.UpdateStatus, error) { return s.u.Status(), nil }
 
 func (s *UpdatesService) Check() (api.UpdateStatus, error) {
-	return s.core.Updates.Check(context.Background(), true)
+	return s.u.Check(context.Background(), true)
 }
 
 func (s *UpdatesService) SetEvery(every string) error {
-	return s.core.Updates.SetEvery(context.Background(), every)
+	return s.u.SetEvery(context.Background(), every)
 }
 
-func (s *UpdatesService) Download() error             { return s.core.Updates.Download() }
-func (s *UpdatesService) Pause() error                { return s.core.Updates.Pause() }
-func (s *UpdatesService) Resume() error               { return s.core.Updates.Resume() }
-func (s *UpdatesService) Stop() error                 { return s.core.Updates.Stop() }
-func (s *UpdatesService) Install() error              { return s.core.Updates.Install() }
-func (s *UpdatesService) InstallAtQuit(on bool) error { return s.core.Updates.InstallAtQuit(on) }
-func (s *UpdatesService) Skip() error                 { return s.core.Updates.Skip(context.Background()) }
+func (s *UpdatesService) Download() error             { return s.u.Download() }
+func (s *UpdatesService) Pause() error                { return s.u.Pause() }
+func (s *UpdatesService) Resume() error               { return s.u.Resume() }
+func (s *UpdatesService) Stop() error                 { return s.u.Stop() }
+func (s *UpdatesService) Install() error              { return s.u.Install() }
+func (s *UpdatesService) InstallAtQuit(on bool) error { return s.u.InstallAtQuit(on) }
+func (s *UpdatesService) Skip() error                 { return s.u.Skip(context.Background()) }
 
-func (s *UpdatesService) Unskip() error          { return s.core.Updates.Unskip(context.Background()) }
-func (s *UpdatesService) OpenReleasePage() error { return s.core.Updates.OpenReleasePage() }
-func (s *UpdatesService) Seen() error            { return s.core.Updates.Seen() }
-
-// UseUpdates makes the core's updates from cfg, with the Queue's board and
-// the work an install waits for, and reads their settings.
-func (k *Core) UseUpdates(ctx context.Context, cfg UpdatesConfig) error {
-	cfg.Board = k.Jobs
-	cfg.Busy = func() []string { return k.Jobs.Running(updateHoldKinds...) }
-	cfg.Store = k.Lib
-	cfg.Plat = k.Plat
-	cfg.DataDir = k.DataDir
-	cfg.Sent = k.Sent
-	k.Updates = NewUpdates(cfg)
-	k.Runner.Add(updatesJob{k.Updates})
-	return k.Updates.Load(ctx)
-}
+func (s *UpdatesService) Unskip() error          { return s.u.Unskip(context.Background()) }
+func (s *UpdatesService) OpenReleasePage() error { return s.u.OpenReleasePage() }
+func (s *UpdatesService) Seen() error            { return s.u.Seen() }

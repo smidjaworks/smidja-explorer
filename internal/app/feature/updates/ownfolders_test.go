@@ -1,9 +1,11 @@
-package app
+package updates
 
 import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"reflib/internal/app/base"
 )
 
 // A data folder may hold the owner's files (review 2026-12-04, A1): the
@@ -13,18 +15,18 @@ func TestTheStartRemovesOnlyTheAppsOwnFiles(t *testing.T) {
 	dir := t.TempDir()
 	ours := []string{
 		filepath.Join(updateDirName, "reflib-1.2.0-amd64-installer.exe.part"),
-		filepath.Join(standInsFolder, "812-1a2b-kx3e9f0-psd2.jpg"),
+		filepath.Join(base.StandInsFolder, "812-1a2b-kx3e9f0-psd2.jpg"),
 	}
 	owners := []string{
 		filepath.Join(updateDirName, "notes.txt"),
 		filepath.Join(updateDirName, "drafts", "a.png"),
-		filepath.Join(standInsFolder, "holiday.jpg"),
+		filepath.Join(base.StandInsFolder, "holiday.jpg"),
 	}
 	for _, rel := range append(append([]string{}, ours...), owners...) {
 		write(t, filepath.Join(dir, rel))
 	}
 	clearUpdateFiles(dir)
-	DropStaleScratch(dir)
+	base.DropStaleScratch(dir)
 	for _, rel := range ours {
 		if _, err := os.Stat(filepath.Join(dir, rel)); !os.IsNotExist(err) {
 			t.Errorf("%s stayed: %v", rel, err)
@@ -44,5 +46,16 @@ func TestAnEmptiedUpdatesFolderGoes(t *testing.T) {
 	clearUpdateFiles(dir)
 	if _, err := os.Stat(filepath.Join(dir, updateDirName)); !os.IsNotExist(err) {
 		t.Errorf("the folder stayed: %v", err)
+	}
+}
+
+// write puts a small file at path, with its folders.
+func write(t *testing.T, path string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
 	}
 }

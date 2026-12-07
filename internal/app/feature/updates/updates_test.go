@@ -1,4 +1,4 @@
-package app
+package updates
 
 import (
 	"context"
@@ -17,10 +17,15 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
+	"reflib/internal/app/job"
 	"reflib/internal/conv"
+	"reflib/internal/library/memlib"
 	"reflib/internal/models"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/update"
+
+	c "reflib/internal/contracts"
 )
 
 // releaseServer is a fake GitHub: the newest release, its SHA256SUMS
@@ -94,11 +99,21 @@ func (r *releaseServer) asset(name string, size int) string {
 	return fmt.Sprintf(`{"name":%q,"browser_download_url":"%s/files/%s","size":%d}`, name, r.srv.URL, name, size)
 }
 
-// updatesCore is a core with updates from the fake server at version 0.1.0.
-func updatesCore(t *testing.T, r *releaseServer, change func(cfg *UpdatesConfig)) (*Core, *[]string) {
+// updatesRig is the updates from the fake server at version 0.1.0, with
+// what the core would give them: a data folder, the platform, the Queue.
+type updatesRig struct {
+	Updates *Updates
+	DataDir string
+	Plat    c.Platform
+	Jobs    *job.JobBoard
+}
+
+// updatesCore is the updates from the fake server at version 0.1.0, made
+// as the core makes them (UseUpdates).
+func updatesCore(t *testing.T, r *releaseServer, change func(cfg *UpdatesConfig)) (*updatesRig, *[]string) {
 	t.Helper()
-	k, _, _ := newCore(t)
-	k.DataDir = t.TempDir()
+	lib, plat := memlib.New(), platformtest.NewFake()
+	k := &updatesRig{DataDir: t.TempDir(), Plat: plat, Jobs: job.NewJobBoard(lib)}
 	var busy []string
 	cfg := UpdatesConfig{Version: "0.1.0", Quit: func() {}}
 	if r != nil {
@@ -108,10 +123,12 @@ func updatesCore(t *testing.T, r *releaseServer, change func(cfg *UpdatesConfig)
 	if change != nil {
 		change(&cfg)
 	}
-	if err := k.UseUpdates(context.Background(), cfg); err != nil {
+	cfg.Board, cfg.Store, cfg.Plat, cfg.DataDir, cfg.Sent = k.Jobs, lib, plat, k.DataDir, base.NewSentList(lib, nil)
+	cfg.Busy = func() []string { return busy }
+	k.Updates = NewUpdates(cfg)
+	if err := k.Updates.Load(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	k.Updates.cfg.Busy = func() []string { return busy }
 	t.Cleanup(k.Updates.Close)
 	return k, &busy
 }
@@ -427,11 +444,11 @@ func TestTheInstallersResultSaysWhyAnUpdateDidNotGoIn(t *testing.T) {
 }
 
 func TestAnInstallWaitsForACopyOfTheLibraryAndMetadataFiles(t *testing.T) {
-	k, _, _ := newCore(t)
+	k, _ := updatesCore(t, nil, nil)
 	for _, kind := range []string{api.JobCopy, api.JobMetadata} {
 		line := k.Jobs.Line(kind, "")
 		line.Start(0)
-		if got := k.Jobs.Running(updateHoldKinds...); len(got) != 1 || got[0] != kind {
+		if got := k.Jobs.Running(UpdateHoldKinds...); len(got) != 1 || got[0] != kind {
 			t.Fatalf("while a %s runs: holds %v", kind, got)
 		}
 		line.End(nil)
