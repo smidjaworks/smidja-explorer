@@ -32,7 +32,7 @@ func (k *Core) matchNew(ctx context.Context, id c.FileID) {
 		k.claimSettled(ctx, cmp.Or(got.Kept, id))
 	}
 	if (got.Kept != 0 || len(got.Choices) > 0) && k.Scans != nil {
-		k.Scans.changed([]c.DirID{got.Dir}, false)
+		k.Scans.Changed([]c.DirID{got.Dir}, false)
 	}
 }
 
@@ -83,7 +83,7 @@ func (s *LibraryService) ResolveIdentityChoice(file, chosen int64) error {
 	}
 	s.core.claimSettled(ctx, cmp.Or(c.FileID(chosen), c.FileID(file)))
 	if s.core.Scans != nil {
-		s.core.Scans.changed([]c.DirID{files[0].Dir}, false)
+		s.core.Scans.Changed([]c.DirID{files[0].Dir}, false)
 	}
 	return nil
 }

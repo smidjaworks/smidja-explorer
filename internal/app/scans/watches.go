@@ -1,4 +1,4 @@
-package app
+package scans
 
 import (
 	"context"
@@ -100,7 +100,7 @@ func (s *Scans) refresh(ctx context.Context, path string, r index.Refresh) {
 		log.Printf("refresh of %s: %v", path, err)
 	}
 	s.watchAdded(out.Added)
-	s.changed(out.Dirs, r.All)
+	s.Changed(out.Dirs, r.All)
 	if r.All || len(r.Trees) > 0 {
 		s.found(ctx, path, nil)
 	}
@@ -141,9 +141,9 @@ func stopEnded(wg *sync.WaitGroup, w watching, then func()) {
 	}()
 }
 
-// changed tells the UI which folders were listed again; all says that too
-// much changed to name them.
-func (s *Scans) changed(listed []c.DirID, all bool) {
+// Changed tells the UI which folders were listed again; all says that too
+// much Changed to name them.
+func (s *Scans) Changed(listed []c.DirID, all bool) {
 	if len(listed) > 0 {
 		s.dirRevs.Send(s.Emit, api.EvDirsChanged, func(rev api.Rev) (any, bool) {
 			return api.IDsChanged{Rev: rev, IDs: conv.Plain(listed)}, true

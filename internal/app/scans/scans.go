@@ -1,4 +1,4 @@
-package app
+package scans
 
 import (
 	"context"
@@ -8,13 +8,15 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/event"
+	"reflib/internal/app/job"
 	"reflib/internal/index"
 
 	c "reflib/internal/contracts"
 )
 
-// scanEvery is the shortest time between two progress events of one walk.
-const scanEvery = 250 * time.Millisecond
+// ScanEvery is the shortest time between two progress events of one walk.
+const ScanEvery = 250 * time.Millisecond
 
 // settleTime is how long a watched folder must be quiet before its changes
 // are listed (ADR 0037).
@@ -28,17 +30,17 @@ type Scans struct {
 	watcher index.Watcher
 	appRun  *c.Run // names the action of each walk and of each watch in the file log
 	// Emit sends the events of the walks and of what they changed. nil sends nothing.
-	Emit Emit
+	Emit event.Emit
 	// Settle is how long a watched folder must be quiet before its changes
 	// are listed.
 	Settle time.Duration
 	// onFound is told what a walk or a refresh listed (OnFound).
-	onFound hooks[listed]
+	onFound event.Hooks[listed]
 	// Problems is told of each walk that found its folder missing or
 	// failed. nil tells no one.
-	Problems *Problems
+	Problems *job.Problems
 	// Line is the scans' line of the Queue. nil reports to no one.
-	Line *JobLine
+	Line *job.JobLine
 
 	work sync.Mutex // one walk or one refresh at a time
 
@@ -51,9 +53,9 @@ type Scans struct {
 	cancel   context.CancelFunc        // stops that walk
 	busy     bool                      // the goroutine is alive
 	stopped  bool
-	revs     sequence // of library.scan; taken before mu
-	dirRevs  sequence // of dirs.changed
-	fileRevs sequence // of files.changed
+	revs     event.Sequence // of library.scan; taken before mu
+	dirRevs  event.Sequence // of dirs.changed
+	fileRevs event.Sequence // of files.changed
 	done     sync.WaitGroup
 }
 
@@ -152,7 +154,7 @@ func (s *Scans) set(path, state string, p index.Progress, rev api.Rev) api.ScanS
 
 // emit is where library.scan goes: Emit, or nowhere. The state is kept
 // either way, so a sequence that sends nothing still records it.
-func (s *Scans) emit() Emit {
+func (s *Scans) emit() event.Emit {
 	if s.Emit != nil {
 		return s.Emit
 	}
@@ -193,7 +195,7 @@ func (s *Scans) run() {
 // watches it once it has been walked.
 func (s *Scans) walk(ctx context.Context, path string) {
 	s.progress(path, api.ScanScanning, index.Progress{})
-	sent := throttle{Every: scanEvery, Last: time.Now()}
+	sent := event.Throttle{Every: ScanEvery, Last: time.Now()}
 	s.lineStarts(path)
 	s.work.Lock()
 	p, err := s.scan.ScanTree(ctx, path, func(p index.Progress) {
@@ -208,7 +210,7 @@ func (s *Scans) walk(ctx context.Context, path string) {
 	switch {
 	case err == nil:
 		s.progress(path, api.ScanReady, p)
-		s.changed(nil, true)
+		s.Changed(nil, true)
 		s.found(ctx, path, nil)
 		s.arm(path, p)
 	case errors.Is(err, context.Canceled):

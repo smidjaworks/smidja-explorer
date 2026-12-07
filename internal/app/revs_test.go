@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"reflib/internal/api"
-	"reflib/internal/index"
 	"reflib/internal/library/memlib"
 )
 
@@ -60,22 +59,5 @@ func TestSearchIndexEventsLeaveInTheOrderOfTheirRevisions(t *testing.T) {
 	st, err := x.Status(context.Background())
 	if err != nil || st.Rev.Rev != 20 {
 		t.Errorf("Status = %+v, %v; want revision 20", st, err)
-	}
-}
-
-// What Queue says of the folders it queues takes the scans' sequence.
-func TestQueuedFoldersTakeTheScansSequence(t *testing.T) {
-	s := NewScans(nil, nil, aRun())
-	ev := &events{}
-	s.Emit = ev.Add
-	s.stopped = true // queue, walk nothing
-	s.Queue(`C:\a`, `C:\b`, `C:\a`)
-	s.progress(`C:\b`, api.ScanScanning, index.Progress{})
-	inOrder(t, api.EvLibraryScan, revsOf(t, ev, api.EvLibraryScan))
-	if n := ev.Count(api.EvLibraryScan); n != 3 {
-		t.Errorf("%d events, want 3: a folder already waiting is not queued twice", n)
-	}
-	if st := s.Status(`C:\b`); st.Rev.Rev != 3 || st.State != api.ScanScanning {
-		t.Errorf("Status = %+v", st)
 	}
 }

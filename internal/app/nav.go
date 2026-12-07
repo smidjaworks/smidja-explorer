@@ -137,7 +137,7 @@ func (s *NavService) check(ctx context.Context, d c.Dir) {
 		}
 		return
 	}
-	s.core.Scans.changed([]c.DirID{d.ID}, false)
+	s.core.Scans.Changed([]c.DirID{d.ID}, false)
 }
 
 // open opens a folder by its path. A library folder already listed opens

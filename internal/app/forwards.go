@@ -7,6 +7,7 @@ import (
 	"reflib/internal/app/apierr"
 	"reflib/internal/app/event"
 	"reflib/internal/app/job"
+	"reflib/internal/app/scans"
 	"reflib/internal/app/setting"
 	"reflib/internal/conv"
 
@@ -190,3 +191,21 @@ var (
 	laneFile   = job.LaneFile
 	queueRoles = job.QueueRoles
 )
+
+// Of scans: the walks and the watches of the library folders (ADR 0069
+// step 6).
+type (
+	// Scans walks the library folders and watches them.
+	Scans = scans.Scans
+	// OpenWatch watches the open folder outside the library.
+	OpenWatch = scans.OpenWatch
+)
+
+var (
+	// NewScans makes the walks and the watches on scan and watcher.
+	NewScans = scans.NewScans
+
+	newOpenWatch = scans.NewOpenWatch
+)
+
+const scanEvery = scans.ScanEvery

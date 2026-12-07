@@ -1,14 +1,11 @@
 package app
 
 import (
-	"context"
 	"testing"
 
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
-
-	c "reflib/internal/contracts"
 )
 
 // woken says whether a job's wake channel holds a kick, and takes it.
@@ -49,9 +46,8 @@ func TestEveryJobIsToldWhateverOrderItWasSetUpIn(t *testing.T) {
 			for _, job := range order {
 				use[job]()
 			}
-			ctx, cancel := context.WithCancel(context.Background())
-			cancel() // the backlog's queueing stops at once
-			k.Scans.found(ctx, t.TempDir(), []c.DirID{1})
+			k.Scans.Queue(t.TempDir()) // a walk of an empty folder, which tells every hook
+			k.Scans.Wait()
 			if !woken(h.Wake) || !woken(x.Wake) || !woken(s.Wake) {
 				t.Errorf("a walk woke the hasher %v, the index %v, the sources %v", len(h.Wake), len(x.Wake), len(s.Wake))
 			}
