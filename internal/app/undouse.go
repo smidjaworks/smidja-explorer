@@ -13,6 +13,14 @@ import (
 // features turn their own steps, and what they are told after an undo or
 // a redo of rows.
 
+// The tables of the library an undo writes that more than one feature is
+// told of.
+const (
+	tableTags     = "tags"
+	tableFileTags = "file_tags"
+	tableTagFaces = "tag_faces"
+)
+
 // useUndo makes the undo over the base and fills its table of turns.
 func (k *Core) useUndo() {
 	k.Undoing = undo.NewUndoing(k.Base)
@@ -25,10 +33,10 @@ func (k *Core) useUndo() {
 			stepSplit:    k.splitTurned,
 		},
 		Tables: []undo.TablesTurn{
-			{Tables: []string{"tags", "aliases", "ignored_names", "tag_not_duplicates", "file_tags"}, Turned: k.tagsTurned},
-			{Tables: []string{"face_apart", "tag_faces"}, Turned: func(context.Context, c.UndoResult, map[string]bool) { k.faceGroupsTurned() }},
+			{Tables: []string{tableTags, "aliases", "ignored_names", "tag_not_duplicates", tableFileTags}, Turned: k.tagsTurned},
+			{Tables: []string{"face_apart", tableTagFaces}, Turned: func(context.Context, c.UndoResult, map[string]bool) { k.faceGroupsTurned() }},
 			{Tables: []string{"lookalike_dismissed"}, Turned: func(context.Context, c.UndoResult, map[string]bool) { k.lookalikeAnswersTurned() }},
-			{Tables: []string{"tags", "file_tags", "tag_faces"}, Turned: func(context.Context, c.UndoResult, map[string]bool) { k.examplesTurned() }},
+			{Tables: []string{tableTags, tableFileTags, tableTagFaces}, Turned: func(context.Context, c.UndoResult, map[string]bool) { k.examplesTurned() }},
 			{Turned: func(context.Context, c.UndoResult, map[string]bool) { k.indexChanged() }},
 		},
 	}
@@ -44,7 +52,7 @@ func (k *Core) splitTurned(ctx context.Context, st c.Step, back bool) {
 // tagsTurned tells the views what an undo or a redo of the tags or the
 // files' tags changed, and has the files it touched merged again.
 func (k *Core) tagsTurned(ctx context.Context, res c.UndoResult, tables map[string]bool) {
-	if tables["tags"] || tables["aliases"] || tables["ignored_names"] || tables["tag_not_duplicates"] {
+	if tables[tableTags] || tables["aliases"] || tables["ignored_names"] || tables["tag_not_duplicates"] {
 		k.TagsChanged.Reset()
 		logError("undo: Check again of a split undone", k.dropStaleRechecks(ctx))
 		logError("undo: the merge after a change of the vocabulary", k.Lib.MarkAllMergeDue(ctx))

@@ -280,8 +280,6 @@ func asStep[T any](ctx context.Context, k *Core, info c.StepInfo, do func(step c
 // keyAllowDelete is the setting of the switch that lets the app delete.
 const keyAllowDelete = base.KeyAllowDelete
 
-type doomed = base.Doomed
-
 var (
 	ms               = base.Ms
 	logError         = base.LogError
