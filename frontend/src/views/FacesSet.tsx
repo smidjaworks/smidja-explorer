@@ -2,19 +2,21 @@
 // of their photos' thumbnails at 96 px. A click selects one, Ctrl and Shift
 // as in every grid, a double click or Enter opens its photo. The answers
 // are the SelectionBar's, for the faces selected, and Name… at the bottom
-// for a whole group. Only layout is written here.
+// for a whole group, with its More (Hide these faces); Show again for a
+// group hidden. Only layout is written here.
 
 import type { JSX } from "preact";
 import type * as api from "../api";
 import { findWithShown } from "../facefind";
 import * as fv from "../faceview";
 import { formatNumber, formatPercent, t } from "../i18n";
+import { isCommand, run } from "../commands";
 import { hintPartsOf } from "../commandtext";
 import { lookInFaces } from "../looks";
 import * as sel from "../selection";
 import { tagById } from "../tagging";
-import { openGroupView } from "../tabs";
-import { Button, Heading, KeyHints, SelectionBar, type KeyHint } from "../ui";
+import { Button, Heading, KeyHints, MenuButton, SelectionBar, type KeyHint, type MenuEntry } from "../ui";
+import { commandItem } from "./commandLines";
 import { FaceCut } from "./FaceCut";
 import { ShowMore } from "./ShowMore";
 import { TagField } from "./TagField";
@@ -45,6 +47,7 @@ export function FacesSet(): JSX.Element | null {
       <Naming />
       <KeyHints items={keyHints()} aria-label={t("faceview.keys")} />
       {set.kind === "group" ? <GroupFoot /> : null}
+      {set.kind === "hidden" ? <HiddenFoot /> : null}
     </section>
   );
 }
@@ -58,6 +61,7 @@ function SetHeading({ set }: SetProps): JSX.Element {
   const n = fv.total.value;
   switch (set.kind) {
     case "group":
+    case "hidden":
       return (
         <Heading title={t("faceview.group.title", { count: n })}>
           {t("faceview.group.body", { photos: t("faceview.summary.photos", { count: photosOf(fv.faces.value) }) })}
@@ -77,7 +81,7 @@ function SetHeading({ set }: SetProps): JSX.Element {
 }
 
 export interface OtherHeadingProps {
-  kind: Exclude<api.FaceSetKind, "group" | "person" | "waiting">;
+  kind: Exclude<api.FaceSetKind, "group" | "hidden" | "person" | "waiting">;
   count: number;
 }
 
@@ -271,19 +275,49 @@ function Naming(): JSX.Element | null {
   );
 }
 
-/** Under a group: what Name… does, Open the photos, and Name…. */
+/** The lines of a group's More (board 151, section 13): Name…, Open the photos, then Hide these faces. */
+function groupMenu(): MenuEntry<string>[] {
+  return [
+    commandItem("faces", "name", { label: t("faceview.name"), active: true }),
+    commandItem("faces", "openPhotos"),
+    "-",
+    commandItem("faces", "hide"),
+  ];
+}
+
+/** Runs a line of a group's More. */
+function runGroupLine(value: string): void {
+  if (isCommand("faces", value)) run("faces", value);
+}
+
+/** Under a group: what Name… does, its More, Open the photos, and Name…. */
 function GroupFoot(): JSX.Element {
-  const rows = (): api.FileRow[] => {
-    const seen = new Map<number, api.FileRow>();
-    for (const f of fv.faces.value ?? []) seen.set(f.file.id, f.file);
-    return [...seen.values()];
-  };
   return (
     <div class="faces__foot">
       <span class="hint faces__foot-hint">{t("faceview.name.hint", { count: fv.total.value })}</span>
-      <Button onClick={() => openGroupView(rows())}>{t("faceview.openPhotos")}</Button>
+      <MenuButton
+        icon="menu"
+        iconOnly
+        aria-label={t("faceview.groupMore")}
+        items={groupMenu()}
+        onSelect={runGroupLine}
+        align="end"
+      />
+      <Button onClick={fv.openPhotos}>{t("faceview.openPhotos")}</Button>
       <Button variant="primary" icon="tag" onClick={() => (fv.naming.value = "group")}>
         {t("faceview.name")}
+      </Button>
+    </div>
+  );
+}
+
+/** Under a group hidden: Open the photos, and Show again in place of Name…. */
+function HiddenFoot(): JSX.Element {
+  return (
+    <div class="faces__foot">
+      <Button onClick={fv.openPhotos}>{t("faceview.openPhotos")}</Button>
+      <Button variant="primary" onClick={() => void fv.showGroup()}>
+        {t("faceview.show")}
       </Button>
     </div>
   );

@@ -3,8 +3,9 @@
 // the others; at the right the chosen set's faces, 200 at a time. Name…
 // says who a group is, This is… who the faces selected are, Yes and Not
 // answer a face the match suggests, Not the same person takes faces out of
-// a group or keeps two groups apart: each one step of undo, whose toast the
-// history announces. Go makes the groups; after faces.changed the list is
+// a group or keeps two groups apart, Hide these faces puts a group of
+// strangers out of the list and Show again brings it back (section 13):
+// each one step of undo, whose toast the history announces. Go makes the groups; after faces.changed the list is
 // read again while the tab is shown, and the count for the sidebar always.
 
 import { batch, signal } from "@preact/signals";
@@ -14,7 +15,7 @@ import { live } from "./live";
 import { attempt, complain } from "./problem";
 import * as sel from "./selection";
 import * as tagging from "./tagging";
-import { screen } from "./tabs";
+import { openGroupView, screen } from "./tabs";
 
 /** How many faces a page of a set holds. */
 export const PAGE = 200;
@@ -42,6 +43,8 @@ export const find = signal("");
 export const naming = signal<"group" | "selected" | null>(null);
 /** The groups picked in the list with Ctrl, for Not the same person on two groups. */
 export const picked = signal<readonly api.FaceRef[]>([]);
+/** The toggle Hidden is pressed: the list holds only the groups hidden. */
+export const hiddenShown = signal(false);
 /** How many groups wait for a name, for the sidebar's Faces to name. */
 export const count = signal(0);
 
@@ -76,21 +79,25 @@ function found(p: api.FacePerson, text: string): boolean {
   return (tag?.aliases ?? []).some((a) => tagging.normal(a).includes(want));
 }
 
-/** The people the list shows: all, or those the find keeps; none under To name and Not read. */
+/** The people the list shows: all, or those the find keeps; none under To name and Not read, or while Hidden is pressed. */
 export function peopleShown(o: api.FacesOverview): readonly api.FacePerson[] {
-  if (filter.value === "toname" || filter.value === "unread") return [];
+  if (hiddenShown.value || filter.value === "toname" || filter.value === "unread") return [];
   return o.people.filter((p) => found(p, find.value));
 }
 
-/** Whether the groups are shown: under All and To name, without a find. */
-export const groupsShown = (): boolean => (filter.value === "all" || filter.value === "toname") && find.value === "";
+/** Whether the groups are shown: under All and To name, without a find, Hidden not pressed. */
+export const groupsShown = (): boolean =>
+  !hiddenShown.value && (filter.value === "all" || filter.value === "toname") && find.value === "";
+
+/** Whether the toggle Hidden is drawn: while a group is hidden, or while it is pressed. */
+export const hiddenToggled = (o: api.FacesOverview): boolean => o.hidden.length > 0 || hiddenShown.value;
 
 /** The kinds of the others: read and in no group, too small or unclear, not read yet, failed. */
 export type OtherKind = "loose" | "small" | "unread" | "failed";
 
 /** The other sets the list shows, each with how many faces: none of a count of 0. */
 export function othersShown(o: api.FacesOverview): { kind: OtherKind; count: number }[] {
-  if (find.value !== "" || filter.value === "named") return [];
+  if (hiddenShown.value || find.value !== "" || filter.value === "named") return [];
   const read: { kind: OtherKind; count: number }[] =
     filter.value === "unread" ? [] : [{ kind: "loose", count: o.loose }];
   const notRead: { kind: OtherKind; count: number }[] =
@@ -104,8 +111,12 @@ export function othersShown(o: api.FacesOverview): { kind: OtherKind; count: num
   return [...read, ...notRead].filter((x) => x.count > 0);
 }
 
-/** The set shown first: the largest group, else that which waits, else the first person, else the first of the others. */
+/** The set shown first: the largest group, else that which waits, else the first person, else the first of the others; while Hidden is pressed, the largest group hidden. */
 export function firstSet(o: api.FacesOverview): api.FaceSet | null {
+  if (hiddenShown.value) {
+    const hid = o.hidden[0];
+    return hid ? setOf("hidden", 0, hid.group) : null;
+  }
   const group = o.groups[0];
   if (group) return setOf("group", 0, group.group);
   if (o.waiting > 0) return setOf("waiting");
@@ -120,6 +131,8 @@ export function stillThere(o: api.FacesOverview, set: api.FaceSet): boolean {
   switch (set.kind) {
     case "group":
       return o.groups.some((g) => sameFace(g.group, set.group));
+    case "hidden":
+      return o.hidden.some((g) => sameFace(g.group, set.group));
     case "person":
       return o.people.some((p) => p.tag === set.tag);
     case "waiting":
@@ -129,8 +142,9 @@ export function stillThere(o: api.FacesOverview, set: api.FaceSet): boolean {
   }
 }
 
-/** Every set of the list as it is shown, in its order: that which waits and the people, the groups, the others. */
+/** Every set of the list as it is shown, in its order: that which waits and the people, the groups, the others; while Hidden is pressed, the groups hidden. */
 export function listSets(o: api.FacesOverview): api.FaceSet[] {
+  if (hiddenShown.value) return o.hidden.map((g) => setOf("hidden", 0, g.group));
   const people = peopleShown(o);
   const waits = o.waiting > 0 && people.length > 0 && find.value === "" ? [setOf("waiting")] : [];
   return [
@@ -248,12 +262,23 @@ export function aim(on: api.FaceSet | undefined): void {
     faces.value = null;
     filter.value = "all";
     find.value = "";
+    hiddenShown.value = on.kind === "hidden";
   });
 }
 
-/** Shows another part of the list. */
+/** Shows another part of the list; Hidden lets go. */
 export function setFilter(next: FaceFilter): void {
-  filter.value = next;
+  batch(() => {
+    filter.value = next;
+    hiddenShown.value = false;
+  });
+}
+
+/** Hidden pressed or let go: the list holds the groups hidden, or all again; its first set is shown. */
+export function toggleHidden(): Promise<void> {
+  hiddenShown.value = !hiddenShown.value;
+  const o = overview.value;
+  return choose(o ? firstSet(o) : null);
 }
 
 /** Picks a group with Ctrl, or lets it go: two picked can be kept apart. */
@@ -361,6 +386,31 @@ export function apart(): Promise<boolean> {
     .filter((f) => !sameFace(f, set.group));
   if (out.length === 0) return Promise.resolve(false);
   return answered(() => api.facesApart(out, set.group));
+}
+
+/** Open the photos: those of the faces read of the set shown, each once, in a tab of their own. */
+export function openPhotos(): void {
+  const seen = new Map<number, api.FileRow>();
+  for (const f of faces.value ?? []) seen.set(f.file.id, f.file);
+  openGroupView([...seen.values()]);
+}
+
+/** Whether the set shown is a group, shown or hidden: what Open the photos acts on. */
+export const groupChosen = (): boolean => chosen.value?.kind === "group" || chosen.value?.kind === "hidden";
+
+/** Hide these faces: the group shown leaves the list and the count; the next set is shown. */
+export function hideGroup(): Promise<boolean> {
+  const set = chosen.value;
+  if (set?.kind !== "group") return Promise.resolve(false);
+  return answered(() => api.hideFaces(set.group));
+}
+
+/** Show again: a hidden group, the one shown or one of the list, comes back. */
+export function showGroup(group?: api.FaceRef): Promise<boolean> {
+  const set = chosen.value;
+  const which = group ?? (set?.kind === "hidden" ? set.group : undefined);
+  if (!which) return Promise.resolve(false);
+  return answered(() => api.showFaces(which));
 }
 
 /** Yes or Not on faces that wait under a person: each one step of undo. */

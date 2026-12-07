@@ -28,10 +28,11 @@ function escape(): void {
   else if (!fv.clearSelection()) closeFaces();
 }
 
-/** Opens the photo of the face under the cursor. */
+/** Opens the photo of the face under the cursor; with none, the photos of the group shown. */
 function openCursor(): void {
   const at = fv.selection.value.cursor;
   if (at >= 0) lookInFaces(at);
+  else if (fv.groupChosen()) fv.openPhotos();
 }
 
 /** T: This is… on the faces selected, else Name… on the group shown. */
@@ -56,7 +57,10 @@ handle("faces", {
     run: () => void fv.apart(),
     enabled: () => fv.chosen.value?.kind === "group" || fv.picked.value.length === 2,
   },
-  open: { run: openCursor, enabled: () => fv.selection.value.cursor >= 0 },
+  open: { run: openCursor, enabled: () => fv.selection.value.cursor >= 0 || fv.groupChosen() },
+  openPhotos: { run: fv.openPhotos, enabled: fv.groupChosen },
+  hide: { run: () => void fv.hideGroup(), enabled: () => fv.chosen.value?.kind === "group" },
+  show: { run: () => void fv.showGroup(), enabled: () => fv.chosen.value?.kind === "hidden" },
 });
 
 /** A key of the tab, used only when its command had something to act on; Space and Enter on a button are the button's. */

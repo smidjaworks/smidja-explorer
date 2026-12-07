@@ -155,6 +155,8 @@ const ICONS = {
   // The window's own caption buttons (board 101): a line and a box, as Windows draws them.
   minimise: [["path", { d: "M3 8h10" }]],
   maximise: [["path", { d: "M3.5 3.5h9v9h-9z" }]],
+  // A row's or a group's More (board 151, section 13): three lines.
+  menu: [["path", { d: "M2.5 4.5h11M2.5 8h11M2.5 11.5h11" }]],
   // A picture's size (board 114): a portrait frame and a landscape frame, overlapping.
   dimensions: [
     ["rect", { x: 2.5, y: 2.5, width: 6, height: 11, rx: 1 }],
