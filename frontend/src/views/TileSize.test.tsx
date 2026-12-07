@@ -45,7 +45,7 @@ describe("The size slider", () => {
     expect(input.max).toBe("5");
     expect(input.value).toBe("1");
     expect(input.getAttribute("aria-valuetext")).toBe("168 pixels");
-    expect(input.title).toBe("168 pixels");
+    expect(input.title).toBe("168 pixels. Bigger and smaller: Ctrl +, Ctrl -");
   });
 
   it("sets the one size of the grid and keeps it", async () => {

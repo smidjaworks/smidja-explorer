@@ -18,9 +18,9 @@ export interface TileFindProps {
   leave?: (() => void) | undefined;
 }
 
-/** The tooltip: what it does and its key, or why it cannot run. */
+/** The tooltip: what it does, or why it cannot run. No key: Shift S finds from the selection, not from the tile. */
 function titleOf(block: fs.Block | undefined): string {
-  return block === undefined ? t("viewer.findSimilar") : offText(block);
+  return block === undefined ? t("action.findSimilar") : offText(block);
 }
 
 /** Find similar on one file, as GridTile's action; nothing for a file it cannot be offered on. */
