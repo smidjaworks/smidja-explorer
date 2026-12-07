@@ -26,7 +26,7 @@ type Autostart struct {
 
 // startsWithSystem says whether the app starts with the system. A failed
 // read says no; the log says why.
-func (k *Core) startsWithSystem() bool {
+func (k *Window) startsWithSystem() bool {
 	if k.Autostart.Enabled == nil {
 		return false
 	}
@@ -37,8 +37,8 @@ func (k *Core) startsWithSystem() bool {
 	return on && err == nil
 }
 
-// setStartWithSystem turns starting with the system on or off.
-func (k *Core) setStartWithSystem(on bool) error {
+// SetStartWithSystem turns starting with the system on or off.
+func (k *Window) SetStartWithSystem(on bool) error {
 	change := k.Autostart.Disable
 	if on {
 		change = k.Autostart.Enable
@@ -52,18 +52,18 @@ func (k *Core) setStartWithSystem(on bool) error {
 	return nil
 }
 
-// closingOut adds what closing the window does and whether the app starts
+// ClosingOut adds what closing the window does and whether the app starts
 // with the system to the settings.
-func (k *Core) closingOut(ctx context.Context, s *api.Settings) error {
+func (k *Window) ClosingOut(ctx context.Context, s *api.Settings) error {
 	action, err := readOffered(ctx, k.Lib, keyCloseAction, isCloseAction, closeActions[0])
 	s.CloseAction = action
 	s.StartWithWindows = k.startsWithSystem()
 	return err
 }
 
-// putCloseAction stores what closing the window does; anything not
+// PutCloseAction stores what closing the window does; anything not
 // offered stores the default.
-func (k *Core) putCloseAction(ctx context.Context, action string) error {
+func (k *Window) PutCloseAction(ctx context.Context, action string) error {
 	if !isCloseAction(action) {
 		action = closeActions[0]
 	}

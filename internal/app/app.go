@@ -47,7 +47,7 @@ func (s *AppService) Boot() (api.BootInfo, error) {
 		DataDrive:  filepath.VolumeName(s.core.DataDir),
 		Worker:     s.worker.State(),
 		Jobs:       jobs,
-		Requests:   s.core.takeRequests(),
+		Requests:   s.core.TakeRequests(),
 	}, nil
 }
 

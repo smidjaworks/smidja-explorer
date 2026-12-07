@@ -25,8 +25,8 @@ type Lifetime struct {
 }
 
 func (l *Lifetime) hide() { call(l.Hide) }
-func (l *Lifetime) show() { call(l.Show) }
-func (l *Lifetime) end()  { call(l.End) }
+func (l *Lifetime) ShowWindow() { call(l.Show) }
+func (l *Lifetime) EndApp()  { call(l.End) }
 
 func call(fn func()) {
 	if fn != nil {
@@ -69,7 +69,7 @@ func closeStepFor(action string, asked, uiUp bool) closeStep {
 
 // closeSettings are the setting of closing and whether the question was
 // answered for good. A read that fails keeps the app running.
-func (k *Core) closeSettings(ctx context.Context) (action string, asked bool) {
+func (k *Window) closeSettings(ctx context.Context) (action string, asked bool) {
 	action, err := readOffered(ctx, k.Lib, keyCloseAction, isCloseAction, closeActions[0])
 	if err != nil {
 		log.Print("the setting of closing: ", err)
@@ -86,13 +86,13 @@ func (k *Core) closeSettings(ctx context.Context) (action string, asked bool) {
 // WindowClosing does what closing the window asks for: the window's close
 // button, Alt+F4 or the taskbar's Close window. The shell has cancelled
 // the close; the window is still there.
-func (k *Core) WindowClosing(ctx context.Context) {
+func (k *Window) WindowClosing(ctx context.Context) {
 	action, asked := k.closeSettings(ctx)
 	switch closeStepFor(action, asked, k.Gate.IsOpen()) {
 	case closeHide:
 		k.Lifetime.hide()
 	case closeAsk:
-		k.request(api.AskClose)
+		k.Request(api.AskClose)
 	case closeQuit:
 		k.RequestQuit()
 	}
@@ -101,23 +101,23 @@ func (k *Core) WindowClosing(ctx context.Context) {
 // RequestQuit ends the app, as Quit in the tray's menu or Ctrl+Q: at once,
 // or, while a copy or move runs, after the UI has asked. Background work
 // needs no question: it goes on where it stopped next time.
-func (k *Core) RequestQuit() {
+func (k *Window) RequestQuit() {
 	if k.transferRuns() {
-		k.Lifetime.show()
-		k.request(api.AskQuit)
+		k.Lifetime.ShowWindow()
+		k.Request(api.AskQuit)
 		return
 	}
-	k.Lifetime.end()
+	k.Lifetime.EndApp()
 }
 
 // ShowQueue opens the window on the queue: "Show what failed".
-func (k *Core) ShowQueue() {
-	k.Lifetime.show()
-	k.request(api.ShowQueue)
+func (k *Window) ShowQueue() {
+	k.Lifetime.ShowWindow()
+	k.Request(api.ShowQueue)
 }
 
 // transferRuns says whether a copy or move has not ended.
-func (k *Core) transferRuns() bool {
+func (k *Window) transferRuns() bool {
 	if k.Transfers == nil {
 		return false
 	}
@@ -126,9 +126,9 @@ func (k *Core) transferRuns() bool {
 	})
 }
 
-// request asks the UI for something: at once when one listens, otherwise
+// Request asks the UI for something: at once when one listens, otherwise
 // at its Boot.
-func (k *Core) request(kind string) {
+func (k *Window) Request(kind string) {
 	l := &k.Lifetime
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -143,9 +143,9 @@ func (k *Core) request(kind string) {
 	})
 }
 
-// takeRequests hands over what was asked before the UI listened. Boot
+// TakeRequests hands over what was asked before the UI listened. Boot
 // calls it once the gate is open.
-func (k *Core) takeRequests() []string {
+func (k *Window) TakeRequests() []string {
 	l := &k.Lifetime
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -157,8 +157,8 @@ func (k *Core) takeRequests() []string {
 	return out
 }
 
-// answerClose takes the answer to the first close.
-func (k *Core) answerClose(ctx context.Context, keep, dontAsk bool) error {
+// AnswerClose takes the answer to the first close.
+func (k *Window) AnswerClose(ctx context.Context, keep, dontAsk bool) error {
 	if dontAsk {
 		if err := k.Put(ctx, keyCloseAsked, true); err != nil {
 			return err

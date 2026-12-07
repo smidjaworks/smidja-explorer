@@ -27,6 +27,9 @@ type Core struct {
 	// Base is what every feature is given (ADR 0069 §2): the stores, the
 	// machine, the events and the jobs. Its fields read as the core's.
 	*base.Base
+	// Window is the tray, the closing and quitting, and starting with the
+	// system (ADR 0069 step 12); its fields and methods read as the core's.
+	*Window
 
 	// fileLog is the file log's row in the settings (UseFileLog); nil in
 	// tests that do not need it.
@@ -164,14 +167,6 @@ type Core struct {
 	// Described sends descriptions.changed: the files a description was
 	// written of (board 83).
 	Described *IDHub
-	// Tray keeps what the tray icon shows (ADR 0040). nil means there is
-	// no tray.
-	Tray *Tray
-	// Lifetime hides, shows and ends the app for the decisions of closing
-	// and quitting. main.go sets its functions.
-	Lifetime Lifetime
-	// Autostart starts the app with Windows, in the tray. main.go sets it.
-	Autostart Autostart
 	// Assistants is the MCP server's state for Settings › Assistants (ADR
 	// 0028); main.go sets its fields.
 	Assistants Assistants
@@ -283,6 +278,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 		Open: newOpenWatch(files, scan, scans), About: About{Started: time.Now()},
 		Work: NewWorkLog(lib),
 	}
+	k.Window = &Window{Base: k.Base}
 	k.ExportFolder = k.exportFolder
 	k.ThumbVersion = func(f c.File) string { return k.Thumbs.Version(f) }
 	k.Counts.Hidden = k.ShowsHidden
