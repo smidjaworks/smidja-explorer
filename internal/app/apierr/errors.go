@@ -192,6 +192,12 @@ func BadChoice(choice string) error {
 	return New(api.APIInvalid, api.ReasonBadChoice, "Not an answer to a name that is taken: "+choice, map[string]string{"choice": choice})
 }
 
+// NotInLibrary refuses a folder that is not inside a library folder (the
+// exclusions' and the assistants' scope).
+func NotInLibrary(path string) error {
+	return New(api.APIInvalid, api.ReasonNotInLibrary, path+" is not inside a library folder", map[string]string{api.ValuePath: path})
+}
+
 // NoFaceModels refuses the faces while the face models are not in use.
 func NoFaceModels() error {
 	return New(api.APIUnavailable, api.ReasonNoFaceModels, "The face models are not in use", nil)

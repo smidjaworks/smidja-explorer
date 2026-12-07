@@ -76,7 +76,7 @@ func openWithin(t *testing.T, nav *NavService, path string) int64 {
 
 func TestALibraryFolderOpensByPathFromItsRows(t *testing.T) {
 	core, _, root := newCore(t)
-	nav := NewNavService(core)
+	nav := NewNavService(core.Browser)
 	mem, ok := core.Lib.(*memlib.Library)
 	if !ok {
 		t.Fatal("the test core has no memlib")
@@ -107,7 +107,7 @@ func TestALibraryFolderOpensByPathFromItsRows(t *testing.T) {
 
 func TestAFolderNotStoredIsListedOnOpeningByPath(t *testing.T) {
 	core, _, root := newCore(t)
-	nav := NewNavService(core)
+	nav := NewNavService(core.Browser)
 	files, lib := busied(core)
 	close(lib.free)
 	if err := os.WriteFile(filepath.Join(root, "new.png"), []byte("n"), 0o644); err != nil {

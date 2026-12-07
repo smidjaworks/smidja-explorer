@@ -154,7 +154,7 @@ func TestRemovingDuplicatesStaysInTheLibrary(t *testing.T) {
 	allowDelete(t, d.core, true)
 	outside := t.TempDir()
 	must(t, os.WriteFile(filepath.Join(outside, "twin.png"), []byte("same"), 0o644))
-	loc, err := NewNavService(d.core).Open(ctx, outside)
+	loc, err := NewNavService(d.core.Browser).Open(ctx, outside)
 	must(t, err)
 	ids, err := d.core.Lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{c.DirID(loc.Dir.ID)}})
 	must(t, err)

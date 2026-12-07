@@ -104,7 +104,7 @@ func (a *Assistant) searched(ctx context.Context, s *assistantScope, line string
 	if strings.TrimSpace(line) == "" {
 		return s.base, true, nil
 	}
-	q, _, found, err := a.k.filterQuery(ctx, api.Filter{Text: line, Scope: api.ScopeLibrary})
+	q, _, found, err := a.k.FilterQuery(ctx, api.Filter{Text: line, Scope: api.ScopeLibrary})
 	if err != nil || !found {
 		return q, false, err
 	}

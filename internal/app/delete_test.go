@@ -182,7 +182,7 @@ func TestTheDefaultOrderIsAddedNewestFirstUntilChanged(t *testing.T) {
 
 func TestAFolderKeepsTheOrderPickedInIt(t *testing.T) {
 	core, _, root := newCore(t)
-	nav := NewNavService(core)
+	nav := NewNavService(core.Browser)
 	loc, err := nav.Open(tctx, root)
 	if err != nil || len(loc.Order) != 0 {
 		t.Fatalf("a folder never sorted: %+v, %v", loc.Order, err)
@@ -204,7 +204,7 @@ func TestAFolderKeepsTheOrderPickedInIt(t *testing.T) {
 
 func TestAFolderKeepsTheKindFilterPickedInIt(t *testing.T) {
 	core, _, root := newCore(t)
-	nav := NewNavService(core)
+	nav := NewNavService(core.Browser)
 	loc, err := nav.Open(tctx, root)
 	if err != nil || loc.Shows != "" {
 		t.Fatalf("a folder never filtered: %q, %v", loc.Shows, err)

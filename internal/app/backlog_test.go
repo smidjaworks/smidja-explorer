@@ -175,7 +175,7 @@ func TestAWorkerThatGoesAwayFailsNoJob(t *testing.T) {
 func TestTheRouteProbesAFileItDrawsFirst(t *testing.T) {
 	ctx := tctx
 	bt := newBacklogTest(t)
-	if _, err := NewNavService(bt.core).Open(ctx, bt.root); err != nil {
+	if _, err := NewNavService(bt.core.Browser).Open(ctx, bt.root); err != nil {
 		t.Fatal(err)
 	}
 	a := bt.files(t)["a.png"]

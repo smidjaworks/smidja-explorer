@@ -65,7 +65,7 @@ func newDupLibWith(t *testing.T, more map[string]string, hashes map[string]uint6
 	}
 	d.core = NewCore(memlib.New(), d.plat, d.plat, aRun())
 	d.lib = NewLibraryService(d.core)
-	loc, err := NewNavService(d.core).Open(ctx, d.root)
+	loc, err := NewNavService(d.core.Browser).Open(ctx, d.root)
 	must(t, err)
 	must(t, d.core.Lib.SetLibrary(ctx, c.DirID(loc.Dir.ID), true))
 	ids, err := d.core.Lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{c.DirID(loc.Dir.ID)}})
@@ -253,7 +253,7 @@ func TestThePurgeTakesRowsDeletedAMonthAgo(t *testing.T) {
 	// alone.png is only missing: it may come back, and stays.
 	must(t, d.core.Lib.MarkMissing(ctx, []c.FileID{d.id["refused.png"], d.id["alone.png"]}))
 
-	p := NewPurger(d.core)
+	p := NewPurger(d.core.Browser)
 	p.now = func() time.Time { return now }
 	p.run(ctx)
 	all := []c.FileID{d.id["keep.png"], d.id["copy.png"], d.id["refused.png"], d.id["alone.png"]}

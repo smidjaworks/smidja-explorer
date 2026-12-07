@@ -130,7 +130,7 @@ func TestUndoRefusesAStepChangedSince(t *testing.T) {
 func TestUndoARenameAndANewFolder(t *testing.T) {
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
-	ops, undo := NewFileOpsService(core), newUndo(core)
+	ops, undo := NewFileOpsService(core.Browser), newUndo(core)
 	a := o.rows[0]
 	if _, err := ops.Rename(a.ID, "z.png"); err != nil {
 		t.Fatal(err)
@@ -159,7 +159,7 @@ func TestUndoARenameAndANewFolder(t *testing.T) {
 func TestUndoLeavesAFileWhoseNameWasTaken(t *testing.T) {
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
-	if _, err := NewFileOpsService(core).Rename(o.rows[0].ID, "z.png"); err != nil {
+	if _, err := NewFileOpsService(core.Browser).Rename(o.rows[0].ID, "z.png"); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(root, "a.png"), []byte("new"), 0o644); err != nil {
@@ -252,7 +252,7 @@ func TestAViewAndACollectionAreSteps(t *testing.T) {
 	ev := &events{}
 	core.UseEvents(ev.Add)
 	t.Cleanup(core.TagsChanged.Close)
-	cols, views, undo := NewCollectionService(core), NewViewService(core), newUndo(core)
+	cols, views, undo := NewCollectionService(core.Browser), NewViewService(core.Browser), newUndo(core)
 	in, err := cols.ToggleFavourites([]int64{o.rows[0].ID})
 	if err != nil || !in {
 		t.Fatalf("favourite: %v, %v", in, err)

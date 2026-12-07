@@ -70,7 +70,7 @@ func (k *Core) DroppedWeb(ctx context.Context, p WebPicture, at DropTarget) (int
 }
 
 func (k *Core) droppedWeb(ctx context.Context, p WebPicture, at DropTarget) (int64, error) {
-	dest, err := k.dropDest(ctx, at)
+	dest, err := k.DropDest(ctx, at)
 	if err != nil {
 		return 0, err
 	}

@@ -38,7 +38,7 @@ func TestTheSwitchForHiddenFilesShowsThemAndHidesThemAgain(t *testing.T) {
 			t.Skipf("cannot hide files here: %v", err)
 		}
 	}
-	nav, lib, set := NewNavService(core), NewLibraryService(core), NewSettingsService(core)
+	nav, lib, set := NewNavService(core.Browser), NewLibraryService(core), NewSettingsService(core)
 	look := func() (dirs, files int) {
 		t.Helper()
 		loc, err := nav.Open(ctx, root)

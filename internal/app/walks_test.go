@@ -57,7 +57,7 @@ func TestTheExpandedViewOutsideTheLibraryWalksWhatIsBelow(t *testing.T) {
 	ev := &events{}
 	core.UseWalks(ev.Add)
 	t.Cleanup(core.Walks.Close)
-	nav := NewNavService(core)
+	nav := NewNavService(core.Browser)
 	loc, err := nav.Open(tctx, root)
 	if err != nil {
 		t.Fatal(err)
@@ -83,11 +83,11 @@ func TestAWalkIsNotStartedForALibraryFolder(t *testing.T) {
 	}
 	core.Scans.Wait()
 	t.Cleanup(core.Scans.Stop)
-	loc, err := NewNavService(core).Open(tctx, root)
+	loc, err := NewNavService(core.Browser).Open(tctx, root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := NewNavService(core).Walk(loc.Dir.ID); err != nil || core.Walks.Running(0) || len(core.Walks.Paths()) != 0 {
+	if err := NewNavService(core.Browser).Walk(loc.Dir.ID); err != nil || core.Walks.Running(0) || len(core.Walks.Paths()) != 0 {
 		t.Errorf("a library folder was walked again: %v", err)
 	}
 }
@@ -145,7 +145,7 @@ func walkAndStop(t *testing.T, folders, files int, every time.Duration) {
 	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
 	core.Walks.Every = every
 	t.Cleanup(core.Walks.Close)
-	nav := NewNavService(core)
+	nav := NewNavService(core.Browser)
 
 	var stopped api.WalkStatus
 	timed(t, "the walk until stopped", func() { stopped = walkOnce(t, core, nav, root, true) })

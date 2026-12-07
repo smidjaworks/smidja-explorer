@@ -31,7 +31,7 @@ func heard(core *Core) func() []api.ScanStatus {
 func TestAddLibraryDirWalksTheFolder(t *testing.T) {
 	core, _, root := newCore(t)
 	events := heard(core)
-	set, nav := NewSettingsService(core), NewNavService(core)
+	set, nav := NewSettingsService(core), NewNavService(core.Browser)
 
 	if err := set.AddLibraryDir(root); err != nil {
 		t.Fatal(err)
@@ -128,7 +128,7 @@ func TestLibraryFoldersInsideOneAnother(t *testing.T) {
 func TestRemoveLibraryDirKeepsTheRows(t *testing.T) {
 	ctx := tctx
 	core, _, root := newCore(t)
-	set, nav, lib := NewSettingsService(core), NewNavService(core), NewLibraryService(core)
+	set, nav, lib := NewSettingsService(core), NewNavService(core.Browser), NewLibraryService(core)
 	if err := set.AddLibraryDir(root); err != nil {
 		t.Fatal(err)
 	}

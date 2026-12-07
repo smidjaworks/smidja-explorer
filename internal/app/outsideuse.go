@@ -26,7 +26,7 @@ func (k *Core) UseOutside(emit Emit) {
 		}
 		return k.Thumbs.Maker.Thumbnail
 	}
-	o.NameError = k.nameError
+	o.NameError = k.NameError
 	k.Outside = o
 }
 
@@ -52,7 +52,7 @@ func (k *Core) useSentences() {
 		return k.Models.Registry()
 	}
 	k.Sentences.TextHeld = func() *vectors.Loader { return k.TextHeld }
-	k.Sentences.Listed = k.listed
+	k.Sentences.Listed = k.Listed
 }
 
 // serveOutside answers /outside/<id>/<n>: a small picture of an outside

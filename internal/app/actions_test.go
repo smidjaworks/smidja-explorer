@@ -23,7 +23,7 @@ type opened struct {
 func openRoot(t *testing.T, core *Core, root string) opened {
 	t.Helper()
 	ctx := tctx
-	o := opened{nav: NewNavService(core), lib: NewLibraryService(core)}
+	o := opened{nav: NewNavService(core.Browser), lib: NewLibraryService(core)}
 	var err error
 	if o.loc, err = o.nav.Open(ctx, root); err != nil {
 		t.Fatal(err)

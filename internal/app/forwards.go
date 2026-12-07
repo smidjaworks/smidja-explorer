@@ -51,6 +51,7 @@ var (
 	errSequenceUnknown  = apierr.SequenceUnknown
 	errStepUnknown      = apierr.StepUnknown
 	errBadChoice        = apierr.BadChoice
+	errNotInLibrary     = apierr.NotInLibrary
 )
 
 // Of event: the ways an event is sent. The shell and the tools make a

@@ -156,16 +156,16 @@ func (x *SearchIndexer) status(ctx context.Context, rev api.Rev) (api.SearchInde
 // UseSearchIndex has the search index kept in the background: held with
 // the backlog, kicked by what the scans find, saying search.index as it
 // goes.
-func (k *Core) UseSearchIndex(x *SearchIndexer) {
+func (k *Browser) UseSearchIndex(x *SearchIndexer) {
 	k.Index = x
 	x.Emit = k.Send
 	k.Runner.Add(x)
 	k.Scans.OnFound(func(context.Context, string, []c.DirID) { x.Kick() })
 }
 
-// indexChanged wakes the indexer after a write of indexed text the owner
+// IndexChanged wakes the indexer after a write of indexed text the owner
 // made: the store marked the file, and the owner expects to find it soon.
-func (k *Core) indexChanged() {
+func (k *Browser) IndexChanged() {
 	if k.Index != nil {
 		k.Index.Kick()
 	}

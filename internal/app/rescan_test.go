@@ -182,7 +182,7 @@ func newOpsRig(t *testing.T) *opsRig {
 	core := NewCore(lib, plat, plat, aRun())
 	core.UseTransfers(nil)
 	t.Cleanup(core.Transfers.Close)
-	r := &opsRig{core: core, plat: plat, ops: NewFileOpsService(core), lib: NewLibraryService(core), root: t.TempDir()}
+	r := &opsRig{core: core, plat: plat, ops: NewFileOpsService(core.Browser), lib: NewLibraryService(core), root: t.TempDir()}
 	for _, name := range []string{
 		"A/a.png", "A/b.png", "A/c.jpg", "A/notes.txt", "A/sub/s1.png", "A/sub/s2.png",
 		"A/tree/t1.png", "A/tree/deep/t2.png", "A/tree/deep/deeper/t3.png",

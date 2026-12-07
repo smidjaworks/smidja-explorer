@@ -71,7 +71,7 @@ func open(ctx context.Context, dir string, plat c.Platform, logs io.Writer) (*ha
 		log.Print("the thumbnail settings: ", err)
 	}
 	h.core = core
-	h.nav, h.files = app.NewNavService(core), app.NewLibraryService(core)
+	h.nav, h.files = app.NewNavService(core.Browser), app.NewLibraryService(core)
 	h.routes = core.Routes(http.NotFoundHandler())
 	return h, nil
 }

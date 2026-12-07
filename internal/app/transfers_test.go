@@ -31,7 +31,7 @@ type transferRig struct {
 func newTransferRig(t *testing.T) (*transferRig, func(id int64, phase string) api.Transfer) {
 	t.Helper()
 	core, plat, root := newCore(t)
-	r := &transferRig{core: core, plat: plat, ops: NewFileOpsService(core), root: root}
+	r := &transferRig{core: core, plat: plat, ops: NewFileOpsService(core.Browser), root: root}
 	core.UseTransfers(func(name string, data any) {
 		if tr, ok := data.(api.Transfer); ok && name == api.EvTransfer {
 			r.mu.Lock()

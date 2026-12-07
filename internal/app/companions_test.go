@@ -55,7 +55,7 @@ func TestARenamedPictureRenamesItsCompanionsAndTheirRecord(t *testing.T) {
 	putCompanions(t, a, "{}")
 	id := c.FileID(o.rows[0].ID)
 	must(t, core.Lib.RecordWritten(tctx, []c.WrittenFile{{Kind: c.WrittenSidecar, File: id, Path: a + c.AppMetaSuffix, MD5: "aa"}}))
-	if _, err := NewFileOpsService(core).Rename(int64(id), "pose.png"); err != nil {
+	if _, err := NewFileOpsService(core.Browser).Rename(int64(id), "pose.png"); err != nil {
 		t.Fatal(err)
 	}
 	pose := filepath.Join(root, "pose.png")

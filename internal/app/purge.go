@@ -24,12 +24,12 @@ const (
 // Purge removes the rows deleted in the app more than purgeAfter before
 // now, and their thumbnails, and the steps of undo older than c.UndoAge or
 // past c.UndoKeep (ADR 0046 §3). It returns how many rows went.
-func (k *Core) Purge(ctx context.Context, now time.Time) (int, error) {
+func (k *Browser) Purge(ctx context.Context, now time.Time) (int, error) {
 	removed, err := k.Lib.PurgeDeleted(ctx, now.Add(-purgeAfter))
 	if err != nil {
 		return 0, err
 	}
-	k.DropStored(ctx, removed)
+	k.ForgetStored(ctx, removed)
 	steps, err := k.Lib.DropSteps(ctx, now.Add(-c.UndoAge), c.UndoKeep)
 	if err != nil {
 		return len(removed), err
@@ -45,13 +45,13 @@ func (k *Core) Purge(ctx context.Context, now time.Time) (int, error) {
 // in the background, until Stop. The zero value is not usable; call
 // NewPurger.
 type Purger struct {
-	core *Core
+	core *Browser
 	now  func() time.Time // the clock; tests replace it
 	// periodic is the schedule.
 	periodic
 }
 
-func NewPurger(core *Core) *Purger {
+func NewPurger(core *Browser) *Purger {
 	p := &Purger{core: core, now: time.Now}
 	p.periodic = newPeriodic(jobPurge, purgeFirst, purgeEvery, p.run)
 	return p

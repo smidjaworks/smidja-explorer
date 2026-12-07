@@ -21,7 +21,7 @@ type pinRig struct {
 func newPinRig(t *testing.T) *pinRig {
 	t.Helper()
 	r := &pinRig{opsRig: newOpsRig(t)}
-	r.pins = NewPinService(r.core)
+	r.pins = NewPinService(r.core.Browser)
 	r.core.UseEvents(func(name string, _ any) {
 		if name == api.EvPinsChanged {
 			r.mu.Lock()

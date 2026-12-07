@@ -59,10 +59,10 @@ func TestAFailingStoreReachesTheUIAsAnInternalError(t *testing.T) {
 	}{
 		{"Rows", "Files", func() error { _, err := NewLibraryService(core).Rows([]int64{1}); return err }},
 		{"Detail", "Files", func() error { _, err := NewLibraryService(core).Detail(1); return err }},
-		{"NewFolder", "EnsureDir", func() error { _, err := NewFileOpsService(core).NewFolder(int64(root.ID), "new"); return err }},
-		{"Children", "Dir", func() error { _, err := NewNavService(core).Children(ctx, int64(root.ID)); return err }},
-		{"Walk", "Dir", func() error { return NewNavService(core).Walk(int64(root.ID)) }},
-		{"Copy", "Dir", func() error { _, err := NewFileOpsService(core).Copy(nil, nil, int64(root.ID)); return err }},
+		{"NewFolder", "EnsureDir", func() error { _, err := NewFileOpsService(core.Browser).NewFolder(int64(root.ID), "new"); return err }},
+		{"Children", "Dir", func() error { _, err := NewNavService(core.Browser).Children(ctx, int64(root.ID)); return err }},
+		{"Walk", "Dir", func() error { return NewNavService(core.Browser).Walk(int64(root.ID)) }},
+		{"Copy", "Dir", func() error { _, err := NewFileOpsService(core.Browser).Copy(nil, nil, int64(root.ID)); return err }},
 	}
 	for _, tc := range cases {
 		lib.broken = map[string]bool{tc.broken: true}

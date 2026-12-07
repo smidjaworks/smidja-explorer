@@ -26,7 +26,7 @@ import (
 
 // UseTransfers starts the engine that copies and moves. emit sends
 // transfer.progress; nil sends nothing.
-func (k *Core) UseTransfers(emit Emit) {
+func (k *Browser) UseTransfers(emit Emit) {
 	var revs sequence
 	k.Transfers = transfer.New(k.Files, k.Run, &follower{k: k}, func(s transfer.State) {
 		k.transferLine(s)
@@ -39,7 +39,7 @@ func (k *Core) UseTransfers(emit Emit) {
 }
 
 // transferOut is a transfer as the UI shows it.
-func (k *Core) transferOut(ctx context.Context, s transfer.State) api.Transfer {
+func (k *Browser) transferOut(ctx context.Context, s transfer.State) api.Transfer {
 	t := api.Transfer{
 		ID: s.ID, Op: string(s.Op), DestName: filepath.Base(s.Dest), Phase: string(s.Phase),
 		Files: s.Files, FilesDone: s.FilesDone, Bytes: s.Bytes, BytesDone: s.BytesDone,
@@ -78,7 +78,7 @@ func mayReplace(ctx context.Context, lib c.SettingsStore) bool {
 // follower is the library side of the transfers. The engine calls it from
 // one goroutine; the lock only guards the cache.
 type follower struct {
-	k *Core
+	k *Browser
 
 	mu      sync.Mutex
 	dirPath string              // the folder whose rows are cached
@@ -156,21 +156,21 @@ func (f *follower) Replace(ctx context.Context, path string) error {
 
 // writtenFollow moves the app's records of the metadata files it wrote at
 // from, a file or a folder, to to, so an undo finds them there.
-func (k *Core) writtenFollow(ctx context.Context, from, to string) {
+func (k *Browser) writtenFollow(ctx context.Context, from, to string) {
 	if err := k.Lib.RepathWritten(ctx, from, to); err != nil {
 		log.Printf("metadata files: the records at %s did not follow to %s: %v", from, to, err)
 	}
 }
 
 // replaced hides the row of a file another took the place of.
-func (k *Core) replaced(ctx context.Context, id c.FileID) error {
+func (k *Browser) replaced(ctx context.Context, id c.FileID) error {
 	if err := k.Lib.MarkDeleted(ctx, []c.FileID{id}, time.Now()); err != nil {
 		return err
 	}
 	if err := k.Lib.SetFileAside(ctx, id); err != nil {
 		return err
 	}
-	k.DropStored(ctx, []c.FileID{id})
+	k.ForgetStored(ctx, []c.FileID{id})
 	return nil
 }
 
@@ -195,7 +195,7 @@ func (f *follower) Finished(ctx context.Context, r transfer.Request, done []tran
 	}
 	var result *api.FolderImportResult
 	if r.Kind == transfer.KindImport {
-		result = f.k.Importing.Finished(ctx, done)
+		result = f.k.ImportFinished(ctx, done)
 	}
 	if r.Undoing || len(done) == 0 {
 		return
@@ -223,7 +223,7 @@ func (f *follower) Finished(ctx context.Context, r transfer.Request, done []tran
 		changes = append(changes, p)
 	}
 	step := f.k.FileStep(ctx, info, changes)
-	f.k.Importing.Keep(ctx, step, result)
+	f.k.ImportKeep(ctx, step, result)
 }
 
 // stepAction is the action of a transfer's step of undo: a copy or a
@@ -238,7 +238,7 @@ func stepAction(r transfer.Request) string {
 // Arrived hands each file an import copied to the import, which tags it.
 func (f *follower) Arrived(ctx context.Context, r transfer.Request, d transfer.Done) {
 	if r.Kind == transfer.KindImport {
-		f.k.Importing.Arrived(ctx, d)
+		f.k.ImportArrived(ctx, d)
 	}
 }
 
@@ -248,7 +248,7 @@ func (f *follower) Held(r transfer.Request) string {
 	if r.Kind != transfer.KindImport {
 		return ""
 	}
-	return f.k.Exchanges.HeldReason()
+	return f.k.ImportHeld()
 }
 
 // Tidied marks missing the rows of the folders a move emptied and removed,
@@ -279,7 +279,7 @@ func (f *follower) Tidied(ctx context.Context, removed []string) {
 
 // childRow is the row of the folder at path, found below its parent's row
 // so no row is made for it; 0 when it has none or is marked missing.
-func (k *Core) childRow(ctx context.Context, path string) c.DirID {
+func (k *Browser) childRow(ctx context.Context, path string) c.DirID {
 	up, err := k.Lib.EnsureDir(ctx, filepath.Dir(path))
 	if err != nil {
 		return 0
@@ -345,10 +345,10 @@ func (s *FileOpsService) start(op transfer.Op, files, dirs []int64, dest int64) 
 
 // sourcePaths are the paths of the files and folders the UI named, built
 // from the library's rows: the UI sends no path. A drive is not moved.
-func (k *Core) sourcePaths(ctx context.Context, files, dirs []int64) ([]string, error) {
+func (k *Browser) sourcePaths(ctx context.Context, files, dirs []int64) ([]string, error) {
 	out := make([]string, 0, len(files)+len(dirs))
 	for _, id := range files {
-		p, err := k.filePath(ctx, id)
+		p, err := k.FilePath(ctx, id)
 		if err != nil {
 			return nil, err
 		}
@@ -381,20 +381,20 @@ func (s *FileOpsService) AnswerClash(id int64, clash int, choice string, all boo
 	if errors.Is(err, transfer.ErrBadChoice) {
 		return errBadChoice(choice)
 	}
-	return transferError(err)
+	return TransferError(err)
 }
 
 func (s *FileOpsService) CancelTransfer(id int64) error {
-	return transferError(s.core.Transfers.Cancel(id))
+	return TransferError(s.core.Transfers.Cancel(id))
 }
 
 func (s *FileOpsService) RetryTransfer(id int64) (int64, error) {
 	n, err := s.core.Transfers.Retry(id)
-	return n, transferError(err)
+	return n, TransferError(err)
 }
 
-// transferError turns the engine's refusals into what the UI shows.
-func transferError(err error) error {
+// TransferError turns the engine's refusals into what the UI shows.
+func TransferError(err error) error {
 	switch {
 	case err == nil:
 		return nil
@@ -428,12 +428,12 @@ type DropTarget struct {
 // a folder from outside the library dropped alone on a library folder
 // opens the import with tags instead (board 90). The paths come from the
 // window's drop event, not from a call of the UI.
-func (k *Core) Dropped(ctx context.Context, paths []string, at DropTarget) (int64, error) {
+func (k *Browser) Dropped(ctx context.Context, paths []string, at DropTarget) (int64, error) {
 	ctx = k.Run.Acting(ctx, c.ByDrop, "")
 	if pos, err := strconv.Atoi(at.Pin); err == nil {
 		return 0, k.pinDropped(ctx, paths, pos)
 	}
-	dest, err := k.dropDest(ctx, at)
+	dest, err := k.DropDest(ctx, at)
 	if err != nil {
 		return 0, err
 	}
@@ -446,7 +446,7 @@ func (k *Core) Dropped(ctx context.Context, paths []string, at DropTarget) (int6
 	if len(sources) == 0 {
 		return 0, errNothingToMove()
 	}
-	if !at.Move && k.Importing.ImportsDrop(ctx, sources, dest) {
+	if !at.Move && k.ImportsDrop(ctx, sources, dest) {
 		return 0, nil
 	}
 	op := transfer.Copy
@@ -457,8 +457,8 @@ func (k *Core) Dropped(ctx context.Context, paths []string, at DropTarget) (int6
 	return k.Transfers.Start(transfer.Request{Op: op, Sources: sources, Dest: dest}), nil
 }
 
-// dropDest is the folder a drop goes into: by ID, else an existing folder's path.
-func (k *Core) dropDest(ctx context.Context, at DropTarget) (string, error) {
+// DropDest is the folder a drop goes into: by ID, else an existing folder's path.
+func (k *Browser) DropDest(ctx context.Context, at DropTarget) (string, error) {
 	if id, err := strconv.ParseInt(at.Dir, 10, 64); err == nil {
 		d, err := k.Dir(ctx, id)
 		return d.Path, err
@@ -470,4 +470,29 @@ func (k *Core) dropDest(ctx context.Context, at DropTarget) (string, error) {
 		return "", diskError(at.Path, fs.ErrNotExist)
 	}
 	return c.CleanDirPath(at.Path), nil
+}
+
+// transferLine follows a copy or a move: it works while it runs or asks,
+// and ends when it is done or cancelled.
+func (k *Browser) transferLine(s transfer.State) {
+	l := k.Jobs.Line(api.JobTransfer, "")
+	switch s.Phase {
+	case transfer.Running, transfer.Asking:
+		l.Start(s.Files)
+		l.Progress(s.FilesDone, s.Files)
+		code := api.NowCopying
+		if s.Op == transfer.Move {
+			code = api.NowMoving
+		}
+		l.Doing(code, s.Dest, s.Files)
+		if s.Phase == transfer.Asking {
+			l.Set(func(st *api.JobStatus) { st.Reason = api.JobAsking }) // it waits on the owner (board 137)
+		}
+	case transfer.Finished:
+		l.Failed(len(s.Failed))
+		l.Progress(s.Done, s.Files)
+		l.End(nil)
+	case transfer.Cancelled:
+		l.End(context.Canceled)
+	}
 }

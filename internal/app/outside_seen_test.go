@@ -32,7 +32,7 @@ func TestTheFileLogHasWhatAnotherProgramChanged(t *testing.T) {
 
 	// The app's own: a file it writes, and one it renames.
 	o := openRoot(t, core, root)
-	if _, err := NewFileOpsService(core).Rename(o.rows[0].ID, "pose.png"); err != nil {
+	if _, err := NewFileOpsService(core.Browser).Rename(o.rows[0].ID, "pose.png"); err != nil {
 		t.Fatal(err)
 	}
 	made, err := core.Files.CreateNew(core.Owner(c.ByExport), filepath.Join(root, "export.jsonl"))

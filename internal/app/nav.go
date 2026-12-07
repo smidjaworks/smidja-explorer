@@ -13,11 +13,11 @@ import (
 )
 
 // NavService is api.NavAPI: the folder tree and the address bar.
-type NavService struct{ core *Core }
+type NavService struct{ core *Browser }
 
 var _ api.NavAPI = (*NavService)(nil)
 
-func NewNavService(core *Core) *NavService { return &NavService{core} }
+func NewNavService(core *Browser) *NavService { return &NavService{core} }
 
 // Roots lists the library folders, the standard folders and the drives.
 func (s *NavService) Roots() (api.Roots, error) {
@@ -193,7 +193,7 @@ func (s *NavService) locate(ctx context.Context, d c.Dir) (api.Location, error) 
 		Dir:    node,
 		Dirs:   kids,
 		Crumbs: crumbs,
-		Order:  orderOut(d.Order),
+		Order:  OrderOut(d.Order),
 		Shows:  d.Shows,
 		MayAdd: s.core.mayAdd(ctx, d, node),
 	}, nil
@@ -201,7 +201,7 @@ func (s *NavService) locate(ctx context.Context, d c.Dir) (api.Location, error) 
 
 // SetOrder stores the order the owner picked in a folder (ADR 0035).
 func (s *NavService) SetOrder(dir int64, order []api.SortBy) error {
-	return storeError(s.core.Lib.SetDirOrder(context.Background(), c.DirID(dir), orderIn(order)), errFolderUnknown())
+	return storeError(s.core.Lib.SetDirOrder(context.Background(), c.DirID(dir), OrderIn(order)), errFolderUnknown())
 }
 
 // SetShows stores the kind filter picked in a folder (ADR 0020).
@@ -221,15 +221,15 @@ func (s *NavService) Reveal(dir int64) error {
 	return nil
 }
 
-// orderIn is an order from the UI, with what an order may not hold left out.
-func orderIn(in []api.SortBy) []c.SortBy {
+// OrderIn is an order from the UI, with what an order may not hold left out.
+func OrderIn(in []api.SortBy) []c.SortBy {
 	return c.CleanOrder(conv.Map(in, func(b api.SortBy) c.SortBy {
 		return c.SortBy{Key: c.SortKey(b.Key), Ascending: b.Ascending}
 	}))
 }
 
-// orderOut is an order for the UI; never nil, so it arrives as a list.
-func orderOut(in []c.SortBy) []api.SortBy {
+// OrderOut is an order for the UI; never nil, so it arrives as a list.
+func OrderOut(in []c.SortBy) []api.SortBy {
 	out := conv.Map(in, func(b c.SortBy) api.SortBy { return api.SortBy{Key: string(b.Key), Ascending: b.Ascending} })
 	if out == nil {
 		return []api.SortBy{}

@@ -31,7 +31,7 @@ func newImportRig(t *testing.T) *importRig {
 	files, err := r.core.Lib.Unhashed(tctx, nil, 0, c.HashCursor{}, -1)
 	must(t, err)
 	for _, f := range files {
-		path, err := r.core.filePath(tctx, int64(f.ID))
+		path, err := r.core.FilePath(tctx, int64(f.ID))
 		must(t, err)
 		body, err := os.ReadFile(path)
 		must(t, err)

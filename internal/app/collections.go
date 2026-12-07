@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
 	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
@@ -15,12 +17,12 @@ import (
 // collections (ADR 0046 §2, board 41). Every change is one step of undo and
 // sends collections.changed.
 type CollectionService struct {
-	core *Core
+	core *Browser
 }
 
 var _ api.CollectionAPI = (*CollectionService)(nil)
 
-func NewCollectionService(core *Core) *CollectionService { return &CollectionService{core: core} }
+func NewCollectionService(core *Browser) *CollectionService { return &CollectionService{core: core} }
 
 func (s *CollectionService) Collections() ([]api.Collection, error) {
 	all, err := s.core.Lib.Collections(context.Background())
@@ -31,12 +33,12 @@ func (s *CollectionService) Collections() ([]api.Collection, error) {
 }
 
 func (s *CollectionService) Create(name string, files []int64) (api.Collection, error) {
-	name = tagName(name)
+	name = spaced(name)
 	if name == "" {
 		return api.Collection{}, errCollectionNameless()
 	}
 	ctx := context.Background()
-	made, err := asStep(ctx, s.core, stepOf("collection.create", len(files), "name", name), func(step c.StepID) (c.Collection, error) {
+	made, err := base.AsStep(ctx, s.core.Base, stepOf("collection.create", len(files), "name", name), func(step c.StepID) (c.Collection, error) {
 		made, err := s.core.Lib.CreateCollection(ctx, step, name)
 		if err != nil {
 			return made, s.nameError(err, name)
@@ -49,7 +51,7 @@ func (s *CollectionService) Create(name string, files []int64) (api.Collection, 
 }
 
 func (s *CollectionService) Rename(id int64, name string) error {
-	name = tagName(name)
+	name = spaced(name)
 	if name == "" {
 		return errCollectionNameless()
 	}
@@ -152,7 +154,7 @@ func (s *CollectionService) nameError(err error, name string) error {
 }
 
 // collection is one collection by ID.
-func (k *Core) collection(ctx context.Context, id c.CollectionID) (c.Collection, error) {
+func (k *Browser) collection(ctx context.Context, id c.CollectionID) (c.Collection, error) {
 	all, err := k.Lib.Collections(ctx)
 	if err != nil {
 		return c.Collection{}, collectionError(err)
@@ -166,7 +168,7 @@ func (k *Core) collection(ctx context.Context, id c.CollectionID) (c.Collection,
 }
 
 // favourites is the built-in collection.
-func (k *Core) favourites(ctx context.Context) (c.Collection, error) {
+func (k *Browser) favourites(ctx context.Context) (c.Collection, error) {
 	all, err := k.Lib.Collections(ctx)
 	if err != nil {
 		return c.Collection{}, collectionError(err)
@@ -178,6 +180,10 @@ func (k *Core) favourites(ctx context.Context) (c.Collection, error) {
 	}
 	return c.Collection{}, errCollectionUnknown()
 }
+
+// spaced is a name the owner typed, its words joined by single spaces, as
+// a tag's name is.
+func spaced(name string) string { return strings.Join(strings.Fields(name), " ") }
 
 // collectionOut is a collection as the sidebar draws it.
 func collectionOut(col c.Collection) api.Collection {

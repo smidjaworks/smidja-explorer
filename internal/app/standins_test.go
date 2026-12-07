@@ -57,7 +57,7 @@ func standInCore(t *testing.T) (*Core, *fakeMaker, []api.FileRow, []byte) {
 	core.Thumbs = thumbwork.NewThumbs(thumbs.NewMemory(), maker, core.Lib, core.Files)
 	core.Thumbs.StandIns = thumbwork.NewStandIns(core.DataDir, core.Files)
 	t.Cleanup(core.Thumbs.StandIns.Close)
-	loc, err := NewNavService(core).Open(tctx, root)
+	loc, err := NewNavService(core.Browser).Open(tctx, root)
 	if err != nil {
 		t.Fatal(err)
 	}

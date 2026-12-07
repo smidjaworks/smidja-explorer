@@ -55,7 +55,7 @@ func TestAFolderViewReadsItsSubfoldersAtOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	lib.childDirs.Store(0)
-	loc, err := NewNavService(core).Open(ctx, root)
+	loc, err := NewNavService(core.Browser).Open(ctx, root)
 	if err != nil {
 		t.Fatal(err)
 	}

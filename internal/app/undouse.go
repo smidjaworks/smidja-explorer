@@ -25,7 +25,7 @@ const (
 // useUndo makes the undo over the base and fills its table of turns.
 func (k *Core) useUndo() {
 	k.Undoing = undo.NewUndoing(k.Base)
-	k.RenameAt = k.renameAt
+	k.RenameAt = k.RenameRowAt
 	k.Turns = undo.Turns{
 		Steps: map[string]undo.StepTurn{duplicates.StepRemove: k.turnRemoval, duplicates.StepKeepOnly: k.turnRemoval},
 		Files: map[string]undo.FileTurn{stepMetadata: k.turnMetadata},
@@ -39,7 +39,7 @@ func (k *Core) useUndo() {
 			{Tables: []string{"face_marks"}, Turned: func(ctx context.Context, res c.UndoResult, _ map[string]bool) { k.facesMarksTurned(ctx, res) }},
 			{Tables: []string{"lookalike_dismissed"}, Turned: func(context.Context, c.UndoResult, map[string]bool) { k.lookalikeAnswersTurned() }},
 			{Tables: []string{tableTags, tableFileTags, tableTagFaces}, Turned: func(context.Context, c.UndoResult, map[string]bool) { k.examplesTurned() }},
-			{Turned: func(context.Context, c.UndoResult, map[string]bool) { k.indexChanged() }},
+			{Turned: func(context.Context, c.UndoResult, map[string]bool) { k.IndexChanged() }},
 		},
 	}
 }

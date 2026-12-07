@@ -18,7 +18,7 @@ import (
 
 // UseListing sends listing.progress while a long listing of one folder is
 // written, so the grid can count while the folder is first read (board 8).
-func (k *Core) UseListing(emit Emit) {
+func (k *Browser) UseListing(emit Emit) {
 	var revs sequence
 	k.Scan.Listed = func(path string, files int) {
 		revs.Send(emit, api.EvListingProgress, func(rev api.Rev) (any, bool) {
@@ -33,7 +33,7 @@ func (k *Core) UseListing(emit Emit) {
 
 // awayRoot says why the library folder that holds path cannot be reached;
 // empty when path is in none, or its library folder can be reached.
-func (k *Core) awayRoot(ctx context.Context, path string) string {
+func (k *Browser) awayRoot(ctx context.Context, path string) string {
 	return awayIn(ctx, k.Lib, k.Files, path)
 }
 
@@ -47,7 +47,7 @@ func marked(nodes []api.DirNode, why string) []api.DirNode {
 
 // awayChildren are the stored subfolders of a folder in a library folder
 // that cannot be reached; ok is false for any other folder.
-func (k *Core) awayChildren(ctx context.Context, d c.Dir) (nodes []api.DirNode, ok bool, err error) {
+func (k *Browser) awayChildren(ctx context.Context, d c.Dir) (nodes []api.DirNode, ok bool, err error) {
 	why := k.awayRoot(ctx, d.Path)
 	if why == "" {
 		return nil, false, nil
@@ -58,7 +58,7 @@ func (k *Core) awayChildren(ctx context.Context, d c.Dir) (nodes []api.DirNode, 
 
 // awayLocation is a folder in a library folder that cannot be reached, as
 // stored; ok is false for any other folder.
-func (k *Core) awayLocation(ctx context.Context, path string) (loc api.Location, ok bool, err error) {
+func (k *Browser) awayLocation(ctx context.Context, path string) (loc api.Location, ok bool, err error) {
 	why := k.awayRoot(ctx, path)
 	if why == "" {
 		return api.Location{}, false, nil
@@ -83,14 +83,14 @@ func (k *Core) awayLocation(ctx context.Context, path string) (loc api.Location,
 		Dir:    marked([]api.DirNode{node}, why)[0],
 		Dirs:   kids,
 		Crumbs: crumbs,
-		Order:  orderOut(d.Order),
+		Order:  OrderOut(d.Order),
 		Shows:  d.Shows,
 	}, true, nil
 }
 
 // libraryRoots are the nodes of the library folders, each marked when it
 // cannot be reached.
-func (k *Core) libraryRoots(ctx context.Context, dirs []c.Dir) ([]api.DirNode, error) {
+func (k *Browser) libraryRoots(ctx context.Context, dirs []c.Dir) ([]api.DirNode, error) {
 	nodes, err := k.dirNodes(ctx, dirs)
 	for i := range nodes {
 		nodes[i].Unreachable = reach(ctx, k.Files, nodes[i].Path)
@@ -101,7 +101,7 @@ func (k *Core) libraryRoots(ctx context.Context, dirs []c.Dir) ([]api.DirNode, e
 // mayAdd reports whether a folder may be added to the library from the
 // banner: outside every library folder, on a fixed drive, clear of the data
 // folder (ADR 0025).
-func (k *Core) mayAdd(ctx context.Context, d c.Dir, node api.DirNode) bool {
+func (k *Browser) mayAdd(ctx context.Context, d c.Dir, node api.DirNode) bool {
 	if d.Library || !node.CanBeLibrary {
 		return false
 	}

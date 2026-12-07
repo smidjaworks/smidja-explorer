@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"reflib/internal/api"
-	"reflib/internal/transfer"
 )
 
 // What the jobs tell their lines of the Queue (board 6), kept here so each
@@ -71,31 +70,6 @@ func (k *Classifier) fitting(ctx context.Context, n int) {
 	k.Line.Start(0)
 	k.Line.Set(func(st *api.JobStatus) { st.Pending = due })
 	k.Line.Doing(api.NowFitting, "", n)
-}
-
-// transferLine follows a copy or a move: it works while it runs or asks,
-// and ends when it is done or cancelled.
-func (k *Core) transferLine(s transfer.State) {
-	l := k.Jobs.Line(api.JobTransfer, "")
-	switch s.Phase {
-	case transfer.Running, transfer.Asking:
-		l.Start(s.Files)
-		l.Progress(s.FilesDone, s.Files)
-		code := api.NowCopying
-		if s.Op == transfer.Move {
-			code = api.NowMoving
-		}
-		l.Doing(code, s.Dest, s.Files)
-		if s.Phase == transfer.Asking {
-			l.Set(func(st *api.JobStatus) { st.Reason = api.JobAsking }) // it waits on the owner (board 137)
-		}
-	case transfer.Finished:
-		l.Failed(len(s.Failed))
-		l.Progress(s.Done, s.Files)
-		l.End(nil)
-	case transfer.Cancelled:
-		l.End(context.Canceled)
-	}
 }
 
 // follow tells the comparison's line how far it is while it runs: both

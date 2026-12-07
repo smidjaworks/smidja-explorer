@@ -37,7 +37,7 @@ func newCore(t *testing.T) (*Core, *platformtest.Fake, string) {
 func TestOpenQueryRows(t *testing.T) {
 	ctx := tctx
 	core, plat, root := newCore(t)
-	nav, lib := NewNavService(core), NewLibraryService(core)
+	nav, lib := NewNavService(core.Browser), NewLibraryService(core)
 
 	loc, err := nav.Open(ctx, root)
 	if err != nil {
@@ -116,7 +116,7 @@ func TestOpenQueryRows(t *testing.T) {
 
 func TestRootsAndAddLibraryDir(t *testing.T) {
 	core, plat, root := newCore(t)
-	nav := NewNavService(core)
+	nav := NewNavService(core.Browser)
 	plat.PlaceList = []c.Place{{Kind: "known", Name: "Pictures", Path: root}, {Kind: "drive", Name: "Z:", Path: filepath.Join(root, "sub")}}
 	plat.DriveKinds[filepath.Join(root, "sub")] = "network"
 
@@ -142,7 +142,7 @@ func TestRootsAndAddLibraryDir(t *testing.T) {
 func TestGoneSubfolderIsNotShown(t *testing.T) {
 	ctx := tctx
 	core, _, root := newCore(t)
-	nav := NewNavService(core)
+	nav := NewNavService(core.Browser)
 	if _, err := nav.Open(ctx, root); err != nil {
 		t.Fatal(err)
 	}
@@ -161,7 +161,7 @@ func TestGoneSubfolderIsNotShown(t *testing.T) {
 func TestFileRoute(t *testing.T) {
 	ctx := tctx
 	core, _, root := newCore(t)
-	loc, _ := NewNavService(core).Open(ctx, root)
+	loc, _ := NewNavService(core.Browser).Open(ctx, root)
 	res, _ := NewLibraryService(core).Query(ctx, api.Filter{Dirs: []int64{loc.Dir.ID}, Order: []api.SortBy{{Key: "name", Ascending: true}}})
 
 	h := core.Routes(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusTeapot) }))
@@ -196,7 +196,7 @@ func TestFileRoute(t *testing.T) {
 
 func TestAnErrorCarriesItsReasonAndValues(t *testing.T) {
 	core, _, root := newCore(t)
-	nav := NewNavService(core)
+	nav := NewNavService(core.Browser)
 	missing := filepath.Join(root, "nope")
 
 	_, err := nav.Open(tctx, missing)
@@ -224,7 +224,7 @@ func TestAnErrorCarriesItsReasonAndValues(t *testing.T) {
 func TestFolderTilesCountTheirFiles(t *testing.T) {
 	ctx := tctx
 	core, _, root := newCore(t)
-	nav, lib := NewNavService(core), NewLibraryService(core)
+	nav, lib := NewNavService(core.Browser), NewLibraryService(core)
 
 	loc, err := nav.Open(ctx, root)
 	if err != nil {
@@ -254,7 +254,7 @@ func TestFolderTilesCountTheirFiles(t *testing.T) {
 func TestALibraryFolderOpensFromItsRowsAndIsCheckedAfter(t *testing.T) {
 	ctx := tctx
 	core, _, root := newCore(t)
-	nav, lib := NewNavService(core), NewLibraryService(core)
+	nav, lib := NewNavService(core.Browser), NewLibraryService(core)
 	mem, ok := core.Lib.(*memlib.Library)
 	if !ok {
 		t.Fatal("the test core has no memlib")
@@ -314,7 +314,7 @@ func TestALibraryFolderOpensFromItsRowsAndIsCheckedAfter(t *testing.T) {
 func TestAFolderOutsideTheLibraryIsReadOnOpening(t *testing.T) {
 	ctx := tctx
 	core, _, root := newCore(t)
-	nav, lib := NewNavService(core), NewLibraryService(core)
+	nav, lib := NewNavService(core.Browser), NewLibraryService(core)
 	loc, err := nav.Open(ctx, root)
 	if err != nil {
 		t.Fatal(err)

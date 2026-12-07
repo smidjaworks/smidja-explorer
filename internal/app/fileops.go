@@ -12,9 +12,9 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/index"
+	"reflib/internal/transfer"
 
 	c "reflib/internal/contracts"
-	"reflib/internal/transfer"
 )
 
 // FileOpsService is api.FileOpsAPI: renaming and new folders (board 15).
@@ -22,12 +22,12 @@ import (
 // watch makes afterwards finds nothing to do and the row keeps its tags.
 // Nothing here replaces a file (ADR 0033): a taken name is refused.
 type FileOpsService struct {
-	core *Core
+	core *Browser
 }
 
 var _ api.FileOpsAPI = (*FileOpsService)(nil)
 
-func NewFileOpsService(core *Core) *FileOpsService { return &FileOpsService{core: core} }
+func NewFileOpsService(core *Browser) *FileOpsService { return &FileOpsService{core: core} }
 
 // maxFreeName is how far NewFolder and a save count looking for a free name.
 const maxFreeName = transfer.MaxFreeName
@@ -53,7 +53,7 @@ func (s *FileOpsService) NewFolder(parent int64, name string) (api.DirNode, erro
 	if err != nil {
 		return api.DirNode{}, err
 	}
-	if err := s.core.nameError(name); err != nil {
+	if err := s.core.NameError(name); err != nil {
 		return api.DirNode{}, err
 	}
 	path, err := makeFreeDir(ctx, s.core.Files, d.Path, name)
@@ -93,7 +93,7 @@ func (s *FileOpsService) Rename(file int64, name string) (api.FileRow, error) {
 	if err != nil || name == f.Name {
 		return s.core.FileRow(f), err
 	}
-	if err := s.core.nameError(name); err != nil {
+	if err := s.core.NameError(name); err != nil {
 		return api.FileRow{}, err
 	}
 	at := time.Now()
@@ -110,7 +110,7 @@ func (s *FileOpsService) Rename(file int64, name string) (api.FileRow, error) {
 }
 
 // renameFile gives the file at path another name, on disk and in its row.
-func (k *Core) renameFile(ctx context.Context, f c.File, path, name string) error {
+func (k *Browser) renameFile(ctx context.Context, f c.File, path, name string) error {
 	to := filepath.Join(filepath.Dir(path), name)
 	if err := k.Files.Rename(ctx, path, to); err != nil {
 		return renameError(err, f.Name)
@@ -127,7 +127,7 @@ func (k *Core) renameFile(ctx context.Context, f c.File, path, name string) erro
 // renameCompanions gives a renamed picture's companions, its sidecar and
 // its XMP file, its new name (ADR 0061 §5.4): each there, on disk and in
 // its row and record. One whose new name is taken stays as it is.
-func (k *Core) renameCompanions(ctx context.Context, dir c.DirID, from, to string) {
+func (k *Browser) renameCompanions(ctx context.Context, dir c.DirID, from, to string) {
 	if c.IsCompanionName(from) {
 		return
 	}
@@ -148,7 +148,7 @@ func (k *Core) renameCompanions(ctx context.Context, dir c.DirID, from, to strin
 
 // companionRow moves the row of a companion renamed in its folder, when
 // it has one.
-func (k *Core) companionRow(ctx context.Context, dir c.DirID, from, to string) {
+func (k *Browser) companionRow(ctx context.Context, dir c.DirID, from, to string) {
 	rows, err := k.Lib.FilesAt(ctx, []string{from})
 	if err != nil || len(rows) == 0 {
 		return
@@ -161,7 +161,7 @@ func (k *Core) companionRow(ctx context.Context, dir c.DirID, from, to string) {
 
 // statOf is the size and the changed time of the file at path; zero when
 // it cannot be read.
-func (k *Core) statOf(ctx context.Context, path string) (int64, time.Time) {
+func (k *Browser) statOf(ctx context.Context, path string) (int64, time.Time) {
 	e, err := k.Files.Stat(ctx, path)
 	if err != nil {
 		return 0, time.Time{}
@@ -180,7 +180,7 @@ func (s *FileOpsService) RenameDir(dir int64, name string) (api.DirNode, error) 
 	case name == d.Name:
 		return s.core.dirNode(ctx, d)
 	}
-	if err := s.core.nameError(name); err != nil {
+	if err := s.core.NameError(name); err != nil {
 		return api.DirNode{}, err
 	}
 	at := time.Now()
@@ -198,7 +198,7 @@ func (s *FileOpsService) RenameDir(dir int64, name string) (api.DirNode, error) 
 
 // renameDir gives a folder another name, on disk and in its row, with the
 // watches below it stopped while it is renamed.
-func (k *Core) renameDir(ctx context.Context, d c.Dir, name string) error {
+func (k *Browser) renameDir(ctx context.Context, d c.Dir, name string) error {
 	to := filepath.Join(filepath.Dir(d.Path), name)
 	resume := k.releaseWatches(ctx, d.Path)
 	if err := k.Files.Rename(ctx, d.Path, to); err != nil {
@@ -215,9 +215,9 @@ func (k *Core) renameDir(ctx context.Context, d c.Dir, name string) error {
 	return nil
 }
 
-// renameAt renames the file or folder of a path's row, which must be at
+// RenameRowAt renames the file or folder of a path's row, which must be at
 // from.
-func (k *Core) renameAt(ctx context.Context, p c.PathChange, from, name string) error {
+func (k *Browser) RenameRowAt(ctx context.Context, p c.PathChange, from, name string) error {
 	if p.Kind == c.PathDir {
 		d, err := k.Dir(ctx, p.ID)
 		if err != nil || c.PathKey(d.Path) != c.PathKey(from) {
@@ -233,12 +233,12 @@ func (k *Core) renameAt(ctx context.Context, p c.PathChange, from, name string) 
 }
 
 // fileAndPath is a file's row and where it is.
-func (k *Core) fileAndPath(ctx context.Context, id c.FileID) (c.File, string, error) {
+func (k *Browser) fileAndPath(ctx context.Context, id c.FileID) (c.File, string, error) {
 	f, err := k.File(ctx, id)
 	if err != nil {
 		return c.File{}, "", err
 	}
-	path, err := k.filePath(ctx, int64(id))
+	path, err := k.FilePath(ctx, int64(id))
 	if err != nil {
 		return c.File{}, "", err
 	}
@@ -248,7 +248,7 @@ func (k *Core) fileAndPath(ctx context.Context, id c.FileID) (c.File, string, er
 // releaseWatches stops the watches of the library folders at path or below
 // it, which could keep the system from renaming it. The function it returns
 // starts them again where path now is.
-func (k *Core) releaseWatches(ctx context.Context, path string) func(now string) {
+func (k *Browser) releaseWatches(ctx context.Context, path string) func(now string) {
 	k.Open.Release(path)
 	roots, err := k.Lib.LibraryDirs(ctx)
 	if err != nil {
@@ -271,7 +271,7 @@ func (k *Core) releaseWatches(ctx context.Context, path string) func(now string)
 // notRecorded is a rename the disk made and the library did not: the folder
 // is listed again, which brings the library in step, though the row may
 // lose its tags.
-func (k *Core) notRecorded(ctx context.Context, dir, name string, err error) error {
+func (k *Browser) notRecorded(ctx context.Context, dir, name string, err error) error {
 	log.Printf("rename %s in %s: the library did not follow: %v", name, dir, err)
 	if _, scanErr := k.Scan.ScanDir(ctx, dir); scanErr != nil {
 		log.Printf("rename: listing %s again: %v", dir, scanErr)
@@ -280,8 +280,8 @@ func (k *Core) notRecorded(ctx context.Context, dir, name string, err error) err
 		map[string]string{api.ValueName: name, api.ValueDetail: err.Error()})
 }
 
-// nameError is the error for a name the system does not allow.
-func (k *Core) nameError(name string) error {
+// NameError is the error for a name the system does not allow.
+func (k *Browser) NameError(name string) error {
 	check := k.Plat.CheckName(name)
 	if check.Problem == "" {
 		return nil
@@ -325,7 +325,24 @@ func renameError(err error, name string) error {
 }
 
 // exists reports whether there is anything at path.
-func (k *Core) exists(ctx context.Context, path string) bool {
+func (k *Browser) exists(ctx context.Context, path string) bool {
 	_, err := k.Files.Stat(ctx, path)
 	return err == nil
+}
+
+// CopyUpPlan looks through a folder's subfolders (board 55, panel 2). The
+// look ends when the call is cancelled or StopCopyUpPlan is called.
+func (s *FileOpsService) CopyUpPlan(ctx context.Context, folder int64) (api.CopyUpPlan, error) {
+	return s.core.LookCopyUp(ctx, folder)
+}
+
+// StopCopyUpPlan stops the look that runs.
+func (s *FileOpsService) StopCopyUpPlan() error {
+	s.core.StopLookCopyUp()
+	return nil
+}
+
+// CopyUp starts the copy of a plan (board 55, panel 3).
+func (s *FileOpsService) CopyUp(plan int64, taken string) (int64, error) {
+	return s.core.CopyUp(plan, taken)
 }

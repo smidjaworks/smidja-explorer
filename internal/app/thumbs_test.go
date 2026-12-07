@@ -32,7 +32,7 @@ func thumbCoreOf(t *testing.T) (*Core, *fakeMaker, []api.FileRow) {
 	core, _, root := newCore(t)
 	maker := &fakeMaker{}
 	core.Thumbs = thumbwork.NewThumbs(thumbs.NewMemory(), maker, core.Lib, core.Files)
-	loc, err := NewNavService(core).Open(ctx, root)
+	loc, err := NewNavService(core.Browser).Open(ctx, root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +160,7 @@ func TestRequestsForOneThumbnailShareOneCall(t *testing.T) {
 
 func TestWithoutThumbnailsTheRouteAnswersNotFound(t *testing.T) {
 	core, _, root := newCore(t)
-	loc, _ := NewNavService(core).Open(tctx, root)
+	loc, _ := NewNavService(core.Browser).Open(tctx, root)
 	res, _ := NewLibraryService(core).Query(tctx, api.Filter{Dirs: []int64{loc.Dir.ID}, Order: []api.SortBy{{Key: "name", Ascending: true}}})
 	h := core.Routes(http.NotFoundHandler())
 	if got := fetch(h, api.RouteThumb+strconv.FormatInt(res.IDs[0], 10)); got.Code != 404 {

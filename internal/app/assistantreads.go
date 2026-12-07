@@ -142,7 +142,7 @@ func (a *Assistant) Search(ctx context.Context, args mcp.SearchArgs) (mcp.Search
 		return mcp.SearchAnswer{}, err
 	}
 	f := api.Filter{Text: args.Query, Order: assistantOrder(args.Sort), Scope: api.ScopeLibrary}
-	q, state, found, err := a.k.filterQuery(ctx, f)
+	q, state, found, err := a.k.FilterQuery(ctx, f)
 	if err != nil {
 		return mcp.SearchAnswer{}, err
 	}
@@ -184,7 +184,7 @@ func (a *Assistant) found(ctx context.Context, q c.Query, f api.Filter, state *a
 	if sentence := outside.SentenceOf(f); sentence != "" {
 		res, err = a.k.Sentences.ListedLike(ctx, q, sentence, &state.Sentence)
 	} else {
-		res, err = a.k.listed(ctx, q)
+		res, err = a.k.Listed(ctx, q)
 	}
 	return res.IDs, err
 }
