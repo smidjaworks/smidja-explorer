@@ -109,7 +109,7 @@ describe("the button after the search field", () => {
     const { ImageSearchButton } = await import("./ImageSearch");
     render(<ImageSearchButton />);
     const button = screen.getByRole("button", { name: "Search with an image" });
-    expect(button.getAttribute("title")).toBe("Search with an image: drop one here or paste it (Ctrl+V)");
+    expect(button.getAttribute("title")).toBe("Search with an image: drop one here or paste it (Ctrl V)");
     expect(button.parentElement?.getAttribute("data-drop-similar")).toBe("1");
     fireEvent.click(button);
     expect(await screen.findByText("Drop an image here, or paste one")).toBeTruthy();

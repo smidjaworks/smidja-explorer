@@ -7,7 +7,7 @@ export interface SegmentOption<V extends string> {
   label: string;
   /** A choice that cannot be made now: greyed, not pressed. */
   disabled?: boolean;
-  /** The tooltip: why a disabled choice cannot be made. */
+  /** The choice's tooltip: its key where it has one (View: Grid (Ctrl 1), board 157), or why a disabled choice cannot be made. */
   title?: string;
 }
 

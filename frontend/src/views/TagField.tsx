@@ -52,6 +52,8 @@ export interface TagFieldProps {
   only?: TagKind;
   /** Tags of this kind come first, the others under a divider with their kind (a field that chooses). */
   first?: TagKind;
+  /** T puts the cursor here, and the field says so: the viewer's tag field alone. */
+  takesT?: boolean;
   /** A field that chooses: the last line for the name typed, under a divider, or null when none is offered. Choosing it gives onAdd the name. */
   newRow?: (name: string) => NewRow | null;
 }
@@ -182,10 +184,11 @@ export function TagField({
   only,
   first,
   newRow,
+  takesT = false,
 }: TagFieldProps): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
   const input = (): HTMLInputElement | null => box.current?.querySelector("input") ?? null;
-  useCursor(input, autoFocus);
+  useCursor(input, autoFocus, takesT);
   const typing = useTyping(on, { allowNew, only, first }, newRow, onAdd, input);
   const { text, setText } = typing;
   const name = label ?? t("tags.add");
@@ -201,7 +204,7 @@ export function TagField({
         {...(labelShown ? { label: name } : { "aria-label": name })}
         placeholder={placeholder ?? (allowNew ? t("tags.addPlaceholder") : t("tags.add"))}
         icon={icon}
-        keyHint={hintOf("viewer", "tag") ?? ""}
+        keyHint={takesT ? (hintOf("viewer", "tag") ?? "") : ""}
         spellcheck={false}
         value={text}
         onChange={setText}
@@ -236,15 +239,15 @@ function OfferMenu({ box, label, typing, onClose }: OfferMenuProps): JSX.Element
   );
 }
 
-/** The field takes the cursor when it appears with autoFocus, and on every T pressed while it is on screen. */
-function useCursor(input: () => HTMLInputElement | null, autoFocus: boolean): void {
+/** The field takes the cursor when it appears with autoFocus, and, when it takes T, on every T pressed while it is on screen. */
+function useCursor(input: () => HTMLInputElement | null, autoFocus: boolean, takesT: boolean): void {
   const wanted = tagging.fieldWanted.value;
   const seen = useRef(wanted);
   useEffect(() => {
     if (autoFocus) input()?.focus();
   }, []);
   useEffect(() => {
-    if (wanted === seen.current) return;
+    if (!takesT || wanted === seen.current) return;
     seen.current = wanted;
     input()?.focus();
   }, [wanted]);

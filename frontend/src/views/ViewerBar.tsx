@@ -131,7 +131,7 @@ export function FavouriteToggle({ id }: FavouriteToggleProps): JSX.Element {
       variant="plain"
       icon={on ? "heart-filled" : "heart"}
       pressed={on}
-      title={t(on ? "favourite.remove" : "favourite.add")}
+      title={titleWith(t(on ? "favourite.remove" : "favourite.add"), "viewer", "favourite")}
       onClick={v.toggleFavourite}
     >
       {t("favourite.label")}

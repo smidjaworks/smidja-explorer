@@ -47,6 +47,15 @@ describe("the pins", () => {
     await vi.waitFor(() => expect(screen.queryByRole("region", { name: "Pinned" })).toBeNull());
   });
 
+  it("the toolbar's pin says Ctrl D only while nothing is selected, when Ctrl D pins this folder (board 158)", async () => {
+    const { s } = await started();
+    const sel = await import("../selection");
+    const pin = await screen.findByRole("button", { name: "Pin this folder" });
+    expect(pin.getAttribute("title")).toBe("Pin this folder to the sidebar (Ctrl D)");
+    s.selection.value = sel.only(0);
+    await vi.waitFor(() => expect(pin.getAttribute("title")).toBe("Pin this folder to the sidebar"));
+  });
+
   it("open a folder with a click, and take F2, Ctrl+Shift+Down and Delete", async () => {
     const { api, s, pins } = await started();
     await pins.pinAll([

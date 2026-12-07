@@ -85,4 +85,3 @@ func TestAMovedFileTakesItsRowWhenItIsRead(t *testing.T) {
 		t.Errorf("the folder was not named as changed")
 	}
 }
-

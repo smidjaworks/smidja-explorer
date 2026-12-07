@@ -51,7 +51,7 @@ describe("the ways into the import with tags", () => {
       return <Toolbar />;
     });
     const button = await screen.findByRole("button", { name: "Import…" });
-    expect(button.getAttribute("title")).toBe("Import a folder here, with tags (Ctrl+I)");
+    expect(button.getAttribute("title")).toBe("Import a folder here, with tags (Ctrl I)");
     fireEvent.click(button);
     const dialog = within(await importDialog());
     expect(api.pickFolder).toHaveBeenCalled();

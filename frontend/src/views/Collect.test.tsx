@@ -66,7 +66,7 @@ describe("Find similar on a tile and in the menu (board 71)", () => {
     const corner = cornerAt(view.container, 0);
     const buttons = within(corner).getAllByRole("button");
     expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual(["Find similar", "Favourite"]);
-    expect(buttons[0]?.getAttribute("title")).toBe("Find similar (Shift S)");
+    expect(buttons[0]?.getAttribute("title")).toBe("Find similar");
     const tabs = await import("../tabs");
     if (buttons[0]) fireEvent.click(buttons[0]);
     await vi.waitFor(() => expect(tabs.similarShown()).toBeDefined());
@@ -107,7 +107,7 @@ describe("the heart on a tile (board 41)", () => {
     expect(corner.classList.contains("is-shown")).toBe(false); // shown only under the pointer or the focus
     expect(filled(corner)).toBe(false);
     expect(heart.getAttribute("aria-pressed")).toBe("false");
-    expect(heart.getAttribute("title")).toBe("Add to favourites (S)");
+    expect(heart.getAttribute("title")).toBe("Add to favourites");
     fireEvent.click(heart);
     await vi.waitFor(() => expect(coll.favourites.value.has(first)).toBe(true));
     const after = cornerAt(view.container, 0);
@@ -115,7 +115,7 @@ describe("the heart on a tile (board 41)", () => {
     expect(filled(after)).toBe(true);
     expect(within(after).getByRole("button", { name: "Favourite" }).getAttribute("aria-pressed")).toBe("true");
     expect(within(after).getByRole("button", { name: "Favourite" }).getAttribute("title")).toBe(
-      "Take it out of favourites (S)",
+      "Take it out of favourites",
     );
     expect(s.selection.value.ranges).toEqual([]); // the click neither selects nor opens
     await screen.findByText("Added 1 file to favourites");
