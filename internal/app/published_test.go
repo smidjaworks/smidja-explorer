@@ -10,15 +10,15 @@ import (
 func TestAOneRunRefusesASecondStart(t *testing.T) {
 	var r oneRun
 	ctx, ok := r.begin(context.Background())
-	if !ok || !r.running() {
+	if !ok || !r.Running() {
 		t.Fatal("the first run did not begin")
 	}
 	if _, again := r.begin(context.Background()); again {
 		t.Fatal("a second run began while the first ran")
 	}
-	r.end()
-	if r.running() || ctx.Err() == nil {
-		t.Errorf("after the end: running %v, its context %v", r.running(), ctx.Err())
+	r.End()
+	if r.Running() || ctx.Err() == nil {
+		t.Errorf("after the end: running %v, its context %v", r.Running(), ctx.Err())
 	}
 	if _, ok := r.begin(context.Background()); !ok {
 		t.Error("a run after the end was refused")
@@ -34,7 +34,7 @@ func TestAOneRunEndsWithItsGroup(t *testing.T) {
 	ended := make(chan struct{})
 	if !r.in(ctx, &life, func(ctx context.Context) {
 		<-ctx.Done()
-		r.end()
+		r.End()
 		close(ended)
 	}) {
 		t.Fatal("the run did not start")

@@ -94,7 +94,7 @@ func (g *group) Halt() {
 // newPeriodic.
 type periodic struct {
 	kind         string
-	first, every time.Duration
+	First, Every time.Duration
 	run          func(ctx context.Context)
 	wake         chan struct{}
 	g            group
@@ -102,7 +102,7 @@ type periodic struct {
 }
 
 func newPeriodic(kind string, first, every time.Duration, run func(ctx context.Context)) periodic {
-	return periodic{kind: kind, first: first, every: every, run: run, wake: make(chan struct{}, 1)}
+	return periodic{kind: kind, First: first, Every: every, run: run, wake: make(chan struct{}, 1)}
 }
 
 // Kind names the job (Job).
@@ -114,7 +114,7 @@ func (p *periodic) Start() {
 	if p.started.Swap(true) {
 		return
 	}
-	p.g.Go(func(ctx context.Context) { repeat(ctx, p.first, p.every, p.wake, p.run) })
+	p.g.Go(func(ctx context.Context) { repeat(ctx, p.First, p.Every, p.wake, p.run) })
 }
 
 // Kick has the task run now, whatever the schedule says. It never blocks.
@@ -152,7 +152,7 @@ func repeat(ctx context.Context, first, every time.Duration, wake <-chan struct{
 type jobLoop struct {
 	kind string
 	run  func(ctx context.Context)
-	wake chan struct{}
+	Wake chan struct{}
 	life group
 	// started says Start ran: a second one starts no second loop.
 	started atomic.Bool
@@ -160,7 +160,7 @@ type jobLoop struct {
 
 // newLoop is the loop of the job of a kind, which Start runs as run.
 func newLoop(kind string, run func(ctx context.Context)) jobLoop {
-	return jobLoop{kind: kind, run: run, wake: make(chan struct{}, 1)}
+	return jobLoop{kind: kind, run: run, Wake: make(chan struct{}, 1)}
 }
 
 // Kind names the job (Job).
@@ -175,7 +175,7 @@ func (l *jobLoop) Start() {
 }
 
 // Kick wakes the loop. It never blocks.
-func (l *jobLoop) Kick() { kick(l.wake) }
+func (l *jobLoop) Kick() { kick(l.Wake) }
 
 // Stop ends the loop and waits for it. It may be called before Start and
 // more than once.
@@ -187,17 +187,17 @@ func (l *jobLoop) Halt() { l.life.Halt() }
 // start runs run as the loop, on a goroutine of its own, none after Stop.
 func (l *jobLoop) start(run func(ctx context.Context)) { l.life.Go(run) }
 
-// woke is what ended a wait.
-type woke int
+// Woke is what ended a wait.
+type Woke int
 
 const (
-	wokeStop woke = iota // ctx ended
-	wokeKick
-	wokeTime // the time ran out
+	WokeStop Woke = iota // ctx ended
+	WokeKick
+	WokeTime // the time ran out
 )
 
-// await waits for d, a kick or ctx to end; d <= 0 waits for a kick alone.
-func (l *jobLoop) await(ctx context.Context, d time.Duration) woke {
+// Await waits for d, a kick or ctx to end; d <= 0 waits for a kick alone.
+func (l *jobLoop) Await(ctx context.Context, d time.Duration) Woke {
 	var timeout <-chan time.Time
 	if d > 0 {
 		timer := time.NewTimer(d)
@@ -206,21 +206,21 @@ func (l *jobLoop) await(ctx context.Context, d time.Duration) woke {
 	}
 	select {
 	case <-ctx.Done():
-		return wokeStop
-	case <-l.wake:
-		return wokeKick
+		return WokeStop
+	case <-l.Wake:
+		return WokeKick
 	case <-timeout:
-		return wokeTime
+		return WokeTime
 	}
 }
 
-// wait is await reporting false once ctx ended.
-func (l *jobLoop) wait(ctx context.Context, d time.Duration) bool { return l.await(ctx, d) != wokeStop }
+// Wait is Await reporting false once ctx ended.
+func (l *jobLoop) Wait(ctx context.Context, d time.Duration) bool { return l.Await(ctx, d) != WokeStop }
 
-// kicked says whether a kick waits, and leaves it waiting.
-func (l *jobLoop) kicked() bool {
+// Kicked says whether a kick waits, and leaves it waiting.
+func (l *jobLoop) Kicked() bool {
 	select {
-	case <-l.wake:
+	case <-l.Wake:
 		l.Kick()
 		return true
 	default:

@@ -41,7 +41,7 @@ func TestTheClassifierKicksTheSchedulerWithTheConditionsItWrote(t *testing.T) {
 	drainWake(r.describe)
 	must(t, cl.putConditions(ctx, siglipID, map[c.TagID]map[c.FileID]float32{photo: {r.files[1]: 0.95}}))
 	select {
-	case <-r.describe.wake:
+	case <-r.describe.Wake:
 	default:
 		t.Fatal("the scheduler was not woken by the new condition scores")
 	}
@@ -111,7 +111,7 @@ func TestTheCensusRunsWhenTheTaggersJobsRunOut(t *testing.T) {
 // drainWake empties the scheduler's wake channel.
 func drainWake(d *Describe) {
 	select {
-	case <-d.wake:
+	case <-d.Wake:
 	default:
 	}
 }

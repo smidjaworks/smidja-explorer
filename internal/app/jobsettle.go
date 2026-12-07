@@ -13,15 +13,15 @@ import (
 // it has lasted settleIn, and idle again settleOut after its last pass
 // ended; its count adds up its passes.
 
-// settleTimes are how long a run lasts before it shows, and how long a
+// SettleTimes are how long a run lasts before it shows, and how long a
 // line stays Working after its last pass.
-type settleTimes struct {
+type SettleTimes struct {
 	in, out time.Duration
 }
 
 // lineSettle is every new board's settling. The package's tests run
 // without it; those of the settling set it on their board.
-var lineSettle = settleTimes{in: 2 * time.Second, out: 5 * time.Second}
+var lineSettle = SettleTimes{in: 2 * time.Second, out: 5 * time.Second}
 
 // jobRun is a line's passes shown as one steady Working.
 type jobRun struct {

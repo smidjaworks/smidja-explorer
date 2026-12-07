@@ -207,10 +207,10 @@ func (b *Backlog) loop(ctx context.Context) {
 			if ctx.Err() == nil && !b.stop(err) {
 				log.Printf("backlog: %v", err)
 			}
-			b.wait(ctx, backlogIdle)
+			b.Wait(ctx, backlogIdle)
 		case len(batch) == 0:
 			b.Line.End(nil) // the pass, if one ran
-			b.wait(ctx, 0)  // until a kick
+			b.Wait(ctx, 0)  // until a kick
 		default:
 			b.Line.Start(0)
 			b.run(b.appRun.Acting(ctx, c.ByThumbnail, api.JobThumbnail), batch) // a batch is a pass of the job
@@ -231,7 +231,7 @@ func (b *Backlog) waitTurn(ctx context.Context) bool {
 		if !b.thumbsHeld() && b.ready() {
 			return true
 		}
-		if !b.wait(ctx, 0) {
+		if !b.Wait(ctx, 0) {
 			return false
 		}
 	}

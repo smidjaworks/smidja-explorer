@@ -79,7 +79,7 @@ func (r *compareRig) finished(t *testing.T) api.ComparisonProgress {
 	t.Helper()
 	deadline := time.Now().Add(10 * time.Second)
 	for time.Now().Before(deadline) {
-		if !r.cmp.state.run.running() {
+		if !r.cmp.state.Run.Running() {
 			return r.cmp.State()
 		}
 		time.Sleep(5 * time.Millisecond)

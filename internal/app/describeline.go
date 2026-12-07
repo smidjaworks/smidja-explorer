@@ -93,7 +93,7 @@ func (d *Describe) lineOf(ctx context.Context, role models.Role) (api.JobStatus,
 	if err != nil {
 		return api.JobStatus{}, err
 	}
-	st := d.line(info.ID).snapshot()
+	st := d.line(info.ID).Snapshot()
 	st.Kind, st.Model, st.Role = api.JobDescribe, info.ID, string(role.Name)
 	st.Pending, st.Running, st.Failed = counts.Pending, counts.Running, counts.Failed
 	st.Total = st.Done + counts.Pending + counts.Running

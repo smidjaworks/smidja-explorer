@@ -52,11 +52,11 @@ func TestEveryJobIsToldWhateverOrderItWasSetUpIn(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
 			cancel() // the backlog's queueing stops at once
 			k.Scans.found(ctx, t.TempDir(), []c.DirID{1})
-			if !woken(h.wake) || !woken(x.wake) || !woken(s.wake) {
-				t.Errorf("a walk woke the hasher %v, the index %v, the sources %v", len(h.wake), len(x.wake), len(s.wake))
+			if !woken(h.Wake) || !woken(x.Wake) || !woken(s.Wake) {
+				t.Errorf("a walk woke the hasher %v, the index %v, the sources %v", len(h.Wake), len(x.Wake), len(s.Wake))
 			}
 			s.changed.Call(struct{}{})
-			if !woken(m.wake) {
+			if !woken(m.Wake) {
 				t.Error("a pass of the sources did not wake the merge")
 			}
 		})

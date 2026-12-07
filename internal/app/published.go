@@ -16,37 +16,37 @@ type runState[T any, P interface {
 	SetRev(rev api.Rev)
 }] struct {
 	published[T, P]
-	run oneRun
+	Run oneRun
 }
 
 // runStart is how a run of a runState begins and ends.
 type runStart[T any] struct {
-	reset func(v *T) // makes the state of the new run
-	begun func(v T)  // is told the state as reset, before it is sent; nil tells no one
-	work  func(ctx context.Context) error
-	// ended records how the run ended, stopped when its context ended
-	// first, and ends the run (run.end).
-	ended func(err error, stopped bool)
+	Reset func(v *T) // makes the state of the new run
+	Begun func(v T)  // is told the state as reset, before it is sent; nil tells no one
+	Work  func(ctx context.Context) error
+	// Ended records how the run Ended, stopped when its context Ended
+	// first, and ends the run (Run.End).
+	Ended func(err error, stopped bool)
 }
 
 // errAppStopping ends a run the app no longer starts.
 var errAppStopping = fmt.Errorf("the app is stopping: %w", context.Canceled)
 
-// start begins a run from base unless one runs, and then says false: it
+// Start begins a run from base unless one runs, and then says false: it
 // resets the state, sends it, and does the work on a goroutine of life.
 // A run life no longer starts ends at once, stopped.
-func (r *runState[T, P]) start(base context.Context, life *group, s runStart[T]) bool {
-	ctx, ok := r.run.begin(base)
+func (r *runState[T, P]) Start(base context.Context, life *group, s runStart[T]) bool {
+	ctx, ok := r.Run.begin(base)
 	if !ok {
 		return false
 	}
-	v := r.Update(s.reset)
-	if s.begun != nil {
-		s.begun(v)
+	v := r.Update(s.Reset)
+	if s.Begun != nil {
+		s.Begun(v)
 	}
 	r.Send(true)
-	if !r.run.in(ctx, life, func(ctx context.Context) { s.ended(s.work(ctx), ctx.Err() != nil) }) {
-		s.ended(errAppStopping, true)
+	if !r.Run.in(ctx, life, func(ctx context.Context) { s.Ended(s.Work(ctx), ctx.Err() != nil) }) {
+		s.Ended(errAppStopping, true)
 	}
 	return true
 }
@@ -81,18 +81,18 @@ func (r *oneRun) in(ctx context.Context, life *group, f func(ctx context.Context
 	})
 }
 
-// end says the run ended, and ends its context.
-func (r *oneRun) end() {
+// End says the run ended, and ends its context.
+func (r *oneRun) End() {
 	if cancel := r.take(); cancel != nil {
 		cancel()
 	}
 }
 
-// running says whether a run is under way.
-func (r *oneRun) running() bool { return r.cancelOf() != nil }
+// Running says whether a run is under way.
+func (r *oneRun) Running() bool { return r.cancelOf() != nil }
 
-// stop cancels the run under way, if one is; it ends when it sees so.
-func (r *oneRun) stop() {
+// Stop cancels the run under way, if one is; it ends when it sees so.
+func (r *oneRun) Stop() {
 	if cancel := r.cancelOf(); cancel != nil {
 		cancel()
 	}

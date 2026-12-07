@@ -70,7 +70,7 @@ func TestPruningDropsOnlyFoldersOutsideTheLibraryLeftAlone(t *testing.T) {
 func TestThePrunerRunsAfterTheStartAndStops(t *testing.T) {
 	core := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
 	p := NewPruner(core)
-	p.first, p.every = time.Millisecond, time.Hour
+	p.First, p.Every = time.Millisecond, time.Hour
 	p.Start()
 	time.Sleep(20 * time.Millisecond)
 	p.Stop()

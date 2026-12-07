@@ -81,7 +81,7 @@ func NewPruner(core *Core) *Pruner {
 
 // Start begins the schedule, once, and says when the first pass is.
 func (p *Pruner) Start() {
-	nextIn(p.line(), p.first)
+	nextIn(p.line(), p.First)
 	p.periodic.Start()
 }
 
@@ -94,7 +94,7 @@ func (p *Pruner) run(ctx context.Context) {
 	n, err := p.core.Prune(ctx, time.Now())
 	p.line().Add(n)
 	p.line().End(err)
-	nextIn(p.line(), p.every)
+	nextIn(p.line(), p.Every)
 	switch {
 	case ctx.Err() != nil:
 		log.Printf("prune: stopped after %d files", n)

@@ -169,7 +169,7 @@ func TestWithoutWatchingAFolderStaysReady(t *testing.T) {
 func TestTheScansLineCountsWhatTheWatchAdds(t *testing.T) {
 	core, plat, root, ev := watched(t)
 	line := core.Jobs.Line(api.JobScan, "")
-	if st := line.snapshot(); st.Done != 4 || st.Reason != api.JobWaitWatching {
+	if st := line.Snapshot(); st.Done != 4 || st.Reason != api.JobWaitWatching {
 		t.Fatalf("after the walk: %+v", st)
 	}
 	sub := filepath.Join(root, "sub")
@@ -179,10 +179,10 @@ func TestTheScansLineCountsWhatTheWatchAdds(t *testing.T) {
 		}
 	}
 	plat.Change(root, c.FolderChange{Dir: sub})
-	eventually(t, "files found counts the two the watch added", func() bool { return line.snapshot().Done == 6 })
+	eventually(t, "files found counts the two the watch added", func() bool { return line.Snapshot().Done == 6 })
 	plat.Change(root, c.FolderChange{Dir: sub}) // listed again, nothing new
 	eventually(t, "the folder is listed again", func() bool { return ev.count(api.EvDirsChanged) == 2 })
-	if st := line.snapshot(); st.Done != 6 || st.State != api.JobWaiting || st.Reason != api.JobWaitWatching {
+	if st := line.Snapshot(); st.Done != 6 || st.State != api.JobWaiting || st.Reason != api.JobWaitWatching {
 		t.Errorf("after a listing that added nothing: %+v", st)
 	}
 }

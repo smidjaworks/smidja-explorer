@@ -111,7 +111,7 @@ func (k *CaptionMatch) Enqueue(files []c.FileID) {
 
 // loop matches what is due, then waits for more.
 func (k *CaptionMatch) loop(ctx context.Context) {
-	k.polls(ctx, "tags from descriptions", k.Line, captionMatchPoll, captionMatchPoll, k.pass)
+	k.Polls(ctx, "tags from descriptions", k.Line, captionMatchPoll, captionMatchPoll, k.pass)
 }
 
 // captionState is how far the matching has come: the model and version it

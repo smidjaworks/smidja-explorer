@@ -65,7 +65,7 @@ func (d *Describe) taskLineOf(ctx context.Context, role models.Role, kind c.JobK
 		return api.JobStatus{}, err
 	}
 	info := role.Info()
-	st := d.taskLine(kind, info.ID).snapshot()
+	st := d.taskLine(kind, info.ID).Snapshot()
 	st.Kind, st.Model, st.Role = string(kind), info.ID, string(role.Name)
 	st.Pending, st.Running, st.Failed = counts.Pending, counts.Running, counts.Failed
 	if kind == c.JobMatch {
@@ -105,7 +105,7 @@ var lineKinds = []string{api.JobDescribe, string(c.JobMatch), string(c.JobResolv
 func (d *Describe) modelLines() []*JobLine {
 	var out []*JobLine
 	for _, kind := range lineKinds {
-		out = append(out, d.Jobs.ofKind(kind)...)
+		out = append(out, d.Jobs.OfKind(kind)...)
 	}
 	return out
 }

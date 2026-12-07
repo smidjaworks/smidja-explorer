@@ -242,12 +242,12 @@ func (d *Describe) loop(ctx context.Context) {
 		d.endIdleSwitch(ctx)
 		if !d.mayRun() {
 			d.stopPasses()
-			d.wait(ctx, backlogIdle)
+			d.Wait(ctx, backlogIdle)
 			continue
 		}
 		running := d.running()
 		if len(running) == 0 {
-			d.wait(ctx, 0)
+			d.Wait(ctx, 0)
 			continue
 		}
 		d.feedAsks(ctx)
@@ -276,7 +276,7 @@ func (d *Describe) drained(ctx context.Context, running []models.Role) {
 	d.endPasses()
 	d.settleAsks(ctx)
 	d.asked(api.JobNow{})
-	if d.await(ctx, describePoll) == wokeTime {
+	if d.Await(ctx, describePoll) == WokeTime {
 		d.Kick()
 	}
 }

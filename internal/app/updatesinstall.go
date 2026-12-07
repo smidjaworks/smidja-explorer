@@ -168,7 +168,7 @@ func (s *UpdatesService) Seen() error            { return s.core.Updates.Seen() 
 func (b *JobBoard) Running(kinds ...string) []string {
 	out := []string{}
 	for _, kind := range kinds {
-		for _, l := range b.ofKind(kind) {
+		for _, l := range b.OfKind(kind) {
 			if l.Running() {
 				out = append(out, kind)
 				break

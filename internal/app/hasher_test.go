@@ -295,7 +295,7 @@ func TestAKickedPassGoesOnFromItsCursor(t *testing.T) {
 		}
 	}
 
-	<-h.hash.wake // the loop takes the kick before the next pass
+	<-h.hash.Wake // the loop takes the kick before the next pass
 	behind := h.write(t, "lib/0.mp4", 50)
 	_, err = h.core.Scan.ScanTree(tctx, h.root, nil)
 	must(t, err)

@@ -82,7 +82,7 @@ type JobBoard struct {
 	last     map[string]int64 // keyJobsLast
 	since    map[string]since // by line key: the state each line was last read in, and since when
 	now      func() time.Time // the clock; tests replace it
-	settle   settleTimes      // how lines settle (jobsettle.go)
+	settle   SettleTimes      // how lines settle (jobsettle.go)
 	join     time.Duration    // how close the passes of a line Recent activity joins end; tests set 0
 	sentAt   time.Time        // the last jobs.progress
 	timer    *time.Timer      // the next jobs.progress, while one waits
@@ -267,7 +267,7 @@ func (b *JobBoard) linesOf(ctx context.Context, kind string) ([]api.JobStatus, e
 		return b.Models(ctx)
 	}
 	var out []api.JobStatus
-	for _, l := range b.ofKind(kind) {
+	for _, l := range b.OfKind(kind) {
 		st, err := l.read(ctx)
 		if err != nil {
 			return nil, err
@@ -279,8 +279,8 @@ func (b *JobBoard) linesOf(ctx context.Context, kind string) ([]api.JobStatus, e
 	return out, nil
 }
 
-// ofKind are the lines of a kind, in the order they were made.
-func (b *JobBoard) ofKind(kind string) []*JobLine {
+// OfKind are the lines of a kind, in the order they were made.
+func (b *JobBoard) OfKind(kind string) []*JobLine {
 	if b == nil {
 		return nil
 	}

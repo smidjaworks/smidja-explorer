@@ -20,7 +20,7 @@ func TestMain(m *testing.M) {
 	if workertest.Main() || modeltest.LlamaMain() {
 		return
 	}
-	lineSettle = settleTimes{} // the settling's own tests set it on their board
+	lineSettle = SettleTimes{} // the settling's own tests set it on their board
 	os.Exit(m.Run())
 }
 

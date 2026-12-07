@@ -14,10 +14,10 @@ func TestALoopsKicksCoalesce(t *testing.T) {
 	l.Kick()
 	l.Kick()
 	ctx := context.Background()
-	if got := l.await(ctx, time.Hour); got != wokeKick {
+	if got := l.Await(ctx, time.Hour); got != WokeKick {
 		t.Fatalf("the first wait woke by %v, want a kick", got)
 	}
-	if got := l.await(ctx, time.Millisecond); got != wokeTime {
+	if got := l.Await(ctx, time.Millisecond); got != WokeTime {
 		t.Errorf("the second wait woke by %v, want the time", got)
 	}
 }
@@ -31,21 +31,21 @@ func TestALoopsWaitEnds(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 		l.Kick()
 	}()
-	if !l.wait(ctx, 0) {
+	if !l.Wait(ctx, 0) {
 		t.Fatal("a wait for a kick ended as stopped")
 	}
-	if l.kicked() {
+	if l.Kicked() {
 		t.Error("a kick waits after the wait took it")
 	}
 	l.Kick()
 	for range 2 {
-		if !l.kicked() {
+		if !l.Kicked() {
 			t.Error("kicked took the kick it saw")
 		}
 	}
 	cancel()
-	<-l.wake
-	if l.wait(ctx, time.Hour) {
+	<-l.Wake
+	if l.Wait(ctx, time.Hour) {
 		t.Error("a wait after the end said true")
 	}
 }
@@ -55,7 +55,7 @@ func TestALoopsStopEndsIt(t *testing.T) {
 	l := newLoop("", nil)
 	ended := make(chan struct{})
 	l.start(func(ctx context.Context) {
-		for l.wait(ctx, 0) {
+		for l.Wait(ctx, 0) {
 		}
 		close(ended)
 	})

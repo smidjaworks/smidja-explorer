@@ -19,12 +19,12 @@ type jobParts struct {
 // wiring hands the runner the parts to fill.
 func (p *jobParts) wiring() *jobParts { return p }
 
-// passes is the loop of a job that works after each kick: it waits for a
+// Passes is the loop of a job that works after each kick: it waits for a
 // kick, runs pass and ends line with its result. A failure is logged under
 // name; once held lets the work run (nil holds never) and backlogRetry
 // passed, again asks for the next pass. It returns once ctx ends.
-func (l *jobLoop) passes(ctx context.Context, name string, line *JobLine, held func() bool, pass func(context.Context) error, again func()) {
-	for l.wait(ctx, 0) {
+func (l *jobLoop) Passes(ctx context.Context, name string, line *JobLine, held func() bool, pass func(context.Context) error, again func()) {
+	for l.Wait(ctx, 0) {
 		err := pass(ctx)
 		line.End(err)
 		if err == nil || ctx.Err() != nil {
@@ -38,11 +38,11 @@ func (l *jobLoop) passes(ctx context.Context, name string, line *JobLine, held f
 	}
 }
 
-// polls is the loop of a job that also looks for work on its own: it runs
+// Polls is the loop of a job that also looks for work on its own: it runs
 // pass, ends line with its result, then waits for poll or a kick; after a
 // failure, logged under name, it waits for retry instead. It returns once
 // ctx ends.
-func (l *jobLoop) polls(ctx context.Context, name string, line *JobLine, poll, retry time.Duration, pass func(context.Context) error) {
+func (l *jobLoop) Polls(ctx context.Context, name string, line *JobLine, poll, retry time.Duration, pass func(context.Context) error) {
 	for {
 		err := pass(ctx)
 		line.End(err)
@@ -51,7 +51,7 @@ func (l *jobLoop) polls(ctx context.Context, name string, line *JobLine, poll, r
 			log.Printf("%s: %v", name, err)
 			wait = retry
 		}
-		if !l.wait(ctx, wait) {
+		if !l.Wait(ctx, wait) {
 			return
 		}
 	}

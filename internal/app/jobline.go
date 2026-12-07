@@ -206,8 +206,8 @@ func (l *JobLine) Running() bool {
 	return l.pass != nil
 }
 
-// snapshot is the line as its job keeps it.
-func (l *JobLine) snapshot() api.JobStatus {
+// Snapshot is the line as its job keeps it.
+func (l *JobLine) Snapshot() api.JobStatus {
 	if l == nil {
 		return api.JobStatus{}
 	}
