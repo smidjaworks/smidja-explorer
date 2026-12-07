@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/duplicates"
 	"reflib/internal/app/feature/undo"
 
 	c "reflib/internal/contracts"
@@ -19,7 +20,7 @@ var _ api.DuplicatesAPI = (*LibraryService)(nil)
 // origins' reading again of a file's sources, read at each call: the
 // sources job is set later (UseSources).
 func (k *Core) useDuplicates() {
-	k.Duplicates = NewDuplicates(k.Base)
+	k.Duplicates = duplicates.NewDuplicates(k.Base)
 	k.Duplicates.Reread = func(ctx context.Context, files []c.FileID) {
 		if k.Origins.Sources != nil {
 			k.Origins.Sources.Reread(ctx, files)

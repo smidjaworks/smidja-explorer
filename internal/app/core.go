@@ -11,6 +11,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/base"
 	"reflib/internal/app/feature/datafolder"
+	"reflib/internal/app/feature/duplicates"
 	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/app/feature/origins"
 	"reflib/internal/app/feature/sequencing"
@@ -91,7 +92,7 @@ type Core struct {
 
 	// Duplicates is the duplicate groups and the answers of their copies
 	// (ADR 0043).
-	Duplicates *Duplicates
+	Duplicates *duplicates.Duplicates
 	// Origins is where the library's files came from: the sources read in
 	// the background (Origins.Sources, nil until UseSources), the sites
 	// and batches, the missing files.
