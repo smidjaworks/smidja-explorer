@@ -1,6 +1,6 @@
 # 0071: `internal/models` divided: what runs a model below, the manager as a feature
 
-Status: Accepted (the owner, 2026-12-07: the manager as a feature, `serve` its own package, steps 1 to 3 after the feature moves of 0069 and step 4 on a day with no faces work under way). Follows [0069](0069-internal-app-divided-by-feature.md) and replaces its §5 line that `internal/models`' service stays where it is and its §7 line that `internal/models` is not divided; both point here. Counted on `main` at `39a118c7`.
+Status: Accepted (the owner, 2026-12-07: the manager as a feature, `serve` its own package, steps 1 to 3 after the feature moves of 0069 and step 4 on a day with no faces work under way). Follows [0069](0069-internal-app-divided-by-feature.md) and replaces its §5 line that `internal/models`' service stays where it is and its §7 line that `internal/models` is not divided; both point here. Counted on `main` at `39a118c7`. Step 2 (`serve`) is made.
 
 ## Context
 
@@ -50,7 +50,7 @@ internal/app/feature/modelmanager/
                             and Service
 ```
 
-`serve` and `fetch` import `internal/models`; the manager imports all three. `serve` and `fetch` do not import each other. `internal/models` imports neither.
+`serve` and `fetch` import `internal/models`; the manager imports all three. `serve` and `fetch` do not import each other. `internal/models` imports neither. Until step 4 the manager is still in the root, which cannot import `serve`: it is handed the two runners its check of a served model runs through (`Manager.Served`, a `ServedRunners` of two funcs the shell sets to `serve.CheckRunners()`), and that check's test is an external one, `models_test`, reaching the manager through `export_test.go`. Step 4 drops both: the feature imports `serve`.
 
 | Part | Files | Lines (tests) |
 |---|---|---|
@@ -92,6 +92,8 @@ The step is done when the count of the Context shows no upward tie. Then each mo
 | `models-parts` | `**/internal/models/serve/**`, `**/internal/models/fetch/**` | each the other |
 | `app-features` (0069) | `internal/app/feature/**` | as it is; it now holds `modelmanager` too |
 | `assistants` (0028) | as it is | `reflib/internal/models` is a prefix and takes `serve` and `fetch`; `internal/app` is denied already |
+
+Step 2 adds `models-root` with `os/exec` alone, and `models-parts`; `net/http` joins `models-root` when the root makes no request, after step 4 (the manager's `manager.go` and `updates.go` take the external client).
 
 A rule is added in the step that makes its first package. The `forbidigo` path list of `.golangci.yml` that names the files of the models folder allowed to touch the disk is split by where they go: `labels.go` and `layout.go` in the root, `download.go` and `part.go` in `fetch`, the rest under `^internal/app/(.+/)?(…)`, the form 0069 uses.
 
