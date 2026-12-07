@@ -1,4 +1,4 @@
-package app
+package folderimport
 
 import (
 	"bufio"
@@ -9,9 +9,10 @@ import (
 	"path/filepath"
 	"strconv"
 
-	"reflib/internal/app/feature/exchanges"
-
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
+	"reflib/internal/app/setting"
 	"reflib/internal/conv"
 	"reflib/internal/tagkey"
 
@@ -35,15 +36,15 @@ type importKinds struct {
 // 1), with the kinds chosen last for it. The walk ends when the call is
 // cancelled.
 func (s *FolderImportService) Levels(ctx context.Context, from string) (api.FolderImportLevels, error) {
-	k := s.core
-	ctx = s.core.Run.Acting(ctx, c.ByImport, "")
+	k := s.f
+	ctx = k.Run.Acting(ctx, c.ByImport, "")
 	from = c.CleanDirPath(from)
 	if !filepath.IsAbs(from) {
-		return api.FolderImportLevels{}, errPathNotFull()
+		return api.FolderImportLevels{}, apierr.PathNotFull()
 	}
 	levels, err := k.subfolderLevels(ctx, from)
 	if err != nil {
-		return api.FolderImportLevels{}, diskError(from, err)
+		return api.FolderImportLevels{}, apierr.Disk(from, err)
 	}
 	return levelsOut(from, levels, k.kindsFor(ctx, from)), nil
 }
@@ -51,7 +52,7 @@ func (s *FolderImportService) Levels(ctx context.Context, from string) (api.Fold
 // subfolderLevels are the names of the subfolders below from by level,
 // the first level first, each name once a level as it is first met; the
 // hidden ones only while they are shown.
-func (k *Core) subfolderLevels(ctx context.Context, from string) ([][]string, error) {
+func (k *Importing) subfolderLevels(ctx context.Context, from string) ([][]string, error) {
 	var levels [][]string
 	seen := map[string]bool{}
 	hidden := k.ShowsHidden()
@@ -88,8 +89,8 @@ func levelsOut(from string, levels [][]string, last importKinds) api.FolderImpor
 }
 
 // kindsFor is what was chosen last for From: nothing at first (Q6).
-func (k *Core) kindsFor(ctx context.Context, from string) importKinds {
-	all, err := readSettingOr(ctx, k.Lib, keyImportKinds, map[string]importKinds{})
+func (k *Importing) kindsFor(ctx context.Context, from string) importKinds {
+	all, err := setting.ReadOr(ctx, k.Lib, keyImportKinds, map[string]importKinds{})
 	if err != nil {
 		log.Printf("import: the kinds chosen last: %v", err)
 	}
@@ -97,14 +98,14 @@ func (k *Core) kindsFor(ctx context.Context, from string) importKinds {
 }
 
 // rememberKinds keeps the kinds chosen for From, for the next import from it.
-func (k *Core) rememberKinds(ctx context.Context, opts api.FolderImportOptions) {
-	all, err := readSettingOr(ctx, k.Lib, keyImportKinds, map[string]importKinds{})
+func (k *Importing) rememberKinds(ctx context.Context, opts api.FolderImportOptions) {
+	all, err := setting.ReadOr(ctx, k.Lib, keyImportKinds, map[string]importKinds{})
 	if err == nil {
 		if all == nil {
 			all = map[string]importKinds{}
 		}
 		all[c.PathKey(opts.From)] = importKinds{ByNames: opts.ByNames, Kinds: opts.Kinds}
-		err = writeSetting(ctx, k.Lib, keyImportKinds, all)
+		err = setting.Write(ctx, k.Lib, keyImportKinds, all)
 	}
 	if err != nil {
 		log.Printf("import: keeping the kinds chosen: %v", err)
@@ -113,8 +114,8 @@ func (k *Core) rememberKinds(ctx context.Context, opts api.FolderImportOptions) 
 
 // skipped is the last import's run and the files it skipped as already
 // there; an error when there is none.
-func (k *Core) skipped() (*folderRun, []api.SameFile, error) {
-	x := &k.folderImport
+func (k *Importing) skipped() (*folderRun, []api.SameFile, error) {
+	x := &k.imports
 	x.mu.Lock()
 	defer x.mu.Unlock()
 	if x.run == nil || x.state.Get().Phase != api.FolderImportDone {
@@ -128,7 +129,7 @@ func (k *Core) skipped() (*folderRun, []api.SameFile, error) {
 func (s *FolderImportService) TagSkipped() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	k := s.core
+	k := s.f
 	run, same, err := k.skipped()
 	if err != nil {
 		return err
@@ -139,24 +140,24 @@ func (s *FolderImportService) TagSkipped() error {
 			byTag[tag] = append(byTag[tag], c.FileID(f.ThereID))
 		}
 	}
-	ctx := s.core.Owner(c.ByImport)
-	info := stepOf("import.tagSkipped", len(same), "from", run.plan.FromName, "count", strconv.Itoa(len(same)))
+	ctx := k.Owner(c.ByImport)
+	info := base.StepOf("import.tagSkipped", len(same), "from", run.plan.FromName, "count", strconv.Itoa(len(same)))
 	err = k.InStep(ctx, info, func(step c.StepID) error {
 		for tag, ids := range byTag {
 			if err := k.Lib.SetState(ctx, step, ids, tag, c.TagConfirmed); err != nil {
-				return tagError(err)
+				return apierr.Store(err, apierr.TagUnknown())
 			}
 			k.TagsChanged.Add(conv.Plain(ids)...)
 		}
 		return nil
 	})
 	if err == nil {
-		k.folderImport.set(true, func(f *api.FolderImport) {
+		k.imports.set(true, func(f *api.FolderImport) {
 			if f.Result != nil {
 				f.Result.TaggedSkipped = true
 			}
 		})
-		k.folderImport.keepAgain(ctx, k)
+		k.imports.keepAgain(ctx, k)
 	}
 	return err
 }
@@ -166,25 +167,25 @@ func (s *FolderImportService) TagSkipped() error {
 func (s *FolderImportService) SaveSkipped(title, name string) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	k := s.core
+	k := s.f
 	run, same, err := k.skipped()
 	if err != nil {
 		return "", err
 	}
-	path, err := k.ChooseFile(FileDialog{Title: title, Save: true, Name: name}, dialogList)
+	path, err := k.ChooseFile(base.FileDialog{Title: title, Save: true, Name: name}, base.DialogList)
 	if err != nil || path == "" {
 		return "", err
 	}
-	out, err := k.Files.CreateNew(s.core.Owner(c.BySaveList), path)
+	out, err := k.Files.CreateNew(k.Owner(c.BySaveList), path)
 	if err != nil {
-		return "", exchanges.ListUnwritten(path, err)
+		return "", k.ListUnwritten(path, err)
 	}
 	if err := writeSkipped(out, run.plan, same); err != nil {
 		out.Abandon()
-		return "", exchanges.ListUnwritten(path, err)
+		return "", k.ListUnwritten(path, err)
 	}
 	if err := out.Commit(); err != nil {
-		return "", exchanges.ListUnwritten(path, err)
+		return "", k.ListUnwritten(path, err)
 	}
 	return path, nil
 }

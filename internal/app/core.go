@@ -14,6 +14,7 @@ import (
 	"reflib/internal/app/base"
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/app/feature/duplicates"
+	"reflib/internal/app/feature/folderimport"
 	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/app/feature/origins"
 	"reflib/internal/app/feature/outside"
@@ -167,9 +168,9 @@ type Core struct {
 	Assistants Assistants
 
 	pins pinEvents // pins.changed; UseEvents gives it the emitter
-	look looks     // the look through a folder before a copy, and the last plan made
-	// folderImport is the import from a folder that runs or ran last.
-	folderImport folderImports
+	// Importing is the import from a folder that runs or ran last, and
+	// the look through a folder before a copy from its subfolders.
+	Importing *folderimport.Importing
 }
 
 // Stop cancels the core's own background work and waits for it: the
@@ -253,6 +254,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 	k.useData()
 	k.Sequencing = sequencing.NewSequencing(k.Base)
 	k.useSentences()
+	k.useImporting()
 	k.useUndo()
 	k.Thumbwork = thumbwork.NewThumbwork(k.Base)
 	k.ModelsPause = k.PauseModels
@@ -290,8 +292,7 @@ func (k *Core) UseEvents(emit Emit) {
 	k.Colls = changeEvent{Name: api.EvCollectionsChanged, Emit: emit}
 	k.UseEmit(emit)
 	k.Exchanges.UseEvents(emit)
-	k.look.emit = emit
-	k.folderImport.state.Use(api.EvFolderImport, emit, exchanges.Every)
+	k.Importing.UseEmit(emit)
 	k.Jobs.UseEmit(emit)
 	k.Work.UseEmit(emit)
 	if k.Thumbs != nil && k.ThumbsReady != nil {

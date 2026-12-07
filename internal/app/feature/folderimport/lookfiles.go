@@ -1,4 +1,4 @@
-package app
+package folderimport
 
 import (
 	"cmp"
@@ -8,8 +8,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-
-	"reflib/internal/app/feature/thumbwork"
 
 	c "reflib/internal/contracts"
 )
@@ -40,7 +38,7 @@ type walked struct {
 // picture's companions are left out, as they go with it. The
 // files come in the order of their folder's path, then their name (board
 // 55, rule 5).
-func (k *Core) walkBelow(ctx context.Context, root string, own bool) (walked, error) {
+func (k *Importing) walkBelow(ctx context.Context, root string, own bool) (walked, error) {
 	var w walked
 	inLib := k.inLibraryTree(ctx, root)
 	rules := k.Scan.Rules()
@@ -108,13 +106,13 @@ func sortFound(files []found) {
 }
 
 // inLibraryTree says the folder is a library folder or inside one.
-func (k *Core) inLibraryTree(ctx context.Context, path string) bool {
-	return k.libraryRootOf(ctx, path) != ""
+func (k *Importing) inLibraryTree(ctx context.Context, path string) bool {
+	return k.LibraryRootOf(ctx, path) != ""
 }
 
-// libraryRootOf is the library folder that holds path, or is it; "" for
+// LibraryRootOf is the library folder that holds path, or is it; "" for
 // none.
-func (k *Core) libraryRootOf(ctx context.Context, path string) string {
+func (k *Importing) LibraryRootOf(ctx context.Context, path string) string {
 	marked, err := k.Lib.LibraryDirs(ctx)
 	if err != nil {
 		return ""
@@ -130,13 +128,13 @@ func (k *Core) libraryRootOf(ctx context.Context, path string) string {
 // readMD5s reads the MD5 of each file at the indexes, through Files, and
 // tells done after each; turn waits before each chunk and says to stop. A
 // file that cannot be read keeps none and is never taken for another.
-func (k *Core) readMD5s(ctx context.Context, files []found, which []int, turn func(context.Context) bool, done func(n int)) error {
+func (k *Importing) readMD5s(ctx context.Context, files []found, which []int, turn func(context.Context) bool, done func(n int)) error {
 	held := func() bool { return false }
 	for n, i := range which {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if sum, err := thumbwork.HashFile(ctx, k.Files, files[i].path, files[i].size, held, turn); err == nil {
+		if sum, err := k.HashFile(ctx, k.Files, files[i].path, files[i].size, held, turn); err == nil {
 			files[i].md5 = sum
 		}
 		done(n + 1)

@@ -186,6 +186,12 @@ func EmbedderNotInUse() error {
 	return New(api.APIUnavailable, api.ReasonNoEmbedder, "No embedding model is in use", nil)
 }
 
+// BadChoice refuses an answer to a name that is taken that is none of the
+// answers (a copy's, a move's and the copy from subfolders').
+func BadChoice(choice string) error {
+	return New(api.APIInvalid, api.ReasonBadChoice, "Not an answer to a name that is taken: "+choice, map[string]string{"choice": choice})
+}
+
 // NoFaceModels refuses the faces while the face models are not in use.
 func NoFaceModels() error {
 	return New(api.APIUnavailable, api.ReasonNoFaceModels, "The face models are not in use", nil)
