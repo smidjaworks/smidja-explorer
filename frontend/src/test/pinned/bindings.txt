@@ -202,6 +202,10 @@ review	win+k	previousGroup
 review	r	reject
 review	win+r	reject
 review	shift+S	similar
+review	1	pickFirst
+review	win+1	pickFirst
+review	2	pickSecond
+review	win+2	pickSecond
 review	Space	tick
 review	win+Space	tick
 review	Enter	open
