@@ -267,7 +267,7 @@ Each merge brings `docs/plan.md`, `docs/phases.md`, this plan and ADR 0069's sta
 
 ## Not in this plan
 
-- The centre's division: decided after step 25 (block 4).
+- The centre's division: decided after step 25: it stays one package (ADR 0069 §7; 170 names between its six parts, 12 of 15 pairs both ways).
 - The Linux estimate on `docs/linux-port-plan`, not brought in step with the new platform layout; deferred with the port.
 - Tests that spell Windows' program names (`rlworker.exe`); they matter only with a second system.
 - Narrower stores for the services: ADR 0069 gives them one `base.Base`; a separate decision.
