@@ -18,6 +18,7 @@ import (
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/app/feature/origins"
+	"reflib/internal/app/feature/palettes"
 	"reflib/internal/app/feature/sequencing"
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/app/feature/undo"
@@ -459,7 +460,7 @@ func (sh *shell) useBackground(plat contracts.Platform, core *app.Core, backlog 
 	core.UseSources(origins.NewSources(core.Lib, sh.gw.files, sh.gw.run))
 	core.UseMerge(app.NewMerge(core.Lib))
 	core.UseSearchIndex(app.NewSearchIndexer(core.Lib))
-	core.UsePalettes(app.NewPalettes(core.Lib, sh.thumbs))
+	core.UsePalettes(palettes.NewPalettes(core.Lib, sh.thumbs, thumbwork.ProbedExts()))
 	core.UseAnimationSweep(sh.host)
 	if err := core.LoadThumbSettings(context.Background()); err != nil {
 		log.Print("the thumbnail settings: ", err)
@@ -529,7 +530,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewFolderImportService(core)),
 		application.NewService(datafolder.NewStorageService(core.Data)),
 		application.NewService(app.NewOutsideService(core)),
-		application.NewService(app.NewPaletteService(core)),
+		application.NewService(palettes.NewPaletteService(core.Base, thumbwork.ProbedExts())),
 		application.NewService(sequencing.NewSequenceService(core.Sequencing)),
 		application.NewService(app.NewMetadataService(core)),
 		application.NewService(app.NewDescribeService(core)),

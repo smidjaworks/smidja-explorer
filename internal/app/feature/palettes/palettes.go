@@ -1,4 +1,4 @@
-package app
+package palettes
 
 import (
 	"bytes"
@@ -9,7 +9,7 @@ import (
 	"golang.org/x/image/webp"
 
 	"reflib/internal/api"
-	"reflib/internal/app/feature/thumbwork"
+	"reflib/internal/app/job"
 	"reflib/internal/palette"
 
 	c "reflib/internal/contracts"
@@ -31,31 +31,25 @@ type Palettes struct {
 	thumbs c.ThumbStore
 	exts   []string // the extensions the worker draws, as FileExt gives them
 
-	jobParts
-	jobLoop
+	job.Parts
+	job.Loop
 }
 
-func NewPalettes(lib c.PaletteStore, thumbs c.ThumbStore) *Palettes {
-	p := &Palettes{lib: lib, thumbs: thumbs, exts: thumbwork.ProbedExts()}
-	p.jobLoop = newLoop(api.JobPalette, p.loop)
+// NewPalettes makes the palettes of the images of exts, the extensions
+// the worker draws as FileExt gives them, from their thumbnails in thumbs.
+func NewPalettes(lib c.PaletteStore, thumbs c.ThumbStore, exts []string) *Palettes {
+	p := &Palettes{lib: lib, thumbs: thumbs, exts: exts}
+	p.Loop = job.NewLoop(api.JobPalette, p.loop)
 	return p
 }
 
-// UsePalettes has the palettes made as the thumbnails are and filled in
-// the background: held with the backlog, on its line of the Queue. Call it
-// after StartThumbWork and UseBacklog.
-func (k *Core) UsePalettes(p *Palettes) {
-	k.Palettes = p
-	k.Runner.Add(p)
-	if k.Thumbs != nil {
-		k.Thumbs.Coloured = p.Made
-	}
-}
+// Exts are the extensions whose images get a palette.
+func (p *Palettes) Exts() []string { return p.exts }
 
 // Start fills in what the library lacks, then waits for a kick.
 func (p *Palettes) Start() {
 	p.Kick()
-	p.jobLoop.Start()
+	p.Loop.Start()
 }
 
 func (p *Palettes) loop(ctx context.Context) {
@@ -78,7 +72,7 @@ func (p *Palettes) pass(ctx context.Context) error {
 			return err
 		}
 		for _, f := range page {
-			if !turn(ctx, p.Held) {
+			if !job.Turn(ctx, p.Held) {
 				return ctx.Err()
 			}
 			made, err := p.one(ctx, f.ID)
