@@ -47,7 +47,6 @@ var (
 	errCopyFailed       = apierr.CopyFailed
 	errModelNotReady    = apierr.ModelNotReady
 	errEmbedderNotInUse = apierr.EmbedderNotInUse
-	errNotEmbedded      = apierr.NotEmbedded
 	errNoFaceModels     = apierr.NoFaceModels
 	errSequenceUnknown  = apierr.SequenceUnknown
 	errStepUnknown      = apierr.StepUnknown
@@ -261,7 +260,6 @@ var (
 	sameActor       = base.SameActor
 	copyScratch     = base.CopyScratch
 	dropScratch     = base.DropScratch
-	dropScratchFile = base.DropScratchFile
 	writeReplace    = base.WriteReplace
 )
 
