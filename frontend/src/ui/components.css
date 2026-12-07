@@ -103,7 +103,7 @@
 .ap-badge--alert{padding:1px 6px;border-radius:var(--radius-pill, 999px);background:var(--accent, #151515);color:var(--on-accent, var(--on, #ffffff));font-size:11px}
 .ap-badge--key{flex:none;padding:1px 6px;border-radius:4px;background:var(--chip, #e6e6e6);color:var(--text, #151515);font-size:11px;font-weight:500;white-space:nowrap}
 
-.ap-status{display:inline-flex;align-items:center;gap:6px}
+.ap-status{display:inline-flex;align-items:center;gap:6px;overflow-wrap:break-word}
 .ap-status i{width:8px;height:8px;border-radius:4px;background:var(--mute, #5a5a5a)}
 .ap-status--ok i{background:var(--ok, #1f7a45)}
 .ap-status--warn i{background:var(--warn, #8a5a00)}
