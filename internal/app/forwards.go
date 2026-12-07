@@ -120,7 +120,6 @@ type (
 	jobLoop         = job.Loop
 	periodic        = job.Periodic
 	jobParts        = job.Parts
-	ownerRuns       = job.OwnerRuns
 	// WorkLog is the files in hand and the files processed (board 95).
 	WorkLog         = job.WorkLog
 	workTask        = job.WorkTask

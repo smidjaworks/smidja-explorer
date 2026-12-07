@@ -82,6 +82,37 @@ describe("images for a tag", () => {
     expect(screen.getByText("84%")).toBeTruthy();
   });
 
+  it("opened from the viewer over a folder, Escape closes the tab and the viewer is back on its picture (#2)", async () => {
+    const { fake, tabs, tagging, s } = await drawn();
+    const { Viewer } = await import("./Viewer");
+    render(<Viewer />);
+    const v = await import("../viewer");
+    const tag = tagging.vocabulary.value[0];
+    if (!tag) throw new Error("no tag");
+    fake.models.matches.set(tag.id, matchesOf([201, 202].map(fileRow), [0.91, 0.84], "description", 412, 412));
+    tabs.start(null);
+    await vi.waitFor(() => expect(s.ids.value.length).toBeGreaterThan(0));
+    const first = s.ids.value[0];
+    if (first === undefined) throw new Error("no file");
+    v.open(first);
+    const folder = tabs.active.value;
+    tabs.findImagesFor(tag.id);
+    await screen.findByText("84%");
+    expect(v.isOpen()).toBe(false);
+    await vi.waitFor(() => {
+      fireEvent.keyDown(window, { key: "Escape" }); // once the tab listens to the keys
+      expect(tabs.active.value).toBe(folder);
+    });
+    expect(v.isOpen()).toBe(true);
+    expect(v.looking()).toBe(false);
+    expect(v.file()).toBe(first);
+    fireEvent.keyDown(window, { key: "Escape" });
+    await vi.waitFor(() => expect(v.isOpen()).toBe(false));
+    await tabs.activate(tabs.tabs.value.find((t) => t.id !== folder)?.id ?? folder);
+    await tabs.activate(folder);
+    expect(v.isOpen()).toBe(false); // the viewer closed by the owner stays closed
+  });
+
   it("starts a picture's menu with the three lines, then Confirm and Reject after the rule (boards 71, 134)", async () => {
     const { api, fake, tabs, tagging } = await drawn();
     const tag = tagging.vocabulary.value[0];
