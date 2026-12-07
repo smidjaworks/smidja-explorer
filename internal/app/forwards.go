@@ -116,10 +116,14 @@ type (
 	// StopStage is a stage of the app's end.
 	StopStage = job.StopStage
 
-	group           = job.Group
-	jobLoop         = job.Loop
-	periodic        = job.Periodic
-	jobParts        = job.Parts
+	group    = job.Group
+	jobLoop  = job.Loop
+	periodic = job.Periodic
+	jobParts = job.Parts
+	// WorkLog is the files in hand and the files processed (board 95).
+	WorkLog         = job.WorkLog
+	workTask        = job.WorkTask
+	workOut         = job.WorkOut
 	runStart[T any] = job.RunStart[T]
 	runState[T any, P interface {
 		*T
@@ -172,4 +176,17 @@ var (
 	checked       = job.Checked
 	retryReason   = job.RetryReason
 	pausableKinds = job.PausableKinds
+)
+
+// The work log's, which the backlog and describe tell what they hand
+// their process and what came of each file.
+
+// NewWorkLog makes the work log; lib names the files handed by ID.
+var NewWorkLog = job.NewWorkLog
+
+var (
+	done       = job.Finished
+	failedFor  = job.FailedFor
+	laneFile   = job.LaneFile
+	queueRoles = job.QueueRoles
 )

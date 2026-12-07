@@ -49,6 +49,8 @@ handle("review", {
     enabled: () => cursorRow() !== undefined,
   },
   find: wantFind,
+  pickFirst: () => void answers.pickNth(0),
+  pickSecond: () => void answers.pickNth(1),
 });
 
 /** Space and Enter on a button are the button's. */

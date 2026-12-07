@@ -20,15 +20,15 @@ import (
 // description model, the checks' asker for tag checks.
 func (d *Describe) workTaskOf(role models.Role, kind c.JobKind) workTask {
 	info := role.Info()
-	t := workTask{lane: info.ID, kind: string(kind), role: string(role.Name), model: info.ID}
+	t := workTask{Lane: info.ID, Kind: string(kind), Role: string(role.Name), Model: info.ID}
 	switch {
 	case kind == c.JobDescribe && role.Captioner != nil:
 		if now, ok := d.pickedNow(); ok {
-			t.asked = now
+			t.Asked = now
 		}
 	case kind == c.JobMatch:
 		d.mu.Lock()
-		t.asked = d.checkNow
+		t.Asked = d.checkNow
 		d.mu.Unlock()
 	}
 	return t
@@ -43,7 +43,7 @@ func (d *Describe) handed(ctx context.Context, role models.Role, kind c.JobKind,
 		return ctx, t
 	}
 	d.Work.TookIDs(ctx, t, ids)
-	return models.OnAnswer(ctx, func(i int, took time.Duration) { d.Work.Answered(t.lane, fileAt(i), took) }), t
+	return models.OnAnswer(ctx, func(i int, took time.Duration) { d.Work.Answered(t.Lane, fileAt(i), took) }), t
 }
 
 // batchLost tells the log of a batch that failed whole: back to the line

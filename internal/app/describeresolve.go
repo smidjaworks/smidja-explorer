@@ -155,12 +155,12 @@ func (d *Describe) askResolver(ctx context.Context, role models.Role, in []c.Res
 	res, err := role.Resolver.Resolve(asking, in)
 	d.busy.Add(-1)
 	if err != nil {
-		d.batchLost(ctx, task.lane, ids, err)
+		d.batchLost(ctx, task.Lane, ids, err)
 		files := conv.Map(in, func(r c.ResolveInput) batchFile { return batchFile{job: asked[r.File].job} })
 		d.batchFailed(ctx, role, files, err)
 		return nil
 	}
-	gaveResults(d.Work, task.lane, res, func(r c.ResolveResult) (c.FileID, workOut, error) { return r.File, resolveOut(r), r.Err })
+	gaveResults(d.Work, task.Lane, res, func(r c.ResolveResult) (c.FileID, workOut, error) { return r.File, resolveOut(r), r.Err })
 	d.pace.note(c.JobResolve, time.Since(start), len(in))
 	d.setWait(role.Info().ID, "")
 	return res

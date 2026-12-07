@@ -139,7 +139,7 @@ export const nameReadOf = (key: string): Promise<api.NameRead> => api.nameRead(k
 
 /** Whether a group's files each have a tick: a tag's do, a conflict's and a new name's do not. */
 export const ticksFiles = (g: api.ReviewGroup): boolean =>
-  g.kind === "suggested" || g.kind === "unsure" || g.kind === "recheck";
+  g.kind === "suggested" || g.kind === "unsure" || g.kind === "recheck" || g.kind === "conflict";
 
 /** The file under the cursor. */
 export const cursorFile = (): number | undefined => files.value?.[cursor.value]?.file;

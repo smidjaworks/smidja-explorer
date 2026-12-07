@@ -69,7 +69,7 @@ func (b *Backlog) fill(ctx context.Context, id c.FileID) error {
 	if awayIn(ctx, b.lib, b.thumbs.Files, path) != "" {
 		return errAway
 	}
-	b.Work.Took(workTask{lane: api.LaneThumbnail, kind: string(c.JobThumbnail)}, []api.LaneFile{laneFile(f, path)})
+	b.Work.Took(workTask{Lane: api.LaneThumbnail, Kind: string(c.JobThumbnail)}, []api.LaneFile{laneFile(f, path)})
 	err = b.thumbs.Fill(ctx, f, path)
 	if errors.Is(err, errNoThumb) && awayIn(ctx, b.lib, b.thumbs.Files, path) != "" {
 		return errAway // its drive went while the worker read it

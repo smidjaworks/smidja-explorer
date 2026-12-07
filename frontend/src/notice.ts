@@ -74,11 +74,12 @@ export interface DataNotMoved {
   kind: "dataNotMoved";
 }
 
-/** A tag answered in the review screen (board 4): its name and on how many files. */
+/** A tag answered in the review screen (board 4): its name and on how many files; of a conflict answered for its ticked files, how many stay in it (board 152). */
 export interface Reviewed {
   kind: "confirmedTag" | "rejectedTag";
   name: string;
   count: number;
+  left?: number;
 }
 
 /** A name no longer ignored (board 38): the library is merged again. */
