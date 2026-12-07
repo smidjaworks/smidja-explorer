@@ -2,8 +2,10 @@
 // of a person, then one list in three parts: the people named (with the
 // faces that wait for an answer first), the groups of the faces no one is
 // named for with Name… at each row's end, and the others. A row shows its
-// set at the right; Ctrl and a click pick two groups to keep apart. Only
-// layout is written here.
+// set at the right; Ctrl and a click pick two groups to keep apart. Under
+// the find, while a group is hidden, the toggle Hidden: pressed, the list
+// holds only the groups hidden, each with Show again. Only layout is
+// written here.
 
 import type { JSX } from "preact";
 import type * as api from "../api";
@@ -12,6 +14,7 @@ import * as fv from "../faceview";
 import { formatNumber, t } from "../i18n";
 import { thumbUrl } from "../picture";
 import {
+  Button,
   Field,
   Heading,
   RelationList,
@@ -78,8 +81,16 @@ export function FacesList({ overview }: FacesListProps): JSX.Element {
         value={fv.find.value}
         onChange={(text: string) => (fv.find.value = text)}
       />
+      {fv.hiddenToggled(overview) ? (
+        <span>
+          <Button size="sm" pressed={fv.hiddenShown.value} onClick={() => void fv.toggleHidden()}>
+            {t("faceview.hidden", { count: overview.hidden.length })}
+          </Button>
+        </span>
+      ) : null}
       <People overview={overview} />
       <Groups overview={overview} />
+      <Hidden overview={overview} />
       <Others overview={overview} />
     </section>
   );
@@ -169,6 +180,35 @@ async function nameGroup(set: api.FaceSet | undefined): Promise<void> {
   if (!set) return;
   if (!fv.chosen.value || !fv.sameSet(fv.chosen.value, set)) await fv.choose(set);
   fv.naming.value = "group";
+}
+
+/** While Hidden is pressed: the groups hidden, the largest first, each with Show again at its end. */
+function Hidden({ overview }: FacesListProps): JSX.Element | null {
+  if (!fv.hiddenShown.value) return null;
+  const sets = overview.hidden.map((g) => fv.setOf("hidden", 0, g.group));
+  const items = overview.hidden.map((g) => {
+    const photos = t("faceview.group.photos", { count: g.photos });
+    return withPicture(
+      {
+        name: t("faceview.group.faces", { count: g.faces }),
+        detail: g.since > 0 ? t("faceview.hidden.since", { photos, count: g.since }) : photos,
+        action: t("faceview.show"),
+      },
+      g.face,
+    );
+  });
+  const active = activeIn(sets);
+  return (
+    <div role="group" aria-label={t("faceview.hidden.label")}>
+      <RelationList
+        items={items}
+        empty={t("faceview.hidden.none")}
+        onOpen={(i) => void fv.choose(sets[i] ?? null)}
+        onAction={(i) => void fv.showGroup(overview.hidden[i]?.group)}
+        {...(active === undefined ? {} : { active })}
+      />
+    </div>
+  );
 }
 
 /** Each other set's name and what it holds. */

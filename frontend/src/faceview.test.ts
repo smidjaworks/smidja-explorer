@@ -1,5 +1,6 @@
 // The Faces view's list (board 151): the sets in the list's order under
-// each part, the one shown first, and a set gone after a read.
+// each part, the one shown first, a set gone after a read, and the groups
+// hidden behind the toggle Hidden (section 13).
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { FacesOverview, ShownFace } from "./api";
@@ -11,6 +12,7 @@ vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 const fv = await import("./faceview");
 
 const rep = { file: 10, face: 1 };
+const hid = { file: 30, face: 1 };
 const repFace: ShownFace = {
   file: dupRow(10, "photo10.jpg"),
   number: 1,
@@ -32,7 +34,8 @@ function view(): FacesOverview {
       { tag: 7, name: "Mira Hoshi", faces: 3, waiting: 1, face: null },
       { tag: 8, name: "Kei Arima", faces: 2, waiting: 0, face: null },
     ],
-    groups: [{ group: rep, faces: 3, photos: 3, face: repFace }],
+    groups: [{ group: rep, faces: 3, photos: 3, face: repFace, since: 0 }],
+    hidden: [{ group: hid, faces: 4, photos: 3, face: repFace, since: 1 }],
     waiting: 1,
     loose: 2,
     small: 1,
@@ -42,6 +45,7 @@ function view(): FacesOverview {
 beforeEach(() => {
   fv.filter.value = "all";
   fv.find.value = "";
+  fv.hiddenShown.value = false;
 });
 
 describe("the list of the Faces view", () => {
@@ -72,5 +76,18 @@ describe("the list of the Faces view", () => {
     expect(fv.stillThere({ ...view(), groups: [] }, fv.setOf("group", 0, rep))).toBe(false);
     expect(fv.stillThere(view(), fv.setOf("person", 8))).toBe(true);
     expect(fv.firstSet(noFacesFound())).toBeNull();
+  });
+
+  it("holds only the groups hidden while Hidden is pressed, and lets go of it with a filter", () => {
+    expect(fv.hiddenToggled(view())).toBe(true);
+    expect(fv.hiddenToggled({ ...view(), hidden: [] })).toBe(false);
+    fv.hiddenShown.value = true;
+    expect(fv.listSets(view())).toEqual([fv.setOf("hidden", 0, hid)]);
+    expect(fv.firstSet(view())).toEqual(fv.setOf("hidden", 0, hid));
+    expect(fv.stillThere(view(), fv.setOf("hidden", 0, hid))).toBe(true);
+    expect(fv.hiddenToggled({ ...view(), hidden: [] })).toBe(true);
+    expect(fv.firstSet({ ...view(), hidden: [] })).toBeNull();
+    fv.setFilter("named");
+    expect(fv.hiddenShown.value).toBe(false);
   });
 });

@@ -6575,6 +6575,16 @@ export const en = defineMessages({
       "Name… says who all {count} are: each face becomes an example of that person, and the tag is confirmed on its photo. One step of undo.",
   },
   "faceview.openPhotos": "Open the photos",
+  "faceview.groupMore": "More for this group",
+  "faceview.hide": "Hide these faces",
+  "faceview.show": "Show again",
+  "faceview.hidden": "Hidden {count}",
+  "faceview.hidden.label": "Hidden groups",
+  "faceview.hidden.none": "No hidden groups",
+  "faceview.hidden.since": {
+    one: "{photos}; {count} came since you hid it",
+    other: "{photos}; {count} came since you hid it",
+  },
   "faceview.keys": "Keys",
   "faceview.keys.choose": "Choose a person or a group",
   "faceview.keys.move": "Move among the faces",
@@ -6592,4 +6602,9 @@ export const en = defineMessages({
     one: "Took {count} face out of the group. It will not be put with it again.",
     other: "Took {count} faces out of the group. They will not be put with it again.",
   },
+  "undo.step.faces.hide": {
+    one: "{count} face hidden. New faces like it are hidden too.",
+    other: "{count} faces hidden. New faces like them are hidden too.",
+  },
+  "undo.step.faces.show": "The group is shown again.",
 });

@@ -37,6 +37,13 @@ Each face of the group becomes an example of that person, and the tag is confirm
 
 The faces leave the group and are never put with it again. To keep two groups apart, press the first, then the second with <kbd>Ctrl</kbd>, and press <kbd>R</kbd>.
 
+## Hide a group of strangers
+
+1. Choose the group.
+2. Press the menu button at the bottom, beside **Open the photos**, and choose **Hide these faces**.
+
+The group leaves the list and the count of **Faces to name**, and new faces like it are hidden too. Nothing is deleted: the faces stay on their photos, and no person's recognition changes. To bring it back, press **Hidden** under the find, and **Show again** at the group's row. A face you name later leaves the hidden group. Both are one step of undo.
+
 ## Answer the faces that wait
 
 1. Choose **Waiting for your answer**, or a person.

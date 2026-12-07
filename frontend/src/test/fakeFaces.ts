@@ -33,6 +33,9 @@ export interface FacesData {
   /** Name… and Not the same person as they were called. */
   named: { faces: FaceRef[]; tag: number; name: string }[];
   apart: { faces: FaceRef[]; from: FaceRef }[];
+  /** Hide these faces and Show again as they were called, by group. */
+  hidden: FaceRef[];
+  shown: FaceRef[];
 }
 
 /** The key of a set of faces, for FacesData.sets. */
@@ -48,6 +51,7 @@ export const noFacesFound = (): FacesOverview => ({
   toRead: 0,
   people: [],
   groups: [],
+  hidden: [],
   waiting: 0,
   loose: 0,
   small: 0,
@@ -64,6 +68,8 @@ const empty = (): FacesData => ({
   sets: new Map(),
   named: [],
   apart: [],
+  hidden: [],
+  shown: [],
 });
 
 const noFaces = (): FileFaces => ({
@@ -123,6 +129,16 @@ export function fakeFaces(act: () => Promise<void>) {
     facesApart: vi.fn(async (faces: readonly FaceRef[], from: FaceRef): Promise<void> => {
       await act();
       data.apart.push({ faces: [...faces], from });
+    }),
+    hideFaces: vi.fn(async (group: FaceRef): Promise<number> => {
+      await act();
+      data.hidden.push(group);
+      return data.overview.groups.find((g) => g.group.file === group.file && g.group.face === group.face)?.faces ?? 0;
+    }),
+    showFaces: vi.fn(async (group: FaceRef): Promise<number> => {
+      await act();
+      data.shown.push(group);
+      return data.overview.hidden.find((g) => g.group.file === group.file && g.group.face === group.face)?.faces ?? 0;
     }),
     faceSetOf: vi.fn(async (face: FaceRef): Promise<FaceSet> => ({
       kind: "group",

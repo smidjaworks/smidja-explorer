@@ -586,6 +586,19 @@ type TagStore interface {
 	SetFacesApart(ctx context.Context, step StepID, pairs []FaceApart) error
 	// FacesApart lists every such answer, in the order of A, then of B.
 	FacesApart(ctx context.Context) ([]FaceApart, error)
+	// SetFacesHidden stores the owner's answer that faces of a group of
+	// strangers are hidden (ADR 0070 §4), each box rounded as
+	// FaceBox.Rounded; a face hidden already (FaceBox.SameFace on its
+	// picture) is kept once. A box that is not valid is ErrBadTagFace, an
+	// unknown file ErrNoRow, and nothing is written. The answers go with
+	// their picture; a fold of files moves them.
+	SetFacesHidden(ctx context.Context, step StepID, faces []FaceSpot) error
+	// ClearFacesHidden takes back the answer for each face given: every
+	// hidden face of its picture that is the same face goes. None is no
+	// error.
+	ClearFacesHidden(ctx context.Context, step StepID, faces []FaceSpot) error
+	// FacesHidden lists every hidden face, by picture, then by box.
+	FacesHidden(ctx context.Context) ([]FaceSpot, error)
 	// TagLinks lists the links of the tags, each tag's in the owner's
 	// order; nil lists every tag's. A tag without one is left out.
 	TagLinks(ctx context.Context, tags []TagID) (map[TagID][]TagLink, error)
