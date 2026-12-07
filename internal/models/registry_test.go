@@ -244,7 +244,9 @@ func TestARecogniserWaitsAsPendingAndADetectorDoesNot(t *testing.T) {
 // A recogniser's entry gives the match its calibration (ADR 0065 §7): the
 // cosine that is a half and the slope, read by the classifier as a scale.
 // An entry without one is not run; one installed before the catalogue had
-// it takes the built-in entry's.
+// it takes the built-in entry's. The same for the cut the groups of
+// unnamed faces are made at (ADR 0070 §3), without which a recogniser
+// still runs.
 func TestARecognisersEntryCalibratesTheMatch(t *testing.T) {
 	cat, err := BuiltIn()
 	if err != nil {
@@ -268,6 +270,18 @@ func TestARecognisersEntryCalibratesTheMatch(t *testing.T) {
 		if err != nil || in.Scale != e.Scale() {
 			t.Errorf("%s installed before it had a match: %+v, %v", id, in.Scale, err)
 		}
+		cut, grouped := e.GroupCut()
+		spec = *e.Faces
+		spec.Group, bare.Faces = nil, &spec
+		if !grouped || !bare.Supported() {
+			t.Errorf("%s: a cut for the groups %v, and without one offered %v", id, grouped, bare.Supported())
+		}
+		manifest, _ = json.Marshal(bare)
+		in, err = readInstalled(c.InstalledModel{ID: id, Role: c.RoleRecogniserFace, Manifest: manifest}, t.TempDir())
+		if want := map[string]float32{"sface-2021dec": 0.5, "auraface-v1": 0.55}[id]; err != nil || in.GroupCut != cut || cut != want {
+			t.Errorf("%s installed before it had a cut for the groups: %v, the entry's %v, want %v, %v", id, in.GroupCut, cut, want, err)
+		}
+		spec.Match = e.Faces.Match
 		for _, wrong := range []FaceMatch{{Half: 0, Slope: 8}, {Half: 1.2, Slope: 8}, {Half: 0.5}} {
 			spec.Match = &wrong
 			if bare.Supported() {
