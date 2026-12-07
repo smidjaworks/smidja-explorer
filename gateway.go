@@ -7,10 +7,10 @@ import (
 	"time"
 
 	"reflib/internal/app/feature/datafolder"
+	"reflib/internal/app/feature/modelmanager"
 	"reflib/internal/app/feature/undo"
 	"reflib/internal/audit"
 	"reflib/internal/contracts"
-	"reflib/internal/models"
 	"reflib/internal/platform"
 )
 
@@ -28,7 +28,7 @@ type gateway struct {
 	run *contracts.Run
 
 	lib     atomic.Pointer[contracts.Library]
-	manager atomic.Pointer[models.Manager]
+	manager atomic.Pointer[modelmanager.Manager]
 	reads   atomic.Value // audit.ReadLevel
 }
 
@@ -42,7 +42,7 @@ func newGateway(dataDir string) *gateway {
 
 // useStores reads the level of reads and gives the log the library and
 // the models folder.
-func (g *gateway) useStores(lib contracts.Library, mgr *models.Manager) {
+func (g *gateway) useStores(lib contracts.Library, mgr *modelmanager.Manager) {
 	g.lib.Store(&lib)
 	g.manager.Store(mgr)
 	level, err := undo.FileLogReads(context.Background(), lib)

@@ -264,9 +264,9 @@ func (s *ModelServers) llamaConfig(e models.CatalogueEntry, dir string) serve.Ll
 }
 
 // ForCheck is the server the check of a model llama-server runs is made
-// on at install (models.Manager.ServerFor): the owner's, or a server of the
-// app's made for the check alone, which the check stops; or the detail it
-// waits with: llama-server not ready, or the card's memory.
+// on at install (modelmanager.Manager.ServerFor): the owner's, or a
+// server of the app's made for the check alone, which the check stops; or
+// the detail it waits with: llama-server not ready, or the card's memory.
 func (s *ModelServers) ForCheck(e models.CatalogueEntry, dir string) (c.ModelServer, string) {
 	if own, ok := s.Own(); ok {
 		return own, ""

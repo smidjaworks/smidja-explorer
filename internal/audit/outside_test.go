@@ -2,8 +2,14 @@ package audit
 
 import (
 	"context"
+	"crypto/md5"
+	"encoding/hex"
+	"io"
 	"testing"
 	"time"
+
+	"reflib/internal/index"
+	"reflib/internal/library/memlib"
 
 	c "reflib/internal/contracts"
 )
@@ -72,5 +78,39 @@ func TestTheAppsOwnChangeIsNotSeenAsOutside(t *testing.T) {
 	r.log.Outside(watched, []c.Seen{{Op: c.SeenChanged, Path: r.at("b.png"), Size: 2, Was: 1}})
 	if got := all(t, r.log, Query{Kind: KindOutside}); len(got) != 2 {
 		t.Errorf("a change long after the app's is not recorded: %+v", got)
+	}
+}
+
+// The metadata files the app writes beside a picture, its JSON sidecar
+// and an XMP sidecar, written and written over through the log, are not
+// changes made outside the app when a watch's listing finds them (review
+// 2026-12-04, D29); a picture another program put beside them is.
+func TestASidecarTheAppWroteIsNotSeenAsOutside(t *testing.T) {
+	r := newRig(t)
+	r.put(t, "a.png", "p")
+	lib := memlib.New()
+	d, err := lib.EnsureDir(ctx, r.root)
+	must(t, err)
+	must(t, lib.SetLibrary(ctx, d.ID, true))
+	scan := &index.Scanner{Files: r.files, Store: lib, Seen: r.log.Outside}
+	_, err = scan.ScanTree(ctx, r.root, nil)
+	must(t, err)
+
+	r.put(t, "a.png.reflib.json", "{}")
+	r.put(t, "a.png.xmp", "<x/>")
+	sum := md5.Sum([]byte("{}"))
+	n, err := r.files.ReplaceOwn(ctx, r.at("a.png.reflib.json"), hex.EncodeToString(sum[:]))
+	must(t, err)
+	_, _ = io.WriteString(n, `{"tags":[]}`)
+	must(t, n.Commit())
+	other, err := r.fake.CreateNew(ctx, r.at("b.png")) // another program's
+	must(t, err)
+	must(t, other.Commit())
+
+	_, err = scan.ScanDir(c.SeeingBy(watched, c.SeenByWatch), r.root)
+	must(t, err)
+	got := all(t, r.log, Query{Kind: KindOutside})
+	if len(got) != 1 || got[0].Path != r.at("b.png") || got[0].Op != c.SeenAppeared {
+		t.Errorf("outside %+v, want only b.png appeared", got)
 	}
 }

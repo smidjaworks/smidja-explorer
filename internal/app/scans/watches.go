@@ -104,8 +104,8 @@ func (s *Scans) refresh(ctx context.Context, path string, r index.Refresh) {
 	if r.All || len(r.Trees) > 0 {
 		s.found(ctx, path, nil)
 	}
-	if len(out.Dirs) > 0 {
-		s.found(ctx, path, out.Dirs)
+	if len(out.Due) > 0 { // a folder where only metadata files beside the pictures changed is not due (D29)
+		s.found(ctx, path, out.Due)
 	}
 }
 

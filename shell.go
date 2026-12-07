@@ -23,6 +23,7 @@ import (
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/app/feature/folderimport"
 	"reflib/internal/app/feature/lookalikes"
+	"reflib/internal/app/feature/modelmanager"
 	"reflib/internal/app/feature/origins"
 	"reflib/internal/app/feature/outside"
 	"reflib/internal/app/feature/palettes"
@@ -32,9 +33,7 @@ import (
 	"reflib/internal/app/feature/updates"
 	"reflib/internal/contracts"
 	"reflib/internal/library/sqlitelib"
-	"reflib/internal/models"
 	"reflib/internal/models/fetch"
-	"reflib/internal/models/serve"
 	"reflib/internal/sequences"
 	"reflib/internal/sqlitedb"
 	"reflib/internal/thumbs/sqlitethumbs"
@@ -96,9 +95,9 @@ type shell struct {
 	host    *app.WorkerHost
 	core    *app.Core
 	own     *app.OwnProcesses
-	roles   *app.ModelRoles   // the models in their roles
-	servers *app.ModelServers // the servers the description model runs on
-	manager *models.Manager   // downloads, checks and moves the models
+	roles   *app.ModelRoles       // the models in their roles
+	servers *app.ModelServers     // the servers the description model runs on
+	manager *modelmanager.Manager // downloads, checks and moves the models
 	lib     *sqlitelib.Library
 	thumbs  *sqlitethumbs.Store
 	vectors *sqlitevec.Store
@@ -265,7 +264,7 @@ func (sh *shell) registerServices(core *app.Core) {
 // manager's and the language's.
 func (sh *shell) allServices(core *app.Core) []application.Service {
 	return append(services(app.NewAppService(version, sh.host, core), core),
-		application.NewService(models.NewService(sh.manager)),
+		application.NewService(modelmanager.NewService(sh.manager)),
 		application.NewService(sh.lang))
 }
 
@@ -276,19 +275,19 @@ func (sh *shell) allServices(core *app.Core) []application.Service {
 // load_runtime, and the registry built again when a model's state or a
 // role changes; every request it makes to the internet goes in the core's
 // sent list (board 131).
-func (sh *shell) useModelManager(plat contracts.Platform, core *app.Core, gov *app.Governor) (*models.Manager, error) {
+func (sh *shell) useModelManager(plat contracts.Platform, core *app.Core, gov *app.Governor) (*modelmanager.Manager, error) {
 	exe, err := os.Executable()
 	if err != nil {
 		return nil, err
 	}
-	mgr, err := models.NewManager(sh.lib, plat, sh.gw.files, filepath.Dir(exe), sh.gw.run)
+	mgr, err := modelmanager.NewManager(sh.lib, plat, sh.gw.files, filepath.Dir(exe), sh.gw.run)
 	if err != nil {
 		return nil, err
 	}
 	mgr.Emit = sh.emit
 	mgr.Sent = core.Sent.Record
 	mgr.CanLoad = gov.CanLoad
-	mgr.Runtime = func() models.Runtime {
+	mgr.Runtime = func() modelmanager.Runtime {
 		if s := sh.host.Supervisor(); s != nil {
 			return s
 		}
@@ -312,11 +311,10 @@ func (sh *shell) useModelManager(plat contracts.Platform, core *app.Core, gov *a
 // role, and has the repair run at the start (ADR 0027, 0047 §17). It makes
 // the model servers and the models in their roles first, read through
 // the manager, which useModels fills.
-func (sh *shell) useVectors(plat contracts.Platform, core *app.Core, manager *models.Manager, cleanup *thumbwork.Cleanup, backlog *thumbwork.Backlog) {
+func (sh *shell) useVectors(plat contracts.Platform, core *app.Core, manager *modelmanager.Manager, cleanup *thumbwork.Cleanup, backlog *thumbwork.Backlog) {
 	sh.servers = sh.modelServers(plat, manager)
 	manager.ServerFor = sh.servers.ForCheck // a model llama-server runs is checked through it
 	manager.Imager = sh.host
-	manager.Served = serve.CheckRunners()
 	manager.StopServers = func(ctx context.Context) error { sh.servers.Reset(ctx); return nil }
 	run := app.WorkerRunners(sh.host)
 	run.Server = sh.servers.Run
@@ -350,7 +348,7 @@ func (sh *shell) useTexts(core *app.Core, cleanup *thumbwork.Cleanup, backlog *t
 // pack's, its output in the app's log,
 // with no console, sent the worker's thumbnails; or the owner's server at
 // the address in the settings.
-func (sh *shell) modelServers(plat contracts.Platform, manager *models.Manager) *app.ModelServers {
+func (sh *shell) modelServers(plat contracts.Platform, manager *modelmanager.Manager) *app.ModelServers {
 	s := app.NewModelServers(sh.lib)
 	s.Program = func() (string, []string) { return manager.LlamaProgram(context.Background()) }
 	s.Logs = log.Writer()
@@ -368,7 +366,7 @@ func (sh *shell) modelServers(plat contracts.Platform, manager *models.Manager) 
 // governor free the card through the worker when it holds heavy work, and
 // builds the registry of the models in their roles (ADR 0047 §12, §15);
 // then the Queue's lines, every part being made.
-func (sh *shell) useModels(core *app.Core, manager *models.Manager, gov *app.Governor) {
+func (sh *shell) useModels(core *app.Core, manager *modelmanager.Manager, gov *app.Governor) {
 	d := app.NewDescribe(core.Lib, core.Vectors, sh.roles.Registry, sh.gw.files, sh.gw.run)
 	d.UseTexts(core.Texts)
 	census := app.NewCensus(core.Lib, sh.roles.Registry)
@@ -410,7 +408,7 @@ func sequenceFinders() []contracts.SequenceFinder {
 // useLines gives the Queue its lines (board 6): a download's from the
 // model manager's events, the clean-up's and the library check's, and
 // when each last finished.
-func (sh *shell) useLines(core *app.Core, manager *models.Manager) {
+func (sh *shell) useLines(core *app.Core, manager *modelmanager.Manager) {
 	manager.Emit = core.Jobs.Note(sh.emit)
 	if err := core.UseLines(context.Background()); err != nil {
 		log.Print("the last finish of the background work: ", err)

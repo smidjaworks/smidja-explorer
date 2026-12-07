@@ -18,13 +18,13 @@ import (
 // files the app writes there. What reads the folder, the registry, the
 // uninstaller and the model manager, all take its names from here.
 
-// settingFolder is the owner's choice; empty or not written means the
+// SettingFolder is the owner's choice; empty or not written means the
 // default, so a program folder copied elsewhere takes its models with it.
-const settingFolder = "models.folder"
+const SettingFolder = "models.folder"
 
-// writeProbe is the name of the file that tells whether a folder can be
+// ProbeName is the name of the file that tells whether a folder can be
 // written; it is made as a part and abandoned at once.
-const writeProbe = ".reflib-write-test"
+const ProbeName = ".reflib-write-test"
 
 // Settings reads the library's settings: the one models.folder is in.
 type Settings interface {
@@ -35,15 +35,15 @@ type Settings interface {
 // or the default one in programDir: the uninstaller's helper reads it from
 // library.db, opened for reading only (ADR 0058).
 func FolderFrom(ctx context.Context, s Settings, programDir string) string {
-	chosen, err := chosenIn(ctx, s)
+	chosen, err := ChosenIn(ctx, s)
 	if err != nil || chosen == "" {
 		return filepath.Join(programDir, "models")
 	}
 	return chosen
 }
 
-func chosenIn(ctx context.Context, s Settings) (string, error) {
-	text, ok, err := s.Setting(ctx, settingFolder)
+func ChosenIn(ctx context.Context, s Settings) (string, error) {
+	text, ok, err := s.Setting(ctx, SettingFolder)
 	if err != nil || !ok {
 		return "", err
 	}
@@ -74,15 +74,15 @@ var OwnFolders = []string{modelsDir, runtimeDir, llamaDir}
 
 // WriteProbe is the part file the write test leaves when it cannot take
 // it out.
-const WriteProbe = writeProbe + partSuffix
+const WriteProbe = ProbeName + partSuffix
 
-// modelDir and packDir are where a model's and a pack's files go.
-func modelDir(root, id string) string { return filepath.Join(root, modelsDir, id) }
+// ModelDir and PackDir are where a model's and a pack's files go.
+func ModelDir(root, id string) string { return filepath.Join(root, modelsDir, id) }
 
-func packDir(root, version string) string { return filepath.Join(root, runtimeDir, version) }
+func PackDir(root, version string) string { return filepath.Join(root, runtimeDir, version) }
 
-// entryDir is where an entry's files go under root.
-func entryDir(root string, e CatalogueEntry) string {
+// EntryDir is where an entry's files go under root.
+func EntryDir(root string, e CatalogueEntry) string {
 	return filepath.Join(root, filepath.FromSlash(e.Folder()))
 }
 
@@ -106,7 +106,7 @@ func (e CatalogueEntry) Folder() string {
 // which the app takes its files.
 func (e CatalogueEntry) Place(f File) string {
 	if e.Kind == KindRuntime {
-		return path.Join(e.Folder(), archiveDir, f.Name)
+		return path.Join(e.Folder(), ArchiveDir, f.Name)
 	}
 	return path.Join(e.Folder(), f.Name)
 }
@@ -115,9 +115,9 @@ func (e CatalogueEntry) Place(f File) string {
 // llama-server\<version>\ (ADR 0059 §2).
 const llamaDir = "llama-server"
 
-// llamaFile is llama-server's program in its download (the CUDA build for
+// LlamaFile is llama-server's program in its download (the CUDA build for
 // Windows: llama-server.exe).
-var llamaFile = program.File(llamaDir)
+var LlamaFile = program.File(llamaDir)
 
 // ProgramThere says a program is at path, a file: llama-server before the
 // app starts it.
@@ -129,70 +129,70 @@ func ProgramThere(path string) bool {
 	return err == nil && !info.IsDir()
 }
 
-// ownFile is a file the app put in an entry's folder: a download, a file
+// OwnFile is a file the app put in an entry's folder: a download, a file
 // taken out of an archive, a licence text or a check image, with the
 // SHA-256 it must have; or a file the app wrote itself (the manifest, the
 // pack's record), which has none to check by.
-type ownFile struct {
-	path   string
-	sha256 string // "" for a file the app wrote
+type OwnFile struct {
+	Path   string
+	SHA256 string // "" for a file the app wrote
 }
 
-// ownFiles lists an entry's files in dir.
-func ownFiles(e CatalogueEntry, dir string) []ownFile {
-	var out []ownFile
+// OwnFiles lists an entry's files in dir.
+func OwnFiles(e CatalogueEntry, dir string) []OwnFile {
+	var out []OwnFile
 	at := func(name string) string { return filepath.Join(dir, filepath.FromSlash(name)) }
 	for _, f := range e.Files {
 		if len(f.Extract) == 0 {
-			out = append(out, ownFile{path: at(f.Name), sha256: f.SHA256})
+			out = append(out, OwnFile{Path: at(f.Name), SHA256: f.SHA256})
 		}
 		for _, x := range f.Extract {
-			out = append(out, ownFile{path: at(x.To), sha256: x.SHA256})
+			out = append(out, OwnFile{Path: at(x.To), SHA256: x.SHA256})
 		}
 	}
 	for _, l := range e.Licences {
 		if l.Embedded != "" {
-			out = append(out, ownFile{path: at(l.Text), sha256: l.SHA256})
+			out = append(out, OwnFile{Path: at(l.Text), SHA256: l.SHA256})
 		}
 	}
-	out = append(out, ownFile{path: at(manifestName)})
+	out = append(out, OwnFile{Path: at(ManifestName)})
 	if e.Kind == KindRuntime {
-		return append(out, ownFile{path: at(packRecord)})
+		return append(out, OwnFile{Path: at(PackRecord)})
 	}
 	if sums, err := knownImageSums(); err == nil {
 		for name, sum := range sums {
-			out = append(out, ownFile{path: at("check/" + name), sha256: sum[1]})
+			out = append(out, OwnFile{Path: at("check/" + name), SHA256: sum[1]})
 		}
 	}
 	if name, _, sum, err := knownFaceSum(); err == nil && e.Faces != nil {
-		out = append(out, ownFile{path: at("check/" + name), sha256: sum})
+		out = append(out, OwnFile{Path: at("check/" + name), SHA256: sum})
 	}
 	return out
 }
 
-// manifestName is the entry as installed, kept beside the model's files.
-const manifestName = "manifest.json"
+// ManifestName is the entry as installed, kept beside the model's files.
+const ManifestName = "manifest.json"
 
-// fileExists says something is at path.
-func fileExists(path string) bool {
+// FileExists says something is at path.
+func FileExists(path string) bool {
 	_, err := os.Stat(path)
 	return err == nil
 }
 
-// archiveDir holds the archives' parts while they come.
-const archiveDir = "download"
+// ArchiveDir holds the archives' parts while they come.
+const ArchiveDir = "download"
 
-// packRecord is the pack's files as checked: their size and time, so a
+// PackRecord is the pack's files as checked: their size and time, so a
 // check before load_runtime hashes again only a file that changed.
-const packRecord = "pack.json"
+const PackRecord = "pack.json"
 
-// handDir is the folder an entry's files go in by hand: a model's own, or
+// HandDir is the folder an entry's files go in by hand: a model's own, or
 // the pack's folder for its archives.
-func handDir(root string, e CatalogueEntry) string {
+func HandDir(root string, e CatalogueEntry) string {
 	if e.Kind == KindRuntime {
-		return filepath.Join(entryDir(root, e), archiveDir)
+		return filepath.Join(EntryDir(root, e), ArchiveDir)
 	}
-	return entryDir(root, e)
+	return EntryDir(root, e)
 }
 
 // partSuffix ends the temporary names.

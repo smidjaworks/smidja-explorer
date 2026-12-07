@@ -447,21 +447,21 @@ func (r *Registry) Conditions() []When {
 // not grouped.
 func (r *Registry) GroupCut(id string) float32 { return r.cuts[id] }
 
-// readInstalled is one installed model's entry for the registry, its
+// ReadInstalled is one installed model's entry for the registry, its
 // files in root's models folder. Only entries this app runs are read.
-func readInstalled(row c.InstalledModel, root string) (Installed, error) {
+func ReadInstalled(row c.InstalledModel, root string) (Installed, error) {
 	var e CatalogueEntry
 	if err := json.Unmarshal(row.Manifest, &e); err != nil {
 		return Installed{}, err
 	}
 	e = withBuiltInFaces(e)
-	if e.Kind != KindModel || (!e.Supported() && !e.served()) {
+	if e.Kind != KindModel || (!e.Supported() && !e.Served()) {
 		return Installed{}, fmt.Errorf("it runs in %q, which this version does not run", e.RunsIn)
 	}
 	if producerOf(row.Role) == "" {
 		return Installed{}, errNoInfo(row.ID)
 	}
-	dir := modelDir(root, row.ID)
+	dir := ModelDir(root, row.ID)
 	in := Installed{Entry: e.Runner(dir, row.Labels), When: e.When, Scale: e.Scale()}
 	in.GroupCut, _ = e.GroupCut()
 	if e.RunsIn == RunsInLlama {

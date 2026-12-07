@@ -182,6 +182,8 @@ After step 25: count the centre's ties again (tags, review and merge, the classi
 
 ## 5. `internal/models` divided
 
+**Done** (2026-12-07): [ADR 0071](adr/0071-internal-models-divided.md)'s four steps, which changed the plan below: install, the queue, the pack and the catalogue's updates stayed the manager's, and the manager with its service became the feature `internal/app/feature/modelmanager`.
+
 After block 4, so the services' new home is settled, and after `feat/faces-view`'s changes to `internal/models` are in (block 0b). No analysis covers it yet: an inventory like the others comes first, then its estimate.
 - The Wails service, the screen and the status' DTOs (`service.go`, `screen.go`, `status.go`, `details.go`, `errors.go`) move to the app's side, so `models` no longer imports `internal/api`. The service's bindings path changes, and with it the UI's import lines.
 - The server's process and its HTTP calls (`servers.go`, `server_*.go`, `openai.go`, `hold.go`) become `internal/models/serve`; download and install (`download.go`, `install.go`, `queue.go`, `pack.go`, `remote.go`, `updates.go`) `internal/models/fetch`.

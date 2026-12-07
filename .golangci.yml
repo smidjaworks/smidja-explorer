@@ -113,14 +113,14 @@ linters:
             - pkg: os/exec
               desc: "An assistant never starts a program (ADR 0028)."
         # What runs a model knows nothing of the screens or the app (ADR 0071
-        # §4): fetch and serve now; the root joins when the manager has left it.
+        # §4): the model manager, which answers the screens, is the feature
+        # internal/app/feature/modelmanager.
         models-below:
           files:
-            - "**/internal/models/fetch/**"
-            - "**/internal/models/serve/**"
+            - "**/internal/models/**"
           deny:
             - pkg: reflib/internal/api
-              desc: "Nothing under internal/models imports internal/api: the manager names the downloader's outcomes with the UI's codes (ADR 0071)."
+              desc: "Nothing under internal/models imports internal/api: the model manager, a feature of internal/app, answers the screens and names the downloader's outcomes with the UI's codes (ADR 0071)."
             - pkg: reflib/internal/app
               desc: "Nothing under internal/models imports internal/app (ADR 0071)."
         # The model servers and the downloader are apart (ADR 0071 §4). A
@@ -134,18 +134,22 @@ linters:
               desc: "The downloader and the model servers never import each other (ADR 0071)."
             - pkg: reflib/internal/models/fetch
               desc: "The downloader and the model servers never import each other (ADR 0071)."
-        # What runs a model starts no program (ADR 0071 §4): llama-server is
-        # serve's. net/http joins when the manager, which still makes
-        # requests in the root, has left it (step 4).
+        # What runs a model starts no program and makes no request (ADR 0071
+        # §4): llama-server and the calls to it are serve's, the internet
+        # fetch's. modeltest, test support held out of the app by
+        # test-support, runs a fake model server over HTTP.
         models-root:
           files:
             - "**/internal/models/**"
             - "!**/internal/models/serve/**"
             - "!**/internal/models/fetch/**"
+            - "!**/internal/models/modeltest/**"
             - "!$test"
           deny:
             - pkg: os/exec
               desc: "internal/models starts no program; the model servers are internal/models/serve (ADR 0071)."
+            - pkg: net/http
+              desc: "internal/models makes no request; the model servers' calls are internal/models/serve, the downloads and the catalogue's fetch internal/models/fetch (ADR 0071)."
         # Test support stays out of the app: the fakes, the shared suites and the
         # library in memory are imported only by _test files and by one another.
         # No program in cmd/ needs one; a tool that comes to need one is
@@ -378,7 +382,9 @@ linters:
         linters: [forbidigo]
       - path: ^internal/models/fetch/(download|part)\.go$ # the downloader: a file through its part, checked and renamed when whole (ADR 0047 §4, 0071)
         linters: [forbidigo]
-      - path: ^internal/models/(byhand|check|check_faces|files|folder|install|labels|layout|move|pack|status|updates)\.go$ # the models folder: downloads, the pack, the manifest, its parts, its move, the files put there by hand, the labels and licence texts read from it, the checks' outputs
+      - path: ^internal/models/(labels|layout)\.go$ # the models folder's layout and the labels read from it (ADR 0071)
+        linters: [forbidigo]
+      - path: ^internal/app/feature/modelmanager/(byhand|check|check_faces|files|folder|install|move|pack|status|updates)\.go$ # the model manager's part of the models folder: downloads, the pack, the manifest, its move, the files put there by hand, the licence texts, the checks' outputs; by its full path, as these names are common (ADR 0071)
         linters: [forbidigo]
       - path: ^internal/smallfile/ # the one writer of the data folder's small files (ADR 0050 §6)
         linters: [forbidigo]
