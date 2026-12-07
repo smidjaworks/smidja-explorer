@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
+	"reflib/internal/app/feature/modelmanager"
 	"reflib/internal/library/sqlitelib"
-	"reflib/internal/models"
 	"reflib/internal/platform"
 	"reflib/internal/worker"
 
@@ -156,7 +156,7 @@ func tryBrokenPack(ctx context.Context, lib *sqlitelib.Library, packDir, exe str
 	if err != nil {
 		return err
 	}
-	mgr, err := models.NewManager(lib, platform.New(), platform.NewFiles(), filepath.Dir(exe), c.NewRun(time.Now()))
+	mgr, err := modelmanager.NewManager(lib, platform.New(), platform.NewFiles(), filepath.Dir(exe), c.NewRun(time.Now()))
 	if err != nil {
 		return err
 	}
@@ -164,7 +164,7 @@ func tryBrokenPack(ctx context.Context, lib *sqlitelib.Library, packDir, exe str
 	sup := worker.NewSupervisor(exe, logs, nil)
 	sup.SetPackCheck(mgr.VerifyPack)
 	sup.SetPackSource(func() (c.LoadRuntimeParams, bool) { return mgr.RuntimeParams(context.Background()) })
-	mgr.Runtime = func() models.Runtime { return sup }
+	mgr.Runtime = func() modelmanager.Runtime { return sup }
 	go sup.Run()
 	defer sup.Stop()
 	pack, _ := mgr.Catalogue().Pack()

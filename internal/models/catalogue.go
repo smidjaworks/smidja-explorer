@@ -337,7 +337,7 @@ func (e CatalogueEntry) Supported() bool {
 	if e.needsNewer {
 		return false
 	}
-	if e.Kind == KindRuntime || e.served() {
+	if e.Kind == KindRuntime || e.Served() {
 		return true
 	}
 	if e.RunsIn != "worker" || !slices.Contains(families, e.Family) || !slices.Equal(e.FileKinds, []c.MediaKind{c.KindImage}) {
@@ -356,9 +356,9 @@ func (e CatalogueEntry) Supported() bool {
 func (e CatalogueEntry) facesWhole() bool {
 	switch e.Family {
 	case familyDetector:
-		return e.Faces != nil && e.Faces.detects() && e.Preprocess[c.InputImage].Size > 0
+		return e.Faces != nil && e.Faces.Detects() && e.Preprocess[c.InputImage].Size > 0
 	case familyRecogniser:
-		return e.Faces != nil && e.Faces.recognises() && e.Dim > 0
+		return e.Faces != nil && e.Faces.Recognises() && e.Dim > 0
 	}
 	return e.Faces == nil
 }

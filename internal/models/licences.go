@@ -18,19 +18,19 @@ const licencesFolderName = "licences/"
 //go:embed licences/*.txt
 var licenceTexts embed.FS
 
-// embeddedText is the app's own copy of a licence's text, "" when it has
+// EmbeddedText is the app's own copy of a licence's text, "" when it has
 // none, or none of the bytes the catalogue names.
-func embeddedText(l LicencePart) string {
-	text, err := heldText(l)
+func EmbeddedText(l LicencePart) string {
+	text, err := HeldText(l)
 	if err != nil {
 		return ""
 	}
 	return string(text)
 }
 
-// heldText is the app's own copy of a licence's text, when it holds one
+// HeldText is the app's own copy of a licence's text, when it holds one
 // whose SHA-256 is the catalogue's.
-func heldText(l LicencePart) ([]byte, error) {
+func HeldText(l LicencePart) ([]byte, error) {
 	if l.Embedded == "" {
 		return nil, fmt.Errorf("the app holds no text of %s", l.SPDX)
 	}

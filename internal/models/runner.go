@@ -1,8 +1,10 @@
 // Package models holds the taggers and embedders of phase 4 (ADR 0047 §15):
 // the worker runners, which answer contracts.Tagger and contracts.Embedder
 // through the worker, one type for every model the worker runs, each
-// parameterised by its catalogue entry. The registry, the scheduler's view
-// of the roles, and the model manager come here too (work packages 6 and 8).
+// parameterised by its catalogue entry; the catalogue, the models folder's
+// layout and the registry, the scheduler's view of the roles. The model
+// servers are serve, the downloader fetch, and the model manager is the
+// feature internal/app/feature/modelmanager (ADR 0071).
 package models
 
 import (

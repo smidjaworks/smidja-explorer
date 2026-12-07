@@ -41,15 +41,15 @@ const (
 	// A face detector's: the faces found are not as many as the
 	// reference's (the count comes first), or a reference face has none
 	// found over it (its number comes first).
-	detailFaces     = "faces:"
-	detailFace      = "face:"
-	detailError     = "error:"     // the model failed on the input
-	detailVector    = "vector:"    // not a vector of the entry's size and of length one
-	detailReference = "reference:" // the reference answer cannot be read
-	detailCosine    = "cosine:"    // too far from the reference; the cosine comes first
-	detailTokens    = "tokens:"    // the tokenizer gave other token IDs
-	detailTag       = "tag:"       // a tag of the reference is missing; the tag comes first
-	detailExtra     = "extra:"     // a tag the reference has not scores high; the tag comes first
-	detailCaption   = "caption:"   // a description without text
-	detailPhrase    = "phrase:"
+	DetailFaces     = "faces:"
+	DetailFace      = "face:"
+	DetailError     = "error:"     // the model failed on the input
+	DetailVector    = "vector:"    // not a vector of the entry's size and of length one
+	DetailReference = "reference:" // the reference answer cannot be read
+	DetailCosine    = "cosine:"    // too far from the reference; the cosine comes first
+	DetailTokens    = "tokens:"    // the tokenizer gave other token IDs
+	DetailTag       = "tag:"       // a tag of the reference is missing; the tag comes first
+	DetailExtra     = "extra:"     // a tag the reference has not scores high; the tag comes first
+	DetailCaption   = "caption:"   // a description without text
+	DetailPhrase    = "phrase:"
 )

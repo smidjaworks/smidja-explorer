@@ -19,7 +19,7 @@ import type {
 import * as JobService from "../../bindings/reflib/internal/app/jobservice";
 import * as RoleService from "../../bindings/reflib/internal/app/roleservice";
 import * as TagService from "../../bindings/reflib/internal/app/tagservice";
-import * as ModelService from "../../bindings/reflib/internal/models/service";
+import * as ModelService from "../../bindings/reflib/internal/app/feature/modelmanager/service";
 import { on } from "./internal";
 import type { Stoppable } from "./core";
 

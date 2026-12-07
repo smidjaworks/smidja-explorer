@@ -304,15 +304,3 @@ func (e *ServerEmbedder) TextFits(ctx context.Context, text string) bool {
 	}
 	return len(reply.Tokens) <= limit
 }
-
-// CheckRunners are the runners the model manager checks a model llama-server
-// runs through (Manager.Served): a captioner sent the images an Imager
-// makes, and a text embedder without a tokenizer.
-func CheckRunners() models.ServedRunners {
-	return models.ServedRunners{
-		Captioner: func(e models.ServerEntry, srv c.ModelServer, img models.Imager) c.Captioner {
-			return NewServerCaptioner(e, srv, img)
-		},
-		Embedder: func(e models.ServerEntry, srv c.ModelServer) c.Embedder { return NewServerEmbedder(e, srv, nil) },
-	}
-}

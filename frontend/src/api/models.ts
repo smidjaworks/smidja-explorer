@@ -17,7 +17,7 @@ import type {
   ModelsChanged,
 } from "../../bindings/reflib/internal/api/models";
 import * as TagService from "../../bindings/reflib/internal/app/tagservice";
-import * as ModelService from "../../bindings/reflib/internal/models/service";
+import * as ModelService from "../../bindings/reflib/internal/app/feature/modelmanager/service";
 import { on } from "./internal";
 
 export type {
