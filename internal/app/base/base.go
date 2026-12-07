@@ -14,6 +14,7 @@ import (
 	"reflib/internal/index"
 	"reflib/internal/models"
 	"reflib/internal/transfer"
+	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"
 )
@@ -27,6 +28,10 @@ type Base struct {
 	// Vectors is vectors.db, the embeddings (ADR 0027). nil means there are
 	// none: nothing is embedded or found by likeness.
 	Vectors c.VectorStore
+	// Held is the active model's vectors in memory, read on first use and
+	// let go when the window has been hidden a while (ADR 0047 §5). nil
+	// when Vectors is.
+	Held *vectors.Loader
 	// Files is the owner's files (ADR 0050): in the app the audited one,
 	// in tests a fake.
 	Files c.Files
