@@ -1,8 +1,9 @@
 package app
 
 import (
-	"reflib/internal/app/feature/metafiles"
 	"context"
+
+	"reflib/internal/app/feature/metafiles"
 
 	"reflib/internal/api"
 	"reflib/internal/facts"

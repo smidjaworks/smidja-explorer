@@ -1,11 +1,12 @@
 package app
 
 import (
-	"reflib/internal/app/feature/metafiles"
 	"os"
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"reflib/internal/app/feature/metafiles"
 
 	"reflib/internal/api"
 	"reflib/internal/exchange"
