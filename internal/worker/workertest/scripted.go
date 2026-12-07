@@ -172,8 +172,8 @@ func (f *fake) ready(method, model string, in c.InputParams) (c.LoadModelParams,
 		return p, fail(c.ErrModelNotReady, "model "+model+" is not loaded")
 	case (method == c.MethodDetect) != (p.Family == DetectorFamily):
 		return p, fail(c.ErrUnsupported, "model "+model+" does not answer "+method)
-	case method == c.MethodDetect && in.Kind != c.InputImage:
-		return p, fail(c.ErrUnsupported, "detect reads an image input")
+	case method == c.MethodDetect && in.Kind == c.InputTokens:
+		return p, fail(c.ErrUnsupported, "detect reads an image or a warp input")
 	case !slices.Contains(p.Inputs, reads):
 		return p, fail(c.ErrUnsupported, "model "+model+" does not read "+string(in.Kind))
 	}
@@ -317,7 +317,12 @@ func (f *fake) detect(raw json.RawMessage) (any, *c.WorkerError) {
 	if werr != nil {
 		return nil, werr
 	}
-	return DetectedAt(p.Model, inputKey(p.Input), m.Outputs, m.Preprocess[c.InputImage].Size, p.Encoding), nil
+	size := m.Preprocess[c.InputImage].Size
+	r := DetectedAt(p.Model, inputKey(p.Input), m.Outputs, size, p.Encoding)
+	// A warp's outputs are its own; the picture's size is the picture's.
+	whole := DetectedAt(p.Model, p.Input.Path, m.Outputs, size, p.Encoding)
+	r.Width, r.Height = whole.Width, whole.Height
+	return r, nil
 }
 
 // DetectOutputs are the outputs the fake's detector has when load_model

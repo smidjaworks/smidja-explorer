@@ -388,6 +388,9 @@ fn testDetectForms(h: *Harness, a: std.mem.Allocator, outs: []const Detected) !v
     try expectSize(try h.ok(a, 85, try modelLine(a, 85, "detect", "tiny-detect", try imageInput(a, "turned.jpg"), "")), 16, 32);
     // The size comes with the cached input too.
     try expectSize(try h.ok(a, 86, try modelLine(a, 86, "detect", "tiny-detect", try imageInput(a, "turned.jpg"), "")), 16, 32);
+    // A warp, the part round a face drawn by hand (ADR 0065 §8): the
+    // upright picture's size, as for the whole picture.
+    try expectSize(try h.ok(a, 89, try modelLine(a, 89, "detect", "tiny-detect", try warpInput(a, "turned.jpg", .{ 2, 0, 0, 2, -4, -8 }), "")), 16, 32);
 
     const named = try std.mem.concat(a, u8, &.{ detector, ",\"outputs\":[\"mean\",\"scores\"]" });
     _ = try h.ok(a, 87, try loadLine(a, 87, "tiny-detect-two", named));
@@ -408,7 +411,7 @@ fn testDetectErrors(h: *Harness, a: std.mem.Allocator) !void {
         .{ 101, "embed", "tiny-detect", wide, "", "unsupported" },
         .{ 102, "tag", "tiny-detect", wide, ",\"threshold\":0.5", "unsupported" },
         .{ 103, "detect", "tiny-detect", "\"kind\":\"tokens\",\"ids\":[1]", "", "unsupported" },
-        .{ 104, "detect", "tiny-detect", try warpInput(a, "wide.png", .{ 1, 0, 0, 1, 0, 0 }), "", "unsupported" },
+        .{ 104, "detect", "tiny-detect", try warpInput(a, "wide.png", .{ 1, 2, 2, 4, 0, 0 }), "", "bad_request" },
         .{ 105, "detect", "tiny-detect", "\"kind\":\"image\",\"path\":\"Z:\\\\does\\\\not\\\\exist.jpg\"", "", "not_found" },
         .{ 106, "detect", "tiny-detect", try imageInput(a, "broken.png"), "", "decode_failed" },
         .{ 107, "detect", "nope", wide, "", "model_not_ready" },

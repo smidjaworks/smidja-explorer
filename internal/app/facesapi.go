@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"slices"
 
@@ -27,7 +28,7 @@ func errFaceNotRead() error {
 func (s *TagService) FileFaces(file int64) (api.FileFaces, error) {
 	ctx := context.Background()
 	id := c.FileID(file)
-	out := api.FileFaces{State: api.FacesOff, Faces: []api.FileFace{}}
+	out := api.FileFaces{State: api.FacesOff, Faces: []api.FileFace{}, NotFaces: []api.FaceBox{}}
 	asked, err := s.core.Lib.TagsByFace(ctx)
 	if err != nil || len(asked) == 0 {
 		return out, storeError(err, errFileUnknown())
@@ -38,7 +39,7 @@ func (s *TagService) FileFaces(file int64) (api.FileFaces, error) {
 		return out, nil
 	}
 	out.Detector, out.Recogniser = m.Detector, m.Recogniser
-	found, err := s.core.Vectors.Faces(ctx, m.Detector, []c.FileID{id})
+	found, err := markedFaces(ctx, s.core.Vectors, s.core.Lib, m.Detector, []c.FileID{id})
 	if err != nil {
 		return out, storeError(err, errFileUnknown())
 	}
@@ -56,6 +57,7 @@ func (s *TagService) FileFaces(file int64) (api.FileFaces, error) {
 		return out, err
 	}
 	out.State, out.Width, out.Height = api.FacesReady, ff.Width, ff.Height
+	out.NotFaces = notFaces(ff)
 	out.Faces, err = s.core.fileFaces(ctx, m, id, ff)
 	if code, gone := failed[m.Recogniser]; gone && m.Recogniser != "" {
 		out.Reason = code
@@ -101,9 +103,29 @@ func (k *Core) notLooked(ctx context.Context, file c.FileID) (string, error) {
 	return api.FacesWaiting, nil
 }
 
-// fileFaces are a looked-at file's faces for the UI.
+// notFaces are the boxes of a file's faces the owner marked not a face,
+// by box; a face drawn and taken away is none of them.
+func notFaces(ff c.FileFaces) []api.FaceBox {
+	out := []api.FaceBox{}
+	for _, f := range ff.Faces {
+		if f.Declined && !f.Drawn {
+			out = append(out, api.FaceBox(f.Box()))
+		}
+	}
+	slices.SortFunc(out, func(a, b api.FaceBox) int {
+		return c.FaceSpot{Box: c.FaceBox(a)}.Compare(c.FaceSpot{Box: c.FaceBox(b)})
+	})
+	return out
+}
+
+// fileFaces are a looked-at file's faces for the UI, those declined left
+// out.
 func (k *Core) fileFaces(ctx context.Context, m FaceModels, file c.FileID, ff c.FileFaces) ([]api.FileFace, error) {
 	answers, err := k.Lib.FileTagFaces(ctx, file)
+	if err != nil {
+		return nil, storeError(err, errFileUnknown())
+	}
+	marks, err := k.Lib.FaceMarks(ctx, []c.FileID{file})
 	if err != nil {
 		return nil, storeError(err, errFileUnknown())
 	}
@@ -116,11 +138,15 @@ func (k *Core) fileFaces(ctx context.Context, m FaceModels, file c.FileID, ff c.
 		return nil, storeError(err, errFileUnknown())
 	}
 	counting := faces.CountingAt(ff.Faces, ff.Width, ff.Height, faces.Stored())
-	out := make([]api.FileFace, len(ff.Faces))
+	out := make([]api.FileFace, 0, len(ff.Faces))
 	for i, f := range ff.Faces {
+		if f.Declined {
+			continue
+		}
 		face := api.FileFace{
 			Number: i + 1, Box: api.FaceBox(f.Box()), Score: f.Score,
 			Counts: slices.Contains(counting, i), Read: r.read[i+1], Answers: []api.FaceAnswer{},
+			Drawn: f.Drawn, ByBox: f.Drawn && byBox(marks[file], f.Box()),
 		}
 		for _, a := range answers {
 			if a.Box.SameFace(f.Box()) {
@@ -129,9 +155,16 @@ func (k *Core) fileFaces(ctx context.Context, m FaceModels, file c.FileID, ff c.
 		}
 		face.Taken = takenFor(taken, i+1, face.Answers)
 		face.Suggested, face.SuggestedScore = suggestedFor(f.Box(), face.Answers, face.Taken, r.matched)
-		out[i] = face
+		out = append(out, face)
 	}
 	return out, nil
+}
+
+// byBox says whether the face drawn in the box is read by its box alone:
+// its mark has no points.
+func byBox(marks []c.FaceMark, box c.FaceBox) bool {
+	at := slices.IndexFunc(marks, func(m c.FaceMark) bool { return m.Marks(c.FaceDrawn, box) })
+	return at >= 0 && marks[at].Points == nil
 }
 
 // fileRead is what the recogniser and the match have of a file: the
@@ -307,6 +340,9 @@ func (k *Core) findSimilarFace(ctx context.Context, q api.FaceQuery) (api.FaceMa
 	if err != nil {
 		return api.FaceMatches{}, err
 	}
+	if hits, err = k.faceHits(ctx, m, hits, query); err != nil {
+		return api.FaceMatches{}, storeError(err, errNotBuilt())
+	}
 	res, err := k.SimilarRows(ctx, hits)
 	if err != nil {
 		return api.FaceMatches{}, err
@@ -317,14 +353,44 @@ func (k *Core) findSimilarFace(ctx context.Context, q api.FaceQuery) (api.FaceMa
 	return out, storeError(err, errNotBuilt())
 }
 
-// matchedBoxes are, for each file in order, the box of its face most like
-// the query.
-func (k *Core) matchedBoxes(ctx context.Context, m FaceModels, files []c.FileID, query []float32) ([]api.FaceBox, error) {
-	vecs, err := k.Vectors.GetVectors(ctx, m.Recogniser, files)
+// faceHits are the pictures found each by its face most like the query
+// that is a face: a picture found by a face the owner said is none (ADR
+// 0065 §8) is found by its others, with their similarity, or left out.
+// The order is the hits', the similarities so changed moved down.
+func (k *Core) faceHits(ctx context.Context, m FaceModels, hits []vectors.Hit, query []float32) ([]vectors.Hit, error) {
+	vecs, _, err := k.readFaceVectors(ctx, m, conv.Map(hits, func(h vectors.Hit) c.FileID { return h.File }))
 	if err != nil {
 		return nil, err
 	}
-	found, err := k.Vectors.Faces(ctx, m.Detector, files)
+	out := make([]vectors.Hit, 0, len(hits))
+	for _, h := range hits {
+		if v, ok := nearest(vecs[h.File], query); ok {
+			out = append(out, vectors.Hit{File: h.File, Similarity: min(h.Similarity, vectors.Dot32(v.Vec, query))})
+		}
+	}
+	slices.SortStableFunc(out, func(a, b vectors.Hit) int { return cmp.Compare(b.Similarity, a.Similarity) })
+	return out, nil
+}
+
+// readFaceVectors are the files' face vectors of the recogniser and their
+// faces as read, the vectors of the faces declined left out.
+func (k *Core) readFaceVectors(ctx context.Context, m FaceModels, files []c.FileID) (map[c.FileID][]c.ViewVector, map[c.FileID]c.FileFaces, error) {
+	vecs, err := k.Vectors.GetVectors(ctx, m.Recogniser, files)
+	if err != nil {
+		return nil, nil, err
+	}
+	found, err := markedFaces(ctx, k.Vectors, k.Lib, m.Detector, files)
+	if err != nil {
+		return nil, nil, err
+	}
+	dropDeclined(vecs, declinedOf(found))
+	return vecs, found, nil
+}
+
+// matchedBoxes are, for each file in order, the box of its face most like
+// the query.
+func (k *Core) matchedBoxes(ctx context.Context, m FaceModels, files []c.FileID, query []float32) ([]api.FaceBox, error) {
+	vecs, found, err := k.readFaceVectors(ctx, m, files)
 	if err != nil {
 		return nil, err
 	}

@@ -166,7 +166,7 @@ var (
 		{"collection_files", []string{"collection_id"}},
 	}
 	// movedTables have no key: every row moves.
-	movedTables = []string{"review_items", "sent_log", "pins", "face_hidden"}
+	movedTables = []string{"review_items", "sent_log", "pins", "face_hidden", "face_marks"}
 	jobKey      = []string{"kind", "producer", "model", "arg"}
 )
 

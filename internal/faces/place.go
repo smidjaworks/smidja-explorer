@@ -85,7 +85,8 @@ func Stored() Limits { return Limits{Side: LeastSide, Largest: MostFaces} }
 
 // Counting are the faces of a picture, width by height pixels, that
 // count: scoring enough and large enough, the largest first, at most
-// Largest. The order of equal areas is the order given.
+// Largest. A face the owner said is not a face (Declined) never counts.
+// The order of equal areas is the order given.
 func Counting(faces []c.Face, width, height int, lim Limits) []c.Face {
 	at := CountingAt(faces, width, height, lim)
 	out := make([]c.Face, len(at))
@@ -100,7 +101,7 @@ func Counting(faces []c.Face, width, height int, lim Limits) []c.Face {
 func CountingAt(faces []c.Face, width, height int, lim Limits) []int {
 	var out []int
 	for i, f := range faces {
-		if f.Score >= lim.Score && min(f.W*float64(width), f.H*float64(height)) >= lim.Side {
+		if !f.Declined && f.Score >= lim.Score && min(f.W*float64(width), f.H*float64(height)) >= lim.Side {
 			out = append(out, i)
 		}
 	}

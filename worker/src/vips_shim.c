@@ -601,12 +601,17 @@ static int warp_input(VipsImage *rgb, const rl_prep *p, const double m[6], unsig
     return rc;
 }
 
-int rl_prepare_warp(const void *file, size_t file_len, const rl_prep *spec, const double m[6], unsigned char *out) {
+int rl_prepare_warp(const void *file, size_t file_len, const rl_prep *spec, const double m[6], unsigned char *out,
+                    int *width, int *height) {
     vips_error_clear();
     int rc = RL_UNSUPPORTED;
     if (vips_foreign_find_load_buffer(file, file_len)) {
         VipsImage *rgb = decode_srgb(file, file_len);
         rc = rgb ? warp_input(rgb, spec, m, out) : RL_DECODE_FAILED;
+        if (rc == RL_OK) {
+            *width = vips_image_get_width(rgb);
+            *height = vips_image_get_height(rgb);
+        }
         if (rgb) g_object_unref(rgb);
     }
     vips_thread_shutdown();

@@ -26,6 +26,8 @@ export type FaceSaid = "yes" | "no";
 export const REASON_NO_FACE_MODELS = "no_face_models";
 /** The face model has no vector of this face. */
 export const REASON_FACE_NOT_READ = "face_not_read";
+/** A box drawn is smaller than the least the face models read. */
+export const REASON_FACE_TOO_SMALL = "face_too_small";
 
 /** The owner's answer for a face and a tag, with the box it was stored with (what clearFace takes). */
 export interface FaceAnswer extends Omit<FaceAnswerDTO, "answer"> {
@@ -37,10 +39,11 @@ export interface FileFace extends Omit<FileFaceDTO, "answers"> {
   answers: readonly FaceAnswer[];
 }
 
-/** The faces of a file (board 147): only "ready" has a size and faces. reason is the code a face model failed on the file for good with, "" for none: the detector's with "failed", the recogniser's with "ready". */
-export interface FileFaces extends Omit<FileFacesDTO, "state" | "faces"> {
+/** The faces of a file (board 147): only "ready" has a size and faces. reason is the code a face model failed on the file for good with, "" for none: the detector's with "failed", the recogniser's with "ready". notFaces are the boxes the owner marked not a face (board 156), which faces leaves out. */
+export interface FileFaces extends Omit<FileFacesDTO, "state" | "faces" | "notFaces"> {
   state: FacesState;
   faces: readonly FileFace[];
+  notFaces: readonly FaceBox[];
 }
 
 const said = (answer: string): FaceSaid => (answer === "yes" ? "yes" : "no");
@@ -58,7 +61,17 @@ export const fileFaces = (file: number): Promise<FileFaces> =>
       ...x,
       answers: (x.answers ?? []).map((a) => ({ ...a, answer: said(a.answer) })),
     })),
+    notFaces: f.notFaces ?? [],
   }));
+
+/** Not a face (board 156): a face found in a file is marked no face, as one step of undo. */
+export const notFace = (file: number, box: FaceBox): Promise<void> => TagService.NotFace(file, box);
+/** It is a face: the mark Not a face taken back, as one step of undo. */
+export const isFace = (file: number, box: FaceBox): Promise<void> => TagService.IsFace(file, box);
+/** Draw a face: a box the owner drew on a photo kept as a face, as one step of undo; its number among the file's faces. */
+export const drawFace = (file: number, box: FaceBox): Promise<number> => TagService.DrawFace(file, box);
+/** Remove this box: a face the owner drew taken away, as one step of undo. */
+export const removeFace = (file: number, box: FaceBox): Promise<void> => TagService.RemoveFace(file, box);
 
 /** Says a face of a file is, or is not, a tag's person, as one step of undo; yes also confirms the tag on the file. */
 export const setFace = (file: number, tag: number, box: FaceBox, answer: FaceSaid): Promise<void> =>

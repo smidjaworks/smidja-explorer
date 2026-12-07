@@ -19,7 +19,8 @@ import (
 // 20261217000010_tag_links, 20261218000010_sequences,
 // 20261220000010_sequence_finders, 20261228000010_sequence_labels,
 // 20261230000010_tag_faces, 20261231000010_sequence_maybe,
-// 20261231000020_face_apart, 20261231000030_face_hidden) write their
+// 20261231000020_face_apart, 20261231000030_face_hidden,
+// 20261231000040_face_marks) write their
 // rows as JSON objects of these columns, in this order; undo reads a row
 // the same way, so a row as the step left it is the same text.
 
@@ -42,6 +43,24 @@ func suggested(row map[string]any) bool { return row == nil || row["state"] == s
 
 var undoTables = map[string]undoTable{}
 
+// faceTables are the tables of the owner's answers for faces (ADR 0065,
+// 0070).
+var faceTables = []undoTable{
+	{
+		name: "tag_faces", keys: []string{"id", "file_id"}, files: []string{"file_id"},
+		cols: []string{"id", "file_id", "tag_id", "x", "y", "w", "h", "answer"},
+	},
+	{
+		name: "face_apart", keys: []string{"id", "file_a", "file_b"}, files: []string{"file_a", "file_b"},
+		cols: []string{"id", "file_a", "xa", "ya", "wa", "ha", "file_b", "xb", "yb", "wb", "hb"},
+	},
+	{name: "face_hidden", keys: []string{"id", "file_id"}, files: []string{"file_id"}, cols: []string{"id", "file_id", "x", "y", "w", "h"}},
+	{
+		name: "face_marks", keys: []string{"id", "file_id"}, files: []string{"file_id"},
+		cols: []string{"id", "file_id", "kind", "x", "y", "w", "h", "points"},
+	},
+}
+
 func init() {
 	for _, t := range []undoTable{
 		{
@@ -49,15 +68,6 @@ func init() {
 			cols: []string{"file_id", "tag_id", "state", "confidence", "producers", "updated_at"},
 		},
 		{name: "tags", keys: []string{"id"}, cols: []string{"id", "type", "name", "name_key", "parent_id", "description", "media", "by_face"}},
-		{
-			name: "tag_faces", keys: []string{"id", "file_id"}, files: []string{"file_id"},
-			cols: []string{"id", "file_id", "tag_id", "x", "y", "w", "h", "answer"},
-		},
-		{
-			name: "face_apart", keys: []string{"id", "file_a", "file_b"}, files: []string{"file_a", "file_b"},
-			cols: []string{"id", "file_a", "xa", "ya", "wa", "ha", "file_b", "xb", "yb", "wb", "hb"},
-		},
-		{name: "face_hidden", keys: []string{"id", "file_id"}, files: []string{"file_id"}, cols: []string{"id", "file_id", "x", "y", "w", "h"}},
 		{name: "aliases", keys: []string{"text"}, cols: []string{"text", "tag_id", "origin", "site", "checked_at"}},
 		{name: "tag_links", keys: []string{"tag_id", "position"}, cols: []string{"tag_id", "position", "url", "title"}},
 		{name: "character_series", keys: []string{"character_id", "series_id"}, cols: []string{"character_id", "series_id"}},
@@ -101,6 +111,9 @@ func init() {
 			cols: []string{"id", "file_a", "file_b", "same", "source", "missed", "answered_at", "finder", "features"},
 		},
 	} {
+		undoTables[t.name] = t
+	}
+	for _, t := range faceTables {
 		undoTables[t.name] = t
 	}
 }

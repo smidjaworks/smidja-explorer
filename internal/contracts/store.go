@@ -599,6 +599,19 @@ type TagStore interface {
 	ClearFacesHidden(ctx context.Context, step StepID, faces []FaceSpot) error
 	// FacesHidden lists every hidden face, by picture, then by box.
 	FacesHidden(ctx context.Context) ([]FaceSpot, error)
+	// SetFaceMark stores the owner's mark on a face of a picture (ADR 0065
+	// §8): not a face, or a face drawn, the box rounded as FaceBox.Rounded.
+	// A mark of the same kind on the same face of the picture
+	// (FaceMark.Marks) is replaced. A mark that is not valid is
+	// ErrBadTagFace, an unknown file ErrNoRow, and nothing is written. The
+	// marks go with their picture; a fold of files moves them.
+	SetFaceMark(ctx context.Context, step StepID, m FaceMark) error
+	// ClearFaceMark takes away the marks of the kind on the face of the box
+	// of a picture; none is no error.
+	ClearFaceMark(ctx context.Context, step StepID, file FileID, kind FaceMarkKind, box FaceBox) error
+	// FaceMarks lists the marks of the files given, by file, each file's in
+	// the order of FaceMark.Compare; a file without one is left out.
+	FaceMarks(ctx context.Context, files []FileID) (map[FileID][]FaceMark, error)
 	// TagLinks lists the links of the tags, each tag's in the owner's
 	// order; nil lists every tag's. A tag without one is left out.
 	TagLinks(ctx context.Context, tags []TagID) (map[TagID][]TagLink, error)
@@ -702,6 +715,12 @@ type VectorStore interface {
 	// since their numbers named the faces before. What FileFaces.Check
 	// refuses is ErrBadFaces, and nothing is written.
 	PutFaces(ctx context.Context, model string, file FileID, found FileFaces) error
+	// AddFace adds a face to those the detector has of a picture it
+	// looked at, after them, and returns its number: a face the owner drew
+	// (ADR 0065 §8). The picture's other faces and their vectors stay. A
+	// picture not looked at is ErrNoRow; a face FileFaces.Check refuses, or
+	// one past MaxFacesPerFile, is ErrBadFaces, and nothing is written.
+	AddFace(ctx context.Context, model string, file FileID, face Face) (int, error)
 	// Faces returns what the detector found in the files it has looked at,
 	// by file, the faces in order of number: a picture looked at without a
 	// face has its size and no faces, one not looked at is left out.

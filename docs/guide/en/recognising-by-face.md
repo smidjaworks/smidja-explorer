@@ -5,7 +5,7 @@ chapter: Tags and review
 lead: For a person you tagged, the app can suggest your other photos of them by their face. You switch it on for the tags you choose, confirm what is right, and say who a face is in the viewer.
 version: 0.1.0
 minutes: 4
-screens: [boards 146, 147, 151]
+screens: [boards 146, 147, 151, 156]
 ---
 
 # Recognising a person by face
@@ -54,12 +54,22 @@ In a picture that already has the person's tag, the app names the face the tag u
 
 ```keys
 P: Faces on the picture on, off
+Shift P: Draw a face
 ```
 
 > **Tip**
 > **Find pictures with this face** in a face's menu lists the photos with a face like it, most alike first. It needs no tag and stores nothing.
 
 Every face found, by person and in groups, is in the **Faces** tab: **Show all faces** under **Faces used** opens it on the person, and **All faces** in a face's menu opens it where that face is.
+
+## Correct what was found
+
+The models sometimes find a face where there is none, such as a print on a shirt, and miss a face that is there.
+
+- **Not a face**: press the face's row or its box and choose **Not a face**, the last line of its menu. The box and its row go at once, and the face is never matched or used as an example. The part then says how many are marked not a face; **Show** lists them, and **It is a face** takes the answer back.
+- **Draw a face**: press **Draw a face** at the end of the part, or <kbd>Shift</kbd>+<kbd>P</kbd>, and drag a box round the face on the picture. When you let go, the face's menu opens: choose **This is…** to say who it is, or press <kbd>Esc</kbd> to remove the box. A box must be at least 40 pixels of the photo a side. The app looks inside the box for the eyes, nose and mouth; when it finds none, the row says the match may be weaker.
+
+Both are one step of undo. Faces are drawn only on photos.
 
 ## Related
 

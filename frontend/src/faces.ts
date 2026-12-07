@@ -14,6 +14,7 @@ import * as meta from "./metadata";
 import { attempt, complain } from "./problem";
 import * as tagging from "./tagging";
 import * as scoring from "./tagscoring";
+import { readableSize } from "./faceplace";
 import type { Point } from "./ui";
 
 /** A file's faces as read, with why a picture could not be looked at when its state is "failed". */
@@ -38,6 +39,10 @@ export function read(id: number): void {
     pointed.value = null;
     menu.value = null;
     naming.value = null;
+    notListed.value = false;
+    drawing.value = null;
+    drawNote.value = false;
+    justDrawn.value = null;
   });
   void reader.read(id);
 }
@@ -51,6 +56,10 @@ export function forget(): void {
     menu.value = null;
     naming.value = null;
     opened.value = null;
+    notListed.value = false;
+    drawing.value = null;
+    drawNote.value = false;
+    justDrawn.value = null;
   });
 }
 
@@ -135,9 +144,14 @@ export const opened = signal<{ file: number; face: number } | null>(null);
 /** The face the viewer was opened on in this file, by its number; null for none. */
 export const openedIn = (file: number): number | null => (opened.value?.file === file ? opened.value.face : null);
 
-/** Whether the boxes are drawn now: the switch is on, the pointer is on the part, or a face's menu or field is open. */
+/** Whether the boxes are drawn now: the switch is on, the pointer is on the part, a face's menu or field is open, or a face is being drawn. */
 export const boxesDrawn = (): boolean =>
-  boxesOn() || over.value || pointed.value !== null || menu.value !== null || naming.value !== null;
+  boxesOn() ||
+  over.value ||
+  pointed.value !== null ||
+  menu.value !== null ||
+  naming.value !== null ||
+  drawing.value !== null;
 
 // ---- a face's menu, and This is… ----
 
@@ -152,13 +166,16 @@ export const menu = signal<FaceMenu | null>(null);
 /** The face, by its number, being named in the tag field (This is…); null while none is. */
 export const naming = signal<number | null>(null);
 
-/** Opens a face's menu at a point; a face that cannot be read has none. */
+/** Opens a face's menu at a point: every face has one, ending with Not a face (board 156). */
 export function openMenu(face: FileFace, at: Point): void {
-  if (readable(face) || face.answers.length > 0) menu.value = { face: face.number, at };
+  menu.value = { face: face.number, at };
 }
 
 export const closeMenu = (): void => {
-  menu.value = null;
+  batch(() => {
+    menu.value = null;
+    justDrawn.value = null;
+  });
 };
 
 /** This is…: shows the tag field for a face. */
@@ -202,6 +219,112 @@ export async function name(file: number, face: FileFace, who: api.Tag | string):
     if (!tag.byFace) await api.setTagByFace(tag.id, true);
     await api.setFace(file, tag.id, face.box, "yes");
   });
+}
+
+// ---- not a face (board 156) ----
+
+/** Whether the boxes marked not a face are listed, and drawn dotted on the picture: Show; it goes with the file. */
+export const notListed = signal(false);
+
+/** Show and Hide of the line "1 marked not a face". */
+export const toggleNotListed = (): void => {
+  notListed.value = !notListed.value;
+};
+
+/** The boxes of a file the owner marked not a face, as read. */
+export function notFacesOf(id: number): readonly api.FaceBox[] {
+  const now = shown.value;
+  return now?.file === id && now.data.state === "ready" ? now.data.notFaces : [];
+}
+
+/** Not a face: the face leaves the part, the picture and every match at once; one step of undo, whose toast says so. */
+export const markNotFace = (file: number, face: FileFace): Promise<boolean> =>
+  answered(() => api.notFace(file, face.box));
+
+/** It is a face: the mark taken back; one step of undo. */
+export const markIsFace = (file: number, box: api.FaceBox): Promise<boolean> => answered(() => api.isFace(file, box));
+
+// ---- drawing a face (board 156) ----
+
+/** Drawing a face: the picture takes a crosshair ("on"), then a box is dragged from the press to the pointer, as fractions of the picture as drawn; null while not drawing. */
+export type Drawing = "on" | { from: Point; to: Point };
+
+/** The drawing of a face, null while none is drawn. */
+export const drawing = signal<Drawing | null>(null);
+/** The last box drawn was too small to be read: the part says so, and the drawing goes on. */
+export const drawNote = signal(false);
+/** The face just drawn, by its number, whose menu is open: Escape there removes it. */
+export const justDrawn = signal<number | null>(null);
+
+/** Whether a face can be drawn on the file shown: a photo the detector looked at (the part is "ready"). */
+export function canDraw(): boolean {
+  return shown.value?.data.state === "ready";
+}
+
+/** Draw a face (Shift P): the drawing starts, or stops when it is on. */
+export function toggleDrawing(): void {
+  if (drawing.value !== null) stopDrawing();
+  else if (canDraw())
+    batch(() => {
+      drawing.value = "on";
+      drawNote.value = false;
+      menu.value = null;
+      naming.value = null;
+    });
+}
+
+/** Stop, or Escape while drawing: no box is kept. */
+export function stopDrawing(): void {
+  batch(() => {
+    drawing.value = null;
+    drawNote.value = false;
+  });
+}
+
+/** The press: a box starts at a point of the picture as drawn. */
+export function pressAt(at: Point): void {
+  if (drawing.value !== null) drawing.value = { from: at, to: at };
+}
+
+/** The drag: the box reaches the pointer. */
+export function dragTo(at: Point): void {
+  const now = drawing.value;
+  if (now !== null && now !== "on") drawing.value = { from: now.from, to: at };
+}
+
+/**
+ * Letting go: the box, turned back into the picture's own frame by the
+ * caller, is kept as a face when large enough to be read, and its menu
+ * opens at the pointer; one box per Draw a face. A box too small is not
+ * taken: the part says so, and the drawing goes on.
+ */
+export async function letGo(file: number, box: api.FaceBox, menuAt: Point): Promise<boolean> {
+  const read = shown.value?.file === file ? shown.value.data : null;
+  if (drawing.value === null || !read) return false;
+  if (!readableSize(box, read.width, read.height)) {
+    batch(() => {
+      drawing.value = "on";
+      drawNote.value = true;
+    });
+    return false;
+  }
+  stopDrawing();
+  let number = 0;
+  const done = await answered(async () => {
+    number = await api.drawFace(file, box);
+  });
+  if (done && number > 0)
+    batch(() => {
+      menu.value = { face: number, at: menuAt };
+      justDrawn.value = number;
+    });
+  return done;
+}
+
+/** Remove this box, or Escape at the menu of a face just drawn: the face drawn goes; one step of undo. */
+export function removeDrawn(file: number, face: FileFace): Promise<boolean> {
+  justDrawn.value = null;
+  return answered(() => api.removeFace(file, face.box));
 }
 
 // Kept up to date with Go (live.ts).

@@ -521,6 +521,7 @@ handle("viewer", {
   grey: () => void (grey.value = !grey.value),
   navigator: () => meta.setNavigator(!meta.panel.value.navigator),
   faces: faces.toggleBoxes,
+  drawFace: { run: faces.toggleDrawing, enabled: () => faces.drawing.value !== null || faces.canDraw() },
   fullScreen: () => setFullScreen(!fullScreen.value),
   back,
   delete: changing(askDelete),
@@ -549,10 +550,11 @@ export function likePalette(): void {
   if (found) void likePaletteOf([found], dir ? { dir: dir.id, name: dir.name } : undefined);
 }
 
-/** Escape: out of full screen first, then back to the folder or the screen. */
+/** Escape: a face being drawn stops first (board 156), then out of full screen, then back to the folder or the screen. */
 
 function back(): void {
-  if (fullScreen.value) setFullScreen(false);
+  if (faces.drawing.value !== null) faces.stopDrawing();
+  else if (fullScreen.value) setFullScreen(false);
   else close();
 }
 
