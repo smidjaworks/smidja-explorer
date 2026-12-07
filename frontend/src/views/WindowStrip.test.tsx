@@ -112,6 +112,7 @@ describe("the strip at the top of the window", () => {
       "TagsCtrl Shift T",
       "DuplicatesCtrl Shift U",
       "Look-alikes",
+      "Faces",
       "Sequences",
       "Batches",
       "QueueCtrl J",
