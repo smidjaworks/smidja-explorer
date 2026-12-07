@@ -89,6 +89,9 @@ type Core struct {
 	// this run (board 95).
 	Work *WorkLog
 
+	// Duplicates is the duplicate groups and the answers of their copies
+	// (ADR 0043).
+	Duplicates *Duplicates
 	// Origins is where the library's files came from: the sources read in
 	// the background (Origins.Sources, nil until UseSources), the sites
 	// and batches, the missing files.
@@ -161,7 +164,6 @@ type Core struct {
 	look looks     // the look through a folder before a copy, and the last plan made
 	// folderImport is the import from a folder that runs or ran last.
 	folderImport folderImports
-	dupes        dupeFinder // the duplicate groups kept between calls
 }
 
 // Stop cancels the core's own background work and waits for it: the
@@ -241,6 +243,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 		Work: NewWorkLog(lib),
 	}
 	k.Window = &appwindow.Window{Base: k.Base}
+	k.useDuplicates() // before the data folder, which is handed its groups
 	k.useData()
 	k.Sequencing = sequencing.NewSequencing(k.Base)
 	k.useUndo()

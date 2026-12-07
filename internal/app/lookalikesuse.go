@@ -20,8 +20,8 @@ import (
 // duplicates groups, the models' names and the match by face.
 func (k *Core) UseLookalikes(l *lookalikes.Lookalikes) {
 	k.Lookalikes = l
-	l.DuplicateGroups = k.duplicateGroups
-	l.DuplicateCopies = k.duplicateCopies
+	l.DuplicateGroups = k.Duplicates.Groups
+	l.DuplicateCopies = k.Duplicates.Copies
 	l.ModelName = k.modelName
 	l.SimilarFace = k.findSimilarFace
 	k.Runner.Add(l)
