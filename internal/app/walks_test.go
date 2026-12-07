@@ -29,9 +29,7 @@ func walkEnd(t *testing.T, ev *events, dir int64, within time.Duration) api.Walk
 
 // doneOf is the walk.progress that ended the walk of dir, if one came.
 func doneOf(ev *events, dir int64) (api.WalkStatus, bool) {
-	ev.mu.Lock()
-	defer ev.mu.Unlock()
-	for _, e := range ev.got[api.EvWalkProgress] {
+	for _, e := range ev.All(api.EvWalkProgress) {
 		if st, ok := e.(api.WalkStatus); ok && st.Dir == dir && st.Done {
 			return st, true
 		}
@@ -57,7 +55,7 @@ func TestTheExpandedViewOutsideTheLibraryWalksWhatIsBelow(t *testing.T) {
 	core.DataDir = filepath.Join(root, "data")
 	core.Scan.SetRules(index.Rules{Patterns: []string{"skip-*"}})
 	ev := &events{}
-	core.UseWalks(ev.add)
+	core.UseWalks(ev.Add)
 	t.Cleanup(core.Walks.Close)
 	nav := NewNavService(core)
 	loc, err := nav.Open(tctx, root)
@@ -175,8 +173,8 @@ func walkOnce(t *testing.T, core *Core, nav *NavService, root string, stop bool)
 		t.Fatal(err)
 	}
 	core.UseWalks(func(name string, data any) {
-		ev.add(name, data)
-		if st, ok := data.(api.WalkStatus); ok && stop && !st.Done && ev.count(api.EvWalkProgress) == 3 {
+		ev.Add(name, data)
+		if st, ok := data.(api.WalkStatus); ok && stop && !st.Done && ev.Count(api.EvWalkProgress) == 3 {
 			if err := nav.StopWalk(loc.Dir.ID); err != nil {
 				t.Error(err)
 			}
@@ -186,7 +184,7 @@ func walkOnce(t *testing.T, core *Core, nav *NavService, root string, stop bool)
 		t.Fatal(err)
 	}
 	end := walkEnd(t, ev, loc.Dir.ID, 2*time.Minute)
-	t.Logf("walk ended with %d files in %d folders after %d reports", end.Files, end.Folders, ev.count(api.EvWalkProgress))
+	t.Logf("walk ended with %d files in %d folders after %d reports", end.Files, end.Folders, ev.Count(api.EvWalkProgress))
 	return end
 }
 

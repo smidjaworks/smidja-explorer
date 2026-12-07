@@ -44,12 +44,12 @@ func managed(t *testing.T, tags *TagService) map[int64]api.Tag {
 func TestRenamingOntoATakenNameOffersTheMerge(t *testing.T) {
 	core, _, root := newCore(t)
 	ev := &events{}
-	core.UseEvents(ev.add)
+	core.UseEvents(ev.Add)
 	o := openRoot(t, core, root)
 	tags := NewTagService(core)
 	rim, _ := tags.AddNew([]int64{o.rows[0].ID}, "rim light")
 	lite, _ := tags.AddNew([]int64{o.rows[1].ID}, "rim lite")
-	eventually(t, "the adding is announced", func() bool { return ev.count(api.EvTagsChanged) == 1 })
+	eventually(t, "the adding is announced", func() bool { return ev.Count(api.EvTagsChanged) == 1 })
 
 	err := tags.Rename(lite.ID, " Rim  Light ")
 	var e *api.APIError
@@ -68,7 +68,7 @@ func TestRenamingOntoATakenNameOffersTheMerge(t *testing.T) {
 	if err := tags.Rename(lite.ID, "Rim Lighting"); err != nil {
 		t.Fatal(err)
 	}
-	eventually(t, "the rename is announced as a reset", func() bool { return ev.count(api.EvTagsChanged) == 2 })
+	eventually(t, "the rename is announced as a reset", func() bool { return ev.Count(api.EvTagsChanged) == 2 })
 	if got := idEvents(ev, api.EvTagsChanged)[1]; !got.Reset {
 		t.Errorf("a rename sent %+v, want a reset", got)
 	}
@@ -180,7 +180,7 @@ func TestAliasesAndSeries(t *testing.T) {
 func TestDeletingTagsLeavesTheFiles(t *testing.T) {
 	core, _, root := newCore(t)
 	ev := &events{}
-	core.UseEvents(ev.add)
+	core.UseEvents(ev.Add)
 	o := openRoot(t, core, root)
 	tags := NewTagService(core)
 	noSeededTags(t, tags)

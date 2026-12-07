@@ -14,10 +14,9 @@ import (
 // were sent.
 func revsOf(t *testing.T, ev *events, name string) []int64 {
 	t.Helper()
-	ev.mu.Lock()
-	defer ev.mu.Unlock()
-	out := make([]int64, 0, len(ev.got[name]))
-	for _, e := range ev.got[name] {
+	all := ev.All(name)
+	out := make([]int64, 0, len(all))
+	for _, e := range all {
 		switch e := e.(type) {
 		case api.SearchIndex:
 			out = append(out, e.Rev.Rev)
@@ -47,7 +46,7 @@ func inOrder(t *testing.T, name string, revs []int64) {
 func TestSearchIndexEventsLeaveInTheOrderOfTheirRevisions(t *testing.T) {
 	x := NewSearchIndexer(memlib.New())
 	ev := &events{}
-	x.Emit = ev.add
+	x.Emit = ev.Add
 	var wg sync.WaitGroup
 	for range 20 {
 		wg.Go(func() { x.report(context.Background(), true) })
@@ -68,12 +67,12 @@ func TestSearchIndexEventsLeaveInTheOrderOfTheirRevisions(t *testing.T) {
 func TestQueuedFoldersTakeTheScansSequence(t *testing.T) {
 	s := NewScans(nil, nil, aRun())
 	ev := &events{}
-	s.Emit = ev.add
+	s.Emit = ev.Add
 	s.stopped = true // queue, walk nothing
 	s.Queue(`C:\a`, `C:\b`, `C:\a`)
 	s.progress(`C:\b`, api.ScanScanning, index.Progress{})
 	inOrder(t, api.EvLibraryScan, revsOf(t, ev, api.EvLibraryScan))
-	if n := ev.count(api.EvLibraryScan); n != 3 {
+	if n := ev.Count(api.EvLibraryScan); n != 3 {
 		t.Errorf("%d events, want 3: a folder already waiting is not queued twice", n)
 	}
 	if st := s.Status(`C:\b`); st.Rev.Rev != 3 || st.State != api.ScanScanning {

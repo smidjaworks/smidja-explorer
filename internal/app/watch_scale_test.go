@@ -43,7 +43,7 @@ func TestWatchALargeLibrary(t *testing.T) {
 	core := NewCore(lib, plat, files, aRun())
 	core.Scans.Settle = 500 * time.Millisecond
 	ev := &events{}
-	core.Scans.Emit = ev.add
+	core.Scans.Emit = ev.Add
 	t.Cleanup(core.Scans.Stop)
 
 	timed(t, "walk of the library", func() {
@@ -57,12 +57,12 @@ func TestWatchALargeLibrary(t *testing.T) {
 	}
 	matches(t, core, root)
 
-	resets := ev.count(api.EvFilesChanged)
+	resets := ev.Count(api.EvFilesChanged)
 	timed(t, "a burst of 10,700 changes, until stored", func() {
 		burst(t, root)
 		eventually(t, "the store matches the disk", func() bool { return same(t, core, root) })
 	})
-	t.Logf("changes lost by the watch, so the root was walked again: %v", ev.count(api.EvFilesChanged) > resets)
+	t.Logf("changes lost by the watch, so the root was walked again: %v", ev.Count(api.EvFilesChanged) > resets)
 	matches(t, core, root)
 
 	timed(t, "one new file, until stored", func() {

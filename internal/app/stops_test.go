@@ -46,8 +46,8 @@ func TestAFullDriveStopsTheBacklogUntilTryAgain(t *testing.T) {
 		bg, _ := jobs.Background()
 		return bg.Reason == api.ReasonDiskFull && bg.Light == "paused"
 	})
-	if bg, ok := bt.ev.last(api.EvBackgroundState).(api.BackgroundState); !ok || bg.Reason != api.ReasonDiskFull {
-		t.Errorf("background.state sent %+v, want the full drive", bt.ev.last(api.EvBackgroundState))
+	if bg, ok := bt.ev.Last(api.EvBackgroundState).(api.BackgroundState); !ok || bg.Reason != api.ReasonDiskFull {
+		t.Errorf("background.state sent %+v, want the full drive", bt.ev.Last(api.EvBackgroundState))
 	}
 	eventually(t, "the job it stopped on goes back", func() bool { n := bt.counts(t); return n.Running == 0 && n.Pending > 0 })
 	if err := jobs.Pause(""); err != nil {
@@ -76,7 +76,7 @@ func TestAnErrorThatMayPassDoesNotStopTheBacklog(t *testing.T) {
 	}
 	bt := newBacklogTest(t)
 	bt.b.TryAgain() // nothing to try again: no event, no change
-	if bt.ev.count(api.EvBackgroundState) != 0 {
+	if bt.ev.Count(api.EvBackgroundState) != 0 {
 		t.Error("Try again without a stop sent background.state")
 	}
 }
@@ -86,16 +86,16 @@ func TestAnErrorThatMayPassDoesNotStopTheBacklog(t *testing.T) {
 func TestNoWorkerStartsAfterStop(t *testing.T) {
 	t.Setenv("REFLIB_WORKER", "")
 	ev := &events{}
-	h := NewWorkerHost(ev.add, nil)
+	h := NewWorkerHost(ev.Add, nil)
 	h.Start()
 	if st := h.State(); st.State != worker.StateFailed {
 		h.Stop(worker.CloseGrace)
 		t.Skipf("a worker was found: %+v", st)
 	}
 	h.Stop(worker.CloseGrace)
-	before := ev.count(api.EvWorkerState)
+	before := ev.Count(api.EvWorkerState)
 	h.Restart()
-	if ev.count(api.EvWorkerState) != before {
+	if ev.Count(api.EvWorkerState) != before {
 		t.Error("Restart after Stop started a worker")
 	}
 }
@@ -103,18 +103,18 @@ func TestNoWorkerStartsAfterStop(t *testing.T) {
 func TestRestartGivesAFailedWorkerAFreshStart(t *testing.T) {
 	t.Setenv("REFLIB_WORKER", "") // no worker in the test folder: Start fails at once
 	ev := &events{}
-	h := NewWorkerHost(ev.add, nil)
+	h := NewWorkerHost(ev.Add, nil)
 	h.Start()
 	defer h.Stop(worker.CloseGrace)
 	if st := h.State(); st.State != worker.StateFailed {
 		t.Skipf("a worker was found: %+v", st)
 	}
-	before := ev.count(api.EvWorkerState)
+	before := ev.Count(api.EvWorkerState)
 	core := &Core{RestartWorker: h.Restart}
 	if err := NewJobService(core).RestartWorker(); err != nil {
 		t.Fatal(err)
 	}
-	if ev.count(api.EvWorkerState) <= before {
+	if ev.Count(api.EvWorkerState) <= before {
 		t.Error("Restart started no new worker")
 	}
 	if err := NewJobService(&Core{}).RestartWorker(); err == nil {

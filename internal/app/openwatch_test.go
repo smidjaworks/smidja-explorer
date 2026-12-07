@@ -16,7 +16,7 @@ func TestTheOpenFolderIsWatchedWhileItIsOpen(t *testing.T) {
 	core, plat, root := newCore(t)
 	core.Scans.Settle = 10 * time.Millisecond
 	ev := &events{}
-	core.Scans.Emit = ev.add
+	core.Scans.Emit = ev.Add
 	t.Cleanup(core.Open.Stop)
 	nav := NewNavService(core)
 
@@ -32,9 +32,9 @@ func TestTheOpenFolderIsWatchedWhileItIsOpen(t *testing.T) {
 		t.Fatal(err)
 	}
 	plat.Change(root, c.FolderChange{Dir: root})
-	eventually(t, "dirs.changed names the open folder", func() bool { return ev.count(api.EvDirsChanged) == 1 })
-	if got, ok := ev.last(api.EvDirsChanged).(api.IDsChanged); !ok || len(got.IDs) != 1 || got.IDs[0] != loc.Dir.ID {
-		t.Errorf("dirs.changed: %+v", ev.last(api.EvDirsChanged))
+	eventually(t, "dirs.changed names the open folder", func() bool { return ev.Count(api.EvDirsChanged) == 1 })
+	if got, ok := ev.Last(api.EvDirsChanged).(api.IDsChanged); !ok || len(got.IDs) != 1 || got.IDs[0] != loc.Dir.ID {
+		t.Errorf("dirs.changed: %+v", ev.Last(api.EvDirsChanged))
 	}
 	res, _ := NewLibraryService(core).Query(ctx, api.Filter{Dirs: []int64{loc.Dir.ID}})
 	if len(res.IDs) != 4 {
@@ -113,7 +113,7 @@ func TestARenamedOpenFolderShowsItsNewName(t *testing.T) {
 	core, plat, root := newCore(t)
 	core.Scans.Settle = 10 * time.Millisecond
 	ev := &events{}
-	core.Scans.Emit = ev.add
+	core.Scans.Emit = ev.Add
 	t.Cleanup(core.Open.Stop)
 	nav := NewNavService(core)
 	top, err := nav.Open(ctx, root)
@@ -128,9 +128,9 @@ func TestARenamedOpenFolderShowsItsNewName(t *testing.T) {
 		t.Fatal(err)
 	}
 	plat.Change(sub, c.FolderChange{Dir: sub, Lost: true, Ended: true})
-	eventually(t, "dirs.changed names the folder above", func() bool { return ev.count(api.EvDirsChanged) == 1 })
-	if got, ok := ev.last(api.EvDirsChanged).(api.IDsChanged); !ok || len(got.IDs) != 1 || got.IDs[0] != top.Dir.ID {
-		t.Errorf("dirs.changed: %+v", ev.last(api.EvDirsChanged))
+	eventually(t, "dirs.changed names the folder above", func() bool { return ev.Count(api.EvDirsChanged) == 1 })
+	if got, ok := ev.Last(api.EvDirsChanged).(api.IDsChanged); !ok || len(got.IDs) != 1 || got.IDs[0] != top.Dir.ID {
+		t.Errorf("dirs.changed: %+v", ev.Last(api.EvDirsChanged))
 	}
 	kids, err := nav.Children(ctx, top.Dir.ID)
 	if err != nil || len(kids) != 1 || kids[0].Name != "renamed" {

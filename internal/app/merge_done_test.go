@@ -69,7 +69,7 @@ func newMergeRig(t *testing.T) *mergeRig {
 	t.Cleanup(func() { _ = lib.Close() })
 	r := &mergeRig{lib: &settleSpy{Library: lib}, ev: &events{}, tags: map[string]c.TagID{}, files: map[int][]c.FileID{}, path: path}
 	r.core = NewCore(r.lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
-	r.core.UseEvents(r.ev.add)
+	r.core.UseEvents(r.ev.Add)
 	t.Cleanup(r.core.TagsChanged.Close)
 	r.core.Counts.Start()
 	t.Cleanup(r.core.Counts.Stop)
@@ -452,7 +452,7 @@ func (r *mergeRig) checkMapping(t *testing.T) {
 		t.Fatalf("Hatsune Miku suggested on %d files, want groups 0 and 7, %v", len(files), err)
 	}
 	eventually(t, "counts.changed with one new name", func() bool {
-		ev, ok := r.ev.last(api.EvCountsChanged).(api.CountsChanged)
+		ev, ok := r.ev.Last(api.EvCountsChanged).(api.CountsChanged)
 		return ok && ev.Review != nil && ev.Review.NewNames == 1
 	})
 }

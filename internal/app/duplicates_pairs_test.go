@@ -181,14 +181,14 @@ func TestRemovingDuplicatesStaysInTheLibrary(t *testing.T) {
 func TestRemovingDuplicatesAnnouncesTheFold(t *testing.T) {
 	d := newDupLib(t)
 	ev := &events{}
-	d.core.UseEvents(ev.add)
+	d.core.UseEvents(ev.Add)
 	allowDelete(t, d.core, true)
 	_, err := d.lib.RemoveDuplicates(int64(d.id["keep.png"]), d.ids("near-a.jpg"))
 	must(t, err)
 	_, err = d.lib.RemoveDuplicates(int64(d.id["keep.png"]), d.ids("copy.png"))
 	must(t, err)
 	eventually(t, "tags.changed and sources.changed", func() bool {
-		return ev.count(api.EvTagsChanged) == 1 && ev.count(api.EvSourcesChanged) == 1
+		return ev.Count(api.EvTagsChanged) == 1 && ev.Count(api.EvSourcesChanged) == 1
 	})
 	if got := idEvents(ev, api.EvTagsChanged)[0].IDs; !reflect.DeepEqual(got, d.ids("keep.png")) {
 		t.Errorf("tags.changed named %v, want keep.png", got)
