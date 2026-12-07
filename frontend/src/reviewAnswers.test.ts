@@ -118,6 +118,36 @@ describe("conflicts", () => {
   });
 });
 
+describe("after the last group of a kind (#6)", () => {
+  it("goes on to the first kind that has something", async () => {
+    const { review, answers } = await started();
+    await review.setKind("conflict");
+    await answers.pick(0, "alpha or beta");
+    expect(review.kind.value).toBe("suggested");
+    expect(review.groups.value?.map((g) => g.key)).toEqual(["30"]);
+  });
+
+  it("goes back to the screen it was opened from on one group", async () => {
+    const { review, answers, s } = await started();
+    const tabs = await import("./tabs");
+    tabs.start(null);
+    await vi.waitFor(() => expect(s.ids.value.length).toBeGreaterThan(0));
+    const folder = tabs.active.value;
+    tabs.reviewGroup("conflict", "40,41");
+    await vi.waitFor(() => expect(review.current()?.key).toBe("40,41"));
+    await answers.pick(41, "beta");
+    expect(tabs.active.value).toBe(folder);
+  });
+
+  it("stays on a kind with something left", async () => {
+    const { review, answers } = await started(5);
+    review.toggleTick(1001);
+    await answers.onTicked("confirm");
+    expect(review.kind.value).toBe("suggested");
+    expect(review.fileIds()).toEqual([1001]);
+  });
+});
+
 describe("new names", () => {
   it("makes a tag of the name shown, with the name and kind settled on", async () => {
     const { review, answers, api } = await started();
