@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/palettes"
 	"reflib/internal/palette"
 )
 
@@ -14,7 +15,7 @@ import (
 // UsePalettes has the palettes made as the thumbnails are and filled in
 // the background: held with the backlog, on its line of the Queue. Call it
 // after StartThumbWork and UseBacklog.
-func (k *Core) UsePalettes(p *Palettes) {
+func (k *Core) UsePalettes(p *palettes.Palettes) {
 	k.Palettes = p
 	k.Runner.Add(p)
 	if k.Thumbs != nil {
@@ -32,10 +33,10 @@ func (s *SettingsService) SaveRecentColour(hex string) ([]string, error) {
 	ctx := context.Background()
 	s.lists.Lock()
 	defer s.lists.Unlock()
-	kept, err := StoredRecentColours(ctx, s.core.Lib)
+	kept, err := palettes.StoredRecentColours(ctx, s.core.Lib)
 	if err != nil {
 		return nil, err
 	}
-	next := NextRecentColours(kept, code)
-	return next, s.core.Put(ctx, KeyRecentColours, next)
+	next := palettes.NextRecentColours(kept, code)
+	return next, s.core.Put(ctx, palettes.KeyRecentColours, next)
 }

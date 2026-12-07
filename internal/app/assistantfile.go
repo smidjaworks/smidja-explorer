@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/palettes"
 	"reflib/internal/conv"
 	"reflib/internal/facts"
 	"reflib/internal/mcp"
@@ -125,7 +126,7 @@ func (a *Assistant) descriptionOf(ctx context.Context, id c.FileID) (*mcp.Descri
 
 // paletteOf is a file's palette, the largest share first.
 func (a *Assistant) paletteOf(id c.FileID) ([]mcp.Swatch, error) {
-	p, err := NewPaletteService(a.k.Base, nil).Palette(int64(id))
+	p, err := palettes.NewPaletteService(a.k.Base, nil).Palette(int64(id))
 	if err != nil {
 		return nil, err
 	}
