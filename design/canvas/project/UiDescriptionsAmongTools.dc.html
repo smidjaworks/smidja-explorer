@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Descriptions beside Review: out of Library folders, among the tools</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner's list of 2026-12-06, #8 and #13: "the descriptions should maybe be a tab in the same level as review?" and "shouldn't descriptions be in another section, not in libs?" (the screenshot: Descriptions 1,722 under Library folders, below Downloads). Answered 2026-12-06: out of Library folders, into the tools beside Review: the Tools menu, the sidebar's tools, a tab. Boards 65, 96, 123 and 130 -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-07, for the owner's answer: with a count or without (B is recommended). UI only; built by UI agent 1 once agreed" style="display: flex">Suggested</x-import></div>
+
+<div style="flex: 1 1 100%; display: grid; grid-template-columns: repeat(3, 300px) minmax(0, 1fr); gap: 8px; align-items: start">
+
+<!-- Today -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 0 4px">Today: a row of Library folders, as if it were a folder</span>
+<nav style="box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px" aria-label="The sidebar today">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="To sort out" open="{{yes}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="To sort out" items="{{workToday}}" style="display: block"></x-import>
+</x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Library folders" open="{{yes}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Downloads" icon="folder" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Descriptions" icon="book" count="1,722" style="display: block"></x-import>
+</x-import>
+</nav>
+<span style="color: var(--mute); padding: 0 4px">It reads as a library folder named Descriptions, with 1,722 files in it.</span>
+</div>
+
+<!-- A: with the count -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 0 4px">A. Beside Review, with the pictures described</span>
+<nav style="box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px" aria-label="The sidebar, A">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="To sort out" open="{{yes}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="To sort out" items="{{workCount}}" style="display: block"></x-import>
+</x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Library folders" open="{{yes}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Downloads" icon="folder" style="display: block"></x-import>
+</x-import>
+</nav>
+<span style="color: var(--mute); padding: 0 4px">Every other count here is what waits for you; 1,722 would read as 1,722 descriptions to go through.</span>
+</div>
+
+<!-- B: without -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 0 4px">B. Beside Review, no count (recommended)</span>
+<nav style="box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px" aria-label="The sidebar, B">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="To sort out" open="{{yes}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="To sort out" items="{{workPlain}}" style="display: block"></x-import>
+</x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Library folders" open="{{yes}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Downloads" icon="folder" style="display: block"></x-import>
+</x-import>
+</nav>
+<span style="color: var(--mute); padding: 0 4px">The row is a way in, as a tool; the counts stay the ones that mean work. How many are described is the tab's own heading (board 96).</span>
+</div>
+
+<!-- The Tools menu, the tab, the key help -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 0 4px">The Tools menu (board 130): Descriptions moves up, beside Review</span>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel)">
+<div style="flex: 0 0 260px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Today</span><x-import component-from-global-scope="AtelierPaper.Menu" items="{{toolsToday}}" aria-label="Tools today" style="display: block"></x-import></div>
+<div style="flex: 0 0 260px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">New</span><x-import component-from-global-scope="AtelierPaper.Menu" items="{{toolsNew}}" aria-label="Tools" style="display: block"></x-import></div>
+<div style="flex: 0 0 260px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">In Czech</span><x-import component-from-global-scope="AtelierPaper.Menu" items="{{toolsCs}}" aria-label="Nástroje" style="display: block"></x-import></div>
+</div>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 0 4px">The tab: a tool's tab, as today, opened from the row, the menu or Ctrl Shift D</span>
+<div style="box-sizing: border-box; padding: 8px 8px 0; border-radius: 10px 10px 0 0; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="descriptions"></x-import></div>
+<div style="box-sizing: border-box; margin-top: -10px; padding: 12px 16px; border-radius: 0 10px 10px 10px; background: var(--panel)"><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Descriptions" count="1,722 described" style="display: block">Every picture the description model has described, read and searched (board 96).</x-import></div>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 0 4px">The key help (board 13): the row moves beside Review</span>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel)"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{help}}" style="display: block"></x-import></div>
+</div>
+</div>
+
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2000}}'>
+class Component extends DCLogic {
+renderVals() {
+const review = { key: 'review', label: 'To review', icon: 'tag', count: '1,204' };
+const rest = [
+  { key: 'dupes', label: 'Duplicates', icon: 'images', count: '38' },
+  { key: 'lookalikes', label: 'Look-alikes', icon: 'layers', count: '17' },
+  { key: 'missing', label: 'Missing files', icon: 'file', count: '3', alert: true },
+];
+const workToday = [review].concat(rest);
+const workCount = [review, { key: 'descriptions', label: 'Descriptions', icon: 'book', count: '1,722' }].concat(rest);
+const workPlain = [review, { key: 'descriptions', label: 'Descriptions', icon: 'book', current: true }].concat(rest);
+const toolsToday = [
+  { label: 'Review', hint: 'Ctrl Shift R' }, { label: 'Tags', hint: 'Ctrl Shift T' }, { label: 'Duplicates', hint: 'Ctrl Shift U' },
+  { label: 'Look-alikes' }, { label: 'Sequences' }, { label: 'Batches' }, { label: 'Descriptions', hint: 'Ctrl Shift D' },
+  '-', { label: 'Queue', hint: 'Ctrl J' }, { label: 'History', hint: 'Ctrl H' }, { label: 'File log' }, '-', { label: 'Settings', hint: 'Ctrl ,' },
+];
+const toolsNew = [
+  { label: 'Review', hint: 'Ctrl Shift R' }, { label: 'Descriptions', hint: 'Ctrl Shift D', active: true }, { label: 'Tags', hint: 'Ctrl Shift T' },
+  { label: 'Duplicates', hint: 'Ctrl Shift U' }, { label: 'Look-alikes' }, { label: 'Sequences' }, { label: 'Batches' },
+  '-', { label: 'Queue', hint: 'Ctrl J' }, { label: 'History', hint: 'Ctrl H' }, { label: 'File log' }, '-', { label: 'Settings', hint: 'Ctrl ,' },
+];
+const toolsCs = [
+  { label: 'Kontrola', hint: 'Ctrl Shift R' }, { label: 'Popisy', hint: 'Ctrl Shift D' }, { label: 'Štítky', hint: 'Ctrl Shift T' },
+  { label: 'Duplikáty', hint: 'Ctrl Shift U' }, { label: 'Podobné obrázky' }, { label: 'Sekvence' }, { label: 'Dávky' },
+  '-', { label: 'Fronta', hint: 'Ctrl J' }, { label: 'Historie', hint: 'Ctrl H' }, { label: 'Protokol souborů' }, '-', { label: 'Nastavení', hint: 'Ctrl ,' },
+];
+const tabs = [{ value: 'refs', label: 'Refs' }, { value: 'review', label: 'Review' }, { value: 'descriptions', label: 'Descriptions' }];
+const help = [
+  { label: 'Review', value: 'Ctrl Shift R' },
+  { label: 'Descriptions', value: 'Ctrl Shift D' },
+  { label: 'The tag manager', value: 'Ctrl Shift T' },
+  { label: 'Duplicates', value: 'Ctrl Shift U' },
+];
+const rules = [
+  { n: '1', text: 'Descriptions leaves Library folders, which holds only the library\'s folders again. It is a row of To sort out, by default right after To review; the owner\'s order of that section (board 123) moves it like any other row, and a stored order without it takes it at that place.' },
+  { n: '2', text: 'The row shows while descriptions are in use: the description model set up, or any picture described. Without them it is not there, as a row of the section without a count is not.' },
+  { n: '3', text: 'A click opens the Descriptions tab, or shows it when open; the row is current while that tab is shown, as To review is for Review.' },
+  { n: '4', text: 'The Tools menu lists Descriptions right after Review; its key stays Ctrl Shift D. The key help\'s row moves beside Review\'s.' },
+  { n: '5', text: 'The tab is the tool tab it is today (board 96): nothing inside it changes.' },
+  { n: '6', text: 'No new component, icon, key or text: the row\'s name is sidebar.descriptions, as today.' },
+];
+const decide = [
+  { n: 'Q1', text: 'The row with the count of pictures described (A), or without (B)?', rec: 'B, without. Every count in To sort out is what waits for you, and the sidebar draws a row of that section only while its count is not zero; 1,722 described is not work. The tab says the count in its heading.' },
+  { n: 'Q2', text: 'Should the row instead count the pictures waiting to be described?', rec: 'no: that is the Queue\'s (board 85), and it changes every second while the model runs.' },
+  { n: 'Q3', text: 'Rename To sort out, now that it holds a tool that is not work, such as Tools?', rec: 'no: four of five rows are work; one plain way in does not change what the section is. Ask again if more tools join it.' },
+  { n: 'Q4', text: 'Its place in the Tools menu: right after Review, above Tags?', rec: 'yes: the descriptions feed Review (board 91: suggestions from descriptions), so they sit together; Tags then starts the tag manager\'s side.' },
+];
+return { yes: true, workToday, workCount, workPlain, toolsToday, toolsNew, toolsCs, tabs, help, rules, decide };
+}
+}
+</script>

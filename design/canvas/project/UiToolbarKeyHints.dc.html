@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The toolbar's View and Size: their keys in their tooltips</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- docs/structure-analysis/ui-gaps.md 2.6 and 2.7: Ctrl 1 to Ctrl 4 and Ctrl + and Ctrl - exist, but the controls they work never say so. Boards 66 and 115; the tooltips come from the command registry, written by formatKey as every hint is -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-07, for the owner's answer with the list of board 158. Block 2 of the structure plan; UI only" style="display: flex">Suggested</x-import></div>
+
+<!-- The toolbar -->
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="The browser's toolbar: View and Size" style="display: block">Nothing new is drawn on the bar. Each choice of View and the Size slider gain a tooltip that says their key, as the tools' menu and the context menus write keys. A tooltip is the system's, so it is listed here, not drawn.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--raised)">
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{viewOptions}}" value="grid" aria-label="View"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Slider" label="Size" min="0" max="5" step="1" value="1" value-text="168 pixels" title="168 pixels. Bigger and smaller: Ctrl +, Ctrl -"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The tooltips" columns="{{cols}}" rows="{{rows}}" wrap="{{yes}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">The order of View is Grid, Cards, List, Details, as built; the keys follow the commands (Cards came last, so it is Ctrl 4). The names a screen reader hears do not change: the segment's label, the slider's Size and its value.</span>
+</div>
+
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() {
+const viewOptions = [
+  { value: 'grid', label: 'Grid', title: 'Grid (Ctrl 1)' },
+  { value: 'cards', label: 'Cards', title: 'Cards (Ctrl 4)' },
+  { value: 'list', label: 'List', title: 'List (Ctrl 2)' },
+  { value: 'details', label: 'Details', title: 'Details (Ctrl 3)' },
+];
+const cols = [
+  { key: 'what', label: 'Control', width: 'minmax(0, 0.8fr)' },
+  { key: 'today', label: 'Tooltip today', width: 'minmax(0, 1fr)' },
+  { key: 'en', label: 'Proposed', width: 'minmax(0, 1.3fr)' },
+  { key: 'cs', label: 'In Czech', width: 'minmax(0, 1.3fr)' },
+  { key: 'from', label: 'From', width: 'minmax(0, 1.4fr)' },
+];
+const none = { text: 'none', tone: 'warn' };
+const rows = [
+  { key: 'grid', cells: ['View: Grid', none, 'Grid (Ctrl 1)', 'Mřížka (Ctrl 1)', 'titleOf("browser", "view.grid")'] },
+  { key: 'cards', cells: ['View: Cards', none, 'Cards (Ctrl 4)', 'Karty (Ctrl 4)', 'titleOf("browser", "view.cards")'] },
+  { key: 'list', cells: ['View: List', none, 'List (Ctrl 2)', 'Seznam (Ctrl 2)', 'titleOf("browser", "view.list")'] },
+  { key: 'details', cells: ['View: Details', none, 'Details (Ctrl 3)', 'Podrobnosti (Ctrl 3)', 'titleOf("browser", "view.details")'] },
+  { key: 'size', cells: ['Size', '168 pixels', '168 pixels. Bigger and smaller: Ctrl +, Ctrl -', '168 pixelů. Větší a menší: Ctrl +, Ctrl -', 'toolbar.size.title "{size}. Bigger and smaller: {keys}", keys from keysText of bigger and smaller'] },
+];
+const rules = [
+  { n: '1', text: 'A tooltip that names a key is written one way: the command\'s label, then its key in brackets, command.title "{label} ({key})", the key by formatKey (Ctrl 1, not Ctrl+1).' },
+  { n: '2', text: 'View\'s segments take their tooltips through SegmentedControl\'s option title, now documented as a choice\'s tooltip: its key, or why it cannot be chosen (the design system\'s SegmentedControl, widened in this change).' },
+  { n: '3', text: 'The slider\'s tooltip keeps the size first, as today, then the keys in one sentence with named values; the screen reader keeps hearing the size alone (valueText).' },
+  { n: '4', text: 'The keys come from the registry (hintKey of bigger and smaller, the hints Ctrl + and Ctrl -): a key changed there changes the tooltip.' },
+  { n: '5', text: 'Only Size is shown with Grid and Cards, as built; View\'s tooltips show in every view.' },
+];
+const decide = [
+  { n: 'Q1', text: 'Keys in the tooltips of View and Size at all?', rec: 'yes: Ctrl 1 to 4 and Ctrl + and Ctrl - are found today only in the key help; a tooltip is where a pointer user meets them.' },
+  { n: 'Q2', text: 'The size first, then the keys, in the slider\'s tooltip?', rec: 'yes: the size is what the slider says; board 66 drew both, the build kept only the size.' },
+  { n: 'Q3', text: 'A key hint as a Badge beside the control, rather than in the tooltip?', rec: 'no: the bar would grow by four badges; the menus and the tooltips are where keys are written.' },
+];
+return { yes: true, viewOptions, cols, rows, rules, decide };
+}
+}
+</script>

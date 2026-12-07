@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Key hints: every visible change, today's text and the proposed one</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1800px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- docs/structure-analysis/ui-gaps.md §2: the hints that move into the command registry. Most change nothing visible; these do. One list, so the owner can approve them in one look (structure plan §6, the first open decision) -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-07, for the owner's answer: approve each row, or all. Block 2 of the structure plan; UI only, each new or changed text with its Czech" style="display: flex">Suggested</x-import></div>
+
+<div style="flex: 1 1 100%; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Hints that change: a key that is wrong goes, a key that is missing comes" count="12 changes" style="display: block">A hint is written by the registry from the command's key (command.title "{label} ({key})", formatKey: Ctrl D, not Ctrl+D). It is shown only where the key does what the control does.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The hints that change" columns="{{cols}}" rows="{{rows}}" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Only the way a key is written changes" style="display: block">The same keys, written as every other hint is. Listed so nothing changes unseen.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The hints written another way" columns="{{fmtCols}}" rows="{{fmt}}" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="2.15: the T on a tag field, before and after" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The tag manager's field, today: T is shown, T does nothing there</span><x-import component-from-global-scope="AtelierPaper.Field" label="Another name" placeholder="Add a name" key-hint="T" style="display: block"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Proposed: no hint; the viewer's tag field keeps its T</span><x-import component-from-global-scope="AtelierPaper.Field" label="Another name" placeholder="Add a name" style="display: block"></x-import></div>
+</div>
+<span style="color: var(--mute)">It also ends a fault read in the code, not seen: with a face's name field open in the viewer, T moved the focus to whichever of the two fields ran last.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Recommended</span>
+<span>Approve all twelve. Each removes a hint that is wrong where it stands, makes one conditional on what the key would really do, or writes a key that exists and is not said. No key changes what it does.</span>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1800}}'>
+class Component extends DCLogic {
+renderVals() {
+const cols = [
+  { key: 'n', label: 'ui-gaps', width: '64px', mono: true },
+  { key: 'where', label: 'Where', width: 'minmax(0, 1fr)' },
+  { key: 'today', label: 'Today', width: 'minmax(0, 1.3fr)' },
+  { key: 'new', label: 'Proposed', width: 'minmax(0, 1.5fr)' },
+  { key: 'cs', label: 'In Czech', width: 'minmax(0, 1.5fr)' },
+  { key: 'why', label: 'Why', width: 'minmax(0, 1.5fr)' },
+];
+const m = (text) => ({ text, mono: true });
+const rows = [
+  { key: 'heart', cells: [m('2.3'), 'A tile\'s heart, in the browser', 'Add to favourites (S); Take it out of favourites (S)', 'Add to favourites; Take it out of favourites', 'Přidat do oblíbených; Odebrat z oblíbených', 'S favourites the selection, not the tile under the pointer. The viewer\'s heart keeps (S): there it is right.'] },
+  { key: 'find', cells: [m('2.3'), 'A tile\'s Find similar, in the browser', 'Find similar (Shift S)', 'Find similar', 'Najít podobné', 'Shift S finds from the selection, not from the tile pressed.'] },
+  { key: 'pin', cells: [m('2.4'), 'The toolbar\'s pin', 'Pin this folder to the sidebar (Ctrl+D); Pinned to the sidebar. Unpin (Ctrl+D)', 'Nothing selected: Pin this folder to the sidebar (Ctrl D). Something selected: Pin this folder to the sidebar', 'Připnout tuto složku na postranní panel (Ctrl D), or without the key', 'With a selection Ctrl D pins what is selected, not the folder.'] },
+  { key: 'import', cells: [m('2.5'), 'The toolbar\'s Import', 'Import a folder here, with tags (Ctrl+I)', 'Import a folder here, with tags (Ctrl I) while Ctrl I imports here; without the key while one library folder is selected', 'Importovat sem složku se štítky (Ctrl I), or without the key', 'With a library folder selected Ctrl I imports into that folder.'] },
+  { key: 'image', cells: [m('2.20'), 'Search with an image (the search field\'s button)', 'Search with an image: drop one here or paste it (Ctrl+V)', '... paste it (Ctrl V) while Ctrl V would search; without the key while files are cut or copied in the app', 'Hledat pomocí obrázku: přetáhněte ho sem nebo ho vložte (Ctrl V), or without the key', 'With files cut or copied, Ctrl V pastes them.'] },
+  { key: 't', cells: [m('2.15'), 'The T on eight tag fields: Privacy, Review\'s new names (two), the tag editor, the tag manager (two), a face\'s name in the viewer, a look-alike group', 'T', 'No hint; only the viewer\'s tag field shows T and takes it', 'The same', 'T focuses the viewer\'s tag field only; in the others it types a T.'] },
+  { key: 'folder', cells: [m('2.8'), 'The toolbar\'s New folder', 'New folder', 'New folder (Ctrl Shift N)', 'Nová složka (Ctrl Shift N)', 'The key exists and is not said.'] },
+  { key: 'settings', cells: [m('2.8'), 'The toolbar\'s Settings', 'Settings', 'Settings (Ctrl ,)', 'Nastavení (Ctrl ,)', 'The key exists and is not said.'] },
+  { key: 'f6', cells: [m('2.12'), 'The key help (board 13), the view keys', 'no row for F6', 'A row: Between the Queue\'s sections and the page, F6', 'Mezi oddíly fronty a stránkou, F6', 'F6 works in the Queue and is in no list.'] },
+  { key: 'view', cells: [m('2.6'), 'The toolbar\'s View', 'no tooltip', 'Grid (Ctrl 1), Cards (Ctrl 4), List (Ctrl 2), Details (Ctrl 3)', 'Mřížka (Ctrl 1), Karty (Ctrl 4), Seznam (Ctrl 2), Podrobnosti (Ctrl 3)', 'Board 157.'] },
+  { key: 'size', cells: [m('2.7'), 'The toolbar\'s Size', '168 pixels', '168 pixels. Bigger and smaller: Ctrl +, Ctrl -', '168 pixelů. Větší a menší: Ctrl +, Ctrl -', 'Board 157.'] },
+  { key: 'sim', cells: [m('2.3'), 'The text viewer.findSimilar, then unused', 'Find similar (Shift S)', 'Removed; the viewer writes its own from the registry (2.2)', 'Removed', 'One way of writing a key.'] },
+];
+const fmtCols = [
+  { key: 'n', label: 'ui-gaps', width: '64px', mono: true },
+  { key: 'where', label: 'Where', width: 'minmax(0, 1fr)' },
+  { key: 'today', label: 'Today', width: 'minmax(0, 1fr)' },
+  { key: 'new', label: 'Proposed', width: 'minmax(0, 1fr)' },
+];
+const fmt = [
+  { key: 'turn', cells: [m('2.1'), 'The viewer\'s buttons', 'Turn left (Shift+R), Zoom in (+), Full screen (F11)', 'Turn left (Shift R), Zoom in (+), Full screen (F11)'] },
+  { key: 'leave', cells: [m('2.1'), 'Full screen\'s leave button', 'Leave full screen (Esc)', 'Leave full screen (Esc), its key from the registry'] },
+  { key: 'step', cells: [m('2.17'), 'A sequence step\'s menu', 'Ctrl+Shift+Up, Ctrl+Shift+Down', 'Ctrl Shift Up, Ctrl Shift Down'] },
+  { key: 'notstep', cells: [m('2.19'), 'Sequences: the cross on a step', 'Not a step of this (Delete)', 'Not a step of this (Del)'] },
+];
+return { yes: true, cols, rows, fmtCols, fmt };
+}
+}
+</script>
