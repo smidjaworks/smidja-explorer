@@ -249,7 +249,7 @@ func (s *LookalikeService) LookalikeGroups(ctx context.Context, order string, of
 	for _, g := range all {
 		out.Files += g.Size
 	}
-	if out.Groups, err = s.pageRows(ctx, model, pageOf(all, offset, pageLimit(limit, lookalikePage, lookalikePageMax))); err != nil {
+	if out.Groups, err = s.pageRows(ctx, model, conv.Window(all, offset, pageLimit(limit, lookalikePage, lookalikePageMax))); err != nil {
 		return api.LookalikePage{}, err
 	}
 	made := madeWith{model: model, name: s.core.modelName(model), tau: tau}

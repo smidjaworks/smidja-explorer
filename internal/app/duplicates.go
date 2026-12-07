@@ -36,7 +36,7 @@ func (s *LibraryService) DuplicateGroups(ctx context.Context, q api.DuplicateQue
 	if err != nil {
 		return api.DuplicatePage{}, storeError(err, errFileUnknown())
 	}
-	page := pageOf(groups, offset, pageLimit(limit, duplicatePage, duplicatePageMax))
+	page := conv.Window(groups, offset, pageLimit(limit, duplicatePage, duplicatePageMax))
 	read, err := s.readPage(ctx, page)
 	if err != nil {
 		return api.DuplicatePage{}, storeError(err, errFileUnknown())
