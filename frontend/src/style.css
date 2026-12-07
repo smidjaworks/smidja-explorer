@@ -2166,6 +2166,13 @@ textarea {
   gap: var(--space-3);
 }
 
+/* Compact (Settings › Appearance, board 154): Duplicates' copies and Sequences' steps, tiles with names, closer
+   row to row; the space beside them stays. */
+:root[data-spacing="compact"] .dupes__cards,
+:root[data-spacing="compact"] .seqs__steps {
+  row-gap: var(--space-2);
+}
+
 /* The list is as wide as Review's, so the find's words and the four columns fit. */
 .seqs__list {
   flex-basis: var(--column-lg);

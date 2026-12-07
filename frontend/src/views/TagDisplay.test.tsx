@@ -231,4 +231,24 @@ describe("tags on the tiles", () => {
     expect(chips?.textContent).toBe("dusk");
     expect(tagging.tagById(2)?.type).toBe("artist");
   });
+
+  it("hold the two lines of chips only in a section where some file shows one (board 154), in either spacing", async () => {
+    const { show } = await tagged();
+    const rows = await import("../rows");
+    const spacing = await import("../gridspacing");
+    const { GridCell, gridSections } = await import("./GridView");
+    rows.need([101, 103]);
+    await vi.waitFor(() => expect(rows.row(103)?.tags?.length).toBe(2));
+    await vi.waitFor(() => expect(rows.row(101)).toBeDefined());
+    const filesRow = (ids: number[]): number | undefined =>
+      gridSections([], { ids, groups: null }).find((x) => x.key === "files")?.rowHeight;
+    await show.setKind("general", { tiles: "confirmed" });
+    expect(filesRow([103])).toBe(168 + 6 + 20 + 12 + 56); // dusk shows: two lines of chips held
+    expect(filesRow([101])).toBe(168 + 6 + 20 + 12); // no tag to show: no empty lines
+    spacing.setSpacing("compact");
+    expect(filesRow([101])).toBe(168 + 6 + 20 + 4);
+    expect(filesRow([101, 103])).toBe(168 + 6 + 20 + 4 + 56);
+    const plain = render(<GridCell item={101} selected={false} editing={false} />);
+    expect(plain.container.querySelector(".tile-tags")).toBeNull(); // a tile with nothing to show draws no empty box
+  });
 });

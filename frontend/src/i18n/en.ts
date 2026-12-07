@@ -2226,6 +2226,10 @@ export const en = defineMessages({
   "settings.theme.paper": "Paper",
   "settings.theme.graphite": "Graphite",
   "settings.theme.system": "Same as Windows",
+  // Settings › Appearance: the space under a tile's last line in the grids with names (board 154)
+  "settings.spacing": "Spacing in the grids",
+  "settings.spacing.comfortable": "Comfortable",
+  "settings.spacing.compact": "Compact",
   "settings.section.language": "Language",
   "settings.language.intro":
     "The language of the app's own words. The names you gave, folders, tags, collections and notes, stay as you wrote them.",
@@ -3167,6 +3171,7 @@ export const en = defineMessages({
   "error.tag_display_setting": "The settings do not offer showing the tags of this kind so.",
   "error.thumb_setting": "The settings do not offer thumbnails of {size} px at quality {quality}.",
   "error.tile_size": "The grids do not offer tiles of {size} px.",
+  "error.grid_spacing": "The grids do not offer the spacing {spacing}.",
   "error.item_order": "The settings do not keep this order of rows.",
   "error.not_colour": 'Not a colour: "{value}". A colour is a hex code, as #1f8f86.',
   "error.reveal_failed": "Could not show it in Explorer: {detail}",
