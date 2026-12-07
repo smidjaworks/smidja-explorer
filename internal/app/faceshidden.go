@@ -15,8 +15,8 @@ import (
 // by its picture and box (face_hidden); when the groups are made again, a
 // group with half or more of its faces hidden is hidden, and the faces
 // that fell into it since are hidden with it. A hidden group leaves the
-// list and the count of Faces to name; Show again takes the answer back
-// for all its faces. Nothing here is read by the recogniser or a person's
+// list and the count of faces to name (People's badge); Show again takes
+// the answer back for all its faces. Nothing here is read by the recogniser or a person's
 // rule: the groups are made as before, and only shown apart.
 
 // hiddenGroup is a group hidden, with how many of its faces came since:

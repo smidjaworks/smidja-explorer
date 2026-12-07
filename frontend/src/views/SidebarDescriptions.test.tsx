@@ -1,8 +1,9 @@
-// The sidebar's Descriptions row (boards 96 and 153) over a fake API: in To
-// sort out right after To review, not in Library folders, once a picture is
+// The sidebar's Descriptions row (boards 96 and 153) over a fake API: in In
+// the pictures, not in To sort out or Library folders, once a picture is
 // described or a description model is in use; no count; current while the
-// tab is shown, a click opening the tab; the Tools menu lists it after
-// Review; Ctrl+Shift+D opens the tab from the strip's keys.
+// tab is shown, a click opening the tab; the section by default right after
+// To sort out, also in an order stored before it; the Tools menu lists it
+// after Review; Ctrl+Shift+D opens the tab from the strip's keys.
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -56,24 +57,32 @@ async function drawn({ described, model = false }: Setup) {
   return { ...app, tabs, dv, library };
 }
 
-/** The rows of To sort out, as their text; none while the section is not drawn. */
-const work = (): string[] => {
-  const list = screen.queryByRole("list", { name: "To sort out" });
+/** The rows of a section's list, as their text; none while the section is not drawn. */
+const rowsOf = (name: string): string[] => {
+  const list = screen.queryByRole("list", { name });
   return list ? Array.from(list.querySelectorAll(".ap-reorder__press")).map((b) => b.textContent ?? "") : [];
 };
 
-const row = (): HTMLElement | null =>
-  screen.queryByRole("list", { name: "To sort out" })?.querySelector<HTMLElement>(".ap-reorder__press") ?? null;
+/** The rows of In the pictures. */
+const pictures = (): string[] => rowsOf("In the pictures");
+
+/** The sections the sidebar draws, by their data-section, in order. */
+const sections = (): string[] =>
+  Array.from(document.querySelectorAll<HTMLElement>(".sidebar__section[data-section]")).map(
+    (el) => el.dataset["section"] ?? "",
+  );
 
 describe("the sidebar's Descriptions row", () => {
   it("is not there while nothing is described and no description model is in use", async () => {
     await drawn({ described: 0 });
-    expect(work()).not.toContain("Descriptions");
+    expect(pictures()).toEqual([]);
+    expect(sections()).not.toContain("pictures");
   });
 
-  it("is in To sort out, not Library folders, with no count, and opens its tab, current while shown", async () => {
+  it("is in In the pictures, not To sort out or Library folders, with no count, and opens its tab, current while shown", async () => {
     const { library, tabs } = await drawn({ described: 1204 });
-    await vi.waitFor(() => expect(work()).toContain("Descriptions"));
+    await vi.waitFor(() => expect(pictures()).toEqual(["Descriptions"]));
+    expect(rowsOf("To sort out")).not.toContain("Descriptions");
     expect(library.queryByRole("button", { name: /^Descriptions/ })).toBeNull();
     const button = screen.getByRole("button", { name: "Descriptions" });
     expect(button.getAttribute("aria-current")).toBeNull();
@@ -86,30 +95,36 @@ describe("the sidebar's Descriptions row", () => {
 
   it("is there while a description model is in use and nothing is described yet", async () => {
     await drawn({ described: 0, model: true });
-    await vi.waitFor(() => expect(work()).toEqual(["Descriptions"]));
-    expect(row()?.textContent).toBe("Descriptions");
+    await vi.waitFor(() => expect(pictures()).toEqual(["Descriptions"]));
   });
 
-  it("comes right after To review", async () => {
+  it("puts In the pictures right after To sort out, To sort out holding only work", async () => {
     await drawn({ described: 3 });
     const review = await import("../review");
     review.counts.value = { ...review.counts.value, total: 5 };
-    await vi.waitFor(() => expect(work().slice(0, 2)).toEqual(["To review5", "Descriptions"]));
+    await vi.waitFor(() => expect(rowsOf("To sort out")).toEqual(["To review5"]));
+    const order = sections();
+    expect(order.indexOf("pictures")).toBe(order.indexOf("work") + 1);
   });
 });
 
-describe("an order of To sort out stored before Descriptions", () => {
-  it("takes it right after To review", async () => {
+describe("an order of the sections stored before In the pictures", () => {
+  it("takes it right after To sort out", async () => {
     const { arranged } = await import("../arranged");
-    const { WORK_ROWS } = await import("./SidebarWork");
-    expect(arranged(["dupes", "review", "missing", "lookalikes", "sequences"], WORK_ROWS)).toEqual([
-      "dupes",
-      "review",
-      "descriptions",
-      "missing",
-      "lookalikes",
-      "sequences",
-      "faces",
+    const { SECTIONS, withPictures } = await import("../sidebarorder");
+    const stored = ["library", "tags", "pins", "work", "collections", "views", "medium", "sites", "batches", "pc"];
+    expect(arranged(withPictures(stored), SECTIONS)).toEqual([
+      "library",
+      "tags",
+      "pins",
+      "work",
+      "pictures",
+      "collections",
+      "views",
+      "medium",
+      "sites",
+      "batches",
+      "pc",
     ]);
   });
 });

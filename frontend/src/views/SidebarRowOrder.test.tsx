@@ -110,11 +110,9 @@ describe("the rows of the sidebar's sections (board 123)", () => {
     const list = within(work).getByRole("list", { name: "The rows of To sort out" });
     expect(rowNames(list)).toEqual([
       "To review",
-      "Descriptions",
       "Duplicates",
       "Look-alikes",
       "This might be a sequence",
-      "Faces to name",
       "Missing files",
     ]);
     fireEvent.keyDown(within(list).getByRole("button", { name: /Missing files/ }), {
@@ -125,12 +123,28 @@ describe("the rows of the sidebar's sections (board 123)", () => {
     await vi.waitFor(() =>
       expect(api.saveItemOrder).toHaveBeenLastCalledWith("work", {
         sort: "own",
-        keys: ["review", "descriptions", "dupes", "lookalikes", "sequences", "missing", "faces"],
+        keys: ["review", "dupes", "lookalikes", "missing", "sequences"],
       }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Back to the defaults" }));
     await vi.waitFor(() => expect(api.saveSidebarOrder).toHaveBeenCalled());
     await vi.waitFor(() => expect(api.saveItemOrder).toHaveBeenLastCalledWith("work", { sort: "", keys: [] }));
+  });
+
+  it("orders In the pictures' two rows, People first by default (board 153)", async () => {
+    const { api } = await startedApp();
+    const block = await insideTheSections();
+    const pictures = openSection(block, "In the pictures");
+    const list = within(pictures).getByRole("list", { name: "The rows of In the pictures" });
+    expect(rowNames(list)).toEqual(["People", "Descriptions"]);
+    fireEvent.keyDown(within(list).getByRole("button", { name: /Descriptions/ }), {
+      key: "ArrowUp",
+      ctrlKey: true,
+      shiftKey: true,
+    });
+    await vi.waitFor(() =>
+      expect(api.saveItemOrder).toHaveBeenLastCalledWith("pictures", { sort: "own", keys: ["descriptions", "people"] }),
+    );
   });
 });
 

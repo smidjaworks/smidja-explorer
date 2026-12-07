@@ -1,6 +1,7 @@
 // The sidebar's sections in the owner's order, and those hidden (board
 // 103): set in Settings › Sidebar and from a heading's menu in the
-// sidebar. Each is kept with a call of its own, as the folds are.
+// sidebar. In the pictures (board 153) is by default right after To sort
+// out; a stored order without it takes it there. Each is kept with a call of its own, as the folds are.
 
 import * as api from "./api";
 import * as rows from "./itemorder";
@@ -9,12 +10,13 @@ import type * as folds from "./folds";
 import * as problem from "./problem";
 import * as boot from "./boot";
 
-/** The sections in today's order, the default. */
+/** The sections in the default order. */
 export const SECTIONS = [
   "pins",
   "collections",
   "views",
   "work",
+  "pictures",
   "library",
   "medium",
   "sites",
@@ -24,8 +26,15 @@ export const SECTIONS = [
 ] as const satisfies readonly folds.Heading[];
 export type Section = (typeof SECTIONS)[number];
 
+/** A stored order from before In the pictures, with it put right after To sort out (board 153). */
+export function withPictures(stored: readonly string[]): string[] {
+  const work = stored.indexOf("work");
+  if (stored.includes("pictures") || work < 0) return [...stored];
+  return [...stored.slice(0, work + 1), "pictures", ...stored.slice(work + 1)];
+}
+
 /** The sections in the owner's order. */
-export const order = (): Section[] => arranged(boot.info.value?.settings?.sidebarOrder ?? [], SECTIONS);
+export const order = (): Section[] => arranged(withPictures(boot.info.value?.settings?.sidebarOrder ?? []), SECTIONS);
 
 /** The sections hidden, in the default's order. */
 export const hidden = (): Section[] => hiddenOf(boot.info.value?.settings?.sidebarHidden ?? [], SECTIONS);

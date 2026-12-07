@@ -20,6 +20,7 @@ import { ShownFirst } from "./ChooseTags";
 import { libraryRoots, pcRoots } from "./Sidebar";
 import { groupsInOrder, MEDIUM_ICONS } from "./SidebarMedium";
 import { sectionName } from "./SidebarSectionMenu";
+import { PICTURE_LOOK, pictureName, pictureOrder } from "./SidebarPictures";
 import { WORK_LOOK, workName, workOrder } from "./SidebarWork";
 import { sitesInOrder } from "./Sources";
 
@@ -157,12 +158,27 @@ function ViewRows(): JSX.Element {
   );
 }
 
-/** To sort out's four rows, every one whether it has a count now or not. */
+/** To sort out's rows, every one whether it has a count now or not. */
 function WorkRows(): JSX.Element {
   const keys = workOrder();
   const items = keys.map((k): ReorderItem<string> => ({ key: k, label: workName(k), icon: WORK_LOOK[k].icon }));
   return (
     <RowsBody name={sectionName("work")} items={items} onMove={moveIn("work", keys)} empty="" {...resetOf("work")} />
+  );
+}
+
+/** In the pictures' two rows, every one whether it is in use now or not. */
+function PictureRows(): JSX.Element {
+  const keys = pictureOrder();
+  const items = keys.map((k): ReorderItem<string> => ({ key: k, label: pictureName(k), icon: PICTURE_LOOK[k].icon }));
+  return (
+    <RowsBody
+      name={sectionName("pictures")}
+      items={items}
+      onMove={moveIn("pictures", keys)}
+      empty=""
+      {...resetOf("pictures")}
+    />
   );
 }
 
@@ -275,6 +291,7 @@ const SECTION_ROWS: Readonly<Record<order.Section, () => JSX.Element>> = {
   collections: CollectionRows,
   views: ViewRows,
   work: WorkRows,
+  pictures: PictureRows,
   library: LibraryRows,
   medium: MediumRows,
   sites: SiteRows,
