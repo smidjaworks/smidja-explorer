@@ -5,7 +5,6 @@ import (
 	"log"
 	"net/http"
 	"path/filepath"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -287,6 +286,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 		Work: NewWorkLog(lib), Sent: NewSentList(lib, nil),
 	}
 	k.ExportFolder = k.exportFolder
+	k.ThumbVersion = func(f c.File) string { return k.Thumbs.Version(f) }
 	k.Counts.Hidden = k.ShowsHidden
 	k.Runner = newJobRunner(k.Jobs, k.holds)
 	k.Runner.Add(k.Counts)
@@ -346,70 +346,6 @@ func (k *Core) UseBacklog(b *Backlog) {
 			log.Printf("backlog of %s: %v", root, err)
 		}
 	})
-}
-
-// ms is t in Unix milliseconds, as the DTOs carry times; 0 for the zero time.
-func ms(t time.Time) int64 {
-	if t.IsZero() {
-		return 0
-	}
-	return t.UnixMilli()
-}
-
-// shownByWebview lists the image formats the webview draws by itself. Every
-// other image needs a preview made by the worker.
-var shownByWebview = map[string]bool{
-	".jpg": true, ".jpeg": true, ".jpe": true, ".jfif": true, ".png": true, ".gif": true,
-	".webp": true, ".bmp": true, ".avif": true, ".svg": true, ".ico": true,
-}
-
-func (k *Core) FileRow(f c.File) api.FileRow {
-	return api.FileRow{
-		Tags:       []int64{},
-		Suggested:  []int64{},
-		ID:         int64(f.ID),
-		Name:       f.Name,
-		Kind:       string(f.Kind),
-		Width:      f.Width,
-		Height:     f.Height,
-		Size:       f.Size,
-		CreatedMs:  ms(f.CreatedAt),
-		ModifiedMs: ms(f.ModifiedAt),
-		Missing:    f.Missing,
-		Turn:       f.Turn,
-		StandIn:    f.StandIn.Source,
-		ThumbV:     k.Thumbs.Version(f),
-		AnimMs:     animMs(f),
-		Previewed:  f.Kind == c.KindImage && !shownByWebview[strings.ToLower(filepath.Ext(f.Name))],
-	}
-}
-
-// animMs is how long an animated image plays; 0 for any other file.
-func animMs(f c.File) int64 {
-	if !f.Animated() {
-		return 0
-	}
-	return f.DurationMs
-}
-
-// Dir is the folder the UI names by its ID; one the library no longer
-// knows is errFolderUnknown.
-func (k *Core) Dir(ctx context.Context, id int64) (c.Dir, error) {
-	d, err := k.Lib.Dir(ctx, c.DirID(id))
-	return d, storeError(err, errFolderUnknown())
-}
-
-// File is the row of a file the UI names; one the library no longer knows
-// is errFileUnknown.
-func (k *Core) File(ctx context.Context, id c.FileID) (c.File, error) {
-	files, err := k.Lib.Files(ctx, []c.FileID{id})
-	if err == nil && len(files) == 0 {
-		err = c.ErrNoRow
-	}
-	if err != nil {
-		return c.File{}, storeError(err, errFileUnknown())
-	}
-	return files[0], nil
 }
 
 // filePath is where a file the UI names is on disk.
@@ -486,9 +422,6 @@ func (k *Core) onFixedDrive(seen map[string]bool, path string) bool {
 func (k *Core) shown(d c.Dir) bool {
 	return !d.Missing && (!d.Hidden || k.ShowsHidden())
 }
-
-// ShowsHidden reports whether the settings show hidden and system files.
-func (k *Core) ShowsHidden() bool { return k.Scan.ShowsHidden() }
 
 // childDirs returns the subfolders the UI shows: those on disk, without the
 // hidden ones unless the settings show them.

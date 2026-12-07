@@ -133,20 +133,6 @@ func (l *Lookalikes) waitSettled(ctx context.Context) bool {
 	}
 }
 
-// Embedder is the active model of the image embedder's role; "" for none.
-func (k *Core) Embedder(ctx context.Context) (string, error) {
-	roles, err := k.Lib.Roles(ctx)
-	if err != nil {
-		return "", err
-	}
-	for _, r := range roles {
-		if r.Role == c.RoleEmbedderImage {
-			return r.Active, nil
-		}
-	}
-	return "", nil
-}
-
 // Refresh brings the cells, the neighbour lists and the groups up to date
 // with the vectors. Nothing happens without an embedder or vectors.db.
 func (l *Lookalikes) Refresh(ctx context.Context) error {

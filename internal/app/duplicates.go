@@ -257,13 +257,6 @@ func (k *Core) duplicateGroupOf(ctx context.Context, id c.FileID) (dupes.Group, 
 	return g, nil
 }
 
-// DeleteAllowed says whether the owner has switched deleting on; a setting
-// that cannot be read is off.
-func (k *Core) DeleteAllowed(ctx context.Context) bool {
-	on, err := readSetting[bool](ctx, k.Lib, keyAllowDelete)
-	return err == nil && on
-}
-
 // onDisk is the row of a file that is on disk and not deleted.
 func (k *Core) onDisk(ctx context.Context, id c.FileID) (c.File, error) {
 	files, err := k.Lib.Files(ctx, []c.FileID{id})

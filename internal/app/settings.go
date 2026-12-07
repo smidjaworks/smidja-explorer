@@ -14,7 +14,6 @@ import (
 
 // The keys of the settings that are stored so far.
 const (
-	keyAllowDelete  = "allowDelete"
 	keyFetchDropped = "fetchDropped"
 	keyTabs         = "tabs"
 	keyPanel        = "panel"
@@ -44,12 +43,6 @@ func themeOf(v string) string {
 		return v
 	}
 	return themes[0]
-}
-
-// Put stores one setting the owner changed; a failed write is the error
-// the UI gets.
-func (k *Core) Put(ctx context.Context, key string, v any) error {
-	return storeError(writeSetting(ctx, k.Lib, key, v), errNotBuilt())
 }
 
 // settings is what the UI gets: the defaults, with what is stored over them.

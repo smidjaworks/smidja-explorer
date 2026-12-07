@@ -1,6 +1,6 @@
 # 0069: `internal/app` divided by feature, from the edges in
 
-Status: Accepted. Steps 1 to 8 of §6 are done (the leaves `apierr`, `event`, `setting`, the page helpers in `internal/conv`, `job` with the work log, `apptest`, `scans`, `counts`, and the base's fields, steps, actors, file dialog and scratch files); the order in §6 is the plan for the rest. Builds on the one `Job` and `JobRunner`, the shell's `assemble` and the narrow stores of the jobs, and adds rules to the linter beside those of [0050](0050-one-gateway-for-file-operations.md).
+Status: Accepted. Steps 1 to 9 of §6 are done (the leaves `apierr`, `event`, `setting`, the page helpers in `internal/conv`, `job` with the work log, `apptest`, `scans`, `counts`, and the base: its fields, steps, actors, file dialog, scratch files and shared reads); the order in §6 is the plan for the rest. Builds on the one `Job` and `JobRunner`, the shell's `assemble` and the narrow stores of the jobs, and adds rules to the linter beside those of [0050](0050-one-gateway-for-file-operations.md).
 
 ## Context
 
@@ -152,7 +152,7 @@ A feature moves in two merges. **Loosen**, still in `package app`: the feature g
 | 6 (done) | `scans`, then `counts` | 3 files, 555 lines; 4 files, 701 lines | `waitingNames` (`census.go`), `siteCounts` (`sourceapi.go`) |
 | 7 (done) | `base`, the fields: `Core` embeds `*base.Base` | `core.go`; the 10 `&Core{…}` literals of four test files | none: the fields read as before through the embedding |
 | 8 (done) | `base`, the steps and the actors | `steps.go` without `tagStep`, `tagArg` and `notUndoable`, `actors.go`, `scratch.go`, `filedialog.go`; `writeReplace` | `exportFolder` (`exportapi.go`) handed as a func; `pickFile` becomes `ChooseFile` |
-| 9 | `base`, the reads | of `core.go` `ms`, `shownByWebview`, `fileRow`, `animMs`, `dir`, `file`, `showsHidden`; `rows`, `rowsWith`, `rowFiles`, `withFailures`, `withTags` of `library.go`, `withSequences`; `put`; `embedder`; `vocabulary`; `delete.go` with `deleteAllowed` and `keyAllowDelete` | the thumbnails' version handed as a func; `mergeDue` becomes a hook |
+| 9 (done) | `base`, the reads | of `core.go` `ms`, `shownByWebview`, `fileRow`, `animMs`, `dir`, `file`, `showsHidden`; `rows`, `rowsWith`, `rowFiles`, `withFailures`, `withTags` of `library.go`, `withSequences`; `put`; `embedder`; `vocabulary`; `delete.go` with `deleteAllowed` and `keyAllowDelete` | the thumbnails' version handed as a func; `mergeDue` becomes a hook |
 | 10 | `updates` | `updatefile.go`, `updates.go`, `updatesdownload.go`, `updatesettings.go`, `updatesinstall.go`, `sentlist.go` | none: `writeReplace` went to the base in step 8 |
 | 11 | `governor` | `governor.go`, `governor_gpu.go`, `limits.go`, the rules' types of `pauses.go` (`BackgroundRules`, `Pauses`) | none |
 | 12 | `window` | `tray.go`, `lifetime.go`, `autostart.go`, `windowplace.go`; `trayapi.go` and `filedrag.go` are `AppService`'s and stay | none |
@@ -170,7 +170,7 @@ A feature moves in two merges. **Loosen**, still in `package app`: the feature g
 | 24 | `thumbwork` | `thumbs.go`, `thumbsettings.go`, `thumbwork.go`, `backlog*.go`, `cleanup*.go`, `standins*.go`, `hasher.go`, `vecrepair.go`, `vecsweep.go`, `icons.go`, `tilesize.go` | `Describe.extract` and `imageExtractor`, `WorkerHost` |
 | 25 | `browse` | `library.go`, `nav.go`, `search.go`, `searchindex.go`, `pins.go`, `views.go`, `collections.go`, `transfers.go`, `fileops.go`, `walks.go`, `libdirs.go`, `exclusions.go`, `away.go`, `prune.go`, `purge.go` | 24 names of 12 clusters; divided into two packages if it loosens that way |
 
-Steps 7 to 9 are the turn: after them a feature can be written without `Core`. After step 25 `internal/app` holds the assembly, the surfaces and the centre: about 20,000 lines.
+Steps 7 to 9 are the turn, done: a feature can now be written without `Core`. After step 25 `internal/app` holds the assembly, the surfaces and the centre: about 20,000 lines.
 
 ### 7. What is not done
 

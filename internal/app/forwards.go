@@ -271,3 +271,23 @@ var (
 func asStep[T any](ctx context.Context, k *Core, info c.StepInfo, do func(step c.StepID) (T, error)) (T, error) {
 	return base.AsStep(ctx, k.Base, info, do)
 }
+
+// The reads of files and folders, the rows, the trip to the recycle bin
+// (ADR 0069 step 9).
+
+// keyAllowDelete is the setting of the switch that lets the app delete.
+const keyAllowDelete = base.KeyAllowDelete
+
+type doomed = base.Doomed
+
+var (
+	ms               = base.Ms
+	rowFiles         = base.RowFiles
+	companionChanges = base.CompanionChanges
+	errDeleteOff     = base.ErrDeleteOff
+	trashError       = base.TrashError
+)
+
+func rowsWith[V any](ctx context.Context, k *Core, ids []c.FileID, value map[c.FileID]V) ([]api.FileRow, []V, error) {
+	return base.RowsWith(ctx, k.Base, ids, value)
+}

@@ -347,23 +347,6 @@ func (k *Core) sequencesChanged(files []c.FileID, marks map[c.FileID]c.SequenceM
 	k.SequencesChanged.Add(conv.Plain(files)...)
 }
 
-// withSequences puts each row's step of a sequence on it.
-func (k *Core) withSequences(ctx context.Context, rows []api.FileRow) error {
-	marks, err := k.Lib.SequenceMarks(ctx, rowFiles(rows))
-	if err != nil {
-		return storeError(err, errFileUnknown())
-	}
-	for i := range rows {
-		if m, ok := marks[c.FileID(rows[i].ID)]; ok && !m.Maybe { // a maybe shows only in the Sequences tab (board 126)
-			rows[i].Sequence = &api.SequenceMark{
-				ID: int64(m.Sequence), Name: m.Name, Step: m.Step, Steps: m.Steps, Role: string(m.Role),
-				State: string(m.State), Offered: m.Offered,
-			}
-		}
-	}
-	return nil
-}
-
 // sequenceError is a store's error of the sequences as the UI gets it.
 func sequenceError(err error) error {
 	if errors.Is(err, c.ErrBadSequence) {

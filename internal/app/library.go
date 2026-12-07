@@ -117,69 +117,6 @@ func (s *LibraryService) Rows(fileIDs []int64) ([]api.FileRow, error) {
 	return s.core.Rows(context.Background(), conv.Typed[c.FileID](fileIDs))
 }
 
-// Rows are the rows of the files, in the order of ids. An unknown ID is
-// skipped.
-func (k *Core) Rows(ctx context.Context, ids []c.FileID) ([]api.FileRow, error) {
-	files, err := k.Lib.Files(ctx, ids)
-	if err != nil {
-		return nil, storeError(err, errFileUnknown())
-	}
-	rows := conv.Map(files, k.FileRow)
-	if err := k.withFailures(ctx, rows); err != nil {
-		return nil, err
-	}
-	if err := k.withSequences(ctx, rows); err != nil {
-		return nil, err
-	}
-	return rows, k.withTags(ctx, rows)
-}
-
-// rowsWith is rows with each row's value beside it, read from value by
-// its file; an unknown file is skipped with its value.
-func rowsWith[V any](ctx context.Context, k *Core, ids []c.FileID, value map[c.FileID]V) ([]api.FileRow, []V, error) {
-	rows, err := k.Rows(ctx, ids)
-	if err != nil {
-		return nil, nil, err
-	}
-	return rows, conv.Map(rows, func(r api.FileRow) V { return value[c.FileID(r.ID)] }), nil
-}
-
-// rowFiles are the files of rows, in their order.
-func rowFiles(rows []api.FileRow) []c.FileID {
-	return conv.Map(rows, func(r api.FileRow) c.FileID { return c.FileID(r.ID) })
-}
-
-// withFailures marks the rows whose thumbnail failed for good with why.
-func (k *Core) withFailures(ctx context.Context, rows []api.FileRow) error {
-	failed, err := k.Lib.FailedOf(ctx, c.JobThumbnail, rowFiles(rows))
-	if err != nil {
-		return storeError(err, errFileUnknown())
-	}
-	for i := range rows {
-		rows[i].ThumbFailed = failed[c.FileID(rows[i].ID)]
-	}
-	return nil
-}
-
-// withTags puts the IDs of the owner's tags on each row, and of the
-// suggested ones for the tiles (ADR 0054).
-func (k *Core) withTags(ctx context.Context, rows []api.FileRow) error {
-	files := rowFiles(rows)
-	on, err := k.Lib.TagsOf(ctx, files)
-	if err != nil {
-		return storeError(err, errFileUnknown())
-	}
-	sugg, err := k.Lib.SuggestedTagsOf(ctx, files)
-	if err != nil {
-		return storeError(err, errFileUnknown())
-	}
-	for i := range rows {
-		id := c.FileID(rows[i].ID)
-		rows[i].Tags, rows[i].Suggested = conv.Plain(on[id]), conv.Plain(sugg[id])
-	}
-	return nil
-}
-
 func (s *LibraryService) Detail(id int64) (api.FileDetail, error) {
 	ctx := context.Background()
 	f, err := s.core.File(ctx, c.FileID(id))
