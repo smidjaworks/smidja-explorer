@@ -112,6 +112,23 @@ linters:
               desc: "internal/mcp reaches the library only through mcp.Library, which the app implements (ADR 0028)."
             - pkg: os/exec
               desc: "An assistant never starts a program (ADR 0028)."
+        # What runs a model knows nothing of the screens or the app (ADR 0071
+        # §4): fetch now; the root joins when the manager has left it.
+        models-below:
+          files:
+            - "**/internal/models/fetch/**"
+          deny:
+            - pkg: reflib/internal/api
+              desc: "Nothing under internal/models imports internal/api: the manager names the downloader's outcomes with the UI's codes (ADR 0071)."
+            - pkg: reflib/internal/app
+              desc: "Nothing under internal/models imports internal/app (ADR 0071)."
+        # The model servers and the downloader are apart (ADR 0071 §4).
+        models-parts:
+          files:
+            - "**/internal/models/fetch/**"
+          deny:
+            - pkg: reflib/internal/models/serve
+              desc: "The downloader and the model servers never import each other (ADR 0071)."
         # Test support stays out of the app: the fakes, the shared suites and the
         # library in memory are imported only by _test files and by one another.
         # No program in cmd/ needs one; a tool that comes to need one is
@@ -342,7 +359,9 @@ linters:
         linters: [forbidigo]
       - path: ^internal/ownfiles/ # the copy of the app's own files: the databases, the build's and the tools' scratch files
         linters: [forbidigo]
-      - path: ^internal/models/(byhand|check|check_faces|download|files|folder|install|labels|layout|move|pack|part|status|updates)\.go$ # the models folder: downloads, the pack, the manifest, its parts, its move, the files put there by hand, the labels and licence texts read from it, the checks' outputs
+      - path: ^internal/models/fetch/(download|part)\.go$ # the downloader: a file through its part, checked and renamed when whole (ADR 0047 §4, 0071)
+        linters: [forbidigo]
+      - path: ^internal/models/(byhand|check|check_faces|files|folder|install|labels|layout|move|pack|status|updates)\.go$ # the models folder: downloads, the pack, the manifest, its parts, its move, the files put there by hand, the labels and licence texts read from it, the checks' outputs
         linters: [forbidigo]
       - path: ^internal/smallfile/ # the one writer of the data folder's small files (ADR 0050 §6)
         linters: [forbidigo]
