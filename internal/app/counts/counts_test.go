@@ -18,9 +18,6 @@ import (
 // changed, and the stop. The rounds are run by hand on a clock of the
 // test's, but where the loop itself is under test.
 
-// second is the error of a call that returns a value too.
-func second[T any](_ T, err error) error { return err }
-
 // testClock is a clock the test moves; its timers never fire, so only the
 // test runs rounds (tick).
 type testClock struct {
