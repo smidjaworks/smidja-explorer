@@ -39,6 +39,7 @@ const startLearning = (): SequenceLearning => ({
   no: 0,
   needed: 30,
   fittedAt: 0,
+  fittedOn: 0,
   outcome: "",
   using: "starting",
   use: true,

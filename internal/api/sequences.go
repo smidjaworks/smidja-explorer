@@ -282,6 +282,7 @@ type SequenceLearning struct {
 	No       int    `json:"no"`
 	Needed   int    `json:"needed"`
 	FittedAt int64  `json:"fittedAt"`
+	FittedOn int    `json:"fittedOn"` // the answers the last fitting read
 	Outcome  string `json:"outcome"`
 	Using    string `json:"using"`
 	Use      bool   `json:"use"`

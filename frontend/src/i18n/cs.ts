@@ -2283,16 +2283,33 @@ export const cs = defineLanguage({
     many: "Otevřít {count} kroku sekvence {name} jako film",
     other: "Otevřít {count} kroků sekvence {name} jako film",
   },
-  "sequences.learning.title": "Sekvence",
-  "sequences.learning.usingStarting": "Používají se výchozí pravidla",
-  "sequences.learning.usingAnswers": "Používají se vaše odpovědi",
-  "sequences.learning.answers": "Vaše dosavadní odpovědi: {yes} dvojic jsou kroky jedné kresby, {no} nejsou.",
-  "sequences.learning.needed": "Pravidla se z odpovědí učí, jakmile je jich od každé {count}.",
-  "sequences.learning.fittedAt": "Naposledy naučeno {time}.",
-  "sequences.learning.outcome.no_sure":
-    "Z posledních odpovědí by pravidla nebyla dost často správně, proto zůstávají výchozí.",
-  "sequences.learning.outcome.not_better":
-    "To, co naučily poslední odpovědi, nebylo lepší než výchozí pravidla, proto zůstávají.",
+  "sequences.learning.label": "Sekvence",
+  "sequences.learning.answers": {
+    one: "Používají se vaše odpovědi, naučeno z {count} odpovědi dne {date}.",
+    few: "Používají se vaše odpovědi, naučeno ze {count} odpovědí dne {date}.",
+    many: "Používají se vaše odpovědi, naučeno z {count} odpovědi dne {date}.",
+    other: "Používají se vaše odpovědi, naučeno z {count} odpovědí dne {date}.",
+  },
+  "sequences.learning.starting": {
+    one: "Používají se výchozí pravidla, dokud neodpovíte na {needed} dvojic od každého druhu (zatím {count} odpověď: {yes} kroky jedné kresby, {no} ne).",
+    few: "Používají se výchozí pravidla, dokud neodpovíte na {needed} dvojic od každého druhu (zatím {count} odpovědi: {yes} kroky jedné kresby, {no} ne).",
+    many: "Používají se výchozí pravidla, dokud neodpovíte na {needed} dvojic od každého druhu (zatím {count} odpovědi: {yes} kroky jedné kresby, {no} ne).",
+    other:
+      "Používají se výchozí pravidla, dokud neodpovíte na {needed} dvojic od každého druhu (zatím {count} odpovědí: {yes} kroky jedné kresby, {no} ne).",
+  },
+  "sequences.learning.wentBack": "Používají se výchozí pravidla: vrátili jste se od svých odpovědí.",
+  "sequences.learning.noSure": {
+    one: "Používají se výchozí pravidla: s vaší {count} odpovědí z {date} by pravidla nebyla dost často správně.",
+    few: "Používají se výchozí pravidla: s vašimi {count} odpověďmi z {date} by pravidla nebyla dost často správně.",
+    many: "Používají se výchozí pravidla: s vašimi {count} odpovědi z {date} by pravidla nebyla dost často správně.",
+    other: "Používají se výchozí pravidla: s vašimi {count} odpověďmi z {date} by pravidla nebyla dost často správně.",
+  },
+  "sequences.learning.notBetter": {
+    one: "Používají se výchozí pravidla: co naučila vaše {count} odpověď dne {date}, nebylo lepší.",
+    few: "Používají se výchozí pravidla: co naučily vaše {count} odpovědi dne {date}, nebylo lepší.",
+    many: "Používají se výchozí pravidla: co naučilo vašich {count} odpovědi dne {date}, nebylo lepší.",
+    other: "Používají se výchozí pravidla: co naučilo vašich {count} odpovědí dne {date}, nebylo lepší.",
+  },
   "sequences.learning.goBack": "Vrátit se k výchozím pravidlům",
   "sequences.learning.useAnswers": "Používat, co učí vaše odpovědi",
   "viewer.file": "Soubor",

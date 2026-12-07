@@ -75,24 +75,24 @@ describe("the owner's own questions about sequences", () => {
 });
 
 describe("Settings, sequences", () => {
-  it("says the starting rules are used until the answers teach, and goes back from them", async () => {
+  it("says the answers are used, on how many and when, and goes back from them", async () => {
     const { api, fake } = await startedApp();
     fake.sequences.learning = {
       yes: 40,
       no: 35,
       needed: 30,
-      fittedAt: 1,
+      fittedAt: Date.UTC(2026, 11, 4, 12),
+      fittedOn: 75,
       outcome: "used",
       using: "answers",
       use: true,
     };
     const { SequenceSettings } = await import("./SequenceSettings");
     render(<SequenceSettings />);
-    expect(await screen.findByText("Using your answers")).toBeTruthy();
-    expect(screen.getByText("Your answers so far: 40 pairs are steps of one, 35 are not.")).toBeTruthy();
+    expect(await screen.findByText(/^Using your answers, fitted on 75 answers on /)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Go back to the starting rules" }));
     await vi.waitFor(() => expect(api.setSequenceLearning).toHaveBeenCalledWith(false));
-    expect(await screen.findByText("Using the starting rules")).toBeTruthy();
+    expect(await screen.findByText("Using the starting rules: you went back from your answers.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Use what your answers teach" })).toBeTruthy();
   });
 });

@@ -232,7 +232,7 @@ func (s *SequenceService) Learning() (api.SequenceLearning, error) {
 	s.core.Sequences.mu.Lock()
 	r := s.core.Sequences.table
 	s.core.Sequences.mu.Unlock()
-	out.FittedAt, out.Outcome, out.Use = r.FittedAt, string(r.Outcome), !r.NotUsed
+	out.FittedAt, out.FittedOn, out.Outcome, out.Use = r.FittedAt, r.Yes+r.No, string(r.Outcome), !r.NotUsed
 	if _, ok := r.fitted(); ok {
 		out.Using = api.UsingAnswers
 	}

@@ -20,15 +20,13 @@ body{margin:0}
 <!-- Round 2 of sequences (ADR 0061 §2, §4): the table fitted on the answers and its Settings line, Add to a sequence…, Rename, sequence: in search, the export line, and a sequence folded into one stack tile. -->
 <div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The owner asked to go with the recommendations (2026-12-04): the decisions below, decided by recommendation; built on feat/sequences-round2" style="display: flex">Agreed by recommendation</x-import></div>
 
-<!-- The screen: Settings › Files › Sequences, and the stack tile in the grid -->
+<!-- The screen: Settings › Background work, the Sequences row under Tags from descriptions (board 134), and the stack tile in the grid -->
 <div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start">
 <div style="flex: 0 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Files" style="display: block"></x-import>
-<span style="color: var(--mute)">… Allow moving to the recycle bin, the file log, the default order …</span>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Sequences" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Status" tone="ok" style="display: flex">Using your answers</x-import>
-<span style="color: var(--mute)">Your answers so far: 64 pairs are steps of one, 41 are not.</span>
-<span style="color: var(--mute)">Last learned 4 December 2026 at 16:20.</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Background work" style="display: block"></x-import>
+<span style="color: var(--mute)">… Pauses, Describe the library, Tags with a description …</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{captionRow}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{learnRow}}"></x-import>
 <div><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Go back to the starting rules</x-import></div>
 </div>
 <div style="flex: 999 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -45,20 +43,20 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Too few answers</span>
-<x-import component-from-global-scope="AtelierPaper.Status" style="display: flex">Using the starting rules</x-import><span style="color: var(--mute)">Your answers so far: 12 pairs are steps of one, 7 are not.</span><span style="color: var(--mute)">The rules learn from your answers once there are 30 of each.</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{rowFew}}"></x-import>
 <span style="color: var(--mute)">No button: there is nothing to go back from.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Gone back</span>
-<x-import component-from-global-scope="AtelierPaper.Status" style="display: flex">Using the starting rules</x-import><div><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Use what your answers teach</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{rowBack}}"></x-import><div><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Use what your answers teach</x-import></div>
 <span style="color: var(--mute)">Kept across starts. Every library folder is looked at again with the rules chosen, as after a new fitting.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Not used</span>
-<x-import component-from-global-scope="AtelierPaper.Status" style="display: flex">Using the starting rules</x-import><span style="color: var(--mute)">What the last answers taught did no better than the starting rules, so they are kept.</span>
-<span style="color: var(--mute)">Also: "The last answers did not let the rules be right often enough, so the starting rules are kept."</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{rowNot}}"></x-import>
+<span style="color: var(--mute)">Also: "Using the starting rules: with your 70 answers on 4 Dec 2026, the rules would not be right often enough." The words follow Tags from descriptions' row (board 134): what is used, on how many answers and when, or until when.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -98,6 +96,11 @@ renderVals() {
 const A = window.AtelierPaper;
 const R = window.React;
 const count = (n) => (A && A.Button ? R.createElement(A.Button, { variant: 'plain', size: 'xs', icon: 'film', 'aria-label': 'Open the ' + n + ' steps as film' }, String(n)) : null);
+const captionRow = [{"label": "Tags from descriptions", "value": "Using your answers, fitted on 64 answers on 3 Dec 2026."}];
+const learnRow = [{"label": "Sequences", "value": "Using your answers, fitted on 105 answers on 4 Dec 2026."}];
+const rowFew = [{"label": "Sequences", "value": "Using the starting rules until you have answered 30 pairs of each kind (19 answers so far: 12 steps of one, 7 not)."}];
+const rowBack = [{"label": "Sequences", "value": "Using the starting rules: you went back from your answers."}];
+const rowNot = [{"label": "Sequences", "value": "Using the starting rules: what your 70 answers taught on 4 Dec 2026 did no better."}];
 const tiles = [
  {
   "bg": "#d8d2c6",
@@ -204,7 +207,7 @@ const decide = [
  {
   "n": "D9",
   "text": "Where does the line go?",
-  "rec": "Settings › Files, under the default order: it is about the files the app suggests, and short."
+  "rec": "Settings › Background work, a row under Tags from descriptions (board 134), in its PropertyList and its words: both are the app learning from your answers, in the background."
  },
  {
   "n": "D10",
@@ -222,7 +225,7 @@ const decide = [
   "rec": "left out for now: the export carries confirmed sequences only; the answers stay in the library."
  }
 ];
-return { yes: true, tiles, addCols, addRows, search, goSide, decide };
+return { yes: true, captionRow, learnRow, rowFew, rowBack, rowNot, tiles, addCols, addRows, search, goSide, decide };
 }
 }
 </script>

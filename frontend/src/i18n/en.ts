@@ -1901,16 +1901,25 @@ export const en = defineMessages({
     one: "Open the {count} step of {name} as film",
     other: "Open the {count} steps of {name} as film",
   },
-  "sequences.learning.title": "Sequences",
-  "sequences.learning.usingStarting": "Using the starting rules",
-  "sequences.learning.usingAnswers": "Using your answers",
-  "sequences.learning.answers": "Your answers so far: {yes} pairs are steps of one, {no} are not.",
-  "sequences.learning.needed": "The rules learn from your answers once there are {count} of each.",
-  "sequences.learning.fittedAt": "Last learned {time}.",
-  "sequences.learning.outcome.no_sure":
-    "The last answers did not let the rules be right often enough, so the starting rules are kept.",
-  "sequences.learning.outcome.not_better":
-    "What the last answers taught did no better than the starting rules, so they are kept.",
+  "sequences.learning.label": "Sequences",
+  "sequences.learning.answers": {
+    one: "Using your answers, fitted on {count} answer on {date}.",
+    other: "Using your answers, fitted on {count} answers on {date}.",
+  },
+  "sequences.learning.starting": {
+    one: "Using the starting rules until you have answered {needed} pairs of each kind ({count} answer so far: {yes} steps of one, {no} not).",
+    other:
+      "Using the starting rules until you have answered {needed} pairs of each kind ({count} answers so far: {yes} steps of one, {no} not).",
+  },
+  "sequences.learning.wentBack": "Using the starting rules: you went back from your answers.",
+  "sequences.learning.noSure": {
+    one: "Using the starting rules: with your {count} answer on {date}, the rules would not be right often enough.",
+    other: "Using the starting rules: with your {count} answers on {date}, the rules would not be right often enough.",
+  },
+  "sequences.learning.notBetter": {
+    one: "Using the starting rules: what your {count} answer taught on {date} did no better.",
+    other: "Using the starting rules: what your {count} answers taught on {date} did no better.",
+  },
   "sequences.learning.goBack": "Go back to the starting rules",
   "sequences.learning.useAnswers": "Use what your answers teach",
   "viewer.file": "File",

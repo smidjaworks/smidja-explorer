@@ -1,23 +1,26 @@
-// Settings › Files › Sequences (board 128): whether the sequence finder
-// uses the rules it started with or a table fitted on the owner's answers,
-// how many answers there are of each kind and how many it needs, when it
-// was last fitted and why a fitting was not used; "Go back to the starting
-// rules", and back again. Go fits and checks the table; this only says it.
+// Settings › Background work › Sequences (board 128): one row, in the
+// words and the PropertyList of "Tags from descriptions" (board 134):
+// whether the sequence finder uses a table fitted on the owner's answers,
+// on how many and when, or the starting rules and why; under it "Go back
+// to the starting rules", and back again. Go fits and checks the table;
+// this only says it.
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import * as api from "../api";
-import { formatDateTime, t } from "../i18n";
+import { formatDate, formatNumber, t } from "../i18n";
 import { complain } from "../state";
-import { Button, Heading, Status } from "../ui";
+import { Button, PropertyList } from "../ui";
 
-/** The lines under the state: the answers counted, and when and how the last fitting went. */
-export function learningLines(l: api.SequenceLearning): string[] {
-  const out = [t("sequences.learning.answers", { yes: l.yes, no: l.no })];
-  if (l.yes < l.needed || l.no < l.needed) out.push(t("sequences.learning.needed", { count: l.needed }));
-  if (l.fittedAt > 0) out.push(t("sequences.learning.fittedAt", { time: formatDateTime(l.fittedAt) }));
-  if (l.outcome === "no_sure" || l.outcome === "not_better") out.push(t(`sequences.learning.outcome.${l.outcome}`));
-  return out;
+/** The row in words: the answers used, or the starting rules and why. */
+export function learningLine(l: api.SequenceLearning): string {
+  const at = { count: l.fittedOn, date: formatDate(l.fittedAt) };
+  if (l.using === "answers") return t("sequences.learning.answers", at);
+  if (!l.use && l.fittedAt > 0) return t("sequences.learning.wentBack");
+  if (l.outcome === "no_sure") return t("sequences.learning.noSure", at);
+  if (l.outcome === "not_better") return t("sequences.learning.notBetter", at);
+  const so = { needed: formatNumber(l.needed), count: l.yes + l.no, yes: formatNumber(l.yes), no: formatNumber(l.no) };
+  return t("sequences.learning.starting", so);
 }
 
 /** The button under it: back to the starting rules while the answers' table is used, or to it while the owner went back. */
@@ -36,25 +39,14 @@ function useLearning(): [api.SequenceLearning | null, (use: boolean) => void] {
   return [learning, change];
 }
 
-/** The rules of the sequence finder and what it learned from the answers. */
-export function SequenceSettings(): JSX.Element {
+/** What the sequence finder's rules learned from the answers, as one row, and the way back. */
+export function SequenceSettings(): JSX.Element | null {
   const [learning, change] = useLearning();
-  const action = learning ? actionOf(learning) : null;
+  if (!learning) return null;
+  const action = actionOf(learning);
   return (
-    <>
-      <Heading level={3} flush title={t("sequences.learning.title")} />
-      {learning ? (
-        <Status tone={learning.using === "answers" ? "ok" : "idle"}>
-          {t(learning.using === "answers" ? "sequences.learning.usingAnswers" : "sequences.learning.usingStarting")}
-        </Status>
-      ) : null}
-      {learning
-        ? learningLines(learning).map((line) => (
-            <p key={line} class="hint">
-              {line}
-            </p>
-          ))
-        : null}
+    <div class="tagcheck tagcheck--column">
+      <PropertyList items={[{ label: t("sequences.learning.label"), value: learningLine(learning) }]} />
       {action ? (
         <div>
           <Button size="sm" onClick={() => change(action.use)}>
@@ -62,6 +54,6 @@ export function SequenceSettings(): JSX.Element {
           </Button>
         </div>
       ) : null}
-    </>
+    </div>
   );
 }
