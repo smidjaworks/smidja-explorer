@@ -1,5 +1,7 @@
 // The terms of the search field that stand as chips (ADR 0045, board 37):
 // a tag (tag:, artist:, character:, series:, with or without a minus), a
+// person (person:, and cosplayer: and model: written as person:; board
+// 159), a
 // medium (medium:art or medium:sketch, with or without a minus; board 58),
 // a site, a batch and a sentence (like:"…", board 73). Pure. Go parses the
 // whole text; the UI only cuts a finished term off the typed text, shows it
@@ -15,15 +17,18 @@ import { isSizeKey, readSize, sizeChoices, SIZE_KEYS, type SizeKey } from "./siz
 
 /** The keys that make a chip; a colour (color:, colour: the same, ADR 0057) is kept as "color". */
 export type TermKey =
-  "tag" | "artist" | "character" | "series" | "medium" | "site" | "batch" | "like" | "color" | SizeKey;
-/** The keys of a tag; the other three name its kind. */
-export type TagKey = Extract<TermKey, "tag" | "artist" | "character" | "series">;
+  "tag" | "artist" | "character" | "series" | "person" | "medium" | "site" | "batch" | "like" | "color" | SizeKey;
+/** The keys of a tag; the others name its kind. person: also finds the pictures where the face was recognised (board 159). */
+export type TagKey = Extract<TermKey, "tag" | "artist" | "character" | "series" | "person">;
 
-const tagKeys: readonly TagKey[] = ["tag", "artist", "character", "series"];
+const tagKeys: readonly TagKey[] = ["tag", "artist", "character", "series", "person"];
 const termKeys: readonly TermKey[] = [...tagKeys, "medium", "site", "batch", "like", "color", ...SIZE_KEYS];
 
-/** A key as typed, as the chips keep it: colour: is color:. */
-const keyOf = (typed: string): string => (typed === "colour" ? "color" : typed);
+/** The keys as typed that the chips keep under another: colour: is color:; cosplayer: and model:, the person kind's other keys, are person: (Go's search.TagKind). */
+const sameKeys: Readonly<Record<string, TermKey>> = { colour: "color", cosplayer: "person", model: "person" };
+
+/** A key as typed, as the chips keep it. */
+const keyOf = (typed: string): string => sameKeys[typed] ?? typed;
 
 /** A hex code as typed, "#rrggbb", "rrggbb", "#rgb" or "rgb" in any case, written "#rrggbb" in lower case (Go's palette.HexCode); undefined for anything else. */
 export function hexCode(text: string): string | undefined {
@@ -241,7 +246,7 @@ export function tagChipName(term: SearchTerm, vocabulary: readonly Tag[]): strin
   return tag ? shownTagName(tag) : shownName(term.value);
 }
 
-/** The key a picked tag is written with: its kind's for an artist, a character or a series, tag: for any other. */
+/** The key a picked tag is written with: its kind's for an artist, a character, a series or a person (board 159: picking a person asks for the person), tag: for any other. */
 export const keyForTag = (tag: Tag): TagKey => (isTagKey(tag.type) ? tag.type : "tag");
 
 /** One line of the list under the field: a tag, and the alias that found it when its name did not. */

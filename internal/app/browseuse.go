@@ -45,7 +45,24 @@ func (k *Core) useBrowser() {
 	b.ApplySentence = func(ctx context.Context, sentence string, st *api.SentenceState) {
 		k.Sentences.ApplySentence(ctx, sentence, st)
 	}
+	b.FacesReady = func() bool {
+		_, ok := k.faceModels()
+		return ok
+	}
+	b.FacesLeft = k.photosLeftForFaces
 	k.Browser = b
+}
+
+// photosLeftForFaces is how many photos the face models have still to
+// look at or read, for a person searched (board 159); 0 while they do not
+// run.
+func (k *Core) photosLeftForFaces(ctx context.Context) (int, error) {
+	m, ok := k.faceModels()
+	if !ok || k.Describe == nil {
+		return 0, nil
+	}
+	left, err := k.faceLeft.get(m, func() (facesLeft, error) { return k.Describe.facesLeft(ctx) })
+	return left.due + left.toRead, err
 }
 
 // Matches says where each row matched the words of a search's text. A

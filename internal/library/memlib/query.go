@@ -64,10 +64,13 @@ func (l *Library) hits(q c.Query) []*c.File {
 func (l *Library) orderScores(q c.Query, key c.SortKey, hits []*c.File) map[c.FileID]float64 {
 	switch key {
 	case c.SortMatch:
-		if q.Ranked() {
+		switch {
+		case q.Ranked():
 			return l.rankScores(q.Words)
+		case q.Coloured():
+			return l.coverScores(hits, q.Colours)
 		}
-		return l.coverScores(hits, q.Colours)
+		return l.personScores(hits, q.People)
 	case c.SortPosition:
 		return l.positions(q.Collection)
 	}
@@ -166,6 +169,7 @@ func (m *matcher) tags(f c.FileID) bool {
 	case !all(m.q.TagSets, func(set []c.TagID) bool { return anyOf(set, has) }):
 	case anyOf(m.q.NoTags, has):
 	case !all(m.q.SuggestedTags, func(t c.TagID) bool { return m.l.suggestedOrConfirmed(f, t) }):
+	case !m.l.people(f, m.q):
 	default:
 		return true
 	}

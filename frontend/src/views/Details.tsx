@@ -3,7 +3,8 @@
 // it alone; Shift and a click adds it as the next key (ADR 0035). While words
 // are searched, two columns say where each file matched (board 37); while a
 // sentence is, its best estimate, each source's, and the description's
-// sentence that fits it (board 86).
+// sentence that fits it (board 86); while a person is found by face, how
+// each file was found and the face's score (board 159).
 
 import type { JSX } from "preact";
 import { renameNext } from "../actions";
@@ -11,6 +12,7 @@ import type { DirNode, FileRow, FitSource, SortKey } from "../api";
 import { formatDateTime, formatList, formatPercent, formatSize, t, type MessageKey } from "../i18n";
 import * as ord from "../order";
 import { bothSources, excerptLine, fieldName, fittingOf, matchKnown, matchOf } from "../searching";
+import * as person from "../personsearch";
 import * as s from "../state";
 import * as rows from "../rows";
 import * as sorting from "../sorting";
@@ -29,11 +31,21 @@ const SEARCHED = "minmax(0, 2fr) 132px 90px 150px minmax(0, 1fr) 170px 100px min
 /** The same, then a sentence's estimates: the best, by the picture, by the description, and the description's sentence that fits (board 86). */
 const BY_SENTENCE = "minmax(0, 2fr) 132px 90px 150px minmax(0, 1fr) 170px 96px 112px 136px minmax(0, 2.4fr)";
 
+/** The same, then how a person was found: Found by, and the face's score (board 159). */
+const BY_PERSON = "minmax(0, 2fr) 132px 90px 150px minmax(0, 1fr) 170px 120px 72px";
+
 /** Words are searched: the two columns of where each file matched are shown. */
 const whereShown = (): boolean => s.searched.value.search.words;
 /** A sentence is searched by both sources without words: the columns of its estimates are shown. */
 const fitShown = (): boolean => !whereShown() && bothSources(s.searched.value.search);
-const columns = (): string => (whereShown() ? SEARCHED : fitShown() ? BY_SENTENCE : PLAIN);
+/** A person is found by face, without words or a sentence's sources: the columns of how each file was found are shown. */
+const personShown = (): boolean =>
+  !whereShown() && !fitShown() && person.facePerson(s.searched.value.search) !== undefined;
+function columns(): string {
+  if (whereShown()) return SEARCHED;
+  if (fitShown()) return BY_SENTENCE;
+  return personShown() ? BY_PERSON : PLAIN;
+}
 const ROW = 32 + 2; // the `row` token and the space under it
 
 type HeadKey = Extract<MessageKey, `details.${string}`>;
@@ -74,6 +86,7 @@ export function DetailsHead(): JSX.Element {
     headCell("details.changed", "modified"),
     ...(whereShown() ? [{ text: t("search.column.foundIn") }, { text: t("search.column.where") }] : []),
     ...(fitShown() ? fitHeads() : []),
+    ...(personShown() ? [{ text: t("person.column.foundBy") }, { text: t("person.column.score") }] : []),
   ];
   return (
     <div class="details-head" role="rowgroup">
@@ -94,7 +107,16 @@ function fileCells(r: FileRow): ListCell[] {
     { text: time(r.modifiedMs) },
     ...whereCells(r.id),
     ...fitCells(r.id),
+    ...personCells(r.id),
   ];
+}
+
+/** How the person searched found a file, and the face's score; none while no person is found by face. */
+function personCells(id: number): ListCell[] {
+  if (!personShown()) return [];
+  const match = person.personMatchOf(id);
+  if (!match) return [{ text: "" }, { text: "" }];
+  return [{ text: person.foundByText(match) }, { text: person.scoreText(match), mono: true, align: "end" }];
 }
 
 /** The heads of a sentence's columns (board 86). */
@@ -144,7 +166,7 @@ function whereCells(id: number): ListCell[] {
 
 /** The empty cells of the columns a row has nothing for. */
 const blanks = (): ListCell[] => {
-  const count = whereShown() ? 2 : fitShown() ? 4 : 0;
+  const count = whereShown() || personShown() ? 2 : fitShown() ? 4 : 0;
   return Array.from({ length: count }, () => ({ text: "" }));
 };
 

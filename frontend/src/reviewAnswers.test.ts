@@ -209,6 +209,7 @@ describe("new names", () => {
       description: "",
       media: "any",
       byFace: false,
+      foundByFace: 0,
       links: [],
     };
     await answers.mapTo(tag);

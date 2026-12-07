@@ -142,7 +142,7 @@ func (a *Assistant) Search(ctx context.Context, args mcp.SearchArgs) (mcp.Search
 		return mcp.SearchAnswer{}, err
 	}
 	f := api.Filter{Text: args.Query, Order: assistantOrder(args.Sort), Scope: api.ScopeLibrary}
-	q, state, found, err := a.k.FilterQuery(ctx, f)
+	q, state, found, err := a.k.TagFilterQuery(ctx, f)
 	if err != nil {
 		return mcp.SearchAnswer{}, err
 	}

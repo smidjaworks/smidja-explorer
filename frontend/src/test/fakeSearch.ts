@@ -3,7 +3,18 @@
 // search.index sent as the Go side does.
 
 import { vi } from "vitest";
-import type { FitSource, ListBy, Listing, RowMatch, SearchIndex, SearchState, SortBy, SourceFit } from "../api";
+import type {
+  FitSource,
+  ListBy,
+  Listing,
+  PersonMatch,
+  PersonSearch,
+  RowMatch,
+  SearchIndex,
+  SearchState,
+  SortBy,
+  SourceFit,
+} from "../api";
 import { isSizeKey, readSize } from "../sizes";
 
 /** A sentence as the tests set it: whether a model reads it, cuts it, how well each file fits (board 73); the sources it is searched by, how many images the text model read, and each file's estimate by source (board 86), the pictures' alone when not given. */
@@ -22,7 +33,14 @@ export interface SearchData {
   sentence: SentenceData;
   /** What a size search leaves out (board 114): files with no known size, those not read yet, and the files the other terms allow when none fits. */
   sizes?: { unknown: number; unread: number; others: number };
+  /** The people Go says a text with person: asks for (board 159), and how each row was found by the first. */
+  people?: PersonSearch[];
+  personMatches?: Map<number, PersonMatch>;
 }
+
+/** The people a text asks for: those the test set while it holds person:, none otherwise. */
+const peopleOf = (text: string, data: SearchData): PersonSearch[] =>
+  /(^|\s)person:/i.test(text) ? (data.people ?? []) : [];
 
 const KEYED = /^-?[a-z]+:/i;
 const LIKE = /(^|\s)-?like:("[^"]*"?|\S+)/i;
@@ -85,6 +103,8 @@ export function searchStateOf(listing: Listing, known: (name: string) => boolean
     unknownColours: colours.map((c) => c.value).filter((v) => !HEX.test(v)),
     ...sizeStateOf(text, data),
     sentence: sentenceStateOf(text, data),
+    people: peopleOf(text, data),
+    unknownPeople: [],
   };
 }
 
@@ -152,6 +172,12 @@ export function fakeSearch() {
         return m ? [m] : [];
       }),
     ),
+    personMatches: vi.fn(async (ids: readonly number[], _text: string): Promise<PersonMatch[]> =>
+      ids.flatMap((id) => {
+        const m = data.personMatches?.get(id);
+        return m ? [m] : [];
+      }),
+    ),
     searchIndex: vi.fn(async (): Promise<SearchIndex> => index),
     onSearchIndex: vi.fn((fn: (index: SearchIndex) => void): (() => void) => {
       sent.add(fn);
@@ -165,6 +191,8 @@ export function fakeSearch() {
   };
   const reset = (): void => {
     data.matches.clear();
+    delete data.people;
+    delete data.personMatches;
     data.sentence = { ready: true, tooLong: false, fit: new Map() };
     sent.clear();
     index = { rev: 0, files: 0, indexed: 0 };

@@ -261,7 +261,7 @@ The drag's acceptance, by the owner in the built app, since no agent can drag li
 
 **Decided, nothing to build:** the Faces view's cold start keeps the rule. No face is looked for until a person tag has "Recognise by face" on; the empty tab says how to start; then every photo is scanned.
 
-**To talk about first, not in this plan:** #4, a search that matches faces only (finding pictures by a face exists; a search mode for it does not), and #5, NSFW pictures found and hidden on request (a new model, its licence, a setting, an ADR).
+**Built:** #4, a person searched by name finds the pictures where the face was recognised too (board 159, agreed 2026-12-07). **To talk about first, not in this plan:** #5, NSFW pictures found and hidden on request (a new model, its licence, a setting, an ADR).
 
 ## Keeping the documents in step
 

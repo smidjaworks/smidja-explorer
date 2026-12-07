@@ -5,8 +5,8 @@ chapter: Štítky a kontrola
 lead: Pro osobu, kterou jste označili štítkem, umí aplikace navrhnout vaše další fotografie s ní podle obličeje. Zapnete to u štítků, které si vyberete, potvrdíte, co je správně, a v prohlížeči řeknete, čí obličej to je.
 version: 0.1.0
 minutes: 4
-screens: [boards 146, 147, 151, 156]
-translatedFrom: 0065f25ac342577839834952702134924ff827eff508b162a06996c289b252a2
+screens: [boards 146, 147, 151, 156, 159]
+translatedFrom: dcbf5ac76a8a3c0aa3ca164130f5f3a2a96778e33c55f712d2cd2fa3f4936539
 ---
 
 # Rozpoznání osoby podle obličeje
@@ -40,6 +40,14 @@ Pod řádky ukazuje část **Použité obličeje** obličeje, podle kterých se 
 Fotografie nalezené podle obličeje přicházejí do části **Kontrola** jako každý jiný návrh. Chcete-li vidět jen je, nastavte **Nalezeno v** na model obličejů. U každého obrázku ukazuje část **Proč** obličej, který se shodoval, vyříznutý z obrázku.
 
 Štítek osoby rozpoznávaný podle obličeje má vedle svého jména v postranním panelu a v části **Štítky** jeden ze svých obličejů. Malé číslo za ním říká, kolik obrázků čeká na vaši odpověď; stiskněte je a obrázky se otevřou v části **Kontrola**.
+
+## Hledejte osobu
+
+Napište do pole hledání `person:` a jméno, nebo osobu vyberte ze seznamu pod ním. Hledání najde obrázky se štítkem i ty, na kterých se obličej osoby rozpoznal, pokud se modely obličejů používají a štítek má zapnuté **Rozpoznávat podle obličeje**; jinak najde jen štítek a pruh řekne proč, s tlačítkem **Otevřít štítek** nebo **Otevřít Modely**.
+
+Pod každým obrázkem řádek říká, jak se našel: **Se štítkem**, podle obličeje s tím, jak jistá shoda je, nebo **Se štítkem i podle obličeje**. Obrázek nalezený podle obličeje ukazuje obličej, který se shodoval. Řádek nad výsledky spočítá obojí a za ním jsou dvě tlačítka: jedno ukáže jen obrázky nalezené podle obličeje, které ještě nemají štítek, abyste je označili najednou; druhé otevře ty nejisté v části **Kontrola**.
+
+`tag:` se jménem dál najde jen obrázky, které jste označili, a `-person:` vynechá obojí. Asistenti a `rl` najdou jen štítek.
 
 ## Řekněte, čí obličej to je
 

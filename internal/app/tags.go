@@ -71,8 +71,32 @@ func (s *TagService) list(hidden bool, suspect map[string]bool) ([]api.Tag, erro
 		return d
 	})
 
+	if err := s.core.foundByFace(ctx, hidden, out); err != nil {
+		return nil, storeError(err, errTagUnknown())
+	}
 	slices.SortStableFunc(out, func(a, b api.Tag) int { return cmp.Compare(b.Count, a.Count) })
 	return out, nil
+}
+
+// foundByFace fills, for each person recognised by face, how many library
+// files the match by face suggests it on that are not tagged (board 159);
+// none while the face models are not there.
+func (k *Core) foundByFace(ctx context.Context, hidden bool, tags []api.Tag) error {
+	if _, ok := k.faceModels(); !ok {
+		return nil
+	}
+	for i := range tags {
+		if !tags[i].ByFace || tags[i].Type != string(c.TagPerson) {
+			continue
+		}
+		id := []c.TagID{c.TagID(tags[i].ID)}
+		found, err := k.Lib.QueryIDs(ctx, c.Query{WholeLibrary: true, ShowHidden: hidden, People: [][]c.TagID{id}, NoTags: id})
+		if err != nil {
+			return err
+		}
+		tags[i].FoundByFace = len(found)
+	}
+	return nil
 }
 
 // aliasesByTag are the other names of each tag.
