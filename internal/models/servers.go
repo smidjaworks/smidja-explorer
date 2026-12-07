@@ -395,7 +395,7 @@ var _ c.ModelServer = (*OwnServer)(nil)
 // An address not on this machine is ErrRemoteServer (ADR 0016).
 func NewOwnServer(base, key string) (*OwnServer, error) {
 	u, err := url.Parse(base)
-	if err != nil || (u.Scheme != "http" && u.Scheme != schemeHTTPS) || u.Host == "" {
+	if err != nil || (u.Scheme != "http" && u.Scheme != SchemeHTTPS) || u.Host == "" {
 		return nil, fmt.Errorf("models: %q is not a server's address", base)
 	}
 	if !Loopback(u.Hostname()) {

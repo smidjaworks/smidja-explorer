@@ -16,7 +16,7 @@ import (
 func TestAModelTheServerRunsIsCheckedThroughTheServer(t *testing.T) {
 	_, own := fakeServer(t)
 	dir := t.TempDir()
-	detail, err := checkServed(ctxFor(t), own, serverTestEntry(t, "test-captioner-v1"), dir, modeltest.FileImager{})
+	detail, err := checkServed(ctxFor(t), CheckRunners(), own, serverTestEntry(t, "test-captioner-v1"), dir, modeltest.FileImager{})
 	if err != nil || detail != DetailUnreferenced {
 		t.Fatalf("the captioner: %q, %v", detail, err)
 	}
@@ -24,11 +24,11 @@ func TestAModelTheServerRunsIsCheckedThroughTheServer(t *testing.T) {
 		t.Error("the known images are not in the model's check folder")
 	}
 	emb := serverTestEntry(t, "test-text-embedder-v1")
-	if detail, err := checkServed(ctxFor(t), own, emb, dir, nil); err != nil || detail != DetailUnreferenced {
+	if detail, err := checkServed(ctxFor(t), CheckRunners(), own, emb, dir, nil); err != nil || detail != DetailUnreferenced {
 		t.Fatalf("the text embedder: %q, %v", detail, err)
 	}
 	emb.Dim = 3
-	if detail, err := checkServed(ctxFor(t), own, emb, dir, nil); err != nil || detail == "" || detail == DetailUnreferenced {
+	if detail, err := checkServed(ctxFor(t), CheckRunners(), own, emb, dir, nil); err != nil || detail == "" || detail == DetailUnreferenced {
 		t.Errorf("vectors of another size passed: %q, %v", detail, err)
 	}
 }
@@ -47,6 +47,7 @@ func servedRow(t *testing.T, m *Manager, e CatalogueEntry) {
 // and stops it after; a server that does not answer fails the model.
 func TestTheManagerChecksAServedModelOnItsServer(t *testing.T) {
 	m, _, _ := newTestManager(t)
+	m.Served = CheckRunners()
 	ctx := context.Background()
 	e := serverTestEntry(t, "test-text-embedder-v1")
 	servedRow(t, m, e)

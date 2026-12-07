@@ -71,7 +71,7 @@ func postJSON(ctx context.Context, hc *http.Client, url, key string, req, reply 
 		return &c.WorkerError{Code: c.ErrRefused, Message: fmt.Sprintf("the model server: %d %s", resp.StatusCode, short(data))}
 	}
 	if err := json.Unmarshal(data, reply); err != nil {
-		return answerError("an answer that is not JSON: %v", err)
+		return AnswerError("an answer that is not JSON: %v", err)
 	}
 	return nil
 }
@@ -128,7 +128,7 @@ func answered(ctx context.Context, i int, took time.Duration) {
 func runServer[I, V any](ctx context.Context, srv c.ModelServer, in []I,
 	one func(ctx context.Context, at endpoint, in I) (V, error),
 ) ([]V, []error, error) {
-	if ok, err := readyBatch(ctx, in, srv.Start); !ok {
+	if ok, err := ReadyBatch(ctx, in, srv.Start); !ok {
 		return nil, nil, err
 	}
 	at := endpointOf(srv)
@@ -137,7 +137,7 @@ func runServer[I, V any](ctx context.Context, srv c.ModelServer, in []I,
 		began := time.Now()
 		out[i], errs[i] = one(ctx, at, input)
 		answered(ctx, i, time.Since(began))
-		if errs[i] != nil && !ownError(errs[i]) {
+		if errs[i] != nil && !OwnError(errs[i]) {
 			if err := ctx.Err(); err != nil {
 				return nil, nil, err
 			}

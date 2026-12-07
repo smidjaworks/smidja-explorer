@@ -12,21 +12,11 @@ import (
 
 	c "reflib/internal/contracts"
 	"reflib/internal/tokenize"
-	"reflib/internal/worker"
 )
 
 // The server runners (ADR 0059 §2): a captioner and a text embedder on a
 // ModelServer, one type each for every model a server runs, each
 // parameterised by its catalogue entry.
-
-// Imager makes the image a captioner is sent: the file shrunk to the
-// entry's long edge as a JPEG. *worker.Supervisor's thumbnail does it, so
-// the worker reads the owner's file, as it does for every model.
-type Imager interface {
-	Thumbnail(ctx context.Context, p c.ThumbnailParams) (c.ThumbnailResult, error)
-}
-
-var _ Imager = (*worker.Supervisor)(nil)
 
 // sentQuality is the JPEG quality of the image a captioner is sent.
 const sentQuality = 90
@@ -57,14 +47,14 @@ func (k *ServerCaptioner) Describe(ctx context.Context, in []c.Input) ([]c.Capti
 	if err != nil {
 		return nil, err
 	}
-	return results(in, caps, errs, func(in c.Input, cp c.Caption, err error) c.CaptionResult {
+	return Results(in, caps, errs, func(in c.Input, cp c.Caption, err error) c.CaptionResult {
 		return c.CaptionResult{File: in.File, Ref: in.View.Ref, Caption: cp, Err: err}
 	}), nil
 }
 
 func (k *ServerCaptioner) one(ctx context.Context, at endpoint, in c.Input) (c.Caption, error) {
 	if in.View.Ref.Kind != c.ViewImage || !k.entry.Info.Reads(c.ViewImage) {
-		return c.Caption{}, inputError(in, "%s describes images only", k.entry.Info.ID)
+		return c.Caption{}, InputError(in, "%s describes images only", k.entry.Info.ID)
 	}
 	spec := k.entry.Spec
 	pic, err := k.img.Thumbnail(ctx, c.ThumbnailParams{Path: in.View.ImagePath, Size: spec.ImageEdge, Quality: sentQuality, Format: "jpeg"})
@@ -148,7 +138,7 @@ func (k *ServerCaptioner) request(jpeg []byte) chatRequest {
 // schema, its description and the other fields.
 func readCaption(reply chatReply, schema bool) (c.Caption, error) {
 	if len(reply.Choices) == 0 {
-		return c.Caption{}, answerError("an answer without a choice")
+		return c.Caption{}, AnswerError("an answer without a choice")
 	}
 	ch := reply.Choices[0]
 	if ch.FinishReason == "length" {
@@ -157,7 +147,7 @@ func readCaption(reply chatReply, schema bool) (c.Caption, error) {
 	content := strings.TrimSpace(ch.Message.Content)
 	if !schema {
 		if content == "" {
-			return c.Caption{}, answerError("an empty description")
+			return c.Caption{}, AnswerError("an empty description")
 		}
 		return c.Caption{Text: content}, nil
 	}
@@ -169,11 +159,11 @@ func readCaption(reply chatReply, schema bool) (c.Caption, error) {
 func schemaCaption(content string) (c.Caption, error) {
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal([]byte(content), &fields); err != nil {
-		return c.Caption{}, answerError("a description that is not the schema's object: %v", err)
+		return c.Caption{}, AnswerError("a description that is not the schema's object: %v", err)
 	}
 	var cp c.Caption
 	if err := json.Unmarshal(fields[CaptionField], &cp.Text); err != nil || strings.TrimSpace(cp.Text) == "" {
-		return c.Caption{}, answerError("a description without its %q", CaptionField)
+		return c.Caption{}, AnswerError("a description without its %q", CaptionField)
 	}
 	cp.Fields = map[string]string{}
 	for name, raw := range fields {
@@ -222,7 +212,7 @@ func (e *ServerEmbedder) Embed(ctx context.Context, in []c.Input) ([]c.EmbedResu
 	if err != nil {
 		return nil, err
 	}
-	return results(in, vecs, errs, embedResult), nil
+	return Results(in, vecs, errs, EmbedResult), nil
 }
 
 type embedRequest struct {
@@ -239,7 +229,7 @@ type embedReply struct {
 
 func (e *ServerEmbedder) one(ctx context.Context, at endpoint, in c.Input) ([]float32, error) {
 	if in.View.Ref.Kind != c.ViewText || !e.entry.Info.Reads(c.ViewText) {
-		return nil, inputError(in, "%s reads text only", e.entry.Info.ID)
+		return nil, InputError(in, "%s reads text only", e.entry.Info.ID)
 	}
 	var reply embedReply
 	req := embedRequest{Model: e.entry.Model, Input: in.View.Text, EncodingFormat: "float"}
@@ -247,10 +237,10 @@ func (e *ServerEmbedder) one(ctx context.Context, at endpoint, in c.Input) ([]fl
 		return nil, err
 	}
 	if len(reply.Data) != 1 {
-		return nil, answerError("%d embeddings for one text", len(reply.Data))
+		return nil, AnswerError("%d embeddings for one text", len(reply.Data))
 	}
 	if got := len(reply.Data[0].Embedding); got != e.entry.Info.Dim {
-		return nil, vectorError(got, e.entry.Info.Dim)
+		return nil, VectorError(got, e.entry.Info.Dim)
 	}
 	return normalised(reply.Data[0].Embedding)
 }
@@ -262,7 +252,7 @@ func normalised(v []float64) ([]float32, error) {
 		sum += x * x
 	}
 	if sum == 0 || math.IsNaN(sum) || math.IsInf(sum, 0) {
-		return nil, answerError("an embedding of no length")
+		return nil, AnswerError("an embedding of no length")
 	}
 	n := math.Sqrt(sum)
 	out := make([]float32, len(v))
@@ -312,4 +302,16 @@ func (e *ServerEmbedder) TextFits(ctx context.Context, text string) bool {
 		return true
 	}
 	return len(reply.Tokens) <= limit
+}
+
+// CheckRunners are the runners the model manager checks a model llama-server
+// runs through (Manager.Served): a captioner sent the images an Imager
+// makes, and a text embedder without a tokenizer.
+func CheckRunners() ServedRunners {
+	return ServedRunners{
+		Captioner: func(e ServerEntry, srv c.ModelServer, img Imager) c.Captioner {
+			return NewServerCaptioner(e, srv, img)
+		},
+		Embedder: func(e ServerEntry, srv c.ModelServer) c.Embedder { return NewServerEmbedder(e, srv, nil) },
+	}
 }

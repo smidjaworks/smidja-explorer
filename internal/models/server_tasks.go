@@ -72,7 +72,7 @@ func (r *ServerResolver) Resolve(ctx context.Context, in []c.ResolveInput) ([]c.
 	if err != nil {
 		return nil, err
 	}
-	return results(in, answers, errs, func(in c.ResolveInput, a []c.LeftoverAnswer, err error) c.ResolveResult {
+	return Results(in, answers, errs, func(in c.ResolveInput, a []c.LeftoverAnswer, err error) c.ResolveResult {
 		return c.ResolveResult{File: in.File, Answers: a, Err: err}
 	}), nil
 }
@@ -145,14 +145,14 @@ func (m *ServerMatcher) Match(ctx context.Context, in []c.MatchInput) ([]c.Match
 	if err != nil {
 		return nil, err
 	}
-	return results(in, applies, errs, func(in c.MatchInput, a []c.TagID, err error) c.MatchResult {
+	return Results(in, applies, errs, func(in c.MatchInput, a []c.TagID, err error) c.MatchResult {
 		return c.MatchResult{File: in.File, Ref: in.View.Ref, Applies: a, Err: err}
 	}), nil
 }
 
 func (m *ServerMatcher) one(ctx context.Context, at endpoint, in c.MatchInput) ([]c.TagID, error) {
 	if in.View.Ref.Kind != c.ViewImage {
-		return nil, inputError(in.Input, "%s checks images only", m.entry.Info.ID)
+		return nil, InputError(in.Input, "%s checks images only", m.entry.Info.ID)
 	}
 	if len(in.Tags) == 0 {
 		return []c.TagID{}, nil
@@ -179,7 +179,7 @@ func (m *ServerMatcher) one(ctx context.Context, at endpoint, in c.MatchInput) (
 	for i, tc := range in.Tags {
 		var yes bool
 		if err := json.Unmarshal(got[strconv.Itoa(i+1)], &yes); err != nil {
-			return nil, answerError("no yes or no for tag %d", i+1)
+			return nil, AnswerError("no yes or no for tag %d", i+1)
 		}
 		if yes {
 			out = append(out, tc.Tag)
@@ -221,7 +221,7 @@ func askObject(ctx context.Context, hc *http.Client, at endpoint, req chatReques
 		return nil, err
 	}
 	if len(reply.Choices) == 0 {
-		return nil, answerError("an answer without a choice")
+		return nil, AnswerError("an answer without a choice")
 	}
 	ch := reply.Choices[0]
 	if ch.FinishReason == "length" {
@@ -229,7 +229,7 @@ func askObject(ctx context.Context, hc *http.Client, at endpoint, req chatReques
 	}
 	var got map[string]json.RawMessage
 	if err := json.Unmarshal([]byte(strings.TrimSpace(ch.Message.Content)), &got); err != nil {
-		return nil, answerError("an answer that is not the schema's object: %v", err)
+		return nil, AnswerError("an answer that is not the schema's object: %v", err)
 	}
 	return got, nil
 }
@@ -282,14 +282,14 @@ func captionContext(caps []c.Caption) string {
 func chosen(raw json.RawMessage, labels []string, cands []c.Tag) (c.TagID, error) {
 	var label string
 	if err := json.Unmarshal(raw, &label); err != nil {
-		return 0, answerError("an answer that is not a name: %s", short(raw))
+		return 0, AnswerError("an answer that is not a name: %s", short(raw))
 	}
 	if label == noneLabel {
 		return 0, nil
 	}
 	i := slices.Index(labels, label)
 	if i < 0 {
-		return 0, answerError("an answer outside the candidates: %q", label)
+		return 0, AnswerError("an answer outside the candidates: %q", label)
 	}
 	return cands[i].ID, nil
 }

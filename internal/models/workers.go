@@ -31,7 +31,7 @@ func (t *WorkerTagger) Tag(ctx context.Context, in []c.Input) ([]c.TagResult, er
 	if err != nil {
 		return nil, err
 	}
-	return results(in, tags, errs, tagResult), nil
+	return Results(in, tags, errs, tagResult), nil
 }
 
 func tagResult(in c.Input, tags []c.RawTag, err error) c.TagResult {
@@ -40,7 +40,7 @@ func tagResult(in c.Input, tags []c.RawTag, err error) c.TagResult {
 
 func (t *WorkerTagger) one(ctx context.Context, in c.Input) ([]c.RawTag, error) {
 	if in.View.Ref.Kind != c.ViewImage || !t.entry.Info.Reads(c.ViewImage) {
-		return nil, inputError(in, "%s reads images only", t.entry.Info.ID)
+		return nil, InputError(in, "%s reads images only", t.entry.Info.ID)
 	}
 	vocab := t.entry.Info.Vocabulary
 	r, err := t.w.Tag(ctx, c.TagParams{
@@ -82,10 +82,10 @@ func (e *WorkerEmbedder) Embed(ctx context.Context, in []c.Input) ([]c.EmbedResu
 	if err != nil {
 		return nil, err
 	}
-	return results(in, vecs, errs, embedResult), nil
+	return Results(in, vecs, errs, EmbedResult), nil
 }
 
-func embedResult(in c.Input, vec []float32, err error) c.EmbedResult {
+func EmbedResult(in c.Input, vec []float32, err error) c.EmbedResult {
 	return c.EmbedResult{File: in.File, Ref: in.View.Ref, Vector: vec, Err: err}
 }
 
@@ -100,10 +100,10 @@ func (e *WorkerEmbedder) one(ctx context.Context, in c.Input) ([]float32, error)
 	}
 	vec, err := vectors.Decode(r.VectorF16)
 	if err != nil {
-		return nil, answerError("embed: %v", err)
+		return nil, AnswerError("embed: %v", err)
 	}
 	if len(vec) != e.entry.Info.Dim {
-		return nil, vectorError(len(vec), e.entry.Info.Dim)
+		return nil, VectorError(len(vec), e.entry.Info.Dim)
 	}
 	return vec, nil
 }
@@ -114,11 +114,11 @@ func (e *WorkerEmbedder) wireInput(in c.Input) (c.InputParams, error) {
 	kind := in.View.Ref.Kind
 	switch {
 	case !e.entry.Info.Reads(kind):
-		return c.InputParams{}, inputError(in, "%s does not read it", e.entry.Info.ID)
+		return c.InputParams{}, InputError(in, "%s does not read it", e.entry.Info.ID)
 	case kind == c.ViewImage:
 		return c.InputParams{Kind: c.InputImage, Path: in.View.ImagePath}, nil
 	case kind == c.ViewText && e.tok != nil:
 		return c.InputParams{Kind: c.InputTokens, IDs: e.tok.Encode(in.View.Text)}, nil
 	}
-	return c.InputParams{}, inputError(in, "%s has no way to read it", e.entry.Info.ID)
+	return c.InputParams{}, InputError(in, "%s has no way to read it", e.entry.Info.ID)
 }
