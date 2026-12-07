@@ -197,10 +197,8 @@ type (
 	Scans = scans.Scans
 )
 
-var (
-	// NewScans makes the walks and the watches on scan and watcher.
-	NewScans = scans.NewScans
-)
+// NewScans makes the walks and the watches on scan and watcher.
+var NewScans = scans.NewScans
 
 const scanEvery = scans.ScanEvery
 
