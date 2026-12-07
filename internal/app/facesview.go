@@ -33,7 +33,8 @@ func NewFacesService(core *Core) *FacesService { return &FacesService{core: core
 // faceSets is a census and its groups by the set each face is in.
 type faceSets struct {
 	*facesMade
-	inGroup map[c.FaceRef]c.FaceRef // a face to its group's representative
+	inGroup  map[c.FaceRef]c.FaceRef // a face to its group's representative
+	inHidden map[c.FaceRef]c.FaceRef // a face to its hidden group's representative
 }
 
 // sets reads what the view shows: nil while a face model is missing.
@@ -46,13 +47,19 @@ func (k *Core) faceSets(ctx context.Context) (*faceSets, FaceModels, error) {
 	if err != nil || made == nil {
 		return nil, m, storeError(err, errNotBuilt())
 	}
-	s := &faceSets{facesMade: made, inGroup: map[c.FaceRef]c.FaceRef{}}
-	for _, g := range made.groups {
+	s := &faceSets{facesMade: made, inGroup: membersOf(made.groups), inHidden: membersOf(conv.Map(made.hidden, func(h hiddenGroup) c.FaceGroup { return h.FaceGroup }))}
+	return s, m, nil
+}
+
+// membersOf maps each face of the groups to its group's representative.
+func membersOf(groups []c.FaceGroup) map[c.FaceRef]c.FaceRef {
+	out := map[c.FaceRef]c.FaceRef{}
+	for _, g := range groups {
 		for _, f := range g.Members {
-			s.inGroup[f] = g.Face
+			out[f] = g.Face
 		}
 	}
-	return s, m, nil
+	return out
 }
 
 // setOf is the set a face is in, and its tag or group.
@@ -66,6 +73,9 @@ func (s *faceSets) setOf(ref c.FaceRef) api.FaceSet {
 	}
 	if g, ok := s.inGroup[ref]; ok {
 		return api.FaceSet{Kind: api.FaceSetGroup, Group: faceRefDTO(g)}
+	}
+	if g, ok := s.inHidden[ref]; ok {
+		return api.FaceSet{Kind: api.FaceSetHidden, Group: faceRefDTO(g)}
 	}
 	_, read := cen.vecs[ref]
 	_, failed := cen.failed[ref.File]
@@ -99,7 +109,7 @@ func faceRefOf(r api.FaceRef) c.FaceRef { return c.FaceRef{File: c.FileID(r.File
 func (s *FacesService) Overview() (api.FacesOverview, error) {
 	ctx := context.Background()
 	k := s.core
-	out := api.FacesOverview{State: api.FacesViewNoModel, People: []api.FacePerson{}, Groups: []api.FaceGroupRow{}}
+	out := api.FacesOverview{State: api.FacesViewNoModel, People: []api.FacePerson{}, Groups: []api.FaceGroupRow{}, Hidden: []api.FaceGroupRow{}}
 	asked, err := facesLookedFor(ctx, k.Lib)
 	if err != nil {
 		return out, storeError(err, errNotBuilt())
@@ -125,7 +135,15 @@ func (s *FacesService) Overview() (api.FacesOverview, error) {
 	if out.People, err = k.facePeople(ctx, sets, people); err != nil {
 		return out, err
 	}
-	out.Groups, err = k.faceGroupRows(ctx, sets)
+	if out.Groups, err = k.faceGroupRows(ctx, sets, sets.groups); err != nil {
+		return out, err
+	}
+	out.Hidden, err = k.faceGroupRows(ctx, sets, conv.Map(sets.hidden, func(h hiddenGroup) c.FaceGroup { return h.FaceGroup }))
+	for i, h := range sets.hidden {
+		if i < len(out.Hidden) {
+			out.Hidden[i].Since = h.since
+		}
+	}
 	return out, err
 }
 
@@ -203,15 +221,15 @@ func (k *Core) facePeople(ctx context.Context, sets *faceSets, counted map[int64
 	return out, nil
 }
 
-// faceGroupRows are the groups, largest first, each with its
+// faceGroupRows are the groups, in their order, each with its
 // representative.
-func (k *Core) faceGroupRows(ctx context.Context, sets *faceSets) ([]api.FaceGroupRow, error) {
-	shown, err := k.shownFaces(ctx, sets, conv.Map(sets.groups, func(g c.FaceGroup) c.FaceRef { return g.Face }))
+func (k *Core) faceGroupRows(ctx context.Context, sets *faceSets, groups []c.FaceGroup) ([]api.FaceGroupRow, error) {
+	shown, err := k.shownFaces(ctx, sets, conv.Map(groups, func(g c.FaceGroup) c.FaceRef { return g.Face }))
 	if err != nil {
 		return nil, err
 	}
-	out := make([]api.FaceGroupRow, 0, len(sets.groups))
-	for _, g := range sets.groups {
+	out := make([]api.FaceGroupRow, 0, len(groups))
+	for _, g := range groups {
 		photos := map[c.FileID]bool{}
 		for _, f := range g.Members {
 			photos[f.File] = true
