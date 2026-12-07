@@ -75,10 +75,13 @@ A face is shown cut out of its picture's own thumbnail (0065 §8); no picture of
 | Yes, and Not, on a suggested face               | As in the viewer and Review (0065 §7, §8)                                                                                                                                                            | `tag_faces`, the review answer; one step         |
 | Not the same person, on faces of a group        | Each is remembered as not the same person as the group's representative                                                                                                                              | `face_apart`; one step                           |
 | Not the same person, on two groups              | Their representatives are remembered as not the same person                                                                                                                                          | `face_apart`; one step                           |
+| Hide these faces, on a group (board 151, D8)    | The group leaves the list and the count of Faces to name; Show again, under the filter Hidden, brings it back                                                                                       | `face_hidden`; one step                          |
 
 **Not the same person is one kind of answer: two faces that are apart.** It is kept in `library.db`, in a table `face_apart` beside `tag_faces`: the two pictures and the two faces' boxes, as fractions of the picture, the pair stored one way round. By the box, not the face's number, so it holds when the detector changes: an answer is for the found face that overlaps its box by half or more (0065 §7). It goes with either picture's row, is part of undo, and is never read by anything but the grouping.
 
 **What it does to the groups** follows from step 3: the two faces are never in one set. A face taken out of a group leaves it; faces more like it than like the rest go with it, and can make a group of their own, which is what is wanted when three faces of someone else sat in a group. Two groups said apart stay two however many faces are read between them, each new face going to the side it is more like. The answers are heeded every time the groups are made, so they outlive every regrouping.
+
+**Hiding a group of strangers is an answer about the grouping only** (decided 2026-12-07, board 151's D8). Hide these faces is on a group's menu, never on a named person's. It is kept in `library.db`, in a table `face_hidden` beside `face_apart`: each face of the group by its picture and box, as `face_apart` keeps them, with undo. When the groups are made again, a group with half or more of its faces hidden is hidden, and the new faces that fall into it are hidden with it. A hidden group leaves the list and the count of Faces to name; the filter Hidden lists the hidden groups, each with Show again, which takes the answer back for all its faces. Hiding never deletes a face, never takes it out of its picture's faces in the viewer, and is never read by the recogniser or a person's rule: no person gains or loses an example by it. A hidden face named later leaves the hidden group.
 
 **A face answered Not for a person is not offered that person again**: its No in `tag_faces` makes it a negative of the tag's rule and keeps the tag's suggestion off that face (0065 §7, §8); in the view it is never under Waiting for your answer for that person, whatever its score.
 
@@ -142,7 +145,7 @@ The test holds each entry's cut to a floor: a purity of 99.8 % and at most 1.5 g
 
 - **A person can be in several groups**: faces far apart in age, angle or make-up do not pair. Naming each the same joins them.
 - **People who look alike can share a group**, as twins do; Not the same person parts them, and the answer is kept.
-- **Faces of strangers make groups too.** The groups are largest first, so those seen once or twice stay out of the way or make none; there is no way to hide a group for good in this round.
+- **Faces of strangers make groups too.** The groups are largest first, so those seen once or twice stay out of the way or make none; a group of strangers can be hidden (section 4), and shown again.
 - **Exact neighbours cost a scan per face.** At 200,000 faces a first build is tens of minutes; the look-alike groups' cells would go under it then.
 - **Nothing is grouped before a tag is switched on**, since nothing is found before (section 1).
 
