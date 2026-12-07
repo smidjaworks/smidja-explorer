@@ -144,6 +144,7 @@ export const groups = [
       row("descriptions", tab("tab.descriptions")),
       row("queue", tab("tab.queue")),
       row("queueSection", key("queue", "section.previous"), key("queue", "section.next")),
+      row("queueFocus", key("queue", "section.focus")),
       row("history", tab("tab.history")),
       row("quit", tab("app.quit")),
     ],

@@ -134,6 +134,8 @@ Key hints that are wrong today keep their binding and fix or drop the hint, as t
 
 The live registry is done on `refactor/live-topics`: `app.tsx` names no feature module; the early starts, Boot's settings and the fan-out of thumbnails, tags, counts and sources are parts of `live.ts`, the events listened to once in `liveevents.ts`.
 
+The hints that waited are done on `feat/key-hints`, as the owner approved them on boards 157 and 158: the toolbar's pin, Import…, New folder, Settings, View and Size; the tile's heart and Find similar without a key; the image search's Ctrl V only while it would search; TagField's T on the viewer's tag field alone (`takesT`); the Queue's F6 in the key help; the step's cross "(Del)" from the registry.
+
 ## 3. ADR 0069 steps 7 to 9: `base`
 
 The turn of the move: after these a feature is written without `Core`. One after another, each its own merge.

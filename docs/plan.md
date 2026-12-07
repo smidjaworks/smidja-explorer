@@ -28,7 +28,7 @@ The structure work of 2026-12-05 (ADR 0069 steps 4 to 25, `internal/models` divi
 Ordered in [structure-plan.md](structure-plan.md) block 7; each board is agreed before its code.
 
 - Bugs: no drag inside the window works (#12, a pointer-event drag in the UI); Tools and the progress level on the tabs' middle line (#11); the tags chosen in Import from a folder put on files all already there, which "Nothing to import" offers no way to do (#7, the rest: a board first); Review empty after the last conflict (#6).
-- Boards, drawn and waiting for the owner's answer: conflicts answered per picture (#3, board 152); Descriptions among the tools beside Review (#8, #13, board 153); the grid's gap, Comfortable and Compact (#1, board 154); changes made outside the app in the file log (#10, board 155); a face declined or drawn by hand (#9, board 156); the keys of View and Size (board 157) and every visible key-hint change of block 2 in one list (board 158).
+- Boards, drawn and waiting for the owner's answer: conflicts answered per picture (#3, board 152); Descriptions among the tools beside Review (#8, #13, board 153); the grid's gap, Comfortable and Compact (#1, board 154); changes made outside the app in the file log (#10, board 155); a face declined or drawn by hand (#9, board 156).
 - To talk about first: a search by faces only (#4); NSFW pictures found and hidden on request (#5).
 
 ### Browse, Queue and selection

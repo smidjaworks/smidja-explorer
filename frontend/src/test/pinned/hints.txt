@@ -88,6 +88,8 @@ key.pinUp	cs	Ctrl Shift Šipka nahoru
 key.pinUp	en	Ctrl Shift Up
 key.queue	cs	Ctrl J
 key.queue	en	Ctrl J
+key.queueFocus	cs	F6
+key.queueFocus	en	F6
 key.queueSection	cs	Ctrl Šipka nahoru, Ctrl Šipka dolů
 key.queueSection	en	Ctrl Up, Ctrl Down
 key.quit	cs	Ctrl Q
