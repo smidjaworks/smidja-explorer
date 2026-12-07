@@ -727,7 +727,7 @@ row(h(A.Button,{variant:'primary',size:'sm'},'Small primary'),h(A.Button,{size:'
 row(h(A.Button,{variant:'plain',icon:'heart',pressed:false,title:'Add to favourites'},'Favourite'),h(A.Button,{variant:'plain',icon:'heart-filled',pressed:true,title:'Take it out of favourites'},'Favourite')))""")
 
 add("SegmentedControl", "Actions", 70, [
-    ("options", "string[] | {value, label, disabled?, title?}[]", "Two to four choices. A comma-separated string also works. A choice that cannot be made now is `disabled`, greyed, with why in its `title` (Meaning without the text model, board 96)."),
+    ("options", "string[] | {value, label, disabled?, title?}[]", "Two to four choices. A comma-separated string also works. `title` is a choice's tooltip: its key where it has one (View: Grid (Ctrl 1), board 157), or for a choice that cannot be made now, `disabled` and greyed, why (Meaning without the text model, board 96)."),
     ("value", "string", "Chosen value. Leave out to let it keep its own state."),
     ("defaultValue", "string", "First option if left out."),
     ("onChange", "(value: string) => void", ""),

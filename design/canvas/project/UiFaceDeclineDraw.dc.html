@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Faces in the viewer: not a face, and a face drawn by hand</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2400px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner's list of 2026-12-06, #9: "an option when faces are found, to decline and tell that what was found is not a face, and to select or draw a face in case it was not found". Answered 2026-12-06: drawn now, built after feat/faces-view's second half. Board 147's part Faces, with two more answers; ADR 0065 -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-07, for the owner's answer: the questions at the right. Built after feat/faces-view's second half, which resumes after step 9" style="display: flex">Suggested</x-import></div>
+
+<!-- 1. Not a face -->
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="1. Not a face: a box the detector found where there is no face" style="display: block">A face's menu ends with Not a face. The box and its row go at once; the picture keeps the answer, so no later pass draws it again.</x-import>
+<div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.8fr) minmax(240px, 0.6fr); gap: 8px; align-items: start">
+<div style="position: relative; aspect-ratio: 3 / 2; border-radius: 8px; background: linear-gradient(160deg, #8d8376, #5e6a63); overflow: hidden" role="img" aria-label="A photo of two people; a third box on a printed shirt">
+<sc-for list="{{boxesWrong}}" as="b" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.FaceBox" x="{{b.x}}" y="{{b.y}}" width="{{b.w}}" height="{{b.h}}" look="{{b.look}}" label="{{b.label}}" active="{{b.active}}" aria-label="{{b.name}}" style="display: contents"></x-import></sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The menu of the box on the shirt</span><x-import component-from-global-scope="AtelierPaper.Menu" items="{{menuNone}}" aria-label="A face, no one named" style="display: block"></x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">On a face suggested or named, the same last item</span><x-import component-from-global-scope="AtelierPaper.Menu" items="{{menuSuggested}}" aria-label="A suggested face" style="display: block"></x-import></div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Faces" count="2" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.RelationList" items="{{facesAfter}}" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="color: var(--mute)">1 marked not a face</span><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">Show</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Switch" label="Show on the picture"></x-import>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Toast" action="Undo" style="display: flex">Not a face. It is no longer shown or matched on this picture.</x-import>
+<span style="font-size: 12px; color: var(--mute)">Show lists the boxes marked not a face as rows of their own, the picture's cut-out and the note Not a face, each with It is a face, which takes the answer back. While they are listed their boxes are drawn dotted, as an unread face (FaceBox unread): a mark, never pressed.</span>
+</div>
+
+<!-- 2. Draw a face -->
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="2. Draw a face the detector missed" style="display: block">The part Faces ends with Draw a face (Shift P). The pointer draws a box on the picture; letting go asks who it is, with the menu a face has.</x-import>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
+<sc-for list="{{drawSteps}}" as="s" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">{{s.title}}</span>
+<div style="position: relative; aspect-ratio: 3 / 2; border-radius: 8px; background: linear-gradient(160deg, #7f8a8f, #4f5d72); overflow: hidden" role="img" aria-label="{{s.title}}">
+<sc-for list="{{s.boxes}}" as="b" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.FaceBox" x="{{b.x}}" y="{{b.y}}" width="{{b.w}}" height="{{b.h}}" look="{{b.look}}" label="{{b.label}}" active="{{b.active}}" aria-label="{{b.name}}" style="display: contents"></x-import></sc-for>
+</div>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{s.keys}}" aria-label="Keys while drawing" style="display: block"></x-import>
+<span style="font-size: 12px; color: var(--mute)">{{s.note}}</span>
+</div>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: minmax(260px, 0.7fr) minmax(260px, 0.7fr) minmax(0, 1fr); gap: 8px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">On letting go: who is this?</span><x-import component-from-global-scope="AtelierPaper.Menu" items="{{menuDrawn}}" aria-label="The face drawn" style="display: block"></x-import></div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Faces" count="2" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.RelationList" items="{{facesDrawn}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="plus">Draw a face</x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Faces" style="display: block"></x-import>
+<span style="color: var(--mute)">No face was found in this photo.</span>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="plus">Draw a face</x-import>
+<span style="font-size: 12px; color: var(--mute)">A photo with no face found keeps the part while a tag is recognised by face, so a missed face can be drawn; today it only says none was found.</span>
+</div>
+</div>
+</div>
+
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (board 147; ADR 0065 §7, §8)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">What it needs</span>
+<sc-for list="{{needs}}" as="r" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2400}}'>
+class Component extends DCLogic {
+renderVals() {
+const boxesWrong = [
+  { x: 0.2, y: 0.16, w: 0.14, h: 0.28, look: 'yours', label: 'Mira Hoshi', name: 'Mira Hoshi', active: false },
+  { x: 0.56, y: 0.2, w: 0.12, h: 0.24, look: 'suggested', label: 'Kei Arima? 84%', name: 'Kei Arima, suggested', active: false },
+  { x: 0.3, y: 0.62, w: 0.09, h: 0.17, look: 'none', label: '', name: 'A face, no one named: a print on a shirt', active: true },
+];
+const menuNone = [{ label: 'This is…' }, { label: 'This is Mira Hoshi', hint: 'on this picture' }, '-', { label: 'Find pictures with this face' }, '-', { label: 'Not a face', active: true }];
+const menuSuggested = [{ label: 'Yes, Kei Arima' }, { label: 'Not Kei Arima' }, { label: 'This is…' }, '-', { label: 'Find pictures with this face' }, '-', { label: 'Not a face' }];
+const facesAfter = [
+  { name: 'Mira Hoshi', detail: 'You said so', picture: { tone: '#b9a48a' }, action: 'Change' },
+  { name: 'Kei Arima?', detail: 'Suggested by face, 84%', picture: { tone: '#9a8d7b' }, action: 'Confirm' },
+];
+const keysDraw = [{ keys: ['Drag'], text: 'Draw a box round the face' }, { keys: ['Esc'], text: 'Stop drawing' }];
+const drawSteps = [
+  { title: 'a. Draw a face: the picture takes a crosshair', boxes: [{ x: 0.18, y: 0.2, w: 0.14, h: 0.28, look: 'yours', label: 'Sora Aoki', name: 'Sora Aoki', active: false }], keys: keysDraw,
+    note: 'Draw a face, or Shift P. The other boxes stay drawn, thin, so the new one is drawn where none is. The part says Drawing a face, with Stop.' },
+  { title: 'b. The drag: a box from the press to the pointer', boxes: [{ x: 0.18, y: 0.2, w: 0.14, h: 0.28, look: 'yours', label: 'Sora Aoki', name: 'Sora Aoki', active: false }, { x: 0.62, y: 0.3, w: 0.1, h: 0.22, look: 'none', label: '', name: 'The box being drawn', active: true }],
+    keys: keysDraw, note: 'The box being drawn is a face no one is named for, in its strong state. A box smaller than the smallest face the models read (32 px of the picture) is not taken, and the part says so.' },
+  { title: 'c. Letting go: the menu, then the box is yours', boxes: [{ x: 0.18, y: 0.2, w: 0.14, h: 0.28, look: 'yours', label: 'Sora Aoki', name: 'Sora Aoki', active: false }, { x: 0.62, y: 0.3, w: 0.1, h: 0.22, look: 'yours', label: 'Mira Hoshi', name: 'Mira Hoshi, drawn by you', active: true }],
+    keys: [{ keys: ['Enter'], text: 'Who is this?' }, { keys: ['Esc'], text: 'Remove the box' }], note: 'The face\'s menu opens at the box. This is… names it, as any face; Remove this box, or Escape, takes it away. The drawing ends: one box per Draw a face.' },
+];
+const menuDrawn = [{ label: 'This is…', active: true }, { label: 'This is Mira Hoshi', hint: 'on this picture' }, '-', { label: 'Remove this box' }];
+const facesDrawn = [
+  { name: 'Sora Aoki', detail: 'You said so', picture: { tone: '#85665c' }, action: 'Change' },
+  { name: 'Mira Hoshi', detail: 'Drawn by you', picture: { tone: '#b9a48a' }, action: 'Change' },
+];
+const rules = [
+  { n: '1', text: 'Not a face is the last item of every face\'s menu, in the box\'s and the row\'s, after a divider. It hides the box and the row at once; a toast says so with Undo.' },
+  { n: '2', text: 'A face marked not a face is never shown as a face, never matched, never an example of a tag, and never suggested. If it was named, the tag stays on the picture and loses this face as its example, as Not Mira Hoshi does.' },
+  { n: '3', text: 'The answer is the picture\'s: a later pass of the same detector finds the same box and it stays out. A new detector\'s box that overlaps it by more than half is out too.' },
+  { n: '4', text: 'The part counts what is left. A line says how many are marked not a face, with Show; listed, each has It is a face, which takes the answer back.' },
+  { n: '5', text: 'Draw a face (Shift P) ends the part Faces on every photo that has the part, and on a photo where no face was found. One box per press: drag, let go, then the face\'s menu.' },
+  { n: '6', text: 'A face drawn is yours from the start: it is read by the recogniser like a found face, its row says Drawn by you, and its menu has Remove this box in place of Not a face.' },
+  { n: '7', text: 'Escape while drawing stops it; Escape at the menu removes the box drawn. Turned, flipped or zoomed, the box is drawn where the pointer is and stored in the picture\'s own frame.' },
+  { n: '8', text: 'Only photos, as the part: a drawing has no part Faces, so nothing is drawn on it (Q4).' },
+  { n: '9', text: 'No new component: FaceBox (its four looks, the strong state), Menu, RelationList, Button, Toast, KeyHints.' },
+];
+const decide = [
+  { n: 'Q1', text: 'Not a face in the menu, rather than a cross on each box?', rec: 'the menu: a cross on every box would be pressed by mistake while naming, and the menu is where every answer for a face is.' },
+  { n: 'Q2', text: 'The boxes marked not a face: hidden with a line to show them, rather than kept dotted on the picture?', rec: 'hidden: they are mistakes; dotted only while listed by Show.' },
+  { n: 'Q3', text: 'A drawn box is fixed once drawn: to change it, Remove this box and draw again. Handles to move and size it?', rec: 'not now: handles would be a new look of FaceBox in the design system, for a rare case. Ask again if drawing twice is felt.' },
+  { n: 'Q4', text: 'Drawing a face also on drawings and paintings?', rec: 'no: the recognition is for photos (ADR 0065); a drawn face of a character would teach a person tag from art. A character is a tag of its own.' },
+  { n: 'Q5', text: 'The key Shift P, beside P (the faces on the picture)?', rec: 'yes: free in the viewer, and next to the faces\' key.' },
+  { n: 'Q6', text: 'Does a drawn face run the detector again inside the box, for the points the recogniser needs?', rec: 'yes: the detector on the box widened by half, at a low threshold, gives the eyes, nose and mouth; with none found the face is read centred by the box alone, and its row says the match may be weaker.' },
+];
+const needs = [
+  { n: '1', text: 'Library: a face\'s answer gains not a face, for a found face (the picture, the detector, the face\'s number, its box); a face drawn by hand is stored with its box and the owner as its source. Both with undo; a migration in library.db.' },
+  { n: '2', text: 'Go: the faces of a picture leave out those marked not a face, in the viewer, the match and the examples (internal/faces Counting, Pick); a face drawn is read through the recogniser (Q6) and joins the picture\'s faces.' },
+  { n: '3', text: 'API: Not a face and It is a face, Draw a face with its box in the picture\'s frame, Remove this box.' },
+  { n: '4', text: 'The viewer: a drawing mode on the stage, the pointer\'s box through the inverse of the picture\'s transform; Escape taken by the mode before the viewer\'s Back.' },
+  { n: '5', text: 'ADR 0065 §7 and §8 edited: not a face and faces drawn by hand. i18n en and cs: faces.notFace "Not a face" ("Není obličej"), faces.isFace "It is a face" ("Je to obličej"), faces.draw "Draw a face" ("Nakreslit obličej"), faces.drawn "Drawn by you" ("Nakresleno vámi"), faces.removeBox "Remove this box" ("Odebrat tento rámeček").' },
+];
+return { yes: true, boxesWrong, menuNone, menuSuggested, facesAfter, drawSteps, menuDrawn, facesDrawn, rules, decide, needs };
+}
+}
+</script>
