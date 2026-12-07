@@ -13,12 +13,12 @@ var _ api.TrayAPI = (*AppService)(nil)
 
 // SetTray takes the text of the tray icon and its menu from the UI.
 func (s *AppService) SetTray(text api.TrayText) error {
-	return s.core.setTray(context.Background(), text)
+	return s.core.SetTray(context.Background(), text)
 }
 
 // AnswerClose takes the answer to the first close.
 func (s *AppService) AnswerClose(keep, dontAsk bool) error {
-	return s.core.answerClose(context.Background(), keep, dontAsk)
+	return s.core.AnswerClose(context.Background(), keep, dontAsk)
 }
 
 // Quit ends the app, asking first while a copy or move runs.
@@ -29,7 +29,7 @@ func (s *AppService) Quit() error {
 
 // QuitNow ends the app without asking.
 func (s *AppService) QuitNow() error {
-	s.core.Lifetime.end()
+	s.core.Lifetime.EndApp()
 	return nil
 }
 

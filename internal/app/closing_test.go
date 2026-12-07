@@ -38,24 +38,6 @@ func requestsTo(core *Core) *[]string {
 	return &got
 }
 
-func TestTheCloseStepFollowsTheSettingAndTheQuestion(t *testing.T) {
-	for _, c := range []struct {
-		action      string
-		asked, uiUp bool
-		want        closeStep
-	}{
-		{api.CloseToTray, false, true, closeAsk},
-		{api.CloseToTray, true, true, closeHide},
-		{api.CloseToTray, false, false, closeHide}, // no UI to ask in
-		{api.CloseQuits, false, true, closeQuit},
-		{api.CloseQuits, true, false, closeQuit},
-	} {
-		if got := closeStepFor(c.action, c.asked, c.uiUp); got != c.want {
-			t.Errorf("%+v: %v, want %v", c, got, c.want)
-		}
-	}
-}
-
 func TestTheFirstCloseAsksAndKeepRunningWithDontAskHidesFromThenOn(t *testing.T) {
 	ctx := tctx
 	core, _, _ := newCore(t)
@@ -145,7 +127,7 @@ func TestQuitAsksWhileACopyRunsAndNotOtherwise(t *testing.T) {
 		t.Fatalf("while a copy runs: %v", got)
 	}
 	// No UI listened: the question waits for the Boot of the window shown.
-	if got := r.core.takeRequests(); !slices.Equal(got, []string{api.AskQuit}) {
+	if got := r.core.TakeRequests(); !slices.Equal(got, []string{api.AskQuit}) {
 		t.Fatalf("the question kept for Boot: %v", got)
 	}
 	if err := svc.QuitNow(); err != nil {
@@ -173,7 +155,7 @@ func TestShowWhatFailedOpensTheWindowOnTheQueueOnceBooted(t *testing.T) {
 	if !slices.Equal(info.Requests, []string{api.ShowQueue}) {
 		t.Fatalf("Boot: %v", info.Requests)
 	}
-	if got := core.takeRequests(); len(got) != 0 {
+	if got := core.TakeRequests(); len(got) != 0 {
 		t.Fatalf("handed over twice: %v", got)
 	}
 }

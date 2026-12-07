@@ -1,9 +1,12 @@
-package app
+package window
 
 import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
+	"reflib/internal/app/base"
+	"reflib/internal/library/memlib"
 )
 
 // englishTray is the text the UI sends in English.
@@ -133,19 +136,17 @@ func TestTheTrayFollowsTheEventsAndForgetsFailuresOnceTheQueueIsSeen(t *testing.
 }
 
 func TestTheTrayTextIsKeptForTheNextStart(t *testing.T) {
-	ctx := tctx
-	core, _, _ := newCore(t)
-	core.Tray = &Tray{}
-	svc := NewAppService("t", nil, core)
-	if err := svc.SetTray(api.TrayText{Title: "Reference library"}); reason(err) != api.ReasonTrayText {
+	ctx := apptest.Ctx
+	w := &Window{Base: &base.Base{Lib: memlib.New()}, Tray: &Tray{}}
+	if err := w.SetTray(ctx, api.TrayText{Title: "Reference library"}); apptest.Reason(err) != api.ReasonTrayText {
 		t.Fatalf("no menu: %v", err)
 	}
-	if err := svc.SetTray(englishTray); err != nil {
+	if err := w.SetTray(ctx, englishTray); err != nil {
 		t.Fatal(err)
 	}
 	next := &Tray{}
-	core.Tray = next
-	if err := core.LoadTrayText(ctx); err != nil {
+	w.Tray = next
+	if err := w.LoadTrayText(ctx); err != nil {
 		t.Fatal(err)
 	}
 	if v := next.View(); !v.Ready || v.Line != "Up to date" || v.Text.Quit != "Quit" {

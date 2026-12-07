@@ -55,8 +55,8 @@ func (k *Core) AssistantsChanged() {
 // ShowAssistants shows the window at Settings › Assistants: the tray's
 // assistants line.
 func (k *Core) ShowAssistants() {
-	k.Lifetime.show()
-	k.request(api.ShowAssistants)
+	k.Lifetime.ShowWindow()
+	k.Request(api.ShowAssistants)
 }
 
 // AssistantRefused keeps the last program refused while access was off,
