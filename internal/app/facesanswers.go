@@ -191,4 +191,3 @@ func (s *FacesService) Apart(faces []api.FaceRef, from api.FaceRef) error {
 	}
 	return nil
 }
-

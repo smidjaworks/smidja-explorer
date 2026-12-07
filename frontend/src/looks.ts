@@ -79,7 +79,6 @@ export function lookInLookalikes(id: number): void {
   );
 }
 
-
 /** The face of each picture among the faces shown first, by file: what the viewer draws strong on it. */
 function firstFaces(list: readonly api.ShownFace[]): Map<number, number> {
   const out = new Map<number, number>();

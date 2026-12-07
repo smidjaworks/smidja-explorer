@@ -124,9 +124,11 @@ export function fakeFaces(act: () => Promise<void>) {
       await act();
       data.apart.push({ faces: [...faces], from });
     }),
-    faceSetOf: vi.fn(
-      async (face: FaceRef): Promise<FaceSet> => ({ kind: "group", tag: 0, group: { file: face.file, face: face.face } }),
-    ),
+    faceSetOf: vi.fn(async (face: FaceRef): Promise<FaceSet> => ({
+      kind: "group",
+      tag: 0,
+      group: { file: face.file, face: face.face },
+    })),
     onFacesChanged: vi.fn((fn: () => void): (() => void) => {
       listeners.add(fn);
       return () => listeners.delete(fn);

@@ -35,8 +35,11 @@ type faceGroupRow struct {
 	Alike     float64 `bun:"alike"`
 }
 
-func (r faceGroupRow) face() c.FaceRef  { return c.FaceRef{File: c.FileID(r.FileID), Face: int(r.Idx)} }
-func (r faceGroupRow) group() c.FaceRef { return c.FaceRef{File: c.FileID(r.GroupFile), Face: int(r.GroupIdx)} }
+func (r faceGroupRow) face() c.FaceRef { return c.FaceRef{File: c.FileID(r.FileID), Face: int(r.Idx)} }
+
+func (r faceGroupRow) group() c.FaceRef {
+	return c.FaceRef{File: c.FileID(r.GroupFile), Face: int(r.GroupIdx)}
+}
 
 func (s *Store) PutFaceNeighbours(ctx context.Context, model string, lists []c.FaceNeighbours, gone []c.FaceRef) error {
 	rows := make([]faceListRow, len(lists))
@@ -127,4 +130,3 @@ func deleteFaceGroupsOf(ctx context.Context, tx bun.Tx, files []int64) error {
 	_, err := tx.NewDelete().Model((*faceGroupRow)(nil)).Where("file_id IN (?) OR group_file IN (?)", ids, ids).Exec(ctx)
 	return err
 }
-

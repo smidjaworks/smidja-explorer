@@ -133,7 +133,6 @@ export const lookalikes = table({
   favourite: { label: "action.favourite", keys: ["s"] },
 });
 
-
 /**
  * The Faces tab (board 151): Up and Down, or J and K, choose a person or a
  * group; Left and Right move among the faces; Space and Ctrl+A select; T is

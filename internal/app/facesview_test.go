@@ -30,11 +30,11 @@ func (r *modelRig) facesOf(t *testing.T, dir int, files ...c.FileID) {
 // pictures of one face: anna's three, and two groups of three no one is
 // named for.
 type faceView struct {
-	r     *modelRig
-	svc   *FacesService
-	anna  c.TagID
-	one   []c.FileID
-	ring  [2][]c.FileID
+	r    *modelRig
+	svc  *FacesService
+	anna c.TagID
+	one  []c.FileID
+	ring [2][]c.FileID
 }
 
 func newFaceView(t *testing.T) faceView {

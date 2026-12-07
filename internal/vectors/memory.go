@@ -32,10 +32,10 @@ type Memory struct {
 	m          map[key]entry
 	cells      map[string][][]float32
 	neighbours map[string]map[c.FileID]c.Neighbours
-	groups     map[string]map[c.FileID]c.FileID         // file to its group's medoid
-	made       map[string]map[c.FileID]c.LookalikeGroup // a group's medoid to its Alike and Tau
-	tags       map[string]map[c.TagID]c.TagVector       // the tags' vectors, rounded
-	faces      map[string]map[c.FileID]c.FileFaces      // a detector's faces; a file looked at has an entry
+	groups     map[string]map[c.FileID]c.FileID          // file to its group's medoid
+	made       map[string]map[c.FileID]c.LookalikeGroup  // a group's medoid to its Alike and Tau
+	tags       map[string]map[c.TagID]c.TagVector        // the tags' vectors, rounded
+	faces      map[string]map[c.FileID]c.FileFaces       // a detector's faces; a file looked at has an entry
 	faceLists  map[string]map[c.FaceRef]c.FaceNeighbours // a recogniser's lists of the faces no one is named for
 	faceGroups map[string][]c.FaceGroup                  // a recogniser's groups of them, in the stores' order
 }

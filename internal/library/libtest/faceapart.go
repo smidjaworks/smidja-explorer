@@ -11,10 +11,10 @@ import (
 // The owner's answers that two faces are not the same person (ADR 0070
 // §4): kept by the faces' pictures and boxes, once, with undo.
 var faceApartTests = map[string]func(*testing.T, Store){
-	"FacesApartAreKeptOnceEitherWayRound":  testFacesApartAreKeptOnceEitherWayRound,
-	"FacesApartRefuseWhatIsNotTwoFaces":    testFacesApartRefuseWhatIsNotTwoFaces,
-	"FacesApartFollowTheirFiles":           testFacesApartFollowTheirFiles,
-	"FacesApartAreStepsOfUndo":             testFacesApartAreStepsOfUndo,
+	"FacesApartAreKeptOnceEitherWayRound": testFacesApartAreKeptOnceEitherWayRound,
+	"FacesApartRefuseWhatIsNotTwoFaces":   testFacesApartRefuseWhatIsNotTwoFaces,
+	"FacesApartFollowTheirFiles":          testFacesApartFollowTheirFiles,
+	"FacesApartAreStepsOfUndo":            testFacesApartAreStepsOfUndo,
 }
 
 func spot(f c.FileID, box c.FaceBox) c.FaceSpot { return c.FaceSpot{File: f, Box: box} }

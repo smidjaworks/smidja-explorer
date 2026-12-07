@@ -129,7 +129,6 @@ export const over = signal(false);
 /** The face, by its number, whose row or box the pointer or the focus is on; null for none. */
 export const pointed = signal<number | null>(null);
 
-
 /** The face a screen opened the viewer on (the Faces view, board 151): its picture shows the boxes, this face drawn strong, whatever Show on the picture says; null for none. */
 export const opened = signal<{ file: number; face: number } | null>(null);
 

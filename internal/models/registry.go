@@ -148,9 +148,9 @@ type Registry struct {
 	infos  map[string]c.ModelInfo // every installed model whose entry reads
 	scales map[string]Scale
 	cuts   map[string]float32 // the recognisers' cuts for the groups of unnamed faces
-	roles  []Role          // the ready models in roles: active, then pending, in role order
-	faces  []Role          // the same of the face models' roles (ADR 0065 §2)
-	held   map[string]bool // every model in a role, active or pending, ready or not
+	roles  []Role             // the ready models in roles: active, then pending, in role order
+	faces  []Role             // the same of the face models' roles (ADR 0065 §2)
+	held   map[string]bool    // every model in a role, active or pending, ready or not
 }
 
 // Build reads the models and the roles from the store and makes the

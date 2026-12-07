@@ -11,7 +11,15 @@ import { faceCrop } from "../facecrop";
 import * as fv from "../faceview";
 import { formatNumber, t } from "../i18n";
 import { thumbUrl } from "../picture";
-import { Field, Heading, RelationList, SegmentedControl, type RelationItem, type RelationPicture, type SegmentOption } from "../ui";
+import {
+  Field,
+  Heading,
+  RelationList,
+  SegmentedControl,
+  type RelationItem,
+  type RelationPicture,
+  type SegmentOption,
+} from "../ui";
 
 /** The side of a face in a row of the list. */
 const ROW_FACE = 40;

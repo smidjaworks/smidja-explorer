@@ -7998,7 +7998,8 @@ export const cs = defineLanguage({
   "similar.face.noneBody": "Hledejte v celé knihovně nebo počkejte, až bude prohlédnuto víc vašich fotografií.",
   // Zobrazení Obličeje (tabule 151, ADR 0070)
   "faceview.title": "Obličeje",
-  "faceview.summary": "{faces} na {photos}. Pojmenováno: {people}; na vaši odpověď čeká {waiting}; k pojmenování {groups}.",
+  "faceview.summary":
+    "{faces} na {photos}. Pojmenováno: {people}; na vaši odpověď čeká {waiting}; k pojmenování {groups}.",
   "faceview.summary.faces": {
     one: "{count} obličej",
     few: "{count} obličeje",
@@ -8114,7 +8115,8 @@ export const cs = defineLanguage({
     one: "{count} přečtený obličej, který není dost podobný dvěma dalším. Pojmenujte ho přes To je…; ke skupině se přidá, až se přečte víc fotografií.",
     few: "{count} přečtené obličeje, které nejsou dost podobné dvěma dalším. Pojmenujte je přes To je…; ke skupině se přidají, až se přečte víc fotografií.",
     many: "{count} přečteného obličeje, které nejsou dost podobné dvěma dalším. Pojmenujte je přes To je…; ke skupině se přidají, až se přečte víc fotografií.",
-    other: "{count} přečtených obličejů, které nejsou dost podobné dvěma dalším. Pojmenujte je přes To je…; ke skupině se přidají, až se přečte víc fotografií.",
+    other:
+      "{count} přečtených obličejů, které nejsou dost podobné dvěma dalším. Pojmenujte je přes To je…; ke skupině se přidají, až se přečte víc fotografií.",
   },
   "faceview.small.body": {
     one: "{count} obličej nalezený pod 40 px nebo pod nejnižším skóre. Ukazuje se, nikdy se nepojmenovává.",
@@ -8165,7 +8167,8 @@ export const cs = defineLanguage({
     one: "Pojmenovat… řekne, kdo je {count} obličej: stane se příkladem té osoby a štítek se potvrdí na jeho fotografii. Jeden krok zpět.",
     few: "Pojmenovat… řekne, kdo jsou všechny {count}: každý obličej se stane příkladem té osoby a štítek se potvrdí na jeho fotografii. Jeden krok zpět.",
     many: "Pojmenovat… řekne, kdo je všech {count}: každý obličej se stane příkladem té osoby a štítek se potvrdí na jeho fotografii. Jeden krok zpět.",
-    other: "Pojmenovat… řekne, kdo je všech {count}: každý obličej se stane příkladem té osoby a štítek se potvrdí na jeho fotografii. Jeden krok zpět.",
+    other:
+      "Pojmenovat… řekne, kdo je všech {count}: každý obličej se stane příkladem té osoby a štítek se potvrdí na jeho fotografii. Jeden krok zpět.",
   },
   "faceview.openPhotos": "Otevřít fotografie",
   "faceview.keys": "Klávesy",

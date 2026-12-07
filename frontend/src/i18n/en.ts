@@ -6467,11 +6467,15 @@ export const en = defineMessages({
   "faceview.person.body": { one: "{count} face.", other: "{count} faces." },
   "faceview.person.faces": "{name}'s faces",
   "faceview.groups": "These look like one person",
-  "faceview.groups.none": "Three faces or more that look like one person make a group. Faces you named are with their person.",
+  "faceview.groups.none":
+    "Three faces or more that look like one person make a group. Faces you named are with their person.",
   "faceview.group.faces": { one: "{count} face", other: "{count} faces" },
   "faceview.group.photos": { one: "In {count} photo", other: "In {count} photos" },
   "faceview.group.picked": "Picked: Not the same person keeps two apart",
-  "faceview.group.title": { one: "{count} face looks like one person", other: "These {count} faces look like one person" },
+  "faceview.group.title": {
+    one: "{count} face looks like one person",
+    other: "These {count} faces look like one person",
+  },
   "faceview.group.body":
     "From {photos}. No one is named for them yet: say who it is, or take out the faces that are someone else.",
   "faceview.others": "The others",
@@ -6485,7 +6489,8 @@ export const en = defineMessages({
   "faceview.others.failed.detail": "The model failed on the photo",
   "faceview.loose.body": {
     one: "{count} face read and like no two others closely enough. Name it with This is…; it joins a group when more photos are read.",
-    other: "{count} faces read and like no two others closely enough. Name them with This is…; they join a group when more photos are read.",
+    other:
+      "{count} faces read and like no two others closely enough. Name them with This is…; they join a group when more photos are read.",
   },
   "faceview.small.body": {
     one: "{count} face found under 40 px or under the least score. It is shown, never named.",
@@ -6518,7 +6523,8 @@ export const en = defineMessages({
   "faceview.name.label": "Who is this?",
   "faceview.name.hint": {
     one: "Name… says who the {count} face is: it becomes an example of that person, and the tag is confirmed on its photo. One step of undo.",
-    other: "Name… says who all {count} are: each face becomes an example of that person, and the tag is confirmed on its photo. One step of undo.",
+    other:
+      "Name… says who all {count} are: each face becomes an example of that person, and the tag is confirmed on its photo. One step of undo.",
   },
   "faceview.openPhotos": "Open the photos",
   "faceview.keys": "Keys",

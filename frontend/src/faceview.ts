@@ -129,7 +129,6 @@ export function stillThere(o: api.FacesOverview, set: api.FaceSet): boolean {
   }
 }
 
-
 /** Every set of the list as it is shown, in its order: that which waits and the people, the groups, the others. */
 export function listSets(o: api.FacesOverview): api.FaceSet[] {
   const people = peopleShown(o);

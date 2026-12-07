@@ -52,7 +52,10 @@ handle("faces", {
   selectAll: fv.selectAll,
   name: startNaming,
   yes: { run: () => void fv.answer("yes"), enabled: () => fv.targets().some((f) => f.score > 0) },
-  apart: { run: () => void fv.apart(), enabled: () => fv.chosen.value?.kind === "group" || fv.picked.value.length === 2 },
+  apart: {
+    run: () => void fv.apart(),
+    enabled: () => fv.chosen.value?.kind === "group" || fv.picked.value.length === 2,
+  },
   open: { run: openCursor, enabled: () => fv.selection.value.cursor >= 0 },
 });
 

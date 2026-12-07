@@ -42,7 +42,12 @@ function picture(src: string, place: CutoutPlace | undefined): JSX.Element {
 }
 
 /** The frame's classes for its shape and state. */
-function classesOf(shape: "square" | "round", waiting: boolean, selected: boolean | undefined, focused: boolean): string {
+function classesOf(
+  shape: "square" | "round",
+  waiting: boolean,
+  selected: boolean | undefined,
+  focused: boolean,
+): string {
   return cx(
     "ap-cutout",
     shape === "round" && "ap-cutout--round",

@@ -58,9 +58,18 @@ function overview(): FacesOverview {
 async function started(view: FacesOverview = overview()) {
   const app = await startedApp();
   app.fake.faces.overview = view;
-  app.fake.faces.sets.set(setKey(groupSet([10, 11, 12, 13])), [10, 11, 12, 13].map((id) => face(id)));
-  app.fake.faces.sets.set(setKey(groupSet([20, 21, 22])), [20, 21, 22].map((id) => face(id)));
-  app.fake.faces.sets.set(setKey({ kind: "person", tag: 7, group: { file: 0, face: 0 } }), [face(41, 7, 0.91), face(40, 7)]);
+  app.fake.faces.sets.set(
+    setKey(groupSet([10, 11, 12, 13])),
+    [10, 11, 12, 13].map((id) => face(id)),
+  );
+  app.fake.faces.sets.set(
+    setKey(groupSet([20, 21, 22])),
+    [20, 21, 22].map((id) => face(id)),
+  );
+  app.fake.faces.sets.set(setKey({ kind: "person", tag: 7, group: { file: 0, face: 0 } }), [
+    face(41, 7, 0.91),
+    face(40, 7),
+  ]);
   await vi.waitFor(() => expect(app.boot.info.value).not.toBeNull());
   const tabs = await import("../tabs");
   const fv = await import("../faceview");
@@ -82,7 +91,9 @@ describe("the Faces tab", () => {
     await started();
     fireEvent.click(await screen.findByRole("button", { name: /Faces to name/ }));
     await screen.findByRole("heading", { name: "Faces" });
-    expect(screen.getByText("12 faces in 12 photos. 1 person named, 1 face waits for your answer, 2 groups to name.")).toBeTruthy();
+    expect(
+      screen.getByText("12 faces in 12 photos. 1 person named, 1 face waits for your answer, 2 groups to name."),
+    ).toBeTruthy();
     expect(screen.getByText("Mira Hoshi")).toBeTruthy();
     expect(screen.getByText("4 faces")).toBeTruthy();
     expect(screen.getByText("In no group")).toBeTruthy();
