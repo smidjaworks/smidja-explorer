@@ -130,7 +130,7 @@ Only `internal/app`, the root package, `cmd/measure` and `cmd/modelrig` import a
 
 - **The UI.** Moving a service moves its bindings file to `bindings/reflib/internal/app/feature/<name>/<type>service`. The type keeps its name, so the file keeps its name and only the folder changes: one to five import lines in that service's module of `frontend/src/api/`, in the same change. A path left stale fails the type check of `wails3 task lint`, since the old file is gone after `-clean=true`. The call IDs change with the path and are written by the same build. The DTOs do not move: `internal/api` is untouched, and so are the events and their names.
 - **`cmd/measure` and `cmd/modelrig`** keep `app.NewCore` and change the import of each constructor in the change that moves it; `go build ./...` fails until they do. `cmd/measure` is built, never run, as a check ([0039](0039-measuring-performance-on-request.md)).
-- **`internal/models`' service stays where it is.** It is already the shape decided here: the service beside the manager it serves, in a package that does not import `internal/app`. Moving it under `internal/app/feature` would put the manager above the runners `cmd/modelrig` and the worker's tests use.
+- **`internal/models` is divided by [0071](0071-internal-models-divided.md).** The model manager and its service become the feature `internal/app/feature/modelmanager`; the runners `cmd/modelrig` and the worker's tests use stay below it in `internal/models`, with the model servers (`serve`) and the downloader (`fetch`) beside them.
 
 ### 6. The order
 
@@ -176,7 +176,7 @@ Steps 7 to 9 are the turn, done: a feature can now be written without `Core`. Af
 
 - **The centre stays one package.** Tags, review and merge, the classifier, the match by face, the roles and describe stay in `internal/app`. Counted again after step 25 (distinct names the row's files use of the column's, product code), tags use 24 names of the other five, review 47, the classifier 20, the faces 33, the roles 29, describe 17: 170 in all, against 153 before the Faces view's second half; 12 of the 15 pairs tie both ways, review and the faces and the faces and the roles one way, the tags and the roles not at all. Divided, it would be six packages joined by about 170 handed funcs, describe alone taking 55 of them: the "four packages joined by fifty funcs" this record calls worse than one package, three times over. The one pair worth counting again if a division is ever wanted is the roles with describe (21 of the roles' 29 names out go to describe).
 - **The surfaces stay in `internal/app`.** `AppService`, `SettingsService` (one DTO over every feature's settings), the Queue's `JobService` (pauses and retries over every job) and the assistant with the command line (19 `Core` methods of 12 clusters, the widest reach) call many features by design, as the window does. In the assembly they may; as features they would each need an exception to the one rule.
-- No DTO, event, contract, store or schema changes. No service is renamed. `internal/api`, `internal/models` and the root package are not divided.
+- No DTO, event, contract, store or schema changes. No service is renamed. `internal/api` and the root package are not divided; `internal/models` is, by [0071](0071-internal-models-divided.md).
 - No test is rewritten to pass a border except as §8 says.
 
 ## Rejected

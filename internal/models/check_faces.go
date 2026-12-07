@@ -2,10 +2,7 @@ package models
 
 import (
 	"context"
-	"crypto/sha256"
 	"embed"
-	"encoding/hex"
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -22,58 +19,9 @@ import (
 // given the face from the known answers, not from a detector, so its
 // check needs no other model.
 
-//go:embed testdata/known-answer/faces/portrait.jpg testdata/known-answer/faces/expected.json
-var knownFacesFS embed.FS
-
-const knownFacesDir = knownDir + "/faces"
-
 // sameBox is the shared area, of the joined, from which a face found is
 // the reference's.
 const sameBox = 0.5
-
-// knownFaces is faces/expected.json: the picture with a face, the known
-// image without one, the face a recogniser is given, and each reference
-// model's answer under its key.
-type knownFaces struct {
-	Picture struct {
-		File   string `json:"file"`
-		SHA256 string `json:"sha256"`
-		Width  int    `json:"width"` // after orientation, in pixels
-		Height int    `json:"height"`
-	} `json:"picture"`
-	Empty       string                     `json:"empty"`
-	Face        knownFace                  `json:"face"`
-	Detectors   map[string][]knownFace     `json:"detectors"`
-	Recognisers map[string]json.RawMessage `json:"recognisers"` // each an embedding_l2
-}
-
-// knownFace is a face as the known answers keep it: contracts.Face in
-// fractions of the picture.
-type knownFace struct {
-	X      float64      `json:"x"`
-	Y      float64      `json:"y"`
-	W      float64      `json:"w"`
-	H      float64      `json:"h"`
-	Score  float64      `json:"score"`
-	Points [][2]float64 `json:"points"`
-}
-
-func (k knownFace) face() c.Face {
-	f := c.Face{X: k.X, Y: k.Y, W: k.W, H: k.H, Score: k.Score}
-	for i := range min(len(k.Points), c.FacePoints) {
-		f.Points[i] = c.FacePoint{X: k.Points[i][0], Y: k.Points[i][1]}
-	}
-	return f
-}
-
-func readKnownFaces() (knownFaces, error) {
-	data, err := knownFacesFS.ReadFile(knownFacesDir + "/expected.json")
-	if err != nil {
-		return knownFaces{}, err
-	}
-	var k knownFaces
-	return k, json.Unmarshal(data, &k)
-}
 
 // faceCheck is what a face model's check runs on: the known answers and
 // the two pictures, written into the model's check folder.
@@ -194,19 +142,4 @@ func checkRecogniser(ctx context.Context, r c.FaceRecogniser, e CatalogueEntry, 
 		return DetailUnreferenced, nil
 	}
 	return "", nil
-}
-
-// knownFaceSum is the picture with a face: its name, the SHA-256 the
-// known answers give it and the one it has. A test holds them equal.
-func knownFaceSum() (name, want, got string, err error) {
-	known, err := readKnownFaces()
-	if err != nil {
-		return "", "", "", err
-	}
-	data, err := knownFacesFS.ReadFile(knownFacesDir + "/" + known.Picture.File)
-	if err != nil {
-		return "", "", "", err
-	}
-	sum := sha256.Sum256(data)
-	return known.Picture.File, known.Picture.SHA256, hex.EncodeToString(sum[:]), nil
 }

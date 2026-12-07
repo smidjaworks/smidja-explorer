@@ -20,9 +20,6 @@ type partFile struct {
 // errPartExists says a file has the name already: a part never replaces one.
 var errPartExists = errors.New("a file has this name already")
 
-// partSuffix ends the temporary names.
-const partSuffix = ".part"
-
 // newPart makes the temporary file for path. A file at path is errPartExists.
 func newPart(path string) (*partFile, error) {
 	if _, err := os.Lstat(path); err == nil {

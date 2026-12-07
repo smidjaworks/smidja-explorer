@@ -43,8 +43,6 @@ const (
 	maxCatalogue = 4 << 20
 	// cacheName is the fetched catalogue's copy in the data folder.
 	cacheName = "models-catalogue.json"
-	// userAgent names no one: no version, no ID.
-	userAgent = "reflib"
 )
 
 // updateState is what the manager knows of the fetches, under Manager.mu.

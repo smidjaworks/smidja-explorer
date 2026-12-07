@@ -306,11 +306,40 @@ func TestAFolderThatCannotBeMadeStopsWithTheFolder(t *testing.T) {
 	}
 }
 
+// heldTimer is a stall watch's timer that fires only when the test says,
+// so a stall comes after the bytes it waits for, however slow the machine.
+type heldTimer struct {
+	mu      sync.Mutex
+	stalled func()
+}
+
+func (h *heldTimer) start(_ time.Duration, stalled func()) stallTimer {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.stalled = stalled
+	return h
+}
+
+func (h *heldTimer) Reset(time.Duration) bool { return true }
+
+func (h *heldTimer) Stop() bool { return true }
+
+// fire calls the stalled func of the watch started last.
+func (h *heldTimer) fire() {
+	h.mu.Lock()
+	stalled := h.stalled
+	h.mu.Unlock()
+	stalled()
+}
+
 func TestAStalledDownloadStopsAndResumesFromItsPart(t *testing.T) {
 	d := downloadTest(t)
-	d.m.stallAfter = 50 * time.Millisecond
+	stall := &heldTimer{}
+	d.m.stallTimer = stall.start
 	d.srv.hold = make(chan struct{}) // half the file, then nothing
 	d.download(t)
+	waitFor(t, func() bool { return partSize(d.file()) == int64(len(testBody)/2) })
+	stall.fire()
 	settle(t, d.m)
 	row := rowOf(t, d.lib, d.e.ID)
 	if row.State != c.ModelPaused || row.StateDetail != DetailNetwork || partSize(d.file()) != int64(len(testBody)/2) {
@@ -428,17 +457,17 @@ func TestARequestTellsWhatItGot(t *testing.T) {
 	cases := []struct {
 		ctx  context.Context
 		err  error
-		want string
+		want outcome
 	}{
-		{context.Background(), nil, "model.onnx"},
-		{ctx, context.Canceled, api.SentStopped},
-		{context.Background(), errStatus, api.UpdateBadReply},
-		{context.Background(), errShort, api.UpdateBadReply},
-		{context.Background(), errors.New("dial tcp: refused"), api.UpdateUnreachable},
+		{context.Background(), nil, outcomeFile},
+		{ctx, context.Canceled, outcomeStopped},
+		{context.Background(), errStatus, outcomeBadReply},
+		{context.Background(), errShort, outcomeBadReply},
+		{context.Background(), errors.New("dial tcp: refused"), outcomeUnreachable},
 	}
 	for _, tc := range cases {
-		if got := sentGot(tc.ctx, "model.onnx", tc.err); got != tc.want {
-			t.Errorf("%v: %q, want %q", tc.err, got, tc.want)
+		if got := outcomeOf(tc.ctx, tc.err); got != tc.want {
+			t.Errorf("%v: %d, want %d", tc.err, got, tc.want)
 		}
 	}
 }

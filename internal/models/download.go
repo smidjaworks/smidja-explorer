@@ -15,8 +15,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"reflib/internal/api"
 )
 
 // The downloader (ADR 0047 §4): each file through its part, resumed with
@@ -57,15 +55,16 @@ var errStalled = errors.New("the download stalled")
 const stallAfter = time.Minute
 
 // fetcher downloads files; progress is told the bytes of the file so far.
-// A body that sends nothing for stall (stallAfter when zero) stops it.
+// A body that sends nothing for stallAfter stops it, timed by stallTimer
+// (time.AfterFunc when nil).
 type fetcher struct {
-	client   *http.Client
-	progress func(done int64)
-	stall    time.Duration
+	client     *http.Client
+	progress   func(done int64)
+	stallTimer afterFunc
 	// sent is told each request: the address asked, the one answered
-	// after redirects, and the file's name or a failure's code; nil tells
-	// none.
-	sent func(asked, answered, got string)
+	// after redirects, the file's name and what the request got; nil
+	// tells none.
+	sent func(asked, answered, name string, got outcome)
 }
 
 // fetch makes path the file f, resuming its part, and keeps it.
@@ -165,7 +164,7 @@ func restart(p *partFile, h hash.Hash) int64 {
 func (d *fetcher) get(ctx context.Context, f File, p *partFile, h hash.Hash, have int64) error {
 	rctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
-	watch := newStallWatch(d.stallTime(), func() { cancel(errStalled) })
+	watch := newStallWatch(d.stallTimer, stallAfter, func() { cancel(errStalled) })
 	defer watch.stop()
 	err := d.request(rctx, f, p, h, have, watch)
 	if err != nil && ctx.Err() == nil && errors.Is(context.Cause(rctx), errStalled) {
@@ -174,20 +173,13 @@ func (d *fetcher) get(ctx context.Context, f File, p *partFile, h hash.Hash, hav
 	return err
 }
 
-func (d *fetcher) stallTime() time.Duration {
-	if d.stall > 0 {
-		return d.stall
-	}
-	return stallAfter
-}
-
 // request asks for the bytes from have on and appends them to the part,
 // telling watch of each read, and tells sent of the request.
 func (d *fetcher) request(ctx context.Context, f File, p *partFile, h hash.Hash, have int64, watch *stallWatch) error {
 	answered := ""
 	err := d.ask(ctx, f, p, h, have, watch, &answered)
 	if d.sent != nil && answered != "-" {
-		d.sent(f.URL, answered, sentGot(ctx, f.Name, err))
+		d.sent(f.URL, answered, f.Name, outcomeOf(ctx, err))
 	}
 	return err
 }
@@ -263,18 +255,33 @@ func rangeStart(v string) (int64, bool) {
 	return n, err == nil && n >= 0
 }
 
+// stallTimer is a stall watch's timer: a *time.Timer, or a test's.
+type stallTimer interface {
+	Reset(d time.Duration) bool
+	Stop() bool
+}
+
+// afterFunc starts a stall watch's timer, calling f after d unless reset
+// or stopped: time.AfterFunc, or a test's, which fires when the test says.
+type afterFunc func(d time.Duration, f func()) stallTimer
+
 // stallWatch calls its stalled func when no read brought bytes for its
 // time.
 type stallWatch struct {
 	every time.Duration
-	timer *time.Timer
+	timer stallTimer
 }
 
-func newStallWatch(every time.Duration, stalled func()) *stallWatch {
-	return &stallWatch{every: every, timer: time.AfterFunc(every, stalled)}
+// newStallWatch starts a watch of every through start, nil for
+// time.AfterFunc.
+func newStallWatch(start afterFunc, every time.Duration, stalled func()) *stallWatch {
+	if start == nil {
+		return &stallWatch{every: every, timer: time.AfterFunc(every, stalled)}
+	}
+	return &stallWatch{every: every, timer: start(every, stalled)}
 }
 
-func (s *stallWatch) stop() { s.timer.Stop() }
+func (s *stallWatch) stop() { _ = s.timer.Stop() }
 
 // reader is r, putting the stall off at every read that brings bytes.
 func (s *stallWatch) reader(r io.Reader) io.Reader { return &watchedReader{r: r, s: s} }
@@ -287,7 +294,7 @@ type watchedReader struct {
 func (w *watchedReader) Read(b []byte) (int, error) {
 	n, err := w.r.Read(b)
 	if n > 0 {
-		w.s.timer.Reset(w.s.every)
+		_ = w.s.timer.Reset(w.s.every)
 	}
 	return n, err
 }
@@ -321,18 +328,26 @@ func hashFile(path string) (string, int64, error) {
 	return hex.EncodeToString(h.Sum(nil)), n, nil
 }
 
-// sentGot is what a request got, as the sent list names it: the file's
-// name, api.SentStopped for one stopped (a pause, the app closing),
-// api.UpdateBadReply for an answer that was not the file, or
-// api.UpdateUnreachable.
-func sentGot(ctx context.Context, name string, err error) string {
+// outcome is what one request of the downloader got, as it tells the
+// sent list; the one who asked names it with the list's codes.
+type outcome int
+
+const (
+	outcomeFile        outcome = iota // the file, or the part of it asked for
+	outcomeStopped                    // stopped before its end: a pause, the app closing
+	outcomeBadReply                   // an answer that was not the file
+	outcomeUnreachable                // the server could not be reached, or stalled
+)
+
+// outcomeOf is what a request that ended with err got.
+func outcomeOf(ctx context.Context, err error) outcome {
 	switch {
 	case err == nil:
-		return name
+		return outcomeFile
 	case ctx.Err() != nil && !errors.Is(context.Cause(ctx), errStalled):
-		return api.SentStopped
+		return outcomeStopped
 	case errors.Is(err, errStatus), errors.Is(err, errLong), errors.Is(err, errShort), errors.Is(err, errRange):
-		return api.UpdateBadReply
+		return outcomeBadReply
 	}
-	return api.UpdateUnreachable
+	return outcomeUnreachable
 }

@@ -23,54 +23,13 @@ import (
 // keyAllowDelete), read here as JSON.
 const settingAllowDelete = "allowDelete"
 
-// ownFile is a file the app put in an entry's folder: a download, a file
-// taken out of an archive, a licence text or a check image, with the
-// SHA-256 it must have; or a file the app wrote itself (the manifest, the
-// pack's record), which has none to check by.
-type ownFile struct {
-	path   string
-	sha256 string // "" for a file the app wrote
-}
-
-// ownFiles lists an entry's files in dir.
-func ownFiles(e CatalogueEntry, dir string) []ownFile {
-	var out []ownFile
-	at := func(name string) string { return filepath.Join(dir, filepath.FromSlash(name)) }
-	for _, f := range e.Files {
-		if len(f.Extract) == 0 {
-			out = append(out, ownFile{path: at(f.Name), sha256: f.SHA256})
-		}
-		for _, x := range f.Extract {
-			out = append(out, ownFile{path: at(x.To), sha256: x.SHA256})
-		}
-	}
-	for _, l := range e.Licences {
-		if l.Embedded != "" {
-			out = append(out, ownFile{path: at(l.Text), sha256: l.SHA256})
-		}
-	}
-	out = append(out, ownFile{path: at(manifestName)})
-	if e.Kind == KindRuntime {
-		return append(out, ownFile{path: at(packRecord)})
-	}
-	if sums, err := knownImageSums(); err == nil {
-		for name, sum := range sums {
-			out = append(out, ownFile{path: at("check/" + name), sha256: sum[1]})
-		}
-	}
-	if name, _, sum, err := knownFaceSum(); err == nil && e.Faces != nil {
-		out = append(out, ownFile{path: at("check/" + name), sha256: sum})
-	}
-	return out
-}
-
 // present keeps the files that are there.
 func present(files []ownFile) []ownFile {
 	return slices.DeleteFunc(slices.Clone(files), func(f ownFile) bool { return !fileExists(f.path) })
 }
 
 // ours says whether a file is still the one the app put there.
-func (f ownFile) ours() bool {
+func ours(f ownFile) bool {
 	if f.sha256 == "" {
 		return true
 	}
@@ -95,7 +54,7 @@ func (m *Manager) deleteAllowed(ctx context.Context) bool {
 func (m *Manager) sendToBin(files []ownFile, dir string) (int, []string) {
 	var paths []string
 	for _, f := range present(files) {
-		if f.ours() {
+		if ours(f) {
 			paths = append(paths, f.path)
 		}
 	}

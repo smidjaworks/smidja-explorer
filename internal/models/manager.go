@@ -88,7 +88,7 @@ type Manager struct {
 	sameDrive    func(a, b string) bool // whether a rename moves a folder between a and b
 	saveEvery    time.Duration          // how often a download's progress is stored
 	emitEvery    time.Duration          // and sent
-	stallAfter   time.Duration          // a download's wait for its next bytes; zero for stallAfter
+	stallTimer   afterFunc              // starts a download's stall watch; nil for time.AfterFunc
 	catalogueFor time.Duration          // the longest a fetch of the catalogue takes; zero for catalogueTime
 	checkRetry   time.Duration          // how long a check that waits waits; zero for checkRetry
 	mu           sync.Mutex
@@ -283,7 +283,23 @@ func (m *Manager) tellSent(what, asked, answered, got string) {
 	}
 }
 
-// sentDownload tells Sent of a request for a model's file.
-func (m *Manager) sentDownload(asked, answered, got string) {
-	m.tellSent(api.SentModelDownload, asked, answered, got)
+// sentDownload tells Sent of a request for a model's file, name.
+func (m *Manager) sentDownload(asked, answered, name string, got outcome) {
+	m.tellSent(api.SentModelDownload, asked, answered, sentGot(name, got))
+}
+
+// sentGot is what a request got, as the sent list names it: the file's
+// name, api.SentStopped for one stopped (a pause, the app closing),
+// api.UpdateBadReply for an answer that was not the file, or
+// api.UpdateUnreachable.
+func sentGot(name string, got outcome) string {
+	switch got {
+	case outcomeFile:
+		return name
+	case outcomeStopped:
+		return api.SentStopped
+	case outcomeBadReply:
+		return api.UpdateBadReply
+	}
+	return api.UpdateUnreachable
 }
