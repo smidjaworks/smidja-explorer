@@ -24,9 +24,16 @@ const same = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCas
 /** A walk that has ended, well or not. */
 const ended = (state: string): boolean => state !== "waiting" && state !== "scanning";
 
-/** Reads the list again. */
+/** The library folders that overlap the data or the models folder, made before Go refused it (board 160); said until gone. */
+export const overlaps = signal<readonly api.FolderOverlap[]>([]);
+
+/** Reads the list again, and the overlaps with the app's folders. */
 export async function load(): Promise<void> {
-  await api.failInto(refused, async () => (folders.value = await api.libraryDirs()));
+  await api.failInto(refused, async () => {
+    const [dirs, overlapping] = await Promise.all([api.libraryDirs(), api.folderOverlaps()]);
+    folders.value = dirs;
+    overlaps.value = overlapping;
+  });
 }
 
 /** The list changed: the settings and the tree both show it, and the sites and batches count its files only. */

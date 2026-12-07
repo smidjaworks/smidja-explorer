@@ -47,3 +47,13 @@ func (k *Base) MergeDue() { k.mergeDue.Call(struct{}{}) }
 
 // OnMergeDue has f told each time files are due for the merge.
 func (k *Base) OnMergeDue(f func()) { k.mergeDue.Add(func(struct{}) { f() }) }
+
+// LibraryPaths is the library folders' paths: what the data and the
+// models folder may never meet (board 160).
+func (k *Base) LibraryPaths(ctx context.Context) ([]string, error) {
+	dirs, err := k.Lib.LibraryDirs(ctx)
+	if err != nil {
+		return nil, apierr.Store(err, apierr.FolderUnknown())
+	}
+	return conv.Map(dirs, func(d c.Dir) string { return d.Path }), nil
+}

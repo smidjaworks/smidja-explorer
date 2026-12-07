@@ -187,3 +187,35 @@ func Within(path, root string) bool {
 	}
 	return strings.HasPrefix(p, r)
 }
+
+// Overlap is how one folder meets another (board 160).
+type Overlap int
+
+const (
+	Apart  Overlap = iota // neither lies in the other
+	Inside                // the folder is the other, or lies below it
+	Holds                 // the other lies below the folder
+)
+
+// OverlapOf is how path meets other, compared by PathKey.
+func OverlapOf(path, other string) Overlap {
+	switch {
+	case Within(path, other):
+		return Inside
+	case Within(other, path):
+		return Holds
+	}
+	return Apart
+}
+
+// FirstOverlap is the first of others that path is in or holds, and how;
+// "" and Apart when it overlaps none. The library folders, the data folder
+// and the models folder never overlap: this is the one check of it.
+func FirstOverlap(path string, others []string) (string, Overlap) {
+	for _, o := range others {
+		if how := OverlapOf(path, o); how != Apart {
+			return o, how
+		}
+	}
+	return "", Apart
+}

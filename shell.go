@@ -286,6 +286,7 @@ func (sh *shell) useModelManager(plat contracts.Platform, core *app.Core, gov *a
 	}
 	mgr.Emit = sh.emit
 	mgr.Sent = core.Sent.Record
+	mgr.Libraries = core.LibraryPaths
 	mgr.CanLoad = gov.CanLoad
 	mgr.Runtime = func() modelmanager.Runtime {
 		if s := sh.host.Supervisor(); s != nil {

@@ -1,6 +1,7 @@
 // What Settings › Models says about what is missing or
 // moving (boards 45 and 46): why the model features are off, a models
-// folder that is not there or can't be written, a move under way, refused
+// folder that is not there or can't be written, a folder that cannot take
+// the models (board 160), a move under way, refused
 // or done with old copies left, and the question before a move.
 
 import type { JSX } from "preact";
@@ -12,6 +13,7 @@ import * as models from "../models";
 import * as folder from "../modelsfolder";
 import { allowDelete } from "../settings";
 import { Banner, Dialog } from "../ui";
+import { RefusedBanner } from "./RefusedBanner";
 
 export interface FeatureBannerProps {
   features: Features;
@@ -76,13 +78,14 @@ export function FolderBanner(): JSX.Element | null {
   );
 }
 
-/** A move under way, a move refused, and the old copies a move left. */
+/** A folder that cannot take the models, a move under way, a move refused, and the old copies a move left. */
 export function FolderNotes(): JSX.Element {
   const moving = folder.move.value?.moving ? folder.move.value : null;
   const refused = folder.refused.value;
   const left = folder.left.value;
   return (
     <>
+      <RefusedBanner title={t("models.move.cannot")} error={folder.cannot.value} onDismiss={folder.dismissCannot} />
       {moving ? (
         <Banner title={t("models.move.moving.title", { path: moving.to })}>{t("models.move.moving.body")}</Banner>
       ) : null}

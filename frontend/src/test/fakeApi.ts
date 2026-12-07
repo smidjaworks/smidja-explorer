@@ -48,6 +48,7 @@ import type {
   JobFailure,
   RetryFile,
   JobStatus,
+  FolderOverlap,
   LibraryDir,
   Listing,
   ListingStatus,
@@ -212,6 +213,8 @@ export interface Controls {
   hold: (dir: number) => () => void;
   /** The folder the next folder dialog answers with; empty is a cancelled dialog. */
   pick: (path: string) => void;
+  /** The overlaps of the library folders with the app's folders the next list answers (board 160). */
+  overlaps: (list: FolderOverlap[]) => void;
   /** Sends a dirs.changed event, or with no folders a files.changed reset, to whoever listens. */
   changedOnDisk: (dirs: number[]) => void;
   /** Adds a file to a folder of the fake disk, as a change on disk would. */
@@ -1316,7 +1319,9 @@ function fakeLibrary({ act }: Refusals) {
   let names: string[] = [];
   let onDisk = new Set<number>();
   let data: Partial<DataFolderInfo> = {};
+  let overlapping: FolderOverlap[] = [];
   const spies = {
+    folderOverlaps: vi.fn(async (): Promise<FolderOverlap[]> => [...overlapping]),
     missing: vi.fn(async (): Promise<MissingFile[]> => [...lost]),
     missingCount: vi.fn(async (): Promise<number> => lost.length),
     removeMissing: vi.fn(async (ids: number[]): Promise<Removed> => {
@@ -1421,6 +1426,7 @@ function fakeLibrary({ act }: Refusals) {
     ignored = [];
     names = [];
     data = {};
+    overlapping = [];
   };
   const markLost = (files: MissingFile[], back: number[] = []): void => {
     lost = files;
@@ -1432,7 +1438,10 @@ function fakeLibrary({ act }: Refusals) {
   const dataFolder = (next: Partial<DataFolderInfo>): void => {
     data = next;
   };
-  return { spies, scan, lost: markLost, ignore, dataFolder, pick: (path: string) => (picked = path), reset };
+  const overlaps = (list: FolderOverlap[]): void => {
+    overlapping = list;
+  };
+  return { spies, scan, lost: markLost, ignore, dataFolder, overlaps, pick: (path: string) => (picked = path), reset };
 }
 
 /** What the Go side tells without being asked: changes on disk, the jobs, the background work, the window. */
@@ -2038,6 +2047,7 @@ export async function fakeApi() {
     refuse: refused.refuse,
     keptTabs: settings.keptTabs,
     pick: library.pick,
+    overlaps: library.overlaps,
     changedOnDisk: events.changedOnDisk,
     addFile: (dir, id) => added.set(dir, [...(added.get(dir) ?? []), id]),
     removeFile: (id) => gone.add(id),

@@ -132,6 +132,34 @@ func TestAMoveIsRefusedWhereItCannotGo(t *testing.T) {
 	}
 }
 
+// The models folder never moves into a library folder nor above one:
+// refused before the move is asked about, and by the move itself (board
+// 160).
+func TestAMoveIntoOrAboveALibraryFolderIsRefused(t *testing.T) {
+	d := installedTest(t)
+	ctx := context.Background()
+	before := d.m.rootPath(ctx)
+	library := t.TempDir()
+	d.m.Libraries = func(context.Context) ([]string, error) { return []string{library}, nil }
+	for to, want := range map[string]string{
+		filepath.Join(library, "models"): api.ReasonMoveInLibrary,
+		filepath.Dir(library):            api.ReasonMoveHoldsLibrary,
+	} {
+		if err := d.m.CheckMove(ctx, to); reasonOf(err) != want {
+			t.Errorf("check %s: %v, want %s", to, err, want)
+		}
+		if _, err := d.m.MoveFolder(ctx, to); reasonOf(err) != want {
+			t.Errorf("move %s: %v, want %s", to, err, want)
+		}
+	}
+	if d.m.rootPath(ctx) != before || models.FileExists(filepath.Join(library, "models")) {
+		t.Error("a refused move moved the models or made the folder")
+	}
+	if err := d.m.CheckMove(ctx, filepath.Join(t.TempDir(), "apart")); err != nil {
+		t.Errorf("a folder apart: %v", err)
+	}
+}
+
 func TestAMoveWaitsForADownload(t *testing.T) {
 	d := downloadTest(t)
 	d.srv.hold = make(chan struct{})

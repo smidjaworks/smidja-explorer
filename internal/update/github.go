@@ -16,9 +16,12 @@ import (
 // downloaded with the models' part files (internal/models), resumed.
 type Source interface {
 	// Latest is the newest full release; ErrNoRelease when there is none.
-	Latest(ctx context.Context) (Release, error)
-	// Get reads a small file of a release, at most limit bytes.
-	Get(ctx context.Context, address string, limit int64) ([]byte, error)
+	// answered is the address the answer came from after redirects, ""
+	// when none came.
+	Latest(ctx context.Context) (r Release, answered string, err error)
+	// Get reads a small file of a release, at most limit bytes, and says
+	// the address the answer came from, as Latest does.
+	Get(ctx context.Context, address string, limit int64) (data []byte, answered string, err error)
 }
 
 // The ways a request fails, besides ErrBadReply.
@@ -53,46 +56,50 @@ type GitHub struct {
 var _ Source = (*GitHub)(nil)
 
 // Latest asks for the newest release.
-func (g *GitHub) Latest(ctx context.Context) (Release, error) {
-	data, err := g.Get(ctx, g.Address, maxRelease)
+func (g *GitHub) Latest(ctx context.Context) (Release, string, error) {
+	data, answered, err := g.Get(ctx, g.Address, maxRelease)
 	if err != nil {
-		return Release{}, err
+		return Release{}, answered, err
 	}
 	u, err := url.Parse(g.Address)
 	if err != nil {
-		return Release{}, err
+		return Release{}, answered, err
 	}
-	return parseRelease(data, u.Scheme == "https")
+	r, err := parseRelease(data, u.Scheme == "https")
+	return r, answered, err
 }
 
 // Get reads an address with the app's name as its User-Agent and nothing
-// else about the app or the computer.
-func (g *GitHub) Get(ctx context.Context, address string, limit int64) ([]byte, error) {
+// else about the app or the computer; answered is where the answer came
+// from after the redirects the client followed (GitHub's assets are
+// answered by another host).
+func (g *GitHub) Get(ctx context.Context, address string, limit int64) (data []byte, answered string, err error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	req.Header.Set("User-Agent", UserAgent)
 	req.Header.Set("Accept", "application/vnd.github+json, application/octet-stream")
 	resp, err := g.Client.Do(req)
 	if err != nil {
 		if ctx.Err() != nil {
-			return nil, ctx.Err()
+			return nil, "", ctx.Err()
 		}
-		return nil, fmt.Errorf("%w: %w", ErrUnreachable, err)
+		return nil, "", fmt.Errorf("%w: %w", ErrUnreachable, err)
 	}
 	defer resp.Body.Close()
+	answered = resp.Request.URL.String()
 	if err := statusError(resp); err != nil {
-		return nil, err
+		return nil, answered, err
 	}
-	data, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	data, err = io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	switch {
 	case err != nil:
-		return nil, fmt.Errorf("%w: %w", ErrUnreachable, err)
+		return nil, answered, fmt.Errorf("%w: %w", ErrUnreachable, err)
 	case int64(len(data)) > limit:
-		return nil, fmt.Errorf("%w: more than %d bytes", ErrBadReply, limit)
+		return nil, answered, fmt.Errorf("%w: more than %d bytes", ErrBadReply, limit)
 	}
-	return data, nil
+	return data, answered, nil
 }
 
 // statusError is what an answer's status says: nil for 200, ErrNoRelease

@@ -42,6 +42,9 @@ type releaseServer struct {
 	mu        sync.Mutex
 	agents    []string
 	asked     []string
+	// assets, when set, answers the release's files: the server redirects
+	// them there, as GitHub sends its assets to another host.
+	assets *httptest.Server
 }
 
 const testInstaller = "reflib-0.2.0-amd64-installer.exe"
@@ -72,6 +75,10 @@ func (r *releaseServer) serve(w http.ResponseWriter, req *http.Request) {
 	r.asked = append(r.asked, req.URL.Path)
 	hold := r.hold
 	r.mu.Unlock()
+	if r.assets != nil && strings.HasPrefix(req.URL.Path, "/files/") && req.Host != r.assets.Listener.Addr().String() {
+		http.Redirect(w, req, r.assets.URL+req.URL.Path, http.StatusFound)
+		return
+	}
 	switch req.URL.Path {
 	case "/latest":
 		_, _ = fmt.Fprintf(w, `{"tag_name":%q,"name":"Big one","body":"## New\n- things","html_url":"https://example.invalid/r",`+
@@ -457,7 +464,7 @@ func TestTwoRequestsRecordedTogetherAreBothInTheSentList(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			k.Updates.recordSent(api.SentUpdateCheck, r.srv.URL, fmt.Sprint(i))
+			k.Updates.recordSent(api.SentUpdateCheck, r.srv.URL, "", fmt.Sprint(i))
 		}()
 	}
 	wg.Wait()
@@ -524,5 +531,32 @@ func TestAnInstallerChangedAfterItsCheckIsNotRun(t *testing.T) {
 	}
 	if _, _, ok := u.AtEnd(); ok {
 		t.Fatal("ran an installer that no longer has its signed SHA-256")
+	}
+}
+
+// A request answered by another host after a redirect names it in the sent
+// list (board 131, D5): SHA256SUMS, its signature and the installer from
+// the assets' host; the check, not redirected, names none.
+func TestTheSentListNamesTheHostThatAnswered(t *testing.T) {
+	r := newReleaseServer(t)
+	r.assets = httptest.NewServer(http.HandlerFunc(r.serve))
+	t.Cleanup(r.assets.Close)
+	k, _ := updatesCore(t, r, nil)
+	u := k.Updates
+	if _, err := u.Check(context.Background(), true); err != nil {
+		t.Fatal(err)
+	}
+	if err := u.Download(); err != nil {
+		t.Fatal(err)
+	}
+	waitDownload(t, u, api.UpdateReady)
+	assets := base.RequestHost(r.assets.URL)
+	sent := u.Sent(time.Now().Add(-time.Hour))
+	vias := conv.Map(sent, func(r api.SentRequest) string { return r.Via })
+	if want := []string{assets, assets, assets, ""}; !slices.Equal(vias, want) {
+		t.Fatalf("answered by %q, want %q: %+v", vias, want, sent)
+	}
+	if sent[0].Host != base.RequestHost(r.srv.URL) {
+		t.Errorf("the installer's request names %q, not the host asked", sent[0].Host)
 	}
 }

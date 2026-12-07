@@ -63,6 +63,7 @@ const (
 	ReasonNetworkDrive       = "network_drive"         // values: path
 	ReasonRemovableDrive     = "removable_drive"       // values: path
 	ReasonLibraryInData      = "library_in_data"       // values: path; the data folder, inside it or above it
+	ReasonLibraryInModels    = "library_in_models"     // values: path; the models folder, inside it or above it (board 160)
 	ReasonAlreadyLibrary     = "already_library"       // values: path, library
 	ReasonNotInLibrary       = "not_in_library"        // values: path; only a folder inside a library folder can be excluded
 	ReasonIsLibraryRoot      = "is_library_root"       // values: path; a library folder is removed, not excluded
@@ -73,6 +74,8 @@ const (
 	ReasonMoveHasLibrary     = "move_has_library"      // values: path; a library is there; the start-up window can use it
 	ReasonMoveNoSpace        = "move_no_space"         // values: path, need, free (bytes)
 	ReasonMoveNotEmpty       = "move_not_empty"        // values: path; the folder holds files or folders not the app's
+	ReasonMoveInLibrary      = "move_in_library"       // values: path, library; the data or models folder moved into a library folder (board 160)
+	ReasonMoveHoldsLibrary   = "move_holds_library"    // values: path, library; the data or models folder moved above a library folder (board 160)
 	ReasonSearchUnavailable  = "search_unavailable"    //
 	ReasonNotBuilt           = "not_built"             //
 	ReasonRevealFailed       = "reveal_failed"         // values: detail
@@ -185,6 +188,8 @@ const (
 	ValueAlias  = "alias"
 	ValueCount  = "count"
 	ValueInto   = "into"
+	// ValueLibrary is the library folder a path is in or holds.
+	ValueLibrary = "library"
 )
 
 // AsAPIError is the error as the UI words it: an *APIError as it is, any

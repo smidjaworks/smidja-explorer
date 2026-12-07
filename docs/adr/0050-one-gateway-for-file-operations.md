@@ -153,7 +153,7 @@ The gateway is for the owner's files. The app's own:
 
 Every name the app gives a file in the data folder is in `internal/datafiles`, the one list Settings › Storage sorts the folder by and the uninstaller removes by; the app's own clean-ups at the start (an update's installers, the stand-ins, the scratch files) remove only the names it gives, and a test fails when a constant in `internal/app` names a file that list does not know. The copy a restore waits for (`restore.json`) is never pruned or removed.
 
-The gateway is told the data folder and the models folder (`audit.Options.Own`); a call whose every path is inside them is not recorded, and a path inside neither is `owner`. Where a library folder and one of them overlap, the innermost decides (`ownOnly`): a library folder inside the data or models folder holds the owner's files, recorded as any other; the data or models folder inside a library folder stays the app's own. The models folder's own moves, copies and trash go through the same `Files`, unrecorded by this rule.
+The gateway is told the data folder and the models folder (`audit.Options.Own`); a call whose every path is inside them is not recorded, and a path inside neither is `owner`. Where a library folder and one of them overlap, which only one made before board 160's refusals can ([0025](0025-library-folder-rules-and-exclusions.md)), the innermost decides (`ownOnly`): a library folder inside the data or models folder holds the owner's files, recorded as any other; the data or models folder inside a library folder stays the app's own. The models folder's own moves, copies and trash go through the same `Files`, unrecorded by this rule.
 
 ### 7. Enforcement
 

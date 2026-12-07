@@ -13,7 +13,7 @@ Each article has a stable id (`guide.<file name>`), which the app's F1 and Learn
 | Installing (`installing`)                             | Download and check the installer; get past SmartScreen while the installer is unsigned; choose the program folder and the components; run the portable zip instead     | Board 121; the site's Download (board 145) |
 | The first start (`first-start`)                       | Choose where the data folder goes; add the first library folder; what happens in the background first (thumbnails); what the start-up window and the library check say | Boards 14, 16, 44                          |
 | Finding your way around (`window`)                    | The tab strip and the toolbar; the sidebar's sections; the status bar and the Queue pill; Help, F1 and `?`                                                             | Boards 1, 110, 138                         |
-| Library folders and other folders (`library-folders`) | What a library folder gets that other folders do not; add one; leave folders out (exclusions); remove one, and what is kept                                            | Boards 1, 2, 19; ADR 0020, 0025            |
+| Library folders and other folders (`library-folders`) | What a library folder gets that other folders do not; add one; leave folders out (exclusions); remove one, and what is kept; the data and models folders are kept apart from them (board 160) | Boards 1, 2, 19, 160; ADR 0020, 0025       |
 
 ## 2. Browsing
 

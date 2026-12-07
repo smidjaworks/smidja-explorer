@@ -41,10 +41,18 @@ export function driveOf(path: string): string {
 /** The folder now, empty when there is none. */
 export const folderPath = (): string => models.state.value?.folder.path ?? "";
 
-/** Asks for a folder with the system's dialog; one chosen is asked about before the move. */
+const refusalBefore = failure();
+/** Why the folder chosen cannot take the models, said before the move is asked about (board 160); null when it can. */
+export const cannot = refusalBefore.error;
+/** Closes the note on a folder that cannot take the models. */
+export const dismissCannot = refusalBefore.dismiss;
+
+/** Asks for a folder with the system's dialog; one Go refuses is said at once, one it takes is asked about before the move. */
 export async function choose(title: string): Promise<void> {
   let to = "";
   if (!(await refusal.run(async () => (to = await api.pickFolder(title)))) || to === "") return;
+  refusalBefore.dismiss();
+  if (!(await refusalBefore.run(() => api.checkModelsMove(to)))) return;
   const from = folderPath();
   move.value = { to, sameDrive: from !== "" && driveOf(from) === driveOf(to), moving: false };
 }
