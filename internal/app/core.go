@@ -179,9 +179,9 @@ type Core struct {
 	// 0028); main.go sets its fields.
 	Assistants Assistants
 
-	pins  pinEvents   // pins.changed; UseEvents gives it the emitter
-	exch  exchanges   // the export or import that runs or ran last; UseEvents gives it the emitter
-	look  looks       // the look through a folder before a copy, and the last plan made
+	pins pinEvents // pins.changed; UseEvents gives it the emitter
+	exch exchanges // the export or import that runs or ran last; UseEvents gives it the emitter
+	look looks     // the look through a folder before a copy, and the last plan made
 	// folderImport is the import from a folder that runs or ran last.
 	folderImport folderImports
 	icons        iconCache    // the system's icons the /icon/ route gave
