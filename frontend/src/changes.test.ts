@@ -13,6 +13,7 @@ async function started(before: (fake: Awaited<ReturnType<typeof freshApi>>["fake
   const { api, fake } = await freshApi();
   before(fake);
   const s = await import("./state");
+  const rows = await import("./rows");
   const app = await import("./app");
   const picture = await import("./picture");
   const tagging = await import("./tagging");
@@ -20,9 +21,10 @@ async function started(before: (fake: Awaited<ReturnType<typeof freshApi>>["fake
   app.listenToChanges();
   tagging.start();
   await s.openDir(5);
-  s.need([260, 259, 258]);
-  await vi.waitFor(() => expect(s.row(258)).toBeDefined());
-  return { api, fake, s, picture, tagging, v };
+  rows.need([260, 259, 258]);
+  await vi.waitFor(() => expect(rows.row(258)).toBeDefined());
+  const filtering = await import("./filtering");
+  return { api, fake, s, picture, tagging, v, rows, filtering };
 }
 
 describe("the revisions of an event", () => {
@@ -63,12 +65,23 @@ describe("thumbs.ready", () => {
   });
 
   it("reads the row of a file marked as failed for good, and no other", async () => {
-    const { api, fake, s } = await started((f) => f.thumbFailed.set(259, "decode_failed"));
-    await vi.waitFor(() => expect(s.row(259)?.thumbFailed).toBe("decode_failed"));
+    const { api, fake, rows } = await started((f) => f.thumbFailed.set(259, "decode_failed"));
+    await vi.waitFor(() => expect(rows.row(259)?.thumbFailed).toBe("decode_failed"));
     fake.thumbFailed.delete(259);
     api.rows.mockClear();
     fake.thumbsReady([259, 260]);
-    await vi.waitFor(() => expect(s.row(259)?.thumbFailed).toBe(""));
+    await vi.waitFor(() => expect(rows.row(259)?.thumbFailed).toBe(""));
+    expect(api.rows).toHaveBeenCalledWith([259]);
+  });
+
+  it("reads the row of a GIF or WebP listed before it was read: it may now be animated (board 150)", async () => {
+    const { api, fake, rows } = await started((f) => f.fileNames.set(259, "loop.gif"));
+    await vi.waitFor(() => expect(rows.row(259)?.name).toBe("loop.gif"));
+    expect(rows.row(259)?.animMs).toBe(0);
+    fake.animated.set(259, 700);
+    api.rows.mockClear();
+    fake.thumbsReady([259, 260]);
+    await vi.waitFor(() => expect(rows.row(259)?.animMs).toBe(700));
     expect(api.rows).toHaveBeenCalledWith([259]);
   });
 
@@ -82,11 +95,11 @@ describe("thumbs.ready", () => {
 
 describe("tags.changed", () => {
   it("reads the rows and the counts in the sidebar again; the vocabulary's uses follow counts.changed", async () => {
-    const { api, fake, s, tagging } = await started();
+    const { api, fake, tagging, rows } = await started();
     const red = await api.addNewTag([260, 259], "red"); // as another part of the app would
     api.tags.mockClear();
     fake.tagsChanged([260, 259]);
-    await vi.waitFor(() => expect(s.row(260)?.tags).toEqual([red.id]));
+    await vi.waitFor(() => expect(rows.row(260)?.tags).toEqual([red.id]));
     expect(api.tags).not.toHaveBeenCalled();
     fake.countsChanged({ tagUses: true });
     await vi.waitFor(() => expect(tagging.vocabulary.value.find((t) => t.id === red.id)?.count).toBe(2));
@@ -108,9 +121,9 @@ describe("tags.changed", () => {
   });
 
   it("lists a folder filtered by a tag again, as files may have left it", async () => {
-    const { api, fake, s } = await started();
+    const { api, fake, s, filtering } = await started();
     const red = await api.addNewTag([260, 259], "red");
-    s.toggleTagFilter(red.id);
+    filtering.toggleTagFilter(red.id);
     await vi.waitFor(() => expect(s.ids.value).toEqual([260, 259]));
     await api.takeOffTag([259], red.id);
     fake.tagsChanged([259]);

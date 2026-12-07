@@ -11,6 +11,8 @@
 import type { JSX } from "preact";
 import type { ReviewFile, ReviewGroup as Group } from "../api";
 import { formatPercent, t } from "../i18n";
+import type { CommandId } from "../commands";
+import { hintPartsOf } from "../commandtext";
 import { pictureProps } from "../picture";
 import * as review from "../review";
 import { lookInReview } from "../looks";
@@ -280,7 +282,7 @@ function FileTile({ file, index, ticks }: FileTileProps): JSX.Element {
   const onMenu = (e: MouseEvent): void => {
     e.preventDefault();
     void review.moveTo(index);
-    if (row) showMenu({ at: pointOf(e), rows: [row], open: () => lookInReview(file.file) });
+    if (row) showMenu({ at: pointOf(e), screen: "review", rows: [row], open: () => lookInReview(file.file) });
   };
   return (
     <div class="review__tile" onClick={tileClick(index, file.file, ticks)} onContextMenu={onMenu}>
@@ -308,9 +310,12 @@ function FileTile({ file, index, ticks }: FileTileProps): JSX.Element {
   );
 }
 
+/** The key of a command of the review, as the strip draws it. */
+const key = (id: CommandId<"review">): string[] => hintPartsOf("review", id);
+
 /** The keys that tick (board 109): Space, a run with Shift and a click or Shift and the arrows, every file with Ctrl+A. */
 const tickHints = (): KeyHint[] => [
-  { keys: [t("key.name.space")], text: t("review.keys.tick") },
+  { keys: key("tick"), text: t("review.keys.tick") },
   { keys: [t("key.name.shift"), t("key.name.click")], text: t("review.keys.run") },
   { keys: [t("key.name.shift"), t("key.name.arrows")], text: t("review.keys.runKeys") },
   { keys: [t("key.name.ctrl"), t("key.name.a")], text: t("review.keys.all") },
@@ -322,13 +327,13 @@ function ReviewKeys({ group }: ReviewGroupProps): JSX.Element {
   const recheck = group.kind === "recheck";
   const items: KeyHint[] = [
     ...(tags || recheck ? tickHints() : []),
-    ...(tags ? [{ keys: [t("key.name.a")], text: t("review.keys.confirm") }] : []),
-    ...(tags ? [{ keys: [t("key.name.r")], text: t("review.keys.reject") }] : []),
+    ...(tags ? [{ keys: key("confirm"), text: t("review.keys.confirm") }] : []),
+    ...(tags ? [{ keys: key("reject"), text: t("review.keys.reject") }] : []),
     {
-      keys: [t("key.name.j"), t("key.name.k")],
+      keys: [...key("nextGroup"), ...key("previousGroup")],
       text: tags ? t("review.keys.stepTag") : t("review.keys.stepGroup"),
     },
-    { keys: [t("key.name.enter")], text: t("review.keys.open") },
+    { keys: key("open"), text: t("review.keys.open") },
   ];
   return <KeyHints items={items} aria-label={t("review.keys")} />;
 }

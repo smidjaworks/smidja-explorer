@@ -5,6 +5,9 @@ import { signal } from "@preact/signals";
 import * as api from "./api";
 import * as lib from "./library";
 import * as s from "./state";
+import * as problem from "./problem";
+import * as boot from "./boot";
+import * as sorting from "./sorting";
 import { applyTheme, asTheme, type Theme } from "./theme";
 
 /** The settings screen lies over the browser. */
@@ -60,7 +63,7 @@ export function hide(): void {
 
 /** Whether the owner has switched deleting on. Off until the settings have been read (ADR 0033). */
 export function allowDelete(): boolean {
-  return s.info.value?.settings?.allowDelete ?? false;
+  return boot.info.value?.settings?.allowDelete ?? false;
 }
 
 let saves: Promise<unknown> = Promise.resolve(); // the saves under way, one after another
@@ -83,37 +86,37 @@ export function updateSettings(patch: Partial<api.Settings>, after?: () => unkno
 }
 
 async function store(patch: Partial<api.Settings>): Promise<boolean> {
-  const boot = s.info.value;
-  if (!boot) return false;
-  if (!(await s.attempt(() => api.saveSettings({ ...boot.settings, ...patch })))) return false;
-  const now = s.info.value ?? boot;
-  s.info.value = { ...now, settings: { ...now.settings, ...patch } };
+  const held = boot.info.value;
+  if (!held) return false;
+  if (!(await problem.attempt(() => api.saveSettings({ ...held.settings, ...patch })))) return false;
+  const now = boot.info.value ?? held;
+  boot.info.value = { ...now, settings: { ...now.settings, ...patch } };
   return true;
 }
 
 /** The order every folder without one of its own follows (ADR 0035). */
-export const defaultOrder = (): readonly api.SortBy[] => s.defaultOrder();
+export const defaultOrder = (): readonly api.SortBy[] => sorting.defaultOrder();
 
 /** Stores the default order; the open folder follows it unless it has its own. */
 export async function setDefaultOrder(next: readonly api.SortBy[]): Promise<void> {
-  await updateSettings({ defaultOrder: [...next] }, s.followDefault);
+  await updateSettings({ defaultOrder: [...next] }, sorting.followDefault);
 }
 
 /** The theme chosen in the settings; the system's until one is. */
 export function theme(): Theme {
-  return asTheme(s.info.value?.settings?.theme);
+  return asTheme(boot.info.value?.settings?.theme);
 }
 
 /** Stores the theme and shows it at once. */
 export async function setTheme(next: Theme): Promise<void> {
-  if (!s.info.value) return;
+  if (!boot.info.value) return;
   applyTheme(next);
   if (!(await updateSettings({ theme: next }))) applyTheme(theme());
 }
 
 /** Whether hidden and system files are shown. Off until the settings have been read (ADR 0020). */
 export function showHidden(): boolean {
-  return s.info.value?.settings?.showHidden ?? false;
+  return boot.info.value?.settings?.showHidden ?? false;
 }
 
 /**
@@ -129,12 +132,17 @@ export async function setShowHidden(on: boolean): Promise<void> {
 
 /** Whether this app's own metadata files (picture.png.reflib.json) are listed (board 118, panel 9). Off until the settings have been read. */
 export function showAppFiles(): boolean {
-  return s.info.value?.settings?.showAppFiles ?? false;
+  return boot.info.value?.settings?.showAppFiles ?? false;
 }
 
 /** Stores the switch for this app's metadata files; once the Go side has it, the open folder is read again. */
 export async function setShowAppFiles(on: boolean): Promise<void> {
   await updateSettings({ showAppFiles: on }, () => s.reloadShown());
+}
+
+/** Stores whether a confirmed sequence shows as one tile (board 128) and reads the folder again, which leaves out or brings back the later steps. */
+export async function setFoldShown(on: boolean): Promise<void> {
+  await updateSettings({ foldSequences: on }, () => s.reloadShown());
 }
 
 /** Stores the switch. It shows the new state only once the Go side has it. */
@@ -153,12 +161,12 @@ const DEFAULT_THUMB_QUALITY = 80;
 
 /** The longest side of a normal thumbnail in pixels; the large one is twice this. */
 export function thumbSize(): number {
-  return s.info.value?.settings?.thumbSize || DEFAULT_THUMB_SIZE;
+  return boot.info.value?.settings?.thumbSize || DEFAULT_THUMB_SIZE;
 }
 
 /** The quality the thumbnails are made at. */
 export function thumbQuality(): number {
-  return s.info.value?.settings?.thumbQuality || DEFAULT_THUMB_QUALITY;
+  return boot.info.value?.settings?.thumbQuality || DEFAULT_THUMB_QUALITY;
 }
 
 /** The offered choice that is a stored value; the default's when it is none of them. */
@@ -177,7 +185,7 @@ export type CleanupChoice = (typeof cleanupIntervals)[number];
 
 /** The interval of the clean-up as the settings offer it. */
 export const cleanupChoice = (): CleanupChoice =>
-  cleanupIntervals.find((c) => c === s.info.value?.settings?.thumbCleanup) ?? "week";
+  cleanupIntervals.find((c) => c === boot.info.value?.settings?.thumbCleanup) ?? "week";
 
 /** Stores the interval of the clean-up. It shows the new one only once the Go side has it. */
 export async function setThumbCleanup(every: CleanupChoice): Promise<void> {
@@ -202,7 +210,7 @@ export interface Pauses {
 
 /** The switches as stored; on until the settings say otherwise. */
 export function pauses(): Pauses {
-  const stored = s.info.value?.settings;
+  const stored = boot.info.value?.settings;
   return { fullScreen: stored?.pauseFullScreen ?? true, battery: stored?.pauseOnBattery ?? true };
 }
 
@@ -217,7 +225,7 @@ export const closeActions = [api.CLOSE_TO_TRAY, api.CLOSE_QUITS] as const;
 export type CloseAction = (typeof closeActions)[number];
 
 export function closeAction(): CloseAction {
-  return s.info.value?.settings?.closeAction === api.CLOSE_QUITS ? api.CLOSE_QUITS : api.CLOSE_TO_TRAY;
+  return boot.info.value?.settings?.closeAction === api.CLOSE_QUITS ? api.CLOSE_QUITS : api.CLOSE_TO_TRAY;
 }
 
 export async function setCloseAction(next: CloseAction): Promise<void> {
@@ -226,12 +234,12 @@ export async function setCloseAction(next: CloseAction): Promise<void> {
 
 /** Whether the app starts with Windows, in the tray, from where it is now. Off until the settings have been read. */
 export function startWithWindows(): boolean {
-  return s.info.value?.settings?.startWithWindows ?? false;
+  return boot.info.value?.settings?.startWithWindows ?? false;
 }
 
 /** Has the app start with Windows or not. Windows keeps it, not the settings: it has a call of its own. */
 export async function setStartWithWindows(on: boolean): Promise<void> {
-  if (!(await s.attempt(() => api.setStartWithWindows(on)))) return;
-  const now = s.info.value;
-  if (now) s.info.value = { ...now, settings: { ...now.settings, startWithWindows: on } };
+  if (!(await problem.attempt(() => api.setStartWithWindows(on)))) return;
+  const now = boot.info.value;
+  if (now) boot.info.value = { ...now, settings: { ...now.settings, startWithWindows: on } };
 }

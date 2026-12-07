@@ -22,7 +22,7 @@ import * as s from "../state";
 import * as tiles from "../tilesize";
 import { Button, Dialog, FORM_WIDTH, GridTile, Heading, PropertyList, Status } from "../ui";
 import * as undo from "../undo";
-import { SameRows } from "./FolderImport";
+import { SameRows } from "./ImportSame";
 import { PictureMenu } from "./PictureMenu";
 import { tileAction } from "./TileFind";
 
@@ -179,7 +179,15 @@ function ResultPictures({ dest, place, fresh, onLeave }: ResultPicturesProps): J
   const folder: SimilarFolder = { dir: dest, name: place.slice(place.lastIndexOf("\\") + 1) };
   const menu = (e: MouseEvent, r: FileRow): void => {
     e.preventDefault();
-    showMenu({ at: pointOf(e), rows: [r], open: () => open(r.id), folder, leave: onLeave, inDialog: true });
+    showMenu({
+      at: pointOf(e),
+      screen: "importResult",
+      rows: [r],
+      open: () => open(r.id),
+      folder,
+      leave: onLeave,
+      inDialog: true,
+    });
   };
   const height = tiles.size.value;
   const large = tiles.wantsLargeAt(height);

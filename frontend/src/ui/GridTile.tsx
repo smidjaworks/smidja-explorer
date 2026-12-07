@@ -1,5 +1,6 @@
 import type { ComponentChildren, CSSProperties, JSX } from "preact";
 import { cx, has } from "./cx";
+import { useTilePlays } from "./tileplays";
 import { MediumBadge, type MediumState } from "./MediumBadge";
 
 export interface GridTileProps {
@@ -79,6 +80,17 @@ export interface GridTileProps {
    * fitted to the tile's box; the thumbnail itself is not made again.
    */
   turn?: 0 | 90 | 180 | 270;
+  /**
+   * For an animated file (ADR 0068, board 150): the animated preview. It is fetched and drawn over the still only
+   * while the tile plays: 300 ms after the pointer came over it, or by playing. One tile plays at a time, the one
+   * under the pointer first; leaving it brings the still back. Leave it out to keep the tile still, as with reduced
+   * motion or the setting off; the badge says the file is animated either way.
+   */
+  animation?: string;
+  /** Play without the pointer, while it is over no other animated tile: the cursor's tile. */
+  playing?: boolean;
+  /** The animation did not load; the tile keeps its still. */
+  onAnimationError?: () => void;
 }
 
 export interface TileCornerProps {
@@ -194,6 +206,32 @@ function TileStack({ children }: TileStackProps): JSX.Element {
   );
 }
 
+export interface TileAnimationProps {
+  src: string;
+  onError: GridTileProps["onAnimationError"];
+}
+
+/** The animated preview over the still of a tile that plays; it fades in once it has loaded. */
+function TileAnimation({ src, onError }: TileAnimationProps): JSX.Element {
+  return (
+    <img
+      class="ap-tile__anim"
+      src={src}
+      alt=""
+      decoding="async"
+      draggable={false}
+      ref={shownAtOnce}
+      onLoad={markLoaded}
+      onError={onError}
+    />
+  );
+}
+
+export interface PictureProps extends GridTileProps {
+  /** The tile plays: its animation is drawn over the still. */
+  plays: boolean;
+}
+
 /** The image box of a tile: the picture, or what stands in for it. */
 function Picture({
   src,
@@ -217,7 +255,10 @@ function Picture({
   mediumStateLabel,
   mediumTitle,
   stack,
-}: GridTileProps): JSX.Element {
+  animation,
+  onAnimationError,
+  plays,
+}: PictureProps): JSX.Element {
   const flat = isFlat(state, isKind(kind, icon));
   return (
     <div class="ap-tile__img" style={boxStyle(height, ratio, flat ? undefined : tone)}>
@@ -233,6 +274,7 @@ function Picture({
           onError={onPictureError}
         />
       ) : null}
+      {plays && has(animation) ? <TileAnimation src={animation} onError={onAnimationError} /> : null}
       {flat ? null : children}
       <TileStandIn state={state} reason={reason} kind={kind} icon={icon} onIconError={onIconError} />
       {badge ? <span class="ap-tile__badge">{badge}</span> : null}
@@ -259,6 +301,8 @@ function turnOf(turn: GridTileProps["turn"]): { classes: string; style: CSSPrope
 export function GridTile(props: GridTileProps): JSX.Element {
   const { state = "default", suggested = false, kind, icon, name, label, title, onDblClick, turn, stack } = props;
   const turned = turnOf(turn);
+  const still = isFlat(state, isKind(kind, icon)) || state === "gone";
+  const anim = useTilePlays(still ? undefined : props.animation, props.playing ?? false);
   return (
     <div
       class={cx(
@@ -272,8 +316,9 @@ export function GridTile(props: GridTileProps): JSX.Element {
       style={turned.style}
       title={title}
       onDblClick={onDblClick}
+      {...anim.pointer}
     >
-      <Picture {...props} />
+      <Picture {...props} plays={anim.plays} />
       {name ? <span class="ap-tile__name">{name}</span> : null}
       {label ? <span class="ap-tile__label">{label}</span> : null}
     </div>

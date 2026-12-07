@@ -118,12 +118,15 @@ describe("the ways into the import with tags", () => {
       typeof i === "string" || "items" in i ? i : [i.label, i.hint];
     const valued = <V extends string | number>(i: MenuEntry<V>): unknown =>
       typeof i === "string" || "items" in i ? i : i.value;
-    expect(folderCommandItems(here).map(named)).toEqual([
+    // The key is written where the folder is the one Ctrl+I imports into: the open one here.
+    expect(folderCommandItems(here, true).map(named)).toEqual([
       ["Import a folder here, with tags…", "Ctrl I"],
       ["Copy files from subfolders here…", undefined],
       ["Look for sequences here", undefined],
       ["Write metadata files…", undefined],
     ]);
+    // On another folder (the tree's) the key would import somewhere else: none is written.
+    expect(folderCommandItems(here).map(named)[0]).toEqual(["Import a folder here, with tags…", undefined]);
     expect(folderCommandItems({ ...here, library: false }).map(valued)).toEqual(["copyUp", "metadataDir"]);
   });
 

@@ -8,13 +8,17 @@
 
 import type { JSX } from "preact";
 import type { ReviewEntry } from "../api";
+import { handle, run, type CommandId } from "../commands";
 import { formatChoices, formatPercent, t } from "../i18n";
 import * as meta from "../metadata";
 import * as sugg from "../suggestions";
 import { openTags, reviewGroup } from "../tabs";
 import { Button, Chip, Heading, ListRow, pointOf, PropertyList, type MenuEntry } from "../ui";
+import { commandItem } from "./commandLines";
+import * as v from "../viewer";
 import { MenuAt } from "./MenuAt";
-import { candidateRow, foundFrom, fromModel, tagName, whyRows } from "./reviewText";
+import { candidateRow, foundFrom, fromModel, tagName } from "./reviewText";
+import { WhyRows } from "./WhyRows";
 import { kindName } from "./kindText";
 import { KindRows } from "./KindRows";
 import { TaggerName, ViewerTaggers } from "./ViewerTaggers";
@@ -158,6 +162,12 @@ const whyRow = (e: ReviewEntry): { label: string; value: string } => ({
   value: t("review.why.value", { text: foundFrom(e.candidates[0]), score: formatPercent(e.score) }),
 });
 
+/** The row of the file shown, for the face a suggestion was found by. */
+const shownRow = (): ReturnType<typeof v.row> => {
+  const id = v.file();
+  return id === undefined ? undefined : v.row(id);
+};
+
 /** Why, folded and remembered: a row per item, and the evidence of the tag a chip's menu asked about. */
 function WhyPart({ entries }: EntriesProps): JSX.Element {
   const open = meta.panel.value.why;
@@ -176,7 +186,7 @@ function WhyPart({ entries }: EntriesProps): JSX.Element {
       {open && asked ? (
         <>
           <Heading level={3} flush title={t("viewer.suggest.why.of", { name: tagName(sugg.tagOf(asked)) })} />
-          <PropertyList items={whyRows(asked)} />
+          <WhyRows entry={asked} file={shownRow()} />
         </>
       ) : null}
     </>
@@ -349,37 +359,39 @@ export function ReviewThisFile({ id }: FileProps): JSX.Element | null {
   );
 }
 
-type ChipCommand = "confirm" | "reject" | "why" | "manage" | "review";
+/** What a chip's menu runs: the commands of a suggested tag (commands.ts). */
+type ChipCommand = CommandId<"suggestion">;
+
+/** What each line of a chip's menu does; Enter and Backspace on the chip (ui/Chip) confirm and reject as the first two. */
+handle("suggestion", {
+  confirm: ({ tag }) => void sugg.confirm(tag),
+  reject: ({ tag }) => void sugg.reject(tag),
+  why: ({ tag }) => sugg.explain(tag),
+  manage: ({ tag }) => openTags(tag),
+  review: ({ file, entries }) => reviewFile(file, entries),
+});
 
 /** The items of a suggested chip's menu. */
-const menuItems = (): MenuEntry<ChipCommand>[] => [
-  { value: "confirm", label: t("viewer.suggest.menu.confirm"), hint: t("viewer.suggest.key.enter"), active: true },
-  { value: "reject", label: t("viewer.suggest.menu.reject"), hint: t("viewer.suggest.key.backspace") },
+const menuItems = (on: sugg.ChipTarget): MenuEntry<ChipCommand>[] => [
+  commandItem("suggestion", "confirm", { active: true }, on),
+  commandItem("suggestion", "reject", {}, on),
   "-",
-  { value: "why", label: t("viewer.suggest.menu.why") },
-  { value: "manage", label: t("tags.menu.manage") },
-  { value: "review", label: t("viewer.suggest.review") },
+  commandItem("suggestion", "why", {}, on),
+  commandItem("suggestion", "manage", {}, on),
+  commandItem("suggestion", "review", {}, on),
 ];
-
-/** Runs a command of a chip's menu. */
-function run(command: ChipCommand, tag: number, id: number, entries: readonly ReviewEntry[]): void {
-  if (command === "confirm") void sugg.confirm(tag);
-  else if (command === "reject") void sugg.reject(tag);
-  else if (command === "why") sugg.explain(tag);
-  else if (command === "manage") openTags(tag);
-  else reviewFile(id, entries);
-}
 
 /** The open menu of a suggested chip, or nothing. A press outside closes it. */
 function SuggestionMenu({ id, entries }: FileEntriesProps): JSX.Element | null {
   const open = sugg.menu.value;
   if (!open) return null;
+  const on: sugg.ChipTarget = { tag: open.tag, file: id, entries };
   return (
     <MenuAt
       at={open.at}
       label={t("viewer.suggest.menu.label", { name: tagName(open.tag) })}
-      items={menuItems()}
-      onSelect={(command) => run(command, open.tag, id, entries)}
+      items={menuItems(on)}
+      onSelect={(command) => run("suggestion", command, on)}
       onClose={sugg.closeMenu}
     />
   );

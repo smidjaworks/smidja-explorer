@@ -5,8 +5,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"sync/atomic"
 	"testing"
+	"time"
 
+	"reflib/internal/api"
 	"reflib/internal/library/memlib"
 	"reflib/internal/models/modeltest"
 	"reflib/internal/tagtext"
@@ -185,4 +188,43 @@ func inputsOf(e *modeltest.FakeEmbedder) int {
 		n += len(b)
 	}
 	return n
+}
+
+// The app's end halts the matching with the other readers: a pass deep in
+// a batch ends at the runner's halt, before its stop comes in its turn,
+// and takes no further batch.
+func TestTheRunnersHaltEndsTheCaptionMatchInABatch(t *testing.T) {
+	r := newCaptionRig(t)
+	in, ended := make(chan struct{}), make(chan struct{})
+	var batches atomic.Int32
+	r.k.Texts = func(ctx context.Context, _ []c.FileID) (map[c.FileID]string, error) {
+		if batches.Add(1) == 1 {
+			close(in)
+		}
+		<-ctx.Done()
+		return nil, ctx.Err()
+	}
+	r.k.jobLoop = newLoop(api.JobCaptionMatch, func(ctx context.Context) {
+		r.k.loop(ctx)
+		close(ended)
+	})
+	runner := newJobRunner(NewJobBoard(r.lib), func() (*Backlog, c.Governor) { return nil, nil })
+	runner.Add(r.k)
+	t.Cleanup(r.k.Stop)
+	r.k.Enqueue(r.files)
+	runner.Start()
+	select {
+	case <-in:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the matching took no batch")
+	}
+	runner.Halt()
+	select {
+	case <-ended:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the runner's halt left the matching in its batch")
+	}
+	if n := batches.Load(); n != 1 {
+		t.Errorf("the matching took %d batches, want the one the halt cut", n)
+	}
 }

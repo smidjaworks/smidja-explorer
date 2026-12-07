@@ -3,8 +3,6 @@ package search
 import (
 	"reflect"
 	"testing"
-
-	c "reflib/internal/contracts"
 )
 
 func TestIndexFormWritesRunsAsPairs(t *testing.T) {
@@ -19,7 +17,7 @@ func TestIndexFormWritesRunsAsPairs(t *testing.T) {
 		{"コーヒー", " コー ーヒ ヒー ー "},
 	}
 	for _, tc := range cases {
-		if got := c.IndexForm(tc.in); got != tc.want {
+		if got := IndexForm(tc.in); got != tc.want {
 			t.Errorf("IndexForm(%q) = %q, want %q", tc.in, got, tc.want)
 		}
 	}
@@ -46,7 +44,7 @@ func TestMatchTurnsARunIntoItsPairs(t *testing.T) {
 		if len(w) != 1 {
 			t.Fatalf("Parse(%q) = %+v", tc.in, w)
 		}
-		if got := w[0].Match(); got != tc.want {
+		if got := Match(w[0]); got != tc.want {
 			t.Errorf("Match(%q) = %s, want %s", tc.in, got, tc.want)
 		}
 	}
@@ -67,7 +65,7 @@ func TestIndexTokensAreTheTokensOfTheIndexForm(t *testing.T) {
 		for _, tok := range IndexTokens(text) {
 			got = append(got, tok.Key)
 		}
-		want := Keys(c.IndexForm(Fold(text)))
+		want := Keys(IndexForm(Fold(text)))
 		if !reflect.DeepEqual(got, want) {
 			t.Errorf("IndexTokens(%q) = %q, want %q", text, got, want)
 		}
@@ -75,7 +73,7 @@ func TestIndexTokensAreTheTokensOfTheIndexForm(t *testing.T) {
 }
 
 func TestCountFindsAnyPartOfARun(t *testing.T) {
-	doc := c.IndexForm(Fold("初音ミクの絵 miku初音ミク 中文搜索"))
+	doc := IndexForm(Fold("初音ミクの絵 miku初音ミク 中文搜索"))
 	cases := []struct {
 		query string
 		want  int

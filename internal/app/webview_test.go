@@ -3,11 +3,11 @@ package app
 import (
 	"testing"
 
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 )
 
 func TestTheAppSaysWhenThereIsNoWebView(t *testing.T) {
-	plat := platform.NewFake()
+	plat := platformtest.NewFake()
 	if v, ok := WebView(plat); !ok || v == "" || len(plat.Told) != 0 {
 		t.Fatalf("with a web view: told %v", plat.Told)
 	}

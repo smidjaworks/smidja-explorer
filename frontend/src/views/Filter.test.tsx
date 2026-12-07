@@ -27,10 +27,11 @@ describe("the filter in the toolbar", () => {
 
   it("takes the cursor when the keys ask for it, and Escape empties and leaves it", async () => {
     const { s } = await started();
+    const filtering = await import("../filtering");
     const { Toolbar } = await import("./Toolbar");
     render(<Toolbar />);
     const input = await field();
-    s.focusFilter();
+    filtering.focusFilter();
     await vi.waitFor(() => expect(document.activeElement).toBe(input));
     fireEvent.input(input, { target: { value: "103" } });
     await vi.waitFor(() => expect(s.ids.value).toEqual([103]));
@@ -41,23 +42,25 @@ describe("the filter in the toolbar", () => {
 
   it("narrows by the kind that is chosen", async () => {
     const { s } = await started();
+    const filtering = await import("../filtering");
     const { Toolbar } = await import("./Toolbar");
     render(<Toolbar />);
     fireEvent.click(await screen.findByRole("button", { name: "Video" }));
-    await vi.waitFor(() => expect(s.filter.value.kind).toBe("video"));
+    await vi.waitFor(() => expect(filtering.filter.value.kind).toBe("video"));
     await vi.waitFor(() => expect(s.ids.value).toEqual([]));
   });
 
   it("offers media only, remembered by the folder and shown again when it is opened again", async () => {
     const { s, api } = await started();
+    const filtering = await import("../filtering");
     const { Toolbar } = await import("./Toolbar");
     render(<Toolbar />);
     fireEvent.click(await screen.findByRole("button", { name: "Media" }));
     await vi.waitFor(() => expect(api.setShows).toHaveBeenCalledWith(4, "media"));
     await s.openDir(5);
-    expect(s.filter.value.kind).toBe("all");
+    expect(filtering.filter.value.kind).toBe("all");
     await s.openDir(4);
-    expect(s.filter.value.kind).toBe("media");
+    expect(filtering.filter.value.kind).toBe("media");
     expect((await screen.findByRole("button", { name: "Media" })).getAttribute("aria-pressed")).toBe("true");
   });
 });
@@ -65,9 +68,10 @@ describe("the filter in the toolbar", () => {
 describe("a folder with everything filtered out", () => {
   it("says so, and shows everything again from its button", async () => {
     const { s } = await started();
+    const filtering = await import("../filtering");
     const { Folder } = await import("./Folder");
     render(<Folder />);
-    s.setFilterText("no such name");
+    filtering.setFilterText("no such name");
     fireEvent.click(await screen.findByRole("button", { name: "Clear filters" }));
     await vi.waitFor(() => expect(s.ids.value.length).toBe(3));
     expect(screen.queryByText("Nothing matches these filters")).toBeNull();

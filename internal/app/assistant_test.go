@@ -17,7 +17,10 @@ import (
 	"reflib/internal/instance"
 	"reflib/internal/library/memlib"
 	"reflib/internal/mcp"
+	"reflib/internal/models/modeltest"
 	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
+	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"
 )
@@ -39,7 +42,7 @@ type assistantRig struct {
 
 func newAssistantRig(t *testing.T) *assistantRig {
 	t.Helper()
-	k := NewCore(memlib.New(), platform.NewFake(), platform.NewFake())
+	k := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
 	r := &assistantRig{k: k, root: filepath.Join(t.TempDir(), "Refs"), ids: map[string]c.FileID{}}
 	r.scan(t, r.root, "a.png", "b.png")
 	r.scan(t, filepath.Join(r.root, "private"), "c.png")
@@ -218,5 +221,33 @@ func TestGetTagGivesTheOwnersLinks(t *testing.T) {
 	}
 	if l, _ := links[0].(map[string]any); l["url"] != "https://example.com/cats" || l["title"] != "Cats" {
 		t.Errorf("link %v", l)
+	}
+}
+
+func TestNoFaceLeavesThroughAnAssistant(t *testing.T) {
+	r := newAssistantRig(t)
+	file := r.ids["a.png"]
+	vecs := vectors.NewMemory()
+	r.k.Vectors = vecs
+	must(t, vecs.PutFaces(tctx, "yunet", file, c.FileFaces{Width: 640, Height: 480, Faces: []c.Face{modeltest.FaceAt(0.123456, 0.2, 0.25, 0.9)}}))
+	must(t, vecs.PutVector(tctx, "sface", file, c.ViewRef{Kind: c.ViewFace, Index: 1}, []float32{0.6, 0.8}))
+	anna, err := r.k.Lib.PutTag(tctx, 0, c.Tag{Type: c.TagPerson, Name: "anna"})
+	must(t, err)
+	must(t, r.k.Lib.SetTagByFace(tctx, 0, anna, true))
+	must(t, r.k.Lib.SetTagFace(tctx, 0, c.TagFace{File: file, Tag: anna, Box: c.FaceBox{X: 0.123456, Y: 0.2, W: 0.25, H: 0.25}, Answer: c.FaceNo}))
+	must(t, r.k.Lib.PutEvidence(tctx, []c.Evidence{{
+		File: file, View: c.ViewRef{Kind: c.ViewImage}, Producer: c.ProducerFaceMatch, Model: "centroid:sface", Kind: c.EvidenceTagScores,
+		Payload: fmt.Appendf(nil, `{"t":[%d],"s":[900],"b":[[0.123456,0.2,0.25,0.25]]}`, anna),
+	}}))
+	for tool, args := range map[string]map[string]any{
+		"get_file": {"file": "Refs/a.png"}, "search": {}, "list_tags": {}, "find_similar": {"file": "Refs/a.png"},
+	} {
+		out, _ := r.call(t, tool, args)
+		text := strings.ToLower(fmt.Sprint(out))
+		for _, part := range []string{"0.123456", "box", "face", "0.6 0.8"} {
+			if strings.Contains(text, part) {
+				t.Errorf("%s names %q: %v", tool, part, out)
+			}
+		}
 	}
 }

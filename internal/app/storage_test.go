@@ -63,6 +63,9 @@ func storageCore(t *testing.T) (*Core, *atomic.Int32) {
 			t.Fatal(err)
 		}
 	}
+	if err := store.PutAnimation(tctx, 1, "v", make([]byte, 120)); err != nil {
+		t.Fatal(err)
+	}
 	vecs := vectors.NewMemory()
 	core.Vectors = vecs
 	for _, model := range []string{"held", "gone"} {
@@ -175,7 +178,8 @@ func TestStorageSlowPartFillsInAndIsTold(t *testing.T) {
 		t.Errorf("measuring %v, told %d times", got.Measuring, told.Load())
 	}
 	want := map[string]int64{
-		api.StorageThumbsNormal: 200, api.StorageThumbsLarge: 300, api.StoragePreviews: 0, api.StorageThumbsRest: 500,
+		api.StorageThumbsNormal: 200, api.StorageThumbsLarge: 300, api.StoragePreviews: 0, api.StorageAnimations: 120,
+		api.StorageThumbsRest:  380,
 		api.StorageVectorsRest: 300 - 2*4*vectors.BytesPerDim,
 	}
 	for kind, bytes := range want {

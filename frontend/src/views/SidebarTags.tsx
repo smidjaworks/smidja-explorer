@@ -22,6 +22,7 @@ import { isCut } from "../cut";
 import { formatNumber, t } from "../i18n";
 import { KIND_ICONS, kindOf } from "../kinds";
 import * as s from "../state";
+import * as filtering from "../filtering";
 import { openTags } from "../tabs";
 import * as show from "../tagdisplay";
 import * as tagdrop from "../tagdrop";
@@ -32,6 +33,8 @@ import { kindName } from "./kindText";
 import { SidebarSection } from "./SidebarHeading";
 import { isSectionCommand, runSectionCommand, sectionMenuItems, type SectionCommand } from "./SidebarSectionMenu";
 import { onTagContextMenu } from "./TagMenu";
+import { personPicture, WaitingCount } from "./PersonFace";
+import * as pf from "../personfaces";
 
 /** A tag's tooltip: its kind, then the files here with it confirmed and those where it is only suggested. */
 export const tipOf = (use: TagInView): string =>
@@ -65,6 +68,16 @@ const placeOf = (use: TagInView, name: string): tagdrop.TagPlace => ({
   suggested: use.count === 0,
 });
 
+/** A person recognised by face (board 146, section 6): one of its faces in place of the kind's icon, and what waits for it in Review as the row's own press. */
+function faceOf(tag: number): Pick<ReorderItem<number>, "face" | "end"> {
+  const face = pf.faceOf.value.get(tag);
+  const waits = pf.waitingFor(tag);
+  return {
+    ...(face ? { face: personPicture(face) } : {}),
+    ...(waits > 0 ? { end: <WaitingCount tag={tag} count={waits} /> } : {}),
+  };
+}
+
 /** One tag as a row: its kind's icon, its name and the files a press shows, pressed while it filters; files dropped on it get it. */
 function itemOf(use: TagInView): ReorderItem<number> | [] {
   const known = tagging.tagById(use.tag);
@@ -73,8 +86,9 @@ function itemOf(use: TagInView): ReorderItem<number> | [] {
     key: use.tag,
     label: known.name,
     icon: KIND_ICONS[kindOf(use.kind)],
+    ...faceOf(use.tag),
     count: formatNumber(show.filesOf(use)),
-    pressed: s.filter.value.tags.includes(use.tag),
+    pressed: filtering.filter.value.tags.includes(use.tag),
     title: tipOf(use),
     drop: tagdrop.tagDrop(placeOf(use, known.name)),
   };
@@ -96,7 +110,7 @@ function TagRows({ rows, label, onMove }: TagRowsProps): JSX.Element | null {
       <ReorderList
         aria-label={label}
         items={known.flatMap(itemOf)}
-        onPress={(tag) => s.toggleTagFilter(tag, true)}
+        onPress={(tag) => filtering.toggleTagFilter(tag, true)}
         onContextMenu={(tag, e) => onTagContextMenu(tag)(e)}
         {...(onMove ? { onMove } : {})}
       />

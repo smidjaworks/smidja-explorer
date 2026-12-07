@@ -16,7 +16,7 @@ import (
 	"reflib/internal/merge"
 	"reflib/internal/models"
 	"reflib/internal/models/modeltest"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"
@@ -85,6 +85,16 @@ type modelRig struct {
 	// The description model's other tasks on the server.
 	resolver *modeltest.FakeResolver
 	matcher  *modeltest.FakeMatcher
+	// The face models (ADR 0065): the fakes by ID, and an error each batch
+	// of the detector fails with, when set.
+	detector    *modeltest.FakeFaceDetector
+	recognisers map[string]*modeltest.FakeFaceRecogniser
+	detectErr   error
+	// The real face models of real_faces_test.go, by ID, and the worker
+	// they run in; none in every other test.
+	realFaces  map[string]models.Entry
+	realScales map[string]models.Scale // each real recogniser's calibration, by its entry
+	realWorker models.Worker
 }
 
 func newModelRig(t *testing.T, n int) *modelRig {
@@ -94,12 +104,14 @@ func newModelRig(t *testing.T, n int) *modelRig {
 		infos: map[string]c.ModelInfo{}, whens: map[string]*models.When{}, taggers: map[string]*modeltest.FakeTagger{},
 		server: &fakeModelServer{},
 	}
-	r.core = NewCore(r.lib, platform.NewFake(), platform.NewFake())
+	r.core = NewCore(r.lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
 	t.Cleanup(r.core.TagsChanged.Close)
 	r.merge = NewMerge(r.lib)
 	r.core.UseMerge(r.merge)
-	r.roles = NewModelRoles(r.lib, r.read, models.Runners{Tagger: r.tagger, Embedder: r.embed, Server: r.serve})
-	r.describe = NewDescribe(r.lib, r.vecs, r.roles.Registry, platform.NewFake())
+	r.roles = NewModelRoles(r.lib, r.read, models.Runners{
+		Tagger: r.tagger, Embedder: r.embed, Server: r.serve, FaceDetector: r.detect, FaceRecogniser: r.recognise,
+	})
+	r.describe = NewDescribe(r.lib, r.vecs, r.roles.Registry, platformtest.NewFake(), aRun())
 	r.describe.UseGovernor(r.gov)
 	r.describe.UseTexts(r.texts)
 	r.core.UseModels(r.roles, r.describe, NewCensus(r.lib, r.roles.Registry))
@@ -148,6 +160,12 @@ func (r *modelRig) read(m c.InstalledModel) (models.Installed, error) {
 		return models.Installed{}, fmt.Errorf("no entry for %s", m.ID)
 	}
 	in := models.Installed{Entry: models.Entry{Info: info}, When: r.whens[m.ID]}
+	if info.Producer == c.ProducerFaceRecogniser {
+		in.Scale = models.Scale(faceScale)
+	}
+	if real, ok := r.realFaces[m.ID]; ok {
+		in.Entry, in.Scale = real, r.realScales[m.ID]
+	}
 	if served(info) {
 		in.Server = &models.ServerModel{Entry: models.CatalogueEntry{ID: info.ID}}
 	}

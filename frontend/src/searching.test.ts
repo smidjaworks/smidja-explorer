@@ -36,7 +36,7 @@ async function searchedFor(text: string) {
   });
   const searching = await import("./searching");
   onTestFinished(searching.listen());
-  all.s.changeFilter({ ...all.s.filter.value, text });
+  all.filtering.changeFilter({ ...all.filtering.filter.value, text });
   await vi.waitFor(() => expect(all.s.searched.value.text).toBe(text));
   return { ...all, searching };
 }
@@ -84,9 +84,10 @@ describe("where the rows matched", () => {
 
   it("is not asked without words, and is dropped when the text changes", async () => {
     const { api, s, searching } = await searchedFor("tag:x");
+    const filtering = await import("./filtering");
     searching.needMatches([101]);
     expect(api.matches).not.toHaveBeenCalled();
-    s.changeFilter({ ...s.filter.value, text: "file" });
+    filtering.changeFilter({ ...filtering.filter.value, text: "file" });
     await vi.waitFor(() => expect(s.searched.value.search.words).toBe(true));
     searching.needMatches([101]);
     expect(api.matches).toHaveBeenLastCalledWith([101], "file");
@@ -122,26 +123,30 @@ describe("the strip and the order", () => {
   });
 
   it("sends best match first while words are searched, and falls back when they go", async () => {
-    const { api, s } = await searchedFor("file");
-    s.setBestMatch(true);
+    const { api } = await searchedFor("file");
+    const sorting = await import("./sorting");
+    const filtering = await import("./filtering");
+    filtering.setBestMatch(true);
     await vi.waitFor(() =>
       expect(api.filesIn).toHaveBeenLastCalledWith(
         4,
-        expect.objectContaining({ order: [{ key: "match", ascending: false }, ...s.order.value] }),
+        expect.objectContaining({ order: [{ key: "match", ascending: false }, ...sorting.order.value] }),
       ),
     );
-    s.changeFilter({ ...s.filter.value, text: "tag:x" });
-    await vi.waitFor(() => expect(s.filter.value.bestMatch).toBe(false));
-    expect(s.order.value).toEqual([{ key: "created", ascending: false }]);
+    filtering.changeFilter({ ...filtering.filter.value, text: "tag:x" });
+    await vi.waitFor(() => expect(filtering.filter.value.bestMatch).toBe(false));
+    expect(sorting.order.value).toEqual([{ key: "created", ascending: false }]);
   });
 
   it("drops best match when a key is chosen, and lists the folder alone again when the search is cleared", async () => {
     const { api, s } = await searchedFor("file");
+    const sorting = await import("./sorting");
+    const filtering = await import("./filtering");
     expect(api.filesIn).toHaveBeenCalledWith(4, expect.objectContaining({ scope: "below", text: "file" }));
-    s.setBestMatch(true);
-    s.quickSort("created");
-    expect(s.filter.value.bestMatch).toBe(false);
-    s.changeFilter({ ...s.filter.value, text: "" });
+    filtering.setBestMatch(true);
+    sorting.quickSort("created");
+    expect(filtering.filter.value.bestMatch).toBe(false);
+    filtering.changeFilter({ ...filtering.filter.value, text: "" });
     await vi.waitFor(() => expect(api.filesIn).toHaveBeenLastCalledWith(4, expect.objectContaining({ scope: "" })));
     expect(s.searched.value.search.active).toBe(false);
   });

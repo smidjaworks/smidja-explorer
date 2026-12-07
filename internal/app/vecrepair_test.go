@@ -56,8 +56,8 @@ func (f *fakeMarkers) MarkedFiles(_ context.Context, model string, after c.FileI
 }
 
 func (f *fakeMarkers) DeleteEvidenceOf(_ context.Context, files []c.FileID, producer, model string) error {
-	f.deletes++
 	if producer == c.ProducerEmbedder {
+		f.deletes++
 		for _, file := range files {
 			delete(f.rows[model], file)
 			f.deleted = append(f.deleted, file)

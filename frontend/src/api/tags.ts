@@ -89,6 +89,8 @@ export const renameTag = (tag: number, name: string): Promise<void> => TagServic
 export type TagMedia = "any" | "image" | "video";
 /** Sets which files a tag is for, as one step of undo; the same value makes no step. */
 export const setTagMedia = (tag: number, media: TagMedia): Promise<void> => TagService.SetMedia(tag, media);
+/** Switches Recognise by face on or off for a tag (ADR 0065 §6), as one step of undo; on is refused with tag_face_not_person for a tag that is not a person. */
+export const setTagByFace = (tag: number, on: boolean): Promise<void> => TagService.SetByFace(tag, on);
 /** Changes a tag's kind, refused the same way when the name is taken in that kind. */
 export const setTagKind = (tag: number, kind: TagKind): Promise<void> => TagService.SetKind(tag, kind);
 /** Replaces a character's series; none clears them. */

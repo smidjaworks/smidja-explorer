@@ -11,6 +11,7 @@ import type { Model, ModelProgress, ModelsChanged, ModelsState } from "./api";
 import { failure } from "./apiError";
 import { withSample, type Sample } from "./downloadrate";
 import { say } from "./notice";
+import { live } from "./live";
 
 /** The screen; null until it is read. */
 export const state = signal<ModelsState | null>(null);
@@ -174,3 +175,6 @@ export function readingOf(id: string, role: string): Reading | null {
   if (!p) return null;
   return { done: p.done, total: p.done + p.pending + p.running + p.failed };
 }
+
+// Kept up to date with Go (live.ts).
+live("models", { listen, readAgain: () => void load(), after: ["outside"] });

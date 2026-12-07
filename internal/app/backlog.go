@@ -50,11 +50,19 @@ var errWorkerGone = errors.New("the worker is not running")
 // errStopped says a write failed under a job, and the backlog stopped.
 var errStopped = errors.New("a write failed; the backlog stopped")
 
+// backlogStores are the stores the backlog reads and writes: the queue of
+// jobs and the files they are for.
+type backlogStores interface {
+	c.FileLookup
+	c.JobQueue
+}
+
 // Backlog runs the thumbnail jobs. The zero value is not usable; call
 // NewBacklog.
 type Backlog struct {
-	lib    c.Library
+	lib    backlogStores
 	thumbs *Thumbs
+	appRun *c.Run      // names the action of each batch in the file log
 	ready  func() bool // whether the worker takes requests: it answers, or it rests and one wakes it
 	places int         // jobs with the worker at once
 	// Skip leaves out a file by its name: the excluded names. nil skips none. Set it before Start.
@@ -100,16 +108,11 @@ type Backlog struct {
 	refill   bool            // the queue holds a refill after the thumbnail settings changed
 }
 
-func NewBacklog(lib c.Library, thumbs *Thumbs, ready func() bool) *Backlog {
-	return &Backlog{
-		lib: lib, thumbs: thumbs, ready: ready, places: backlogPlaces, Fault: WriteFault,
-		jobLoop: newLoop(),
-	}
+func NewBacklog(lib backlogStores, thumbs *Thumbs, ready func() bool, run *c.Run) *Backlog {
+	b := &Backlog{lib: lib, thumbs: thumbs, appRun: run, ready: ready, places: backlogPlaces, Fault: WriteFault}
+	b.jobLoop = newLoop(api.JobThumbnail, b.loop)
+	return b
 }
-
-// Start starts the loop. What an earlier run left running was put back
-// when library.db was opened (contracts.JobQueue.ResetRunning).
-func (b *Backlog) Start() { b.start(b.loop) }
 
 // Hold holds the backlog for the governor's reason, or lets it go on when
 // reason is empty. The owner's pause stays as it is either way.
@@ -191,6 +194,11 @@ func (b *Backlog) Pause(on bool) {
 	}
 }
 
+// loop is the backlog's own, not passes or polls: a pass is a batch of
+// jobs taken from the queue, and between two it waits for its turn (the
+// pause, the hold, the worker), not for a kick or a time alone. What an
+// earlier run left running was put back when library.db was opened
+// (contracts.JobQueue.ResetRunning).
 func (b *Backlog) loop(ctx context.Context) {
 	for b.waitTurn(ctx) {
 		batch, err := b.lib.Take(ctx, thumbJobs, backlogBatch)
@@ -205,7 +213,7 @@ func (b *Backlog) loop(ctx context.Context) {
 			b.wait(ctx, 0)  // until a kick
 		default:
 			b.Line.Start(0)
-			b.run(c.Acting(ctx, c.ByThumbnail, api.JobThumbnail), batch) // a batch is a pass of the job
+			b.run(b.appRun.Acting(ctx, c.ByThumbnail, api.JobThumbnail), batch) // a batch is a pass of the job
 			b.progress(false)
 		}
 	}

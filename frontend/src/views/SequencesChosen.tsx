@@ -8,6 +8,8 @@
 import type { JSX } from "preact";
 import type * as api from "../api";
 import { formatList, t, textFor } from "../i18n";
+import type { CommandId } from "../commands";
+import { hintPartsOf } from "../commandtext";
 import { pictureProps } from "../picture";
 import * as sl from "../seqlist";
 import * as sq from "../sequences";
@@ -103,16 +105,19 @@ function StepTile({ suggestion, step }: StepTileProps): JSX.Element {
   );
 }
 
-/** The keys of the tab (board 125). */
+/** The key of a command of the tab, as the strip draws it. */
+const key = (id: CommandId<"sequences">): string[] => hintPartsOf("sequences", id);
+
+/** The keys of the tab (board 125), from the bindings of its commands. */
 function StepKeys(): JSX.Element {
   const items = [
-    { keys: [t("key.name.up"), t("key.name.down")], text: t("sequences.keys.choose") },
-    { keys: [t("key.name.left"), t("key.name.right")], text: t("sequences.keys.step") },
-    { keys: [t("key.name.a")], text: t("sequences.keys.confirm") },
-    { keys: [t("key.name.r")], text: t("sequences.keys.reject") },
-    { keys: [t("key.delete")], text: t("sequences.keys.notStep") },
-    { keys: [t("key.name.enter")], text: t("sequences.keys.film") },
-    { keys: [t("key.name.ctrl"), t("key.name.z")], text: t("sequences.keys.undo") },
+    { keys: [...key("previous"), ...key("next")], text: t("sequences.keys.choose") },
+    { keys: [...key("previousStep"), ...key("nextStep")], text: t("sequences.keys.step") },
+    { keys: key("confirm"), text: t("sequences.keys.confirm") },
+    { keys: key("reject"), text: t("sequences.keys.reject") },
+    { keys: key("notStep"), text: t("sequences.keys.notStep") },
+    { keys: key("open"), text: t("sequences.keys.film") },
+    { keys: hintPartsOf("tabs", "edit.undo"), text: t("sequences.keys.undo") },
   ];
   return <KeyHints items={items} aria-label={t("sequences.keys.label")} />;
 }

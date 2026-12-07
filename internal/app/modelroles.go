@@ -23,7 +23,7 @@ import (
 // ModelRoles holds the registry. The zero value is not usable; call
 // NewModelRoles.
 type ModelRoles struct {
-	lib  c.Library
+	lib  c.ModelStore
 	read models.Reader
 	run  models.Runners
 	// Promoted is called after a pending model became the active one: the
@@ -40,7 +40,7 @@ type ModelRoles struct {
 
 // NewModelRoles reads the models' entries with read and runs them with
 // run. Its registry is empty until Rebuild.
-func NewModelRoles(lib c.Library, read models.Reader, run models.Runners) *ModelRoles {
+func NewModelRoles(lib c.ModelStore, read models.Reader, run models.Runners) *ModelRoles {
 	return &ModelRoles{lib: lib, read: read, run: run, reg: &models.Registry{}}
 }
 
@@ -127,8 +127,16 @@ func (m *ModelRoles) pendingReady(ctx context.Context, role c.ModelRole) error {
 	return nil
 }
 
+// keepsData says whether vectors.db keeps the data of a role's models:
+// an embedder's vectors, a face recogniser's, and the faces a detector
+// found (ADR 0065 §5).
+func keepsData(role c.ModelRole) bool {
+	return strings.HasPrefix(string(role), "embedder:") || role == c.RoleRecogniserFace || role == c.RoleDetectorFace
+}
+
 // KeepModels are the models whose data vectors.db keeps: those in an
-// embedder's role, active or pending, whatever their state.
+// embedder's role or a face model's, active or pending, whatever their
+// state.
 func (m *ModelRoles) KeepModels(ctx context.Context) ([]string, error) {
 	roles, err := m.lib.Roles(ctx)
 	if err != nil {
@@ -136,7 +144,7 @@ func (m *ModelRoles) KeepModels(ctx context.Context) ([]string, error) {
 	}
 	var out []string
 	for _, r := range roles {
-		if !strings.HasPrefix(string(r.Role), "embedder:") {
+		if !keepsData(r.Role) {
 			continue
 		}
 		for _, id := range []string{r.Active, r.Pending} {
@@ -151,7 +159,9 @@ func (m *ModelRoles) KeepModels(ctx context.Context) ([]string, error) {
 
 // MergeModels are the counted models with their trust (ADR 0047 §8): each
 // model in a role at its catalogue entry's trust, and for each embedder in
-// a role the classifier's rule kinds on it.
+// a role the classifier's rule kinds on it. A face recogniser is not an
+// embedder of pictures: the rules on its vectors are the match by face's,
+// counted at the recogniser's trust (ADR 0065 §7).
 func MergeModels(reg *models.Registry) []merge.ModelTrust {
 	var out []merge.ModelTrust
 	for _, info := range reg.CountedModels() {
@@ -160,6 +170,9 @@ func MergeModels(reg *models.Registry) []merge.ModelTrust {
 			continue // the classifier's rules are on an image embedder only
 		}
 		out = append(out, classify.Trusts(info.ID)...)
+	}
+	if role, ok := reg.FaceRecogniser(); ok {
+		out = append(out, classify.FaceTrusts(role.Info().ID, role.Info().Trust)...)
 	}
 	return out
 }
@@ -178,8 +191,10 @@ func (k *Core) UseModels(roles *ModelRoles, d *Describe, census *Census) {
 		k.wireCensus(census)
 	}
 	k.followRoles(roles, d, census)
-	if k.Cleanup != nil {
-		roles.Promoted = k.Cleanup.RunNow
+	roles.Promoted = func() { // the clean-up as it is then: made before or after
+		if k.Cleanup != nil {
+			k.Cleanup.RunNow()
+		}
 	}
 	if err := roles.Rebuild(context.Background()); err != nil {
 		log.Print("the models in their roles: ", err)
@@ -190,13 +205,17 @@ func (k *Core) UseModels(roles *ModelRoles, d *Describe, census *Census) {
 // Queue (one per model in a role), the stand-ins and the governor.
 func (k *Core) wireDescribe(d *Describe) {
 	d.Emit = k.emit
+	d.embedded.Add(k.embedded.Call)
+	d.textsRead.Add(k.textsRead.Call)
+	d.facesRead.Add(k.facesRead.Call)
 	d.Described = func(files []c.FileID) { k.Described.Add(conv.Plain(files)...) }
-	k.useHold(api.JobDescribe, &d.Held, false) // the governor is read apart, for its reason
+	k.Runner.Add(d)
+	d.Held = k.Runner.Hold(api.JobDescribe, false, d.Held) // the governor is read apart, for its reason
 	d.Jobs = k.Jobs
 	k.Jobs.Models = d.Lines
 	d.loadDescribeAll(context.Background())
 	d.Work = k.Work
-	k.Work.Roles = func() []models.Role { return d.roles().Roles() }
+	k.Work.Roles = d.filled
 	if x, ok := d.extractor(); ok {
 		x.standIns = k.standIns()
 		d.extract = x
@@ -208,7 +227,7 @@ func (k *Core) wireDescribe(d *Describe) {
 
 // wireCensus gives the census its hold, its line and what it tells.
 func (k *Core) wireCensus(census *Census) {
-	k.useJob(api.JobCensus, &census.jobParts, false)
+	k.Runner.Add(census)
 	if census.Counted == nil {
 		census.Counted = func() { k.Counts.SendReview(context.Background()) }
 	}
@@ -232,6 +251,7 @@ func (k *Core) followRoles(roles *ModelRoles, d *Describe, census *Census) {
 			census.RolesChanged(reg)
 		}
 	})
+	roles.OnChange(k.rolesChanged.Call) // after the core's own, as the jobs that follow it were
 	if d != nil {
 		d.SwitchDone = roles.endSwitch
 	}
@@ -248,22 +268,12 @@ func (k *Core) claimSettled(ctx context.Context, files ...c.FileID) {
 	}
 }
 
-// heavyOr is held, or the core's governor holding heavy work: the hold of
-// a job that runs on the card. nil held and no governor hold never.
-func (k *Core) heavyOr(held func() bool) func() bool {
-	var g c.Governor // nil, not a nil *Governor, when there is none
-	if k.Governor != nil {
-		g = k.Governor
-	}
-	return func() bool { return heavyHeld(held, g) != "" }
-}
-
 // UseClassifier has the classifier run on the active embedder with its
 // scale, held by the core's governor as heavy work besides its own hold, keep the condition scores of the roles' conditions, and score
 // the files the scheduler embeds. Call it after UseModels.
 func (k *Core) UseClassifier(cl *Classifier) {
 	k.Classifier = cl
-	k.useJob(api.JobClassify, &cl.jobParts, true)
+	k.Runner.Add(cl)
 	roles := k.Models
 	cl.Model = func() (ClassifierModel, bool) {
 		reg := roles.Registry()
@@ -278,10 +288,13 @@ func (k *Core) UseClassifier(cl *Classifier) {
 			return c.RoleCondition{TagType: w.TagType, TagName: w.TagName, Min: w.Min}
 		})
 	}
-	roles.OnChange(func(*models.Registry) { cl.Kick() })
-	if k.Describe != nil {
-		k.Describe.embedded.add(cl.Enqueue)
-		cl.Conditioned = k.Describe.ConditionsChanged
+	k.rolesChanged.Add(func(*models.Registry) { cl.Kick() })
+	k.useFaceMatch(cl)
+	k.embedded.Add(cl.Enqueue)
+	cl.Conditioned = func(files []c.FileID) { // the scheduler as it is then
+		if k.Describe != nil {
+			k.Describe.ConditionsChanged(files)
+		}
 	}
 }
 
@@ -290,7 +303,7 @@ func (k *Core) UseClassifier(cl *Classifier) {
 // text model reads their descriptions. Call it after UseModels.
 func (k *Core) UseCaptionMatch(m *CaptionMatch) {
 	k.CaptionMatch = m
-	k.useJob(api.JobCaptionMatch, &m.jobParts, true)
+	k.Runner.Add(m)
 	roles := k.Models
 	m.Model = func() (CaptionModel, bool) {
 		reg := roles.Registry()
@@ -304,10 +317,14 @@ func (k *Core) UseCaptionMatch(m *CaptionMatch) {
 		}
 		return out, true
 	}
-	roles.OnChange(func(*models.Registry) { m.Kick() })
-	if k.Describe != nil {
-		m.Texts = k.Describe.ShownTexts
-		k.Describe.textsRead.add(m.Enqueue)
+	k.rolesChanged.Add(func(*models.Registry) { m.Kick() })
+	k.textsRead.Add(m.Enqueue)
+	none := m.Texts
+	m.Texts = func(ctx context.Context, files []c.FileID) (map[c.FileID]string, error) {
+		if k.Describe != nil { // the scheduler as it is then
+			return k.Describe.ShownTexts(ctx, files)
+		}
+		return none(ctx, files)
 	}
 }
 
@@ -332,4 +349,8 @@ func (m *ModelRoles) Tagger(ctx context.Context, id string) (c.Tagger, error) {
 		in.Entry.Info.Vocabulary.Labels = row.Labels
 	}
 	return m.run.Tagger(in.Entry), nil
+}
+
+func errCompareNotTagger(id string) error {
+	return fail(api.APIInvalid, api.ReasonCompareNotTagger, id+" is not a tagger", map[string]string{"id": id})
 }

@@ -203,9 +203,9 @@ describe("Applies to", () => {
     await tagging.readVocabulary();
     const xyz = tagging.tagById(2);
     if (!xyz) throw new Error("no xyz");
-    const s = await import("../state");
-    s.need([101]);
-    await vi.waitFor(() => expect(s.row(101)).toBeDefined());
+    const rows = await import("../rows");
+    rows.need([101]);
+    await vi.waitFor(() => expect(rows.row(101)).toBeDefined());
     const added = tagging.add([101], xyz);
     const dialog = within(await screen.findByRole("dialog", { name: 'Add "xyz" by hand?' }));
     expect(dialog.getByText(/applies to videos only, and 1 of these files is an image/)).toBeTruthy();
@@ -218,10 +218,10 @@ describe("Applies to", () => {
 describe("tags on the tiles", () => {
   it("are drawn under the tile as chips once a kind is set to show them", async () => {
     const { show, tagging } = await tagged();
-    const s = await import("../state");
+    const rows = await import("../rows");
     const { GridCell } = await import("./GridView");
-    s.need([103]);
-    await vi.waitFor(() => expect(s.row(103)?.tags?.length).toBe(2));
+    rows.need([103]);
+    await vi.waitFor(() => expect(rows.row(103)?.tags?.length).toBe(2));
     const before = render(<GridCell item={103} selected={false} editing={false} />);
     expect(before.container.querySelector(".tile-tags")).toBeNull();
     before.unmount();

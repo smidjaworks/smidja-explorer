@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "reflib-worker-protocol-2",
   "title": "Reference library worker protocol, version 2",
+  "protocol_version": 2,
   "description": "Used only in tests. A stdin line must match #/$defs/request. A stdout line must match #/$defs/response, and its result must match #/$defs/result_<method> for the method of the request with the same id. Unknown fields are allowed everywhere.",
   "$defs": {
     "id": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
@@ -21,18 +22,20 @@
       "minItems": 3,
       "maxItems": 3
     },
-    "input_kind": { "type": "string", "minLength": 1, "description": "image and tokens in version 2; another kind is answered unsupported" },
+    "input_kind": { "type": "string", "minLength": 1, "description": "image, tokens and warp in version 2; another kind is answered unsupported" },
     "input": {
       "type": "object",
       "required": ["kind"],
       "properties": {
         "kind": { "$ref": "#/$defs/input_kind" },
         "path": { "$ref": "#/$defs/path" },
-        "ids": { "type": "array", "minItems": 1, "maxItems": 4096, "items": { "type": "integer", "minimum": 0 } }
+        "ids": { "type": "array", "minItems": 1, "maxItems": 4096, "items": { "type": "integer", "minimum": 0 } },
+        "matrix": { "type": "array", "minItems": 6, "maxItems": 6, "items": { "type": "number" }, "description": "a, b, c, d, tx, ty; a matrix with no inverse is bad_request" }
       },
       "allOf": [
         { "if": { "properties": { "kind": { "const": "image" } } }, "then": { "required": ["path"] } },
-        { "if": { "properties": { "kind": { "const": "tokens" } } }, "then": { "required": ["ids"] } }
+        { "if": { "properties": { "kind": { "const": "tokens" } } }, "then": { "required": ["ids"] } },
+        { "if": { "properties": { "kind": { "const": "warp" } } }, "then": { "required": ["path", "matrix"] } }
       ]
     },
 
@@ -43,8 +46,8 @@
         "id": { "$ref": "#/$defs/id" },
         "method": {
           "enum": [
-            "hello", "thumbnail", "load_runtime", "load_model",
-            "unload_model", "embed", "tag"
+            "hello", "thumbnail", "header", "load_runtime", "load_model",
+            "unload_model", "embed", "tag", "detect"
           ]
         },
         "params": { "type": "object" }
@@ -54,6 +57,8 @@
           "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params_hello" } } } },
         { "if": { "properties": { "method": { "const": "thumbnail" } } },
           "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params_thumbnail" } } } },
+        { "if": { "properties": { "method": { "const": "header" } } },
+          "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params_header" } } } },
         { "if": { "properties": { "method": { "const": "load_runtime" } } },
           "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params_load_runtime" } } } },
         { "if": { "properties": { "method": { "const": "load_model" } } },
@@ -63,7 +68,9 @@
         { "if": { "properties": { "method": { "const": "embed" } } },
           "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params_embed" } } } },
         { "if": { "properties": { "method": { "const": "tag" } } },
-          "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params_tag" } } } }
+          "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params_tag" } } } },
+        { "if": { "properties": { "method": { "const": "detect" } } },
+          "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params_detect" } } } }
       ]
     },
 
@@ -122,7 +129,17 @@
         "size": { "type": "integer", "minimum": 16, "maximum": 4096 },
         "quality": { "type": "integer", "minimum": 1, "maximum": 100 },
         "format": { "enum": ["webp", "jpeg"] },
-        "probe": { "type": "boolean" }
+        "probe": { "type": "boolean" },
+        "frames": { "type": "integer", "minimum": 2, "maximum": 256 },
+        "max_ms": { "type": "integer", "minimum": 1, "maximum": 600000 }
+      },
+      "not": {
+        "description": "An animation is WebP and comes without a probe.",
+        "required": ["frames"],
+        "anyOf": [
+          { "required": ["probe"], "properties": { "probe": { "const": true } } },
+          { "required": ["format"], "properties": { "format": { "const": "jpeg" } } }
+        ]
       }
     },
     "result_thumbnail": {
@@ -135,6 +152,8 @@
         "md5": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
         "grey": { "$ref": "#/$defs/base64", "minLength": 1368, "maxLength": 1368 },
         "source_format": { "type": "string", "pattern": "^[a-z0-9]+$" },
+        "frames": { "type": "integer", "minimum": 1 },
+        "duration_ms": { "type": "integer", "minimum": 0 },
         "metadata": { "type": "object", "additionalProperties": { "type": "string" } }
       }
     },
@@ -142,8 +161,25 @@
       "description": "The result of a thumbnail request sent with probe true.",
       "allOf": [
         { "$ref": "#/$defs/result_thumbnail" },
-        { "required": ["md5", "grey", "source_format", "metadata"] }
+        { "required": ["md5", "grey", "source_format", "frames", "duration_ms", "metadata"] }
       ]
+    },
+
+    "params_header": {
+      "type": "object",
+      "required": ["path"],
+      "properties": { "path": { "$ref": "#/$defs/path" } }
+    },
+    "result_header": {
+      "type": "object",
+      "required": ["width", "height", "source_format", "frames", "duration_ms"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "source_format": { "type": "string", "pattern": "^[a-z0-9]+$" },
+        "frames": { "type": "integer", "minimum": 1 },
+        "duration_ms": { "type": "integer", "minimum": 0 }
+      }
     },
 
     "params_load_runtime": {
@@ -188,6 +224,7 @@
         "labels_file": { "type": "string", "minLength": 1 },
         "image_output": { "type": "string", "minLength": 1 },
         "text_output": { "type": "string", "minLength": 1 },
+        "outputs": { "type": "array", "minItems": 1, "maxItems": 32, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
         "activation": { "enum": ["none", "sigmoid"] },
         "dim": { "type": "integer", "minimum": 1 },
         "preprocess": {
@@ -200,7 +237,7 @@
         "gpu_mem_limit_mb": { "type": "integer", "minimum": 0 }
       },
       "allOf": [
-        { "if": { "properties": { "family": { "enum": ["siglip", "clip"] } } },
+        { "if": { "properties": { "family": { "enum": ["siglip", "clip", "arcface"] } } },
           "then": { "required": ["dim"] } },
         { "if": { "properties": { "family": { "enum": ["danbooru-tagger", "wd-tagger"] } } },
           "then": { "required": ["labels_file"] } },
@@ -266,6 +303,39 @@
               "text": { "type": "string", "minLength": 1 },
               "ns": { "type": "string" },
               "score": { "$ref": "#/$defs/unit" }
+            }
+          }
+        }
+      }
+    },
+
+    "params_detect": {
+      "type": "object",
+      "required": ["model", "input"],
+      "properties": {
+        "model": { "$ref": "#/$defs/model_id" },
+        "input": { "$ref": "#/$defs/input" },
+        "encoding": { "enum": ["f32", "f16"] }
+      }
+    },
+    "result_detect": {
+      "type": "object",
+      "required": ["model", "width", "height", "outputs"],
+      "properties": {
+        "model": { "$ref": "#/$defs/model_id" },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "outputs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "required": ["name", "shape", "data"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "shape": { "type": "array", "maxItems": 8, "items": { "type": "integer", "minimum": 0 } },
+              "data": { "$ref": "#/$defs/base64" }
             }
           }
         }

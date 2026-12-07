@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
 )
@@ -64,16 +64,16 @@ func TestALibraryFolderAwayIsShownFromWhatIsStored(t *testing.T) {
 }
 
 func TestReachNamesTheDriveThatIsAway(t *testing.T) {
-	if got := reach(tctx, platform.NewFake(), t.TempDir()); got != "" {
+	if got := reach(tctx, platformtest.NewFake(), t.TempDir()); got != "" {
 		t.Errorf("a folder that is there: %q", got)
 	}
-	if got := reach(tctx, platform.NewFake(), filepath.Join(t.TempDir(), "gone")); got != api.UnreachableFolder {
+	if got := reach(tctx, platformtest.NewFake(), filepath.Join(t.TempDir(), "gone")); got != api.UnreachableFolder {
 		t.Errorf("a folder that is gone: %q", got)
 	}
 	for letter := 'Z'; letter > 'D'; letter-- {
 		drive := string(letter) + `:\`
 		if _, err := os.Stat(drive); err != nil {
-			if got := reach(tctx, platform.NewFake(), drive+`Refs`); got != api.UnreachableDrive {
+			if got := reach(tctx, platformtest.NewFake(), drive+`Refs`); got != api.UnreachableDrive {
 				t.Errorf("a folder on %s, which is not there: %q", drive, got)
 			}
 			return

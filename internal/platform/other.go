@@ -14,33 +14,47 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"syscall"
 	"time"
 
 	"reflib/internal/contracts"
+	"reflib/internal/platform/anyos"
 )
 
-// native is the placeholder for systems without an implementation yet
+// machine is the placeholder for systems without an implementation yet
 // (Linux is planned, see docs/plan.md). Browsing works; the rest reports
 // ErrNotImplemented.
-type native struct{}
+type machine struct{}
 
-func newNative() contracts.Platform { return native{} }
+// disk is the owner's files there: the shared reads, the rest below.
+type disk struct{ anyos.Disk }
+
+// marks reads what these systems keep of an entry.
+type marks struct{}
+
+// desktop does nothing: there is no window system to ask yet.
+type desktop struct{}
+
+// native is the fallback: every system without a package of its own.
+func native() anyos.System {
+	return anyos.System{Platform: machine{}, Files: disk{anyos.Disk{Marks: marks{}}}, Desktop: desktop{}, Marks: marks{}}
+}
 
 // Created falls back to the modified time: most of these systems do not
 // record when a file landed on disk in what a listing returns.
-func Created(info fs.FileInfo) time.Time { return info.ModTime() }
+func (marks) Created(info fs.FileInfo) time.Time { return info.ModTime() }
 
 // MarkHidden cannot hide a file here without renaming it: a dot in front of
 // the name is what hides it.
-func MarkHidden(string) error { return ErrNotImplemented }
+func (marks) MarkHidden(string) error { return ErrNotImplemented }
 
 // Hidden reports whether a listing entry is a dot file.
-func Hidden(info fs.FileInfo) bool { return strings.HasPrefix(info.Name(), ".") }
+func (marks) Hidden(info fs.FileInfo) bool { return strings.HasPrefix(info.Name(), ".") }
 
 // ReadOnly reports whether the owner may not write the entry.
-func ReadOnly(info fs.FileInfo) bool { return info.Mode().Perm()&0o200 == 0 }
+func (marks) ReadOnly(info fs.FileInfo) bool { return info.Mode().Perm()&0o200 == 0 }
 
-func (native) Places() ([]contracts.Place, error) {
+func (machine) Places() ([]contracts.Place, error) {
 	return append(knownDirs(), contracts.Place{Kind: "drive", Name: "/", Path: "/"}), nil
 }
 
@@ -48,56 +62,57 @@ func (disk) ReadOrigin(context.Context, string) (contracts.Origin, bool, error) 
 	return contracts.Origin{}, false, nil
 }
 
-func (native) Activity([]int) (contracts.Activity, error) {
+func (machine) Activity([]int) (contracts.Activity, error) {
 	return contracts.Activity{}, nil
 }
 
 // GPUUsage: no card is read here yet; the governor then holds heavy work
 // only for its other signals.
-func (native) GPUUsage([]int) (contracts.GPUUsage, error) {
+func (machine) GPUUsage([]int) (contracts.GPUUsage, error) {
 	return contracts.GPUUsage{}, contracts.ErrNoGPUReading
 }
 
 // GPUInfo: no card is read here yet, so the runtime pack is not offered.
-func (native) GPUInfo() (contracts.GPUInfo, error) {
+func (machine) GPUInfo() (contracts.GPUInfo, error) {
 	return contracts.GPUInfo{VCMissing: contracts.VCRuntimeDLLs}, nil
 }
 
 // Proxy is the environment's (HTTPS_PROXY, HTTP_PROXY, NO_PROXY).
-func (native) Proxy(target *url.URL) (*url.URL, error) {
+func (machine) Proxy(target *url.URL) (*url.URL, error) {
 	return http.ProxyFromEnvironment(&http.Request{URL: target})
 }
 
-func (native) ChildProcesses(int) ([]int, error)  { return nil, ErrNotImplemented }
-func (native) RunningPrograms() ([]string, error) { return nil, ErrNotImplemented }
+func (machine) ChildProcesses(int) ([]int, error)  { return nil, ErrNotImplemented }
+func (machine) RunningPrograms() ([]string, error) { return nil, ErrNotImplemented }
 
-func (native) LowerPriority(int) error         { return ErrNotImplemented }
-func (native) FreeSpace(string) (int64, error) { return 0, ErrNotImplemented }
+func (machine) LowerPriority(int) error         { return ErrNotImplemented }
+func (machine) FreeSpace(string) (int64, error) { return 0, ErrNotImplemented }
 
-func (native) DriveSpace(string) (contracts.DriveSpace, error) {
+func (machine) DriveSpace(string) (contracts.DriveSpace, error) {
 	return contracts.DriveSpace{}, ErrNotImplemented
 }
 
-// HideConsole has nothing to do: these systems open no window for a child.
-func (native) HideConsole(*exec.Cmd) {}
+// WindowlessChild has nothing to set: these systems open no window for a
+// child.
+func (machine) WindowlessChild() *syscall.SysProcAttr { return nil }
 
 // WebViewVersion: WebKitGTK is a dependency of the package, not something
 // the owner installs, so there is nothing to look for.
-func (native) WebViewVersion() (string, error) { return "system", nil }
+func (machine) WebViewVersion() (string, error) { return "system", nil }
 
 // UserPath and SetUserPath are the installer's, which is Windows only.
-func (native) UserPath() (string, error) { return "", errors.ErrUnsupported }
+func (machine) UserPath() (string, error) { return "", errors.ErrUnsupported }
 
-func (native) SetUserPath(string) error { return errors.ErrUnsupported }
+func (machine) SetUserPath(string) error { return errors.ErrUnsupported }
 
-func (native) SystemVersion() (contracts.SystemVersion, error) {
+func (machine) SystemVersion() (contracts.SystemVersion, error) {
 	return contracts.SystemVersion{}, ErrNotImplemented
 }
 
 // Tell writes to stderr: there is no message box without a window system.
 // DisplayLanguage reads the locale the environment sets, as POSIX systems
 // name it ("cs_CZ.UTF-8" is cs-CZ); empty when none is set.
-func (native) DisplayLanguage() string {
+func (machine) DisplayLanguage() string {
 	for _, name := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
 		if v := os.Getenv(name); v != "" && v != "C" && v != "POSIX" {
 			tag, _, _ := strings.Cut(v, ".")
@@ -107,7 +122,7 @@ func (native) DisplayLanguage() string {
 	return ""
 }
 
-func (native) Tell(title, text, link string) {
+func (machine) Tell(title, text, link string) {
 	fmt.Fprintln(os.Stderr, title)
 	fmt.Fprintln(os.Stderr, text)
 	fmt.Fprintln(os.Stderr, link)
@@ -116,20 +131,20 @@ func (disk) Icon(context.Context, string, int) ([]byte, error) { return nil, con
 func (disk) Trash(context.Context, []string) error             { return ErrNotImplemented }
 func (disk) Restore(context.Context, string, time.Time) error  { return ErrNotImplemented }
 func (disk) Reveal(context.Context, string) error              { return ErrNotImplemented }
-func (native) OpenURL(string) error                            { return ErrNotImplemented }
+func (machine) OpenURL(string) error                           { return ErrNotImplemented }
 
 // BindLifetime does nothing here: Windows comes first (the port is
 // deferred); the worker still exits when its stdin closes.
-func (native) BindLifetime(int) error { return nil }
+func (machine) BindLifetime(int) error { return nil }
 
-func (native) ProcessMemory(int) (contracts.MemoryUse, error) {
+func (machine) ProcessMemory(int) (contracts.MemoryUse, error) {
 	return contracts.MemoryUse{}, ErrNotImplemented
 }
-func (native) ProcessReadBytes(int) (int64, error) { return 0, ErrNotImplemented }
+func (machine) ProcessReadBytes(int) (int64, error) { return 0, ErrNotImplemented }
 
 // ProcessRunning says no: these systems keep no marker yet.
-func (native) ProcessRunning(int) bool          { return false }
-func (native) DriveKind(string) (string, error) { return "fixed", nil }
+func (machine) ProcessRunning(int) bool          { return false }
+func (machine) DriveKind(string) (string, error) { return "fixed", nil }
 
 // Watch is not written for these systems yet; inotify is the plan for Linux
 // (ADR 0037). The app finds changes by its scans meanwhile.
@@ -155,15 +170,15 @@ func (disk) OpenWithSystem(_ context.Context, path string) error {
 }
 
 // DataDir follows the XDG rule: $XDG_DATA_HOME, or ~/.local/share.
-func (native) DataDir() (string, error) {
+func (machine) DataDir() (string, error) {
 	if base := os.Getenv("XDG_DATA_HOME"); filepath.IsAbs(base) {
-		return filepath.Join(base, appFolder), nil
+		return filepath.Join(base, anyos.AppFolder), nil
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, ".local", "share", appFolder), nil
+	return filepath.Join(home, ".local", "share", anyos.AppFolder), nil
 }
 
 // knownDirs returns the standard folders under the home folder that exist.
@@ -184,7 +199,7 @@ func knownDirs() []contracts.Place {
 }
 
 // CheckName refuses what no system of this kind allows in a name.
-func (native) CheckName(name string) contracts.NameCheck {
+func (machine) CheckName(name string) contracts.NameCheck {
 	switch {
 	case strings.TrimSpace(name) == "":
 		return contracts.NameCheck{Problem: contracts.NameEmpty}
@@ -198,18 +213,18 @@ func (native) CheckName(name string) contracts.NameCheck {
 
 // Rename checks the name is free, then renames. The gap between the two is
 // left until this system has an implementation of its own.
-func (disk) Rename(_ context.Context, from, to string) error { return renameChecked(from, to) }
+func (disk) Rename(_ context.Context, from, to string) error { return anyos.RenameChecked(from, to) }
 
 func (disk) CopyFile(_ context.Context, from, to string, progress func(done int64) bool) error {
-	return copyChecked(from, to, progress)
+	return anyos.CopyChecked(from, to, progress)
 }
 
 // MoveFile renames; a move to another drive is not built for these systems.
 func (disk) MoveFile(_ context.Context, from, to string, _ func(done int64) bool) error {
-	return renameChecked(from, to)
+	return anyos.RenameChecked(from, to)
 }
 
-func (disk) RemoveEmptyDir(_ context.Context, path string) error { return removeEmpty(path) }
+func (disk) RemoveEmptyDir(_ context.Context, path string) error { return anyos.RemoveEmpty(path) }
 
 // CreateNew writes a part made only if free (O_EXCL) under a name new for
 // this call. Commit links it to path, which fails rather than replace, and
@@ -219,7 +234,7 @@ func (disk) CreateNew(_ context.Context, path string) (contracts.NewFile, error)
 	if _, err := os.Lstat(path); err == nil {
 		return nil, fmt.Errorf("create %s: %w", path, contracts.ErrNameTaken)
 	}
-	part, err := partName(path)
+	part, err := anyos.PartName(path)
 	if err != nil {
 		return nil, err
 	}
@@ -272,17 +287,23 @@ func (n *newFile) Abandon() {
 
 // ClipboardImage reads no clipboard on these systems yet: there is never a
 // picture.
-func (native) ClipboardImage() ([]byte, error) { return nil, nil }
+func (machine) ClipboardImage() ([]byte, error) { return nil, nil }
+
+// SetOwnerWindow is ignored: no question of the system's is put in front of
+// the window here.
+func (desktop) SetOwnerWindow(uintptr) {}
 
 // TakeFileDrops does nothing here: elsewhere the web view takes the files
 // dragged over it itself.
-func TakeFileDrops(uintptr, FileDrag) (stop func(), err error) { return func() {}, nil }
+func (desktop) TakeFileDrops(uintptr, contracts.FileDrag) (stop func(), err error) {
+	return func() {}, nil
+}
 
 // ReplaceOwn writes a part as CreateNew does; its Commit checks the MD5 of
 // the file at path and renames the part over it. These systems have no
 // rename by handle, so the check and the rename are two steps.
 func (disk) ReplaceOwn(_ context.Context, path, md5 string) (contracts.NewFile, error) {
-	part, err := partName(path)
+	part, err := anyos.PartName(path)
 	if err != nil {
 		return nil, err
 	}
@@ -328,7 +349,7 @@ func sameMD5(path, want string) error {
 		return err
 	}
 	defer func() { _ = f.Close() }()
-	if sum, err := md5Of(f); err != nil || sum != want {
+	if sum, err := anyos.MD5Of(f); err != nil || sum != want {
 		return errors.Join(contracts.ErrChangedSince, err)
 	}
 	return nil

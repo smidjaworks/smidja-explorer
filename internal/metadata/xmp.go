@@ -16,6 +16,8 @@ type read struct {
 	fields   []Field
 	keywords []string
 	other    []Field
+	gps      map[string]string // a position's XMP properties, by EXIF's name
+	names    map[string]string // the parts of a place's name, by part
 }
 
 // xmpCodes are the Dublin Core properties with a well-known meaning.
@@ -43,6 +45,7 @@ func readXMP(packet string) read {
 }
 
 func (r *read) add(p xmpProp) {
+	r.notePlace(p)
 	if p.space == dcNS && p.local == "subject" {
 		r.keywords = append(r.keywords, p.values...)
 		return

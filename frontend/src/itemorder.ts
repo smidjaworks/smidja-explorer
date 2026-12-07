@@ -8,7 +8,8 @@
 
 import * as api from "./api";
 import { arranged, movedAmongShown } from "./arranged";
-import * as s from "./state";
+import * as problem from "./problem";
+import * as boot from "./boot";
 
 /** How a list's rows are ordered. */
 export type Sort = "name" | "count" | "own";
@@ -89,7 +90,7 @@ export function keptAround(order: readonly string[], before: readonly string[]):
 
 /** A list's stored order, the default when none. */
 export const stored = (list: List): api.ItemOrder =>
-  s.info.value?.settings?.itemOrders?.[list] ?? { sort: "", keys: [] };
+  boot.info.value?.settings?.itemOrders?.[list] ?? { sort: "", keys: [] };
 
 /** The owner's keys of a list, kept while another sort is chosen. */
 export const keysOf = (list: List): readonly string[] => stored(list).keys ?? [];
@@ -115,7 +116,7 @@ export const isDefault = (list: List): boolean => sortIn(list) === SORTS[list][0
 
 /** The orders with one list's changed, or taken out when it is back to the default. */
 function withOrder(list: List, next: api.ItemOrder): Record<string, api.ItemOrder> {
-  const now = s.info.value?.settings?.itemOrders ?? {};
+  const now = boot.info.value?.settings?.itemOrders ?? {};
   const others = Object.entries(now).filter((e): e is [string, api.ItemOrder] => e[0] !== list && e[1] !== undefined);
   const empty = next.sort === "" && (next.keys ?? []).length === 0;
   return Object.fromEntries(empty ? others : [...others, [list, next]]);
@@ -123,10 +124,10 @@ function withOrder(list: List, next: api.ItemOrder): Record<string, api.ItemOrde
 
 /** Shows a list's new order at once, then saves it; a refusal shows as the window's problem. */
 async function keep(list: List, next: api.ItemOrder): Promise<void> {
-  const boot = s.info.value;
-  if (!boot) return;
-  s.info.value = { ...boot, settings: { ...boot.settings, itemOrders: withOrder(list, next) } };
-  await s.attempt(() => api.saveItemOrder(list, next));
+  const held = boot.info.value;
+  if (!held) return;
+  boot.info.value = { ...held, settings: { ...held.settings, itemOrders: withOrder(list, next) } };
+  await problem.attempt(() => api.saveItemOrder(list, next));
 }
 
 /**

@@ -4,19 +4,17 @@ import (
 	"strings"
 
 	"golang.org/x/text/unicode/norm"
-
-	c "reflib/internal/contracts"
 )
 
 // IndexTokens is the tokens the index holds for a text as written. Text
 // without CJK characters has its words (Tokens). Text with them is read
-// as the index has it, folded, then split as contracts.IndexForm splits
+// as the index has it, folded, then split as IndexForm splits
 // it: each run of CJK characters into its pieces, the letters and digits
 // between them into words. The offsets stay in the text as written, so an
 // excerpt marks the characters the owner sees, whatever folding made of
 // them.
 func IndexTokens(text string) []Token {
-	if !strings.ContainsFunc(Fold(text), c.IsCJK) {
+	if !strings.ContainsFunc(Fold(text), isCJK) {
 		return Tokens(text)
 	}
 	return splitFolded(folded(text, 0, len(text)))
@@ -77,7 +75,7 @@ const (
 
 func classOf(r rune) int {
 	switch {
-	case c.IsCJK(r):
+	case isCJK(r):
 		return classCJK
 	case isWordRune(r):
 		return classWord
@@ -87,7 +85,7 @@ func classOf(r rune) int {
 
 // pieceTokens is a run's pieces as tokens.
 func pieceTokens(run []foldedRune) []Token {
-	pieces := c.CJKPieces(len(run), false)
+	pieces := cjkPieces(len(run), false)
 	out := make([]Token, len(pieces))
 	for i, p := range pieces {
 		first, last := run[p[0]], run[p[1]-1]

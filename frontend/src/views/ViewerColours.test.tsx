@@ -31,7 +31,8 @@ async function opened(swatches?: PaletteSwatch[]) {
   const view = render(<Viewer />);
   await screen.findByText("file_260.png", { selector: ".viewer__name" });
   const part = await screen.findByRole("region", { name: "Colours" });
-  return { api, fake, s, tabs, view, part };
+  const filtering = await import("../filtering");
+  return { api, fake, s, tabs, view, part, filtering };
 }
 
 describe("the viewer's colours", () => {
@@ -50,13 +51,15 @@ describe("the viewer's colours", () => {
   });
 
   it("searches the whole library by a colour pressed, in a new tab of the picture's folder", async () => {
-    const { api, s, tabs, part } = await opened(warm);
+    const { api, tabs, part, filtering } = await opened(warm);
     const before = tabs.tabs.value.length;
     fireEvent.click(await within(part).findByRole("button", { name: /^#b3402a\s*9%$/ }));
     await vi.waitFor(() => expect(tabs.tabs.value.length).toBe(before + 1));
-    await vi.waitFor(() => expect(s.filter.value.terms).toEqual([{ key: "color", value: "#b3402a", negated: false }]));
-    expect(s.filter.value.scope).toBe("library");
-    expect(s.filter.value.bestMatch).toBe(true);
+    await vi.waitFor(() =>
+      expect(filtering.filter.value.terms).toEqual([{ key: "color", value: "#b3402a", negated: false }]),
+    );
+    expect(filtering.filter.value.scope).toBe("library");
+    expect(filtering.filter.value.bestMatch).toBe(true);
     expect(api.saveRecentColour).toHaveBeenCalledWith("#b3402a");
   });
 

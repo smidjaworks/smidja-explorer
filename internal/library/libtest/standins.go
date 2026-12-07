@@ -1,6 +1,8 @@
 package libtest
 
 import (
+	"errors"
+	"slices"
 	"testing"
 
 	c "reflib/internal/contracts"
@@ -101,5 +103,63 @@ func testStandInIsKeptWithTheProbe(t *testing.T, l Store) {
 	must(t, l.UpsertScan(ctx, p("/lib"), []c.ScanEntry{entry("a.arw", 11, t0)}))
 	if got := fileOf(t, l, id); got.StandIn != (c.StandIn{}) {
 		t.Errorf("a file whose content changed kept its stand-in: %+v", got.StandIn)
+	}
+}
+
+// The animations (ADR 0068): the length of a file read before the probe
+// said it is set from its header alone.
+
+func testSetDurationOfAFileThatWasRead(t *testing.T, l Store) {
+	read := scanOne(t, l, "/lib", "a.gif", 1, "md5-a")
+	unread := scanOne(t, l, "/lib", "b.gif", 2, "")
+	must(t, l.SetDuration(ctx, read, 700))
+	if f := fileOf(t, l, read); f.DurationMs != 700 || !f.Animated() || f.MD5 != "md5-a" || f.Width != 4 {
+		t.Errorf("the length alone is set: %+v", f)
+	}
+	must(t, l.SetDuration(ctx, read, 0))
+	if f := fileOf(t, l, read); f.Animated() {
+		t.Errorf("a length of 0 is no animation: %+v", f)
+	}
+	for _, id := range []c.FileID{unread, 9999} {
+		if err := l.SetDuration(ctx, id, 700); !errors.Is(err, c.ErrNoRow) {
+			t.Errorf("file %d, not read or not known: %v, want ErrNoRow", id, err)
+		}
+	}
+	if f := fileOf(t, l, unread); f.DurationMs != 0 || f.Probed {
+		t.Errorf("a file not read keeps waiting for its probe: %+v", f)
+	}
+}
+
+func testProbedByExtensionPagesInOrderOfID(t *testing.T, l Store) {
+	gif1 := scanOne(t, l, "/lib", "a.gif", 1, "md5-a")
+	scanOne(t, l, "/lib", "b.png", 2, "md5-b")
+	webp := scanOne(t, l, "/lib", "c.WEBP", 3, "md5-c")
+	scanOne(t, l, "/lib", "d.gif", 4, "") // not read yet
+	binned := scanOne(t, l, "/lib", "e.gif", 5, "md5-e")
+	gif2 := scanOne(t, l, "/lib", "f.gif", 6, "md5-f")
+	must(t, l.MarkDeleted(ctx, []c.FileID{binned}, t0))
+	exts := []string{"gif", "webp"}
+	page := func(after c.FileID, limit int) []c.FileID {
+		t.Helper()
+		ids, err := l.ProbedByExtension(ctx, exts, after, limit)
+		must(t, err)
+		return ids
+	}
+	want := []c.FileID{gif1, webp, gif2}
+	slices.Sort(want)
+	if got := page(0, 10); !slices.Equal(got, want) {
+		t.Errorf("every one: %v, want %v", got, want)
+	}
+	if got := page(0, 2); !slices.Equal(got, want[:2]) {
+		t.Errorf("the first two: %v, want %v", got, want[:2])
+	}
+	if got := page(want[1], 2); !slices.Equal(got, want[2:]) {
+		t.Errorf("after the second: %v, want %v", got, want[2:])
+	}
+	if got, err := l.ProbedByExtension(ctx, nil, 0, 10); err != nil || len(got) != 0 {
+		t.Errorf("no extensions: %v, %v", got, err)
+	}
+	if got := page(0, 0); len(got) != 0 {
+		t.Errorf("limit 0: %v", got)
 	}
 }

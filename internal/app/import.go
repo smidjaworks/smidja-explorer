@@ -60,7 +60,7 @@ func (k *Core) openExport(ctx context.Context, path string) (io.ReadCloser, exch
 
 // startImport checks the export and the roots, and starts the import.
 func (k *Core) startImport(path string, roots []api.RootChoice) error {
-	asked := c.Acting(context.Background(), c.ByImport, api.JobImport)
+	asked := k.Run.Acting(context.Background(), c.ByImport, api.JobImport)
 	f, h, _, err := k.openExport(asked, path)
 	if err != nil {
 		return err

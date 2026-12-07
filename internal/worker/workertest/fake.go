@@ -16,6 +16,15 @@
 // folder holding "missing" is runtime_missing; a model ID holding "oom" is
 // out_of_memory. Otherwise it answers the methods in order: the runtime
 // must be loaded before a model, a model before its requests.
+//
+// An embedding and the tags are made from the input (Vector, Tags): a warp
+// input, which a model reading images takes, gives each matrix of a picture
+// its own; a matrix that is not six numbers with an inverse is bad_request.
+// detect is answered by a model of DetectorFamily alone, which answers
+// nothing else, for an image input: a picture size and the outputs
+// load_model named (DetectOutputs when none), made from the path (Detected);
+// an output named as one of YuNet's grids has the grid's shape for the
+// model's input size (DetectedAt).
 package workertest
 
 import (
@@ -42,6 +51,7 @@ const (
 	ModeScripted = "scripted" // as the package says
 	ModeDies     = "dies"     // exits with code 3 at once
 	ModeGolden   = "golden"   // answers the n-th request with the transcript's n-th response
+	ModeProtocol = "protocol" // as scripted, but its hello says the protocol version after the app's
 )
 
 // The names that script it.
@@ -51,6 +61,16 @@ const (
 	CrashAgain = "crash-again"
 	Hang       = "hang"
 	Busy       = "busy"
+	// Animated is an animation of AnimFrames frames that play for AnimMs,
+	// read as a GIF: the probe and the header say so, and a thumbnail
+	// asked for with frames is made of it. Any other file has one frame.
+	Animated = "animated"
+)
+
+// What the fake says of an Animated file.
+const (
+	AnimFrames = 6
+	AnimMs     = 700
 )
 
 // Main runs the fake and reports true when Env is set; a TestMain calls it

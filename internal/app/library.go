@@ -268,7 +268,7 @@ func (s *LibraryService) Reveal(id int64) error {
 	if err != nil {
 		return err
 	}
-	if err := s.core.Files.Reveal(owner(c.ByOpen), path); err != nil {
+	if err := s.core.Files.Reveal(s.core.owner(c.ByOpen), path); err != nil {
 		return withDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the file", err)
 	}
 	return nil
@@ -280,7 +280,7 @@ func (s *LibraryService) OpenExternal(id int64) error {
 	if err != nil {
 		return err
 	}
-	return openError(s.core.Files.OpenWithSystem(owner(c.ByOpen), path))
+	return openError(s.core.Files.OpenWithSystem(s.core.owner(c.ByOpen), path))
 }
 
 // openError turns a refusal of the system to open a file into what the UI

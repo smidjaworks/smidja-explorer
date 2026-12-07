@@ -12,7 +12,10 @@ import * as api from "./api";
 import { latest } from "./latest";
 import { say } from "./notice";
 import { updateSettings } from "./settings";
-import * as s from "./state";
+import * as problem from "./problem";
+import * as boot from "./boot";
+import * as rows from "./rows";
+import { live } from "./live";
 
 /** The sequence of the file the viewer shows; null for none or until it is read. */
 export const shown = signal<api.Sequence | null>(null);
@@ -36,14 +39,14 @@ export function read(id: number | undefined): void {
     (seq) => {
       if (file === id) shown.value = seq;
     },
-    s.complain,
+    problem.complain,
   );
 }
 
 /** Files' steps changed (sequences.changed): their rows are read again, the viewer's sequence when it holds one of them, and the film's. */
 export function changed(files: readonly number[], all: boolean): void {
-  if (all) s.rereadAll();
-  else s.reread(files);
+  if (all) rows.rereadAll();
+  else rows.reread(files);
   const steps = shown.value?.steps.map((st) => st.row.id) ?? [];
   if (all || files.some((f) => f === file || steps.includes(f))) read(file);
   const filmed = film.value;
@@ -63,7 +66,7 @@ export function readFilm(id: number): void {
     (seq) => {
       if (film.value?.id === id) film.value = seq;
     },
-    s.complain,
+    problem.complain,
   );
 }
 
@@ -73,7 +76,7 @@ export async function filmOf(id: number): Promise<api.Sequence | null> {
   try {
     film.value = await api.sequenceById(id);
   } catch (err) {
-    s.complain(err);
+    problem.complain(err);
     film.value = null;
   }
   return film.value;
@@ -98,7 +101,7 @@ export function stepFrom(id: number, by: -1 | 1): number | undefined {
 // ---- the tile's badge (D5) ----
 
 /** Whether a suggested sequence's step shows on the tiles too. Off until the owner turns it on. */
-export const suggestedShown = (): boolean => s.info.value?.settings?.suggestedSequences ?? false;
+export const suggestedShown = (): boolean => boot.info.value?.settings?.suggestedSequences ?? false;
 
 /** Stores the switch; the tiles follow once the Go side has it. */
 export async function setSuggestedShown(on: boolean): Promise<void> {
@@ -106,12 +109,7 @@ export async function setSuggestedShown(on: boolean): Promise<void> {
 }
 
 /** Whether a confirmed sequence shows as one tile, its first step on disk with how many (board 128). Off until the owner turns it on. */
-export const foldShown = (): boolean => s.info.value?.settings?.foldSequences ?? false;
-
-/** Stores the switch and reads the folder again, which leaves out or brings back the later steps. */
-export async function setFoldShown(on: boolean): Promise<void> {
-  await updateSettings({ foldSequences: on }, () => s.reloadShown());
-}
+export const foldShown = (): boolean => boot.info.value?.settings?.foldSequences ?? false;
 
 /** The sequence a tile stands for while folded: a confirmed one's step, not offered; null otherwise. */
 export function foldedMark(mark: api.SequenceMark | null | undefined, fold: boolean): api.SequenceMark | null {
@@ -133,7 +131,7 @@ async function change(call: () => Promise<unknown>): Promise<boolean> {
     await call();
     return true;
   } catch (err) {
-    s.complain(err);
+    problem.complain(err);
     return false;
   }
 }
@@ -207,7 +205,7 @@ export function askPick(id: number, name: string): void {
     },
     (err: unknown) => {
       picking.value = null;
-      s.complain(err);
+      problem.complain(err);
     },
   );
 }
@@ -240,7 +238,7 @@ export async function lookHere(dir: number): Promise<void> {
     const got = await api.lookHere(dir);
     say({ kind: "sequencesLooked", suggested: got.suggested, maybe: got.maybe });
   } catch (err) {
-    s.complain(err);
+    problem.complain(err);
   }
 }
 
@@ -265,7 +263,7 @@ export function explain(files: readonly number[]): void {
     },
     (err: unknown) => {
       explaining.value = null;
-      s.complain(err);
+      problem.complain(err);
     },
   );
 }
@@ -296,7 +294,7 @@ export function askAdd(files: readonly number[]): void {
     },
     (err: unknown) => {
       adding.value = null;
-      s.complain(err);
+      problem.complain(err);
     },
   );
 }
@@ -344,3 +342,6 @@ export function keepRename(): Promise<boolean> {
   renaming.value = null;
   return now ? change(() => api.renameSequence(now.id, now.name.trim())) : Promise.resolve(false);
 }
+
+// Kept up to date with Go (live.ts).
+live("sequences", { listen, readAgain: () => changed([], true) });

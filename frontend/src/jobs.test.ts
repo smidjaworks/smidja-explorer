@@ -66,10 +66,10 @@ describe("the pill in phase 4", () => {
 
   it("shows a refused action as the window's problem, since no event follows it", async () => {
     const { api, jobs } = await started();
-    const s = await import("./state");
+    const problem = await import("./problem");
     api.pauseKind.mockRejectedValueOnce(rejection("invalid", "kind_unknown"));
     await jobs.pauseKind("nonsense");
-    expect(s.problem.value?.reason).toBe("kind_unknown");
+    expect(problem.problem.value?.reason).toBe("kind_unknown");
   });
 
   it("puts a pause for an hour before the thumbnails, and the thumbnails before the models", async () => {

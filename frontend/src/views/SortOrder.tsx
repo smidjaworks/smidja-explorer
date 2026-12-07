@@ -9,7 +9,7 @@ import { useRef } from "preact/hooks";
 import type { SortBy, SortKey } from "../api";
 import { t, type MessageKey } from "../i18n";
 import * as ord from "../order";
-import * as s from "../state";
+import * as sorting from "../sorting";
 import { Button, MenuButton, Popover, SegmentedControl, type Point, type SegmentOption, under } from "../ui";
 
 type Way = "asc" | "desc";
@@ -124,18 +124,18 @@ function closePanel(): void {
 
 /** The popover behind "More": the open folder's order, and the way back to one key and to the default. */
 function SortPanel({ at }: SortPanelProps): JSX.Element {
-  const order = s.order.value;
+  const order = sorting.order.value;
   return (
     <Popover title={t("toolbar.sort.label")} at={at} onClose={closePanel} closeLabel={t("sort.close")} autoFocus>
-      <OrderRows order={order} onChange={s.pickOrder} />
+      <OrderRows order={order} onChange={sorting.pickOrder} />
       <div class="sort-rows__actions">
         {order.length > 1 ? (
-          <Button variant="quiet" size="sm" onClick={() => s.pickOrder(ord.firstOnly(order))}>
+          <Button variant="quiet" size="sm" onClick={() => sorting.pickOrder(ord.firstOnly(order))}>
             {t("sort.oneKey")}
           </Button>
         ) : null}
-        {s.ownOrder.value ? (
-          <Button variant="quiet" size="sm" onClick={s.useDefaultOrder}>
+        {sorting.ownOrder.value ? (
+          <Button variant="quiet" size="sm" onClick={sorting.useDefaultOrder}>
             {t("sort.useDefault")}
           </Button>
         ) : null}
@@ -146,7 +146,7 @@ function SortPanel({ at }: SortPanelProps): JSX.Element {
 
 /** "More", or the order in words while it has several keys; it opens the popover under it. */
 export function SortMore(): JSX.Element {
-  const order = s.order.value;
+  const order = sorting.order.value;
   const several = order.length > 1;
   const box = useRef<HTMLSpanElement>(null);
   const at = panelAt.value;

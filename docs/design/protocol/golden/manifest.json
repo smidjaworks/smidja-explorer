@@ -2,28 +2,28 @@
   "protocol": 2,
   "modes": {
     "replay": "Send the requests to a real worker with no runtime and no models. Each response must have the same id and the same error code, or be a success where the transcript shows one. Messages are not compared.",
-    "shape": "Not replayed. Every line must validate against the schema, the Go client must encode each request and decode each response, and the worker must parse each request."
+    "shape": "Not replayed. Every line must validate against the schema, the Go client must encode each request and decode each response, and the worker's parser and params readers must take each request. Both sides' contract tests read the transcripts of both modes: the Go types hold every line, and the worker writes every response byte for byte."
   },
   "transcripts": [
     {
       "file": "lifecycle.jsonl",
       "mode": "shape",
-      "covers": "hello, load_runtime, load_model, unload_model"
+      "covers": "hello with and without max_file_mb, load_runtime, load_model (embedders, one with a channel-last input, taggers, a detector with and without its outputs named, a face recogniser), unload_model"
     },
     {
       "file": "thumbnail.jsonl",
       "mode": "shape",
-      "covers": "thumbnail with and without probe, both formats, a non-ASCII path"
+      "covers": "thumbnail with and without probe, both formats, a non-ASCII path, an animation and the probe of one; header"
     },
     {
       "file": "inference.jsonl",
       "mode": "shape",
-      "covers": "embed of an image and of tokens, both encodings, tag with thresholds per namespace, an empty tag list"
+      "covers": "embed of an image, of tokens and of a warp, both encodings, tag with thresholds per namespace, an empty tag list, detect in both encodings"
     },
     {
       "file": "errors-shape.jsonl",
       "mode": "shape",
-      "covers": "error codes that need real files, a runtime or a fault; an input kind or tensor type the worker does not read"
+      "covers": "error codes that need real files, a runtime or a fault; an input kind or tensor type the worker does not read; a method the model's role does not answer, a matrix with no inverse, an output the file lacks"
     },
     {
       "file": "errors-static.jsonl",

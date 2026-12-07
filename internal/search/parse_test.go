@@ -106,12 +106,12 @@ func TestMatchQuotesEachTerm(t *testing.T) {
 		{word("..."), ""},
 	}
 	for _, tc := range cases {
-		if got := tc.w.Match(); got != tc.want {
+		if got := Match(tc.w); got != tc.want {
 			t.Errorf("%+v: Match = %q, want %q", tc.w, got, tc.want)
 		}
 	}
 	words := []c.SearchWord{word("golden"), {Text: "wip", Negated: true}, {Text: "arm", Prefix: true}}
-	if got := c.RankMatch(words); got != `"golden" OR "arm"*` {
+	if got := RankMatch(words); got != `"golden" OR "arm"*` {
 		t.Errorf("RankMatch = %q", got)
 	}
 }

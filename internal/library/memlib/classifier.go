@@ -3,6 +3,7 @@ package memlib
 import (
 	"cmp"
 	"context"
+	"fmt"
 	"hash/fnv"
 	"maps"
 	"slices"
@@ -18,9 +19,10 @@ import (
 //
 // Where SQLite marks a tag due with triggers, this store finds the due
 // tags itself, as it does for the search index: a tag's fingerprint is its
-// description, its confirmed and rejected files and the marks made by
-// hand; a tag whose fingerprint differs from the one its last fit was
-// cleared at is due. A fingerprint seen for the first time takes the next
+// description, its confirmed and rejected files, its switch Recognise by
+// face, its answers for faces and the marks made by hand; a tag whose
+// fingerprint differs from the one its last fit was cleared at is due. A
+// fingerprint seen for the first time takes the next
 // mark, so the due tags come in the order they changed.
 
 // classDue is what the store knows of each tag's fingerprint.
@@ -61,7 +63,20 @@ func (l *Library) classPrint(tag c.TagID) uint64 {
 			write(strconv.FormatInt(int64(f), 10) + string(a.State))
 		}
 	}
+	l.printFaces(tag, write)
 	return h.Sum64()
+}
+
+// printFaces adds the tag's switch Recognise by face and its answers for
+// faces to its fingerprint (ADR 0065); nothing for a tag with neither.
+// The lock is held.
+func (l *Library) printFaces(tag c.TagID, write func(string)) {
+	if l.tags[tag].ByFace {
+		write("by face")
+	}
+	for _, f := range l.facesWhere(func(k faceKey) bool { return k.tag == tag }) {
+		write(fmt.Sprint(f.File, f.Box, f.Answer))
+	}
 }
 
 // blankPrint is the fingerprint of a tag with nothing to fit: no

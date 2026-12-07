@@ -105,3 +105,24 @@ func TestTagScoresAreReadByTagID(t *testing.T) {
 		t.Errorf("an embedding model in no role counted: %+v", got)
 	}
 }
+
+func TestAFaceCountsWithTheTaggersAtTheRecognisersTrust(t *testing.T) {
+	face := ModelTrust{Producer: c.ProducerFaceMatch, Model: "centroid:sface", Trust: 0.85}
+	row := func(score uint16) []c.Evidence {
+		return []c.Evidence{{
+			Producer: c.ProducerFaceMatch, Model: "centroid:sface", Kind: c.EvidenceTagScores,
+			Payload: payload(t, c.TagScores{
+				Tags: []c.TagID{portrait}, Scores: []uint16{score}, Boxes: [][4]float64{{0.1, 0.2, 0.3, 0.3}},
+			}),
+		}}
+	}
+	if got := confidenceOf(Candidates(row(800), vocab(false), taggerRules(face)), portrait); math.Abs(got-0.68) > 1e-6 {
+		t.Errorf("a face at 0.8 × 0.85: %v", got)
+	}
+	if got := confidenceOf(Candidates(row(1000), vocab(false), taggerRules(face)), portrait); math.Abs(got-0.8) > 1e-6 {
+		t.Errorf("a sure face is held to the cap of rank 4, 0.8: %v", got)
+	}
+	if got := Candidates(row(800), vocab(false), DefaultRules()); len(got) != 0 {
+		t.Errorf("a recogniser in no role counted: %+v", got)
+	}
+}

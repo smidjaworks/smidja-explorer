@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"reflib/internal/api"
 	"reflib/internal/classify"
 	"reflib/internal/tagtext"
 	"reflib/internal/vectors"
@@ -57,10 +58,19 @@ func (m CaptionModel) estimate(cosine float64) float64 {
 	return m.Scale.Estimate(cosine)
 }
 
+// captionMatchStores are the stores the match reads and writes: the
+// describing tags with the owner's answers, and the evidence.
+type captionMatchStores interface {
+	c.SettingsStore
+	c.EvidenceStore
+	c.TagAnswers
+	c.TagNames
+}
+
 // CaptionMatch runs the matching. The zero value is not usable; call
 // NewCaptionMatch.
 type CaptionMatch struct {
-	lib   c.Library
+	lib   captionMatchStores
 	texts c.VectorStore
 	// Model is the text model in its role now; false when there is none,
 	// and nothing runs. Set it before Start.
@@ -81,26 +91,14 @@ type CaptionMatch struct {
 }
 
 // NewCaptionMatch is the matching over the library and textvectors.db.
-func NewCaptionMatch(lib c.Library, texts c.VectorStore) *CaptionMatch {
-	return &CaptionMatch{
-		lib: lib, texts: texts, jobLoop: newLoop(), clock: time.Now,
+func NewCaptionMatch(lib captionMatchStores, texts c.VectorStore) *CaptionMatch {
+	k := &CaptionMatch{
+		lib: lib, texts: texts, clock: time.Now,
 		Model: func() (CaptionModel, bool) { return CaptionModel{}, false },
 		Texts: func(context.Context, []c.FileID) (map[c.FileID]string, error) { return nil, nil },
 	}
-}
-
-// Start matches what is due, then waits for more; nil does nothing.
-func (k *CaptionMatch) Start() {
-	if k != nil {
-		k.start(k.loop)
-	}
-}
-
-// Stop ends the matching and waits for it; nil does nothing.
-func (k *CaptionMatch) Stop() {
-	if k != nil {
-		k.jobLoop.Stop()
-	}
+	k.jobLoop = newLoop(api.JobCaptionMatch, k.loop)
+	return k
 }
 
 // Enqueue has the files matched soon: their descriptions were read again.
@@ -111,6 +109,7 @@ func (k *CaptionMatch) Enqueue(files []c.FileID) {
 	k.Kick()
 }
 
+// loop matches what is due, then waits for more.
 func (k *CaptionMatch) loop(ctx context.Context) {
 	k.polls(ctx, "tags from descriptions", k.Line, captionMatchPoll, captionMatchPoll, k.pass)
 }

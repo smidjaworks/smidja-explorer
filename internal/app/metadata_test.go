@@ -82,7 +82,7 @@ func TestThePanelIsRemembered(t *testing.T) {
 	core, _, _ := newCore(t)
 	s := NewSettingsService(core)
 	got, err := s.get()
-	first := panelOf(api.Panel{File: true, Tags: true, Description: true, Navigator: true, Sequence: true})
+	first := panelOf(api.Panel{File: true, Tags: true, Description: true, Navigator: true, Sequence: true, Location: true, Faces: true})
 	if err != nil || !reflect.DeepEqual(got.Panel, first) {
 		t.Fatalf("the default: %+v, %v", got.Panel, err)
 	}
@@ -111,7 +111,7 @@ func TestThePanelFoldsSourceAndColoursOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := s.get()
-	if err != nil || !reflect.DeepEqual(got.Panel, panelOf(api.Panel{File: true, View: true, Description: true, Navigator: true, Sequence: true})) {
+	if err != nil || !reflect.DeepEqual(got.Panel, panelOf(api.Panel{File: true, View: true, Description: true, Navigator: true, Sequence: true, Location: true, Faces: true})) {
 		t.Fatalf("after the step: %+v, %v", got.Panel, err)
 	}
 	if raw, _, _ := core.Lib.Setting(tctx, keyPanel); !strings.Contains(raw, `"version":2`) {
@@ -162,7 +162,7 @@ func TestTheSidebarOrderAndHiddenAreRemembered(t *testing.T) {
 func TestThePanelKeepsItsStoredKeys(t *testing.T) {
 	core, _, _ := newCore(t)
 	s := NewSettingsService(core)
-	if err := s.SavePanel(api.Panel{File: true, View: true, Source: true, Colours: true, Description: true, Sequence: true}); err != nil {
+	if err := s.SavePanel(api.Panel{File: true, View: true, Source: true, Colours: true, Description: true, Sequence: true, Location: true, Faces: true}); err != nil {
 		t.Fatal(err)
 	}
 	raw, _, _ := core.Lib.Setting(tctx, keyPanel)
@@ -176,8 +176,70 @@ func TestThePanelKeepsItsStoredKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := s.get()
-	want2 := panelOf(api.Panel{File: true, Source: true, Colours: true, Description: true, Navigator: true, Sequence: true})
+	want2 := panelOf(api.Panel{File: true, Source: true, Colours: true, Description: true, Navigator: true, Sequence: true, Location: true, Faces: true})
 	if err != nil || !reflect.DeepEqual(got.Panel, want2) {
 		t.Errorf("an older value: %+v, %v", got.Panel, err)
+	}
+}
+
+// A file whose metadata gives a place says whether it is a photo, by the
+// photo tagger's own test; a file without a place is not asked.
+func TestAPlaceSaysWhetherTheFileIsAPhoto(t *testing.T) {
+	r, _, photo := photoRig(t)
+	lib := &LibraryService{core: r.core}
+	eiffel := map[string]string{
+		"exif.GPSLatitude": "48/1 51/1 2990/100", "exif.GPSLatitudeRef": "N",
+		"exif.GPSLongitude": "2/1 17/1 4020/100", "exif.GPSLongitudeRef": "E", "exif.GPSAltitude": "35/1",
+	}
+	put := func(file c.FileID, fields map[string]string) {
+		t.Helper()
+		payload, _ := json.Marshal(fields)
+		must(t, r.lib.SetProbe(tctx, file, c.ProbeInfo{Width: 10, Height: 10, MD5: "x"}))
+		must(t, r.lib.PutEvidence(tctx, []c.Evidence{{
+			File: file, View: c.ViewRef{Kind: c.ViewImage}, Producer: c.ProducerMetadata, Kind: c.EvidenceMetadata, Payload: payload,
+		}}))
+	}
+	put(r.files[0], eiffel)
+	put(r.files[1], eiffel)
+	put(r.files[2], map[string]string{"exif.Make": "Canon"})
+	read := func(file c.FileID) api.Metadata {
+		t.Helper()
+		m, err := lib.FileMetadata(int64(file))
+		must(t, err)
+		return m
+	}
+	m := read(r.files[0])
+	if p := m.Place; !m.Photo || !p.HasPosition || p.Lat < 48.85 || p.Lat > 48.86 || !p.HasAltitude || p.AltitudeM != 35 {
+		t.Errorf("a photo with a place: %+v", m)
+	}
+	if m := read(r.files[1]); m.Photo || !m.Place.HasPosition {
+		t.Errorf("a drawing with a place: %+v", m)
+	}
+	must(t, r.lib.SetState(tctx, 0, []c.FileID{r.files[1]}, photo, c.TagConfirmed))
+	if m := read(r.files[1]); !m.Photo {
+		t.Errorf("photo confirmed: %+v", m)
+	}
+	if m := read(r.files[2]); m.Photo || m.Place != (api.MetadataPlace{}) {
+		t.Errorf("no place: %+v", m)
+	}
+}
+
+// The part Faces is open at first and its boxes are off (board 147); a
+// fold and Show on the picture are kept as the owner left them.
+func TestThePanelKeepsTheFacesPart(t *testing.T) {
+	core, _, _ := newCore(t)
+	s := NewSettingsService(core)
+	first, err := s.get()
+	if err != nil || !first.Panel.Faces || first.Panel.FaceBoxes {
+		t.Fatalf("at first: %+v, %v", first.Panel, err)
+	}
+	next := first.Panel
+	next.Faces, next.FaceBoxes = false, true
+	if err := s.SavePanel(next); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.get()
+	if err != nil || got.Panel.Faces || !got.Panel.FaceBoxes {
+		t.Errorf("after a fold and Show on the picture: %+v, %v", got.Panel, err)
 	}
 }

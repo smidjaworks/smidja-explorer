@@ -46,7 +46,7 @@ type exportWriter struct {
 
 // startExport checks where the export goes and starts it.
 func (k *Core) startExport(in c.CollectionID, folder, name string) error {
-	asked := c.Acting(context.Background(), c.ByExport, api.JobExport)
+	asked := k.Run.Acting(context.Background(), c.ByExport, api.JobExport)
 	path, err := k.exportPath(asked, folder, name)
 	if err != nil {
 		return err

@@ -26,25 +26,27 @@ async function opened(library: boolean) {
 describe("picking a colour", () => {
   it("puts it in the line with Best match, keeps it as recent, and a second press takes it out", async () => {
     const { api, s, colours } = await opened(true);
+    const filtering = await import("./filtering");
     colours.toggle("#2f6fb5");
-    expect(s.filter.value.terms).toEqual([{ key: "color", value: "#2f6fb5", negated: false }]);
-    expect(s.filter.value.bestMatch).toBe(true);
+    expect(filtering.filter.value.terms).toEqual([{ key: "color", value: "#2f6fb5", negated: false }]);
+    expect(filtering.filter.value.bestMatch).toBe(true);
     await vi.runAllTimersAsync();
     expect(api.saveRecentColour).toHaveBeenCalledWith("#2f6fb5");
     expect(colours.recent()).toEqual(["#2f6fb5"]);
     expect(api.filesIn).toHaveBeenLastCalledWith(4, expect.objectContaining({ text: "color:#2f6fb5" }));
     expect(s.searched.value.search.colours).toBe(true);
     colours.toggle("#2f6fb5");
-    expect(s.filter.value.terms).toEqual([]);
+    expect(filtering.filter.value.terms).toEqual([]);
   });
 
   it("takes a typed hex code, and Clear takes every colour out", async () => {
-    const { s, colours } = await opened(true);
+    const { colours } = await opened(true);
+    const filtering = await import("./filtering");
     expect(colours.addTyped("teal")).toBe(false);
     expect(colours.addTyped("C33")).toBe(true);
-    s.changeFilter({
-      ...s.filter.value,
-      terms: [...s.filter.value.terms, { key: "color", value: "#151515", negated: true }],
+    filtering.changeFilter({
+      ...filtering.filter.value,
+      terms: [...filtering.filter.value.terms, { key: "color", value: "#151515", negated: true }],
     });
     expect(colours.picked()).toEqual(["#cc3333"]);
     expect(colours.any()).toBe(true);
@@ -55,12 +57,13 @@ describe("picking a colour", () => {
 
 describe("typing a colour", () => {
   it("makes chips of color: with two codes, picking Best match and keeping both", async () => {
-    const { api, s, field } = await opened(true);
+    const { api, field } = await opened(true);
+    const filtering = await import("./filtering");
     field.typeText("harbour color:#c03030,2f6fb5 ");
-    expect(s.filter.value.terms.map((t) => t.value)).toEqual(["#c03030", "#2f6fb5"]);
-    expect(s.filter.value.text).toBe("harbour ");
-    expect(s.filter.value.bestMatch).toBe(true);
-    expect(field.chipName(s.filter.value.terms[0] ?? { key: "color", value: "", negated: false })).toBe(
+    expect(filtering.filter.value.terms.map((t) => t.value)).toEqual(["#c03030", "#2f6fb5"]);
+    expect(filtering.filter.value.text).toBe("harbour ");
+    expect(filtering.filter.value.bestMatch).toBe(true);
+    expect(field.chipName(filtering.filter.value.terms[0] ?? { key: "color", value: "", negated: false })).toBe(
       "Colour: #c03030",
     );
     await vi.runAllTimersAsync();
@@ -69,9 +72,10 @@ describe("typing a colour", () => {
 
   it("names a value that is no colour under the field", async () => {
     const { s, field } = await opened(true);
+    const filtering = await import("./filtering");
     field.typeText("color:teal ");
     await vi.runAllTimersAsync();
-    expect(s.filter.value.terms).toEqual([]);
+    expect(filtering.filter.value.terms).toEqual([]);
     expect(field.unknownText(s.searched.value.search)).toBe(
       'Not a colour: "teal". A colour is a hex code, as #1f8f86.',
     );
@@ -81,16 +85,17 @@ describe("typing a colour", () => {
     const lib = await opened(true);
     lib.colours.toggle("#b3402a");
     await vi.runAllTimersAsync();
-    lib.s.setFilterText("color:b3");
+    lib.filtering.setFilterText("color:b3");
     expect(lib.field.colourSuggestions()).toEqual(["#b3402a"]);
     lib.field.pickRecentColour("#b3402a");
-    expect(lib.s.filter.value.text).toBe("");
+    expect(lib.filtering.filter.value.text).toBe("");
     expect(lib.field.libraryOnlyError()).toBeUndefined();
   });
 
   it("says outside the library that colours are searched in library folders", async () => {
-    const { s, field } = await opened(false);
-    s.setFilterText("color:#c03030");
+    const { field } = await opened(false);
+    const filtering = await import("./filtering");
+    filtering.setFilterText("color:#c03030");
     expect(field.colourSuggestions()).toBeUndefined();
     expect(field.libraryOnlyError()).toBe("Search by colour works in library folders.");
   });

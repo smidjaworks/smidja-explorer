@@ -79,6 +79,7 @@ type CatalogueEntry struct {
 	When       *When                        `json:"when,omitempty"` // the default condition of a conditional role
 	Check      CheckSpec                    `json:"check"`
 	Server     *ServerSpec                  `json:"server,omitempty"` // a model llama-server runs (ADR 0059 §2)
+	Faces      *FaceSpec                    `json:"faces,omitempty"`  // a face detector's or recogniser's part (ADR 0065 §2)
 
 	Version    string `json:"version,omitempty"`     // a runtime pack's: its folder's name
 	OrtVersion string `json:"ort_version,omitempty"` // a runtime pack's ONNX Runtime
@@ -154,7 +155,8 @@ type VocabularySpec struct {
 
 // CheckSpec is the known-answer check of an entry (ADR 0047 §1):
 // "embedding" or "tags" against the reference Ref in the known answers,
-// or "sanity" for a model that has none yet.
+// "faces" or "face_embedding" against a face model's (ADR 0065 §2), or
+// "sanity" for a model that has none yet.
 type CheckSpec struct {
 	Kind      string  `json:"kind,omitempty"`
 	Ref       string  `json:"ref,omitempty"`
@@ -169,6 +171,10 @@ const (
 	CheckEmbedding = "embedding"
 	CheckTags      = "tags"
 	CheckSanity    = "sanity"
+	// The face models': a detector's faces, a recogniser's vector of the
+	// reference face.
+	CheckFaces         = "faces"
+	CheckFaceEmbedding = "face_embedding"
 )
 
 // allowedHosts are the only hosts a catalogue entry may download from.
@@ -314,7 +320,13 @@ func local(name string) bool {
 }
 
 // families are the models' families the worker has code for.
-var families = []string{"siglip", "danbooru-tagger"}
+var families = []string{"siglip", "danbooru-tagger", familyDetector, familyRecogniser}
+
+// The face models' families (ADR 0065 §2).
+const (
+	familyDetector   = "yunet"
+	familyRecogniser = "arcface"
+)
 
 // Supported says whether this app can run the entry: a model of a family
 // the worker runs, of images, reading images and text, or one llama-server
@@ -336,7 +348,19 @@ func (e CatalogueEntry) Supported() bool {
 			return false
 		}
 	}
-	return len(e.Inputs) > 0
+	return len(e.Inputs) > 0 && e.facesWhole()
+}
+
+// facesWhole says whether a face model's entry has its part whole, and no
+// other model has one.
+func (e CatalogueEntry) facesWhole() bool {
+	switch e.Family {
+	case familyDetector:
+		return e.Faces != nil && e.Faces.detects() && e.Preprocess[c.InputImage].Size > 0
+	case familyRecogniser:
+		return e.Faces != nil && e.Faces.recognises() && e.Dim > 0
+	}
+	return e.Faces == nil
 }
 
 // Size is the bytes every download of the entry takes.

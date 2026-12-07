@@ -8,11 +8,13 @@
 
 import type { JSX } from "preact";
 import type { SavedView } from "../api";
+import { handle, run, type CommandId } from "../commands";
 import { formatNumber, t, textFor } from "../i18n";
 import * as views from "../savedviews";
-import * as s from "../state";
+import * as filtering from "../filtering";
 import * as tabs from "../tabs";
 import { pointOf, ReorderList, type MenuEntry, type ReorderEditing, type ReorderItem } from "../ui";
+import { commandItem, type LineLook } from "./commandLines";
 import { MenuAt } from "./MenuAt";
 import { SidebarSection } from "./SidebarHeading";
 import { SidebarNameField } from "./SidebarNameField";
@@ -76,7 +78,7 @@ function itemOf(view: SavedView): ReorderItem<number> {
     label: view.name,
     icon: "search",
     title: tipOf(view),
-    current: s.filter.value.savedView === view.id,
+    current: filtering.filter.value.savedView === view.id,
     muted: away,
     ...(away ? { note: textFor(`tree.away.${view.away}`) ?? t("tree.away.folder") } : {}),
     ...(count !== undefined && !away ? { count: formatNumber(count) } : {}),
@@ -98,44 +100,43 @@ function renameField(list: readonly SavedView[]): ReorderEditing<number> | undef
   return { key: view.id, field };
 }
 
-/** What the menu of a view runs. */
-export type ViewCommand = "open" | "newTab" | "rename" | "up" | "down" | "delete" | "lookAgain" | "wholeLibrary";
+/** What the menu of a view runs: the commands of a saved view (commands.ts). */
+export type ViewCommand = CommandId<"savedView">;
 
-/** The menu of a view in the order of board 40; a view whose folder is gone has Look again and Search the whole library instead. */
-export function viewItems(view: SavedView, at: number, count: number): MenuEntry<ViewCommand>[] {
-  const rename: MenuEntry<ViewCommand> = { value: "rename", label: t("views.menu.rename"), hint: t("key.rename") };
-  const remove: MenuEntry<ViewCommand> = { value: "delete", label: t("views.menu.delete"), danger: true };
+/** Where a view is in the list; -1 for one not there. */
+const placeOf = (view: SavedView): number => views.list.value.findIndex((v) => v.id === view.id);
+
+handle("savedView", {
+  open: (view) => void views.open(view),
+  newTab: (view) => void openInNewTab(view),
+  rename: (view) => void (views.renaming.value = view.id),
+  up: { run: (view) => void views.moveBy(view.id, -1), enabled: (view) => placeOf(view) > 0 },
+  down: {
+    run: (view) => void views.moveBy(view.id, 1),
+    enabled: (view) => placeOf(view) < views.list.value.length - 1,
+  },
+  delete: (view) => void views.remove(view.id),
+  lookAgain: () => void views.load(),
+  wholeLibrary: (view) => void views.wholeLibrary(view.id),
+});
+
+/** The menu of a view in the order of board 40; a view whose folder is gone has Look again and Search the whole library instead. A middle click is no key: its words are the catalogue's. */
+export function viewItems(view: SavedView): MenuEntry<ViewCommand>[] {
+  const line = (id: ViewCommand, look?: LineLook): MenuEntry<ViewCommand> => commandItem("savedView", id, look, view);
+  const remove = line("delete", { danger: true });
   if (view.away !== "") {
-    return [
-      { value: "lookAgain", label: t("views.menu.lookAgain"), active: true },
-      { value: "wholeLibrary", label: t("views.menu.wholeLibrary") },
-      "-",
-      rename,
-      "-",
-      remove,
-    ];
+    return [line("lookAgain", { active: true }), line("wholeLibrary"), "-", line("rename"), "-", remove];
   }
   return [
-    { value: "open", label: t("views.menu.open"), hint: t("key.open"), active: true },
-    { value: "newTab", label: t("views.menu.newTab"), hint: t("key.middleClick") },
+    line("open", { active: true }),
+    line("newTab", { hint: t("key.middleClick") }),
     "-",
-    rename,
-    { value: "up", label: t("views.menu.up"), hint: t("key.pinUp"), disabled: at <= 0 },
-    { value: "down", label: t("views.menu.down"), hint: t("key.pinDown"), disabled: at >= count - 1 },
+    line("rename"),
+    line("up"),
+    line("down"),
     "-",
     remove,
   ];
-}
-
-/** Runs a command of a view's menu. */
-function runView(view: SavedView, command: ViewCommand): void {
-  if (command === "open") void views.open(view);
-  else if (command === "newTab") void openInNewTab(view);
-  else if (command === "rename") views.renaming.value = view.id;
-  else if (command === "up" || command === "down") void views.moveBy(view.id, command === "up" ? -1 : 1);
-  else if (command === "lookAgain") void views.load();
-  else if (command === "wholeLibrary") void views.wholeLibrary(view.id);
-  else void views.remove(view.id);
 }
 
 /** The open menu of a view in the sidebar; nothing while none is open. */
@@ -148,8 +149,8 @@ export function ViewMenu(): JSX.Element | null {
     <MenuAt
       at={open.at}
       label={t("views.menu.label", { name: view.name })}
-      items={viewItems(view, list.indexOf(view), list.length)}
-      onSelect={(command) => runView(view, command)}
+      items={viewItems(view)}
+      onSelect={(command) => run("savedView", command, view)}
       onClose={views.closeMenu}
     />
   );

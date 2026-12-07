@@ -26,13 +26,15 @@ import { formatChoices } from "./i18n";
 import { latest } from "./latest";
 import * as ticks from "./reviewTicks";
 import { toggled } from "./sets";
-import * as s from "./state";
+import * as problem from "./problem";
 import { shownTagName } from "./shipped";
 import { tagById } from "./tagging";
 import { isKind, kindRank } from "./kinds";
 import { listState, type ListState } from "./listview";
 import { pagedGroups } from "./pagedgroups";
 import * as own from "./reviewcounts";
+import { screen, type ReviewOn } from "./tabs";
+import { live } from "./live";
 
 /** How many groups are read first, and how many "Show more" adds. */
 export const PAGE = 100;
@@ -279,7 +281,7 @@ function tookLeft(list: readonly api.ReviewFile[]): void {
 async function prune(): Promise<void> {
   const g = current();
   if (!g || files.value === null) return;
-  await fileReads.read(() => api.reviewGroupFiles(g.kind, g.key), tookLeft, s.complain);
+  await fileReads.read(() => api.reviewGroupFiles(g.kind, g.key), tookLeft, problem.complain);
 }
 
 /** Reads the files of the group shown, then what waits on the file under the cursor. */
@@ -295,7 +297,7 @@ async function loadFiles(): Promise<void> {
   await fileReads.read(
     () => api.reviewGroupFiles(g.kind, g.key),
     (list) => tookFiles(g, list),
-    s.complain,
+    problem.complain,
   );
   await loadFileReview();
 }
@@ -310,7 +312,7 @@ function loadFileReview(): Promise<void> {
   return reviewReads.read(
     () => api.fileReview(id),
     (r) => (fileReview.value = r),
-    s.complain,
+    problem.complain,
   );
 }
 
@@ -682,7 +684,7 @@ export function narrowed(): boolean {
 }
 
 /** The models Found from names (board 60); read when the screen opens. */
-export const sources = signal<api.ReviewSources>({ taggers: [], embedder: "", describer: "" });
+export const sources = signal<api.ReviewSources>({ taggers: [], embedder: "", describer: "", recogniser: "" });
 
 /** Reads the models for Found from; a failure leaves the lines it had. */
 async function readSources(): Promise<void> {
@@ -704,3 +706,16 @@ async function readSites(): Promise<void> {
     // the filter keeps what it had
   }
 }
+
+/** Points the review at what its tab is opened on: a tag's suggestions, one group, or the new names that came with a site. */
+function pointAt(on: ReviewOn): void {
+  if ("tag" in on) openOn("suggested", tagKey(on.tag));
+  else if ("siteNames" in on) openOn("unresolved", "", true);
+  else openOn(on.kind, on.key, false, on.file);
+}
+
+// The review's tab (board 4): it reads when it comes on screen and lets go when another does.
+screen("review", { shown: () => void open(), hidden: hide, aim: pointAt });
+
+// Kept up to date with Go (live.ts).
+live("review", { listen, readAgain: missed });

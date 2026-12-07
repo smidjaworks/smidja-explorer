@@ -19,8 +19,9 @@ import (
 // its info, and the load_model params handed to the worker (with dir set to
 // the model's folder).
 type Entry struct {
-	Info c.ModelInfo
-	Load c.LoadModelParams
+	Info  c.ModelInfo
+	Load  c.LoadModelParams
+	Faces FaceSpec // a face detector's or recogniser's part (ADR 0065 §2)
 }
 
 // Worker is the part of the supervised worker a runner calls:
@@ -30,6 +31,7 @@ type Worker interface {
 	LoadModel(ctx context.Context, p c.LoadModelParams) error
 	Embed(ctx context.Context, p c.EmbedParams) (c.EmbedReply, error)
 	Tag(ctx context.Context, p c.TagParams) (c.TagReply, error)
+	Detect(ctx context.Context, p c.DetectParams) (c.DetectReply, error)
 }
 
 var _ Worker = (*worker.Supervisor)(nil)
@@ -63,8 +65,8 @@ func ownError(err error) bool {
 // flight, those are sent again one at a time, so the file that stops it is
 // found and fails alone, and the supervisor counts each exit against the
 // model (ADR 0047 §13).
-func runBatch[R any](ctx context.Context, w Worker, load c.LoadModelParams, in []c.Input,
-	one func(context.Context, c.Input) (R, error),
+func runBatch[I, R any](ctx context.Context, w Worker, load c.LoadModelParams, in []I,
+	one func(context.Context, I) (R, error),
 ) ([]R, []error, error) {
 	if ok, err := readyBatch(ctx, in, func(ctx context.Context) error { return w.LoadModel(ctx, load) }); !ok {
 		return nil, nil, err
@@ -104,8 +106,8 @@ func readyBatch[I any](ctx context.Context, in []I, ready func(context.Context) 
 
 // rerunStopped sends again, one at a time, the inputs whose worker went
 // away; in a batch of one, the input was sent alone already.
-func rerunStopped[R any](ctx context.Context, w Worker, load c.LoadModelParams, in []c.Input,
-	out []R, errs []error, one func(context.Context, c.Input) (R, error),
+func rerunStopped[I, R any](ctx context.Context, w Worker, load c.LoadModelParams, in []I,
+	out []R, errs []error, one func(context.Context, I) (R, error),
 ) error {
 	var stopped []int
 	for i, err := range errs {

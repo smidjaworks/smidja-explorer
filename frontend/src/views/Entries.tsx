@@ -19,6 +19,10 @@ import { needPalettes, palettesVersion } from "../palettes";
 import { matchesVersion, needMatches } from "../searching";
 import { has } from "../selection";
 import * as s from "../state";
+import * as rows from "../rows";
+import * as viewmode from "../viewmode";
+import * as sorting from "../sorting";
+import * as filtering from "../filtering";
 import {
   middleOf,
   sideOfMiddle,
@@ -44,14 +48,14 @@ export interface EntryProps {
   children: ComponentChildren;
 }
 
-function sectionsFor(mode: s.ViewMode, dirs: readonly DirNode[], files: Files): GridSection<Item>[] {
+function sectionsFor(mode: viewmode.ViewMode, dirs: readonly DirNode[], files: Files): GridSection<Item>[] {
   if (mode === "details") return detailsSections(dirs, files);
   if (mode === "cards") return cardsSections(dirs, files);
   return mode === "list" ? listSections(dirs, files) : gridSections(dirs, files);
 }
 
 /** One entry drawn as the view mode draws it: a row of the table, a line of the list, a card, or a tile. */
-function cellFor(mode: s.ViewMode, props: CellProps): JSX.Element {
+function cellFor(mode: viewmode.ViewMode, props: CellProps): JSX.Element {
   if (mode === "details") return <DetailsRow {...props} />;
   if (mode === "cards") return <CardCell {...props} />;
   return mode === "list" ? <ListCell {...props} /> : <GridCell {...props} />;
@@ -67,7 +71,7 @@ function wanted(sections: readonly GridSection<Item>[], drawn: readonly DrawnRan
   });
   visible.show(ids);
   if (ids.length === 0) return;
-  s.need(ids);
+  rows.need(ids);
   needMatches(ids);
   needPalettes(ids);
 }
@@ -136,7 +140,11 @@ function startDrag(index: number, event: DragEvent): void {
 function reorderLineAt(event: DragEvent, index: number): number {
   const box = event.currentTarget instanceof Element ? event.currentTarget.getBoundingClientRect() : undefined;
   if (!box) return index;
-  return sideOfMiddle(box, pointOf(event), s.view.value === "grid" || s.view.value === "cards" ? "x" : "y") > 0
+  return sideOfMiddle(
+    box,
+    pointOf(event),
+    viewmode.view.value === "grid" || viewmode.view.value === "cards" ? "x" : "y",
+  ) > 0
     ? index + 1
     : index;
 }
@@ -153,7 +161,7 @@ function onReorderDrop(event: DragEvent): void {
   const items = drag.carriedItems();
   const line = coll.reorderLine.value;
   coll.reorderLine.value = null;
-  const id = s.filter.value.collection;
+  const id = filtering.filter.value.collection;
   if (!items || line === null || id === 0) return;
   event.preventDefault();
   drag.end();
@@ -170,7 +178,7 @@ function dropLineClass(index: number): string {
 
 /** The drops an entry takes: in "Your order" a file takes the files of the collection; a folder takes what is dropped in it, Explorer's files too (a DropTarget, edge inside). */
 function dropsOf(index: number, folder: DirNode | undefined): DropProps | undefined {
-  if (!folder && s.yourOrder()) {
+  if (!folder && sorting.yourOrder()) {
     return { onDragOver: (e) => onReorderOver(e, index), onDrop: onReorderDrop };
   }
   if (!folder) return undefined;
@@ -214,9 +222,9 @@ const isCut = (item: Item): boolean => (typeof item === "number" ? isCutFile(ite
 
 /** The open folder's subfolders and files, in the chosen view. */
 export function Entries(): JSX.Element {
-  const mode = s.view.value;
+  const mode = viewmode.view.value;
   const selection = s.selection.value;
-  void s.rowsVersion.value; // draw again when rows arrive
+  void rows.rowsVersion.value; // draw again when rows arrive
   void matchesVersion.value; // and when it is known where they matched a search
   void palettesVersion.value; // and when their palettes arrive while a colour is searched
   const table = mode === "details";
@@ -231,7 +239,14 @@ export function Entries(): JSX.Element {
   const dim = (item: Item): boolean => isCut(item) || (away && typeof item !== "number");
   const renderItem = (item: Item, index: number): JSX.Element => (
     <Entry index={index} folder={typeof item === "number" ? undefined : item} cut={dim(item)}>
-      {cellFor(mode, { item, selected: has(selection, index), editing: editing(item), cut: dim(item), gone: away })}
+      {cellFor(mode, {
+        item,
+        selected: has(selection, index),
+        editing: editing(item),
+        cut: dim(item),
+        gone: away,
+        cursor: selection.cursor === index,
+      })}
     </Entry>
   );
   return (
@@ -251,9 +266,9 @@ export function Entries(): JSX.Element {
         sections={sections}
         itemKey={keyOf}
         renderItem={renderItem}
-        listKey={s.generation.value}
-        initialTop={s.startTop.value}
-        onScroll={s.scrolled}
+        listKey={rows.generation.value}
+        initialTop={viewmode.startTop.value}
+        onScroll={viewmode.scrolled}
         onRange={(drawn) => wanted(sections, drawn)}
         cursor={selection.cursor}
         onMove={act.moveByKey}

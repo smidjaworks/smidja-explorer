@@ -60,6 +60,39 @@ func embedderEntry() Entry {
 	}
 }
 
+// detectorEntry is a detector whose layout the fake worker's answers can
+// be read by: one grid of eight cells a side.
+func detectorEntry() Entry {
+	spec := FaceSpec{Strides: []int{4}, Cls: "cls_", Obj: "obj_", Box: "bbox_", Points: "kps_", Least: 0.6, Overlap: 0.3}
+	return Entry{
+		Info: c.ModelInfo{
+			ID: "test-detector-v1", Name: "Test detector", Producer: c.ProducerFaceDetector,
+			FileKinds: []c.MediaKind{c.KindImage}, Inputs: []c.ViewKind{c.ViewImage}, Licence: c.Licence{SPDX: "MIT"},
+		},
+		Load: c.LoadModelParams{
+			Model: "test-detector-v1", Family: familyDetector, Dir: `C:\models	est-detector-v1`,
+			Inputs: []c.InputKind{c.InputImage}, ImageFile: "model.onnx", Outputs: spec.outputs(),
+			Preprocess: map[c.InputKind]c.Preprocess{c.InputImage: {Size: 32, Resize: "pad", Std: [3]float32{1, 1, 1}}},
+		},
+		Faces: spec,
+	}
+}
+
+func recogniserEntry() Entry {
+	return Entry{
+		Info: c.ModelInfo{
+			ID: "test-recogniser-v1", Name: "Test recogniser", Producer: c.ProducerFaceRecogniser,
+			FileKinds: []c.MediaKind{c.KindImage}, Inputs: []c.ViewKind{c.ViewImage},
+			Dim: 16, Trust: 0.85, Licence: c.Licence{SPDX: "Apache-2.0"},
+		},
+		Load: c.LoadModelParams{
+			Model: "test-recogniser-v1", Family: familyRecogniser, Dir: `C:\models	est-recogniser-v1`,
+			Inputs: []c.InputKind{c.InputImage}, ImageFile: "model.onnx", Dim: 16, Preprocess: testPreprocess,
+		},
+		Faces: FaceSpec{Template: [][2]float64{{38, 52}, {74, 52}, {56, 72}, {42, 92}, {71, 92}}},
+	}
+}
+
 // supervised is a supervisor of the fake worker, with the runtime loaded
 // unless noRuntime.
 func supervised(t *testing.T, noRuntime bool) *worker.Supervisor {
@@ -98,6 +131,38 @@ func TestTheWorkerTaggerConforms(t *testing.T) {
 func TestTheWorkerEmbedderConforms(t *testing.T) {
 	tok := testTokenizer(t)
 	modeltest.RunEmbedder(t, func() c.Embedder { return NewWorkerEmbedder(embedderEntry(), supervised(t, false), tok) })
+}
+
+func TestTheWorkerFaceDetectorConforms(t *testing.T) {
+	modeltest.RunFaceDetector(t, func() c.FaceDetector { return NewWorkerFaceDetector(detectorEntry(), supervised(t, false)) })
+}
+
+func TestTheWorkerFaceRecogniserConforms(t *testing.T) {
+	modeltest.RunFaceRecogniser(t, func() c.FaceRecogniser { return NewWorkerFaceRecogniser(recogniserEntry(), supervised(t, false)) })
+}
+
+// The fake worker's grids are read by the layout: among a few pictures
+// some cell scores enough to be a face, and each face is in its picture.
+func TestTheWorkerFaceDetectorReadsFacesOutOfTheGrids(t *testing.T) {
+	d := NewWorkerFaceDetector(detectorEntry(), supervised(t, false))
+	var in []c.Input
+	for i, name := range []string{"a.png", "b.png", "c.png", "d.png", "e.png", "f.png"} {
+		in = append(in, scriptedInput(t, c.FileID(i+1), name))
+	}
+	res, err := d.Detect(ctxFor(t), in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := 0
+	for _, r := range res {
+		if r.Err != nil || len(r.Faces) > mostFaces {
+			t.Fatalf("%d faces, %v", len(r.Faces), r.Err)
+		}
+		found += len(r.Faces)
+	}
+	if found == 0 {
+		t.Error("no face read out of any grid")
+	}
 }
 
 func TestTheTaggerSendsTheVocabularysFloors(t *testing.T) {

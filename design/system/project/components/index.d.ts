@@ -173,10 +173,16 @@ export declare function Chip(props: ChipProps): JSX.Element;
 export interface RelationListProps {
   /** The relation, as a label: Drawn by, Cosplayed by, Appears with. */
   title?: string;
-  /** The related tags, the most files first; count is the files they share as text the screen formatted, detail an optional word in mute such as a kind. */
-  items?: {name, count, detail?}[];
-  /** A row is a button: it opens the files with both tags. */
+  /** The related tags, the most files first; count is the files they share as text the screen formatted, detail an optional word in mute such as a kind. picture ({src?, place?, tone?}) puts a 40px FaceCutout before the name, a face of the picture (board 147): the row grows to it, the name in 500 with detail under it as a note. place is where the picture goes in the frame so the face fills it; tone is the placeholder's colour for mockups. action is the label of one small Button at the row's end, such as Confirm. */
+  items?: {name, count?, detail?, picture?, action?}[];
+  /** A row is a button: it opens the files with both tags; a face's row opens its menu. */
   onOpen?: (index: number) => void;
+  /** A press on a row's action button. */
+  onAction?: (index: number) => void;
+  /** The row drawn as under the pointer, raised: the face whose box on the picture the pointer or the focus is on. */
+  active?: number;
+  /** The pointer or the focus came onto a row, or left the rows (null): the screen draws that face's FaceBox active. */
+  onActive?: (index: number | null) => void;
   /** The last line when there are more than the rows shown, such as and 14 more. */
   moreLabel?: string;
   /** Shows the rest. */
@@ -187,12 +193,12 @@ export interface RelationListProps {
 export declare function RelationList(props: RelationListProps): JSX.Element;
 
 export interface TabsProps {
-  /** The tabs, left to right. A plain string is both value and label; give values when two tabs may share a title. hovered and focused draw a tab under the pointer or with the keyboard focus, for a still board. over draws the tab as a DropTarget with files held over it (board 23); in the app the drag sets it. */
-  items?: (string | {value, label, hovered?, focused?, over?})[];
+  /** The tabs, left to right. A plain string is both value and label; give values when two tabs may share a title. pinned draws the pin before the name and leaves the close button out; the screen keeps the pinned tabs first (board 148). hovered and focused draw a tab under the pointer or with the keyboard focus, for a still board. over draws the tab as a DropTarget with files held over it (board 23); in the app the drag sets it. */
+  items?: (string | {value, label, pinned?, hovered?, focused?, over?})[];
   /** The value of the active tab. Leave out to let it keep its own state. */
   value?: string;
   onChange?: (value: string) => void;
-  /** The close button of a tab, and a middle click on it. */
+  /** The close button of a tab, and a middle click on it. Never called for a pinned tab. */
   onClose?: (value: string) => void;
   /** Names a tab's close button by the tab: a function of its label (Close Refs), or one text with {name} in it. Default Close {name}. */
   closeLabel?: string | ((label: string) => string);
@@ -200,6 +206,10 @@ export interface TabsProps {
   onNew?: () => void;
   /** Names the plus button. Default New tab. */
   newLabel?: string;
+  /** A right click on a tab, or the menu key or Shift+F10 on the focused one, asks for its menu at at, the pointer or the tab's middle; the screen draws the Menu there (board 148). */
+  onMenu?: (value: string, at: {x, y}) => void;
+  /** Names a pinned tab for a screen reader: a function of its label (Refs, pinned), or one text with {name} in it. Default {name}, pinned. */
+  pinnedLabel?: string | ((label: string) => string);
   /** Past the width of the strip: wrap (default) puts the tabs on a second line; shrink narrows them to tab-min (each at most tab-max), cuts their labels with an ellipsis and the full label as the tooltip, then scrolls the strip; the plus button never shrinks. The window's strip is shrink (ADR 0022). */
   fit?: 'wrap' | 'shrink';
   /** What the tabs are. */
@@ -299,10 +309,16 @@ export interface GridTileProps {
   action?: ReactNode;
   /** Only suggested, not yet the owner's: a sequence's offered step (board 117). A 1px dashed mute edge inside the picture, as a suggested Chip or MediumBadge is dashed. */
   suggested?: boolean;
-  /** A group folded into this tile, such as a confirmed sequence (board 128): the tile drawn as a stack, two sheets' edges behind the picture at its top right, and this control at its top left, the smallest Button with the group's count that opens it. Its presses stay in it, as the corner's do. */
+  /** A group folded into this tile (board 128): the tile drawn as a stack, and this control at its top left, the smallest Button with the count that opens the group. Its presses stay in it. */
   stack?: ReactNode;
   /** The owner's turn of the picture (ADR 0042), in degrees clockwise: the thumbnail is drawn turned, a quarter turn fitted to the tile's box; the thumbnail itself is not made again. */
   turn?: 0 | 90 | 180 | 270;
+  /** For an animated file (ADR 0068, board 150): the animated preview. It is fetched and drawn over the still only while the tile plays: 300 ms after the pointer came over it, or by playing. One tile plays at a time, the one under the pointer first; leaving it brings the still back. Leave it out to keep the tile still, as with reduced motion or the setting off; the badge says the file is animated either way. */
+  animation?: string;
+  /** Play without the pointer, while it is over no other animated tile: the cursor's tile. */
+  playing?: boolean;
+  /** The animation did not load; the tile keeps its still. */
+  onAnimationError?: () => void;
 }
 export declare function GridTile(props: GridTileProps): JSX.Element;
 
@@ -1023,8 +1039,8 @@ export interface KeyHintsProps {
 export declare function KeyHints(props: KeyHintsProps): JSX.Element;
 
 export interface ReorderListProps {
-  /** The rows in the owner's order: the label (a name the user owns, as it is), an Icon before it (a pin's icon, a tag's kind) in mute, or in the slate or clay the owner gave a pin (tint: cool, warm), a count after it (alert: as something that needs attention, an alert Badge, as SidebarRow's), a short note at the right (Not found), a tooltip. current: the place the owner is in, drawn as a sidebar's current row with aria-current; pressed: a filter turned on, such as a tag or a site of the sidebar, drawn the same with aria-pressed; muted: cannot be opened now. drop: the row also takes a drop, as a DropTarget ({over, files, onDragOver, onDragLeave, onDrop}): a collection takes files, a tag tags them (board 104); a row of the list dragged over it is never that drop. end: one small control of the row's own after the press and before the cross, such as a MenuButton (xs, plain) with how a part opens (Settings › Viewer panel and Settings › Sidebar, boards 102 and 103). */
-  items?: {key, label, icon?, tint?, count?, alert?, note?, title?, current?, pressed?, muted?, drop?, end?}[];
+  /** The rows in the owner's order: the label (a name the user owns, as it is), an Icon before it, or in its place face, a round 16px FaceCutout of a person recognised by face ({src, place}) (a pin's icon, a tag's kind) in mute, or in the slate or clay the owner gave a pin (tint: cool, warm), a count after it (alert: as something that needs attention, an alert Badge, as SidebarRow's), a short note at the right (Not found), a tooltip. current: the place the owner is in, drawn as a sidebar's current row with aria-current; pressed: a filter turned on, such as a tag or a site of the sidebar, drawn the same with aria-pressed; muted: cannot be opened now. drop: the row also takes a drop, as a DropTarget ({over, files, onDragOver, onDragLeave, onDrop}): a collection takes files, a tag tags them (board 104); a row of the list dragged over it is never that drop. end: one small control of the row's own after the press and before the cross, such as a MenuButton (xs, plain) with how a part opens (Settings › Viewer panel and Settings › Sidebar, boards 102 and 103). */
+  items?: {key, label, icon?, face?, tint?, count?, alert?, note?, title?, current?, pressed?, muted?, drop?, end?}[];
   /** A drop or Ctrl+Shift+Up or Down: the row key goes to position to. The screen stores the order; the list draws it. Without it the rows are not dragged (is-fixed): a list in an order kept elsewhere, such as the most used tags after the chosen ones. */
   onMove?: (key, to: number) => void;
   /** A click, Enter or Space on a row, such as opening a pin. */
@@ -1243,3 +1259,45 @@ export interface DownloadButtonProps {
   onClick?: () => void;
 }
 export declare function DownloadButton(props: DownloadButtonProps): JSX.Element;
+
+export interface FaceBoxProps {
+  /** The box's left edge as a fraction of the picture's width, 0 to 1. */
+  x?: number;
+  /** Its top edge as a fraction of the picture's height, 0 to 1. */
+  y?: number;
+  /** Its width as a fraction of the picture's width. */
+  width?: number;
+  /** Its height as a fraction of the picture's height. */
+  height?: number;
+  /** yours: the owner said who it is, a full 2px line and the name. suggested: a dashed 2px line, the name and its score. none: no one named, a thin 1px line and no words. unread: too small or unclear to be read, thin and dotted, never pressed. Default none. */
+  look?: 'yours' | 'suggested' | 'none' | 'unread';
+  /** The name (Mira Hoshi), for a suggestion with its score (Kei Arima? 84%), on a small plate under the lower left corner, on one line. Shown for yours and suggested only. */
+  label?: string;
+  /** The strong state: the face whose row is under the pointer, or the box under it. */
+  active?: boolean;
+  /** Makes it a button: opens the face's menu. Not for unread. */
+  onClick?: () => void;
+  /** Names it: Mira Hoshi, A face, no one named. Default the label. */
+  'aria-label'?: string;
+}
+export declare function FaceBox(props: FaceBoxProps): JSX.Element;
+
+export interface FaceCutoutProps {
+  /** The picture the face is cut from: the file's own thumbnail. Without one the frame is empty. */
+  src?: string;
+  /** Where the picture goes in the frame, in px, so that the face fills it: the picture's size and its offset from the frame's top left. The screen works it out from the face's box. Without one the picture covers the frame. */
+  place?: {width, height, left, top};
+  /** The frame's side in px: 20 in a row of a list, 40 in a row of faces, 56 among a tag's faces, 72 beside Why. Default 40. */
+  size?: number;
+  /** round where the face stands for a person in place of an icon: a tag's row. Default square. */
+  shape?: 'square' | 'round';
+  /** Dashed and empty: a picture that gave no face yet and waits for the owner's answer. */
+  waiting?: boolean;
+  /** A flat colour in place of a picture, for a mockup. */
+  tone?: string;
+  /** Makes it a button: opens the face's picture, or its menu. */
+  onClick?: () => void;
+  /** Names it: The matched face, A face used, 3 of 9. Without a name it is decoration beside words that say who it is. */
+  'aria-label'?: string;
+}
+export declare function FaceCutout(props: FaceCutoutProps): JSX.Element;

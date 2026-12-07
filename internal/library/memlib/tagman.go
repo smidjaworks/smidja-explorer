@@ -41,6 +41,7 @@ func (l *Library) dropTag(tag c.TagID) {
 	l.moveTaggings(tag, nil)
 	maps.DeleteFunc(l.charSeries, func(k seriesKey, _ bool) bool { return k.character == tag || k.series == tag })
 	delete(l.tagLinks, tag)
+	maps.DeleteFunc(l.tagFaces, func(k faceKey, _ c.FaceAnswer) bool { return k.tag == tag })
 }
 
 // DeleteEmptyTags deletes every tag that no file carries, confirmed or suggested.
@@ -91,6 +92,7 @@ func (l *Library) mergeTags(from, into c.TagID) error {
 	l.mergeAssignments(from, into)
 	l.mergeAliases(src, dst)
 	l.mergeTagFields(src, dst)
+	l.mergeTagFaces(src, dst)
 	l.dropPairs(into)
 	l.moveTaggings(from, &into)
 	l.dropTag(from)

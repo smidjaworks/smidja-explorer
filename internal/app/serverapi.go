@@ -137,7 +137,7 @@ func (s *ServerService) StartServerAgain() error {
 // serverNow is the block with the revision of the last server.changed.
 func (k *Core) serverNow() api.ServerStatus {
 	st := k.serverStatus()
-	st.Rev = k.serverRevs.last()
+	st.Rev = k.serverRevs.Last()
 	return st
 }
 
@@ -213,7 +213,7 @@ func (k *Core) sendServer() {
 	if k.Servers == nil {
 		return
 	}
-	k.serverRevs.send(k.emit, api.EvServerChanged, func(rev api.Rev) (any, bool) {
+	k.serverRevs.Send(k.emit, api.EvServerChanged, func(rev api.Rev) (any, bool) {
 		st := k.serverStatus()
 		st.Rev = rev
 		return st, true

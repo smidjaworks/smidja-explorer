@@ -7,6 +7,7 @@ import (
 
 	c "reflib/internal/contracts"
 	"reflib/internal/conv"
+	"reflib/internal/search"
 )
 
 // QueryIDs returns every matching ID in order: the grid holds the whole list
@@ -230,7 +231,7 @@ const fromSite = `(SELECT fs.file_id FROM sources AS s JOIN file_sources AS fs O
 
 // inName tests a word as any part of the file's name; inNameOrIndex also
 // in the file's row of the index. The MATCH value is one bound FTS5 string
-// (SearchWord.Match): no input is joined into the SQL.
+// (search.Match): no input is joined into the SQL.
 const (
 	inName        = `instr(f.name_key, ?) > 0`
 	inNameOrIndex = `(instr(f.name_key, ?) > 0 OR f.id IN (SELECT rowid FROM search WHERE search MATCH ?))`
@@ -240,8 +241,8 @@ const (
 // one in either.
 func byWords(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 	for _, w := range q.Words {
-		cond, args := inNameOrIndex, []any{w.Text, w.Match()}
-		if w.Match() == "" {
+		cond, args := inNameOrIndex, []any{w.Text, search.Match(w)}
+		if search.Match(w) == "" {
 			cond, args = inName, []any{w.Text}
 		}
 		if w.Negated {
@@ -300,7 +301,7 @@ const rankJoin = `LEFT JOIN (SELECT rowid AS rid, bm25(search) AS score FROM sea
 // byRank sorts by the best match (ADR 0045): best first, the files without
 // a score last; Ascending turns it round.
 func byRank(sel *bun.SelectQuery, q c.Query, ascending bool) *bun.SelectQuery {
-	sel = sel.Join(rankJoin, c.RankMatch(q.Words))
+	sel = sel.Join(rankJoin, search.RankMatch(q.Words))
 	if ascending {
 		return sel.OrderExpr("m.score IS NULL DESC, m.score DESC")
 	}

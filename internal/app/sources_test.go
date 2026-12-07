@@ -135,9 +135,9 @@ func TestSourcesDoneWhen(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "lib")
 	files := synthFiles()
 	writeSynth(t, root, files)
-	k := NewCore(memlib.New(), platform.New(), platform.NewFiles())
+	k := NewCore(memlib.New(), platform.New(), platform.NewFiles(), aRun())
 	ids := synthLibrary(t, k, root, files)
-	src := NewSources(k.Lib, k.Files)
+	src := NewSources(k.Lib, k.Files, aRun())
 	k.UseSources(src)
 	ctx := tctx
 	src.Found(nil)
@@ -229,9 +229,9 @@ func TestSourcesGroupNewFilesAroundThem(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "lib")
 	files := synthFiles()
 	writeSynth(t, root, files)
-	k := NewCore(memlib.New(), platform.New(), platform.NewFiles())
+	k := NewCore(memlib.New(), platform.New(), platform.NewFiles(), aRun())
 	ids := synthLibrary(t, k, root, files)
-	src := NewSources(k.Lib, k.Files)
+	src := NewSources(k.Lib, k.Files, aRun())
 	k.UseSources(src)
 	ctx := tctx
 	src.Found(nil)
@@ -276,7 +276,7 @@ func TestSourcesGroupNewFilesAroundThem(t *testing.T) {
 // its sources read again.
 func TestProbedNameWithMD5IsReadAgain(t *testing.T) {
 	k, _, root := newCore(t)
-	src := NewSources(k.Lib, k.Files)
+	src := NewSources(k.Lib, k.Files, aRun())
 	k.UseSources(src)
 	ctx := tctx
 	d, err := k.Lib.EnsureDir(ctx, root)
@@ -320,7 +320,7 @@ func dirsOf(t *testing.T, k *Core, root string, names ...string) []c.DirID {
 // browses, even when the scans found it or a file there was probed.
 func TestSourcesReadLibraryFoldersOnly(t *testing.T) {
 	k, _, root := newCore(t)
-	src := NewSources(k.Lib, k.Files)
+	src := NewSources(k.Lib, k.Files, aRun())
 	k.UseSources(src)
 	ctx := tctx
 	sub := filepath.Join(root, "sub")
@@ -362,12 +362,12 @@ func TestSourcesSayWhatFoundTheSite(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "lib")
 	files := synthFiles()
 	writeSynth(t, root, files)
-	k := NewCore(memlib.New(), platform.New(), platform.NewFiles())
+	k := NewCore(memlib.New(), platform.New(), platform.NewFiles(), aRun())
 	ev := &events{}
 	k.UseEvents(ev.add)
 	t.Cleanup(k.SourcesChanged.Close)
 	ids := synthLibrary(t, k, root, files)
-	src := NewSources(k.Lib, k.Files)
+	src := NewSources(k.Lib, k.Files, aRun())
 	k.UseSources(src)
 	src.Found(nil)
 	must(t, src.pass(tctx))
@@ -400,9 +400,9 @@ func TestFileSourceOfAFolderOutsideTheLibrary(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "lib")
 	files := synthFiles()
 	writeSynth(t, root, files)
-	k := NewCore(memlib.New(), platform.New(), platform.NewFiles())
+	k := NewCore(memlib.New(), platform.New(), platform.NewFiles(), aRun())
 	ids := synthLibrary(t, k, root, files)
-	src := NewSources(k.Lib, k.Files)
+	src := NewSources(k.Lib, k.Files, aRun())
 	k.UseSources(src)
 	ctx := tctx
 	src.Found(nil)
@@ -447,9 +447,9 @@ func TestSourcesReadTextWithNulCharacters(t *testing.T) {
 	lib, err := sqlitelib.Open(ctx, filepath.Join(t.TempDir(), sqlitelib.FileName))
 	must(t, err)
 	t.Cleanup(func() { _ = lib.Close() })
-	k := NewCore(lib, platform.New(), platform.NewFiles())
+	k := NewCore(lib, platform.New(), platform.NewFiles(), aRun())
 	ids := synthLibrary(t, k, root, files)
-	src := NewSources(k.Lib, k.Files)
+	src := NewSources(k.Lib, k.Files, aRun())
 	k.UseSources(src)
 	src.Found(nil)
 	must(t, src.pass(ctx))
@@ -479,9 +479,9 @@ func TestSourcesSkipTheAppsOwnMetadataFiles(t *testing.T) {
 	side := `{"category":"pixiv","post_url":"https://www.pixiv.net/artworks/111"}`
 	writeFile(t, filepath.Join(root, "a", "x.reflib.json"), side)
 	writeFile(t, filepath.Join(root, "a", "y.json"), side)
-	k := NewCore(memlib.New(), platform.New(), platform.NewFiles())
+	k := NewCore(memlib.New(), platform.New(), platform.NewFiles(), aRun())
 	ids := synthLibrary(t, k, root, files)
-	src := NewSources(k.Lib, k.Files)
+	src := NewSources(k.Lib, k.Files, aRun())
 	k.UseSources(src)
 	src.Found(nil)
 	must(t, src.pass(tctx))
@@ -514,10 +514,10 @@ func TestSourcesOneFailedFileDoesNotStopThePass(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "lib")
 	files := synthFiles()
 	writeSynth(t, root, files)
-	k := NewCore(memlib.New(), platform.New(), platform.NewFiles())
+	k := NewCore(memlib.New(), platform.New(), platform.NewFiles(), aRun())
 	ids := synthLibrary(t, k, root, files)
 	ctx := tctx
-	src := NewSources(failingSaves{Library: k.Lib, fails: ids["b.png"]}, k.Files)
+	src := NewSources(failingSaves{Library: k.Lib, fails: ids["b.png"]}, k.Files, aRun())
 	k.UseSources(src)
 	src.Found(nil)
 	must(t, src.pass(ctx))

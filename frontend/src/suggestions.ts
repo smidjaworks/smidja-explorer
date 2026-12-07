@@ -15,10 +15,11 @@ import * as api from "./api";
 import { fileRead } from "./fileread";
 import { menuState } from "./menus";
 import * as meta from "./metadata";
-import * as s from "./state";
+import * as problem from "./problem";
 import { display, forViewer, type Display } from "./tagdisplay";
 import { readVocabulary, withSeries } from "./tagging";
 import { isKind, kindRank } from "./tagmanager";
+import { live } from "./live";
 
 /** What waits on the file, in the panel's parts. */
 export interface Parts {
@@ -38,7 +39,7 @@ export type Standing = "outside" | "reading" | "due" | "none" | "waiting";
 /** What waits on the file wanted; only the newest read is taken. */
 const reader = fileRead(
   (id) => api.fileReview(id),
-  (err) => s.complain(err),
+  (err) => problem.complain(err),
 );
 /** What waits on the file shown; null while it is read, and for a file outside the library. */
 export const shown = computed<api.FileReview | null>(() => reader.shown.value?.data ?? null);
@@ -52,6 +53,13 @@ export const whyTag = signal(0);
 export const ignoredOpen = signal(false);
 /** The open menu of a suggested chip, where it was opened (a right click there), or null. */
 export const { menu, open: openMenu, close: closeMenu } = menuState<{ tag: number }>();
+
+/** What the commands of a chip's menu act on (commands.ts): the tag suggested, the file shown and what waits on it. */
+export interface ChipTarget {
+  tag: number;
+  file: number;
+  entries: readonly api.ReviewEntry[];
+}
 /** The owner answered on the file shown: its new mark for the merge is not "not read yet". */
 export const answered = signal(false);
 
@@ -168,7 +176,7 @@ async function answer(call: (file: number) => Promise<unknown>): Promise<void> {
   const id = reader.wanted();
   if (id === undefined || !inLibrary.value) return;
   menu.value = null;
-  await s.attempt(() => call(id));
+  await problem.attempt(() => call(id));
   if (reader.wanted() !== id) return;
   answered.value = true;
   afterAnswer(id);
@@ -220,3 +228,6 @@ export function explain(tag: number): void {
   });
   if (!meta.panel.value.why) meta.setOpen("why", true);
 }
+
+// Kept up to date with Go (live.ts).
+live("suggestions", { readAgain: () => tagsChanged([], true) });

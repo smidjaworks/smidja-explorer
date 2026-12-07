@@ -3,38 +3,32 @@
 // the file log, which opens the File log tab narrowed to the step's entries.
 
 import type { JSX } from "preact";
-import * as fi from "../folderimport";
+import { run, type CommandId } from "../commands";
 import { t } from "../i18n";
-import { openFileLog } from "../tabs";
 import type { MenuEntry, Point } from "../ui";
+import { commandItem } from "./commandLines";
 import { MenuAt } from "./MenuAt";
 import * as undo from "../undo";
 
-export type StepCommand = "result" | "undoTo" | "fileLog";
+/** What the menu runs: the commands of the History tab (commands.ts), on the step chosen. */
+export type StepCommand = CommandId<"history">;
 
 /** The items, in the order of boards 62 and 63: an import's kept result first, as Enter. */
-function items(canUndo: boolean, hasResult: boolean): MenuEntry<StepCommand>[] {
+function items(hasResult: boolean): MenuEntry<StepCommand>[] {
   const rest: MenuEntry<StepCommand>[] = [
-    { value: "undoTo", label: t("history.undoTo"), disabled: !canUndo },
+    commandItem("history", "undoTo"),
     "-",
-    { value: "fileLog", label: t("history.menu.fileLog"), active: !hasResult },
+    commandItem("history", "fileLog", { active: !hasResult }),
   ];
   if (!hasResult) return rest;
-  return [{ value: "result", label: t("folderImport.result.show"), hint: t("key.open"), active: true }, "-", ...rest];
+  return [commandItem("history", "showResult", { active: true }), "-", ...rest];
 }
 
-/** Opens the menu of a step at the pointer; the step is chosen too. */
+/** Opens the menu of a step at the pointer; the step is chosen too, and the menu's commands are on the step chosen. */
 export function openStepMenu(step: number, at: Point, event: Event): void {
   event.preventDefault();
   undo.chosen.value = step;
   undo.openMenu({ step }, at);
-}
-
-/** Does what was chosen in a step's menu. */
-function run(step: number, command: StepCommand): void {
-  if (command === "result") void fi.showKept(step);
-  else if (command === "undoTo") void undo.undoTo(step);
-  else openFileLog(step);
 }
 
 /** The open menu of a step, or nothing. A choice, Escape or a press outside closes it. */
@@ -46,8 +40,8 @@ export function HistoryMenu(): JSX.Element | null {
     <MenuAt
       at={open.at}
       label={t("history.menu.label")}
-      items={items(step !== undefined && undo.canUndoTo(step), step?.hasResult === true)}
-      onSelect={(command) => run(open.step, command)}
+      items={items(step?.hasResult === true)}
+      onSelect={(command) => run("history", command)}
       onClose={undo.closeMenu}
     />
   );

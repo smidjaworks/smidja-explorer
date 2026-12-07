@@ -46,14 +46,14 @@ func errImportBusy() error {
 
 // State is the import that runs or ran last.
 func (s *FolderImportService) State() (api.FolderImport, error) {
-	return s.core.folderImport.state.snapshot(), nil
+	return s.core.folderImport.state.Snapshot(), nil
 }
 
 // Stop ends the look, or the copy: what was copied stays.
 func (s *FolderImportService) Stop() error {
 	x := &s.core.folderImport
 	x.state.run.stop()
-	now := x.state.get()
+	now := x.state.Get()
 	transfer, copying := now.Transfer, now.Phase == api.FolderImportCopying
 	if copying && transfer != 0 {
 		return transferError(s.core.Transfers.Cancel(transfer))
@@ -67,7 +67,7 @@ func (s *FolderImportService) Plan(opts api.FolderImportOptions) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	k := s.core
-	ctx := owner(c.ByImport)
+	ctx := s.core.owner(c.ByImport)
 	opts.From, opts.Into = c.CleanDirPath(opts.From), c.CleanDirPath(opts.Into)
 	library, err := k.importPlaces(ctx, opts)
 	if err != nil {
@@ -119,10 +119,10 @@ var errNotAFolder = errors.New("not a folder")
 // import runs.
 func (k *Core) startLook(look func(ctx context.Context) error, opts api.FolderImportOptions, library string) error {
 	x := &k.folderImport
-	if x.state.get().Phase == api.FolderImportCopying {
+	if x.state.Get().Phase == api.FolderImportCopying {
 		return errImportBusy()
 	}
-	started := x.state.start(c.Acting(context.Background(), c.ByImport, api.JobTransfer), &k.life, runStart[api.FolderImport]{
+	started := x.state.start(k.Run.Acting(context.Background(), c.ByImport, api.JobTransfer), &k.life, runStart[api.FolderImport]{
 		reset: func(now *api.FolderImport) {
 			*now = api.FolderImport{
 				ID: now.ID + 1, Phase: api.FolderImportLooking, From: opts.From, FromName: filepath.Base(opts.From),
@@ -149,7 +149,7 @@ func (x *folderImports) forgetPlan() {
 // lookEnded records how a look ended; a plan made says so itself. Only a
 // look under way changes: a copy started meanwhile keeps its phase.
 func (x *folderImports) lookEnded(err error, stopped bool) {
-	x.state.change(true, func(now *api.FolderImport) {
+	x.state.Change(true, func(now *api.FolderImport) {
 		if !looking(now.Phase) {
 			return
 		}
@@ -170,7 +170,7 @@ func (x *folderImports) ready(p *importPlan) {
 	plan := p.FolderImportPlan
 	x.mu.Lock() // held across the change, so Start never sees Ready without the plan
 	defer x.mu.Unlock()
-	x.state.change(true, func(now *api.FolderImport) {
+	x.state.Change(true, func(now *api.FolderImport) {
 		if looking(now.Phase) {
 			now.Phase, now.Plan = api.FolderImportReady, &plan
 			x.plan = p
@@ -186,4 +186,4 @@ func looking(phase string) bool {
 
 // set changes the state and says so, at most every exchangeEvery unless
 // now.
-func (x *folderImports) set(now bool, change func(f *api.FolderImport)) { x.state.change(now, change) }
+func (x *folderImports) set(now bool, change func(f *api.FolderImport)) { x.state.Change(now, change) }

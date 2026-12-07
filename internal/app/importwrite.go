@@ -70,7 +70,7 @@ func (k *Core) writeImport(ctx context.Context, run *importRun) error {
 	if err != nil {
 		return err
 	}
-	defer k.undo.send()
+	defer k.undo.Send()
 	w := &importWriter{run: run, step: step, places: map[int][]placed{}, keyHere: map[string]c.FileID{}}
 	w.result = api.ImportResult{
 		Matched: len(run.matches), LeftOut: run.leftOut, Step: int64(step), SkippedAliases: []api.SkippedAlias{},
@@ -119,8 +119,8 @@ func countMissed(r *api.ImportResult, why string) {
 func (k *Core) finishImport(w *importWriter) {
 	k.closeRest(w)
 	k.TagsChanged.Reset()
-	k.colls.send()
-	k.views.send()
+	k.colls.Send()
+	k.views.Send()
 	result := w.result
 	k.setExchange(true, func(x *api.Exchange) { x.Import = &result })
 	if k.Merge != nil {

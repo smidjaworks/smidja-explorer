@@ -190,10 +190,37 @@ var (
 	// ErrBadTagLink is a link that is not an http or https address, or
 	// one more than MaxTagLinks.
 	ErrBadTagLink = errors.New("a tag's link is an http or https address, at most 10 of them")
+	// ErrTagNotPerson is the switch Recognise by face on a tag that is not
+	// a person (ADR 0065 §6).
+	ErrTagNotPerson = errors.New("only a person tag is recognised by face")
+	// ErrBadTagFace is an answer for a face whose box is not in the
+	// picture, or that is neither yes nor no.
+	ErrBadTagFace = errors.New("a face's box lies in the picture and its answer is yes or no")
 )
+
+// FileLookup is the part of FileStore that finds files and folders the
+// index knows and changes none: what a job reads of it. The scanner and
+// the screens take the whole FileStore.
+type FileLookup interface {
+	// QueryIDs returns every matching ID in order. The UI holds this list
+	// (8 bytes per file) and asks for rows only for what is on screen.
+	QueryIDs(ctx context.Context, q Query) ([]FileID, error)
+	Files(ctx context.Context, ids []FileID) ([]File, error)
+	Path(ctx context.Context, id FileID) (string, error)
+	// ExistingFiles returns those of the files that have a row, whatever
+	// its state (missing and deleted rows included), in order of ID. The
+	// sweep of thumbs.db asks it which rows there still belong to a file.
+	ExistingFiles(ctx context.Context, ids []FileID) ([]FileID, error)
+	Dir(ctx context.Context, id DirID) (Dir, error)
+	// LibraryDirs lists the folders marked with SetLibrary themselves, not
+	// the folders below them, sorted by path.
+	LibraryDirs(ctx context.Context) ([]Dir, error)
+}
 
 // FileStore is the file index.
 type FileStore interface {
+	FileLookup
+
 	// UpsertScan writes a scan batch in one transaction. It touches only the
 	// ScanEntry columns, except for a file whose size or modified time
 	// changed: its content changed, so its probe is cleared (Probed false,
@@ -207,6 +234,15 @@ type FileStore interface {
 	// that is not marked missing is left alone. It returns the files removed.
 	RemoveMissing(ctx context.Context, ids []FileID) ([]FileID, error)
 	SetProbe(ctx context.Context, id FileID, p ProbeInfo) error
+	// SetDuration sets how long a file the worker has read plays, and
+	// nothing else of its probe: the sweep that reads the headers of the
+	// animations again (ADR 0068). A file not known, or not read yet, is
+	// ErrNoRow: its probe will say.
+	SetDuration(ctx context.Context, id FileID, ms int64) error
+	// ProbedByExtension lists the files of these extensions (as FileExt
+	// gives them) the worker has read, in order of ID after the given
+	// one, at most limit of them; deleted ones are left out.
+	ProbedByExtension(ctx context.Context, exts []string, after FileID, limit int) ([]FileID, error)
 	SetNote(ctx context.Context, step StepID, id FileID, note string) error
 	// SetTurn stores the quarter turns the owner gave a file in the viewer,
 	// taken through TurnOf (ADR 0042). An unknown file is ErrNoRow.
@@ -247,7 +283,6 @@ type FileStore interface {
 	// the library mark off it, which visits every folder below it too.
 	// ErrNoRow for a folder it does not know.
 	VisitDir(ctx context.Context, id DirID, below bool) error
-	Dir(ctx context.Context, id DirID) (Dir, error)
 	// DirByPath returns the row for a folder as it is stored, changing
 	// nothing: no row is made and a missing mark stays. ErrNoRow when the
 	// folder has no row.
@@ -283,9 +318,6 @@ type FileStore interface {
 	// SetDirShows stores the kind filter picked in a folder (ADR 0020), a
 	// Shows constant; empty, or one the app does not know, is every kind.
 	SetDirShows(ctx context.Context, id DirID, shows string) error
-	// LibraryDirs lists the folders marked with SetLibrary themselves, not
-	// the folders below them, sorted by path.
-	LibraryDirs(ctx context.Context) ([]Dir, error)
 	// MarkDirsMissing marks folders that are gone from disk, with every
 	// folder and file below them. Nothing is deleted: the files may carry
 	// tags and notes (ADR 0024). EnsureDir clears the mark on the folder it
@@ -309,20 +341,11 @@ type FileStore interface {
 	// went before, with ctx's error.
 	PruneVisited(ctx context.Context, before time.Time, open []string) (removed []FileID, err error)
 
-	// QueryIDs returns every matching ID in order. The UI holds this list
-	// (8 bytes per file) and asks for rows only for what is on screen.
-	QueryIDs(ctx context.Context, q Query) ([]FileID, error)
 	// QueryDated is QueryIDs with the date of the order's first key beside
 	// each file, for an order whose first key is a date (Query.DateKey).
 	// The browser groups the files by it (board 30). For any other first
 	// key the dates are zero.
 	QueryDated(ctx context.Context, q Query) ([]DatedFile, error)
-	Files(ctx context.Context, ids []FileID) ([]File, error)
-	Path(ctx context.Context, id FileID) (string, error)
-	// ExistingFiles returns those of the files that have a row, whatever
-	// its state (missing and deleted rows included), in order of ID. The
-	// sweep of thumbs.db asks it which rows there still belong to a file.
-	ExistingFiles(ctx context.Context, ids []FileID) ([]FileID, error)
 }
 
 // SourceStore holds origins, sources and batches.
@@ -353,8 +376,8 @@ type EvidenceDrop struct {
 // EvidenceStore holds raw evidence.
 type EvidenceStore interface {
 	// PutEvidence replaces rows with the same identity (see Evidence), and
-	// marks their files for the merge, except for an embedding's marker
-	// (EvidenceEmbedding), which changes no tag (ADR 0047 §10).
+	// marks their files for the merge, except for a marker row
+	// (EvidenceKind.Marker), which changes no tag (ADR 0047 §10).
 	PutEvidence(ctx context.Context, e []Evidence) error
 	EvidenceFor(ctx context.Context, file FileID) ([]Evidence, error)
 	// DeleteEvidence removes one model's evidence of a file, every view and
@@ -385,6 +408,10 @@ type EvidenceStore interface {
 	// turned to no and that still hold the photo tagger's evidence (ADR
 	// 0047 §3). An unknown file is left out.
 	FilesWithEvidence(ctx context.Context, producer, model string, files []FileID) ([]FileID, error)
+	// EvidenceFiles lists the first files, by ID, with evidence of the
+	// producer and model, at most limit of them: a page of what a model
+	// that left its role still has stored (ADR 0065 §5).
+	EvidenceFiles(ctx context.Context, producer, model string, limit int) ([]FileID, error)
 
 	// The embeddings' markers (evidence of producer embedder and kind
 	// embedding), which the repair of vectors.db compares with the vectors
@@ -397,9 +424,45 @@ type EvidenceStore interface {
 	MarkedFiles(ctx context.Context, model string, after FileID, limit int) ([]FileID, error)
 }
 
+// TagNames is the part of TagStore that reads what the tags are called:
+// the tags, their aliases and the kinds other sites state for a name.
+// The merge's vocabulary, the classifier and the reading of sources are
+// built from it.
+type TagNames interface {
+	Tags(ctx context.Context, t TagType) ([]Tag, error)
+	// Aliases lists every alias, by text.
+	Aliases(ctx context.Context) ([]Alias, error)
+	// NameKinds reads the stated kinds of the keys, each key's the most
+	// files first and then by kind; a key with none is left out.
+	NameKinds(ctx context.Context, keys []string) (map[string][]NameKind, error)
+}
+
+// TagAnswers is the part of TagStore that reads what the owner answered:
+// the tags confirmed or rejected and the files they are on, which the
+// comparison of taggers and the tags from descriptions are checked
+// against.
+type TagAnswers interface {
+	Assignments(ctx context.Context, file FileID) ([]TagAssignment, error)
+	// CountAnswered says, for each tag type, how many files not deleted
+	// carry a tag of it the owner confirmed or rejected: the answers the
+	// comparison of taggers checks against (ADR 0047 §3).
+	CountAnswered(ctx context.Context) (map[TagType]int, error)
+	// FilesAnswered lists, by ID, the files not deleted that carry a tag of
+	// type t the owner confirmed or rejected, each once: the files the
+	// comparison of taggers samples (ADR 0047 §3).
+	FilesAnswered(ctx context.Context, t TagType) ([]FileID, error)
+	// AnsweredBy lists the tags the owner confirmed or rejected on files
+	// not deleted whose producers include the producer, by file and then
+	// tag: the owner's answers on its suggestions, which the tags from
+	// descriptions are calibrated on (board 134).
+	AnsweredBy(ctx context.Context, producer string) ([]TagAssignment, error)
+}
+
 // TagStore holds the tag vocabulary, assignments and review items.
 type TagStore interface {
-	Tags(ctx context.Context, t TagType) ([]Tag, error)
+	TagNames
+	TagAnswers
+
 	// PutTag creates a tag, or changes the type and name of the one with
 	// the given ID; it never writes Series. Creating one whose type and name
 	// exist returns that tag's ID; changing one onto them returns
@@ -430,9 +493,6 @@ type TagStore interface {
 	// PutNameKinds stores a new name census of stated kinds, replacing the
 	// whole of it (ADR 0049 §11). A row with no files is left out.
 	PutNameKinds(ctx context.Context, kinds []NameKind) error
-	// NameKinds reads the stated kinds of the keys, each key's the most
-	// files first and then by kind; a key with none is left out.
-	NameKinds(ctx context.Context, keys []string) (map[string][]NameKind, error)
 	// DeleteAlias removes the alias with this text.
 	DeleteAlias(ctx context.Context, step StepID, text string) error
 	// MergeTags folds one tag into another in one transaction (ADR 0034).
@@ -462,7 +522,6 @@ type TagStore interface {
 	// SetNotDuplicate keeps a pair answered "Not the same"; a pair kept
 	// already is left. An unknown tag, or a tag paired with itself, is ErrNoRow.
 	SetNotDuplicate(ctx context.Context, step StepID, p TagPair) error
-	Assignments(ctx context.Context, file FileID) ([]TagAssignment, error)
 
 	// SetState is the owner confirming, rejecting or adding a tag by hand.
 	SetState(ctx context.Context, step StepID, files []FileID, tag TagID, s TagState) error
@@ -485,26 +544,33 @@ type TagStore interface {
 	// or suggested while the file has no medium confirmed (board 58). A
 	// tag of another kind is no file's medium: a set of them counts 0.
 	CountMediaIn(ctx context.Context, q Query, sets [][]TagID) ([]int, error)
-	// CountAnswered says, for each tag type, how many files not deleted
-	// carry a tag of it the owner confirmed or rejected: the answers the
-	// comparison of taggers checks against (ADR 0047 §3).
-	CountAnswered(ctx context.Context) (map[TagType]int, error)
-	// FilesAnswered lists, by ID, the files not deleted that carry a tag of
-	// type t the owner confirmed or rejected, each once: the files the
-	// comparison of taggers samples (ADR 0047 §3).
-	FilesAnswered(ctx context.Context, t TagType) ([]FileID, error)
-	// AnsweredBy lists the tags the owner confirmed or rejected on files
-	// not deleted whose producers include the producer, by file and then
-	// tag: the owner's answers on its suggestions, which the tags from
-	// descriptions are calibrated on (board 134).
-	AnsweredBy(ctx context.Context, producer string) ([]TagAssignment, error)
-	// Aliases lists every alias, by text.
-	Aliases(ctx context.Context) ([]Alias, error)
 	// SetTagDescription stores what an image with the tag shows (ADR 0036).
 	SetTagDescription(ctx context.Context, step StepID, tag TagID, text string) error
 	// SetTagMedia stores which files the tag is for (ADR 0053); a media
 	// not of TagMedias returns ErrBadTagMedia.
 	SetTagMedia(ctx context.Context, step StepID, tag TagID, media TagMedia) error
+	// SetTagByFace switches Recognise by face on or off for a tag (ADR
+	// 0065 §6); on, for a tag that is not a person, returns
+	// ErrTagNotPerson. The tag is due for the classifier when it changes.
+	SetTagByFace(ctx context.Context, step StepID, tag TagID, on bool) error
+	// TagsByFace lists the tags with Recognise by face on, by ID.
+	TagsByFace(ctx context.Context) ([]TagID, error)
+	// SetTagFace stores the owner's answer for a face of a file and a tag
+	// (board 147), the box rounded as FaceBox.Rounded; an answer of that
+	// file and tag for the same face (FaceBox.SameFace) is replaced. A box
+	// or an answer that is not valid is ErrBadTagFace, an unknown file or
+	// tag ErrNoRow. The tag is due for the classifier. It does not touch
+	// the tag on the file.
+	SetTagFace(ctx context.Context, step StepID, f TagFace) error
+	// ClearTagFace takes away the answers of the file and tag for the
+	// face of the box; none is no error.
+	ClearTagFace(ctx context.Context, step StepID, file FileID, tag TagID, box FaceBox) error
+	// TagFaces lists the answers of a tag, by file and then by box (y, x).
+	// They go with the tag and with the file; a merge of tags moves them,
+	// the kept tag's answer staying where both have one for a face.
+	TagFaces(ctx context.Context, tag TagID) ([]TagFace, error)
+	// FileTagFaces lists the answers of a file, by tag and then by box.
+	FileTagFaces(ctx context.Context, file FileID) ([]TagFace, error)
 	// TagLinks lists the links of the tags, each tag's in the owner's
 	// order; nil lists every tag's. A tag without one is left out.
 	TagLinks(ctx context.Context, tags []TagID) (map[TagID][]TagLink, error)
@@ -550,17 +616,22 @@ type VectorStore interface {
 	HasVectors(ctx context.Context, model string, files []FileID) (map[FileID]bool, error)
 	// Models lists the models that have anything stored, by ID.
 	Models(ctx context.Context) ([]string, error)
-	// FilesOf lists the files with a vector of model, in order of ID after
-	// the given one, at most limit of them: the start-up repair's pages.
+	// FilesOf lists the files with a vector of model, or looked at by it
+	// when it is a detector (PutFaces), in order of ID after the given
+	// one, at most limit of them: the start-up repair's pages.
 	FilesOf(ctx context.Context, model string, after FileID, limit int) ([]FileID, error)
 
 	// DeleteModelData removes everything of one model: its vectors, cells,
 	// neighbours and groups, in steps, so no write waits long behind it.
 	// After a re-embed the old model's data goes this way (ADR 0047 §6).
+	// A detector's faces and looks go too, and with them the face vectors
+	// (ViewFace, every model) of the pictures no other detector has
+	// looked at: their numbers name faces that are gone.
 	DeleteModelData(ctx context.Context, model string) error
 	// DeleteFileVectors removes what is stored for files that are gone,
-	// every model: vectors, neighbour lists and group places. The lists of
-	// other files that name them are the look-alike work's to mend.
+	// every model: vectors, faces and looks, neighbour lists and group
+	// places. The lists of other files that name them are the look-alike
+	// work's to mend.
 	DeleteFileVectors(ctx context.Context, files []FileID) error
 
 	// The look-alike groups' storage (ADR 0047 §7), each tied to a model.
@@ -594,12 +665,32 @@ type VectorStore interface {
 	TagVectors(ctx context.Context, model string) ([]TagVector, error)
 	DeleteTagVectors(ctx context.Context, model string, tags []TagID) error
 
+	// The faces of the pictures (ADR 0065 §5), each list tied to the
+	// detector that found it, model its ID.
+	// PutFaces replaces what the detector has for a picture and records
+	// that it looked, and the size of the picture it read, with no face
+	// too. found.Faces[i] is face i+1: the Index of its ViewFace vector.
+	// The picture's face vectors of every model go in the same write,
+	// since their numbers named the faces before. What FileFaces.Check
+	// refuses is ErrBadFaces, and nothing is written.
+	PutFaces(ctx context.Context, model string, file FileID, found FileFaces) error
+	// Faces returns what the detector found in the files it has looked at,
+	// by file, the faces in order of number: a picture looked at without a
+	// face has its size and no faces, one not looked at is left out.
+	Faces(ctx context.Context, model string, files []FileID) (map[FileID]FileFaces, error)
+	// FacesSeen returns how many faces the detector found in each of the
+	// files it has looked at, without reading a face; a file not looked at
+	// is left out.
+	FacesSeen(ctx context.Context, model string, files []FileID) (map[FileID]int, error)
+	// CountFaces counts what the detector has looked at and found.
+	CountFaces(ctx context.Context, model string) (FaceCounts, error)
+
 	// The sweep (ADR 0031): FileIDs lists the files that have anything
 	// stored, any model.
 	Swept
-	// ModelBytes sums the bytes of each model's vectors as stored, by
-	// model ID, for Settings › Storage (board 70). A model without vectors
-	// is left out.
+	// ModelBytes sums the bytes of each model's vectors as stored, and of
+	// a detector's faces (vectors.FaceBytes each), by model ID, for
+	// Settings › Storage (board 70). A model without either is left out.
 	ModelBytes(ctx context.Context) (map[string]int64, error)
 }
 
@@ -733,7 +824,8 @@ type ThumbStore interface {
 	// size, whatever it is; ok is false when nothing is. The refill uses it
 	// to remake a large thumbnail only for a file that had one (ADR 0026).
 	StoredVersion(ctx context.Context, id FileID, size ThumbSize) (version string, ok bool, err error)
-	// Delete removes every size and the preview of the files.
+	// Delete removes every size, the preview and the animation of the
+	// files.
 	Delete(ctx context.Context, ids []FileID) error
 
 	// The preview cache: one picture per file for the viewer, of an image
@@ -746,11 +838,22 @@ type ThumbStore interface {
 	// of those left are at most maxBytes. The one used last is always kept.
 	TrimPreviews(ctx context.Context, maxBytes int64) error
 
-	// The sweep (ADR 0031): FileIDs lists the files that have a thumbnail
-	// or a preview.
+	// The animation cache: one animated WebP per animated file, the start
+	// of its animation for the tile that plays (ADR 0068). It is kept as
+	// the preview cache is: PutAnimation replaces what was stored for the
+	// file, GetAnimation is a miss for another version and marks a hit as
+	// the most recently used, and TrimAnimations removes the least
+	// recently used until those left are at most maxBytes, the one used
+	// last always kept.
+	PutAnimation(ctx context.Context, id FileID, version string, webp []byte) error
+	GetAnimation(ctx context.Context, id FileID, version string) (webp []byte, ok bool, err error)
+	TrimAnimations(ctx context.Context, maxBytes int64) error
+
+	// The sweep (ADR 0031): FileIDs lists the files that have a thumbnail,
+	// a preview or an animation.
 	Swept
-	// Bytes sums the pictures stored, by size, and the previews, for
-	// Settings › Storage (board 70). It reads no picture.
+	// Bytes sums the pictures stored, by size, the previews and the
+	// animations, for Settings › Storage (board 70). It reads no picture.
 	Bytes(ctx context.Context) (ThumbBytes, error)
 }
 
@@ -767,11 +870,13 @@ type Swept interface {
 	Compact(ctx context.Context, step int64) (free int64, err error)
 }
 
-// ThumbBytes is what the thumbnails of each size and the previews take.
+// ThumbBytes is what the thumbnails of each size, the previews and the
+// animations take.
 type ThumbBytes struct {
-	Normal   int64
-	Large    int64
-	Previews int64
+	Normal     int64
+	Large      int64
+	Previews   int64
+	Animations int64
 }
 
 // StoreSpace is the size of a store, in bytes, and how much of it is free.

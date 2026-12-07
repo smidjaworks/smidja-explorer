@@ -10,6 +10,7 @@ import { lookInSimilar } from "./looks";
 import { say } from "./notice";
 import * as sel from "./selection";
 import * as s from "./state";
+import * as problem from "./problem";
 import * as tabs from "./tabs";
 
 /** A file of a Queue list: its ID and its folder's path. */
@@ -28,7 +29,7 @@ export function lastPart(path: string): string {
 async function stillThere(files: readonly QueueFile[]): Promise<api.FileRow[] | null> {
   const ids = [...new Set(files.map((f) => f.file))];
   let rows: api.FileRow[] = [];
-  if (!(await s.attempt(async () => (rows = await api.rows(ids))))) return null;
+  if (!(await problem.attempt(async () => (rows = await api.rows(ids))))) return null;
   const there = rows.filter((r) => !r.missing);
   if (there.length < ids.length) say({ kind: "notThere", count: ids.length - there.length });
   return there;
@@ -81,7 +82,7 @@ export async function openPicked(files: readonly QueueFile[]): Promise<void> {
 /** Try these again in Could not be processed: the failures go first in their lines, their tries from none (D8: nothing asked, no undo). */
 export async function retryFailures(files: readonly api.JobFailure[]): Promise<boolean> {
   if (files.length === 0) return false;
-  const ok = await s.attempt(() => api.retryFiles(files.map((f) => ({ file: f.file, kind: f.kind }))));
+  const ok = await problem.attempt(() => api.retryFiles(files.map((f) => ({ file: f.file, kind: f.kind }))));
   if (ok) say({ kind: "retried", count: files.length });
   return ok;
 }
@@ -90,7 +91,9 @@ export async function retryFailures(files: readonly api.JobFailure[]): Promise<b
 export async function retryDone(rows: readonly api.WorkDone[]): Promise<boolean> {
   const failed = rows.filter((r) => r.result === "failed");
   if (failed.length === 0) return false;
-  const ok = await s.attempt(() => api.retryWork(failed.map((r) => ({ file: r.file, kind: r.kind, model: r.model }))));
+  const ok = await problem.attempt(() =>
+    api.retryWork(failed.map((r) => ({ file: r.file, kind: r.kind, model: r.model }))),
+  );
   if (ok) say({ kind: "retried", count: failed.length });
   return ok;
 }

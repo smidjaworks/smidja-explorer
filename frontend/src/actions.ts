@@ -1,19 +1,23 @@
 // What the user does with the entries of the open folder: selecting, moving
 // the cursor, opening, showing in Explorer, copying paths, and the context
-// menu. Views and the key map call these; the state is in state.ts.
+// menu. Views and the key map call these; the state is in state.ts
+// and the modules beside it (rows.ts, shellcalls.ts, selection.ts).
 
 import * as api from "./api";
 import * as clip from "./clipboard";
+import { handle, run as runCommand, type CommandId } from "./commands";
 import * as coll from "./collections";
 import type { DirNode } from "./api";
 import { entryAt, pick, type Entry, type Picked } from "./entries";
 import * as del from "./deleting";
+import * as describing from "./describing";
 import * as fi from "./folderimport";
 import { groups, stepGroup } from "./grouping";
 import { findSimilarOfFiles } from "./findsimilar";
 import { likePaletteOf } from "./palettelike";
 import { t } from "./i18n";
-import type { Command } from "./keymap";
+import { canGoBack, canGoForward } from "./history";
+import * as meta from "./metafiles";
 import { say } from "./notice";
 import * as outside from "./outside";
 import * as pins from "./pins";
@@ -22,9 +26,16 @@ import type { Point } from "./ui";
 import * as rn from "./renaming";
 import * as sel from "./selection";
 import * as sequences from "./sequences";
+import { allowDelete } from "./settings";
 import type { Asked } from "./similar";
 import * as views from "./savedviews";
 import * as s from "./state";
+import * as problem from "./problem";
+import * as rows from "./rows";
+import * as viewmode from "./viewmode";
+import * as filtering from "./filtering";
+import * as shellcalls from "./shellcalls";
+import * as suggesting from "./suggesting";
 import * as tagging from "./tagging";
 import type { Items } from "./transfers";
 import * as tabs from "./tabs";
@@ -107,8 +118,8 @@ function target(): Entry<DirNode> | undefined {
 /** A folder opens here, an image in the viewer, any other file with its program. */
 function openEntry(e: Entry<DirNode> | undefined): void {
   if (e?.kind === "dir") void s.openDir(e.dir.id);
-  else if (e && s.row(e.id)?.kind === "image") viewer.open(e.id);
-  else if (e) void s.openFile(e.id);
+  else if (e && rows.row(e.id)?.kind === "image") viewer.open(e.id);
+  else if (e) void shellcalls.openFile(e.id);
 }
 
 /** Enter or a double click. */
@@ -131,9 +142,9 @@ export function openTarget(): void {
 export function reveal(): void {
   const e = target();
   const here = s.location.value?.dir.id;
-  if (e?.kind === "dir") void s.revealDir(e.dir.id);
-  else if (e) void s.revealFile(e.id);
-  else if (here !== undefined) void s.revealDir(here);
+  if (e?.kind === "dir") void shellcalls.revealDir(e.dir.id);
+  else if (e) void shellcalls.revealFile(e.id);
+  else if (here !== undefined) void shellcalls.revealDir(here);
 }
 
 /** Copies the paths of everything selected, or of the open folder when nothing is. */
@@ -142,12 +153,12 @@ export async function copyPath(): Promise<void> {
   const here = s.location.value?.dir.id;
   if (chosen.files.length + chosen.dirs.length === 0 && here !== undefined) chosen.dirs.push(here);
   const paths = chosen.files.length + chosen.dirs.length;
-  if (paths > 0 && (await s.copyPaths(chosen.files, chosen.dirs))) say({ kind: "copied", count: paths });
+  if (paths > 0 && (await shellcalls.copyPaths(chosen.files, chosen.dirs))) say({ kind: "copied", count: paths });
 }
 
 /** Copies the path of one file: the viewer's button. */
 export async function copyFile(id: number): Promise<void> {
-  if (await s.copyPaths([id], [])) say({ kind: "copied", count: 1 });
+  if (await shellcalls.copyPaths([id], [])) say({ kind: "copied", count: 1 });
 }
 
 /** The library folders among what is selected, not left out: the photo tagger's rule is set on them (board 48). */
@@ -190,7 +201,7 @@ export function makeSequence(): void {
 
 /** Asks whether the selected files may go to the recycle bin. */
 export function askDelete(): void {
-  const from = s.filter.value.collection;
+  const from = filtering.filter.value.collection;
   if (from !== 0) void coll.removeFrom(from, selectedFiles());
   else del.ask(selectedFiles());
 }
@@ -235,7 +246,7 @@ export async function showInFolder(): Promise<void> {
 
 /** Opens the folder a file is in, in a new tab, with the file selected. */
 export async function showFileInFolder(id: number): Promise<void> {
-  await s.attempt(async () => {
+  await problem.attempt(async () => {
     const dir = folderOf((await api.detail(id)).path);
     if (dir === "") return;
     await tabs.openFolder(dir, dir.slice(dir.lastIndexOf("\\") + 1));
@@ -249,9 +260,9 @@ export async function showFileInFolder(id: number): Promise<void> {
 /** What a find similar from the open folder asks: the files, the name of the one, and the folder for the scope. */
 export function similarAsked(files: readonly number[]): Asked {
   const dir = s.location.value?.dir;
-  const rows = files.map(s.row).filter((r): r is api.FileRow => r !== undefined);
-  const name = files.length === 1 ? (rows[0]?.name ?? "") : "";
-  return { files, name, dir: dir?.id ?? 0, dirName: dir?.name ?? "", rows };
+  const held = files.map(rows.row).filter((r): r is api.FileRow => r !== undefined);
+  const name = files.length === 1 ? (held[0]?.name ?? "") : "";
+  return { files, name, dir: dir?.id ?? 0, dirName: dir?.name ?? "", rows: held };
 }
 
 /**
@@ -268,7 +279,7 @@ export function findSimilar(): void {
 
 /** "Move to the start" and "Move to the end" in a collection in your order. */
 export function moveInCollection(to: "start" | "end"): void {
-  const id = s.filter.value.collection;
+  const id = filtering.filter.value.collection;
   if (id === 0) return;
   void coll.reorder(id, selectedFiles(), to === "start" ? 0 : s.ids.value.length);
 }
@@ -281,7 +292,7 @@ function renameTarget(e: Entry<DirNode> | undefined): rn.Target | undefined {
   if (!e || here === undefined) return undefined;
   const at = { parent: here, where: "entries", place: "" } as const;
   if (e.kind === "dir") return { kind: "dir", id: e.dir.id, name: e.dir.name, ...at };
-  const r = s.row(e.id);
+  const r = rows.row(e.id);
   return r ? { kind: "file", id: e.id, name: r.name, ...at } : undefined;
 }
 
@@ -316,7 +327,7 @@ export async function newFolder(): Promise<void> {
   try {
     made = await api.newFolder(here, t("rename.newFolder"));
   } catch (err) {
-    s.complain(err);
+    problem.complain(err);
     return;
   }
   await s.readOpenAgain();
@@ -386,12 +397,24 @@ export function pinTargets(): pins.Target[] {
 /** Whether Ctrl+D would unpin what it is on: every one of them has a pin. */
 export const pinnedAlready = (): boolean => pins.toggle(pins.list.value, pinTargets()).op === "unpin";
 
-// ---- commands: what the key map and the menus name ----
+/** Shift+C and a picture's menu (board 80): Like this palette on the file under the cursor, or the first selected, in a new tab; the folder open is the scope's. */
+export function likePalette(): void {
+  const held = selectedFiles()
+    .map(rows.row)
+    .filter((r): r is api.FileRow => r !== undefined);
+  const dir = s.location.value?.dir;
+  void likePaletteOf(held, dir ? { dir: dir.id, name: dir.name } : undefined);
+}
 
-const commands: Readonly<Record<Command, () => void>> = {
-  back: s.goBack,
-  forward: s.goForward,
-  up: s.goUp,
+// ---- commands: what the key map, the menus and the toolbar name (commands.ts) ----
+
+/** Whether the files listed are a collection's: there Delete takes a file out of it (board 41). */
+const inCollection = (): boolean => filtering.filter.value.collection !== 0;
+
+handle("browser", {
+  back: { run: s.goBack, enabled: () => canGoBack(s.history.value) },
+  forward: { run: s.goForward, enabled: () => canGoForward(s.history.value) },
+  up: { run: s.goUp, enabled: () => Boolean(s.location.value?.dir.parent) },
   refresh: () => {
     s.refresh();
     void pins.load(); // a pin whose folder went outside the app shows "Not found"
@@ -400,41 +423,55 @@ const commands: Readonly<Record<Command, () => void>> = {
   clearSelection,
   copyPath: () => void copyPath(),
   reveal,
-  delete: askDelete,
+  delete: {
+    run: askDelete,
+    enabled: () => inCollection() || allowDelete(),
+    label: () => t(inCollection() ? "action.removeFromCollection" : "action.recycle"),
+  },
   rename,
   newFolder: () => void newFolder(),
   importHere,
   cut: () => clip.cut(selectedItems()),
   copy: () => clip.copy(selectedItems()),
-  paste,
-  pasteInto,
+  paste: { run: paste, enabled: clip.canPaste },
+  pasteInto: { run: pasteInto, enabled: canPasteInto },
   tags: editTags,
-  filter: s.focusFilter,
+  filter: filtering.focusFilter,
   address: s.focusAddress,
   bigger: () => tiles.step(1),
   smaller: () => tiles.step(-1),
-  "view.grid": () => s.setView("grid"),
-  "view.list": () => s.setView("list"),
-  "view.details": () => s.setView("details"),
-  "view.cards": () => s.setView("cards"),
+  "view.grid": () => viewmode.setView("grid"),
+  "view.list": () => viewmode.setView("list"),
+  "view.details": () => viewmode.setView("details"),
+  "view.cards": () => viewmode.setView("cards"),
   groupPrevious: () => stepGroup(-1),
   groupNext: () => stepGroup(1),
-  togglePin: () => void pins.togglePinned(pinTargets()),
-  favourite: toggleFavourite,
+  togglePin: {
+    run: () => void pins.togglePinned(pinTargets()),
+    label: () => t(pinnedAlready() ? "pins.menu.unpinSelected" : "pins.menu.pin"),
+  },
+  favourite: { run: toggleFavourite, label: () => t(allFavourite() ? "action.unfavourite" : "action.favourite") },
   saveView: views.askSave,
   similar: findSimilar,
   palette: likePalette,
-};
+  open: openTarget,
+  showInFolder: () => void showInFolder(),
+  toStart: () => moveInCollection("start"),
+  toEnd: () => moveInCollection("end"),
+  recycle: { run: askRecycle, enabled: allowDelete },
+  makeSequence: {
+    run: makeSequence,
+    enabled: canMakeSequence,
+    label: () => t("action.makeSequenceOf", { count: selectedFiles().length }),
+  },
+  addToSequence: { run: () => sequences.askAdd(selectedFiles()), enabled: () => selectedFiles().length > 0 },
+  explainSequence: { run: () => sequences.explain(selectedFiles()), enabled: canMakeSequence },
+  suggest: { run: () => void suggesting.suggestTags(selectedFiles()), enabled: suggesting.offered },
+  describe: { run: () => void describing.describeNow(selectedFiles()), enabled: describing.inUse },
+  metadataFiles: () => meta.openFiles(selectedFiles()),
+});
 
-/** Shift+C and a picture's menu (board 80): Like this palette on the file under the cursor, or the first selected, in a new tab; the folder open is the scope's. */
-export function likePalette(): void {
-  const rows = selectedFiles()
-    .map(s.row)
-    .filter((r): r is api.FileRow => r !== undefined);
-  const dir = s.location.value?.dir;
-  void likePaletteOf(rows, dir ? { dir: dir.id, name: dir.name } : undefined);
-}
-
-export function run(command: Command): void {
-  commands[command]();
+/** Runs a command of the browser, through the registry. */
+export function run(command: CommandId<"browser">): void {
+  runCommand("browser", command);
 }

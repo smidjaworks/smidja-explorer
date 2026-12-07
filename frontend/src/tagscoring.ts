@@ -5,6 +5,7 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import { live } from "./live";
 
 /** The scoring as read; null until read, or when it could not be. */
 export const state = signal<api.TagScoringState | null>(null);
@@ -52,3 +53,6 @@ export function sortKey(sc: Scored): number {
   if (sc.how === "description") return 1_000_000 + sc.examples;
   return 2_000_000 + sc.examples;
 }
+
+// Kept up to date with Go (live.ts).
+live("tagscoring", { listen: () => void load(), readAgain: () => void load() });

@@ -1,0 +1,194 @@
+// What a toast says and offers, as data: the sentence of each kind of
+// notice with its values, its buttons with what each does, and whether it
+// says something failed. Nothing is written in a language here.
+
+import { describe, expect, it } from "vitest";
+import type { MetadataResult, Step } from "./api";
+import { isFailure, offersOf, say, sentenceOf } from "./noticetext";
+
+const step = (over: Partial<Step> = {}): Step => ({
+  id: 1,
+  action: "tags.add",
+  args: { tag: "rim light" },
+  files: 500,
+  state: "done",
+  undoable: true,
+  reason: "",
+  createdMs: 0,
+  undoneMs: 0,
+  hasResult: false,
+  ...over,
+});
+
+const written = (over: Partial<MetadataResult> = {}): MetadataResult => ({
+  written: 0,
+  again: 0,
+  skipped: 0,
+  failed: 0,
+  failures: [],
+  step: 0,
+  ...over,
+});
+
+/** The ids of the buttons a notice offers. */
+const acts = (told: Parameters<typeof offersOf>[0]): string[] => offersOf(told).map((o) => o.act.id);
+
+describe("what a toast says", () => {
+  it("is a sentence of the catalogue with the count, for the toasts of a count alone", () => {
+    expect(sentenceOf({ kind: "deleted", count: 3 })).toEqual({ key: "toast.deleted", values: { count: 3 } });
+    expect(sentenceOf({ kind: "copied", count: 1 })).toEqual(say("toast.pathsCopied", { count: 1 }));
+  });
+
+  it("leaves an undo step's text to the views, alone or set inside the sentence", () => {
+    const s = step();
+    expect(sentenceOf({ kind: "step", step: s })).toEqual({ text: "step", step: s });
+    expect(sentenceOf({ kind: "undone", step: s })).toEqual({
+      key: "toast.undone",
+      values: { step: { write: "sentence", said: { text: "step", step: s }, inside: true } },
+    });
+    expect(sentenceOf({ kind: "partly", step: s, done: 2, left: [] })).toEqual({
+      text: "partly",
+      step: s,
+      done: 2,
+      left: [],
+    });
+    expect(sentenceOf({ kind: "refused", step: s, reason: "gone" })).toEqual({
+      text: "refused",
+      step: s,
+      reason: "gone",
+    });
+  });
+
+  it("says files added to a collection: to the favourites, all new, or some there already", () => {
+    const added = { kind: "added", name: "Hands", favourites: false, added: 4, already: 0 } as const;
+    expect(sentenceOf({ ...added, favourites: true })).toEqual(say("toast.favourited", { count: 4 }));
+    expect(sentenceOf(added)).toEqual(say("toast.added", { count: 4, name: "Hands" }));
+    expect(sentenceOf({ ...added, already: 2 })).toEqual({
+      key: "toast.addedAlready",
+      values: {
+        added: { write: "sentence", said: say("toast.files", { count: 4 }), inside: false },
+        name: "Hands",
+        count: 2,
+      },
+    });
+  });
+
+  it("gives a date, a time and a share as values written later", () => {
+    expect(sentenceOf({ kind: "restored", atMs: 86_400_000 })).toEqual({
+      key: "toast.restored",
+      values: { date: { write: "date", value: 86_400_000 } },
+    });
+    expect(sentenceOf({ kind: "runningNow", untilMs: 5000 })).toEqual({
+      key: "toast.runningNow",
+      values: { time: { write: "time", value: 5000 } },
+    });
+    const said = sentenceOf({ kind: "lookalikes", tighter: true, tau: 0.88, groups: 3, files: 9 });
+    expect(said).toMatchObject({
+      key: "lookalikes.toast.tighter",
+      values: { alike: { write: "percent", value: 0.88 } },
+    });
+    expect(sentenceOf({ kind: "lookalikes", tighter: false, tau: 0.8, groups: 3, files: 9 })).toMatchObject({
+      key: "lookalikes.toast.looser",
+    });
+  });
+
+  it("says metadata files written: with failures, none to write, or how many", () => {
+    expect(sentenceOf({ kind: "metadataWritten", result: written({ written: 5, again: 2, failed: 1 }) })).toMatchObject(
+      {
+        key: "metafiles.toast.failed",
+        values: { count: 1, written: { said: say("metafiles.toast.written", { count: 7 }) } },
+      },
+    );
+    expect(sentenceOf({ kind: "metadataWritten", result: written({ skipped: 9 }) })).toEqual(
+      say("metafiles.toast.none", { count: 9 }),
+    );
+    expect(sentenceOf({ kind: "metadataWritten", result: written({ written: 3 }) })).toEqual(
+      say("metafiles.toast.written", { count: 3 }),
+    );
+  });
+
+  it("names the key by a code where the notice carries one", () => {
+    expect(sentenceOf({ kind: "suggested", end: "noModel", count: 2, checks: 0 })).toMatchObject({
+      key: "toast.suggested.noModel",
+    });
+    expect(sentenceOf({ kind: "imageSearch", refusal: "tooMany" })).toEqual(say("outside.tooMany"));
+    expect(sentenceOf({ kind: "checked", count: 8, failed: 0 })).toEqual(say("toast.checked", { count: 8 }));
+    expect(sentenceOf({ kind: "checked", count: 8, failed: 2 })).toMatchObject({ key: "toast.checkedFailed" });
+    expect(sentenceOf({ kind: "copiedUp", count: 4, dest: "Art", subfolders: 1 })).toMatchObject({
+      key: "toast.copiedUpOne",
+    });
+    expect(sentenceOf({ kind: "copiedUp", count: 4, dest: "Art", subfolders: 3 })).toEqual(
+      say("toast.copiedUp", { count: 4, dest: "Art", folders: 3 }),
+    );
+  });
+});
+
+describe("what a toast offers", () => {
+  it("is Undo for a step that can be undone, Redo for one undone, and nothing for a plain count", () => {
+    expect(offersOf({ kind: "deleted", count: 3 })).toEqual([{ label: say("toast.undo"), act: { id: "undo" } }]);
+    expect(acts({ kind: "undone", step: step() })).toEqual(["redo"]);
+    expect(acts({ kind: "copied", count: 3 })).toEqual([]);
+  });
+
+  it("is Undo and Show, which opens the folder, after files were copied or moved", () => {
+    expect(offersOf({ kind: "movedTo", count: 2, dest: "Art", dir: 5 })).toEqual([
+      { label: say("toast.undo"), act: { id: "undo" } },
+      { label: say("toast.show"), act: { id: "openFolder", dir: 5 } },
+    ]);
+    expect(acts({ kind: "imported", count: 2, dest: "Art" })).toEqual(["undo", "showImport"]);
+  });
+
+  it("follows what the writing of metadata files did", () => {
+    const failed = written({ written: 5, failed: 1, step: 7 });
+    expect(offersOf({ kind: "metadataWritten", result: failed })).toEqual([
+      { label: say("toast.undo"), act: { id: "undo" } },
+      { label: say("metafiles.toast.show", { count: 1 }), act: { id: "showMetaFailures", result: failed } },
+    ]);
+    expect(offersOf({ kind: "metadataWritten", result: written({ written: 5, step: 7 }) })).toEqual([
+      { label: say("toast.undo"), act: { id: "undo" } },
+      { label: say("metafiles.toast.fileLog"), act: { id: "openFileLog", step: 7 } },
+    ]);
+    expect(acts({ kind: "metadataWritten", result: written({ skipped: 5 }) })).toEqual([]);
+  });
+
+  it("leads to where the notice points", () => {
+    expect(acts({ kind: "exported", files: 9, name: "a.jsonl" })).toEqual(["revealExport"]);
+    expect(offersOf({ kind: "exportImported", files: 9, step: 4 })[0]?.act).toEqual({ id: "undoImport", step: 4 });
+    expect(acts({ kind: "suggested", end: "noModel", count: 2, checks: 0 })).toEqual(["showSuggested", "openModels"]);
+    expect(acts({ kind: "checked", count: 8, failed: 2 })).toEqual(["showSuggested", "showCheckFailures"]);
+    expect(offersOf({ kind: "checked", count: 8, failed: 0 })[0]?.act).toEqual({ id: "showSuggested", checked: true });
+    expect(offersOf({ kind: "deletingOff" })[0]?.act).toEqual({ id: "openSettings", section: "files" });
+    expect(offersOf({ kind: "updateCheckFailed", version: "1.2" })[0]?.act).toEqual({
+      id: "openSettings",
+      section: "about",
+    });
+    expect(acts({ kind: "updated", version: "1.2" })).toEqual(["whatsNew"]);
+    expect(acts({ kind: "refused", step: step(), reason: "gone" })).toEqual(["openHistory"]);
+    expect(acts({ kind: "runningNow", untilMs: 1 })).toEqual(["stopRunNow"]);
+  });
+
+  it("says what a look for sequences found, and offers Show them only when it suggested some", () => {
+    expect(sentenceOf({ kind: "sequencesLooked", suggested: 0, maybe: 0 })).toMatchObject({ key: "sequences.look.none" });
+    expect(sentenceOf({ kind: "sequencesLooked", suggested: 3, maybe: 0 })).toMatchObject({
+      key: "sequences.look.found",
+      values: { count: 3 },
+    });
+    expect(sentenceOf({ kind: "sequencesLooked", suggested: 3, maybe: 1 })).toMatchObject({
+      key: "sequences.look.foundMaybe",
+      values: { count: 3, maybe: 1 },
+    });
+    expect(acts({ kind: "sequencesLooked", suggested: 3, maybe: 1 })).toEqual(["openSequences"]);
+    expect(acts({ kind: "sequencesLooked", suggested: 0, maybe: 0 })).toEqual([]);
+  });
+});
+
+describe("a toast that says something failed", () => {
+  it("is an undo refused, a folder not moved, an update not installed, and work that left failures", () => {
+    expect(isFailure({ kind: "refused", step: step(), reason: "gone" })).toBe(true);
+    expect(isFailure({ kind: "dataNotMoved" })).toBe(true);
+    expect(isFailure({ kind: "checked", count: 8, failed: 2 })).toBe(true);
+    expect(isFailure({ kind: "checked", count: 8, failed: 0 })).toBe(false);
+    expect(isFailure({ kind: "metadataWritten", result: written({ failed: 1 }) })).toBe(true);
+    expect(isFailure({ kind: "deleted", count: 3 })).toBe(false);
+  });
+});

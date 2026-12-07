@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"path/filepath"
+	"strconv"
 	"sync/atomic"
 	"time"
 
@@ -32,15 +33,24 @@ const (
 	compareRetries = 3
 )
 
+// comparisonStores are the stores the comparison reads: the owner's
+// answers, the files they are on, and the vocabulary.
+type comparisonStores interface {
+	c.FileLookup
+	c.TagAnswers
+	vocabularyStores
+}
+
 // Comparison runs the comparison. The zero value is not usable; call
 // NewComparison.
 type Comparison struct {
-	lib     c.Library
+	lib     comparisonStores
 	roles   *ModelRoles
 	rules   func() merge.Rules
 	dataDir string // the data folder the report is kept in
 	report  string // the report's file
 	extract c.Extractor
+	appRun  *c.Run // names the action of a comparison in the file log
 	// Held (in jobParts) is the owner's pause, the light hold; the
 	// governor's hold is read apart, for its reason.
 	jobParts
@@ -57,17 +67,17 @@ type Comparison struct {
 
 // NewComparison compares the taggers of roles over lib's files, at the
 // merge's rules now, keeping its report in the data folder dataDir.
-func NewComparison(lib c.Library, roles *ModelRoles, rules func() merge.Rules, dataDir string, files c.Files) *Comparison {
+func NewComparison(lib comparisonStores, roles *ModelRoles, rules func() merge.Rules, dataDir string, files c.Files, run *c.Run) *Comparison {
 	k := &Comparison{
-		lib: lib, roles: roles, rules: rules, dataDir: dataDir, report: filepath.Join(dataDir, ComparisonFile), extract: imageExtractor{files: files},
+		lib: lib, roles: roles, rules: rules, appRun: run, dataDir: dataDir, report: filepath.Join(dataDir, ComparisonFile), extract: imageExtractor{files: files},
 	}
-	k.state.set(api.ComparisonProgress{State: api.ComparisonIdle})
+	k.state.Set(api.ComparisonProgress{State: api.ComparisonIdle})
 	k.UseEmit(nil)
 	return k
 }
 
 // UseEmit has compare.progress sent through emit; nil sends nothing.
-func (k *Comparison) UseEmit(emit Emit) { k.state.use(api.EvComparisonProgress, emit, progressEvery) }
+func (k *Comparison) UseEmit(emit Emit) { k.state.Use(api.EvComparisonProgress, emit, progressEvery) }
 
 // Busy says a tagger is reading a batch of the comparison now.
 func (k *Comparison) Busy() bool { return k.busy.Load() }
@@ -79,7 +89,7 @@ func (k *Comparison) Stop() { k.life.Stop() }
 func (k *Comparison) Halt() { k.life.Halt() }
 
 // State is how far the comparison is.
-func (k *Comparison) State() api.ComparisonProgress { return k.state.snapshot() }
+func (k *Comparison) State() api.ComparisonProgress { return k.state.Snapshot() }
 
 // Cancel stops the comparison running, if one does; the last report stays.
 func (k *Comparison) Cancel() { k.state.run.stop() }
@@ -145,7 +155,7 @@ func (k *Comparison) kinds(ctx context.Context) ([]c.TagType, error) {
 
 // begin starts the run, unless one started meanwhile.
 func (k *Comparison) begin(taggers pair, kinds []c.TagType) error {
-	started := k.state.start(c.Acting(context.Background(), c.ByCompare, api.JobCompare), &k.life, runStart[api.ComparisonProgress]{
+	started := k.state.start(k.appRun.Acting(context.Background(), c.ByCompare, api.JobCompare), &k.life, runStart[api.ComparisonProgress]{
 		reset: func(now *api.ComparisonProgress) {
 			*now = api.ComparisonProgress{State: api.ComparisonRunning, Active: taggers[0].Info().ID, Candidate: taggers[1].Info().ID}
 		},
@@ -194,8 +204,8 @@ func (k *Comparison) unload(model string) {
 // change edits the state and sends it, at most every progressEvery unless
 // now is set.
 func (k *Comparison) change(now bool, edit func(st *api.ComparisonProgress)) {
-	k.follow(k.state.update(edit))
-	k.state.send(now)
+	k.follow(k.state.Update(edit))
+	k.state.Send(now)
 }
 
 // held says why heavy work is held now, or "".
@@ -209,8 +219,25 @@ func (k *Comparison) wait(ctx context.Context) bool {
 			return false
 		}
 	}
-	if k.state.get().State == api.ComparisonHeld {
+	if k.state.Get().State == api.ComparisonHeld {
 		k.change(true, func(st *api.ComparisonProgress) { st.State, st.Reason = api.ComparisonRunning, "" })
 	}
 	return ctx.Err() == nil
+}
+
+func errCompareRunning() error {
+	return fail(api.APIBusy, api.ReasonCompareRunning, "A comparison of the taggers runs already", nil)
+}
+
+func errCompareNoTagger() error {
+	return fail(api.APIInvalid, api.ReasonCompareNoTagger, "No tagger is active", nil)
+}
+
+func errCompareSame(id string) error {
+	return fail(api.APIInvalid, api.ReasonCompareSame, id+" is the active tagger", map[string]string{"id": id})
+}
+
+func errCompareFew(count, needed int) error {
+	return fail(api.APIInvalid, api.ReasonCompareFew, "Too few files have answers to compare",
+		map[string]string{api.ValueCount: strconv.Itoa(count), "needed": strconv.Itoa(needed)})
 }

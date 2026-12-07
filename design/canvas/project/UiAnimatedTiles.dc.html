@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Animated tiles: a GIF or an animated WebP plays under the pointer and at the cursor</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1240px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+<div style="flex: 1 1 1100px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="The grid, the cards and the results of a search (boards 1, 115, 71): GridTile with animation and playing; Settings, Data and thumbnails (board 7)" style="display: flex">Built</x-import></div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">At rest: every tile is a still, the first frame. An animated file has its type as the badge, bottom left; nothing moves</span><div style="display: grid; grid-template-columns: repeat(6, 150px); gap: 12px; padding: 12px; border-radius: 10px; background: var(--panel)"><sc-for list="{{rest}}" as="t" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" badge="{{t.badge}}" state="{{t.state}}" name="{{t.name}}" animation="{{t.animation}}" playing="{{t.playing}}" title="{{t.name}}" style="display: block"></x-import></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The pointer has rested 300 ms on wave_loop.webp: it plays, the still under it until the animation has loaded. Point at these tiles to try it</span><div style="display: grid; grid-template-columns: repeat(6, 150px); gap: 12px; padding: 12px; border-radius: 10px; background: var(--panel)"><sc-for list="{{pointer}}" as="t" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" badge="{{t.badge}}" state="{{t.state}}" name="{{t.name}}" animation="{{t.animation}}" playing="{{t.playing}}" title="{{t.name}}" style="display: block"></x-import></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The pointer is on no animated tile: the cursor's tile plays (the keyboard moved there, or a click chose it)</span><div style="display: grid; grid-template-columns: repeat(6, 150px); gap: 12px; padding: 12px; border-radius: 10px; background: var(--panel)"><sc-for list="{{cursor}}" as="t" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" badge="{{t.badge}}" state="{{t.state}}" name="{{t.name}}" animation="{{t.animation}}" playing="{{t.playing}}" title="{{t.name}}" style="display: block"></x-import></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The pointer on another animated tile takes over: one tile plays at a time, and the cursor's is a still again until the pointer leaves</span><div style="display: grid; grid-template-columns: repeat(6, 150px); gap: 12px; padding: 12px; border-radius: 10px; background: var(--panel)"><sc-for list="{{both}}" as="t" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" badge="{{t.badge}}" state="{{t.state}}" name="{{t.name}}" animation="{{t.animation}}" playing="{{t.playing}}" title="{{t.name}}" style="display: block"></x-import></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Reduced motion, or the setting off: the badges stay, no tile plays, nothing is asked of the app</span><div style="display: grid; grid-template-columns: repeat(6, 150px); gap: 12px; padding: 12px; border-radius: 10px; background: var(--panel)"><sc-for list="{{off}}" as="t" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" badge="{{t.badge}}" state="{{t.state}}" name="{{t.name}}" animation="{{t.animation}}" playing="{{t.playing}}" title="{{t.name}}" style="display: block"></x-import></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The marks that already take the badge go first: a stand-in's format, a turn, a step of a sequence, how well a sentence fits. The tile still plays</span><div style="display: grid; grid-template-columns: repeat(6, 150px); gap: 12px; padding: 12px; border-radius: 10px; background: var(--panel)"><sc-for list="{{marks}}" as="t" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" badge="{{t.badge}}" state="{{t.state}}" name="{{t.name}}" animation="{{t.animation}}" playing="{{t.playing}}" title="{{t.name}}" style="display: block"></x-import></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Settings, Data and thumbnails: under the thumbnails' size and quality</span><div style="display: flex; flex-direction: column; gap: 8px; max-width: 560px; padding: 12px; border-radius: 10px; background: var(--panel)"><x-import component-from-global-scope="AtelierPaper.Switch" label="Play animations in the grid" default-checked="{{yes}}"></x-import><span style="color: var(--mute)">An animated GIF or WebP plays on its tile under the pointer and at the cursor, one at a time. Off, and with the system's reduced motion, the tile stays still and keeps its badge.</span></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Settings, Storage: the kept animations are a part of thumbs.db, beside the viewer's previews</span><div style="max-width: 560px; padding: 12px; border-radius: 10px; background: var(--panel)"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{storageHead}}" columns="minmax(0,1fr) 96px minmax(0,1fr)" header="{{yes}}"></x-import><sc-for list="{{storage}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="minmax(0,1fr) 96px minmax(0,1fr)"></x-import></sc-for></div></div>
+</div>
+</div>
+
+<div style="flex: 1 1 800px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px"><div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Decisions" style="display: block"></x-import>
+<sc-for list="{{decisions}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1240}}'>
+class Component extends DCLogic {
+renderVals() {
+const loop = 'data:image/gif;base64,R0lGODlhBgAIAIEAAMm+qgAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQAKAAAACwAAAAABgAIAAAIDgABCBxIsKDBgwgTDgwIACH5BAEoAAEALAAAAAAGAAgAgbC6xAAAAAAAAAAAAAgOAAEIHEiwoMGDCBMODAgAIfkEASgAAQAsAAAAAAYACACB1qqMAAAAAAAAAAAACA4AAQgcSLCgwYMIEw4MCAAh+QQBKAABACwAAAAABgAIAIGgsJYAAAAAAAAAAAAIDgABCBxIsKDBgwgTDgwIADs=';
+const cool = 'var(--thumb-cool)', warm = 'var(--thumb-warm)';
+const tile = (name, tone, extra) => Object.assign({ name, tone, state: 'default' }, extra || {});
+const files = (o) => [
+  tile('forest_path_02.png', cool),
+  tile('turnaround.gif', warm, Object.assign({ badge: 'GIF' }, o.gif)),
+  tile('wave_loop.webp', cool, Object.assign({ badge: 'WEBP' }, o.webp)),
+  tile('coat_study.jpg', warm),
+  tile('brush_stroke.gif', cool, Object.assign({ badge: 'GIF' }, o.third)),
+  tile('still_one_frame.gif', warm),
+];
+const rest = files({});
+const pointer = files({ gif: { animation: loop }, webp: { animation: loop, state: 'hover', playing: true }, third: { animation: loop } });
+const cursor = files({ gif: { animation: loop, state: 'focus', playing: true }, webp: { animation: loop }, third: { animation: loop } });
+const both = files({ gif: { state: 'focus' }, webp: { animation: loop, state: 'hover', playing: true }, third: { animation: loop } });
+const off = files({ gif: { state: 'focus' }, webp: { state: 'hover' } });
+const marks = [
+  tile('walk_cycle.gif', warm, { badge: '2 / 5', animation: loop }),
+  tile('spin.webp', cool, { badge: '90°', animation: loop }),
+  tile('rain.gif', warm, { badge: '84%', animation: loop }),
+  tile('layers.psd', cool, { badge: 'PSD' }),
+];
+const storageHead = ['Item', { text: 'Size', align: 'end' }, 'Note'];
+const storage = [
+  ["The viewer's previews", { text: '412 MB', mono: true, align: 'end' }, 'Made again when needed'],
+  ['Animated previews', { text: '96 MB', mono: true, align: 'end' }, 'Made again when a tile plays'],
+];
+const rules = [
+  { n: '1', text: 'A tile\'s picture stays the still thumbnail, the first frame. An animated GIF or WebP (two frames or more) has its type as the tile\'s badge, bottom left: GIF, WEBP. A GIF of one frame is a still and has none.' },
+  { n: '2', text: 'One tile plays at a time. The tile under the pointer plays once the pointer has rested on it for 300 ms; passing over the grid starts nothing. Leaving it brings the still back at once.' },
+  { n: '3', text: 'While the pointer is on no animated tile, the cursor\'s tile plays: the one the arrow keys moved to or a click chose. The pointer on another animated tile takes over; when it leaves, the cursor\'s plays again.' },
+  { n: '4', text: 'The animation is drawn over the still and fades in over motion-quick once it has loaded, so nothing blinks. One that cannot be made leaves the still; the tile does not ask again until the folder is opened again.' },
+  { n: '5', text: 'What plays is a preview: the first 3 seconds of the file, at most 48 frames, at the thumbnail\'s size and quality, looping. The viewer plays the whole file.' },
+  { n: '6', text: 'With the system\'s reduced motion, and with "Play animations in the grid" off, no tile plays. The badge stays, so the file still says what it is.' },
+  { n: '7', text: 'The badge has one place. A stand-in\'s format, a turn, a step of a sequence and how well a sentence fits go before the type; the tile plays all the same.' },
+  { n: '8', text: 'A tile that is gone, failed or not a picture never plays. A selected or cut tile plays as any other.' },
+  { n: '9', text: 'In the design system: GridTile takes animation (the address of the animated preview) and playing (the cursor\'s tile), and decides itself which tile plays, so every place that shows a file as a tile behaves the same: the grid, the cards, the results of a search. No new component, icon or token. A table\'s small picture and the viewer\'s strip do not animate.' },
+];
+const decisions = [
+  { n: 'D1', text: 'Nothing moves until the owner points: a grid of loops all playing is noise, and costs decoding for tiles nobody looks at. So the animation is made on demand and kept in a capped cache (256 MB, least recently used first), not ahead for every file.' },
+  { n: 'D2', text: 'The cursor\'s tile plays too, so the keyboard alone shows what moves. It gives way to the pointer, never two at once.' },
+  { n: 'D3', text: 'The badge is the type, as on a stand-in\'s tile (board 81), not a play mark: no new icon, and GIF is the word people look for.' },
+  { n: 'D4', text: 'One switch, on until turned off, with the thumbnails\' size and quality in Settings, Data and thumbnails. Reduced motion needs no setting: the system\'s is followed.' },
+  { n: 'D5', text: 'Not here: video, stepping through frames, APNG, animated AVIF and JPEG XL, and an animation at the large thumbnail\'s size (a large tile plays the normal size stretched).' },
+];
+return { yes: true, rest, pointer, cursor, both, off, marks, storageHead, storage, rules, decisions };
+}
+}
+</script>
+</body>
+</html>

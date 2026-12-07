@@ -6,7 +6,7 @@
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { tabCommandFor } from "../keymap";
+import { commandFor } from "../keymap";
 import { startedApp } from "../test/app";
 import { modelOf, modelsStateOf } from "../test/fakeModels";
 import { layoutEachTest } from "../test/layout";
@@ -37,10 +37,10 @@ async function drawn({ described, model = false }: Setup) {
     }
     fake.descriptions.counts = { ...fake.descriptions.counts, images: 10, described };
   });
-  await vi.waitFor(() => expect(app.s.info.value).not.toBeNull());
+  await vi.waitFor(() => expect(app.boot.info.value).not.toBeNull());
   await (await import("../models")).load();
   const tabs = await import("../tabs");
-  tabs.start(app.s.info.value);
+  tabs.start(app.boot.info.value);
   const dv = await import("../descriptionsview");
   dv.listen(tabs.descriptionsShown);
   await vi.waitFor(() => expect(dv.counts.value?.described).toBe(described));
@@ -95,9 +95,9 @@ describe("the sidebar's Descriptions row", () => {
 
 describe("Ctrl+Shift+D", () => {
   it("is the Descriptions tab's key, free of Ctrl+D's pin", () => {
-    expect(tabCommandFor({ key: "D", ctrlKey: true, shiftKey: true, altKey: false })).toBe("tab.descriptions");
-    expect(tabCommandFor({ key: "d", ctrlKey: true, shiftKey: false, altKey: false })).toBeUndefined();
-    expect(tabCommandFor({ key: "D", ctrlKey: false, shiftKey: true, altKey: false })).toBeUndefined();
+    expect(commandFor("tabs", { key: "D", ctrlKey: true, shiftKey: true, altKey: false })).toBe("tab.descriptions");
+    expect(commandFor("tabs", { key: "d", ctrlKey: true, shiftKey: false, altKey: false })).toBeUndefined();
+    expect(commandFor("tabs", { key: "D", ctrlKey: false, shiftKey: true, altKey: false })).toBeUndefined();
   });
 
   it("opens the Descriptions tab from any tab", async () => {

@@ -76,9 +76,13 @@ textarea {
   margin-bottom: var(--space-half);
 }
 
-/* The Tools menu (board 130): on the pills' line, before the window's buttons. */
+/* The Tools menu (board 130): before the window's buttons, its middle on the line of theirs. */
 .window-strip__tools {
-  margin-bottom: var(--space-half);
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  height: var(--caption-h);
+  margin-top: calc(-1 * var(--space-2));
 }
 
 .window-strip__buttons {
@@ -3488,4 +3492,82 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+
+/* Recognise by face in the tag manager's panel (boards 146 and 147): the switch over its lines, then the faces used, side by side. */
+.tagman__face {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.tagman__faces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Why beside the face that matched (board 146, section 3). */
+.why-face {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.why-face > .ap-props {
+  flex: 1 1 var(--column-xs);
+  min-width: 0;
+}
+
+/* A file found by a face (board 147): the face that matched, then how alike it is. */
+.similar__face {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The viewer's Faces (board 147): the part, the field of This is…, and the layer of the boxes over the picture. */
+.viewer__faces {
+  display: contents;
+}
+
+.viewer__note {
+  color: var(--mute);
+}
+
+.viewer__face-name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.viewer__face-name > .tag-field {
+  align-self: stretch;
+}
+
+/* The layer has the drawn picture's box; only the boxes take the pointer, so the picture under it still pans and zooms. */
+.viewer__face-layer {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  pointer-events: none;
+}
+
+.viewer__face {
+  display: contents;
+}
+
+.viewer__face > .ap-facebox {
+  pointer-events: auto;
+}
+
+/* A person's name in a table, one of its faces before it (board 146, section 6). */
+.person-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
 }

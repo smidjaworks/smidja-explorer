@@ -24,6 +24,8 @@ import {
 } from "./searchterms";
 import { shownTagName } from "./shipped";
 import * as s from "./state";
+import * as problem from "./problem";
+import * as filtering from "./filtering";
 import type { Display } from "./tagdisplay";
 import * as tagging from "./tagging";
 
@@ -60,7 +62,7 @@ export function readMedia(): Promise<void> {
   const take = (got: readonly api.MediumInView[]): void => {
     if (s.location.value?.dir.id === dir) groups.value = groupsOf(got);
   };
-  return counting.read(() => api.mediaInView(dir, listing), take, s.complain);
+  return counting.read(() => api.mediaInView(dir, listing), take, problem.complain);
 }
 
 /** Counts the media whenever the list or the tags change. Returns the function that stops it. */
@@ -98,7 +100,7 @@ export function choose(filter: Filter, value: string, add: boolean): Filter {
 
 /** A click in the section: the filter changed as choose says, the list read again. */
 export function pick(value: string, add: boolean): void {
-  s.changeFilter(choose(s.filter.value, value, add));
+  filtering.changeFilter(choose(filtering.filter.value, value, add));
 }
 
 // ---- names ----

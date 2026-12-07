@@ -8,6 +8,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 )
 
 func TestTheThemeIsStoredAndAnUnknownOneFollowsTheSystem(t *testing.T) {
@@ -83,7 +84,7 @@ func TestTheSwitchForHiddenFilesShowsThemAndHidesThemAgain(t *testing.T) {
 func TestTheSwitchesOfTheBackgroundWorkAreOnUntilTurnedOffAndReachTheGovernor(t *testing.T) {
 	ctx := tctx
 	core, _, _ := newCore(t)
-	core.Governor = NewGovernor(platform.NewFake(), nil, nil)
+	core.Governor = NewGovernor(platformtest.NewFake(), nil, nil)
 	set := NewSettingsService(core)
 	got, err := set.get()
 	if err != nil || !got.PauseFullScreen || !got.PauseOnBattery || !got.PauseGPU {
@@ -100,7 +101,7 @@ func TestTheSwitchesOfTheBackgroundWorkAreOnUntilTurnedOffAndReachTheGovernor(t 
 	if err != nil || !back.PauseFullScreen || back.PauseOnBattery {
 		t.Errorf("read back: %+v, %v", back, err)
 	}
-	core.Governor = NewGovernor(platform.NewFake(), nil, nil) // as at the next start
+	core.Governor = NewGovernor(platformtest.NewFake(), nil, nil) // as at the next start
 	if err := core.LoadPauses(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -118,6 +119,22 @@ func TestStoredSwitchesThatDoNotParseAreTheDefaults(t *testing.T) {
 	p, err := storedPauses(ctx, core.Lib)
 	if err != nil || p != DefaultPauses {
 		t.Errorf("got %+v, %v", p, err)
+	}
+}
+
+func TestAnimationsPlayUntilTurnedOffAndKept(t *testing.T) {
+	core, _, _ := newCore(t)
+	set := NewSettingsService(core)
+	got, err := set.get()
+	if err != nil || !got.PlayAnimations {
+		t.Fatalf("before any change: %+v, %v", got, err)
+	}
+	got.PlayAnimations = false
+	if err := set.Set(got); err != nil {
+		t.Fatal(err)
+	}
+	if back, err := NewSettingsService(core).get(); err != nil || back.PlayAnimations {
+		t.Errorf("read back: %+v, %v", back, err)
 	}
 }
 
@@ -153,7 +170,7 @@ func TestSwitchesStoredBeforeTheCardsKeepItOn(t *testing.T) {
 
 func TestTheHeavyWorksRulesRoundTripAndReachTheGovernor(t *testing.T) {
 	core, _, _ := newCore(t)
-	core.Governor = NewGovernor(platform.NewFake(), nil, nil)
+	core.Governor = NewGovernor(platformtest.NewFake(), nil, nil)
 	set := NewSettingsService(core)
 	got, err := set.get()
 	must(t, err)

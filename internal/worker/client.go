@@ -26,10 +26,12 @@ import (
 	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/platform/program"
 )
 
-// ExeName is the worker's file name.
-const ExeName = "rlworker.exe"
+// ExeName is the worker's file name on this system (rlworker.exe on
+// Windows).
+var ExeName = program.File("rlworker")
 
 // ErrStopped is returned for a request that was waiting when the worker
 // exited, and for every request after that.
@@ -44,7 +46,7 @@ var ErrHung = fmt.Errorf("%w: a request passed its deadline", ErrStopped)
 // the cores; eight keep it busy without a long queue in it.
 const MaxInFlight = 8
 
-// MaxModelInFlight is how many embed and tag requests the worker holds at
+// MaxModelInFlight is how many embed, tag and detect requests the worker holds at
 // once, beside the thumbnails: two batches of 16, so the backlog can fill a
 // batch while the other runs, and model work never takes a thumbnail's
 // place (ADR 0047 §13).
@@ -55,11 +57,13 @@ const MaxModelInFlight = 32
 var deadlines = map[string]time.Duration{
 	c.MethodHello:       10 * time.Second,
 	c.MethodThumbnail:   60 * time.Second,
+	c.MethodHeader:      60 * time.Second,
 	c.MethodLoadRuntime: 2 * time.Minute,
 	c.MethodLoadModel:   5 * time.Minute,
 	c.MethodUnloadModel: 30 * time.Second,
 	c.MethodEmbed:       60 * time.Second,
 	c.MethodTag:         60 * time.Second,
+	c.MethodDetect:      60 * time.Second,
 }
 
 // Locate finds the worker: the REFLIB_WORKER variable if set, else the file
@@ -130,7 +134,7 @@ type Lost struct {
 // Start launches the worker. Its stderr, which carries only log lines, is
 // copied to logs a line at a time, with the time and the process ID.
 // prepare, when not nil, is given the command before it starts: the
-// platform's HideConsole. Extra arguments are passed to the worker as they
+// platform's WindowlessChild. Extra arguments are passed to the worker as they
 // are.
 func Start(exe string, logs io.Writer, prepare func(*exec.Cmd), args ...string) (*Client, error) {
 	var stdin io.WriteCloser
@@ -291,9 +295,9 @@ func (cl *Client) callWithin(ctx context.Context, limit time.Duration, method, m
 // model work apart, control methods none.
 func (cl *Client) lane(method string) chan struct{} {
 	switch method {
-	case c.MethodThumbnail:
+	case c.MethodThumbnail, c.MethodHeader:
 		return cl.slots
-	case c.MethodEmbed, c.MethodTag:
+	case c.MethodEmbed, c.MethodTag, c.MethodDetect:
 		return cl.modelSlots
 	default:
 		return nil
@@ -404,6 +408,12 @@ func (cl *Client) Thumbnail(ctx context.Context, p c.ThumbnailParams) (r c.Thumb
 	return
 }
 
+// Header reads a file's header alone: it takes a thumbnail's place.
+func (cl *Client) Header(ctx context.Context, p c.HeaderParams) (r c.HeaderResult, err error) {
+	err = cl.call(ctx, c.MethodHeader, "", p, &r)
+	return
+}
+
 func (cl *Client) LoadRuntime(ctx context.Context, p c.LoadRuntimeParams) (r c.LoadRuntimeResult, err error) {
 	err = cl.call(ctx, c.MethodLoadRuntime, "", p, &r)
 	return
@@ -424,6 +434,11 @@ func (cl *Client) Embed(ctx context.Context, p c.EmbedParams) (r c.EmbedReply, e
 
 func (cl *Client) Tag(ctx context.Context, p c.TagParams) (r c.TagReply, err error) {
 	err = cl.call(ctx, c.MethodTag, p.Model, p, &r)
+	return
+}
+
+func (cl *Client) Detect(ctx context.Context, p c.DetectParams) (r c.DetectReply, err error) {
+	err = cl.call(ctx, c.MethodDetect, p.Model, p, &r)
 	return
 }
 

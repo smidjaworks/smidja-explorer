@@ -8,19 +8,21 @@
 import type { Model } from "./api";
 import type { DownloadState } from "./ui";
 
-/** The roles the tab lists: phase 4's in the worker, and phase 5's text and description models in the model server (board 84). */
+/** The roles the tab lists: phase 4's in the worker, phase 5's text and description models in the model server (board 84), and the face models' (board 146). */
 export const ROLES = [
   "embedder:image",
   "embedder:text",
   "tagger:image",
   "tagger:image:photo",
   "captioner:image",
+  "detector:face",
+  "recogniser:face",
 ] as const;
 export type Role = (typeof ROLES)[number];
 
 /** A purpose the tab groups roles by (board 87): its roles, in two columns. */
 export interface Section {
-  id: "finding" | "tagging" | "describing" | "meaning";
+  id: "finding" | "tagging" | "describing" | "meaning" | "faces";
   roles: readonly Role[];
 }
 
@@ -29,13 +31,15 @@ export interface Section {
  * pictures with the description model and the model server, drawn even
  * while the catalogue offers no description model, so the tab says so;
  * then Search by meaning, the text model, a kind of model of its own that
- * reads what the description model writes (owner, 2026-12-03).
+ * reads what the description model writes (owner, 2026-12-03); then Faces,
+ * the models that find and recognise faces (board 146, ADR 0065 §2).
  */
 export const SECTIONS: readonly Section[] = [
   { id: "finding", roles: ["embedder:image"] },
   { id: "tagging", roles: ["tagger:image", "tagger:image:photo"] },
   { id: "describing", roles: ["captioner:image"] },
   { id: "meaning", roles: ["embedder:text"] },
+  { id: "faces", roles: ["detector:face", "recogniser:face"] },
 ];
 
 /** The section drawn with no model to offer: it says none is offered yet. */

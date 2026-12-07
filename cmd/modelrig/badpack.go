@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/models"
@@ -155,7 +156,7 @@ func tryBrokenPack(ctx context.Context, lib *sqlitelib.Library, packDir, exe str
 	if err != nil {
 		return err
 	}
-	mgr, err := models.NewManager(lib, platform.New(), platform.NewFiles(), filepath.Dir(exe))
+	mgr, err := models.NewManager(lib, platform.New(), platform.NewFiles(), filepath.Dir(exe), c.NewRun(time.Now()))
 	if err != nil {
 		return err
 	}

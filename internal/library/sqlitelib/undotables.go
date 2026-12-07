@@ -17,7 +17,8 @@ import (
 // after them that track a table or change its columns
 // (20261202000010_tag_identity, 20261207000010_tag_media,
 // 20261217000010_tag_links, 20261218000010_sequences,
-// 20261220000010_sequence_finders, 20261228000010_sequence_labels) write their
+// 20261220000010_sequence_finders, 20261228000010_sequence_labels,
+// 20261230000010_tag_faces, 20261231000010_sequence_maybe) write their
 // rows as JSON objects of these columns, in this order; undo reads a row
 // the same way, so a row as the step left it is the same text.
 
@@ -46,7 +47,11 @@ func init() {
 			name: "file_tags", keys: []string{"file_id", "tag_id"}, files: []string{"file_id"}, soft: suggested,
 			cols: []string{"file_id", "tag_id", "state", "confidence", "producers", "updated_at"},
 		},
-		{name: "tags", keys: []string{"id"}, cols: []string{"id", "type", "name", "name_key", "parent_id", "description", "media"}},
+		{name: "tags", keys: []string{"id"}, cols: []string{"id", "type", "name", "name_key", "parent_id", "description", "media", "by_face"}},
+		{
+			name: "tag_faces", keys: []string{"id", "file_id"}, files: []string{"file_id"},
+			cols: []string{"id", "file_id", "tag_id", "x", "y", "w", "h", "answer"},
+		},
 		{name: "aliases", keys: []string{"text"}, cols: []string{"text", "tag_id", "origin", "site", "checked_at"}},
 		{name: "tag_links", keys: []string{"tag_id", "position"}, cols: []string{"tag_id", "position", "url", "title"}},
 		{name: "character_series", keys: []string{"character_id", "series_id"}, cols: []string{"character_id", "series_id"}},

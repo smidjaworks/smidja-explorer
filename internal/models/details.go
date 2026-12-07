@@ -38,6 +38,11 @@ const (
 
 	// What a check found wrong, in the state failed_check; the input
 	// follows: a known image's name, or "phrase:" and a phrase's number.
+	// A face detector's: the faces found are not as many as the
+	// reference's (the count comes first), or a reference face has none
+	// found over it (its number comes first).
+	detailFaces     = "faces:"
+	detailFace      = "face:"
 	detailError     = "error:"     // the model failed on the input
 	detailVector    = "vector:"    // not a vector of the entry's size and of length one
 	detailReference = "reference:" // the reference answer cannot be read

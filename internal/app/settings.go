@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"encoding/json"
 	"log"
 	"slices"
 	"sync"
@@ -27,6 +26,7 @@ const (
 	keyShowHidden   = "showHidden"
 	keyShowAppFiles = "showAppFiles"
 	keyDateGroups   = "dateGroups"
+	keyPlayAnims    = "playAnimations"
 	keySuggestedSeq = "suggestedSequences"
 	keyFoldSeq      = "foldSequences"
 )
@@ -43,57 +43,6 @@ func themeOf(v string) string {
 		return v
 	}
 	return themes[0]
-}
-
-// readSetting returns one stored setting. A key never written, or a value
-// that does not parse, gives the zero value: for a switch, off.
-func readSetting[T any](ctx context.Context, store c.SettingsStore, key string) (T, error) {
-	var zero T
-	return readSettingOr(ctx, store, key, zero)
-}
-
-// readSettingOr returns one stored setting, or fallback for a key never
-// written or a value that does not parse.
-func readSettingOr[T any](ctx context.Context, store c.SettingsStore, key string, fallback T) (T, error) {
-	text, ok, err := store.Setting(ctx, key)
-	if err != nil || !ok {
-		return fallback, err
-	}
-	return parsedOr(text, fallback), nil
-}
-
-// parsedOr reads a stored value; text that is not one gives fallback.
-func parsedOr[T any](text string, fallback T) T {
-	var v T
-	if json.Unmarshal([]byte(text), &v) != nil {
-		return fallback
-	}
-	return v
-}
-
-// readOffered returns a stored setting the settings offer, and fallback for
-// one never stored or no longer offered.
-func readOffered[T any](ctx context.Context, store c.SettingsStore, key string, offered func(T) bool, fallback T) (T, error) {
-	v, err := readSetting[T](ctx, store, key)
-	if err != nil || !offered(v) {
-		return fallback, err
-	}
-	return v, nil
-}
-
-func writeSetting[T any](ctx context.Context, store c.SettingsStore, key string, v T) error {
-	text, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	return store.PutSetting(ctx, key, string(text))
-}
-
-// storedVersionIs says whether the setting at key holds version: what a
-// job stores to know whether its work was done with this version.
-func storedVersionIs(ctx context.Context, store c.SettingsStore, key, version string) (bool, error) {
-	stored, err := readSetting[string](ctx, store, key)
-	return err == nil && stored == version, err
 }
 
 // put stores one setting the owner changed; a failed write is the error
@@ -142,6 +91,7 @@ func (k *Core) switchesOut(ctx context.Context, s *api.Settings) error {
 		func() (err error) { s.ShowHidden, err = readSetting[bool](ctx, k.Lib, keyShowHidden); return err },
 		func() (err error) { s.ShowAppFiles, err = readSetting[bool](ctx, k.Lib, keyShowAppFiles); return err },
 		func() (err error) { s.DateGroups, err = readSettingOr(ctx, k.Lib, keyDateGroups, true); return err },
+		func() (err error) { s.PlayAnimations, err = readSettingOr(ctx, k.Lib, keyPlayAnims, true); return err },
 		func() (err error) {
 			s.SuggestedSequences, err = readSetting[bool](ctx, k.Lib, keySuggestedSeq)
 			return err
@@ -216,16 +166,6 @@ func (k *Core) foldsOut(ctx context.Context, s *api.Settings) error {
 	)
 }
 
-// storedNames is a stored list of the UI's names, such as the sidebar's
-// folded headings; none when nothing is stored.
-func storedNames(ctx context.Context, store c.SettingsStore, key string) ([]string, error) {
-	names, err := readSettingOr(ctx, store, key, []string{})
-	if names == nil {
-		names = []string{}
-	}
-	return names, err
-}
-
 // namesOf is a list of names as it is stored: never nil, each name once,
 // in the order first given.
 func namesOf(names []string) []string {
@@ -264,7 +204,7 @@ func NewSettingsService(core *Core) *SettingsService { return &SettingsService{c
 // deleting, the default order, the theme, the switch for hidden files, the
 // switches that pause the background work and the heavy work's mode, hours
 // and programs, the level of reads in the file log, the switch for the
-// date groups,
+// date groups, the switch for playing animations on the tiles,
 // what closing the window does, where the tags of each kind show (ADR
 // 0054) and what follows the chosen tags in "Tags in this view" (board 89). Starting with Windows has a call of its own.
 // The folder lists have calls of their own. A thumbnail size, quality or
@@ -292,6 +232,7 @@ func (s *SettingsService) Set(next api.Settings) error {
 		func() error { return k.putFileLog(ctx, next.FileLog) },
 		func() error { return k.put(ctx, keyTheme, themeOf(next.Theme)) },
 		func() error { return k.put(ctx, keyDateGroups, next.DateGroups) },
+		func() error { return k.put(ctx, keyPlayAnims, next.PlayAnimations) },
 		func() error { return k.put(ctx, keySuggestedSeq, next.SuggestedSequences) },
 		func() error { return k.putFoldSequences(ctx, next.FoldSequences) },
 		func() error { return k.putCloseAction(ctx, next.CloseAction) },
@@ -369,7 +310,7 @@ func (s *SettingsService) SaveTabs(tabs string) error {
 
 // keptPanel is the viewer's panel as the setting keeps it. A part open at
 // first is kept as folded (SourceFolded, TagsFolded, ColoursFolded,
-// DescriptionFolded) and the navigator as hidden (NavigatorOff), so a
+// DescriptionFolded, SequenceFolded, LocationFolded, FacesFolded) and the navigator as hidden (NavigatorOff), so a
 // value stored before the part was kept reads as open; the rest are kept
 // as open. The UI sees api.Panel, where every part is true when open.
 // Order and Hidden are the parts' order and those not drawn (board 102), as
@@ -390,6 +331,9 @@ type keptPanel struct {
 	Taggers           bool     `json:"taggers"`
 	Note              bool     `json:"note"`
 	SequenceFolded    bool     `json:"sequenceFolded,omitempty"`
+	LocationFolded    bool     `json:"locationFolded,omitempty"`
+	FacesFolded       bool     `json:"facesFolded,omitempty"`
+	FaceBoxes         bool     `json:"faceBoxes,omitempty"`
 	Order             []string `json:"order,omitempty"`
 	Hidden            []string `json:"hidden,omitempty"`
 	Version           int      `json:"version,omitempty"`
@@ -410,7 +354,9 @@ func (p keptPanel) open() api.Panel {
 		File: p.File, View: p.View, Metadata: p.Metadata, Source: !p.SourceFolded, Tags: !p.TagsFolded,
 		Collections: p.Collections, Colours: !p.ColoursFolded, Description: !p.DescriptionFolded,
 		Navigator: !p.NavigatorOff, Why: p.Why, MergeHelp: p.MergeHelp, Taggers: p.Taggers, Note: p.Note,
-		Sequence: !p.SequenceFolded, Order: namesOf(p.Order), Hidden: namesOf(p.Hidden),
+		Sequence: !p.SequenceFolded, Location: !p.LocationFolded,
+		Faces: !p.FacesFolded, FaceBoxes: p.FaceBoxes,
+		Order: namesOf(p.Order), Hidden: namesOf(p.Hidden),
 	}
 }
 
@@ -420,7 +366,9 @@ func keptOf(p api.Panel) keptPanel {
 		File: p.File, View: p.View, Metadata: p.Metadata, SourceFolded: !p.Source, TagsFolded: !p.Tags,
 		Collections: p.Collections, ColoursFolded: !p.Colours, DescriptionFolded: !p.Description,
 		NavigatorOff: !p.Navigator, Why: p.Why, MergeHelp: p.MergeHelp, Taggers: p.Taggers, Note: p.Note,
-		SequenceFolded: !p.Sequence, Order: namesOf(p.Order), Hidden: namesOf(p.Hidden), Version: panelVersion,
+		SequenceFolded: !p.Sequence, LocationFolded: !p.Location,
+		FacesFolded: !p.Faces, FaceBoxes: p.FaceBoxes,
+		Order: namesOf(p.Order), Hidden: namesOf(p.Hidden), Version: panelVersion,
 	}
 }
 
@@ -515,7 +463,7 @@ func (s *SettingsService) LibraryDirs() ([]api.LibraryDir, error) {
 }
 
 func (s *SettingsService) AddLibraryDir(path string) error {
-	return s.core.addLibrary(browse(), path)
+	return s.core.addLibrary(s.core.browse(), path)
 }
 
 func (s *SettingsService) RemoveLibraryDir(path string) error {

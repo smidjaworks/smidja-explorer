@@ -8,7 +8,7 @@
 import * as coll from "./collections";
 import * as describing from "./describing";
 import { say } from "./notice";
-import * as s from "./state";
+import * as shellcalls from "./shellcalls";
 import * as tagging from "./tagging";
 
 /** T, the bar's Tags and the menu's: the tag editor on the files; nothing for none. */
@@ -25,5 +25,5 @@ export const describeNow = (files: readonly number[]): void => void describing.d
 
 /** Copy path: the paths of the files, one a line; the toast says how many. */
 export async function copyPaths(files: readonly number[]): Promise<void> {
-  if (files.length > 0 && (await s.copyPaths([...files], []))) say({ kind: "copied", count: files.length });
+  if (files.length > 0 && (await shellcalls.copyPaths([...files], []))) say({ kind: "copied", count: files.length });
 }

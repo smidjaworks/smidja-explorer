@@ -40,7 +40,7 @@ func TestWatchALargeLibrary(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = lib.Close() })
-	core := NewCore(lib, plat, files)
+	core := NewCore(lib, plat, files, aRun())
 	core.Scans.Settle = 500 * time.Millisecond
 	ev := &events{}
 	core.Scans.Emit = ev.add

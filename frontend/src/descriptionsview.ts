@@ -15,7 +15,10 @@ import * as ask from "./describeask";
 import * as dt from "./descriptiontags";
 import { latest } from "./latest";
 import { say } from "./notice";
-import * as s from "./state";
+import * as problem from "./problem";
+import type { GroupView } from "./similar";
+import { descriptionsShown, openGroupView, screen } from "./tabs";
+import { live } from "./live";
 
 /** How many rows one read asks for. */
 export const PAGE = 200;
@@ -141,7 +144,7 @@ export async function readCounts(): Promise<void> {
   try {
     counts.value = await api.descriptionCounts();
   } catch (err: unknown) {
-    s.complain(err);
+    problem.complain(err);
   }
 }
 
@@ -177,7 +180,7 @@ async function readPage(page: number): Promise<void> {
     rows.value = placed(rows.value, page * PAGE, got.rows);
     void readPictures(got.rows);
   } catch (err: unknown) {
-    if (mine === generation) s.complain(err);
+    if (mine === generation) problem.complain(err);
   }
 }
 
@@ -223,6 +226,32 @@ export function begin(text?: string): void {
 
 // ---- choosing and picking ----
 
+/** The rows read and the files of them in the list's order, worked out once per read. */
+let ordered: {
+  of: ReadonlyMap<number, api.DescriptionRow>;
+  files: readonly number[];
+  places: ReadonlyMap<number, number>;
+} = {
+  of: new Map(),
+  files: [],
+  places: new Map(),
+};
+
+/** The order of the rows read, for the rows as they are now. */
+function order(): typeof ordered {
+  const of = rows.value;
+  if (ordered.of === of) return ordered;
+  const sorted = [...of.entries()].sort(([a], [b]) => a - b);
+  ordered = { of, files: sorted.map(([, r]) => r.file), places: new Map(sorted.map(([place, r]) => [r.file, place])) };
+  return ordered;
+}
+
+/** The files of the rows read, in the list's order: what the viewer walks from this tab (board 57). */
+export const fileOrder = (): readonly number[] => order().files;
+
+/** The place of a file's row in the list; -1 when its row is not read. */
+export const placeOf = (file: number): number => order().places.get(file) ?? -1;
+
 /** The chosen row, once read. */
 export const chosenRow = (): api.DescriptionRow | undefined => rows.value.get(cursor.value);
 
@@ -265,7 +294,7 @@ export function pickEvery(): Promise<void> {
     (ids) => {
       if (mine === generation) picked.value = new Set(ids);
     },
-    s.complain,
+    problem.complain,
   );
 }
 
@@ -298,7 +327,7 @@ export async function readSide(): Promise<void> {
   await sideRead.read(
     () => api.readDescription(file),
     (description) => (side.value = { file, description }),
-    (err) => s.complain(err),
+    (err) => problem.complain(err),
   );
 }
 
@@ -317,7 +346,7 @@ export async function saveEdit(): Promise<void> {
   const now = side.value;
   const text = editing.value;
   if (!now || text === null) return;
-  if (await s.attempt(() => api.editDescription(now.file, text))) {
+  if (await problem.attempt(() => api.editDescription(now.file, text))) {
     editing.value = null;
     await Promise.all([readSide(), load(), readCounts()]);
   }
@@ -326,7 +355,7 @@ export async function saveEdit(): Promise<void> {
 /** Takes your words away: the model's description is shown again. */
 export async function removeEdit(): Promise<void> {
   const now = side.value;
-  if (now && (await s.attempt(() => api.removeDescription(now.file))))
+  if (now && (await problem.attempt(() => api.removeDescription(now.file))))
     await Promise.all([readSide(), load(), readCounts()]);
 }
 
@@ -356,7 +385,8 @@ export const keepYours = (): void => void (againOverYours.value = null);
 export async function copyPicked(): Promise<void> {
   const files = new Set(pickedFiles());
   const texts = [...rows.value.values()].filter((r) => files.has(r.file) && r.text !== "").map((r) => r.text);
-  if (texts.length > 0 && (await s.attempt(() => api.copyText(texts.join("\n"))))) say({ kind: "descriptionCopied" });
+  if (texts.length > 0 && (await problem.attempt(() => api.copyText(texts.join("\n")))))
+    say({ kind: "descriptionCopied" });
 }
 
 // ---- kept with the tab ----
@@ -436,3 +466,15 @@ export function listen(isOpen: () => boolean): void {
   void recount();
   stops = [api.onDescriptionsChanged(() => changed(isOpen))];
 }
+
+/** Opens the picked pictures in a browser tab, as a search's results, under the title and the line the view gives. */
+export async function openPicked(files: readonly number[], view: GroupView): Promise<void> {
+  openGroupView(await api.rows([...files]), view);
+}
+
+// The Descriptions tab (board 96): it opens on a text to search for, reads when it comes on screen and again when
+// it is opened on another text, and keeps its choices between runs.
+screen("descriptions", { shown: () => void open(), again: () => void load(), aim: begin, kept, restore });
+
+// Kept up to date with Go (live.ts).
+live("descriptionsview", { listen: () => listen(descriptionsShown), after: ["describing"] });

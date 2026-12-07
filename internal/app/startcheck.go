@@ -57,12 +57,12 @@ func NewCheckingService(dir string, plan LibraryCheckPlan, updates []DatabaseUpd
 		folders: startupFolders{restart: restart, quit: quit},
 		check:   &checking{plan: plan, sessions: sessions},
 	}
-	s.check.now.set(api.LibraryCheck{
+	s.check.now.Set(api.LibraryCheck{
 		Reason: plan.Reason, Version: plan.Version, State: api.CheckRunning, Path: plan.Path,
 		Total: fileBytes(plan.Path), CanOpen: len(updates) == 0, LogFolder: LogDir(dir),
 	})
 	if plan.Reason == api.CheckRestore {
-		s.check.now.update(func(p *api.LibraryCheck) { restoring(p, plan.Path, plan.Restore) })
+		s.check.now.Update(func(p *api.LibraryCheck) { restoring(p, plan.Path, plan.Restore) })
 		return s // the restore starts the app again; the update comes after
 	}
 	if len(updates) > 0 {
@@ -95,7 +95,7 @@ func (s *StartupService) CheckProgress() api.LibraryCheck {
 	if s.check == nil {
 		return api.LibraryCheck{}
 	}
-	return s.check.now.get()
+	return s.check.now.Get()
 }
 
 // runCheck checks the file; when it passes, runs the updates that are due,
@@ -115,12 +115,12 @@ func (s *StartupService) runCheck() {
 	log.Printf("library check: passed")
 	if s.update != nil {
 		s.update.started.Do(func() {}) // runs here: the window's BeginUpdate then does nothing
-		c.now.update(func(p *api.LibraryCheck) { p.State = api.CheckUpdating })
+		c.now.Update(func(p *api.LibraryCheck) { p.State = api.CheckUpdating })
 		if !s.updateAll() {
 			return // the window says why
 		}
 	}
-	c.now.update(func(p *api.LibraryCheck) { p.State = api.CheckPassed })
+	c.now.Update(func(p *api.LibraryCheck) { p.State = api.CheckPassed })
 	c.settle()
 	s.folders.restart()
 }
@@ -154,7 +154,7 @@ func (c *checking) follow() func() {
 				return
 			case <-tick.C:
 				if now, err := read(); err == nil {
-					c.now.update(func(p *api.LibraryCheck) { p.Done = min(max(0, now-start), p.Total) })
+					c.now.Update(func(p *api.LibraryCheck) { p.Done = min(max(0, now-start), p.Total) })
 				}
 			}
 		}
@@ -181,7 +181,7 @@ func (c *checking) failed(err error) {
 		s.Damaged, s.Problem, s.OpenAnyway = true, problem, false
 		s.CheckedMs, s.CheckKind, s.CheckOK = time.Now().UnixMilli(), api.CheckQuick, false
 	})
-	c.now.update(func(p *api.LibraryCheck) {
+	c.now.Update(func(p *api.LibraryCheck) {
 		p.State, p.Problem = api.CheckFailed, problem
 		p.CopyPath, p.CopyMs, p.CopyKind = copyPath, ms(copyAt), copyKind(c.plan.Path, copyPath)
 		p.ExportPath, p.ExportMs = exportPath, ms(exportAt)

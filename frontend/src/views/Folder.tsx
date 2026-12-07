@@ -11,6 +11,8 @@ import * as drag from "../dragging";
 import * as missing from "../missing";
 import { inLibrary } from "../searchfield";
 import * as s from "../state";
+import * as problem from "../problem";
+import * as filtering from "../filtering";
 import { Breadcrumbs, DropTarget, type DropTargetProps } from "../ui";
 import { BatchHeader } from "./BatchHeader";
 import { CollectionEmpty, CollectionHeading } from "./CollectionView";
@@ -45,7 +47,7 @@ export interface CrumbsProps {
  */
 export function Folder(): JSX.Element {
   const loc = s.location.value;
-  const inCollection = listsCollection(s.filter.value);
+  const inCollection = listsCollection(filtering.filter.value);
   const here =
     loc && !inCollection
       ? { id: loc.dir.id, name: loc.dir.name || loc.dir.path, whole: true, library: fi.takesImport(loc.dir) }
@@ -90,13 +92,13 @@ function veilOf(now: drag.Hint | null): Pick<DropTargetProps, "over" | "veil" | 
 function Content(): JSX.Element | null {
   if (missing.shown.value) return <MissingFiles />;
   if (s.loading.value) return <Loading />;
-  const failed = s.failure.value;
+  const failed = problem.failure.value;
   if (failed) return <FolderProblem error={failed} />;
   if (!s.location.value) return null;
   if (count() > 0) return <Entries />;
-  if (listsCollection(s.filter.value) && !searching(s.filter.value)) return <CollectionEmpty />;
+  if (listsCollection(filtering.filter.value) && !searching(filtering.filter.value)) return <CollectionEmpty />;
   if (walkHere()) return <WalkingEmpty />;
-  if (!isActive(s.filter.value)) return <EmptyFolder />;
+  if (!isActive(filtering.filter.value)) return <EmptyFolder />;
   return s.searched.value.search.active && inLibrary() ? <SearchEmpty /> : <NoMatch />;
 }
 

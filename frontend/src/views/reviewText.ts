@@ -2,7 +2,7 @@
 // (board 4), from the codes Go sends: the producer of a piece of evidence,
 // the kind of an item, the confidence as a percentage.
 
-import type { Candidate, EntryKind, Evidence, ReviewEntry, ReviewFile, ReviewGroup } from "../api";
+import type { Candidate, EntryKind, Evidence, FaceBox, ReviewEntry, ReviewFile, ReviewGroup } from "../api";
 import { formatChoices, formatList, formatPercent, t, textFor } from "../i18n";
 import type { PropertyItem } from "../ui";
 import { nameOf, shortNameOf } from "../modelnames";
@@ -13,7 +13,7 @@ import { kindName } from "./kindText";
 
 /** Whether a piece of evidence is a model's: a tagger's, the classifier's rule (ADR 0047 §3, §8), or the description model's check or reading of a new name (board 92). */
 export const fromModel = (e: Evidence): boolean =>
-  e.producer === "tagger" || e.producer === "classifier" || describerPiece(e);
+  e.producer === "tagger" || e.producer === "classifier" || e.producer === "face_match" || describerPiece(e);
 
 /** Whether a piece of evidence is the description model's: its check of a tag, or its reading of a new name. */
 export const describerPiece = (e: Evidence): boolean => e.producer === "matcher" || e.producer === "resolver";
@@ -39,6 +39,7 @@ function modelLabel(e: Evidence, name: (id: string) => string): string {
   if (e.producer === "tagger") return t("review.from.tagger", { model: name(e.model ?? ""), text: e.text });
   if (describerPiece(e)) return t("source.describer", { model: name(e.model ?? "") });
   if (e.rule === "phrase") return t("review.from.description");
+  if (e.producer === "face_match") return t("review.from.faces", { faces: e.positives ?? 0, others: e.negatives ?? 0 });
   return t("review.from.examples", { confirmed: e.positives ?? 0, rejected: e.negatives ?? 0 });
 }
 
@@ -47,7 +48,9 @@ export function modelTitle(e: Evidence, tag = 0): string {
   if (describerPiece(e)) return describerText(e, tag);
   const score = formatPercent(e.score);
   if (e.producer === "tagger") return t("source.title", { label: modelLabel(e, nameOf), value: score });
-  const rule = t(e.rule === "phrase" ? "source.description" : "source.examples");
+  const rule = t(
+    e.producer === "face_match" ? "source.faces" : e.rule === "phrase" ? "source.description" : "source.examples",
+  );
   return t("source.title.model", { model: nameOf(e.model ?? ""), rule, score });
 }
 
@@ -150,7 +153,8 @@ function modelWhy(p: Evidence, tag: number): PropertyItem {
     const model = p.model ? shortNameOf(p.model) : evidenceLabel(p);
     return { label: t("review.why.description"), value: t("review.why.value", { text: model, score }) };
   }
-  return { label: t("review.why.classifier"), value: t("review.why.value", { text: evidenceLabel(p), score }) };
+  const label = t(p.producer === "face_match" ? "review.why.face" : "review.why.classifier");
+  return { label, value: t("review.why.value", { text: evidenceLabel(p), score }) };
 }
 
 /** The model's own reading, on a line of its own under its source: before the tagger's trust or the rule's calibration (board 60). */
@@ -184,3 +188,12 @@ export const candidateRow = (c: Candidate): PropertyItem => ({
   label: tagName(c.tag),
   value: t("review.why.value", { text: foundFrom(c), score: formatPercent(c.score) }),
 });
+
+/** The face that matched (board 146, section 3): the box of the item's surest evidence found by face; undefined for an item no face found, and for a conflict. */
+export function matchedFace(e: ReviewEntry): FaceBox | undefined {
+  if (e.kind === "conflict") return undefined;
+  const found = (e.candidates[0]?.evidence ?? [])
+    .filter((p) => p.producer === "face_match" && p.face !== undefined && p.face.w > 0 && p.face.h > 0)
+    .sort((a, b) => b.score - a.score)[0];
+  return found?.face;
+}

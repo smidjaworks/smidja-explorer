@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"reflib/internal/api"
 	"reflib/internal/classify"
 	"reflib/internal/tagkey"
 	"reflib/internal/vectors"
@@ -66,10 +67,24 @@ type ClassifierModel struct {
 	Scale    classify.Scale
 }
 
+// classifierStores are the stores the classifier reads and writes: its
+// rules and what is due, the tags and the files they are fitted on, the
+// evidence, the conditions' scores, when the tags last changed, and its
+// own place.
+type classifierStores interface {
+	c.ChangeStore
+	c.ClassifierStore
+	c.EvidenceStore
+	c.FileLookup
+	c.RoutingStore
+	c.SettingsStore
+	c.TagNames
+}
+
 // Classifier runs the classifier. The zero value is not usable; call
 // NewClassifier.
 type Classifier struct {
-	lib    c.Library
+	lib    classifierStores
 	vecs   c.VectorStore
 	loader *vectors.Loader
 	// Model is the embedding model in its role now; false when there is
@@ -83,6 +98,10 @@ type Classifier struct {
 	// the scheduler looks at their conditional roles again at once. nil
 	// tells no one. Set it before Start.
 	Conditioned func(files []c.FileID)
+
+	// Faces is the match by face, which runs in the classifier's pass off
+	// the same tickets (ADR 0065 §7); nil is none. Set it before Start.
+	Faces *FaceMatch
 
 	clock func() time.Time
 	jobParts
@@ -105,17 +124,15 @@ type heldRules struct {
 
 // NewClassifier is the classifier over the library and the vectors.
 // UseClassifier has it held by the governor's heavy class too.
-func NewClassifier(lib c.Library, vecs c.VectorStore, loader *vectors.Loader) *Classifier {
+func NewClassifier(lib classifierStores, vecs c.VectorStore, loader *vectors.Loader) *Classifier {
 	k := &Classifier{
-		lib: lib, vecs: vecs, loader: loader, clock: time.Now, jobLoop: newLoop(),
+		lib: lib, vecs: vecs, loader: loader, clock: time.Now,
 		Model:   func() (ClassifierModel, bool) { return ClassifierModel{}, false },
 		Watched: []c.RoleCondition{{TagType: c.TagMedium, TagName: "photo"}},
 	}
+	k.jobLoop = newLoop(api.JobClassify, k.loop)
 	return k
 }
-
-// Start fits and scores what is due, then waits for more.
-func (k *Classifier) Start() { k.start(k.loop) }
 
 // Enqueue has files scored against every rule soon: files whose vectors
 // were written again, or "Suggest tags" putting them first (ADR 0047 §8).
@@ -141,7 +158,12 @@ func (k *Classifier) pass(ctx context.Context) error {
 	if err := k.checkFitted(ctx, model); err != nil {
 		return err
 	}
-	for _, step := range []func(context.Context, ClassifierModel) (int, error){k.refitDue, k.scoreNew} {
+	if err := k.Faces.checkFitted(ctx); err != nil {
+		return err
+	}
+	scoreFaces := func(ctx context.Context, _ ClassifierModel) (int, error) { return k.Faces.scoreNew(ctx) }
+	retire := func(ctx context.Context, _ ClassifierModel) (int, error) { return k.Faces.retire(ctx) }
+	for _, step := range []func(context.Context, ClassifierModel) (int, error){retire, k.refitDue, k.scoreNew, scoreFaces} {
 		for turn(ctx, k.Held) {
 			n, err := step(ctx, m)
 			if err != nil || n == 0 {
@@ -249,6 +271,9 @@ func (k *Classifier) refitDue(ctx context.Context, m ClassifierModel) (int, erro
 		return 0, err
 	}
 	if err := k.storeRules(ctx, model, tags, tickets, old, next); err != nil {
+		return 0, err
+	}
+	if err := k.Faces.refit(ctx, tags, tickets); err != nil {
 		return 0, err
 	}
 	for _, tk := range tickets {

@@ -8,7 +8,7 @@ import { signal } from "@preact/signals";
 import * as api from "./api";
 import { commandFor, type KeyPress } from "./keymap";
 import { thumbSize } from "./settings";
-import * as s from "./state";
+import * as problem from "./problem";
 
 export const sizes = [120, 168, 240, 320, 480, 640] as const;
 export type TileSize = (typeof sizes)[number];
@@ -28,7 +28,7 @@ let saves: Promise<void> = Promise.resolve(); // one after another, so the last 
 export function setSize(next: TileSize): void {
   if (next === size.value) return;
   size.value = next;
-  saves = saves.then(() => api.saveTileSize(next)).catch(s.complain);
+  saves = saves.then(() => api.saveTileSize(next)).catch(problem.complain);
 }
 
 /** One size bigger or smaller; nothing past the biggest or the smallest. */
@@ -44,7 +44,7 @@ export function startSize(boot: api.BootInfo | null): void {
 
 /** Which way Ctrl+ and Ctrl- step the size, or undefined for any other key. */
 export function sizeStepFor(press: KeyPress): -1 | 1 | undefined {
-  const command = commandFor(press);
+  const command = commandFor("browser", press);
   if (command === "bigger") return 1;
   return command === "smaller" ? -1 : undefined;
 }

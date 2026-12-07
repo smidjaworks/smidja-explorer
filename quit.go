@@ -7,6 +7,8 @@ import (
 	"os"
 	"sync"
 	"time"
+
+	"reflib/internal/app"
 )
 
 // The bounds of the app's end (docs/wails.md, Shutdown order).
@@ -169,94 +171,41 @@ func (sh *shell) closeLog() {
 // part is halted first, so their work winds down together and the waits
 // in order below find them ended; then the worker and the model servers go
 // together, once nothing asks them anything.
+//
+// The background jobs are the runner's (core.Runner): it halts them, and
+// stops those of each stage in the stage's order, which is written down in
+// internal/app/jobplan.go. What is not a job (the assistants, the copies
+// and moves, the watches, the scans and the walks, the model manager, the
+// thumbnails, the hubs, the worker and the model servers, the stand-ins,
+// the queue's lines, the databases) stops here, between the stages.
 func (sh *shell) stop() {
-	halt(sh.halters())
-	timed("the updates", sh.core.Updates.Close) // the daily check and a download, before the library closes
-	timed("the assistants", sh.stopAssistants)  // no call reads the library while it closes
-	timed("the governor", sh.gov.Stop)
-	timed("the copies and moves", sh.core.Transfers.Close) // what it copies stops at a whole file
-	timed("the open folder's watch", sh.core.Open.Stop)    // the watches before the library closes under them
-	sh.stopReaders()
-	sh.stopScans()
-	sh.stopModelWork()
+	k := sh.core
+	k.Runner.Halt()                            // every job that puts back what it had not finished, at once
+	sh.stopJobs(app.StopFirst)                 // the updates' daily check and a download, before the library closes
+	timed("the assistants", sh.stopAssistants) // no call reads the library while it closes
+	sh.stopJobs(app.StopGovernor)
+	timed("the copies and moves", k.Transfers.Close) // what it copies stops at a whole file
+	timed("the open folder's watch", k.Open.Stop)    // the watches before the library closes under them
+	sh.stopJobs(app.StopReaders)                     // the jobs that read the library, before the scans that wake them
+	timed("the scans", k.Scans.Stop)
+	timed("the walks", k.Walks.Close)
+	sh.stopJobs(app.StopSweeps)
+	sh.stopJobs(app.StopCore)                   // the counts and the refills it queues, before the backlog they feed
+	sh.stopJobs(app.StopModelWork)              // what runs on the worker or beside it, before the worker stops
+	timed("the model manager", sh.manager.Stop) // the downloads keep their parts; before the worker and the library
+	timed("the thumbnails", k.Thumbs.Close)     // the thumbnails being made, before their store closes
 	timed("the hubs", sh.closeHubs)
 	timed("the worker and the model servers", sh.stopChildren)
-	timed("the stand-ins", sh.core.Thumbs.StandIns.Close) // the stand-ins' files, once the worker has stopped (ADR 0056)
-	timed("the library check", sh.core.Integrity.Stop)    // a check on its read connection, before the library closes
-	timed("the queue's lines", sh.core.Jobs.Close)        // jobs.progress reads the library
+	timed("the stand-ins", k.Thumbs.StandIns.Close) // the stand-ins' files, once the worker has stopped (ADR 0056)
+	sh.stopJobs(app.StopLast)                       // the library check on its read connection, before the library closes
+	timed("the queue's lines", k.Jobs.Close)        // jobs.progress reads the library
 	timed("the databases", sh.closeStores)
 }
 
-// stopReaders stops the jobs that read the library in the background.
-func (sh *shell) stopReaders() {
-	// The sources, the merge, the hasher and the search indexer before the
-	// scans and the hubs: what they read is told on through sources.changed,
-	// tags.changed, counts.changed and the scans' events, and what the scans
-	// find wakes them. The merge before the indexer: it changes indexed tags.
-	timed("the sources", sh.core.Sources.Stop)        // between two files; it needs only the library
-	timed("the merge", sh.core.Merge.Stop)            // between two chunks; it needs only the library
-	timed("the census", sh.core.Census.Stop)          // between two pages; it needs only the library
-	timed("the classifier", sh.stopClassifiers)       // between two batches, before the worker and the vector files
-	timed("the look-alikes", sh.core.Lookalikes.Stop) // between two steps, before vectors.db
-	timed("the sequences", sh.core.Sequences.Stop)    // between two folders, before vectors.db
-	timed("the hasher", sh.hash.Stop)                 // within a chunk of the file it reads; it needs only the library
-	timed("the palettes", sh.core.Palettes.Stop)      // between two files, before thumbs.db closes
-	timed("the search index", sh.core.Index.Stop)     // between two chunks; it needs only the library
-}
-
-// stopClassifiers stops the classifier and the matching of the tags
-// against the descriptions (board 111): both score stored vectors.
-func (sh *shell) stopClassifiers() {
-	sh.core.Classifier.Stop()
-	sh.core.CaptionMatch.Stop()
-}
-
-// stopScans stops the scans, the walks, the pruning and the core's own
-// work, after the readers they wake.
-func (sh *shell) stopScans() {
-	timed("the scans", sh.core.Scans.Stop)
-	timed("the walks", sh.core.Walks.Close)
-	timed("the pruner", sh.prune.Stop)
-	timed("the purge", sh.purge.Stop)
-	timed("the core's work", sh.core.Stop) // the counts and the refills it queues, before the backlog they feed
-}
-
-// stopModelWork stops what runs on the worker or beside it, before the
-// worker stops, and the thumbnails being made.
-func (sh *shell) stopModelWork() {
-	timed("the descriptions", sh.core.Describe.Stop) // its batch dropped, before the worker, llama-server and vectors.db
-	timed("the comparison", sh.core.Comparison.Stop) // its batch dropped, before the worker
-	timed("the backlog", sh.backlog.Stop)            // before the worker, so the jobs with it end well
-	timed("the clean-up", sh.core.Cleanup.Stop)
-	timed("the library copies", sh.core.Copies.Stop) // a copy under way, before the library closes
-	timed("the vector repair", sh.repair.Stop)       // between two pages, before vectors.db closes
-	timed("the text vector repair", sh.textFix.Stop) // the same for textvectors.db
-	timed("the model manager", sh.manager.Stop)      // the downloads keep their parts; before the worker and the library
-	timed("the thumbnails", sh.core.Thumbs.Close)    // the thumbnails being made, before their store closes
-}
-
-// halter is a part whose work can be told to end without waiting for it.
-type halter interface{ Halt() }
-
-// halters are the background parts the app's end halts at once: those
-// that only read and write the databases and ask the worker or
-// llama-server, each putting back what it had not finished when its
-// context ends. Not the thumbnails, the copies and moves, the watches or
-// the worker: their stops come in order.
-func (sh *shell) halters() []halter {
-	k := sh.core
-	return []halter{
-		k.Sources, k.Merge, k.Census, k.Classifier, k.Lookalikes, sh.hash, k.Palettes, k.Index,
-		sh.prune, sh.purge, k.Counts, k.Describe, k.Comparison, sh.backlog, k.Cleanup, k.Copies, sh.repair, sh.textFix,
-		k.Integrity, k.Sequences,
-	}
-}
-
-// halt halts each part, waiting for none.
-func halt(parts []halter) {
-	for _, p := range parts {
-		p.Halt()
-	}
+// stopJobs stops the background jobs of a stage, in the stage's order,
+// each timed under its kind.
+func (sh *shell) stopJobs(stage app.StopStage) {
+	sh.core.Runner.Stop(stage, func(kind string, stop func()) { timed("the job "+kind, stop) })
 }
 
 // stopChildren stops the worker and the model servers together: each

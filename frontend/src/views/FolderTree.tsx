@@ -11,6 +11,7 @@ import * as fi from "../folderimport";
 import { t, textFor } from "../i18n";
 import { listsCollection } from "../filter";
 import * as s from "../state";
+import * as filtering from "../filtering";
 import * as tabs from "../tabs";
 import * as rn from "../renaming";
 import { visibleRows, type TreeRow } from "../tree";
@@ -49,7 +50,7 @@ function hasFolders(node: DirNode): boolean {
 /** The tree below some roots. It keeps the row of the open folder in sight; a collection listed is the current row in its stead. */
 export function FolderTree({ roots }: FolderTreeProps): JSX.Element {
   const rows = visibleRows(roots, tree.expanded.value, tree.children.value);
-  const here = listsCollection(s.filter.value) ? undefined : s.location.value?.dir.id;
+  const here = listsCollection(filtering.filter.value) ? undefined : s.location.value?.dir.id;
   const shown = rows.some((r) => r.node.id === here);
   const box = useRef<HTMLDivElement>(null);
   // Also when the row first shows: the folders above it are read after the folder itself.

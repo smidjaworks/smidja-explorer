@@ -13,7 +13,7 @@ import (
 	"reflib/internal/library/memlib"
 	"reflib/internal/models"
 	"reflib/internal/models/modeltest"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"
@@ -50,7 +50,7 @@ func newSentenceLib(t *testing.T, scale models.Scale) *sentenceLib {
 	dir, err := lib.EnsureDir(tctx, root)
 	must(t, err)
 	must(t, lib.SetLibrary(tctx, dir.ID, true))
-	core := NewCore(lib, platform.NewFake(), platform.NewFake())
+	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
 	store := vectors.NewMemory()
 	core.Held = vectors.NewLoader(store)
 	core.Vectors = core.Held.Watch(store)

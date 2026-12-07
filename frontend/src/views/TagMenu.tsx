@@ -6,36 +6,40 @@
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import type { Tag, TagMedia } from "../api";
+import { handle, isCommand, run, type CommandId } from "../commands";
 import { t } from "../i18n";
-import * as s from "../state";
+import * as filtering from "../filtering";
 import * as ask from "../describeask";
 import { findImagesFor, openTags } from "../tabs";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
 import * as scoring from "../tagscoring";
-import { Dialog, Field, pointOf, type MenuEntry, type Point } from "../ui";
+import { Dialog, Field, pointOf, type MenuEntry, type MenuItem } from "../ui";
 import * as ctx from "../tagcontext";
+import { commandItem, type LineLook } from "./commandLines";
 import { MenuAt } from "./MenuAt";
 import { isUndoCommand, runUndo, undoItems, type UndoCommand } from "./menuParts";
 
-type TagCommand =
-  | "about"
-  | "filter"
-  | "find"
-  | "describe"
-  | "describePictures"
-  | "manage"
-  | "pin"
-  | "out"
-  | `media:${TagMedia}`
-  | UndoCommand;
+/** What the menu runs: the commands of a tag (commands.ts), a pick of "Applies to", and undo's. */
+type TagCommand = CommandId<"tag"> | `media:${TagMedia}` | UndoCommand;
 
-/** "Find images for this tag" (board 27), while an image similarity model is in use. */
-const findItem = (): MenuEntry<TagCommand>[] => (scoring.shown() ? [{ value: "find", label: t("tagmatch.find") }] : []);
-
-/** "Describe its pictures…" (board 97), while a description model is in use. */
-const describePicturesItem = (): MenuEntry<TagCommand>[] =>
-  ask.inUse() ? [{ value: "describePictures", label: t("describeAsk.menu.tag") }] : [];
+/** What each line does to the tag; the filter's line says which way it goes. */
+handle("tag", {
+  about: ({ tag, at }) => ctx.openAbout(tag, at),
+  filter: {
+    run: ({ tag }) => filtering.toggleTagFilter(tag, true),
+    label: ({ tag }) => t(filtering.filter.value.tags.includes(tag) ? "tags.menu.unfilter" : "tags.menu.filter"),
+  },
+  find: ({ tag }) => findImagesFor(tag),
+  describePictures: ({ tag }) => ask.askTag(tag),
+  describe: ({ tag }) => {
+    const known = tagging.tagById(tag);
+    if (known) tagging.describe(known);
+  },
+  manage: ({ tag }) => openTags(tag),
+  pin: ({ tag }) => void show.togglePin(tag),
+  out: ({ tag }) => void show.toggleLeftOut(tag),
+});
 
 /** "Applies to" (board 59): any, images or videos, the current one marked. */
 function mediaMenu(tag: number): MenuEntry<TagCommand> {
@@ -52,41 +56,32 @@ function mediaMenu(tag: number): MenuEntry<TagCommand> {
 }
 
 /** The items: undo's three (board 42), About this tag (board 111), the filter by the tag, on or off, the description, the tag manager on the tag, shown first in the sidebar or not, left out of the most used or not (board 89), and which files it applies to. */
-function items(tag: number): MenuEntry<TagCommand>[] {
-  const filtered = s.filter.value.tags.includes(tag);
+function items(on: tagging.TagTarget): MenuEntry<TagCommand>[] {
+  const line = (id: CommandId<"tag">, look?: LineLook): MenuItem<CommandId<"tag">> => commandItem("tag", id, look, on);
   return [
     ...undoItems(),
-    { value: "about", label: t("tags.menu.about") },
-    { value: "filter", label: t(filtered ? "tags.menu.unfilter" : "tags.menu.filter"), active: true },
-    ...findItem(),
-    ...describePicturesItem(),
+    line("about"),
+    line("filter", { active: true }),
+    ...(scoring.shown() ? [line("find")] : []), // board 27, while an image similarity model is in use
+    ...(ask.inUse() ? [line("describePictures")] : []), // board 97, while a description model is in use
     "-",
-    { value: "describe", label: t("tags.menu.describe") },
-    { value: "manage", label: t("tags.menu.manage") },
-    { value: "pin", label: t("tags.menu.pin"), checked: show.isPinned(tag), toggle: true },
-    { value: "out", label: t("tags.menu.out"), checked: show.isLeftOut(tag), toggle: true },
-    mediaMenu(tag),
+    line("describe"),
+    line("manage"),
+    { ...line("pin"), checked: show.isPinned(on.tag), toggle: true },
+    { ...line("out"), checked: show.isLeftOut(on.tag), toggle: true },
+    mediaMenu(on.tag),
   ];
 }
 
 /** The media a command of "Applies to" names; undefined for any other command. */
 const mediaIn = (command: TagCommand): TagMedia | undefined => tagging.MEDIA.find((m) => command === `media:${m}`);
 
-function choose(tag: number, command: TagCommand, at: Point): void {
+/** Runs what was chosen: one of undo's entries, a pick of "Applies to", or a command of the tag. */
+function choose(on: tagging.TagTarget, command: TagCommand): void {
   const media = mediaIn(command);
   if (isUndoCommand(command)) runUndo(command);
-  else if (command === "about") ctx.openAbout(tag, at);
-  else if (media) void tagging.setMedia(tag, media);
-  else if (command === "pin") void show.togglePin(tag);
-  else if (command === "out") void show.toggleLeftOut(tag);
-  else if (command === "filter") s.toggleTagFilter(tag, true);
-  else if (command === "manage") openTags(tag);
-  else if (command === "find") findImagesFor(tag);
-  else if (command === "describePictures") ask.askTag(tag);
-  else {
-    const known = tagging.tagById(tag);
-    if (known) tagging.describe(known);
-  }
+  else if (media) void tagging.setMedia(on.tag, media);
+  else if (isCommand("tag", command)) run("tag", command, on);
 }
 
 /** The open menu of a tag, or nothing. A press outside closes it. */
@@ -97,8 +92,8 @@ export function TagMenu(): JSX.Element | null {
     <MenuAt
       at={open.at}
       label={t("tags.menu.label", { name: tagging.tagById(open.tag)?.name ?? "" })}
-      items={items(open.tag)}
-      onSelect={(command) => choose(open.tag, command, open.at)}
+      items={items(open)}
+      onSelect={(command) => choose(open, command)}
       onClose={tagging.closeMenu}
     />
   );

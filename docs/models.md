@@ -2,7 +2,7 @@
 
 <!-- Written by cmd/modeldocs from internal/models/catalogue.json; do not edit. Run `wails3 task models:docs`. -->
 
-What the app can download, by what it is for: the catalogue built into the app, format 2, version 4 ([ADR 0047](adr/0047-phase-4-fast-models.md) §11, §16). Every file is pinned by its size and SHA-256; the app checks both. The GPU memory is the catalogue's estimate of what a model holds on the card while it runs.
+What the app can download, by what it is for: the catalogue built into the app, format 2, version 6 ([ADR 0047](adr/0047-phase-4-fast-models.md) §11, §16). Every file is pinned by its size and SHA-256; the app checks both. The GPU memory is the catalogue's estimate of what a model holds on the card while it runs.
 
 ## Getting the files by hand
 
@@ -223,6 +223,82 @@ Alibaba's Qwen3 Embedding in its 0.6B size, a text encoder that places a sentenc
 | model | `Apache-2.0` | Use, change and share it for anything, keeping its notices. | [www.apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0) | [huggingface.co/Qwen/Qwen3-Embedding-0.6B](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B): Qwen/Qwen3-Embedding-0.6B-GGUF at 370f27d7550e0def9b39c1f16d3fbaa13aa67728 |
 
 **By hand.** The GGUF file is Qwen's own Q8_0 file; put it in the model's folder under its name.
+
+## Faces: finding faces
+
+### YuNet 2023mar
+
+YuNet, a small and fast face detector from OpenCV's model zoo, trained on photos of real people. It finds faces turned to the camera, of about 10 to 300 pixels in a picture read at 640 pixels, and five points on each: the eyes, the nose and the corners of the mouth. It misses faces that are small, hidden or turned away; the app runs it on photos only.
+
+|                  |                                                                                                                 |
+|------------------|-----------------------------------------------------------------------------------------------------------------|
+| ID               | `yunet-2023mar`                                                                                                 |
+| Roles            | face detector (the default)                                                                                     |
+| GPU memory       | about 300 MB, estimated                                                                                         |
+| Download         | 232,589 bytes in 1 files                                                                                        |
+| Folder           | `models/yunet-2023mar` in the models folder                                                                     |
+| Model card       | [github.com/…/face_detection_yunet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) |
+| Sizes and hashes | Hashed from a download, and equal to the host's records                                                         |
+
+| Put it at                                                | Size          | SHA-256                                                            | Address                                                                                                                                                                                     |
+|----------------------------------------------------------|---------------|--------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `models/yunet-2023mar/face_detection_yunet_2023mar.onnx` | 232,589 bytes | `8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4` | [huggingface.co/…/face_detection_yunet_2023mar.onnx](https://huggingface.co/opencv/face_detection_yunet/resolve/3cc26e7f1014a5ee5d74a42acee58bafc9d0a310/face_detection_yunet_2023mar.onnx) |
+
+| Part  | Licence | What it allows                                                       | Licence                                                                                                                              | Source                                                                                                                                                                                                                                                                      |
+|-------|---------|----------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| model | `MIT`   | Use, change and share it for anything, keeping its copyright notice. | [huggingface.co/…/LICENSE](https://huggingface.co/opencv/face_detection_yunet/blob/3cc26e7f1014a5ee5d74a42acee58bafc9d0a310/LICENSE) | [huggingface.co/opencv/face_detection_yunet](https://huggingface.co/opencv/face_detection_yunet): opencv/face_detection_yunet at 3cc26e7f1014a5ee5d74a42acee58bafc9d0a310, its LICENSE read on 2026-12-05; the same model in opencv/opencv_zoo, models/face_detection_yunet |
+
+**By hand.** The file is from OpenCV's repository on Hugging Face; opencv_zoo on GitHub holds the same file.
+
+## Faces: recognising faces
+
+### SFace 2021dec
+
+SFace, a face recognition model from OpenCV's model zoo, trained on photos of real people. It turns a face set straight into 128 numbers that lie close for one person and apart for two. The smaller of the two choices: in the app's test on public photos it told people apart about as well as the larger one.
+
+|                  |                                                                                                                     |
+|------------------|---------------------------------------------------------------------------------------------------------------------|
+| ID               | `sface-2021dec`                                                                                                     |
+| Roles            | face recogniser (the default)                                                                                       |
+| GPU memory       | about 400 MB, estimated                                                                                             |
+| Download         | 38.7 MB (38,696,353 bytes) in 1 files                                                                               |
+| Folder           | `models/sface-2021dec` in the models folder                                                                         |
+| Model card       | [github.com/…/face_recognition_sface](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface) |
+| Sizes and hashes | Hashed from a download, and equal to the host's records                                                             |
+
+| Put it at                                                  | Size                       | SHA-256                                                            | Address                                                                                                                                                                                           |
+|------------------------------------------------------------|----------------------------|--------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `models/sface-2021dec/face_recognition_sface_2021dec.onnx` | 38.7 MB (38,696,353 bytes) | `0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79` | [huggingface.co/…/face_recognition_sface_2021dec.onnx](https://huggingface.co/opencv/face_recognition_sface/resolve/3d7082438a6e4551e840c9b2bb60b71e8da4b524/face_recognition_sface_2021dec.onnx) |
+
+| Part  | Licence      | What it allows                                              | Licence                                                                            | Source                                                                                                                                                                                                                                                                                                                                                                            |
+|-------|--------------|-------------------------------------------------------------|------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| model | `Apache-2.0` | Use, change and share it for anything, keeping its notices. | [www.apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0) | [huggingface.co/opencv/face_recognition_sface](https://huggingface.co/opencv/face_recognition_sface): opencv/face_recognition_sface at 3d7082438a6e4551e840c9b2bb60b71e8da4b524, its LICENSE (SHA-256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30, Apache 2.0's text) read on 2026-12-05; the same model in opencv/opencv_zoo, models/face_recognition_sface |
+
+**By hand.** The file is from OpenCV's repository on Hugging Face; opencv_zoo on GitHub holds the same file.
+
+### AuraFace v1
+
+AuraFace, fal's open face recognition model, a ResNet-100 trained on photos of real people. It turns a face set straight into 512 numbers that lie close for one person and apart for two. The larger and slower choice, for about the same result as SFace in the app's test on public photos.
+
+|                  |                                                                          |
+|------------------|--------------------------------------------------------------------------|
+| ID               | `auraface-v1`                                                            |
+| Roles            | face recogniser                                                          |
+| GPU memory       | about 1,200 MB, estimated                                                |
+| Download         | 260.7 MB (260,694,151 bytes) in 1 files                                  |
+| Folder           | `models/auraface-v1` in the models folder                                |
+| Model card       | [huggingface.co/fal/AuraFace-v1](https://huggingface.co/fal/AuraFace-v1) |
+| Sizes and hashes | Hashed from a download, and equal to the host's records                  |
+
+| Put it at                           | Size                         | SHA-256                                                            | Address                                                                                                                                   |
+|-------------------------------------|------------------------------|--------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
+| `models/auraface-v1/glintr100.onnx` | 260.7 MB (260,694,151 bytes) | `a7933ea5330113b01c9b60351d8f4c33003f145d8470ac5f0e52ee2effe25c60` | [huggingface.co/…/glintr100.onnx](https://huggingface.co/fal/AuraFace-v1/resolve/af6d057c9b0ec4071d4c49c80e3539258798b609/glintr100.onnx) |
+
+| Part  | Licence      | What it allows                                              | Licence                                                                            | Source                                                                                                                                                                                                                                                                                                           |
+|-------|--------------|-------------------------------------------------------------|------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| model | `Apache-2.0` | Use, change and share it for anything, keeping its notices. | [www.apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0) | [huggingface.co/fal/AuraFace-v1](https://huggingface.co/fal/AuraFace-v1): fal/AuraFace-v1 at af6d057c9b0ec4071d4c49c80e3539258798b609, its LICENSE.md (SHA-256 609e2cb599f84aaa41d8ef29d8fdb04d164fab22e8d9292ca34a599d0f56a338, Apache 2.0's text under a page header) read on 2026-12-05; glintr100.onnx alone |
+
+**By hand.** Only glintr100.onnx is used. The repository also holds a face detector and other models under other terms, which the app does not download.
 
 ## Runtime: GPU pack
 

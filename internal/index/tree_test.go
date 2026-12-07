@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"reflib/internal/library/memlib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
 )
@@ -21,7 +21,7 @@ func TestScanTree(t *testing.T) {
 	write(t, filepath.Join(root, "sub", "deeper", "x.png"), "x")
 
 	lib := memlib.New()
-	s := &Scanner{Files: platform.NewFake(), Store: lib}
+	s := &Scanner{Files: platformtest.NewFake(), Store: lib}
 	calls := 0
 	got, err := s.ScanTree(ctx, root, func(Progress) { calls++ })
 	if err != nil {
@@ -53,7 +53,7 @@ func TestScanTreeLeavesAnUnreachableRootAlone(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "lib")
 	write(t, filepath.Join(root, "a.png"), "aa")
 	lib := memlib.New()
-	s := &Scanner{Files: platform.NewFake(), Store: lib}
+	s := &Scanner{Files: platformtest.NewFake(), Store: lib}
 	if _, err := s.ScanTree(ctx, root, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +73,7 @@ func TestScanTreeStopsWhenCancelled(t *testing.T) {
 	root := t.TempDir()
 	write(t, filepath.Join(root, "sub", "a.png"), "a")
 	ctx, cancel := context.WithCancel(bg)
-	s := &Scanner{Files: platform.NewFake(), Store: memlib.New()}
+	s := &Scanner{Files: platformtest.NewFake(), Store: memlib.New()}
 	got, err := s.ScanTree(ctx, root, func(Progress) { cancel() })
 	if !errors.Is(err, context.Canceled) || got.Folders != 1 {
 		t.Errorf("progress %+v, error %v; want one folder, then cancelled", got, err)

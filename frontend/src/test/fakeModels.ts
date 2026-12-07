@@ -9,6 +9,7 @@
 
 import { vi } from "vitest";
 import type {
+  FaceScoring,
   BackgroundState,
   CaptionCalibration,
   CatalogueCheck,
@@ -31,6 +32,21 @@ import type {
   TagMatches,
   TagScoringState,
 } from "../api";
+
+/** Recognising by face with no face model and no tag switched on. */
+export const noFaceScoring = (): FaceScoring => ({
+  detector: "",
+  recogniser: "",
+  minFaces: 5,
+  looked: 0,
+  withFaces: 0,
+  faces: 0,
+  waiting: 0,
+  due: 0,
+  toRead: 0,
+  suggestsAt: 1,
+  tags: [],
+});
 
 /** What the models' part sends as background.state: the heavy hold and the override, with the run past the holds and the hold it runs past if given; the rest as it runs. */
 export type HeavyState = Pick<BackgroundState, "light" | "heavy" | "heavyReason" | "override" | "untilMs"> &
@@ -202,7 +218,7 @@ const empty = (): ModelsData => ({
   paths: new Map(),
   change: { due: 0, dropped: 0 },
   onFile: new Map(),
-  scoring: { embedder: "", minExamples: 5, tags: [] },
+  scoring: { embedder: "", minExamples: 5, tags: [], faces: noFaceScoring() },
   calibration: { using: "", answers: 0, needed: 50, fittedOn: 0, fittedMs: 0 },
   matches: new Map(),
   refuseFind: "tag_not_described",

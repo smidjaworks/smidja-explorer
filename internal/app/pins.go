@@ -51,7 +51,7 @@ type pinEvents struct {
 
 // send says the pins changed.
 func (e *pinEvents) send() {
-	e.revs.send(e.emit, api.EvPinsChanged, func(rev api.Rev) (any, bool) { return rev, true })
+	e.revs.Send(e.emit, api.EvPinsChanged, func(rev api.Rev) (any, bool) { return rev, true })
 }
 
 // moved sends pins.changed when the paths of the pins are not those last
@@ -74,7 +74,7 @@ var _ api.PinAPI = (*PinService)(nil)
 func NewPinService(core *Core) *PinService { return &PinService{core: core} }
 
 func (s *PinService) Pins(ctx context.Context) (api.PinList, error) {
-	ctx = browsing(ctx)
+	ctx = s.core.browsing(ctx)
 	pins, err := s.core.Lib.Pins(ctx)
 	if err != nil {
 		return api.PinList{}, storeError(err, errNotBuilt())
@@ -83,11 +83,11 @@ func (s *PinService) Pins(ctx context.Context) (api.PinList, error) {
 	if err != nil {
 		return api.PinList{}, storeError(err, errNotBuilt())
 	}
-	return api.PinList{Rev: s.core.pins.revs.last(), Pins: conv.Map(pins, func(p c.Pin) api.Pin { return s.core.pinOut(ctx, p) }), Used: used || len(pins) > 0}, nil
+	return api.PinList{Rev: s.core.pins.revs.Last(), Pins: conv.Map(pins, func(p c.Pin) api.Pin { return s.core.pinOut(ctx, p) }), Used: used || len(pins) > 0}, nil
 }
 
 func (s *PinService) PinDir(dir int64, at int) (api.Pin, error) {
-	ctx := browse()
+	ctx := s.core.browse()
 	d, err := s.core.dir(ctx, dir)
 	if err != nil {
 		return api.Pin{}, err
@@ -96,7 +96,7 @@ func (s *PinService) PinDir(dir int64, at int) (api.Pin, error) {
 }
 
 func (s *PinService) PinFile(file int64, at int) (api.Pin, error) {
-	ctx := browse()
+	ctx := s.core.browse()
 	path, err := s.core.filePath(ctx, file)
 	if err != nil {
 		return api.Pin{}, err
@@ -140,17 +140,17 @@ func (s *PinService) LookAgain(pin int64) (api.Pin, error) {
 	var out c.Pin
 	err := s.core.updatePin(pin, func(p *c.Pin) error {
 		out = *p
-		return s.core.storeTarget(browse(), *p)
+		return s.core.storeTarget(s.core.browse(), *p)
 	})
 	if err != nil {
 		return api.Pin{}, err
 	}
-	return s.core.pinByID(browse(), int64(out.ID))
+	return s.core.pinByID(s.core.browse(), int64(out.ID))
 }
 
 // PointAt refuses a path that is not a folder on disk.
 func (s *PinService) PointAt(pin int64, path string) (api.Pin, error) {
-	ctx := browse()
+	ctx := s.core.browse()
 	if !filepath.IsAbs(path) {
 		return api.Pin{}, fail(api.APIInvalid, api.ReasonPathNotFull, "The path is not a full path", nil)
 	}
@@ -269,7 +269,7 @@ func (k *Core) storeTarget(ctx context.Context, p c.Pin) error {
 // updatePin changes one pin with change and stores it; the store links it
 // again when its path changed or it had no row.
 func (k *Core) updatePin(id int64, change func(p *c.Pin) error) error {
-	ctx := browse()
+	ctx := k.browse()
 	p, err := k.storedPin(ctx, id)
 	if err != nil {
 		return err

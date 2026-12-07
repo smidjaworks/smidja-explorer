@@ -111,13 +111,13 @@ func (k *Core) closeRest(w *importWriter) {
 		log.Printf("import: the files not matched: %v", err)
 		return
 	}
-	k.exch.unmatched.set(w.restOut.Name())
+	k.exch.unmatched.Set(w.restOut.Name())
 }
 
 // lastRest is the file of the lines the last import did not match: the one
 // of this run, or the newest in the data folder.
 func (k *Core) lastRest() string {
-	path := k.exch.unmatched.get()
+	path := k.exch.unmatched.Get()
 	if path != "" || k.DataDir == "" {
 		return path
 	}
@@ -141,7 +141,7 @@ func (k *Core) unmatched(limit int) ([]api.UnmatchedFile, error) {
 	}
 	names := map[int]string{}
 	out := []api.UnmatchedFile{}
-	err := k.eachLine(browse(), path, func(line exchange.Line) error {
+	err := k.eachLine(k.browse(), path, func(line exchange.Line) error {
 		if col := line.Collection; col != nil {
 			names[col.ID] = col.Name + col.Builtin
 		}
@@ -175,7 +175,7 @@ func (k *Core) lookAgain() error {
 	if path == "" {
 		return errNoUnmatched()
 	}
-	f, h, _, err := k.openExport(browse(), path)
+	f, h, _, err := k.openExport(k.browse(), path)
 	if err != nil {
 		return err
 	}

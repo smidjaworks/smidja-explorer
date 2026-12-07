@@ -8,13 +8,13 @@
 // your words.
 
 import type { JSX } from "preact";
-import * as api from "../api";
+import type * as api from "../api";
 import * as describing from "../describing";
 import * as dv from "../descriptionsview";
 import * as dt from "../descriptiontags";
 import { t } from "../i18n";
 import { pictureProps } from "../picture";
-import { openGroupView, showFile } from "../tabs";
+import { lookInDescriptions } from "../looks";
 import {
   Button,
   Dialog,
@@ -174,7 +174,7 @@ function SideActions({ file, description: d }: SideActionsProps): JSX.Element {
   const again = d.text === "" ? t("descriptions.describe") : t("description.menu.again");
   return (
     <div class="descriptions__actions">
-      <Button size="sm" variant="primary" onClick={() => void showFile(file)}>
+      <Button size="sm" variant="primary" onClick={() => lookInDescriptions(file)}>
         {t("descriptions.open")}
       </Button>
       <Button size="sm" onClick={dv.startEdit}>
@@ -214,12 +214,11 @@ function SideEdit(): JSX.Element {
 }
 
 /** Opens the picked pictures in a browser tab, as a search's results. */
-async function openPicked(files: readonly number[]): Promise<void> {
-  openGroupView(await api.rows([...files]), {
+const openPicked = (files: readonly number[]): Promise<void> =>
+  dv.openPicked(files, {
     title: t("descriptions.picked.title", { count: files.length }),
     body: t("descriptions.picked.body"),
   });
-}
 
 /** The bar under the list while several rows are picked: Open as a tab, Describe again, Copy the descriptions. */
 export function PickedBar(): JSX.Element | null {

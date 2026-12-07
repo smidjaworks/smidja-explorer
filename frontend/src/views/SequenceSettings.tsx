@@ -9,7 +9,7 @@ import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import * as api from "../api";
 import { formatDate, formatNumber, t } from "../i18n";
-import { complain } from "../state";
+import { complain } from "../problem";
 import { Button, PropertyList } from "../ui";
 
 /** The row in words: the answers used, or the starting rules and why. */

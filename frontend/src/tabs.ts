@@ -1,30 +1,32 @@
 // The open tabs (ADR 0022). A tab is a folder, with its own history,
 // filter, selection and place in the list, or a tool: the settings, the
 // queue, the tag manager, the duplicates, the review, the sequences or the batches, at most one tab of each. The
-// active folder tab lives in the signals of state.ts; a tab that is left keeps its part as a TabState and gets it back,
+// active folder tab lives in the signals of state.ts and the modules beside it (tabstate.ts); a tab that is left keeps its part as a TabState and gets it back,
 // read again from the disk, when it is shown. The list of tabs, with each
 // one's folder, is stored and comes back at the next start. The order of a
-// folder is the folder's, not the tab's (ADR 0035).
+// folder is the folder's, not the tab's (ADR 0035). A pinned tab (board 148)
+// stands first with the other pinned ones and is closed by nothing until it is
+// unpinned; a tab's menu also closes the tabs on a side of it, or the others.
+//
+// This module knows no screen. A screen that opens in a tab registers what
+// its tab does (`screen`): what happens when the tab comes on screen or
+// leaves it, what it is opened on, what it keeps between runs. The viewer,
+// which lies over the tab it was opened in, registers how it closes (`over`).
+// tabscreens.ts loads every screen, so each is registered before a tab opens.
 
 import { effect, signal } from "@preact/signals";
 import * as api from "./api";
-import * as batchlist from "./batchlist";
-import * as dv from "./descriptionsview";
-import * as dupes from "./duplicates";
 import type { Filter } from "./filter";
-import * as fv from "./filelogview";
-import * as lookalikes from "./lookalikes";
-import * as queuenav from "./queuenav";
-import * as review from "./review";
-import * as seqlist from "./seqlist";
+import type { Section as QueueSection } from "./queuenav";
 import * as set from "./settings";
-import * as similar from "./similar";
+import type { Asked, FaceLook, GroupView } from "./similar";
 import * as sources from "./sources";
 import * as s from "./state";
-import * as tagman from "./tagmanager";
-import * as tagmatch from "./tagmatch";
+import * as boot from "./boot";
+import * as filtering from "./filtering";
+import * as tabstate from "./tabstate";
+import type { TabState } from "./tabstate";
 import * as undo from "./undo";
-import * as viewer from "./viewer";
 
 export type TabKind = "folder" | ToolKind | "similar";
 /** The tools that open in a tab of their own. */
@@ -51,12 +53,102 @@ export interface KeptTab {
   name: string;
   /** The Batches tab's sort and filters (board 52), the Descriptions tab's choices (board 96); absent for any other tab. */
   list?: string;
+  /** The tab is pinned (board 148): it stands with the pinned ones at the left and nothing closes it. Absent for a tab that is not. */
+  pinned?: boolean;
 }
 
 export interface Tab extends KeptTab {
   id: number;
   /** Its state while it is hidden; null for a tab not shown yet, which opens `path`. */
-  state: s.TabState | null;
+  state: TabState | null;
+}
+
+/** What a screen does for its tab. Every part is optional: a tab whose screen has none only shows. */
+export interface TabScreen {
+  /** Its tab comes on screen. */
+  shown?: () => void;
+  /** Another tab comes on screen in its place. */
+  hidden?: () => void;
+  /** Its tab is on screen already and was opened on something else: it reads again. */
+  again?: () => void;
+  /** What it keeps of its choices between runs, and how it takes them back at the start. */
+  kept?: () => string;
+  restore?: (list: string) => void;
+  /** A tab of it was closed. */
+  closed?: (tab: number) => void;
+}
+
+/** What the review's tab is opened on: a tag's suggestions (board 38), one group with a file under the cursor (board 39), or the new names that came with a site. */
+export type ReviewOn = { tag: number } | { kind: api.ReviewKind; key: string; file?: number } | { siteNames: true };
+
+/** What a find similar tab is opened on: files to find the like of, a picture's palette, an image from outside the library, or files to show as they are. */
+export type SimilarOn =
+  | { how: "similar"; asked: Asked }
+  | { how: "palette"; asked: Asked }
+  | { how: "face"; asked: Asked; face: Omit<FaceLook, "boxes"> }
+  | { how: "outside"; img: api.OutsideImage; from: { dir: number; dirName: string } }
+  | { how: "group"; rows: readonly api.FileRow[]; view?: GroupView };
+
+/** What a tab of a kind is opened on; its screen is pointed at it (`aim`) before the tab shows. */
+export interface OpenedOn {
+  queue: QueueSection;
+  /** The tag, or 0 for none. */
+  tags: number;
+  review: ReviewOn;
+  /** The tag to find images for. */
+  tagmatch: number;
+  /** An undo step, or 0 for today. */
+  filelog: number;
+  /** The text to search the descriptions for, if any. */
+  descriptions: string | undefined;
+  similar: SimilarOn;
+}
+
+/** A screen whose tab is opened on something is pointed at it; the tab's id says which tab, for the kinds with several. */
+type Aimed<K> = K extends keyof OpenedOn ? { aim: (on: OpenedOn[K], tab: number) => void } : unknown;
+
+/** The kinds of tab whose screen registers. A folder's tab has none: state.ts holds it; the settings and the history are reached directly. */
+export type ScreenKind = Exclude<TabKind, "folder" | "settings" | "history">;
+
+/** Every screen, by the kind of its tab. */
+type Screens = { [K in ScreenKind]: TabScreen & Aimed<K> };
+
+const screens: Partial<Screens> = {};
+
+/** A screen's module registers what its tab does. The last to register a kind holds it. */
+export function screen<K extends ScreenKind>(kind: K, does: Screens[K]): void {
+  screens[kind] = does;
+}
+
+const HAS_SCREEN: Readonly<Record<ScreenKind, true>> = {
+  queue: true,
+  tags: true,
+  duplicates: true,
+  review: true,
+  filelog: true,
+  lookalikes: true,
+  sequences: true,
+  tagmatch: true,
+  batches: true,
+  descriptions: true,
+  similar: true,
+};
+const isScreenKind = (kind: string): kind is ScreenKind => kind in HAS_SCREEN;
+
+/** Every kind of tab whose screen registers. */
+export const SCREEN_KINDS: readonly ScreenKind[] = Object.keys(HAS_SCREEN).filter(isScreenKind);
+
+/** Whether a kind's screen is registered: its module is loaded. */
+export const screened = (kind: ScreenKind): boolean => screens[kind] !== undefined;
+
+/** What a kind's screen does for its tab; nothing for a kind without one, or while its module is not loaded. */
+const screenOf = (kind: TabKind): TabScreen | undefined => (isScreenKind(kind) ? screens[kind] : undefined);
+
+let closeOver = (): void => undefined;
+
+/** The viewer registers how it closes: it lies over the tab it was opened in, and goes before another tab is shown. */
+export function over(close: () => void): void {
+  closeOver = close;
 }
 
 /** The record stored in the settings. */
@@ -136,41 +228,71 @@ function described(t: Tab): Tab {
   return { ...t, path: loc?.dir.path ?? t.path, name: loc?.dir.name ?? t.name };
 }
 
-/** Puts a tab after the active one. */
+/** How many of the tabs are pinned: they stand first. */
+export const pinnedCount = (list: readonly KeptTab[]): number => list.filter((t) => t.pinned === true).length;
+
+/** The tabs with the pinned ones first, each part in the order it had. */
+export const pinnedFirst = <T extends KeptTab>(list: readonly T[]): T[] => [
+  ...list.filter((t) => t.pinned === true),
+  ...list.filter((t) => t.pinned !== true),
+];
+
+/** The tabs with one pinned or unpinned: it moves to the end of the pinned ones, or to the first place after them. */
+export function withPinned(list: readonly Tab[], id: number, pinned: boolean): readonly Tab[] {
+  const tab = list.find((t) => t.id === id);
+  if (!tab || (tab.pinned === true) === pinned) return list;
+  const rest = list.filter((t) => t.id !== id);
+  const at = pinnedCount(rest);
+  return [...rest.slice(0, at), { ...tab, pinned }, ...rest.slice(at)];
+}
+
+/** Which tabs a command of a tab's menu closes: those left of it, right of it, or all but it. */
+export type CloseSide = "left" | "right" | "others";
+
+/** The tabs a command of a tab's menu would close, by id: those on the side of the tab, never a pinned one. */
+export function closedBy(list: readonly Tab[], id: number, side: CloseSide): number[] {
+  const at = list.findIndex((t) => t.id === id);
+  if (at < 0) return [];
+  const sides: Readonly<Record<CloseSide, (i: number) => boolean>> = {
+    left: (i) => i < at,
+    right: (i) => i > at,
+    others: (i) => i !== at,
+  };
+  return list.filter((t, i) => sides[side](i) && t.pinned !== true).map((t) => t.id);
+}
+
+/** Where a new tab goes: after the active one, and never among the pinned ones. */
+export function placeForNew(list: readonly Tab[], activeId: number): number {
+  const at = list.findIndex((x) => x.id === activeId);
+  return Math.max(at < 0 ? list.length : at + 1, pinnedCount(list));
+}
+
+/** Puts a tab after the active one, past the pinned ones. */
 function insert(t: Tab): void {
   const list = [...tabs.value];
-  const at = list.findIndex((x) => x.id === active.value);
-  list.splice(at < 0 ? list.length : at + 1, 0, t);
+  list.splice(placeForNew(list, active.value), 0, t);
   tabs.value = list;
 }
 
 /** The active tab keeps its part of the state before another is shown. */
 function stash(): void {
   tabs.value = tabs.value.map((t) =>
-    t.id === active.value && t.kind === "folder" ? { ...described(t), state: s.save() } : t,
+    t.id === active.value && t.kind === "folder" ? { ...described(t), state: tabstate.save() } : t,
   );
 }
 
 /** Shows a tab: a tool, or a folder with its state, or the folder a new tab opens. Resolves once a folder is open. */
 function show(t: Tab): Promise<void> {
   set.open.value = t.kind === "settings";
-  if (t.kind === "tags") void tagman.load();
-  if (t.kind === "duplicates") void dupes.lookAgain();
-  if (t.kind === "review") void review.open();
-  else review.hide();
+  for (const kind of SCREEN_KINDS) if (kind !== t.kind) screens[kind]?.hidden?.();
+  screenOf(t.kind)?.shown?.();
   if (t.kind === "history") void undo.load();
-  if (t.kind === "filelog") void fv.load();
-  if (t.kind === "batches") void batchlist.load();
-  if (t.kind === "descriptions") void dv.open();
-  if (t.kind === "sequences") void seqlist.open();
-  if (t.kind === "lookalikes") void lookalikes.open();
-  else lookalikes.hide();
   if (t.kind !== "folder") return Promise.resolve();
   if (t.state) {
-    s.load(t.state);
+    tabstate.load(t.state);
     return Promise.resolve();
   }
-  s.load(s.blank());
+  tabstate.load(tabstate.blank());
   if (t.path) return s.openNearest(t.path);
   s.openStart();
   return Promise.resolve();
@@ -180,7 +302,7 @@ function show(t: Tab): Promise<void> {
 export function activate(id: number): Promise<void> {
   const next = tabs.value.find((t) => t.id === id);
   if (!next || id === active.value) return Promise.resolve();
-  if (viewer.isOpen()) viewer.close();
+  closeOver();
   stash();
   previous = active.value;
   active.value = id;
@@ -196,7 +318,7 @@ export function openFolder(path: string, name: string): Promise<void> {
 
 /** A new tab in the folder that is open (Ctrl+T). */
 export function newTab(): void {
-  const here = s.location.value?.dir ?? s.startDir();
+  const here = s.location.value?.dir ?? boot.startDir();
   if (here) void openFolder(here.path, here.name);
 }
 
@@ -228,79 +350,64 @@ export function openQueue(): void {
 }
 
 /** Closes the queue's tab: its second Escape (board 113, D7). */
-export function closeQueue(): void {
-  const open = tabs.value.find((t) => t.kind === "queue");
-  if (open) close(open.id);
-}
+export const closeQueue = (): void => leaveTool("queue");
 
 /** Shows the queue at a section (board 110): every segment of the status bar names its section. */
-export function openQueueAt(section: queuenav.Section): void {
-  queuenav.goTo(section);
+export function openQueueAt(section: QueueSection): void {
+  screens.queue?.aim(section, 0);
   openQueue();
 }
 
 /** Shows the tag manager in its own tab, on a tag when one is given (design board 38). */
 export function openTags(tag = 0): void {
-  tagman.openOn(tag);
+  screens.tags?.aim(tag, 0);
   openTool("tags");
 }
 
 /** Closes the tag manager's tab. */
-export function closeTags(): void {
-  const open = tabs.value.find((t) => t.kind === "tags");
-  if (open) close(open.id);
-}
+export const closeTags = (): void => leaveTool("tags");
 
 /** Shows the duplicates in their own tab (design board 12). */
 export const openDuplicates = (): void => openTool("duplicates");
 
 /** Closes the duplicates' tab. */
-export function closeDuplicates(): void {
-  const open = tabs.value.find((t) => t.kind === "duplicates");
-  if (open) close(open.id);
-}
+export const closeDuplicates = (): void => leaveTool("duplicates");
 
 /** Shows the review screen in its own tab (design board 4). */
 export const openReview = (): void => openTool("review");
 
 /** Shows the review screen on a tag's suggestions (board 38). */
 export function reviewTag(tag: number): void {
-  review.openOn("suggested", review.tagKey(tag));
+  screens.review?.aim({ tag }, 0);
   openTool("review");
 }
 
 /** Shows the review screen on one group, with a file under the cursor when it is given (board 39). */
 export function reviewGroup(kind: api.ReviewKind, key: string, file?: number): void {
-  review.openOn(kind, key, false, file);
+  screens.review?.aim(file === undefined ? { kind, key } : { kind, key, file }, 0);
   openTool("review");
 }
 
 /** Shows the review screen's New names filtered to those that came with a site (board 38). */
 export function reviewSiteNames(): void {
-  review.openOn("unresolved", "", true);
+  screens.review?.aim({ siteNames: true }, 0);
   openTool("review");
 }
 
 /** "Find images for this tag" (board 27): its tab, looking afresh for the tag. */
 export function findImagesFor(tag: number): void {
-  void tagmatch.find(tag);
+  screens.tagmatch?.aim(tag, 0);
   openTool("tagmatch");
 }
 
 /** Closes the tab of the images for a tag. */
-export function closeTagMatch(): void {
-  const open = tabs.value.find((t) => t.kind === "tagmatch");
-  if (open) close(open.id);
-}
+export const closeTagMatch = (): void => leaveTool("tagmatch");
 
 /** Shows the history of undo in its own tab (board 42): from "Show history" in the menus, a toast, and Settings › Data. */
 export const openHistory = (): void => openTool("history");
 
 /** Closes the history's tab. */
-export function closeHistory(): void {
-  const open = tabs.value.find((t) => t.kind === "history");
-  if (open) close(open.id);
-}
+export const closeHistory = (): void => leaveTool("history");
 
 /** Shows History with a step chosen: "Show its step in History" in the file log (board 62). */
 export function showStep(step: number): void {
@@ -310,16 +417,13 @@ export function showStep(step: number): void {
 
 /** Shows the file log in its own tab (board 62), on today, or on one undo step's entries: from Settings › Files and a step of History. */
 export function openFileLog(step = 0): void {
-  fv.openOn(step);
-  if (fileLogShown()) void fv.load();
+  screens.filelog?.aim(step, 0);
+  if (fileLogShown()) screens.filelog?.again?.();
   else openTool("filelog");
 }
 
 /** Closes the file log's tab. */
-export function closeFileLog(): void {
-  const open = tabs.value.find((t) => t.kind === "filelog");
-  if (open) close(open.id);
-}
+export const closeFileLog = (): void => leaveTool("filelog");
 
 /** Shows Settings › Models (boards 98 and 99): from every Open Models, the status pill, About and the tag manager's Taggers. */
 export const openModels = (): void => openSettingsAt("models");
@@ -331,19 +435,13 @@ export const openCompare = (): void => openSettingsAt("models", "compare");
 export const openLookalikes = (): void => openTool("lookalikes");
 
 /** Closes the look-alike groups' tab. */
-export function closeLookalikes(): void {
-  const open = tabs.value.find((t) => t.kind === "lookalikes");
-  if (open) close(open.id);
-}
+export const closeLookalikes = (): void => leaveTool("lookalikes");
 
 /** Shows the suggested sequences in their own tab (board 125), from "This might be a sequence" in the sidebar. */
 export const openSequences = (): void => openTool("sequences");
 
 /** Closes the Sequences tab. */
-export function closeSequences(): void {
-  const open = tabs.value.find((t) => t.kind === "sequences");
-  if (open) close(open.id);
-}
+export const closeSequences = (): void => leaveTool("sequences");
 
 /** The folder tab the Batches tab was opened from: a batch opens there (board 52). */
 let batchesFrom = 0;
@@ -358,22 +456,16 @@ export function openBatches(): void {
 /** Shows every description in its own tab (board 96): from the viewer's "All descriptions", the Queue's "Show them", or the search field's "Search in the descriptions" with its text. */
 export function openDescriptions(text?: string): void {
   const already = descriptionsShown();
-  dv.begin(text);
+  screens.descriptions?.aim(text, 0);
   openTool("descriptions");
-  if (already && text !== undefined) void dv.load();
+  if (already && text !== undefined) screens.descriptions?.again?.();
 }
 
 /** Closes the Descriptions tab. */
-export function closeDescriptions(): void {
-  const open = tabs.value.find((t) => t.kind === "descriptions");
-  if (open) close(open.id);
-}
+export const closeDescriptions = (): void => leaveTool("descriptions");
 
 /** Closes the Batches tab. */
-export function closeBatches(): void {
-  const open = tabs.value.find((t) => t.kind === "batches");
-  if (open) close(open.id);
-}
+export const closeBatches = (): void => leaveTool("batches");
 
 /** Opens a batch of the Batches tab: in a new tab, or in the folder tab the list was opened from, the last one when that is gone; with the cursor in its label's field to rename it. The Batches tab stays. */
 export async function openListedBatch(batch: api.Batch, how: "here" | "newTab" | "rename"): Promise<void> {
@@ -386,39 +478,43 @@ export async function openListedBatch(batch: api.Batch, how: "here" | "newTab" |
   else sources.open(batch);
 }
 
-/** A tab for find similar or a group's files, after the active one; never kept between runs. */
-function similarTab(): Tab {
+/** A tab for find similar or a group's files, after the active one, with its screen pointed at what it is opened on; never kept between runs. */
+function similarTab(on: SimilarOn): void {
   const t: Tab = { id: nextId++, kind: "similar", path: "", name: "", state: null };
   insert(t);
   void activate(t.id);
-  return t;
+  screens.similar?.aim(on, t.id);
 }
 
 /** Opens find similar in a tab of its own (board 25): one file, or images like several. */
-export function openSimilar(asked: similar.Asked): void {
-  if (asked.files.length === 0) return;
-  void similar.begin(similarTab().id, asked);
+export function openSimilar(asked: Asked): void {
+  if (asked.files.length > 0) similarTab({ how: "similar", asked });
 }
 
 /** Opens Like this palette in find similar's tab (board 80): the files whose colours are like one picture's. */
-export function openPalette(asked: similar.Asked): void {
-  if (asked.files.length === 1) void similar.beginPalette(similarTab().id, asked);
+export function openPalette(asked: Asked): void {
+  if (asked.files.length === 1) similarTab({ how: "palette", asked });
+}
+
+/** Opens Find pictures with this face in find similar's tab (board 147, Q4): the pictures with a face like one face of a picture. */
+export function openFace(asked: Asked, face: Omit<FaceLook, "boxes">): void {
+  if (asked.files.length === 1) similarTab({ how: "face", asked, face });
 }
 
 /** Opens a new tab in a folder and searches the whole library from it (board 79): a colour picked in the viewer, best match first. */
 export async function openSearchIn(dir: string, search: (f: Filter) => Filter): Promise<void> {
   await openFolder(dir, dir.slice(dir.lastIndexOf("\\") + 1));
-  s.changeFilter(search(s.filter.value));
+  filtering.changeFilter(search(filtering.filter.value));
 }
 
 /** Opens the search with an image from outside the library in find similar's tab (board 72). */
 export function openOutside(img: api.OutsideImage, from: { dir: number; dirName: string }): void {
-  void similar.beginOutside(similarTab().id, img, from);
+  similarTab({ how: "outside", img, from });
 }
 
 /** Opens a look-alike group's files as a view in a tab of their own (board 11), or other files under a view's own title. */
-export function openGroupView(rows: readonly api.FileRow[], view?: similar.GroupView): void {
-  if (rows.length > 0) similar.showGroup(similarTab().id, rows, view);
+export function openGroupView(rows: readonly api.FileRow[], view?: GroupView): void {
+  if (rows.length > 0) similarTab(view === undefined ? { how: "group", rows } : { how: "group", rows, view });
 }
 
 /** The active tab, made a folder tab first when a tool is shown: the last folder tab, else a new one at the home folder. */
@@ -432,7 +528,7 @@ export async function toFolderTab(): Promise<void> {
 
 /** Opens a collection in the tab (board 40): its files from every folder, over the folder the tab is in. */
 export async function showCollection(id: number): Promise<void> {
-  if (viewer.isOpen()) viewer.close();
+  closeOver();
   await toFolderTab();
   s.showCollection(id);
 }
@@ -450,27 +546,13 @@ export async function showCollectionInNewTab(id: number): Promise<void> {
 }
 
 /** Closes the review's tab. */
-export function closeReview(): void {
-  const open = tabs.value.find((t) => t.kind === "review");
-  if (open) close(open.id);
-}
-
-/** Opens a file in the viewer from a tool: a new tab on its folder, then the viewer on it; look only when the folder does not show it. */
-export async function showFile(id: number): Promise<void> {
-  let path = "";
-  if (!(await s.attempt(async () => (path = (await api.detail(id)).path)))) return;
-  const cut = path.lastIndexOf("\\");
-  if (cut < 0) return;
-  const dir = cut === 2 ? path.slice(0, 3) : path.slice(0, cut); // a file at the top of a drive: "D:\"
-  await openFolder(dir, dir.slice(dir.lastIndexOf("\\") + 1));
-  viewer.openInItsFolder(id);
-}
+export const closeReview = (): void => leaveTool("review");
 
 /** The folder the files of a tag are shown in: the last folder tab's, else the start folder. */
 function homeFolder(): { path: string; name: string } | undefined {
   const folder = [...tabs.value].reverse().find((t) => t.kind === "folder" && t.path !== "");
   if (folder) return described(folder);
-  return s.startDir();
+  return boot.startDir();
 }
 
 /** Opens a new tab with the files of a tag: the folder with everything below it, filtered by the tag. */
@@ -484,7 +566,7 @@ export async function showTaggedWith(tags: readonly number[]): Promise<void> {
   if (!home) return;
   await openFolder(home.path, home.name);
   s.setExpanded(true);
-  for (const tag of tags) if (!s.filter.value.tags.includes(tag)) s.toggleTagFilter(tag);
+  for (const tag of tags) if (!filtering.filter.value.tags.includes(tag)) filtering.toggleTagFilter(tag);
 }
 
 /** Opens a new tab on the open folder, a library folder, showing the files of a batch (board 36). */
@@ -497,8 +579,7 @@ export async function showBatch(batch: api.Batch): Promise<void> {
 
 /** Closes the settings' tab, or only the screen when the settings were shown without one. */
 export function closeSettings(): void {
-  const open = tabs.value.find((t) => t.kind === "settings");
-  if (open) close(open.id);
+  if (tabs.value.some((t) => t.kind === "settings")) leaveTool("settings");
   else set.hide();
 }
 
@@ -507,18 +588,59 @@ function successor(rest: readonly Tab[], at: number): Tab | undefined {
   return rest.find((t) => t.id === previous) ?? rest[Math.min(at, rest.length - 1)];
 }
 
-/** Closes a tab. Closing the last one opens a new tab at the start folder; the window stays. */
+/**
+ * A tool's own way out (Escape, its Back button): its tab closes. A pinned one stays, and the tab shown before it,
+ * else its neighbour, is shown in its place.
+ */
+function leaveTool(kind: ToolKind): void {
+  const at = tabs.value.findIndex((t) => t.kind === kind);
+  const open = tabs.value[at];
+  if (!open) return;
+  if (open.pinned !== true) {
+    close(open.id);
+    return;
+  }
+  if (open.id !== active.value) return;
+  const next = successor(
+    tabs.value.filter((t) => t.id !== open.id),
+    at,
+  );
+  if (next) void activate(next.id);
+}
+
+/** Whether a tab is pinned. */
+export const isPinned = (id: number): boolean => tabs.value.find((t) => t.id === id)?.pinned === true;
+
+/** Pins a tab, which joins the pinned ones at the left, or unpins it, which puts it right after them (board 148). */
+export function setPinned(id: number, pinned: boolean): void {
+  tabs.value = withPinned(tabs.value, id, pinned);
+}
+
+/** Whether a tab's menu has anything to close on a side of it. */
+export const closesAny = (id: number, side: CloseSide): boolean => closedBy(tabs.value, id, side).length > 0;
+
+/** Closes the tabs on a side of a tab, or all the others, but the pinned ones; when the tab shown is among them, this one is shown. */
+export function closeSide(id: number, side: CloseSide): void {
+  const gone = new Set(closedBy(tabs.value, id, side));
+  if (gone.size === 0) return;
+  if (gone.has(active.value)) void activate(id);
+  for (const closed of gone) screens.similar?.closed?.(closed);
+  if (gone.has(previous)) previous = 0;
+  tabs.value = tabs.value.filter((t) => !gone.has(t.id));
+}
+
+/** Closes a tab, unless it is pinned. Closing the last one opens a new tab at the start folder; the window stays. */
 export function close(id: number): void {
   const at = tabs.value.findIndex((t) => t.id === id);
-  if (at < 0) return;
+  if (at < 0 || tabs.value[at]?.pinned === true) return;
   const rest = tabs.value.filter((t) => t.id !== id);
-  similar.forget(id);
+  screens.similar?.closed?.(id);
   if (id !== active.value) {
     tabs.value = rest;
     return;
   }
-  if (viewer.isOpen()) viewer.close();
-  const start = s.startDir();
+  closeOver();
+  const start = boot.startDir();
   const next = successor(rest, at) ?? folderTab(start?.path ?? "", start?.name ?? "");
   tabs.value = rest.length > 0 ? rest : [next];
   previous = 0;
@@ -558,10 +680,7 @@ const isTabKind = (kind: unknown): kind is TabKind => tabKinds.some((k) => k ===
 const keepsList = (kind: TabKind): boolean => kind === "batches" || kind === "descriptions";
 
 /** What a tab keeps of its list; none for most. */
-function listOf(kind: TabKind): string | undefined {
-  if (kind === "batches") return batchlist.kept();
-  return kind === "descriptions" ? dv.kept() : undefined;
-}
+const listOf = (kind: TabKind): string | undefined => (keepsList(kind) ? screenOf(kind)?.kept?.() : undefined);
 
 /** The tabs of runs before board 98, Models and Compare the taggers: now the settings' tab. */
 const settingsOf = (kind: unknown): unknown => (kind === "models" || kind === "compare" ? "settings" : kind);
@@ -575,7 +694,10 @@ function keptTab(v: unknown): KeptTab | null {
   if (!isTabKind(kind)) return null;
   if (typeof path !== "string" || typeof name !== "string") return null;
   if (kind === "folder" && path === "") return null;
-  return keepsList(kind) && typeof list === "string" ? { kind, path, name, list } : { kind, path, name };
+  const kept: KeptTab = { kind, path, name };
+  if (keepsList(kind) && typeof list === "string") kept.list = list;
+  if (Reflect.get(v, "pinned") === true) kept.pinned = true;
+  return kept;
 }
 
 /** The tabs with a tool kept once, at its first place: a run before board 98 may have kept Models and the settings both. */
@@ -596,19 +718,25 @@ export function parse(text: string): Stored | null {
   if (!Array.isArray(list)) return null;
   const read = list.map(keptTab);
   const wanted = typeof at === "number" && Number.isInteger(at) ? read[at] : undefined;
-  const kept = onceEach(read.filter((t): t is KeptTab => t !== null));
+  const kept = pinnedFirst(onceEach(read.filter((t): t is KeptTab => t !== null)));
   if (kept.length === 0) return null;
   const index = wanted ? kept.findIndex((t) => t === wanted || (t.kind !== "folder" && t.kind === wanted.kind)) : 0;
   return { active: Math.max(0, index), tabs: kept };
 }
 
-/** What is stored: every tab's folder and order, and which one is shown. */
+/** What is kept of one tab: its folder, its list's choices and its pin. */
+function keptOf({ kind, path, name, pinned }: Tab): KeptTab {
+  const kept: KeptTab = { kind, path, name };
+  const list = listOf(kind);
+  if (list !== undefined) kept.list = list;
+  if (pinned === true) kept.pinned = true;
+  return kept;
+}
+
+/** What is stored: every tab's folder, order and pin, and which one is shown. */
 export function record(): string {
   const list = tabs.value.filter((t) => t.kind !== "similar").map(described);
-  const kept: KeptTab[] = list.map(({ kind, path, name }) => {
-    const kept = listOf(kind);
-    return kept === undefined ? { kind, path, name } : { kind, path, name, list: kept };
-  });
+  const kept: KeptTab[] = list.map(keptOf);
   const out: Stored = {
     active: Math.max(
       0,
@@ -632,16 +760,17 @@ function keep(stored: string): void {
   });
 }
 
+/** A kept tab's screen takes back the choices of its list. */
+function restoreList(k: KeptTab): void {
+  if (k.list !== undefined && keepsList(k.kind)) screenOf(k.kind)?.restore?.(k.list);
+}
+
 /** Opens the tabs of the last run, or one tab at the start folder; then keeps them. Given to state.start. */
 export function start(boot: api.BootInfo | null): void {
   const stored = boot?.settings?.tabs ?? "";
   const kept = parse(stored);
   const list: Tab[] = kept ? kept.tabs.map((k) => ({ ...k, id: nextId++, state: null })) : [folderTab("", "")];
-  for (const k of kept?.tabs ?? []) {
-    if (k.list === undefined) continue;
-    if (k.kind === "batches") batchlist.restore(k.list);
-    else if (k.kind === "descriptions") dv.restore(k.list);
-  }
+  for (const k of kept?.tabs ?? []) restoreList(k);
   const first = list[kept?.active ?? 0] ?? list[0];
   if (!first) return;
   tabs.value = list;

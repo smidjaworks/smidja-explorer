@@ -232,7 +232,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M870 355 H960" class="edge" marker-end="url(#arr-ui-bridge)"/>
 <text x="915" y="347" class="l" text-anchor="middle">reads</text>
 </svg>
-<figcaption>Three channels, one job each. Calls carry commands and queries as JSON and return a promise that can be cancelled. Events flow the other way and only name what changed, as IDs and counters, so the UI refetches what it is showing and a missed event costs a stale row, not wrong data. Each kind is numbered; a gap in the numbers makes the UI read what it shows again. About forty kinds are sent, each a constant <code>Ev…</code> in <code>internal/api</code>: what changed (<code>files.changed</code>, <code>dirs.changed</code>, <code>thumbs.ready</code>, <code>tags.changed</code>, <code>sources.changed</code>, <code>descriptions.changed</code>, <code>lookalikes.changed</code>, <code>models.changed</code>, <code>server.changed</code>, <code>undo.changed</code> and the like), <code>counts.changed</code> with the new counts themselves (ADR 0051), and progress (<code>jobs.progress</code>, <code>jobs.activity</code>, <code>background.state</code>, <code>worker.state</code>, <code>transfer.progress</code>, <code>describe.progress</code>, <code>suggest.progress</code> and the like). The dashed path is the one that skips the call bridge: image elements fetch bytes over plain HTTP from routes the app serves (<code>/thumb/</code>, <code>/file/</code>, <code>/preview/</code>, <code>/icon/</code> and <code>/outside/</code>, the image dropped from outside the library), each naming a file by its ID, so nothing is base64-encoded and the webview's cache works.</figcaption>
+<figcaption>Three channels, one job each. Calls carry commands and queries as JSON and return a promise that can be cancelled. Events flow the other way and only name what changed, as IDs and counters, so the UI refetches what it is showing and a missed event costs a stale row, not wrong data. Each kind is numbered; a gap in the numbers makes the UI read what it shows again. About forty kinds are sent, each a constant <code>Ev…</code> in <code>internal/api</code>: what changed (<code>files.changed</code>, <code>dirs.changed</code>, <code>thumbs.ready</code>, <code>tags.changed</code>, <code>sources.changed</code>, <code>descriptions.changed</code>, <code>lookalikes.changed</code>, <code>models.changed</code>, <code>server.changed</code>, <code>undo.changed</code> and the like), <code>counts.changed</code> with the new counts themselves (ADR 0051), and progress (<code>jobs.progress</code>, <code>jobs.activity</code>, <code>background.state</code>, <code>worker.state</code>, <code>transfer.progress</code>, <code>describe.progress</code>, <code>suggest.progress</code> and the like). The dashed path is the one that skips the call bridge: image elements fetch bytes over plain HTTP from routes the app serves (<code>/thumb/</code>, <code>/file/</code>, <code>/preview/</code>, <code>/anim/</code>, <code>/icon/</code> and <code>/outside/</code>, the image dropped from outside the library), each naming a file by its ID, so nothing is base64-encoded and the webview's cache works.</figcaption>
 </figure>
 
 <h2>The Wails part</h2>
@@ -510,7 +510,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <rect x="50" y="760" width="510" height="80" rx="6" class="node inner"/>
 <text x="305" y="788" class="t" text-anchor="middle">Model lines</text>
 <text x="305" y="808" class="s" text-anchor="middle">one per model in a role: embed, tag, describe, text vectors,</text>
-<text x="305" y="826" class="s" text-anchor="middle">tag checks, new names; the taggers' comparison on request</text>
+<text x="305" y="826" class="s" text-anchor="middle">tag checks, new names, faces; the taggers' comparison on request</text>
 <text x="552" y="776" class="s" text-anchor="end">stops 20, 21</text>
 <rect x="610" y="760" width="230" height="80" rx="6" class="node inner"/>
 <text x="725" y="788" class="t" text-anchor="middle">Census</text>
@@ -703,7 +703,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M400 240 V270 H250 V300" class="edge" marker-end="url(#arr-worker)"/>
 <text x="325" y="262" class="l" text-anchor="middle">thumbnail</text>
 <path d="M480 240 V270 H650 V300" class="edge" marker-end="url(#arr-worker)"/>
-<text x="565" y="262" class="l" text-anchor="middle">embed, tag</text>
+<text x="565" y="262" class="l" text-anchor="middle">embed, tag, detect</text>
 <path d="M780 335 H860 V240" class="edge" marker-end="url(#arr-worker)"/>
 <text x="868" y="295" class="l">results</text>
 

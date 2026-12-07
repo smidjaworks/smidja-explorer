@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"reflib/internal/library/memlib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
 )
@@ -46,7 +46,7 @@ func TestScanDir(t *testing.T) {
 	write(t, filepath.Join(root, "sub", "deep.jpg"), "d")
 
 	lib := memlib.New()
-	s := &Scanner{Files: platform.NewFake(), Store: lib}
+	s := &Scanner{Files: platformtest.NewFake(), Store: lib}
 	dir, err := s.ScanDir(ctx, root)
 	if err != nil {
 		t.Fatal(err)
@@ -98,7 +98,7 @@ func TestScanDirMarksGoneSubfolders(t *testing.T) {
 	write(t, filepath.Join(root, "stay", "s.jpg"), "s")
 
 	lib := memlib.New()
-	s := &Scanner{Files: platform.NewFake(), Store: lib}
+	s := &Scanner{Files: platformtest.NewFake(), Store: lib}
 	dir, err := s.ScanDir(ctx, root)
 	if err != nil {
 		t.Fatal(err)
@@ -150,7 +150,7 @@ func TestHiddenIsMarkedNotMissing(t *testing.T) {
 	hide(t, filepath.Join(root, "inside"))
 
 	lib := memlib.New()
-	s := &Scanner{Files: platform.NewFake(), Store: lib}
+	s := &Scanner{Files: platformtest.NewFake(), Store: lib}
 	walk := func(show bool) c.DirID {
 		t.Helper()
 		s.SetShowHidden(show)
@@ -206,7 +206,7 @@ func TestScanALongPath(t *testing.T) {
 	write(t, filepath.Join(deep, "sub", "b.png"), "b")
 
 	lib := memlib.New()
-	s := &Scanner{Files: platform.NewFake(), Store: lib}
+	s := &Scanner{Files: platformtest.NewFake(), Store: lib}
 	dir, err := s.ScanDir(ctx, deep)
 	if err != nil {
 		t.Fatalf("list a folder of %d characters: %v", len(deep), err)
@@ -224,7 +224,7 @@ func TestWalkCountsTheFilesItAdds(t *testing.T) {
 	root := t.TempDir()
 	write(t, filepath.Join(root, "a.png"), "a")
 	write(t, filepath.Join(root, "sub", "b.png"), "b")
-	s := &Scanner{Files: platform.NewFake(), Store: memlib.New()}
+	s := &Scanner{Files: platformtest.NewFake(), Store: memlib.New()}
 	p, err := s.ScanTree(bg, root, nil)
 	if err != nil || p.Files != 2 || p.Added != 2 {
 		t.Fatalf("first walk %+v, %v; want 2 files, 2 added", p, err)

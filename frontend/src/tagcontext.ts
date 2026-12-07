@@ -6,7 +6,7 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
-import * as s from "./state";
+import * as problem from "./problem";
 import { tagById } from "./tagging";
 import type { Point, ReorderItem } from "./ui";
 
@@ -86,7 +86,7 @@ export async function openLink(url: string): Promise<void> {
   try {
     await api.openURL(url);
   } catch (err) {
-    s.problem.value = api.toApiError(err);
+    problem.problem.value = api.toApiError(err);
   }
 }
 

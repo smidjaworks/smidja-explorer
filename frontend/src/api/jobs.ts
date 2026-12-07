@@ -80,6 +80,9 @@ export const JOB_NOT_ASKED = "not_asked";
 export const JOB_NOT_IN_USE = "not_in_use";
 /** An idle upkeep line that is off in Settings: the copies of the library (board 122). */
 export const JOB_OFF = "off";
+/** An idle face model's line waits for a tag with Recognise by face on; the recogniser's line waits for the faces to be found (board 146). */
+export const JOB_WAIT_FACE_TAG = "face_tag";
+export const JOB_WAIT_FACES = "faces";
 /** The results of a pass. */
 export type ActivityResult = "done" | "stopped" | "failed";
 /** How many passes Recent activity keeps. */

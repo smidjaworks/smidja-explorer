@@ -139,7 +139,10 @@ describe("Found from", () => {
   });
 
   it("has a line per tagger and the image model's two rules, in parts", () => {
-    const got = foundFromOptions({ taggers: ["pixai-v0.9", "wd-eva02"], embedder: "siglip2-v1", describer: "" }, "");
+    const got = foundFromOptions(
+      { taggers: ["pixai-v0.9", "wd-eva02"], embedder: "siglip2-v1", describer: "", recogniser: "" },
+      "",
+    );
     expect(got.map((o) => [o.value, o.label, o.divided === true])).toEqual([
       ["", "Any source", false],
       ["filename", "File name", true],
@@ -155,8 +158,30 @@ describe("Found from", () => {
   });
 
   it("keeps the line of a chosen tagger no longer counted, and has no rules without an image model; Its description always", () => {
-    const got = foundFromOptions({ taggers: [], embedder: "", describer: "" }, "tagger:wd-eva02").map((o) => o.value);
+    const got = foundFromOptions({ taggers: [], embedder: "", describer: "", recogniser: "" }, "tagger:wd-eva02").map(
+      (o) => o.value,
+    );
     expect(got).toEqual(["", "filename", "keyword", "sidecar", "download", "tagger:wd-eva02", "caption_match"]);
+  });
+
+  it("has the face model's line while a recogniser is in use or the line is chosen, and its chip and Why line (ADR 0065)", () => {
+    shorts.value = new Map([["sface-2021dec", "SFace"]]);
+    const none = { taggers: [], embedder: "", describer: "", recogniser: "" };
+    const got = foundFromOptions({ ...none, recogniser: "sface-2021dec" }, "").at(-1);
+    expect([got?.value, got?.label]).toEqual(["face", "Face model (SFace): your example faces"]);
+    expect(foundFromOptions(none, "face").map((o) => o.value)).toContain("face");
+    expect(foundFromOptions(none, "").map((o) => o.value)).not.toContain("face");
+    expect(isFoundFrom("face")).toBe(true);
+    const face = piece({
+      producer: "face_match",
+      model: "sface-2021dec",
+      rule: "centroid",
+      positives: 6,
+      negatives: 2,
+      text: "",
+    });
+    expect(words(face)).toEqual(["examples", "Face model (SFace)", "your example faces", "80%"]);
+    expect(evidenceSource(face).title).toBe("sface-2021dec, your example faces: 80%");
   });
 
   it("reads and writes the code of a tagger", () => {

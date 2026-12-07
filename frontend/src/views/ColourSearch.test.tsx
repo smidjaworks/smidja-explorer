@@ -34,18 +34,19 @@ describe("the colour picker", () => {
   });
 
   it("picks and unpicks a swatch at once, staying open, and is pressed while a colour is in the line", async () => {
-    const { s } = await picker(true);
+    await picker(true);
+    const filtering = await import("../filtering");
     fireEvent.click(screen.getByRole("button", { name: "Search by colour" }));
     const grid = await screen.findByRole("group", { name: "Colours to search by" });
     const swatches = within(grid).getAllByRole("button");
     expect(swatches).toHaveLength(24);
     fireEvent.click(within(grid).getByRole("button", { name: "#2f6fb5" }));
-    expect(s.filter.value.terms).toEqual([{ key: "color", value: "#2f6fb5", negated: false }]);
+    expect(filtering.filter.value.terms).toEqual([{ key: "color", value: "#2f6fb5", negated: false }]);
     const picked = await within(grid).findByRole("button", { name: "#2f6fb5", pressed: true });
     expect(picked.title).toBe("Take #2f6fb5 out of the search");
     expect(screen.getByRole("button", { name: "Search by colour" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(picked);
-    expect(s.filter.value.terms).toEqual([]);
+    expect(filtering.filter.value.terms).toEqual([]);
   });
 
   it("moves between the swatches with the arrows, one of them taking Tab", async () => {
@@ -60,26 +61,27 @@ describe("the colour picker", () => {
   });
 
   it("adds a typed hex code, which then shows among the recent colours", async () => {
-    const { s } = await picker(true);
+    await picker(true);
+    const filtering = await import("../filtering");
     fireEvent.click(screen.getByRole("button", { name: "Search by colour" }));
     const field = await screen.findByLabelText("Hex code");
     const add = screen.getByRole("button", { name: "Add" });
     expect(add.hasAttribute("disabled")).toBe(true);
     fireEvent.input(field, { target: { value: "B3402A" } });
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
-    expect(s.filter.value.terms).toEqual([{ key: "color", value: "#b3402a", negated: false }]);
+    expect(filtering.filter.value.terms).toEqual([{ key: "color", value: "#b3402a", negated: false }]);
     expect(await screen.findByRole("button", { name: /^#b3402a/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Clear the colours" }));
-    expect(s.filter.value.terms).toEqual([]);
+    expect(filtering.filter.value.terms).toEqual([]);
   });
 });
 
 /** The app with the tabs and find similar's tab drawn. */
 async function paletteTab() {
   const app = await startedApp();
-  await vi.waitFor(() => expect(app.s.info.value).not.toBeNull());
+  await vi.waitFor(() => expect(app.boot.info.value).not.toBeNull());
   const tabs = await import("../tabs");
-  tabs.start(app.s.info.value);
+  tabs.start(app.boot.info.value);
   const { WindowStrip } = await import("./WindowStrip");
   const { Similar } = await import("./Similar");
   render(

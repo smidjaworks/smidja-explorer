@@ -78,32 +78,28 @@ const lookalikeSettle = time.Minute
 // NewLookalikes keeps the groups of the core's vectors. UseLookalikes
 // has it say when they changed (lookalike.changed).
 func NewLookalikes(core *Core) *Lookalikes {
-	return &Lookalikes{
-		core: core, Settle: lookalikeSettle, jobLoop: newLoop(),
-		changed: changeEvent{name: api.EvLookalikesChanged},
-	}
+	l := &Lookalikes{core: core, Settle: lookalikeSettle, changed: changeEvent{Name: api.EvLookalikesChanged}}
+	l.jobLoop = newLoop(api.JobLookalike, l.loop)
+	return l
 }
 
 // UseLookalikes hands the core the job, held by the core's governor as
 // heavy work besides its own hold, and has it run after the embedder
 // wrote vectors (beside the classifier) and when the models in their
-// roles change. Call it after UseModels.
+// roles change, whichever is made first.
 func (k *Core) UseLookalikes(l *Lookalikes) {
 	k.Lookalikes = l
-	l.changed.emit = k.emit
-	k.useJob(api.JobLookalike, &l.jobParts, true)
-	if k.Describe != nil {
-		k.Describe.embedded.add(func([]c.FileID) { l.Kick() })
-	}
-	if k.Models != nil {
-		k.Models.OnChange(func(*models.Registry) { l.Kick() })
-	}
+	l.changed.Emit = k.emit
+	k.Runner.Add(l)
+	k.embedded.Add(func([]c.FileID) { l.Kick() })
+	k.rolesChanged.Add(func(*models.Registry) { l.Kick() })
 }
 
-// Start brings the groups up to date once, then again after each kick
-// once the vectors have settled.
-func (l *Lookalikes) Start() { l.start(l.loop) }
-
+// loop brings the groups up to date once, then again after each kick
+// once the vectors have settled. It is the job's own, not passes or
+// polls: the first pass needs no kick, a held pass is skipped, not waited
+// for and retried, and after a kick it waits until Settle passes without
+// another.
 func (l *Lookalikes) loop(ctx context.Context) {
 	for {
 		if turn(ctx, l.Held) {
@@ -299,7 +295,7 @@ func (l *Lookalikes) keep(ctx context.Context, model string, gr *lookalike.Group
 	}
 	l.made = &madeGroups{model: model, grouping: gr}
 	l.Line.Made(len(groups))
-	l.changed.send()
+	l.changed.Send()
 	return nil
 }
 

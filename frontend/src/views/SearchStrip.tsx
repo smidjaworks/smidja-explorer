@@ -13,6 +13,7 @@ import * as field from "../searchfield";
 import { coverText, index, libraryCount } from "../searching";
 import * as sizes from "../sizesearch";
 import * as s from "../state";
+import * as filtering from "../filtering";
 import { openModels } from "../tabs";
 import { Banner, Button, EmptyState, SegmentedControl, type SegmentOption } from "../ui";
 
@@ -59,14 +60,14 @@ function SaveButtons(): JSX.Element | null {
 /** Where the search looks, how many files match there, the way to the whole library, and saving it as a view. Only while a library folder is searched, never in a collection. */
 export function ScopeStrip(): JSX.Element | null {
   const { search } = s.searched.value;
-  if (listsCollection(s.filter.value) || !scope.stripShown(search, place())) return null;
+  if (listsCollection(filtering.filter.value) || !scope.stripShown(search, place())) return null;
   return (
     <div class="panel search-strip">
       <SegmentedControl
         aria-label={t("search.scope.label")}
         options={scopeOptions()}
-        value={scope.shownScope(s.filter.value)}
-        onChange={s.setScope}
+        value={scope.shownScope(filtering.filter.value)}
+        onChange={filtering.setScope}
       />
       <span class="search-strip__found">
         {field.foundText(search, s.ids.value.length, field.folderName())}

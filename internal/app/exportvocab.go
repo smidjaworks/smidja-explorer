@@ -335,7 +335,8 @@ func tagLine(t c.Tag, aliases []string, links []c.TagLink) exchange.Tag {
 	return exchange.Tag{
 		Type: exchange.TypeTag, ID: int(t.ID), Kind: string(t.Type), Name: t.Name,
 		Aliases: aliases, Description: t.Description, Series: seriesLine(t.Series), Media: mediaLine(t.Media),
-		Links: conv.Map(links, func(l c.TagLink) exchange.Link { return exchange.Link{URL: l.URL, Title: l.Title} }),
+		Links:  conv.Map(links, func(l c.TagLink) exchange.Link { return exchange.Link{URL: l.URL, Title: l.Title} }),
+		ByFace: t.ByFace,
 	}
 }
 

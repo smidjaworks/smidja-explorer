@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -13,7 +14,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
 	"reflib/internal/worker"
 
@@ -21,7 +22,8 @@ import (
 )
 
 // fakeMaker stands in for the worker: it draws every file but a .tif, and
-// counts what it was asked for.
+// counts what it was asked for. A file with "animated" in its name is a GIF
+// of six frames that play for 700 ms; no other file gives an animation.
 type fakeMaker struct {
 	calls atomic.Int32
 	last  atomic.Value  // the last c.ThumbnailParams
@@ -44,9 +46,19 @@ func (m *fakeMaker) Thumbnail(_ context.Context, p c.ThumbnailParams) (c.Thumbna
 	case strings.HasSuffix(p.Path, ".tif"):
 		return c.ThumbnailResult{}, &c.WorkerError{Code: c.ErrDecodeFailed, Message: "not a TIFF"}
 	}
-	res := c.ThumbnailResult{Width: 4, Height: 3, Data: []byte("webp of " + p.Path)}
+	animated := strings.Contains(filepath.Base(p.Path), "animated")
+	if p.Frames > 0 {
+		if !animated {
+			return c.ThumbnailResult{}, &c.WorkerError{Code: c.ErrUnsupported, Message: "not an animation"}
+		}
+		return c.ThumbnailResult{Width: 4, Height: 3, Data: []byte("animation of " + p.Path)}, nil
+	}
+	res := c.ThumbnailResult{Width: 4, Height: 3, Data: []byte("webp of " + p.Path), Frames: 1}
 	if p.Probe {
 		res.MD5, res.SourceFormat, res.Grey = "md5 of "+p.Path, "png", make([]byte, 32*32)
+		if animated {
+			res.SourceFormat, res.Frames, res.DurationMs = "gif", 6, 700
+		}
 		if strings.HasSuffix(p.Path, ".jpg") {
 			res.Metadata = map[string]string{"exif.Make": "Canon", "xmp.packet": "<x:xmpmeta/>"}
 		}
@@ -304,7 +316,7 @@ func TestChangedThumbnailSettingsKeepThePreview(t *testing.T) {
 // taken, it still goes to the worker at once.
 func TestAPreviewHasItsOwnLane(t *testing.T) {
 	maker := &fakeMaker{}
-	th := NewThumbs(thumbs.NewMemory(), maker, nil, platform.NewFake())
+	th := NewThumbs(thumbs.NewMemory(), maker, nil, platformtest.NewFake())
 	for range worker.MaxInFlight - previewPlaces {
 		take(t, th.turns) // a scrolling grid and the backlog hold them
 	}
@@ -326,7 +338,7 @@ func TestAPreviewHasItsOwnLane(t *testing.T) {
 // Thumbnails and previews together never ask the worker for more than it
 // holds, so the newest-first order of the turns is the order it works in.
 func TestTheLanesFitTheWorker(t *testing.T) {
-	th := NewThumbs(thumbs.NewMemory(), &fakeMaker{}, nil, platform.NewFake())
+	th := NewThumbs(thumbs.NewMemory(), &fakeMaker{}, nil, platformtest.NewFake())
 	if got := th.turns.free + th.previews.free; got != worker.MaxInFlight {
 		t.Errorf("%d places, the worker holds %d", got, worker.MaxInFlight)
 	}
@@ -337,7 +349,7 @@ func TestTheLanesFitTheWorker(t *testing.T) {
 
 func TestOnlyTheLastPreviewsAreKept(t *testing.T) {
 	store := thumbs.NewMemory()
-	th := NewThumbs(store, &bigMaker{}, nil, platform.NewFake())
+	th := NewThumbs(store, &bigMaker{}, nil, platformtest.NewFake())
 	th.PreviewCap = 4 * bigPreview
 	n := 7
 	for id := range c.FileID(n) {
@@ -400,7 +412,7 @@ func TestAThumbnailIsShownWhenOnlyItsProbeWasNotKept(t *testing.T) {
 // whatever order the shutdown stops things in. A Fill after Close makes none.
 func TestCloseWaitsForAFillOnTheCallersGoroutine(t *testing.T) {
 	maker := &fakeMaker{hold: make(chan struct{})}
-	th := NewThumbs(thumbs.NewMemory(), maker, nil, platform.NewFake())
+	th := NewThumbs(thumbs.NewMemory(), maker, nil, platformtest.NewFake())
 	f := c.File{ID: 1, Kind: c.KindImage, Name: "a.png"}
 	filled := make(chan error, 1)
 	go func() { filled <- th.Fill(tctx, f, "a.png") }()
@@ -439,7 +451,7 @@ func (*keptProbes) PutEvidence(context.Context, []c.Evidence) error { return nil
 // kept with it, and asks the worker no more.
 func TestALateRequestAsksTheWorkerNoMore(t *testing.T) {
 	maker, probes := &fakeMaker{}, &keptProbes{}
-	th := NewThumbs(thumbs.NewMemory(), maker, probes, platform.NewFake())
+	th := NewThumbs(thumbs.NewMemory(), maker, probes, platformtest.NewFake())
 	f := c.File{ID: 1, Kind: c.KindImage, Name: "a.png"}
 	if _, err := th.Get(tctx, f, "a.png", c.ThumbNormal); err != nil {
 		t.Fatal(err)
@@ -459,7 +471,7 @@ func TestALateRequestAsksTheWorkerNoMore(t *testing.T) {
 func TestAStoredThumbnailWithoutAKeptProbeIsProbed(t *testing.T) {
 	maker, probes := &fakeMaker{}, &keptProbes{}
 	store := thumbs.NewMemory()
-	th := NewThumbs(store, maker, probes, platform.NewFake())
+	th := NewThumbs(store, maker, probes, platformtest.NewFake())
 	f := c.File{ID: 1, Kind: c.KindImage, Name: "a.png"}
 	key := thumbKey{f.ID, c.ThumbNormal, th.version(f)}
 	must(t, store.Put(tctx, key.id, key.size, key.version, []byte("old")))
