@@ -143,12 +143,3 @@ func sortListed(list []listedGroup, q api.DuplicateQuery) {
 		return compareNames(a.name, b.name)
 	})
 }
-
-// compareNames orders two names as the list shows them: folded, then as
-// written.
-func compareNames(a, b string) int {
-	if d := strings.Compare(tagkey.Fold(a), tagkey.Fold(b)); d != 0 {
-		return d
-	}
-	return strings.Compare(a, b)
-}

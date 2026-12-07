@@ -129,7 +129,7 @@ func TestTheTableIsFittedOnTheAnswers(t *testing.T) {
 	if s.job.rules().Version() != (sequences.Rules{}).Version() {
 		t.Error("the starting rules are not used again")
 	}
-	again := NewSequences(s.core, sequences.Rules{})
+	again := NewSequences(s.core.Sequencing, sequences.Rules{})
 	again.loadTable()
 	if again.rules().Version() != (sequences.Rules{}).Version() {
 		t.Error("going back is not kept across a start")

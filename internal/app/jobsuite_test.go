@@ -64,7 +64,7 @@ func everyJobCore(t *testing.T) *Core {
 	k.UseCaptionMatch(NewCaptionMatch(r.lib, r.texts))
 	k.UseLookalikes(lookalikes.NewLookalikes(k.Base))
 	k.UseFaceGroups()
-	k.UseSequences(NewSequences(k, sequences.Rules{}))
+	k.UseSequences(NewSequences(k.Sequencing, sequences.Rules{}))
 	k.UseIntegrity(datafolder.NewIntegrity(filepath.Join(dir, "library.db"), datafolder.OpenSessions(dir)))
 	if err := k.UseUpdates(tctx, updates.UpdatesConfig{Version: "0.1.0", Quit: func() {}}); err != nil {
 		t.Fatal(err)

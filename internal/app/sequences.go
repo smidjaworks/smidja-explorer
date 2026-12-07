@@ -31,7 +31,7 @@ import (
 
 // Sequences finds the sequences. Make it with NewSequences.
 type Sequences struct {
-	core *Core
+	core *Sequencing
 
 	// work holds one folder's finding at a time: the background's or a
 	// look the owner asked for.
@@ -58,7 +58,7 @@ type Sequences struct {
 
 // NewSequences is the job over the finders, in the order their results
 // are joined in (sequences.Join).
-func NewSequences(core *Core, finders ...c.SequenceFinder) *Sequences {
+func NewSequences(core *Sequencing, finders ...c.SequenceFinder) *Sequences {
 	s := &Sequences{
 		core: core, finders: finders, with: sequences.Refs(finders), stale: true, refit: true,
 		dirs: map[c.DirID]bool{}, files: map[c.FileID]bool{}, prints: map[c.DirID]uint64{},
@@ -70,7 +70,7 @@ func NewSequences(core *Core, finders ...c.SequenceFinder) *Sequences {
 // UseSequences has the folders a listing found looked at again, and those
 // whose pictures got vectors; held with the backlog, on its line of the
 // Queue.
-func (k *Core) UseSequences(s *Sequences) {
+func (k *Sequencing) UseSequences(s *Sequences) {
 	k.Sequences = s
 	k.Runner.Add(s)
 	if k.Scans != nil {

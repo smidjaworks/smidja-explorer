@@ -64,7 +64,7 @@ func (s *SequenceService) SuggestedCount() (int, error) {
 
 // listedSequences reads every suggestion, the surest first, with the path
 // of its first step's folder.
-func (k *Core) listedSequences(ctx context.Context) ([]listedSequence, error) {
+func (k *Sequencing) listedSequences(ctx context.Context) ([]listedSequence, error) {
 	seqs, err := k.Lib.SuggestedSequences(ctx)
 	if err != nil {
 		return nil, err

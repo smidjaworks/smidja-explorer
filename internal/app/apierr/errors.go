@@ -196,3 +196,8 @@ func NoFaceModels() error {
 func NotEmbedded() error {
 	return New(api.APIUnavailable, api.ReasonNotEmbedded, "None of these files has been looked at by the model yet", nil)
 }
+
+// SequenceUnknown refuses a sequence that is no longer there.
+func SequenceUnknown() error {
+	return New(api.APINotFound, api.ReasonSequenceUnknown, "This sequence is no longer there", nil)
+}

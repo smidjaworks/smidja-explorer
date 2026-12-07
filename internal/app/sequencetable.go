@@ -179,7 +179,7 @@ func (s *Sequences) fitIfDue(ctx context.Context) {
 
 // labelsForFit are the labelled pairs as the fitting reads them: the last
 // answer about each pair, of the rules of today.
-func (k *Core) labelsForFit(ctx context.Context) ([]sequences.Label, error) {
+func (k *Sequencing) labelsForFit(ctx context.Context) ([]sequences.Label, error) {
 	all, err := k.Lib.SequenceLabels(ctx)
 	if err != nil {
 		return nil, err
