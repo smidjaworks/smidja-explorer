@@ -12,19 +12,20 @@ import (
 // had listed: the difference is what another program did since. The file
 // log leaves out what the app did itself.
 
-// tellSeen tells Seen what one folder's listing found changed. Only a
+// tellSeen tells Seen what one folder's listing found changed, seen as
+// seenIn gives it. Only a
 // library folder is told of. A folder never listed before has nothing to
 // compare with: a walk's first listing of it tells nothing, but a
 // watch's tells every file as appeared, since the watch saw the folder
 // come.
-func (s *Scanner) tellSeen(ctx context.Context, dir c.Dir, state []c.ScanKnown, files []c.ScanEntry, goneDirs []c.Dir) {
+func (s *Scanner) tellSeen(ctx context.Context, dir c.Dir, seen []c.Seen) {
 	if s.Seen == nil || !dir.Library {
 		return
 	}
 	if dir.ListedAt.IsZero() && c.SeenHow(ctx) != c.SeenByWatch {
 		return
 	}
-	if seen := seenIn(dir.Path, state, files, goneDirs); len(seen) > 0 {
+	if len(seen) > 0 {
 		s.Seen(ctx, seen)
 	}
 }

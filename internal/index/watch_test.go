@@ -158,3 +158,50 @@ func mustStat(t *testing.T, path string) os.FileInfo {
 	}
 	return info
 }
+
+// A metadata file written beside a picture, the app's JSON sidecar, an XMP
+// sidecar or a sequence's file, changes its folder's listing but makes it
+// due for nothing and adds no file to the library (review 2026-12-04,
+// D29); a picture beside it does both. The sidecar keeps its row, which
+// the grid shows when asked.
+func TestASidecarWrittenMakesNoFolderDue(t *testing.T) {
+	root := t.TempDir()
+	write(t, filepath.Join(root, "a.png"), "1")
+	lib := memlib.New()
+	s := &Scanner{Files: platformtest.NewFake(), Store: lib}
+	if _, err := s.ScanTree(bg, root, nil); err != nil {
+		t.Fatal(err)
+	}
+	refresh := func() Refreshed {
+		t.Helper()
+		out, err := s.Refresh(bg, Refresh{Root: root, Dirs: []string{root}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	write(t, filepath.Join(root, "a.png.reflib.json"), "{}")
+	write(t, filepath.Join(root, "a.png.xmp"), "<x/>")
+	write(t, filepath.Join(root, "knight.sequence.reflib.json"), "{}")
+	got := refresh()
+	if len(got.Dirs) != 1 || len(got.Due) != 0 || got.Added != 0 {
+		t.Errorf("after the sidecars %+v, want the folder listed, none due, none added", got)
+	}
+	write(t, filepath.Join(root, "a.png.xmp"), "<x>more</x>")
+	if got := refresh(); len(got.Due) != 0 {
+		t.Errorf("after a sidecar rewritten %+v, want none due", got)
+	}
+	write(t, filepath.Join(root, "b.png"), "2")
+	write(t, filepath.Join(root, "b.png.xmp"), "<x/>")
+	if got := refresh(); len(got.Due) != 1 || got.Due[0] != got.Dirs[0] || got.Added != 1 {
+		t.Errorf("after a picture %+v, want the folder due and one added", got)
+	}
+	if got := refresh(); len(got.Due) != 1 {
+		t.Errorf("a listing that found nothing changed %+v: the folder stays due", got)
+	}
+	dir, _ := lib.EnsureDir(bg, root)
+	found := names(t, lib, c.Query{Dirs: []c.DirID{dir.ID}, AppFiles: true})
+	if !reflect.DeepEqual(found, []string{"a.png", "a.png.reflib.json", "a.png.xmp", "b.png", "b.png.xmp", "knight.sequence.reflib.json"}) {
+		t.Errorf("rows %v", found)
+	}
+}
