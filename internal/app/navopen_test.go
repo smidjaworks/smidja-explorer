@@ -99,7 +99,7 @@ func TestALibraryFolderOpensByPathFromItsRows(t *testing.T) {
 		t.Errorf("the request listed %d folders, want none", n)
 	}
 	close(lib.free) // the visit and the check go on
-	core.life.Wait()
+	core.Life.Wait()
 	if n := files.lists.Load(); n != 1 {
 		t.Errorf("the background listed %d folders, want the one opened as a check", n)
 	}

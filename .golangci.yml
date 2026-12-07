@@ -238,6 +238,18 @@ linters:
           deny:
             - pkg: reflib/internal/app
               desc: "A leaf of internal/app (apierr, event, setting) imports no package of internal/app (ADR 0069)."
+        # The base of internal/app (ADR 0069 §2, §4): what every feature is
+        # given. It names no feature's type and never imports the assembly.
+        app-base:
+          files:
+            - "**/internal/app/base/**"
+          deny:
+            - pkg: reflib/internal/app$
+              desc: "The base does not import the assembly (ADR 0069)."
+            - pkg: reflib/internal/app/feature
+              desc: "The base names no feature (ADR 0069): what it needs of one is handed to it as a func."
+            - pkg: reflib/internal/app/apptest
+              desc: "apptest may import the base; the base's tests keep small helpers of their own (ADR 0069 §3)."
         # The jobs, the scans and the counts of internal/app (ADR 0069 §3,
         # §4): above the leaves, below the base and every feature. A trailing
         # $ is the assembly alone, not the packages below it. A package never

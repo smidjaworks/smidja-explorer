@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
 	"reflib/internal/library/memlib"
 	"reflib/internal/thumbs"
 	"reflib/internal/thumbs/sqlitethumbs"
@@ -268,7 +269,7 @@ func TestCleanUpNowRunsAndRecordsTheRun(t *testing.T) {
 			ended <- st
 		}
 	}
-	core := &Core{Lib: lib, Cleanup: u}
+	core := &Core{Base: &base.Base{Lib: lib}, Cleanup: u}
 	svc := NewSettingsService(core)
 	if err := svc.CleanUpThumbs(); err != nil {
 		t.Fatal(err)

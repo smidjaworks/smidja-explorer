@@ -295,7 +295,7 @@ func TestALibraryFolderOpensFromItsRowsAndIsCheckedAfter(t *testing.T) {
 	if _, err := nav.OpenDir(ctx, loc.Dir.ID); err != nil {
 		t.Fatal(err)
 	}
-	core.life.Wait()
+	core.Life.Wait()
 	if got := direct(); got != 4 {
 		t.Errorf("after the check in the background: %d files, want 4 with the new one", got)
 	}
@@ -303,7 +303,7 @@ func TestALibraryFolderOpensFromItsRowsAndIsCheckedAfter(t *testing.T) {
 	if _, err := nav.OpenDir(ctx, loc.Dir.ID); err != nil {
 		t.Fatal(err)
 	}
-	core.life.Wait()
+	core.Life.Wait()
 	mu.Lock()
 	defer mu.Unlock()
 	if len(changed) != 1 || changed[0] != loc.Dir.ID {

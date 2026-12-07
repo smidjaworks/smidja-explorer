@@ -39,7 +39,7 @@ func (s *ViewService) Save(v api.ViewInput) (api.View, error) {
 		saved, err := s.core.Lib.SaveView(ctx, step, in)
 		return saved, viewNameError(err, in.Name)
 	})
-	s.core.views.Send()
+	s.core.Views.Send()
 	return s.core.viewOut(ctx, saved), err
 }
 
@@ -81,7 +81,7 @@ func (s *ViewService) change(ctx context.Context, id int64, action string, do fu
 		}
 	}
 	err := s.core.inStep(ctx, info, do)
-	s.core.views.Send()
+	s.core.Views.Send()
 	return err
 }
 

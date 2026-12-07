@@ -113,7 +113,7 @@ func TestTheOwnerDoesNotWaitOnABuild(t *testing.T) {
 	within(t, "undo", func() {
 		_, err := NewUndoService(k).Undo()
 		check(t, err)
-		k.life.Wait()
+		k.Life.Wait()
 	})
 	sameGroups(t, k, "undo")
 	if page := groupsOf(t, svc); page.Total == 0 {

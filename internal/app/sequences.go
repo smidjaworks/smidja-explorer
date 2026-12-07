@@ -76,7 +76,7 @@ func (k *Core) UseSequences(s *Sequences) {
 	if k.Scans != nil {
 		k.Scans.OnFound(func(_ context.Context, _ string, dirs []c.DirID) { s.Due(dirs) })
 	}
-	k.embedded.Add(s.embedded)
+	k.Embedded.Add(s.embedded)
 }
 
 // Start looks at the folders the finders did not look at last, then at

@@ -220,7 +220,7 @@ func TestTakeOutOfSeveralIsOneStep(t *testing.T) {
 	if _, err := NewUndoService(l.core).Undo(); err != nil {
 		t.Fatal(err)
 	}
-	l.core.life.Wait()
+	l.core.Life.Wait()
 	sizes = conv.Map(groupsOf(t, svc).Groups, func(g api.LookalikeGroup) int { return g.Size })
 	if !slices.Equal(sizes, []int{4, 4, 4}) {
 		t.Errorf("sizes after one undo: %v; want 4, 4, 4", sizes)
@@ -324,7 +324,7 @@ func TestNotAlikeHidesAGroupAndUndoBringsItBack(t *testing.T) {
 	if _, err := NewUndoService(l.core).Undo(); err != nil {
 		t.Fatal(err)
 	}
-	l.core.life.Wait()
+	l.core.Life.Wait()
 	if page := groupsOf(t, svc); page.Total != 3 {
 		t.Errorf("after undo: %d groups; want 3", page.Total)
 	}

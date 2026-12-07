@@ -26,7 +26,7 @@ func NewUndoService(core *Core) *UndoService { return &UndoService{core: core} }
 
 func (s *UndoService) History(limit int) (api.UndoHistory, error) {
 	ctx := context.Background()
-	rev := s.core.undo.Last()
+	rev := s.core.Undo.Last()
 	steps, err := s.core.Lib.Steps(ctx, c.UndoKeep)
 	if err != nil {
 		return api.UndoHistory{}, storeError(err, errNotBuilt())
@@ -138,7 +138,7 @@ func (k *Core) turn(ctx context.Context, st c.Step, back bool) (api.UndoResult, 
 	if st.Paths && err == nil {
 		k.markStep(ctx, st.ID) // the undo's lines in the file log meet the step they turned
 	}
-	k.undo.Send()
+	k.Undo.Send()
 	if r.Left == nil {
 		r.Left = []api.UndoLeft{}
 	}
@@ -200,10 +200,10 @@ func (k *Core) rowsTurned(ctx context.Context, res c.UndoResult) {
 // collections, saved views, batches, look-alike answers and sequences.
 func (k *Core) listsTurned(tables map[string]bool) {
 	if tables["collections"] || tables["collection_files"] {
-		k.colls.Send()
+		k.Colls.Send()
 	}
 	if tables["saved_views"] {
-		k.views.Send()
+		k.Views.Send()
 	}
 	if tables["batches"] {
 		k.SourcesChanged.Reset()

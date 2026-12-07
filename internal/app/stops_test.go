@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
 	"reflib/internal/worker"
 
 	c "reflib/internal/contracts"
@@ -110,14 +111,14 @@ func TestRestartGivesAFailedWorkerAFreshStart(t *testing.T) {
 		t.Skipf("a worker was found: %+v", st)
 	}
 	before := ev.Count(api.EvWorkerState)
-	core := &Core{RestartWorker: h.Restart}
+	core := &Core{Base: &base.Base{}, RestartWorker: h.Restart}
 	if err := NewJobService(core).RestartWorker(); err != nil {
 		t.Fatal(err)
 	}
 	if ev.Count(api.EvWorkerState) <= before {
 		t.Error("Restart started no new worker")
 	}
-	if err := NewJobService(&Core{}).RestartWorker(); err == nil {
+	if err := NewJobService(&Core{Base: &base.Base{}}).RestartWorker(); err == nil {
 		t.Error("RestartWorker with no worker host did not fail")
 	}
 }

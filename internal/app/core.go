@@ -11,11 +11,10 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
 	"reflib/internal/conv"
 	"reflib/internal/index"
 	"reflib/internal/meaning"
-	"reflib/internal/models"
-	"reflib/internal/transfer"
 	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"
@@ -25,21 +24,13 @@ import (
 // each service; tests build one from the in-memory library and the fake
 // platform.
 type Core struct {
-	Lib  c.Library
-	Plat c.Platform
-	// Files is the owner's files (ADR 0050): in the app the audited one,
-	// in tests a fake.
-	Files c.Files
-	// Run is this run of the app: it gives the actions of the file log
-	// their IDs (ADR 0050 §1).
-	Run *c.Run
-	// StepLine writes the file log's line that closes an action with its
-	// undo step (ADR 0050 §3). main.go sets it; nil writes none.
-	StepLine func(ctx context.Context, step int64) error
+	// Base is what every feature is given (ADR 0069 §2): the stores, the
+	// machine, the events and the jobs. Its fields read as the core's.
+	*base.Base
+
 	// fileLog is the file log's row in the settings (UseFileLog); nil in
 	// tests that do not need it.
 	fileLog *fileLog
-	Scan    *index.Scanner
 	// appFiles says the browse lists the app's own metadata files
 	// (settings' ShowAppFiles).
 	appFiles atomic.Bool
@@ -52,9 +43,6 @@ type Core struct {
 	// Thumbs makes and keeps the thumbnails. nil means there are none: file
 	// rows then carry no thumbnail address and the route answers 404.
 	Thumbs *Thumbs
-	// Vectors is vectors.db, the embeddings (ADR 0027). nil means there are
-	// none: nothing is embedded or found by likeness.
-	Vectors c.VectorStore
 	// Held is the active model's vectors in memory, read on first use and
 	// let go when the window has been hidden a while (ADR 0047 §5). nil
 	// when Vectors is.
@@ -69,8 +57,6 @@ type Core struct {
 	// Lookalikes builds and keeps the look-alike groups (ADR 0047 §7).
 	// nil means there are none.
 	Lookalikes *Lookalikes
-	// Scans walks the library folders in the background.
-	Scans *Scans
 	// Open watches the open folder when it is not in the library.
 	Open *OpenWatch
 	// Walks walks folders outside the library for their expanded view.
@@ -89,26 +75,12 @@ type Core struct {
 	// Governor holds the background work for a full-screen program or the
 	// battery, as the settings say. nil means there is none.
 	Governor *Governor
-	// emit sends the events of the core and of the jobs it is handed
-	// (UseEvents); nil sends none.
-	emit Emit
 
-	// Jobs is every line of the Queue (board 6): each job reports to its
-	// line, and the board sends them with jobs.progress.
-	Jobs *JobBoard
-	// Runner is the one handler of the background jobs: each registers
-	// with it, and it starts, kicks and stops them (job/jobrunner.go).
-	Runner *JobRunner
-	// embedded is told the files an embedder wrote vectors for, and
-	// textsRead those the text model wrote description vectors for, by the
-	// scheduler (Describe), and facesRead those whose faces were found or
-	// read; rolesChanged the registry when the models in their roles
-	// change. The core carries them, so a job follows them whether it is
-	// made before the scheduler and the roles or after.
-	embedded     hooks[[]c.FileID]
-	textsRead    hooks[[]c.FileID]
-	facesRead    hooks[[]c.FileID]
-	rolesChanged hooks[*models.Registry]
+	// textsRead is told the files the text model wrote description
+	// vectors for, and facesRead those whose faces were found or read, by
+	// the scheduler (Describe).
+	textsRead hooks[[]c.FileID]
+	facesRead hooks[[]c.FileID]
 	// Work is the files each process has in hand and has processed in
 	// this run (board 95).
 	Work *WorkLog
@@ -173,9 +145,6 @@ type Core struct {
 	// DragTaken is whether the place under the pointer takes the files
 	// dragged in from Explorer now, as the page last said (FileDragTaken).
 	DragTaken atomic.Bool
-	// DataDir is where the app keeps its databases. A library folder may not
-	// touch it. Empty means unknown: the check is then skipped.
-	DataDir string
 	// Folder is how the data folder was found: its bootstrap file, the old
 	// copy a move kept, and how the last move went. Set it before the
 	// services run; after that it is read with folder and changed with
@@ -184,46 +153,20 @@ type Core struct {
 	// Restart ends the app and starts it again once its databases are
 	// closed. main.go sets it; nil means the app cannot restart itself.
 	Restart func()
-	// Pick asks the owner for a folder with the dialog of the system; an
-	// empty answer means cancelled. nil means there is no dialog.
-	Pick func(title string) (string, error)
-	// PickFile asks the owner for a file with the dialog of the system,
-	// starting in the dialog's folder. An empty answer means cancelled; nil
-	// means there is no dialog.
-	PickFile func(d FileDialog) (string, error)
 	// ModelsDir is the models folder as set, whatever its state, for
 	// Settings › Storage. main.go sets it; nil means there is none.
 	ModelsDir func() string
-	// Version is the app's version, written in each export.
-	Version string
-	// Transfers copies and moves for the owner. Set it with UseTransfers.
-	Transfers *transfer.Engine
-	// Problems keeps the recent problems of the scans, the backlog and the
-	// worker for the diagnostics page.
-	Problems *Problems
 	// Integrity is the health of library.db (board 44). nil in tests that
 	// do not follow it.
 	Integrity *Integrity
 	// About is what main.go found at the start, for the diagnostics page.
 	About About
-	// Counts holds the counts and recounts them in the background (ADR
-	// 0051); it sends counts.changed once UseEvents gives it the emitter.
-	Counts *Counts
-	// ThumbsReady sends thumbs.ready, TagsChanged tags.changed and
-	// SourcesChanged sources.changed. Set them with UseEvents; nil sends
+	// ThumbsReady sends thumbs.ready. Set it with UseEvents; nil sends
 	// nothing.
-	ThumbsReady    *IDHub
-	TagsChanged    *IDHub
-	SourcesChanged *IDHub
+	ThumbsReady *IDHub
 	// Described sends descriptions.changed: the files a description was
 	// written of (board 83).
 	Described *IDHub
-	// SequencesChanged sends sequences.changed: the files whose step of a
-	// sequence changed (ADR 0061).
-	SequencesChanged *IDHub
-	// Gate holds the events back until the UI calls Boot, which opens it.
-	// main.go sets it; nil means the events are not held back.
-	Gate *Gate
 	// Tray keeps what the tray icon shows (ADR 0040). nil means there is
 	// no tray.
 	Tray *Tray
@@ -236,15 +179,11 @@ type Core struct {
 	// 0028); main.go sets its fields.
 	Assistants Assistants
 
-	pins  pinEvents   // pins.changed; UseEvents gives it the emitter
-	undo  changeEvent // undo.changed; UseEvents gives it the emitter
-	views changeEvent // views.changed
-	colls changeEvent // collections.changed
-	exch  exchanges   // the export or import that runs or ran last; UseEvents gives it the emitter
-	look  looks       // the look through a folder before a copy, and the last plan made
+	pins pinEvents // pins.changed; UseEvents gives it the emitter
+	exch exchanges // the export or import that runs or ran last; UseEvents gives it the emitter
+	look looks     // the look through a folder before a copy, and the last plan made
 	// folderImport is the import from a folder that runs or ran last.
 	folderImport folderImports
-	life         group        // the core's own background work: refills being queued after the thumbnail settings changed
 	icons        iconCache    // the system's icons the /icon/ route gave
 	dupes        dupeFinder   // the duplicate groups kept between calls
 	storage      storageMeter // Settings › Storage: the last measurement
@@ -340,14 +279,17 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 	problems := NewProblems()
 	scans.Problems = problems
 	k := &Core{
-		Lib: lib, Plat: plat, Files: files, Run: run, Scan: scan, Scans: scans, Open: newOpenWatch(files, scan, scans),
-		Problems: problems, About: About{Started: time.Now()}, Jobs: NewJobBoard(lib),
-		Work: NewWorkLog(lib), Counts: NewCounts(lib), Sent: NewSentList(lib, nil),
+		Base: &base.Base{
+			Lib: lib, Plat: plat, Files: files, Run: run, Scan: scan, Scans: scans,
+			Problems: problems, Jobs: NewJobBoard(lib), Counts: NewCounts(lib),
+		},
+		Open: newOpenWatch(files, scan, scans), About: About{Started: time.Now()},
+		Work: NewWorkLog(lib), Sent: NewSentList(lib, nil),
 	}
 	k.Counts.Hidden = k.showsHidden
 	k.Runner = newJobRunner(k.Jobs, k.holds)
 	k.Runner.Add(k.Counts)
-	k.Runner.Add(newOwnerRuns(jobOwnerRuns, &k.life, nil))
+	k.Runner.Add(newOwnerRuns(jobOwnerRuns, &k.Life, nil))
 	scans.Line = k.Jobs.Line(api.JobScan, "")
 	k.Walks = newWalks(scan, k.walkSkips, run)
 	return k
@@ -359,7 +301,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 // is set, and before the UseX of the background jobs, which send their
 // events through emit too.
 func (k *Core) UseEvents(emit Emit) {
-	k.emit = emit
+	k.Emit = emit
 	k.ThumbsReady = NewIDHub(api.EvThumbsReady, emit)
 	k.TagsChanged = NewIDHub(api.EvTagsChanged, emit)
 	k.SourcesChanged = NewIDHub(api.EvSourcesChanged, emit)
@@ -367,9 +309,9 @@ func (k *Core) UseEvents(emit Emit) {
 	k.SequencesChanged = NewIDHub(api.EvSequencesChanged, emit)
 	k.pins.emit = emit
 	k.Counts.Emit = emit
-	k.undo = changeEvent{Name: api.EvUndoChanged, Emit: emit}
-	k.views = changeEvent{Name: api.EvViewsChanged, Emit: emit}
-	k.colls = changeEvent{Name: api.EvCollectionsChanged, Emit: emit}
+	k.Undo = changeEvent{Name: api.EvUndoChanged, Emit: emit}
+	k.Views = changeEvent{Name: api.EvViewsChanged, Emit: emit}
+	k.Colls = changeEvent{Name: api.EvCollectionsChanged, Emit: emit}
 	k.storage.done = changeEvent{Name: api.EvStorageMeasured, Emit: emit}
 	k.exch.state.Use(api.EvExchange, emit, exchangeEvery)
 	k.look.emit = emit
@@ -388,7 +330,7 @@ func (k *Core) UseEvents(emit Emit) {
 func (k *Core) UseBacklog(b *Backlog) {
 	k.Backlog = b
 	k.Runner.Add(b)
-	b.Emit = k.emit
+	b.Emit = k.Send
 	b.Problems = k.Problems
 	b.Line = k.Jobs.Line(api.JobThumbnail, "")
 	b.Work = k.Work

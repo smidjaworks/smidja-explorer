@@ -172,7 +172,7 @@ func TestStorageSlowPartFillsInAndIsTold(t *testing.T) {
 	if it, ok := itemOf(first.Data, api.StorageThumbs, ""); !ok || !it.Pending || it.Bytes != 1000 {
 		t.Errorf("thumbs.db while it is measured: %+v", it)
 	}
-	core.life.Wait()
+	core.Life.Wait()
 	got, _ := svc.Storage()
 	if got.Measuring || told.Load() != 1 {
 		t.Errorf("measuring %v, told %d times", got.Measuring, told.Load())

@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	"reflib/internal/app/base"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
 	"reflib/internal/vectors"
@@ -98,7 +99,7 @@ func TestTheSweepCompactsVectorsDB(t *testing.T) {
 func TestDroppedFilesLoseTheirVectors(t *testing.T) {
 	ctx := tctx
 	lib, ids := sweepLib(t)
-	core := &Core{Lib: lib, Files: platformtest.NewFake(), Run: aRun(), Vectors: vectors.NewMemory()}
+	core := &Core{Base: &base.Base{Lib: lib, Files: platformtest.NewFake(), Run: aRun(), Vectors: vectors.NewMemory()}}
 	putVectors(t, core.Vectors, "m", ids...)
 	if _, err := NewLibraryService(core).RemoveMissing([]int64{int64(ids[1])}); err != nil {
 		t.Fatal(err)

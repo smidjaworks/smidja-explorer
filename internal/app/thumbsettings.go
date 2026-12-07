@@ -119,7 +119,7 @@ func (k *Core) startRefill(ctx context.Context) error {
 	if err != nil {
 		return storeError(err, errNotBuilt())
 	}
-	k.life.Go(func(ctx context.Context) {
+	k.Life.Go(func(ctx context.Context) {
 		if err := k.Backlog.Refill(ctx, marked); err != nil && ctx.Err() == nil {
 			log.Printf("refill of the thumbnails: %v", err)
 		}

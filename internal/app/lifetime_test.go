@@ -68,7 +68,7 @@ func TestStoppingTheCoreCancelsARefillAndWaitsForIt(t *testing.T) {
 	if err := core.startRefill(ctx); err != nil {
 		t.Fatal(err)
 	}
-	returnsWithin(t, time.Second, "a refill after Stop", core.life.Wait)
+	returnsWithin(t, time.Second, "a refill after Stop", core.Life.Wait)
 }
 
 func TestQueueingAndRefillingLeaveAnAwayLibraryFolderMarked(t *testing.T) {
