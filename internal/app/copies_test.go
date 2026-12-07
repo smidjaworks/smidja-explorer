@@ -62,7 +62,7 @@ func received[T any](t *testing.T, ch <-chan T, what string) T {
 }
 
 // copiesSay waits for the status to say what ok wants.
-func copiesSay(t *testing.T, svc *SettingsService, ok func(api.LibraryCopies) bool) api.LibraryCopies {
+func copiesSay(t *testing.T, svc *Data, ok func(api.LibraryCopies) bool) api.LibraryCopies {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
 	for {
@@ -79,7 +79,7 @@ func copiesSay(t *testing.T, svc *SettingsService, ok func(api.LibraryCopies) bo
 
 func TestTheCopySettingsAreCheckedInGo(t *testing.T) {
 	f := newFakeCopies(t, nil, nil)
-	svc := NewSettingsService(&Core{Base: &base.Base{Lib: f.lib}, Copies: f.Copies})
+	svc := &Data{Base: &base.Base{Lib: f.lib}, Copies: f.Copies}
 	st, err := svc.LibraryCopies()
 	if err != nil || st.Every != api.CleanupDay || st.Keep != api.CopiesKeepDefault || st.Last.Path != "" {
 		t.Fatalf("defaults %+v, %v; want every day, %d kept", st, err, api.CopiesKeepDefault)
@@ -124,7 +124,7 @@ func TestACopyIsDueDailyUnlessTheSettingIsOff(t *testing.T) {
 func TestCopyNowChecksCopiesAndRecordsTheCopy(t *testing.T) {
 	f := newFakeCopies(t, nil, nil)
 	dbOK(t, writeSetting(context.Background(), f.store, keyCopyKeep, 14))
-	svc := NewSettingsService(&Core{Base: &base.Base{}, Copies: f.Copies})
+	svc := &Data{Base: &base.Base{}, Copies: f.Copies}
 	dbOK(t, svc.CopyLibraryNow())
 	f.Start()
 	received(t, f.checked, "the check")
@@ -139,7 +139,7 @@ func TestCopyNowChecksCopiesAndRecordsTheCopy(t *testing.T) {
 
 func TestAFileThatFailsItsCheckIsNotCopied(t *testing.T) {
 	f := newFakeCopies(t, errors.New("database disk image is malformed"), nil)
-	svc := NewSettingsService(&Core{Base: &base.Base{}, Copies: f.Copies})
+	svc := &Data{Base: &base.Base{}, Copies: f.Copies}
 	f.RunNow()
 	f.Start()
 	received(t, f.checked, "the check")
@@ -157,7 +157,7 @@ func TestACopyWaitsWhileBackgroundWorkIsPaused(t *testing.T) {
 	var held atomic.Bool
 	held.Store(true)
 	f := newFakeCopies(t, nil, held.Load)
-	svc := NewSettingsService(&Core{Base: &base.Base{}, Copies: f.Copies})
+	svc := &Data{Base: &base.Base{}, Copies: f.Copies}
 	f.RunNow()
 	f.Start()
 	copiesSay(t, svc, func(st api.LibraryCopies) bool { return st.Paused })
@@ -174,7 +174,7 @@ func TestACopyWaitsWhileBackgroundWorkIsPaused(t *testing.T) {
 // library.db; the list holds every kind, newest first; cancel clears it.
 func TestARestoreIsWrittenForTheNextStart(t *testing.T) {
 	f := newFakeCopies(t, nil, nil)
-	svc := NewSettingsService(&Core{Base: &base.Base{}, Copies: f.Copies})
+	svc := &Data{Base: &base.Base{}, Copies: f.Copies}
 	older := dbcopy.Name(f.path, dbcopy.Update, time.Date(2026, 12, 1, 8, 0, 0, 0, time.UTC))
 	newer := dbcopy.Name(f.path, dbcopy.Scheduled, time.Date(2026, 12, 3, 9, 12, 0, 0, time.UTC))
 	dbOK(t, os.WriteFile(older, []byte("u"), 0o644))

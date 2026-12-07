@@ -11,6 +11,8 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/sqlitedb"
+
+	"reflib/internal/sqlitedb/dbcopy"
 )
 
 // LibraryCheckPlan is what the start-up window checks and what it may do
@@ -290,4 +292,17 @@ func (s *StartupService) ShowLog() error {
 		return withDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the log", err)
 	}
 	return nil
+}
+
+// copyKind is the kind of a copy of the file at path: an api.Copy
+// constant, "" for none. The copy older builds made is one before an
+// update.
+func copyKind(path, copyPath string) string {
+	if copyPath == "" {
+		return ""
+	}
+	if kind, _, ok := dbcopy.Parse(path, copyPath); ok {
+		return kind
+	}
+	return api.CopyBeforeUpdate
 }

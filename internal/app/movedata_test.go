@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/sqlitedb"
@@ -87,8 +88,8 @@ func TestAFailedCheckLeavesNoLibraryBehindAndDeletesNothing(t *testing.T) {
 	if MoveReason(err) != api.MoveCheckFailed {
 		t.Fatalf("reason: %q (%v)", MoveReason(err), err)
 	}
-	if len(databaseFiles(to)) != 0 {
-		t.Errorf("the new folder still holds databases: %v", databaseFiles(to))
+	if len(DatabaseFiles(to)) != 0 {
+		t.Errorf("the new folder still holds databases: %v", DatabaseFiles(to))
 	}
 	if _, err := os.Stat(filepath.Join(to, "thumbs.db"+failedSuffix)); err != nil {
 		t.Errorf("the failed copy was not set aside: %v", err)
@@ -98,22 +99,22 @@ func TestAFailedCheckLeavesNoLibraryBehindAndDeletesNothing(t *testing.T) {
 	}
 }
 
-// movingCore is a core over a data folder with a library; restarted counts
+// movingData is the data folder over one with a library; restarted counts
 // the restarts.
-func movingCore(t *testing.T) (svc *AppService, core *Core, plat *platformtest.Fake, restarted *int) {
+func movingData(t *testing.T) (d *Data, plat *platformtest.Fake, restarted *int) {
 	t.Helper()
 	plat = platformtest.NewFake()
-	core = NewCore(memlib.New(), plat, plat, aRun())
-	core.DataDir = dataFolderWith(t)
-	core.Folder = DataFolder{Path: core.DataDir, Default: core.DataDir}
+	d = NewData(&base.Base{Lib: memlib.New(), Plat: plat, Files: plat, Run: aRun()})
+	d.DataDir = dataFolderWith(t)
+	d.Folder = DataFolder{Path: d.DataDir, Default: d.DataDir}
 	n := 0
-	core.Restart = func() { n++ }
-	return NewAppService("test", nil, core), core, plat, &n
+	d.Restart = func() { n++ }
+	return d, plat, &n
 }
 
 func TestAMoveIsRefusedWhereItCannotGo(t *testing.T) {
-	_, core, plat, _ := movingCore(t)
-	inside := filepath.Join(core.DataDir, "sub")
+	d, plat, _ := movingData(t)
+	inside := filepath.Join(d.DataDir, "sub")
 	if err := os.MkdirAll(inside, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -122,39 +123,39 @@ func TestAMoveIsRefusedWhereItCannotGo(t *testing.T) {
 	write(t, filepath.Join(owners, "pasted-1.png"))
 	write(t, filepath.Join(folders, "updates", "notes.txt"))
 	cases := map[string]string{
-		core.DataDir: api.ReasonMoveSameFolder,
+		d.DataDir: api.ReasonMoveSameFolder,
 		inside:       api.ReasonMoveInside,
 		holding:      api.ReasonMoveHasLibrary,
 		owners:       api.ReasonMoveNotEmpty,
 		folders:      api.ReasonMoveNotEmpty,
 	}
 	for path, want := range cases {
-		if got := reason(core.checkMoveTarget(path, 100)); got != want {
+		if got := reason(d.checkMoveTarget(path, 100)); got != want {
 			t.Errorf("%s: %q, want %q", path, got, want)
 		}
 	}
-	if err := core.checkMoveTarget(filepath.Join(t.TempDir(), "none"), 100); err == nil {
+	if err := d.checkMoveTarget(filepath.Join(t.TempDir(), "none"), 100); err == nil {
 		t.Error("a folder that is not there was taken")
 	}
 	plat.FreeBytes = 105
-	if got := reason(core.checkMoveTarget(t.TempDir(), 100)); got != api.ReasonMoveNoSpace {
+	if got := reason(d.checkMoveTarget(t.TempDir(), 100)); got != api.ReasonMoveNoSpace {
 		t.Errorf("no room: %q", got)
 	}
 	plat.FreeBytes = 110
-	if err := core.checkMoveTarget(t.TempDir(), 100); err != nil {
+	if err := d.checkMoveTarget(t.TempDir(), 100); err != nil {
 		t.Errorf("room enough: %v", err)
 	}
 	failed := t.TempDir() // only the copies an earlier move set aside: the app's
 	write(t, filepath.Join(failed, "library.db"+failedSuffix))
-	if err := core.checkMoveTarget(failed, 100); err != nil {
+	if err := d.checkMoveTarget(failed, 100); err != nil {
 		t.Errorf("a folder of the app's set-aside copies: %v", err)
 	}
 }
 
 func TestAMoveIsRecordedThenMadeAndTheOldFolderNamedUntilHidden(t *testing.T) {
-	svc, core, _, restarted := movingCore(t)
-	old, to := core.DataDir, t.TempDir()
-	if err := svc.MoveDataFolder(to); err != nil || *restarted != 1 {
+	d, _, restarted := movingData(t)
+	old, to := d.DataDir, t.TempDir()
+	if err := d.MoveTo(to); err != nil || *restarted != 1 {
 		t.Fatalf("move: %v, %d restarts", err, *restarted)
 	}
 	folder, err := FindDataFolder(old)
@@ -183,18 +184,18 @@ func TestAMoveIsRecordedThenMadeAndTheOldFolderNamedUntilHidden(t *testing.T) {
 	if err := folder.Settle(); err != nil {
 		t.Fatal(err)
 	}
-	core.DataDir, core.Folder = folder.Path, folder
-	info, _ := svc.DataFolder()
+	d.DataDir, d.Folder = folder.Path, folder
+	info, _ := d.Info()
 	if !info.Moved || info.KeptCopy != old || info.KeptBytes == 0 {
 		t.Errorf("first start: %+v", info)
 	}
 	if again, _ := FindDataFolder(old); again.Moved || again.KeptCopy != old {
 		t.Errorf("settled: %+v", again)
 	}
-	if err := svc.HideKeptCopy(); err != nil {
+	if err := d.HideKeptCopy(); err != nil {
 		t.Fatal(err)
 	}
-	if info, _ := svc.DataFolder(); info.KeptCopy != "" {
+	if info, _ := d.Info(); info.KeptCopy != "" {
 		t.Errorf("hidden: %+v", info)
 	}
 	if again, _ := FindDataFolder(old); again.KeptCopy != "" || again.Path != to || again.Moved {
@@ -223,24 +224,24 @@ func TestAFailedMoveStartsOnTheOldFolderAndSaysWhy(t *testing.T) {
 // Hiding the note and reading the data folder from many calls at once
 // leaves it hidden, in memory and on disk, with each call seeing it whole.
 func TestHidingTheOldCopyWhileItIsReadLeavesItHidden(t *testing.T) {
-	svc, core, _, _ := movingCore(t)
+	d, _, _ := movingData(t)
 	kept := t.TempDir()
-	core.Folder.KeptCopy = kept
+	d.Folder.KeptCopy = kept
 	var wg sync.WaitGroup
 	for range 8 {
 		wg.Go(func() {
-			if err := svc.HideKeptCopy(); err != nil {
+			if err := d.HideKeptCopy(); err != nil {
 				t.Error(err)
 			}
 		})
-		wg.Go(func() { _, _ = svc.DataFolder() })
-		wg.Go(func() { _ = svc.OpenKeptCopy() })
+		wg.Go(func() { _, _ = d.Info() })
+		wg.Go(func() { _ = d.OpenKeptCopy() })
 	}
 	wg.Wait()
-	if core.folder().KeptCopy != "" {
-		t.Errorf("still named: %+v", core.folder())
+	if d.folder().KeptCopy != "" {
+		t.Errorf("still named: %+v", d.folder())
 	}
-	if again, err := FindDataFolder(core.DataDir); err != nil || again.KeptCopy != "" {
+	if again, err := FindDataFolder(d.DataDir); err != nil || again.KeptCopy != "" {
 		t.Errorf("recorded: %+v, %v", again, err)
 	}
 }

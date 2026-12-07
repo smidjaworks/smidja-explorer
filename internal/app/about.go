@@ -105,15 +105,15 @@ func (k *Core) aboutData() api.AboutData {
 func databaseSizes(dir string) []api.AboutFile {
 	out := []api.AboutFile{}
 	at := map[string]int{}
-	for _, f := range databaseFiles(dir) {
-		name := strings.TrimSuffix(strings.TrimSuffix(f.name, "-wal"), "-shm")
+	for _, f := range DatabaseFiles(dir) {
+		name := strings.TrimSuffix(strings.TrimSuffix(f.Name, "-wal"), "-shm")
 		i, ok := at[strings.ToLower(name)]
 		if !ok {
 			i = len(out)
 			at[strings.ToLower(name)] = i
 			out = append(out, api.AboutFile{Name: name})
 		}
-		out[i].Bytes += f.size
+		out[i].Bytes += f.Size
 	}
 	return out
 }
@@ -129,19 +129,6 @@ func lastCopy(dir string, files []api.AboutFile) int64 {
 		}
 	}
 	return ms(last.Made)
-}
-
-// copyKind is the kind of a copy of the file at path: an api.Copy
-// constant, "" for none. The copy older builds made is one before an
-// update.
-func copyKind(path, copyPath string) string {
-	if copyPath == "" {
-		return ""
-	}
-	if kind, _, ok := dbcopy.Parse(path, copyPath); ok {
-		return kind
-	}
-	return api.CopyBeforeUpdate
 }
 
 // aboutLibrary counts the library folders, their files, the missing files

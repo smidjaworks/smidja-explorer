@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/job"
 
 	c "reflib/internal/contracts"
 )
@@ -22,11 +23,7 @@ import (
 var CleanupIntervals = []string{api.CleanupDay, api.CleanupWeek, api.CleanupMonth}
 
 // cleanupEvery is how long each interval is.
-var cleanupEvery = map[string]time.Duration{
-	api.CleanupDay:   24 * time.Hour,
-	api.CleanupWeek:  7 * 24 * time.Hour,
-	api.CleanupMonth: 30 * 24 * time.Hour,
-}
+var cleanupEvery = job.Intervals
 
 // The keys of the setting and of the last run.
 const (
@@ -40,12 +37,6 @@ const (
 	cleanupFirstWait = 2 * time.Minute
 	cleanupLookEvery = 3 * time.Hour
 )
-
-// cleanupDue says whether a run is due: none has run, the last one is older
-// than the interval, or the clock was set back to before it.
-func cleanupDue(last, now time.Time, every time.Duration) bool {
-	return last.IsZero() || now.Before(last) || now.Sub(last) >= every
-}
 
 // cleanupEveryIn is the interval the UI asks for: "" keeps the stored one,
 // anything the setting does not offer is refused.
@@ -114,7 +105,7 @@ func NewCleanup(lib cleanupStores, store c.ThumbStore, held func() bool) *Cleanu
 }
 
 // turn waits while background work is held.
-func (u *Cleanup) turn(ctx context.Context) error { return waitWhile(ctx, u.held) }
+func (u *Cleanup) turn(ctx context.Context) error { return job.WaitWhile(ctx, u.held) }
 
 // RunNow asks for a run whatever the schedule says.
 func (u *Cleanup) RunNow() {
@@ -147,7 +138,7 @@ func (u *Cleanup) due(ctx context.Context) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return cleanupDue(last.At, time.Now(), cleanupEvery[every]), nil
+	return job.Due(last.At, time.Now(), cleanupEvery[every]), nil
 }
 
 // run sweeps thumbs.db, then vectors.db, once.

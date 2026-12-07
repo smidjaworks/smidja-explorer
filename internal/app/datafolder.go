@@ -36,7 +36,7 @@ type bootstrap struct {
 	MoveFailed string `json:"moveFailed,omitempty"`
 }
 
-// DataFolder is where the data folder is, and how it was found.
+// Info is where the data folder is, and how it was found.
 type DataFolder struct {
 	Path string
 	// Default is the default data folder, which holds the bootstrap file.
@@ -182,13 +182,13 @@ func saveLanguage(defaultDir, chosen string) error {
 	return writeReplace(defaultDir, filepath.Join(defaultDir, LanguageName), text)
 }
 
-// DataFolder says where the data folder is and how much its databases hold,
+// Info says where the data folder is and how much its databases hold,
 // and names the old one a move kept while it still holds databases.
-func (s *AppService) DataFolder() (api.DataFolderInfo, error) {
-	f := s.core.folder()
+func (d *Data) Info() (api.DataFolderInfo, error) {
+	f := d.folder()
 	info := api.DataFolderInfo{
-		Path:       s.core.DataDir,
-		Bytes:      databaseBytes(s.core.DataDir),
+		Path:       d.DataDir,
+		Bytes:      databaseBytes(d.DataDir),
 		Moved:      f.Moved,
 		MoveFailed: f.MoveFailed,
 	}
@@ -200,9 +200,9 @@ func (s *AppService) DataFolder() (api.DataFolderInfo, error) {
 	return info, nil
 }
 
-// OpenDataFolder opens the data folder in the file manager.
-func (s *AppService) OpenDataFolder() error {
-	if err := s.core.Files.OpenWithSystem(s.core.Owner(c.ByOpen), s.core.DataDir); err != nil {
+// OpenFolder opens the data folder in the file manager.
+func (d *Data) OpenFolder() error {
+	if err := d.Files.OpenWithSystem(d.Owner(c.ByOpen), d.DataDir); err != nil {
 		return withDetail(api.APIFileSystem, api.ReasonOpenFailed, "Could not open the data folder", err)
 	}
 	return nil
@@ -211,32 +211,32 @@ func (s *AppService) OpenDataFolder() error {
 // databaseBytes adds up the database files in a folder, with their journals.
 func databaseBytes(dir string) int64 {
 	var total int64
-	for _, f := range databaseFiles(dir) {
-		total += f.size
+	for _, f := range DatabaseFiles(dir) {
+		total += f.Size
 	}
 	return total
 }
 
-// dbFile is a database file, or the journal of one, in the data folder.
-type dbFile struct {
-	name string
-	size int64
+// DBFile is a database file, or the journal of one, in the data folder.
+type DBFile struct {
+	Name string
+	Size int64
 }
 
-// databaseFiles lists the database files in a folder, with their journals.
-func databaseFiles(dir string) []dbFile {
+// DatabaseFiles lists the database files in a folder, with their journals.
+func DatabaseFiles(dir string) []DBFile {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil
 	}
-	var files []dbFile
+	var files []DBFile
 	for _, e := range entries {
 		name := strings.ToLower(e.Name())
 		if !strings.HasSuffix(name, ".db") && !strings.HasSuffix(name, ".db-wal") && !strings.HasSuffix(name, ".db-shm") {
 			continue
 		}
 		if info, err := e.Info(); err == nil && info.Mode().IsRegular() {
-			files = append(files, dbFile{name: e.Name(), size: info.Size()})
+			files = append(files, DBFile{Name: e.Name(), Size: info.Size()})
 		}
 	}
 	return files

@@ -11,6 +11,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/base"
+	"reflib/internal/app/job"
 	"reflib/internal/library/memlib"
 	"reflib/internal/thumbs"
 	"reflib/internal/thumbs/sqlitethumbs"
@@ -65,7 +66,7 @@ func storedIDs(t *testing.T, store c.ThumbStore) []c.FileID {
 }
 
 func newSweeper(lib c.FileLookup, store c.ThumbStore) sweeper {
-	return thumbSweeper(lib, store, func(ctx context.Context) error { return waitWhile(ctx, nil) })
+	return thumbSweeper(lib, store, func(ctx context.Context) error { return job.WaitWhile(ctx, nil) })
 }
 
 func TestTheSweepDeletesOrphansAndKeepsMissingFiles(t *testing.T) {
@@ -120,7 +121,7 @@ func TestTheSweepWaitsWhileBackgroundWorkIsHeld(t *testing.T) {
 	var held atomic.Bool
 	held.Store(true)
 	s := newSweeper(lib, store)
-	s.turn = func(ctx context.Context) error { return waitWhile(ctx, held.Load) }
+	s.turn = func(ctx context.Context) error { return job.WaitWhile(ctx, held.Load) }
 
 	ctx, cancel := context.WithTimeout(tctx, 300*time.Millisecond)
 	defer cancel()
@@ -197,14 +198,14 @@ func TestACleanupIsDueOnceTheIntervalHasPassed(t *testing.T) {
 		{"the machine was off for a month", now.Add(-30 * 24 * time.Hour), true},
 		{"the clock went back", now.Add(time.Hour), true},
 	} {
-		if got := cleanupDue(tc.last, now, week); got != tc.want {
+		if got := job.Due(tc.last, now, week); got != tc.want {
 			t.Errorf("%s: %v; want %v", tc.what, got, tc.want)
 		}
 	}
-	if !cleanupDue(now.Add(-25*time.Hour), now, cleanupEvery[api.CleanupDay]) {
+	if !job.Due(now.Add(-25*time.Hour), now, cleanupEvery[api.CleanupDay]) {
 		t.Error("every day: not due after 25 hours")
 	}
-	if cleanupDue(now.Add(-29*24*time.Hour), now, cleanupEvery[api.CleanupMonth]) {
+	if job.Due(now.Add(-29*24*time.Hour), now, cleanupEvery[api.CleanupMonth]) {
 		t.Error("every month: due after 29 days")
 	}
 }

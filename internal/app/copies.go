@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/job"
 	"reflib/internal/sqlitedb"
 	"reflib/internal/sqlitedb/dbcopy"
 
@@ -119,11 +120,11 @@ func NewCopies(store c.SettingsStore, path string, makeCopy func(ctx context.Con
 }
 
 // UseCopies hands the core the copies and the emitter.
-func (k *Core) UseCopies(u *Copies) {
-	k.Copies = u
-	u.Emit = k.Send
-	u.Line = k.Jobs.Line(api.JobCopy, "")
-	k.Runner.Add(u)
+func (d *Data) UseCopies(u *Copies) {
+	d.Copies = u
+	u.Emit = d.Send
+	u.Line = d.Jobs.Line(api.JobCopy, "")
+	d.Runner.Add(u)
 }
 
 // RunNow asks for a copy whatever the schedule says.
@@ -154,7 +155,7 @@ func (u *Copies) due(ctx context.Context, now time.Time) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	every, on := cleanupEvery[s.Every]
+	every, on := job.Intervals[s.Every]
 	if !on {
 		return false, nil
 	}
@@ -162,14 +163,14 @@ func (u *Copies) due(ctx context.Context, now time.Time) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return cleanupDue(last.At, now, every), nil
+	return job.Due(last.At, now, every), nil
 }
 
 // run makes one copy, once the owner's pause has ended.
 func (u *Copies) run(ctx context.Context) {
 	if u.held != nil && u.held() {
 		u.set(func() { u.paused = true })
-		err := waitWhile(ctx, u.held)
+		err := job.WaitWhile(ctx, u.held)
 		u.set(func() { u.paused = false })
 		if err != nil {
 			return
@@ -260,7 +261,7 @@ func (u *Copies) copyNext(ctx context.Context) {
 		return
 	}
 	next, reason := int64(0), ""
-	if every, on := cleanupEvery[s.Every]; !on {
+	if every, on := job.Intervals[s.Every]; !on {
 		reason = api.JobOff
 	} else if !last.At.IsZero() {
 		next = last.At.Add(every).UnixMilli()

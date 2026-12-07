@@ -13,18 +13,18 @@ import (
 // for each library folder, and the room on each drive the library uses.
 
 // pictureSums is each library folder's files by extension, from library.db.
-func (k *Core) pictureSums(ctx context.Context) ([]api.StorageFolder, error) {
-	marked, err := k.Lib.LibraryDirs(ctx)
+func (d *Data) pictureSums(ctx context.Context) ([]api.StorageFolder, error) {
+	marked, err := d.Lib.LibraryDirs(ctx)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]api.StorageFolder, 0, len(marked))
-	for _, d := range marked {
-		exts, err := k.Lib.ExtSpace(ctx, d.ID)
+	for _, dir := range marked {
+		exts, err := d.Lib.ExtSpace(ctx, dir.ID)
 		if err != nil {
 			return nil, err
 		}
-		f := api.StorageFolder{Path: d.Path, Exts: make([]api.StorageFormat, 0, len(exts))}
+		f := api.StorageFolder{Path: dir.Path, Exts: make([]api.StorageFormat, 0, len(exts))}
 		for _, e := range exts {
 			f.Files += e.Files
 			f.Bytes += e.Bytes
@@ -39,22 +39,22 @@ func (k *Core) pictureSums(ctx context.Context) ([]api.StorageFolder, error) {
 // folders are on, in that order, once each. A path whose drive cannot be
 // read is left out; a models folder not made yet is on the drive of the
 // folder above it.
-func (k *Core) drives(data, models string, folders []api.StorageFolder) []api.StorageDrive {
+func (d *Data) drives(data, models string, folders []api.StorageFolder) []api.StorageDrive {
 	out := []api.StorageDrive{}
 	at := map[string]int{}
 	add := func(path, holds string) {
 		if path == "" {
 			return
 		}
-		d, err := k.Plat.DriveSpace(path)
+		space, err := d.Plat.DriveSpace(path)
 		if err != nil {
 			return
 		}
-		key := c.PathKey(d.Root)
+		key := c.PathKey(space.Root)
 		i, ok := at[key]
 		if !ok {
 			i, at[key] = len(out), len(out)
-			out = append(out, api.StorageDrive{Root: d.Root, Free: d.Free, Total: d.Total, Holds: []string{}})
+			out = append(out, api.StorageDrive{Root: space.Root, Free: space.Free, Total: space.Total, Holds: []string{}})
 		}
 		if !slices.Contains(out[i].Holds, holds) {
 			out[i].Holds = append(out[i].Holds, holds)

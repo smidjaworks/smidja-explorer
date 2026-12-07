@@ -521,7 +521,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewRoleService(core)),
 		application.NewService(app.NewFileLogService(core)),
 		application.NewService(app.NewFolderImportService(core)),
-		application.NewService(app.NewStorageService(core)),
+		application.NewService(app.NewStorageService(core.Data)),
 		application.NewService(app.NewOutsideService(core)),
 		application.NewService(app.NewPaletteService(core)),
 		application.NewService(app.NewSequenceService(core)),

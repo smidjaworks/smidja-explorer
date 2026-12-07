@@ -99,7 +99,7 @@ func itemOf(items []api.StorageItem, kind, name string) (api.StorageItem, bool) 
 
 func TestStorageMeasuresTheQuickPartAtOnce(t *testing.T) {
 	core, _ := storageCore(t)
-	got, err := NewStorageService(core).Storage()
+	got, err := NewStorageService(core.Data).Storage()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -141,7 +141,7 @@ func TestStorageMeasuresTheQuickPartAtOnce(t *testing.T) {
 
 func TestStoragePicturesAreSummedByFolderAndExtension(t *testing.T) {
 	core, _ := storageCore(t)
-	got, err := NewStorageService(core).Storage()
+	got, err := NewStorageService(core.Data).Storage()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,7 +161,7 @@ func TestStoragePicturesAreSummedByFolderAndExtension(t *testing.T) {
 
 func TestStorageSlowPartFillsInAndIsTold(t *testing.T) {
 	core, told := storageCore(t)
-	svc := NewStorageService(core)
+	svc := NewStorageService(core.Data)
 	first, err := svc.MeasureStorage()
 	if err != nil {
 		t.Fatal(err)

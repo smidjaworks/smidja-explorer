@@ -177,18 +177,28 @@ func (g *Integrity) record(change func(*Session)) {
 
 // LibraryHealth is the last check of library.db, a full check running, and
 // what the start did to a damaged file.
-func (s *AppService) LibraryHealth() (api.LibraryHealth, error) {
-	if s.core.Integrity == nil {
+func (d *Data) LibraryHealth() (api.LibraryHealth, error) {
+	if d.Integrity == nil {
 		return api.LibraryHealth{}, errNotBuilt()
 	}
-	return s.core.Integrity.Health(), nil
+	return d.Integrity.Health(), nil
 }
 
 // CheckLibrary starts the full check of library.db.
-func (s *AppService) CheckLibrary() error {
-	if s.core.Integrity == nil {
+func (d *Data) CheckLibrary() error {
+	if d.Integrity == nil {
 		return errNotBuilt()
 	}
-	s.core.Integrity.CheckNow()
+	d.Integrity.CheckNow()
 	return nil
+}
+
+// TakeImport is the export the start-up window chose to fill the new
+// library from, once: the record forgets it.
+func (g *Integrity) TakeImport() string {
+	path := g.sessions.Now().ImportPath
+	if path != "" {
+		g.record(func(r *Session) { r.ImportPath = "" })
+	}
+	return path
 }

@@ -5,7 +5,6 @@ import (
 	"log"
 	"net/http"
 	"path/filepath"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -33,6 +32,9 @@ type Core struct {
 	// Window is the tray, the closing and quitting, and starting with the
 	// system (ADR 0069 step 12); its fields and methods read as the core's.
 	*appwindow.Window
+	// Data is the data folder, its copies and checks, and Settings ›
+	// Storage (ADR 0069 step 17); its fields and methods read as the core's.
+	*Data
 
 	// fileLog is the file log's row in the settings (UseFileLog); nil in
 	// tests that do not need it.
@@ -70,9 +72,6 @@ type Core struct {
 	// Cleanup sweeps thumbs.db of the thumbnails of files the library no
 	// longer has. nil means there is none.
 	Cleanup *Cleanup
-	// Copies makes the scheduled copies of library.db. nil means there are
-	// none.
-	Copies *Copies
 
 	// Governor holds the background work for a full-screen program or the
 	// battery, as the settings say. nil means there is none.
@@ -145,20 +144,6 @@ type Core struct {
 	// DragTaken is whether the place under the pointer takes the files
 	// dragged in from Explorer now, as the page last said (FileDragTaken).
 	DragTaken atomic.Bool
-	// Folder is how the data folder was found: its bootstrap file, the old
-	// copy a move kept, and how the last move went. Set it before the
-	// services run; after that it is read with folder and changed with
-	// changeFolder, since calls of the UI change it.
-	Folder DataFolder
-	// Restart ends the app and starts it again once its databases are
-	// closed. main.go sets it; nil means the app cannot restart itself.
-	Restart func()
-	// ModelsDir is the models folder as set, whatever its state, for
-	// Settings › Storage. main.go sets it; nil means there is none.
-	ModelsDir func() string
-	// Integrity is the health of library.db (board 44). nil in tests that
-	// do not follow it.
-	Integrity *Integrity
 	// About is what main.go found at the start, for the diagnostics page.
 	About About
 	// ThumbsReady sends thumbs.ready. Set it with UseEvents; nil sends
@@ -178,28 +163,6 @@ type Core struct {
 	folderImport folderImports
 	icons        iconCache    // the system's icons the /icon/ route gave
 	dupes        dupeFinder   // the duplicate groups kept between calls
-	storage      storageMeter // Settings › Storage: the last measurement
-	folderMu     sync.Mutex   // guards Folder once the services run
-}
-
-// folder is Folder as it is now.
-func (k *Core) folder() DataFolder {
-	k.folderMu.Lock()
-	defer k.folderMu.Unlock()
-	return k.Folder
-}
-
-// changeFolder hands change a copy of Folder, under the lock, and keeps the
-// copy when change returns no error: one change at a time, none lost.
-func (k *Core) changeFolder(change func(f *DataFolder) error) error {
-	k.folderMu.Lock()
-	defer k.folderMu.Unlock()
-	f := k.Folder
-	if err := change(&f); err != nil {
-		return err
-	}
-	k.Folder = f
-	return nil
 }
 
 // Stop cancels the core's own background work and waits for it: the
@@ -279,6 +242,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 		Work: NewWorkLog(lib),
 	}
 	k.Window = &appwindow.Window{Base: k.Base}
+	k.useData()
 	k.Origins = origins.NewOrigins(k.Base)
 	k.Origins.ClaimSettled = k.claimSettled
 	k.Origins.DropStored = k.dropStored
@@ -310,7 +274,7 @@ func (k *Core) UseEvents(emit Emit) {
 	k.Undo = changeEvent{Name: api.EvUndoChanged, Emit: emit}
 	k.Views = changeEvent{Name: api.EvViewsChanged, Emit: emit}
 	k.Colls = changeEvent{Name: api.EvCollectionsChanged, Emit: emit}
-	k.storage.done = changeEvent{Name: api.EvStorageMeasured, Emit: emit}
+	k.Data.UseEmit(emit)
 	k.exch.state.Use(api.EvExchange, emit, exchangeEvery)
 	k.look.emit = emit
 	k.folderImport.state.Use(api.EvFolderImport, emit, exchangeEvery)
