@@ -249,7 +249,7 @@ The drag's acceptance, by the owner in the built app, since no agent can drag li
 
 | # | Board | The owner's answer | Built |
 |---|---|---|---|
-| 3 | Conflicts answered per picture | With pictures picked, the answer applies to those only and the rest stay open; with none picked, to the whole group, as today | UI agent 2 after #6, once agreed; UI and Go in the review (the centre); 1 to 2 h |
+| 3 | Conflicts answered per picture | With pictures picked, the answer applies to those only and the rest stay open; with none picked, to the whole group, as today | Built on `feat/conflict-ticks` as drawn: ticks on a conflict's files, the answer for the ticked only, keys 1 and 2 |
 | 8, 13 | Descriptions | Out of Library folders, into the tools beside Review: the Tools menu, the sidebar's tools, a tab | UI agent 1, once agreed; UI only; under 1 h |
 | 1 | The grid's gap | Two spacings, one setting for every grid: Comfortable (today's) and Compact (the rows closer, as on the other screens; today the gap under the names is about as tall as a row's label again) | UI agent 1, once agreed, after `feat/sequences-round2` and after step 9: it adds `internal/app/gridspacing.go` and edits `internal/app/settings.go`, `internal/api/settings.go`, `GridView.tsx` and the GridTile design files; about 1.5 to 2 h |
 | 10 | Changes made outside the app | In the file log, as a kind of their own with a filter, not a screen of their own | After step 18 (round c) merges, since the file log moves there; ADR 0050 edited for the new kind |

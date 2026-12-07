@@ -34,6 +34,18 @@ const written = (over: Partial<MetadataResult> = {}): MetadataResult => ({
 const acts = (told: Parameters<typeof offersOf>[0]): string[] => offersOf(told).map((o) => o.act.id);
 
 describe("what a toast says", () => {
+  it("says of a conflict answered for its ticked files what they are now and how many stay (board 152)", () => {
+    expect(sentenceOf({ kind: "confirmedTag", name: "photo", count: 3, left: 9 })).toEqual(
+      say("toast.conflictLeft", {
+        answered: { write: "sentence", said: say("toast.conflictPicked", { name: "photo", count: 3 }), inside: false },
+        count: 9,
+      }),
+    );
+    expect(sentenceOf({ kind: "rejectedTag", name: "photo or art", count: 2 })).toEqual(
+      say("toast.rejectedTag", { name: "photo or art", count: 2 }),
+    );
+  });
+
   it("is a sentence of the catalogue with the count, for the toasts of a count alone", () => {
     expect(sentenceOf({ kind: "deleted", count: 3 })).toEqual({ key: "toast.deleted", values: { count: 3 } });
     expect(sentenceOf({ kind: "copied", count: 1 })).toEqual(say("toast.pathsCopied", { count: 1 }));

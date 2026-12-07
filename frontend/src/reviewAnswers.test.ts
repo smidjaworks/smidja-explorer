@@ -109,6 +109,27 @@ describe("conflicts", () => {
     expect(api.pickTag).toHaveBeenCalledWith([1, 2, 3], "40,41", 41);
   });
 
+  it("answers only the ticked files when any is ticked, and the rest stay open (board 152)", async () => {
+    const { review, answers, api, notice } = await started();
+    await review.setKind("conflict");
+    expect(review.tickedFiles()).toEqual([]); // nothing ticked at first
+    review.toggleTick(1);
+    review.toggleTick(3);
+    await answers.pick(41, "beta");
+    expect(api.pickTag).toHaveBeenCalledWith([1, 3], "40,41", 41);
+    expect(notice.notice.value).toEqual({ kind: "confirmedTag", name: "beta", count: 2, left: 1 });
+    expect(review.kind.value).toBe("conflict");
+    expect(review.fileIds()).toEqual([2]);
+    expect(review.tickedFiles()).toEqual([]);
+  });
+
+  it("answers the first or the second candidate with 1 and 2", async () => {
+    const { review, answers, api } = await started();
+    await review.setKind("conflict");
+    await answers.pickNth(1);
+    expect(api.pickTag).toHaveBeenCalledWith([1, 2, 3], "40,41", 41);
+  });
+
   it("says Neither rejected them", async () => {
     const { review, answers, api, notice } = await started();
     await review.setKind("conflict");
