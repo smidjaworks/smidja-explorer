@@ -34,14 +34,6 @@ func newCore(t *testing.T) (*Core, *platformtest.Fake, string) {
 	return NewCore(memlib.New(), plat, plat, aRun()), plat, root
 }
 
-func code(err error) string {
-	var e *api.APIError
-	if errors.As(err, &e) {
-		return e.Code
-	}
-	return ""
-}
-
 func TestOpenQueryRows(t *testing.T) {
 	ctx := tctx
 	core, plat, root := newCore(t)
@@ -224,14 +216,6 @@ func TestAnErrorCarriesItsReasonAndValues(t *testing.T) {
 	if err := NewLibraryService(core).SetNote(9999, "x"); reason(err) != api.ReasonFileUnknown {
 		t.Errorf("a note on an unknown file: %v", err)
 	}
-}
-
-func reason(err error) string {
-	var e *api.APIError
-	if errors.As(err, &e) {
-		return e.Reason
-	}
-	return ""
 }
 
 // A folder tile counts the files directly in its folder once the folder has

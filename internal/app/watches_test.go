@@ -3,7 +3,6 @@ package app
 import (
 	"os"
 	"path/filepath"
-	"sync"
 	"testing"
 	"time"
 
@@ -29,65 +28,6 @@ func watched(t *testing.T) (*Core, *platformtest.Fake, string, *events) {
 		t.Fatal("the folder and everything below it are not watched after its walk")
 	}
 	return core, plat, root, ev
-}
-
-// events keeps what the scans sent, by name.
-type events struct {
-	mu  sync.Mutex
-	got map[string][]any
-}
-
-func (e *events) Add(name string, data any) {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	if e.got == nil {
-		e.got = map[string][]any{}
-	}
-	e.got[name] = append(e.got[name], data)
-}
-
-func (e *events) Count(name string) int {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	return len(e.got[name])
-}
-
-func (e *events) Last(name string) any {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	all := e.got[name]
-	if len(all) == 0 {
-		return nil
-	}
-	return all[len(all)-1]
-}
-
-// All are the events sent under name, oldest first.
-func (e *events) All(name string) []any {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	return append([]any(nil), e.got[name]...)
-}
-
-// Names are the names events were sent under, with how many of each.
-func (e *events) Names() map[string]int {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	out := make(map[string]int, len(e.got))
-	for name, all := range e.got {
-		out[name] = len(all)
-	}
-	return out
-}
-
-func eventually(t *testing.T, what string, ok func() bool) {
-	t.Helper()
-	for end := time.Now().Add(3 * time.Second); time.Now().Before(end); time.Sleep(5 * time.Millisecond) {
-		if ok() {
-			return
-		}
-	}
-	t.Fatalf("never: %s", what)
 }
 
 func filesUnder(t *testing.T, core *Core, root string) int {

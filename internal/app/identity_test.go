@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/library/memlib"
@@ -87,12 +86,3 @@ func TestAMovedFileTakesItsRowWhenItIsRead(t *testing.T) {
 	}
 }
 
-// aRun is a run of the app of its own, started now.
-func aRun() *c.Run { return c.NewRun(time.Now()) }
-
-func must(t *testing.T, err error) {
-	t.Helper()
-	if err != nil {
-		t.Fatal(err)
-	}
-}
