@@ -8123,7 +8123,8 @@ export const cs = defineLanguage({
   "faceview.lookingFor": "Hledají se obličeje…",
   "faceview.lookingFor.body": "Zatím {done} z {all} fotografií. Obličeje se tu ukážou, jak se najdou.",
   "faceview.off": "Zatím se nehledá žádný obličej",
-  "faceview.offBody": "Obličeje se ve vašich fotografiích hledají, jakmile má štítek osoby zapnuté Rozpoznávat podle obličeje. Zapněte ho u někoho, koho jste označili; obličeje všech ostatních na těch fotografiích se tu ukážou ve skupinách.",
+  "faceview.offBody":
+    "Obličeje se ve vašich fotografiích hledají, jakmile má štítek osoby zapnuté Rozpoznávat podle obličeje. Zapněte ho u někoho, koho jste označili; obličeje všech ostatních na těch fotografiích se tu ukážou ve skupinách.",
   "faceview.list": "Osoby a skupiny obličejů",
   "faceview.kinds": "Které obličeje",
   "faceview.kind.people": {
@@ -8192,7 +8193,8 @@ export const cs = defineLanguage({
   "faceview.suggested": "Navržené",
   "faceview.confirmed": "Potvrzené",
   "faceview.suggested.none": "U osoby {name} nic nečeká na vaši odpověď.",
-  "faceview.confirmed.none": "U osoby {name} zatím není potvrzený žádný obličej. Potvrďte návrh výše, nebo v prohlížeči řekněte, kdo na obličeji je.",
+  "faceview.confirmed.none":
+    "U osoby {name} zatím není potvrzený žádný obličej. Potvrďte návrh výše, nebo v prohlížeči řekněte, kdo na obličeji je.",
   "faceview.confirmed.hint": "Nejdřív není zaškrtnuto nic. Zaškrtněte obličej, který není {name}.",
   "faceview.confirmedMore": "Další akce s potvrzenými obličeji",
   "faceview.notPerson": {
@@ -8208,7 +8210,8 @@ export const cs = defineLanguage({
   "faceview.grid.confirmed": "Obličeje potvrzené jako {name}",
   "faceview.groups": "Skupiny k pojmenování",
   "faceview.groups.none": "Žádná skupina k pojmenování",
-  "faceview.groups.noneBody": "Tři obličeje nebo víc, které vypadají jako jedna osoba, tvoří skupinu. Obličeje, které jste pojmenovali, jsou u své osoby.",
+  "faceview.groups.noneBody":
+    "Tři obličeje nebo víc, které vypadají jako jedna osoba, tvoří skupinu. Obličeje, které jste pojmenovali, jsou u své osoby.",
   "faceview.group.faces": {
     one: "{count} obličej",
     few: "{count} obličeje",

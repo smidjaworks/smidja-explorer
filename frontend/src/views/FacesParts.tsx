@@ -79,12 +79,7 @@ function SuggestedHead({ part }: PartProps): JSX.Element {
 
 /** The lines of the confirmed faces' More: This is someone else…, Take back your answer, Find pictures with this face. */
 function confirmedMenu(): MenuEntry<string>[] {
-  return [
-    commandItem("faces", "someoneElse"),
-    commandItem("faces", "takeBack"),
-    "-",
-    commandItem("faces", "findWith"),
-  ];
+  return [commandItem("faces", "someoneElse"), commandItem("faces", "takeBack"), "-", commandItem("faces", "findWith")];
 }
 
 /** Runs a line of a More of the tab. */
@@ -118,7 +113,8 @@ function ConfirmedHead({ part, name }: FacePartProps): JSX.Element {
 /** What stays as it is beside the box All N, by the part. */
 function untickedText(part: fp.Part, unticked: number, ticked: number): string {
   if (part.key === "suggested") return unticked > 0 ? t("review.unticked.suggested", { count: unticked }) : "";
-  if (part.key === "confirmed") return ticked === 0 ? t("faceview.confirmed.hint", { name: fv.nameOf(part.set.tag) }) : "";
+  if (part.key === "confirmed")
+    return ticked === 0 ? t("faceview.confirmed.hint", { name: fv.nameOf(part.set.tag) }) : "";
   if (part.set.kind === "group") return unticked > 0 ? t("faceview.unticked.group", { count: unticked }) : "";
   return "";
 }

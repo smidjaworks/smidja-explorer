@@ -82,7 +82,10 @@ function groupsFilter(o: api.FacesOverview): FindFilter {
 function named(face: api.ShownFace | null | undefined, text: string): ListCell {
   const shows = face && face.file.thumbV !== "" && face.width > 0 && face.height > 0;
   const picture = shows
-    ? { src: thumbUrl(face.file.id, face.file.thumbV, true), place: faceCrop(face.box, face.width, face.height, ROW_FACE) }
+    ? {
+        src: thumbUrl(face.file.id, face.file.thumbV, true),
+        place: faceCrop(face.box, face.width, face.height, ROW_FACE),
+      }
     : {};
   return {
     text: (
@@ -98,7 +101,10 @@ function named(face: api.ShownFace | null | undefined, text: string): ListCell {
 const COUNT = { width: "56px", align: "end", mono: true, sortable: true, first: "descending" } as const;
 
 /** A count in a cell: nothing for none, as Review's Wait. */
-const countCell = (n: number, blank = false): ListCell => ({ text: blank && n === 0 ? "" : formatNumber(n), mono: true });
+const countCell = (n: number, blank = false): ListCell => ({
+  text: blank && n === 0 ? "" : formatNumber(n),
+  mono: true,
+});
 
 /** The key of the set shown, when it is of the kind listed. */
 function chosenKey(prefix: string): string {

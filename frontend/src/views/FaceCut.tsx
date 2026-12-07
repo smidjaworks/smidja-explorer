@@ -35,6 +35,21 @@ export interface FaceCutProps {
   "aria-label"?: string;
 }
 
+/** The cut-out's picture: the thumbnail and where the face is in it, or nothing until both are known. */
+function pictureOf(
+  file: FaceCutProps["file"],
+  box: FaceBox,
+  width: number,
+  height: number,
+  size: number,
+  large: boolean,
+) {
+  const src = file.thumbV === "" ? undefined : thumbUrl(file.id, file.thumbV, large);
+  if (src === undefined) return {};
+  const known = width > 0 && height > 0 ? { width, height } : sizeOf(src);
+  return known ? { src, place: faceCrop(box, known.width, known.height, size) } : {};
+}
+
 /** A face cut out of its file's thumbnail; an empty frame until the thumbnail and its shape are known. */
 export function FaceCut({
   file,
@@ -51,9 +66,7 @@ export function FaceCut({
   onClick,
   "aria-label": ariaLabel,
 }: FaceCutProps): JSX.Element {
-  const src = file.thumbV === "" ? undefined : thumbUrl(file.id, file.thumbV, large);
-  const known = width > 0 && height > 0 ? { width, height } : src === undefined ? undefined : sizeOf(src);
-  const picture = src !== undefined && known ? { src, place: faceCrop(box, known.width, known.height, size) } : {};
+  const picture = pictureOf(file, box, width, height, size, large);
   return (
     <FaceCutout
       size={size}

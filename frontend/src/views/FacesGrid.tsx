@@ -78,11 +78,7 @@ function GridFace({ face, part, index }: GridFaceProps): JSX.Element {
   const cursor = fp.cursor.value === index;
   const ticked = fp.ticks.value.has(fp.keyOf(face));
   return (
-    <span
-      class={cursor ? "faces__cell is-cursor" : "faces__cell"}
-      title={name}
-      onDblClick={() => lookInFaces(index)}
-    >
+    <span class={cursor ? "faces__cell is-cursor" : "faces__cell"} title={name} onDblClick={() => lookInFaces(index)}>
       <FaceCut
         file={face.file}
         box={face.box}

@@ -140,8 +140,7 @@ export function openPhotos(): void {
 }
 
 /** Whether the set shown is a group, shown or hidden: what Open the photos acts on. */
-export const groupChosen = (): boolean =>
-  parts.chosen.value?.kind === "group" || parts.chosen.value?.kind === "hidden";
+export const groupChosen = (): boolean => parts.chosen.value?.kind === "group" || parts.chosen.value?.kind === "hidden";
 
 /** Hide these faces: the group shown leaves the list and the count; the next set is shown. */
 export function hideGroup(): Promise<boolean> {

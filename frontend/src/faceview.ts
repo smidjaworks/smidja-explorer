@@ -124,7 +124,8 @@ export const othersCount = (o: api.FacesOverview): number => o.loose + o.small +
 /** Every set of the list of a kind as it is shown, in its order. */
 export function listSets(o: api.FacesOverview, of: FaceKind = kind.value): api.FaceSet[] {
   if (of === "people") return peopleShown(o).map((p) => parts.setOf("person", p.tag));
-  if (of === "toname") return groupsShown(o).map((g) => parts.setOf(hiddenShown.value ? "hidden" : "group", 0, g.group));
+  if (of === "toname")
+    return groupsShown(o).map((g) => parts.setOf(hiddenShown.value ? "hidden" : "group", 0, g.group));
   return othersShown(o).map((x) => parts.setOf(x.kind));
 }
 
