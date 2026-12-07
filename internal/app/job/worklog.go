@@ -40,10 +40,10 @@ type WorkLog struct {
 
 	mu      sync.Mutex
 	lanes   map[string]*workLane
-	seq     int64 // the last row's ID
-	ended   int   // rows since the last work.now
-	emit    event.Emit  // nil sends nothing
-	watched bool  // the Queue is shown
+	seq     int64      // the last row's ID
+	ended   int        // rows since the last work.now
+	emit    event.Emit // nil sends nothing
+	watched bool       // the Queue is shown
 	timer   *time.Timer
 	sentAt  time.Time
 	now     func() time.Time // the clock; tests replace it
