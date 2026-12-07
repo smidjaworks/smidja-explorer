@@ -40,7 +40,7 @@ func personRig(t *testing.T) (*assistantRig, c.TagID) {
 // for the strip (board 159).
 func TestAPersonIsFoundByFaceInTheWindow(t *testing.T) {
 	r, mira := personRig(t)
-	r.k.Browser.FacesReady = func() bool { return true }
+	r.k.FacesReady = func() bool { return true }
 	svc := NewLibraryService(r.k)
 	res, err := svc.Query(tctx, api.Filter{Text: `person:"mira hoshi"`, Scope: api.ScopeLibrary})
 	must(t, err)
@@ -80,7 +80,7 @@ func TestAPersonIsFoundByTheTagAloneWithoutFaces(t *testing.T) {
 	if p := res.Search.People; len(p) != 1 || p[0].Faces != api.PersonNoModels {
 		t.Errorf("without the models: %+v", p)
 	}
-	r.k.Browser.FacesReady = func() bool { return true }
+	r.k.FacesReady = func() bool { return true }
 	must(t, r.k.Lib.SetTagByFace(tctx, 0, mira, false))
 	res, err = svc.Query(tctx, api.Filter{Text: `person:"mira hoshi"`, Scope: api.ScopeLibrary})
 	must(t, err)
@@ -98,7 +98,7 @@ func TestAPersonIsFoundByTheTagAloneWithoutFaces(t *testing.T) {
 // leaves the window (ADR 0065 §1, board 159 Q8).
 func TestAnAssistantFindsAPersonByTheTagAlone(t *testing.T) {
 	r, _ := personRig(t)
-	r.k.Browser.FacesReady = func() bool { return true }
+	r.k.FacesReady = func() bool { return true }
 	out, code := r.call(t, "search", map[string]any{"query": `person:"mira hoshi"`})
 	if code != "" {
 		t.Fatalf("search failed: %s", code)
