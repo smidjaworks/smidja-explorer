@@ -1,4 +1,4 @@
-package app
+package lookalikes
 
 import (
 	"context"
@@ -7,10 +7,12 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
+	"reflib/internal/app/event"
 	"reflib/internal/app/job"
+	"reflib/internal/app/setting"
 	"reflib/internal/dupes"
 	"reflib/internal/lookalike"
-	"reflib/internal/models"
 
 	c "reflib/internal/contracts"
 )
@@ -56,44 +58,45 @@ type lookalikeBuilt struct {
 
 // Lookalikes builds and keeps the groups of the active embedding model.
 type Lookalikes struct {
-	// Held (in jobParts) is the owner's pause and the governor's hold of
+	// Held (in job.Parts) is the owner's pause and the governor's hold of
 	// heavy work, as for the classifier.
-	jobParts
+	job.Parts
 	// Settle is how long the job waits after the last batch of new vectors
 	// before it runs, so a backlog being embedded is taken in one go.
 	Settle time.Duration
 
-	core  *Core
+	// DuplicateGroups are the duplicates groups, whose other copies a
+	// group is stored with; DuplicateCopies names the copies of each but
+	// the one suggested to keep, which count as that one. The assembly
+	// sets them (the duplicates'); nil is none.
+	DuplicateGroups func(ctx context.Context) ([]dupes.Group, error)
+	DuplicateCopies func(ctx context.Context) (func(c.FileID) bool, error)
+	// ModelName is a model's name in the catalogue (the roles'); nil, or
+	// "", names it by its ID.
+	ModelName func(model string) string
+	// SimilarFace finds the pictures with a face like one (the match by
+	// face's, ADR 0065); nil means the face models are not in use.
+	SimilarFace func(ctx context.Context, q api.FaceQuery) (api.FaceMatches, error)
+
+	base  *base.Base
 	build sync.Mutex // one build or update of the lists at a time
 	// mu is one regroup at a time; it guards made. A regroup never takes
 	// build, so the owner does not wait on a build.
 	mu      sync.Mutex
 	made    *madeGroups
-	changed changeEvent
-	jobLoop
+	changed event.Change
+	job.Loop
 }
 
 // lookalikeSettle is Settle as the app runs it.
 const lookalikeSettle = time.Minute
 
-// NewLookalikes keeps the groups of the core's vectors. UseLookalikes
-// has it say when they changed (lookalike.changed).
-func NewLookalikes(core *Core) *Lookalikes {
-	l := &Lookalikes{core: core, Settle: lookalikeSettle, changed: changeEvent{Name: api.EvLookalikesChanged}}
-	l.jobLoop = newLoop(api.JobLookalike, l.loop)
+// NewLookalikes keeps the groups of the base's vectors, and says when
+// they changed (lookalike.changed) through the base's emitter.
+func NewLookalikes(b *base.Base) *Lookalikes {
+	l := &Lookalikes{base: b, Settle: lookalikeSettle, changed: event.Change{Name: api.EvLookalikesChanged, Emit: b.Send}}
+	l.Loop = job.NewLoop(api.JobLookalike, l.loop)
 	return l
-}
-
-// UseLookalikes hands the core the job, held by the core's governor as
-// heavy work besides its own hold, and has it run after the embedder
-// wrote vectors (beside the classifier) and when the models in their
-// roles change, whichever is made first.
-func (k *Core) UseLookalikes(l *Lookalikes) {
-	k.Lookalikes = l
-	l.changed.Emit = k.Send
-	k.Runner.Add(l)
-	k.Embedded.Add(func([]c.FileID) { l.Kick() })
-	k.RolesChanged.Add(func(*models.Registry) { l.Kick() })
 }
 
 // loop brings the groups up to date once, then again after each kick
@@ -103,7 +106,7 @@ func (k *Core) UseLookalikes(l *Lookalikes) {
 // another.
 func (l *Lookalikes) loop(ctx context.Context) {
 	for {
-		if turn(ctx, l.Held) {
+		if job.Turn(ctx, l.Held) {
 			err := l.Refresh(ctx)
 			l.Line.End(err)
 			if err != nil && ctx.Err() == nil {
@@ -156,11 +159,11 @@ func (l *Lookalikes) Refresh(ctx context.Context) error {
 // the model changed or the library grew by a fifth since, else updates
 // them; the lists of every point either way.
 func (l *Lookalikes) refreshLists(ctx context.Context, model string, p *lookalike.Points) ([]c.Neighbours, error) {
-	built, err := readSettingOr(ctx, l.core.Lib, keyLookalikeBuilt, lookalikeBuilt{})
+	built, err := setting.ReadOr(ctx, l.base.Lib, keyLookalikeBuilt, lookalikeBuilt{})
 	if err != nil {
 		return nil, err
 	}
-	centres, err := l.core.Vectors.Cells(ctx, model)
+	centres, err := l.base.Vectors.Cells(ctx, model)
 	if err != nil {
 		return nil, err
 	}
@@ -184,7 +187,7 @@ func (l *Lookalikes) Regroup(ctx context.Context) error {
 
 // Tau is τ as the owner made it.
 func (l *Lookalikes) Tau(ctx context.Context) (float32, error) {
-	return readSettingOr(ctx, l.core.Lib, keyLookalikeTau, lookalike.DefaultTau)
+	return setting.ReadOr(ctx, l.base.Lib, keyLookalikeTau, lookalike.DefaultTau)
 }
 
 // MoveTau changes τ by move (lookalike.Tighter or Looser), makes the
@@ -200,14 +203,14 @@ func (l *Lookalikes) MoveTau(ctx context.Context, move func(float32) float32) (f
 	if err := l.regroupAt(ctx, tau); err != nil {
 		return 0, err
 	}
-	return tau, writeSetting(ctx, l.core.Lib, keyLookalikeTau, tau)
+	return tau, setting.Write(ctx, l.base.Lib, keyLookalikeTau, tau)
 }
 
 // regroupAt makes the groups at tau with the owner's answers from the
 // grouping made last, or from the stored lists when there is none of the
 // model in use. The caller holds mu.
 func (l *Lookalikes) regroupAt(ctx context.Context, tau float32) error {
-	k := l.core
+	k := l.base
 	if k.Vectors == nil || k.Held == nil {
 		return nil
 	}
@@ -265,7 +268,7 @@ func (l *Lookalikes) regroupFrom(ctx context.Context, model string, lists []c.Ne
 // options are what shapes the groups: tau, the owner's answers, the
 // cosine of two files.
 func (l *Lookalikes) options(ctx context.Context, tau float32, sim func(a, b c.FileID) (float32, bool)) (lookalike.Options, error) {
-	dismissed, err := l.core.Lib.LookalikeDismissed(ctx, nil)
+	dismissed, err := l.base.Lib.LookalikeDismissed(ctx, nil)
 	return lookalike.Options{Tau: tau, Dismissed: dismissed, Similarity: sim}, err
 }
 
@@ -273,11 +276,11 @@ func (l *Lookalikes) options(ctx context.Context, tau float32, sim func(a, b c.F
 // files (withCopies), in place of the old ones, in one write, and
 // remembers it for the next change. The caller holds mu.
 func (l *Lookalikes) keep(ctx context.Context, model string, gr *lookalike.Grouping) error {
-	groups, err := l.core.withCopies(ctx, gr.Groups())
+	groups, err := l.withCopies(ctx, gr.Groups())
 	if err != nil {
 		return err
 	}
-	if err := l.core.Vectors.ReplaceGroups(ctx, model, groups); err != nil {
+	if err := l.base.Vectors.ReplaceGroups(ctx, model, groups); err != nil {
 		return err
 	}
 	l.made = &madeGroups{model: model, grouping: gr}
@@ -290,7 +293,7 @@ func (l *Lookalikes) keep(ctx context.Context, model string, gr *lookalike.Group
 // duplicates group but the one kept left out, with the files embedded
 // since the vectors were loaded. ok is false without a model or vectors.
 func (l *Lookalikes) points(ctx context.Context) (string, *lookalike.Points, bool, error) {
-	k := l.core
+	k := l.base
 	if k.Vectors == nil || k.Held == nil {
 		return "", nil, false, nil
 	}
@@ -302,55 +305,28 @@ func (l *Lookalikes) points(ctx context.Context) (string, *lookalike.Points, boo
 	if err != nil {
 		return "", nil, false, err
 	}
-	skip, err := k.duplicateCopies(ctx)
+	skip, err := l.duplicateCopies(ctx)
 	if err != nil {
 		return "", nil, false, err
 	}
 	p := lookalike.PointsOf(held, skip)
-	if err := k.addFresh(ctx, model, p, held.Files, skip); err != nil {
+	if err := l.addFresh(ctx, model, p, held.Files, skip); err != nil {
 		return "", nil, false, err
 	}
 	return model, p, true, nil
 }
 
-// groupFilesChunk is how many files of the duplicates groups one read takes.
-const groupFilesChunk = 5000
-
-// filesOfGroups reads the files of every duplicates group, a chunk of
-// groups at a time rather than one read a group.
-func (k *Core) filesOfGroups(ctx context.Context, groups []dupes.Group) (map[c.FileID]c.File, error) {
-	out := map[c.FileID]c.File{}
-	var ids []c.FileID
-	flush := func() error {
-		files, err := k.Lib.Files(ctx, ids)
-		for _, f := range files {
-			out[f.ID] = f
-		}
-		ids = ids[:0]
-		return err
-	}
-	for _, g := range groups {
-		ids = append(ids, g.Files...)
-		if len(ids) >= groupFilesChunk {
-			if err := flush(); err != nil {
-				return nil, err
-			}
-		}
-	}
-	return out, flush()
-}
-
 // addFresh puts into p the vectors stored after the held ones were read.
-func (k *Core) addFresh(ctx context.Context, model string, p *lookalike.Points, held []c.FileID, skip func(c.FileID) bool) error {
+func (l *Lookalikes) addFresh(ctx context.Context, model string, p *lookalike.Points, held []c.FileID, skip func(c.FileID) bool) error {
 	have := make(map[c.FileID]bool, len(held))
 	for _, f := range held {
 		have[f] = true
 	}
 	var fresh []c.FileID
 	for after := c.FileID(0); ; {
-		page, err := k.Vectors.FilesOf(ctx, model, after, neighbourChunk)
+		page, err := l.base.Vectors.FilesOf(ctx, model, after, neighbourChunk)
 		if err != nil || len(page) == 0 {
-			return k.putFresh(ctx, model, p, fresh, err)
+			return l.putFresh(ctx, model, p, fresh, err)
 		}
 		for _, f := range page {
 			if !have[f] && !skip(f) {
@@ -363,11 +339,11 @@ func (k *Core) addFresh(ctx context.Context, model string, p *lookalike.Points, 
 
 // putFresh reads the fresh files' vectors into p: each one's whole-file
 // view, else its first.
-func (k *Core) putFresh(ctx context.Context, model string, p *lookalike.Points, fresh []c.FileID, err error) error {
+func (l *Lookalikes) putFresh(ctx context.Context, model string, p *lookalike.Points, fresh []c.FileID, err error) error {
 	if err != nil || len(fresh) == 0 {
 		return err
 	}
-	got, err := k.Vectors.GetVectors(ctx, model, fresh)
+	got, err := l.base.Vectors.GetVectors(ctx, model, fresh)
 	if err != nil {
 		return err
 	}
@@ -377,33 +353,33 @@ func (k *Core) putFresh(ctx context.Context, model string, p *lookalike.Points, 
 	return nil
 }
 
-// duplicateCopies names the copies of each duplicates group but the one
-// suggested to keep: a duplicates group counts as one file in a
-// look-alike group. Whether a copy has tags is not asked here, only its
-// note, size and age.
-func (k *Core) duplicateCopies(ctx context.Context) (func(c.FileID) bool, error) {
-	groups, err := k.duplicateGroups(ctx)
-	if err != nil {
-		return nil, err
+// duplicateCopies names the copies of the duplicates groups that count
+// as another (DuplicateCopies); none when there is no one to say.
+func (l *Lookalikes) duplicateCopies(ctx context.Context) (func(c.FileID) bool, error) {
+	if l.DuplicateCopies == nil {
+		return func(c.FileID) bool { return false }, nil
 	}
-	byID, err := k.filesOfGroups(ctx, groups)
-	if err != nil {
-		return nil, err
+	return l.DuplicateCopies(ctx)
+}
+
+// duplicateGroups are the duplicates groups (DuplicateGroups); none when
+// there is no one to say.
+func (l *Lookalikes) duplicateGroups(ctx context.Context) ([]dupes.Group, error) {
+	if l.DuplicateGroups == nil {
+		return nil, nil
 	}
-	copies := map[c.FileID]bool{}
-	for _, g := range groups {
-		choices := make([]dupes.Choice, 0, len(g.Files))
-		for _, id := range g.Files {
-			if f, ok := byID[id]; ok {
-				choices = append(choices, dupes.Choice{ID: f.ID, Size: f.Size, Created: f.CreatedAt, Owned: f.Note != ""})
-			}
-		}
-		keep, _ := dupes.SuggestKeep(choices)
-		for _, f := range g.Files {
-			copies[f] = f != keep
-		}
+	return l.DuplicateGroups(ctx)
+}
+
+// modelName is a model's name in the catalogue, else its ID.
+func (l *Lookalikes) modelName(model string) string {
+	if l.ModelName == nil {
+		return model
 	}
-	return func(f c.FileID) bool { return copies[f] }, nil
+	if name := l.ModelName(model); name != "" {
+		return name
+	}
+	return model
 }
 
 // buildLists makes the cells and every list anew.
@@ -412,13 +388,13 @@ func (l *Lookalikes) buildLists(ctx context.Context, model string, p *lookalike.
 	if err != nil {
 		return nil, err
 	}
-	if err := l.core.Vectors.PutCells(ctx, model, b.Centres); err != nil {
+	if err := l.base.Vectors.PutCells(ctx, model, b.Centres); err != nil {
 		return nil, err
 	}
 	if err := l.putLists(ctx, model, b.Lists); err != nil {
 		return nil, err
 	}
-	return b.Lists, writeSetting(ctx, l.core.Lib, keyLookalikeBuilt, lookalikeBuilt{Model: model, Files: p.Len()})
+	return b.Lists, setting.Write(ctx, l.base.Lib, keyLookalikeBuilt, lookalikeBuilt{Model: model, Files: p.Len()})
 }
 
 // update gives each file without a list its neighbours, and takes the
@@ -442,7 +418,7 @@ func (l *Lookalikes) update(ctx context.Context, model string, p *lookalike.Poin
 // state is the stored lists of the files among the points.
 func (l *Lookalikes) state(ctx context.Context, model string, centres [][]float32, p *lookalike.Points) (*lookalike.State, error) {
 	var lists []c.Neighbours
-	err := l.core.Vectors.EachNeighbours(ctx, model, func(n c.Neighbours) error {
+	err := l.base.Vectors.EachNeighbours(ctx, model, func(n c.Neighbours) error {
 		lists = append(lists, n)
 		return nil
 	})
@@ -457,20 +433,9 @@ func (l *Lookalikes) state(ctx context.Context, model string, centres [][]float3
 // putLists writes lists a chunk at a time.
 func (l *Lookalikes) putLists(ctx context.Context, model string, lists []c.Neighbours) error {
 	for start := 0; start < len(lists); start += neighbourChunk {
-		if err := l.core.Vectors.PutNeighbours(ctx, model, lists[start:min(start+neighbourChunk, len(lists))]); err != nil {
+		if err := l.base.Vectors.PutNeighbours(ctx, model, lists[start:min(start+neighbourChunk, len(lists))]); err != nil {
 			return err
 		}
 	}
 	return nil
-}
-
-// lookalikeAnswersTurned makes the groups again after an undo or a redo
-// changed the owner's answers, in the background.
-func (k *Core) lookalikeAnswersTurned() {
-	if k.Lookalikes == nil {
-		return
-	}
-	k.Life.Go(func(ctx context.Context) {
-		logError("undo: the look-alike groups", k.Lookalikes.Regroup(ctx))
-	})
 }

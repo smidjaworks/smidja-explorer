@@ -186,6 +186,11 @@ func EmbedderNotInUse() error {
 	return New(api.APIUnavailable, api.ReasonNoEmbedder, "No embedding model is in use", nil)
 }
 
+// NoFaceModels refuses the faces while the face models are not in use.
+func NoFaceModels() error {
+	return New(api.APIUnavailable, api.ReasonNoFaceModels, "The face models are not in use", nil)
+}
+
 // NotEmbedded refuses a search by likeness from files the model has not
 // read.
 func NotEmbedded() error {

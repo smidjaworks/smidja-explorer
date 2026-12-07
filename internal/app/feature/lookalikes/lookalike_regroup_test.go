@@ -1,4 +1,4 @@
-package app
+package lookalikes
 
 import (
 	"math"
@@ -15,7 +15,7 @@ import (
 
 // storedGroups are the groups in vectors.db, with their members, largest
 // first, then by medoid.
-func storedGroups(t *testing.T, k *Core) []c.LookalikeGroup {
+func storedGroups(t *testing.T, k *lookalikeLib) []c.LookalikeGroup {
 	t.Helper()
 	all, err := k.Vectors.Groups(tctx, "m", 0, math.MaxInt32)
 	must(t, err)
@@ -33,9 +33,9 @@ func storedGroups(t *testing.T, k *Core) []c.LookalikeGroup {
 
 // regroupedAnew are the groups made from nothing out of the stored lists,
 // τ and the owner's answers, as every regroup was made before.
-func regroupedAnew(t *testing.T, k *Core) []c.LookalikeGroup {
+func regroupedAnew(t *testing.T, k *lookalikeLib) []c.LookalikeGroup {
 	t.Helper()
-	l := k.Lookalikes
+	l := k.look
 	model, p, ok, err := l.points(tctx)
 	must(t, err)
 	if !ok {
@@ -52,7 +52,7 @@ func regroupedAnew(t *testing.T, k *Core) []c.LookalikeGroup {
 
 // sameGroups checks the stored groups against grouping anew: medoids,
 // members and sizes; the means within a rounding of the store.
-func sameGroups(t *testing.T, k *Core, after string) {
+func sameGroups(t *testing.T, k *lookalikeLib, after string) {
 	t.Helper()
 	got, want := storedGroups(t, k), regroupedAnew(t, k)
 	if len(got) != len(want) {
@@ -93,11 +93,11 @@ func within(t *testing.T, what string, f func()) {
 // lock, and each leaves the groups that grouping anew would make.
 func TestTheOwnerDoesNotWaitOnABuild(t *testing.T) {
 	l := newLookalikeLib(t)
-	k := l.core
-	svc := NewLookalikeService(k)
-	must(t, k.Lookalikes.Refresh(tctx))
-	k.Lookalikes.build.Lock() // a build of the lists is running
-	defer k.Lookalikes.build.Unlock()
+	k := l
+	svc := NewLookalikeService(k.look)
+	must(t, k.look.Refresh(tctx))
+	k.look.build.Lock() // a build of the lists is running
+	defer k.look.build.Unlock()
 	within(t, "tighter", func() { _, err := svc.LookalikesTighter(); check(t, err) })
 	sameGroups(t, k, "tighter")
 	within(t, "looser", func() {
@@ -111,9 +111,7 @@ func TestTheOwnerDoesNotWaitOnABuild(t *testing.T) {
 	within(t, "not alike", func() { check(t, svc.NotAlike(first.ID)) })
 	sameGroups(t, k, "not alike")
 	within(t, "undo", func() {
-		_, err := NewUndoService(k).Undo()
-		check(t, err)
-		k.Life.Wait()
+		check(t, k.undoLast())
 	})
 	sameGroups(t, k, "undo")
 	if page := groupsOf(t, svc); page.Total == 0 {
@@ -124,11 +122,11 @@ func TestTheOwnerDoesNotWaitOnABuild(t *testing.T) {
 // While new groups are being made, the old ones are read as they were.
 func TestTheOldGroupsStayReadableWhileNewOnesAreMade(t *testing.T) {
 	l := newLookalikeLib(t)
-	svc := NewLookalikeService(l.core)
-	must(t, l.core.Lookalikes.Refresh(tctx))
+	svc := NewLookalikeService(l.look)
+	must(t, l.look.Refresh(tctx))
 	before := groupsOf(t, svc)
-	l.core.Lookalikes.mu.Lock() // a regroup is running
-	defer l.core.Lookalikes.mu.Unlock()
+	l.look.mu.Lock() // a regroup is running
+	defer l.look.mu.Unlock()
 	var during api.LookalikePage
 	within(t, "reading the groups", func() {
 		var err error
@@ -143,13 +141,13 @@ func TestTheOldGroupsStayReadableWhileNewOnesAreMade(t *testing.T) {
 // A build, the owner's moves and readers all at once; run with -race.
 func TestARegroupBesideABuildAndReaders(t *testing.T) {
 	l := newLookalikeLib(t)
-	k := l.core
-	svc := NewLookalikeService(k)
-	must(t, k.Lookalikes.Refresh(tctx))
+	k := l
+	svc := NewLookalikeService(k.look)
+	must(t, k.look.Refresh(tctx))
 	var wg sync.WaitGroup
 	wg.Go(func() {
 		for range 3 {
-			check(t, k.Lookalikes.Refresh(tctx))
+			check(t, k.look.Refresh(tctx))
 		}
 	})
 	wg.Go(func() {

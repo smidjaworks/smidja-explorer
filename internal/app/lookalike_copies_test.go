@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
+	"reflib/internal/app/feature/lookalikes"
 
 	c "reflib/internal/contracts"
 )
@@ -50,7 +52,7 @@ func TestLookalikesLeaveOutTheCopiesNotKept(t *testing.T) {
 func TestTheCopiesOfAPictureAreKeptUnderTheCopyShown(t *testing.T) {
 	l := newLookalikeLib(t)
 	ctx := tctx
-	root := idsIn(t, l.core, l.root)
+	root := apptest.IDsIn(t, l.Lib, l.Root)
 	inside, outside := root[0], root[8] // the second is larger: Duplicates keeps it
 	same := c.ProbeInfo{Width: 2, Height: 2, MD5: "0123456789abcdef0123456789abcdef", Format: "png", PHash: nearA}
 	must(t, l.core.Lib.SetProbe(ctx, inside, same))
@@ -58,10 +60,10 @@ func TestTheCopiesOfAPictureAreKeptUnderTheCopyShown(t *testing.T) {
 	must(t, l.core.Lib.SetProbe(ctx, outside, same))
 	got, err := l.core.Vectors.GetVectors(ctx, "m", []c.FileID{inside})
 	must(t, err)
-	l.put(t, outside, got[inside][0].Vec) // a copy looks the same to the model
+	l.Put(t, outside, got[inside][0].Vec) // a copy looks the same to the model
 
 	must(t, l.core.Lookalikes.Refresh(ctx))
-	svc := NewLookalikeService(l.core)
+	svc := lookalikes.NewLookalikeService(l.core.Lookalikes)
 	page := groupsOf(t, svc)
 	if page.Total != 3 || page.Files != 13 {
 		t.Fatalf("groups %d, files %d; want 3 groups of 13 files, both copies counted", page.Total, page.Files)
