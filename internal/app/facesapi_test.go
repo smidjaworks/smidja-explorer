@@ -112,7 +112,7 @@ func TestFindPicturesWithThisFace(t *testing.T) {
 	look := lookalikes.NewLookalikes(r.core.Base)
 	look.SimilarFace = r.core.findSimilarFace // as UseLookalikes hands it
 	svc := lookalikes.NewLookalikeService(look)
-	if _, err := svc.FindSimilarFace(tctx, api.FaceQuery{File: int64(one[0]), Face: 1}); reasonOf(err) != api.ReasonFaceNotRead {
+	if _, err := svc.FindSimilarFace(tctx, api.FaceQuery{File: int64(one[0]), Face: 1}); reason(err) != api.ReasonFaceNotRead {
 		t.Fatalf("a face not read yet: %v", err)
 	}
 	r.drain(t)
@@ -133,7 +133,7 @@ func TestFindPicturesWithThisFace(t *testing.T) {
 	}
 	must(t, r.lib.SetActive(tctx, c.RoleRecogniserFace, ""))
 	must(t, r.roles.Rebuild(tctx))
-	if _, err := svc.FindSimilarFace(tctx, api.FaceQuery{File: int64(one[0]), Face: 1}); reasonOf(err) != api.ReasonNoFaceModels {
+	if _, err := svc.FindSimilarFace(tctx, api.FaceQuery{File: int64(one[0]), Face: 1}); reason(err) != api.ReasonNoFaceModels {
 		t.Errorf("without a recogniser: %v", err)
 	}
 }

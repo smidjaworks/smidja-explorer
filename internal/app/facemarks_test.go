@@ -81,7 +81,7 @@ func TestNotAFaceIsAStepOfUndo(t *testing.T) {
 	if back := onlyFace(t, tags, one[5]); back.Number != f.Number {
 		t.Errorf("after the undo: %+v", back)
 	}
-	if err := tags.NotFace(int64(one[5]), api.FaceBox{X: 0.9, Y: 0.9, W: 0.05, H: 0.05}); reasonOf(err) != api.ReasonFaceGone {
+	if err := tags.NotFace(int64(one[5]), api.FaceBox{X: 0.9, Y: 0.9, W: 0.05, H: 0.05}); reason(err) != api.ReasonFaceGone {
 		t.Errorf("Not a face where no face is: %v; want %s", err, api.ReasonFaceGone)
 	}
 }
@@ -125,14 +125,14 @@ func TestAFaceDrawnIsReadAndJoinsThePicturesFaces(t *testing.T) {
 	}
 	// Refused: too small, on a face found, on a picture not looked at.
 	small := api.FaceBox{X: 0.6, Y: 0.6, W: 0.03, H: 0.03}
-	if _, err := tags.DrawFace(int64(photo), small); reasonOf(err) != api.ReasonFaceTooSmall {
+	if _, err := tags.DrawFace(int64(photo), small); reason(err) != api.ReasonFaceTooSmall {
 		t.Errorf("a box too small: %v", err)
 	}
-	if _, err := tags.DrawFace(int64(one[0]), onlyFace(t, tags, one[0]).Box); reasonOf(err) != api.ReasonFaceThere {
+	if _, err := tags.DrawFace(int64(one[0]), onlyFace(t, tags, one[0]).Box); reason(err) != api.ReasonFaceThere {
 		t.Errorf("a box on a face found: %v", err)
 	}
 	must(t, r.vecs.DeleteFileVectors(tctx, []c.FileID{r.files[39]})) // as if never looked at
-	if _, err := tags.DrawFace(int64(r.files[39]), box); reasonOf(err) != api.ReasonFaceNotLooked {
+	if _, err := tags.DrawFace(int64(r.files[39]), box); reason(err) != api.ReasonFaceNotLooked {
 		t.Errorf("a picture not looked at: %v", err)
 	}
 }

@@ -1,4 +1,4 @@
-package app
+package duplicates
 
 import (
 	"cmp"
@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
 	"reflib/internal/conv"
 	"reflib/internal/dupes"
 	"reflib/internal/tagkey"
@@ -15,7 +16,7 @@ import (
 )
 
 // The list of duplicate groups, found, filtered and sorted (board 50). The
-// groups are kept between calls (duplicateGroups): the pairs are found
+// groups are kept between calls (Groups): the pairs are found
 // again only when the hashes changed (a quarter of a second at 150,000
 // files), and an answer groups again only its own part; what the query needs of their files is read in one call for all
 // of them, and only when the query asks for it.
@@ -31,8 +32,8 @@ type listedGroup struct {
 
 // queryGroups is the groups the query keeps, in its order: exact ones
 // first, each kind sorted.
-func (k *Core) queryGroups(ctx context.Context, q api.DuplicateQuery) ([]dupes.Group, error) {
-	groups, err := k.duplicateGroups(ctx)
+func (k *Duplicates) queryGroups(ctx context.Context, q api.DuplicateQuery) ([]dupes.Group, error) {
+	groups, err := k.Groups(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -65,7 +66,7 @@ func kindKept(kind string, g dupes.Group) bool {
 // listedGroups reads, in one call each, the rows and the confirmed tags of
 // every file of the groups, and makes each group's names, size and name
 // to keep.
-func (k *Core) listedGroups(ctx context.Context, groups []dupes.Group) ([]listedGroup, error) {
+func (k *Duplicates) listedGroups(ctx context.Context, groups []dupes.Group) ([]listedGroup, error) {
 	var all []c.FileID
 	for _, g := range groups {
 		all = append(all, g.Files...)
@@ -78,7 +79,7 @@ func (k *Core) listedGroups(ctx context.Context, groups []dupes.Group) ([]listed
 	if err != nil {
 		return nil, err
 	}
-	byID := keyed(files, func(f c.File) c.FileID { return f.ID })
+	byID := conv.Keyed(files, func(f c.File) c.FileID { return f.ID })
 	return conv.Map(groups, func(g dupes.Group) listedGroup { return listedOf(g, byID, tags) }), nil
 }
 
@@ -100,7 +101,7 @@ func listedOf(g dupes.Group, byID map[c.FileID]c.File, tags map[c.FileID][]c.Tag
 
 // filterListed keeps the groups with a copy whose name holds the find
 // text and, with a folder, a copy in it or below it.
-func (k *Core) filterListed(ctx context.Context, list []listedGroup, q api.DuplicateQuery) []listedGroup {
+func (k *Duplicates) filterListed(ctx context.Context, list []listedGroup, q api.DuplicateQuery) []listedGroup {
 	find := tagkey.Fold(strings.TrimSpace(q.Find))
 	if find != "" {
 		list = slices.DeleteFunc(list, func(l listedGroup) bool {
@@ -125,13 +126,13 @@ func sortListed(list []listedGroup, q api.DuplicateQuery) {
 		case api.DuplicateSortSize:
 			return cmp.Compare(a.size, b.size)
 		case api.DuplicateSortName:
-			return compareNames(a.name, b.name)
+			return base.CompareNames(a.name, b.name)
 		}
 		return 0
 	}
 	slices.SortStableFunc(list, func(a, b listedGroup) int {
 		if a.group.Exact != b.group.Exact {
-			return cmpBool(b.group.Exact, a.group.Exact)
+			return exactFirst(a.group.Exact)
 		}
 		d := by(a, b)
 		if q.Desc {
@@ -140,6 +141,15 @@ func sortListed(list []listedGroup, q api.DuplicateQuery) {
 		if d != 0 {
 			return d
 		}
-		return compareNames(a.name, b.name)
+		return base.CompareNames(a.name, b.name)
 	})
+}
+
+// exactFirst orders two groups of different kinds, a's kind given: the
+// exact one first.
+func exactFirst(aExact bool) int {
+	if aExact {
+		return -1
+	}
+	return 1
 }
