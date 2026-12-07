@@ -45,7 +45,7 @@ func newImportRig(t *testing.T) *importRig {
 		"ixy/2.png": "new2", "mori/3.png": "new3", "mori/4.png": "new2", // 4.png is a twin of 2.png
 		"top.png": "top",
 	})
-	return &importRig{transferRig: r, svc: NewFolderImportService(r.core), from: from, wait: wait}
+	return &importRig{transferRig: r, svc: NewFolderImportService(r.core.Importing), from: from, wait: wait}
 }
 
 // phase waits until the import is in phase.
@@ -193,7 +193,7 @@ func TestCopiesLeftByAStoppedImportAreTaggedAtTheNextStart(t *testing.T) {
 	copied, gone := filepath.Join(into, "x.png"), filepath.Join(into, "gone.png")
 	away := filepath.Join(r.root, "away", "y.png")
 	must(t, r.core.Lib.PutImportTaggings(tctx, []c.ImportTagging{{Path: copied, Tags: tag}, {Path: gone, Tags: tag}, {Path: away, Tags: tag}}))
-	r.core.tagLeftCopies(tctx)
+	r.core.Importing.TagLeft(tctx)
 	rows, err := r.core.RowsIn(tctx, into)
 	must(t, err)
 	tags, err := r.core.Lib.TagsOf(tctx, []c.FileID{rows["x.png"]})

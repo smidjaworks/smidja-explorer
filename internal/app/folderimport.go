@@ -6,8 +6,13 @@ import (
 	"log"
 	"path/filepath"
 	"sync"
+	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
+	"reflib/internal/app/event"
+	"reflib/internal/app/job"
 
 	c "reflib/internal/contracts"
 )
@@ -15,12 +20,62 @@ import (
 // Import from a folder (board 54, ADR 0052): one at a time, held in
 // folderImports. Plan starts the look on the core's background work; the
 // owner answers the preview; Start hands the copy to the transfer engine,
-// which tells the import of each file that lands (arrived) and of its end
-// (finished).
+// which tells the import of each file that lands (Arrived) and of its end
+// (Finished).
+
+// importEvery is how often the import's progress is sent at most, as the
+// export's is.
+const importEvery = 250 * time.Millisecond
+
+// Importing is the import from a folder and the look through a folder
+// before a copy from its subfolders (boards 54 and 55). The zero value is
+// not usable; NewImporting makes it.
+type Importing struct {
+	*base.Base
+	// Lookup reads the vocabulary a typed name is looked up in (the
+	// tags'); the assembly sets it.
+	Lookup func(ctx context.Context) (Vocab, error)
+	// NewTag checks a new tag of the kind and the name typed (the tags'):
+	// the tag to put, or why it cannot be made.
+	NewTag func(kind, name string) (c.Tag, error)
+	// VocabularyChanged tells the vocabulary's readers of a tag made, and
+	// turns a store's error into the UI's (the tags').
+	VocabularyChanged func(err error, tag c.TagID, keys ...string) error
+	// WorkHeld says the background work is held, the backlog's hold but
+	// while it rescues (the exchanges'); nil is never held.
+	WorkHeld func() bool
+	// WaitLibrary waits until the library folder dir at path is walked
+	// and its files' MD5s read, waiting at each turn and showing how far
+	// (the exchanges').
+	WaitLibrary func(ctx context.Context, dir c.DirID, path string, turn func(context.Context) bool, show func(c.HashCount)) error
+	// ListUnwritten is the error of a list the owner saved that could not
+	// be written (the exchanges').
+	ListUnwritten func(path string, err error) error
+	// HashFile reads a file's MD5 through files (the thumbnails' hasher).
+	HashFile func(ctx context.Context, files c.Files, path string, size int64, held func() bool, turn func(context.Context) bool) (string, error)
+	// Cancel stops a copy of the transfer engine, its error as the UI
+	// gets it (the browse's).
+	Cancel func(id int64) error
+	// LabelLater labels the batches the files make, once they are made
+	// (the origins'); nil labels none.
+	LabelLater func(ids []c.FileID, label string)
+
+	imports folderImports
+	look    looks
+}
+
+// NewImporting makes the import from a folder over b.
+func NewImporting(b *base.Base) *Importing { return &Importing{Base: b} }
+
+// UseEmit sends the import's progress and the look's through emit.
+func (k *Importing) UseEmit(emit event.Emit) {
+	k.look.emit = emit
+	k.imports.state.Use(api.EvFolderImport, emit, importEvery)
+}
 
 // folderImports is the import from a folder that runs or ran last.
 type folderImports struct {
-	state runState[api.FolderImport, *api.FolderImport] // folderimport.progress; its run is the look
+	state job.RunState[api.FolderImport, *api.FolderImport] // folderimport.progress; its run is the look
 
 	mu   sync.Mutex  // of plan, run and step
 	plan *importPlan // the plan made last
@@ -30,33 +85,33 @@ type folderImports struct {
 
 // FolderImportService is api.FolderImportAPI.
 type FolderImportService struct {
-	core *Core
-	mu   sync.Mutex // one Start, TagSkipped or SaveSkipped at a time
+	f  *Importing
+	mu sync.Mutex // one Start, TagSkipped or SaveSkipped at a time
 }
 
 var _ api.FolderImportAPI = (*FolderImportService)(nil)
 
-func NewFolderImportService(core *Core) *FolderImportService {
-	return &FolderImportService{core: core}
+func NewFolderImportService(f *Importing) *FolderImportService {
+	return &FolderImportService{f: f}
 }
 
 func errImportBusy() error {
-	return fail(api.APIBusy, api.ReasonImportBusy, "An import from a folder runs", nil)
+	return apierr.New(api.APIBusy, api.ReasonImportBusy, "An import from a folder runs", nil)
 }
 
 // State is the import that runs or ran last.
 func (s *FolderImportService) State() (api.FolderImport, error) {
-	return s.core.folderImport.state.Snapshot(), nil
+	return s.f.imports.state.Snapshot(), nil
 }
 
 // Stop ends the look, or the copy: what was copied stays.
 func (s *FolderImportService) Stop() error {
-	x := &s.core.folderImport
+	x := &s.f.imports
 	x.state.Run.Stop()
 	now := x.state.Get()
 	transfer, copying := now.Transfer, now.Phase == api.FolderImportCopying
 	if copying && transfer != 0 {
-		return transferError(s.core.Transfers.Cancel(transfer))
+		return s.f.Cancel(transfer)
 	}
 	return nil
 }
@@ -66,8 +121,8 @@ func (s *FolderImportService) Stop() error {
 func (s *FolderImportService) Plan(opts api.FolderImportOptions) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	k := s.core
-	ctx := s.core.Owner(c.ByImport)
+	k := s.f
+	ctx := k.Owner(c.ByImport)
 	opts.From, opts.Into = c.CleanDirPath(opts.From), c.CleanDirPath(opts.Into)
 	library, err := k.importPlaces(ctx, opts)
 	if err != nil {
@@ -79,28 +134,28 @@ func (s *FolderImportService) Plan(opts api.FolderImportOptions) error {
 		if err != nil {
 			return err
 		}
-		k.folderImport.ready(p)
+		k.imports.ready(p)
 		return nil
 	}, opts, library)
 }
 
 // importPlaces checks From and Into (board 54, rule 2 and panel 13), and
 // returns the library folder Into is in.
-func (k *Core) importPlaces(ctx context.Context, opts api.FolderImportOptions) (string, error) {
+func (k *Importing) importPlaces(ctx context.Context, opts api.FolderImportOptions) (string, error) {
 	for _, p := range []string{opts.From, opts.Into} {
 		if !filepath.IsAbs(p) {
-			return "", errPathNotFull()
+			return "", apierr.PathNotFull()
 		}
 		if e, err := k.Files.Stat(ctx, p); err != nil || (!e.Dir && !e.Link) {
-			return "", diskError(p, errOr(err))
+			return "", apierr.Disk(p, errOr(err))
 		}
 	}
-	library := k.libraryRootOf(ctx, opts.Into)
+	library := k.LibraryRootOf(ctx, opts.Into)
 	if library == "" {
-		return "", fail(api.APIInvalid, api.ReasonImportIntoOutside, "Into is not in a library folder", map[string]string{api.ValuePath: opts.Into})
+		return "", apierr.New(api.APIInvalid, api.ReasonImportIntoOutside, "Into is not in a library folder", map[string]string{api.ValuePath: opts.Into})
 	}
 	if c.Within(opts.From, opts.Into) || c.Within(opts.Into, opts.From) {
-		return "", fail(api.APIInvalid, api.ReasonImportFromInto, "From is inside Into, or holds it", map[string]string{api.ValuePath: opts.From})
+		return "", apierr.New(api.APIInvalid, api.ReasonImportFromInto, "From is inside Into, or holds it", map[string]string{api.ValuePath: opts.From})
 	}
 	return library, nil
 }
@@ -117,12 +172,12 @@ var errNotAFolder = errors.New("not a folder")
 
 // startLook runs the look on the core's background work, unless an
 // import runs.
-func (k *Core) startLook(look func(ctx context.Context) error, opts api.FolderImportOptions, library string) error {
-	x := &k.folderImport
+func (k *Importing) startLook(look func(ctx context.Context) error, opts api.FolderImportOptions, library string) error {
+	x := &k.imports
 	if x.state.Get().Phase == api.FolderImportCopying {
 		return errImportBusy()
 	}
-	started := x.state.Start(k.Run.Acting(context.Background(), c.ByImport, api.JobTransfer), &k.Life, runStart[api.FolderImport]{
+	started := x.state.Start(k.Run.Acting(context.Background(), c.ByImport, api.JobTransfer), &k.Life, job.RunStart[api.FolderImport]{
 		Reset: func(now *api.FolderImport) {
 			*now = api.FolderImport{
 				ID: now.ID + 1, Phase: api.FolderImportLooking, From: opts.From, FromName: filepath.Base(opts.From),
@@ -184,6 +239,6 @@ func looking(phase string) bool {
 	return phase == api.FolderImportLooking || phase == api.FolderImportWaiting
 }
 
-// set changes the state and says so, at most every exchangeEvery unless
+// set changes the state and says so, at most every importEvery unless
 // now.
 func (x *folderImports) set(now bool, change func(f *api.FolderImport)) { x.state.Change(now, change) }

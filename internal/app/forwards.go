@@ -50,6 +50,7 @@ var (
 	errNoFaceModels     = apierr.NoFaceModels
 	errSequenceUnknown  = apierr.SequenceUnknown
 	errStepUnknown      = apierr.StepUnknown
+	errBadChoice        = apierr.BadChoice
 )
 
 // Of event: the ways an event is sent. The shell and the tools make a

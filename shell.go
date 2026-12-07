@@ -528,7 +528,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewFacesService(core)),
 		application.NewService(app.NewRoleService(core)),
 		application.NewService(undo.NewFileLogService(core.Undoing)),
-		application.NewService(app.NewFolderImportService(core)),
+		application.NewService(app.NewFolderImportService(core.Importing)),
 		application.NewService(datafolder.NewStorageService(core.Data)),
 		application.NewService(outside.NewOutsideService(core.Outside)),
 		application.NewService(palettes.NewPaletteService(core.Base, thumbwork.ProbedExts())),
@@ -567,7 +567,7 @@ func (sh *shell) start() {
 		log.Printf("no job was made for %v: the plan of the jobs names them", missing)
 	}
 	sh.core.Runner.Start()
-	sh.core.TagLeftCopies() // of an import the app stopped in (ADR 0052 §3)
+	sh.core.Importing.TagLeftCopies() // of an import the app stopped in (ADR 0052 §3)
 	sh.startTray()
 	sh.startAssistants()
 	if err := sh.core.ScanLibrary(context.Background()); err != nil {

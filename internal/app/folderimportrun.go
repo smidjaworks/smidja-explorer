@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 	"reflib/internal/conv"
 	"reflib/internal/tagkey"
 	"reflib/internal/transfer"
@@ -40,8 +41,8 @@ type folderRun struct {
 func (s *FolderImportService) Start(plan int64, importSame bool, answers []api.FolderNameAnswer, batchLabel string) (int64, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	k := s.core
-	x := &k.folderImport
+	k := s.f
+	x := &k.imports
 	x.mu.Lock()
 	p := x.plan
 	x.mu.Unlock()
@@ -49,7 +50,7 @@ func (s *FolderImportService) Start(plan int64, importSame bool, answers []api.F
 	if p == nil || p.ID != plan || !ready {
 		return 0, errPlanGone()
 	}
-	ctx := s.core.Run.Acting(context.Background(), c.ByImport, api.JobTransfer)
+	ctx := k.Run.Acting(context.Background(), c.ByImport, api.JobTransfer)
 	run, err := k.settleFolderTags(ctx, p, answers)
 	if err != nil {
 		return 0, err
@@ -74,7 +75,7 @@ func (s *FolderImportService) Start(plan int64, importSame bool, answers []api.F
 
 // importRequest is the copy: each file to its place below Dest, the
 // folders it needs made first.
-func (k *Core) importRequest(ctx context.Context, p *importPlan, withSame bool) transfer.Request {
+func (k *Importing) importRequest(ctx context.Context, p *importPlan, withSame bool) transfer.Request {
 	a, _ := c.ActorOf(ctx)
 	r := transfer.Request{
 		Op: transfer.Copy, Dest: p.Dest, Kind: transfer.KindImport, Actor: c.Actor{By: a.By},
@@ -89,7 +90,7 @@ func (k *Core) importRequest(ctx context.Context, p *importPlan, withSame bool) 
 }
 
 // settleFolderTags reads the answers and makes the tags the import needs.
-func (k *Core) settleFolderTags(ctx context.Context, p *importPlan, answers []api.FolderNameAnswer) (*folderRun, error) {
+func (k *Importing) settleFolderTags(ctx context.Context, p *importPlan, answers []api.FolderNameAnswer) (*folderRun, error) {
 	run := &folderRun{plan: p, byName: map[nameKey]c.TagID{}, put: map[c.TagID]bool{}}
 	byKey := map[nameKey]api.FolderNameAnswer{}
 	for _, a := range answers {
@@ -115,7 +116,7 @@ func (k *Core) settleFolderTags(ctx context.Context, p *importPlan, answers []ap
 
 // nameTag is the tag a subfolder's name gives: the owner's answer, or what
 // the plan said it becomes; 0 for Not a tag.
-func (k *Core) nameTag(ctx context.Context, run *folderRun, n api.FolderName, a api.FolderNameAnswer) (c.TagID, error) {
+func (k *Importing) nameTag(ctx context.Context, run *folderRun, n api.FolderName, a api.FolderNameAnswer) (c.TagID, error) {
 	switch a.Answer {
 	case api.AnswerNone:
 		return 0, nil
@@ -134,46 +135,49 @@ func (k *Core) nameTag(ctx context.Context, run *folderRun, n api.FolderName, a 
 	case api.BecomesNew:
 		return k.tagFor(ctx, run, c.TagType(n.Kind), n.Name, 0)
 	}
-	return 0, fail(api.APIInvalid, api.ReasonImportUnanswered, "A subfolder's name waits for an answer", map[string]string{api.ValueName: n.Name})
+	return 0, apierr.New(api.APIInvalid, api.ReasonImportUnanswered, "A subfolder's name waits for an answer", map[string]string{api.ValueName: n.Name})
 }
 
 // typedTag is the tag typed as an answer, read as the tag field reads it.
-func (k *Core) typedTag(ctx context.Context, run *folderRun, text string) (c.TagID, error) {
-	l, err := k.tagVocab().lookup(ctx)
+func (k *Importing) typedTag(ctx context.Context, run *folderRun, text string) (c.TagID, error) {
+	l, err := k.Lookup(ctx)
 	if err != nil {
 		return 0, err
 	}
 	t, ok, err := l.planned(text)
-	if err != nil || !ok {
-		return 0, cmpErr(err, errTagNameEmpty())
+	if err != nil {
+		return 0, err
+	}
+	if !ok {
+		return 0, apierr.TagNameEmpty()
 	}
 	return k.tagFor(ctx, run, c.TagType(t.Kind), t.Name, c.TagID(t.Tag))
 }
 
 // tagFor is the tag id, or a new tag of the kind and name: by the identity
 // rules of ADR 0049, never an other name. A tag made meanwhile is found.
-func (k *Core) tagFor(ctx context.Context, run *folderRun, kind c.TagType, name string, id c.TagID) (c.TagID, error) {
+func (k *Importing) tagFor(ctx context.Context, run *folderRun, kind c.TagType, name string, id c.TagID) (c.TagID, error) {
 	if id != 0 {
 		return id, nil
 	}
-	ts := k.tagVocab()
-	t, err := ts.newTag(string(kind), name)
+	t, err := k.NewTag(string(kind), name)
 	if err != nil {
 		var e *api.APIError
 		if errors.As(err, &e) && e.Reason == api.ReasonTagNameTaken {
-			l, lerr := ts.lookup(ctx)
-			if found, _ := l.match(kind, name); lerr == nil && found != 0 {
-				return found, nil
+			if l, lerr := k.Lookup(ctx); lerr == nil {
+				if found, _ := l.Match(kind, name); found != 0 {
+					return found, nil
+				}
 			}
 		}
 		return 0, err
 	}
 	made, err := k.Lib.PutTag(ctx, 0, t)
 	if err != nil {
-		return 0, tagError(err)
+		return 0, apierr.Store(err, apierr.TagUnknown())
 	}
 	run.made = append(run.made, t.Name)
-	return made, ts.vocabularyChanged(nil, made, tagkey.Alias(t.Name))
+	return made, k.VocabularyChanged(nil, made, tagkey.Alias(t.Name))
 }
 
 // tagsOf are the tags a file gets: those for every file and those of the
@@ -188,11 +192,12 @@ func (run *folderRun) tagsOf(rel string) []c.TagID {
 	return out
 }
 
-// arrived is told of each file the import copied: the files of a folder
+// Arrived is told of each file the import copied: the files of a folder
 // are tagged once the copy moves on from it, and at the end. Each copy is
 // kept in library.db with its tags until then, so a stop of the app
 // before leaves it to tag at the next start (tagLeftCopies).
-func (x *folderImports) arrived(ctx context.Context, k *Core, d transfer.Done) {
+func (k *Importing) Arrived(ctx context.Context, d transfer.Done) {
+	x := &k.imports
 	x.mu.Lock()
 	run := x.run
 	x.mu.Unlock()
@@ -216,7 +221,7 @@ func (x *folderImports) arrived(ctx context.Context, k *Core, d transfer.Done) {
 
 // tagLanded lists the folder whose files landed, so they have rows, and
 // puts their tags on them; the lock is held.
-func (k *Core) tagLanded(ctx context.Context, run *folderRun) {
+func (k *Importing) tagLanded(ctx context.Context, run *folderRun) {
 	dir, waiting := run.dir, run.waiting
 	run.dir, run.waiting = "", nil
 	if len(waiting) > 0 {
@@ -229,7 +234,7 @@ func (k *Core) tagLanded(ctx context.Context, run *folderRun) {
 // after dir was listed is no longer there, and is forgotten too; when dir
 // could not be listed it is kept for the next start. It returns the rows
 // of the copies found.
-func (k *Core) tagCopies(ctx context.Context, dir string, copies []c.ImportTagging, put map[c.TagID]bool) []c.FileID {
+func (k *Importing) tagCopies(ctx context.Context, dir string, copies []c.ImportTagging, put map[c.TagID]bool) []c.FileID {
 	ctx = context.WithoutCancel(ctx)
 	_, err := k.Scan.ScanDir(ctx, dir)
 	listed := err == nil
@@ -267,11 +272,12 @@ func (k *Core) tagCopies(ctx context.Context, dir string, copies []c.ImportTaggi
 // TagLeftCopies tags, in the background, the copies an import made before
 // the app stopped that were not tagged yet (ADR 0052 §3): as the import
 // would have, folder by folder, with no step of undo.
-func (k *Core) TagLeftCopies() {
-	k.Life.Go(k.tagLeftCopies)
+func (k *Importing) TagLeftCopies() {
+	k.Life.Go(k.TagLeft)
 }
 
-func (k *Core) tagLeftCopies(ctx context.Context) {
+// TagLeft tags the copies an import left untagged now (TagLeftCopies).
+func (k *Importing) TagLeft(ctx context.Context) {
 	left, err := k.Lib.ImportTaggings(ctx)
 	if err != nil {
 		log.Printf("import: the copies left to tag: %v", err)
@@ -296,7 +302,7 @@ func (k *Core) tagLeftCopies(ctx context.Context) {
 }
 
 // putTags confirms each tag on its files as part of step (0 for none).
-func (k *Core) putTags(ctx context.Context, step c.StepID, byTag map[c.TagID][]c.FileID, put map[c.TagID]bool) {
+func (k *Importing) putTags(ctx context.Context, step c.StepID, byTag map[c.TagID][]c.FileID, put map[c.TagID]bool) {
 	for tag, ids := range byTag {
 		if err := k.Lib.SetState(ctx, step, ids, tag, c.TagConfirmed); err != nil {
 			log.Printf("import: tagging %d files: %v", len(ids), err)
@@ -307,10 +313,11 @@ func (k *Core) putTags(ctx context.Context, step c.StepID, byTag map[c.TagID][]c
 	}
 }
 
-// finished is told the copy ended: the last files are tagged, the result
+// Finished is told the copy ended: the last files are tagged, the result
 // shown, and the batches the copies make labelled once they are made (Q9).
 // It returns the result, for keep; nil when no import ran.
-func (x *folderImports) finished(ctx context.Context, k *Core, done []transfer.Done) *api.FolderImportResult {
+func (k *Importing) Finished(ctx context.Context, done []transfer.Done) *api.FolderImportResult {
+	x := &k.imports
 	x.mu.Lock()
 	run := x.run
 	x.mu.Unlock()
@@ -323,8 +330,8 @@ func (x *folderImports) finished(ctx context.Context, k *Core, done []transfer.D
 	r := run.result(done)
 	run.mu.Unlock()
 	k.destOf(ctx, run, &r)
-	if k.Origins.Sources != nil && run.label != "" {
-		k.Origins.Sources.LabelLater(ids, run.label)
+	if k.LabelLater != nil && run.label != "" {
+		k.LabelLater(ids, run.label)
 	}
 	x.set(true, func(f *api.FolderImport) {
 		if f.Phase == api.FolderImportCopying {
@@ -337,7 +344,7 @@ func (x *folderImports) finished(ctx context.Context, k *Core, done []transfer.D
 // nothingToCopy shows the result of an import whose every file is already
 // in the library folder. The run stays, so "Add the tags to these too"
 // can tag the files it skipped.
-func (x *folderImports) nothingToCopy(ctx context.Context, k *Core, run *folderRun) {
+func (x *folderImports) nothingToCopy(ctx context.Context, k *Importing, run *folderRun) {
 	run.mu.Lock()
 	r := run.result(nil)
 	run.mu.Unlock()
@@ -346,7 +353,7 @@ func (x *folderImports) nothingToCopy(ctx context.Context, k *Core, run *folderR
 }
 
 // destOf names in r the folder the import copies into, when it is listed.
-func (k *Core) destOf(ctx context.Context, run *folderRun, r *api.FolderImportResult) {
+func (k *Importing) destOf(ctx context.Context, run *folderRun, r *api.FolderImportResult) {
 	if d, err := k.Lib.DirByPath(ctx, run.plan.Dest); err == nil {
 		r.Dest = int64(d.ID)
 	}

@@ -6,6 +6,7 @@ import (
 	"log"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 
 	c "reflib/internal/contracts"
 )
@@ -14,12 +15,13 @@ import (
 // import made, as long as that step is in the history (ADR 0052), so the
 // history can show it again after the import screen moved on.
 
-// keep stores r with step, the import's step of undo; nothing when there
+// Keep stores r with step, the import's step of undo; nothing when there
 // is no step or no result.
-func (x *folderImports) keep(ctx context.Context, k *Core, step c.StepID, r *api.FolderImportResult) {
+func (k *Importing) Keep(ctx context.Context, step c.StepID, r *api.FolderImportResult) {
 	if step == 0 || r == nil {
 		return
 	}
+	x := &k.imports
 	x.mu.Lock()
 	x.step = step
 	x.mu.Unlock()
@@ -28,7 +30,7 @@ func (x *folderImports) keep(ctx context.Context, k *Core, step c.StepID, r *api
 
 // keepAgain stores the result shown now with the step of the import that
 // made it, after "Add the tags to these too" changed it.
-func (x *folderImports) keepAgain(ctx context.Context, k *Core) {
+func (x *folderImports) keepAgain(ctx context.Context, k *Importing) {
 	x.mu.Lock()
 	step := x.step
 	x.mu.Unlock()
@@ -39,7 +41,7 @@ func (x *folderImports) keepAgain(ctx context.Context, k *Core) {
 
 // putImportResult stores r as JSON with step; a failure loses only the
 // result kept, and is logged.
-func (k *Core) putImportResult(ctx context.Context, step c.StepID, r api.FolderImportResult) {
+func (k *Importing) putImportResult(ctx context.Context, step c.StepID, r api.FolderImportResult) {
 	data, err := json.Marshal(r)
 	if err == nil {
 		err = k.Lib.PutImportResult(context.WithoutCancel(ctx), step, string(data))
@@ -54,16 +56,16 @@ func (k *Core) putImportResult(ctx context.Context, step c.StepID, r api.FolderI
 // Result reads the result kept with an import's step of undo
 // (Step.HasResult); step_unknown when the step, or its result, is gone.
 func (s *FolderImportService) Result(step int64) (api.FolderImportResult, error) {
-	text, ok, err := s.core.Lib.ImportResult(context.Background(), c.StepID(step))
+	text, ok, err := s.f.Lib.ImportResult(context.Background(), c.StepID(step))
 	if err != nil {
-		return api.FolderImportResult{}, storeError(err, errStepUnknown())
+		return api.FolderImportResult{}, apierr.Store(err, apierr.StepUnknown())
 	}
 	if !ok {
-		return api.FolderImportResult{}, errStepUnknown()
+		return api.FolderImportResult{}, apierr.StepUnknown()
 	}
 	var r api.FolderImportResult
 	if err := json.Unmarshal([]byte(text), &r); err != nil {
-		return api.FolderImportResult{}, storeError(err, errStepUnknown())
+		return api.FolderImportResult{}, apierr.Store(err, apierr.StepUnknown())
 	}
 	if r.NewTags == nil {
 		r.NewTags = []string{}

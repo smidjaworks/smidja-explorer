@@ -126,7 +126,7 @@ func (s *PrivacyService) AddNeverSendFolder(path string) error {
 		return errPathNotFull()
 	}
 	path = c.CleanDirPath(path)
-	if s.core.libraryRootOf(ctx, path) == "" {
+	if s.core.Importing.LibraryRootOf(ctx, path) == "" {
 		return errNotInLibrary(path)
 	}
 	return s.core.changeRules(ctx, func(r *neverSend) {
