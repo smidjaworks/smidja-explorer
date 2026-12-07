@@ -2451,6 +2451,14 @@ textarea {
   color: var(--mute);
 }
 
+/* A tick that hangs on the one above it: another program's XMP (board 133). */
+.metafiles__indent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-left: var(--space-6);
+}
+
 /* ---- the models, the GPU pack and the comparison of the taggers (boards 9, 45, 46, 47, 87) ---- */
 
 /* Settings › Models and its sub-page: the roles side by side (board 99). */
