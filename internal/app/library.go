@@ -9,6 +9,7 @@ import (
 	"sync/atomic"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/outside"
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/conv"
 
@@ -33,7 +34,7 @@ func NewLibraryService(core *Core) *LibraryService { return &LibraryService{core
 func (s *LibraryService) Query(ctx context.Context, f api.Filter) (api.QueryResult, error) {
 	q, state, found, err := s.core.filterQuery(ctx, f)
 	res := api.QueryResult{IDs: []int64{}, Times: []int64{}}
-	switch sentence := SentenceOf(f); {
+	switch sentence := outside.SentenceOf(f); {
 	case err != nil || !found:
 	case sentence != "":
 		res, err = s.core.Sentences.ListedLike(ctx, q, sentence, &state.Sentence)

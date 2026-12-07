@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/outside"
 	"reflib/internal/conv"
 	"reflib/internal/instance"
 	"reflib/internal/mcp"
@@ -180,7 +181,7 @@ func (a *Assistant) inFolder(ctx context.Context, s *assistantScope, q c.Query, 
 func (a *Assistant) found(ctx context.Context, q c.Query, f api.Filter, state *api.SearchState) ([]int64, error) {
 	var res api.QueryResult
 	var err error
-	if sentence := SentenceOf(f); sentence != "" {
+	if sentence := outside.SentenceOf(f); sentence != "" {
 		res, err = a.k.Sentences.ListedLike(ctx, q, sentence, &state.Sentence)
 	} else {
 		res, err = a.k.listed(ctx, q)

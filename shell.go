@@ -18,6 +18,7 @@ import (
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/app/feature/origins"
+	"reflib/internal/app/feature/outside"
 	"reflib/internal/app/feature/palettes"
 	"reflib/internal/app/feature/sequencing"
 	"reflib/internal/app/feature/thumbwork"
@@ -529,7 +530,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(undo.NewFileLogService(core.Undoing)),
 		application.NewService(app.NewFolderImportService(core)),
 		application.NewService(datafolder.NewStorageService(core.Data)),
-		application.NewService(app.NewOutsideService(core.Outside)),
+		application.NewService(outside.NewOutsideService(core.Outside)),
 		application.NewService(palettes.NewPaletteService(core.Base, thumbwork.ProbedExts())),
 		application.NewService(sequencing.NewSequenceService(core.Sequencing)),
 		application.NewService(app.NewMetadataService(core)),

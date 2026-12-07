@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/outside"
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/conv"
 	"reflib/internal/meaning"
@@ -142,7 +143,7 @@ func (k *Core) filesByMeaning(ctx context.Context, q api.DescriptionQuery, scan 
 	if len(srcs) == 0 {
 		return nil, nil, fail(api.APIUnavailable, api.ReasonNoEmbedder, "No model reads a sentence", nil)
 	}
-	sources := conv.Map(srcs, func(s SentenceSource) meaning.Source { return s.Source })
+	sources := conv.Map(srcs, func(s outside.SentenceSource) meaning.Source { return s.Source })
 	found, err := meaning.Search(ctx, sources, strings.TrimSpace(q.Text), nil, api.SentenceLimit)
 	if err != nil {
 		return nil, nil, storeError(err, errNotBuilt())

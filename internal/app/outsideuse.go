@@ -3,6 +3,7 @@ package app
 import (
 	"net/http"
 
+	"reflib/internal/app/feature/outside"
 	"reflib/internal/models"
 	"reflib/internal/vectors"
 
@@ -17,9 +18,9 @@ import (
 // event. It reads the embedder in the classifier's role, the thumbnails'
 // maker and the names the system allows at the time of each call.
 func (k *Core) UseOutside(emit Emit) {
-	o := NewOutside(k.Base, emit)
+	o := outside.NewOutside(k.Base, emit)
 	o.Embedder = k.outsideEmbedder
-	o.Maker = func() MakeThumbnail {
+	o.Maker = func() outside.MakeThumbnail {
 		if k.Thumbs == nil || k.Thumbs.Maker == nil {
 			return nil
 		}
@@ -43,7 +44,7 @@ func (k *Core) outsideEmbedder() (c.Embedder, bool) {
 // useSentences makes the search by a sentence, which reads the roles and
 // the descriptions' vectors held at the time of each call.
 func (k *Core) useSentences() {
-	k.Sentences = NewSentences(k.Base)
+	k.Sentences = outside.NewSentences(k.Base)
 	k.Sentences.Registry = func() *models.Registry {
 		if k.Models == nil {
 			return nil

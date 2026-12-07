@@ -1,8 +1,9 @@
-package app
+package outside
 
 import (
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
@@ -11,36 +12,49 @@ import (
 	"testing"
 
 	"reflib/internal/api"
-	"reflib/internal/app/feature/thumbwork"
+	"reflib/internal/app/apptest"
+	"reflib/internal/app/base"
+	"reflib/internal/index"
 	"reflib/internal/library/memlib"
 	"reflib/internal/models/modeltest"
 	"reflib/internal/platform/platformtest"
-	"reflib/internal/thumbs"
 	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"
 )
 
+var (
+	tctx   = apptest.Ctx
+	must   = apptest.Must
+	aRun   = apptest.ARun
+	reason = apptest.Reason
+)
+
+type fakeMaker = apptest.FakeMaker
+
 // Search with an image from outside the library (board 72): on a library
 // folder of five real files with vectors, a folder outside it, the fake
-// embedder (a vector per path) and the fake thumbnail maker.
+// embedder (a vector per path) and the fake thumbnail maker, handed to the
+// holder over a base as the assembly hands them.
 
 const outsideModel = "embedder-fake"
 
 const outsideDim = 16
 
 type outsideRig struct {
-	core   *Core
-	plat   *platformtest.Fake
-	svc    *OutsideService
-	maker  *fakeMaker
-	emb    *modeltest.FakeEmbedder
-	lib    string     // the library folder
-	out    string     // a folder outside the library
-	files  []c.FileID // a.png to e.png, by name
-	mu     sync.Mutex
-	drops  []api.OutsideDrop
-	picked string // what the folder dialog answers
+	b       *base.Base
+	o       *Outside
+	plat    *platformtest.Fake
+	svc     *OutsideService
+	maker   *fakeMaker
+	emb     *modeltest.FakeEmbedder
+	noModel bool       // no embedder is in its role
+	lib     string     // the library folder
+	out     string     // a folder outside the library
+	files   []c.FileID // a.png to e.png, by name
+	mu      sync.Mutex
+	drops   []api.OutsideDrop
+	picked  string // what the folder dialog answers
 }
 
 func newOutsideRig(t *testing.T) *outsideRig {
@@ -49,22 +63,25 @@ func newOutsideRig(t *testing.T) *outsideRig {
 	r := &outsideRig{lib: filepath.Join(root, "lib"), out: filepath.Join(root, "out"), plat: platformtest.NewFake()}
 	r.writeFiles(t)
 	lib := memlib.New()
-	r.core = NewCore(lib, r.plat, r.plat, aRun())
-	r.core.DataDir = filepath.Join(root, "data")
-	must(t, os.MkdirAll(r.core.DataDir, 0o755))
+	r.b = &base.Base{
+		Lib: lib, Plat: r.plat, Files: r.plat, Run: aRun(), Scan: &index.Scanner{Store: lib, Files: r.plat},
+		DataDir: filepath.Join(root, "data"),
+	}
+	must(t, os.MkdirAll(r.b.DataDir, 0o755))
 	r.fillLibrary(t, lib)
 	r.useModel(t)
 	r.maker = &fakeMaker{}
-	r.core.Thumbs = thumbwork.NewThumbs(thumbs.NewMemory(), r.maker, lib, r.plat)
-	r.core.Pick = func(string) (string, error) { return r.picked, nil }
-	r.core.UseOutside(func(name string, data any) {
+	r.b.Pick = func(string) (string, error) { return r.picked, nil }
+	r.o = NewOutside(r.b, func(name string, data any) {
 		if d, ok := data.(api.OutsideDrop); ok && name == api.EvOutsideImage {
 			r.mu.Lock()
 			r.drops = append(r.drops, d)
 			r.mu.Unlock()
 		}
 	})
-	r.svc = NewOutsideService(r.core.Outside)
+	r.o.Embedder = func() (c.Embedder, bool) { return r.emb, !r.noModel }
+	r.o.Maker = func() MakeThumbnail { return r.maker.Thumbnail }
+	r.svc = NewOutsideService(r.o)
 	return r
 }
 
@@ -99,7 +116,7 @@ func (r *outsideRig) fillLibrary(t *testing.T, lib *memlib.Library) {
 }
 
 // useModel stores the library's vectors, each its own path's but c.png's,
-// which is x.png's, and puts the fake embedder in the role.
+// which is x.png's, and makes the fake embedder, the one in the role.
 func (r *outsideRig) useModel(t *testing.T) {
 	t.Helper()
 	vecs := vectors.NewMemory()
@@ -110,18 +127,15 @@ func (r *outsideRig) useModel(t *testing.T) {
 		}
 		must(t, vecs.PutVector(tctx, outsideModel, f, c.ViewRef{Kind: c.ViewImage}, modeltest.Vector(key, outsideDim)))
 	}
-	r.core.Held = vectors.NewLoader(vecs)
-	r.core.Vectors = vecs
+	r.b.Held = vectors.NewLoader(vecs)
+	r.b.Vectors = vecs
 	r.emb = modeltest.NewFakeEmbedder(c.ModelInfo{ID: outsideModel, Producer: c.ProducerEmbedder, Inputs: []c.ViewKind{c.ViewImage}, Dim: outsideDim})
-	cl := NewClassifier(r.core.Lib, vecs, r.core.Held)
-	cl.Model = func() (ClassifierModel, bool) { return ClassifierModel{Embedder: r.emb}, true }
-	r.core.Classifier = cl
 }
 
 // drop drops paths on the search field and returns what the UI was told.
 func (r *outsideRig) drop(t *testing.T, paths ...string) api.OutsideDrop {
 	t.Helper()
-	r.core.Outside.Dropped(tctx, paths)
+	r.o.Dropped(tctx, paths)
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if len(r.drops) == 0 {
@@ -133,7 +147,7 @@ func (r *outsideRig) drop(t *testing.T, paths ...string) api.OutsideDrop {
 // pastedLeft lists the pasted images' files in the data folder.
 func (r *outsideRig) pastedLeft(t *testing.T) []string {
 	t.Helper()
-	left, err := filepath.Glob(filepath.Join(r.core.DataDir, pastedPattern))
+	left, err := filepath.Glob(filepath.Join(r.b.DataDir, base.PastedPattern))
 	must(t, err)
 	return left
 }
@@ -141,7 +155,7 @@ func (r *outsideRig) pastedLeft(t *testing.T) []string {
 func TestAPastedImageIsReadSearchedAndNothingOfItKept(t *testing.T) {
 	r := newOutsideRig(t)
 	r.plat.Clipboard = []byte("png of a screenshot")
-	before, err := r.core.Vectors.CountVectors(tctx, outsideModel)
+	before, err := r.b.Vectors.CountVectors(tctx, outsideModel)
 	must(t, err)
 	img, err := r.svc.PasteImage()
 	must(t, err)
@@ -161,9 +175,9 @@ func TestAPastedImageIsReadSearchedAndNothingOfItKept(t *testing.T) {
 	if len(found.Files) != 5 || found.InScope != 5 || found.Read != 5 {
 		t.Errorf("found: %d files, %d in scope, %d read", len(found.Files), found.InScope, found.Read)
 	}
-	after, err := r.core.Vectors.CountVectors(tctx, outsideModel)
+	after, err := r.b.Vectors.CountVectors(tctx, outsideModel)
 	must(t, err)
-	all, err := r.core.Lib.QueryIDs(tctx, c.Query{WholeLibrary: true, ShowHidden: true})
+	all, err := r.b.Lib.QueryIDs(tctx, c.Query{WholeLibrary: true, ShowHidden: true})
 	must(t, err)
 	if after != before || len(all) != 5 {
 		t.Errorf("nothing may be stored: %d vectors before, %d after; %d files", before, after, len(all))
@@ -227,7 +241,7 @@ func TestWhatADropOrAPasteRefuses(t *testing.T) {
 	if _, err := r.svc.PasteImage(); reason(err) != api.ReasonNoPicture {
 		t.Errorf("an empty clipboard: %v", err)
 	}
-	r.core.Classifier = nil
+	r.noModel = true
 	if got := r.svc.OutsideReady(); got != api.ReasonNoEmbedder {
 		t.Errorf("ready without the model: %q", got)
 	}
@@ -299,7 +313,7 @@ func (r *outsideRig) savedHasItsRow(t *testing.T, saved api.OutsideSaved) {
 	if saved.File == 0 || saved.Dir == 0 {
 		t.Fatalf("the saved file and its folder need rows: %+v", saved)
 	}
-	files, err := r.core.Lib.Files(tctx, []c.FileID{c.FileID(saved.File)})
+	files, err := r.b.Lib.Files(tctx, []c.FileID{c.FileID(saved.File)})
 	must(t, err)
 	if len(files) != 1 || files[0].Name != saved.Name || int64(files[0].Dir) != saved.Dir {
 		t.Errorf("the saved file's row: %+v for %+v", files, saved)
@@ -311,7 +325,7 @@ func TestForgottenImagesAreGoneAndTheirPicturesToo(t *testing.T) {
 	d := r.drop(t, filepath.Join(r.out, "x.png"))
 	_, err := r.svc.ReadOutside(d.Image.ID)
 	must(t, err)
-	h := r.core.Routes(http.NotFoundHandler())
+	h := http.HandlerFunc(r.o.ServePicture)
 	url := fmt.Sprintf("%s%d/0", api.RouteOutside, d.Image.ID)
 	if rec := fetch(h, url); rec.Code != http.StatusOK || !strings.HasPrefix(rec.Body.String(), "webp of ") {
 		t.Errorf("the picture: %d %q", rec.Code, rec.Body.String())
@@ -336,7 +350,7 @@ func TestPastedFilesLeftOverAreRemovedAtTheStart(t *testing.T) {
 	for _, k := range keep {
 		must(t, os.WriteFile(k, []byte("x"), 0o644))
 	}
-	DropStaleScratch(dir)
+	base.DropStaleScratch(dir)
 	if _, err := os.Stat(left); !os.IsNotExist(err) {
 		t.Error("a pasted image's file left over must be removed")
 	}
@@ -345,4 +359,11 @@ func TestPastedFilesLeftOverAreRemovedAtTheStart(t *testing.T) {
 			t.Errorf("%s was removed", k)
 		}
 	}
+}
+
+// fetch is what h answers a GET of url.
+func fetch(h http.Handler, url string) *httptest.ResponseRecorder {
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, url, nil))
+	return rec
 }
