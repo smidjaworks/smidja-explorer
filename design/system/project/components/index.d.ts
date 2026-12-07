@@ -1,7 +1,7 @@
 // Atelier Paper components: window.AtelierPaper
 import type { ReactNode } from 'react';
 
-export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'play' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'heart-filled' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen' | 'alert' | 'file' | 'find-similar' | 'mask' | 'target' | 'info' | 'minimise' | 'maximise' | 'dimensions';
+export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'play' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'heart-filled' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen' | 'alert' | 'file' | 'find-similar' | 'mask' | 'target' | 'info' | 'minimise' | 'maximise' | 'dimensions' | 'help' | 'menu' | 'external';
 
 /** The one shape of an action handed to a component (Toast, JobCard). */
 export interface UiAction {
@@ -173,10 +173,16 @@ export declare function Chip(props: ChipProps): JSX.Element;
 export interface RelationListProps {
   /** The relation, as a label: Drawn by, Cosplayed by, Appears with. */
   title?: string;
-  /** The related tags, the most files first; count is the files they share as text the screen formatted, detail an optional word in mute such as a kind. */
-  items?: {name, count, detail?}[];
-  /** A row is a button: it opens the files with both tags. */
+  /** The related tags, the most files first; count is the files they share as text the screen formatted, detail an optional word in mute such as a kind. picture ({src?, place?, tone?}) puts a 40px FaceCutout before the name, a face of the picture (board 147): the row grows to it, the name in 500 with detail under it as a note. place is where the picture goes in the frame so the face fills it; tone is the placeholder's colour for mockups. action is the label of one small Button at the row's end, such as Confirm. */
+  items?: {name, count?, detail?, picture?, action?}[];
+  /** A row is a button: it opens the files with both tags; a face's row opens its menu. */
   onOpen?: (index: number) => void;
+  /** A press on a row's action button. */
+  onAction?: (index: number) => void;
+  /** The row drawn as under the pointer, raised: the face whose box on the picture the pointer or the focus is on. */
+  active?: number;
+  /** The pointer or the focus came onto a row, or left the rows (null): the screen draws that face's FaceBox active. */
+  onActive?: (index: number | null) => void;
   /** The last line when there are more than the rows shown, such as and 14 more. */
   moreLabel?: string;
   /** Shows the rest. */
@@ -187,12 +193,12 @@ export interface RelationListProps {
 export declare function RelationList(props: RelationListProps): JSX.Element;
 
 export interface TabsProps {
-  /** The tabs, left to right. A plain string is both value and label; give values when two tabs may share a title. hovered and focused draw a tab under the pointer or with the keyboard focus, for a still board. over draws the tab as a DropTarget with files held over it (board 23); in the app the drag sets it. */
-  items?: (string | {value, label, hovered?, focused?, over?})[];
+  /** The tabs, left to right. A plain string is both value and label; give values when two tabs may share a title. pinned draws the pin before the name and leaves the close button out; the screen keeps the pinned tabs first (board 148). hovered and focused draw a tab under the pointer or with the keyboard focus, for a still board. over draws the tab as a DropTarget with files held over it (board 23); in the app the drag sets it. */
+  items?: (string | {value, label, pinned?, hovered?, focused?, over?})[];
   /** The value of the active tab. Leave out to let it keep its own state. */
   value?: string;
   onChange?: (value: string) => void;
-  /** The close button of a tab, and a middle click on it. */
+  /** The close button of a tab, and a middle click on it. Never called for a pinned tab. */
   onClose?: (value: string) => void;
   /** Names a tab's close button by the tab: a function of its label (Close Refs), or one text with {name} in it. Default Close {name}. */
   closeLabel?: string | ((label: string) => string);
@@ -200,6 +206,10 @@ export interface TabsProps {
   onNew?: () => void;
   /** Names the plus button. Default New tab. */
   newLabel?: string;
+  /** A right click on a tab, or the menu key or Shift+F10 on the focused one, asks for its menu at at, the pointer or the tab's middle; the screen draws the Menu there (board 148). */
+  onMenu?: (value: string, at: {x, y}) => void;
+  /** Names a pinned tab for a screen reader: a function of its label (Refs, pinned), or one text with {name} in it. Default {name}, pinned. */
+  pinnedLabel?: string | ((label: string) => string);
   /** Past the width of the strip: wrap (default) puts the tabs on a second line; shrink narrows them to tab-min (each at most tab-max), cuts their labels with an ellipsis and the full label as the tooltip, then scrolls the strip; the plus button never shrinks. The window's strip is shrink (ADR 0022). */
   fit?: 'wrap' | 'shrink';
   /** What the tabs are. */
@@ -221,7 +231,7 @@ export interface SidebarRowProps {
   level?: number;
   /** Show the count as something that needs attention. */
   alert?: boolean;
-  /** Short word at the right, such as offline. */
+  /** Short word at the right, such as offline; when the row is too narrow, it and the label are both cut short. */
   note?: string;
   /** For a place that cannot be opened now. */
   muted?: boolean;
@@ -301,6 +311,12 @@ export interface GridTileProps {
   suggested?: boolean;
   /** The owner's turn of the picture (ADR 0042), in degrees clockwise: the thumbnail is drawn turned, a quarter turn fitted to the tile's box; the thumbnail itself is not made again. */
   turn?: 0 | 90 | 180 | 270;
+  /** For an animated file (ADR 0068, board 150): the animated preview. It is fetched and drawn over the still only while the tile plays: 300 ms after the pointer came over it, or by playing. One tile plays at a time, the one under the pointer first; leaving it brings the still back. Leave it out to keep the tile still, as with reduced motion or the setting off; the badge says the file is animated either way. */
+  animation?: string;
+  /** Play without the pointer, while it is over no other animated tile: the cursor's tile. */
+  playing?: boolean;
+  /** The animation did not load; the tile keeps its still. */
+  onAnimationError?: () => void;
 }
 export declare function GridTile(props: GridTileProps): JSX.Element;
 
@@ -392,7 +408,7 @@ export interface ProgressProps {
 export declare function Progress(props: ProgressProps): JSX.Element;
 
 export interface IconProps {
-  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, play, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen, alert, file, find-similar, mask, target, info, minimise, maximise, dimensions. */
+  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, play, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen, alert, file, find-similar, mask, target, info, minimise, maximise, dimensions, help, menu, external. */
   name?: IconName;
   /** Default 16. */
   size?: number;
@@ -1021,8 +1037,8 @@ export interface KeyHintsProps {
 export declare function KeyHints(props: KeyHintsProps): JSX.Element;
 
 export interface ReorderListProps {
-  /** The rows in the owner's order: the label (a name the user owns, as it is), an Icon before it (a pin's icon, a tag's kind) in mute, or in the slate or clay the owner gave a pin (tint: cool, warm), a count after it (alert: as something that needs attention, an alert Badge, as SidebarRow's), a short note at the right (Not found), a tooltip. current: the place the owner is in, drawn as a sidebar's current row with aria-current; pressed: a filter turned on, such as a tag or a site of the sidebar, drawn the same with aria-pressed; muted: cannot be opened now. drop: the row also takes a drop, as a DropTarget ({over, files, onDragOver, onDragLeave, onDrop}): a collection takes files, a tag tags them (board 104); a row of the list dragged over it is never that drop. end: one small control of the row's own after the press and before the cross, such as a MenuButton (xs, plain) with how a part opens (Settings › Viewer panel and Settings › Sidebar, boards 102 and 103). */
-  items?: {key, label, icon?, tint?, count?, alert?, note?, title?, current?, pressed?, muted?, drop?, end?}[];
+  /** The rows in the owner's order: the label (a name the user owns, as it is), an Icon before it, or in its place face, a round 16px FaceCutout of a person recognised by face ({src, place}) (a pin's icon, a tag's kind) in mute, or in the slate or clay the owner gave a pin (tint: cool, warm), a count after it (alert: as something that needs attention, an alert Badge, as SidebarRow's), a short note at the right (Not found), a tooltip. current: the place the owner is in, drawn as a sidebar's current row with aria-current; pressed: a filter turned on, such as a tag or a site of the sidebar, drawn the same with aria-pressed; muted: cannot be opened now. drop: the row also takes a drop, as a DropTarget ({over, files, onDragOver, onDragLeave, onDrop}): a collection takes files, a tag tags them (board 104); a row of the list dragged over it is never that drop. end: one small control of the row's own after the press and before the cross, such as a MenuButton (xs, plain) with how a part opens (Settings › Viewer panel and Settings › Sidebar, boards 102 and 103). */
+  items?: {key, label, icon?, face?, tint?, count?, alert?, note?, title?, current?, pressed?, muted?, drop?, end?}[];
   /** A drop or Ctrl+Shift+Up or Down: the row key goes to position to. The screen stores the order; the list draws it. Without it the rows are not dragged (is-fixed): a list in an order kept elsewhere, such as the most used tags after the chosen ones. */
   onMove?: (key, to: number) => void;
   /** A click, Enter or Space on a row, such as opening a pin. */
@@ -1093,3 +1109,193 @@ export interface SnippetProps {
   onCopy?: () => void;
 }
 export declare function Snippet(props: SnippetProps): JSX.Element;
+
+export interface ArticleProps {
+  /** The article's title, in the display style (28/34). */
+  title?: string;
+  /** Over the title in label type: where the article sits, such as the guide's section (Sequences). */
+  kicker?: string;
+  /** One or two sentences under the title, in reading type in mute: what the article lets you do. */
+  lead?: string;
+  /** A line of facts under the lead in count size: the version it was written for, how long it takes. */
+  meta?: string;
+  /** The body, as plain markup: h2, h3, p, ul, ol, a, code, key Badges, and Callout, Figure, Snippet and KeyHints between the paragraphs. */
+  children?: ReactNode;
+  /** Under the body, over a hairline: the PageNav, a Was this page useful line, the date. */
+  end?: ReactNode;
+  /** Names the article when its title does not say enough. */
+  'aria-label'?: string;
+}
+export declare function Article(props: ArticleProps): JSX.Element;
+
+export interface CalloutProps {
+  /** note (the info icon): something worth knowing. tip (sparkle): a quicker way. caution (alert, the icon and the word in warn): something that cannot be undone or costs a lot. Default note. */
+  tone?: 'note' | 'tip' | 'caution';
+  /** The kind in a word, first, in 600: Note, Tip, Caution (the screen's text, so it translates). */
+  label?: string;
+  /** A few words after the label, in 600, when the box says one thing with a name. */
+  title?: string;
+  /** One to three sentences. */
+  children?: ReactNode;
+}
+export declare function Callout(props: CalloutProps): JSX.Element;
+
+export interface FigureProps {
+  /** The screen shown: the board's own components laid out as the screen, shown at zoom; in the built guide an image of the app. */
+  children?: ReactNode;
+  /** How small the screen inside is drawn, such as 0.5 for a 1440px screen in a 720px frame. */
+  zoom?: number;
+  /** The frame's aspect ratio, 16 / 10 for a window; what does not fit is cut at the frame. */
+  ratio?: string;
+  /** The placeholder's fill while there is no screen (var(--thumb-cool)). */
+  tone?: string;
+  /** Numbered marks over the screen, x and y in percent of the frame; numbered 1, 2, 3 in order unless n is given. The caption or the text says what each number is. */
+  marks?: {n?, x, y}[];
+  /** window (default): a 1px line edge on the bg ground, as the app's window. plain: no edge, for a picture that is not a screen. */
+  frame?: 'window' | 'plain';
+  /** Under the frame in mute: what to look at. */
+  caption?: string;
+  /** What the picture shows, for a screen reader. */
+  alt?: string;
+}
+export declare function Figure(props: FigureProps): JSX.Element;
+
+export interface PageNavProps {
+  /** The article before: its word (Previous) over its title. Leave out on the first. */
+  prev?: {label, title};
+  /** The article after, at the right. Leave out on the last. */
+  next?: {label, title};
+  onPrev?: () => void;
+  onNext?: () => void;
+  /** Names the navigation: Other articles. */
+  'aria-label'?: string;
+}
+export declare function PageNav(props: PageNavProps): JSX.Element;
+
+export interface WordmarkProps {
+  /** The product's name. Until it is chosen, App name. */
+  name?: string;
+  /** The icon beside the name, 24px (40px at lg). */
+  mark?: ReactNode;
+  /** The name and the icon are not chosen: the mark is a dashed empty square and the name has a dashed underline, so nobody takes it for the brand. */
+  placeholder?: boolean;
+  /** sm (default): title type, in the site's bar and the guide's head. lg: display type, the home page and About. */
+  size?: 'sm' | 'lg';
+  /** Tooltip. */
+  title?: string;
+}
+export declare function Wordmark(props: WordmarkProps): JSX.Element;
+
+export interface SiteHeaderProps {
+  /** A Wordmark, at the left; it links to the home page. */
+  wordmark?: ReactNode;
+  /** The site's pages: Features, Guide, Download, Privacy. The page you are on is current: a chip fill and 600, and aria-current. */
+  links?: {label, href?, current?}[];
+  /** Names the pages' list. */
+  navLabel?: string;
+  /** The other language in its own words (Čeština on an English page, English on a Czech one); a link to the same page in it. */
+  languageLabel?: string;
+  languageHref?: string;
+  /** The other language's code, for the link's lang. */
+  languageLang?: string;
+  /** The one primary button, Download, at the right; left out on the download page itself. */
+  downloadLabel?: string;
+  onDownload?: () => void;
+  /** Below the narrow breakpoint: the pages fold into a menu button at the right, opened under the bar; Download moves into the page. */
+  narrow?: boolean;
+  /** The narrow menu open, for a still board; leave out to let it keep its own. */
+  open?: boolean;
+  onToggle?: (open: boolean) => void;
+  /** Names the menu button: Pages. */
+  menuLabel?: string;
+}
+export declare function SiteHeader(props: SiteHeaderProps): JSX.Element;
+
+export interface SiteFooterProps {
+  /** A Wordmark, over a line about the app. */
+  wordmark?: ReactNode;
+  /** One sentence under the wordmark. */
+  about?: string;
+  /** Columns of links under their labels: Product, Guide, Project. */
+  columns?: {title, links: string[]}[];
+  /** The last line over a hairline: the licence, the source, the language. */
+  note?: ReactNode;
+}
+export declare function SiteFooter(props: SiteFooterProps): JSX.Element;
+
+export interface FeatureBlockProps {
+  /** What the feature lets you do, in the display style (28/34); hero 40/48. */
+  title?: string;
+  /** Over the title in label type: the feature's name when the title is a sentence. */
+  kicker?: string;
+  /** One or two sentences in reading type, mute. */
+  children?: ReactNode;
+  /** Up to four short points, each with the check icon. */
+  points?: string[];
+  /** A Figure of the app doing it. */
+  figure?: ReactNode;
+  /** Where the figure sits; the site alternates them down a page. Default end. */
+  side?: 'start' | 'end';
+  /** hero: the first block of the home page, the title h1 in hero type and actions under the points. */
+  level?: 'section' | 'hero';
+  /** Hero only: the DownloadButton and one plain link. */
+  actions?: ReactNode;
+  /** The figure under the words whatever the width: a narrow board, or a block in one column. */
+  stacked?: boolean;
+}
+export declare function FeatureBlock(props: FeatureBlockProps): JSX.Element;
+
+export interface DownloadButtonProps {
+  /** What you get: Download for Windows. */
+  label?: string;
+  /** Under it, smaller: the version, the kind of file and its size (Version 0.9 · installer · 41 MB). */
+  detail?: string;
+  /** The file's address. */
+  href?: string;
+  /** lg (default): the hero and the download page. md: in a release's notes. */
+  size?: 'lg' | 'md';
+  onClick?: () => void;
+}
+export declare function DownloadButton(props: DownloadButtonProps): JSX.Element;
+
+export interface FaceBoxProps {
+  /** The box's left edge as a fraction of the picture's width, 0 to 1. */
+  x?: number;
+  /** Its top edge as a fraction of the picture's height, 0 to 1. */
+  y?: number;
+  /** Its width as a fraction of the picture's width. */
+  width?: number;
+  /** Its height as a fraction of the picture's height. */
+  height?: number;
+  /** yours: the owner said who it is, a full 2px line and the name. suggested: a dashed 2px line, the name and its score. none: no one named, a thin 1px line and no words. unread: too small or unclear to be read, thin and dotted, never pressed. Default none. */
+  look?: 'yours' | 'suggested' | 'none' | 'unread';
+  /** The name (Mira Hoshi), for a suggestion with its score (Kei Arima? 84%), on a small plate under the lower left corner, on one line. Shown for yours and suggested only. */
+  label?: string;
+  /** The strong state: the face whose row is under the pointer, or the box under it. */
+  active?: boolean;
+  /** Makes it a button: opens the face's menu. Not for unread. */
+  onClick?: () => void;
+  /** Names it: Mira Hoshi, A face, no one named. Default the label. */
+  'aria-label'?: string;
+}
+export declare function FaceBox(props: FaceBoxProps): JSX.Element;
+
+export interface FaceCutoutProps {
+  /** The picture the face is cut from: the file's own thumbnail. Without one the frame is empty. */
+  src?: string;
+  /** Where the picture goes in the frame, in px, so that the face fills it: the picture's size and its offset from the frame's top left. The screen works it out from the face's box. Without one the picture covers the frame. */
+  place?: {width, height, left, top};
+  /** The frame's side in px: 20 in a row of a list, 40 in a row of faces, 56 among a tag's faces, 72 beside Why. Default 40. */
+  size?: number;
+  /** round where the face stands for a person in place of an icon: a tag's row. Default square. */
+  shape?: 'square' | 'round';
+  /** Dashed and empty: a picture that gave no face yet and waits for the owner's answer. */
+  waiting?: boolean;
+  /** A flat colour in place of a picture, for a mockup. */
+  tone?: string;
+  /** Makes it a button: opens the face's picture, or its menu. */
+  onClick?: () => void;
+  /** Names it: The matched face, A face used, 3 of 9. Without a name it is decoration beside words that say who it is. */
+  'aria-label'?: string;
+}
+export declare function FaceCutout(props: FaceCutoutProps): JSX.Element;

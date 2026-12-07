@@ -2,7 +2,7 @@
 
 What is built is described by its [ADRs](adr/README.md) and, file by file, in [AGENTS.md](../AGENTS.md#where-things-are); git keeps the work lists. This plan keeps only what is open. [phases.md](phases.md) is the one-table summary; [build.md](build.md) has the build and what is on disk, the databases among it. Each item is design-first: its board is agreed with the owner before code.
 
-Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7's MCP server and `rl` commands, and most of phase 8 are built. Next: the review of 2026-12-04, then the name and icon and the rest of phase 8.
+Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7's MCP server and `rl` commands, and most of phase 8 are built. The review of 2026-12-04's safety items, bugs and design and documents catch-up are fixed. Next: what is left of that review, then the name and icon and the rest of phase 8.
 
 ## Waiting on the owner
 
@@ -17,9 +17,19 @@ Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7's
 
 ## The review of 2026-12-04
 
-The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked, with the suggested order: B12 to B16 and E30; the design catch-up (E33, E34); C19 to C22 and D24 to D29 each with a board first.
+The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked; each item of its Part 1 says whether it is done and by which merge. D24 to D26 and the second half of D28 are built (boards 129 to 131): Delete explained while deleting is off, nothing unbuilt in Storage or the metadata dialog, the Tools menu with keys for Review, Tags, Duplicates and History, every request to the internet in the sent list, and the file log by the innermost folder where a library folder overlaps the app's. C20 and C21 are built (boards 134 and 135: one path per job for a tag's pictures, Images for a tag answered as Review; one search by meaning; note and description each saying what it is for; the models' pause as "Only when I say"). Open, each with a board first: C19 and C22 (one model of a file's facts for the export and the metadata files; `.reflib.json` files following their picture), the first half of D28 and D29 (the sequence in the public JSON, the sidecars making their folder due), what is left of D28 (the update installer's and signed list's answering host, board 131 D5; refusing an overlap of the folders), the rest of E31 (Look alike, view, check, import) and E32 (the window's settings under Background work, Review's intro). C18 waits on the owner (above).
 
 ## Open work
+
+The structure work of 2026-12-05 (ADR 0069 steps 4 to 25, `internal/models` divided, the small fixes it found) is ordered in [structure-plan.md](structure-plan.md).
+
+### The owner's ideas of 2026-12-06
+
+Ordered in [structure-plan.md](structure-plan.md) block 7; each board is agreed before its code.
+
+- Bugs: no drag inside the window works (#12, a pointer-event drag in the UI); Tools and the progress level on the tabs' middle line (#11); a tag chosen in Import from a folder not added (#7); Escape from Find images for a tag losing the viewer (#2); Review empty after the last conflict (#6).
+- Boards: conflicts answered per picture (#3); Descriptions among the tools beside Review (#8, #13); the grid's gap, Comfortable and Compact (#1); changes made outside the app in the file log (#10); a face declined or drawn by hand (#9).
+- To talk about first: a search by faces only (#4); NSFW pictures found and hidden on request (#5).
 
 ### Browse, Queue and selection
 
@@ -27,8 +37,36 @@ The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked, with t
 
 ### Tags and descriptions
 
-- The vectors' calibration on the owner's answers: a Platt fit after 50 answers on described files (board 111, D9); until then the model's own calibration, else the cosine.
+- The tags from descriptions are scored by the owner's answers from 50 (board 134, [0036](adr/0036-tags-with-a-description-matched-on-demand.md)); to see with the real text model whether a tenth more answers is the right moment to fit again, and whether the floor of 0.3 should follow the fit.
 - Later: find similar by the descriptions' vectors as well as the images', either or both joined ([0059](adr/0059-model-contracts-and-search-by-meaning.md) §4).
+
+### Recognising a person by face
+
+[0065](adr/0065-recognising-a-person-by-face.md), boards 146 and 147 (canvas page Tags and review), agreed by the owner on 2026-12-05.
+
+- The worker: `detect`, a warped input for `embed`, several outputs from one run (branch `feat/worker-detect`).
+- Go: `internal/faces`, the two contracts and runners (done); the catalogue entries `yunet-2023mar`, `sface-2021dec` and `auraface-v1` with their licences read from upstream, their known-answer checks, their roles in the registry and the section Faces on Settings › Models (done).
+- **The gate** (0065 §9): passed; SFace is the default recogniser, AuraFace the larger choice. Each recogniser's calibration of the match is in its entry, chosen on the gate's photos (0065 §7).
+- The two models on the scheduler (`internal/app/describefaces.go`), the match in the classifier's pass (`facematch.go`, producer `face_match`, rank 4), the state the tag's panel reads (`TagService.Scoring`), and what boards 146 and 147 call: `FileFaces`, `FacesUsed`, `FindSimilarFace`, with their wrappers in `frontend/src/api/faces.ts` and the cut-out's placing in `frontend/src/facecrop.ts` (done). The match end to end with the real models: 0065 §9.
+- The window (done, branch `feat/faces-ui`): the tag panel's switch, lines and Faces used (`tagfaces.ts`, `views/TagManagerFaces.tsx`); the matched face beside Why (`views/WhyRows.tsx`); the viewer's part Faces, the boxes on the picture with the key P, a face's menu and This is… (`faces.ts`, `faceplace.ts`, `views/ViewerFaces.tsx`, `views/FaceLayer.tsx`); Find pictures with this face in find similar's tab (`facefind.ts`, `views/SimilarFace.tsx`); a person tag's face and what waits for it in Review, in the sidebar and the tag manager (`personfaces.ts`, board 146 section 6). The guide's article is `docs/guide/en/recognising-by-face.md` with its Czech; its pictures wait for the guide's build.
+- Open in the window: Images for a tag still ranks by the whole picture (`TagMatches` has no face rule); the count beside a person tag is of the files of its Review groups that have a face's evidence, read through `ReviewService.Groups` with Found from set to the face model, not a count of its own; This is… with a new name is up to three steps of undo (the tag, the switch, the answer).
+- Closed in the match: an undo or a redo of an answer for a face or of the switch fits the tag again at once; a rejected picture read later is a negative at once; a picture a face model failed on for good says so in `FileFaces` (`failed`, `reason`); the tag's panel reads how many pictures are still to look at and to read (`FaceScoring.Due`, `ToRead`) and each tag's numbers from its last fit; a recogniser chosen while no tag asks takes the role at once when nothing is to be made again; a recogniser that left the role loses its rules and its `face_match` evidence.
+- Closed in the match: a face's score no longer depends on how many other faces the library has. A rule is scored by the recogniser's own calibration from its entry (`faces.match`: half and slope) and no background is read; the linear rule is the centroid less what the rejected faces share with it; a rule of five faces names the person's own photos (0065 §7, §9, the tables). Rules fitted the earlier way are fitted again.
+- Board 147: the faces of a picture in the viewer's panel, the boxes on the picture on request, and saying who a face is; the owner's answers for faces in `library.db`. Built: FaceBox, the box on the picture; RelationList with a picture, a note and one button in a row, the part's rows; FaceCutout, a face cut out of its picture's thumbnail, in every list that shows one. A face the picture's confirmed tag takes as its example is shown as the person, by the picture's tag, from the fit's own pick and with nothing stored (`internal/app/facetaken.go`, `FileFace.Taken`).
+
+### Animated previews in the grid
+
+[0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page Browse). Built: the probe's length of a GIF or an animated WebP and the sweep of the files read before (`internal/app/animsweep.go`), the type as the tile's badge, `/anim/<id>` made on demand by the worker into the table `animations` of `thumbs.db`, the tile that plays under the pointer or at the cursor (`GridTile`, `ui/tileplays.ts`, `animations.ts`), the switch in Settings › Data and thumbnails, the line in Settings › Storage. Open:
+
+- Board 150 is drawn (`design/canvas/project/UiAnimatedTiles.dc.html`) and waits for its place on the canvas page Browse and in Start here; the design system and the canvas wait to be published.
+- Later, each with its own decision: video, stepping through frames in the viewer, APNG, animated AVIF and JPEG XL, an animation at the large thumbnail's size.
+
+### A photo's location
+
+[0067](adr/0067-showing-a-photos-location.md), board 149 (canvas page Viewer). Built: the part Location in the viewer's panel on a photo whose metadata gives a place. Open:
+
+- **Decided by the owner:** no Open in maps, the app only shows that a place is there; and an assistant (MCP) is never told a picture's position, while `rl`, the owner's own command, gives it (0067 §5, §6).
+- Later, each with a board first: search and filter by place, a map of the library, grouping by place.
 
 ### Sequences and metadata files
 
@@ -48,10 +86,14 @@ The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked, with t
 - The grid at 100, 125, 150 and 200% scaling and on two monitors of different scaling, checked by hand by the owner: the list on board 136 (the code's part is built: the ratio followed, the thumbnail by the tile's width, the rows on device pixels).
 - NVIDIA's terms for fetching CUDA and cuDNN for another user, read; their files keep coming only from NVIDIA's addresses, no mirror, none in the installer.
 
-### Documents and design
+### The user guide and the site
 
-- The diagrams behind the code (review F38): `pipeline.svg` lacks the arrow from the text model's tag match (`caption_match`) into Evidence; `dependencies.svg` lacks `rl.exe` and `rlsetup`; `background.svg` lacks `copy`, `check`, `caption_match`, `metadata`, the daily update check and the stand-in sweep, and their stop badges. Then republish the diagram page (`design/diagram-page.html`), which also has the new shutdown order.
-- The design system's `lastChange` note (`design/system/project/design-system.json`) still calls boards 114 and 116 to be agreed: correct it with the next publish of the design system. The design findings E33 of the review wait for the canvas.
+[0064](adr/0064-user-guide-and-product-site.md); boards 138 to 145 (canvas page Guide and site), decided by recommendation; the outline, the style and one sample article are in [docs/guide](guide/outline.md).
+
+- The guide's articles in English, then Czech, chapter by chapter as [outline.md](guide/outline.md) lists them; the pictures from the scratch library by one script.
+- The Guide tab, Help, F1 and Learn more in the app; the guide embedded, searched in Go; the test that holds both languages, the bold words and the linked ids in step. The nine components ported to `frontend/src/ui`.
+- The site: a static build from the same articles, in English and Czech; where it is hosted waits for the name and the public repository.
+- Graphics memory measured (on request) and Windows 10 tried, before the requirements claim either.
 
 ## Done
 
@@ -90,7 +132,7 @@ Agreed with the owner; no work planned.
 
 - **Later, not designed:** video (frames, aggregation, per-frame search); documents and text; a browser extension for one-click save; HEIC thumbnails ([0056](adr/0056-stand-in-images-for-more-formats.md)).
 - **Linux, later** ([0011](adr/0011-windows-first-portable.md)): the estimate is on the branch `docs/linux-port-plan`.
-- **Not doing:** gallery-dl or any downloader; reverse image lookup ([0032](adr/0032-no-reverse-lookup.md)); macOS; telemetry; reusing results across identical files; a Dialog with three actions; animated thumbnails; several separate libraries; library folders on network or removable drives; dragging files out to other programs; a separate catalogue repository the app checks while running ([build.md](build.md#the-catalogues-address)).
+- **Not doing:** gallery-dl or any downloader; reverse image lookup ([0032](adr/0032-no-reverse-lookup.md)); macOS; telemetry; reusing results across identical files; a Dialog with three actions; video thumbnails and stepping through an animation's frames ([0068](adr/0068-animated-previews-in-the-grid.md)); several separate libraries; library folders on network or removable drives; dragging files out to other programs; a separate catalogue repository the app checks while running ([build.md](build.md#the-catalogues-address)).
 
 ## Risks
 

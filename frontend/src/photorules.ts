@@ -7,7 +7,8 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { say } from "./notice";
-import * as s from "./state";
+import * as problem from "./problem";
+import { live } from "./live";
 
 /** The photo tagger's rules, by folder; empty until read. */
 export const rules = signal<readonly api.RoleRule[]>([]);
@@ -76,9 +77,19 @@ export interface Target {
 /** Sets the rule on the folders and says what it did; a refusal shows as the window's problem. */
 export async function set(target: Target, mode: api.RoleMode): Promise<void> {
   if (target.dirs.length === 0) return;
-  await s.attempt(async () => {
+  await problem.attempt(async () => {
     const change = await api.setRoleRule(target.dirs, api.ROLE_PHOTO, mode);
     say({ kind: "photoRule", mode, name: target.name, folders: target.dirs.length, ...change });
   });
   await load();
 }
+
+// Kept up to date with Go (live.ts).
+live("photorules", {
+  listen: () => {
+    listen();
+    void load();
+  },
+  readAgain: () => void load(),
+  after: ["undo"],
+});

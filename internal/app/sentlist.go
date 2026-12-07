@@ -1,0 +1,81 @@
+package app
+
+import (
+	"context"
+	"log"
+	"net/url"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"reflib/internal/api"
+	c "reflib/internal/contracts"
+)
+
+// keptSent is how many requests the sent list keeps at most.
+const keptSent = 200
+
+// SentList is Privacy › Sent's list of the requests the app made to the
+// internet for no file of the library (board 131): the updates' checks,
+// downloads and signatures, the models' catalogue, every file of a
+// model and every picture fetched from an address a browser dragged in
+// (board 136). One list for the core, kept in the library's settings, newest
+// first; nil records nothing and lists none.
+type SentList struct {
+	store c.SettingsStore
+	now   func() time.Time
+	mu    sync.Mutex // two writers never lose an entry
+}
+
+// NewSentList keeps the list in store; now is time.Now when nil.
+func NewSentList(store c.SettingsStore, now func() time.Time) *SentList {
+	if now == nil {
+		now = time.Now
+	}
+	return &SentList{store: store, now: now}
+}
+
+// Record adds a request to the list, the oldest past keptSent dropped:
+// what it was, the address asked, the address the answer came from ("" or
+// the same when not redirected), and what it got.
+func (l *SentList) Record(what, asked, answered, got string) {
+	if l == nil || l.store == nil {
+		return
+	}
+	ctx := context.Background()
+	host := requestHost(asked)
+	r := api.SentRequest{AtMs: l.now().UnixMilli(), What: what, Host: host, Got: got}
+	if via := requestHost(answered); answered != "" && !strings.EqualFold(via, host) {
+		r.Via = via
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	list, _ := readSetting[[]api.SentRequest](ctx, l.store, keyUpdateSent)
+	list = append([]api.SentRequest{r}, list...)
+	if len(list) > keptSent {
+		list = list[:keptSent]
+	}
+	if err := writeSetting(ctx, l.store, keyUpdateSent, list); err != nil {
+		log.Printf("the sent list: %v", err)
+	}
+}
+
+// Since is the requests since a time, newest first.
+func (l *SentList) Since(since time.Time) []api.SentRequest {
+	if l == nil || l.store == nil {
+		return []api.SentRequest{}
+	}
+	list, _ := readSetting[[]api.SentRequest](context.Background(), l.store, keyUpdateSent)
+	return slices.DeleteFunc(append([]api.SentRequest{}, list...), func(r api.SentRequest) bool {
+		return r.AtMs < since.UnixMilli()
+	})
+}
+
+// requestHost is the host of an address, as the sent list names it.
+func requestHost(address string) string {
+	if u, err := url.Parse(address); err == nil && u.Host != "" {
+		return u.Host
+	}
+	return address
+}

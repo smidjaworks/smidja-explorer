@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The user guide: searching it</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1450px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Search inside the guide (boards 138 and 139 for the tab). The guide's search never searches the library. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Design only: the results in the rail on the Table, the words marked in the article, F3 through them" style="display: flex">Decided by recommendation, not built</x-import></div>
+
+<div style="flex: 1 1 2900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Searching the guide: the results take the contents' place in the rail; the article chosen opens with the words marked (D1 to D4)</span>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 10px; background: var(--bg)">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{guideTabs}}" value="guide" aria-label="Open folders and tools" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 8px; align-items: start">
+<div style="box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px; min-width: 0">
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search the guide" value="colour" style="display: block"></x-import>
+<span style="color: var(--mute); padding: 0 4px">7 articles mention colour</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Articles found" columns="{{cols}}" rows="{{rows}}" chosen="colour" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+<div style="box-sizing: border-box; padding: 16px 32px 32px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 16px; min-width: 0; align-items: center">
+<div style="width: 100%; max-width: 680px; display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; border-radius: 8px; background: var(--raised)">
+<span style="flex: 1; color: var(--mute)">3 of 9 matches in this article</span>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="chevron-left" icon-only="{{yes}}" aria-label="Previous match" title="Previous match (Shift+F3)"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="chevron-right" icon-only="{{yes}}" aria-label="Next match" title="Next match (F3)"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Article" kicker="Searching" title="Searching by colour" lead="Find pictures by a colour you pick, a hex code, or the palette of another picture." meta="For version 0.1.0 · 3 minutes" style="display: block; width: 100%; max-width: 680px">
+<h2>Pick a colour</h2>
+<p><x-import component-from-global-scope="AtelierPaper.Marked" text="{{p1}}" marks="{{p1m}}"></x-import></p>
+<p><x-import component-from-global-scope="AtelierPaper.Marked" text="{{p2}}" marks="{{p2m}}"></x-import></p>
+<h2>Type a code</h2>
+<p><x-import component-from-global-scope="AtelierPaper.Marked" text="{{p3}}" marks="{{p3m}}"></x-import> <code>color:#3a5f8c</code></p>
+</x-import>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{keys}}" aria-label="Keys" style="display: block; padding: 0 4px"></x-import>
+</div><span style="color: var(--mute); max-width: 820px">Ctrl+F in the Guide tab, or the search over the contents. As you type, the rail lists the articles that match, best first: the title and the section that matched in the row; how many times in the article at the right. Enter or a click opens the article at its first match, every match marked (Marked, the mark token); F3 and Shift+F3 go through them. Esc empties the search and gives the contents back, at the article you were reading.</span>
+</div>
+<div style="flex: 1 1 2900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. The cases (D5 to D7)</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Nothing matches</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search the guide" value="gallery-dl" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="search" title="Nothing in the guide matches gallery-dl" action="Clear the search" style="display: block">Try another word, or look through the contents.</x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A key or a screen's name finds its article</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search the guide" value="ctrl+z" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Articles found" columns="{{cols}}" rows="{{rowsKey}}" chosen="undo" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; gap: 10px" lang="cs">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">In Czech, typed without diacritics</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Hledat v příručce" value="kos" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Nalezené články" columns="{{colsCs}}" rows="{{rowsCs}}" chosen="kos" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+</div><span style="color: var(--mute); max-width: 820px">The search is over the guide of the language you read, the titles, leads, text and the names of keys and screens; it ignores case and diacritics (kos finds koš), matches the start of words (undo finds Undo and redo), and ranks a title above a lead above the text. It never searches the library: the toolbar's search does that.</span>
+</div>
+
+<div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation (the owner, 2026-12-04: "go with your recommendations"; change any by its number)</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Decided:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1450}}'>
+class Component extends DCLogic {
+renderVals() {
+const A = window.AtelierPaper;
+const R = window.React;
+const el = (c, p, ...k) => (A && A[c] ? R.createElement(A[c], p, ...k) : null);
+
+const guideTabs = [ { value: 'armor', label: 'Armor' }, { value: 'guide', label: 'Guide' } ];
+const cols = [
+  { key: 'article', label: 'Article', width: 'minmax(0, 1fr)' },
+  { key: 'n', label: 'Matches', width: '9ch', align: 'end', mono: true },
+];
+const colsCs = [
+  { key: 'article', label: 'Článek', width: 'minmax(0, 1fr)' },
+  { key: 'n', label: 'Shody', width: '9ch', align: 'end', mono: true },
+];
+const rows = [
+  ['colour', 'Searching by colour · Pick a colour', '9'],
+  ['viewer', 'The viewer · The palette', '4'],
+  ['meaning', 'Searching by meaning · What to type', '2'],
+  ['appearance', 'A tour of Settings · Appearance', '2'],
+  ['queue', 'Background work and the Queue · Colour palettes', '2'],
+  ['dupes', 'Duplicates · Which copy to keep', '1'],
+  ['meta', 'Metadata files beside the pictures', '1'],
+].map((c) => ({ key: c[0], cells: c.slice(1) }));
+const rowsKey = [
+  ['undo', 'Undo and redo · Undo the last change', '6'],
+  ['sequences', 'Finding sequences · Answer a suggestion', '1'],
+  ['keys', 'Keyboard shortcuts · Everywhere', '1'],
+].map((c) => ({ key: c[0], cells: c.slice(1) }));
+const rowsCs = [
+  ['kos', 'Mazání a koš · Přesun do koše', '7'],
+  ['uninstall', 'Odinstalace · Co zůstane', '1'],
+].map((c) => ({ key: c[0], cells: c.slice(1) }));
+function marks(text, word) {
+  const out = []; const t = text.toLowerCase(); let i = t.indexOf(word);
+  while (i >= 0) { out.push({ start: i, end: i + word.length }); i = t.indexOf(word, i + word.length); }
+  return out;
+}
+const p1 = 'Press the colour button in the toolbar and pick a colour from the swatches. The grid shows the pictures whose palette holds that colour, the closest first.';
+const p2 = 'Pick up to three colours: a picture must hold each of them. A colour you pick is matched by how it looks, not by its exact code.';
+const p3 = 'In the search field, type color: and a hex code, or the name of a swatch. The search field understands both spellings:';
+const decide = [
+  { n: 'D1', text: 'Where do results show?', rec: 'in the rail, in place of the contents, on the one Table (Article, Matches), the title and the section that matched in the row; the article opens beside it. Esc gives the contents back.' },
+  { n: 'D2', text: 'Show excerpts in the list?', rec: 'no: the row names the article and the section; the words are marked in the article itself, where they can be read in context (as Descriptions marks its text beside its Table, board 96).' },
+  { n: 'D3', text: 'Going through the matches?', rec: 'a raised strip over the article, "3 of 9 matches in this article", with Previous and Next; F3 and Shift+F3.' },
+  { n: 'D4', text: 'Opening the guide\'s search?', rec: 'Ctrl+F in the Guide tab (the toolbar\'s Ctrl+K stays the library\'s search; the guide tab has no toolbar).' },
+  { n: 'D5', text: 'What is searched?', rec: 'the guide in the language you read: titles, leads, text, and the names of keys and screens, so ctrl+z finds Undo. Never the library.' },
+  { n: 'D6', text: 'How does it match?', rec: 'case and diacritics ignored, the start of words, the title ranked over the lead over the text; done in Go over the embedded articles, no index file on disk.' },
+  { n: 'D7', text: 'Nothing found?', rec: 'the plain EmptyState naming what was typed, with Clear the search.' },
+];
+return { yes: true, guideTabs, cols, colsCs, rows, rowsKey, rowsCs, p1, p2, p3, p1m: marks(p1, 'colour'), p2m: marks(p2, 'colour'), p3m: marks(p3, 'color'), keys: [
+  { keys: ['Ctrl', 'F'], text: 'Search the guide' },
+  { keys: ['Up', 'Down'], text: 'Another article found' },
+  { keys: ['Enter'], text: 'Open it at the first match' },
+  { keys: ['F3'], text: 'Next match' },
+  { keys: ['Shift', 'F3'], text: 'Previous match' },
+  { keys: ['Esc'], text: 'Back to the contents' },
+], decide };
+}
+}
+</script>
+</body>
+</html>

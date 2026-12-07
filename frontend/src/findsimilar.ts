@@ -12,6 +12,7 @@ import { featureLook } from "./gpupack";
 import * as models from "./models";
 import { say } from "./notice";
 import { openSimilar } from "./tabs";
+import { live } from "./live";
 
 /**
  * Why Find similar cannot run: no supported graphics card (the model
@@ -171,3 +172,6 @@ export function listen(): void {
   api.onJobsProgress(() => readMore());
   api.onModelsChanged(forget);
 }
+
+// Kept up to date with Go (live.ts).
+live("findsimilar", { listen, readAgain: forget, after: ["jobs", "queuelines", "outside", "models"] });

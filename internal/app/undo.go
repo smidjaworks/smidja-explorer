@@ -26,7 +26,7 @@ func NewUndoService(core *Core) *UndoService { return &UndoService{core: core} }
 
 func (s *UndoService) History(limit int) (api.UndoHistory, error) {
 	ctx := context.Background()
-	rev := s.core.undo.revs.last()
+	rev := s.core.undo.Last()
 	steps, err := s.core.Lib.Steps(ctx, c.UndoKeep)
 	if err != nil {
 		return api.UndoHistory{}, storeError(err, errNotBuilt())
@@ -50,7 +50,7 @@ func (s *UndoService) Redo() (api.UndoResult, error) { return s.walk(false) }
 func (s *UndoService) UndoTo(step int64) ([]api.UndoResult, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	ctx := owner(c.ByUndo)
+	ctx := s.core.owner(c.ByUndo)
 	steps, err := s.core.Lib.Steps(ctx, c.UndoKeep)
 	if err != nil {
 		return nil, storeError(err, errNotBuilt())
@@ -83,7 +83,7 @@ func (s *UndoService) UndoTo(step int64) ([]api.UndoResult, error) {
 func (s *UndoService) walk(back bool) (api.UndoResult, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	ctx := owner(c.ByUndo)
+	ctx := s.core.owner(c.ByUndo)
 	steps, err := s.core.Lib.Steps(ctx, c.UndoKeep)
 	if err != nil {
 		return api.UndoResult{}, storeError(err, errNotBuilt())
@@ -138,7 +138,7 @@ func (k *Core) turn(ctx context.Context, st c.Step, back bool) (api.UndoResult, 
 	if st.Paths && err == nil {
 		k.markStep(ctx, st.ID) // the undo's lines in the file log meet the step they turned
 	}
-	k.undo.send()
+	k.undo.Send()
 	if r.Left == nil {
 		r.Left = []api.UndoLeft{}
 	}
@@ -189,11 +189,21 @@ func (k *Core) rowsTurned(ctx context.Context, res c.UndoResult) {
 		logError("undo: the merge", k.Lib.MarkMergeDue(ctx, res.Files, true))
 		k.mergeDue()
 	}
+	k.listsTurned(tables)
+	if tables["tags"] || tables["file_tags"] || tables["tag_faces"] {
+		k.examplesTurned()
+	}
+	k.indexChanged()
+}
+
+// listsTurned tells the views of the lists an undo or a redo wrote:
+// collections, saved views, batches, look-alike answers and sequences.
+func (k *Core) listsTurned(tables map[string]bool) {
 	if tables["collections"] || tables["collection_files"] {
-		k.colls.send()
+		k.colls.Send()
 	}
 	if tables["saved_views"] {
-		k.views.send()
+		k.views.Send()
 	}
 	if tables["batches"] {
 		k.SourcesChanged.Reset()
@@ -204,7 +214,21 @@ func (k *Core) rowsTurned(ctx context.Context, res c.UndoResult) {
 	if tables["sequences"] || tables["sequence_steps"] || tables["sequence_not"] {
 		k.SequencesChanged.Reset()
 	}
-	k.indexChanged()
+}
+
+// examplesTurned has the tags an undo or a redo marked due fitted again
+// soon, as the change itself does: the store marks a tag whose examples,
+// answers for faces or switch Recognise by face were written back, and
+// the loops are woken here (ADR 0065 §7). The scheduler looks again too:
+// a switch back on has its examples looked at.
+func (k *Core) examplesTurned() {
+	k.faceLeft.forget()
+	if k.Classifier != nil {
+		k.Classifier.Kick()
+	}
+	if k.Describe != nil {
+		k.Describe.Kick()
+	}
 }
 
 // stepOut is a step as the history lists it.

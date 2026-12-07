@@ -43,9 +43,12 @@ var _ Runtime = (*worker.Supervisor)(nil)
 type Manager struct {
 	store Store
 	plat  c.Platform
-	files c.Files   // the models folder is the app's own: the audit passes it by (ADR 0050 §6)
-	cat   Catalogue // the built-in one, or merged with a fetched one
-	http  *http.Client
+	files c.Files // the models folder is the app's own: the audit passes it by (ADR 0050 §6)
+	// appRun names the actions of the manager's changes and of what it
+	// shows in the file manager.
+	appRun *c.Run
+	cat    Catalogue // the built-in one, or merged with a fetched one
+	http   *http.Client
 
 	builtIn Catalogue
 	upd     updateState
@@ -75,7 +78,12 @@ type Manager struct {
 	Imager Imager
 	// StopServers stops the app's model servers before llama-server's
 	// files or a model it runs are moved or removed. nil stops none.
-	StopServers  func(ctx context.Context) error
+	StopServers func(ctx context.Context) error
+	// Sent is told each request to the internet, for Privacy › Sent
+	// (board 131): what it was (api.SentCatalogue, api.SentModelDownload),
+	// the address asked, the one the answer came from after redirects, and
+	// what it got. nil tells none.
+	Sent         func(what, asked, answered, got string)
 	clock        func() time.Time
 	sameDrive    func(a, b string) bool // whether a rename moves a folder between a and b
 	saveEvery    time.Duration          // how often a download's progress is stored
@@ -104,14 +112,14 @@ type job struct {
 }
 
 // NewManager makes the manager over the built-in catalogue.
-func NewManager(store Store, plat c.Platform, files c.Files, programDir string) (*Manager, error) {
+func NewManager(store Store, plat c.Platform, files c.Files, programDir string, run *c.Run) (*Manager, error) {
 	cat, err := BuiltIn()
 	if err != nil {
 		return nil, err
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	return &Manager{
-		store: store, plat: plat, files: files, cat: cat, builtIn: cat, http: externalClient(plat), ProgramDir: programDir,
+		store: store, plat: plat, files: files, appRun: run, cat: cat, builtIn: cat, http: externalClient(plat), ProgramDir: programDir,
 		clock: time.Now, sameDrive: sameVolume, saveEvery: 2 * time.Second, emitEvery: 500 * time.Millisecond,
 		jobs: map[string]*job{}, baseCtx: ctx, cancelBase: cancel,
 	}, nil
@@ -266,4 +274,16 @@ func (m *Manager) rolesChanged() {
 	if m.StateChanged != nil {
 		m.StateChanged()
 	}
+}
+
+// tellSent tells Sent of a request, when there is one to tell.
+func (m *Manager) tellSent(what, asked, answered, got string) {
+	if m.Sent != nil {
+		m.Sent(what, asked, answered, got)
+	}
+}
+
+// sentDownload tells Sent of a request for a model's file.
+func (m *Manager) sentDownload(asked, answered, got string) {
+	m.tellSent(api.SentModelDownload, asked, answered, got)
 }

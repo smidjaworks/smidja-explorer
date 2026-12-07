@@ -47,7 +47,7 @@ func (k *Core) startExchange(asked context.Context, kind, path string, run func(
 // endExchange records how a job ended.
 func (k *Core) endExchange(err error, stopped bool) {
 	x := &k.exch
-	ended := x.state.update(func(now *api.Exchange) {
+	ended := x.state.Update(func(now *api.Exchange) {
 		now.Held = ""
 		switch {
 		case stopped:
@@ -61,19 +61,19 @@ func (k *Core) endExchange(err error, stopped bool) {
 	})
 	x.state.run.end()
 	k.exchangeEnded(ended)
-	x.state.send(true)
+	x.state.Send(true)
 }
 
 // setExchange changes the state of the job that runs and says so, at most
 // every exchangeEvery unless now.
 func (k *Core) setExchange(now bool, change func(x *api.Exchange)) {
-	x := k.exch.state.update(change)
+	x := k.exch.state.Update(change)
 	k.exchangeLine(x, k.exch.state.run.running())
-	k.exch.state.send(now)
+	k.exch.state.Send(now)
 }
 
 // exchangeNow is the job that runs or ran last.
-func (k *Core) exchangeNow() api.Exchange { return k.exch.state.snapshot() }
+func (k *Core) exchangeNow() api.Exchange { return k.exch.state.Snapshot() }
 
 // stopExchange stops the job that runs, between two chunks.
 func (k *Core) stopExchange() { k.exch.state.run.stop() }
@@ -99,7 +99,7 @@ func (k *Core) exchangeTurn(ctx context.Context) bool {
 		changed := false
 		k.setExchange(false, func(x *api.Exchange) { changed, x.Held = x.Held != reason, reason })
 		if changed {
-			k.exch.state.send(true)
+			k.exch.state.Send(true)
 		}
 		if reason == "" {
 			return ctx.Err() == nil
@@ -112,6 +112,6 @@ func (k *Core) exchangeTurn(ctx context.Context) bool {
 
 // rescuing says the job that runs is an export of a damaged library.
 func (k *Core) rescuing() bool {
-	export := k.exch.state.get().Kind == api.ExchangeExport
+	export := k.exch.state.Get().Kind == api.ExchangeExport
 	return export && k.Integrity != nil && k.Integrity.Health().Damaged
 }

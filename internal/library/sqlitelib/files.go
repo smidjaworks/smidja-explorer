@@ -206,6 +206,23 @@ func (l *Library) SetProbe(ctx context.Context, id c.FileID, p c.ProbeInfo) erro
 			"standin_source", "standin_width", "standin_height").WherePK().Exec(ctx))
 }
 
+func (l *Library) SetDuration(ctx context.Context, id c.FileID, ms int64) error {
+	return changed(l.db.NewUpdate().Model((*fileRow)(nil)).Set("duration_ms = ?", ms).
+		Where("id = ?", int64(id)).Where("probed").Exec(ctx))
+}
+
+func (l *Library) ProbedByExtension(ctx context.Context, exts []string, after c.FileID, limit int) ([]c.FileID, error) {
+	var ids []int64
+	if len(exts) == 0 || limit <= 0 {
+		return nil, nil
+	}
+	err := l.db.NewSelect().Model((*fileRow)(nil)).Column("id").
+		Where("id > ?", int64(after)).Where("ext IN (?)", bun.List(exts)).
+		Where("probed").Where("deleted_at = 0").
+		Order("id").Limit(int64(limit)).Scan(ctx, &ids)
+	return conv.Typed[c.FileID](ids), err
+}
+
 func (l *Library) SetNote(ctx context.Context, step c.StepID, id c.FileID, note string) error {
 	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
 		return setColumn[fileRow](ctx, tx, "note", note, int64(id))

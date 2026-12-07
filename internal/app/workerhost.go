@@ -25,7 +25,7 @@ type WorkerHost struct {
 	// doing (ADR 0021).
 	Lower func(pid int) error
 	// Prepare, when set before Start, is given each worker's command before
-	// it starts: the platform's HideConsole.
+	// it starts: the platform's WindowlessChild.
 	Prepare func(*exec.Cmd)
 	// Bind, when set before Start, is told each worker's process ID once
 	// it started: the platform's BindLifetime, so it dies with the app.
@@ -140,7 +140,7 @@ func (h *WorkerHost) Supervisor() *worker.Supervisor {
 
 // State returns the last reported state.
 func (h *WorkerHost) State() api.WorkerState {
-	rev := h.revs.last()
+	rev := h.revs.Last()
 	h.mu.Lock()
 	super := h.super
 	h.mu.Unlock()
@@ -199,6 +199,18 @@ func (h *WorkerHost) Thumbnail(ctx context.Context, p contracts.ThumbnailParams)
 	return super.Thumbnail(ctx, p)
 }
 
+// Header asks the worker for a file's header, as Thumbnail asks for a
+// preview.
+func (h *WorkerHost) Header(ctx context.Context, p contracts.HeaderParams) (contracts.HeaderResult, error) {
+	h.mu.Lock()
+	super := h.super
+	h.mu.Unlock()
+	if super == nil {
+		return contracts.HeaderResult{}, worker.ErrStopped
+	}
+	return super.Header(ctx, p)
+}
+
 // Restart starts the worker again after its supervisor gave up, with a
 // clean count of exits; the owner asked for it (board 28). It does nothing
 // while a worker runs or starts, nor after Stop.
@@ -235,7 +247,7 @@ func (h *WorkerHost) report(st worker.State) {
 		h.Problems.Add(api.ProblemWorker, st.Stop, "")
 		log.Printf("worker %s (%s): %s", st.State, st.Stop, st.Message)
 	}
-	h.revs.send(h.emit, api.EvWorkerState, func(rev api.Rev) (any, bool) { return h.toState(st, rev), true })
+	h.revs.Send(h.emit, api.EvWorkerState, func(rev api.Rev) (any, bool) { return h.toState(st, rev), true })
 	if h.Changed != nil {
 		h.Changed()
 	}

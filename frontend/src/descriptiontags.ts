@@ -5,6 +5,7 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
+import { attempt } from "./problem";
 
 /** The tags whose descriptions read most like the sentence searched by meaning; none while words are searched. */
 export const like = signal<readonly api.TagLike[]>([]);
@@ -60,10 +61,9 @@ export function drop(tag: number): void {
   if (now) suggested.value = { ...now, tags: { ...now.tags, tags: now.tags.tags.filter((l) => l.tag !== tag) } };
 }
 
-/** The passage of a tag as the text model reads it (Go's tagtext.Passage): "name (other names): description". */
-export function passageOf(tag: api.Tag): string {
-  const others = tag.aliases ?? [];
-  const head = others.length > 0 ? `${tag.name} (${others.join(", ")})` : tag.name;
-  const text = tag.description.trim();
-  return text === "" ? head : `${head}: ${text}`;
+/** Confirms or rejects a suggested tag on the file; once Go has it, the tag leaves the side at once and the file's tags are read again. A refusal shows as the window's problem. */
+export async function answer(file: number, tag: number, yes: boolean): Promise<void> {
+  if (!(await attempt(() => (yes ? api.confirmTag([file], tag) : api.rejectTag([file], tag))))) return;
+  drop(tag);
+  await readSuggested(file);
 }

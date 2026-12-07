@@ -75,6 +75,10 @@ func (a *answering) Embed(_ context.Context, p c.EmbedParams) (c.EmbedReply, err
 	return c.EmbedReply{Model: p.Model, VectorF16: vectors.Encode(vec)}, nil
 }
 
+func (a *answering) Detect(context.Context, c.DetectParams) (c.DetectReply, error) {
+	return c.DetectReply{}, nil
+}
+
 func (a *answering) Tag(_ context.Context, p c.TagParams) (c.TagReply, error) {
 	var ref []knownTag
 	_ = json.Unmarshal(a.images[filepath.Base(p.Input.Path)][p.Model], &ref)

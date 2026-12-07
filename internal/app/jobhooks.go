@@ -22,18 +22,12 @@ var (
 	errDownloadFailed = errors.New("the download failed")
 )
 
-// UseLines gives the lines of the Queue to the parts built beside the
-// core (the clean-up, the copies, the library check) and reads when each line last
-// finished. Call it once they are set, before the jobs start.
+// UseLines reads when each line of the Queue last finished, and has the
+// library check's line say a check passed that the start-up window made.
+// Call it before the jobs start. (Each job has its line from the setter
+// that registers it.)
 func (k *Core) UseLines(ctx context.Context) error {
-	if k.Cleanup != nil {
-		k.Cleanup.Line = k.Jobs.Line(api.JobCleanup, "")
-	}
-	if k.Copies != nil {
-		k.Copies.Line = k.Jobs.Line(api.JobCopy, "")
-	}
 	if k.Integrity != nil {
-		k.Integrity.Line = k.Jobs.Line(api.JobCheck, "")
 		if h := k.Integrity.Health(); h.CheckOK && h.CheckedMs > 0 {
 			k.Integrity.Line.Set(func(st *api.JobStatus) { st.Reason = api.JobCheckPassed })
 		}

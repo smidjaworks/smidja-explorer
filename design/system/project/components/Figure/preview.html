@@ -1,0 +1,24 @@
+<!-- @dsCard group="Content" height=360 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+html,body{margin:0}
+body{box-sizing:border-box;padding:16px;background:var(--panel);color:var(--text);font:13px/20px Geist,system-ui,"Segoe UI",sans-serif}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var A = window.AtelierPaper, h = React.createElement;
+function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
+function row() { return box('row', 8, [].slice.call(arguments)); }
+function col() { return box('column', 12, [].slice.call(arguments)); }
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{width:520}},h(A.Figure,{ratio:'16 / 10',caption:'1 The suggestions, the surest first. 2 The steps of the one chosen. 3 The answers.',alt:'The Sequences tab',marks:[{x:22,y:40},{x:66,y:38},{x:80,y:88}]},h('div',{style:{width:1040,height:650,background:'var(--bg)',padding:8,boxSizing:'border-box',display:'flex',gap:8}},h('div',{style:{flex:'0 0 320px',background:'var(--panel)',borderRadius:10}}),h('div',{style:{flex:1,background:'var(--panel)',borderRadius:10}})))));
+})();
+</script>
+</body>
+</html>

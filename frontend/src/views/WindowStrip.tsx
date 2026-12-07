@@ -1,27 +1,30 @@
 // The strip at the top of the window (design boards 10 and 11): the tabs,
-// the background work's pill, and the window's own buttons. The window has
+// a tab's menu with its pin and its closes (board 148),
+// the background work's pill, the Tools menu (board 130), and the window's
+// own buttons. The window has
 // no system title bar (ADR 0022): the empty part of the strip drags it, and
 // the three buttons are marked so that Windows treats them as its own, with
 // the snap layouts on the maximise button. The marks are CSS in style.css.
 
 import type { JSX } from "preact";
 import * as frame from "../windowframe";
-import * as closing from "../closing";
+import { run } from "../commands";
 import * as drag from "../dragging";
 import { t } from "../i18n";
 import * as jobs from "../jobs";
-import { tabCommandAt, type TabCommand } from "../keymap";
+import { commandAt } from "../keymap";
+import "../tabcommands";
 import * as searching from "../searching";
 import * as similar from "../similar";
 import * as s from "../state";
+import * as boot from "../boot";
+import * as filtering from "../filtering";
 import * as coll from "../collections";
 import type { Filter } from "../filter";
 import * as views from "../savedviews";
+import * as tabmenu from "../tabmenu";
 import * as tabs from "../tabs";
-import * as undo from "../undo";
 import { nameOf } from "./Collections";
-import * as tagmatch from "../tagmatch";
-import { tagName } from "./reviewText";
 import { similarTitle } from "./similarText";
 import { Icon, Status, Tabs, type TabItem, useWindowKey } from "../ui";
 import { questionOpen } from "./takesKeys";
@@ -31,11 +34,14 @@ import { WorkPill } from "./WorkPill";
 import { ResumeAsk } from "./ResumeAsk";
 import { CheckPill } from "./CheckPill";
 import { SuggestAsk } from "./SuggestAsk";
+import { TabMenu } from "./TabMenu";
+import { ToolsMenu } from "./ToolsMenu";
+import { TOOL_TITLES } from "./toolTitles";
 
 /** While the search index is first filled and no other background work shows (board 37): how far it is, with the pause button. */
 function IndexPill(): JSX.Element | null {
   const idx = searching.index.value;
-  if (!idx || !searching.building(idx) || jobs.pill(s.worker.value?.state)) return null;
+  if (!idx || !searching.building(idx) || jobs.pill(boot.worker.value?.state)) return null;
   return (
     <Status shape="pill" tone="ok" action={t("jobs.pause")} onAction={() => void jobs.pause()} onOpen={tabs.openQueue}>
       {t("search.index.pill", { indexed: idx.indexed, files: idx.files })}
@@ -56,9 +62,12 @@ export function WindowStrip(): JSX.Element {
         closeLabel={(name) => t("tabs.close", { name })}
         onNew={tabs.newTab}
         newLabel={t("tabs.new")}
+        onMenu={(id, at) => tabmenu.open({ id }, at)}
+        pinnedLabel={(name) => t("tabs.pinned", { name })}
         aria-label={t("tabs.label")}
         fit="shrink"
       />
+      <TabMenu labelOf={labelOf} />
       <span class="window-strip__drag" />
       <TransferPill />
       <ExchangePill />
@@ -67,6 +76,7 @@ export function WindowStrip(): JSX.Element {
       <ResumeAsk />
       <SuggestAsk />
       <IndexPill />
+      <ToolsMenu />
       <WindowButtons />
     </header>
   );
@@ -76,11 +86,13 @@ export function WindowStrip(): JSX.Element {
 function item(tab: tabs.Tab): TabItem<number> {
   const label = labelOf(tab);
   const path = folderOf(tab);
-  if (!path) return { value: tab.id, label };
+  const pinned = tab.pinned === true;
+  if (!path) return { value: tab.id, label, pinned };
   const dest = { name: label };
   return {
     value: tab.id,
     label,
+    pinned,
     drop: {
       attributes: drag.dropTarget({ path }),
       onDragOver: (e) => drag.over(e, dest),
@@ -93,7 +105,7 @@ function item(tab: tabs.Tab): TabItem<number> {
 /** The collection's or the saved view's name a folder tab lists, if any. */
 function tabNamedBy(tab: tabs.Tab): string | undefined {
   if (tab.kind !== "folder") return undefined;
-  const shown = tab.id === tabs.active.value ? s.filter.value : tab.state?.filter;
+  const shown = tab.id === tabs.active.value ? filtering.filter.value : tab.state?.filter;
   return shown ? namedBy(shown) : undefined;
 }
 
@@ -118,22 +130,6 @@ function similarLabel(tab: tabs.Tab): string | undefined {
   return search ? similarTitle(search) : t("tabs.starting");
 }
 
-/** The title of each tool's tab; Images for a tag names its tag. */
-const TOOL_TITLES: Readonly<Record<tabs.ToolKind, () => string>> = {
-  settings: () => t("settings.title"),
-  queue: () => t("queue.title"),
-  tags: () => t("tagman.title"),
-  duplicates: () => t("dupes.title"),
-  review: () => t("review.title"),
-  history: () => t("history.title"),
-  filelog: () => t("filelog.title"),
-  batches: () => t("batches.title"),
-  descriptions: () => t("descriptions.title"),
-  tagmatch: () => t("tagmatch.tab", { name: tagName(tagmatch.tag.value) }),
-  lookalikes: () => t("lookalikes.tab"),
-  sequences: () => t("sequences.title"),
-};
-
 /** What a tab shows: the tool's title, the search's, the collection's or the view's name, or the folder's name; the open folder's for the active tab. */
 function labelOf(tab: tabs.Tab): string {
   if (tab.kind !== "folder" && tab.kind !== "similar") return TOOL_TITLES[tab.kind]();
@@ -146,32 +142,18 @@ function labelOf(tab: tabs.Tab): string {
   return name || t("tabs.starting");
 }
 
-/** What each tab command does. */
-const tabActions: Readonly<Record<TabCommand, () => void>> = {
-  "edit.undo": () => void undo.undo(),
-  "edit.redo": () => void undo.redo(),
-  "tab.new": () => tabs.newTab(),
-  "tab.close": () => tabs.closeActive(),
-  "tab.settings": () => tabs.openSettings(),
-  "tab.descriptions": () => tabs.openDescriptions(),
-  "tab.queue": () => tabs.openQueue(),
-  "app.quit": () => void closing.quit(),
-  "tab.next": () => tabs.step(1),
-  "tab.previous": () => tabs.step(-1),
-};
-
-/** Ctrl+T, Ctrl+W, Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+, Ctrl+Shift+D, Ctrl+J and Ctrl+Q, and Ctrl+Z and Ctrl+Y outside a text field, on every tab, unless a question is asked. */
+/** Ctrl+T, Ctrl+W, Ctrl+Tab, Ctrl+Shift+Tab, the tools' keys (board 130), Ctrl+Q, and Ctrl+Z and Ctrl+Y outside a text field, on every tab, unless a question is asked. */
 function onTabKey(event: KeyboardEvent): void {
   if (event.defaultPrevented || questionOpen()) return;
-  const command = tabCommandAt(event, event.target);
+  const command = commandAt("tabs", event, event.target);
   if (command === undefined) return;
   event.preventDefault();
-  tabActions[command]();
+  run("tabs", command);
 }
 
 /** How far the work is, with its one button, or why it waits; nothing when there is no backlog. */
 function BackgroundWork(): JSX.Element | null {
-  const pill = jobs.pill(s.worker.value?.state);
+  const pill = jobs.pill(boot.worker.value?.state);
   return pill ? <WorkPill pill={pill} /> : null;
 }
 

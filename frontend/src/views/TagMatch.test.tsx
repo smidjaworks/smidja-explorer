@@ -34,7 +34,7 @@ async function drawn() {
 }
 
 describe("images for a tag", () => {
-  it("opens a tab with the images, most alike first, and adds the tag to those picked", async () => {
+  it("opens a tab with the images, most alike first, and confirms the tag on those ticked (board 134)", async () => {
     const { api, fake, tabs, tagging } = await drawn();
     const tag = tagging.vocabulary.value[0];
     if (!tag) throw new Error("no tag");
@@ -47,12 +47,42 @@ describe("images for a tag", () => {
     ).toBeTruthy();
     expect(screen.getByText("91%")).toBeTruthy();
     fireEvent.click(screen.getByText("84%"));
-    fireEvent.click(screen.getByRole("button", { name: `Add "${tag.name}"` }));
-    await vi.waitFor(() => expect(api.addTag).toHaveBeenCalledWith([202], tag.id));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm 1 ticked" }));
+    await vi.waitFor(() => expect(api.confirmTag).toHaveBeenCalledWith([202], tag.id));
     await vi.waitFor(() => expect(screen.queryByText("84%")).toBeNull());
   });
 
-  it("starts a picture's menu with the three lines and adds the tag after the rule (board 71)", async () => {
+  it("opens a picture over the tab with Enter, and Escape is back on the tab, the cursor on it (board 57)", async () => {
+    const { fake, tabs, tagging } = await drawn();
+    const { Viewer } = await import("./Viewer");
+    render(<Viewer />);
+    const v = await import("../viewer");
+    const tm = await import("../tagmatch");
+    const tag = tagging.vocabulary.value[0];
+    if (!tag) throw new Error("no tag");
+    fake.models.matches.set(tag.id, matchesOf([201, 202].map(fileRow), [0.91, 0.84], "description", 412, 412));
+    tabs.findImagesFor(tag.id);
+    await screen.findByText("84%");
+    const open = tabs.tabs.value.length;
+    tm.moveTo(1);
+    await vi.waitFor(() => {
+      if (!v.isOpen()) fireEvent.keyDown(window, { key: "Enter" }); // once the tab listens to the keys
+      expect(v.looking()).toBe(true);
+    });
+    expect(v.file()).toBe(202);
+    expect(await screen.findByRole("button", { name: "Images for a tag" })).toBeTruthy();
+    expect(screen.getByText(`2 of 2 in ${tag.name}`)).toBeTruthy();
+    await vi.waitFor(() => {
+      fireEvent.keyDown(window, { key: "Escape" }); // once the viewer listens to the keys
+      expect(v.isOpen()).toBe(false);
+    });
+    expect(tabs.tagMatchShown()).toBe(true); // not a tab of the file's folder
+    expect(tabs.tabs.value).toHaveLength(open);
+    expect(tm.cursorRow()?.id).toBe(202);
+    expect(screen.getByText("84%")).toBeTruthy();
+  });
+
+  it("starts a picture's menu with the three lines, then Confirm and Reject after the rule (boards 71, 134)", async () => {
     const { api, fake, tabs, tagging } = await drawn();
     const tag = tagging.vocabulary.value[0];
     if (!tag) throw new Error("no tag");
@@ -67,12 +97,13 @@ describe("images for a tag", () => {
     expect(lines.map((m) => m.textContent)).toEqual([
       "OpenEnter",
       "Find similarShift S",
-      "Like this paletteShift C",
+      "Like this palette",
       "Show in Explorer",
-      `Add "${tag.name}"`,
+      `Confirm "${tag.name}"`,
+      `Reject "${tag.name}"`,
     ]);
-    fireEvent.click(lines[4] ?? menu);
-    await vi.waitFor(() => expect(api.addTag).toHaveBeenCalledWith([202], tag.id));
+    fireEvent.click(lines[5] ?? menu);
+    await vi.waitFor(() => expect(api.rejectTag).toHaveBeenCalledWith([202], tag.id));
   });
 
   it("puts Find images like these first on the bar of the picked, and Shift+S finds like them", async () => {
@@ -81,8 +112,11 @@ describe("images for a tag", () => {
     if (!tag) throw new Error("no tag");
     fake.models.matches.set(tag.id, matchesOf([201, 202].map(fileRow), [0.91, 0.84], "description", 412, 412));
     tabs.findImagesFor(tag.id);
-    fireEvent.click(await screen.findByText("Select all"));
-    const bar = screen.getByRole("toolbar", { name: /./ });
+    await screen.findByText("84%");
+    const bar = await vi.waitFor(() => {
+      fireEvent.keyDown(window, { key: "a", ctrlKey: true }); // once the tab listens to the keys
+      return screen.getByRole("toolbar", { name: /./ });
+    });
     expect(within(bar).getAllByRole("button")[0]?.textContent).toBe("Find images like these");
     await vi.waitFor(() => {
       fireEvent.keyDown(window, { key: "S", shiftKey: true }); // once the tab listens to the keys
@@ -112,11 +146,16 @@ describe("images for a tag", () => {
     fireEvent.keyDown(grid, { key: "ArrowRight", shiftKey: true });
     expect(tm.cursor.value).toBe(2);
     expect(tm.pickedFiles()).toEqual([201, 202, 203]);
-    const bar = screen.getByRole("toolbar", { name: "Images selected" });
-    expect(within(bar).getByText("3 of 4 selected")).toBeTruthy();
+    const bar = screen.getByRole("toolbar", { name: "Images ticked" });
+    expect(within(bar).getByText("3 of 4 ticked")).toBeTruthy();
     const buttons = within(bar).getAllByRole("button");
-    expect(buttons.map((b) => b.textContent)).toEqual(["Find images like these", `Add "${tag.name}"`, "Clear"]);
-    fireEvent.click(buttons[2] ?? bar);
+    expect(buttons.map((b) => b.textContent)).toEqual([
+      "Find images like these",
+      "Confirm 3 ticked",
+      "Reject 3 ticked",
+      "Clear",
+    ]);
+    fireEvent.click(buttons[3] ?? bar);
     expect(tm.pickedFiles()).toEqual([]);
     fireEvent.keyDown(window, { key: "a", ctrlKey: true });
     expect(tm.pickedFiles()).toEqual([201, 202, 203, 204]);

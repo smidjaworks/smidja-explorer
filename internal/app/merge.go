@@ -39,9 +39,27 @@ const mergeCountEvery = time.Second
 // with; another version merges every library file again.
 const settingMergeRules = "merge.rules"
 
+// mergeStores are the stores the merge reads and writes: what is due,
+// its inputs and results, and the vocabulary.
+type mergeStores interface {
+	c.FileLookup
+	c.TagStore
+	vocabularyStores
+}
+
+// vocabularyStores are the stores the vocabulary is read from: the tags and
+// the aliases, the ignored names, and what the alias checks read beside
+// them (the sources' authors, the counts the owner's answers keep).
+type vocabularyStores interface {
+	c.MergeStore
+	c.SettingsStore
+	c.SourceStore
+	c.TagNames
+}
+
 // Merge runs the merge. The zero value is not usable; call NewMerge.
 type Merge struct {
-	lib   c.Library
+	lib   mergeStores
 	rules merge.Rules
 	// Changed is told the files whose suggestions or items changed, at most
 	// every mergeCountEvery and at the end of a pass. nil calls nothing.
@@ -62,14 +80,12 @@ type Merge struct {
 	labels map[string]c.TagType // the kinds of the counted models' labels
 }
 
-func NewMerge(lib c.Library) *Merge {
+func NewMerge(lib mergeStores) *Merge {
 	r := merge.DefaultRules()
-	return &Merge{lib: lib, rules: r, now: r, jobLoop: newLoop(), every: mergeCountEvery}
+	m := &Merge{lib: lib, rules: r, now: r, every: mergeCountEvery}
+	m.jobLoop = newLoop(api.JobMerge, m.loop)
+	return m
 }
-
-// Start merges what is due, the whole library first when the rules are
-// new, then waits for more.
-func (m *Merge) Start() { m.start(m.loop) }
 
 // VocabularyChanged has the vocabulary read again before the next chunk.
 func (m *Merge) VocabularyChanged() {
@@ -214,7 +230,7 @@ func (m *Merge) hinted(ctx context.Context, inputs []c.MergeInput, rules merge.R
 
 // withHints is v with the census's stated kinds of the inputs' names and
 // the labels' kinds.
-func withHints(ctx context.Context, lib c.TagStore, v *merge.Vocabulary, inputs []c.MergeInput, rules merge.Rules, labels map[string]c.TagType) (*merge.Vocabulary, error) {
+func withHints(ctx context.Context, lib c.TagNames, v *merge.Vocabulary, inputs []c.MergeInput, rules merge.Rules, labels map[string]c.TagType) (*merge.Vocabulary, error) {
 	var keys []string
 	for _, in := range inputs {
 		keys = append(keys, merge.Keys(in.Evidence, rules)...)
@@ -261,14 +277,14 @@ func (m *Merge) vocabulary(ctx context.Context) (*merge.Vocabulary, error) {
 
 // readVocabulary reads the tags, the aliases and the ignored names, with
 // the aliases under suspicion (ADR 0049 §7).
-func readVocabulary(ctx context.Context, lib c.Library) (*merge.Vocabulary, error) {
+func readVocabulary(ctx context.Context, lib vocabularyStores) (*merge.Vocabulary, error) {
 	return vocabularyWith(ctx, lib, nil)
 }
 
 // vocabularyWith is readVocabulary with this alias put in place of the
 // stored one of its text, if given: the vocabulary as it was before a
 // split.
-func vocabularyWith(ctx context.Context, lib c.Library, put *c.Alias) (*merge.Vocabulary, error) {
+func vocabularyWith(ctx context.Context, lib vocabularyStores, put *c.Alias) (*merge.Vocabulary, error) {
 	tags, err := lib.Tags(ctx, "")
 	if err != nil {
 		return nil, err
@@ -296,10 +312,10 @@ func vocabularyWith(ctx context.Context, lib c.Library, put *c.Alias) (*merge.Vo
 // UseMerge has the library merged in the background: held with the
 // backlog, woken by every read of sources and every probe, saying through
 // tags.changed which files' suggestions changed; the review counts follow
-// the library's marks. Call it after UseEvents and UseBacklog.
+// the library's marks. Call it after UseEvents.
 func (k *Core) UseMerge(m *Merge) {
 	k.Merge = m
-	k.useJob(api.JobMerge, &m.jobParts, false)
+	k.Runner.Add(m)
 	m.Changed = func(files []c.FileID) { k.TagsChanged.Add(conv.Plain(files)...) }
 }
 

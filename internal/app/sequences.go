@@ -46,31 +46,35 @@ type Sequences struct {
 // NewSequences is the job over the finders, in the order their results
 // are joined in (sequences.Join).
 func NewSequences(core *Core, finders ...c.SequenceFinder) *Sequences {
-	return &Sequences{
+	s := &Sequences{
 		core: core, finders: finders, with: sequences.Refs(finders), stale: true,
-		dirs: map[c.DirID]bool{}, files: map[c.FileID]bool{}, jobLoop: newLoop(),
+		dirs: map[c.DirID]bool{}, files: map[c.FileID]bool{},
 	}
+	s.jobLoop = newLoop(api.JobSequences, s.loop)
+	return s
 }
 
 // UseSequences has the folders a listing found looked at again, and those
 // whose pictures got vectors; held with the backlog, on its line of the
-// Queue. Call it after UseBacklog and UseModels.
+// Queue.
 func (k *Core) UseSequences(s *Sequences) {
 	k.Sequences = s
-	k.useJob(api.JobSequences, &s.jobParts, false)
+	k.Runner.Add(s)
 	if k.Scans != nil {
 		k.Scans.OnFound(func(_ context.Context, _ string, dirs []c.DirID) { s.Due(dirs) })
 	}
-	if k.Describe != nil {
-		k.Describe.embedded.add(s.embedded)
-	}
+	k.embedded.Add(s.embedded)
 }
 
 // Start looks at the folders the finders did not look at last, then at
 // those due after each kick.
 func (s *Sequences) Start() {
 	s.Kick()
-	s.start(func(ctx context.Context) { s.passes(ctx, "sequences", s.Line, s.Held, s.pass, s.Kick) })
+	s.jobLoop.Start()
+}
+
+func (s *Sequences) loop(ctx context.Context) {
+	s.passes(ctx, "sequences", s.Line, s.Held, s.pass, s.Kick)
 }
 
 // Due has the folders looked at again; nil, as a walk of a whole library

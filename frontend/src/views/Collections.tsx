@@ -8,6 +8,7 @@
 import type { JSX } from "preact";
 import type { Collection } from "../api";
 import * as coll from "../collections";
+import { handle, run, type CommandId } from "../commands";
 import * as drag from "../dragging";
 import * as ex from "../exchange";
 import { formatNumber, t } from "../i18n";
@@ -21,6 +22,7 @@ import {
   type ReorderEditing,
   type ReorderItem,
 } from "../ui";
+import { commandItem, type LineLook } from "./commandLines";
 import { MenuAt } from "./MenuAt";
 import { SidebarSection } from "./SidebarHeading";
 import { SidebarNameField } from "./SidebarNameField";
@@ -179,37 +181,38 @@ function CollectionLine({ collection: c }: CollectionLineProps): JSX.Element {
   );
 }
 
-/** What the menu of a collection runs. */
-export type CollectionCommand = "open" | "newTab" | "rename" | "up" | "down" | "export" | "delete";
+/** What the menu of a collection runs: the commands of a collection (commands.ts). */
+export type CollectionCommand = CommandId<"collection">;
 
-/** The entries of a collection's menu, in the order of board 40; Favourites cannot be renamed, moved or deleted. */
-export function collectionItems(c: Collection, at: number, count: number): MenuEntry<CollectionCommand>[] {
-  const own = !coll.isFavourites(c);
-  const entries: MenuEntry<CollectionCommand>[] = [
-    { value: "open", label: t("collections.menu.open"), hint: t("key.open"), active: true },
-    { value: "newTab", label: t("collections.menu.newTab"), hint: t("key.middleClick") },
-  ];
-  if (!own) return entries;
+/** Where a collection is in the list, Favourites first; -1 for one not there. */
+const placeOf = (c: Collection): number => coll.list.value.findIndex((x) => x.id === c.id);
+
+handle("collection", {
+  open: (c) => void tabs.showCollection(c.id),
+  newTab: (c) => void tabs.showCollectionInNewTab(c.id),
+  rename: (c) => void (coll.renaming.value = c.id),
+  up: { run: (c) => void coll.moveBy(c.id, -1), enabled: (c) => placeOf(c) > 1 },
+  down: { run: (c) => void coll.moveBy(c.id, 1), enabled: (c) => placeOf(c) < coll.list.value.length - 1 },
+  export: (c) => void ex.beginExport(c.id),
+  delete: (c) => void coll.remove(c.id),
+});
+
+/** The entries of a collection's menu, in the order of board 40; Favourites cannot be renamed, moved or deleted. A middle click is no key: its words are the catalogue's. */
+export function collectionItems(c: Collection): MenuEntry<CollectionCommand>[] {
+  const line = (id: CollectionCommand, look?: LineLook): MenuEntry<CollectionCommand> =>
+    commandItem("collection", id, look, c);
+  const entries = [line("open", { active: true }), line("newTab", { hint: t("key.middleClick") })];
+  if (coll.isFavourites(c)) return entries;
   return [
     ...entries,
     "-",
-    { value: "rename", label: t("collections.menu.rename"), hint: t("key.rename") },
-    { value: "up", label: t("collections.menu.up"), hint: t("key.pinUp"), disabled: at <= 1 },
-    { value: "down", label: t("collections.menu.down"), hint: t("key.pinDown"), disabled: at >= count - 1 },
-    { value: "export", label: t("collections.menu.export") },
+    line("rename"),
+    line("up"),
+    line("down"),
+    line("export"),
     "-",
-    { value: "delete", label: t("collections.menu.delete"), danger: true },
+    line("delete", { danger: true }),
   ];
-}
-
-/** Runs a command of a collection's menu. */
-function runCollection(id: number, command: CollectionCommand): void {
-  if (command === "open") void tabs.showCollection(id);
-  else if (command === "newTab") void tabs.showCollectionInNewTab(id);
-  else if (command === "rename") coll.renaming.value = id;
-  else if (command === "up" || command === "down") void coll.moveBy(id, command === "up" ? -1 : 1);
-  else if (command === "export") void ex.beginExport(id);
-  else void coll.remove(id);
 }
 
 /** The open menu of a collection in the sidebar; nothing while none is open. */
@@ -217,13 +220,12 @@ export function CollectionMenu(): JSX.Element | null {
   const open = coll.menu.value;
   const c = open ? coll.byId(open.id) : undefined;
   if (!open || !c) return null;
-  const all = coll.list.value;
   return (
     <MenuAt
       at={open.at}
       label={t("collections.menu.label", { name: nameOf(c) })}
-      items={collectionItems(c, all.indexOf(c), all.length)}
-      onSelect={(command) => runCollection(c.id, command)}
+      items={collectionItems(c)}
+      onSelect={(command) => run("collection", command, c)}
       onClose={coll.closeMenu}
     />
   );

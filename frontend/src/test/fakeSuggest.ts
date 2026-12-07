@@ -99,9 +99,3 @@ export function fakeSuggest(reject: (reason: string) => Error) {
     },
   };
 }
-
-/** The constants of api/suggest.ts. */
-export const suggestConstants = {
-  SUGGEST_ASK_OVER: 20,
-  REASON_NO_DESCRIBED_TAG: "no_described_tag",
-};

@@ -6,15 +6,17 @@
 // view) puts these items after its own, under a divider.
 
 import type { JSX } from "preact";
+import { handle, isCommand, run, type CommandId } from "../commands";
 import { t } from "../i18n";
 import { menuState } from "../menus";
 import * as order from "../sidebarorder";
 import { openSettingsAt } from "../tabs";
 import { pointOf, under, type MenuEntry, type Point } from "../ui";
+import { commandItem } from "./commandLines";
 import { MenuAt } from "./MenuAt";
 
-/** What the menu does: a move, Hide, a hidden section shown again, or Settings › Sidebar. */
-export type SectionCommand = "up" | "down" | "hide" | "settings" | `show.${order.Section}`;
+/** What the menu does: a command of a heading (commands.ts: a move, Hide, Settings › Sidebar), or a hidden section shown again. */
+export type SectionCommand = CommandId<"sidebarSection"> | `show.${order.Section}`;
 
 /** The heading whose menu is open, and where. */
 const headingMenu = menuState<{ section: order.Section }>();
@@ -39,33 +41,47 @@ function drawnNow(): order.Section[] {
   return drawn.length > 0 ? drawn : order.shown();
 }
 
+/** A move of a heading's section one place among those drawn, not offered at the end it is at. */
+const move = (by: -1 | 1): { run: (key: order.Section) => void; enabled: (key: order.Section) => boolean } => ({
+  run: (key) => void order.moveBy(key, by, drawnNow()),
+  enabled: (key) => order.canMoveBy(key, by, drawnNow()),
+});
+
+/** What each line does to the heading's section; Hide names it. */
+handle("sidebarSection", {
+  up: move(-1),
+  down: move(1),
+  hide: {
+    run: (key) => void order.hide(key),
+    label: (key) => t("sidebar.section.hide", { name: sectionName(key) }),
+  },
+  settings: () => openSettingsAt("sidebar"),
+});
+
 /** The items of a heading's menu, those that do nothing now turned off. */
 export function sectionMenuItems(key: order.Section): MenuEntry<SectionCommand>[] {
   const hidden = order.hidden();
-  const drawn = drawnNow();
   return [
-    { value: "up", label: t("sidebar.section.up"), disabled: !order.canMoveBy(key, -1, drawn) },
-    { value: "down", label: t("sidebar.section.down"), disabled: !order.canMoveBy(key, 1, drawn) },
-    { value: "hide", label: t("sidebar.section.hide", { name: sectionName(key) }) },
+    commandItem("sidebarSection", "up", {}, key),
+    commandItem("sidebarSection", "down", {}, key),
+    commandItem("sidebarSection", "hide", {}, key),
     "-",
     {
       label: t("sidebar.section.showHidden"),
       disabled: hidden.length === 0,
       items: hidden.map((k) => showItem(k)),
     },
-    { value: "settings", label: t("sidebar.section.settings") },
+    commandItem("sidebarSection", "settings", {}, key),
   ];
 }
 
 /** Whether a menu's choice is one of a heading's commands. */
 export const isSectionCommand = (value: string): value is SectionCommand =>
-  ["up", "down", "hide", "settings"].includes(value) || order.SECTIONS.some((k) => value === `show.${k}`);
+  isCommand("sidebarSection", value) || order.SECTIONS.some((k) => value === `show.${k}`);
 
 /** Runs a command of a heading's menu. */
 export function runSectionCommand(key: order.Section, command: SectionCommand): void {
-  if (command === "up" || command === "down") void order.moveBy(key, command === "up" ? -1 : 1, drawnNow());
-  else if (command === "hide") void order.hide(key);
-  else if (command === "settings") openSettingsAt("sidebar");
+  if (isCommand("sidebarSection", command)) run("sidebarSection", command, key);
   else {
     const shown = order.SECTIONS.find((k) => command === `show.${k}`);
     if (shown) void order.show(shown);

@@ -1,0 +1,111 @@
+# User guide: outline
+
+The user guide's chapters and articles, in the order of the guide's contents (board 139), from the first start to the app itself. Each article lists the tasks it teaches (three to six, one `h2` each) and the screens and boards it shows. The guide is written in `docs/guide/en/` and `docs/guide/cs/`, one Markdown file per article with the same name in both; how it is written is [style.md](style.md). The design of the guide in the app and on the web is boards 138 to 145 on the canvas page Guide and site.
+
+The sample article, setting the tone: [en/finding-sequences.md](en/finding-sequences.md).
+
+Each article has a stable id (`guide.<file name>`), which the app's F1 and Learn more buttons link to (board 138, D3 to D5).
+
+## 1. Getting started
+
+| Article                                               | Tasks                                                                                                                                                                  | Shows                                      |
+|-------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------|
+| Installing (`installing`)                             | Download and check the installer; get past SmartScreen while the installer is unsigned; choose the program folder and the components; run the portable zip instead     | Board 121; the site's Download (board 145) |
+| The first start (`first-start`)                       | Choose where the data folder goes; add the first library folder; what happens in the background first (thumbnails); what the start-up window and the library check say | Boards 14, 16, 44                          |
+| Finding your way around (`window`)                    | The tab strip and the toolbar; the sidebar's sections; the status bar and the Queue pill; Help, F1 and `?`                                                             | Boards 1, 110, 138                         |
+| Library folders and other folders (`library-folders`) | What a library folder gets that other folders do not; add one; leave folders out (exclusions); remove one, and what is kept                                            | Boards 1, 2, 19; ADR 0020, 0025            |
+
+## 2. Browsing
+
+| Article                                          | Tasks                                                                                                                                                                                                                 | Shows                             |
+|--------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------|
+| Folders, tabs and the sidebar (`browsing`)       | Open folders in tabs and close them, one, the others or those on a side; pin a tab so that it stays; go back, forward and up; pin a folder or a file, with an icon; put the sidebar's sections and rows in your order | Boards 34, 65, 67, 103, 123, 148  |
+| Views, sorting and tile size (`views`)           | Grid, cards, list and details; sort by up to three keys and keep a folder's own order; group by date; one tile size for every grid; filter by medium and kind                                                         | Boards 22, 26, 30, 58, 66, 115    |
+| Pins, favourites and collections (`collections`) | Add to favourites; make a collection and add to it; save a search as a view                                                                                                                                           | Boards 40, 41                     |
+| Copying, moving and renaming (`file-operations`) | Copy and move, and what a clash asks; rename one or several; copy files up from subfolders; drag in from Explorer and out to other programs                                                                           | Boards 15, 23, 55, 104            |
+| The viewer (`viewer`)                            | Open a picture and step through the folder; zoom, turn, flip, full screen, look-only; read the panel's parts and choose which show; the palette and the metadata; where a photo was taken, from its file              | Boards 3, 31, 35, 57, 79, 88, 102, 149 |
+| Selecting several (`selecting`)                  | Click, Ctrl, Shift runs and Ctrl+A; the bar at the bottom and its buttons; tick a run in Review                                                                                                                       | Boards 109, 112, 113; ADR 0060    |
+
+## 3. Tags and review
+
+| Article                                                       | Tasks                                                                                                                                                | Shows                                  |
+|---------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------|
+| Adding tags yourself (`tags-by-hand`)                         | Tag one picture or a selection; give a tag's kind with a prefix (`artist:`); take a tag off; find tags in this view in the sidebar                   | Boards 24, 53, 89; ADR 0034            |
+| Suggested tags and Review (`review`)                          | Turn on suggestions (the tagger and the GPU pack); accept and reject with the keys; see where a suggestion came from; answer conflicts and new names | Boards 4, 39, 60, 92; ADR 0045         |
+| The tag manager (`tag-manager`)                               | Rename and merge tags; other names (aliases); a tag's description and what it applies to; possible duplicates; tags suggested from a description     | Boards 38, 49, 74, 111; ADR 0049, 0053 |
+| Which tags show where (`tag-display`)                         | Choose kinds for the sidebar, the tiles and the viewer; suggested tags shown or not                                                                  | Board 59; ADR 0054                     |
+| Recognising a person by face (`recognising-by-face`, written) | Get the face models; switch it on for a person tag; answer the suggestions found by face; say who a face is in the viewer; find pictures with a face | Boards 146, 147; ADR 0065              |
+
+## 4. Searching
+
+| Article                                 | Tasks                                                                                                                                               | Shows                            |
+|-----------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------|
+| Searching by words and tags (`search`)  | Search this folder, with subfolders, or the whole library; `tag:`, `site:`, `batch:`, `kind:`, `arm*`, phrases and minus; read where a file matched | Board 37; ADR 0045               |
+| Searching by meaning (`search-meaning`) | Type a sentence; by the picture and by the description; what the text model adds                                                                    | Boards 73, 86, 96; ADR 0059      |
+| Searching by colour (`search-colour`)   | Pick colours from the swatches; type a hex code or `color:`; pictures with a palette like this one                                                  | Boards 78, 80; ADR 0057          |
+| Searching by size (`search-size`)       | Pictures at least so big; portrait, landscape, square                                                                                               | Board 114                        |
+| Find similar (`find-similar`)           | From any picture or tile; from a picture dropped or pasted from outside; tag the pictures picked in the results; what is never sent                 | Boards 25, 71, 72, 112; ADR 0055 |
+
+## 5. Sorting out
+
+| Article                                          | Tasks                                                                                                | Shows                          |
+|--------------------------------------------------|------------------------------------------------------------------------------------------------------|--------------------------------|
+| Duplicates (`duplicates`)                        | Find exact and near copies; keep the suggested copy, or pick; keep all; what goes to the recycle bin | Boards 12, 51, 107; ADR 0043   |
+| Look-alike groups (`look-alikes`)                | Open a group and see why they look alike; Tighter and Looser; take pictures out; tag a group         | Boards 11, 64; ADR 0047 §7     |
+| Finding sequences (`finding-sequences`, written) | Where suggestions are; answer one; the film; step through in the viewer; make one yourself           | Boards 117, 124, 125; ADR 0061 |
+| Missing files (`missing-files`)                  | Why a file is missing; a file that came back or moved; remove the records                            | Boards 18, 36; ADR 0024        |
+
+## 6. Models and descriptions
+
+| Article                                 | Tasks                                                                                                                                                             | Shows                                  |
+|-----------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------|
+| Models and the GPU pack (`models`)      | What each purpose does; download the GPU pack and a model after its licence; what works without an NVIDIA card; move the models folder; use your own model server | Boards 45, 46, 84, 99; ADR 0047, 0059  |
+| Descriptions (`descriptions`)           | Turn descriptions on; describe pictures, a folder, a tag or the whole library; read, edit and search them; tags suggested from them                               | Boards 83, 85, 96, 97                  |
+| Background work and the Queue (`queue`) | Read the Queue's lines; pause and resume; why work is held (a full-screen program, battery, hours); files that could not be processed and trying again            | Boards 61, 94, 95, 108; ADR 0021, 0048 |
+
+## 7. Bringing in and taking out
+
+| Article                                               | Tasks                                                                                                                        | Shows                        |
+|-------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|------------------------------|
+| Importing a folder (`import-folder`)                  | Import a folder into the library with tags from its subfolders' names; what is copied and what is skipped; the result, again | Boards 63, 90, 116; ADR 0052 |
+| Sources, sites and batches (`sources`)                | Where a file came from; sites and posts; batches and their labels                                                            | Boards 36, 52; ADR 0043      |
+| Export and import (`export`)                          | Export tags and answers; import them on another computer; the lines that did not match                                       | Board 43; ADR 0046 §4, §5    |
+| Metadata files beside the pictures (`metadata-files`) | Write sidecars and sequence files; what other programs read                                                                  | Board 118; ADR 0061 §5       |
+
+## 8. Keeping things safe
+
+| Article                                   | Tasks                                                                                           | Shows                   |
+|-------------------------------------------|-------------------------------------------------------------------------------------------------|-------------------------|
+| Undo and redo (`undo`)                    | Undo from the toast or Ctrl+Z; redo; what is one step; what cannot be undone                    | Board 42; ADR 0046 §3   |
+| The file log (`file-log`)                 | Read every change to your files; find one by day or file; how long it is kept                   | Boards 56, 62; ADR 0050 |
+| Deleting and the recycle bin (`deleting`) | Allow deleting in Settings; delete to the recycle bin; restore from it; what the app never does | ADR 0033                |
+| Copies of the library (`library-copies`)  | Scheduled copies; restore one at the next start; `rl restore` when the app does not start       | Board 122; ADR 0058     |
+
+## 9. Settings
+
+| Article                         | Tasks                                                                                                                                                                                                                                      | Shows               |
+|---------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
+| A tour of Settings (`settings`) | One section each: Folders, Files, Tags, Viewer, Sidebar, Data and thumbnails, Storage, Background work, Appearance, Models, Privacy, Assistants, Language, Keyboard, About and diagnostics (one `h2` each; F1 in a section opens its `h2`) | Boards 7, 70, 98    |
+| Language (`language`)           | Same as Windows, English or Čeština; what is translated and what never is                                                                                                                                                                  | Board 119; ADR 0030 |
+| Keyboard shortcuts (`keyboard`) | The keyboard help (`?`) and finding a key; the keys by screen                                                                                                                                                                              | Board 13            |
+
+## 10. For power users
+
+| Article                         | Tasks                                                                                                              | Shows                                   |
+|---------------------------------|--------------------------------------------------------------------------------------------------------------------|-----------------------------------------|
+| rl, the command line (`rl`)     | Put `rl` on the PATH; `ls`, `find`, `info`, `tags`, `similar`, `tag add`, `tag rm`, `status`; `--json`; `restore`  | ADR 0028, 0062; `internal/capabilities` |
+| Assistants (MCP) (`assistants`) | Connect Claude Desktop or Claude Code; choose the access and each tool; never send; the sent list and the call log | Boards 105, 106; ADR 0028               |
+
+## 11. The app itself
+
+| Article                       | Tasks                                                                            | Shows                                          |
+|-------------------------------|----------------------------------------------------------------------------------|------------------------------------------------|
+| Updates (`updates`)           | Check for an update; read what is new; install it; what if an update fails       | Board 120; ADR 0058                            |
+| Uninstalling (`uninstalling`) | Uninstall; keep or remove the data folder and the models                         | Board 121                                      |
+| Privacy (`privacy`)           | What stays on your computer; every time the app uses the network; assistants     | ADR 0016, 0032; the site's Privacy (board 145) |
+| What is new (`whats-new`)     | One section per version, newest first; the same text as the site's release notes | Board 120                                      |
+
+## Also
+
+- How to use the guide (`guide`): contents, search, F1, Learn more, the guide on the web. F1 in the Guide tab opens it.
+- Not in the guide: the design boards, the ADRs and anything for developers; `docs/` is for those.

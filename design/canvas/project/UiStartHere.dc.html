@@ -15,16 +15,16 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2100px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2500px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px">
 
-<!-- The index of the canvas, 2026-12-04: every page, its flows in order, each board's number and title. Kept in step with canvas.json -->
+<!-- The index of the canvas, 2026-12-05: every page, its flows in order, each board's number and title. Kept in step with canvas.json -->
 <div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Start here" style="display: block">The canvas by flow. Each page below lays its flows out in order, left to right then down, one flow to a row of boards under its heading. A board keeps its number for good; a board a later one replaced is on Earlier versions. A link to a board is #artboard- and its file name without .dc.html.</x-import>
 </div>
 
 <!-- One card per page, in the canvas's order -->
 <div style="column-count: 4; column-gap: 8px">
-<sc-for list="{{pages}}" as="p" hint-placeholder-count="13">
+<sc-for list="{{pages}}" as="p" hint-placeholder-count="14">
 <div style="break-inside: avoid; margin-bottom: 8px">
 <x-import component-from-global-scope="AtelierPaper.Card" level="2" title="{{p.title}}" lead="{{p.lead}}" note="{{p.note}}" style="display: flex">
 <sc-for list="{{p.flows}}" as="f" hint-placeholder-count="3"><div style="display: flex; flex-direction: column">
@@ -37,7 +37,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2100}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2500}}'>
 class Component extends DCLogic {
 renderVals() {
 const cols = '40px minmax(0, 1fr)';
@@ -45,7 +45,7 @@ const pages = [
  {
   "title": "Browse",
   "lead": "Folders and the browser, the sidebar and tabs, views and collections, file operations, drag and drop, undo, keys and selecting several.",
-  "note": "22",
+  "note": "27",
   "flows": [
    {
     "name": "Folders in the browser",
@@ -126,6 +126,17 @@ const pages = [
        },
        "The browse grid nearer the comparison's look"
       ]
+     },
+     {
+      "key": "UiAnimatedTiles",
+      "cells": [
+       {
+        "text": "150",
+        "mono": true,
+        "align": "end"
+       },
+       "Animated tiles: a GIF or an animated WebP plays under the pointer and at the cursor"
+      ]
      }
     ]
    },
@@ -185,6 +196,28 @@ const pages = [
         "align": "end"
        },
        "Tabs: close on hover, focus and middle click"
+      ]
+     },
+     {
+      "key": "UiTabPin",
+      "cells": [
+       {
+        "text": "148",
+        "mono": true,
+        "align": "end"
+       },
+       "Tabs: pin a tab, and close the tabs to its left, to its right or the others"
+      ]
+     },
+     {
+      "key": "UiToolsMenu",
+      "cells": [
+       {
+        "text": "130",
+        "mono": true,
+        "align": "end"
+       },
+       "Tools: every tool from the window strip, with its key"
       ]
      }
     ]
@@ -286,6 +319,17 @@ const pages = [
       ]
      },
      {
+      "key": "UiDeletingOff",
+      "cells": [
+       {
+        "text": "129",
+        "mono": true,
+        "align": "end"
+       },
+       "Delete while deleting is off: one explanation everywhere"
+      ]
+     },
+     {
       "key": "UiWebDrop",
       "cells": [
        {
@@ -330,7 +374,7 @@ const pages = [
  {
   "title": "Viewer",
   "lead": "The viewer, its panel part by part, and sequences.",
-  "note": "12",
+  "note": "13",
   "flows": [
    {
     "name": "The viewer",
@@ -429,6 +473,17 @@ const pages = [
       ]
      },
      {
+      "key": "UiPhotoLocation",
+      "cells": [
+       {
+        "text": "149",
+        "mono": true,
+        "align": "end"
+       },
+       "A photo's location in the viewer's panel"
+      ]
+     },
+     {
       "key": "UiViewerDescription",
       "cells": [
        {
@@ -484,7 +539,7 @@ const pages = [
  {
   "title": "Search",
   "lead": "Words and a picture's size, find similar, an outside image, a sentence and meaning, colour, the descriptions.",
-  "note": "11",
+  "note": "12",
   "flows": [
    {
     "name": "Search by words",
@@ -629,6 +684,17 @@ const pages = [
        },
        "Descriptions: every described picture, read and searched"
       ]
+     },
+     {
+      "key": "UiOneOfEach",
+      "cells": [
+       {
+        "text": "135",
+        "mono": true,
+        "align": "end"
+       },
+       "One of each: search by meaning, the owner's two texts, the models' pause"
+      ]
      }
     ]
    }
@@ -637,7 +703,7 @@ const pages = [
  {
   "title": "Tags and review",
   "lead": "Review, the tags of a view, tags by hand, the tag manager, the taggers.",
-  "note": "18",
+  "note": "21",
   "flows": [
    {
     "name": "Review",
@@ -695,6 +761,17 @@ const pages = [
         "align": "end"
        },
        "Review: ticking a run of files"
+      ]
+     },
+     {
+      "key": "UiOnePathPerTag",
+      "cells": [
+       {
+        "text": "134",
+        "mono": true,
+        "align": "end"
+       },
+       "A tag's candidates: one path per job, and the match learning from your answers"
       ]
      }
     ]
@@ -831,6 +908,28 @@ const pages = [
         "align": "end"
        },
        "Tag context, and tags suggested from descriptions"
+      ]
+     },
+     {
+      "key": "UiFaceMatch",
+      "cells": [
+       {
+        "text": "146",
+        "mono": true,
+        "align": "end"
+       },
+       "Recognise by face: a person tag matched by the faces in its pictures"
+      ]
+     },
+     {
+      "key": "UiFaceBoxes",
+      "cells": [
+       {
+        "text": "147",
+        "mono": true,
+        "align": "end"
+       },
+       "Faces in the viewer: the boxes on the picture, and saying who a face is"
       ]
      }
     ]
@@ -1054,7 +1153,7 @@ const pages = [
  {
   "title": "Queue and work",
   "lead": "All background work, what is in hand now, and work asked for.",
-  "note": "8",
+  "note": "9",
   "flows": [
    {
     "name": "The Queue",
@@ -1247,7 +1346,7 @@ const pages = [
  {
   "title": "Settings",
   "lead": "Every lasting choice, the assistants, the language and copies of the library, the file log's setting and storage.",
-  "note": "9",
+  "note": "10",
   "flows": [
    {
     "name": "Settings",
@@ -1364,6 +1463,17 @@ const pages = [
         "align": "end"
        },
        "Storage: what the library takes on disk"
+      ]
+     },
+     {
+      "key": "UiSentRequests",
+      "cells": [
+       {
+        "text": "131",
+        "mono": true,
+        "align": "end"
+       },
+       "Every request to the internet in the sent list; the file log where folders overlap"
       ]
      }
     ]
@@ -1517,6 +1627,111 @@ const pages = [
         "align": "end"
        },
        "The installer and uninstall"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "Guide and site",
+  "lead": "The user guide in the app (Help, F1, Learn more, the Guide tab, an article, search, Czech) and the product's public site (home, features, the guide on the web, download, privacy, Czech).",
+  "note": "8",
+  "flows": [
+   {
+    "name": "The user guide in the app",
+    "rows": [
+     {
+      "key": "UiGuideReach",
+      "cells": [
+       {
+        "text": "138",
+        "mono": true,
+        "align": "end"
+       },
+       "The user guide: how you reach it"
+      ]
+     },
+     {
+      "key": "UiGuideTab",
+      "cells": [
+       {
+        "text": "139",
+        "mono": true,
+        "align": "end"
+       },
+       "The user guide: the Guide tab"
+      ]
+     },
+     {
+      "key": "UiGuideArticle",
+      "cells": [
+       {
+        "text": "140",
+        "mono": true,
+        "align": "end"
+       },
+       "The user guide: an article with pictures, keys and callouts"
+      ]
+     },
+     {
+      "key": "UiGuideSearch",
+      "cells": [
+       {
+        "text": "141",
+        "mono": true,
+        "align": "end"
+       },
+       "The user guide: searching it"
+      ]
+     },
+     {
+      "key": "UiGuideCzech",
+      "cells": [
+       {
+        "text": "142",
+        "mono": true,
+        "align": "end"
+       },
+       "The user guide in Czech"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "The site",
+    "rows": [
+     {
+      "key": "UiSiteHome",
+      "cells": [
+       {
+        "text": "143",
+        "mono": true,
+        "align": "end"
+       },
+       "The site: home page"
+      ]
+     },
+     {
+      "key": "UiSiteFeatures",
+      "cells": [
+       {
+        "text": "144",
+        "mono": true,
+        "align": "end"
+       },
+       "The site: features and the guide on the web"
+      ]
+     },
+     {
+      "key": "UiSiteDownload",
+      "cells": [
+       {
+        "text": "145",
+        "mono": true,
+        "align": "end"
+       },
+       "The site: download, requirements, privacy, Czech"
       ]
      }
     ]

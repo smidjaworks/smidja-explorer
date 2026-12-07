@@ -1,6 +1,7 @@
 // The Queue's cards (boards 61 and 94): one JobCard per kind of background
 // work, in board 6's groups in the order the work flows, three to a row on
-// a wide window; the models' one pause on their heading. Every group and
+// a wide window; the models' one pause on their heading, which is the mode
+// "Only when I say" (board 135). Every group and
 // every card is drawn at every moment, in the same place: a card changes
 // only its words, its colour and its bar. The only markup written here is
 // layout.
@@ -10,14 +11,14 @@ import { t } from "../i18n";
 import * as jobs from "../jobs";
 import * as lines from "../queuelines";
 import * as nav from "../queuenav";
-import * as s from "../state";
+import * as boot from "../boot";
 import { EmptyState, Heading, JobCard } from "../ui";
 import { cardOf } from "./jobCards";
 import { QueueAsks } from "./QueueAsks";
 
 /** Every kind of background work, in its groups; under the models' cards, what was asked to be described (board 97). With Only what needs you, only the cards that wait on the owner, or a line saying none does (board 137). */
 export function QueueLines(): JSX.Element {
-  const groups = nav.shownGroups(s.worker.value?.state);
+  const groups = nav.shownGroups(boot.worker.value?.state);
   const only = nav.onlyNeeds.value;
   return (
     <section class="panel queue__lines" aria-label={t("lines.title")}>
@@ -49,9 +50,10 @@ function modelsAction(): { action: string; onAction: () => void } {
     : { action: t("lines.models.pause"), onAction: () => void jobs.pauseKind("describe") };
 }
 
-/** A group's note: Started elsewhere says when nothing in it runs (rule 3). */
+/** A group's note: Started elsewhere says when nothing in it runs (rule 3); the models, paused, where that is set (board 135). */
 function noteOf(group: lines.Group): string {
   if (group.id === "elsewhere" && group.lines.length === 0) return t("lines.group.elsewhere.none");
+  if (group.id === "models" && lines.modelsPaused()) return t("lines.group.models.paused");
   return t(`lines.group.${group.id}.note`);
 }
 

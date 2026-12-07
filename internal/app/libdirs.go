@@ -149,3 +149,22 @@ func (k *Core) ScanLibrary(ctx context.Context) error {
 	k.Scans.Queue(conv.Map(marked, func(d c.Dir) string { return d.Path })...)
 	return nil
 }
+
+func errNotLocalDrive() error {
+	return fail(api.APIInvalid, api.ReasonNotLocalDrive, "Library folders must be on a drive inside this computer", nil)
+}
+
+// errOtherDrive is the refusal of a folder on a network or removable drive.
+func errOtherDrive(reason, path string) error {
+	return fail(api.APIInvalid, reason, "Library folders must be on a drive inside this computer: "+path, map[string]string{api.ValuePath: path})
+}
+
+func errDataFolder(path string) error {
+	return fail(api.APIInvalid, api.ReasonLibraryInData,
+		"The app keeps its own data here, so it cannot be a library folder: "+path, map[string]string{api.ValuePath: path})
+}
+
+func errAlreadyLibrary(path, library string) error {
+	return fail(api.APIInvalid, api.ReasonAlreadyLibrary,
+		path+" is already in the library, inside "+library, map[string]string{api.ValuePath: path, "library": library})
+}

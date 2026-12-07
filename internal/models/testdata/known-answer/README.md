@@ -11,6 +11,19 @@ Generated images and what the three phase 4 models give for them, for the known-
 | `text_page.png`    | Rows of black blocks on white, like a page of text                                                                                                                                                                      |
 | `expected.json`    | Per image: its SHA-256, the SigLIP 2 image embedding (L2-normalised, 1,152 numbers), its cosine to each of eight phrases, PixAI's and JoyTag's top 15 tags with scores; per phrase: its 64 token IDs and text embedding |
 
+## The face models
+
+`faces/` holds the known answers of the face models ([ADR 0065](../../../../docs/adr/0065-recognising-a-person-by-face.md) §2):
+
+| File            | What                                                                                                                                                                                                                                            |
+|-----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `portrait.jpg`  | Abraham Lincoln, photographed by Alexander Gardner on 8 November 1863: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_O-77_matte_collodion_print.jpg), its rendition 500 pixels wide, as downloaded. Public domain |
+| `expected.json` | The picture's SHA-256 and size; the known image without a face (`landscape.png`); YuNet's one face in the portrait, as fractions of the picture; SFace's and AuraFace's vector of that face                                                     |
+
+Unlike the answers above, these come from the app's own worker, not from a reference implementation: `TestWriteTheFaceReferences` (`internal/models/real_faces_check_test.go`) writes them from the catalogue's entries on ONNX Runtime 1.32.0's CPU provider, with `REFLIB_TEST_FACES`, `REFLIB_TEST_RUNTIME` and `REFLIB_WRITE_FACE_REFS=1` set. The reading of YuNet's outputs follows OpenCV's (`modules/objdetect/src/face_detect.cpp`), and the gate of ADR 0065 §9 showed the recognisers telling people apart through the same path. A detector passes by overlap (0.5 or more of the joined area), a recogniser by a cosine of 0.99 or more.
+
+## The phase 4 models
+
 How they were made:
 
 - The images are drawn with Pillow from fixed shapes and seeds (no photographs, nothing of the owner's).

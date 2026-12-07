@@ -1,0 +1,113 @@
+// Recognise by face in the tag manager's panel as drawn (boards 146 and
+// 147), over a fake API: the switch on a person tag and on no other, its
+// state line, the way to Settings › Models, the faces used with their menu,
+// and the pictures that gave no face.
+
+import { fireEvent, render, screen, within } from "@testing-library/preact";
+import { describe, expect, it, vi } from "vitest";
+import type { TagFaceScoring, UsedFace } from "../api";
+import { fileRow } from "../test/fakeApi";
+import { noFaceScoring } from "../test/fakeModels";
+import { startedApp } from "../test/app";
+
+vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
+
+const usedFace = (id: number): UsedFace => ({
+  file: { ...fileRow(id), thumbV: "v1" },
+  number: 1,
+  box: { x: 0.4, y: 0.2, w: 0.2, h: 0.3 },
+  width: 800,
+  height: 600,
+  said: false,
+});
+
+const matching = (tag: number, over: Partial<TagFaceScoring> = {}): TagFaceScoring => ({
+  tag,
+  state: "matching",
+  pictures: 3,
+  gave: 2,
+  examples: 9,
+  noFace: 0,
+  several: 0,
+  unclear: 1,
+  pending: 0,
+  negatives: 0,
+  rule: "centroid",
+  rulePositives: 9,
+  ruleNegatives: 0,
+  fittedMs: 1,
+  due: false,
+  ...over,
+});
+
+/** Mira Hoshi (person) and Shenhe (character); the manager open on the tag asked for. */
+async function opened(which: "Mira Hoshi" | "Shenhe" = "Mira Hoshi") {
+  const app = await startedApp(async (api) => {
+    await api.addNewTag([101, 102, 103], "person:Mira Hoshi");
+    await api.addNewTag([101], "character:Shenhe");
+  });
+  const { api } = app;
+  const tags = await api.tags();
+  const mira = tags.find((x) => x.name === "Mira Hoshi")?.id ?? 0;
+  const chosen = tags.find((x) => x.name === which)?.id ?? 0;
+  await vi.waitFor(() => expect(app.boot.info.value).not.toBeNull());
+  const tabs = await import("../tabs");
+  tabs.start(app.boot.info.value);
+  await (await import("../tagging")).readVocabulary();
+  const tm = await import("../tagmanager");
+  const { TagManager } = await import("./TagManager");
+  tabs.openTags();
+  render(<TagManager />);
+  await screen.findByRole("grid");
+  tm.choose(chosen);
+  await screen.findByRole("textbox", { name: "Name" });
+  return { ...app, tabs, tm, mira };
+}
+
+describe("Recognise by face in the tag's panel", () => {
+  it("is offered on a person tag, off at first, and on no other kind", async () => {
+    await opened("Shenhe");
+    expect(screen.queryByRole("switch", { name: "Recognise by face" })).toBeNull();
+  });
+
+  it("switches on as one call, then says a model is missing with the way to Settings › Models", async () => {
+    const { api, mira, tabs } = await opened();
+    const toggle = screen.getByRole("switch", { name: "Recognise by face" });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(screen.getByText(/Works on photos only/)).toBeTruthy();
+    fireEvent.click(toggle);
+    await vi.waitFor(() => expect(api.setTagByFace).toHaveBeenCalledWith(mira, true));
+    await screen.findByText(/not both in use yet/);
+    fireEvent.click(screen.getByRole("button", { name: "Open Settings › Models" }));
+    expect(tabs.activeTab()?.kind).toBe("settings");
+  });
+
+  it("lists the faces used, opens a face's menu and takes a face out with Not this person", async () => {
+    const { api, fake, mira } = await opened();
+    fake.models.scoring = {
+      embedder: "siglip",
+      minExamples: 5,
+      tags: [],
+      faces: { ...noFaceScoring(), detector: "yunet", recogniser: "sface", tags: [matching(mira)] },
+    };
+    fake.faces.used.set(mira, {
+      pictures: 3,
+      total: 2,
+      faces: [usedFace(101), usedFace(102)],
+      noFace: [],
+      several: [],
+      unclear: [103],
+      pending: [],
+    });
+    fireEvent.click(screen.getByRole("switch", { name: "Recognise by face" }));
+    await screen.findByText("Using 9 faces from your 3 pictures of Mira Hoshi.");
+    const first = await screen.findByRole("button", { name: /A face used, 1 of 2/ });
+    expect(first.querySelector("img")?.getAttribute("src")).toContain("/thumb/101");
+    expect(screen.getByRole("button", { name: /not clear which is Mira Hoshi/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Show 1 unclear picture" })).toBeTruthy();
+    fireEvent.click(first);
+    const menu = await screen.findByRole("menu", { name: "A face used" });
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Not Mira Hoshi" }));
+    await vi.waitFor(() => expect(api.setFace).toHaveBeenCalledWith(101, mira, usedFace(101).box, "no"));
+  });
+});

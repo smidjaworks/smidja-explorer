@@ -2,39 +2,26 @@
 // file is gone, and the icon picker the menu opens under the pin.
 
 import type { JSX } from "preact";
-import type { Pin } from "../api";
+import { run } from "../commands";
 import { t, textFor } from "../i18n";
 import * as pm from "../pinmenu";
 import * as pins from "../pins";
 import { Floating, IconPicker, type MenuEntry, type TintOption } from "../ui";
+import { commandItem, type LineLook } from "./commandLines";
 import { MenuAt } from "./MenuAt";
 
-/** The key that does the same as a command, where there is one. */
-const hints: Partial<Record<pm.PinCommand, string>> = {
-  open: "key.open",
-  newTab: "key.middleClick",
-  copyPath: "key.copyPath",
-  rename: "key.rename",
-  up: "key.pinUp",
-  down: "key.pinDown",
-  unpin: "key.pin",
-};
-
-/** One command of the menu, with its key; the first is the one Enter would run. */
-function item(pin: Pin, command: pm.PinCommand, first: boolean): MenuEntry<pm.PinCommand> {
-  const hint = hints[command];
-  return {
-    value: command,
-    label: t(`pins.menu.${command}`),
-    ...(hint ? { hint: textFor(hint) ?? "" } : {}),
+/** One command of the menu, with its key; the first is the one Enter would run. A middle click is no key: its words are the catalogue's. */
+function item(on: pm.OnPin, command: pm.PinCommand, first: boolean): MenuEntry<pm.PinCommand> {
+  const look: LineLook = {
+    ...(command === "newTab" ? { hint: t("key.middleClick") } : {}),
     ...(first ? { active: true } : {}),
-    disabled: pm.isIdle(pin, command),
   };
+  return commandItem("pin", command, look, on);
 }
 
 /** The menu's entries, in the order of the board. */
-function items(pin: Pin): MenuEntry<pm.PinCommand>[] {
-  return pm.commandsFor(pin).map((c, i) => (c === "-" ? "-" : item(pin, c, i === 0)));
+function items(on: pm.OnPin): MenuEntry<pm.PinCommand>[] {
+  return pm.commandsFor(on.pin).map((c, i) => (c === "-" ? "-" : item(on, c, i === 0)));
 }
 
 /** The colours a pin's icon takes, by their names. */
@@ -48,8 +35,8 @@ export function PinMenu(): JSX.Element | null {
     <MenuAt
       at={open.at}
       label={t("pins.menu.label", { name: pins.labelOf(open.pin) })}
-      items={items(open.pin)}
-      onSelect={(command) => pm.run(open, command)}
+      items={items(open)}
+      onSelect={(command) => run("pin", command, open)}
       onClose={pm.close}
     />
   );

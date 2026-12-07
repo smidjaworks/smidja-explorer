@@ -109,7 +109,7 @@ func TestAChangedPackFileFailsThePackBeforeItLoads(t *testing.T) {
 
 func TestAMissingPackFileFailsThePack(t *testing.T) {
 	d, p := packTest(t)
-	if err := d.plat.Rename(c.Acting(context.Background(), "test", ""), filepath.Join(p.Dir, "x.dll"), filepath.Join(t.TempDir(), "x.dll")); err != nil {
+	if err := d.plat.Rename(d.m.appRun.Acting(context.Background(), "test", ""), filepath.Join(p.Dir, "x.dll"), filepath.Join(t.TempDir(), "x.dll")); err != nil {
 		t.Fatal(err)
 	}
 	if err := d.m.VerifyPack(context.Background(), p); err == nil || rowOf(t, d.lib, d.e.ID).State != c.ModelFailed {

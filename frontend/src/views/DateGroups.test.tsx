@@ -89,9 +89,10 @@ describe("date groups", () => {
   });
 
   it("go with a sort by name, and the switch with them", async () => {
-    const { s } = await started();
+    await started();
+    const sorting = await import("../sorting");
     expect(screen.getByRole("switch", { name: "Groups" })).toBeTruthy();
-    s.setSort("name");
+    sorting.setSort("name");
     await vi.waitFor(() => expect(screen.queryByRole("button", { name: /^Today/ })).toBeNull());
     expect(screen.queryByRole("switch", { name: "Groups" })).toBeNull();
     expect(screen.getByText("Files")).toBeTruthy();
@@ -108,8 +109,9 @@ describe("date groups", () => {
   });
 
   it("stand as rows between the files in the details view", async () => {
-    const { s } = await started();
-    s.setView("details");
+    await started();
+    const viewmode = await import("../viewmode");
+    viewmode.setView("details");
     const table = await screen.findByRole("grid");
     await vi.waitFor(() => expect(within(table).getAllByRole("row").length).toBeGreaterThan(2));
     const today = within(table).getByRole("button", { name: /^Today/ });

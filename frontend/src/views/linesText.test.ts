@@ -2,7 +2,18 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { activityOf, lineOf } from "../test/fakeApi";
-import { barOf, countText, lastText, lineName, nowText, passText, stateText, stepText } from "./linesText";
+import {
+  barOf,
+  cardDetail,
+  cardName,
+  countText,
+  lastText,
+  lineName,
+  nowText,
+  passText,
+  stateText,
+  stepText,
+} from "./linesText";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -73,5 +84,28 @@ describe("a pass's words", () => {
   it("names the step of a failed file", () => {
     expect(stepText("thumbnail")).toBe("Thumbnail");
     expect(stepText("sources")).toBe("Download sources and sidecar files");
+  });
+});
+
+describe("the face models' two lines (board 146, section 4)", () => {
+  const finds = lineOf({ kind: "describe", model: "yunet", role: "detector:face" });
+  const reads = lineOf({ kind: "describe", model: "sface", role: "recogniser:face" });
+
+  it("names a card after the work, the model beside it, as every model's card", () => {
+    expect(cardName(finds)).toBe("Finding faces");
+    expect(cardName(reads)).toBe("Reading faces");
+    expect(cardDetail(finds)).toBe("yunet");
+    expect(lineName(reads)).toContain("Reading faces");
+  });
+
+  it("waits for a tag with Recognise by face on, and the reader for the faces to be found", () => {
+    expect(stateText({ ...finds, reason: "face_tag" })).toBe("Waiting for a tag with Recognise by face on");
+    expect(stateText({ ...reads, state: "waiting", reason: "faces" })).toBe("Waiting for faces to be found");
+  });
+
+  it("counts the photos looked at with a bar", () => {
+    const working = { ...finds, state: "working" as const, done: 12400, total: 31880 };
+    expect(countText(working, noon)).toBe("12,400 of 31,880");
+    expect(barOf(working)).toEqual({ value: 12400, max: 31880 });
   });
 });

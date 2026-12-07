@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"},{"name":"FaceBox"},{"name":"FaceCutout"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -91,7 +91,12 @@
     minimise: [['path', { d: 'M3 8h10' }]],
     maximise: [['path', { d: 'M3.5 3.5h9v9h-9z' }]],
     // A picture's size (board 114): a portrait frame and a landscape frame, overlapping.
-    dimensions: [['rect', { x: 2.5, y: 2.5, width: 6, height: 11, rx: 1 }], ['rect', { x: 5.5, y: 7.5, width: 8, height: 6, rx: 1 }]]
+    dimensions: [['rect', { x: 2.5, y: 2.5, width: 6, height: 11, rx: 1 }], ['rect', { x: 5.5, y: 7.5, width: 8, height: 6, rx: 1 }]],
+    // The guide and the site (boards 138 to 145): a question mark in a ring opens the guide, three lines a narrow
+    // page's menu, an arrow out of a box a page that opens outside the app.
+    help: [['circle', { cx: 8, cy: 8, r: 5.5 }], ['path', { d: 'M6.4 6.4a1.7 1.7 0 1 1 2.4 1.5c-.5.3-.8.6-.8 1.2v.3M8 11.3v.01' }]],
+    menu: [['path', { d: 'M2.5 4.5h11M2.5 8h11M2.5 11.5h11' }]],
+    external: [['path', { d: 'M9.5 2.5h4v4M13.5 2.5 7.5 8.5M11.5 9.5v4h-9v-9h4' }]]
   };
 
   function Icon(p) {
@@ -333,6 +338,14 @@
       if (typeof p.closeLabel === 'function') return p.closeLabel(label);
       return (p.closeLabel || 'Close {name}').replace('{name}', label);
     }
+    // A pinned tab named for a screen reader: a function of the label, or one text with {name} in it.
+    function pinnedName(label) {
+      if (typeof p.pinnedLabel === 'function') return p.pinnedLabel(label);
+      return (p.pinnedLabel || '{name}, pinned').replace('{name}', label);
+    }
+    // A tab's menu is asked for at the pointer, or from the keys (the menu key, Shift+F10) at the tab's middle.
+    function menuAt(t, e, at) { if (!p.onMenu) return; e.preventDefault(); p.onMenu(t.value, at, e); }
+    function middle(el) { var r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
     // The tab list owns the tabs alone (aria-owns): the close and plus buttons sit in the strip, outside the list,
     // which may hold only tabs.
     // fit 'shrink': past the strip's width the tabs narrow and cut their labels, the full label as the tooltip.
@@ -341,16 +354,22 @@
       h('div', { className: 'ap-tabs__list', role: 'tablist', 'aria-label': p['aria-label'], 'aria-owns': items.map(function (_, i) { return idOf(i); }).join(' ') }),
       items.map(function (t, i) {
         var on = t.value === st[0];
-        function close() { if (p.onClose) p.onClose(t.value); }
-        // Every tab has its close button, hidden but holding its room until the tab is active, under the pointer or
+        function close() { if (p.onClose && !t.pinned) p.onClose(t.value); }
+        // A pinned tab has the pin before its name and no close button; a middle click does not close it.
+        // Every other tab has its close button, hidden but holding its room until the tab is active, under the pointer or
         // holds the focus, so no tab moves; a middle click closes the tab, and its press does not start the scroll.
         return h('div', {
-          key: t.value, className: cx('ap-tab', on && 'is-active', t.hovered && 'is-hover', t.focused && 'is-focus', t.over && 'ap-drop is-over'), role: 'presentation',
+          key: t.value, className: cx('ap-tab', on && 'is-active', t.pinned && 'is-pinned', t.hovered && 'is-hover', t.focused && 'is-focus', t.over && 'ap-drop is-over'), role: 'presentation',
           onMouseDown: function (e) { if (e.button === 1) e.preventDefault(); },
-          onAuxClick: function (e) { if (e.button === 1) { e.preventDefault(); close(); } }
+          onAuxClick: function (e) { if (e.button === 1) { e.preventDefault(); close(); } },
+          onContextMenu: function (e) { menuAt(t, e, { x: e.clientX, y: e.clientY }); }
         },
-          h('button', { id: idOf(i), type: 'button', role: 'tab', 'aria-selected': on, className: 'ap-tab__label', title: shrink && typeof t.label === 'string' ? t.label : undefined, onClick: function () { st[1](t.value); } }, t.label),
-          h('button', { type: 'button', className: 'ap-tab__x', 'aria-label': closeName(t.label), title: closeName(t.label), onClick: close }, h(Icon, { name: 'close', size: 10 })));
+          h('button', {
+            id: idOf(i), type: 'button', role: 'tab', 'aria-selected': on, className: 'ap-tab__label', 'aria-label': t.pinned ? pinnedName(t.label) : undefined,
+            title: shrink && typeof t.label === 'string' ? t.label : undefined, onClick: function () { st[1](t.value); },
+            onKeyDown: function (e) { if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) menuAt(t, e, middle(e.currentTarget)); }
+          }, t.pinned ? h(Icon, { name: 'pin', size: 12, className: 'ap-tab__pin' }) : null, t.label),
+          t.pinned ? null : h('button', { type: 'button', className: 'ap-tab__x', 'aria-label': closeName(t.label), title: closeName(t.label), onClick: close }, h(Icon, { name: 'close', size: 10 })));
       }),
       h('button', { type: 'button', className: 'ap-tabs__new', 'aria-label': p.newLabel || 'New tab', onClick: p.onNew }, h(Icon, { name: 'plus' })));
   }
@@ -535,18 +554,49 @@
   function loaded(e) { e.currentTarget.setAttribute('data-loaded', ''); }
   function shown(el) { if (el && el.complete && el.naturalWidth) el.setAttribute('data-loaded', ''); }
 
+  // Which animated tile the pointer plays (ADR 0068, board 150): one at a time, 300 ms after the pointer came over
+  // it. While it is over none, a tile with `playing` plays: the cursor's.
+  var TILE_PLAY_DELAY = 300;
+  var tilePointed = null;
+  var tileWatchers = [];
+  function pointTile(key) {
+    if (tilePointed === key) return;
+    tilePointed = key;
+    tileWatchers.slice().forEach(function (f) { f(); });
+  }
+  function useTilePlays(animation, playing) {
+    var key = React.useRef({}).current;
+    var timer = React.useRef(0);
+    var tick = useState(0)[1];
+    React.useEffect(function () {
+      var f = function () { tick(function (n) { return n + 1; }); };
+      tileWatchers.push(f);
+      return function () {
+        tileWatchers.splice(tileWatchers.indexOf(f), 1);
+        clearTimeout(timer.current);
+        if (tilePointed === key) pointTile(null);
+      };
+    }, []);
+    var enter = function () { clearTimeout(timer.current); timer.current = setTimeout(function () { pointTile(key); }, TILE_PLAY_DELAY); };
+    var leave = function () { clearTimeout(timer.current); if (tilePointed === key) pointTile(null); };
+    var plays = !!animation && (tilePointed === key || (!!playing && tilePointed === null));
+    return { plays: plays, own: animation ? { onMouseEnter: enter, onMouseLeave: leave } : {} };
+  }
+
   function GridTile(p) {
     var state = p.state || 'default';
     var kind = has(p.kind) || has(p.icon);
     var flat = state === 'loading' || state === 'error' || kind;
+    var anim = useTilePlays(flat || state === 'gone' ? undefined : p.animation, p.playing);
     var style = {};
     if (has(p.height)) style.height = parseFloat(p.height); else style.aspectRatio = p.ratio || '3 / 4';
     if (p.tone && !flat) style.background = p.tone;
     // The owner's turn (ADR 0042): the thumbnail drawn turned; a quarter turn fits the picture to the box.
     var turn = [90, 180, 270].indexOf(Number(p.turn)) >= 0 ? Number(p.turn) : 0;
-    return h('div', { className: cx('ap-tile', 'ap-tile--' + state, p.suggested && 'ap-tile--suggested', kind && 'ap-tile--kind', turn && 'ap-tile--turn', turn % 180 && 'ap-tile--side', p.className), style: turn ? { '--tile-turn': turn + 'deg' } : undefined, title: p.title, onDoubleClick: p.onDblClick },
+    return h('div', Object.assign({ className: cx('ap-tile', 'ap-tile--' + state, p.suggested && 'ap-tile--suggested', kind && 'ap-tile--kind', turn && 'ap-tile--turn', turn % 180 && 'ap-tile--side', p.className), style: turn ? { '--tile-turn': turn + 'deg' } : undefined, title: p.title, onDoubleClick: p.onDblClick }, anim.own),
       h('div', { className: 'ap-tile__img', style: style },
         p.src && !flat ? h('img', { src: p.src, alt: p.alt || '', ref: shown, onLoad: loaded, onError: p.onPictureError }) : null,
+        anim.plays ? h('img', { className: 'ap-tile__anim', src: p.animation, alt: '', ref: shown, onLoad: loaded, onError: p.onAnimationError }) : null,
         flat ? null : p.children,
         state === 'error' ? h('span', null, p.reason || 'No preview') : null,
         state === 'gone' && has(p.reason) ? h('span', { className: 'ap-tile__gone' }, p.reason) : null,
@@ -925,16 +975,27 @@
   }
 
   // What a tag goes with on the files: a label, a row per related tag with the files they share, and "and N more".
+  // A row's 40px cut-out before the name: a face of the picture (board 147), a FaceCutout. Beside the name, so it says nothing itself.
+  function relPicture(pic) {
+    return h(FaceCutout, { src: pic.src, place: pic.place, tone: pic.tone });
+  }
+  function relRow(p, it, i) {
+    var words = [h('span', { key: 'n', className: 'ap-rel__name' }, it.name),
+      has(it.detail) ? h('span', { key: 'd', className: 'ap-rel__detail' }, it.detail) : null];
+    var active = p.onActive ? function () { p.onActive(i); } : undefined;
+    return h('li', { key: i, className: cx('ap-rel__item', has(it.action) && 'ap-rel__item--action', p.active === i && 'is-active'), onMouseEnter: active, onFocus: active },
+      h('button', { type: 'button', className: cx('ap-rel__row', it.picture && 'ap-rel__row--picture'), onClick: p.onOpen ? function () { p.onOpen(i); } : undefined },
+        it.picture ? relPicture(it.picture) : null,
+        it.picture ? h('span', { className: 'ap-rel__text' }, words) : words,
+        has(it.count) ? h('span', { className: 'ap-rel__count' }, it.count) : null),
+      has(it.action) ? h(Button, { size: 'sm', onClick: p.onAction ? function () { p.onAction(i); } : undefined }, it.action) : null);
+  }
   function RelationList(p) {
     var items = Array.isArray(p.items) ? p.items : [];
+    var left = p.onActive ? function () { p.onActive(null); } : undefined;
     return h('div', { className: cx('ap-rel', p.className) },
       has(p.title) ? h('span', { className: 'ap-rel__title' }, p.title) : null,
-      items.length ? h('ul', { className: 'ap-rel__list' }, items.map(function (it, i) {
-        return h('li', { key: i }, h('button', { type: 'button', className: 'ap-rel__row', onClick: p.onOpen ? function () { p.onOpen(i); } : undefined },
-          h('span', { className: 'ap-rel__name' }, it.name),
-          has(it.detail) ? h('span', { className: 'ap-rel__detail' }, it.detail) : null,
-          has(it.count) ? h('span', { className: 'ap-rel__count' }, it.count) : null));
-      })) : (has(p.empty) ? h('span', { className: 'ap-rel__empty' }, p.empty) : null),
+      items.length ? h('ul', { className: 'ap-rel__list', onMouseLeave: left, onBlur: left }, items.map(function (it, i) { return relRow(p, it, i); })) : (has(p.empty) ? h('span', { className: 'ap-rel__empty' }, p.empty) : null),
       p.moreLabel ? h(Button, { size: 'xs', variant: 'plain', onClick: p.onMore }, p.moreLabel) : null);
   }
 
@@ -1130,7 +1191,7 @@
           onKeyDown: function (e) { onKeyDown(e, i); }, onClick: p.onPress ? function (e) { p.onPress(it.key, e); } : undefined,
           onContextMenu: p.onContextMenu ? function (e) { p.onContextMenu(it.key, e); } : undefined,
           onAuxClick: p.onMiddleClick ? function (e) { if (e.button === 1) p.onMiddleClick(it.key); } : undefined },
-          has(it.icon) ? h(Icon, { name: it.icon }) : null,
+          it.face ? h(FaceCutout, { size: 16, shape: 'round', src: it.face.src, place: it.face.place, tone: it.face.tone }) : has(it.icon) ? h(Icon, { name: it.icon }) : null,
           h('span', { className: 'ap-reorder__label' }, it.label),
           has(it.note) ? h('span', { className: 'ap-reorder__note' }, it.note) : null,
           has(it.count) ? h('span', { className: it.alert ? 'ap-badge ap-badge--alert' : 'ap-mono ap-reorder__count' }, it.count) : null),
@@ -1185,6 +1246,163 @@
           copied ? (p.copiedLabel || 'Copied') : (p.copyLabel || 'Copy'))));
   }
 
+  // The guide and the site (boards 138 to 145) ----------------------------------------------------------------------
+
+  // A long text to read: the guide's articles in the app and on the web, the site's pages of words. Its head (where
+  // it sits, the title, the lead, a line of facts) and its body at the reading measure; the body's headings, lists,
+  // code and key Badges take the article's own type, so a screen writes plain markup inside it.
+  function Article(p) {
+    return h('article', { className: cx('ap-article', p.className), 'aria-label': p['aria-label'] },
+      h('header', { className: 'ap-article__head' },
+        has(p.kicker) ? h('span', { className: 'ap-article__kicker' }, p.kicker) : null,
+        h('h1', { className: 'ap-article__title' }, p.title),
+        has(p.lead) ? h('p', { className: 'ap-article__lead' }, p.lead) : null,
+        has(p.meta) ? h('span', { className: 'ap-article__meta' }, p.meta) : null),
+      h('div', { className: 'ap-article__body' }, p.children),
+      p.end ? h('footer', { className: 'ap-article__end' }, p.end) : null);
+  }
+
+  var CALLOUT_ICON = { note: 'info', tip: 'sparkle', caution: 'alert' };
+  // A box beside the text of an article: a note, a tip or a caution, its kind said in a word as well as by the icon.
+  function Callout(p) {
+    var tone = CALLOUT_ICON[p.tone] ? p.tone : 'note';
+    return h('aside', { className: cx('ap-callout', 'ap-callout--' + tone, p.className), role: 'note' },
+      h(Icon, { name: CALLOUT_ICON[tone] }),
+      h('div', { className: 'ap-callout__text' },
+        h('span', { className: 'ap-callout__label' }, p.label || tone),
+        has(p.title) ? h('span', { className: 'ap-callout__title' }, p.title) : null,
+        h('div', { className: 'ap-callout__body' }, p.children)));
+  }
+
+  // A picture of the app in an article or on the site: a framed screen with numbered marks and a caption under it.
+  // The screen is the children (a board's own components, shown at zoom) or, while there is none, a placeholder tone.
+  function Figure(p) {
+    var marks = Array.isArray(p.marks) ? p.marks : [];
+    var zoom = parseFloat(p.zoom) || 1;
+    var inner = p.children ? h('div', { className: 'ap-figure__screen', style: zoom !== 1 ? { zoom: zoom } : undefined }, p.children)
+      : h('div', { className: 'ap-figure__blank', style: { background: p.tone || 'var(--thumb-cool, #6b7f93)' } });
+    return h('figure', { className: cx('ap-figure', p.frame === 'plain' && 'ap-figure--plain', p.className) },
+      h('div', { className: 'ap-figure__frame', role: 'img', 'aria-label': p.alt, style: has(p.ratio) ? { aspectRatio: p.ratio } : undefined },
+        inner,
+        marks.map(function (m, i) {
+          return h('span', { key: i, className: 'ap-figure__mark', style: { left: m.x + '%', top: m.y + '%' }, 'aria-hidden': true }, m.n || i + 1);
+        })),
+      has(p.caption) ? h('figcaption', { className: 'ap-figure__caption' }, p.caption) : null);
+  }
+
+  // The foot of an article: the one before and the one after, each its word (Previous, Next) over its title.
+  function PageNav(p) {
+    function side(it, which, on) {
+      if (!it) return h('span', { key: which });
+      return h('button', { key: which, type: 'button', className: cx('ap-pagenav__link', 'ap-pagenav__link--' + which), onClick: on },
+        h(Icon, { name: which === 'prev' ? 'chevron-left' : 'chevron-right' }),
+        h('span', { className: 'ap-pagenav__words' }, h('span', { className: 'ap-pagenav__label' }, it.label), h('span', { className: 'ap-pagenav__title' }, it.title)));
+    }
+    return h('nav', { className: cx('ap-pagenav', p.className), 'aria-label': p['aria-label'] }, side(p.prev, 'prev', p.onPrev), side(p.next, 'next', p.onNext));
+  }
+
+  // The app's name and mark, wherever the product names itself. Until the name and the icon are chosen it is a
+  // placeholder: a dashed empty mark and the words the screen gives, so every place the name lands is one component.
+  function Wordmark(p) {
+    var lg = p.size === 'lg';
+    return h('span', { className: cx('ap-wordmark', lg && 'ap-wordmark--lg', p.placeholder && 'is-placeholder', p.className), title: p.title },
+      h('span', { className: 'ap-wordmark__mark', 'aria-hidden': true }, p.placeholder ? null : p.mark),
+      h('span', { className: 'ap-wordmark__name' }, p.name || 'App name'));
+  }
+
+  // The site's top bar: the wordmark, the pages, the other language, and Download. Narrow, the pages fold into a
+  // menu button and open under the bar.
+  function SiteHeader(p) {
+    var links = Array.isArray(p.links) ? p.links : [];
+    var st = useValue(p.open, false, p.onToggle);
+    var nav = h('nav', { className: 'ap-site-head__nav', 'aria-label': p.navLabel }, links.map(function (l, i) {
+      return h('a', { key: i, href: l.href || '#', className: cx('ap-site-head__link', l.current && 'is-current'), 'aria-current': l.current ? 'page' : undefined }, l.label);
+    }));
+    return h('header', { className: cx('ap-site-head', p.narrow && 'ap-site-head--narrow', p.narrow && st[0] && 'is-open', p.className) },
+      h('div', { className: 'ap-site-head__bar' },
+        p.wordmark,
+        p.narrow ? null : nav,
+        h('span', { className: 'ap-site-head__end' },
+          has(p.languageLabel) ? h('a', { href: p.languageHref || '#', className: 'ap-site-head__link', lang: p.languageLang }, p.languageLabel) : null,
+          has(p.downloadLabel) && !p.narrow ? h(Button, { variant: 'primary', icon: 'download', onClick: p.onDownload }, p.downloadLabel) : null,
+          p.narrow ? h(Button, { variant: 'plain', icon: st[0] ? 'close' : 'menu', iconOnly: true, 'aria-label': p.menuLabel, onClick: function () { st[1](!st[0]); } }) : null)),
+      p.narrow && st[0] ? nav : null);
+  }
+
+  // The site's foot: columns of links under their labels, then one line (the licence, the language).
+  function SiteFooter(p) {
+    var cols = Array.isArray(p.columns) ? p.columns : [];
+    return h('footer', { className: cx('ap-site-foot', p.className) },
+      h('div', { className: 'ap-site-foot__cols' },
+        p.wordmark ? h('div', { className: 'ap-site-foot__col' }, p.wordmark, has(p.about) ? h('p', { className: 'ap-site-foot__about' }, p.about) : null) : null,
+        cols.map(function (c, i) {
+          return h('div', { key: i, className: 'ap-site-foot__col' },
+            h('span', { className: 'ap-site-foot__label' }, c.title),
+            h('ul', null, list(c.links).map(function (l, j) { return h('li', { key: j }, h('a', { href: '#' }, l)); })));
+        })),
+      has(p.note) ? h('div', { className: 'ap-site-foot__note' }, p.note) : null);
+  }
+
+  // One feature on the site: a few words and their points beside a Figure, the side chosen; under the narrow
+  // breakpoint the figure goes under the words. Level hero is the home page's first block: the hero type and actions.
+  function FeatureBlock(p) {
+    var hero = p.level === 'hero';
+    var points = list(p.points);
+    var words = h('div', { className: 'ap-feature__words' },
+      has(p.kicker) ? h('span', { className: 'ap-feature__kicker' }, p.kicker) : null,
+      h(hero ? 'h1' : 'h2', { className: 'ap-feature__title' }, p.title),
+      has(p.children) ? h('div', { className: 'ap-feature__text' }, p.children) : null,
+      points.length ? h('ul', { className: 'ap-feature__points' }, points.map(function (t, i) { return h('li', { key: i }, h(Icon, { name: 'check' }), h('span', null, t)); })) : null,
+      p.actions ? h('div', { className: 'ap-feature__actions' }, p.actions) : null);
+    return h('section', { className: cx('ap-feature', hero && 'ap-feature--hero', p.side === 'start' && 'ap-feature--start', p.stacked && 'ap-feature--stacked', p.className) },
+      words, p.figure ? h('div', { className: 'ap-feature__figure' }, p.figure) : null);
+  }
+
+  // The one way to download the app: the accent fill, the download icon, what it is over its version and size.
+  function DownloadButton(p) {
+    return h('a', { href: p.href || '#', className: cx('ap-dlbutton', p.size === 'md' && 'ap-dlbutton--md', p.className), onClick: p.onClick },
+      h(Icon, { name: 'download', size: p.size === 'md' ? 16 : 20 }),
+      h('span', { className: 'ap-dlbutton__words' }, h('span', { className: 'ap-dlbutton__label' }, p.label), has(p.detail) ? h('span', { className: 'ap-dlbutton__detail' }, p.detail) : null));
+  }
+
+  // A mark on a picture: a box round a face, placed by fractions of the picture inside a positioned element that has
+  // the picture's box (it takes the viewer's transform; the box knows nothing of zoom or turn). Four looks: yours (a
+  // full line and the name), suggested (dashed, the name and its score), none (thin, no words), unread (thin and
+  // dotted, never pressed). A button with onClick, else a picture's mark.
+  var FACE_LOOKS = { yours: 1, suggested: 1, none: 1, unread: 1 };
+  function facePart(v) { return +((Number(v) || 0) * 100).toFixed(4) + '%'; }
+  function FaceBox(p) {
+    var look = FACE_LOOKS[p.look] ? p.look : 'none';
+    var press = !!p.onClick && look !== 'unread';
+    var named = (look === 'yours' || look === 'suggested') && has(p.label);
+    return h(press ? 'button' : 'div', Object.assign({
+      className: cx('ap-facebox', 'ap-facebox--' + look, p.active && 'is-active', p.className),
+      style: { left: facePart(p.x), top: facePart(p.y), width: facePart(p.width), height: facePart(p.height) },
+      'aria-label': has(p['aria-label']) ? p['aria-label'] : (named ? p.label : undefined)
+    }, press ? { type: 'button', onClick: p.onClick } : { role: 'img' }),
+      named ? h('span', { className: 'ap-facebox__label' }, p.label) : null);
+  }
+
+  // A face cut out of a picture: the picture's own thumbnail behind a small frame, placed (place: its size and offset
+  // in px) so that the face fills it; without a place the picture covers the frame. Round in place of an icon; dashed
+  // and empty while its picture waits for an answer. A button with onClick; without a name, decoration.
+  function cutPx(v) { return +(Number(v) || 0).toFixed(2) + 'px'; }
+  function FaceCutout(p) {
+    var size = Number(p.size) > 0 ? Number(p.size) : 40;
+    var style = { width: cutPx(size), height: cutPx(size) };
+    if (has(p.tone)) style.background = p.tone;
+    var pl = p.place;
+    var img = has(p.src) && !p.waiting ? (pl
+      ? h('img', { src: p.src, alt: '', draggable: false, style: { width: cutPx(pl.width), height: cutPx(pl.height), left: cutPx(pl.left), top: cutPx(pl.top) } })
+      : h('img', { className: 'ap-cutout__cover', src: p.src, alt: '', draggable: false })) : null;
+    var named = has(p['aria-label']);
+    return h(p.onClick ? 'button' : 'span', Object.assign({
+      className: cx('ap-cutout', p.shape === 'round' && 'ap-cutout--round', p.waiting && 'ap-cutout--waiting', p.className),
+      style: style
+    }, p.onClick ? { type: 'button', onClick: p.onClick, 'aria-label': p['aria-label'] }
+      : (named ? { role: 'img', 'aria-label': p['aria-label'] } : { 'aria-hidden': true })), img);
+  }
+
   window.AtelierPaper = {
     Button: Button, SegmentedControl: SegmentedControl, Switch: Switch, Checkbox: Checkbox, Slider: Slider, Picker: Picker, Field: Field, Chip: Chip,
     Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, IconPicker: IconPicker, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow, Table: Table, Marked: Marked,
@@ -1193,6 +1411,8 @@
     StatusBar: StatusBar, Heading: Heading, DownloadRow: DownloadRow, LicenceBlock: LicenceBlock, RelationList: RelationList,
     ToastHost: ToastHost, Popover: Popover, MenuButton: MenuButton, MediumBadge: MediumBadge, SourceChip: SourceChip, JobCard: JobCard,
     DropTarget: DropTarget, DragHint: DragHint, TabState: TabState, LoadFailed: LoadFailed, Swatch: Swatch, PaletteStrip: PaletteStrip, Palette: Palette,
-    InlineError: InlineError, KeyHints: KeyHints, ReorderList: ReorderList, Card: Card, Facts: Facts, Snippet: Snippet
+    InlineError: InlineError, KeyHints: KeyHints, ReorderList: ReorderList, Card: Card, Facts: Facts, Snippet: Snippet,
+    Article: Article, Callout: Callout, Figure: Figure, PageNav: PageNav, Wordmark: Wordmark, SiteHeader: SiteHeader, SiteFooter: SiteFooter, FeatureBlock: FeatureBlock, DownloadButton: DownloadButton,
+    FaceBox: FaceBox, FaceCutout: FaceCutout
   };
 })();

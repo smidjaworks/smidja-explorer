@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/datafiles"
 	"reflib/internal/transfer"
 
 	c "reflib/internal/contracts"
@@ -30,12 +31,7 @@ import (
 
 // WebPicture is what a browser's drag of a picture carries; any part may
 // be empty.
-type WebPicture struct {
-	Name string
-	Data []byte
-	URL  string
-	HTML string // the system's "HTML Format", its header included
-}
+type WebPicture = c.WebPicture
 
 // MaxWebPicture is the most bytes a picture from a browser may have.
 const MaxWebPicture = 256 << 20
@@ -60,7 +56,7 @@ func refuseWeb(reason string, values map[string]string) error {
 // was dropped on, by a copy of the transfer: the transfer's ID. A refusal
 // is told to the page (api.EvWebPicture) as well as returned.
 func (k *Core) DroppedWeb(ctx context.Context, p WebPicture, at DropTarget) (int64, error) {
-	ctx = c.Acting(ctx, c.ByDrop, "")
+	ctx = k.Run.Acting(ctx, c.ByDrop, "")
 	id, err := k.droppedWeb(ctx, p, at)
 	var refused *webRefusal
 	if errors.As(err, &refused) && k.emit != nil {
@@ -85,7 +81,7 @@ func (k *Core) droppedWeb(ctx context.Context, p WebPicture, at DropTarget) (int
 	ext := pictureType(data)
 	check := func(name string) bool { return k.Plat.CheckName(name).Problem == "" }
 	name := webFileName(p.Name, from, ext, time.Now(), check)
-	scratch, err := k.newWebScratch(data)
+	scratch, err := k.writeScratch(datafiles.WebPattern, data)
 	if err != nil {
 		log.Printf("a picture from a browser: the scratch file: %v", err)
 		return 0, refuseWeb(api.ReasonWebNotSaved, nil)
@@ -142,11 +138,11 @@ func (k *Core) fetchFirst(ctx context.Context, addresses []string) ([]byte, stri
 }
 
 // fetchPicture fetches one address and records it in the sent list, with
-// what it gave.
+// the address that answered (a redirect's) and what it gave.
 func (k *Core) fetchPicture(ctx context.Context, address string) ([]byte, error) {
 	host := requestHost(address)
-	b, got, err := k.download(ctx, address)
-	noteSent(ctx, k.Lib, api.SentRequest{AtMs: time.Now().UnixMilli(), What: api.SentWebPicture, Host: host, Got: got})
+	b, answered, got, err := k.download(ctx, address)
+	k.Sent.Record(api.SentWebPicture, address, answered, got)
 	if err != nil {
 		log.Printf("a picture from a browser: fetching from %s: %v", host, err)
 		var refused *webRefusal
@@ -165,25 +161,34 @@ const (
 	webGotTooLarge   = "web_too_large"
 )
 
-// download reads a picture from an address: its bytes, and what the sent
-// list says it got (the picture's type, or a failure's code).
-func (k *Core) download(ctx context.Context, address string) ([]byte, string, error) {
+// download reads a picture from an address: its bytes, the address that
+// answered ("" when none did), and what the sent list says it got (the
+// picture's type, or a failure's code).
+func (k *Core) download(ctx context.Context, address string) (b []byte, answered, got string, err error) {
 	ctx, cancel := context.WithTimeout(ctx, webFetchWait)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
 	if err != nil {
-		return nil, webGotFailed, err
+		return nil, "", webGotFailed, err
 	}
 	req.Header.Set("Accept", "image/*")
 	resp, err := k.WebClient.Do(req)
 	if err != nil {
-		return nil, webGotFailed, err
+		return nil, "", webGotFailed, err
 	}
 	defer func() { _ = resp.Body.Close() }()
+	answered = resp.Request.URL.String()
 	if resp.StatusCode != http.StatusOK {
-		return nil, webGotFailed, fmt.Errorf("status %d", resp.StatusCode)
+		return nil, answered, webGotFailed, fmt.Errorf("status %d", resp.StatusCode)
 	}
-	b, err := io.ReadAll(io.LimitReader(resp.Body, MaxWebPicture+1))
+	b, got, err = readPicture(resp.Body)
+	return b, answered, got, err
+}
+
+// readPicture reads a picture of at most MaxWebPicture bytes from an
+// answer's body: its bytes and its type, or a failure's code.
+func readPicture(body io.Reader) ([]byte, string, error) {
+	b, err := io.ReadAll(io.LimitReader(body, MaxWebPicture+1))
 	switch {
 	case err != nil:
 		return nil, webGotFailed, err

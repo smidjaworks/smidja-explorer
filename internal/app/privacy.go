@@ -169,11 +169,10 @@ func (s *PrivacyService) RemoveNeverSendTag(tag int64) error {
 
 // SentSummary is the files sent to each program in the last SentDays.
 func (s *PrivacyService) SentSummary() (api.SentSummary, error) {
-	ctx := context.Background()
 	since := time.Now().AddDate(0, 0, -api.SentDays)
-	counts, err := s.core.Lib.SentSummary(ctx, ProducerMCP, since)
+	counts, err := s.core.Lib.SentSummary(context.Background(), ProducerMCP, since)
 	hosts := conv.Map(counts, func(n c.SentCount) api.SentHost { return api.SentHost{Host: n.Host, Files: n.Files} })
-	return api.SentSummary{Days: api.SentDays, Hosts: hosts, Requests: sentSince(ctx, s.core.Lib, since)}, err
+	return api.SentSummary{Days: api.SentDays, Hosts: hosts, Requests: s.core.Sent.Since(since)}, err
 }
 
 // sentLines are what assistants were sent of a file, newest first.

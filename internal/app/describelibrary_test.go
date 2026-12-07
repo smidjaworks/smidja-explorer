@@ -7,7 +7,7 @@ import (
 
 	"reflib/internal/conv"
 	"reflib/internal/library/sqlitelib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"
@@ -84,7 +84,7 @@ func TestTheLibraryWalkRunsOnSQLite(t *testing.T) {
 	must(t, err)
 	t.Cleanup(func() { _ = lib.Close() })
 	_, files := settledImages(t, lib, 3)
-	d := NewDescribe(lib, vectors.NewMemory(), nil, platform.NewFake())
+	d := NewDescribe(lib, vectors.NewMemory(), nil, platformtest.NewFake(), aRun())
 	var walked []c.FileID
 	for after := c.FileID(0); ; {
 		chunk, next, err := d.libraryChunk(tctx, after)

@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Tag } from "./api";
 import { freshApi } from "./test/app";
 import { fileRow } from "./test/fakeApi";
-import { matchesOf } from "./test/fakeModels";
+import { matchesOf, noFaceScoring } from "./test/fakeModels";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
@@ -21,12 +21,13 @@ const tag = (id: number, count: number, description = ""): Tag => ({
   suggested: 0,
   description,
   media: "any",
+  byFace: false,
   links: [],
   aliases: [],
 });
 
 describe("images for a tag", () => {
-  it("finds the images, picks some, adds the tag to them, and drops them from the list", async () => {
+  it("finds the images, ticks some, confirms the tag on them as Review does, and drops them from the list", async () => {
     const { api, fake } = await freshApi();
     const rows = [201, 202, 203].map(fileRow);
     const made = await api.addNewTag([], "rim light");
@@ -38,13 +39,29 @@ describe("images for a tag", () => {
     tm.toggle(rows[2]?.id ?? 0);
     tm.toggle(rows[0]?.id ?? 0);
     expect(tm.pickedFiles()).toEqual([rows[0]?.id, rows[2]?.id]);
-    await tm.addToPicked();
-    expect(api.addTag).toHaveBeenCalledWith([rows[0]?.id, rows[2]?.id], made.id);
+    await tm.answerTicked("confirm", "rim light");
+    expect(api.confirmTag).toHaveBeenCalledWith([rows[0]?.id, rows[2]?.id], made.id);
     expect(tm.found.value?.files.map((f) => f.id)).toEqual([rows[1]?.id]);
     expect(tm.found.value?.similarity).toEqual([0.89]);
     expect(tm.picked.value.size).toBe(0);
     tm.pickAll(true);
     expect(tm.pickedFiles()).toEqual([rows[1]?.id]);
+  });
+
+  it("rejects the tag on those ticked, else the file under the cursor, so they are not offered again (board 134)", async () => {
+    const { api, fake } = await freshApi();
+    const rows = [211, 212, 213].map(fileRow);
+    const made = await api.addNewTag([], "fog");
+    fake.models.matches.set(made.id, matchesOf(rows, [0.9, 0.8, 0.7], "description", 3, 3));
+    const tm = await import("./tagmatch");
+    await tm.find(made.id);
+    tm.moveTo(1);
+    expect(tm.answerable()).toEqual([212]);
+    await tm.answerTicked("reject", "fog");
+    expect(api.rejectTag).toHaveBeenCalledWith([212], made.id);
+    expect(tm.found.value?.files.map((f) => f.id)).toEqual([211, 213]);
+    tm.toggle(213);
+    expect(tm.answerable()).toEqual([213]);
   });
 
   it("gives every image from the one clicked last the state it has with Shift, the rest kept (board 109, D7)", async () => {
@@ -97,6 +114,7 @@ describe("how a tag is scored", () => {
         { tag: 1, rule: "linear", positives: 412, negatives: 19, fittedMs: 1, suggestsAt: 0.67, due: false },
         { tag: 2, rule: "phrase", positives: 3, negatives: 0, fittedMs: 1, suggestsAt: 0, due: false },
       ],
+      faces: noFaceScoring(),
     };
     const scoring = await import("./tagscoring");
     await scoring.load();

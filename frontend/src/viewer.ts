@@ -3,7 +3,7 @@
 // order, so it holds only a position in it. Opened from the browser, the
 // list is the open folder's files (`state.ids`) and the viewer is the full
 // one. A screen of its own (Review, Duplicates, Look-alikes, Find similar,
-// Batches, an import's result) gives its own list and what happens on
+// Batches, an import's result, Images for a tag, Descriptions) gives its own list and what happens on
 // closing, and the viewer is look-only: nothing there changes the file.
 // Views and the viewer's keys call the actions here.
 
@@ -12,7 +12,9 @@ import * as api from "./api";
 import * as coll from "./collections";
 import * as del from "./deleting";
 import * as describing from "./describing";
-import { viewerCommandFor, type KeyPress, type ViewerCommand } from "./keymap";
+import { enabled, handle, run as runCommand, type CommandId } from "./commands";
+import { commandFor as keyCommandFor, type KeyPress } from "./keymap";
+import * as faces from "./faces";
 import * as models from "./filemodels";
 import * as source from "./filesource";
 import { latest } from "./latest";
@@ -21,16 +23,21 @@ import * as parts from "./panelparts";
 import * as sel from "./selection";
 import * as seq from "./sequences";
 import * as s from "./state";
+import * as problem from "./problem";
+import * as rows from "./rows";
+import * as filtering from "./filtering";
 import * as sugg from "./suggestions";
 import { findSimilarOf } from "./findsimilar";
 import { likePaletteOf } from "./palettelike";
-import { showFile } from "./tabs";
+import * as tabs from "./tabs";
 import * as tagging from "./tagging";
 import * as tf from "./transform";
 import * as vz from "./viewzoom";
 import type { Size } from "./zoom";
+import { live } from "./live";
 
-export type { ViewerCommand } from "./keymap";
+/** What a key or a button asks of the viewer (commands.ts). */
+export type ViewerCommand = CommandId<"viewer">;
 export type { Size } from "./zoom";
 
 /** The note of a file as the field shows it. */
@@ -54,7 +61,8 @@ export interface Stretch {
 export type ViewerMode = "full" | "look";
 
 /** The screens a look-only viewer opens from; each names the back button. */
-export type ViewerFrom = "review" | "duplicates" | "lookalikes" | "similar" | "batches" | "import" | "folder";
+export type ViewerFrom =
+  "review" | "duplicates" | "lookalikes" | "similar" | "batches" | "import" | "tagmatch" | "descriptions" | "folder";
 
 /** What the viewer walks and where it goes back to (board 57, rule 7). */
 export interface ViewerList {
@@ -130,7 +138,7 @@ export const ids = (): readonly number[] => list.value.ids();
 export const looking = (): boolean => isOpen() && list.value.mode === "look";
 
 /** A file's row: the library's, else the one its screen gave. */
-export const row = (id: number): api.FileRow | undefined => s.row(id) ?? given.value.get(id);
+export const row = (id: number): api.FileRow | undefined => rows.row(id) ?? given.value.get(id);
 
 /** The file shown. */
 export function file(): number | undefined {
@@ -149,7 +157,7 @@ function idsIn({ from, to }: Stretch): number[] {
 
 /** Reads the rows of these files that the screen did not give. */
 function needRows(wanted: readonly number[]): void {
-  s.need(wanted.filter((id) => !given.value.has(id)));
+  rows.need(wanted.filter((id) => !given.value.has(id)));
 }
 
 const details = latest();
@@ -170,7 +178,7 @@ function readDetail(id: number): void {
     if (note.value?.file !== id) note.value = { file: id, text: d.note };
   };
   const fail = (err: unknown): void => {
-    if (file() === id) s.complain(err);
+    if (file() === id) problem.complain(err);
   };
   void details.read(() => api.detail(id), take, fail);
   if (list.value.mode === "full") void coll.readMembership(id);
@@ -190,6 +198,7 @@ sugg.whenAnswered((id) => {
 export function tagsChanged(files: readonly number[], all: boolean): void {
   const id = file();
   if (id !== undefined && (all || files.includes(id))) readDetail(id);
+  faces.tagsChanged(files, all);
 }
 
 /** The suggestions and the taggers' answers of the file, which only the full viewer shows. */
@@ -198,6 +207,8 @@ function readSuggestions(id: number): void {
   if (full) sugg.read(id, s.listsLibraryFiles());
   if (full && s.listsLibraryFiles()) void models.read(id);
   else models.forget();
+  if (full) faces.read(id);
+  else faces.forget();
 }
 
 function show(index: number): void {
@@ -314,6 +325,7 @@ function letGo(): void {
   source.forget();
   sugg.forget();
   models.forget();
+  faces.forget();
   setFullScreen(false);
 }
 
@@ -359,7 +371,7 @@ export function tickShown(): boolean {
 /** Asks whether the file shown may go to the recycle bin. */
 export function askDelete(): void {
   const id = file();
-  const from = s.filter.value.collection;
+  const from = filtering.filter.value.collection;
   if (id !== undefined && from !== 0) void coll.removeFrom(from, [id]);
   else if (id !== undefined) del.ask([id]);
 }
@@ -444,16 +456,20 @@ export function saveNote(): void {
   const now = note.value;
   if (!unsaved || !now) return;
   unsaved = false;
-  api.setNote(now.file, now.text).catch(s.complain);
+  api.setNote(now.file, now.text).catch(problem.complain);
 }
 
 // ---- keys and commands ----
 
-/** The command a key asks of the viewer (keymap.ts). */
+/** The command a key asks of the viewer now (keymap.ts): Up and Down scroll the panel for a picture in no sequence. */
 export function commandFor(press: KeyPress): ViewerCommand | undefined {
-  const command = viewerCommandFor(press);
-  const stepping = command === "stepUp" || command === "stepDown";
-  return stepping && !inSequence() ? undefined : command; // Up and Down scroll the panel for a picture in none
+  const command = keyCommandFor("viewer", press);
+  return command !== undefined && enabled("viewer", command) ? command : undefined;
+}
+
+/** Runs a command of the viewer, through the registry; in the look-only viewer, one that changes the file does nothing. */
+export function run(command: ViewerCommand): void {
+  runCommand("viewer", command);
 }
 
 /** The file shown is a step of the sequence read for it. */
@@ -473,11 +489,16 @@ function onPicture(action: (picture: Size) => void): () => void {
   };
 }
 
-const commands: Readonly<Record<ViewerCommand, () => void>> = {
+/** A command that changes the file or leaves for another screen: the look-only viewer does nothing on it (board 57). */
+const changing = (act: () => void) => (): void => {
+  if (list.value.mode !== "look") act();
+};
+
+handle("viewer", {
   previous: () => step(-1),
   next: () => step(1),
-  stepUp: () => stepSequence(-1),
-  stepDown: () => stepSequence(1),
+  stepUp: { run: () => stepSequence(-1), enabled: inSequence },
+  stepDown: { run: () => stepSequence(1), enabled: inSequence },
   fit: () => vz.setMode("fit"),
   fill: () => vz.setMode("fill"),
   full: () => vz.setMode("full"),
@@ -485,29 +506,20 @@ const commands: Readonly<Record<ViewerCommand, () => void>> = {
   zoomOut: onPicture(vz.zoomOut),
   turnRight: () => turnBy(1),
   turnLeft: () => turnBy(-1),
-  flipX: () => (flipX.value = !flipX.value),
-  flipY: () => (flipY.value = !flipY.value),
-  grey: () => (grey.value = !grey.value),
+  flipX: () => void (flipX.value = !flipX.value),
+  flipY: () => void (flipY.value = !flipY.value),
+  grey: () => void (grey.value = !grey.value),
   navigator: () => meta.setNavigator(!meta.panel.value.navigator),
+  faces: faces.toggleBoxes,
   fullScreen: () => setFullScreen(!fullScreen.value),
   back,
-  delete: askDelete,
-  tag: () => fieldWanted(),
-  confirmAll: () => void sugg.confirmAll(),
-  favourite: toggleFavourite,
-  similar: findSimilar,
-  palette: likePalette,
-};
-
-/** The commands that change the file or leave for another screen: the look-only viewer does nothing on them (board 57). */
-const CHANGES_FILE: ReadonlySet<ViewerCommand> = new Set<ViewerCommand>([
-  "delete",
-  "tag",
-  "confirmAll",
-  "favourite",
-  "similar",
-  "palette",
-]);
+  delete: changing(askDelete),
+  tag: changing(() => fieldWanted()),
+  confirmAll: changing(() => void sugg.confirmAll()),
+  favourite: changing(toggleFavourite),
+  similar: changing(findSimilar),
+  palette: changing(likePalette),
+});
 
 /** Shift+S and the bar's button (board 25): find similar for the file shown, in a new tab; the viewer closes. From another screen the scope's folder is the file's own (board 71). */
 export function findSimilar(): void {
@@ -538,7 +550,7 @@ function back(): void {
 export function setFullScreen(on: boolean): void {
   if (fullScreen.value === on) return;
   fullScreen.value = on;
-  (on ? api.fullScreen() : api.leaveFullScreen()).catch(s.complain);
+  (on ? api.fullScreen() : api.leaveFullScreen()).catch(problem.complain);
 }
 
 // ---- the look: turn and flips ----
@@ -557,11 +569,11 @@ function setTurn(next: tf.Turn): void {
   const id = file();
   const r = id === undefined ? undefined : row(id);
   if (!r || r.turn === next) return;
-  s.rowChanged({ ...r, turn: next });
+  rows.rowChanged({ ...r, turn: next });
   vz.nextFile(); // the picture has a new shape: centred again
   api.setTurn(r.id, next).catch((err: unknown) => {
-    s.rowChanged(r);
-    s.complain(err);
+    rows.rowChanged(r);
+    problem.complain(err);
   });
 }
 
@@ -606,8 +618,21 @@ export function untagLast(): void {
   if (last) void untag(last.tag);
 }
 
-/** Runs a command of the viewer; in the look-only viewer, not one that changes the file. */
-export function run(command: ViewerCommand): void {
-  if (list.value.mode === "look" && CHANGES_FILE.has(command)) return;
-  commands[command]();
+/** Opens a file in the viewer from a tool: a new tab on its folder, then the viewer on it; look only when the folder does not show it. */
+export async function showFile(id: number): Promise<void> {
+  let path = "";
+  if (!(await problem.attempt(async () => (path = (await api.detail(id)).path)))) return;
+  const cut = path.lastIndexOf("\\");
+  if (cut < 0) return;
+  const dir = cut === 2 ? path.slice(0, 3) : path.slice(0, cut); // a file at the top of a drive: "D:\"
+  await tabs.openFolder(dir, dir.slice(dir.lastIndexOf("\\") + 1));
+  openInItsFolder(id);
 }
+
+// The viewer belongs to the tab it was opened in: it closes before another tab is shown.
+tabs.over(() => {
+  if (isOpen()) close();
+});
+
+// Kept up to date with Go (live.ts).
+live("viewer", { readAgain: () => tagsChanged([], true) });

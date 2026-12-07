@@ -7,9 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"reflib/internal/api"
 	"reflib/internal/library/memlib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
@@ -50,9 +49,9 @@ func returnsWithin(t *testing.T, d time.Duration, what string, f func()) {
 func TestStoppingTheCoreCancelsARefillAndWaitsForIt(t *testing.T) {
 	ctx := tctx
 	lib := &stallingLib{Library: memlib.New()}
-	core := NewCore(lib, platform.NewFake(), platform.NewFake())
+	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
 	core.Thumbs = NewThumbs(thumbs.NewMemory(), &fakeMaker{}, lib, core.Files)
-	core.UseBacklog(NewBacklog(lib, core.Thumbs, func() bool { return true }))
+	core.UseBacklog(NewBacklog(lib, core.Thumbs, func() bool { return true }, aRun()))
 	d, err := lib.EnsureDir(ctx, t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -92,20 +91,6 @@ func TestQueueingAndRefillingLeaveAnAwayLibraryFolderMarked(t *testing.T) {
 	if d, err := bt.lib.Dir(ctx, root.ID); err != nil || !d.Missing {
 		t.Errorf("the library folder after Queue and Refill: %+v, %v; want it still missing", d, err)
 	}
-}
-
-func TestAClosedHubSendsNothingMore(t *testing.T) {
-	ev := &events{}
-	h := NewIDHub(api.EvThumbsReady, ev.add)
-	h.Add(1, 2)
-	h.Close()
-	h.Add(3)
-	time.Sleep(3 * hubEvery)
-	if n := ev.count(api.EvThumbsReady); n != 0 {
-		t.Errorf("%d events after Close", n)
-	}
-	var none *IDHub
-	none.Close()
 }
 
 func TestClosingTheThumbnailsWaitsForARunAndStartsNoMore(t *testing.T) {

@@ -7,6 +7,7 @@
 
 import type { JSX } from "preact";
 import type { Tag } from "../api";
+import { handle, run, type CommandId } from "../commands";
 import { formatList, formatNumber, t, textFor } from "../i18n";
 import * as tm from "../tagmanager";
 import * as picks from "../tagpicks";
@@ -23,6 +24,7 @@ import {
   type PropertyItem,
   type TableColumn,
 } from "../ui";
+import { commandItem } from "./commandLines";
 import { kindName } from "./kindText";
 import { MenuAt } from "./MenuAt";
 
@@ -230,29 +232,33 @@ export function openPickedMenu(tag: Tag, at: Point, event: Event): void {
   picks.openMenu({}, at);
 }
 
-type PickedCommand = "merge" | "clear";
+/** What the menu of a picked row runs: the commands of the tags picked (commands.ts). */
+type PickedCommand = CommandId<"tagPicks">;
+
+/** What the menu does: the merge is the panel's button, which takes the focus, greyed while the tags picked are of two kinds; Clear picks none. */
+handle("tagPicks", {
+  merge: { run: focusButton, enabled: () => picks.kindsOf(picks.pickedTags()).length <= 1 },
+  clear: picks.clear,
+});
 
 /** The menu of a picked row: what the panel does, for the pointer as for the keyboard. */
 export function PickedMenu(): JSX.Element | null {
   const open = picks.menu.value;
   if (!open) return null;
-  const list = picks.pickedTags();
   const items: MenuEntry<PickedCommand>[] = [
-    {
-      value: "merge",
-      label: t("tagman.picked.merge", { count: list.length }),
+    commandItem("tagPicks", "merge", {
+      label: t("tagman.picked.merge", { count: picks.pickedTags().length }),
       active: true,
-      disabled: picks.kindsOf(list).length > 1,
-    },
+    }),
     "-",
-    { value: "clear", label: t("selection.clear"), hint: t("key.clear") },
+    commandItem("tagPicks", "clear"),
   ];
   return (
     <MenuAt
       at={open.at}
       label={t("tagman.picked.menu")}
       items={items}
-      onSelect={(command) => (command === "merge" ? focusButton() : picks.clear())}
+      onSelect={(command) => run("tagPicks", command)}
       onClose={picks.closeMenu}
     />
   );

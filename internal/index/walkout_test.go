@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"reflib/internal/library/memlib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
 )
@@ -34,7 +34,7 @@ func TestWalkOutLeavesOutTheFoldersItIsToldTo(t *testing.T) {
 	write(t, filepath.Join(root, "kept", "b.png"), "b")
 	write(t, filepath.Join(root, "skipped", "c.png"), "c")
 	lib := memlib.New()
-	s := &Scanner{Files: platform.NewFake(), Store: lib}
+	s := &Scanner{Files: platformtest.NewFake(), Store: lib}
 	got, err := s.WalkOut(ctx, root, Walk{Skip: func(d c.Dir) bool { return d.Name == "skipped" }})
 	if err != nil {
 		t.Fatal(err)
@@ -56,7 +56,7 @@ func TestWalkOutCountsUpInsideALongFolder(t *testing.T) {
 	root := t.TempDir()
 	emptyFiles(t, root, 2*listChunk+10)
 	var seen []int
-	s := &Scanner{Files: platform.NewFake(), Store: memlib.New()}
+	s := &Scanner{Files: platformtest.NewFake(), Store: memlib.New()}
 	got, err := s.WalkOut(bg, root, Walk{Report: func(p Progress) { seen = append(seen, p.Files) }})
 	if err != nil {
 		t.Fatal(err)
@@ -73,7 +73,7 @@ func TestWalkOutStoppedKeepsWhatItFound(t *testing.T) {
 	write(t, filepath.Join(root, "a.png"), "a")
 	emptyFiles(t, filepath.Join(root, "big"), 3*listChunk)
 	lib := memlib.New()
-	s := &Scanner{Files: platform.NewFake(), Store: lib}
+	s := &Scanner{Files: platformtest.NewFake(), Store: lib}
 	got, err := s.WalkOut(ctx, root, Walk{Report: func(p Progress) {
 		if p.Files > listChunk {
 			cancel() // during the long folder, after its first part

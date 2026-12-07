@@ -11,11 +11,12 @@ vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 /** The app's modules over a new fake disk, with the boot information read. */
 async function started() {
   const { api, s } = await startedApp();
+  const boot = await import("../boot");
   const set = await import("../settings");
   const del = await import("../deleting");
   const act = await import("../actions");
   const v = await import("../viewer");
-  await vi.waitFor(() => expect(s.info.value).not.toBeNull());
+  await vi.waitFor(() => expect(boot.info.value).not.toBeNull());
   return { api, s, set, del, act, v };
 }
 
@@ -50,7 +51,7 @@ describe("Settings", () => {
 });
 
 describe("ContextMenu", () => {
-  it("offers the recycle bin only while deleting is on, and only for files", async () => {
+  it("greys the recycle bin with the reason while deleting is off, and offers it only for files", async () => {
     const { set, act } = await started();
     const { ContextMenu } = await import("./ContextMenu");
     render(<ContextMenu />);
@@ -58,10 +59,11 @@ describe("ContextMenu", () => {
 
     act.openMenu(2, { x: 0, y: 0 });
     await screen.findByRole("menuitem", { name: /Copy path/ });
-    expect(item()).toBeNull();
+    expect(item()?.hasAttribute("disabled")).toBe(true);
+    expect(item()?.textContent).toContain("Switched off in Settings");
 
     await set.setAllowDelete(true);
-    await vi.waitFor(() => expect(item()).not.toBeNull());
+    await vi.waitFor(() => expect(item()?.hasAttribute("disabled")).toBe(false));
 
     act.openMenu(0, { x: 0, y: 0 }); // a folder
     await vi.waitFor(() => expect(item()).toBeNull());
@@ -87,12 +89,16 @@ describe("DeleteDialog with the viewer", () => {
     return all;
   }
 
-  it("has no Delete button and no Delete key while deleting is off", async () => {
+  it("greys Delete and answers the Delete key with the toast while deleting is off (board 129)", async () => {
     const { del } = await viewing(false);
-    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+    const button = screen.getByRole("button", { name: "Delete" });
+    expect(button.hasAttribute("disabled")).toBe(true);
+    expect(button.getAttribute("title")).toBe("Switched off in Settings");
     press("Delete");
     expect(del.asking.value).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
+    const { notice } = await import("../notice");
+    expect(notice.value).toEqual({ kind: "deletingOff" });
   });
 
   it("asks first, names the file, and keeps the viewer's keys out of the question", async () => {

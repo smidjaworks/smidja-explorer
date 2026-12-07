@@ -26,6 +26,8 @@
 
 #define RL_ORT_NAME 128
 #define RL_ORT_MAX_RANK 8
+/* The most outputs one run reads. */
+#define RL_ORT_MAX_OUTPUTS 32
 
 /* Receives one log line of ONNX Runtime with the worker's level (error 0,
    warn 1, info 2, debug 3). Called on any thread. */
@@ -65,12 +67,19 @@ void rl_ort_close(rl_ort_session *s);
 int rl_ort_inputs(rl_ort_session *s, rl_ort_io *out, int max, int *n, char *err, size_t err_len);
 int rl_ort_outputs(rl_ort_session *s, rl_ort_io *out, int max, int *n, char *err, size_t err_len);
 
-/* Runs one input tensor and reads one output, widened to float32 whatever
-   its type. *out is freed with rl_ort_free; *out_rank and out_dims give its
-   shape. */
+/* One output of a run: its numbers as float32 whatever its type, in a
+   buffer freed with rl_ort_free, and its shape. */
+typedef struct {
+    float *values;
+    int rank;
+    int64_t dims[RL_ORT_MAX_RANK];
+} rl_ort_out;
+
+/* Runs one input tensor and reads the n outputs named, in that order, into
+   outs. On failure nothing is left to free. */
 int rl_ort_run(rl_ort_session *s, const char *input, int elem, const void *data, size_t bytes,
-               const int64_t *dims, int rank, const char *output,
-               float **out, int64_t out_dims[RL_ORT_MAX_RANK], int *out_rank, char *err, size_t err_len);
+               const int64_t *dims, int rank, const char *const *outputs, int n,
+               rl_ort_out *outs, char *err, size_t err_len);
 
 void rl_ort_free(void *p);
 

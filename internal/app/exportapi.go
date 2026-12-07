@@ -89,7 +89,7 @@ func (s *ExportService) PickExport(title, filter string) (string, error) {
 }
 
 func (s *ExportService) ReadHeader(path string) (api.ExportHeader, error) {
-	ctx := browse()
+	ctx := s.core.browse()
 	f, h, _, err := s.core.openExport(ctx, path)
 	if err != nil {
 		return api.ExportHeader{}, err
@@ -138,7 +138,7 @@ func (s *ExportService) SaveUnmatched(title, name string) (string, error) {
 	if err != nil || path == "" {
 		return "", err
 	}
-	return path, s.core.saveUnmatched(owner(c.BySaveList), path)
+	return path, s.core.saveUnmatched(s.core.owner(c.BySaveList), path)
 }
 
 func (s *ExportService) RevealExport() error {
@@ -149,7 +149,7 @@ func (s *ExportService) RevealExport() error {
 	if path == "" {
 		return fail(api.APINotFound, api.ReasonFileUnknown, "There is no export", nil)
 	}
-	if err := s.core.Files.Reveal(owner(c.ByOpen), path); err != nil {
+	if err := s.core.Files.Reveal(s.core.owner(c.ByOpen), path); err != nil {
 		return withDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the export", err)
 	}
 	return nil

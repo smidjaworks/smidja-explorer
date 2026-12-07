@@ -15,7 +15,7 @@ import * as queue from "../queue";
 import * as nav from "../queuenav";
 import * as picks from "../queuepicks";
 import * as lines from "../queuelines";
-import * as s from "../state";
+import * as boot from "../boot";
 import { queueShown } from "../tabs";
 import * as work from "../worknow";
 import { Button, Heading, PropertyList, SegmentedControl, Status, type PropertyItem, type Tone } from "../ui";
@@ -77,7 +77,7 @@ function OpenQueue(): JSX.Element {
 
 /** The failed files, and beside them what ended, what was processed and the worker; with Only what needs you, only the failed files and a worker that failed (board 137). */
 function QueueBody(): JSX.Element {
-  const worker = s.worker.value?.state;
+  const worker = boot.worker.value?.state;
   const all = !nav.onlyNeeds.value;
   return (
     <div class="queue__body">
@@ -108,7 +108,7 @@ function QueueHeading(): JSX.Element {
 
 /** The running heading: the thumbnails while the pill counts them, else the models' backlog. */
 function RunningText(): JSX.Element {
-  return jobs.pill(s.worker.value?.state)?.kind === "progress" ? (
+  return jobs.pill(boot.worker.value?.state)?.kind === "progress" ? (
     <HeadingText title={t("queue.heading.running")} text={t("queue.text.running")} />
   ) : (
     <HeadingText title={t("work.heading.models")} text={t("work.text.models")} />
@@ -218,7 +218,7 @@ const workerTones: Readonly<Record<string, Tone>> = {
 
 /** The worker's facts: how often it was started again, why it last stopped, its priority, its models and the card's memory. */
 function workerFacts(): PropertyItem[] {
-  const w = s.worker.value;
+  const w = boot.worker.value;
   const stop = w?.stop ? textFor(`queue.worker.stop.${w.stop}`) : undefined;
   return [
     {
@@ -236,7 +236,7 @@ function workerFacts(): PropertyItem[] {
 
 /** The worker (board 95): a flush level 3 Heading with its state at the end, and its facts. */
 function Worker(): JSX.Element {
-  const state = s.worker.value?.state ?? "starting";
+  const state = boot.worker.value?.state ?? "starting";
   return (
     <div class="panel queue__worker">
       <Heading

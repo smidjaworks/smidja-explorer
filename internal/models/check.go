@@ -193,6 +193,9 @@ func errorCode(err error) string {
 // images written to checkDir, and returns "" when it passed, or a code for
 // what differed. The model is unloaded after.
 func runCheck(ctx context.Context, rt Runtime, e CatalogueEntry, runner Entry, dir, checkDir string) (string, error) {
+	if e.Faces != nil {
+		return checkFaceModel(ctx, rt, e, runner, checkDir)
+	}
 	images, err := writeCheckImages(checkDir, e.Check.Ref)
 	if err != nil {
 		return "", err

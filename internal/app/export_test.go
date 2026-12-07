@@ -16,7 +16,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/exchange"
 	"reflib/internal/library/sqlitelib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
 )
@@ -35,7 +35,7 @@ func newExportRig(t *testing.T, root string) *exportRig {
 	lib, err := sqlitelib.Open(ctx, filepath.Join(data, sqlitelib.FileName))
 	must(t, err)
 	t.Cleanup(func() { _ = lib.Close() })
-	r := &exportRig{core: NewCore(lib, platform.NewFake(), platform.NewFake()), root: root}
+	r := &exportRig{core: NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun()), root: root}
 	r.core.DataDir, r.core.Version = data, "0.3.0"
 	r.core.Scans = nil // the folders are listed here, not in the background
 	d, err := lib.EnsureDir(ctx, root)
@@ -43,7 +43,7 @@ func newExportRig(t *testing.T, root string) *exportRig {
 	must(t, lib.SetLibrary(ctx, d.ID, true))
 	_, err = r.core.Scan.ScanTree(ctx, root, nil)
 	must(t, err)
-	must(t, NewHasher(lib, r.core.Files).pass(ctx))
+	must(t, NewHasher(lib, r.core.Files, aRun()).pass(ctx))
 	return r
 }
 
@@ -113,6 +113,8 @@ func (r *exportRig) work(t *testing.T, rels []string) {
 	saga, tales := put(c.Tag{Type: c.TagSeries, Name: "Armor Saga"}), put(c.Tag{Type: c.TagSeries, Name: "Armor Tales"})
 	knight := put(c.Tag{Type: c.TagCharacter, Name: "Knight"})
 	must(t, lib.SetSeries(ctx, 0, knight, []c.TagID{saga, tales})) // a crossover: two series
+	must(t, lib.SetTagByFace(ctx, 0, put(c.Tag{Type: c.TagPerson, Name: "Mira Hoshi"}), true))
+	put(c.Tag{Type: c.TagPerson, Name: "Kai"})
 	must(t, lib.PutAlias(ctx, 0, c.Alias{Text: "coats", Tag: coat}))
 	must(t, lib.SetTagLinks(ctx, 0, coat, []c.TagLink{{URL: "https://example.com/coats", Title: "Coats"}, {URL: "http://b.example"}}))
 	for i := range 20 {
@@ -155,6 +157,7 @@ type libraryWork struct {
 	Series      map[string][]string    // character -> its series' names, sorted
 	Media       map[string]c.TagMedia  // tag -> which files it is for, when not any
 	Links       map[string][]c.TagLink // tag -> its links, in order (board 111)
+	ByFace      []string               // the people recognised by face (ADR 0065)
 }
 
 func (r *exportRig) snapshot(t *testing.T) libraryWork {
@@ -179,6 +182,9 @@ func (r *exportRig) snapshot(t *testing.T) libraryWork {
 		}
 		if tag.Media != c.TagForAny {
 			out.Media[tag.Name] = tag.Media
+		}
+		if tag.ByFace {
+			out.ByFace = append(out.ByFace, tag.Name)
 		}
 		for _, s := range tag.Series {
 			out.Series[tag.Name] = append(out.Series[tag.Name], names[s].Name)

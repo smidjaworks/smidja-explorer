@@ -18,7 +18,7 @@ describe("the settings' tab (board 98)", () => {
   it("lists its sections in four groups, with no Back bar: it closes like a tab", async () => {
     const app = await startedApp();
     const tabs = await import("../tabs");
-    tabs.start(app.s.info.value);
+    tabs.start(app.boot.info.value);
     const { App } = await import("./App");
     render(<App />);
     tabs.openSettingsAt("viewer");
@@ -60,10 +60,12 @@ describe("Settings › Viewer (board 102)", () => {
       "File",
       "View",
       "Metadata",
+      "Location",
       "Description",
       "Source",
       "Sequence",
       "Tags",
+      "Faces",
       "Collections",
       "Colours",
       "Note",

@@ -28,9 +28,9 @@ import (
 // transfer.progress; nil sends nothing.
 func (k *Core) UseTransfers(emit Emit) {
 	var revs sequence
-	k.Transfers = transfer.New(k.Files, &follower{k: k}, func(s transfer.State) {
+	k.Transfers = transfer.New(k.Files, k.Run, &follower{k: k}, func(s transfer.State) {
 		k.transferLine(s)
-		revs.send(emit, api.EvTransfer, func(rev api.Rev) (any, bool) {
+		revs.Send(emit, api.EvTransfer, func(rev api.Rev) (any, bool) {
 			t := k.transferOut(context.Background(), s)
 			t.Rev = rev
 			return t, true
@@ -70,7 +70,7 @@ func (k *Core) transferOut(ctx context.Context, s transfer.State) api.Transfer {
 	return t
 }
 
-func mayReplace(ctx context.Context, lib c.Library) bool {
+func mayReplace(ctx context.Context, lib c.SettingsStore) bool {
 	on, err := readSetting[bool](ctx, lib, keyAllowDelete)
 	return err == nil && on
 }
@@ -442,7 +442,7 @@ type DropTarget struct {
 // opens the import with tags instead (board 90). The paths come from the
 // window's drop event, not from a call of the UI.
 func (k *Core) Dropped(ctx context.Context, paths []string, at DropTarget) (int64, error) {
-	ctx = c.Acting(ctx, c.ByDrop, "")
+	ctx = k.Run.Acting(ctx, c.ByDrop, "")
 	if pos, err := strconv.Atoi(at.Pin); err == nil {
 		return 0, k.pinDropped(ctx, paths, pos)
 	}

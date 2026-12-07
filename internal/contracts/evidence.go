@@ -24,6 +24,15 @@ const (
 	// ProducerCaptionMatch is the tags matched against a file's description
 	// (ADR 0036, board 111): by the text model's vectors and by their words.
 	ProducerCaptionMatch = "caption_match"
+	// The face models' markers (ADR 0065 §5): a picture a detector looked
+	// at, with the count of its faces, and one whose faces a recogniser
+	// read.
+	ProducerFaceDetector   = "face_detector"
+	ProducerFaceRecogniser = "face_recogniser"
+	// ProducerFaceMatch is the tags a picture's faces name (ADR 0065 §7):
+	// the rules fitted on a recogniser's vectors of the example faces. Its
+	// rows are tag_scores with the box of the face behind each score.
+	ProducerFaceMatch = "face_match"
 )
 
 // The models of ProducerCaptionMatch's evidence (board 111): a file's
@@ -47,13 +56,14 @@ const (
 // owner's, sidecar files, the name, the recorded origin, a source post.
 var ContentProducers = []string{
 	ProducerMetadata, ProducerEmbedder, ProducerTagger, ProducerCaptioner, ProducerClassifier, ProducerMatcher,
-	ProducerCaptionMatch,
+	ProducerCaptionMatch, ProducerFaceDetector, ProducerFaceRecogniser, ProducerFaceMatch,
 }
 
 // DescribedProducers are the content producers that are models looking
 // at the image: what DropDescribedByExtension deletes.
 var DescribedProducers = []string{
 	ProducerEmbedder, ProducerTagger, ProducerCaptioner, ProducerClassifier, ProducerMatcher, ProducerCaptionMatch,
+	ProducerFaceDetector, ProducerFaceRecogniser, ProducerFaceMatch,
 }
 
 // Locality says whether a producer keeps content on this machine.
@@ -82,7 +92,23 @@ const (
 	EvidenceCaption   EvidenceKind = "caption"   // Caption; the only stored copy of the text
 	EvidenceEmbedding EvidenceKind = "embedding" // marker row; the vector is in the vector table
 	EvidenceMetadata  EvidenceKind = "metadata"  // map[string]string
+	// EvidenceFaces is a recogniser's row for a picture whose faces it has
+	// read, with how many got a vector, none included (ADR 0065 §5): what
+	// makes the picture done for it. Each vector has its own marker beside
+	// it, as an embedding's has.
+	EvidenceFaces EvidenceKind = "faces"
 )
+
+// Marker says a row of the kind only records work done in vectors.db: it
+// names no tag, and writing it leaves the file's merge as it is (ADR 0047
+// §10).
+func (k EvidenceKind) Marker() bool { return k == EvidenceEmbedding || k == EvidenceFaces }
+
+// MarkerProducers are the producers whose rows of kind EvidenceEmbedding
+// each stand for something in vectors.db, which the repair at start
+// compares them with: a picture's vector of a view, a detector's look at
+// a picture, a face's vector (ADR 0027, 0065 §5).
+var MarkerProducers = []string{ProducerEmbedder, ProducerFaceDetector, ProducerFaceRecogniser}
 
 // RawTag is a tag exactly as a producer emitted it, before normalisation.
 type RawTag struct {
@@ -112,11 +138,14 @@ type LabelScores struct {
 // ID and Scores[i] its probability in thousandths, by tag ID. The
 // matcher's has the same form: 1000 for a tag that applies, 0 for one
 // that does not, and Descs[i] the DescriptionHash of the description the
-// tag was checked against.
+// tag was checked against. The match by face's has Boxes[i], the box of
+// the face that gave the score: its corner, width and height as fractions
+// of the picture (ADR 0065 §7).
 type TagScores struct {
-	Tags   []TagID  `json:"t"`
-	Scores []uint16 `json:"s"`
-	Descs  []uint32 `json:"d,omitempty"`
+	Tags   []TagID      `json:"t"`
+	Scores []uint16     `json:"s"`
+	Descs  []uint32     `json:"d,omitempty"`
+	Boxes  [][4]float64 `json:"b,omitempty"`
 }
 
 // Caption is free text about a view, optionally with structured fields the

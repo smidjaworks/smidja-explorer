@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MARGIN, middleOf, sideOfMiddle, placeInside, pointOf, under } from "./place";
+import { MARGIN, centreOf, middleOf, sideOfMiddle, placeInside, pointOf, under } from "./place";
 
 const room = { width: 1280, height: 800 };
 const menu = { width: 240, height: 130 };
@@ -45,6 +45,14 @@ describe("sideOfMiddle", () => {
   it("is 0 on the middle itself", () => {
     expect(sideOfMiddle(box, { x: 120, y: 0 }, "x")).toBe(0);
     expect(sideOfMiddle(box, { x: 0, y: 210 }, "y")).toBe(0);
+  });
+});
+
+describe("centreOf", () => {
+  it("is the middle of the element's box on screen", () => {
+    const el = document.createElement("div");
+    el.getBoundingClientRect = () => new DOMRect(10, 20, 100, 30);
+    expect(centreOf(el)).toEqual({ x: 60, y: 35 });
   });
 });
 

@@ -9,7 +9,8 @@ import * as jobs from "./jobs";
 import { listState, sortRows, type Columns, type ListState } from "./listview";
 import * as picks from "./queuepicks";
 import { showInFolder } from "./queuefiles";
-import * as s from "./state";
+import * as problem from "./problem";
+import * as boot from "./boot";
 
 /** How many failed files the screen lists at most. */
 export const LIST_LIMIT = 200;
@@ -61,7 +62,7 @@ export type Heading =
 
 /** The heading, from the pill's own reading of the work (board 6: the pill says one reason, the queue the same with more words). */
 export function heading(): Heading {
-  const pill = jobs.pill(s.worker.value?.state);
+  const pill = jobs.pill(boot.worker.value?.state);
   // The failures have their own panel; the kinds paused one by one their own fact in the strip.
   if (!pill || pill.kind === "failed" || pill.kind === "kindsPaused") return { kind: "idle" };
   if (pill.kind === "progress" || pill.kind === "models") return { kind: "running" };
@@ -81,7 +82,7 @@ export async function retryAll(): Promise<void> {
   try {
     await api.retryFailedOf(failKind.value);
   } catch (err: unknown) {
-    s.complain(err);
+    problem.complain(err);
   }
   await load();
 }
@@ -98,7 +99,7 @@ export async function showLog(): Promise<void> {
   try {
     await api.showLog();
   } catch (err: unknown) {
-    s.complain(err);
+    problem.complain(err);
   }
 }
 

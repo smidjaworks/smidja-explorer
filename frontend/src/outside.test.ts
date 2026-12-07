@@ -34,7 +34,8 @@ async function started() {
   outside.listen();
   await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(4));
   await vi.waitFor(() => expect(outside.blocked.value).toBe(""));
-  return { api, fake, s, tabs, similar, outside, notice, act, clip };
+  const problem = await import("./problem");
+  return { api, fake, s, tabs, similar, outside, notice, act, clip, problem };
 }
 
 /** The search of the tab shown. */
@@ -73,7 +74,7 @@ describe("a pasted image", () => {
     await app.outside.paste();
     expect(app.tabs.similarShown()).toBeUndefined();
     expect(app.notice.notice.value).toBeNull();
-    expect(app.s.problem.value).toBeNull();
+    expect(app.problem.problem.value).toBeNull();
   });
 
   it("says in a toast that the model is needed", async () => {
@@ -103,7 +104,7 @@ describe("a pasted image", () => {
     app.fake.outside.readFails = rejection("invalid", "cannot_read");
     await app.outside.paste();
     await vi.waitFor(() => expect(shown(app)?.failed).toBe("cannot_read"));
-    expect(app.s.problem.value).toBeNull();
+    expect(app.problem.problem.value).toBeNull();
   });
 });
 

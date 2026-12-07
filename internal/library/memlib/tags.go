@@ -48,7 +48,8 @@ func (l *Library) putTag(t c.Tag) (c.TagID, error) {
 		}
 		t.Description = old.Description // changed only by SetTagDescription
 		t.Media = old.Media             // changed only by SetTagMedia
-		t.Series = nil                  // changed only by SetSeries
+		t.ByFace = old.ByFace && t.Type == c.TagPerson
+		t.Series = nil // changed only by SetSeries
 		l.tags[t.ID] = t
 		l.dropUnfitSeries(t)
 		return t.ID, nil
@@ -57,7 +58,7 @@ func (l *Library) putTag(t c.Tag) (c.TagID, error) {
 		return id, nil
 	}
 	l.nextTag++
-	t.ID, t.Series = l.nextTag, nil
+	t.ID, t.Series, t.ByFace = l.nextTag, nil, false
 	t.Media = t.Media.Or()
 	l.tags[t.ID] = t
 	return t.ID, nil
@@ -356,6 +357,32 @@ func (l *Library) FilesAnswered(_ context.Context, t c.TagType) ([]c.FileID, err
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	return out, nil
+}
+
+// AnsweredBy lists the tags confirmed or rejected on files not deleted
+// whose producers include the producer, by file and then tag.
+func (l *Library) AnsweredBy(_ context.Context, producer string) ([]c.TagAssignment, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []c.TagAssignment{}
+	for f, tags := range l.assigned {
+		if file := l.files[f]; file == nil || !file.DeletedAt.IsZero() {
+			continue
+		}
+		for _, a := range tags {
+			if (a.State == c.TagConfirmed || a.State == c.TagRejected) && slices.Contains(a.Producers, producer) {
+				a.Producers = slices.Clone(a.Producers)
+				out = append(out, a)
+			}
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].File != out[j].File {
+			return out[i].File < out[j].File
+		}
+		return out[i].Tag < out[j].Tag
+	})
 	return out, nil
 }
 

@@ -1,0 +1,31 @@
+// The commands of the viewer while it is open (boards 3 and 35). The
+// browser's keys are not the viewer's, but the tabs' are.
+
+import { table } from "./define";
+
+export const viewer = table({
+  previous: { label: "viewer.previous", keys: ["ArrowLeft"] },
+  next: { label: "viewer.next", keys: ["ArrowRight"] },
+  stepUp: { label: "command.viewer.stepUp", keys: ["ArrowUp"] }, // the sequence's step before (board 117, D7)
+  stepDown: { label: "command.viewer.stepDown", keys: ["ArrowDown"] },
+  fit: { label: "viewer.zoom.fit", keys: ["f", "0"] },
+  fill: { label: "viewer.zoom.fill", keys: ["shift+f"] },
+  full: { label: "viewer.zoom.full", keys: ["1"] },
+  zoomIn: { label: "command.viewer.zoomIn", keys: ["+", "=", "ctrl+=", "ctrl++"] },
+  zoomOut: { label: "command.viewer.zoomOut", keys: ["-", "ctrl+-"], hint: "−" }, // written with the minus sign
+  turnRight: { label: "command.viewer.turnRight", keys: ["r"] },
+  turnLeft: { label: "command.viewer.turnLeft", keys: ["shift+r"] },
+  flipX: { label: "command.viewer.flipX", keys: ["h"] },
+  flipY: { label: "command.viewer.flipY", keys: ["v"] },
+  grey: { label: "viewer.grey", keys: ["g"] },
+  navigator: { label: "help.navigator", keys: ["n"] },
+  faces: { label: "help.faces", keys: ["p"] }, // the faces on the picture (board 147); F is Fit
+  fullScreen: { label: "help.fullScreen", keys: ["F11", "Enter"] },
+  back: { label: "help.back", keys: ["Escape"] },
+  delete: { label: "viewer.delete", keys: ["Delete"] },
+  tag: { label: "help.tag", keys: ["t"] },
+  confirmAll: { label: "help.confirmAll", keys: ["a"] },
+  favourite: { label: "action.favourite", keys: ["s"] },
+  similar: { label: "action.findSimilar", keys: ["shift+s"] }, // find similar (board 25)
+  palette: { label: "action.likePalette", keys: ["shift+c"] }, // like this palette (board 80)
+});

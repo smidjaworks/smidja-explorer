@@ -361,6 +361,7 @@ type tagRow struct {
 	NameKey     string `bun:"name_key"`
 	Description string `bun:"description"`
 	Media       string `bun:"media"`
+	ByFace      bool   `bun:"by_face"`
 	// parent_id is left unused and empty (ADR 0049 §11): character_series
 	// holds a character's series.
 }
@@ -368,10 +369,12 @@ type tagRow struct {
 func (r tagRow) tag() c.Tag {
 	return c.Tag{
 		ID: c.TagID(r.ID), Type: c.TagType(r.Type), Name: r.Name, Description: r.Description,
-		Media: c.TagMedia(r.Media).Or(),
+		Media: c.TagMedia(r.Media).Or(), ByFace: r.ByFace,
 	}
 }
 
+// newTagRow is the row of a tag as PutTag writes it: by_face is never
+// written from it.
 func newTagRow(t c.Tag) tagRow {
 	return tagRow{
 		ID: int64(t.ID), Type: string(t.Type), Name: t.Name, NameKey: tagkey.Fold(t.Name),

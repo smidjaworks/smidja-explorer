@@ -68,28 +68,30 @@ func copyScratch(w io.Writer, f *os.File) error {
 	return err
 }
 
-// newPasted writes a pasted image to a new file of its own and returns its
-// path.
-func (k *Core) newPasted(png []byte) (string, error) {
-	f, err := os.CreateTemp(k.scratchDir(), pastedPattern)
+// writeScratch writes bytes to a new scratch file of its own, named by
+// pattern, and returns its path: a pasted image for the worker, a picture
+// from a browser for the transfer.
+func (k *Core) writeScratch(pattern string, data []byte) (string, error) {
+	f, err := os.CreateTemp(k.scratchDir(), pattern)
 	if err != nil {
 		return "", err
 	}
-	_, err = f.Write(png)
+	_, err = f.Write(data)
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
 	if err != nil {
-		dropPasted(f.Name())
+		dropScratchFile(f.Name())
 		return "", err
 	}
 	return f.Name(), nil
 }
 
-// dropPasted removes a file from newPasted.
-func dropPasted(path string) {
+// dropScratchFile removes a scratch file of writeScratch; one already
+// gone is no matter.
+func dropScratchFile(path string) {
 	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-		log.Printf("find similar: the pasted image's file in the data folder: %v", err)
+		log.Printf("a scratch file in the data folder: %v", err)
 	}
 }
 
@@ -177,24 +179,6 @@ func dropStale(dataDir, pattern, what string) {
 	}
 }
 
-// newWebScratch writes a picture to a scratch file of its own and returns
-// its path.
-func (k *Core) newWebScratch(data []byte) (string, error) {
-	f, err := os.CreateTemp(k.scratchDir(), datafiles.WebPattern)
-	if err != nil {
-		return "", err
-	}
-	_, err = f.Write(data)
-	if cerr := f.Close(); err == nil {
-		err = cerr
-	}
-	if err != nil {
-		dropScratchFile(f.Name())
-		return "", err
-	}
-	return f.Name(), nil
-}
-
 // webCopied removes the scratch files of a transfer of a picture from a
 // browser once it has ended, copied or not.
 func (k *Core) webCopied(r transfer.Request) {
@@ -202,12 +186,5 @@ func (k *Core) webCopied(r transfer.Request) {
 		if filepath.Dir(p) == filepath.Clean(k.scratchDir()) && datafiles.ScratchFile(filepath.Base(p)) {
 			dropScratchFile(p)
 		}
-	}
-}
-
-// dropScratchFile removes a scratch file; one already gone is no matter.
-func dropScratchFile(path string) {
-	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-		log.Printf("a scratch file in the data folder: %v", err)
 	}
 }

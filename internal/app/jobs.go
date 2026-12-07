@@ -12,6 +12,7 @@ import (
 	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/platform/program"
 )
 
 // JobService is the background work as the UI sees it: how far the
@@ -50,8 +51,12 @@ func (k *Core) Background() api.BackgroundState {
 }
 
 // Pause holds all background work for kind "", or one kind. What is on
-// screen is made all the same.
+// screen is made all the same. The models' kind, api.JobDescribe, is
+// paused by the mode "Only when I say" (board 135).
 func (s *JobService) Pause(kind string) error {
+	if kind == api.JobDescribe {
+		return s.core.PauseModels(context.Background(), true)
+	}
 	return s.paused(kind, func(b *Backlog) {
 		if kind == "" {
 			b.Pause(true)
@@ -62,8 +67,14 @@ func (s *JobService) Pause(kind string) error {
 }
 
 // Resume lets all background work go on for kind "", every kind paused
-// one by one with it; or one kind.
+// one by one with it; or one kind. The models' kind puts back the mode
+// before "Only when I say".
 func (s *JobService) Resume(kind string) error {
+	if kind == api.JobDescribe {
+		if err := s.core.PauseModels(context.Background(), false); err != nil {
+			return storeError(err, errNotBuilt())
+		}
+	}
 	return s.paused(kind, func(b *Backlog) {
 		if kind == "" {
 			b.ResumeAll()
@@ -186,15 +197,16 @@ func (s *JobService) RunningPrograms() ([]string, error) {
 	return programList(names), nil
 }
 
-// programList is the names of programs (".exe"; not the system's own
-// entries such as "[System Process]" or "Registry") each once, compared
+// programList is the names of programs (on Windows what ends in ".exe"; not
+// the system's own entries such as "[System Process]" or "Registry") each
+// once, compared
 // without case, sorted the same way.
 func programList(names []string) []string {
 	out := []string{}
 	seen := map[string]bool{}
 	for _, n := range names {
 		n = strings.TrimSpace(n)
-		if k := strings.ToLower(n); strings.HasSuffix(k, ".exe") && !seen[k] {
+		if k := strings.ToLower(n); program.Is(n) && !seen[k] {
 			seen[k] = true
 			out = append(out, n)
 		}

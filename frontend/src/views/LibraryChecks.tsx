@@ -2,21 +2,23 @@
 // whole-library switch, off at first. Its line says what it does and the
 // time for the library at today's pace; greyed with why and one button
 // without a description model, image similarity or a described tag; on,
-// how far, with the way to the Queue. The only markup written here is
+// how far, with the way to the Queue. Under it, what the tags from
+// descriptions are scored by (board 134). The only markup written here is
 // layout.
 
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import * as api from "../api";
+import * as captionfit from "../captionfit";
 import { t } from "../i18n";
 import * as suggesting from "../suggesting";
 import { openModels, openQueue, openTags } from "../tabs";
-import { Button, Heading, Switch } from "../ui";
+import { Button, Heading, PropertyList, Switch } from "../ui";
 import { aboutText } from "./workText";
 
 /** The heading, the switch and its line. */
 export function LibraryChecks(): JSX.Element {
-  useEffect(() => void suggesting.readLibrary(), []);
+  useEffect(() => void Promise.all([suggesting.readLibrary(), captionfit.read()]), []);
   const lib = suggesting.library.value;
   const refusal = lib ? refusalOf(lib.reason) : null;
   return (
@@ -34,9 +36,17 @@ export function LibraryChecks(): JSX.Element {
         ) : (
           <span class="hint">{t("settings.library.reading")}</span>
         )}
+        <Calibration />
       </div>
     </>
   );
+}
+
+/** What the tags from descriptions are scored by, one row of a PropertyList; nothing without a text model. */
+function Calibration(): JSX.Element | null {
+  const c = captionfit.calibration.value;
+  const line = c ? captionfit.lineOf(c) : null;
+  return line === null ? null : <PropertyList items={[{ label: t("captionfit.label"), value: line }]} />;
 }
 
 /** Why the switch cannot be turned on, with its button. */

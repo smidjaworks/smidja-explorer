@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"strconv"
 
 	"reflib/internal/api"
 	"reflib/internal/search"
@@ -127,4 +128,13 @@ func (s *TagService) keptFits(vocab map[c.TagID]c.Tag, was c.Tag, name, keep str
 		return errAliasIsTag(keep, other)
 	}
 	return nil
+}
+
+// errTagNameIsAlias refuses a new tag's name that is another tag's other
+// name, in any kind: one text, one tag (ADR 0049 §3).
+func errTagNameIsAlias(alias string, owner c.Tag) error {
+	return fail(api.APIInvalid, api.ReasonTagNameIsAlias, alias+" is another name of "+owner.Name,
+		map[string]string{
+			api.ValueAlias: alias, api.ValueTag: strconv.FormatInt(int64(owner.ID), 10), api.ValueName: owner.Name, api.ValueKind: string(owner.Type),
+		})
 }

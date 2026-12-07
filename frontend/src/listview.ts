@@ -10,7 +10,7 @@
 import { batch, signal, type Signal } from "@preact/signals";
 import { useEffect, useRef } from "preact/hooks";
 import * as api from "./api";
-import * as s from "./state";
+import * as boot from "./boot";
 import type { ListCell } from "./ui";
 import { nextSort, stepTo, type SortDir, type TableSort } from "./ui/tableSort";
 
@@ -117,7 +117,7 @@ export function listState<K extends string, F extends string>(
     filters,
     find,
     restore() {
-      const kept = s.info.value?.settings?.lists?.[name];
+      const kept = boot.info.value?.settings?.lists?.[name];
       if (!kept) return;
       batch(() => {
         sort.value = keyIn(keys, kept.sort) ? { key: kept.sort, dir: kept.desc ? "descending" : "ascending" } : start;
@@ -158,9 +158,12 @@ function saveList(name: string, view: api.ListView): void {
   saves = saves.then(() =>
     api.saveList(name, view).then(
       () => {
-        const boot = s.info.value;
-        if (boot)
-          s.info.value = { ...boot, settings: { ...boot.settings, lists: { ...boot.settings.lists, [name]: view } } };
+        const held = boot.info.value;
+        if (held)
+          boot.info.value = {
+            ...held,
+            settings: { ...held.settings, lists: { ...held.settings.lists, [name]: view } },
+          };
       },
       (err: unknown) => console.warn("the list's sort was not kept", err),
     ),

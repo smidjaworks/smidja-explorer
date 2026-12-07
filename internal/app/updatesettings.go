@@ -3,21 +3,14 @@ package app
 import (
 	"context"
 	"log"
-	"slices"
-	"sync"
 	"time"
 
 	"reflib/internal/api"
-
-	c "reflib/internal/contracts"
 )
 
 // The owner's choices of the updates (board 120): Look for updates, the
 // skipped version, and the daily check they schedule; and the sent list
 // every request is recorded in (D14).
-
-// keptSent is how many requests the sent list keeps at most.
-const keptSent = 200
 
 // SetEvery is Look for updates: api.UpdateWhenAsked or api.UpdateDaily.
 func (u *Updates) SetEvery(ctx context.Context, every string) error {
@@ -71,6 +64,24 @@ func (u *Updates) skip(ctx context.Context, version string) error {
 	u.changed()
 	return nil
 }
+
+// updatesJob is the updates as a Job. They roll their own life, a timer
+// set again after each check and the download the owner starts, so they
+// stand behind this instead of a loop; and Updates.Stop is the owner's
+// stop of a download, so the job's stop is Close. nil updates do nothing.
+type updatesJob struct{ u *Updates }
+
+func (updatesJob) Kind() string { return jobUpdateLook }
+
+// Start schedules the daily check while the setting says so.
+func (j updatesJob) Start() { j.u.Start() }
+
+// Stop stops the daily check and a download, and waits for both.
+func (j updatesJob) Stop() { j.u.Close() }
+
+// Kick does nothing: the check keeps its own timer, and the owner asks
+// for one with Check.
+func (updatesJob) Kick() {}
 
 // Start schedules the daily check while the setting says so.
 func (u *Updates) Start() {
@@ -128,42 +139,16 @@ func (u *Updates) daily() {
 	})
 }
 
-// recordSent adds a request of the updates to the sent list.
-func (u *Updates) recordSent(ctx context.Context, what, address, got string) {
-	noteSent(ctx, u.cfg.Store, api.SentRequest{AtMs: u.cfg.Now().UnixMilli(), What: what, Host: requestHost(address), Got: got})
+// recordSent adds a request to the sent list: the address asked, and what
+// it got.
+func (u *Updates) recordSent(what, address, got string) {
+	u.cfg.Sent.Record(what, address, "", got)
 }
 
-// sentMu keeps two writers of the sent list from losing an entry.
-var sentMu sync.Mutex
-
-// noteSent adds a request that left the computer for no file of the
-// library to the sent list (board 120 D14, board 136), the oldest past
-// keptSent dropped.
-func noteSent(ctx context.Context, store c.SettingsStore, r api.SentRequest) {
-	sentMu.Lock()
-	defer sentMu.Unlock()
-	list, _ := readSetting[[]api.SentRequest](ctx, store, keyUpdateSent)
-	list = append([]api.SentRequest{r}, list...)
-	if len(list) > keptSent {
-		list = list[:keptSent]
-	}
-	if err := writeSetting(ctx, store, keyUpdateSent, list); err != nil {
-		log.Printf("the sent list: %v", err)
-	}
-}
-
-// sentSince is the sent list's requests since a time, newest first.
-func sentSince(ctx context.Context, store c.SettingsStore, since time.Time) []api.SentRequest {
-	list, _ := readSetting[[]api.SentRequest](ctx, store, keyUpdateSent)
-	return slices.DeleteFunc(append([]api.SentRequest{}, list...), func(r api.SentRequest) bool {
-		return r.AtMs < since.UnixMilli()
-	})
-}
-
-// Sent is the requests since a time, newest first.
+// Sent is the requests of the sent list since a time, newest first.
 func (u *Updates) Sent(since time.Time) []api.SentRequest {
 	if u == nil {
 		return []api.SentRequest{}
 	}
-	return sentSince(context.Background(), u.cfg.Store, since)
+	return u.cfg.Sent.Since(since)
 }

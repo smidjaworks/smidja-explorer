@@ -116,10 +116,10 @@ func main() {
 	gw := newGateway(folder.Path)
 	defer gw.close()
 	lang := app.NewLanguageService(defaultDir, plat)
-	if startupFirst(folder, lang) || databasesFirst(folder, plat, gw.files, sessions, lang) {
+	if startupFirst(folder, lang) || databasesFirst(folder, plat, gw, sessions, lang) {
 		return
 	}
-	sh := &shell{dataDir: folder.Path, folder: folder, webView: webView, sessions: sessions, gw: gw, lang: lang}
+	sh := &shell{dataDir: folder.Path, folder: folder, webView: webView, sessions: sessions, gw: gw, lang: lang, desk: platform.NewDesktop()}
 	if err := sh.run(plat, placed); err != nil {
 		log.Fatal(err)
 	}

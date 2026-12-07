@@ -20,15 +20,24 @@ The viewer is not a tab; it opens over its tab and returns to it. Opening a tab 
 
 Tabs live in the UI ([wails.md](../wails.md#state)); Go does not know about them, since every call names its folder or query. The on-screen set that drives thumbnail priority ([0004](0004-thumbnail-cache-and-asset-handler.md)) comes from the active tab only.
 
-**State by swapping.** `state.ts` keeps one set of signals, always holding the active tab. A tab that is left keeps its part as a `TabState` (folder, list of files, order, filter, history, selection, scroll position, error, an open under way); the tab shown gets its own back and reads its folder again from the disk, so a hidden tab needs no stale mark. An answer from Go for a tab that was left is dropped. `tabs.ts` keeps the list of tabs.
+**State by swapping.** The browser's state modules (`state.ts` for the folder, its list and history, `sorting.ts`, `filtering.ts`, `viewmode.ts`, `problem.ts`) keep one set of signals, always holding the active tab. A tab that is left keeps its part as a `TabState` (`tabstate.ts`: folder, list of files, order, filter, history, selection, scroll position, error, an open under way); the tab shown gets its own back and reads its folder again from the disk, so a hidden tab needs no stale mark. An answer from Go for a tab that was left is dropped. `tabs.ts` keeps the list of tabs; it knows no tool's screen: each registers with it what its tab does when shown, hidden, stored and closed (`tabs.screen`).
 
 ### Keys and limits
 
 No hard limit; tabs shrink to 72 pixels, then scroll. "+" and `Ctrl+T` open a tab in the open folder; `Ctrl+W` and the close button close it, going back to the tab shown before; `Ctrl+Tab` and `Ctrl+Shift+Tab` go round; a middle click on a folder (files or tree) opens it in a new tab. `Ctrl+click` adds to the selection. Closing the last tab opens one at the start location; it does not close the window.
 
+### Pinned tabs and a tab's menu
+
+A right click on a tab, or the menu key or `Shift+F10` on the focused one, opens its menu (board 148): Pin tab or Unpin tab, Close tab, Close other tabs, Close tabs to the left, Close tabs to the right. The items keep their places; one with nothing to do is greyed.
+
+- **Pin is one idea: the tab stays open and in its place.** A pinned tab moves to the left end, after the tabs already pinned, and shows a pin before its name; unpinned, it goes to the first place after the pinned ones. A new tab never opens among the pinned ones.
+- **Nothing closes a pinned tab until it is unpinned**: it has no close button, and a middle click, `Ctrl+W` and the three closes of another tab's menu leave it. A tool's own way out (Escape, the Back button of Tags) closes its tab; when that tab is pinned it stays and the tab shown before it comes back.
+- **The closes count from the tab the menu is on**, not from the tab shown. When the tab shown is among those closed, the tab the menu is on is shown.
+- **Pin does not lock what the tab shows**: going to another folder in a pinned tab changes that tab, as in a browser. A lock that opens every way out of the folder in a new tab is not built; it would put one gate before every way of going somewhere (`state.ts`).
+
 ### Kept between runs
 
-Each tab's folder path, name and order, and which tab is shown, as JSON in the setting `tabs`, saved half a second after a change through `SettingsAPI.SaveTabs` (its own call, so it never writes an older copy of other settings). History is not saved. Only the shown tab opens at start; others open when first shown. A folder that is gone opens its nearest existing parent; a record that does not read gives one tab at the start folder.
+Each tab's folder path, name, order and pin, and which tab is shown, as JSON in the setting `tabs`, saved half a second after a change through `SettingsAPI.SaveTabs` (its own call, so it never writes an older copy of other settings). History is not saved. Only the shown tab opens at start; others open when first shown. A folder that is gone opens its nearest existing parent; a record that does not read gives one tab at the start folder.
 
 ### The strip replaces the title bar
 
@@ -42,7 +51,7 @@ The window is created with `Frameless` and `Windows.WebView2CompositionHosting`.
 
 Edges resize; a maximised window fills the work area. The buttons are 46 by 36 pixels, flush top right. Composition hosting must stay on: without it the drag area and edges fail.
 
-A web view hosted by composition takes no drop of its own: the system hands a drag from Explorer to the window, and Wails registers no drop target for it, so Explorer would show "no drop" over the whole window. The window registers its own (`platform.TakeFileDrops`, `filedrop.go`): it reads the paths the drag carries and sends each step to the page (`window.filedrag`), which turns it into the drag events it would have had on the element under the pointer (`frontend/src/filedrag.ts`). Every drop target then says what a drop would do as for any drag, the page tells Go whether the place takes the files (`FileDragTaken`, for the pointer's "no drop"), and on the drop Wails names the place and reports it as a drop it saw.
+A web view hosted by composition takes no drop of its own: the system hands a drag from Explorer to the window, and Wails registers no drop target for it, so Explorer would show "no drop" over the whole window. The window registers its own (`contracts.Desktop`'s `TakeFileDrops`, on Windows `internal/platform/windows/filedrop_windows.go`; the shell's `filedrop.go`): it reads the paths the drag carries and sends each step to the page (`window.filedrag`), which turns it into the drag events it would have had on the element under the pointer (`frontend/src/filedrag.ts`). Every drop target then says what a drop would do as for any drag, the page tells Go whether the place takes the files (`FileDragTaken`, for the pointer's "no drop"), and on the drop Wails names the place and reports it as a drop it saw.
 
 ## Consequences
 

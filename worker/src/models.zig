@@ -13,13 +13,39 @@ const prep = @import("prep.zig");
 const labels_mod = @import("labels.zig");
 const infer = @import("infer.zig");
 
-/// What a model's output is read as.
-pub const Role = enum { embedder, tagger };
+/// What a model's output is read as: one vector, scores per label, or
+/// every output as it is, for the app to decode.
+pub const Role = enum {
+    embedder,
+    tagger,
+    detector,
 
+    /// The method that takes a model of this role.
+    pub fn method(self: Role) protocol.Method {
+        return switch (self) {
+            .embedder => .embed,
+            .tagger => .tag,
+            .detector => .detect,
+        };
+    }
+
+    /// The role with its article, for a message.
+    pub fn said(self: Role) []const u8 {
+        return switch (self) {
+            .embedder => "an embedder",
+            .tagger => "a tagger",
+            .detector => "a detector",
+        };
+    }
+};
+
+/// `arcface` is a face recogniser (SFace, AuraFace): an image in, one vector
+/// out, an embedder with no text half. `yunet` is a face detector.
 fn roleOf(family: []const u8) ?Role {
     const known = [_]struct { []const u8, Role }{
         .{ "siglip", .embedder },        .{ "clip", .embedder },
         .{ "danbooru-tagger", .tagger }, .{ "wd-tagger", .tagger },
+        .{ "arcface", .embedder },       .{ "yunet", .detector },
     };
     for (known) |k| {
         if (std.mem.eql(u8, k[0], family)) return k[1];
@@ -39,6 +65,8 @@ pub const Spec = struct {
     labels_file: []const u8 = "",
     image_output: []const u8 = "",
     text_output: []const u8 = "",
+    /// The outputs a detector returns; empty for all of them.
+    outputs: []const []const u8 = &.{},
     sigmoid: bool = false,
     dim: usize = 0,
     prep: ?prep.Image = null,
@@ -56,6 +84,9 @@ pub const Spec = struct {
         inline for (info.field_names, info.field_types) |name, T| {
             if (T == []const u8) @field(out, name) = try alloc.dupe(u8, @field(self, name));
         }
+        const outputs = try alloc.alloc([]const u8, self.outputs.len);
+        for (outputs, self.outputs) |*o, name| o.* = try alloc.dupe(u8, name);
+        out.outputs = outputs;
         return out;
     }
 };
@@ -68,15 +99,24 @@ pub fn parseSpec(req: *protocol.Request, why: *protocol.Failure) error{ Failed, 
     var s = readFields(&f);
     const family = f.str("family");
     const kinds = f.strList("inputs");
+    const outputs = f.strListOr("outputs", shims.ort.max_outputs);
     readPreprocess(&f, &s);
     if (f.problem) |msg| return why.fail(.bad_request, "{s}", .{msg});
+    s.outputs = try names(req.allocator(), outputs);
     s.role = roleOf(family) orelse return why.fail(.unsupported, "unknown model family \"{s}\"", .{family});
     for (kinds) |k| {
         if (std.mem.eql(u8, k.string, "image")) s.image = true else if (std.mem.eql(u8, k.string, "tokens")) s.tokens = true else return why.fail(.unsupported, "input kind \"{s}\" is not supported", .{k.string});
     }
+    if (s.role == .detector and (!s.image or s.tokens)) return why.fail(.unsupported, "a detector reads images only", .{});
     if (missing(s)) |field| return why.fail(.bad_request, "{s} is required", .{field});
     s.canon = try std.json.Stringify.valueAlloc(req.allocator(), std.json.Value{ .object = req.params }, .{});
     return s;
+}
+
+fn names(alloc: std.mem.Allocator, values: []const std.json.Value) error{OutOfMemory}![]const []const u8 {
+    const out = try alloc.alloc([]const u8, values.len);
+    for (out, values) |*o, v| o.* = v.string;
+    return out;
 }
 
 fn readFields(f: *protocol.Fields) Spec {
@@ -151,6 +191,7 @@ pub const Model = struct {
         if (m.spec.image) {
             m.image = try m.open(m.spec.image_file, m.spec.image_output, why);
             try infer.checkImageInput(&m.image.?, m.spec.prep.?, why);
+            if (m.spec.role == .detector) try m.image.?.wantOutputs(m.arena.allocator(), m.spec.outputs, why);
             try infer.warmUp(m, why);
         }
         m.thread = std.Thread.spawn(.{}, infer.loop, .{m}) catch return why.fail(.internal, "no thread for the model", .{});
@@ -256,7 +297,7 @@ pub fn imagePreps(alloc: std.mem.Allocator) error{OutOfMemory}![]shims.Prep {
 /// The `load_model` method.
 pub fn handleLoad(reply: *protocol.ReplyWriter, req: *protocol.Request) error{OutOfMemory}!void {
     var why: protocol.Failure = .{};
-    if (try reply.attempt(req.id, &why, load(reply, req, &why))) reply.ok(req.id, "{}");
+    if (try reply.attempt(req.id, &why, load(reply, req, &why))) reply.ok(req.id, protocol.empty_result);
 }
 
 fn load(reply: *protocol.ReplyWriter, req: *protocol.Request, why: *protocol.Failure) error{ Failed, OutOfMemory }!void {
@@ -288,11 +329,18 @@ fn loadedAs(id: []const u8) ?[]const u8 {
 
 /// The `unload_model` method: the queue is finished first.
 pub fn handleUnload(reply: *protocol.ReplyWriter, req: *protocol.Request) void {
+    var why: protocol.Failure = .{};
+    const id = unloadParams(req, &why) catch return reply.fail(req.id, why.code, why.message());
+    unload(id);
+    reply.ok(req.id, protocol.empty_result);
+}
+
+/// The params of `unload_model`: the model's ID.
+pub fn unloadParams(req: *protocol.Request, why: *protocol.Failure) error{Failed}![]const u8 {
     var f = protocol.Fields.init(req);
     const id = f.str("model");
-    if (f.problem) |msg| return reply.fail(req.id, .bad_request, msg);
-    unload(id);
-    reply.ok(req.id, "{}");
+    if (f.problem) |msg| return why.fail(.bad_request, "{s}", .{msg});
+    return id;
 }
 
 /// Unloads `id`, if it is loaded, once its queue has run out.
@@ -335,6 +383,9 @@ test "load_model params: what is required by role and input, and what is unknown
         .{ "\"family\":\"siglip\",\"dim\":8,\"inputs\":[\"audio\"]}}", .unsupported, "input kind \"audio\" is not supported" },
         .{ "\"family\":\"siglip\",\"dim\":8,\"inputs\":[\"image\"],\"image_file\":\"a.onnx\",\"preprocess\":{\"image\":{\"size\":16,\"resize\":\"tile\",\"mean\":[0.5,0.5,0.5],\"std\":[0.5,0.5,0.5]}}}}", .bad_request, "preprocess.image.resize has an unknown value" },
         .{ "\"family\":\"siglip\",\"dim\":8,\"inputs\":[\"image\"],\"image_file\":\"a.onnx\",\"preprocess\":{\"image\":{\"size\":16,\"resize\":\"pad\",\"mean\":[0.5,0.5],\"std\":[0.5,0.5,0.5]}}}}", .bad_request, "preprocess.image.mean must be a list of three numbers" },
+        .{ "\"family\":\"yunet\",\"inputs\":[\"tokens\"],\"text_file\":\"a.onnx\"}}", .unsupported, "a detector reads images only" },
+        .{ "\"family\":\"yunet\",\"inputs\":[\"image\"],\"image_file\":\"a.onnx\",\"outputs\":[]," ++ pre ++ "}}", .bad_request, "outputs must be a list of strings" },
+        .{ "\"family\":\"arcface\",\"inputs\":[\"image\"],\"image_file\":\"a.onnx\"," ++ pre ++ "}}", .bad_request, "dim is required" },
         .{ "\"family\":\"wd-tagger\",\"labels_file\":\"t.csv\",\"inputs\":[\"image\"],\"image_file\":\"a.onnx\",\"activation\":\"sigmoid\"," ++ pre ++ "}}", null, "" },
     };
     for (cases) |c| {
@@ -348,4 +399,17 @@ test "load_model params: what is required by role and input, and what is unknown
             try t.expect(spec.?.sigmoid and spec.?.role == .tagger and spec.?.prep.?.pixels.fit == shims.fit_pad);
         }
     }
+}
+
+test "a detector's params: the outputs it returns, in the order named" {
+    const line = "{\"id\":1,\"method\":\"load_model\",\"params\":{\"model\":\"d\",\"dir\":\"C:\\\\m\",\"family\":\"yunet\",\"inputs\":[\"image\"],\"image_file\":\"a.onnx\",\"outputs\":[\"loc\",\"conf\"]," ++
+        "\"preprocess\":{\"image\":{\"size\":640,\"resize\":\"pad\",\"scale\":1,\"mean\":[0,0,0],\"std\":[1,1,1],\"bgr\":true}}}}";
+    const req = (try protocol.parseLine(t.allocator, line)).request;
+    defer req.destroy();
+    var why: protocol.Failure = .{};
+    const s = try parseSpec(req, &why);
+    try t.expectEqual(Role.detector, s.role);
+    try t.expectEqual(@as(usize, 2), s.outputs.len);
+    try t.expectEqualStrings("conf", s.outputs[1]);
+    try t.expect(s.prep.?.bgr and s.prep.?.scale == 1);
 }

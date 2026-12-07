@@ -3,6 +3,7 @@
 
 import { DescribeProgress as DescribeProgressEvent, ModelsChanged as ModelsChangedEvent } from "../../bindings/events";
 import type {
+  CaptionCalibration,
   CatalogueCheck,
   CatalogueUpdates,
   DownloadedLicence,
@@ -20,6 +21,7 @@ import * as ModelService from "../../bindings/reflib/internal/models/service";
 import { on } from "./internal";
 
 export type {
+  CaptionCalibration,
   CatalogueCheck,
   CatalogueUpdates,
   DownloadedLicence,
@@ -117,6 +119,8 @@ export const answeredFiles = (): Promise<Record<string, number>> =>
     for (const [type, n] of Object.entries(c ?? {})) if (n !== undefined) out[type] = n;
     return out;
   });
+/** What the tags from descriptions are scored by (board 134): your answers, the model's own scale, or the similarity. */
+export const captionCalibration = (): Promise<CaptionCalibration> => TagService.CaptionCalibration();
 /** Calls back on every models.changed event. Returns the function that stops it. */
 export const onModelsChanged = (fn: (e: ModelsChanged) => void): (() => void) => on(ModelsChangedEvent, fn);
 /** Calls back with how far each model in a role has read the library (describe.progress). Returns the function that stops it. */

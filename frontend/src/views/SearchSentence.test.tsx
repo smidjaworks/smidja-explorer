@@ -48,6 +48,7 @@ async function drawn(ready = true) {
 describe("the list's last line", () => {
   it("offers the text typed as a sentence and makes the chip of it, ordered by Best match", async () => {
     const { s, field } = await drawn();
+    const filtering = await import("../filtering");
     fireEvent.input(field, { target: { value: "x" } }); // a first search says the model is in use
     await vi.waitFor(() => expect(s.searched.value.search.sentence.ready).toBe(true));
     fireEvent.input(field, { target: { value: SENTENCE } });
@@ -57,16 +58,17 @@ describe("the list's last line", () => {
     fireEvent.click(items.at(-1) as HTMLElement);
     expect(await screen.findByRole("button", { name: `Take Looks like: ${SENTENCE} out of the search` })).toBeTruthy();
     await vi.waitFor(() => expect(s.searched.value.text).toBe(`like:"${SENTENCE}"`));
-    expect(s.filter.value.bestMatch).toBe(true);
-    expect(s.filter.value.text).toBe("");
+    expect(filtering.filter.value.bestMatch).toBe(true);
+    expect(filtering.filter.value.text).toBe("");
     await vi.waitFor(() => expect(s.ids.value).toEqual([102, 101, 103]));
     expect(await screen.findByRole("button", { name: "Best match" })).toBeTruthy();
   });
 
   it("shows how well each tile fits, and how many images the model read", async () => {
-    const { s, field } = await drawn();
+    const { field } = await drawn();
+    const filtering = await import("../filtering");
     fireEvent.input(field, { target: { value: `like:"${SENTENCE}" ` } });
-    await vi.waitFor(() => expect(s.filter.value.terms.map((t) => t.key)).toEqual(["like"]));
+    await vi.waitFor(() => expect(filtering.filter.value.terms.map((t) => t.key)).toEqual(["like"]));
     expect(await screen.findByText("97%")).toBeTruthy();
     expect(screen.getByText("8%")).toBeTruthy();
     expect(
@@ -157,8 +159,9 @@ describe("by the picture and by the description (board 86)", () => {
   });
 
   it("lists each source's estimate in the details view, a dash where it did not find the file", async () => {
-    const { s } = await both();
-    s.setView("details");
+    await both();
+    const viewmode = await import("../viewmode");
+    viewmode.setView("details");
     expect(await screen.findByText("From the description")).toBeTruthy();
     expect(screen.getByText("By the picture")).toBeTruthy();
     expect(screen.getByText("By the description")).toBeTruthy();

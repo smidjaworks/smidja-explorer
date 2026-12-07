@@ -1,4 +1,5 @@
-//! Image work (docs/worker.md, part 4): the `thumbnail` method.
+//! Image work (docs/worker.md, part 4): the `thumbnail` and `header`
+//! methods.
 //!
 //! The file is read into memory once. The same bytes give the MD5 and go to
 //! libvips, which never sees a file name. Memory the shim returns is freed
@@ -38,7 +39,22 @@ const Params = struct {
     quality: c_int,
     format: c_int,
     probe: bool,
+    /// The most frames of an animation; 0 asks for a still.
+    frames: c_int = 0,
+    /// The frames that start before this much has played.
+    max_ms: c_int = max_ms_limit,
 };
+
+/// The most `max_ms` may be, and what it is when not given: ten minutes.
+const max_ms_limit = 600_000;
+
+/// The pixels decoded for one animation, frames times width times height
+/// (ADR 0068): past it fewer frames are read.
+const anim_max_pixels: f64 = 128_000_000;
+
+/// The bytes of one animation: in base64 its reply line stays under the
+/// protocol's 8 MiB.
+const anim_max_bytes: usize = 5 * 1024 * 1024;
 
 /// What one thumbnail call gives. `data` and `meta` belong to libvips:
 /// call `free`. `meta` holds the embedded metadata of a probe as strings
@@ -50,6 +66,7 @@ const Made = struct {
     source_format: [shims.format_name_len]u8,
     grey: [shims.grey_len]u8,
     meta: []const u8 = "",
+    played: shims.Played = .{},
 
     fn free(self: *const Made) void {
         shims.rl_vips_free(@constCast(self.data.ptr));
@@ -58,16 +75,23 @@ const Made = struct {
 };
 
 /// Reads the request's fields; a problem is `bad_request`.
-fn params(req: *protocol.Request, why: *protocol.Failure) error{Failed}!Params {
+pub fn readParams(req: *protocol.Request, why: *protocol.Failure) error{Failed}!Params {
     var f = protocol.Fields.init(req);
     const path = f.str("path");
     const size = f.int("size", 16, 4096, null);
     const quality = f.int("quality", 1, 100, null);
     const format = f.strOr("format", "webp");
     const probe = f.boolOr("probe", false);
+    const frames = f.int("frames", 2, 256, 0);
+    const max_ms = f.int("max_ms", 1, max_ms_limit, max_ms_limit);
     const jpeg = std.mem.eql(u8, format, "jpeg");
     const known = jpeg or std.mem.eql(u8, format, "webp");
-    const problem: ?[]const u8 = f.problem orelse if (known) null else "format must be webp or jpeg";
+    const problem: ?[]const u8 = f.problem orelse if (!known)
+        "format must be webp or jpeg"
+    else if (frames > 0 and (jpeg or probe))
+        "frames goes with webp and without probe"
+    else
+        null;
     if (problem) |msg| return why.fail(.bad_request, "{s}", .{msg});
     return .{
         .path = path,
@@ -75,6 +99,8 @@ fn params(req: *protocol.Request, why: *protocol.Failure) error{Failed}!Params {
         .quality = @intCast(quality),
         .format = if (jpeg) shims.format_jpeg else shims.format_webp,
         .probe = probe,
+        .frames = @intCast(frames),
+        .max_ms = @intCast(max_ms),
     };
 }
 
@@ -97,17 +123,36 @@ pub fn fileFailure(err: os.FileError, path: []const u8, why: *protocol.Failure) 
 /// A failed libvips call, with libvips' own text.
 pub fn vipsFailure(rc: c_int, path: []const u8, why: *protocol.Failure) error{Failed} {
     const code: protocol.ErrorCode = switch (rc) {
-        shims.unsupported => .unsupported,
+        shims.unsupported, shims.no_animation, shims.too_large => .unsupported,
         shims.decode_failed => .decode_failed,
         else => .internal,
     };
     const text = shims.rl_vips_error();
     defer shims.rl_vips_free(text);
+    if (rc == shims.no_animation) return why.fail(code, "{s}: not an animation", .{path});
+    if (rc == shims.too_large) return why.fail(code, "{s}: the animation is larger than the limits", .{path});
     const said = if (text) |msg| std.mem.span(msg) else "";
     return why.fail(code, "{s}: {s}", .{ path, if (said.len > 0) said else "the image could not be read" });
 }
 
+/// The limits of the animation a request asks for (ADR 0068).
+fn limitsOf(p: Params) shims.AnimLimits {
+    return .{ .max_frames = p.frames, .max_ms = p.max_ms, .max_pixels = anim_max_pixels, .max_bytes = anim_max_bytes };
+}
+
+/// The start of an animation, within `limits`.
+fn makeAnimation(bytes: []const u8, p: Params, limits: shims.AnimLimits, made: *Made) c_int {
+    var out: ?[*]u8 = null;
+    var out_len: usize = 0;
+    const rc = shims.rl_animation(bytes.ptr, bytes.len, p.size, p.quality, &limits, &out, &out_len, &made.width, &made.height);
+    if (rc != shims.ok) return rc;
+    made.data = out.?[0..out_len];
+    made.meta = "";
+    return rc;
+}
+
 fn make(bytes: []const u8, p: Params, made: *Made) c_int {
+    if (p.frames > 0) return makeAnimation(bytes, p, limitsOf(p), made);
     var out: ?[*]u8 = null;
     var out_len: usize = 0;
     var meta: ?[*]u8 = null;
@@ -126,6 +171,7 @@ fn make(bytes: []const u8, p: Params, made: *Made) c_int {
         if (p.probe) &made.grey else null,
         if (p.probe) &meta else null,
         if (p.probe) &meta_len else null,
+        if (p.probe) &made.played else null,
     );
     if (rc != shims.ok) return rc;
     made.data = out.?[0..out_len];
@@ -138,7 +184,7 @@ fn make(bytes: []const u8, p: Params, made: *Made) c_int {
 }
 
 /// Writes the metadata pairs as a JSON object of string to string.
-fn writeMeta(b: *protocol.Buf, meta: []const u8) !void {
+fn writeMeta(b: *protocol.Buf, meta: []const u8) error{OutOfMemory}!void {
     try b.byte('{');
     var parts = std.mem.splitScalar(u8, meta, 0);
     while (parts.next()) |name| {
@@ -150,22 +196,60 @@ fn writeMeta(b: *protocol.Buf, meta: []const u8) !void {
     try b.byte('}');
 }
 
-fn writeResult(b: *protocol.Buf, bytes: []const u8, p: Params, made: *const Made) !void {
+/// What a probe adds to the result: the file's MD5 as 32 hex characters,
+/// the 32 by 32 grey pixels, the format read from the content, the frames
+/// and how long they play, and the metadata as `Made.meta` holds it.
+pub const Probe = struct {
+    md5: []const u8,
+    grey: []const u8,
+    source_format: []const u8,
+    frames: i64 = 1,
+    duration_ms: i64 = 0,
+    meta: []const u8,
+};
+
+/// The result of `thumbnail`: the original's size, the encoded preview,
+/// and the probe when one was asked for.
+pub const Result = struct {
+    width: i64,
+    height: i64,
+    data: []const u8,
+    probe: ?Probe = null,
+};
+
+pub fn writeResult(b: *protocol.Buf, r: Result) error{OutOfMemory}!void {
     try b.byte('{');
-    try b.fields(.{ .width = made.width, .height = made.height, .data = protocol.Base64{ .bytes = made.data } });
-    if (p.probe) {
-        var digest: [16]u8 = undefined;
-        std.crypto.hash.Md5.hash(bytes, &digest, .{});
-        const md5 = std.fmt.bytesToHex(digest, .lower);
+    try b.fields(.{ .width = r.width, .height = r.height, .data = protocol.Base64{ .bytes = r.data } });
+    if (r.probe) |probe| {
         try b.fields(.{
-            .md5 = &md5,
-            .grey = protocol.Base64{ .bytes = &made.grey },
-            .source_format = std.mem.sliceTo(&made.source_format, 0),
+            .md5 = probe.md5,
+            .grey = protocol.Base64{ .bytes = probe.grey },
+            .source_format = probe.source_format,
+            .frames = probe.frames,
+            .duration_ms = probe.duration_ms,
         });
         try b.key("metadata");
-        try writeMeta(b, made.meta);
+        try writeMeta(b, probe.meta);
     }
     try b.byte('}');
+}
+
+/// The result of one call: `md5` holds the digest of `bytes` for a probe.
+fn resultOf(bytes: []const u8, p: Params, made: *const Made, md5: *[32]u8) Result {
+    var r: Result = .{ .width = made.width, .height = made.height, .data = made.data };
+    if (!p.probe) return r;
+    var digest: [16]u8 = undefined;
+    std.crypto.hash.Md5.hash(bytes, &digest, .{});
+    md5.* = std.fmt.bytesToHex(digest, .lower);
+    r.probe = .{
+        .md5 = md5,
+        .grey = &made.grey,
+        .source_format = std.mem.sliceTo(&made.source_format, 0),
+        .frames = made.played.frames,
+        .duration_ms = made.played.ms,
+        .meta = made.meta,
+    };
+    return r;
 }
 
 /// The `thumbnail` method. `started` is whether libvips started.
@@ -177,13 +261,81 @@ pub fn thumbnail(reply: *protocol.ReplyWriter, req: *protocol.Request, max_mb: u
 
 fn thumbnailInto(b: *protocol.Buf, req: *protocol.Request, max_mb: u32, started: bool, why: *protocol.Failure) error{ Failed, OutOfMemory }!void {
     try needStarted(started, why);
-    const p = try params(req, why);
+    const p = try readParams(req, why);
     const bytes = os.readFile(req.allocator(), p.path, @as(u64, max_mb) * 1024 * 1024) catch |err| return fileFailure(err, p.path, why);
     var made: Made = undefined;
     const rc = make(bytes, p, &made);
     if (rc != shims.ok) return vipsFailure(rc, p.path, why);
     defer made.free();
-    try writeResult(b, bytes, p, &made);
+    var md5: [32]u8 = undefined;
+    try writeResult(b, resultOf(bytes, p, &made, &md5));
+}
+
+/// The result of `header`: what the file's header says, no pixel decoded.
+pub const Header = struct {
+    width: i64,
+    height: i64,
+    source_format: []const u8,
+    frames: i64,
+    duration_ms: i64,
+};
+
+pub fn writeHeader(b: *protocol.Buf, h: Header) error{OutOfMemory}!void {
+    try b.object(.{
+        .width = h.width,
+        .height = h.height,
+        .source_format = h.source_format,
+        .frames = h.frames,
+        .duration_ms = h.duration_ms,
+    });
+}
+
+/// The params of `header`: the file's path.
+pub fn readHeaderParams(req: *protocol.Request, why: *protocol.Failure) error{Failed}![]const u8 {
+    var f = protocol.Fields.init(req);
+    const path = f.str("path");
+    if (f.problem) |msg| return why.fail(.bad_request, "{s}", .{msg});
+    return path;
+}
+
+/// The `header` method. `started` is whether libvips started.
+pub fn header(reply: *protocol.ReplyWriter, req: *protocol.Request, max_mb: u32, started: bool) error{OutOfMemory}!void {
+    var why: protocol.Failure = .{};
+    var b = protocol.Buf.init(req.allocator());
+    if (try reply.attempt(req.id, &why, headerInto(&b, req, max_mb, started, &why))) reply.ok(req.id, b.slice());
+}
+
+fn headerInto(b: *protocol.Buf, req: *protocol.Request, max_mb: u32, started: bool, why: *protocol.Failure) error{ Failed, OutOfMemory }!void {
+    try needStarted(started, why);
+    const path = try readHeaderParams(req, why);
+    const bytes = os.readFile(req.allocator(), path, @as(u64, max_mb) * 1024 * 1024) catch |err| return fileFailure(err, path, why);
+    var head: Head = undefined;
+    const rc = readHead(bytes, &head);
+    if (rc != shims.ok) return vipsFailure(rc, path, why);
+    try writeHeader(b, head.result());
+}
+
+/// What `rl_header` gives of a file.
+const Head = struct {
+    width: c_int,
+    height: c_int,
+    source_format: [shims.format_name_len]u8,
+    played: shims.Played,
+
+    fn result(self: *const Head) Header {
+        return .{
+            .width = self.width,
+            .height = self.height,
+            .source_format = std.mem.sliceTo(&self.source_format, 0),
+            .frames = self.played.frames,
+            .duration_ms = self.played.ms,
+        };
+    }
+};
+
+fn readHead(bytes: []const u8, head: *Head) c_int {
+    head.played = .{};
+    return shims.rl_header(bytes.ptr, bytes.len, &head.width, &head.height, &head.source_format, &head.played);
 }
 
 const t = std.testing;
@@ -365,15 +517,152 @@ const build_paths = @import("paths");
 
 /// A picture of every format read, in worker/testdata/formats: tall.jpg
 /// saved by libvips' own vips.exe as each, and an SVG written by hand.
-const format_files = [_][]const u8{ "whole.jpg", "whole.png", "whole.gif", "whole.webp", "whole.avif", "whole.tif", "whole.svg" };
+const format_files = [_][]const u8{ "whole.jpg", "whole.png", "whole.gif", "whole.webp", "whole.avif", "whole.tif", "whole.svg", "anim.webp" };
 
-/// A file of worker/testdata/formats, read whole; free it with t.allocator.
-fn formatFile(name: []const u8) ![]u8 {
-    const rel = try std.mem.concat(t.allocator, u8, &.{ build_paths.testdata, "/formats/", name });
+/// A file of worker/testdata, read whole; free it with t.allocator.
+fn testFile(name: []const u8) ![]u8 {
+    const rel = try std.mem.concat(t.allocator, u8, &.{ build_paths.testdata, "/", name });
     defer t.allocator.free(rel);
     const full = try os.fullPath(t.allocator, rel);
     defer t.allocator.free(full);
     return os.readFile(t.allocator, full, 1 << 20);
+}
+
+/// A file of worker/testdata/formats, read whole; free it with t.allocator.
+fn formatFile(name: []const u8) ![]u8 {
+    const rel = try std.mem.concat(t.allocator, u8, &.{ "formats/", name });
+    defer t.allocator.free(rel);
+    return testFile(rel);
+}
+
+/// The two animations of the tests: anim.gif, written by cmd/tinyonnx, 40
+/// by 24, six frames of 100, 100, 100, 200, 100 and 100 ms; and the same
+/// saved as WebP by libvips' own vips.exe.
+const anim_files = [_][]const u8{ "anim.gif", "formats/anim.webp" };
+
+/// What the header of `bytes` says; the bytes must be a picture.
+fn testHead(bytes: []const u8) !Head {
+    try t.expect(init());
+    var head: Head = undefined;
+    try t.expectEqual(shims.ok, readHead(bytes, &head));
+    return head;
+}
+
+fn animParams(frames: c_int, max_ms: c_int) Params {
+    return .{ .path = "", .size = 64, .quality = 80, .format = shims.format_webp, .probe = false, .frames = frames, .max_ms = max_ms };
+}
+
+/// The frames, the length and the frame size of the animation made of
+/// `file` for `p`.
+fn animated(file: []const u8, p: Params) !Head {
+    const made = try testMake(file, p);
+    defer made.free();
+    try t.expectEqualStrings("RIFF", made.data[0..4]);
+    try t.expect(std.mem.indexOf(u8, made.data, "ANIM") != null);
+    return testHead(made.data);
+}
+
+test "the header and the probe give an animation's frames and how long they play" {
+    for (anim_files) |name| {
+        const file = try testFile(name);
+        defer t.allocator.free(file);
+        const head = try testHead(file);
+        try t.expectEqual(@as(c_int, 6), head.played.frames);
+        try t.expectEqual(@as(c_longlong, 700), head.played.ms);
+        try t.expectEqual(@as(c_int, 40), head.width);
+        const made = try testMake(file, testParams(shims.format_webp, true));
+        defer made.free();
+        try t.expectEqual(@as(c_int, 6), made.played.frames);
+        try t.expectEqual(@as(c_longlong, 700), made.played.ms);
+        // The thumbnail is still the first frame alone.
+        try t.expectEqual(@as(c_int, 1), (try testHead(made.data)).played.frames);
+    }
+    const still = try testHead(one_pixel_gif);
+    try t.expectEqual(@as(c_int, 1), still.played.frames);
+    try t.expectEqual(@as(c_longlong, 0), still.played.ms);
+}
+
+test "the pages of a picture that is no animation are not frames" {
+    const file = try formatFile("whole.tif");
+    defer t.allocator.free(file);
+    const head = try testHead(file);
+    try t.expectEqual(@as(c_int, 1), head.played.frames);
+    try t.expectEqual(@as(c_longlong, 0), head.played.ms);
+}
+
+test "a frame with a delay of 10 ms or less plays for 100 ms" {
+    const file = try formatFile("anim.webp");
+    defer t.allocator.free(file);
+    // The first frame's length, 24 bits after the frame's place and size.
+    const frame = std.mem.indexOf(u8, file, "ANMF").? + 8 + 12;
+    for ([_]struct { u8, c_longlong }{ .{ 0, 700 }, .{ 10, 700 }, .{ 11, 611 } }) |c| {
+        file[frame] = c[0];
+        try t.expectEqual(c[1], (try testHead(file)).played.ms);
+    }
+}
+
+test "an animation is the file's first frames, each a thumbnail with its own delay" {
+    for (anim_files) |name| {
+        const file = try testFile(name);
+        defer t.allocator.free(file);
+        const all = try animated(file, animParams(48, max_ms_limit));
+        try t.expectEqual(@as(c_int, 6), all.played.frames);
+        try t.expectEqual(@as(c_longlong, 700), all.played.ms);
+        try t.expectEqual(@as(c_int, 40), all.width); // never enlarged
+        try t.expectEqual(@as(c_int, 24), all.height);
+
+        const four = try animated(file, animParams(4, max_ms_limit));
+        try t.expectEqual(@as(c_int, 4), four.played.frames);
+        try t.expectEqual(@as(c_longlong, 500), four.played.ms);
+
+        // The frames that start before 250 ms has played: at 0, 100 and 200.
+        const start = try animated(file, animParams(48, 250));
+        try t.expectEqual(@as(c_int, 3), start.played.frames);
+        // Two frames at least, however short the time.
+        try t.expectEqual(@as(c_int, 2), (try animated(file, animParams(48, 1))).played.frames);
+
+        var small = animParams(48, max_ms_limit);
+        small.size = 20;
+        const shrunk = try animated(file, small);
+        try t.expectEqual(@as(c_int, 20), shrunk.width);
+        try t.expectEqual(@as(c_int, 12), shrunk.height);
+        try t.expectEqual(@as(c_int, 6), shrunk.played.frames);
+    }
+}
+
+test "an animation within its limits: fewer frames, or refused" {
+    try t.expect(init());
+    const file = try testFile("anim.gif");
+    defer t.allocator.free(file);
+    const p = animParams(48, max_ms_limit);
+    var made: Made = undefined;
+    // Pixels: three frames of 40 by 24 fit, then not even two.
+    var limits = limitsOf(p);
+    limits.max_pixels = 3 * 40 * 24;
+    try t.expectEqual(shims.ok, makeAnimation(file, p, limits, &made));
+    try t.expectEqual(@as(c_int, 3), (try testHead(made.data)).played.frames);
+    made.free();
+    limits.max_pixels = 40 * 24 + 1;
+    try t.expectEqual(shims.too_large, makeAnimation(file, p, limits, &made));
+
+    // Bytes: half the frames while the result is too long, then refused.
+    limits = limitsOf(p);
+    try t.expectEqual(shims.ok, makeAnimation(file, p, limits, &made));
+    const whole = made.data.len;
+    made.free();
+    limits.max_bytes = whole - 1;
+    try t.expectEqual(shims.ok, makeAnimation(file, p, limits, &made));
+    try t.expectEqual(@as(c_int, 3), (try testHead(made.data)).played.frames);
+    made.free();
+    limits.max_bytes = 16;
+    try t.expectEqual(shims.too_large, makeAnimation(file, p, limits, &made));
+}
+
+test "a picture of one frame is no animation" {
+    try t.expect(init());
+    var made: Made = undefined;
+    try t.expectEqual(shims.no_animation, make(one_pixel_gif, animParams(48, 3000), &made));
+    try t.expectEqual(shims.unsupported, make("this is not an image at all", animParams(48, 3000), &made));
 }
 
 /// Whether a call ended in a stated way: a picture, or the file refused
@@ -382,19 +671,27 @@ fn stated(rc: c_int) bool {
     return rc == shims.ok or rc == shims.unsupported or rc == shims.decode_failed;
 }
 
-/// Makes a thumbnail with a probe and a model's input of bytes that may be
-/// damaged, and fails the test unless both end in a stated way.
+/// Makes a thumbnail with a probe, an animation, the header and a model's input, fitted and warped, of
+/// bytes that may be damaged, and fails the test unless both end in a stated way.
 fn damagedOnce(name: []const u8, bytes: []const u8) !void {
     var made: Made = undefined;
     const thumb = make(bytes, testParams(shims.format_webp, true), &made);
     if (thumb == shims.ok) made.free();
+    const moving = make(bytes, animParams(48, 3000), &made);
+    if (moving == shims.ok) made.free();
+    var head: Head = undefined;
+    const header_rc = readHead(bytes, &head);
     var out: [16 * 16 * 3]u8 = undefined;
     const spec = [_]shims.Prep{.{ .size = 16, .fit = shims.fit_squash, .interp = shims.interp_bicubic, .pad_rgb = .{ 0, 0, 0 } }};
     const outs = [_][*]u8{&out};
-    const input = shims.rl_prepare(bytes.ptr, bytes.len, &spec, 1, &outs);
+    var w: c_int = 0;
+    var h: c_int = 0;
+    const input = shims.rl_prepare(bytes.ptr, bytes.len, &spec, 1, &outs, &w, &h);
+    const warp = shims.rl_prepare_warp(bytes.ptr, bytes.len, &spec[0], &.{ 0.5, -0.25, 0.25, 0.5, 3, -2 }, &out);
     shims.rl_vips_free(shims.rl_vips_error());
-    if (stated(thumb) and stated(input)) return;
-    std.debug.print("{s}, {d} bytes: thumbnail {d}, model input {d}\n", .{ name, bytes.len, thumb, input });
+    const still = moving == shims.no_animation or moving == shims.too_large;
+    if (stated(thumb) and stated(input) and stated(warp) and stated(header_rc) and (stated(moving) or still)) return;
+    std.debug.print("{s}, {d} bytes: thumbnail {d}, model input {d}, warped {d}, header {d}, animation {d}\n", .{ name, bytes.len, thumb, input, warp, header_rc, moving });
     return error.TestUnexpectedResult;
 }
 

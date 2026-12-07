@@ -15,6 +15,8 @@ const (
 	RoleTaggerImagePhoto ModelRole = "tagger:image:photo" // runs where its When holds (ADR 0047 §3)
 	RoleCaptionerImage   ModelRole = "captioner:image"    // the description model (ADR 0008, 0059)
 	RoleEmbedderText     ModelRole = "embedder:text"      // embeds the descriptions (ADR 0008, 0059)
+	RoleDetectorFace     ModelRole = "detector:face"      // finds the faces in photos (ADR 0065)
+	RoleRecogniserFace   ModelRole = "recogniser:face"    // a face's vector; never an embedder: role (ADR 0065 §2)
 )
 
 // RemoteFile is one downloadable file.

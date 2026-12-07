@@ -10,8 +10,9 @@ import * as api from "./api";
 import { failure } from "./apiError";
 import { addDays, midnight } from "./days";
 import { latest } from "./latest";
-import * as s from "./state";
+import * as problem from "./problem";
 import { WAIT_SLOW_MS } from "./ui/wait";
+import { screen } from "./tabs";
 
 /** What was done: every change, one kind of change, the reads, or everything. */
 export type What =
@@ -253,7 +254,7 @@ export async function load(): Promise<void> {
   const sum = sums.read(
     () => api.fileLogSummary(d.first, d.last),
     (now) => (summary.value = now),
-    s.complain,
+    problem.complain,
   );
   await pages.read(() => api.fileLogEntries(q), tookFirst, loadFailed.fail);
   await sum;
@@ -271,7 +272,7 @@ export async function more(): Promise<void> {
       entries.value = [...entries.value, ...(page.entries ?? [])];
       next.value = page.next;
     },
-    s.complain,
+    problem.complain,
   );
   end(mine);
 }
@@ -322,7 +323,7 @@ export function choose(index: number): void {
 
 /** Shows the file of an entry in Explorer. */
 export function reveal(e: api.FileLogEntry): void {
-  void api.revealFileLogEntry(e.seq).catch(s.complain);
+  void api.revealFileLogEntry(e.seq).catch(problem.complain);
 }
 
 let listening = false;
@@ -344,3 +345,6 @@ export function openOn(stepId = 0): void {
   days.value = stepId === 0 ? dayOf(Date.now()) : presetDays("all", Date.now());
   chosen.value = 0;
 }
+
+// The file log's tab (board 62): it reads when it comes on screen, and again when it is opened on another step.
+screen("filelog", { shown: () => void load(), again: () => void load(), aim: (step) => openOn(step) });

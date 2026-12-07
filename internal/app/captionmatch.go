@@ -2,11 +2,13 @@ package app
 
 import (
 	"context"
+	"log"
 	"maps"
 	"slices"
 	"sync"
 	"time"
 
+	"reflib/internal/api"
 	"reflib/internal/classify"
 	"reflib/internal/tagtext"
 	"reflib/internal/vectors"
@@ -56,10 +58,19 @@ func (m CaptionModel) estimate(cosine float64) float64 {
 	return m.Scale.Estimate(cosine)
 }
 
+// captionMatchStores are the stores the match reads and writes: the
+// describing tags with the owner's answers, and the evidence.
+type captionMatchStores interface {
+	c.SettingsStore
+	c.EvidenceStore
+	c.TagAnswers
+	c.TagNames
+}
+
 // CaptionMatch runs the matching. The zero value is not usable; call
 // NewCaptionMatch.
 type CaptionMatch struct {
-	lib   c.Library
+	lib   captionMatchStores
 	texts c.VectorStore
 	// Model is the text model in its role now; false when there is none,
 	// and nothing runs. Set it before Start.
@@ -71,31 +82,23 @@ type CaptionMatch struct {
 	jobParts
 	jobLoop
 
-	mu     sync.Mutex
-	queued []c.FileID
+	// clock is the time now, for the looks at the owner's answers.
+	clock func() time.Time
+
+	mu        sync.Mutex
+	queued    []c.FileID
+	fitLooked time.Time // the last look at the owner's answers
 }
 
 // NewCaptionMatch is the matching over the library and textvectors.db.
-func NewCaptionMatch(lib c.Library, texts c.VectorStore) *CaptionMatch {
-	return &CaptionMatch{
-		lib: lib, texts: texts, jobLoop: newLoop(),
+func NewCaptionMatch(lib captionMatchStores, texts c.VectorStore) *CaptionMatch {
+	k := &CaptionMatch{
+		lib: lib, texts: texts, clock: time.Now,
 		Model: func() (CaptionModel, bool) { return CaptionModel{}, false },
 		Texts: func(context.Context, []c.FileID) (map[c.FileID]string, error) { return nil, nil },
 	}
-}
-
-// Start matches what is due, then waits for more; nil does nothing.
-func (k *CaptionMatch) Start() {
-	if k != nil {
-		k.start(k.loop)
-	}
-}
-
-// Stop ends the matching and waits for it; nil does nothing.
-func (k *CaptionMatch) Stop() {
-	if k != nil {
-		k.jobLoop.Stop()
-	}
+	k.jobLoop = newLoop(api.JobCaptionMatch, k.loop)
+	return k
 }
 
 // Enqueue has the files matched soon: their descriptions were read again.
@@ -106,16 +109,19 @@ func (k *CaptionMatch) Enqueue(files []c.FileID) {
 	k.Kick()
 }
 
+// loop matches what is due, then waits for more.
 func (k *CaptionMatch) loop(ctx context.Context) {
 	k.polls(ctx, "tags from descriptions", k.Line, captionMatchPoll, captionMatchPoll, k.pass)
 }
 
 // captionState is how far the matching has come: the model and version it
-// matched with, each tag's passage as matched over the files, and the tags
+// matched with, the scale fitted on the owner's answers it scored by (zero
+// for none), each tag's passage as matched over the files, and the tags
 // being matched again (every one with All) from after Cursor.
 type captionState struct {
 	Model   string             `json:"model"`
 	Version int                `json:"version"`
+	Fit     classify.Scale     `json:"fit"`
 	Tags    map[c.TagID]uint32 `json:"tags"`
 	Redo    []c.TagID          `json:"redo,omitempty"`
 	All     bool               `json:"all,omitempty"`
@@ -141,7 +147,14 @@ func (k *CaptionMatch) pass(ctx context.Context) error {
 	if !ok {
 		return nil
 	}
-	st, err := k.state(ctx, m.Embedder.Info().ID)
+	if err := k.lookAtAnswers(ctx, m.Embedder.Info().ID); err != nil && ctx.Err() == nil {
+		log.Printf("tags from descriptions: the owner's answers could not be read, the scale kept: %v", err)
+	}
+	m, fit, err := k.withFit(ctx, m)
+	if err != nil {
+		return err
+	}
+	st, err := k.state(ctx, m.Embedder.Info().ID, fit)
 	if err != nil {
 		return err
 	}
@@ -169,15 +182,15 @@ func (k *CaptionMatch) pass(ctx context.Context) error {
 	return ctx.Err()
 }
 
-// state is the stored state, started again when the model or the
-// version of the matching changed.
-func (k *CaptionMatch) state(ctx context.Context, model string) (captionState, error) {
+// state is the stored state, started again when the model, the version
+// of the matching or the scale fitted on the owner's answers changed.
+func (k *CaptionMatch) state(ctx context.Context, model string, fit classify.Scale) (captionState, error) {
 	st, err := readSetting[captionState](ctx, k.lib, settingCaptionMatch)
 	if err != nil {
 		return st, err
 	}
-	if st.Model != model || st.Version != tagtext.Version {
-		st = captionState{Model: model, Version: tagtext.Version, Tags: map[c.TagID]uint32{}, All: true}
+	if st.Model != model || st.Version != tagtext.Version || st.Fit != fit {
+		st = captionState{Model: model, Version: tagtext.Version, Fit: fit, Tags: map[c.TagID]uint32{}, All: true}
 	}
 	if st.Tags == nil {
 		st.Tags = map[c.TagID]uint32{}
@@ -289,6 +302,10 @@ func (k *CaptionMatch) LikeTags(ctx context.Context, sentence string, top int) (
 	m, ok := k.Model()
 	if !ok {
 		return nil, errNoEmbedder
+	}
+	m, _, err := k.withFit(ctx, m)
+	if err != nil {
+		return nil, err
 	}
 	vec, err := embedText(ctx, m.Embedder, m.Prefix+sentence)
 	if err != nil {

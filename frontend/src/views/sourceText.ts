@@ -26,6 +26,10 @@ export interface SourceItem {
 export const imageModel = (model: string): string =>
   model ? t("source.imageModel", { model: shortNameOf(model) }) : t("source.imageModel.plain");
 
+/** The face model by its recogniser's short name: "Face model (SFace)" (ADR 0065). */
+export const faceModel = (model: string): string =>
+  model ? t("source.faceModel", { model: shortNameOf(model) }) : t("source.faceModel.plain");
+
 /** The description model by its short name: "Description model (Qwen3.5-2B)" (board 92). */
 export const describerModel = (model: string): string =>
   model ? t("source.describer", { model: shortNameOf(model) }) : t("source.describer.plain");
@@ -53,6 +57,8 @@ function plainSource(producer: string, from: string): Pick<SourceItem, "source" 
       return { source: "caption", label: describerModel(""), detail: "" };
     case "caption_match":
       return { source: "caption", label: t("source.captionMatch"), detail };
+    case "face_match":
+      return { source: "examples", label: faceModel(""), detail: "" };
     default:
       return { source: "other", label: t("source.other"), detail: "" };
   }
@@ -68,6 +74,7 @@ function modelSource(e: Evidence): Pick<SourceItem, "source" | "label" | "detail
       label: describerModel(model),
       detail: t(e.producer === "matcher" ? "source.checked" : "source.nameRead"),
     };
+  if (e.producer === "face_match") return { source: "examples", label: faceModel(model), detail: t("source.faces") };
   const described = e.rule === "phrase";
   return {
     source: described ? "description" : "examples",
@@ -150,6 +157,11 @@ export function foundFromOptions(sources: ReviewSources, chosen: string): Filter
     );
   }
   out.push({ value: "caption_match", label: t("source.captionMatch"), divided: true });
+  if (sources.recogniser !== "" || chosen === "face")
+    out.push({
+      value: "face",
+      label: t("source.line.rule", { model: faceModel(sources.recogniser), rule: t("source.faces") }),
+    });
   return [...out, ...describerOptions(sources.describer || describerOf(chosen))];
 }
 

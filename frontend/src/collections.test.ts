@@ -149,6 +149,7 @@ describe("collections", () => {
 
   it("lists a collection in your order over the open folder, and Delete there removes from it", async () => {
     const { c, s, api } = await started();
+    const sorting = await import("./sorting");
     c.askNew([103, 101, 201]);
     c.typeName("Mixed");
     await c.make();
@@ -156,7 +157,7 @@ describe("collections", () => {
     const id = c.list.value[1]?.id ?? 0;
     s.showCollection(id);
     await vi.waitFor(() => expect(s.ids.value).toEqual([103, 101, 201]));
-    expect(s.yourOrder()).toBe(true);
+    expect(sorting.yourOrder()).toBe(true);
     const act = await import("./actions");
     act.click(0, { ctrlKey: false, shiftKey: false });
     act.askDelete();

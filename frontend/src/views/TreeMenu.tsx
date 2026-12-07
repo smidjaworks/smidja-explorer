@@ -3,6 +3,7 @@
 
 import type { JSX } from "preact";
 import { t } from "../i18n";
+import { commandItem, type LineLook } from "./commandLines";
 import * as tm from "../treemenu";
 import type { DirNode } from "../api";
 import type { MenuEntry } from "../ui";
@@ -14,17 +15,18 @@ import { MenuAt } from "./MenuAt";
 function items(node: DirNode): MenuEntry<tm.TreeCommand | PhotoPick | FolderCommand>[] {
   const photo: MenuEntry<tm.TreeCommand | PhotoPick | FolderCommand>[] =
     node.library && !node.excluded ? ["-", photoSubmenu<tm.TreeCommand>([node.path])] : [];
+  const line = (id: tm.TreeCommand, look?: LineLook): MenuEntry<tm.TreeCommand> => commandItem("tree", id, look, node);
   return [
-    { value: "newTab", label: t("tree.newTab"), active: true },
-    { value: "reveal", label: t("action.reveal") },
-    { value: "copyPath", label: t("action.copyPath") },
-    { value: "pin", label: t(tm.isPinned(node) ? "pins.menu.unpinSelected" : "pins.menu.pin") },
+    line("newTab", { active: true }),
+    line("reveal"),
+    line("copyPath"),
+    line("pin"),
     ...folderCommandItems(node),
     "-",
-    { value: "exclude", label: t("tree.exclude"), disabled: !tm.canExclude(node) },
-    { value: "remove", label: t("tree.remove"), disabled: !tm.isLibraryRoot(node) },
+    line("exclude"),
+    line("remove"),
     "-",
-    { value: "lookAgain", label: t("tree.lookAgain") },
+    line("lookAgain"),
     ...photo,
   ];
 }
@@ -33,7 +35,7 @@ function items(node: DirNode): MenuEntry<tm.TreeCommand | PhotoPick | FolderComm
 function choose(command: tm.TreeCommand | PhotoPick | FolderCommand, node: DirNode): void {
   if (isFolderCommand(command)) runFolderCommand(command, node);
   else if (isPhotoPick(command)) runPhotoPick(command, [node]);
-  else void tm.run(command, node);
+  else tm.run(command, node);
 }
 
 /** The open menu of a folder of the tree, or nothing. */

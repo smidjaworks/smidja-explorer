@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The site: features and the guide on the web</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 3600px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Features and the guide on the web. The guide's articles are one source for the app and the site (docs/guide/). -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Design only: Features as one Card per chapter, the guide's articles on the web, both at 1,440 and 390 px" style="display: flex">Decided by recommendation, not built</x-import></div>
+
+<div style="flex: 0 0 1440px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Features, at 1,440 px: one Card per chapter of the guide, each leading to its articles (D1, D2)</span><div lang="en" style="width: 1440px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{linksFeatures}}" nav-label="Pages" language-label="Čeština" language-lang="cs" download-label="Download" style="display: block"></x-import><div style=" padding: 48px 24px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Features" style="display: block">Everything the app does in version 0.1.0, by what you want to do. Each links to its article in the guide.</x-import><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 8px">
+<sc-for list="{{featureCards}}" as="c" hint-placeholder-count="12"><x-import component-from-global-scope="AtelierPaper.Card" level="2" title="{{c.title}}" lead="{{c.lead}}" end="{{c.end}}" actions="{{c.actions}}" style="display: flex"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{c.items}}" style="display: block"></x-import></x-import></sc-for>
+</div></div></div><x-import component-from-global-scope="AtelierPaper.SiteFooter" wordmark="{{wordmark}}" about="{{footAbout}}" columns="{{footCols}}" note="{{footNote}}" style="display: block"></x-import></div></div>
+<div style="flex: 0 0 1440px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. The guide on the web, at 1,440 px: the same articles as the app's, the same contents (D3 to D5)</span><div lang="en" style="width: 1440px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{linksGuide}}" nav-label="Pages" language-label="Čeština" language-lang="cs" download-label="Download" style="display: block"></x-import><div style="padding: 24px"><div style="max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 280px minmax(0, 1fr) 220px; gap: 24px; align-items: start">
+<nav style="box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px; min-width: 0" aria-label="Contents of the guide">
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search the guide" placeholder="Search the guide" key-hint="Ctrl F" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{contents}}" as="c" hint-placeholder-count="11"><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="{{c.title}}" count="{{c.count}}" open="{{c.open}}" style="display: block"><sc-for list="{{c.rows}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" current="{{r.current}}" style="display: block"></x-import></sc-for></x-import></sc-for>
+</div>
+</nav>
+<div style="box-sizing: border-box; padding: 32px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; align-items: center; gap: 16px; min-width: 0">
+<div style="width: 100%; max-width: 680px"><x-import component-from-global-scope="AtelierPaper.Callout" tone="tip" label="Tip">This guide is also in the app, in your language and for your version: press F1 on any screen.</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Article" kicker="Sorting out" title="Finding sequences" lead="The app finds pictures that are the steps of one drawing, like a sketch, the lines and the finished piece. You confirm the ones that are, and step through them in the viewer." meta="For version 0.1.0 · 4 minutes" end="{{pageNav}}" style="display: block; width: 100%; max-width: 680px">
+<p>Many references are the steps of one drawing: a sketch, the lines, flat colour, the shading and the final piece. The app looks for these in your library folders and suggests them. Nothing becomes a sequence until you say so.</p>
+<h2>Where the suggestions are</h2>
+<p>When the app has found some, <strong>This might be a sequence</strong> shows under <strong>To sort out</strong> in the sidebar, with how many there are. Press it to open the <strong>Sequences</strong> tab.</p>
+<x-import component-from-global-scope="AtelierPaper.Figure" ratio="1440 / 760" tone="var(--thumb-warm)" marks="{{marks}}" caption="1 The suggestions, the surest first. 2 The steps of the one chosen, each with its role. 3 Your answers." alt="The Sequences tab"></x-import>
+<h2>Answer a suggestion</h2>
+<ol><li>Choose a sequence in the list.</li><li>Look at its steps on the right.</li><li>Press <strong>Confirm sequence</strong>, or <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">A</x-import>.</li></ol>
+</x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; position: sticky; top: 0">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="On this page" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 2px"><sc-for list="{{onPage}}" as="r" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" current="{{r.current}}" style="display: block"></x-import></sc-for></div>
+</div>
+</div></div><x-import component-from-global-scope="AtelierPaper.SiteFooter" wordmark="{{wordmark}}" about="{{footAbout}}" columns="{{footCols}}" note="{{footNote}}" style="display: block"></x-import></div></div>
+<div style="flex: 0 0 390px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. The guide at 390 px: Contents and Search over the article (D6)</span><div lang="en" style="width: 390px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{linksGuide}}" nav-label="Pages" language-label="Čeština" language-lang="cs" download-label="Download" narrow="{{yes}}" menu-label="Pages" style="display: block"></x-import><div style="padding: 12px; display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Picker" label="Contents" value="Sorting out › Finding sequences" fill="{{yes}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search the guide" placeholder="Search the guide" style="display: block"></x-import>
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Article" kicker="Sorting out" title="Finding sequences" lead="The app finds pictures that are the steps of one drawing. You confirm the ones that are, and step through them in the viewer." meta="For version 0.1.0 · 4 minutes" end="{{pageNavN}}" style="display: block">
+<h2>Where the suggestions are</h2>
+<p>When the app has found some, <strong>This might be a sequence</strong> shows under <strong>To sort out</strong> in the sidebar.</p>
+<x-import component-from-global-scope="AtelierPaper.Figure" ratio="1440 / 760" tone="var(--thumb-warm)" marks="{{marks}}" caption="1 The suggestions. 2 The steps. 3 Your answers." alt="The Sequences tab"></x-import>
+</x-import>
+</div>
+</div><x-import component-from-global-scope="AtelierPaper.SiteFooter" wordmark="{{wordmark}}" about="{{footAbout}}" columns="{{footCols}}" note="{{footNote}}" style="display: block"></x-import></div></div>
+<div style="flex: 0 0 390px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Features at 390 px: the Cards in one column</span><div lang="en" style="width: 390px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{linksFeatures}}" nav-label="Pages" language-label="Čeština" language-lang="cs" download-label="Download" narrow="{{yes}}" menu-label="Pages" style="display: block"></x-import><div style=" padding: 24px 12px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Features" style="display: block">Everything the app does in version 0.1.0.</x-import><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 8px">
+<sc-for list="{{featureCardsShort}}" as="c" hint-placeholder-count="12"><x-import component-from-global-scope="AtelierPaper.Card" level="2" title="{{c.title}}" lead="{{c.lead}}" end="{{c.end}}" actions="{{c.actions}}" style="display: flex"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{c.items}}" style="display: block"></x-import></x-import></sc-for>
+</div></div></div><x-import component-from-global-scope="AtelierPaper.SiteFooter" wordmark="{{wordmark}}" about="{{footAbout}}" columns="{{footCols}}" note="{{footNote}}" style="display: block"></x-import></div></div>
+
+<div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation (the owner, 2026-12-04: "go with your recommendations"; change any by its number)</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Decided:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3600}}'>
+class Component extends DCLogic {
+renderVals() {
+const A = window.AtelierPaper;
+const R = window.React;
+const el = (c, p, ...k) => (A && A[c] ? R.createElement(A[c], p, ...k) : null);
+
+const wordmark = el('Wordmark', { placeholder: true, name: 'App name', title: 'Placeholder: the app\'s name and icon are not chosen yet' });
+const links = [ { label: 'Features' }, { label: 'Guide' }, { label: 'Download' }, { label: 'Privacy' } ];
+const linksCs = [ { label: 'Funkce' }, { label: 'Příručka' }, { label: 'Stažení' }, { label: 'Soukromí' } ];
+const cur = (list, i) => list.map((l, j) => Object.assign({}, l, { current: i === j }));
+const linksFeatures = cur(links, 0), linksGuide = cur(links, 1), linksDownload = cur(links, 2), linksPrivacy = cur(links, 3);
+const footAbout = 'A file explorer and reference library for artists, on your own Windows computer.';
+const footAboutCs = 'Průzkumník souborů a knihovna referencí pro umělce, na vašem vlastním počítači s Windows.';
+const footCols = [
+  { title: 'Product', links: ['Features', 'Download', 'Release notes', 'System requirements'] },
+  { title: 'Guide', links: ['Getting started', 'Searching', 'Tags and review', 'Keyboard shortcuts'] },
+  { title: 'About', links: ['Privacy', 'Licences', 'Čeština'] },
+];
+const footColsCs = [
+  { title: 'Aplikace', links: ['Funkce', 'Stažení', 'Co je nového', 'Systémové požadavky'] },
+  { title: 'Příručka', links: ['Začínáme', 'Hledání', 'Štítky a kontrola', 'Klávesové zkratky'] },
+  { title: 'O projektu', links: ['Soukromí', 'Licence', 'English'] },
+];
+const footNote = 'The app\'s code is under the MIT licence. Nothing you keep in the app leaves your computer.';
+const footNoteCs = 'Kód aplikace je pod licencí MIT. Nic, co v aplikaci máte, neopustí váš počítač.';
+const side = [
+  { icon: 'pin', label: 'Poses', count: '' },
+  { icon: 'folder', label: 'Library folders', count: '' },
+  { icon: 'folder', label: 'Armor', count: '1,204', level: 1, current: true },
+  { icon: 'folder', label: 'Pixiv', count: '38,410', level: 1 },
+  { icon: 'folder', label: 'Photos', count: '9,876', level: 1 },
+  { icon: 'tag', label: 'To review', count: '38' },
+  { icon: 'images', label: 'Duplicates', count: '6' },
+  { icon: 'film', label: 'This might be a sequence', count: '14' },
+  { icon: 'home', label: 'This PC', count: '' },
+];
+const tiles = ['#8c7767','#6b7f93','#a59a87','#3f4a55','#c9b79c','#74866d','#5d4b44','#b8c2cc','#927a6a','#2f3a44','#d9cbb4','#7b8f9e','#a3835f','#556270','#c2b8a3','#6e5a4c','#9aa7ad','#46525c'];
+const contents = [{"title": "Getting started", "open": false, "count": "4", "rows": []}, {"title": "Browsing", "open": false, "count": "5", "rows": []}, {"title": "Tags and review", "open": false, "count": "4", "rows": []}, {"title": "Searching", "open": false, "count": "5", "rows": []}, {"title": "Sorting out", "open": true, "count": "4", "rows": [{"label": "Duplicates", "current": false}, {"label": "Look-alike groups", "current": false}, {"label": "Finding sequences", "current": true}, {"label": "Missing files", "current": false}]}, {"title": "Models and descriptions", "open": false, "count": "3", "rows": []}, {"title": "Bringing in and taking out", "open": false, "count": "4", "rows": []}, {"title": "Keeping things safe", "open": false, "count": "4", "rows": []}, {"title": "Settings", "open": false, "count": "3", "rows": []}, {"title": "For power users", "open": false, "count": "2", "rows": []}, {"title": "The app itself", "open": false, "count": "4", "rows": []}];
+const guide = (t) => [el('Button', { key: 'g', size: 'sm', variant: 'plain', icon: 'book' }, t)];
+const gpu = el('Status', { tone: 'idle', detail: 'Uses the models' }, 'NVIDIA');
+const card = (title, lead, items, needsGpu) => ({ title, lead, items: items.map((v) => ({ label: v[0], value: v[1] })), end: needsGpu ? gpu : undefined, actions: guide('In the guide') });
+const featureCards = [
+  card('Browsing', 'Folders, tabs and a sidebar, as in File Explorer, with thumbnails that keep up.', [['Views', 'Grid, cards, list, details; dates as groups'], ['Formats', 'JPEG, PNG, WebP, GIF, AVIF, TIFF, SVG; PSD, Clip Studio and camera raw by their previews'], ['Order', 'Up to three sort keys; each folder remembers its own']]),
+  card('The viewer', 'One picture at a time, with its facts, tags, palette and metadata beside it.', [['Look', 'Zoom, turn, flip, full screen, a look-only mode'], ['Beside it', 'Tags, source, colours, the description, the sequence']]),
+  card('Tags and review', 'Your tags, and suggestions you accept or reject.', [['Kinds', 'Character, series, person, artist, medium, subject, general, meta'], ['Review', 'Suggestions a page at a time, with the keys'], ['Tag manager', 'Rename, merge, other names, descriptions']], true),
+  card('Searching', 'By words, tags, a sentence, a colour, a size, or a picture.', [['Syntax', 'tag:, site:, batch:, kind:, minus to leave out'], ['By meaning', 'A sentence, matched to the picture and its description'], ['Find similar', 'From any picture, or one dropped in from outside']], true),
+  card('Duplicates and look-alikes', 'Copies found and the one to keep suggested; groups of pictures that look alike.', [['Duplicates', 'Exact and near, by content, across folders'], ['Look-alikes', 'Groups by likeness, Tighter or Looser']]),
+  card('Sequences', 'The steps of one drawing found, confirmed by you, stepped through in the viewer.', [['Found by', 'Post pages, names, time saved, likeness'], ['Answers', 'Confirm, Not a sequence, Not a step of this']]),
+  card('Descriptions', 'A sentence or two about each picture, written by a model on your card, and searched.', [['Model', 'Qwen3.5-2B by default, run by llama-server'], ['On demand', 'Pictures, a folder, a tag, or the whole library']], true),
+  card('Importing and exporting', 'Bring in a folder with its tags; take your tags and answers out.', [['Import', 'A folder, with tags from its subfolders'], ['Export', 'JSON Lines, and metadata files beside the pictures']]),
+  card('Keeping things safe', 'Every change can be undone, and every change to your files is logged.', [['Undo', 'Each change one step, with Undo in its toast'], ['Deleting', 'Only ever to the recycle bin, and only when you allow it'], ['Copies', 'Scheduled copies of the library, restored at the next start']]),
+  card('Background work', 'Thumbnails, tags and the rest are made in the background and wait while you play.', [['Queue', 'One line per kind of work, paused or held with a reason'], ['Holds', 'A full-screen program frees the card at once']]),
+  card('For power users', 'A command line and a door for assistants, both on your computer.', [['rl', 'ls, find, info, tags, similar, tag add, status, restore, --json'], ['Assistants (MCP)', 'Read and tag only as far as you allow, with a log']]),
+  card('Languages', 'English and Czech, the whole app and the guide.', [['Follows', 'Windows, or the language you choose']]),
+];
+const featureCardsShort = featureCards.slice(0, 4);
+const marks = [ { x: 16, y: 34 }, { x: 52, y: 40 }, { x: 84, y: 92 } ];
+const pageNav = el('PageNav', { 'aria-label': 'Other articles', prev: { label: 'Previous', title: 'Look-alike groups' }, next: { label: 'Next', title: 'Missing files' } });
+const pageNavN = el('PageNav', { 'aria-label': 'Other articles', prev: { label: 'Previous', title: 'Look-alike groups' }, next: { label: 'Next', title: 'Missing files' } });
+const onPage = [ { label: 'Where the suggestions are', current: true }, { label: 'Answer a suggestion' }, { label: 'Look at it as a film' }, { label: 'Step through it in the viewer' }, { label: 'Make one yourself' } ];
+const decide = [
+  { n: 'D1', text: 'Features: long blocks or a list?', rec: 'one level 2 Card per chapter of the guide, each with its facts and In the guide; the home page keeps the four FeatureBlocks. The features page then grows with the guide and never claims what the guide does not explain.' },
+  { n: 'D2', text: 'Saying what needs the graphics card?', rec: 'a Status in the Card\'s end, NVIDIA with Uses the models, on the four that need it; the requirements say the rest works without one.' },
+  { n: 'D3', text: 'The guide on the web?', rec: 'the same Markdown, the same Article, the same contents as the app (board 139), so writing it once serves both; links to the app\'s own pages become links between articles.' },
+  { n: 'D4', text: 'Which version?', rec: 'the newest release\'s guide only, each article naming the version it was written for; an older version\'s guide is inside that version\'s app, so nobody is stranded.' },
+  { n: 'D5', text: 'Pointing back to the app?', rec: 'one tip Callout at the top of every web article: the guide is also in the app, F1.' },
+  { n: 'D6', text: 'The guide on a phone?', rec: 'the Contents Picker and the search over the article, as the app\'s narrow window (board 139, D5).' },
+];
+return { yes: true, wordmark, links, linksCs, linksFeatures, linksGuide, linksDownload, linksPrivacy, footAbout, footAboutCs, footCols, footColsCs, footNote, footNoteCs,
+  contents, featureCards, featureCardsShort, marks, pageNav, pageNavN, onPage, decide };
+}
+}
+</script>
+</body>
+</html>

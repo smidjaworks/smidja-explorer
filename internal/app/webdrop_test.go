@@ -134,7 +134,7 @@ func TestAnAddressAloneIsFetchedAndRecordedInTheSentList(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(w.dir, "sunset.jpg")); err != nil {
 		t.Fatalf("named by its address and type: %v", err)
 	}
-	sent := sentSince(tctx, w.core.Lib, time.Now().Add(-time.Hour))
+	sent := w.core.Sent.Since(time.Now().Add(-time.Hour))
 	if len(sent) != 1 || sent[0].What != api.SentWebPicture || sent[0].Got != "jpg" || sent[0].Host == "" {
 		t.Fatalf("the sent list: %+v", sent)
 	}
@@ -182,8 +182,26 @@ func TestAnAddressThatGivesNoPictureIsRefusedAndRecorded(t *testing.T) {
 	if _, err := w.core.DroppedWeb(tctx, WebPicture{URL: address}, w.at); err == nil {
 		t.Fatal("saved a page")
 	}
-	sent := sentSince(tctx, w.core.Lib, time.Now().Add(-time.Hour))
+	sent := w.core.Sent.Since(time.Now().Add(-time.Hour))
 	if w.refused() != api.ReasonWebNoPicture || len(sent) != 1 || sent[0].Got != webGotNotPicture {
 		t.Fatalf("refused %q, sent %+v", w.refused(), sent)
+	}
+}
+
+func TestARedirectedFetchNamesTheHostThatAnswered(t *testing.T) {
+	w := newWebRig(t)
+	target := w.serve(t, pngHead)
+	hop := httptest.NewServer(http.HandlerFunc(func(out http.ResponseWriter, in *http.Request) {
+		http.Redirect(out, in, target+"/a.png", http.StatusFound)
+	}))
+	t.Cleanup(hop.Close)
+	id, err := w.core.DroppedWeb(tctx, WebPicture{URL: hop.URL + "/a.png"}, w.at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.wait(id, "done")
+	sent := w.core.Sent.Since(time.Now().Add(-time.Hour))
+	if len(sent) != 1 || sent[0].Host != requestHost(hop.URL) || sent[0].Via != requestHost(target) {
+		t.Fatalf("the sent list: %+v", sent)
 	}
 }

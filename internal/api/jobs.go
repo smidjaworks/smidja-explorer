@@ -133,6 +133,11 @@ const (
 	// JobOff says an idle upkeep line is off in Settings: the copies of
 	// the library (board 122, the off state of board 110).
 	JobOff = "off"
+	// JobWaitFaceTag says an idle face model's line waits for a tag with
+	// Recognise by face on; JobWaitFaces that the recogniser's line waits
+	// for the faces to be found (ADR 0065, board 146).
+	JobWaitFaceTag = "face_tag"
+	JobWaitFaces   = "faces"
 )
 
 // The codes of JobNow.

@@ -62,11 +62,6 @@ type WebPictureDrop struct {
 	Values map[string]string `json:"values"`
 }
 
-// SentWebPicture is SentRequest.What for a picture fetched from the
-// address a browser dragged in (board 136): Got is the name it was saved
-// under, or a failure's code.
-const SentWebPicture = "web_picture"
-
 // FileDragAPI is the part of AppAPI a drag from Explorer adds.
 type FileDragAPI interface {
 	// FileDragTaken says whether the place under the pointer takes the

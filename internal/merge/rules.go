@@ -20,8 +20,9 @@ import (
 // normalisation, the lookup by kind and the built-in list of ignored
 // names. Rules.Version adds the thresholds. When it changes, every library
 // file is merged again: 2 is the tag identity of ADR 0049, 3 the tags
-// matched against a file's description (board 111).
-const Version = "3"
+// matched against a file's description (board 111), 4 a person's face
+// (ADR 0065 §7).
+const Version = "4"
 
 // Rules are the thresholds of the merge (ADR 0045 §2), and the models
 // whose evidence counts, with their trust (ADR 0047 §8).
@@ -114,6 +115,9 @@ var trusts = map[string]trust{
 	// The models' trust is per model, from Rules.Models (ADR 0047 §8).
 	c.ProducerTagger:     {rank: 4},
 	c.ProducerClassifier: {rank: 5},
+	// A person's face (ADR 0065 §7): with the taggers, at the trust of
+	// the recogniser.
+	c.ProducerFaceMatch: {rank: 4},
 	// The description model's answers in phase 5 (ADR 0036, 0012 step 3):
 	// one strong yes, or a leftover mapped from a strong name, reaches the
 	// cap of their rank, which is the suggestion threshold.

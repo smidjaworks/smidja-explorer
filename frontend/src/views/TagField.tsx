@@ -17,6 +17,7 @@ import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Tag, TagKind } from "../api";
 import { formatNumber, t } from "../i18n";
+import { hintOf } from "../commandtext";
 import { shownTagName } from "../shipped";
 import * as tagging from "../tagging";
 import { chooseOffer, fromCompletion, type Choice, type NewTag, type Offer } from "../tagfield";
@@ -200,7 +201,7 @@ export function TagField({
         {...(labelShown ? { label: name } : { "aria-label": name })}
         placeholder={placeholder ?? (allowNew ? t("tags.addPlaceholder") : t("tags.add"))}
         icon={icon}
-        keyHint={t("key.tag")}
+        keyHint={hintOf("viewer", "tag") ?? ""}
         spellcheck={false}
         value={text}
         onChange={setText}

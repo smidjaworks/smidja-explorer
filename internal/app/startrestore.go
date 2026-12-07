@@ -107,27 +107,27 @@ func restoring(p *api.LibraryCheck, lib, copyPath string) {
 // place and starts the app again.
 func (s *StartupService) runRestore() {
 	c := s.check
-	now := c.now.get()
+	now := c.now.Get()
 	log.Printf("restore: checking %s", now.RestorePath)
 	stop := c.follow()
 	err := sqlitedb.CheckCopy(context.Background(), now.RestorePath)
 	stop()
 	if err != nil {
 		log.Printf("restore: %s failed its check: %v", now.RestorePath, err)
-		c.now.update(func(p *api.LibraryCheck) { p.State, p.Problem = api.CheckCopyFailed, sqlitedb.FirstProblem(err) })
+		c.now.Update(func(p *api.LibraryCheck) { p.State, p.Problem = api.CheckCopyFailed, sqlitedb.FirstProblem(err) })
 		return
 	}
 	kept, err := sqlitedb.Restore(now.Path, now.RestorePath, time.Now())
 	if err != nil {
 		log.Printf("restore: put %s in place: %v", now.RestorePath, err)
-		c.now.update(func(p *api.LibraryCheck) { p.State, p.Problem = api.CheckCopyFailed, err.Error() })
+		c.now.Update(func(p *api.LibraryCheck) { p.State, p.Problem = api.CheckCopyFailed, err.Error() })
 		return
 	}
 	log.Printf("restore: %s is the library now; the library as it was is %s", filepath.Base(now.RestorePath), kept)
 	keepIDsAhead(filepath.Dir(now.Path))
 	clearPending(filepath.Dir(now.Path))
 	c.record(func(r *Session) { *r = Session{RestoredMs: now.RestoreMs} })
-	c.now.update(func(p *api.LibraryCheck) { p.State = api.CheckPassed })
+	c.now.Update(func(p *api.LibraryCheck) { p.State = api.CheckPassed })
 	s.folders.restart()
 }
 
@@ -174,7 +174,7 @@ func (s *StartupService) RestoreFrom(path string) error {
 	if err := dbcopy.WritePending(dir, dbcopy.Pending{Path: path, AskedMs: time.Now().UnixMilli()}); err != nil {
 		return withDetail(api.APIFileSystem, api.ReasonRestoreNotWritten, "Could not write the restore", err)
 	}
-	s.check.now.update(func(p *api.LibraryCheck) { restoring(p, now.Path, path) })
+	s.check.now.Update(func(p *api.LibraryCheck) { restoring(p, now.Path, path) })
 	go s.runRestore()
 	return nil
 }

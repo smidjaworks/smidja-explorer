@@ -8,3 +8,7 @@
 {"id":33,"error":{"code":"runtime_missing","message":"Z:\\no\\such\\pack\\onnxruntime.dll: not found"}}
 {"id":34,"method":"tag","params":{"model":"pixai-tagger-v0.9","input":{"kind":"image","path":"D:\\refs\\a81f.jpg"},"threshold":0.25,"thresholds":{"character":0.5}}}
 {"id":34,"error":{"code":"runtime_missing","message":"load_runtime has not succeeded"}}
+{"id":35,"method":"detect","params":{"model":"yunet-2023mar","input":{"kind":"image","path":"D:\\refs\\a81f.jpg"}}}
+{"id":35,"error":{"code":"runtime_missing","message":"load_runtime has not succeeded"}}
+{"id":36,"method":"embed","params":{"model":"sface-2021dec","input":{"kind":"warp","path":"D:\\refs\\a81f.jpg","matrix":[0.21,-0.03,0.03,0.21,-48.5,-17.25]}}}
+{"id":36,"error":{"code":"runtime_missing","message":"load_runtime has not succeeded"}}

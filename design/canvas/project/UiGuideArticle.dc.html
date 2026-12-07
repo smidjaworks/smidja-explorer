@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The user guide: an article with pictures, keys and callouts</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The sample article docs/guide/en/finding-sequences.md drawn as the guide draws it; it sets the tone for the rest (docs/guide/style.md). -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Design only: the Article, Callout, Figure and PageNav components, added to the design system for this board" style="display: flex">Decided by recommendation, not built</x-import></div>
+
+<div style="flex: 0 1 1000px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. The sample article, docs/guide/en/finding-sequences.md, as the Guide tab and the site draw it (the article panel only; the rail is board 139's)</span>
+<div style="box-sizing: border-box; padding: 32px 40px 40px; border-radius: 10px; background: var(--panel); display: flex; justify-content: center">
+<x-import component-from-global-scope="AtelierPaper.Article" kicker="Sorting out" title="Finding sequences" lead="The app finds pictures that are the steps of one drawing, like a sketch, the lines and the finished piece. You confirm the ones that are, and step through them in the viewer." meta="For version 0.1.0 · 4 minutes" end="{{pageNav}}" style="display: block; width: 680px">
+<p>Many references are the steps of one drawing: a sketch, the lines, flat colour, the shading and the final piece. Artists post them as one post with several pages, or save them as <code>knight_01.png</code> to <code>knight_05.png</code>. The app looks for these in your library folders and suggests them. Nothing becomes a sequence until you say so.</p>
+<h2>Where the suggestions are</h2>
+<p>When the app has found some, <strong>This might be a sequence</strong> shows under <strong>To sort out</strong> in the sidebar, with how many there are. Press it to open the <strong>Sequences</strong> tab.</p>
+<x-import component-from-global-scope="AtelierPaper.Figure" zoom="0.472" ratio="1440 / 760" marks="{{marks}}" caption="1 The suggestions, the surest first. 2 The steps of the one chosen, each with its role. 3 Your answers." alt="The Sequences tab: the suggestions at the left, the one chosen at the right"><div style="width: 1440px; height: 760px; box-sizing: border-box; padding: 8px; background: var(--bg); display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Armor,Sequences" value="Sequences" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: var(--panel)"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Sequences" style="display: block"></x-import><span style="color: var(--mute)">14 suggested in the library folders, the surest first</span></div>
+<div style="flex: 1; display: flex; gap: 8px; min-height: 0">
+<div style="flex: 0 0 460px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel)"><x-import component-from-global-scope="AtelierPaper.Table" aria-label="Suggested sequences" columns="{{cols}}" rows="{{rows}}" chosen="knight" style="display: flex"></x-import></div>
+<div style="flex: 1; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="This might be a sequence: knight" style="display: block">4 pictures that look like the steps of one drawing, in their order.</x-import>
+<div style="display: flex; gap: 12px"><sc-for list="{{steps}}" as="s" hint-placeholder-count="4"><div style="flex: 0 0 190px"><x-import component-from-global-scope="AtelierPaper.GridTile" height="240" tone="{{s.bg}}" name="{{s.name}}" label="{{s.role}}" style="display: block"></x-import></div></sc-for></div>
+<div style="margin-top: auto; display: flex; justify-content: flex-end; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" icon="film">Open as film</x-import><x-import component-from-global-scope="AtelierPaper.Button">Not a sequence</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Confirm sequence</x-import></div>
+</div></div></div></x-import>
+<p>The app only suggests pictures it is almost sure about. <strong>Almost sure</strong> and <strong>Likely</strong> say how sure; both are worth a look.</p>
+<x-import component-from-global-scope="AtelierPaper.Callout" tone="note" label="Note">Sequences are found only in library folders, and only among the pictures of one folder. The app looks again when a folder changes.</x-import>
+<h2>Answer a suggestion</h2>
+<ol>
+<li>Choose a sequence in the list. <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Up</x-import> and <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Down</x-import> move through the list.</li>
+<li>Look at its steps on the right. <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Left</x-import> and <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Right</x-import> choose a step.</li>
+<li>If one picture does not belong, press the × in its corner, or <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Delete</x-import> on the chosen step.</li>
+<li>Press <strong>Confirm sequence</strong>, or <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">A</x-import>. If the pictures are not steps of one drawing at all, press <strong>Not a sequence</strong>, or <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">R</x-import>.</li>
+</ol>
+<p>The next suggestion is chosen for you, so you can go through the list with the keys alone.</p>
+<x-import component-from-global-scope="AtelierPaper.Callout" tone="caution" label="Caution" title="Your answers are remembered">After <strong>Not a sequence</strong>, those pictures are never suggested together again. If you answered by mistake, press Ctrl+Z straight away: every answer is one step of undo.</x-import>
+<h2>Look at it as a film</h2>
+<p>To see the steps one at a time at full size, press <strong>Open as film</strong>, or <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Enter</x-import>. You can answer from the film too, and <strong>Add a picture…</strong> adds another picture of the same folder at the end. <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Esc</x-import> takes you back to the Sequences tab.</p>
+<h2>Step through a sequence in the viewer</h2>
+<p>Once a sequence is confirmed, its steps show as a strip above the folder's strip whenever you open one of its pictures.</p>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" layout="column" items="{{viewerKeys}}" aria-label="Keys in the viewer" style="display: block"></x-import>
+<p>In the browse grid each step shows its place in a corner, such as <strong>2 / 5</strong>. To see suggested steps there too, turn on <strong>Show suggested sequences</strong> beside the tile size.</p>
+<x-import component-from-global-scope="AtelierPaper.Callout" tone="tip" label="Tip">To change the order, open the viewer's panel at Sequence and drag the steps, or press Ctrl+Shift+Up and Down. Each step's menu sets its role.</x-import>
+<h2>Make one yourself</h2>
+<ol><li>In a folder, pick two or more pictures: Ctrl and a click adds one, Shift and a click a run.</li><li>Right-click one of them and choose <strong>Make a sequence of 4</strong>, or use the same button in the bar at the bottom.</li></ol>
+<p>A sequence you make is confirmed at once, in the order of the grid. Its roles come from the names, where the names say them.</p>
+<h3>Related</h3>
+<ul><li><a href="#">Look-alike groups</a>: pictures that look alike across all your folders.</li><li><a href="#">Metadata files beside the pictures</a>: write a sequence into a file other programs can read.</li><li><a href="#">Undo and redo</a></li></ul>
+</x-import>
+</div>
+</div>
+<div style="flex: 1 1 700px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. The parts an article is made of, all in the design system (added for this board: Article, Callout, Figure, PageNav)</span>
+<div style="display: flex; flex-direction: column; gap: 16px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="The three callouts" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Callout" tone="note" label="Note">Something worth knowing that the steps do not need.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Callout" tone="tip" label="Tip">A quicker way, a key, a setting.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Callout" tone="caution" label="Caution" title="Cannot be undone after you close the app">Something that is remembered, costs a lot of time or space, or sends something.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Keys" style="display: block"></x-import>
+<span style="font-size: 15px; line-height: 24px">A key in a sentence is a key Badge: press <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Ctrl</x-import> <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Z</x-import>. A list of keys is KeyHints, never a table.</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="A picture with marks" style="display: block"></x-import>
+<div style="width: 420px"><x-import component-from-global-scope="AtelierPaper.Figure" ratio="16 / 10" tone="var(--thumb-cool)" marks="{{marks}}" caption="1 What to look at first. 2 Then this. 3 Then this." alt="A placeholder screen"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Something to copy" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Snippet" label="In a terminal">rl find tag:knight --json</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="The foot" style="display: block"></x-import>
+<div style="width: 600px"><x-import component-from-global-scope="AtelierPaper.PageNav" prev="{{prev}}" next="{{next}}" aria-label="Other articles"></x-import></div>
+</div>
+</div>
+<div style="flex: 1 1 1100px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Anatomy and the rules every article keeps (docs/guide/style.md)</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{anatomy}}" style="display: block"></x-import>
+</div>
+
+<div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation (the owner, 2026-12-04: "go with your recommendations"; change any by its number)</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Decided:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2700}}'>
+class Component extends DCLogic {
+renderVals() {
+const A = window.AtelierPaper;
+const R = window.React;
+const el = (c, p, ...k) => (A && A[c] ? R.createElement(A[c], p, ...k) : null);
+
+const cols = [
+  { key: 'name', label: 'Name', width: 'minmax(0, 1fr)' },
+  { key: 'folder', label: 'Folder', width: 'minmax(0, 1fr)', mono: true },
+  { key: 'steps', label: 'Steps', width: '8ch', align: 'end', mono: true },
+  { key: 'sure', label: 'How sure', width: '12ch' },
+];
+const rows = [
+  ['knight', 'Armor', '4', 'Almost sure'], ['drawing', 'Sketches', '3', 'Almost sure'], ['wolf_study', 'Animals', '5', 'Almost sure'],
+  ['gauntlet', 'Armor', '3', 'Almost sure'], ['portrait_wip', 'Faces', '2', 'Likely'], ['harbour', 'Places', '3', 'Likely'],
+].map((c) => ({ key: c[0], cells: c }));
+const steps = [
+  { bg: '#d8d2c6', role: 'Sketch', name: 'knight_sketch.png' },
+  { bg: '#e9e4da', role: 'Lines', name: 'knight_lines.png' },
+  { bg: '#9a8d7b', role: 'Flat colour', name: 'knight_flats.png' },
+  { bg: '#85665c', role: 'Final', name: 'knight_final.png' },
+];
+const marks = [ { x: 16, y: 34 }, { x: 52, y: 40 }, { x: 74, y: 92 } ];
+const viewerKeys = [
+  { keys: ['Up', 'Down'], text: 'The step before or after, in this sequence' },
+  { keys: ['Left', 'Right'], text: 'The picture before or after, in the folder' },
+];
+const prev = { label: 'Previous', title: 'Look-alike groups' };
+const next = { label: 'Next', title: 'Missing files' };
+const pageNav = el('PageNav', { 'aria-label': 'Other articles', prev, next });
+const anatomy = [
+  { label: 'Kicker', value: 'The chapter, from the contents; never typed in the article.' },
+  { label: 'Title', value: 'What you do, as a task: Finding sequences, Adding tags yourself. Never the screen\'s name alone.' },
+  { label: 'Lead', value: 'One or two sentences: what it lets you do. Shown in search results too.' },
+  { label: 'Meta', value: 'The version the text was checked against and the minutes it takes to read, from the file\'s header.' },
+  { label: 'Sections', value: 'h2 per task, 3 to 6 an article; h3 only for Related. Each section starts with where it happens, then numbered steps of one action each.' },
+  { label: 'Names on screen', value: 'In bold, exactly as the app writes them in the article\'s language, from the same catalogue (en.ts, cs.ts).' },
+  { label: 'Pictures', value: 'One Figure per screen the article is about, at most three an article, marks numbered in the order the text names them. From the scratch library only.' },
+  { label: 'Callouts', value: 'At most one of each tone; never two in a row; caution only for what is remembered, costly or sent.' },
+  { label: 'Keys', value: 'Key Badges in a sentence; a keys block (KeyHints) for two or more. Key names as the app writes them (Up, Esc, Ctrl).' },
+  { label: 'Foot', value: 'Related (two or three links), then PageNav in the contents\' order.' },
+];
+const decide = [
+  { n: 'D1', text: 'What is an article made of?', rec: 'the Article component and, between its paragraphs, only Callout, Figure, KeyHints and Snippet; the body is plain headings, paragraphs and lists, typed by the Article.' },
+  { n: 'D2', text: 'Type for reading?', rec: 'a new type style, reading (15/24), at a new width, measure-text (680 px): the app\'s 13/20 is for scanning; a page of steps is read.' },
+  { n: 'D3', text: 'Screenshots?', rec: 'a Figure: the screen framed with a 1px line edge on the bg ground, numbered accent marks, the caption saying what each number is. In the built guide the picture is an image of the app on the scratch library; on the boards, the design system\'s own components at zoom.' },
+  { n: 'D4', text: 'Notes, tips, warnings?', rec: 'one Callout with three tones, each named in a word as well as by its icon; only caution takes a colour (warn).' },
+  { n: 'D5', text: 'Keys?', rec: 'the key Badge already in the system, inline; KeyHints for a list. No new key component.' },
+  { n: 'D6', text: 'The source?', rec: 'Markdown in docs/guide/<language>/, one file per article, with a header (id, title, chapter, lead, version, minutes, screens); a keys block for KeyHints and "> **Note**" for Callouts. The app embeds them; the site builds from the same files.' },
+  { n: 'D7', text: 'Links between articles?', rec: 'by file in the source, by the stable id in the app; a test fails on a link to an article that is missing in either language.' },
+];
+return { yes: true, cols, rows, steps, marks, viewerKeys, prev, next, pageNav, anatomy, decide };
+}
+}
+</script>
+</body>
+</html>

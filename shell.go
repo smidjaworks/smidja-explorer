@@ -37,6 +37,9 @@ type shell struct {
 	// gw is the owner's files under the file log (ADR 0050): gw.files is
 	// the one everything is given.
 	gw *gateway
+	// desk is the system's desktop, for the window: the owner of the
+	// system's questions and the files dragged in (window.go, filedrop.go).
+	desk contracts.Desktop
 	// sessions is the record of the run in the data folder: the running
 	// marker and what the start-up window decided (ADR 0046).
 	sessions *app.Sessions
@@ -71,15 +74,11 @@ type shell struct {
 	webDrop atomic.Pointer[app.WebPicture]
 	mcp     assistants // the MCP server and its local channel (ADR 0028)
 
+	// core holds the services' parts and the background jobs, each
+	// registered with its runner (core.Runner), which starts and stops them.
 	host    *app.WorkerHost
 	core    *app.Core
-	backlog *app.Backlog
-	gov     *app.Governor
 	own     *app.OwnProcesses
-	prune   *app.Pruner
-	purge   *app.Purger
-	hash    *app.Hasher
-	repair  *app.VectorRepair
 	roles   *app.ModelRoles   // the models in their roles
 	servers *app.ModelServers // the servers the description model runs on
 	manager *models.Manager   // downloads, checks and moves the models
@@ -87,7 +86,6 @@ type shell struct {
 	thumbs  *sqlitethumbs.Store
 	vectors *sqlitevec.Store
 	texts   *sqlitevec.Store // textvectors.db, the descriptions' vectors
-	textFix *app.VectorRepair
 	down    sync.Once
 }
 
@@ -148,46 +146,64 @@ func (sh *shell) routes(next http.Handler) http.Handler {
 	})
 }
 
-// build opens the stores and makes the core, the worker host, the backlog
-// and the services.
+// build makes the parts (assemble) and registers the services the UI
+// calls with Wails.
 func (sh *shell) build(plat contracts.Platform) error {
-	sh.gate = app.NewGate(sh.send)
-	sh.tray.state = &app.Tray{Changed: sh.trayChanged}
-	core, thumbsRemade, err := sh.openParts(plat)
+	core, err := sh.assemble(plat)
 	if err != nil {
 		return err
 	}
-	sh.useIntegrity(core, thumbsRemade)
-	sh.useDataFolder(core)
-	sh.wireCore(core)
-	sh.emitFrom(core)
-	sh.useDialogs(core)
-	sh.backlog = core.StartThumbWork(sh.thumbs, sh.host, sh.gw.files, sh.emit)
-	sh.useBackground(plat, core)
-	core.UseCleanup(app.NewCleanup(sh.lib, sh.thumbs, sh.backlog.HeldFor(api.JobCleanup)))
-	sh.useCopies(core)
-	if err := sh.useVectors(plat, core); err != nil {
-		return err
-	}
-	sh.useModels(core)
-	sh.prune = app.NewPruner(core)
-	sh.purge = app.NewPurger(core)
-	sh.hash = app.NewHasher(sh.lib, sh.gw.files)
-	core.UseHasher(sh.hash)
-	sh.useLifetime(core)
-	sh.useAssistants(plat, core)
-	sh.useUpdates(plat, core)
-	sh.core = core
 	sh.registerServices(core)
 	return nil
 }
 
-// useCopies makes the scheduled copies of library.db (board 122): checked
-// first, held only by the owner's pause.
-func (sh *shell) useCopies(core *app.Core) {
+// assemble opens the stores and makes the core, the worker host and every
+// background job, each registered with the core's runner. It asks nothing
+// of Wails: what needs the window system is a function called later, so a
+// test builds the same parts without it. Each step takes what an earlier
+// one made as an argument, so a step out of order does not compile.
+func (sh *shell) assemble(plat contracts.Platform) (*app.Core, error) {
+	sh.gate = app.NewGate(sh.send)
+	sh.tray.state = &app.Tray{Changed: sh.trayChanged}
+	core, thumbsRemade, err := sh.openParts(plat)
+	if err != nil {
+		return nil, err
+	}
+	sh.useDataFolder(core)
+	sh.wireCore(core)
+	sh.emitFrom(core)
+	sh.useDialogs(core)
+	backlog := core.StartThumbWork(sh.thumbs, sh.host, sh.gw.files, sh.emit)
+	sh.useIntegrity(core, backlog, thumbsRemade)
+	gov := sh.useBackground(plat, core, backlog)
+	cleanup := sh.useSweeps(core, backlog)
+	manager, err := sh.useModelManager(plat, core, gov)
+	if err != nil {
+		return nil, err
+	}
+	sh.useVectors(plat, core, manager, cleanup, backlog)
+	sh.useModels(core, manager, gov)
+	sh.useLifetime(core)
+	sh.useAssistants(plat, core)
+	sh.useUpdates(plat, core)
+	sh.core = core
+	return core, nil
+}
+
+// useSweeps makes what sweeps and copies the databases on a schedule: the
+// clean-up of thumbs.db, which it returns for the vector files to join;
+// the scheduled copies of library.db (board 122), checked first and held
+// only by the owner's pause; the clearing out of old records; and the
+// hashing of the files the probe never reads.
+func (sh *shell) useSweeps(core *app.Core, backlog *app.Backlog) *app.Cleanup {
+	cleanup := app.NewCleanup(sh.lib, sh.thumbs, backlog.HeldFor(api.JobCleanup))
+	core.UseCleanup(cleanup)
 	path := filepath.Join(sh.dataDir, sqlitelib.FileName)
 	check := func(ctx context.Context) error { return sqlitedb.QuickCheckReadOnly(ctx, path) }
-	core.UseCopies(app.NewCopies(sh.lib, path, sh.lib.ScheduledCopy, check, sh.backlog.PausedFor(api.JobCopy)))
+	core.UseCopies(app.NewCopies(sh.lib, path, sh.lib.ScheduledCopy, check, backlog.PausedFor(api.JobCopy)))
+	core.UseSweeps()
+	core.UseHasher(app.NewHasher(sh.lib, sh.gw.files, sh.gw.run))
+	return cleanup
 }
 
 // openParts opens the stores, makes the worker's host and the core over
@@ -199,7 +215,7 @@ func (sh *shell) openParts(plat contracts.Platform) (core *app.Core, thumbsRemad
 	}
 	sh.lib, sh.thumbs, sh.vectors, sh.texts = opened.lib, opened.thumbs, opened.vectors, opened.texts
 	sh.host = sh.newHost(plat)
-	return app.NewCore(opened.lib, plat, sh.gw.files), opened.thumbsRemade, nil
+	return app.NewCore(opened.lib, plat, sh.gw.files, sh.gw.run), opened.thumbsRemade, nil
 }
 
 // wireCore hands the core what the shell knows: the WebView, the
@@ -223,11 +239,17 @@ func (sh *shell) wireCore(core *app.Core) {
 
 // registerServices registers every service the UI calls.
 func (sh *shell) registerServices(core *app.Core) {
-	for _, svc := range services(app.NewAppService(version, sh.host, core), core) {
+	for _, svc := range sh.allServices(core) {
 		sh.wails.RegisterService(svc)
 	}
-	sh.wails.RegisterService(application.NewService(models.NewService(sh.manager)))
-	sh.wails.RegisterService(application.NewService(sh.lang))
+}
+
+// allServices are the services the UI calls: the core's, the model
+// manager's and the language's.
+func (sh *shell) allServices(core *app.Core) []application.Service {
+	return append(services(app.NewAppService(version, sh.host, core), core),
+		application.NewService(models.NewService(sh.manager)),
+		application.NewService(sh.lang))
 }
 
 // useModelManager makes the model manager (ADR 0047 §4, §16), the one
@@ -235,18 +257,20 @@ func (sh *shell) registerServices(core *app.Core) {
 // default, the worker it checks models with, the governor's word on the
 // card's memory, the check of the runtime pack's files before each
 // load_runtime, and the registry built again when a model's state or a
-// role changes.
-func (sh *shell) useModelManager(plat contracts.Platform) error {
+// role changes; every request it makes to the internet goes in the core's
+// sent list (board 131).
+func (sh *shell) useModelManager(plat contracts.Platform, core *app.Core, gov *app.Governor) (*models.Manager, error) {
 	exe, err := os.Executable()
 	if err != nil {
-		return err
+		return nil, err
 	}
-	mgr, err := models.NewManager(sh.lib, plat, sh.gw.files, filepath.Dir(exe))
+	mgr, err := models.NewManager(sh.lib, plat, sh.gw.files, filepath.Dir(exe), sh.gw.run)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	mgr.Emit = sh.emit
-	mgr.CanLoad = sh.gov.CanLoad
+	mgr.Sent = core.Sent.Record
+	mgr.CanLoad = gov.CanLoad
 	mgr.Runtime = func() models.Runtime {
 		if s := sh.host.Supervisor(); s != nil {
 			return s
@@ -263,47 +287,44 @@ func (sh *shell) useModelManager(plat contracts.Platform) error {
 	sh.host.Pack = func() (contracts.LoadRuntimeParams, bool) { return mgr.RuntimeParams(context.Background()) }
 	sh.manager = mgr
 	sh.gw.useStores(sh.lib, mgr)
-	return nil
+	return mgr, nil
 }
 
 // useVectors hands the core vectors.db and the vectors in memory, makes the
 // clean-up sweep it, keeping the data of the models in an embedder's
-// role, and prepares the repair at start (ADR 0027, 0047 §17). It makes
-// the model manager and the models in their roles first, read through
+// role, and has the repair run at the start (ADR 0027, 0047 §17). It makes
+// the model servers and the models in their roles first, read through
 // the manager, which useModels fills.
-func (sh *shell) useVectors(plat contracts.Platform, core *app.Core) error {
-	if err := sh.useModelManager(plat); err != nil {
-		return err
-	}
-	sh.servers = sh.modelServers(plat)
-	sh.manager.ServerFor = sh.servers.ForCheck // a model llama-server runs is checked through it
-	sh.manager.Imager = sh.host
-	sh.manager.StopServers = func(ctx context.Context) error { sh.servers.Reset(ctx); return nil }
+func (sh *shell) useVectors(plat contracts.Platform, core *app.Core, manager *models.Manager, cleanup *app.Cleanup, backlog *app.Backlog) {
+	sh.servers = sh.modelServers(plat, manager)
+	manager.ServerFor = sh.servers.ForCheck // a model llama-server runs is checked through it
+	manager.Imager = sh.host
+	manager.StopServers = func(ctx context.Context) error { sh.servers.Reset(ctx); return nil }
 	run := app.WorkerRunners(sh.host)
 	run.Server = sh.servers.Run
-	sh.roles = app.NewModelRoles(sh.lib, sh.manager.Reader(), run)
+	sh.roles = app.NewModelRoles(sh.lib, manager.Reader(), run)
 	core.UseServers(sh.roles, sh.servers)
-	sh.roles.Announce = sh.manager.RolesMoved
-	core.ModelsDir = func() string { return sh.manager.FolderPath(context.Background()) }
+	sh.roles.Announce = manager.RolesMoved
+	core.ModelsDir = func() string { return manager.FolderPath(context.Background()) }
 	core.Held = vectors.NewLoader(sh.vectors)
 	core.Vectors = core.Held.Watch(sh.vectors) // the vectors held follow the writes
-	core.Cleanup.UseVectors(core.Vectors, sh.roles.KeepModels)
-	sh.repair = app.NewVectorRepair(sh.lib, core.Vectors, sh.backlog.Held)
+	cleanup.UseVectors(core.Vectors, sh.roles.KeepModels)
+	repair := app.NewVectorRepair(sh.lib, core.Vectors, backlog.Held)
 	isText := app.TextModel(sh.lib)
-	sh.repair.Takes = func(ctx context.Context, model string) bool { return !isText(ctx, model) }
-	sh.useTexts(core, isText)
-	return nil
+	repair.Takes = func(ctx context.Context, model string) bool { return !isText(ctx, model) }
+	core.UseVectorRepair(repair, sh.useTexts(core, cleanup, backlog, isText))
 }
 
 // useTexts has the descriptions' vectors kept in textvectors.db (ADR 0027,
 // 0059 §4): held in memory for search by a sentence, swept and repaired
-// like vectors.db, each of its own models.
-func (sh *shell) useTexts(core *app.Core, isText func(context.Context, string) bool) {
+// like vectors.db, each of its own models. It returns their repair.
+func (sh *shell) useTexts(core *app.Core, cleanup *app.Cleanup, backlog *app.Backlog, isText func(context.Context, string) bool) *app.VectorRepair {
 	core.TextHeld = vectors.NewLoader(sh.texts)
 	core.Texts = core.TextHeld.Watch(sh.texts)
-	core.Cleanup.UseVectorFile(sqlitevec.TextFileName, core.Texts, sh.roles.KeepModels)
-	sh.textFix = app.NewVectorRepair(sh.lib, core.Texts, sh.backlog.Held)
-	sh.textFix.Takes = isText
+	cleanup.UseVectorFile(sqlitevec.TextFileName, core.Texts, sh.roles.KeepModels)
+	repair := app.NewVectorRepair(sh.lib, core.Texts, backlog.Held)
+	repair.Takes = isText
+	return repair
 }
 
 // modelServers makes the servers the description model runs on (ADR 0059
@@ -311,11 +332,11 @@ func (sh *shell) useTexts(core *app.Core, isText func(context.Context, string) b
 // pack's, its output in the app's log,
 // with no console, sent the worker's thumbnails; or the owner's server at
 // the address in the settings.
-func (sh *shell) modelServers(plat contracts.Platform) *app.ModelServers {
+func (sh *shell) modelServers(plat contracts.Platform, manager *models.Manager) *app.ModelServers {
 	s := app.NewModelServers(sh.lib)
-	s.Program = func() (string, []string) { return sh.manager.LlamaProgram(context.Background()) }
+	s.Program = func() (string, []string) { return manager.LlamaProgram(context.Background()) }
 	s.Logs = log.Writer()
-	s.Prepare = plat.HideConsole
+	s.Prepare = windowless(plat)
 	s.Bind = plat.BindLifetime
 	s.Imager = sh.host
 	s.FreeCard = sh.host.FreeCard // the worker's idle models make room for a server's
@@ -329,17 +350,17 @@ func (sh *shell) modelServers(plat contracts.Platform) *app.ModelServers {
 // governor free the card through the worker when it holds heavy work, and
 // builds the registry of the models in their roles (ADR 0047 §12, §15);
 // then the Queue's lines, every part being made.
-func (sh *shell) useModels(core *app.Core) {
-	d := app.NewDescribe(core.Lib, core.Vectors, sh.roles.Registry, sh.gw.files)
+func (sh *shell) useModels(core *app.Core, manager *models.Manager, gov *app.Governor) {
+	d := app.NewDescribe(core.Lib, core.Vectors, sh.roles.Registry, sh.gw.files, sh.gw.run)
 	d.UseTexts(core.Texts)
 	census := app.NewCensus(core.Lib, sh.roles.Registry)
 	d.Tagged = census.Tagged
 	d.Drained = func() {
 		census.Drained()
-		sh.gov.ModelsDrained() // "Run now" lasts until the queue is empty
-		sh.servers.StopIdle()  // the descriptions are done: the card is freed (board 84)
+		gov.ModelsDrained()   // "Run now" lasts until the queue is empty
+		sh.servers.StopIdle() // the descriptions are done: the card is freed (board 84)
 	}
-	sh.gov.FreeCard = sh.host.FreeCard
+	gov.FreeCard = sh.host.FreeCard
 	core.UseModels(sh.roles, d, census)
 	core.UseComparison()
 	core.Comparison.Unload = func(ctx context.Context, model string) error {
@@ -348,7 +369,7 @@ func (sh *shell) useModels(core *app.Core) {
 		}
 		return nil
 	}
-	sh.gov.ModelBusy = func() bool { return d.Busy() || core.Comparison.Busy() }
+	gov.ModelBusy = func() bool { return d.Busy() || core.Comparison.Busy() }
 	core.UseClassifier(app.NewClassifier(core.Lib, core.Vectors, core.Held))
 	if core.Texts != nil {
 		core.UseCaptionMatch(app.NewCaptionMatch(core.Lib, core.Texts))
@@ -358,7 +379,7 @@ func (sh *shell) useModels(core *app.Core) {
 	core.UseSequences(app.NewSequences(core, sequenceFinders()...)) // after the descriptions: their vectors make a folder due
 	core.UseOutside(sh.emit)
 	core.WebClient = models.ExternalClient(core.Plat) // a picture a browser drags in as its address (board 136)
-	sh.useLines(core)
+	sh.useLines(core, manager)
 }
 
 // sequenceFinders are the finders of sequences (ADR 0061 §2), the one
@@ -370,8 +391,8 @@ func sequenceFinders() []contracts.SequenceFinder {
 // useLines gives the Queue its lines (board 6): a download's from the
 // model manager's events, the clean-up's and the library check's, and
 // when each last finished.
-func (sh *shell) useLines(core *app.Core) {
-	sh.manager.Emit = core.Jobs.Note(sh.emit)
+func (sh *shell) useLines(core *app.Core, manager *models.Manager) {
+	manager.Emit = core.Jobs.Note(sh.emit)
 	if err := core.UseLines(context.Background()); err != nil {
 		log.Print("the last finish of the background work: ", err)
 	}
@@ -385,11 +406,13 @@ func (sh *shell) useDialogs(core *app.Core) {
 	core.Version = version
 }
 
-// useIntegrity follows library.db's health (board 44) and records this
-// version in it, unless the file is damaged.
-func (sh *shell) useIntegrity(core *app.Core, thumbsRemade bool) {
-	core.Integrity = app.NewIntegrity(filepath.Join(sh.dataDir, sqlitelib.FileName), sh.sessions)
-	core.Integrity.Problems = core.Problems
+// useIntegrity follows library.db's health (board 44), a damaged file
+// stopping the backlog for the run, and records this version in it,
+// unless the file is damaged.
+func (sh *shell) useIntegrity(core *app.Core, backlog *app.Backlog, thumbsRemade bool) {
+	check := app.NewIntegrity(filepath.Join(sh.dataDir, sqlitelib.FileName), sh.sessions)
+	check.Damaged = backlog.Damaged
+	core.UseIntegrity(check)
 	sh.restored = sh.sessions.Now().RestoredMs != 0
 	if thumbsRemade {
 		core.Integrity.ThumbsRemade()
@@ -413,36 +436,40 @@ func (sh *shell) useLifetime(core *app.Core) {
 	}
 	opts := application.AutostartOptions{Arguments: []string{app.TrayArg}}
 	core.Autostart = app.Autostart{
+		// Each asks Wails when it is called, not here: the parts are made
+		// without it (assemble).
 		Enable:  func() error { return sh.wails.Autostart.EnableWithOptions(opts) },
-		Disable: sh.wails.Autostart.Disable,
-		Enabled: sh.wails.Autostart.IsEnabled,
+		Disable: func() error { return sh.wails.Autostart.Disable() },
+		Enabled: func() (bool, error) { return sh.wails.Autostart.IsEnabled() },
 	}
 }
 
 // useBackground makes the reading of sources, the search indexer, the
 // palettes and the governor that holds them and the thumbnail backlog,
-// with their stored settings.
-func (sh *shell) useBackground(plat contracts.Platform, core *app.Core) {
-	core.UseSources(app.NewSources(core.Lib, sh.gw.files))
+// with their stored settings. It returns the governor.
+func (sh *shell) useBackground(plat contracts.Platform, core *app.Core, backlog *app.Backlog) *app.Governor {
+	core.UseSources(app.NewSources(core.Lib, sh.gw.files, sh.gw.run))
 	core.UseMerge(app.NewMerge(core.Lib))
 	core.UseSearchIndex(app.NewSearchIndexer(core.Lib))
 	core.UsePalettes(app.NewPalettes(core.Lib, sh.thumbs))
+	core.UseAnimationSweep(sh.host)
 	if err := core.LoadThumbSettings(context.Background()); err != nil {
 		log.Print("the thumbnail settings: ", err)
 	}
 	sh.own = app.NewOwnProcesses(plat, os.Getpid(), sh.host.PID)
-	sh.gov = app.NewGovernor(plat, sh.ownPIDs, sh.backlog.Hold)
-	core.Governor = sh.gov
-	sh.backlog.Heavy = sh.gov.Fill
-	sh.gov.OnOverride(sh.backlog.Announce)
-	sh.gov.OnChange(func(class contracts.WorkClass, _ contracts.Allowance, _ string) {
+	gov := app.NewGovernor(plat, sh.ownPIDs, backlog.Hold)
+	core.UseGovernor(gov)
+	backlog.Heavy = gov.Fill
+	gov.OnOverride(backlog.Announce)
+	gov.OnChange(func(class contracts.WorkClass, _ contracts.Allowance, _ string) {
 		if class == contracts.WorkHeavy {
-			sh.backlog.Announce()
+			backlog.Announce()
 		}
 	})
 	if err := core.LoadPauses(context.Background()); err != nil {
 		log.Print("the switches of the background work: ", err)
 	}
+	return gov
 }
 
 // emitFrom hands the core the gate, which Boot opens, and the parts of the
@@ -464,7 +491,7 @@ const workerIdleAfter = 5 * time.Minute
 func (sh *shell) newHost(plat contracts.Platform) *app.WorkerHost {
 	host := app.NewWorkerHost(sh.emit, log.Writer())
 	host.Lower = plat.LowerPriority
-	host.Prepare = plat.HideConsole
+	host.Prepare = windowless(plat)
 	host.Bind = plat.BindLifetime
 	host.IdleAfter = workerIdleAfter
 	return host
@@ -512,42 +539,26 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 // among them), and the model servers that run now (ADR 0047 §12).
 func (sh *shell) ownPIDs() []int { return append(sh.own.PIDs(), sh.servers.PIDs()...) }
 
-// start runs the worker, the backlog and its governor, and walks every
-// library folder again, as at each start.
+// start runs the worker and the background jobs, in the order of the
+// runner's plan (internal/app/jobplan.go), and walks every library folder
+// again, as at each start.
 func (sh *shell) start() {
 	// Before the backlog and the scan: the files a new stand-in adapter
 	// reads are marked unread, and the scan's backlog takes them (ADR 0056).
 	if err := sh.core.SweepStandIns(context.Background()); err != nil {
 		log.Print("reading the files of the stand-in adapters again: ", err)
 	}
-	sh.core.Counts.Start() // every count once, in the background (ADR 0051)
-	sh.core.Integrity.Damaged = sh.backlog.Damaged
-	sh.core.Integrity.Start()
 	sh.host.Start()
 	if err := sh.manager.Start(context.Background()); err != nil {
 		log.Print("the model downloads and checks: ", err)
 	}
-	sh.gov.Start()
-	sh.prune.Start()
-	sh.hash.Start()
-	sh.core.Palettes.Start()
-	sh.core.Sequences.Start()
-	sh.purge.Start()
-	sh.backlog.Start()
-	sh.core.Sources.Start()
-	sh.core.Merge.Start()
-	sh.core.Census.Start()
-	sh.core.Describe.Start()
-	sh.core.Classifier.Start()
-	sh.core.CaptionMatch.Start()
-	sh.core.Lookalikes.Start()
-	sh.repair.Start()
-	sh.textFix.Start()
-	sh.core.Index.Start()
+	if missing := sh.core.Runner.Missing(); len(missing) > 0 {
+		log.Printf("no job was made for %v: the plan of the jobs names them", missing)
+	}
+	sh.core.Runner.Start()
 	sh.core.TagLeftCopies() // of an import the app stopped in (ADR 0052 §3)
 	sh.startTray()
 	sh.startAssistants()
-	sh.core.Updates.Start() // the daily check, while the setting says so
 	if err := sh.core.ScanLibrary(context.Background()); err != nil {
 		log.Print("listing the library folders: ", err)
 	}

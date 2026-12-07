@@ -3,9 +3,6 @@ package app
 import (
 	"context"
 	"testing"
-	"time"
-
-	"reflib/internal/api"
 )
 
 // A run begins once: a second begin is refused until the first ends, and
@@ -47,26 +44,5 @@ func TestAOneRunEndsWithItsGroup(t *testing.T) {
 	ctx, _ = r.begin(context.Background())
 	if r.in(ctx, &life, func(context.Context) { t.Error("a run started on a stopped group") }) {
 		t.Error("in said a run started on a stopped group")
-	}
-}
-
-// Each change sent carries the next revision; one held back by the
-// throttle uses none, and a read carries the revision of the last sent.
-func TestAPublishedStatesRevisionsIncrease(t *testing.T) {
-	var p published[api.Exchange, *api.Exchange]
-	var sent []api.Exchange
-	p.use(api.EvExchange, func(name string, data any) {
-		if x, ok := data.(api.Exchange); ok && name == api.EvExchange {
-			sent = append(sent, x)
-		}
-	}, time.Hour)
-	p.change(true, func(x *api.Exchange) { x.Done = 1 })
-	p.change(false, func(x *api.Exchange) { x.Done = 2 }) // held back
-	p.change(true, func(x *api.Exchange) { x.Done = 3 })
-	if len(sent) != 2 || sent[0].Rev.Rev != 1 || sent[1].Rev.Rev != 2 || sent[1].Done != 3 {
-		t.Fatalf("sent %+v", sent)
-	}
-	if now := p.snapshot(); now.Rev.Rev != 2 || now.Done != 3 {
-		t.Errorf("read %+v", now)
 	}
 }

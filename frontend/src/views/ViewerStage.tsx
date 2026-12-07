@@ -10,7 +10,8 @@ import type { FileRow } from "../api";
 import { t } from "../i18n";
 import { failedPictures, fullUrl, pictureFailed, pictureUrl } from "../picture";
 import * as si from "../standin";
-import * as s from "../state";
+import * as rows from "../rows";
+import * as shellcalls from "../shellcalls";
 import { asTurn, changes, pictureTransform } from "../transform";
 import { Button, EmptyState, GridTile } from "../ui";
 import { cx } from "../ui/cx";
@@ -19,6 +20,7 @@ import * as vz from "../viewzoom";
 import { SHARP_ABOVE, type Size } from "../zoom";
 import { plainTitle, tileType } from "./kind";
 import { changesText, tileTurn } from "./look";
+import { FaceLayer } from "./FaceLayer";
 import { Navigator } from "./Navigator";
 import { SequenceStrip } from "./SequenceStrip";
 import { usePointer } from "./stagePointer";
@@ -93,7 +95,7 @@ function NoPreview({ row }: NoPreviewProps): JSX.Element {
       icon="file"
       title={t("standin.none.title")}
       action={t("viewer.openExternal")}
-      onAction={() => void s.openFile(row.id)}
+      onAction={() => void shellcalls.openFile(row.id)}
     >
       {si.noPreviewText(adapter)}
     </EmptyState>
@@ -181,7 +183,7 @@ function useStageSize(): RefObject<HTMLDivElement | null> {
 
 /** The picture under previous and next, the line of changes and the navigator, over the strip. */
 export function ViewerStage({ id, index }: OpenViewerProps): JSX.Element {
-  void s.rowsVersion.value; // rows arrive after the viewer opens
+  void rows.rowsVersion.value; // rows arrive after the viewer opens
   const last = v.ids().length - 1;
   const row = v.row(id);
   const measure = useStageSize();
@@ -191,6 +193,7 @@ export function ViewerStage({ id, index }: OpenViewerProps): JSX.Element {
       <div class="panel viewer__stage">
         <div ref={measure} class={cx("viewer__frame", pointer.pans && "is-pannable")} {...pointer.handlers}>
           <Picture row={row} />
+          {v.list.value.from === undefined ? <FaceLayer id={id} /> : null}
         </div>
         <div class="viewer__step viewer__step--previous">
           <Button

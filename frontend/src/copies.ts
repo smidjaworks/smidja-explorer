@@ -5,7 +5,8 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
-import * as s from "./state";
+import * as problem from "./problem";
+import { live } from "./live";
 
 /** The copies; null until they are known. */
 export const copies = signal<api.LibraryCopies | null>(null);
@@ -33,13 +34,13 @@ function take(next: api.LibraryCopies): void {
 export function watch(): () => void {
   rev = -1;
   const off = api.onLibraryCopies(take);
-  api.libraryCopies().then(take, s.complain);
+  api.libraryCopies().then(take, problem.complain);
   return off;
 }
 
 /** Reads the copies again after a missed event; an older answer than the one shown is dropped. */
 export function reread(): void {
-  api.libraryCopies().then(take, s.complain);
+  api.libraryCopies().then(take, problem.complain);
 }
 
 /** The interval as the setting offers it. */
@@ -50,17 +51,17 @@ export const keep = (c: api.LibraryCopies | null): number => keeps.find((k) => k
 
 /** Stores the interval and the count; Go refuses what the setting does not offer. */
 export async function setCopies(every: Interval, count: number): Promise<void> {
-  await s.attempt(() => api.setLibraryCopies({ every, keep: count }));
+  await problem.attempt(() => api.setLibraryCopies({ every, keep: count }));
 }
 
 /** Makes a copy now; the row waits for Go to say it runs. */
 export async function copyNow(): Promise<void> {
-  await s.attempt(() => api.copyLibraryNow());
+  await problem.attempt(() => api.copyLibraryNow());
 }
 
 /** Opens the restore dialog with every copy, the newest chosen. */
 export async function openRestore(): Promise<void> {
-  await s.attempt(async () => {
+  await problem.attempt(async () => {
     const all = await api.copyList();
     chosen.value = all[0]?.path ?? "";
     choosing.value = all;
@@ -76,18 +77,18 @@ export function closeRestore(): void {
 export async function restore(restart: boolean): Promise<void> {
   const path = chosen.value;
   if (path === "") return;
-  if (await s.attempt(() => api.restoreAtNextStart(path, restart))) closeRestore();
+  if (await problem.attempt(() => api.restoreAtNextStart(path, restart))) closeRestore();
 }
 
 /** Clears the restore that waits. */
 export async function cancelRestore(): Promise<void> {
-  await s.attempt(() => api.cancelRestore());
+  await problem.attempt(() => api.cancelRestore());
 }
 
 /** Writes the restore that waits again, now with a restart. */
 export async function restartNow(): Promise<void> {
   const path = copies.value?.pending.path ?? "";
-  if (path !== "") await s.attempt(() => api.restoreAtNextStart(path, true));
+  if (path !== "") await problem.attempt(() => api.restoreAtNextStart(path, true));
 }
 
 /** The chosen copy, when it is in the list. */
@@ -119,3 +120,6 @@ export function failure(c: api.LibraryCopies | null): api.CopyFailed | null {
   const f = c?.failed;
   return f === "check_failed" || f === "disk_full" || f === "write_failed" ? f : null;
 }
+
+// Kept up to date with Go (live.ts).
+live("copies", { readAgain: reread });

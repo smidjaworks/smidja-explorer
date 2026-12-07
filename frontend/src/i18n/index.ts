@@ -17,6 +17,7 @@ import {
   coordinateIn,
   dateIn,
   insideIn,
+  keyPartsIn,
   languageNameIn,
   dateTimeIn,
   listIn,
@@ -104,6 +105,16 @@ export const formatMonth = (ms: number): string => monthIn(language.value, ms);
 export const formatYear = (ms: number): string => yearIn(language.value, ms);
 export const formatMonthYear = (ms: number): string => monthYearIn(language.value, ms);
 export const formatDateTime = (ms: number): string => dateTimeIn(language.value, ms);
+/** A binding of the registry of commands (commands.ts) as the keys to press, one text per key: ["Ctrl", "Shift", "C"]. */
+export const formatKeyParts = (binding: string): string[] => keyPartsIn(binding, (code) => textFor(`key.name.${code}`));
+
+/** A binding as the hint beside a command: "Ctrl Shift C". The one place a key hint is written from its binding. */
+export const formatKey = (binding: string): string => formatKeyParts(binding).join(" ");
+
+/** Several hints in a row, as the key help writes the keys of one line: "Left, Right". */
+export const formatKeys = (hints: readonly string[]): string =>
+  hints.reduce((keys, key) => (keys === "" ? key : t("key.list", { keys, key })), "");
+
 export const formatList = (items: readonly string[]): string => listIn(language.value, items);
 export const formatChoices = (items: readonly string[]): string => choicesIn(language.value, items);
 export const formatSize = (bytes: number): string => sizeIn(language.value, bytes);

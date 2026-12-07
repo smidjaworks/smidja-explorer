@@ -2,7 +2,7 @@
 // of the search field, the text of a file the index holds, and where a
 // file matched. It folds and splits text as the index's tokenizer does
 // (unicode61 with remove_diacritics 2, over text folded to NFKC and lower
-// case, its runs of CJK characters written as pairs: contracts.IndexForm),
+// case, its runs of CJK characters written as pairs: IndexForm),
 // so what Go finds is what SQLite finds. It is pure: the stores and
 // the indexer feed it.
 package search

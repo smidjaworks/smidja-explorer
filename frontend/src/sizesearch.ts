@@ -6,7 +6,7 @@ import { signal } from "@preact/signals";
 import { formatNumber, t } from "./i18n";
 import * as terms from "./searchterms";
 import * as sz from "./sizes";
-import * as s from "./state";
+import * as filtering from "./filtering";
 import { type Point, under } from "./ui";
 
 /** Where the popover is open, under its button; null while it is closed. */
@@ -27,16 +27,16 @@ export function open(): void {
 }
 
 /** The terms of the search line. */
-const lineTerms = (): readonly terms.SearchTerm[] => s.filter.value.terms;
+const lineTerms = (): readonly terms.SearchTerm[] => filtering.filter.value.terms;
 
 /** A size term is in the line, with or without a minus: the button is pressed. */
 export const any = (): boolean => sz.anySize(lineTerms());
 
 /** Writes one key's term into the line, or takes it out for undefined; the files follow at once. */
 function write(key: sz.SizeKey, value: string | undefined): void {
-  const f = s.filter.value;
+  const f = filtering.filter.value;
   const made = (v: string): terms.SearchTerm => ({ key, value: v, negated: false });
-  s.changeFilter({ ...f, terms: sz.withSize(f.terms, key, value, made) });
+  filtering.changeFilter({ ...f, terms: sz.withSize(f.terms, key, value, made) });
 }
 
 /** What the popover's fields show for a key of pixels. */
@@ -65,15 +65,15 @@ export const setRatio = (r: string | undefined): void => write("ratio", r);
 /** "Another ratio…": the popover closes and the field gets ratio: to type after. */
 export function typeRatio(): void {
   popover.value = null;
-  const text = s.filter.value.text.trimEnd();
-  s.setFilterText(text === "" ? "ratio:" : `${text} ratio:`);
-  s.focusFilter();
+  const text = filtering.filter.value.text.trimEnd();
+  filtering.setFilterText(text === "" ? "ratio:" : `${text} ratio:`);
+  filtering.focusFilter();
 }
 
 /** Takes every size term out of the line, the excluded ones too. */
 export function clear(): void {
-  const f = s.filter.value;
-  s.changeFilter({ ...f, terms: f.terms.filter((x) => !sz.isSizeKey(x.key)) });
+  const f = filtering.filter.value;
+  filtering.changeFilter({ ...f, terms: f.terms.filter((x) => !sz.isSizeKey(x.key)) });
 }
 
 /** A number of pixels as typed, in the language's digits; a ratio as typed. */

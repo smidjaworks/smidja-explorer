@@ -12,3 +12,13 @@
 {"id":6,"result":{}}
 {"id":7,"method":"unload_model","params":{"model":"never-loaded"}}
 {"id":7,"result":{}}
+{"id":8,"method":"load_model","params":{"model":"yunet-2023mar","family":"yunet","dir":"C:\\Users\\me\\reflib\\models\\models\\yunet-2023mar","inputs":["image"],"image_file":"face_detection_yunet_2023mar.onnx","preprocess":{"image":{"size":640,"resize":"pad","interp":"bilinear","pad_rgb":[0,0,0],"mean":[0,0,0],"std":[1,1,1],"scale":1,"bgr":true}},"max_batch":1}}
+{"id":8,"result":{}}
+{"id":9,"method":"load_model","params":{"model":"yunet-boxes-only","family":"yunet","dir":"C:\\Users\\me\\reflib\\models\\models\\yunet-2023mar","inputs":["image"],"image_file":"face_detection_yunet_2023mar.onnx","outputs":["cls_32","bbox_32"],"preprocess":{"image":{"size":640,"resize":"pad","pad_rgb":[0,0,0],"mean":[0,0,0],"std":[1,1,1],"scale":1,"bgr":true}}}}
+{"id":9,"result":{}}
+{"id":10,"method":"load_model","params":{"model":"sface-2021dec","family":"arcface","dir":"C:\\Users\\me\\reflib\\models\\models\\sface-2021dec","inputs":["image"],"image_file":"face_recognition_sface_2021dec.onnx","dim":128,"preprocess":{"image":{"size":112,"resize":"squash","mean":[0,0,0],"std":[1,1,1],"scale":1,"bgr":true}}}}
+{"id":10,"result":{}}
+{"id":11,"method":"hello","params":{"protocol":2,"max_file_mb":512}}
+{"id":11,"result":{"protocol":2,"version":"0.2.0","formats":["jpeg","png","webp","gif","avif","tiff"],"ort_version":"1.32.0"}}
+{"id":12,"method":"load_model","params":{"model":"test-embed-4","family":"clip","dir":"C:\\Users\\me\\reflib\\models\\models\\test-embed-4","inputs":["image"],"image_file":"model.onnx","dim":4,"preprocess":{"image":{"size":224,"resize":"crop","interp":"bicubic","mean":[0.48145466,0.4578275,0.40821073],"std":[0.26862954,0.26130258,0.27577711],"nhwc":true}}}}
+{"id":12,"result":{}}

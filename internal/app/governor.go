@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"log"
+	"slices"
 	"sync"
 	"time"
 
@@ -86,7 +87,9 @@ type Governor struct {
 	inForce    inForce  // the owner's override in force at the last decision
 	overrides  []func() // told when the override in force changes
 
-	looks periodic
+	// periodic is the looking: at the machine at once, then every
+	// governorEvery until Stop.
+	periodic
 }
 
 var _ c.Governor = (*Governor)(nil)
@@ -100,11 +103,13 @@ type signals struct {
 }
 
 func NewGovernor(plat c.Platform, own func() []int, hold func(reason string)) *Governor {
-	return &Governor{
+	g := &Governor{
 		plat: plat, own: own, hold: hold, clock: time.Now,
 		pauses: DefaultPauses, rules: DefaultBackgroundRules, limits: limits(DefaultLimits),
 		card: c.GPUUsage{MemFreeMB: -1},
 	}
+	g.periodic = newPeriodic(jobGovernor, 0, governorEvery, func(context.Context) { g.look(g.clock()) })
+	return g
 }
 
 // SetPauses changes which signals hold the work; the next look follows
@@ -169,15 +174,6 @@ func (g *Governor) heavyRules() BackgroundRules {
 	defer g.mu.Unlock()
 	return g.rules
 }
-
-// Start looks at the machine at once and then every governorEvery until
-// Stop.
-func (g *Governor) Start() {
-	g.looks.Start(0, governorEvery, nil, func(context.Context) { g.look(g.clock()) })
-}
-
-// Stop ends the looking. It may be called before Start and more than once.
-func (g *Governor) Stop() { g.looks.Stop() }
 
 // Allow says whether work of a class may run now, and if not, why.
 func (g *Governor) Allow(class c.WorkClass) (c.Allowance, string) {
@@ -349,6 +345,9 @@ func (g *Governor) Fill(st *api.BackgroundState) {
 		st.Heavy, st.HeavyReason = api.BackgroundPaused, g.heavy
 	} else if st.Heavy == api.BackgroundPaused {
 		st.HeavyReason = st.Reason
+	}
+	if g.heavyRules().Mode == ModeManual && !slices.Contains(st.PausedKinds, api.JobDescribe) {
+		st.PausedKinds = slices.Sorted(slices.Values(append(slices.Clone(st.PausedKinds), api.JobDescribe)))
 	}
 	in := g.overrideAt(now)
 	st.Override, st.OverrideHolds, st.OverriddenReason, st.UntilMs = in.override, in.holds, in.past, 0

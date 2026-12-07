@@ -9,13 +9,16 @@
 
 import type { JSX } from "preact";
 import type { DescriptionRow, FileRow } from "../api";
+import { handle, run, type CommandId } from "../commands";
 import * as describing from "../describing";
 import * as dv from "../descriptionsview";
 import { formatPercent, formatShortDateTime, t, textFor } from "../i18n";
-import { batchesCommandFor, type BatchesCommand } from "../keymap";
+import { hintPartsOf } from "../commandtext";
+import { commandFor } from "../keymap";
 import { nameOf } from "../modelnames";
 import { pictureProps } from "../picture";
-import { closeDescriptions, descriptionsShown, showFile } from "../tabs";
+import { lookInDescriptions } from "../looks";
+import { closeDescriptions, descriptionsShown } from "../tabs";
 import {
   GridTile,
   KeyHints as Hints,
@@ -45,35 +48,35 @@ function columns(meaning: boolean): TableColumn<Column>[] {
     { key: "model", label: t("descriptions.col.model"), width: "110px" },
     { key: "made", label: t("descriptions.col.made"), width: "110px", align: "end", mono: true },
   ];
-  if (meaning) cols.push({ key: "score", label: t("descriptions.col.score"), width: "64px", align: "end", mono: true });
+  if (meaning) cols.push({ key: "score", label: t("descriptions.col.score"), width: "96px", align: "end", mono: true });
   return cols;
 }
 const PICTURE = 24; // the height of a row's picture (board 96)
 
-/** Opens the chosen picture in the viewer, in a new tab on its folder. */
+/** Opens the chosen picture in the look-only viewer over the tab (board 57). */
 function openChosen(): void {
   const row = dv.chosenRow();
-  if (row) void showFile(row.file);
+  if (row) lookInDescriptions(row.file);
 }
 
 /** What each key of the tab does: F2 edits the chosen description. */
-const commands: Readonly<Record<BatchesCommand, () => void>> = {
+handle("descriptions", {
   find: () => dv.findFocus.value++,
   previous: () => dv.choose(dv.cursor.value - 1),
   next: () => dv.choose(dv.cursor.value + 1),
   open: openChosen,
   rename: dv.startEdit,
-};
+});
 
 /** A key of the tab: the same keys as the Batches tab's (board 52). */
 const onKey = toolKeys({
   close: unpickOrClose(dv.unpick, closeDescriptions),
-  inField: (event) => batchesCommandFor(event) === "find",
+  inField: (event) => commandFor("descriptions", event) === "find",
   act: (event) => {
-    const command = batchesCommandFor(event);
+    const command = commandFor("descriptions", event);
     if (command === undefined) return;
     event.preventDefault();
-    commands[command]();
+    run("descriptions", command);
   },
 });
 
@@ -202,7 +205,7 @@ function DescriptionTable({ total }: DescriptionTableProps): JSX.Element {
       onPick={dv.pickPlaces}
       onOpen={(place) => {
         const row = rows.get(place);
-        if (row) void showFile(row.file);
+        if (row) lookInDescriptions(row.file);
       }}
       onRange={(first, last) => dv.want(first, last)}
     />
@@ -226,13 +229,16 @@ function RowPicture({ row }: RowPictureProps): JSX.Element {
   );
 }
 
-/** What the keys do, under the list. */
+/** The key of a command of the tab, as the strip draws it. */
+const key = (id: CommandId<"descriptions">): string[] => hintPartsOf("descriptions", id);
+
+/** What the keys do, under the list, from the bindings of the tab's commands. */
 function KeyHints(): JSX.Element {
   const items = [
-    { keys: [t("key.name.up"), t("key.name.down")], text: t("descriptions.keys.choose") },
-    { keys: [t("key.name.enter")], text: t("descriptions.keys.open") },
-    { keys: [t("key.rename")], text: t("descriptions.keys.edit") },
-    { keys: [t("key.name.ctrl"), t("key.name.k")], text: t("descriptions.keys.find") },
+    { keys: [...key("previous"), ...key("next")], text: t("descriptions.keys.choose") },
+    { keys: key("open"), text: t("descriptions.keys.open") },
+    { keys: key("rename"), text: t("descriptions.keys.edit") },
+    { keys: key("find"), text: t("descriptions.keys.find") },
   ];
   return <Hints items={items} aria-label={t("descriptions.keys.label")} />;
 }

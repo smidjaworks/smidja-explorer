@@ -20,6 +20,8 @@ export interface CellProps {
   cut?: boolean;
   /** Its library folder cannot be reached: a file is drawn gone, without words, for the banner says it once. */
   gone?: boolean;
+  /** The cursor is on it: an animated file's tile plays without the pointer (board 150). */
+  cursor?: boolean;
 }
 
 /** How a view measures its cells: the same for folders and files unless it says otherwise. */

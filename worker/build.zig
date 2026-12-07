@@ -64,5 +64,29 @@ fn workerModule(b: *std.Build, root: []const u8, target: std.Build.ResolvedTarge
     paths.addOption([]const u8, "testdata", "../../../testdata");
     paths.addOption([]const u8, "known_answer", "../../../../internal/models/testdata/known-answer");
     mod.addOptions("paths", paths);
+    addContract(b, mod);
     return mod;
+}
+
+/// The protocol's schema and golden transcripts, under these names for
+/// `@embedFile` in src/contract.zig, the only file that reads them: the
+/// tests then run again when one of them changes, from any folder.
+const contract_files = [_][]const u8{
+    "schema.json",
+    "golden/manifest.json",
+    "golden/lifecycle.jsonl",
+    "golden/thumbnail.jsonl",
+    "golden/inference.jsonl",
+    "golden/errors-shape.jsonl",
+    "golden/errors-static.jsonl",
+    "golden/bad-request.jsonl",
+    "golden/malformed.jsonl",
+    "golden/first-request.jsonl",
+};
+
+fn addContract(b: *std.Build, mod: *std.Build.Module) void {
+    for (contract_files) |name| {
+        const file = b.path(b.fmt("../docs/design/protocol/{s}", .{name}));
+        mod.addAnonymousImport(name, .{ .root_source_file = file });
+    }
 }

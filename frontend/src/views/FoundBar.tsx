@@ -8,7 +8,7 @@ import type { FileRow, SimilarFolder } from "../api";
 import { findSimilarOf } from "../findsimilar";
 import { t } from "../i18n";
 import * as picked from "../pickedfiles";
-import * as s from "../state";
+import * as shellcalls from "../shellcalls";
 import { FilesBar } from "./SelectionActions";
 
 export interface FoundBarProps {
@@ -35,7 +35,7 @@ export function FoundBar({ rows, total, folder, onClear, children }: FoundBarPro
       files={files}
       rows={rows}
       onFindSimilar={() => void findSimilarOf(rows, folder)}
-      onReveal={one ? () => void s.revealFile(one.id) : undefined}
+      onReveal={one ? () => void shellcalls.revealFile(one.id) : undefined}
       onCopyPath={() => void picked.copyPaths(files)}
       onClear={onClear}
     >

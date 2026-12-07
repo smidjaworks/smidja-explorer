@@ -32,16 +32,18 @@ export function TagCheck({ tag, name }: TagCheckProps): JSX.Element | null {
   const plan = tagcheck.plan.value;
   if (!plan || plan.tag !== tag) return null;
   if ("refusal" in plan) return <Refused tag={tag} name={name} refusal={plan.refusal} />;
-  return <Offer tag={tag} plan={plan.plan} />;
+  return <Offer tag={tag} name={name} plan={plan.plan} />;
 }
 
 export interface OfferProps {
   tag: number;
+  /** Its name, as shown. */
+  name: string;
   plan: SuggestPlan;
 }
 
 /** What the check would take, and the button that starts it; when every one was looked at, the way to their suggestions. */
-function Offer({ tag, plan }: OfferProps): JSX.Element {
+function Offer({ tag, name, plan }: OfferProps): JSX.Element {
   if (plan.files === 0)
     return (
       <Strip
@@ -57,7 +59,7 @@ function Offer({ tag, plan }: OfferProps): JSX.Element {
         <span class="hint">{t("tagcheck.time", { time: aboutText(plan.seconds) })}</span>
       </span>
       <Button size="sm" icon="book" onClick={() => void tagcheck.check(tag)}>
-        {t("tagcheck.check")}
+        {t("tagcheck.check", { name })}
       </Button>
     </div>
   );

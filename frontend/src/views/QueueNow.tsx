@@ -11,7 +11,7 @@ import type { JSX } from "preact";
 import type * as api from "../api";
 import { t } from "../i18n";
 import { thumbUrl } from "../picture";
-import * as s from "../state";
+import * as boot from "../boot";
 import { Card, GridTile, Heading, Status } from "../ui";
 import * as work from "../worknow";
 import { footText, laneNote, laneStatus, laneTitle, secondsText } from "./nowText";
@@ -41,7 +41,7 @@ export const IN_HAND = 8;
 
 /** One process: its Status, its pictures in hand, and the line under them, each of a fixed height. */
 function LaneCard({ lane }: LaneCardProps): JSX.Element {
-  const status = laneStatus(lane, s.worker.value?.state);
+  const status = laneStatus(lane, boot.worker.value?.state);
   return (
     <Card title={laneTitle(lane)} note={laneNote(lane)}>
       <span class="queue__now-line">

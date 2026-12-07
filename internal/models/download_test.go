@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -17,7 +18,7 @@ import (
 	"reflib/internal/api"
 	c "reflib/internal/contracts"
 	"reflib/internal/library/memlib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 )
 
 // testBody is a small file to download.
@@ -26,7 +27,7 @@ var testBody = bytes.Repeat([]byte("model bytes "), 2000)
 // dl is a manager offering one small tagger on a test server.
 type dl struct {
 	m    *Manager
-	plat *platform.Fake
+	plat *platformtest.Fake
 	lib  *memlib.Library
 	srv  *served
 	url  string
@@ -178,7 +179,7 @@ func TestTheAppsEndKeepsADownloadToGoOn(t *testing.T) {
 		t.Fatalf("after the app's end: %s", row.State)
 	}
 	close(d.srv.hold)
-	m2, err := NewManager(d.lib, d.plat, d.plat, d.m.ProgramDir)
+	m2, err := NewManager(d.lib, d.plat, d.plat, d.m.ProgramDir, d.m.appRun)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -374,5 +375,70 @@ func TestAPartFromElsewhereIsRefused(t *testing.T) {
 	}
 	if data, err := os.ReadFile(path); err != nil || !bytes.Equal(data, body) {
 		t.Errorf("the file: %v", err)
+	}
+}
+
+// told is what Sent was told, in order.
+type told struct {
+	mu   sync.Mutex
+	list [][4]string
+}
+
+func (s *told) sent(what, asked, answered, got string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.list = append(s.list, [4]string{what, asked, answered, got})
+}
+
+func (s *told) all() [][4]string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.list)
+}
+
+func TestEachDownloadRequestIsToldWithTheHostThatAnsweredAndTheAppsName(t *testing.T) {
+	m, _, _ := newTestManager(t)
+	_, cdn := serve(t, testBody)
+	var agent atomic.Value
+	front := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		agent.Store(r.Header.Get("User-Agent"))
+		http.Redirect(w, r, cdn+r.URL.Path, http.StatusFound)
+	}))
+	t.Cleanup(front.Close)
+	e := testEntry(t, front.URL, testBody)
+	offer(m, e)
+	var s told
+	m.Sent = s.sent
+	if err := m.Download(context.Background(), e.ID, e.LicenceKey()); err != nil {
+		t.Fatal(err)
+	}
+	settle(t, m)
+	want := [][4]string{{api.SentModelDownload, front.URL + "/model.onnx", cdn + "/model.onnx", "model.onnx"}}
+	if got := s.all(); !slices.Equal(got, want) {
+		t.Fatalf("told %q, want %q", got, want)
+	}
+	if agent.Load() != userAgent {
+		t.Fatalf("the request said it was %q", agent.Load())
+	}
+}
+
+func TestARequestTellsWhatItGot(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	cases := []struct {
+		ctx  context.Context
+		err  error
+		want string
+	}{
+		{context.Background(), nil, "model.onnx"},
+		{ctx, context.Canceled, api.SentStopped},
+		{context.Background(), errStatus, api.UpdateBadReply},
+		{context.Background(), errShort, api.UpdateBadReply},
+		{context.Background(), errors.New("dial tcp: refused"), api.UpdateUnreachable},
+	}
+	for _, tc := range cases {
+		if got := sentGot(tc.ctx, "model.onnx", tc.err); got != tc.want {
+			t.Errorf("%v: %q, want %q", tc.err, got, tc.want)
+		}
 	}
 }

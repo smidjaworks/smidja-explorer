@@ -6,7 +6,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/library/memlib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
@@ -16,13 +16,16 @@ import (
 // Queue or the tray paused is paused again at the next start, before any
 // job runs; Resume is kept too.
 
-// startedOn is a core with a backlog over lib, as the app has at a start,
-// with the stored pauses loaded.
+// startedOn is a core with a backlog and a governor over lib, as the app
+// has at a start, with the stored pauses loaded.
 func startedOn(t *testing.T, lib c.Library) *Core {
 	t.Helper()
-	core := NewCore(lib, platform.NewFake(), platform.NewFake())
+	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
 	core.Thumbs = NewThumbs(thumbs.NewMemory(), &fakeMaker{}, lib, core.Files)
-	core.UseBacklog(NewBacklog(lib, core.Thumbs, func() bool { return true }))
+	core.Governor = NewGovernor(platformtest.NewFake(), nil, nil)
+	backlog := NewBacklog(lib, core.Thumbs, func() bool { return true }, aRun())
+	backlog.Heavy = core.Governor.Fill
+	core.UseBacklog(backlog)
 	must(t, core.LoadPauses(tctx))
 	return core
 }
@@ -47,13 +50,71 @@ func TestThePauseOfAllWorkIsKeptAcrossARestart(t *testing.T) {
 func TestAKindsPauseIsKeptAcrossARestart(t *testing.T) {
 	lib := memlib.New()
 	first := startedOn(t, lib)
-	must(t, NewJobService(first).Pause(api.JobDescribe))
+	must(t, NewJobService(first).Pause(api.JobHash))
 	again := startedOn(t, lib)
-	if got := again.Backlog.PausedKinds(); !slices.Equal(got, []string{api.JobDescribe}) {
+	if got := again.Backlog.PausedKinds(); !slices.Equal(got, []string{api.JobHash}) {
 		t.Errorf("paused after a restart: %v", got)
 	}
 	if again.Backlog.HeldFor(api.JobThumbnail)() {
 		t.Error("another kind is held")
+	}
+}
+
+// The models' one pause is the mode "Only when I say" (board 135): the
+// Queue's Pause the models stores it, the background state shows the
+// models paused, and Resume puts back the mode before.
+func TestPausingTheModelsIsOnlyWhenISay(t *testing.T) {
+	lib := memlib.New()
+	core := startedOn(t, lib)
+	must(t, core.PutBackgroundRules(tctx, BackgroundRules{Mode: ModeScheduled, Hours: [2]int{1, 7}}))
+	jobs := NewJobService(core)
+	must(t, jobs.Pause(api.JobDescribe))
+	r, err := storedBackgroundRules(tctx, lib)
+	must(t, err)
+	if r.Mode != ModeManual || r.Before != ModeScheduled {
+		t.Fatalf("paused: %+v, want Only when I say after set hours", r)
+	}
+	if got := core.Background().PausedKinds; !slices.Equal(got, []string{api.JobDescribe}) {
+		t.Errorf("the background state shows %v paused, want the models", got)
+	}
+	if got := core.Backlog.PausedKinds(); len(got) != 0 {
+		t.Errorf("the backlog keeps a pause of its own: %v", got)
+	}
+	must(t, jobs.Resume(api.JobDescribe))
+	if r, _ = storedBackgroundRules(tctx, lib); r.Mode != ModeScheduled || r.Before != "" {
+		t.Errorf("resumed: %+v, want set hours back", r)
+	}
+	if got := core.Background().PausedKinds; len(got) != 0 {
+		t.Errorf("resumed, still paused: %v", got)
+	}
+}
+
+func TestOnlyWhenISayInSettingsIsTheModelsPause(t *testing.T) {
+	lib := memlib.New()
+	core := startedOn(t, lib)
+	must(t, core.PutBackgroundRules(tctx, BackgroundRules{Mode: ModeManual}))
+	if got := core.Background().PausedKinds; !slices.Equal(got, []string{api.JobDescribe}) {
+		t.Errorf("Only when I say shows %v paused, want the models", got)
+	}
+	must(t, NewJobService(core).Resume(api.JobDescribe))
+	if r, _ := storedBackgroundRules(tctx, lib); r.Mode != ModeAuto {
+		t.Errorf("resumed: %+v, want Automatic", r)
+	}
+}
+
+func TestAModelsPauseKeptByAnEarlierVersionBecomesTheMode(t *testing.T) {
+	lib := memlib.New()
+	must(t, writeSetting(tctx, lib, keyOwnerPause, OwnerPause{Kinds: []string{api.JobDescribe, api.JobHash}}))
+	core := startedOn(t, lib)
+	if r, _ := storedBackgroundRules(tctx, lib); r.Mode != ModeManual || r.Before != ModeAuto {
+		t.Errorf("rules after the start: %+v, want Only when I say after Automatic", r)
+	}
+	if got := core.Backlog.PausedKinds(); !slices.Equal(got, []string{api.JobHash}) {
+		t.Errorf("the backlog's pauses: %v, want the hashes' alone", got)
+	}
+	must(t, NewJobService(core).Resume(api.JobDescribe))
+	if again := startedOn(t, lib); slices.Contains(again.Background().PausedKinds, api.JobDescribe) {
+		t.Error("resumed, the models are paused again at the next start")
 	}
 }
 

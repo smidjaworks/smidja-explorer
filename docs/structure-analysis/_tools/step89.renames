@@ -1,0 +1,43 @@
+actors.go|func \(k \*Core\) owner|owner|Owner
+actors.go|func \(k \*Core\) browse\(|browse|Browse
+actors.go|func \(k \*Core\) browsing|browsing|Browsing
+actors.go|func \(k \*Core\) markStep|markStep|MarkStep
+actors.go|^func sameActor|sameActor|SameActor
+core.go|^func ms|ms|Ms
+core.go|func \(k \*Core\) fileRow|fileRow|FileRow
+core.go|func \(k \*Core\) dir\(|dir|Dir
+core.go|func \(k \*Core\) file\(|file|File
+core.go|func \(k \*Core\) showsHidden|showsHidden|ShowsHidden
+steps.go|^func stepOf|stepOf|StepOf
+steps.go|^func asStep|asStep|AsStep
+steps.go|func \(k \*Core\) inStep|inStep|InStep
+steps.go|func \(k \*Core\) fileStep|fileStep|FileStep
+delete.go|^type doomed|doomed|Doomed
+delete.go|func \(k \*Core\) unchanged|unchanged|Unchanged
+delete.go|func \(k \*Core\) recycle|recycle|Recycle
+delete.go|func \(k \*Core\) gone|gone|Gone
+delete.go|^func trashError|trashError|TrashError
+delete.go|^func errDeleteOff|errDeleteOff|ErrDeleteOff
+duplicates.go|func \(k \*Core\) deleteAllowed|deleteAllowed|DeleteAllowed
+settings.go|keyAllowDelete *=|keyAllowDelete|KeyAllowDelete
+filedialog.go|func \(k \*Core\) pickFile|pickFile|ChooseFile
+filedialog.go|func \(k \*Core\) documentsFolder|documentsFolder|DocumentsFolder
+filedialog.go|^\s+dialogList|dialogList|DialogList
+filedialog.go|^\s+dialogExport|dialogExport|DialogExport
+filedialog.go|^\s+dialogImage|dialogImage|DialogImage
+filedialog.go|^const imagePattern|imagePattern|ImagePattern
+library.go|func \(k \*Core\) rows\(|rows|Rows
+library.go|^func rowsWith|rowsWith|RowsWith
+library.go|^func rowFiles|rowFiles|RowFiles
+lookalike.go|func \(k \*Core\) embedder|embedder|Embedder
+settings.go|func \(k \*Core\) put\(|put|Put
+tagman.go|func \(k \*Core\) vocabulary\(|vocabulary|Vocabulary
+scratch.go|func \(k \*Core\) scratchDir|scratchDir|ScratchDir
+scratch.go|func \(k \*Core\) newScratch|newScratch|NewScratch
+scratch.go|func \(k \*Core\) newPasted|newPasted|NewPasted
+scratch.go|^func dropScratch|dropScratch|DropScratch
+scratch.go|^func copyScratch|copyScratch|CopyScratch
+scratch.go|^func dropPasted|dropPasted|DropPasted
+scratch.go|^func writeStandIn|writeStandIn|WriteStandIn
+scratch.go|^func dropStandIn\(|dropStandIn|DropStandIn
+scratch.go|^func dropStandIns|dropStandIns|DropStandIns

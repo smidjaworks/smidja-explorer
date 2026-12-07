@@ -7,10 +7,11 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/library/memlib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
@@ -54,7 +55,7 @@ func TestAMovedFileTakesItsRowWhenItIsRead(t *testing.T) {
 	was := filepath.Join(root, "inbox", "a.png")
 	must(t, os.MkdirAll(filepath.Dir(was), 0o755))
 	must(t, os.WriteFile(was, []byte("picture"), 0o644))
-	k := NewCore(memlib.New(), platform.NewFake(), platform.NewFake())
+	k := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
 	k.Thumbs = NewThumbs(thumbs.NewMemory(), contentMaker{}, k.Lib, k.Files)
 	ev := &events{}
 	k.Scans.Emit = ev.add
@@ -85,6 +86,9 @@ func TestAMovedFileTakesItsRowWhenItIsRead(t *testing.T) {
 		t.Errorf("the folder was not named as changed")
 	}
 }
+
+// aRun is a run of the app of its own, started now.
+func aRun() *c.Run { return c.NewRun(time.Now()) }
 
 func must(t *testing.T, err error) {
 	t.Helper()

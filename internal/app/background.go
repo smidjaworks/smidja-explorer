@@ -88,22 +88,37 @@ func (g *group) Halt() {
 	g.cancel()
 }
 
-// periodic runs a task in the background on a schedule until Stop. The
-// zero value is ready.
+// periodic is a job that runs a task on a schedule until Stop: first
+// after first, then every after each run ends, and at once at each kick.
+// A job embeds it and is a Job by it; the zero value is not usable, call
+// newPeriodic.
 type periodic struct {
-	g       group
-	started atomic.Bool
+	kind         string
+	first, every time.Duration
+	run          func(ctx context.Context)
+	wake         chan struct{}
+	g            group
+	started      atomic.Bool
 }
 
-// Start runs run first after first, then every after each run ends, and at
-// once at each wake (nil wakes never). Only the first Start does anything,
-// and none after Stop.
-func (p *periodic) Start(first, every time.Duration, wake <-chan struct{}, run func(ctx context.Context)) {
+func newPeriodic(kind string, first, every time.Duration, run func(ctx context.Context)) periodic {
+	return periodic{kind: kind, first: first, every: every, run: run, wake: make(chan struct{}, 1)}
+}
+
+// Kind names the job (Job).
+func (p *periodic) Kind() string { return p.kind }
+
+// Start begins the schedule. Only the first Start does anything, and none
+// after Stop.
+func (p *periodic) Start() {
 	if p.started.Swap(true) {
 		return
 	}
-	p.g.Go(func(ctx context.Context) { repeat(ctx, first, every, wake, run) })
+	p.g.Go(func(ctx context.Context) { repeat(ctx, p.first, p.every, p.wake, p.run) })
 }
+
+// Kick has the task run now, whatever the schedule says. It never blocks.
+func (p *periodic) Kick() { kick(p.wake) }
 
 // Stop cancels the context run gets and waits for a run under way. It may
 // be called before Start and more than once.
@@ -129,28 +144,47 @@ func repeat(ctx context.Context, first, every time.Duration, wake <-chan struct{
 	}
 }
 
-// jobLoop is the loop of a background job: its life, and the wake that
-// kicks tell it by. A kick while the loop works waits for it; more kicks
-// meanwhile are one. A job embeds it; the zero value is not usable, call
-// newLoop. (Not named loop: the jobs' loop methods are.)
+// jobLoop is the loop of a background job: its kind, its life, and the
+// wake that kicks tell it by. A kick while the loop works waits for it;
+// more kicks meanwhile are one. A job embeds it and is a Job by it; the
+// zero value is not usable, call newLoop. (Not named loop: the jobs' loop
+// methods are.)
 type jobLoop struct {
+	kind string
+	run  func(ctx context.Context)
 	wake chan struct{}
 	life group
+	// started says Start ran: a second one starts no second loop.
+	started atomic.Bool
 }
 
-func newLoop() jobLoop { return jobLoop{wake: make(chan struct{}, 1)} }
+// newLoop is the loop of the job of a kind, which Start runs as run.
+func newLoop(kind string, run func(ctx context.Context)) jobLoop {
+	return jobLoop{kind: kind, run: run, wake: make(chan struct{}, 1)}
+}
+
+// Kind names the job (Job).
+func (l *jobLoop) Kind() string { return l.kind }
+
+// Start runs the loop on a goroutine of its own. Only the first Start does
+// anything, and none after Stop.
+func (l *jobLoop) Start() {
+	if !l.started.Swap(true) {
+		l.start(l.run)
+	}
+}
 
 // Kick wakes the loop. It never blocks.
 func (l *jobLoop) Kick() { kick(l.wake) }
 
-// Stop ends the loop and waits for it. It may be called before start and
+// Stop ends the loop and waits for it. It may be called before Start and
 // more than once.
 func (l *jobLoop) Stop() { l.life.Stop() }
 
 // Halt ends the loop's context without waiting; Stop waits for it.
 func (l *jobLoop) Halt() { l.life.Halt() }
 
-// start runs the loop on a goroutine of its own, none after Stop.
+// start runs run as the loop, on a goroutine of its own, none after Stop.
 func (l *jobLoop) start(run func(ctx context.Context)) { l.life.Go(run) }
 
 // woke is what ended a wait.
@@ -216,63 +250,6 @@ func heavyHeld(held func() bool, g c.Governor) string {
 		return why
 	}
 	return ""
-}
-
-// throttle says when something reported often is due again: at most once
-// every every, unless forced. The zero value is due at once; set last to
-// wait a whole every first. It is safe for concurrent use.
-type throttle struct {
-	every time.Duration
-	mu    sync.Mutex
-	last  time.Time
-}
-
-// due reports whether it is time, and if so starts the next wait.
-func (t *throttle) due(force bool) bool {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	now := time.Now()
-	if !force && now.Sub(t.last) < t.every {
-		return false
-	}
-	t.last = now
-	return true
-}
-
-// sequence numbers the events of one name. Each event is made and sent
-// under one lock, with the next revision: an event read from older state
-// never carries a later revision than one read after it, and the events
-// leave in the order of their revisions. The UI keeps the event with the
-// highest revision (ADR 0019), so it is never left showing an older state.
-// The zero value is ready.
-type sequence struct {
-	mu  sync.Mutex
-	rev int64
-}
-
-// send makes the event with the next revision and sends it through emit.
-// build reports false to send nothing, and the revision is then not used.
-// A nil emit sends nothing. build must not call last.
-func (s *sequence) send(emit Emit, name string, build func(rev api.Rev) (any, bool)) {
-	if emit == nil {
-		return
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	event, ok := build(api.Rev{Rev: s.rev + 1})
-	if !ok {
-		return
-	}
-	s.rev++
-	emit(name, event)
-}
-
-// last is the revision of the last event sent: what a call that reads the
-// same state returns with it.
-func (s *sequence) last() api.Rev {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return api.Rev{Rev: s.rev}
 }
 
 // turn waits while held says the work is held, nil holding never; false

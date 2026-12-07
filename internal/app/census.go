@@ -5,6 +5,7 @@ import (
 	"log"
 	"sync"
 
+	"reflib/internal/api"
 	"reflib/internal/merge"
 	"reflib/internal/models"
 
@@ -50,10 +51,19 @@ var statingProducers = []string{
 	c.ProducerSidecar, c.ProducerFilename, c.ProducerOrigin, c.ProducerSourcePost, c.ProducerMetadata, c.ProducerTagger,
 }
 
+// censusStores are the stores the census reads and writes: the evidence
+// it counts and its counts, the vocabulary, and the files whose merge is
+// due again.
+type censusStores interface {
+	c.CensusStore
+	c.TagStore
+	vocabularyStores
+}
+
 // Census runs the census in the background. The zero value is not usable;
 // call NewCensus.
 type Census struct {
-	lib   c.Library
+	lib   censusStores
 	roles func() *models.Registry
 	// Counted is told after each census: the count of names waiting may
 	// have changed. nil tells no one. Set it before Start.
@@ -70,13 +80,11 @@ type Census struct {
 	due   bool // run at the next wake
 }
 
-func NewCensus(lib c.Library, roles func() *models.Registry) *Census {
-	return &Census{lib: lib, roles: roles, jobLoop: newLoop()}
+func NewCensus(lib censusStores, roles func() *models.Registry) *Census {
+	s := &Census{lib: lib, roles: roles}
+	s.jobLoop = newLoop(api.JobCensus, s.loop)
+	return s
 }
-
-// Start runs the census when the taggers changed since the last one, then
-// each time it is due.
-func (s *Census) Start() { s.start(s.loop) }
 
 // Tagged counts files a tagger wrote evidence for; every censusEvery the
 // census runs again.
@@ -114,6 +122,10 @@ func (s *Census) Drained() {
 // RolesChanged has the census look whether the counted taggers changed.
 func (s *Census) RolesChanged(*models.Registry) { s.Kick() }
 
+// loop runs the census when the taggers changed since the last one, then
+// each time it is due. It is the job's own, not polls: between two
+// censuses its line waits for more tags with a count (tagged), which the
+// end of a pass that polls marks after every look would wipe.
 func (s *Census) loop(ctx context.Context) {
 	for {
 		if err := s.maybeRun(ctx); err != nil && ctx.Err() == nil {

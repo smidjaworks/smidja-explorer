@@ -10,14 +10,16 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/models"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 	"reflib/internal/update"
 )
 
@@ -244,8 +246,10 @@ func TestADownloadIsCheckedThenInstalledOnlyAfterRestartAndInstall(t *testing.T)
 		t.Fatalf("the installer on disk: %v", err)
 	}
 	sent := u.Sent(time.Now().Add(-time.Hour))
-	if len(sent) != 2 || sent[0].What != api.SentUpdateDownload {
-		t.Fatalf("sent = %+v", sent)
+	whats := conv.Map(sent, func(r api.SentRequest) string { return r.What })
+	want := []string{api.SentUpdateDownload, api.SentUpdateSignature, api.SentUpdateSignature, api.SentUpdateCheck}
+	if !slices.Equal(whats, want) || sent[1].Got != "SHA256SUMS.sig" || sent[2].Got != "SHA256SUMS" {
+		t.Fatalf("sent = %+v", sent) // the check, SHA256SUMS and its signature, the installer (board 131)
 	}
 	for _, a := range r.agents {
 		if a != update.UserAgent {
@@ -322,7 +326,7 @@ func TestAnInstallerWithOtherBytesFailsItsCheckAndIsThrownAway(t *testing.T) {
 func TestADriveWithoutRoomStopsTheDownload(t *testing.T) {
 	r := newReleaseServer(t)
 	k, _ := updatesCore(t, r, nil)
-	k.Plat.(*platform.Fake).FreeBytes = 100
+	k.Plat.(*platformtest.Fake).FreeBytes = 100
 	_, _ = k.Updates.Check(context.Background(), true)
 	_ = k.Updates.Download()
 	st := waitDownload(t, k.Updates, api.UpdateFailedState)
@@ -442,7 +446,7 @@ func TestTwoRequestsRecordedTogetherAreBothInTheSentList(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			k.Updates.recordSent(context.Background(), api.SentUpdateCheck, r.srv.URL, fmt.Sprint(i))
+			k.Updates.recordSent(api.SentUpdateCheck, r.srv.URL, fmt.Sprint(i))
 		}()
 	}
 	wg.Wait()

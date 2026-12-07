@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- docs/plan.md, Browse: board 104's D2 (pictures from a web browser, saved as a new file through the gateway) and Phase 8's grid at 100, 150 and 200% scaling and on several monitors. Recommended answers taken (the owner, 2026-12-04: go with the recommendations), built on branch feat/small-open -->
 <div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Recommended answers taken and built (D1 to D9): platform/webdrop_windows.go, filedrop.go, internal/app/webdrop.go, webpicture.go, dragging.ts, filedrag.ts, DragHint.tsx, Privacy.tsx; ui/screenRatio.ts, VirtualGrid.tsx, tilesize.ts; ADR 0016 and 0026" style="display: flex">Built, the owner may change any D</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Recommended answers taken and built (D1 to D9): platform/windows/webdrop_windows.go, filedrop.go, internal/app/webdrop.go, webpicture.go, dragging.ts, filedrag.ts, DragHint.tsx, Privacy.tsx; ui/screenRatio.ts, VirtualGrid.tsx, tilesize.ts; ADR 0016 and 0026. Privacy redrawn 2026-12-07 as rows of board 131's one table of requests, the switch under it" style="display: flex">Built, the owner may change any D</x-import></div>
 
 <div style="display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 0.8fr); gap: 8px; align-items: start">
 
@@ -46,12 +46,11 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Toast" tone="danger" closable="{{yes}}" style="display: block">What was dragged holds no picture the app can save</x-import>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Settings › Privacy, under What was sent (board 106): the switch and the fetches</span>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Pictures fetched for a drop from a browser" count="3" style="display: block"></x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Settings › Privacy, Sent list: the fetches are rows of board 131's one table of requests, with the switch under it</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Requests to the internet" count="5" style="display: block">Every request the app made in the last 90 days for no file of yours: update checks and downloads, the list of models and their files, and pictures a web browser dragged in as their address only. Each names only the app; none carries a file, path, tag or number of yours.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Requests to the internet" columns="{{sentCols}}" rows="{{sentRows}}" style="display: flex"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Switch" label="Fetch a picture a web browser drags in as its address only" default-checked="{{yes}}" style="display: block"></x-import>
-<span style="color: var(--mute)">Most browsers hand the picture over itself. When one gives only its address, the app asks that site for it, as the browser did; nothing of your library is sent. Each request is listed here.</span>
-<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{fetched}}" style="display: block"></x-import>
-<span style="color: var(--mute)">3 requests in the last 90 days</span>
+<span style="color: var(--mute)">Most browsers hand the picture over itself. When one gives only its address, the app asks that site for it, as the browser did; nothing of your library is sent. Each request is in the list above.</span>
 </div>
 </div>
 
@@ -111,16 +110,25 @@ const where = [
 const whereRows = where.map((cells, i) => ({ key: i, cells }));
 const savedActs = [{ label: 'Undo', onClick: () => {} }, { label: 'Show', onClick: () => {} }];
 const privacyActs = [{ label: 'Privacy settings', onClick: () => {} }];
-const fetched = [
-  { label: 'When', value: '4 Dec 2026, 15:30' },
-  { label: 'To', value: 'cdn.example.org' },
-  { label: 'Got', value: 'A picture, WEBP' },
+const sentCols = [
+  col('when', 'When', { width: '18ch' }),
+  col('what', 'What', { width: 'minmax(0, 1fr)' }),
+  col('host', 'To', { width: 'minmax(0, 1.4fr)', mono: true }),
+  col('got', 'Got', { width: 'minmax(0, 1fr)' }),
+];
+const sent = (key, when, what, host, got, t) => Object.assign({ key, cells: [when, what, host, got] }, t ? { tone: t } : {});
+const sentRows = [
+  sent('1', '4 Dec, 15:30', 'A picture dragged in from a browser', 'cdn.example.org', 'A picture, WEBP'),
+  sent('2', '4 Dec, 15:28', 'A picture dragged in from a browser', 'example.org, answered by media.example.net', 'A picture, JPG'),
+  sent('3', '4 Dec, 15:27', 'A picture dragged in from a browser', 'cdn.example.org', 'Did not give the picture', 'warn'),
+  sent('4', '4 Dec, 14:02', 'A model's file', 'huggingface.co, answered by cdn-lfs.hf.co', 'model.onnx'),
+  sent('5', '4 Dec, 09:12', 'The list of models', 'raw.githubusercontent.com', 'The list'),
 ];
 const rules = [
   { n: '1', text: 'A browser\'s picture is a copy into the folder, never a move: Shift changes nothing. It goes through the transfer and the audited Files gateway (ADR 0050).' },
   { n: '2', text: 'Its name is the browser\'s, else the last part of its address, cleaned of what Windows refuses and given the extension of its type; else pasted-<date>-<time>.' },
   { n: '3', text: 'A name already there asks the transfer\'s question (board 23): Keep both, Skip, or Replace with deleting on.' },
-  { n: '4', text: 'An address is fetched only when the browser gave no picture, and only while the switch is on; the fetch says nothing about the library (ADR 0016) and is listed with the update checks.' },
+  { n: '4', text: 'An address is fetched only when the browser gave no picture, and only while the switch is on; the fetch says nothing about the library (ADR 0016) and is a row of Privacy › Sent's one table of requests (board 131), with the host a redirect answered from.' },
   { n: '5', text: 'The scratch file is in the data folder (reflib-web-*.scratch), removed when the transfer ends, and at the next start if the app ended first.' },
   { n: '6', text: 'Undo sends the saved file to the recycle bin; Redo cannot copy it again, its scratch file being gone, and lists it as not found.' },
 ];
@@ -129,7 +137,7 @@ const decide = [
   { n: 'D2', text: 'Through the transfer from a scratch file, not CreateNew alone: the clash question, the Queue\'s line, the toast and undo come with it. Recommended.' },
   { n: 'D3', text: 'Named by the browser, else by its address, else pasted-<date>-<time>, with the extension of its real type.' },
   { n: 'D4', text: 'Fetch an address only when nothing else holds the picture, with a switch in Settings › Privacy, on by default: the owner\'s own drop, which the browser has already fetched once. Recommended; off would refuse a few sites\' drags with a toast.' },
-  { n: 'D5', text: 'Every fetch, with what it got, in the sent list beside the update checks.' },
+  { n: 'D5', text: 'Every fetch, with what it got, a row of the sent list's one table of requests (board 131), as the update checks and the models' files are.' },
   { n: 'D6', text: 'Only folders take it; pins, collections, tags and the search field do not. Recommended: it is no file until saved.' },
   { n: 'D7', text: 'The grids, the viewer and the icons follow the window to a monitor of another scaling at once (screenRatio), not at the next redraw.' },
   { n: 'D8', text: 'A tile asks for the large thumbnail by the picture\'s width, four thirds of its height, not its height: the picture covers the tile, so a square or landscape one is drawn that wide. More large thumbnails at 150 and 200%, made only when shown (ADR 0026). Recommended: the default tile at 200% and 240 at 150% were stretched.' },
@@ -162,7 +170,7 @@ const byHand = [
   { n: '4', text: 'A drag from Explorer onto a folder on each monitor: the folder under the pointer is the one outlined.' },
   { n: '5', text: 'Drag a picture from Chrome, Edge and Firefox onto a folder: saved under its name; the same again asks the clash question.' },
 ];
-return { yes: true, carryCols, carryRows, hints, whereCols, whereRows, savedActs, privacyActs, fetched, rules, decide, auditCols, auditRows, sizeCols, sizeRows, byHand };
+return { yes: true, carryCols, carryRows, hints, whereCols, whereRows, savedActs, privacyActs, sentCols, sentRows, rules, decide, auditCols, auditRows, sizeCols, sizeRows, byHand };
 }
 }
 </script>

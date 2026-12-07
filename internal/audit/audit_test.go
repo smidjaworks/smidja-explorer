@@ -17,6 +17,7 @@ import (
 
 	c "reflib/internal/contracts"
 	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 )
 
 // ctx names an actor: the fake refuses a call without one.
@@ -61,7 +62,7 @@ func (k *clock) add(d time.Duration) {
 
 // rig is a FakeFiles under the audit, with a library folder at root (ID 3).
 type rig struct {
-	fake   *platform.FakeFiles
+	fake   *platformtest.FakeFiles
 	files  c.Files
 	log    *Log
 	dir    string // the logs folder
@@ -72,7 +73,7 @@ type rig struct {
 
 func newRig(t *testing.T) *rig {
 	t.Helper()
-	r := &rig{fake: platform.NewFakeFiles(), dir: filepath.Join(t.TempDir(), "logs"), clock: &clock{at: time.Unix(1764583320, 0)}}
+	r := &rig{fake: platformtest.NewFakeFiles(), dir: filepath.Join(t.TempDir(), "logs"), clock: &clock{at: time.Unix(1764583320, 0)}}
 	r.root = filepath.Join(t.TempDir(), "Pictures")
 	r.fake.AddRoot(r.root)
 	r.log = NewLog(r.dir)
@@ -253,6 +254,23 @@ func TestTheAppsOwnFoldersAreNotRecorded(t *testing.T) {
 	must(t, r.files.MakeDir(ctx, r.at("owners")))
 	if got := ofOp(lines(t, r.dir), "mkdir"); len(got) != 2 || got[0].Path != "owners" {
 		t.Errorf("only the owner's folder is recorded: %+v", got)
+	}
+}
+
+func TestALibraryFolderInsideTheDataFolderIsRecorded(t *testing.T) {
+	r := newRig(t)
+	inner := r.at(`app-data\pictures`)
+	r.files = Wrap(r.fake, r.log, Options{
+		Roots: func() []Root { return []Root{{ID: 3, Path: r.root}, {ID: 4, Path: inner}} },
+		Own:   func() []string { return []string{r.at("app-data")} },
+	})
+	r.fake.AddRoot(r.at("app-data"))
+	must(t, r.files.MakeDir(ctx, r.at(`app-data\models`)))
+	must(t, r.files.MakeDir(ctx, inner))
+	must(t, r.files.MakeDir(ctx, filepath.Join(inner, "sketches")))
+	got := ofOp(lines(t, r.dir), "mkdir")
+	if len(got) != 4 || got[0].Root != 4 || got[0].Path != "." || got[2].Path != "sketches" { // models: the app's own
+		t.Errorf("only the owner's folder inside the data folder is recorded: %+v", got)
 	}
 }
 

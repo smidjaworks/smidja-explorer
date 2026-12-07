@@ -6,7 +6,6 @@ import (
 	"errors"
 	"log"
 	"net/http"
-	"net/url"
 	"sync"
 	"time"
 
@@ -66,6 +65,8 @@ type UpdatesConfig struct {
 	// Quit ends the app as the tray's Quit does.
 	Quit func()
 	Emit Emit
+	// Sent is the core's sent list; NewUpdates makes one over Store when nil.
+	Sent *SentList
 	Now  func() time.Time
 	// Every is how long the daily check waits; a day when zero.
 	Every time.Duration
@@ -95,6 +96,9 @@ func NewUpdates(cfg UpdatesConfig) *Updates {
 	}
 	if cfg.Every <= 0 {
 		cfg.Every = updateEvery
+	}
+	if cfg.Sent == nil {
+		cfg.Sent = NewSentList(cfg.Store, cfg.Now)
 	}
 	u := &Updates{cfg: cfg}
 	u.st = api.UpdateStatus{
@@ -149,7 +153,7 @@ func (u *Updates) Status() api.UpdateStatus {
 	if u == nil {
 		return api.UpdateStatus{Every: api.UpdateWhenAsked, Holds: []string{}}
 	}
-	return u.status(u.revs.last())
+	return u.status(u.revs.Last())
 }
 
 // status is Status with its revision.
@@ -171,7 +175,7 @@ func (u *Updates) status(rev api.Rev) api.UpdateStatus {
 
 // changed sends the status to the UI.
 func (u *Updates) changed() {
-	u.revs.send(u.cfg.Emit, api.EvUpdatesChanged, func(rev api.Rev) (any, bool) { return u.status(rev), true })
+	u.revs.Send(u.cfg.Emit, api.EvUpdatesChanged, func(rev api.Rev) (any, bool) { return u.status(rev), true })
 }
 
 // Check asks for the newest release. asked says the owner pressed Check
@@ -205,7 +209,7 @@ func (u *Updates) checked(ctx context.Context, rel update.Release, err error, as
 		got = failCode(err)
 		log.Printf("updates: the check: %v", err)
 	}
-	u.recordSent(ctx, api.SentUpdateCheck, u.cfg.Address, got)
+	u.recordSent(api.SentUpdateCheck, u.cfg.Address, got)
 	_ = writeSetting(ctx, u.cfg.Store, keyUpdateTried, now.UnixMilli())
 	u.mu.Lock()
 	defer u.mu.Unlock()
@@ -269,12 +273,4 @@ func waitMs(err error) int64 {
 		return wait.Until.UnixMilli()
 	}
 	return 0
-}
-
-// requestHost is the host of an address, as the sent list names it.
-func requestHost(address string) string {
-	if u, err := url.Parse(address); err == nil && u.Host != "" {
-		return u.Host
-	}
-	return address
 }

@@ -5,6 +5,7 @@ import type {
   MetadataExposure,
   MetadataField as MetadataFieldDTO,
   MetadataPart as MetadataPartDTO,
+  MetadataPlace,
 } from "../../bindings/reflib/internal/api/models";
 import * as LibraryService from "../../bindings/reflib/internal/app/libraryservice";
 
@@ -48,6 +49,9 @@ const metadataFieldCodes: readonly MetadataFieldCode[] = [
 /** The parts of an exposure; each 0 when the file does not give it. */
 export type { MetadataExposure };
 
+/** The place a file's metadata gives (board 149): a position, an altitude, names as written; all empty when it gives none. */
+export type { MetadataPlace };
+
 /** One value of the metadata. */
 export interface MetadataField {
   code: MetadataFieldCode;
@@ -80,6 +84,10 @@ export interface FileMetadata {
   keywords: string[];
   /** Every other field, under its own name. */
   other: MetadataField[];
+  /** Where the picture was taken, as the file says. */
+  place: MetadataPlace;
+  /** Whether the picture is a photo, by Go's one test; only asked for a file with a place. */
+  photo: boolean;
 }
 
 const isOneOf = <T extends string>(all: readonly T[], s: string): s is T => all.some((v) => v === s);
@@ -104,5 +112,7 @@ export async function fileMetadata(id: number): Promise<FileMetadata> {
     parts: toMetadataParts(m.parts),
     keywords: m.keywords ?? [],
     other: (m.other ?? []).map(toMetadataField),
+    place: m.place,
+    photo: m.photo,
   };
 }

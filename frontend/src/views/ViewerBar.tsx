@@ -10,6 +10,9 @@ import { formatNumber, t } from "../i18n";
 import * as palettes from "../palettes";
 import { allowDelete } from "../settings";
 import * as s from "../state";
+import * as rows from "../rows";
+import * as filtering from "../filtering";
+import * as shellcalls from "../shellcalls";
 import { Button, SegmentedControl, Status, Switch, type IconName, type SegmentOption } from "../ui";
 import * as v from "../viewer";
 import * as vz from "../viewzoom";
@@ -141,7 +144,7 @@ export const fromName = (from: v.ViewerFrom): string =>
 
 /** The bar over the stage: the full viewer's, or the look-only one's. */
 export function ViewerBar({ id, index }: OpenViewerProps): JSX.Element {
-  void s.rowsVersion.value; // the name comes with the row
+  void rows.rowsVersion.value; // the name comes with the row
   const from = v.list.value.from;
   return from === undefined ? <FullBar id={id} index={index} /> : <LookBar id={id} index={index} from={from} />;
 }
@@ -168,7 +171,7 @@ function LookBar({ id, index, from }: LookBarProps): JSX.Element {
         <span class="viewer__rule" />
         <LookTools />
         <span class="viewer__rule" />
-        <Button variant="quiet" onClick={() => void s.revealFile(id)}>
+        <Button variant="quiet" onClick={() => void shellcalls.revealFile(id)}>
           {t("action.reveal")}
         </Button>
         {from === "folder" ? null : (
@@ -204,9 +207,19 @@ function FullBar({ id, index }: OpenViewerProps): JSX.Element {
         <Tool icon="full-screen" label={t("viewer.fullScreen")} command="fullScreen" />
         <FindButton id={id} />
         <LikeButton id={id} />
-        <Button onClick={() => void s.revealFile(id)}>{t("action.reveal")}</Button>
-        {allowDelete() ? <Button onClick={v.askDelete}>{t("viewer.delete")}</Button> : null}
+        <Button onClick={() => void shellcalls.revealFile(id)}>{t("action.reveal")}</Button>
+        <DeleteButton />
       </div>
     </div>
+  );
+}
+
+/** Delete, greyed with "Switched off in Settings" while deleting is off (board 129), as Duplicates' bin; in a collection it takes the file out, which needs no switch. */
+function DeleteButton(): JSX.Element {
+  const off = !allowDelete() && filtering.filter.value.collection === 0;
+  return (
+    <Button disabled={off} {...(off ? { title: t("dupes.copy.binOff") } : {})} onClick={v.askDelete}>
+      {t("viewer.delete")}
+    </Button>
   );
 }

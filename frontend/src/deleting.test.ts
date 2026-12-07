@@ -10,13 +10,13 @@ vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 /** The app started, with Pictures open and the rows of its files read. */
 async function started() {
   const app = await startedApp();
-  const { s } = app;
+  const { boot, rows } = app;
   const act = await import("./actions");
   const del = await import("./deleting");
   const set = await import("./settings");
-  await vi.waitFor(() => expect(s.info.value).not.toBeNull());
-  s.need([103, 102, 101]);
-  await vi.waitFor(() => expect(s.row(101)).toBeDefined());
+  await vi.waitFor(() => expect(boot.info.value).not.toBeNull());
+  rows.need([103, 102, 101]);
+  await vi.waitFor(() => expect(rows.row(101)).toBeDefined());
   return { ...app, act, del, set };
 }
 
@@ -49,11 +49,12 @@ describe("the switch", () => {
   });
 
   it("stays as it was when it could not be stored", async () => {
-    const { fake, s, set } = await started();
+    const { fake, set } = await started();
+    const problem = await import("./problem");
     fake.refuse("write_failed");
     await set.setAllowDelete(true);
     expect(set.allowDelete()).toBe(false);
-    expect(s.problem.value?.reason).toBe("write_failed");
+    expect(problem.problem.value?.reason).toBe("write_failed");
   });
 });
 
@@ -114,11 +115,12 @@ describe("a yes", () => {
 
   it("shows a refusal as the problem and reads the folder again", async () => {
     const { fake, api, s, act, del } = await allowed();
+    const problem = await import("./problem");
     api.openDir.mockClear();
     fake.refuse("no_recycle_bin");
     del.ask([103]);
     await del.confirm();
-    expect(s.problem.value?.reason).toBe("no_recycle_bin");
+    expect(problem.problem.value?.reason).toBe("no_recycle_bin");
     expect(act.notice.value).toBeNull();
     await vi.waitFor(() => expect(api.openDir).toHaveBeenCalledWith(4));
     expect(s.ids.value).toEqual([103, 102, 101]);

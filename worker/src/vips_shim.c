@@ -184,9 +184,33 @@ static void *meta_field(VipsImage *im, const char *name, GValue *value, void *a)
     return NULL;
 }
 
-/* Reads only the header, for the size, the loader's name and, when meta is
-   not NULL, the embedded metadata. */
-static int probe_header(const void *file, size_t len, int *w, int *h, char name[RL_FORMAT_NAME], GString *meta) {
+/* How long a frame of this delay plays. */
+static int shown_ms(int delay) { return delay <= RL_DELAY_MIN ? RL_DELAY_SHOWN : delay; }
+
+/* The delays of an animation's frames, libvips' own array, and how many
+   frames it has; 1 and NULL for a picture without delays, which is none
+   (the pages of a TIFF are not frames). */
+static int frame_delays(VipsImage *im, int **delays, int *n_delays) {
+    int pages = 1;
+    *delays = NULL;
+    *n_delays = 0;
+    if (!vips_image_get_typeof(im, "delay") || vips_image_get_array_int(im, "delay", delays, n_delays)) return 1;
+    if (!vips_image_get_typeof(im, VIPS_META_N_PAGES) || vips_image_get_int(im, VIPS_META_N_PAGES, &pages)) return 1;
+    return MAX(pages, 1);
+}
+
+static void played_of(VipsImage *im, rl_played *played) {
+    int *delays, n_delays;
+    played->frames = frame_delays(im, &delays, &n_delays);
+    played->ms = 0;
+    if (played->frames < 2) return;
+    for (int i = 0; i < played->frames; i++) played->ms += shown_ms(i < n_delays ? delays[i] : 0);
+}
+
+/* Reads only the header, for the size, the loader's name, the frames when
+   played is not NULL and, when meta is not NULL, the embedded metadata. */
+static int probe_header(const void *file, size_t len, int *w, int *h, char name[RL_FORMAT_NAME], GString *meta,
+                        rl_played *played) {
     if (!vips_foreign_find_load_buffer(file, len)) return RL_UNSUPPORTED;
     VipsImage *im = vips_image_new_from_buffer(file, len, "", NULL);
     if (!im) return RL_DECODE_FAILED;
@@ -195,8 +219,17 @@ static int probe_header(const void *file, size_t len, int *w, int *h, char name[
     format_name(loader, name);
     oriented_size(im, w, h);
     if (meta) vips_image_map(im, meta_field, meta);
+    if (played) played_of(im, played);
     g_object_unref(im);
     return RL_OK;
+}
+
+int rl_header(const void *file, size_t file_len, int *width, int *height,
+              char source_format[RL_FORMAT_NAME], rl_played *played) {
+    vips_error_clear();
+    int rc = probe_header(file, file_len, width, height, source_format, NULL, played);
+    vips_thread_shutdown();
+    return rc;
 }
 
 /* The thumbnail, its colours in sRGB because the saved image keeps no
@@ -279,13 +312,14 @@ int rl_thumbnail(const void *file, size_t file_len,
                  int *orig_w, int *orig_h,
                  char source_format[RL_FORMAT_NAME],
                  unsigned char *grey,
-                 char **meta, size_t *meta_len) {
+                 char **meta, size_t *meta_len,
+                 rl_played *played) {
     int w = 0, h = 0;
     char name[RL_FORMAT_NAME];
     GString *pairs = meta ? g_string_new(NULL) : NULL;
     /* A loader can leave text behind on a file it still managed to read. */
     vips_error_clear();
-    int rc = probe_header(file, file_len, &w, &h, name, pairs);
+    int rc = probe_header(file, file_len, &w, &h, name, pairs, played);
     if (rc == RL_OK) rc = make(file, file_len, size, quality, format, out, out_len, grey);
     if (rc == RL_OK) {
         *orig_w = w;
@@ -299,6 +333,111 @@ int rl_thumbnail(const void *file, size_t file_len,
         g_string_free(pairs, TRUE);
     }
     /* Pool threads are not libvips' own: give back what it kept for this one. */
+    vips_thread_shutdown();
+    return rc;
+}
+
+/* What the header says of an animation: its frames, one frame's pixels,
+   and how many frames from the first the limits allow. */
+typedef struct {
+    int frames;
+    int kept;
+    int turned; /* an orientation tag turns or mirrors the picture */
+} anim_head;
+
+/* The frames kept: those that start before max_ms has played, max_frames
+   at most, two at least, and no more than max_pixels allows. */
+static int kept_frames(VipsImage *im, const rl_anim_limits *lim) {
+    int *delays, n_delays;
+    int frames = frame_delays(im, &delays, &n_delays);
+    int kept = 0;
+    long long ms = 0;
+    while (kept < frames && kept < lim->max_frames && ms < lim->max_ms) {
+        ms += shown_ms(kept < n_delays ? delays[kept] : 0);
+        kept++;
+    }
+    kept = MIN(MAX(kept, 2), frames);
+    double one = (double)vips_image_get_width(im) * vips_image_get_height(im);
+    double fit = lim->max_pixels / MAX(one, 1.0);
+    return fit < kept ? (int)fit : kept;
+}
+
+static int anim_header(const void *file, size_t len, const rl_anim_limits *lim, anim_head *head, int *w, int *h) {
+    if (!vips_foreign_find_load_buffer(file, len)) return RL_UNSUPPORTED;
+    VipsImage *im = vips_image_new_from_buffer(file, len, "", NULL);
+    if (!im) return RL_DECODE_FAILED;
+    int *delays, n_delays;
+    head->frames = frame_delays(im, &delays, &n_delays);
+    head->kept = kept_frames(im, lim);
+    head->turned = vips_image_get_orientation(im) != 1;
+    oriented_size(im, w, h);
+    g_object_unref(im);
+    return RL_OK;
+}
+
+/* The first frames of the file, each shrunk as a thumbnail is, one above
+   the other as libvips holds an animation, in memory. The frames are not
+   turned: a strip turned whole would no longer be frames. */
+static VipsImage *shrink_frames(const void *file, size_t len, int size, int frames) {
+    VipsImage *thumb = NULL;
+    char pages[32];
+    g_snprintf(pages, sizeof pages, "n=%d", frames);
+    if (vips_thumbnail_buffer((void *)file, len, &thumb, size,
+                              "height", size, "size", VIPS_SIZE_DOWN, "no_rotate", TRUE,
+                              "option_string", pages, "export_profile", "srgb", NULL))
+        return NULL;
+    VipsImage *held = vips_image_copy_memory(thumb);
+    g_object_unref(thumb);
+    return held;
+}
+
+/* The first frames of a strip of frames as an animated WebP that loops for
+   ever. */
+static int encode_frames(VipsImage *strip, int frames, int quality, void **out, size_t *out_len) {
+    VipsImage *part = NULL;
+    int page = vips_image_get_page_height(strip);
+    if (vips_extract_area(strip, &part, 0, 0, vips_image_get_width(strip), page * frames, NULL)) return RL_INTERNAL;
+    VipsImage *looped = NULL;
+    int failed = vips_copy(part, &looped, NULL);
+    g_object_unref(part);
+    if (failed) return RL_INTERNAL;
+    vips_image_set_int(looped, VIPS_META_PAGE_HEIGHT, page);
+    vips_image_set_int(looped, "loop", 0);
+    failed = vips_webpsave_buffer(looped, out, out_len, "Q", quality, "keep", VIPS_FOREIGN_KEEP_NONE, NULL);
+    g_object_unref(looped);
+    return failed ? RL_INTERNAL : RL_OK;
+}
+
+/* Encodes the strip, with half the frames again while the result is over
+   max_bytes. */
+static int encode_within(VipsImage *strip, int frames, int quality, size_t max_bytes, void **out, size_t *out_len) {
+    for (;; frames /= 2) {
+        if (frames < 2) return RL_TOO_LARGE;
+        int rc = encode_frames(strip, frames, quality, out, out_len);
+        if (rc != RL_OK || *out_len <= max_bytes) return rc;
+        g_free(*out);
+        *out = NULL;
+    }
+}
+
+int rl_animation(const void *file, size_t file_len, int size, int quality,
+                 const rl_anim_limits *limits,
+                 void **out, size_t *out_len, int *orig_w, int *orig_h) {
+    anim_head head;
+    int w = 0, h = 0;
+    vips_error_clear();
+    int rc = anim_header(file, file_len, limits, &head, &w, &h);
+    if (rc == RL_OK && (head.frames < 2 || head.turned)) rc = RL_NO_ANIMATION;
+    if (rc == RL_OK && head.kept < 2) rc = RL_TOO_LARGE;
+    if (rc == RL_OK) {
+        VipsImage *strip = shrink_frames(file, file_len, size, head.kept);
+        rc = strip ? encode_within(strip, head.kept, quality, limits->max_bytes, out, out_len) : RL_DECODE_FAILED;
+        if (strip) g_object_unref(strip);
+    }
+    if (rc == RL_OK) {
+        *orig_w = w;
+        *orig_h = h;
+    }
     vips_thread_shutdown();
     return rc;
 }
@@ -391,34 +530,83 @@ static int resized(VipsImage *in, const rl_prep *p, VipsImage **out) {
     return failed;
 }
 
-static int make_input(VipsImage *rgb, const rl_prep *p, unsigned char *dst) {
-    VipsImage *t[4] = {NULL, NULL, NULL, NULL};
-    void *px = NULL;
+/* The image's pixels as 8-bit RGB, row by row, into dst: size * size * 3
+   bytes, or it is no input. */
+static int copy_pixels(VipsImage *in, int size, unsigned char *dst) {
+    VipsImage *bytes = NULL;
     size_t n = 0;
+    int rc = RL_DECODE_FAILED;
+    if (vips_cast_uchar(in, &bytes, NULL)) return rc;
+    void *px = vips_image_write_to_memory(bytes, &n);
+    if (px && n == (size_t)size * size * 3) {
+        memcpy(dst, px, n);
+        rc = RL_OK;
+    }
+    g_free(px);
+    g_object_unref(bytes);
+    return rc;
+}
+
+static int make_input(VipsImage *rgb, const rl_prep *p, unsigned char *dst) {
+    VipsImage *t[3] = {NULL, NULL, NULL};
     int rc = RL_DECODE_FAILED;
     if (!(t[0] = flatten_on(rgb, p->pad_rgb))) goto done;
     if (squared(t[0], p, &t[1])) goto done;
     if (resized(t[1], p, &t[2])) goto done;
-    if (vips_cast_uchar(t[2], &t[3], NULL)) goto done;
-    if (!(px = vips_image_write_to_memory(t[3], &n))) goto done;
-    if (n == (size_t)p->size * p->size * 3) {
-        memcpy(dst, px, n);
-        rc = RL_OK;
-    }
+    rc = copy_pixels(t[2], p->size, dst);
 done:
-    g_free(px);
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < 3; i++)
         if (t[i]) g_object_unref(t[i]);
     return rc;
 }
 
-int rl_prepare(const void *file, size_t file_len, const rl_prep *specs, int n, unsigned char *const *outs) {
+int rl_prepare(const void *file, size_t file_len, const rl_prep *specs, int n, unsigned char *const *outs,
+               int *width, int *height) {
     vips_error_clear();
     int rc = RL_UNSUPPORTED;
     if (vips_foreign_find_load_buffer(file, file_len)) {
         VipsImage *rgb = decode_srgb(file, file_len);
         rc = rgb ? RL_OK : RL_DECODE_FAILED;
         for (int i = 0; i < n && rc == RL_OK; i++) rc = make_input(rgb, &specs[i], outs[i]);
+        if (rc == RL_OK) {
+            *width = vips_image_get_width(rgb);
+            *height = vips_image_get_height(rgb);
+        }
+        if (rgb) g_object_unref(rgb);
+    }
+    vips_thread_shutdown();
+    return rc;
+}
+
+/* The picture moved by the affine map m (a, b, c, d, tx, ty) into the
+   spec's square: each output pixel is read from where the inverse map puts
+   it, between the four pixels around that point. */
+static int warped(VipsImage *in, const rl_prep *p, const double m[6], VipsImage **out) {
+    VipsArrayDouble *bg = vips_array_double_newv(3, (double)p->pad_rgb[0], (double)p->pad_rgb[1], (double)p->pad_rgb[2]);
+    VipsArrayInt *area = vips_array_int_newv(4, 0, 0, p->size, p->size);
+    int failed = vips_affine(in, out, m[0], m[1], m[2], m[3], "odx", m[4], "ody", m[5], "oarea", area,
+                             "interpolate", vips_interpolate_bilinear_static(),
+                             "extend", VIPS_EXTEND_BACKGROUND, "background", bg, NULL);
+    vips_area_unref(VIPS_AREA(area));
+    vips_area_unref(VIPS_AREA(bg));
+    return failed;
+}
+
+static int warp_input(VipsImage *rgb, const rl_prep *p, const double m[6], unsigned char *dst) {
+    VipsImage *flat = flatten_on(rgb, p->pad_rgb), *moved = NULL;
+    int rc = RL_DECODE_FAILED;
+    if (flat && !warped(flat, p, m, &moved)) rc = copy_pixels(moved, p->size, dst);
+    if (moved) g_object_unref(moved);
+    if (flat) g_object_unref(flat);
+    return rc;
+}
+
+int rl_prepare_warp(const void *file, size_t file_len, const rl_prep *spec, const double m[6], unsigned char *out) {
+    vips_error_clear();
+    int rc = RL_UNSUPPORTED;
+    if (vips_foreign_find_load_buffer(file, file_len)) {
+        VipsImage *rgb = decode_srgb(file, file_len);
+        rc = rgb ? warp_input(rgb, spec, m, out) : RL_DECODE_FAILED;
         if (rgb) g_object_unref(rgb);
     }
     vips_thread_shutdown();

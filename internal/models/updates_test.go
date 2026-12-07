@@ -219,6 +219,18 @@ func TestACheckFetchesKeepsAndWorksOffline(t *testing.T) {
 	}
 }
 
+func TestTheCatalogueFetchIsToldToTheSentList(t *testing.T) {
+	srv := newCatalogueServer(t, withNew(t))
+	m, _ := updatingManager(t, srv, t.TempDir())
+	var s told
+	m.Sent = s.sent
+	check(t, m)
+	got := s.all()
+	if len(got) != 1 || got[0][0] != api.SentCatalogue || got[0][1] != testAddress || got[0][3] != "" {
+		t.Fatalf("told %q", got)
+	}
+}
+
 func TestTheCatalogueIsFetchedAtMostOnceADay(t *testing.T) {
 	srv := newCatalogueServer(t, withNew(t))
 	m, now := updatingManager(t, srv, "")

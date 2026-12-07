@@ -1,8 +1,9 @@
 // The top of the Descriptions tab (board 96): the heading with how many
 // images are described, the one main search, Words or Meaning, the order,
 // and the four filters as menus with their values: Model, Described,
-// Folder, Show; then how many the list holds. And what the tab shows when
-// nothing is listed.
+// Folder, Show; then how many the list holds. Meaning is the search line's
+// search by meaning, and a line under the search says so (board 135). And
+// what the tab shows when nothing is listed.
 
 import type { JSX, RefObject } from "preact";
 import { useEffect, useRef } from "preact/hooks";
@@ -10,6 +11,7 @@ import * as api from "../api";
 import * as dv from "../descriptionsview";
 import * as ask from "../describeask";
 import { formatNumber, t } from "../i18n";
+import { hintOf } from "../commandtext";
 import { nameOf } from "../modelnames";
 import * as s from "../state";
 import { EmptyState, Field, Heading, MenuButton, SegmentedControl, type MenuEntry, type SegmentOption } from "../ui";
@@ -43,6 +45,7 @@ export function DescriptionsTop(): JSX.Element {
         <SortControl />
       </div>
       <TextModelHint away />
+      {dv.query.value.by === "meaning" ? <span class="hint">{t("descriptions.by.meaningHint")}</span> : null}
       <div class="descriptions__row">
         <ModelPicker />
         <WhenPicker />
@@ -73,7 +76,7 @@ function SearchField(): JSX.Element {
         size="lg"
         aria-label={t("descriptions.find")}
         placeholder={t(meaning ? "descriptions.find.meaning" : "descriptions.find.words")}
-        keyHint={t("key.filter")}
+        keyHint={hintOf("descriptions", "find") ?? ""}
         value={dv.query.value.text}
         onChange={(text) => void dv.setText(text)}
       />
