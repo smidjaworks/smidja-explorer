@@ -132,8 +132,14 @@ describe("a picture from a web browser (board 136)", () => {
   });
 
   it("says why it was not saved, the host of a fetch that failed named, and fails", () => {
-    const refused = (reason: string): Parameters<typeof offersOf>[0] => ({ kind: "webRefused", reason, host: "cdn.example.org" });
-    expect(sentenceOf(refused("web_fetch_failed"))).toEqual(say("toast.web.web_fetch_failed", { host: "cdn.example.org" }));
+    const refused = (reason: string): Parameters<typeof offersOf>[0] => ({
+      kind: "webRefused",
+      reason,
+      host: "cdn.example.org",
+    });
+    expect(sentenceOf(refused("web_fetch_failed"))).toEqual(
+      say("toast.web.web_fetch_failed", { host: "cdn.example.org" }),
+    );
     expect(sentenceOf(refused("web_too_large"))).toEqual(say("toast.web.web_too_large"));
     expect(sentenceOf(refused("something_new"))).toEqual(say("toast.web.web_not_saved"));
     expect(isFailure(refused("web_no_picture"))).toBe(true);

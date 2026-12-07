@@ -1,11 +1,12 @@
 package windows
 
 import (
-	"reflib/internal/contracts"
 	"strings"
 	"sync"
 	"syscall"
 	"unsafe"
+
+	"reflib/internal/contracts"
 
 	"golang.org/x/sys/windows"
 )

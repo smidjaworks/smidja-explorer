@@ -2,9 +2,10 @@ package windows
 
 import (
 	"bytes"
-	"reflib/internal/contracts"
 	"testing"
 	"unsafe"
+
+	"reflib/internal/contracts"
 
 	"golang.org/x/sys/windows"
 )

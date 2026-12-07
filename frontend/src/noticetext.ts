@@ -137,7 +137,14 @@ const isCounted = kindIn([
 ] as const);
 
 /** The toasts of what was put on the clipboard or saved, and of a picture not searched with. */
-const CLIP = ["imageSearch", "imageSaved", "webRefused", "colourCopied", "descriptionCopied", "addressesCopied"] as const;
+const CLIP = [
+  "imageSearch",
+  "imageSaved",
+  "webRefused",
+  "colourCopied",
+  "descriptionCopied",
+  "addressesCopied",
+] as const;
 type ClipTold = Extract<Told, { kind: (typeof CLIP)[number] }>;
 const isClip = kindIn(CLIP);
 
@@ -259,10 +266,7 @@ function fileSentence(told: FileWork): Sentence {
 
 /** The sentences of a browser's picture not saved (board 136) that take no value, by Go's reason. */
 type WebRefusalKey =
-  | "toast.web.web_no_picture"
-  | "toast.web.web_fetch_off"
-  | "toast.web.web_too_large"
-  | "toast.web.web_not_saved";
+  "toast.web.web_no_picture" | "toast.web.web_fetch_off" | "toast.web.web_too_large" | "toast.web.web_not_saved";
 const webRefusalKeys: ReadonlyMap<string, WebRefusalKey> = new Map<string, WebRefusalKey>([
   ["web_no_picture", "toast.web.web_no_picture"],
   ["web_fetch_off", "toast.web.web_fetch_off"],
