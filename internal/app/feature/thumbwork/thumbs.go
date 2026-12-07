@@ -130,9 +130,9 @@ type Thumbs struct {
 	// before the first thumbnail is made.
 	Coloured func(ctx context.Context, id c.FileID, webp []byte)
 
-	turns    *turns // how many thumbnails are with the worker at once
-	previews *turns // the lane of the previews and the animations
-	runs     job.Group  // the calls that make thumbnails; Close ends them
+	turns    *turns    // how many thumbnails are with the worker at once
+	previews *turns    // the lane of the previews and the animations
+	runs     job.Group // the calls that make thumbnails; Close ends them
 
 	mu     sync.Mutex
 	set    ThumbSettings

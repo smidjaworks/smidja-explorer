@@ -17,11 +17,11 @@ import (
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/app/feature/undo"
 	"reflib/internal/app/feature/updates"
+	appwindow "reflib/internal/app/feature/window"
 	"reflib/internal/conv"
 	"reflib/internal/index"
 	"reflib/internal/meaning"
 	"reflib/internal/vectors"
-	appwindow "reflib/internal/app/feature/window"
 
 	c "reflib/internal/contracts"
 )

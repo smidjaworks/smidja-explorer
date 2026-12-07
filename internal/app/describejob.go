@@ -310,7 +310,7 @@ func (d *Describe) finish(ctx context.Context, j c.Job) {
 // view (ADR 0015), or its stand-in for a format the worker does not decode
 // (ADR 0056).
 type imageExtractor struct {
-	files    c.Files   // the path handed to the worker is noted there (ADR 0050)
+	files    c.Files             // the path handed to the worker is noted there (ADR 0050)
 	standIns *thumbwork.StandIns // nil hands the worker every file itself
 }
 
