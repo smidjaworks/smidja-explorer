@@ -39,7 +39,9 @@ describe("Settings, where each setting is (board 162)", () => {
     await openSettingsAt("Window and tray");
     const nav = within(screen.getByRole("navigation", { name: "Sections of the settings" }));
     const app = nav.getByRole("heading", { name: "App" }).closest<HTMLElement>(".settings__group");
-    const rows = within(app ?? document.body).getAllByRole("button").map((b) => b.textContent);
+    const rows = within(app ?? document.body)
+      .getAllByRole("button")
+      .map((b) => b.textContent);
     expect(rows.slice(0, 2)).toEqual(["Window and tray", "Appearance"]);
     expect(await screen.findByRole("group", { name: "When the window is closed" })).toBeTruthy();
     expect(screen.getByRole("checkbox", { name: "Start with Windows, in the tray" })).toBeTruthy();
@@ -58,7 +60,9 @@ describe("Settings, where each setting is (board 162)", () => {
   it("puts Suggest tags for the whole library in Tags", async () => {
     await startedApp();
     await openSettingsAt("Tags");
-    expect(await screen.findByRole("switch", { name: "Suggest tags for the whole library in the background" })).toBeTruthy();
+    expect(
+      await screen.findByRole("switch", { name: "Suggest tags for the whole library in the background" }),
+    ).toBeTruthy();
   });
 
   it("puts Describe the whole library in Models, in the description model's card", async () => {

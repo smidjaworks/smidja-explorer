@@ -67,7 +67,11 @@ function refusalOf(reason: string): Refusal | null {
       onAction: openModels,
     };
   if (reason === api.REASON_NO_DESCRIBED_TAG)
-    return { text: t("settings.tagMatch.noTag"), action: t("settings.tagMatch.manageTags"), onAction: () => openTags() };
+    return {
+      text: t("settings.tagMatch.noTag"),
+      action: t("settings.tagMatch.manageTags"),
+      onAction: () => openTags(),
+    };
   return null;
 }
 

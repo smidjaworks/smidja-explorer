@@ -242,7 +242,9 @@ describe("the review screen", () => {
     const { tabs } = await started(0);
     await (await import("../models")).load();
     tabs.openReview();
-    expect(await screen.findByText(/^No tagging model is chosen yet: only what is beside and inside the files/)).toBeTruthy();
+    expect(
+      await screen.findByText(/^No tagging model is chosen yet: only what is beside and inside the files/),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Open Models" }));
     const set = await import("../settings");
     await vi.waitFor(() => expect(set.section.value).toBe("models"));
@@ -254,7 +256,9 @@ describe("the review screen", () => {
     fake.models.state = modelsStateOf([{ ...tagger, active: ["tagger:image"] }]);
     await (await import("../models")).load();
     tabs.openReview();
-    expect(await screen.findByText(/^Tags are suggested by the tagging and image models, your tags with a description/)).toBeTruthy();
+    expect(
+      await screen.findByText(/^Tags are suggested by the tagging and image models, your tags with a description/),
+    ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Open Models" })).toBeNull();
   });
 });

@@ -2,7 +2,16 @@
 // (board 4), from the codes Go sends: the producer of a piece of evidence,
 // the kind of an item, the confidence as a percentage.
 
-import type { Candidate, EntryKind, Evidence, FaceBox, ModelsState, ReviewEntry, ReviewFile, ReviewGroup } from "../api";
+import type {
+  Candidate,
+  EntryKind,
+  Evidence,
+  FaceBox,
+  ModelsState,
+  ReviewEntry,
+  ReviewFile,
+  ReviewGroup,
+} from "../api";
 import { formatChoices, formatList, formatPercent, t, textFor } from "../i18n";
 import type { PropertyItem } from "../ui";
 import { nameOf, shortNameOf } from "../modelnames";
