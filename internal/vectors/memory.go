@@ -3,6 +3,7 @@ package vectors
 import (
 	"context"
 	"maps"
+	"reflect"
 	"slices"
 	"sync"
 
@@ -122,42 +123,23 @@ func (s *Memory) Models(context.Context) ([]string, error) {
 	for k := range s.m {
 		seen[k.model] = true
 	}
-	for model, cells := range s.cells {
-		if len(cells) > 0 {
-			seen[model] = true
-		}
-	}
-	for model, lists := range s.neighbours {
-		if len(lists) > 0 {
-			seen[model] = true
-		}
-	}
-	for model, places := range s.groups {
-		if len(places) > 0 {
-			seen[model] = true
-		}
-	}
-	for model, tags := range s.tags {
-		if len(tags) > 0 {
-			seen[model] = true
-		}
-	}
-	for model, files := range s.faces {
-		if len(files) > 0 {
-			seen[model] = true
-		}
-	}
-	for model, lists := range s.faceLists {
-		if len(lists) > 0 {
-			seen[model] = true
-		}
-	}
-	for model, groups := range s.faceGroups {
-		if len(groups) > 0 {
-			seen[model] = true
-		}
-	}
+	noteModels(seen, s.cells)
+	noteModels(seen, s.neighbours)
+	noteModels(seen, s.groups)
+	noteModels(seen, s.tags)
+	noteModels(seen, s.faces)
+	noteModels(seen, s.faceLists)
+	noteModels(seen, s.faceGroups)
 	return slices.Sorted(maps.Keys(seen)), nil
+}
+
+// noteModels marks the models that hold anything in one of the maps.
+func noteModels[V any](seen map[string]bool, by map[string]V) {
+	for model, held := range by {
+		if reflect.ValueOf(held).Len() > 0 {
+			seen[model] = true
+		}
+	}
 }
 
 func (s *Memory) FilesOf(_ context.Context, model string, after c.FileID, limit int) ([]c.FileID, error) {
