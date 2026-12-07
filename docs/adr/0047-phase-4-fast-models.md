@@ -650,7 +650,7 @@ func (r *Registry) Counted(producer, model string) bool     // whether the merge
 - **The merge** takes trust per model from `Info(id).Trust`, counts a model's evidence only while `Counted` says so, and keys each producer's best piece by producer and model (section 8).
 - **Review and the manager** show `Info(id).Name` and the licence, with no code per tagger.
 - **Roles carry the kind**: `tagger:image` and `embedder:image` (section 10). A video tagger later is the role `tagger:video`: a row, not a migration.
-- **The model manager** is a struct in `internal/models` too (downloads, the check, states, the folder, the catalogue), not an interface: there is one, and its tests run it against a local HTTP server.
+- **The model manager** is a struct, the feature `internal/app/feature/modelmanager` above `internal/models` ([0071](0071-internal-models-divided.md)) (downloads, the check, states, the folder, the catalogue), not an interface: there is one, and its tests run it against a local HTTP server.
 
 #### The implementations
 

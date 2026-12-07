@@ -1,0 +1,250 @@
+package modelmanager
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"reflib/internal/api"
+	c "reflib/internal/contracts"
+	"reflib/internal/models"
+	"reflib/internal/models/fetch"
+)
+
+// Moving the models folder (ADR 0047 §4): the worker stops first, since
+// Windows will not move a file it holds open. On the same drive the two
+// folders are renamed; to another drive every file of ours is copied while
+// the worker runs from the old folder, each checked by its SHA-256, then
+// the worker stops, the setting changes, and only then do the old copies
+// go to the recycle bin, while deleting is on; otherwise they stay and
+// are listed. A copy that fails leaves the old folder in use.
+
+// subfolders are what the app keeps in the models folder: one list with
+// the uninstaller's, so a move refuses, carries and leaves the same three.
+var subfolders = models.OwnFolders
+
+// MoveFolder makes to the models folder, taking what is installed along.
+func (m *Manager) MoveFolder(ctx context.Context, to string) (api.ModelsMove, error) {
+	to = filepath.Clean(to)
+	from := m.rootPath(ctx)
+	if err := m.moveTarget(from, to); err != nil {
+		return api.ModelsMove{}, err
+	}
+	if !m.startMove() {
+		return api.ModelsMove{}, errBusy("")
+	}
+	defer m.endMove()
+	var out api.ModelsMove
+	var err error
+	switch {
+	case !holdsModels(from):
+		out = api.ModelsMove{Path: to, Left: []string{}}
+	case m.sameDrive(from, to):
+		out, err = m.moveByRename(ctx, from, to)
+	default:
+		out, err = m.moveByCopy(ctx, from, to)
+	}
+	if err != nil {
+		return api.ModelsMove{}, err
+	}
+	if err := m.switchTo(ctx, to); err != nil {
+		return api.ModelsMove{}, err
+	}
+	return out, nil
+}
+
+// moveTarget refuses the folder itself, a folder inside it, one that holds
+// models already, and one that cannot be written.
+func (m *Manager) moveTarget(from, to string) error {
+	switch {
+	case !filepath.IsAbs(to):
+		return errFolder(FolderMissing, to)
+	case samePath(from, to) || inside(to, from):
+		return errMoveSame(to)
+	case holdsModels(to):
+		return errMoveTaken(to)
+	}
+	if err := os.MkdirAll(to, 0o755); err != nil || !canWrite(to) {
+		return errFolder(FolderReadOnly, to)
+	}
+	return nil
+}
+
+// startMove marks a move under way, unless a download or a check runs.
+func (m *Manager) startMove() bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.moving || len(m.jobs) > 0 {
+		return false
+	}
+	m.moving = true
+	return true
+}
+
+func (m *Manager) endMove() {
+	m.mu.Lock()
+	m.moving = false
+	m.mu.Unlock()
+	m.changed("")
+	m.pump(m.baseCtx)
+}
+
+func (m *Manager) isMoving() bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.moving
+}
+
+// moveByRename stops the worker and renames the two folders; when the
+// second fails, the first is renamed back.
+func (m *Manager) moveByRename(ctx context.Context, from, to string) (api.ModelsMove, error) {
+	ctx = m.appRun.Acting(ctx, c.ByModels, "")
+	if err := m.stopWorker(ctx); err != nil {
+		return api.ModelsMove{}, err
+	}
+	var moved []string
+	for _, sub := range subfolders {
+		if !models.FileExists(filepath.Join(from, sub)) {
+			continue
+		}
+		if err := m.files.Rename(ctx, filepath.Join(from, sub), filepath.Join(to, sub)); err != nil {
+			for _, back := range moved {
+				_ = m.files.Rename(ctx, filepath.Join(to, back), filepath.Join(from, back))
+			}
+			return api.ModelsMove{}, errMoveFailed(sub, err)
+		}
+		moved = append(moved, sub)
+	}
+	return api.ModelsMove{Path: to, Left: []string{}}, nil
+}
+
+// moveByCopy copies and checks every file of ours, stops the worker, and
+// deals with the old copies once the new folder is in use.
+func (m *Manager) moveByCopy(ctx context.Context, from, to string) (api.ModelsMove, error) {
+	files, err := m.allOwnFiles(ctx, from)
+	if err != nil {
+		return api.ModelsMove{}, err
+	}
+	for _, f := range files {
+		if err := m.copyChecked(f, from, to); err != nil {
+			return api.ModelsMove{}, err
+		}
+	}
+	if err := m.stopWorker(ctx); err != nil {
+		return api.ModelsMove{}, err
+	}
+	if err := m.setFolder(ctx, to); err != nil {
+		return api.ModelsMove{}, err
+	}
+	out := api.ModelsMove{Path: to, Left: []string{}}
+	if !m.deleteAllowed(ctx) {
+		out.Left = existingSubfolders(from)
+		return out, nil
+	}
+	for _, sub := range subfolders {
+		n, left := m.sendToBin(files, filepath.Join(from, sub))
+		out.Trashed += n
+		out.Left = append(out.Left, left...)
+	}
+	return out, nil
+}
+
+// allOwnFiles lists the files of every installed model and pack in root.
+func (m *Manager) allOwnFiles(ctx context.Context, root string) ([]models.OwnFile, error) {
+	rows, err := m.store.Models(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []models.OwnFile
+	for _, row := range rows {
+		if _, e, err := m.installed(ctx, row.ID); err == nil {
+			out = append(out, present(models.OwnFiles(e, models.EntryDir(root, e)))...)
+		}
+	}
+	return out, nil
+}
+
+// copyChecked copies one file to its place under to and checks the copy:
+// by its SHA-256, or, for a file the app wrote, against the original.
+func (m *Manager) copyChecked(f models.OwnFile, from, to string) error {
+	rel := relTo(from, f.Path)
+	target := filepath.Join(to, filepath.FromSlash(rel))
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		return errMoveFailed(rel, err)
+	}
+	if err := m.files.CopyFile(m.acting(), f.Path, target, nil); err != nil {
+		return errMoveFailed(rel, err)
+	}
+	want := f.SHA256
+	if want == "" {
+		sum, _, err := fetch.HashFile(f.Path)
+		if err != nil {
+			return errMoveFailed(rel, err)
+		}
+		want = sum
+	}
+	if sum, _, err := fetch.HashFile(target); err != nil || sum != want {
+		return errMoveFailed(rel, fmt.Errorf("the copy is not the same: %w", errors.Join(err, errCopyDiffers)))
+	}
+	return nil
+}
+
+var errCopyDiffers = errors.New("its SHA-256 differs")
+
+// stopWorker restarts the worker without the runtime, so it holds no file
+// of the folder; the restart is not counted as a crash.
+func (m *Manager) stopWorker(ctx context.Context) error {
+	if rt := m.runtime(); rt != nil {
+		return rt.RestartWithoutRuntime(ctx)
+	}
+	return nil
+}
+
+// switchTo stores the new folder and points the worker's kept runtime at
+// the pack there.
+func (m *Manager) switchTo(ctx context.Context, to string) error {
+	if err := m.setFolder(ctx, to); err != nil {
+		return err
+	}
+	if rt := m.runtime(); rt != nil {
+		if p, ok := m.RuntimeParams(ctx); ok {
+			rt.SetPack(p)
+		}
+	}
+	return nil
+}
+
+// holdsModels says whether dir holds a models, runtime or llama-server
+// folder.
+func holdsModels(dir string) bool {
+	return len(existingSubfolders(dir)) > 0
+}
+
+func existingSubfolders(dir string) []string {
+	out := []string{}
+	for _, sub := range subfolders {
+		if p := filepath.Join(dir, sub); models.FileExists(p) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// sameVolume says whether two folders are on one drive, where a rename
+// moves a folder in one step.
+func sameVolume(a, b string) bool {
+	return strings.EqualFold(filepath.VolumeName(a), filepath.VolumeName(b))
+}
+
+func samePath(a, b string) bool {
+	return c.PathKey(filepath.Clean(a)) == c.PathKey(filepath.Clean(b))
+}
+
+// inside says whether path is below dir.
+func inside(path, dir string) bool {
+	rel, err := filepath.Rel(dir, path)
+	return err == nil && rel != "." && !strings.HasPrefix(rel, "..")
+}
