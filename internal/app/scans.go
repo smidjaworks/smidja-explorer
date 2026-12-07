@@ -13,8 +13,8 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// scanEvery is the shortest time between two progress events of one walk.
-const scanEvery = 250 * time.Millisecond
+// ScanEvery is the shortest time between two progress events of one walk.
+const ScanEvery = 250 * time.Millisecond
 
 // settleTime is how long a watched folder must be quiet before its changes
 // are listed (ADR 0037).
@@ -193,7 +193,7 @@ func (s *Scans) run() {
 // watches it once it has been walked.
 func (s *Scans) walk(ctx context.Context, path string) {
 	s.progress(path, api.ScanScanning, index.Progress{})
-	sent := throttle{Every: scanEvery, Last: time.Now()}
+	sent := throttle{Every: ScanEvery, Last: time.Now()}
 	s.lineStarts(path)
 	s.work.Lock()
 	p, err := s.scan.ScanTree(ctx, path, func(p index.Progress) {
@@ -208,7 +208,7 @@ func (s *Scans) walk(ctx context.Context, path string) {
 	switch {
 	case err == nil:
 		s.progress(path, api.ScanReady, p)
-		s.changed(nil, true)
+		s.Changed(nil, true)
 		s.found(ctx, path, nil)
 		s.arm(path, p)
 	case errors.Is(err, context.Canceled):

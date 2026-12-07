@@ -30,7 +30,7 @@ type OpenWatch struct {
 	stopped bool
 }
 
-func newOpenWatch(watcher index.Watcher, scan *index.Scanner, scans *Scans) *OpenWatch {
+func NewOpenWatch(watcher index.Watcher, scan *index.Scanner, scans *Scans) *OpenWatch {
 	return &OpenWatch{watcher: watcher, scan: scan, scans: scans}
 }
 
@@ -135,7 +135,7 @@ func (o *OpenWatch) refresh(ctx context.Context, path string, r index.Refresh) {
 		}
 		return
 	}
-	o.scans.changed([]c.DirID{d.ID}, false)
+	o.scans.Changed([]c.DirID{d.ID}, false)
 }
 
 // listAbove lists the folder above path again and tells the UI.
@@ -148,5 +148,5 @@ func (o *OpenWatch) listAbove(ctx context.Context, path string) {
 	if err != nil {
 		return
 	}
-	o.scans.changed([]c.DirID{d.ID}, false)
+	o.scans.Changed([]c.DirID{d.ID}, false)
 }

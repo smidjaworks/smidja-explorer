@@ -45,7 +45,7 @@ type walking struct {
 }
 
 func newWalks(scan *index.Scanner, skip func(context.Context, c.Dir) bool, run *c.Run) *Walks {
-	return &Walks{scan: scan, skip: skip, appRun: run, Every: scanEvery, running: map[c.DirID]walking{}}
+	return &Walks{scan: scan, skip: skip, appRun: run, Every: ScanEvery, running: map[c.DirID]walking{}}
 }
 
 // Start walks a folder in the background. A folder already being walked
