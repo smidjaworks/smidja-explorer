@@ -364,14 +364,14 @@ func TestSourcesSayWhatFoundTheSite(t *testing.T) {
 	writeSynth(t, root, files)
 	k := NewCore(memlib.New(), platform.New(), platform.NewFiles(), aRun())
 	ev := &events{}
-	k.UseEvents(ev.add)
+	k.UseEvents(ev.Add)
 	t.Cleanup(k.SourcesChanged.Close)
 	ids := synthLibrary(t, k, root, files)
 	src := NewSources(k.Lib, k.Files, aRun())
 	k.UseSources(src)
 	src.Found(nil)
 	must(t, src.pass(tctx))
-	eventually(t, "sources.changed after a pass", func() bool { return ev.count(api.EvSourcesChanged) == 1 })
+	eventually(t, "sources.changed after a pass", func() bool { return ev.Count(api.EvSourcesChanged) == 1 })
 
 	svc := NewSourceService(k)
 	want := map[string][]string{
@@ -390,7 +390,7 @@ func TestSourcesSayWhatFoundTheSite(t *testing.T) {
 	got, err := svc.FileSource(int64(ids["a.png"]))
 	must(t, err)
 	must(t, svc.SetBatchLabel(got.Batch.ID, "armor"))
-	eventually(t, "sources.changed after a label", func() bool { return ev.count(api.EvSourcesChanged) == 2 })
+	eventually(t, "sources.changed after a label", func() bool { return ev.Count(api.EvSourcesChanged) == 2 })
 }
 
 // A file whose folder left the library shows no source and no batch in

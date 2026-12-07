@@ -42,14 +42,14 @@ func TestIdentityChoicesAreListedAndChosen(t *testing.T) {
 	root := t.TempDir()
 	k := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
 	ev := &events{}
-	k.Scans.Emit = ev.add
+	k.Scans.Emit = ev.Add
 	lib := NewLibraryService(k)
 	a := scanTwin(t, k, filepath.Join(root, "Armor"), "armor-front.png")
 	b := scanTwin(t, k, filepath.Join(root, "Old", "Armor"), "armor-front.png")
 	must(t, k.Lib.MarkMissing(ctx, []c.FileID{a, b})) // one marking: they went missing at the same time
 	found := scanTwin(t, k, filepath.Join(root, "2026", "Armor"), "armor-front.png")
 	k.matchNew(ctx, found)
-	if ev.count(api.EvDirsChanged) == 0 {
+	if ev.Count(api.EvDirsChanged) == 0 {
 		t.Error("a tie did not name its folder")
 	}
 

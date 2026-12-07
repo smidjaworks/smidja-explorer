@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"errors"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,22 +10,6 @@ import (
 
 	c "reflib/internal/contracts"
 )
-
-// tctx names an actor, as every caller does: the fakes refuse a call of
-// Files without one (ADR 0050 §8).
-var tctx = c.WithActor(context.Background(), c.Actor{By: "test", Action: "a0-1"})
-
-// exists reports whether something is at path, read straight from the disk.
-func exists(path string) bool {
-	_, err := os.Lstat(path)
-	return err == nil
-}
-
-// free says nothing is at path.
-func free(path string) bool {
-	_, err := os.Lstat(path)
-	return errors.Is(err, fs.ErrNotExist)
-}
 
 // A rename names its actor on every call of Files, writes its step line
 // under that action, and its undo names its own and writes the line of

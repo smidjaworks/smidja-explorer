@@ -13,10 +13,8 @@ import (
 
 // idEvents are the IDsChanged events sent under one name.
 func idEvents(ev *events, name string) []api.IDsChanged {
-	ev.mu.Lock()
-	defer ev.mu.Unlock()
 	var out []api.IDsChanged
-	for _, e := range ev.got[name] {
+	for _, e := range ev.All(name) {
 		if got, ok := e.(api.IDsChanged); ok {
 			out = append(out, got)
 		}
@@ -27,11 +25,11 @@ func idEvents(ev *events, name string) []api.IDsChanged {
 func TestAStoredThumbnailIsAnnounced(t *testing.T) {
 	core, _, rows := thumbCoreOf(t)
 	ev := &events{}
-	core.UseEvents(ev.add)
+	core.UseEvents(ev.Add)
 	if w := fetch(core.Routes(http.NotFoundHandler()), thumbURL(rows[0], rows[0].ThumbV)); w.Code != 200 {
 		t.Fatalf("thumbnail: %d", w.Code)
 	}
-	eventually(t, "thumbs.ready", func() bool { return ev.count(api.EvThumbsReady) == 1 })
+	eventually(t, "thumbs.ready", func() bool { return ev.Count(api.EvThumbsReady) == 1 })
 	if got := idEvents(ev, api.EvThumbsReady)[0].IDs; !reflect.DeepEqual(got, []int64{rows[0].ID}) {
 		t.Errorf("thumbs.ready named %v, want %d", got, rows[0].ID)
 	}
@@ -39,7 +37,7 @@ func TestAStoredThumbnailIsAnnounced(t *testing.T) {
 
 func TestTheBacklogAnnouncesWhatItStored(t *testing.T) {
 	bt := newBacklogTest(t)
-	bt.core.UseEvents(bt.ev.add)
+	bt.core.UseEvents(bt.ev.Add)
 	bt.addLibrary(t)
 	bt.start(t)
 	eventually(t, "the queue is worked through", func() bool { return bt.idle(t) })
@@ -59,7 +57,7 @@ func TestTheBacklogAnnouncesWhatItStored(t *testing.T) {
 func TestTagChangesAreAnnounced(t *testing.T) {
 	core, _, root := newCore(t)
 	ev := &events{}
-	core.UseEvents(ev.add)
+	core.UseEvents(ev.Add)
 	o := openRoot(t, core, root)
 	tags := NewTagService(core)
 	a, b := o.rows[0].ID, o.rows[1].ID
@@ -68,14 +66,14 @@ func TestTagChangesAreAnnounced(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	eventually(t, "tags.changed after adding", func() bool { return ev.count(api.EvTagsChanged) == 1 })
+	eventually(t, "tags.changed after adding", func() bool { return ev.Count(api.EvTagsChanged) == 1 })
 	if got := idEvents(ev, api.EvTagsChanged)[0].IDs; !reflect.DeepEqual(got, []int64{a, b}) {
 		t.Errorf("adding named %v, want %v", got, []int64{a, b})
 	}
 	if err := tags.TakeOff([]int64{b}, red.ID); err != nil {
 		t.Fatal(err)
 	}
-	eventually(t, "tags.changed after taking off", func() bool { return ev.count(api.EvTagsChanged) == 2 })
+	eventually(t, "tags.changed after taking off", func() bool { return ev.Count(api.EvTagsChanged) == 2 })
 	got := idEvents(ev, api.EvTagsChanged)[1]
 	if !reflect.DeepEqual(got.IDs, []int64{b}) || got.Rev.Rev != 2 {
 		t.Errorf("taking off sent %+v, want file %d at revision 2", got, b)
@@ -84,7 +82,7 @@ func TestTagChangesAreAnnounced(t *testing.T) {
 		t.Fatal("an unknown tag was put on")
 	}
 	time.Sleep(2 * event.HubEvery)
-	if n := ev.count(api.EvTagsChanged); n != 2 {
+	if n := ev.Count(api.EvTagsChanged); n != 2 {
 		t.Errorf("a refused change was announced: %d events", n)
 	}
 }

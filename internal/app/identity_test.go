@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/library/memlib"
@@ -58,8 +57,8 @@ func TestAMovedFileTakesItsRowWhenItIsRead(t *testing.T) {
 	k := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
 	k.Thumbs = NewThumbs(thumbs.NewMemory(), contentMaker{}, k.Lib, k.Files)
 	ev := &events{}
-	k.Scans.Emit = ev.add
-	k.UseEvents(ev.add)
+	k.Scans.Emit = ev.Add
+	k.UseEvents(ev.Add)
 	_, err := k.Scan.ScanTree(ctx, root, nil)
 	must(t, err)
 	thumbAll(t, k)
@@ -72,7 +71,7 @@ func TestAMovedFileTakesItsRowWhenItIsRead(t *testing.T) {
 	must(t, os.Rename(was, now))
 	_, err = k.Scan.ScanTree(ctx, root, nil)
 	must(t, err)
-	before := ev.count(api.EvDirsChanged)
+	before := ev.Count(api.EvDirsChanged)
 	thumbAll(t, k)
 
 	after, err := k.Lib.QueryIDs(ctx, c.Query{})
@@ -82,17 +81,7 @@ func TestAMovedFileTakesItsRowWhenItIsRead(t *testing.T) {
 	if len(after) != 1 || after[0] != ids[0] || path != now {
 		t.Errorf("rows %v, the row at %s; want row %d at %s", after, path, ids[0], now)
 	}
-	if ev.count(api.EvDirsChanged) == before {
+	if ev.Count(api.EvDirsChanged) == before {
 		t.Errorf("the folder was not named as changed")
-	}
-}
-
-// aRun is a run of the app of its own, started now.
-func aRun() *c.Run { return c.NewRun(time.Now()) }
-
-func must(t *testing.T, err error) {
-	t.Helper()
-	if err != nil {
-		t.Fatal(err)
 	}
 }

@@ -250,7 +250,7 @@ func TestAViewAndACollectionAreSteps(t *testing.T) {
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	ev := &events{}
-	core.UseEvents(ev.add)
+	core.UseEvents(ev.Add)
 	t.Cleanup(core.TagsChanged.Close)
 	cols, views, undo := NewCollectionService(core), NewViewService(core), NewUndoService(core)
 	in, err := cols.ToggleFavourites([]int64{o.rows[0].ID})
@@ -275,7 +275,7 @@ func TestAViewAndACollectionAreSteps(t *testing.T) {
 	if got, _ := cols.Collections(); got[0].Builtin != api.BuiltinFavourites || got[0].Files != 0 {
 		t.Errorf("favourites after the undo: %+v", got)
 	}
-	if ev.count(api.EvUndoChanged) == 0 || ev.count(api.EvViewsChanged) == 0 || ev.count(api.EvCollectionsChanged) == 0 {
-		t.Errorf("events: %v", ev.got)
+	if ev.Count(api.EvUndoChanged) == 0 || ev.Count(api.EvViewsChanged) == 0 || ev.Count(api.EvCollectionsChanged) == 0 {
+		t.Errorf("events: %v", ev.Names())
 	}
 }

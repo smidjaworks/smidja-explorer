@@ -47,7 +47,7 @@ func TestTheQueueListsWhatFailedAndPutsItBack(t *testing.T) {
 		return bt.idle(t) && bt.counts(t).Failed == 1
 	})
 	eventually(t, "jobs.progress after Retry all", func() bool {
-		last, _ := bt.ev.last(api.EvJobsProgress).(api.JobsProgress)
+		last, _ := bt.ev.Last(api.EvJobsProgress).(api.JobsProgress)
 		_, ok := lineIn(last.Jobs, api.JobThumbnail)
 		return ok
 	})

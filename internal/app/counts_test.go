@@ -112,7 +112,7 @@ func newCountRig(t *testing.T) *countRig {
 	mem := memlib.New()
 	r := &countRig{lib: &reviewSpy{Library: mem}, mem: mem, clock: &testClock{now: time.Unix(1000, 0)}, ev: &events{}}
 	r.k = NewCounts(r.lib)
-	r.k.clock, r.k.emit = r.clock, r.ev.add
+	r.k.clock, r.k.emit = r.clock, r.ev.Add
 	t.Cleanup(r.k.Stop)
 	return r
 }
@@ -305,21 +305,21 @@ func TestOnlyWhatChangedIsSent(t *testing.T) {
 	r := newCountRig(t)
 	ids, tags := reviewLibrary(t, r.mem)
 	r.first(t)
-	if n := r.ev.count(api.EvCountsChanged); n != 1 {
+	if n := r.ev.Count(api.EvCountsChanged); n != 1 {
 		t.Fatalf("%d events after the first count", n)
 	}
 	r.mark(99) // nothing changed in the store
 	r.clock.advance(countsSettle)
 	r.k.tick(tctx)
-	if n := r.ev.count(api.EvCountsChanged); n != 1 {
+	if n := r.ev.Count(api.EvCountsChanged); n != 1 {
 		t.Errorf("an unchanged count sent %d events", n-1)
 	}
 	must(t, r.mem.SettleTags(tctx, 0, ids[:1], []c.TagDecision{{Tag: tags[0], State: c.TagRejected}}))
 	r.clock.advance(countsSettle)
 	r.k.tick(tctx)
-	ev, ok := r.ev.last(api.EvCountsChanged).(api.CountsChanged)
-	if !ok || r.ev.count(api.EvCountsChanged) != 2 || ev.Review == nil || ev.Review.Suggested != 2 {
-		t.Fatalf("the change sent %+v", r.ev.last(api.EvCountsChanged))
+	ev, ok := r.ev.Last(api.EvCountsChanged).(api.CountsChanged)
+	if !ok || r.ev.Count(api.EvCountsChanged) != 2 || ev.Review == nil || ev.Review.Suggested != 2 {
+		t.Fatalf("the change sent %+v", r.ev.Last(api.EvCountsChanged))
 	}
 	// the suggestion rejected changed the tag manager's suggested uses too
 	if ev.Sites != nil || ev.TagUses || !ev.Suggested || ev.InView || ev.AsOf != ev.Review.AsOf {
@@ -336,9 +336,9 @@ func TestAnAnswerHasItsCountsSent(t *testing.T) {
 	seq := r.k.Answered()
 	r.clock.advance(countsSettle)
 	r.k.tick(tctx)
-	ev, ok := r.ev.last(api.EvCountsChanged).(api.CountsChanged)
-	if !ok || r.ev.count(api.EvCountsChanged) != 2 || ev.Review == nil || ev.Review.AsOf < seq {
-		t.Fatalf("after the answer %d: %d events, the last %+v", seq, r.ev.count(api.EvCountsChanged), ev)
+	ev, ok := r.ev.Last(api.EvCountsChanged).(api.CountsChanged)
+	if !ok || r.ev.Count(api.EvCountsChanged) != 2 || ev.Review == nil || ev.Review.AsOf < seq {
+		t.Fatalf("after the answer %d: %d events, the last %+v", seq, r.ev.Count(api.EvCountsChanged), ev)
 	}
 }
 
@@ -356,7 +356,7 @@ func TestStoppingCancelsTheRecount(t *testing.T) {
 	if cancels != 1 {
 		t.Errorf("%d reads cancelled", cancels)
 	}
-	if n := r.ev.count(api.EvCountsChanged); n != 0 {
+	if n := r.ev.Count(api.EvCountsChanged); n != 0 {
 		t.Errorf("%d events after the stop", n)
 	}
 	if _, err := r.k.Review(tctx); !errors.Is(err, errCountsStopped) {
@@ -370,14 +370,14 @@ func TestSitesAndTagUsesAreSentWhenTheyChange(t *testing.T) {
 	r := newCountRig(t)
 	ids, tags := reviewLibrary(t, r.mem)
 	r.first(t)
-	first, ok := r.ev.last(api.EvCountsChanged).(api.CountsChanged)
+	first, ok := r.ev.Last(api.EvCountsChanged).(api.CountsChanged)
 	if !ok || first.Sites != nil || first.TagUses || first.Suggested { // a first value is no change: the screens read it
 		t.Fatalf("the first round sent %+v", first)
 	}
 	must(t, r.mem.SettleTags(tctx, 0, ids[:1], []c.TagDecision{{Tag: tags[0], State: c.TagConfirmed}}))
 	r.clock.advance(countsSettle)
 	r.k.tick(tctx)
-	ev, _ := r.ev.last(api.EvCountsChanged).(api.CountsChanged)
+	ev, _ := r.ev.Last(api.EvCountsChanged).(api.CountsChanged)
 	if !ev.TagUses || ev.Sites != nil {
 		t.Errorf("a tag confirmed sent %+v", ev)
 	}
@@ -387,7 +387,7 @@ func TestSitesAndTagUsesAreSentWhenTheyChange(t *testing.T) {
 	must(t, r.mem.SaveSourceRead(tctx, c.SourceRead{File: ids[1], Version: "v1", Site: "pixiv", Confidence: 0.9}))
 	r.clock.advance(countsSettle)
 	r.k.tick(tctx)
-	ev, _ = r.ev.last(api.EvCountsChanged).(api.CountsChanged)
+	ev, _ = r.ev.Last(api.EvCountsChanged).(api.CountsChanged)
 	if ev.TagUses || len(ev.Sites) == 0 || ev.Sites[0].Site != "pixiv" || ev.Sites[0].Files != 1 {
 		t.Errorf("a site read sent %+v", ev)
 	}
@@ -418,7 +418,7 @@ func TestTagsInViewAreHeldForTheViewsReadLast(t *testing.T) {
 	must(t, r.mem.SettleTags(tctx, 0, ids[:1], []c.TagDecision{{Tag: tags[0], State: c.TagConfirmed}}))
 	r.clock.advance(countsSettle)
 	r.k.tick(tctx)
-	if ev, _ := r.ev.last(api.EvCountsChanged).(api.CountsChanged); !ev.InView {
+	if ev, _ := r.ev.Last(api.EvCountsChanged).(api.CountsChanged); !ev.InView {
 		t.Errorf("the view read last changed and the event says %+v", ev)
 	}
 	if u := uses(whole); u.Confirmed != 1 || u.Suggested != 2 {

@@ -131,6 +131,7 @@ linters:
             - "!**/internal/classify/classtest/**"
             - "!**/internal/suite/**"
             - "!**/internal/metadata/metatest/**"
+            - "!**/internal/app/apptest/**"
           deny:
             - pkg: reflib/internal/platform/platformtest
               desc: "Test support, the fakes of the platform and of the owner's files: only a _test file imports it."
@@ -158,6 +159,8 @@ linters:
               desc: "Test support, the small pictures that carry a place: only a _test file imports it."
             - pkg: reflib/internal/suite
               desc: "Test support, the runner of the shared test suites: only a _test file imports it."
+            - pkg: reflib/internal/app/apptest
+              desc: "Test support, the helpers the tests of internal/app share: only a _test file imports it."
         # Bun's models and types stay inside the stores and the package that
         # opens their files (AGENTS.md); cmd/dbtool runs the migrations.
         bun:
@@ -297,7 +300,7 @@ linters:
       # the app.
       - path: _test\.go
         linters: [forbidigo]
-      - path: internal/(library/libtest|thumbs/thumbtest|vectors/vectest|sqlitedb/dbtest|platform/filestest|models/modeltest|worker/workertest|classify/classtest)/
+      - path: internal/(library/libtest|thumbs/thumbtest|vectors/vectest|sqlitedb/dbtest|platform/filestest|models/modeltest|worker/workertest|classify/classtest|app/apptest)/
         linters: [forbidigo]
       - path: ^cmd/
         linters: [forbidigo]
