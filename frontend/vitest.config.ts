@@ -27,7 +27,8 @@ export default defineConfig({
     // run on a loaded machine that alone can pass the default 5 seconds.
     testTimeout: 20_000,
     restoreMocks: true,
-    // style.css is read as text by a test (pagedrag.test.ts); every other stylesheet stays out of the run.
-    css: { include: [/style\.css/] },
+    // style.css and the design system's components.css are read as text by tests (pagedrag.test.ts,
+    // ui/Status.test.tsx); every other stylesheet stays out of the run.
+    css: { include: [/style\.css/, /ui\/components\.css/] },
   },
 });

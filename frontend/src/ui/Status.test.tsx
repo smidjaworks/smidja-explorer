@@ -48,4 +48,15 @@ describe("Status", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pause" }));
     expect(onAction).toHaveBeenCalledTimes(1);
   });
+
+  it("breaks its words only where a word alone is wider than the space, even inside a box that breaks anywhere (a Facts value)", () => {
+    // jsdom lays nothing out, so the rule is read from the stylesheet: with
+    // overflow-wrap anywhere inherited from .ap-fact dd, "Running" shrank to
+    // "Runni ng" in the Queue's facts (board 61).
+    const css = Object.values(
+      import.meta.glob<string>("./components.css", { query: "?raw", import: "default", eager: true }),
+    ).join("");
+    expect(css).toMatch(/\.ap-status\{[^}]*overflow-wrap:break-word[^}]*\}/);
+    expect(css).toMatch(/\.ap-fact dd\{[^}]*overflow-wrap:anywhere/);
+  });
 });
