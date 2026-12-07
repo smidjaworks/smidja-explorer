@@ -11,6 +11,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/lookalikes"
+	"reflib/internal/app/feature/origins"
 	"reflib/internal/app/feature/updates"
 	"reflib/internal/app/job"
 	"reflib/internal/library/memlib"
@@ -45,7 +46,7 @@ func everyJobCore(t *testing.T) *Core {
 	k.Thumbs = NewThumbs(store, &fakeMaker{}, r.lib, k.Files)
 	k.UseBacklog(NewBacklog(r.lib, k.Thumbs, func() bool { return true }, aRun()))
 	k.UseGovernor(NewGovernor(platformtest.NewFake(), func() []int { return nil }, k.Backlog.Hold))
-	k.UseSources(NewSources(r.lib, k.Files, aRun()))
+	k.UseSources(origins.NewSources(r.lib, k.Files, aRun()))
 	k.UseSearchIndex(NewSearchIndexer(r.lib))
 	k.UsePalettes(NewPalettes(r.lib, store))
 	k.UseAnimationSweep(&fakeHeaders{})

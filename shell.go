@@ -16,6 +16,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app"
 	"reflib/internal/app/feature/lookalikes"
+	"reflib/internal/app/feature/origins"
 	"reflib/internal/app/feature/updates"
 	"reflib/internal/contracts"
 	"reflib/internal/library/sqlitelib"
@@ -450,7 +451,7 @@ func (sh *shell) useLifetime(core *app.Core) {
 // palettes and the governor that holds them and the thumbnail backlog,
 // with their stored settings. It returns the governor.
 func (sh *shell) useBackground(plat contracts.Platform, core *app.Core, backlog *app.Backlog) *app.Governor {
-	core.UseSources(app.NewSources(core.Lib, sh.gw.files, sh.gw.run))
+	core.UseSources(origins.NewSources(core.Lib, sh.gw.files, sh.gw.run))
 	core.UseMerge(app.NewMerge(core.Lib))
 	core.UseSearchIndex(app.NewSearchIndexer(core.Lib))
 	core.UsePalettes(app.NewPalettes(core.Lib, sh.thumbs))
@@ -510,7 +511,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewJobService(core)),
 		application.NewService(app.NewFileOpsService(core)),
 		application.NewService(app.NewPinService(core)),
-		application.NewService(app.NewSourceService(core)),
+		application.NewService(origins.NewSourceService(core.Origins)),
 		application.NewService(app.NewReviewService(core)),
 		application.NewService(app.NewViewService(core)),
 		application.NewService(app.NewCollectionService(core)),

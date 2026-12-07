@@ -226,12 +226,8 @@ type Counts = counts.Counts
 // under the gate; the census writes it, the counts read it.
 const settingWaiting = counts.SettingWaiting
 
-var (
-	// NewCounts makes the count service over the library.
-	NewCounts = counts.NewCounts
-
-	siteCounts = counts.SiteCounts
-)
+// NewCounts makes the count service over the library.
+var NewCounts = counts.NewCounts
 
 // Of base: what every feature is given (ADR 0069 step 7).
 
@@ -373,6 +369,14 @@ const (
 
 // LoadWindowPlace reads where the window was.
 var LoadWindowPlace = appwindow.LoadWindowPlace
+
+// The names of the places of the files (ADR 0069 step 15).
+type places = base.Places
+
+var (
+	placeOf  = base.PlaceOf
+	siteName = base.SiteName
+)
 
 // The reads by likeness (ADR 0069 step 13's first part).
 var (

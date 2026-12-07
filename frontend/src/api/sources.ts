@@ -3,7 +3,7 @@
 
 import { SourcesChanged as SourcesChangedEvent } from "../../bindings/events";
 import type { Batch, FileSource as FileSourceDTO, SiteCount } from "../../bindings/reflib/internal/api/models";
-import * as SourceService from "../../bindings/reflib/internal/app/sourceservice";
+import * as SourceService from "../../bindings/reflib/internal/app/feature/origins/sourceservice";
 import { on } from "./internal";
 
 /** The site of the files whose sources were read and named none: "Not known". */

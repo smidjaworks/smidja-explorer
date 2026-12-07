@@ -1,4 +1,4 @@
-package app
+package origins
 
 import (
 	"context"
@@ -10,6 +10,9 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/event"
+	"reflib/internal/app/job"
+	"reflib/internal/app/setting"
 	"reflib/internal/sites"
 	"reflib/internal/sources"
 
@@ -54,14 +57,15 @@ type Sources struct {
 	// Files lists the library's files to read: those directly in dirs, or
 	// every one when dirs is nil. Set it before Start.
 	Files func(ctx context.Context, dirs []c.DirID) ([]c.FileID, error)
-	// Fault says whether an error is a failed write; nil says none is.
+	// Fault says whether an error is a failed write; nil says none is. The
+	// assembly sets it (UseSources).
 	Fault func(error) string
-	// changed is told after a pass that read files or grouped the whole
+	// Changed is told after a pass that read files or grouped the whole
 	// library: the sites and batches may differ.
-	changed hooks[struct{}]
+	Changed event.Hooks[struct{}]
 
-	jobParts
-	jobLoop
+	job.Parts
+	job.Loop
 
 	mu    sync.Mutex
 	whole bool              // the whole library is to be looked at
@@ -139,11 +143,11 @@ func (s *Sources) labelBatches(ctx context.Context, l laterLabel) (laterLabel, e
 
 func NewSources(lib sourceStores, files c.Files, run *c.Run) *Sources {
 	s := &Sources{
-		lib: lib, appRun: run, Fault: WriteFault,
+		lib: lib, appRun: run,
 		dirs: map[c.DirID]bool{}, files: map[c.FileID]bool{},
 	}
 	s.reader = sources.Reader{Lib: lib, Files: files, Fatal: s.fatal}
-	s.jobLoop = newLoop(api.JobSources, s.loop)
+	s.Loop = job.NewLoop(api.JobSources, s.loop)
 	return s
 }
 
@@ -154,7 +158,7 @@ func (s *Sources) fatal(err error) bool { return s.Fault != nil && s.Fault(err) 
 // Start reads what is not read in the whole library, then waits for more.
 func (s *Sources) Start() {
 	s.Found(nil)
-	s.jobLoop.Start()
+	s.Loop.Start()
 }
 
 // Found says that the scans found files in these folders, or anywhere in
@@ -209,7 +213,7 @@ func (s *Sources) pass(ctx context.Context) error {
 		err = s.labelLater(ctx)
 	}
 	if err == nil && (len(todo) > 0 || regrouped) {
-		s.changed.Call(struct{}{})
+		s.Changed.Call(struct{}{})
 	}
 	return err
 }
@@ -245,7 +249,7 @@ func (s *Sources) read(ctx context.Context, todo []c.FileID) error {
 		log.Printf("sources: read %d, skipped %d, failed %d, of %d", t.Read, t.Skipped, t.Failed, len(todo))
 	}()
 	for start := 0; start < len(todo); start += sourcesChunk {
-		if !turn(ctx, s.Held) {
+		if !job.Turn(ctx, s.Held) {
 			return ctx.Err()
 		}
 		got, err := p.Read(ctx, todo[start:min(start+sourcesChunk, len(todo))])
@@ -264,14 +268,14 @@ func (s *Sources) read(ctx context.Context, todo []c.FileID) error {
 // many were read or it was never grouped with this version, otherwise the
 // time around them. It says whether it grouped the whole library.
 func (s *Sources) group(ctx context.Context, read []c.FileID) (bool, error) {
-	if !turn(ctx, s.Held) {
+	if !job.Turn(ctx, s.Held) {
 		return false, ctx.Err()
 	}
 	if len(read) > sourcesWholeAbove || !s.groupedWith(ctx, sources.Version()) {
 		if err := sources.Group(ctx, s.lib, time.Time{}, time.Time{}); err != nil {
 			return false, err
 		}
-		return true, writeSetting(ctx, s.lib, settingGrouped, sources.Version())
+		return true, setting.Write(ctx, s.lib, settingGrouped, sources.Version())
 	}
 	if len(read) == 0 {
 		return false, nil
@@ -285,7 +289,7 @@ func (s *Sources) group(ctx context.Context, read []c.FileID) (bool, error) {
 
 // groupedWith says whether the whole library was grouped with version.
 func (s *Sources) groupedWith(ctx context.Context, version string) bool {
-	same, _ := storedVersionIs(ctx, s.lib, settingGrouped, version)
+	same, _ := setting.VersionIs(ctx, s.lib, settingGrouped, version)
 	return same
 }
 
@@ -318,24 +322,9 @@ func (s *Sources) Reread(ctx context.Context, ids []c.FileID) {
 	s.Kick()
 }
 
-// UseSources has the sources read in the background: held with the
-// backlog, kicked by what the scans find, and saying through
-// sources.changed what a pass changed and waking the merge, whenever that
-// is set up.
-func (k *Core) UseSources(s *Sources) {
-	k.Sources = s
-	s.Files = k.sourceFiles
-	k.Runner.Add(s)
-	s.changed.Add(func(struct{}) {
-		k.SourcesChanged.Reset()
-		k.Runner.Kick(api.JobMerge) // the merge, if there is one, made before or after
-	})
-	k.Scans.OnFound(func(_ context.Context, _ string, dirs []c.DirID) { s.Found(dirs) })
-}
-
-// sourceFiles are the images and videos directly in the folders, or of
+// SourceFiles are the images and videos directly in the folders, or of
 // the library folders when dirs is nil.
-func (k *Core) sourceFiles(ctx context.Context, dirs []c.DirID) ([]c.FileID, error) {
+func (k *Origins) SourceFiles(ctx context.Context, dirs []c.DirID) ([]c.FileID, error) {
 	if dirs != nil {
 		return k.libraryFilesIn(ctx, dirs)
 	}
@@ -368,7 +357,7 @@ func (k *Core) sourceFiles(ctx context.Context, dirs []c.DirID) ([]c.FileID, err
 // folders that are in the library today: marked or below a marked one, not
 // excluded, and not hidden unless hidden files are shown (ADR 0043). A
 // folder the owner only browses is never read.
-func (k *Core) libraryFilesIn(ctx context.Context, dirs []c.DirID) ([]c.FileID, error) {
+func (k *Origins) libraryFilesIn(ctx context.Context, dirs []c.DirID) ([]c.FileID, error) {
 	kept := []c.DirID{}
 	for _, id := range dirs {
 		d, err := k.Lib.Dir(ctx, id)
@@ -385,10 +374,10 @@ func (k *Core) libraryFilesIn(ctx context.Context, dirs []c.DirID) ([]c.FileID, 
 	return k.Lib.QueryIDs(ctx, c.Query{Kinds: sourceKinds, Dirs: kept, ShowHidden: k.ShowsHidden()})
 }
 
-// probed runs what waits for a file's first read by the worker: the match
+// Probed runs what waits for a file's first read by the worker: the match
 // against the missing files, then a new read of the sources of a file
 // whose name carries an MD5, which the file's own now confirms or not.
-func (k *Core) probed(ctx context.Context, id c.FileID) {
+func (k *Origins) Probed(ctx context.Context, id c.FileID) {
 	k.MergeDue() // the probe wrote the file's metadata
 	k.matchNew(ctx, id)
 	if k.Sources == nil {
@@ -405,7 +394,7 @@ func (k *Core) probed(ctx context.Context, id c.FileID) {
 
 // movedHere has the sources of a file that took a missing file's row read
 // again, at its new name and with its own recorded origin.
-func (k *Core) movedHere(ctx context.Context, id c.FileID) {
+func (k *Origins) movedHere(ctx context.Context, id c.FileID) {
 	if k.Sources != nil {
 		k.Sources.Reread(ctx, []c.FileID{id})
 	}

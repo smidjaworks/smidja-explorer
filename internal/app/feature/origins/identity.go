@@ -1,4 +1,4 @@
-package app
+package origins
 
 import (
 	"cmp"
@@ -7,6 +7,7 @@ import (
 	"log"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 	"reflib/internal/conv"
 	"reflib/internal/index"
 
@@ -19,7 +20,7 @@ import (
 // the missing-files list reads itself again. A tie left to the owner is
 // listed with its candidates under the missing files (board 36); its
 // folder is named too, so that list reads its choices again.
-func (k *Core) matchNew(ctx context.Context, id c.FileID) {
+func (k *Origins) matchNew(ctx context.Context, id c.FileID) {
 	got, err := index.Identity{Store: k.Lib}.Match(ctx, id)
 	if err != nil {
 		log.Printf("identity of file %d: %v", id, err)
@@ -38,25 +39,24 @@ func (k *Core) matchNew(ctx context.Context, id c.FileID) {
 
 // IdentityChoices are the files that came back matching several missing
 // files, each with its candidates (board 36).
-func (s *LibraryService) IdentityChoices() ([]api.IdentityChoice, error) {
-	ctx := context.Background()
-	choices, err := s.core.Lib.IdentityChoices(ctx)
+func (k *Origins) IdentityChoices(ctx context.Context) ([]api.IdentityChoice, error) {
+	choices, err := k.Lib.IdentityChoices(ctx)
 	if err != nil {
-		return nil, storeError(err, errFileUnknown())
+		return nil, apierr.Store(err, apierr.FileUnknown())
 	}
 	folders := map[c.DirID]string{}
 	out := make([]api.IdentityChoice, 0, len(choices))
 	for _, ch := range choices {
-		files, err := s.core.Lib.Files(ctx, append([]c.FileID{ch.File}, ch.Candidates...))
+		files, err := k.Lib.Files(ctx, append([]c.FileID{ch.File}, ch.Candidates...))
 		if err != nil {
-			return nil, storeError(err, errFileUnknown())
+			return nil, apierr.Store(err, apierr.FileUnknown())
 		}
 		if len(files) < 2 || files[0].ID != ch.File {
 			continue // the file went meanwhile
 		}
-		dto := api.IdentityChoice{File: s.core.missingFile(ctx, files[0], folders)}
+		dto := api.IdentityChoice{File: k.missingFile(ctx, files[0], folders)}
 		dto.File.SeenMs, dto.File.MissingMs = 0, 0
-		dto.Candidates = conv.Map(files[1:], func(f c.File) api.MissingFile { return s.core.missingFile(ctx, f, folders) })
+		dto.Candidates = conv.Map(files[1:], func(f c.File) api.MissingFile { return k.missingFile(ctx, f, folders) })
 		out = append(out, dto)
 	}
 	return out, nil
@@ -65,29 +65,35 @@ func (s *LibraryService) IdentityChoices() ([]api.IdentityChoice, error) {
 // ResolveIdentityChoice gives the file the row chosen, or none. A row
 // taken is shown at the file's folder and its sources are read again
 // there, as when the match finds one candidate.
-func (s *LibraryService) ResolveIdentityChoice(file, chosen int64) error {
-	ctx := context.Background()
-	files, err := s.core.Lib.Files(ctx, []c.FileID{c.FileID(file)})
+func (k *Origins) ResolveIdentityChoice(ctx context.Context, file, chosen int64) error {
+	files, err := k.Lib.Files(ctx, []c.FileID{c.FileID(file)})
 	if err != nil || len(files) == 0 {
-		return storeError(cmp.Or(err, c.ErrNoRow), errChoiceUnknown())
+		return apierr.Store(cmp.Or(err, c.ErrNoRow), errChoiceUnknown())
 	}
-	err = s.core.Lib.ResolveIdentityChoice(ctx, c.FileID(file), c.FileID(chosen))
+	err = k.Lib.ResolveIdentityChoice(ctx, c.FileID(file), c.FileID(chosen))
 	if errors.Is(err, c.ErrNotMissing) {
-		return fail(api.APINotFound, api.ReasonNotMissing, "That file is no longer missing", nil)
+		return apierr.New(api.APINotFound, api.ReasonNotMissing, "That file is no longer missing", nil)
 	}
 	if err != nil {
-		return storeError(err, errChoiceUnknown())
+		return apierr.Store(err, errChoiceUnknown())
 	}
 	if chosen != 0 {
-		s.core.movedHere(ctx, c.FileID(chosen))
+		k.movedHere(ctx, c.FileID(chosen))
 	}
-	s.core.claimSettled(ctx, cmp.Or(c.FileID(chosen), c.FileID(file)))
-	if s.core.Scans != nil {
-		s.core.Scans.Changed([]c.DirID{files[0].Dir}, false)
+	k.claimSettled(ctx, cmp.Or(c.FileID(chosen), c.FileID(file)))
+	if k.Scans != nil {
+		k.Scans.Changed([]c.DirID{files[0].Dir}, false)
 	}
 	return nil
 }
 
+// claimSettled has the describe jobs of the files given (ClaimSettled).
+func (k *Origins) claimSettled(ctx context.Context, files ...c.FileID) {
+	if k.ClaimSettled != nil {
+		k.ClaimSettled(ctx, files...)
+	}
+}
+
 func errChoiceUnknown() error {
-	return fail(api.APINotFound, api.ReasonChoiceUnknown, "This choice is no longer open", nil)
+	return apierr.New(api.APINotFound, api.ReasonChoiceUnknown, "This choice is no longer open", nil)
 }

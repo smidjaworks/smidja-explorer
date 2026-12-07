@@ -159,7 +159,7 @@ func (k *Core) aboutLibrary(ctx context.Context) (api.AboutLibrary, error) {
 			out.Connected++
 		}
 	}
-	if out.Missing, err = k.missingCount(ctx); err != nil {
+	if out.Missing, err = k.Origins.MissingCount(ctx); err != nil {
 		return api.AboutLibrary{}, storeError(err, errNotBuilt())
 	}
 	jobs, err := k.JobStatus(ctx)

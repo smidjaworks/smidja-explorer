@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/origins"
+	"reflib/internal/sources"
 
 	c "reflib/internal/contracts"
 )
@@ -202,13 +204,15 @@ func TestRemovingDuplicatesAnnouncesTheFold(t *testing.T) {
 // it, and not after a removal that moved nothing.
 func TestRemovingDuplicatesRereadsTheKeptSources(t *testing.T) {
 	d := newDupLib(t)
-	src := NewSources(d.core.Lib, d.core.Files, aRun())
+	src := origins.NewSources(d.core.Lib, d.core.Files, aRun())
 	d.core.UseSources(src)
 	allowDelete(t, d.core, true)
+	kept := d.id["keep.png"]
+	must(t, d.core.Lib.SaveSourceRead(tctx, c.SourceRead{File: kept, Version: sources.Version()})) // read already
 	queued := func(id c.FileID) bool {
-		src.mu.Lock()
-		defer src.mu.Unlock()
-		return src.files[id]
+		unread, err := d.core.Lib.SourcesUnread(tctx, sources.Version(), []c.FileID{id})
+		must(t, err)
+		return len(unread) == 1 // Reread forgot the read, so the next pass reads it again
 	}
 	_, err := d.lib.RemoveDuplicates(int64(d.id["keep.png"]), d.ids("near-a.jpg"))
 	must(t, err)
