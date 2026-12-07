@@ -148,6 +148,9 @@ func (k *Core) faceChanged(ctx context.Context, tag c.TagID) {
 	if k.Describe != nil {
 		k.Describe.Kick()
 	}
+	if k.FaceGroups != nil {
+		k.FaceGroups.Kick() // the faces it names leave the groups once fitted
+	}
 }
 
 // Read is told the pictures whose faces a recogniser read: they are

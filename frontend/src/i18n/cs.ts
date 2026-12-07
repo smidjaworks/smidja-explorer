@@ -3870,6 +3870,7 @@ export const cs = defineLanguage({
   "error.not_embedded": "Žádný z těchto souborů model zatím nezpracoval",
   "error.no_face_models": "Modely pro hledání a čtení obličejů se nepoužívají",
   "error.face_not_read": "Model obličejů tento obličej nepřečetl",
+  "error.face_gone": "Tento obličej už mezi nalezenými není: obličeje se hledaly znovu",
   "error.lookalike_group": "Tato skupina už neexistuje",
   "error.sequence_unknown": "Tato sekvence už neexistuje",
   "error.sequence_bad": "Sekvence má 2 až 50 obrázků a název",

@@ -127,6 +127,9 @@ type Core struct {
 	// FaceMatch is the match by face, run by the classifier (ADR 0065
 	// §7); nil without vectors.db or the classifier.
 	FaceMatch *FaceMatch
+	// FaceGroups keeps the groups of the faces no one is named for (ADR
+	// 0070 §5); nil without vectors.db.
+	FaceGroups *FaceGroups
 	// faceLeft keeps the count of the pictures the face models have still
 	// to read, for the tag's panel.
 	faceLeft faceLeftCache

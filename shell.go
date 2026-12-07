@@ -377,6 +377,7 @@ func (sh *shell) useModels(core *app.Core, manager *models.Manager, gov *app.Gov
 	}
 	core.UseSuggest()
 	core.UseLookalikes(app.NewLookalikes(core))
+	core.UseFaceGroups() // after the classifier, whose match by face names the faces
 	core.UseSequences(app.NewSequences(core, sequenceFinders()...)) // after the descriptions: their vectors make a folder due
 	core.UseOutside(sh.emit)
 	core.WebClient = models.ExternalClient(core.Plat) // a picture a browser drags in as its address (board 136)
@@ -516,6 +517,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewUndoService(core)),
 		application.NewService(app.NewExportService(core)),
 		application.NewService(app.NewLookalikeService(core)),
+		application.NewService(app.NewFacesService(core)),
 		application.NewService(app.NewRoleService(core)),
 		application.NewService(app.NewFileLogService(core)),
 		application.NewService(app.NewFolderImportService(core)),

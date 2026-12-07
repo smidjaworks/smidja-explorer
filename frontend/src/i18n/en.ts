@@ -3164,6 +3164,7 @@ export const en = defineMessages({
   "error.not_embedded": "None of these files has been looked at by the model yet",
   "error.no_face_models": "The models for finding and reading faces are not in use",
   "error.face_not_read": "The face model has not read this face",
+  "error.face_gone": "This face is no longer among those found: the faces were looked for again",
   "error.lookalike_group": "This group is no longer there",
   "error.sequence_unknown": "This sequence is no longer there",
   "error.sequence_bad": "A sequence is 2 to 50 pictures with a name",
