@@ -49,12 +49,13 @@ func unhashedCountQuery(sel *bun.SelectQuery, skip []string, maxSize int64) *bun
 }
 
 // unhashedOnDisk keeps the files with no MD5, on disk, not deleted, not
-// of the extensions skip and not the app's own metadata files, which
-// nothing compares (ADR 0061 §5). Its md5 = ” is the condition of the
+// of the extensions skip and not a metadata file beside the pictures (the
+// app's own and XMP sidecars, contracts.IsCompanionName), which nothing
+// compares (ADR 0061 §5, review 2026-12-04 D29). Its md5 = ” is the condition of the
 // partial index files_unhashed, so SQLite can read them through it.
 func unhashedOnDisk(sel *bun.SelectQuery, skip []string) *bun.SelectQuery {
 	sel = sel.Where("f.md5 = ''").Where("NOT f.missing").Where("f.deleted_at = 0").
-		Where("NOT (f.ext = 'json' AND f.name_key LIKE ?)", "%"+c.AppMetaSuffix)
+		Where("NOT (f.ext = ? OR (f.ext = 'json' AND f.name_key LIKE ?))", c.FileExt(c.XMPSuffix), "%"+c.AppMetaSuffix)
 	if len(skip) > 0 {
 		sel = sel.Where("f.ext NOT IN (?)", bun.List(skip))
 	}

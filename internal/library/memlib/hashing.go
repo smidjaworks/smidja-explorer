@@ -50,11 +50,11 @@ func (l *Library) CountUnhashed(ctx context.Context, skip []string, maxSize int6
 }
 
 // unhashedOnDisk says whether a file has no MD5, is on disk, is not
-// deleted, is not of the extensions skip and is not one of the app's own
-// metadata files.
+// deleted, is not of the extensions skip and is not a metadata file
+// beside the pictures (the app's own and XMP sidecars).
 func unhashedOnDisk(f *c.File, skip []string) bool {
 	return f.MD5 == "" && !f.Missing && f.DeletedAt.IsZero() && !slices.Contains(skip, c.FileExt(f.Name)) &&
-		!c.IsAppMetaFile(f.Name)
+		!c.IsCompanionName(f.Name)
 }
 
 // compareHashOrder orders files by size, then by ID.

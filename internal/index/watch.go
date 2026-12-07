@@ -177,10 +177,14 @@ func inAny(path string, roots []string) bool {
 	return false
 }
 
-// Refreshed is what a refresh listed: the folders it listed again, and how
-// many files it added to the library, as Progress.Added counts them.
+// Refreshed is what a refresh listed: the folders it listed again, those
+// of them it found changed in more than the metadata files beside the
+// pictures (Due: the work that follows a listing looks at them again),
+// and how many files it added to the library, as Progress.Added counts
+// them.
 type Refreshed struct {
 	Dirs  []c.DirID
+	Due   []c.DirID
 	Added int
 }
 
@@ -231,6 +235,9 @@ func (s *Scanner) refreshDir(ctx context.Context, root, dir string, out *Refresh
 		return err
 	}
 	out.Dirs = append(out.Dirs, l.dir)
+	if l.due {
+		out.Due = append(out.Due, l.dir)
+	}
 	out.Added += l.added
 	return nil
 }

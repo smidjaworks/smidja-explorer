@@ -46,7 +46,9 @@ func testUnhashedListsWhatGoReads(t *testing.T, l Store) {
 	gone(t, l, scanOne(t, l, "/lib", "lost.mp4", 60, ""))
 	must(t, l.MarkDeleted(ctx, []c.FileID{scanOne(t, l, "/lib", "bin.mp4", 70, "")}, t0))
 	away := scanOne(t, l, "/visited", "x.mp4", 7, "")
-	must(t, l.UpsertScan(ctx, p("/lib"), []c.ScanEntry{entry("v.mp4.reflib.json", 80, t0)})) // the app's own sidecar (ADR 0061 §5): never hashed
+	must(t, l.UpsertScan(ctx, p("/lib"), []c.ScanEntry{ // the metadata files beside the pictures (ADR 0061 §5, D29): never hashed
+		entry("v.mp4.reflib.json", 80, t0), entry("V.MP4.XMP", 90, t0), entry("knight.sequence.reflib.json", 85, t0),
+	}))
 	same(t, "the library's", unhashedIDs(t, l), []c.FileID{psd, video})
 	same(t, "no twins", twinIDs(t, l, "png"), []c.FileID{})
 
@@ -55,6 +57,7 @@ func testUnhashedListsWhatGoReads(t *testing.T, l Store) {
 	gone(t, l, deleted)
 	same(t, "a deleted twin", twinIDs(t, l, "png"), []c.FileID{})
 	gone(t, l, scanOne(t, l, "/lib", "was.png", 7, "m7"))
+	must(t, l.UpsertScan(ctx, p("/visited"), []c.ScanEntry{entry("x.mp4.xmp", 7, t0)})) // fresh, of the size: still no twin
 	same(t, "a new file with a missing twin's size", twinIDs(t, l, "png"), []c.FileID{away})
 	same(t, "the library's beside it", unhashedIDs(t, l), []c.FileID{psd, video})
 	claim(t, l, away)
