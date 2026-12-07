@@ -37,9 +37,6 @@ const (
 	// settingCensus holds the version of the counted taggers the census was
 	// last made with; another runs it again.
 	settingCensus = "census.models"
-	// settingWaiting holds how many general names the last census found
-	// under the gate: review's "waiting" count.
-	settingWaiting = "census.waiting"
 	// namesVersion is the version of the name census, kept with the
 	// counted taggers': another counts again.
 	namesVersion = "names:1"
@@ -322,10 +319,4 @@ func waitingKind(kind c.TagType) bool { return kind == "" || kind == c.TagGenera
 func known(v *merge.Vocabulary, key string) bool {
 	_, ok := v.Lookup(key, "")
 	return ok || v.Ignored(key)
-}
-
-// waitingNames is how many general names the last census found under the
-// gate; 0 before any.
-func waitingNames(ctx context.Context, lib c.SettingsStore) (int, error) {
-	return readSettingOr(ctx, lib, settingWaiting, 0)
 }

@@ -1,4 +1,4 @@
-package app
+package counts
 
 import (
 	"context"
@@ -17,27 +17,6 @@ import (
 // first read shared, never stale after a recount, events only for what
 // changed, and the stop. The rounds are run by hand on a clock of the
 // test's, but where the loop itself is under test.
-
-// second is the error of a call that returns a value too.
-func second[T any](_ T, err error) error { return err }
-
-// reviewNow is the review counts once the service counted them again after
-// every write so far.
-func reviewNow(t *testing.T, k *Core) api.ReviewCount {
-	t.Helper()
-	k.Counts.mu.Lock()
-	k.Counts.review.want(one{})
-	seq := int64(k.Counts.seq)
-	k.Counts.mu.Unlock()
-	k.Counts.run()
-	var out api.ReviewCount
-	eventually(t, "the review counts as of the last write", func() bool {
-		var err error
-		out, err = NewReviewService(k).Counts()
-		return err == nil && out.AsOf >= seq
-	})
-	return out
-}
 
 // testClock is a clock the test moves; its timers never fire, so only the
 // test runs rounds (tick).
@@ -112,7 +91,7 @@ func newCountRig(t *testing.T) *countRig {
 	mem := memlib.New()
 	r := &countRig{lib: &reviewSpy{Library: mem}, mem: mem, clock: &testClock{now: time.Unix(1000, 0)}, ev: &events{}}
 	r.k = NewCounts(r.lib)
-	r.k.clock, r.k.emit = r.clock, r.ev.Add
+	r.k.clock, r.k.Emit = r.clock, r.ev.Add
 	t.Cleanup(r.k.Stop)
 	return r
 }
@@ -120,7 +99,7 @@ func newCountRig(t *testing.T) *countRig {
 // first counts every count once, as the start does, by hand.
 func (r *countRig) first(t *testing.T) {
 	t.Helper()
-	hidden := r.k.hidden()
+	hidden := r.k.Hidden()
 	r.k.mu.Lock()
 	r.k.wantAll(hidden)
 	r.k.mu.Unlock()
@@ -414,7 +393,7 @@ func TestTagsInViewAreHeldForTheViewsReadLast(t *testing.T) {
 	uses(whole) // read last
 	// The first reads started the real loop, which would race the ticks
 	// below for each round; from here only the test counts.
-	r.k.jobLoop.Stop()
+	r.k.Loop.Stop()
 	must(t, r.mem.SettleTags(tctx, 0, ids[:1], []c.TagDecision{{Tag: tags[0], State: c.TagConfirmed}}))
 	r.clock.advance(countsSettle)
 	r.k.tick(tctx)
@@ -443,7 +422,7 @@ func TestTheStartAsksForHiddenFilesOutsideItsLock(t *testing.T) {
 	r := newCountRig(t)
 	var scanMu sync.Mutex
 	asked := make(chan struct{})
-	r.k.hidden = func() bool {
+	r.k.Hidden = func() bool {
 		close(asked)
 		scanMu.Lock()
 		defer scanMu.Unlock()

@@ -1,4 +1,4 @@
-package app
+package counts
 
 import (
 	"context"
@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/event"
+	"reflib/internal/app/job"
 
 	c "reflib/internal/contracts"
 )
@@ -72,20 +74,20 @@ type Counts struct {
 	tagUses     *heldCount[bool, map[c.TagID]int] // by "show hidden"
 	inView      *heldCount[viewKey, map[c.TagID]c.TagUse]
 	suggested   *heldCount[one, map[c.TagID]int]
-	hidden      func() bool // whether hidden files are shown: the tag uses the start counts
+	Hidden      func() bool // whether hidden files are shown: the tag uses the start counts
 	order       []counter   // in the order of §5
 
-	jobLoop
+	job.Loop
 	stopped chan struct{}
-	emit    Emit
-	events  sequence
+	Emit    event.Emit
+	events  event.Sequence
 }
 
 // NewCounts makes the service over the library and has the library tell it
 // of every write.
 func NewCounts(lib countStores) *Counts {
 	k := &Counts{lib: lib, clock: wallClock{}, stopped: make(chan struct{})}
-	k.jobLoop = newLoop(jobCounts, k.loop)
+	k.Loop = job.NewLoop(job.KindCounts, k.loop)
 	k.hold(lib)
 	lib.OnChange(k.told)
 	return k
@@ -104,7 +106,7 @@ func (k *Counts) hold(lib countStores) {
 	k.inView = newHeldCount(k, "the tags in view", 4, func(v viewKey) c.Area { return v.areas }, countView(lib))
 	k.suggested = newHeldCount(k, "the suggested uses", 1, func(one) c.Area { return c.SuggestedAreas },
 		func(ctx context.Context, _ one) (map[c.TagID]int, error) { return lib.SuggestedCounts(ctx) })
-	k.hidden = func() bool { return false }
+	k.Hidden = func() bool { return false }
 	k.order = []counter{k.review, k.sites, k.tagUses, k.inView, k.suggested}
 }
 
@@ -114,7 +116,7 @@ func (k *Counts) hold(lib countStores) {
 // answers under its own lock, and it writes, which tells the counts, under
 // it too.
 func (k *Counts) Start() {
-	hidden := k.hidden()
+	hidden := k.Hidden()
 	k.mu.Lock()
 	k.wantAll(hidden)
 	k.mu.Unlock()
@@ -132,7 +134,7 @@ func (k *Counts) wantAll(hidden bool) {
 
 // run starts the loop, once, and wakes it.
 func (k *Counts) run() {
-	k.jobLoop.Start()
+	k.Loop.Start()
 	k.Kick()
 }
 
@@ -146,7 +148,7 @@ func (k *Counts) Stop() {
 		close(k.stopped)
 	}
 	k.mu.Unlock()
-	k.jobLoop.Stop()
+	k.Loop.Stop()
 }
 
 // told is the library telling one committed write: the counts read from
@@ -278,7 +280,7 @@ func (k *Counts) send(ctx context.Context, asOf uint64) {
 	changed := k.reviewChanged(&ev, waiting, asOf)
 	if k.sites.takeMoved() {
 		sites, _, _ := k.sites.last()
-		ev.Sites, changed = siteCounts(sites), true
+		ev.Sites, changed = SiteCounts(sites), true
 	}
 	ev.TagUses, ev.InView, ev.Suggested = k.tagUses.takeMoved(), k.inView.takeMoved(), k.suggested.takeMoved()
 	changed = changed || ev.TagUses || ev.InView || ev.Suggested
@@ -304,7 +306,7 @@ func (k *Counts) TagUses(ctx context.Context, hidden bool) (map[c.TagID]int, err
 
 // sendEvent sends one counts.changed with the next revision.
 func (k *Counts) sendEvent(ev api.CountsChanged) {
-	k.events.Send(k.emit, api.EvCountsChanged, func(rev api.Rev) (any, bool) {
+	k.events.Send(k.Emit, api.EvCountsChanged, func(rev api.Rev) (any, bool) {
 		ev.Rev = rev
 		return ev, true
 	})
@@ -312,7 +314,7 @@ func (k *Counts) sendEvent(ev api.CountsChanged) {
 
 // waitingNames reads the names waiting for the census; a failure counts none.
 func (k *Counts) waitingNames(ctx context.Context) int {
-	n, err := waitingNames(ctx, k.lib)
+	n, err := WaitingNames(ctx, k.lib)
 	if err != nil && ctx.Err() == nil {
 		log.Printf("review counts: the names waiting: %v", err)
 	}

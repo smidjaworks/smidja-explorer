@@ -91,7 +91,7 @@ type ChangeStore interface {
 
 ### 3. The count service
 
-`internal/app/counts.go`, one `Counts` on the `Core`. It is the only caller of the counting store methods it holds; services read through it.
+`internal/app/counts/counts.go`, one `Counts` on the `Core`. It is the only caller of the counting store methods it holds; services read through it.
 
 - **One held value per count**, written once with type parameters (`held[K comparable, V any]`): the value, the `Seq` its recount started after (`asOf`), whether an area it depends on was marked since, and the recount running.
 - **A read returns the held value at once**, with its `asOf`. A read when nothing is held yet (the start, a new key) waits for the recount, and every read that comes meanwhile shares it: one store call however many ask.
@@ -141,7 +141,7 @@ type CountsChanged struct {
 | 4     | Tags in this view                 | `files`, `tags`, `suggestions`, `review` (its Not sure items count as suggested), and `sites` or `batches` for a view of a site or a batch | one map per view, for the views read last (§7) |
 | 5     | Suggested uses of the tag manager | `files`, `suggestions`                                                                                                                     | one map                                        |
 
-- **Tags in this view** is held only for views whose query reads nothing outside the areas: the whole library, a folder with or without its subfolders, a site, a batch (`heldView` in `internal/app/countsview.go`: the query without its order, written out as JSON, is the key). A view with a search text, a collection or any other filter is counted at each read as now; those are narrow and cheap (8 ms for a site). It is held for the four views read last. On a mark the view read most recently is counted again at once; the others are marked stale, and their next read returns the held value and counts it again behind it.
+- **Tags in this view** is held only for views whose query reads nothing outside the areas: the whole library, a folder with or without its subfolders, a site, a batch (`heldView` in `internal/app/counts/countsview.go`: the query without its order, written out as JSON, is the key). A view with a search text, a collection or any other filter is counted at each read as now; those are narrow and cheap (8 ms for a site). It is held for the four views read last. On a mark the view read most recently is counted again at once; the others are marked stale, and their next read returns the held value and counts it again behind it.
 - **Not moved**: the batches of the sidebar (11 ms since board 52), the folders' file counts, the answered files of the tagger comparison (read on opening it), the Queue's job counts, and the duplicates' groups (about 250 ms, a list worked out in Go; its own change). **The whole-library listing** is not a count but a list of 150,000 IDs for one query and order; holding it is a separate decision.
 
 ### 6. Tests

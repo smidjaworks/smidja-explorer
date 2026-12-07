@@ -238,28 +238,29 @@ linters:
           deny:
             - pkg: reflib/internal/app
               desc: "A leaf of internal/app (apierr, event, setting) imports no package of internal/app (ADR 0069)."
-        # The jobs and the scans of internal/app (ADR 0069 §3, §4): above the
-        # leaves, below the base and every feature. A trailing $ is the
-        # assembly alone, not the packages below it. The counts join this
-        # rule when they move (step 6). A package never imports itself, so
-        # the rule's denial of scans holds the others.
+        # The jobs, the scans and the counts of internal/app (ADR 0069 §3,
+        # §4): above the leaves, below the base and every feature. A trailing
+        # $ is the assembly alone, not the packages below it. A package never
+        # imports itself, so the denials of scans and counts hold the others:
+        # scans and counts do not import each other, and job imports neither.
         app-job:
           files:
             - "**/internal/app/job/**"
             - "**/internal/app/scans/**"
+            - "**/internal/app/counts/**"
           deny:
             - pkg: reflib/internal/app$
-              desc: "job and scans do not import the assembly (ADR 0069)."
+              desc: "job, scans and counts do not import the assembly (ADR 0069)."
             - pkg: reflib/internal/app/base
-              desc: "job and scans are below the base (ADR 0069)."
+              desc: "job, scans and counts are below the base (ADR 0069)."
             - pkg: reflib/internal/app/feature
-              desc: "job and scans import no feature (ADR 0069)."
+              desc: "job, scans and counts import no feature (ADR 0069)."
             - pkg: reflib/internal/app/scans
-              desc: "job does not import the scans (ADR 0069)."
+              desc: "job and counts do not import the scans (ADR 0069)."
             - pkg: reflib/internal/app/counts
               desc: "job and scans do not import the counts (ADR 0069)."
             - pkg: reflib/internal/app/apptest
-              desc: "apptest may import job and scans; their tests keep small helpers of their own (ADR 0069 §3)."
+              desc: "apptest may import job, scans and counts; their tests keep small helpers of their own (ADR 0069 §3)."
     errcheck:
       exclude-functions:
         - (io.Closer).Close

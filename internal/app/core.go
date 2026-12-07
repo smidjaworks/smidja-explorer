@@ -344,7 +344,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 		Problems: problems, About: About{Started: time.Now()}, Jobs: NewJobBoard(lib),
 		Work: NewWorkLog(lib), Counts: NewCounts(lib), Sent: NewSentList(lib, nil),
 	}
-	k.Counts.hidden = k.showsHidden
+	k.Counts.Hidden = k.showsHidden
 	k.Runner = newJobRunner(k.Jobs, k.holds)
 	k.Runner.Add(k.Counts)
 	k.Runner.Add(newOwnerRuns(jobOwnerRuns, &k.life, nil))
@@ -366,7 +366,7 @@ func (k *Core) UseEvents(emit Emit) {
 	k.Described = NewIDHub(api.EvDescriptions, emit)
 	k.SequencesChanged = NewIDHub(api.EvSequencesChanged, emit)
 	k.pins.emit = emit
-	k.Counts.emit = emit
+	k.Counts.Emit = emit
 	k.undo = changeEvent{Name: api.EvUndoChanged, Emit: emit}
 	k.views = changeEvent{Name: api.EvViewsChanged, Emit: emit}
 	k.colls = changeEvent{Name: api.EvCollectionsChanged, Emit: emit}
