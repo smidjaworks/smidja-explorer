@@ -41,7 +41,7 @@ func (s *TagService) SetMedium(files []int64, tag int64) error {
 		return errTagNotMedium(t.Name)
 	}
 	info := s.core.tagStep(ctx, "tags.medium", len(files), tagArg{api.ValueTag, t.ID})
-	err = s.core.inStep(ctx, info, func(step c.StepID) error {
+	err = s.core.InStep(ctx, info, func(step c.StepID) error {
 		return tagError(s.core.Lib.SettleTags(ctx, step, conv.Typed[c.FileID](files), mediumDecisions(vocab, t.ID)))
 	})
 	if err != nil {

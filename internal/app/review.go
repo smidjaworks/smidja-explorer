@@ -213,7 +213,7 @@ func (s *ReviewService) answer(info c.StepInfo, files []int64, decisions []c.Tag
 
 // settle is answer, by whoever ctx names.
 func (k *Core) settle(ctx context.Context, info c.StepInfo, files []int64, decisions []c.TagDecision) error {
-	err := k.inStep(ctx, info, func(step c.StepID) error {
+	err := k.InStep(ctx, info, func(step c.StepID) error {
 		return tagError(k.Lib.SettleTags(ctx, step, conv.Typed[c.FileID](files), decisions))
 	})
 	if err != nil {
@@ -263,7 +263,7 @@ func (s *ReviewService) mapName(key string, tag int64) error {
 	info := s.core.tagStep(ctx, "review.alias", 0, tagArg{api.ValueTag, t.ID})
 	info.Args["name"] = key
 	// The alias has the files of the name merged again.
-	return s.core.inStep(ctx, info, func(step c.StepID) error {
+	return s.core.InStep(ctx, info, func(step c.StepID) error {
 		return s.core.tagVocab().addAlias(step, tag, key, aliasRule{origin: c.AliasReview, anyway: true})
 	})
 }
@@ -447,7 +447,7 @@ func (s *ReviewService) recheck(files []int64, tag int64, keep bool) error {
 	ctx := context.Background()
 	if !keep {
 		info := s.core.tagStep(ctx, "review.recheck", len(files), tagArg{api.ValueTag, c.TagID(tag)})
-		err := s.core.inStep(ctx, info, func(step c.StepID) error {
+		err := s.core.InStep(ctx, info, func(step c.StepID) error {
 			return tagError(s.core.Lib.TakeOff(ctx, step, conv.Typed[c.FileID](files), c.TagID(tag)))
 		})
 		if err != nil {
@@ -474,7 +474,7 @@ func (s *ReviewService) notATag(keys []string) error {
 	if len(keys) > 0 {
 		info.Args["name"] = tagkey.Alias(keys[0])
 	}
-	return s.core.inStep(ctx, info, func(step c.StepID) error { return s.ignore(ctx, step, v, keys) })
+	return s.core.InStep(ctx, info, func(step c.StepID) error { return s.ignore(ctx, step, v, keys) })
 }
 
 // ignore keeps the names as not tags, as part of a step, and has their files
@@ -500,7 +500,7 @@ func (s *ReviewService) ignore(ctx context.Context, step c.StepID, v *merge.Voca
 
 func (s *ReviewService) StopIgnoring(key string) error {
 	ctx := context.Background()
-	err := s.core.inStep(ctx, stepOf("review.stopIgnoring", 0, "name", tagkey.Alias(key)), func(step c.StepID) error {
+	err := s.core.InStep(ctx, stepOf("review.stopIgnoring", 0, "name", tagkey.Alias(key)), func(step c.StepID) error {
 		return tagError(s.core.Lib.SetIgnored(ctx, step, tagkey.Alias(key), false))
 	})
 	if err != nil {

@@ -184,7 +184,7 @@ func (s *LibraryService) answer(fileIDs []int64, answer c.DuplicateAnswer) error
 		return errTooFewFiles()
 	}
 	ctx := context.Background()
-	return s.core.inStep(ctx, stepOf("duplicates."+string(answer), len(distinct)), func(step c.StepID) error {
+	return s.core.InStep(ctx, stepOf("duplicates."+string(answer), len(distinct)), func(step c.StepID) error {
 		return storeError(s.core.Lib.AnswerDuplicates(ctx, step, conv.Typed[c.FileID](fileIDs), answer), errFileUnknown())
 	})
 }
@@ -196,7 +196,7 @@ func (s *LibraryService) answer(fileIDs []int64, answer c.DuplicateAnswer) error
 // heeded as the list heeds them. The copies that went and their folds are
 // one step of undo.
 func (s *LibraryService) RemoveDuplicates(keep int64, remove []int64) (api.RemoveDuplicatesResult, error) {
-	ctx := s.core.owner(c.ByDelete)
+	ctx := s.core.Owner(c.ByDelete)
 	if !s.core.deleteAllowed(ctx) {
 		return api.RemoveDuplicatesResult{}, errDeleteOff()
 	}
@@ -237,7 +237,7 @@ func (k *Core) removed(ctx context.Context, rm *removal) {
 		if err := k.Lib.AddPaths(context.WithoutCancel(ctx), rm.step, rm.changes); err != nil {
 			log.Printf("undo: the step of %s was not kept: %v", stepDupesRemove, err)
 		} else {
-			k.markStep(ctx, rm.step)
+			k.MarkStep(ctx, rm.step)
 		}
 	}
 	k.Undo.Send()

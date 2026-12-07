@@ -84,16 +84,16 @@ func byWhom(ctx context.Context, info c.StepInfo) c.StepInfo {
 	return info
 }
 
-// inStep is asStep for an action that returns only an error.
-func (k *Core) inStep(ctx context.Context, info c.StepInfo, do func(step c.StepID) error) error {
+// InStep is asStep for an action that returns only an error.
+func (k *Core) InStep(ctx context.Context, info c.StepInfo, do func(step c.StepID) error) error {
 	_, err := asStep(ctx, k, info, func(step c.StepID) (struct{}, error) { return struct{}{}, do(step) })
 	return err
 }
 
-// fileStep records a file operation the app made on disk as one step: the
+// FileStep records a file operation the app made on disk as one step: the
 // paths it changed. The operation is done, so a failure here only loses the
 // step, and is logged.
-func (k *Core) fileStep(ctx context.Context, info c.StepInfo, changes []c.PathChange) c.StepID {
+func (k *Core) FileStep(ctx context.Context, info c.StepInfo, changes []c.PathChange) c.StepID {
 	if len(changes) == 0 {
 		return 0
 	}
@@ -106,7 +106,7 @@ func (k *Core) fileStep(ctx context.Context, info c.StepInfo, changes []c.PathCh
 		log.Printf("undo: the step of %s was not kept: %v", info.Action, err)
 		step = 0
 	} else {
-		k.markStep(ctx, step)
+		k.MarkStep(ctx, step)
 	}
 	k.Undo.Send()
 	return step

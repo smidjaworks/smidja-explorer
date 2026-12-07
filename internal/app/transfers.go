@@ -191,7 +191,7 @@ func (f *follower) Landed(ctx context.Context, dest string, below []string) {
 // file cannot be undone: the file replaced is in the recycle bin.
 func (f *follower) Finished(ctx context.Context, r transfer.Request, done []transfer.Done) {
 	if r.Kind == transfer.KindWeb {
-		f.k.webCopied(r)
+		f.k.WebCopied(r)
 	}
 	var result *api.FolderImportResult
 	if r.Kind == transfer.KindImport {
@@ -222,7 +222,7 @@ func (f *follower) Finished(ctx context.Context, r transfer.Request, done []tran
 		}
 		changes = append(changes, p)
 	}
-	step := f.k.fileStep(ctx, info, changes)
+	step := f.k.FileStep(ctx, info, changes)
 	f.k.folderImport.keep(ctx, f.k, step, result)
 }
 

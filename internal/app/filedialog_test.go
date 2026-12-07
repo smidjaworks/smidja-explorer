@@ -28,7 +28,7 @@ func TestAFileDialogStartsInDocumentsThenWhereItsKindLastEnded(t *testing.T) {
 	started := askedDialogs(core, filepath.Join(saved, "list.txt"), "", filepath.Join(root, "e.jsonl"), "")
 
 	for _, kind := range []string{dialogList, dialogList, dialogExport, dialogList} {
-		if _, err := core.pickFile(FileDialog{Title: "t", Save: kind == dialogList, Name: "n"}, kind); err != nil {
+		if _, err := core.ChooseFile(FileDialog{Title: "t", Save: kind == dialogList, Name: "n"}, kind); err != nil {
 			t.Fatal(err)
 		}
 	}

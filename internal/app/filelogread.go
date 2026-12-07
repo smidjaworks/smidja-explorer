@@ -67,7 +67,7 @@ func (s *FileLogService) RevealEntry(seq int64) error {
 	if len(page.Entries) == 0 || page.Entries[0].Seq != seq {
 		return fail(api.APINotFound, api.ReasonEntryGone, "The entry is no longer in the file log", nil)
 	}
-	ctx := s.core.owner(c.ByOpen)
+	ctx := s.core.Owner(c.ByOpen)
 	path := revealed(page.Entries[0])
 	if _, err := s.core.Files.Stat(ctx, path); err != nil {
 		path = filepath.Dir(path) // gone since: the folder it was in

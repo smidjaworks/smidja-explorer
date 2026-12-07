@@ -138,7 +138,7 @@ func (s *CollectionService) change(id int64, action string, files int, do func(c
 	if named, err := s.core.collection(ctx, c.CollectionID(id)); err == nil {
 		info.Args["name"], info.Args["builtin"] = named.Name, named.Builtin
 	}
-	err := s.core.inStep(ctx, info, func(step c.StepID) error { return do(ctx, step) })
+	err := s.core.InStep(ctx, info, func(step c.StepID) error { return do(ctx, step) })
 	s.core.Colls.Send()
 	return err
 }

@@ -23,10 +23,10 @@ const imagePattern = "*.jpg;*.jpeg;*.jpe;*.jfif;*.png;*.gif;*.webp;*.bmp;*.avif;
 // file dialog, by kind.
 const keyDialogFolders = "dialogFolders"
 
-// pickFile asks with the system's dialog, starting in the last folder of
+// ChooseFile asks with the system's dialog, starting in the last folder of
 // its kind, and remembers the folder of the answer; a failure is logged
 // and taken as cancelled.
-func (k *Core) pickFile(d FileDialog, kind string) (string, error) {
+func (k *Core) ChooseFile(d FileDialog, kind string) (string, error) {
 	if k.PickFile == nil {
 		return "", errNotBuilt()
 	}
@@ -56,18 +56,18 @@ func (k *Core) dialogFolder(ctx context.Context, kind string) string {
 	if kind == dialogExport {
 		return k.exportFolder()
 	}
-	return k.documentsFolder()
+	return k.DocumentsFolder()
 }
 
 // isFolder says whether path is a folder there now, read as browsing.
 func (k *Core) isFolder(ctx context.Context, path string) bool {
-	e, err := k.Files.Stat(k.browsing(ctx), path)
+	e, err := k.Files.Stat(k.Browsing(ctx), path)
 	return err == nil && (e.Dir || e.Link)
 }
 
-// documentsFolder is the user's Documents, or the home folder where the
+// DocumentsFolder is the user's Documents, or the home folder where the
 // system names none.
-func (k *Core) documentsFolder() string {
+func (k *Core) DocumentsFolder() string {
 	if places, err := k.Plat.Places(); err == nil {
 		for _, p := range places {
 			if p.Kind == "known" && p.Name == "Documents" {

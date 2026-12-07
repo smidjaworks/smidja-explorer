@@ -50,7 +50,7 @@ func (s *UndoService) Redo() (api.UndoResult, error) { return s.walk(false) }
 func (s *UndoService) UndoTo(step int64) ([]api.UndoResult, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	ctx := s.core.owner(c.ByUndo)
+	ctx := s.core.Owner(c.ByUndo)
 	steps, err := s.core.Lib.Steps(ctx, c.UndoKeep)
 	if err != nil {
 		return nil, storeError(err, errNotBuilt())
@@ -83,7 +83,7 @@ func (s *UndoService) UndoTo(step int64) ([]api.UndoResult, error) {
 func (s *UndoService) walk(back bool) (api.UndoResult, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	ctx := s.core.owner(c.ByUndo)
+	ctx := s.core.Owner(c.ByUndo)
 	steps, err := s.core.Lib.Steps(ctx, c.UndoKeep)
 	if err != nil {
 		return api.UndoResult{}, storeError(err, errNotBuilt())
@@ -136,7 +136,7 @@ func (k *Core) turn(ctx context.Context, st c.Step, back bool) (api.UndoResult, 
 		r, err = k.turnRows(ctx, st, back)
 	}
 	if st.Paths && err == nil {
-		k.markStep(ctx, st.ID) // the undo's lines in the file log meet the step they turned
+		k.MarkStep(ctx, st.ID) // the undo's lines in the file log meet the step they turned
 	}
 	k.Undo.Send()
 	if r.Left == nil {

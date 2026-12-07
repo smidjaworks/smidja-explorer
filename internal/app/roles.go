@@ -78,7 +78,7 @@ func (s *RoleService) SetRoleRule(dirs []int64, role, mode string) (api.RoleRule
 	if err != nil {
 		return api.RoleRuleChange{}, storeError(err, errFolderUnknown())
 	}
-	err = s.core.inStep(ctx, roleRuleStep(folders, role, mode, len(files)), func(step c.StepID) error {
+	err = s.core.InStep(ctx, roleRuleStep(folders, role, mode, len(files)), func(step c.StepID) error {
 		for _, d := range folders {
 			if err := s.core.Lib.SetRoleRule(ctx, step, d.ID, c.ModelRole(role), c.RoleMode(mode)); err != nil {
 				return storeError(err, errFolderUnknown())

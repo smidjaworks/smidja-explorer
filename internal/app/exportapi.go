@@ -53,7 +53,7 @@ func (k *Core) exportFolder() string {
 	if path, _ := ReadLastExport(k.DataDir); path != "" {
 		return filepath.Dir(path)
 	}
-	return k.documentsFolder()
+	return k.DocumentsFolder()
 }
 
 // collectionOf is the collection with the ID.
@@ -85,11 +85,11 @@ func (s *ExportService) LastExport() (api.LastExport, error) {
 }
 
 func (s *ExportService) PickExport(title, filter string) (string, error) {
-	return s.core.pickFile(FileDialog{Title: title, Name: filter}, dialogExport)
+	return s.core.ChooseFile(FileDialog{Title: title, Name: filter}, dialogExport)
 }
 
 func (s *ExportService) ReadHeader(path string) (api.ExportHeader, error) {
-	ctx := s.core.browse()
+	ctx := s.core.Browse()
 	f, h, _, err := s.core.openExport(ctx, path)
 	if err != nil {
 		return api.ExportHeader{}, err
@@ -134,11 +134,11 @@ func (s *ExportService) Unmatched(limit int) ([]api.UnmatchedFile, error) {
 func (s *ExportService) LookAgain() error { return s.core.lookAgain() }
 
 func (s *ExportService) SaveUnmatched(title, name string) (string, error) {
-	path, err := s.core.pickFile(FileDialog{Title: title, Save: true, Name: name}, dialogList)
+	path, err := s.core.ChooseFile(FileDialog{Title: title, Save: true, Name: name}, dialogList)
 	if err != nil || path == "" {
 		return "", err
 	}
-	return path, s.core.saveUnmatched(s.core.owner(c.BySaveList), path)
+	return path, s.core.saveUnmatched(s.core.Owner(c.BySaveList), path)
 }
 
 func (s *ExportService) RevealExport() error {
@@ -149,7 +149,7 @@ func (s *ExportService) RevealExport() error {
 	if path == "" {
 		return fail(api.APINotFound, api.ReasonFileUnknown, "There is no export", nil)
 	}
-	if err := s.core.Files.Reveal(s.core.owner(c.ByOpen), path); err != nil {
+	if err := s.core.Files.Reveal(s.core.Owner(c.ByOpen), path); err != nil {
 		return withDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the export", err)
 	}
 	return nil

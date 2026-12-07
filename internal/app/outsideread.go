@@ -74,11 +74,11 @@ func (o *Outside) read(ctx context.Context, e *outsideEntry) error {
 func (o *Outside) readable(e *outsideEntry) (paths []string, done func(), err error) {
 	if e.png == nil {
 		for _, p := range e.paths {
-			o.core.Files.HandOver(o.core.browse(), p)
+			o.core.Files.HandOver(o.core.Browse(), p)
 		}
 		return e.paths, func() {}, nil
 	}
-	temp, err := o.core.writeScratch(pastedPattern, e.png)
+	temp, err := o.core.WriteScratch(pastedPattern, e.png)
 	if err != nil {
 		log.Printf("find similar: write the pasted image for the worker: %v", err)
 		return nil, nil, errCannotRead()

@@ -81,7 +81,7 @@ func (s *LibraryService) answerCopies(
 	case answer == c.AnswerNotSame && len(files) >= len(g.Files):
 		return errEveryCopy()
 	}
-	return s.core.inStep(ctx, stepOf(action, len(files)), func(step c.StepID) error {
+	return s.core.InStep(ctx, stepOf(action, len(files)), func(step c.StepID) error {
 		for _, f := range files {
 			if others := pairs(g, f); len(others) > 0 {
 				if err := s.core.Lib.AnswerCopy(ctx, step, f, others, answer); err != nil {
@@ -141,7 +141,7 @@ func (s *LibraryService) answerCopy(
 	if len(others) == 0 {
 		return nil
 	}
-	return s.core.inStep(ctx, stepOf(action, 1, "name", f.Name), func(step c.StepID) error {
+	return s.core.InStep(ctx, stepOf(action, 1, "name", f.Name), func(step c.StepID) error {
 		return storeError(s.core.Lib.AnswerCopy(ctx, step, f.ID, others, answer), errFileUnknown())
 	})
 }

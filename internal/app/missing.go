@@ -68,7 +68,7 @@ func (k *Core) missingCount(ctx context.Context) (int, error) {
 // RemoveMissing deletes the rows of missing files and their thumbnails. A
 // file that is at its path again is kept: only a row whose file is gone goes.
 func (s *LibraryService) RemoveMissing(fileIDs []int64) (api.RemoveResult, error) {
-	ctx := s.core.browse()
+	ctx := s.core.Browse()
 	gone, back, err := s.core.stillGone(ctx, conv.Typed[c.FileID](fileIDs))
 	if err != nil {
 		return api.RemoveResult{}, storeError(err, errFileUnknown())

@@ -148,7 +148,7 @@ func (s *SettingsService) SetExcludePatterns(patterns []string) error {
 // manager, so the owner can see what to remove to include the folder again.
 func (s *SettingsService) ShowIgnoreFile(path string) error {
 	file := filepath.Join(c.CleanDirPath(path), index.IgnoreFile)
-	if err := s.core.Files.Reveal(s.core.owner(c.ByOpen), file); err != nil {
+	if err := s.core.Files.Reveal(s.core.Owner(c.ByOpen), file); err != nil {
 		return withDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the file", err)
 	}
 	return nil

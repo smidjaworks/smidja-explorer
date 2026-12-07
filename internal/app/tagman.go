@@ -77,7 +77,7 @@ func (s *TagService) NotDuplicates(a, b int64) error {
 	}
 	ctx := context.Background()
 	info := s.core.tagStep(ctx, "tag.notSame", 0, tagArg{api.ValueTag, c.TagID(a)}, tagArg{"other", c.TagID(b)})
-	return s.core.inStep(ctx, info, func(step c.StepID) error {
+	return s.core.InStep(ctx, info, func(step c.StepID) error {
 		if err := s.core.Lib.SetNotDuplicate(ctx, step, c.NewTagPair(c.TagID(a), c.TagID(b))); err != nil {
 			return tagError(err)
 		}
@@ -95,7 +95,7 @@ func (s *TagService) Rename(tag int64, name string) error {
 	ctx := context.Background()
 	info := s.core.tagStep(ctx, "tag.rename", 0, tagArg{api.ValueTag, c.TagID(tag)})
 	info.Args["name"] = name
-	return s.core.inStep(ctx, info, func(step c.StepID) error {
+	return s.core.InStep(ctx, info, func(step c.StepID) error {
 		return s.change(step, tag, func(t *c.Tag) error {
 			t.Name = name
 			return nil
@@ -113,7 +113,7 @@ func (s *TagService) SetKind(tag int64, kind string) error {
 	ctx := context.Background()
 	info := s.core.tagStep(ctx, "tag.kind", 0, tagArg{api.ValueTag, c.TagID(tag)})
 	info.Args["kind"] = kind
-	return s.core.inStep(ctx, info, func(step c.StepID) error {
+	return s.core.InStep(ctx, info, func(step c.StepID) error {
 		return s.change(step, tag, func(t *c.Tag) error {
 			t.Type = k
 			return nil
@@ -134,7 +134,7 @@ func (s *TagService) SetSeries(tag int64, series []int64) error {
 	ctx := context.Background()
 	info := s.core.tagStep(ctx, "tag.series", 0, tagArg{api.ValueTag, c.TagID(tag)})
 	info.Args["count"] = strconv.Itoa(len(list))
-	return s.core.inStep(ctx, info, func(step c.StepID) error {
+	return s.core.InStep(ctx, info, func(step c.StepID) error {
 		return s.vocabularyChanged(s.core.Lib.SetSeries(ctx, step, t.ID, list), t.ID, tagkey.Alias(t.Name))
 	})
 }
@@ -177,7 +177,7 @@ func (s *TagService) AddAlias(tag int64, alias string, anyway bool) error {
 	ctx := context.Background()
 	info := s.core.tagStep(ctx, "tag.alias", 0, tagArg{api.ValueTag, c.TagID(tag)})
 	info.Args["alias"] = tagkey.Alias(alias)
-	return s.core.inStep(ctx, info, func(step c.StepID) error {
+	return s.core.InStep(ctx, info, func(step c.StepID) error {
 		return s.addAlias(step, tag, alias, aliasRule{origin: c.AliasManual, anyway: anyway})
 	})
 }
@@ -270,7 +270,7 @@ func (s *TagService) RemoveAlias(tag int64, alias string) error {
 	ctx := context.Background()
 	info := s.core.tagStep(ctx, "tag.unalias", 0, tagArg{api.ValueTag, c.TagID(tag)})
 	info.Args["alias"] = text
-	return s.core.inStep(ctx, info, func(step c.StepID) error {
+	return s.core.InStep(ctx, info, func(step c.StepID) error {
 		return s.vocabularyChanged(s.core.Lib.DeleteAlias(ctx, step, text), c.TagID(tag), text)
 	})
 }
@@ -320,7 +320,7 @@ func (s *TagService) mergeAll(ctx context.Context, info c.StepInfo, from []c.Tag
 		return err
 	}
 	keys := conv.Map(from, func(t c.Tag) string { return tagkey.Alias(t.Name) })
-	return s.core.inStep(ctx, info, func(step c.StepID) error {
+	return s.core.InStep(ctx, info, func(step c.StepID) error {
 		if err := s.keepSeries(ctx, step, from, into); err != nil {
 			return err
 		}
@@ -367,7 +367,7 @@ func (s *TagService) Delete(tag int64) error {
 	if err := s.core.vocabularyChanged(ctx, []c.TagID{c.TagID(tag)}, nil); err != nil {
 		return err
 	}
-	return s.core.inStep(ctx, info, func(step c.StepID) error {
+	return s.core.InStep(ctx, info, func(step c.StepID) error {
 		return s.vocabularyChanged(s.core.Lib.DeleteTag(ctx, step, c.TagID(tag)), 0, tagkey.Alias(vocab[c.TagID(tag)].Name))
 	})
 }

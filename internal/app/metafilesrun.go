@@ -338,7 +338,7 @@ func (r *metaRun) finish(ctx context.Context) api.MetadataResult {
 	ctx = context.WithoutCancel(ctx)
 	n := len(r.changes)
 	info := stepOf(stepMetadata, n, "count", strconv.Itoa(n), metaChoicesArg, choicesArg(r.choices))
-	step := r.k.fileStep(ctx, info, r.changes)
+	step := r.k.FileStep(ctx, info, r.changes)
 	r.record(ctx, step)
 	r.result.Step = int64(step)
 	return r.result

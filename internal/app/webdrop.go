@@ -81,7 +81,7 @@ func (k *Core) droppedWeb(ctx context.Context, p WebPicture, at DropTarget) (int
 	ext := pictureType(data)
 	check := func(name string) bool { return k.Plat.CheckName(name).Problem == "" }
 	name := webFileName(p.Name, from, ext, time.Now(), check)
-	scratch, err := k.writeScratch(datafiles.WebPattern, data)
+	scratch, err := k.WriteScratch(datafiles.WebPattern, data)
 	if err != nil {
 		log.Printf("a picture from a browser: the scratch file: %v", err)
 		return 0, refuseWeb(api.ReasonWebNotSaved, nil)

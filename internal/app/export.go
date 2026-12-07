@@ -96,7 +96,7 @@ func (k *Core) runExport(ctx context.Context, job exportJob) error {
 	if err != nil {
 		return exportUnwritten(job.path, err)
 	}
-	scratch, err := k.newScratch()
+	scratch, err := k.NewScratch()
 	if err != nil {
 		part.Abandon()
 		return exportUnwritten(job.path, err)

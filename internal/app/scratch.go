@@ -39,18 +39,18 @@ const (
 	pastedPattern  = datafiles.PastedPattern
 )
 
-// scratchDir is where the scratch files go: the data folder, or the
+// ScratchDir is where the scratch files go: the data folder, or the
 // system's temporary folder when there is none.
-func (k *Core) scratchDir() string {
+func (k *Core) ScratchDir() string {
 	if k.DataDir == "" {
 		return os.TempDir()
 	}
 	return k.DataDir
 }
 
-// newScratch makes the scratch of one export.
-func (k *Core) newScratch() (*os.File, error) {
-	return os.CreateTemp(k.scratchDir(), scratchPattern)
+// NewScratch makes the scratch of one export.
+func (k *Core) NewScratch() (*os.File, error) {
+	return os.CreateTemp(k.ScratchDir(), scratchPattern)
 }
 
 // dropScratch closes and removes a scratch from newScratch.
@@ -68,11 +68,11 @@ func copyScratch(w io.Writer, f *os.File) error {
 	return err
 }
 
-// writeScratch writes bytes to a new scratch file of its own, named by
+// WriteScratch writes bytes to a new scratch file of its own, named by
 // pattern, and returns its path: a pasted image for the worker, a picture
 // from a browser for the transfer.
-func (k *Core) writeScratch(pattern string, data []byte) (string, error) {
-	f, err := os.CreateTemp(k.scratchDir(), pattern)
+func (k *Core) WriteScratch(pattern string, data []byte) (string, error) {
+	f, err := os.CreateTemp(k.ScratchDir(), pattern)
 	if err != nil {
 		return "", err
 	}
@@ -179,11 +179,11 @@ func dropStale(dataDir, pattern, what string) {
 	}
 }
 
-// webCopied removes the scratch files of a transfer of a picture from a
+// WebCopied removes the scratch files of a transfer of a picture from a
 // browser once it has ended, copied or not.
-func (k *Core) webCopied(r transfer.Request) {
+func (k *Core) WebCopied(r transfer.Request) {
 	for _, p := range r.Sources {
-		if filepath.Dir(p) == filepath.Clean(k.scratchDir()) && datafiles.ScratchFile(filepath.Base(p)) {
+		if filepath.Dir(p) == filepath.Clean(k.ScratchDir()) && datafiles.ScratchFile(filepath.Base(p)) {
 			dropScratchFile(p)
 		}
 	}
