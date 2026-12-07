@@ -40,4 +40,3 @@ func TestAHoldPausesTheBacklogAndSaysWhy(t *testing.T) {
 	bt.b.Hold("")
 	eventually(t, "the queue is worked through once released", func() bool { return bt.idle(t) })
 }
-

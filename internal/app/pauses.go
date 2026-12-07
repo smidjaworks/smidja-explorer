@@ -146,4 +146,3 @@ func rulesOut(s *api.Settings, r BackgroundRules) {
 	s.BackgroundMode, s.BackgroundFrom, s.BackgroundTo = r.Mode, r.Hours[0], r.Hours[1]
 	s.BackgroundPrograms = append([]string{}, r.Programs...)
 }
-

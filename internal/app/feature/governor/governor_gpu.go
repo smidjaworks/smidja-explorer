@@ -141,7 +141,7 @@ const OwnEvery = time.Minute
 type OwnProcesses struct {
 	plat   c.Platform
 	self   int
-	worker func() int // the worker's process, 0 while none runs
+	worker func() int       // the worker's process, 0 while none runs
 	Clock  func() time.Time // the time, time.Now; a test sets its own
 
 	mu       sync.Mutex
