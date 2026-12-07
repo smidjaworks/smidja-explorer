@@ -51,8 +51,8 @@ type WorkLog struct {
 // or the model's ID), the kind of work, the model's role and the model,
 // and what asked for it (empty for the backlog).
 type workTask struct {
-	lane, kind, role, model string
-	asked                   api.JobNow
+	Lane, Kind, Role, Model string
+	Asked                   api.JobNow
 }
 
 // workLane is one process as the log keeps it.
@@ -105,7 +105,7 @@ func (w *WorkLog) Took(t workTask, files []api.LaneFile) {
 		return
 	}
 	w.mu.Lock()
-	l := w.laneLocked(t.lane)
+	l := w.laneLocked(t.Lane)
 	sent := w.now().UnixMilli()
 	l.task, l.lost = t, nil
 	for _, f := range files {
@@ -239,7 +239,7 @@ func (w *WorkLog) row(t workTask, h inHand, out workOut) api.WorkDone {
 	}
 	return api.WorkDone{
 		ID: w.seq, File: h.f.File, Name: h.f.Name, Dir: h.f.Dir, DirPath: h.f.DirPath,
-		Lane: t.lane, Kind: t.kind, Role: t.role, Model: t.model, SentMs: h.f.SentMs, EndMs: end.UnixMilli(), TookMs: max(took, 0), Batch: batch,
+		Lane: t.Lane, Kind: t.Kind, Role: t.Role, Model: t.Model, SentMs: h.f.SentMs, EndMs: end.UnixMilli(), TookMs: max(took, 0), Batch: batch,
 		Result: out.result, Code: out.code, Count: out.count, Of: out.of,
 	}
 }

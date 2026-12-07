@@ -64,7 +64,7 @@ func (w *WorkLog) laneOf(lane api.Lane, now int64) api.Lane {
 	if len(l.hand) == 0 {
 		return lane
 	}
-	lane.Doing, lane.Asked, lane.Batch = l.task.kind, l.task.asked, l.hand[0].batch
+	lane.Doing, lane.Asked, lane.Batch = l.task.Kind, l.task.Asked, l.hand[0].batch
 	hand := l.hand
 	if lane.Key == api.LaneThumbnail {
 		hand, lane.Batch = hand[max(len(hand)-thumbsShown, 0):], 0

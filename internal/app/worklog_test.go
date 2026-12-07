@@ -28,7 +28,7 @@ func laneFiles(n int) []api.LaneFile {
 }
 
 // tagTask is the tagger's batch work.
-var tagTask = workTask{lane: "pixai", kind: api.JobDescribe, role: string(c.RoleTaggerImage), model: "pixai"}
+var tagTask = workTask{Lane: "pixai", Kind: api.JobDescribe, Role: string(c.RoleTaggerImage), Model: "pixai"}
 
 // A model's batch is in hand whole; each file's time is the batch's
 // shared out, marked with its size, and the last is kept.
@@ -51,7 +51,7 @@ func TestABatchIsInHandAndItsTimeSharedOut(t *testing.T) {
 // A file a server answered alone took its own time.
 func TestAnAnsweredFileTookItsOwnTime(t *testing.T) {
 	w, clock := clockedLog()
-	task := workTask{lane: "qwen", kind: api.JobDescribe, model: "qwen"}
+	task := workTask{Lane: "qwen", Kind: api.JobDescribe, Model: "qwen"}
 	w.Took(task, laneFiles(2))
 	*clock = clock.Add(time.Second)
 	w.Answered("qwen", 1, 900*time.Millisecond)
@@ -72,7 +72,7 @@ func TestAnAnsweredFileTookItsOwnTime(t *testing.T) {
 // models' work; each lane keeps its last api.WorkKept.
 func TestTheThumbnailsLaneKeepsItsLastFiles(t *testing.T) {
 	w, _ := clockedLog()
-	thumbs := workTask{lane: api.LaneThumbnail, kind: string(c.JobThumbnail)}
+	thumbs := workTask{Lane: api.LaneThumbnail, Kind: string(c.JobThumbnail)}
 	for _, f := range laneFiles(12) {
 		w.Took(thumbs, []api.LaneFile{f})
 	}
