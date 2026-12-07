@@ -33,7 +33,7 @@ func ours(f ownFile) bool {
 	if f.sha256 == "" {
 		return true
 	}
-	sum, _, err := hashFile(f.path)
+	sum, _, err := HashFile(f.path)
 	return err == nil && sum == f.sha256
 }
 

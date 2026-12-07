@@ -178,13 +178,13 @@ func (m *Manager) copyChecked(f ownFile, from, to string) error {
 	}
 	want := f.sha256
 	if want == "" {
-		sum, _, err := hashFile(f.path)
+		sum, _, err := HashFile(f.path)
 		if err != nil {
 			return errMoveFailed(rel, err)
 		}
 		want = sum
 	}
-	if sum, _, err := hashFile(target); err != nil || sum != want {
+	if sum, _, err := HashFile(target); err != nil || sum != want {
 		return errMoveFailed(rel, fmt.Errorf("the copy is not the same: %w", errors.Join(err, errCopyDiffers)))
 	}
 	return nil

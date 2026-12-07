@@ -366,13 +366,13 @@ func TestTheStateListsTheCatalogueWithWhatIsInstalled(t *testing.T) {
 
 func TestTheSentListNamesWhatADownloadGot(t *testing.T) {
 	cases := []struct {
-		got  outcome
+		got  Outcome
 		want string
 	}{
-		{outcomeFile, "model.onnx"},
-		{outcomeStopped, api.SentStopped},
-		{outcomeBadReply, api.UpdateBadReply},
-		{outcomeUnreachable, api.UpdateUnreachable},
+		{OutcomeFile, "model.onnx"},
+		{OutcomeStopped, api.SentStopped},
+		{OutcomeBadReply, api.UpdateBadReply},
+		{OutcomeUnreachable, api.UpdateUnreachable},
 	}
 	for _, tc := range cases {
 		if got := sentGot("model.onnx", tc.got); got != tc.want {

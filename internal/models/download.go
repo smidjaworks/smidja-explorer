@@ -23,16 +23,16 @@ import (
 // is removed, and the file is fetched once more from nothing; a second
 // wrong hash fails the download.
 
-// hashError is a file whose bytes are not the catalogue's. inTheWay, its
+// HashError is a file whose bytes are not the catalogue's. inTheWay, its
 // full path, is set when the file was already there, at its final name,
 // before the download: not ours to replace.
-type hashError struct {
-	name, want, got string
-	inTheWay        string
+type HashError struct {
+	Name, Want, Got string
+	InTheWay        string
 }
 
-func (e *hashError) Error() string {
-	return fmt.Sprintf("%s: SHA-256 %s, the catalogue says %s", e.name, e.got, e.want)
+func (e *HashError) Error() string {
+	return fmt.Sprintf("%s: SHA-256 %s, the catalogue says %s", e.Name, e.Got, e.Want)
 }
 
 // errShort is a download that ended before its size.
@@ -54,33 +54,33 @@ var errStalled = errors.New("the download stalled")
 // server's answer, before it stops, to be resumed from its part.
 const stallAfter = time.Minute
 
-// fetcher downloads files; progress is told the bytes of the file so far.
-// A body that sends nothing for stallAfter stops it, timed by stallTimer
+// Fetcher downloads files; progress is told the bytes of the file so far.
+// A body that sends nothing for stallAfter stops it, timed by StallTimer
 // (time.AfterFunc when nil).
-type fetcher struct {
-	client     *http.Client
-	progress   func(done int64)
-	stallTimer afterFunc
-	// sent is told each request: the address asked, the one answered
+type Fetcher struct {
+	Client     *http.Client
+	Progress   func(done int64)
+	StallTimer AfterFunc
+	// Sent is told each request: the address asked, the one answered
 	// after redirects, the file's name and what the request got; nil
 	// tells none.
-	sent func(asked, answered, name string, got outcome)
+	Sent func(asked, answered, name string, got Outcome)
 }
 
-// fetch makes path the file f, resuming its part, and keeps it.
-func (d *fetcher) fetch(ctx context.Context, f File, path string) error {
-	p, err := d.fetchPart(ctx, f, path)
+// Fetch makes path the file f, resuming its part, and keeps it.
+func (d *Fetcher) Fetch(ctx context.Context, f File, path string) error {
+	p, err := d.FetchPart(ctx, f, path)
 	if err != nil || p == nil {
 		return err
 	}
 	return p.Finish()
 }
 
-// fetchPart downloads f into its part and checks it, and returns the part
+// FetchPart downloads f into its part and checks it, and returns the part
 // open and whole, or nil when path is whole already. A wrong hash is tried
 // once more from nothing.
-func (d *fetcher) fetchPart(ctx context.Context, f File, path string) (*partFile, error) {
-	if done, err := whole(f, path); done || err != nil {
+func (d *Fetcher) FetchPart(ctx context.Context, f File, path string) (*PartFile, error) {
+	if done, err := Whole(f, path); done || err != nil {
 		return nil, err
 	}
 	// A file's name can hold folders ("onnx/model.onnx").
@@ -88,7 +88,7 @@ func (d *fetcher) fetchPart(ctx context.Context, f File, path string) (*partFile
 		return nil, err
 	}
 	p, err := d.once(ctx, f, path)
-	var bad *hashError
+	var bad *HashError
 	if !errors.As(err, &bad) {
 		return p, err
 	}
@@ -100,24 +100,24 @@ func (d *fetcher) fetchPart(ctx context.Context, f File, path string) (*partFile
 	return p, err
 }
 
-// whole says whether path is the file already. One with other bytes is
+// Whole says whether path is the file already. One with other bytes is
 // not ours to replace.
-func whole(f File, path string) (bool, error) {
-	if !fileExists(path) {
+func Whole(f File, path string) (bool, error) {
+	if _, err := os.Stat(path); err != nil {
 		return false, nil
 	}
-	sum, size, err := hashFile(path)
+	sum, size, err := HashFile(path)
 	if err != nil {
 		return false, err
 	}
 	if size != f.Size || sum != f.SHA256 {
-		return false, &hashError{name: f.Name, want: f.SHA256, got: sum, inTheWay: path}
+		return false, &HashError{Name: f.Name, Want: f.SHA256, Got: sum, InTheWay: path}
 	}
 	return true, nil
 }
 
 // once resumes the part from its end and checks the whole.
-func (d *fetcher) once(ctx context.Context, f File, path string) (*partFile, error) {
+func (d *Fetcher) once(ctx context.Context, f File, path string) (*PartFile, error) {
 	p, have, err := openPart(path)
 	if err != nil {
 		return nil, err
@@ -134,7 +134,7 @@ func (d *fetcher) once(ctx context.Context, f File, path string) (*partFile, err
 	}
 	if sum := hex.EncodeToString(h.Sum(nil)); sum != f.SHA256 {
 		p.Abandon()
-		return nil, &hashError{name: f.Name, want: f.SHA256, got: sum}
+		return nil, &HashError{Name: f.Name, Want: f.SHA256, Got: sum}
 	}
 	return p, nil
 }
@@ -152,7 +152,7 @@ func hashPrefix(file *os.File, h hash.Hash, n int64) error {
 }
 
 // restart empties the part to fetch it from nothing.
-func restart(p *partFile, h hash.Hash) int64 {
+func restart(p *PartFile, h hash.Hash) int64 {
 	h.Reset()
 	_ = p.File().Truncate(0)
 	_, _ = p.File().Seek(0, io.SeekStart)
@@ -161,10 +161,10 @@ func restart(p *partFile, h hash.Hash) int64 {
 
 // get appends the bytes from have on to the part. A server that sends
 // nothing for the stall time ends it with errStalled.
-func (d *fetcher) get(ctx context.Context, f File, p *partFile, h hash.Hash, have int64) error {
+func (d *Fetcher) get(ctx context.Context, f File, p *PartFile, h hash.Hash, have int64) error {
 	rctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
-	watch := newStallWatch(d.stallTimer, stallAfter, func() { cancel(errStalled) })
+	watch := newStallWatch(d.StallTimer, stallAfter, func() { cancel(errStalled) })
 	defer watch.stop()
 	err := d.request(rctx, f, p, h, have, watch)
 	if err != nil && ctx.Err() == nil && errors.Is(context.Cause(rctx), errStalled) {
@@ -175,28 +175,28 @@ func (d *fetcher) get(ctx context.Context, f File, p *partFile, h hash.Hash, hav
 
 // request asks for the bytes from have on and appends them to the part,
 // telling watch of each read, and tells sent of the request.
-func (d *fetcher) request(ctx context.Context, f File, p *partFile, h hash.Hash, have int64, watch *stallWatch) error {
+func (d *Fetcher) request(ctx context.Context, f File, p *PartFile, h hash.Hash, have int64, watch *stallWatch) error {
 	answered := ""
 	err := d.ask(ctx, f, p, h, have, watch, &answered)
-	if d.sent != nil && answered != "-" {
-		d.sent(f.URL, answered, f.Name, outcomeOf(ctx, err))
+	if d.Sent != nil && answered != "-" {
+		d.Sent(f.URL, answered, f.Name, outcomeOf(ctx, err))
 	}
 	return err
 }
 
 // ask is request's work: answered is set to the address the answer came
 // from, or "-" when nothing was asked.
-func (d *fetcher) ask(ctx context.Context, f File, p *partFile, h hash.Hash, have int64, watch *stallWatch, answered *string) error {
+func (d *Fetcher) ask(ctx context.Context, f File, p *PartFile, h hash.Hash, have int64, watch *stallWatch, answered *string) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, f.URL, nil)
 	if err != nil {
 		*answered = "-"
 		return err
 	}
-	req.Header.Set("User-Agent", userAgent)
+	req.Header.Set("User-Agent", UserAgent)
 	if have > 0 {
 		req.Header.Set("Range", "bytes="+strconv.FormatInt(have, 10)+"-")
 	}
-	resp, err := d.client.Do(req)
+	resp, err := d.Client.Do(req)
 	if err != nil {
 		return err
 	}
@@ -208,7 +208,7 @@ func (d *fetcher) ask(ctx context.Context, f File, p *partFile, h hash.Hash, hav
 	}
 	// One byte past the size is read, to know the server sends too many;
 	// no more is written, so a wrong reply cannot fill the drive.
-	w := &counting{done: have, progress: d.progress}
+	w := &counting{done: have, progress: d.Progress}
 	n, err := io.Copy(io.MultiWriter(p.File(), h, w), io.LimitReader(watch.reader(resp.Body), f.Size-have+1))
 	switch {
 	case err != nil:
@@ -224,7 +224,7 @@ func (d *fetcher) ask(ctx context.Context, f File, p *partFile, h hash.Hash, hav
 // replyFrom is where the reply's bytes go in the part: at have, or at 0
 // when the server sends the whole file (the part emptied first). A part
 // of the file from elsewhere, or another status, is an error.
-func replyFrom(resp *http.Response, f File, p *partFile, h hash.Hash, have int64) (int64, error) {
+func replyFrom(resp *http.Response, f File, p *PartFile, h hash.Hash, have int64) (int64, error) {
 	switch resp.StatusCode {
 	case http.StatusOK:
 		if have > 0 {
@@ -255,26 +255,26 @@ func rangeStart(v string) (int64, bool) {
 	return n, err == nil && n >= 0
 }
 
-// stallTimer is a stall watch's timer: a *time.Timer, or a test's.
-type stallTimer interface {
+// StallTimer is a stall watch's timer: a *time.Timer, or a test's.
+type StallTimer interface {
 	Reset(d time.Duration) bool
 	Stop() bool
 }
 
-// afterFunc starts a stall watch's timer, calling f after d unless reset
+// AfterFunc starts a stall watch's timer, calling f after d unless reset
 // or stopped: time.AfterFunc, or a test's, which fires when the test says.
-type afterFunc func(d time.Duration, f func()) stallTimer
+type AfterFunc func(d time.Duration, f func()) StallTimer
 
 // stallWatch calls its stalled func when no read brought bytes for its
 // time.
 type stallWatch struct {
 	every time.Duration
-	timer stallTimer
+	timer StallTimer
 }
 
 // newStallWatch starts a watch of every through start, nil for
 // time.AfterFunc.
-func newStallWatch(start afterFunc, every time.Duration, stalled func()) *stallWatch {
+func newStallWatch(start AfterFunc, every time.Duration, stalled func()) *stallWatch {
 	if start == nil {
 		return &stallWatch{every: every, timer: time.AfterFunc(every, stalled)}
 	}
@@ -313,8 +313,8 @@ func (w *counting) Write(b []byte) (int, error) {
 	return len(b), nil
 }
 
-// hashFile is a file's SHA-256 and size.
-func hashFile(path string) (string, int64, error) {
+// HashFile is a file's SHA-256 and size.
+func HashFile(path string) (string, int64, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return "", 0, err
@@ -328,26 +328,26 @@ func hashFile(path string) (string, int64, error) {
 	return hex.EncodeToString(h.Sum(nil)), n, nil
 }
 
-// outcome is what one request of the downloader got, as it tells the
+// Outcome is what one request of the downloader got, as it tells the
 // sent list; the one who asked names it with the list's codes.
-type outcome int
+type Outcome int
 
 const (
-	outcomeFile        outcome = iota // the file, or the part of it asked for
-	outcomeStopped                    // stopped before its end: a pause, the app closing
-	outcomeBadReply                   // an answer that was not the file
-	outcomeUnreachable                // the server could not be reached, or stalled
+	OutcomeFile        Outcome = iota // the file, or the part of it asked for
+	OutcomeStopped                    // stopped before its end: a pause, the app closing
+	OutcomeBadReply                   // an answer that was not the file
+	OutcomeUnreachable                // the server could not be reached, or stalled
 )
 
 // outcomeOf is what a request that ended with err got.
-func outcomeOf(ctx context.Context, err error) outcome {
+func outcomeOf(ctx context.Context, err error) Outcome {
 	switch {
 	case err == nil:
-		return outcomeFile
+		return OutcomeFile
 	case ctx.Err() != nil && !errors.Is(context.Cause(ctx), errStalled):
-		return outcomeStopped
+		return OutcomeStopped
 	case errors.Is(err, errStatus), errors.Is(err, errLong), errors.Is(err, errShort), errors.Is(err, errRange):
-		return outcomeBadReply
+		return OutcomeBadReply
 	}
-	return outcomeUnreachable
+	return OutcomeUnreachable
 }

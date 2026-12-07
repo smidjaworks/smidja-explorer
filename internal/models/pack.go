@@ -186,12 +186,12 @@ func verifyOne(x Extract, dir string, rec recorded) (recorded, error) {
 	if now == rec {
 		return rec, nil
 	}
-	sum, _, err := hashFile(path)
+	sum, _, err := HashFile(path)
 	if err != nil {
 		return rec, err
 	}
 	if sum != x.SHA256 {
-		return rec, &hashError{name: x.To, want: x.SHA256, got: sum}
+		return rec, &HashError{Name: x.To, Want: x.SHA256, Got: sum}
 	}
 	return now, nil
 }
@@ -221,7 +221,7 @@ func recordPack(e CatalogueEntry, dir string) error {
 
 // fetchArchive fetches an archive into its part, takes its files out and
 // checks each, then abandons the part: the archive is not kept.
-func fetchArchive(ctx context.Context, d *fetcher, f File, dir string) error {
+func fetchArchive(ctx context.Context, d *Fetcher, f File, dir string) error {
 	if extracted(f, dir) {
 		return nil
 	}
@@ -230,7 +230,7 @@ func fetchArchive(ctx context.Context, d *fetcher, f File, dir string) error {
 		return err
 	}
 	path := filepath.Join(adir, f.Name)
-	p, err := d.fetchPart(ctx, f, path)
+	p, err := d.FetchPart(ctx, f, path)
 	if err != nil {
 		return err
 	}
@@ -248,16 +248,16 @@ func fetchArchive(ctx context.Context, d *fetcher, f File, dir string) error {
 // fetchCopied fetches a runtime's plain file, a licence's text, into the
 // folder its archives come into, where a file got by hand is put too, and
 // copies it to its place in the runtime's folder.
-func fetchCopied(ctx context.Context, d *fetcher, f File, dir string) error {
+func fetchCopied(ctx context.Context, d *Fetcher, f File, dir string) error {
 	target := filepath.Join(dir, filepath.FromSlash(f.Name))
-	if ok, err := whole(f, target); ok || err != nil {
+	if ok, err := Whole(f, target); ok || err != nil {
 		return err
 	}
 	got := filepath.Join(dir, archiveDir, filepath.FromSlash(f.Name))
 	if err := os.MkdirAll(filepath.Dir(got), 0o755); err != nil {
 		return err
 	}
-	if err := d.fetch(ctx, f, got); err != nil {
+	if err := d.Fetch(ctx, f, got); err != nil {
 		return err
 	}
 	return copyChecked(got, File{Name: f.Name, Size: f.Size, SHA256: f.SHA256}, target)
@@ -280,7 +280,7 @@ func writeChecked(src io.Reader, f File, target string) error {
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return err
 	}
-	p, err := newPart(target)
+	p, err := NewPart(target)
 	if err != nil {
 		return err
 	}
@@ -292,7 +292,7 @@ func writeChecked(src io.Reader, f File, target string) error {
 	}
 	if sum := hex.EncodeToString(h.Sum(nil)); n != f.Size || sum != f.SHA256 {
 		p.Abandon()
-		return &hashError{name: f.Name, want: f.SHA256, got: sum}
+		return &HashError{Name: f.Name, Want: f.SHA256, Got: sum}
 	}
 	return p.Finish()
 }
@@ -324,7 +324,7 @@ func extractAll(r io.ReaderAt, f File, dir string) error {
 func extractOne(zr *zip.Reader, x Extract, dir string) error {
 	target := filepath.Join(dir, filepath.FromSlash(x.To))
 	f := File{Name: x.To, Size: x.Size, SHA256: x.SHA256}
-	if ok, err := whole(f, target); ok || err != nil {
+	if ok, err := Whole(f, target); ok || err != nil {
 		return err
 	}
 	zf, err := zr.Open(x.From)
