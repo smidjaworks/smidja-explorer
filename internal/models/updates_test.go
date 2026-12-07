@@ -7,11 +7,12 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"reflib/internal/models/fetch"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"reflib/internal/models/fetch"
 
 	"reflib/internal/api"
 )

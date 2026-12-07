@@ -7,13 +7,14 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"reflib/internal/models/fetch"
 	"slices"
 	"strconv"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"reflib/internal/models/fetch"
 
 	"reflib/internal/api"
 	c "reflib/internal/contracts"

@@ -6,9 +6,10 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"reflib/internal/models/fetch"
 	"slices"
 	"strings"
+
+	"reflib/internal/models/fetch"
 
 	"reflib/internal/api"
 	c "reflib/internal/contracts"

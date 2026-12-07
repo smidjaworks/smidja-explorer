@@ -6,8 +6,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"reflib/internal/models/fetch"
 	"strings"
+
+	"reflib/internal/models/fetch"
 
 	"reflib/internal/api"
 	c "reflib/internal/contracts"

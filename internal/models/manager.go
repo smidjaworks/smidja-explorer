@@ -6,9 +6,10 @@ import (
 	"errors"
 	"log"
 	"net/http"
-	"reflib/internal/models/fetch"
 	"sync"
 	"time"
+
+	"reflib/internal/models/fetch"
 
 	"reflib/internal/api"
 	c "reflib/internal/contracts"

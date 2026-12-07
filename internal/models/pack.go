@@ -12,9 +12,10 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"reflib/internal/models/fetch"
 	"strconv"
 	"strings"
+
+	"reflib/internal/models/fetch"
 
 	"reflib/internal/api"
 	c "reflib/internal/contracts"
