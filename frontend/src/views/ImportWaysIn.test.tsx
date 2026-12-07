@@ -122,6 +122,7 @@ describe("the ways into the import with tags", () => {
     expect(folderCommandItems(here, true).map(named)).toEqual([
       ["Import a folder here, with tags…", "Ctrl I"],
       ["Copy files from subfolders here…", undefined],
+      ["Look for sequences here", undefined],
       ["Write metadata files…", undefined],
     ]);
     // On another folder (the tree's) the key would import somewhere else: none is written.

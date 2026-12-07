@@ -10,6 +10,7 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
+import { say } from "./notice";
 import { updateSettings } from "./settings";
 import * as problem from "./problem";
 import * as boot from "./boot";
@@ -105,6 +106,15 @@ export const suggestedShown = (): boolean => boot.info.value?.settings?.suggeste
 /** Stores the switch; the tiles follow once the Go side has it. */
 export async function setSuggestedShown(on: boolean): Promise<void> {
   await updateSettings({ suggestedSequences: on });
+}
+
+/** Whether a confirmed sequence shows as one tile, its first step on disk with how many (board 128). Off until the owner turns it on. */
+export const foldShown = (): boolean => boot.info.value?.settings?.foldSequences ?? false;
+
+/** The sequence a tile stands for while folded: a confirmed one's step, not offered; null otherwise. */
+export function foldedMark(mark: api.SequenceMark | null | undefined, fold: boolean): api.SequenceMark | null {
+  if (!fold || !mark || mark.state !== "confirmed" || mark.offered) return null;
+  return mark;
 }
 
 /** A file's step as its tile shows it: confirmed always, suggested only while the switch is on; null for none. */
@@ -218,6 +228,119 @@ export function confirmPick(): Promise<boolean> {
   const now = picking.value;
   picking.value = null;
   return now ? addTo(now.id, now.picked) : Promise.resolve(false);
+}
+
+// ---- the owner's own questions (boards 126 to 128) ----
+
+/** "Look for sequences here": the folder looked at again at the lower confidence; the toast says what it suggests (board 126). */
+export async function lookHere(dir: number): Promise<void> {
+  try {
+    const got = await api.lookHere(dir);
+    say({ kind: "sequencesLooked", suggested: got.suggested, maybe: got.maybe });
+  } catch (err) {
+    problem.complain(err);
+  }
+}
+
+/** "Why isn't this a sequence?" open: the pictures asked about, and the answer once read (board 127); null when closed. */
+export interface Explaining {
+  files: readonly number[];
+  answer: api.SequenceExplain | null;
+}
+
+/** The question "Why isn't this a sequence?" open; null when not. */
+export const explaining = signal<Explaining | null>(null);
+const explains = latest();
+
+/** Opens "Why isn't this a sequence?" for two or more pictures, in their order, and reads the answer. */
+export function explain(files: readonly number[]): void {
+  if (files.length < 2) return;
+  explaining.value = { files, answer: null };
+  void explains.read(
+    () => api.explainSequence(files),
+    (answer) => {
+      if (explaining.value?.files === files) explaining.value = { files, answer };
+    },
+    (err: unknown) => {
+      explaining.value = null;
+      problem.complain(err);
+    },
+  );
+}
+
+/** Closes the question. */
+export function closeExplain(): void {
+  explains.drop();
+  explaining.value = null;
+}
+
+/** "Add to a sequence…" open: the pictures to add, and the sequences of their folder once read (board 128). */
+export interface Adding {
+  files: readonly number[];
+  list: readonly api.SequenceBrief[] | null;
+}
+
+/** "Add to a sequence…" open; null when not. */
+export const adding = signal<Adding | null>(null);
+
+/** Opens "Add to a sequence…" for the pictures, offering the sequences of the first one's folder. */
+export function askAdd(files: readonly number[]): void {
+  const first = files[0];
+  if (first === undefined) return;
+  adding.value = { files, list: null };
+  api.sequencesInFolder(first).then(
+    (list) => {
+      if (adding.value?.files === files) adding.value = { files, list };
+    },
+    (err: unknown) => {
+      adding.value = null;
+      problem.complain(err);
+    },
+  );
+}
+
+/** Adds the pictures at the end of the sequence chosen, as one step of undo. */
+export function addChosen(id: number): Promise<boolean> {
+  const now = adding.value;
+  adding.value = null;
+  return now ? addTo(id, now.files) : Promise.resolve(false);
+}
+
+/** Cancel: nothing is added. */
+export function cancelAdd(): void {
+  adding.value = null;
+}
+
+/** "Rename sequence" open: the sequence and the name typed (board 128); null when not. */
+export interface Renaming {
+  id: number;
+  name: string;
+}
+
+/** The question "Rename sequence"; null when not asked. */
+export const renaming = signal<Renaming | null>(null);
+
+/** Opens "Rename sequence" from the film's or the Sequences tab's heading, with the name as it is. */
+export function askRename(id: number, name: string): void {
+  renaming.value = { id, name };
+}
+
+/** The name typed. */
+export function typeRename(name: string): void {
+  const now = renaming.value;
+  if (now) renaming.value = { ...now, name };
+}
+
+/** Cancel: the name stays. */
+export function cancelRename(): void {
+  renaming.value = null;
+}
+
+/** Names the sequence as typed, as one step of undo; an empty name is refused by Go. */
+export function keepRename(): Promise<boolean> {
+  const now = renaming.value;
+  renaming.value = null;
+  return now ? change(() => api.renameSequence(now.id, now.name.trim())) : Promise.resolve(false);
 }
 
 // Kept up to date with Go (live.ts).

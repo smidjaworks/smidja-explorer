@@ -198,6 +198,13 @@
 .ap-tile__corner .ap-btn:focus-visible{box-shadow:var(--ring, 0 0 0 2px var(--panel, #ffffff), 0 0 0 4px var(--accent, #151515))}
 .ap-tile__badge{position:absolute;left:6px;bottom:6px;padding:1px 6px;border-radius:4px;background:var(--panel, #ffffff);color:var(--text, #151515);font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:11px}
 .ap-tile__label{color:var(--mute, #5a5a5a);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-tile--stack{isolation:isolate}
+.ap-tile--stack .ap-tile__img{overflow:visible}
+.ap-tile--stack .ap-tile__img>img:not(.ap-tile__icon){border-radius:inherit}
+.ap-tile--stack .ap-tile__img::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;box-shadow:3px -3px 0 -1px var(--panel, #ffffff),3px -3px 0 0 var(--line, #c4c4c4),6px -6px 0 -1px var(--panel, #ffffff),6px -6px 0 0 var(--line, #c4c4c4)}
+.ap-tile__stack{position:absolute;left:6px;top:6px;z-index:var(--layer-raised, 1);display:flex}
+.ap-tile__stack .ap-btn{background:var(--panel, #ffffff);color:var(--text, #151515);box-shadow:0 0 0 1px var(--line, #c4c4c4);font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace)}
+.ap-tile__stack .ap-btn:focus-visible{box-shadow:var(--ring, 0 0 0 2px var(--panel, #ffffff), 0 0 0 4px var(--accent, #151515))}
 
 .ap-mark{padding:0;border-radius:2px;background:var(--mark, #d4d4d4);color:var(--text, #151515)}
 

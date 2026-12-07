@@ -1,4 +1,4 @@
-// Package smallfile is the one writer of the data folder's small files
+// Package smallfile is the one writer and reader of the data folder's small files
 // (ADR 0050 §6): the app's JSON records, written whole through a temporary
 // file beside them, never outside the data folder. Standard library and
 // contracts only, so rl and dbcopy can use it too.
@@ -38,4 +38,13 @@ func Write(dataDir, path string, data []byte) error {
 		return err
 	}
 	return os.Rename(tmp, path)
+}
+
+// Read reads a file of the app's own in its data folder dataDir; it
+// refuses any path that is not inside dataDir, as Write does.
+func Read(dataDir, path string) ([]byte, error) {
+	if !Inside(dataDir, path) {
+		return nil, fmt.Errorf("read %s: %w", path, ErrOutside)
+	}
+	return os.ReadFile(path)
 }

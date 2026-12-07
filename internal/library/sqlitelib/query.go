@@ -75,7 +75,7 @@ func (l *Library) matching(q c.Query) (*bun.SelectQuery, error) {
 	if q.Collection == 0 {
 		sel = sel.Where("f.missing = ?", q.Missing) // a collection keeps its missing files in their place
 	}
-	for _, filter := range []func(*bun.SelectQuery, c.Query) *bun.SelectQuery{byPlace, byCollection, byTags, bySuggestedTags, byMedia, bySource, byWords, byColours, bySizes} {
+	for _, filter := range []func(*bun.SelectQuery, c.Query) *bun.SelectQuery{byPlace, byCollection, byTags, bySuggestedTags, byMedia, bySource, byWords, byColours, bySizes, bySequences} {
 		sel = filter(sel, q)
 	}
 	return sel, nil
@@ -169,6 +169,39 @@ func bySuggestedTags(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 	for _, tag := range q.SuggestedTags {
 		sel = sel.Where(suggestedOrConfirmed, int64(tag), states,
 			c.ReviewUnsure, c.ReviewKey([]c.TagID{tag}), int64(tag), c.TagRejected)
+	}
+	return sel
+}
+
+// inSequence tests a file for a step, not only offered, of a sequence
+// that is not a maybe, in the states given (?), of any name (? empty) or
+// of the name (?) in any case.
+const inSequence = `EXISTS (SELECT 1 FROM sequence_steps AS qs JOIN sequences AS q ON q.id = qs.sequence_id
+	WHERE qs.file_id = f.id AND NOT qs.offered AND NOT q.maybe AND q.state IN (?) AND (? = '' OR q.name = ? COLLATE NOCASE))`
+
+// laterStep tests a file for a step of a confirmed sequence after another
+// of its steps on disk; neither offered.
+const laterStep = `EXISTS (SELECT 1 FROM sequence_steps AS me JOIN sequences AS q ON q.id = me.sequence_id
+	JOIN sequence_steps AS fs ON fs.sequence_id = me.sequence_id AND NOT fs.offered AND fs.position < me.position
+	JOIN files AS ff ON ff.id = fs.file_id AND ff.deleted_at = 0 AND NOT ff.missing
+	WHERE me.file_id = f.id AND NOT me.offered AND q.state = ?)`
+
+// bySequences: the sequence: terms of a search, and a confirmed sequence
+// folded into its first step (ADR 0061 §4).
+func bySequences(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
+	if q.FoldSequences {
+		sel = sel.Where("NOT "+laterStep, c.SequenceConfirmed)
+	}
+	for _, term := range q.Sequences {
+		states := []c.SequenceState{c.SequenceConfirmed, c.SequenceSuggested}
+		if term.State != "" {
+			states = []c.SequenceState{term.State}
+		}
+		cond := inSequence
+		if term.Negated {
+			cond = "NOT " + cond
+		}
+		sel = sel.Where(cond, bun.List(states), term.Name, term.Name)
 	}
 	return sel
 }

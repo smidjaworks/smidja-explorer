@@ -28,3 +28,20 @@ func TestAFileIsWrittenWholeOnlyInsideTheDataFolder(t *testing.T) {
 		}
 	}
 }
+
+func TestAFileIsReadOnlyInsideTheDataFolder(t *testing.T) {
+	data := t.TempDir()
+	path := filepath.Join(data, "x.json")
+	if err := smallfile.Write(data, path, []byte(`{"a":1}`)); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := smallfile.Read(data, path); err != nil || string(got) != `{"a":1}` {
+		t.Fatalf("read %q, %v", got, err)
+	}
+	if _, err := smallfile.Read(data, filepath.Join(t.TempDir(), "x.json")); !errors.Is(err, smallfile.ErrOutside) {
+		t.Fatalf("outside: %v", err)
+	}
+	if _, err := smallfile.Read(data, filepath.Join(data, "none.json")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("not there: %v", err)
+	}
+}

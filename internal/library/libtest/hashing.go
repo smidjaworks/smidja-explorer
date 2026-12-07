@@ -46,6 +46,7 @@ func testUnhashedListsWhatGoReads(t *testing.T, l Store) {
 	gone(t, l, scanOne(t, l, "/lib", "lost.mp4", 60, ""))
 	must(t, l.MarkDeleted(ctx, []c.FileID{scanOne(t, l, "/lib", "bin.mp4", 70, "")}, t0))
 	away := scanOne(t, l, "/visited", "x.mp4", 7, "")
+	must(t, l.UpsertScan(ctx, p("/lib"), []c.ScanEntry{entry("v.mp4.reflib.json", 80, t0)})) // the app's own sidecar (ADR 0061 §5): never hashed
 	same(t, "the library's", unhashedIDs(t, l), []c.FileID{psd, video})
 	same(t, "no twins", twinIDs(t, l, "png"), []c.FileID{})
 

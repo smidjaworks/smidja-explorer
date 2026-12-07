@@ -102,6 +102,14 @@ type Query struct {
 	Kinds       []MediaKind
 	Site        string
 	Batch       BatchID // 0 = any
+	// Sequences are the sequence: terms of a search (ADR 0061 §4): a file
+	// is a step of a sequence each term not negated names, and of none a
+	// negated one names.
+	Sequences []SequenceTerm
+	// FoldSequences shows a confirmed sequence as its first step alone
+	// (ADR 0061 §4, board 128): a step, not offered, is left out while an
+	// earlier step of its confirmed sequence, not offered, is on disk.
+	FoldSequences bool
 	// Colours are the colours a search names (ADR 0057): a file has each
 	// one not negated and none of the negated ones.
 	Colours []ColourTerm

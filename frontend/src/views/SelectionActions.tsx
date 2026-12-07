@@ -3,7 +3,8 @@
 // among it Find similar (with images among them, greyed with the reason
 // while it cannot run, as the menu has it), Tags, Add to favourites, Add to
 // a collection and Make a sequence of two or more in the browse grid
-// (board 117), Suggest tags while an image similarity model is in use and
+// (board 117), with Add to a sequence… and Why isn't this a sequence?
+// (boards 127, 128), Suggest tags while an image similarity model is in use and
 // Describe now while a description model is, then Copy path, the screen's
 // own buttons, and Clear. One view for the browse grid, Find similar,
 // Palette like and a look-alike group, handed the files picked.
@@ -16,6 +17,7 @@ import * as meta from "../metafiles";
 import { t } from "../i18n";
 import * as picked from "../pickedfiles";
 import { size } from "../selection";
+import * as seq from "../sequences";
 import * as s from "../state";
 import * as suggesting from "../suggesting";
 import { Button, SelectionBar } from "../ui";
@@ -54,6 +56,33 @@ function SimilarButton({ files, rows, onFindSimilar }: SimilarButtonProps): JSX.
   );
 }
 
+export interface SequenceButtonsProps {
+  files: readonly number[];
+  onMakeSequence: () => void;
+}
+
+/** Make a sequence of {count} and Why isn't this a sequence? from two pictures, Add to a sequence… from one (boards 117, 127, 128). */
+function SequenceButtons({ files, onMakeSequence }: SequenceButtonsProps): JSX.Element {
+  const two = files.length >= 2;
+  return (
+    <>
+      {two ? (
+        <Button size="sm" onClick={onMakeSequence}>
+          {t("action.makeSequenceOf", { count: files.length })}
+        </Button>
+      ) : null}
+      <Button size="sm" onClick={() => seq.askAdd(files)}>
+        {t("sequences.addTo.menu")}
+      </Button>
+      {two ? (
+        <Button size="sm" onClick={() => seq.explain(files)}>
+          {t("sequences.explain.menu")}
+        </Button>
+      ) : null}
+    </>
+  );
+}
+
 /** Find similar, Tags, Add to favourites (or take out, when every one is in), Add to a collection, Make a sequence of {count}, Suggest tags (boards 27, 91), Describe now (board 83) and Write metadata files… (board 118), as the menu offers them. */
 function FileButtons({ files, rows, onFindSimilar, onMakeSequence }: FileButtonsProps): JSX.Element {
   const every = picked.allFavourite(files);
@@ -67,11 +96,7 @@ function FileButtons({ files, rows, onFindSimilar, onMakeSequence }: FileButtons
         {every ? t("action.unfavourite") : t("action.favourite")}
       </Button>
       <PickerButton label={t("action.addToCollection")} files={() => files} />
-      {onMakeSequence && files.length >= 2 ? (
-        <Button size="sm" onClick={onMakeSequence}>
-          {t("action.makeSequenceOf", { count: files.length })}
-        </Button>
-      ) : null}
+      {onMakeSequence ? <SequenceButtons files={files} onMakeSequence={onMakeSequence} /> : null}
       {suggesting.offered() ? (
         <Button size="sm" onClick={() => void suggesting.suggestTags(files)}>
           {t("action.suggestTags")}

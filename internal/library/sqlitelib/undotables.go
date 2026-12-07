@@ -18,7 +18,7 @@ import (
 // (20261202000010_tag_identity, 20261207000010_tag_media,
 // 20261217000010_tag_links, 20261218000010_sequences,
 // 20261220000010_sequence_finders, 20261228000010_sequence_labels,
-// 20261230000010_tag_faces) write their
+// 20261230000010_tag_faces, 20261231000010_sequence_maybe) write their
 // rows as JSON objects of these columns, in this order; undo reads a row
 // the same way, so a row as the step left it is the same text.
 
@@ -80,7 +80,7 @@ func init() {
 		},
 		{
 			name: "sequences", keys: []string{"id"},
-			cols: []string{"id", "uid", "name", "state", "found_by", "created_at", "changed_at", "found_with", "confidence"},
+			cols: []string{"id", "uid", "name", "state", "found_by", "created_at", "changed_at", "found_with", "confidence", "maybe"},
 		},
 		{
 			name: "sequence_steps", keys: []string{"file_id"}, files: []string{"file_id"},

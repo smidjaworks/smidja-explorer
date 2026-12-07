@@ -166,6 +166,22 @@ describe("what a toast offers", () => {
     expect(acts({ kind: "refused", step: step(), reason: "gone" })).toEqual(["openHistory"]);
     expect(acts({ kind: "runningNow", untilMs: 1 })).toEqual(["stopRunNow"]);
   });
+
+  it("says what a look for sequences found, and offers Show them only when it suggested some", () => {
+    expect(sentenceOf({ kind: "sequencesLooked", suggested: 0, maybe: 0 })).toMatchObject({
+      key: "sequences.look.none",
+    });
+    expect(sentenceOf({ kind: "sequencesLooked", suggested: 3, maybe: 0 })).toMatchObject({
+      key: "sequences.look.found",
+      values: { count: 3 },
+    });
+    expect(sentenceOf({ kind: "sequencesLooked", suggested: 3, maybe: 1 })).toMatchObject({
+      key: "sequences.look.foundMaybe",
+      values: { count: 3, maybe: 1 },
+    });
+    expect(acts({ kind: "sequencesLooked", suggested: 3, maybe: 1 })).toEqual(["openSequences"]);
+    expect(acts({ kind: "sequencesLooked", suggested: 0, maybe: 0 })).toEqual([]);
+  });
 });
 
 describe("a toast that says something failed", () => {

@@ -40,6 +40,7 @@ type exportWriter struct {
 	body    *exchange.Writer
 	tags    map[c.TagID]bool
 	batches map[c.BatchID]bool
+	written map[c.FileID]bool // the files of the file lines
 	files   int
 }
 
@@ -87,6 +88,9 @@ func (k *Core) runExport(ctx context.Context, job exportJob) error {
 	if err != nil {
 		return err
 	}
+	if job.in == 0 { // the steps of the confirmed sequences, as files of the owner's work
+		ids = slices.Compact(slices.Sorted(slices.Values(append(ids, vocab.stepFiles()...))))
+	}
 	k.setExchange(true, func(x *api.Exchange) { x.State, x.Total = api.ExchangeWriting, len(ids) })
 	part, err := k.Files.CreateNew(ctx, job.path)
 	if err != nil {
@@ -98,7 +102,10 @@ func (k *Core) runExport(ctx context.Context, job exportJob) error {
 		return exportUnwritten(job.path, err)
 	}
 	defer dropScratch(scratch)
-	w := &exportWriter{vocab: vocab, body: exchange.NewWriter(scratch), tags: map[c.TagID]bool{}, batches: map[c.BatchID]bool{}}
+	w := &exportWriter{
+		vocab: vocab, body: exchange.NewWriter(scratch), tags: map[c.TagID]bool{}, batches: map[c.BatchID]bool{},
+		written: map[c.FileID]bool{},
+	}
 	if err := k.writeFiles(ctx, w, ids); err != nil {
 		part.Abandon()
 		return err
@@ -134,6 +141,7 @@ func (k *Core) writeFiles(ctx context.Context, w *exportWriter, ids []c.FileID) 
 			if err := w.body.Write(w.fileLine(f)); err != nil {
 				return err
 			}
+			w.written[f.ID] = true
 		}
 		w.files += len(files)
 		done := w.files
@@ -169,7 +177,7 @@ func (k *Core) finishExport(job exportJob, part c.NewFile, scratch *os.File, w *
 	} else {
 		w.vocab.withSeries(tags)
 	}
-	lines := w.vocab.vocabLines(tags, w.batches)
+	lines := append(w.vocab.vocabLines(tags, w.batches), w.vocab.sequenceLines(w.written)...)
 	header := k.exportHeader(job, w, lines)
 	counted := &countingWriter{w: part}
 	if err := writeExport(counted, scratch, append([]any{header}, lines...)); err != nil {

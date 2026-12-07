@@ -314,7 +314,7 @@ func (l *Library) CountTagsIn(ctx context.Context, q c.Query) (map[c.TagID]int, 
 // at 150,000 files. Either way gives the same counts for any query.
 func broad(q c.Query) bool {
 	return len(q.Dirs) == 0 && q.Collection == 0 && !q.Missing && !q.Unprobed && len(q.Kinds) == 0 && len(q.Only) == 0 &&
-		len(q.Words) == 0 && q.Site == "" && q.Batch == 0 && !q.NeedsReview &&
+		len(q.Words) == 0 && q.Site == "" && q.Batch == 0 && !q.NeedsReview && len(q.Sequences) == 0 && !q.FoldSequences &&
 		len(q.AllTags)+len(q.AnyTags)+len(q.NoTags)+len(q.TagSets)+len(q.SuggestedTags)+len(q.Media)+len(q.NoMedia) == 0
 }
 
