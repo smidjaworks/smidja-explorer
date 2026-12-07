@@ -21,7 +21,9 @@ function kindFilter(value: string): FindFilter & { onChange: Mock<(value: string
 describe("the find over a list", () => {
   it("shows a filter that is on as a chip whose cross takes it off, and none while it is off", () => {
     const on = kindFilter("character");
-    const { unmount } = render(<ListFind scope="tagManager" label="Find a tag" text="" onText={vi.fn()} filters={[on]} />);
+    const { unmount } = render(
+      <ListFind scope="tagManager" label="Find a tag" text="" onText={vi.fn()} filters={[on]} />,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Take Character off" }));
     expect(on.onChange).toHaveBeenCalledWith("");
     unmount();

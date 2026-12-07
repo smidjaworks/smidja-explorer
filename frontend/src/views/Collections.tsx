@@ -98,7 +98,12 @@ function OwnCollections({ list }: OwnCollectionsProps): JSX.Element | null {
         e.preventDefault();
         coll.openMenu({ id }, pointOf(e));
       }}
-      onKeyDown={(id, e) => onRowKey(e, list.find((c) => c.id === id))}
+      onKeyDown={(id, e) =>
+        onRowKey(
+          e,
+          list.find((c) => c.id === id),
+        )
+      }
       {...(editing ? { editing } : {})}
     />
   );

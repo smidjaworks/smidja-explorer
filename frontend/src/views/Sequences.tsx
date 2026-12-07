@@ -222,7 +222,15 @@ function SequencesFind(): JSX.Element {
     onChange: (p) => void sl.setFolder(p),
     mono: true,
   };
-  return <ListFind scope="sequences" label={t("sequences.find")} text={sl.list.find.value} onText={sl.findText} filters={[folder]} />;
+  return (
+    <ListFind
+      scope="sequences"
+      label={t("sequences.find")}
+      text={sl.list.find.value}
+      onText={sl.findText}
+      filters={[folder]}
+    />
+  );
 }
 
 /** Nothing the find and the folder keep: what was looked for, and "Clear the find". */

@@ -314,7 +314,13 @@ function DupesFind(): JSX.Element {
     mono: true,
   };
   return (
-    <ListFind scope="dupes" label={t("dupes.find")} text={dupes.list.find.value} onText={dupes.findText} filters={[folder]}>
+    <ListFind
+      scope="dupes"
+      label={t("dupes.find")}
+      text={dupes.list.find.value}
+      onText={dupes.findText}
+      filters={[folder]}
+    >
       <SegmentedControl
         options={dupes.DUP_KINDS.map(kindOption)}
         value={dupes.kindShown()}
