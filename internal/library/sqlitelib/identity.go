@@ -194,6 +194,9 @@ func foldOwned(ctx context.Context, tx bun.Tx, from, into int64) error {
 	if err := moveTagFaces(ctx, tx, facesOfFile, from, into); err != nil {
 		return err
 	}
+	if err := foldFacesApart(ctx, tx, from, into); err != nil {
+		return err
+	}
 	for _, t := range keptTables {
 		if err := dropClashes(ctx, tx, t.table, t.key, from, into); err != nil {
 			return err

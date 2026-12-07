@@ -32,7 +32,7 @@ func Run(t *testing.T, open func(t *testing.T) c.VectorStore) {
 		"TheStoreKeepsItsOwnCopy":         testTheStoreKeepsItsOwnCopy,
 		"ModelBytesAreSummedByModel":      testModelBytesAreSummedByModel,
 	}
-	suite.Run(t, open, tests, upkeepTests, lookalikeTests, tagTests, faceTests)
+	suite.Run(t, open, tests, upkeepTests, lookalikeTests, tagTests, faceTests, faceGroupTests)
 }
 
 // Two models of different sizes, as after a model change.

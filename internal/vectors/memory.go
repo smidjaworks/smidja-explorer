@@ -36,6 +36,8 @@ type Memory struct {
 	made       map[string]map[c.FileID]c.LookalikeGroup // a group's medoid to its Alike and Tau
 	tags       map[string]map[c.TagID]c.TagVector       // the tags' vectors, rounded
 	faces      map[string]map[c.FileID]c.FileFaces      // a detector's faces; a file looked at has an entry
+	faceLists  map[string]map[c.FaceRef]c.FaceNeighbours // a recogniser's lists of the faces no one is named for
+	faceGroups map[string][]c.FaceGroup                  // a recogniser's groups of them, in the stores' order
 }
 
 var _ c.VectorStore = (*Memory)(nil)
@@ -49,6 +51,8 @@ func NewMemory() *Memory {
 		made:       map[string]map[c.FileID]c.LookalikeGroup{},
 		tags:       map[string]map[c.TagID]c.TagVector{},
 		faces:      map[string]map[c.FileID]c.FileFaces{},
+		faceLists:  map[string]map[c.FaceRef]c.FaceNeighbours{},
+		faceGroups: map[string][]c.FaceGroup{},
 	}
 }
 
@@ -143,6 +147,16 @@ func (s *Memory) Models(context.Context) ([]string, error) {
 			seen[model] = true
 		}
 	}
+	for model, lists := range s.faceLists {
+		if len(lists) > 0 {
+			seen[model] = true
+		}
+	}
+	for model, groups := range s.faceGroups {
+		if len(groups) > 0 {
+			seen[model] = true
+		}
+	}
 	return slices.Sorted(maps.Keys(seen)), nil
 }
 
@@ -169,6 +183,8 @@ func (s *Memory) DeleteModelData(_ context.Context, model string) error {
 	delete(s.groups, model)
 	delete(s.made, model)
 	delete(s.tags, model)
+	delete(s.faceLists, model)
+	delete(s.faceGroups, model)
 	return nil
 }
 
@@ -192,6 +208,7 @@ func (s *Memory) DeleteFileVectors(_ context.Context, files []c.FileID) error {
 			delete(looked, f)
 		}
 	}
+	s.dropFaceGroupsOf(func(f c.FileID) bool { return gone[f] })
 	return nil
 }
 
@@ -227,6 +244,18 @@ func (s *Memory) FileIDs(_ context.Context, after c.FileID, limit int) ([]c.File
 	for _, looked := range s.faces {
 		for f := range looked {
 			seen[f] = true
+		}
+	}
+	for _, lists := range s.faceLists {
+		for f := range lists {
+			seen[f.File] = true
+		}
+	}
+	for _, groups := range s.faceGroups {
+		for _, g := range groups {
+			for _, f := range g.Members {
+				seen[f.File] = true
+			}
 		}
 	}
 	return conv.PageOf(seen, after, limit), nil

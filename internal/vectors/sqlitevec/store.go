@@ -152,6 +152,6 @@ func (s *Store) DeleteFileVectors(ctx context.Context, files []c.FileID) error {
 				return err
 			}
 		}
-		return nil
+		return deleteFaceGroupsOf(ctx, tx, conv.Plain(files))
 	})
 }
