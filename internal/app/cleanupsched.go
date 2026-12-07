@@ -98,7 +98,7 @@ type Cleanup struct {
 // UseCleanup hands the core the clean-up and the emitter.
 func (k *Core) UseCleanup(u *Cleanup) {
 	k.Cleanup = u
-	u.Emit = k.emit
+	u.Emit = k.Emit
 	u.Line = k.Jobs.Line(api.JobCleanup, "")
 	k.Runner.Add(u)
 }

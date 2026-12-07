@@ -36,7 +36,7 @@ type Assistants struct {
 // ends.
 func (k *Core) AssistantsChanged() {
 	ctx := context.Background()
-	k.Assistants.revs.Send(k.emit, api.EvAssistantChanged, func(rev api.Rev) (any, bool) {
+	k.Assistants.revs.Send(k.Emit, api.EvAssistantChanged, func(rev api.Rev) (any, bool) {
 		st, err := k.assistantState(ctx)
 		st.Rev = rev
 		return st, err == nil

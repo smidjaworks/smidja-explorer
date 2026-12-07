@@ -58,7 +58,7 @@ func asStep[T any](ctx context.Context, k *Core, info c.StepInfo, do func(step c
 		return none, storeError(err, errNotBuilt())
 	}
 	v, err := do(step)
-	k.undo.Send()
+	k.Undo.Send()
 	return v, err
 }
 
@@ -108,7 +108,7 @@ func (k *Core) fileStep(ctx context.Context, info c.StepInfo, changes []c.PathCh
 	} else {
 		k.markStep(ctx, step)
 	}
-	k.undo.Send()
+	k.Undo.Send()
 	return step
 }
 
@@ -123,5 +123,5 @@ func (k *Core) notUndoable(ctx context.Context, info c.StepInfo, reason string) 
 	if _, err := k.Lib.NewStep(context.WithoutCancel(ctx), info); err != nil {
 		log.Printf("undo: the line of %s was not kept: %v", info.Action, err)
 	}
-	k.undo.Send()
+	k.Undo.Send()
 }

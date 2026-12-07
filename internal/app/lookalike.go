@@ -90,10 +90,10 @@ func NewLookalikes(core *Core) *Lookalikes {
 // roles change, whichever is made first.
 func (k *Core) UseLookalikes(l *Lookalikes) {
 	k.Lookalikes = l
-	l.changed.Emit = k.emit
+	l.changed.Emit = k.Emit
 	k.Runner.Add(l)
-	k.embedded.Add(func([]c.FileID) { l.Kick() })
-	k.rolesChanged.Add(func(*models.Registry) { l.Kick() })
+	k.Embedded.Add(func([]c.FileID) { l.Kick() })
+	k.RolesChanged.Add(func(*models.Registry) { l.Kick() })
 }
 
 // loop brings the groups up to date once, then again after each kick
@@ -484,7 +484,7 @@ func (k *Core) lookalikeAnswersTurned() {
 	if k.Lookalikes == nil {
 		return
 	}
-	k.life.Go(func(ctx context.Context) {
+	k.Life.Go(func(ctx context.Context) {
 		logError("undo: the look-alike groups", k.Lookalikes.Regroup(ctx))
 	})
 }

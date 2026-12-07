@@ -44,7 +44,7 @@ func (s *CollectionService) Create(name string, files []int64) (api.Collection, 
 		made.Files, err = s.core.Lib.AddToCollection(ctx, step, made.ID, conv.Typed[c.FileID](files))
 		return made, collectionError(err)
 	})
-	s.core.colls.Send()
+	s.core.Colls.Send()
 	return collectionOut(made), err
 }
 
@@ -139,7 +139,7 @@ func (s *CollectionService) change(id int64, action string, files int, do func(c
 		info.Args["name"], info.Args["builtin"] = named.Name, named.Builtin
 	}
 	err := s.core.inStep(ctx, info, func(step c.StepID) error { return do(ctx, step) })
-	s.core.colls.Send()
+	s.core.Colls.Send()
 	return err
 }
 

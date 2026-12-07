@@ -240,7 +240,7 @@ func (k *Core) removed(ctx context.Context, rm *removal) {
 			k.markStep(ctx, rm.step)
 		}
 	}
-	k.undo.Send()
+	k.Undo.Send()
 	if rm.folded {
 		k.folded(ctx, rm.kept.ID)
 	}

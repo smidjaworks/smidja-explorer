@@ -47,7 +47,7 @@ func (s *StorageService) MeasureStorage() (api.Storage, error) {
 	}
 	quick.Measuring = true
 	gen := s.core.storage.start(quick)
-	if !s.core.life.Go(func(ctx context.Context) { s.core.measureSlow(ctx, gen) }) {
+	if !s.core.Life.Go(func(ctx context.Context) { s.core.measureSlow(ctx, gen) }) {
 		s.core.storage.finish(gen, nil)
 	}
 	kept, _ := s.core.storage.get()

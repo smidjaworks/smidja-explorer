@@ -30,7 +30,7 @@ func errExchangeBusy() error {
 // startExchange runs a job of the kind on the core's background work,
 // unless one runs. run reports what it did through the state it is given.
 func (k *Core) startExchange(asked context.Context, kind, path string, run func(ctx context.Context) error) error {
-	started := k.exch.state.Start(context.WithoutCancel(asked), &k.life, runStart[api.Exchange]{ // the actor of the action that asked
+	started := k.exch.state.Start(context.WithoutCancel(asked), &k.Life, runStart[api.Exchange]{ // the actor of the action that asked
 		Reset: func(now *api.Exchange) {
 			*now = api.Exchange{ID: now.ID + 1, Kind: kind, Path: path, StartedMs: time.Now().UnixMilli()}
 		},

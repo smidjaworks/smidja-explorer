@@ -204,8 +204,8 @@ func (k *Core) UseModels(roles *ModelRoles, d *Describe, census *Census) {
 // wireDescribe gives the scheduler its events, its hold, its lines of the
 // Queue (one per model in a role), the stand-ins and the governor.
 func (k *Core) wireDescribe(d *Describe) {
-	d.Emit = k.emit
-	d.embedded.Add(k.embedded.Call)
+	d.Emit = k.Emit
+	d.embedded.Add(k.Embedded.Call)
 	d.textsRead.Add(k.textsRead.Call)
 	d.facesRead.Add(k.facesRead.Call)
 	d.Described = func(files []c.FileID) { k.Described.Add(conv.Plain(files)...) }
@@ -251,7 +251,7 @@ func (k *Core) followRoles(roles *ModelRoles, d *Describe, census *Census) {
 			census.RolesChanged(reg)
 		}
 	})
-	roles.OnChange(k.rolesChanged.Call) // after the core's own, as the jobs that follow it were
+	roles.OnChange(k.RolesChanged.Call) // after the core's own, as the jobs that follow it were
 	if d != nil {
 		d.SwitchDone = roles.endSwitch
 	}
@@ -288,9 +288,9 @@ func (k *Core) UseClassifier(cl *Classifier) {
 			return c.RoleCondition{TagType: w.TagType, TagName: w.TagName, Min: w.Min}
 		})
 	}
-	k.rolesChanged.Add(func(*models.Registry) { cl.Kick() })
+	k.RolesChanged.Add(func(*models.Registry) { cl.Kick() })
 	k.useFaceMatch(cl)
-	k.embedded.Add(cl.Enqueue)
+	k.Embedded.Add(cl.Enqueue)
 	cl.Conditioned = func(files []c.FileID) { // the scheduler as it is then
 		if k.Describe != nil {
 			k.Describe.ConditionsChanged(files)
@@ -317,7 +317,7 @@ func (k *Core) UseCaptionMatch(m *CaptionMatch) {
 		}
 		return out, true
 	}
-	k.rolesChanged.Add(func(*models.Registry) { m.Kick() })
+	k.RolesChanged.Add(func(*models.Registry) { m.Kick() })
 	k.textsRead.Add(m.Enqueue)
 	none := m.Texts
 	m.Texts = func(ctx context.Context, files []c.FileID) (map[c.FileID]string, error) {

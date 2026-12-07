@@ -89,9 +89,9 @@ type Core struct {
 	// Governor holds the background work for a full-screen program or the
 	// battery, as the settings say. nil means there is none.
 	Governor *Governor
-	// emit sends the events of the core and of the jobs it is handed
+	// Emit sends the events of the core and of the jobs it is handed
 	// (UseEvents); nil sends none.
-	emit Emit
+	Emit Emit
 
 	// Jobs is every line of the Queue (board 6): each job reports to its
 	// line, and the board sends them with jobs.progress.
@@ -99,16 +99,16 @@ type Core struct {
 	// Runner is the one handler of the background jobs: each registers
 	// with it, and it starts, kicks and stops them (job/jobrunner.go).
 	Runner *JobRunner
-	// embedded is told the files an embedder wrote vectors for, and
+	// Embedded is told the files an embedder wrote vectors for, and
 	// textsRead those the text model wrote description vectors for, by the
 	// scheduler (Describe), and facesRead those whose faces were found or
 	// read; rolesChanged the registry when the models in their roles
 	// change. The core carries them, so a job follows them whether it is
 	// made before the scheduler and the roles or after.
-	embedded     hooks[[]c.FileID]
+	Embedded     hooks[[]c.FileID]
 	textsRead    hooks[[]c.FileID]
 	facesRead    hooks[[]c.FileID]
-	rolesChanged hooks[*models.Registry]
+	RolesChanged hooks[*models.Registry]
 	// Work is the files each process has in hand and has processed in
 	// this run (board 95).
 	Work *WorkLog
@@ -237,14 +237,14 @@ type Core struct {
 	Assistants Assistants
 
 	pins  pinEvents   // pins.changed; UseEvents gives it the emitter
-	undo  changeEvent // undo.changed; UseEvents gives it the emitter
-	views changeEvent // views.changed
-	colls changeEvent // collections.changed
+	Undo  changeEvent // undo.changed; UseEvents gives it the emitter
+	Views changeEvent // views.changed
+	Colls changeEvent // collections.changed
 	exch  exchanges   // the export or import that runs or ran last; UseEvents gives it the emitter
 	look  looks       // the look through a folder before a copy, and the last plan made
 	// folderImport is the import from a folder that runs or ran last.
 	folderImport folderImports
-	life         group        // the core's own background work: refills being queued after the thumbnail settings changed
+	Life         group        // the core's own background work: refills being queued after the thumbnail settings changed
 	icons        iconCache    // the system's icons the /icon/ route gave
 	dupes        dupeFinder   // the duplicate groups kept between calls
 	storage      storageMeter // Settings › Storage: the last measurement
@@ -347,7 +347,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 	k.Counts.Hidden = k.showsHidden
 	k.Runner = newJobRunner(k.Jobs, k.holds)
 	k.Runner.Add(k.Counts)
-	k.Runner.Add(newOwnerRuns(jobOwnerRuns, &k.life, nil))
+	k.Runner.Add(newOwnerRuns(jobOwnerRuns, &k.Life, nil))
 	scans.Line = k.Jobs.Line(api.JobScan, "")
 	k.Walks = newWalks(scan, k.walkSkips, run)
 	return k
@@ -359,7 +359,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 // is set, and before the UseX of the background jobs, which send their
 // events through emit too.
 func (k *Core) UseEvents(emit Emit) {
-	k.emit = emit
+	k.Emit = emit
 	k.ThumbsReady = NewIDHub(api.EvThumbsReady, emit)
 	k.TagsChanged = NewIDHub(api.EvTagsChanged, emit)
 	k.SourcesChanged = NewIDHub(api.EvSourcesChanged, emit)
@@ -367,9 +367,9 @@ func (k *Core) UseEvents(emit Emit) {
 	k.SequencesChanged = NewIDHub(api.EvSequencesChanged, emit)
 	k.pins.emit = emit
 	k.Counts.Emit = emit
-	k.undo = changeEvent{Name: api.EvUndoChanged, Emit: emit}
-	k.views = changeEvent{Name: api.EvViewsChanged, Emit: emit}
-	k.colls = changeEvent{Name: api.EvCollectionsChanged, Emit: emit}
+	k.Undo = changeEvent{Name: api.EvUndoChanged, Emit: emit}
+	k.Views = changeEvent{Name: api.EvViewsChanged, Emit: emit}
+	k.Colls = changeEvent{Name: api.EvCollectionsChanged, Emit: emit}
 	k.storage.done = changeEvent{Name: api.EvStorageMeasured, Emit: emit}
 	k.exch.state.Use(api.EvExchange, emit, exchangeEvery)
 	k.look.emit = emit
@@ -388,7 +388,7 @@ func (k *Core) UseEvents(emit Emit) {
 func (k *Core) UseBacklog(b *Backlog) {
 	k.Backlog = b
 	k.Runner.Add(b)
-	b.Emit = k.emit
+	b.Emit = k.Emit
 	b.Problems = k.Problems
 	b.Line = k.Jobs.Line(api.JobThumbnail, "")
 	b.Work = k.Work

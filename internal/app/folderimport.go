@@ -122,7 +122,7 @@ func (k *Core) startLook(look func(ctx context.Context) error, opts api.FolderIm
 	if x.state.Get().Phase == api.FolderImportCopying {
 		return errImportBusy()
 	}
-	started := x.state.Start(k.Run.Acting(context.Background(), c.ByImport, api.JobTransfer), &k.life, runStart[api.FolderImport]{
+	started := x.state.Start(k.Run.Acting(context.Background(), c.ByImport, api.JobTransfer), &k.Life, runStart[api.FolderImport]{
 		Reset: func(now *api.FolderImport) {
 			*now = api.FolderImport{
 				ID: now.ID + 1, Phase: api.FolderImportLooking, From: opts.From, FromName: filepath.Base(opts.From),

@@ -213,7 +213,7 @@ func (k *Core) sendServer() {
 	if k.Servers == nil {
 		return
 	}
-	k.serverRevs.Send(k.emit, api.EvServerChanged, func(rev api.Rev) (any, bool) {
+	k.serverRevs.Send(k.Emit, api.EvServerChanged, func(rev api.Rev) (any, bool) {
 		st := k.serverStatus()
 		st.Rev = rev
 		return st, true

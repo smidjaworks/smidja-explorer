@@ -15,7 +15,7 @@ import (
 // folder of the library, several things or a folder outside the library
 // as the place are copied as before (board 23).
 func (k *Core) importsDrop(ctx context.Context, sources []string, dest string) bool {
-	if len(sources) != 1 || k.emit == nil {
+	if len(sources) != 1 || k.Emit == nil {
 		return false
 	}
 	from := sources[0]
@@ -25,6 +25,6 @@ func (k *Core) importsDrop(ctx context.Context, sources []string, dest string) b
 	if k.libraryRootOf(ctx, dest) == "" || k.libraryRootOf(ctx, from) != "" || c.Within(dest, from) {
 		return false
 	}
-	k.emit(api.EvFolderImportDropped, api.FolderImportDrop{From: from, Into: dest})
+	k.Emit(api.EvFolderImportDropped, api.FolderImportDrop{From: from, Into: dest})
 	return true
 }

@@ -59,12 +59,12 @@ func (k *Core) DroppedWeb(ctx context.Context, p WebPicture, at DropTarget) (int
 	ctx = k.Run.Acting(ctx, c.ByDrop, "")
 	id, err := k.droppedWeb(ctx, p, at)
 	var refused *webRefusal
-	if errors.As(err, &refused) && k.emit != nil {
+	if errors.As(err, &refused) && k.Emit != nil {
 		values := refused.values
 		if values == nil {
 			values = map[string]string{}
 		}
-		k.emit(api.EvWebPicture, api.WebPictureDrop{Reason: refused.reason, Values: values})
+		k.Emit(api.EvWebPicture, api.WebPictureDrop{Reason: refused.reason, Values: values})
 	}
 	return id, err
 }

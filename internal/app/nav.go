@@ -117,7 +117,7 @@ const checkAfter = time.Minute
 func (s *NavService) openStored(ctx context.Context, d c.Dir) (api.Location, error) {
 	s.core.Open.Follow(d)
 	asked := ctx
-	s.core.life.Go(func(ctx context.Context) {
+	s.core.Life.Go(func(ctx context.Context) {
 		ctx = sameActor(ctx, asked)
 		if err := s.core.Lib.VisitDir(ctx, d.ID, false); err != nil && ctx.Err() == nil {
 			log.Printf("visit of %s: %v", d.Path, err)

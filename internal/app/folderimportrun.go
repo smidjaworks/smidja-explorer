@@ -268,7 +268,7 @@ func (k *Core) tagCopies(ctx context.Context, dir string, copies []c.ImportTaggi
 // the app stopped that were not tagged yet (ADR 0052 §3): as the import
 // would have, folder by folder, with no step of undo.
 func (k *Core) TagLeftCopies() {
-	k.life.Go(k.tagLeftCopies)
+	k.Life.Go(k.tagLeftCopies)
 }
 
 func (k *Core) tagLeftCopies(ctx context.Context) {

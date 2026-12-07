@@ -158,7 +158,7 @@ func (x *SearchIndexer) status(ctx context.Context, rev api.Rev) (api.SearchInde
 // goes.
 func (k *Core) UseSearchIndex(x *SearchIndexer) {
 	k.Index = x
-	x.Emit = k.emit
+	x.Emit = k.Emit
 	k.Runner.Add(x)
 	k.Scans.OnFound(func(context.Context, string, []c.DirID) { x.Kick() })
 }

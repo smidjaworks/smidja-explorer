@@ -48,7 +48,7 @@ func (k *Core) putImportResult(ctx context.Context, step c.StepID, r api.FolderI
 		log.Printf("import: the result of step %d was not kept: %v", step, err)
 		return
 	}
-	k.undo.Send()
+	k.Undo.Send()
 }
 
 // Result reads the result kept with an import's step of undo
