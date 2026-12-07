@@ -65,10 +65,10 @@ body{margin:0}
 <div style="flex: 1 1 2900px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Where it opens</span>
+<div style="display: flex; align-items: center; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Where it opens</span><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The owner, 2026-12-07 (board 153, C): the sidebar's way in is People in a section of its own, In the pictures, with the faces to name as its attention badge; Faces to name is no longer a row of To sort out" style="display: flex">Agreed</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Menu" items="{{tools}}" aria-label="Tools" style="display: block; width: 100%"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="To sort out" toggle-label="Hide to sort out" open="{{yes}}" style="display: block"><sc-for list="{{work}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" label="{{r.label}}" count="{{r.count}}" current="{{r.current}}" title="{{r.title}}" style="display: block"></x-import></sc-for></x-import>
-<span style="color: var(--mute)">Faces in the Tools menu (board 130), after Look-alikes; never two of it. "Faces to name" in the sidebar's To sort out, with how many groups wait, shown only while there is one. Also: Show all faces under Faces used in a person tag's panel (board 147, section 3) opens it on that person, and All faces in the menu of the viewer's part Faces opens it on the set the face is in.</span>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="In the pictures" toggle-label="Hide in the pictures" open="{{yes}}" style="display: block"><sc-for list="{{work}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" label="{{r.label}}" count="{{r.count}}" alert="{{r.alert}}" current="{{r.current}}" title="{{r.title}}" style="display: block"></x-import></sc-for></x-import>
+<span style="color: var(--mute)">Faces in the Tools menu (board 130), after Look-alikes; never two of it. People in the sidebar's In the pictures (board 153), after To sort out: its attention badge says how many groups of faces wait for a name, none at zero; the row shows once faces are in use (a person tag with Recognise by face on, or a face found) and is current while this tab is shown. Also: Show all faces under Faces used in a person tag's panel (board 147, section 3) opens it on that person, and All faces in the menu of the viewer's part Faces opens it on the set the face is in.</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -166,7 +166,7 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The group's menu: More, at the foot of a chosen group</span><div style="display: flex; justify-content: flex-end"><x-import component-from-global-scope="AtelierPaper.MenuButton" icon="menu" icon-only="{{yes}}" aria-label="More for this group" items="{{groupMenu}}" default-open="{{yes}}" align="end"></x-import></div>
 <span style="color: var(--mute); margin-top: 120px">A named person has no More and no Hide these faces: hiding is for faces no one is named for.</span></div>
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">After it: the toast</span><div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">4 faces hidden. New faces like them are hidden too.</x-import></div>
-<span style="color: var(--mute)">The group leaves These look like one person, and the count of Faces to name (the list's heading, the sidebar's row) goes from 41 to 40.</span></div>
+<span style="color: var(--mute)">The group leaves These look like one person, and the count of faces to name (the list's heading, People's badge in the sidebar) goes from 41 to 40.</span></div>
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The filter Hidden, under the find, and what it lists</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" pressed="{{yes}}">Hidden 3</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.RelationList" items="{{hiddenGroups}}" aria-label="Hidden groups" style="display: block"></x-import></div>
@@ -237,10 +237,8 @@ const tools = [
   { label: 'Batches' },
 ];
 const work = [
-  { icon: 'tag', label: 'To review', count: '38' },
-  { icon: 'images', label: 'Duplicates', count: '6' },
-  { icon: 'film', label: 'This might be a sequence', count: '14' },
-  { icon: 'tag', label: 'Faces to name', count: '41', current: true, title: 'Groups of faces that look like one person, no one named for them' },
+  { icon: 'users', label: 'People', count: '41', alert: true, current: true, title: 'Groups of faces that look like one person, no one named for them' },
+  { icon: 'book', label: 'Descriptions' },
 ];
 const who = [
   { label: 'Aoi Tanaka', hint: 'Person', active: true },
@@ -265,8 +263,8 @@ const goSide = [
 const changes = [
   { n: '146', text: 'Section 1, what it never does: "No one is recognised that you did not name" stays; "faces are never grouped into unknown people" goes: the faces no one is named for are shown in groups in the Faces tab, and the app still names no one. D8 reads: grouped, named only by you.' },
   { n: '147', text: 'Q1 reads: in the viewer, and all faces in the Faces tab (board 151). Section 3, Faces used: a Show all faces button that opens the tab on the person. The menu of the viewer\'s part Faces gains All faces.' },
-  { n: '130', text: 'The Tools menu gains Faces after Look-alikes; "Other ways" gains: Faces: To sort out in the sidebar, a person tag\'s panel.' },
-  { n: '125', text: 'To sort out gains the row Faces to name (section 1 here).' },
+  { n: '130', text: 'The Tools menu gains Faces after Look-alikes; "Other ways" gains: Faces: People in the sidebar\'s In the pictures, a person tag\'s panel.' },
+  { n: '125', text: 'To sort out gained the row Faces to name; since 2026-12-07 (board 153, C) it is People in the section In the pictures, the faces to name its badge (section 1 here).' },
   { n: 'DS', text: 'FaceCutout gains selected and focused, and a fifth size in use, 96 px. No new component.' },
 ];
 const decide = [
@@ -277,7 +275,7 @@ const decide = [
   { n: 'D5', text: 'The least size of a group?', rec: '3 faces. Two faces alike are too often two takes of one shot.' },
   { n: 'D6', text: 'Does the app offer a name for a group?', rec: 'no. A group like a person you named shows as suggested faces under that person, by the match of board 146; the group itself is never named by the app.' },
   { n: 'D7', text: 'Tighter and Looser, as Look-alikes has?', rec: 'no: the cut is the recogniser\'s own, checked on real faces, and a looser one mixes people. Wrong faces are taken out by Not the same person.' },
-  { n: 'D8', text: 'A way to hide a group of strangers? Decided and built 2026-12-07 (section 13):', rec: 'yes, and it can be taken back. Hide these faces is on a group\'s menu, never on a named person\'s. A hidden group leaves the list and the count of Faces to name; new faces that fall into it are hidden too. The filter Hidden lists the hidden groups, each with Show again; hiding gives a toast with Undo. Hiding never deletes a face and never tells the recogniser anything about a named person.' },
+  { n: 'D8', text: 'A way to hide a group of strangers? Decided and built 2026-12-07 (section 13):', rec: 'yes, and it can be taken back. Hide these faces is on a group\'s menu, never on a named person\'s. A hidden group leaves the list and the count of faces to name (People\'s badge); new faces that fall into it are hidden too. The filter Hidden lists the hidden groups, each with Show again; hiding gives a toast with Undo. Hiding never deletes a face and never tells the recogniser anything about a named person.' },
   { n: 'D9', text: 'Does looking for faces start without a tag switched on?', rec: 'no, ADR 0065 §1 stays: the first person is tagged and switched on, then everyone else in those photos shows here. A switch for the whole library would be a new decision; see the report.' },
   { n: 'D10', text: 'Where does Esc in the viewer return?', rec: 'to this tab, the face selected and in view, as every screen that opens the viewer.' },
   { n: 'D11', text: 'When is it built?', rec: 'built: the grouping and its check, then (2026-12-07) the stores, the job, the calls and the tab, by recommendation.' },

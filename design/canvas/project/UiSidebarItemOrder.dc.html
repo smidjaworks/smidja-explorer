@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- The owner's request of 2026-12-04: "can't we add dragging for tags, sidebar items to the settings to change the order of them that is used to display them?" Board 103 put the sections in the owner's order; this board puts the rows inside them in order too, in Settings › Sidebar and by a drag in the sidebar, and the kinds of tags in Settings › Tags. Agreed by recommendation -->
 <div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-04: the owner asked to go with the recommendations; decisions D1 to D9 at the right. Built on feat/sidebar-order" style="display: flex">Agreed by recommendation</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-04: the owner asked to go with the recommendations; decisions D1 to D9 at the right. Built on feat/sidebar-order" style="display: flex">Agreed by recommendation</x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The owner, 2026-12-07 (board 153, C): In the pictures, a section with People and Descriptions in the owner's order; To sort out keeps only work" style="display: flex">Agreed: In the pictures</x-import></div>
 
 <div style="display: grid; grid-template-columns: 300px minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 0.95fr); gap: 8px; align-items: start">
 
@@ -35,6 +35,9 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="To sort out" open="{{yes}}" style="display: block">
 <x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="To sort out" items="{{work}}" style="display: block"></x-import>
 </x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="In the pictures" open="{{yes}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="In the pictures" items="{{pictures}}" style="display: block"></x-import>
+</x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Sites" open="{{yes}}" style="display: block">
 <x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="Sites" items="{{sitesSidebar}}" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Not known" icon="cloud" count="96,410" muted="{{yes}}" style="display: block"></x-import>
@@ -45,7 +48,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="The most used here" items="{{rest}}" style="display: block"></x-import>
 </x-import>
 </nav>
-<span style="color: var(--mute); padding: 0 4px">Collections: Ink studies dragged above Colour studies, the drop line where it goes, the row at its cut opacity. To sort out: in the owner's order, Missing files first. Sites: Pixiv filters the view (pressed). Tags in this view: the owner's tags are dragged among themselves; the most used after the gap keep their order and are not dragged.</span>
+<span style="color: var(--mute); padding: 0 4px">Collections: Ink studies dragged above Colour studies, the drop line where it goes, the row at its cut opacity. To sort out: in the owner's order, Missing files first. In the pictures: People first, its badge the faces to name. Sites: Pixiv filters the view (pressed). Tags in this view: the owner's tags are dragged among themselves; the most used after the gap keep their order and are not dragged.</span>
 </div>
 
 <!-- Settings › Sidebar -->
@@ -66,6 +69,9 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="Saved views" items="{{none}}" empty="No saved views yet. A search saved from the search field shows here." style="display: block"></x-import>
 </x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="To sort out" summary="Your order" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="In the pictures" open="{{yes}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="In the pictures" items="{{picturesSettings}}" on-move="{{noop}}" move-hint="Drag, or Ctrl+Shift+Up and Down, to order" style="display: block"></x-import>
+</x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Library folders" open="{{yes}}" style="display: block">
 <div style="display: flex; flex-direction: column; gap: 8px">
 <span style="color: var(--mute); padding: 0 10px">By name. Drag a folder to put them in your own order.</span>
@@ -126,6 +132,9 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 16px; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 4px; max-width: 440px">
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Uvnitř oddílů" style="display: block">Řádky každého oddílu v pořadí, v jakém se zobrazují. Řádek přetáhněte tady nebo v postranním panelu.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Štítky v tomto zobrazení" summary="Vaše štítky, pak podle počtu" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Na obrázcích" open="{{yes}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="Na obrázcích" items="{{picturesCs}}" on-move="{{noop}}" move-hint="Pořadí změníte přetažením nebo klávesami Ctrl+Shift+Šipka nahoru a dolů" style="display: block"></x-import>
+</x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Weby" open="{{yes}}" style="display: block">
 <div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start">
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" aria-label="Pořadí: Weby" options="{{sitesCs}}" value="own" style="display: flex"></x-import>
@@ -170,6 +179,12 @@ const work = [
   { key: 'dupes', label: 'Duplicates', icon: 'images', count: '38' },
   { key: 'lookalikes', label: 'Look-alikes', icon: 'layers', count: '17' },
 ];
+const pictures = [
+  { key: 'people', label: 'People', icon: 'users', count: '41', alert: true, title: 'Groups of faces that look like one person, no one named for them' },
+  { key: 'descriptions', label: 'Descriptions', icon: 'book' },
+];
+const picturesSettings = [{ key: 'people', label: 'People', icon: 'users' }, { key: 'descriptions', label: 'Descriptions', icon: 'book' }];
+const picturesCs = [{ key: 'people', label: 'Lidé', icon: 'users' }, { key: 'descriptions', label: 'Popisy', icon: 'book' }];
 const sitesSidebar = [
   { key: 'pixiv', label: 'Pixiv', icon: 'cloud', count: '8,214', pressed: true },
   { key: 'x', label: 'Twitter/X', icon: 'cloud', count: '12,880', pressed: false },
@@ -185,7 +200,7 @@ const rest = [
   { key: 5, label: 'Genshin Impact', icon: 'book', count: '311', pressed: false },
 ];
 const sections = [
-  ['pins', 'Pinned'], ['collections', 'Collections'], ['views', 'Saved views'], ['work', 'To sort out'], ['library', 'Library folders'],
+  ['pins', 'Pinned'], ['collections', 'Collections'], ['views', 'Saved views'], ['work', 'To sort out'], ['pictures', 'In the pictures'], ['library', 'Library folders'],
   ['medium', 'Medium'], ['sites', 'Sites'], ['batches', 'Batches'], ['pc', 'This PC'], ['tags', 'Tags in this view'],
 ].map(([key, label]) => ({ key, label }));
 const library = [
@@ -219,22 +234,22 @@ const rules = [
   { n: '10', text: 'In Settings every ordered list (the sections and their rows, the viewer\'s parts, the kinds, the tags shown first), and the folds of Inside the sections, stop at the reading length (measure), so a row\'s own control or a fold\'s summary stays near its name on a wide window; the section around it takes the whole width (board 98).' },
 ];
 const stored = [
-  { label: 'Add', value: 'Settings.ItemOrders: by list (work, library, medium, sites, pc, tags, kinds), a sort ("" for the default, name, count, own) and the keys in the owner\'s order, kept while another sort is chosen. SaveItemOrder(list, order) with a call of its own, like SaveList; Go refuses a list it does not know or a sort the list does not offer, and an empty order takes the entry away. Set leaves it.' },
-  { label: 'Keys', value: 'work: review, dupes, lookalikes, missing; medium: photo, art, ai, screenshot; kinds: the kind names; library and pc: the folder\'s path; sites: the site\'s id. Tags in this view keep Settings.SidebarTags for your tags; its entry has only the sort of the rest.' },
+  { label: 'Add', value: 'Settings.ItemOrders: by list (work, pictures, library, medium, sites, pc, tags, kinds), a sort ("" for the default, name, count, own) and the keys in the owner\'s order, kept while another sort is chosen. SaveItemOrder(list, order) with a call of its own, like SaveList; Go refuses a list it does not know or a sort the list does not offer, and an empty order takes the entry away. Set leaves it.' },
+  { label: 'Keys', value: 'work: review, dupes, lookalikes, sequences, missing; pictures: people, descriptions (board 153); medium: photo, art, ai, screenshot; kinds: the kind names; library and pc: the folder\'s path; sites: the site\'s id. Tags in this view keep Settings.SidebarTags for your tags; its entry has only the sort of the rest.' },
   { label: 'Keep', value: 'The pins, collections and saved views keep their positions in library.db (MovePin, MoveCollection, MoveView); a drag calls them.' },
 ];
 const decide = [
   { n: 'D1', text: 'Settings › Sidebar: Inside the sections under the list of sections, one Disclosure per section, folded at first, the order now as its summary.' },
-  { n: 'D2', text: 'Pinned, Collections, Saved views, To sort out, Medium and This PC: your order only. Library folders: by name or yours. Sites: by count (new default; the site list\'s order meant nothing to read), by name or yours; Not known last. Batches: newest first, not ordered.' },
+  { n: 'D2', text: 'Pinned, Collections, Saved views, To sort out, In the pictures, Medium and This PC: your order only. Library folders: by name or yours. Sites: by count (new default; the site list\'s order meant nothing to read), by name or yours; Not known last. Batches: newest first, not ordered.' },
   { n: 'D3', text: 'Your order joins the choice once the owner drags; choosing a rule keeps it to come back to.' },
-  { n: 'D4', text: 'Dragging in the sidebar: Pinned, Collections (Favourites stays first), Saved views, To sort out, Sites and your tags in Tags in this view. Not trees, not Medium (D6 of the rules).' },
+  { n: 'D4', text: 'Dragging in the sidebar: Pinned, Collections (Favourites stays first), Saved views, To sort out, In the pictures, Sites and your tags in Tags in this view. Not trees, not Medium (D6 of the rules).' },
   { n: 'D5', text: 'The sidebar\'s rows that are filters, alerts or drop targets become ReorderList rows: ReorderList gains pressed, alert and drop on a row, and rows that are not dragged without onMove (design system: ReorderList).' },
   { n: 'D6', text: 'Tags in this view: the rest by count (default) or by name; the choice in the section\'s Disclosure in Settings › Sidebar.' },
   { n: 'D7', text: 'The kinds in order: in Settings › Tags under the table of kinds, a ReorderList of the eight kinds with their icons, and its own Default order.' },
   { n: 'D8', text: 'Back to the defaults resets the rows of every section but the pins, collections and saved views; no step of undo, as the sections.' },
   { n: 'D9', text: 'Empty: the section says what would be there, in mute; one row: no move hint and a line that there is nothing to order yet.' },
 ];
-return { yes: true, zero: 0, draggedCollection: 'ink', noop, none: [], collections, work, sitesSidebar, chosen, rest, sections, library, sitesChoice, sitesBefore, sitesSettings, sitesByCount, chosenSettings, tagsChoice, kinds, oneFolder, sitesCs, sitesCsRows, rules, stored, decide };
+return { yes: true, zero: 0, draggedCollection: 'ink', noop, none: [], collections, work, pictures, picturesSettings, picturesCs, sitesSidebar, chosen, rest, sections, library, sitesChoice, sitesBefore, sitesSettings, sitesByCount, chosenSettings, tagsChoice, kinds, oneFolder, sitesCs, sitesCsRows, rules, stored, decide };
 }
 }
 </script>
