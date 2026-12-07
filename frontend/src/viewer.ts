@@ -216,7 +216,8 @@ function readSuggestions(id: number): void {
   if (full) sugg.read(id, s.listsLibraryFiles());
   if (full && s.listsLibraryFiles()) void models.read(id);
   else models.forget();
-  if (full) faces.read(id);
+  if (full || list.value.from === "faces")
+    faces.read(id); // over the Faces view the boxes are drawn (board 151)
   else faces.forget();
 }
 

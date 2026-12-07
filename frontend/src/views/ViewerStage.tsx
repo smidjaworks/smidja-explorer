@@ -193,7 +193,7 @@ export function ViewerStage({ id, index }: OpenViewerProps): JSX.Element {
       <div class="panel viewer__stage">
         <div ref={measure} class={cx("viewer__frame", pointer.pans && "is-pannable")} {...pointer.handlers}>
           <Picture row={row} />
-          {v.list.value.from === undefined ? <FaceLayer id={id} /> : null}
+          {v.list.value.from === undefined || v.list.value.from === "faces" ? <FaceLayer id={id} /> : null}
         </div>
         <div class="viewer__step viewer__step--previous">
           <Button

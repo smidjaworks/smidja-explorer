@@ -211,13 +211,13 @@ export interface LookInfoProps extends ViewerInfoProps {
 /** The parts the look-only viewer has (board 57). */
 const LOOK_PARTS: readonly parts.Part[] = ["file", "metadata", "location", "source"];
 
-/** The look-only viewer's panel (board 57): File, Metadata, Location and Source as in the full one, in the owner's order; from Review, the group's item; the keys. */
+/** The look-only viewer's panel (board 57): File, Metadata, Location and Source as in the full one, in the owner's order, and Faces over the Faces view (board 151); from Review, the group's item; the keys. */
 function LookInfo({ id, row, from }: LookInfoProps): JSX.Element {
   return (
     <aside class="panel viewer__info">
       {parts
         .drawnParts()
-        .filter((p) => LOOK_PARTS.includes(p))
+        .filter((p) => LOOK_PARTS.includes(p) || (from === "faces" && p === "faces"))
         .map((p) => (
           <PanelPart key={p} part={p} id={id} row={row} actions={false} />
         ))}
