@@ -250,7 +250,7 @@ func (d *Describe) faceViews(ctx context.Context, role models.Role, files []batc
 		return files, nil
 	}
 	ids := conv.Map(files, func(f batchFile) c.FileID { return f.job.File })
-	found, err := d.vectors.Faces(ctx, d.detectorID(), ids)
+	found, err := markedFaces(ctx, d.vectors, d.lib, d.detectorID(), ids)
 	if err != nil {
 		return files, err // the caller lets their views go
 	}
@@ -339,6 +339,11 @@ func (d *Describe) foundRows(ctx context.Context, info c.ModelInfo, file c.FileI
 		return nil, errMissingAnswer
 	}
 	found := got[0].found
+	marks, err := d.lib.FaceMarks(ctx, []c.FileID{file})
+	if err != nil {
+		return nil, err
+	}
+	found.Faces, _ = faces.WithDrawn(found.Faces, marks[file]) // the faces the owner drew stay
 	if err := d.vectors.PutFaces(ctx, info.ID, file, found); err != nil {
 		return nil, err
 	}
@@ -389,4 +394,53 @@ func (d *Describe) faceLines(lines []api.JobStatus, roles []models.Role) {
 			lines[i].State, lines[i].Reason = api.JobWaiting, api.JobWaitFaces
 		}
 	}
+}
+
+// lookInside runs the detector in its role on the part of a picture round
+// a box the owner drew (ADR 0065 §8): the faces it finds there, placed in
+// the picture. The picture is read as the detector read it, a stand-in
+// for a format the worker does not decode.
+func (d *Describe) lookInside(ctx context.Context, file c.FileID, ff c.FileFaces, box c.FaceBox) ([]c.Face, error) {
+	role, ok := d.roles().FaceDetector()
+	if !ok || role.Detector == nil {
+		return nil, nil
+	}
+	rows, err := d.lib.Files(ctx, []c.FileID{file})
+	if err != nil || len(rows) == 0 {
+		return nil, err
+	}
+	x, err := d.viewsOf(ctx, rows[0], nil)
+	if err != nil {
+		return nil, err
+	}
+	defer x.Done()
+	if len(x.Views) == 0 {
+		return nil, nil
+	}
+	return role.Detector.DetectIn(ctx, c.FaceArea{
+		File: file, ImagePath: x.Views[0].ImagePath, Width: ff.Width, Height: ff.Height, Box: box,
+	})
+}
+
+// readFacesAgain has the recogniser in its role read a picture's faces
+// again, first: a face the owner drew joined them. Its rows of the picture
+// go, and its job is made again; the vectors it had stay until replaced.
+func (d *Describe) readFacesAgain(ctx context.Context, file c.FileID) error {
+	role, ok := d.roles().FaceRecogniser()
+	if !ok {
+		return nil
+	}
+	info := role.Info()
+	if err := d.lib.DeleteEvidence(ctx, file, info.Producer, info.ID); err != nil && !errors.Is(err, c.ErrNoRow) {
+		return err
+	}
+	job := c.Job{File: file, Kind: c.JobDescribe, Producer: info.Producer, Model: info.ID, Priority: c.PriorityNew, Rank: rankFaceRecogniser}
+	if err := d.lib.Ensure(ctx, []c.Job{job}, true); err != nil {
+		return err
+	}
+	d.mu.Lock()
+	delete(d.caught, info.ID)
+	d.mu.Unlock()
+	d.jobLoop.Kick()
+	return nil
 }

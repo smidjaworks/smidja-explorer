@@ -13,6 +13,7 @@ import type {
   FacesOverview,
   FacesPage,
   FacesUsed,
+  FileFace,
   FileFaces,
   ShownFace,
 } from "../api";
@@ -35,6 +36,8 @@ export interface FacesData {
   apart: { faces: FaceRef[]; from: FaceRef }[];
   /** Hide these faces and Show again as they were called, by group. */
   hidden: FaceRef[];
+  /** The faces marked not a face, by file, to be brought back by It is a face (board 156). */
+  declined: Map<number, FileFace[]>;
   shown: FaceRef[];
 }
 
@@ -70,6 +73,7 @@ const empty = (): FacesData => ({
   apart: [],
   hidden: [],
   shown: [],
+  declined: new Map(),
 });
 
 const noFaces = (): FileFaces => ({
@@ -80,6 +84,7 @@ const noFaces = (): FileFaces => ({
   width: 0,
   height: 0,
   faces: [],
+  notFaces: [],
 });
 const noneUsed = (): FacesUsed => ({
   pictures: 0,
@@ -115,7 +120,58 @@ export function fakeFaces(act: () => Promise<void>) {
     });
     data.files.set(file, { ...had, faces });
   };
+  /** Not a face and It is a face, as Go does: the face leaves the faces for the boxes marked, or comes back. */
+  const decline = (file: number, box: FaceBox, back: boolean): void => {
+    const had = data.files.get(file);
+    if (!had) return;
+    const out = data.declined.get(file) ?? [];
+    const moved = (back ? out : had.faces).filter((f) => sameFace(f.box, box));
+    const faces = back ? [...had.faces, ...moved] : had.faces.filter((f) => !sameFace(f.box, box));
+    data.declined.set(file, back ? out.filter((f) => !sameFace(f.box, box)) : [...out, ...moved]);
+    const notFaces = (data.declined.get(file) ?? []).map((f) => f.box);
+    data.files.set(file, { ...had, faces: [...faces].sort((a, b) => a.number - b.number), notFaces });
+  };
+  /** Draw a face, as Go keeps it: after the others, drawn, counting, not read yet. */
+  const draw = (file: number, box: FaceBox): number => {
+    const had = data.files.get(file);
+    if (!had) return 0;
+    const number =
+      Math.max(0, ...had.faces.map((f) => f.number), ...(data.declined.get(file) ?? []).map((f) => f.number)) + 1;
+    const face: FileFace = {
+      number,
+      box,
+      score: 1,
+      counts: true,
+      read: false,
+      failed: false,
+      answers: [],
+      taken: 0,
+      suggested: 0,
+      suggestedScore: 0,
+      drawn: true,
+      byBox: false,
+    };
+    data.files.set(file, { ...had, faces: [...had.faces, face] });
+    return number;
+  };
   const spies = {
+    notFace: vi.fn(async (file: number, box: FaceBox): Promise<void> => {
+      await act();
+      decline(file, box, false);
+    }),
+    isFace: vi.fn(async (file: number, box: FaceBox): Promise<void> => {
+      await act();
+      decline(file, box, true);
+    }),
+    drawFace: vi.fn(async (file: number, box: FaceBox): Promise<number> => {
+      await act();
+      return draw(file, box);
+    }),
+    removeFace: vi.fn(async (file: number, box: FaceBox): Promise<void> => {
+      await act();
+      const had = data.files.get(file);
+      if (had) data.files.set(file, { ...had, faces: had.faces.filter((f) => !(f.drawn && sameFace(f.box, box))) });
+    }),
     facesOverview: vi.fn(async (): Promise<FacesOverview> => data.overview),
     facesPage: vi.fn(async (set: FaceSet, offset: number, limit: number): Promise<FacesPage> => {
       const all = data.sets.get(setKey(set)) ?? [];

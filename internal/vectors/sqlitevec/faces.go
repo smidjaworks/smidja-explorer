@@ -2,6 +2,8 @@ package sqlitevec
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 
 	"github.com/uptrace/bun"
 
@@ -23,11 +25,12 @@ type faceRow struct {
 	H       float64 `bun:"h"`
 	Score   float64 `bun:"score"`
 	Points  []byte  `bun:"points"` // vectors.EncodePoints
+	Drawn   bool    `bun:"drawn"`  // a face the owner drew (ADR 0065 §8)
 }
 
 func (r faceRow) face() (c.Face, error) {
 	points, err := vectors.DecodePoints(r.Points)
-	return c.Face{X: r.X, Y: r.Y, W: r.W, H: r.H, Score: r.Score, Points: points}, err
+	return c.Face{X: r.X, Y: r.Y, W: r.W, H: r.H, Score: r.Score, Points: points, Drawn: r.Drawn}, err
 }
 
 // faceSeenRow is one row of the table faces_seen: a detector's look at a
@@ -52,7 +55,7 @@ func (s *Store) PutFaces(ctx context.Context, model string, file c.FileID, found
 	for i, f := range found.Faces {
 		rows[i] = faceRow{
 			ModelID: model, FileID: int64(file), Idx: int64(i + 1),
-			X: f.X, Y: f.Y, W: f.W, H: f.H, Score: f.Score, Points: vectors.EncodePoints(f.Points),
+			X: f.X, Y: f.Y, W: f.W, H: f.H, Score: f.Score, Points: vectors.EncodePoints(f.Points), Drawn: f.Drawn,
 		}
 	}
 	seen := faceSeenRow{
@@ -79,6 +82,38 @@ func (s *Store) PutFaces(ctx context.Context, model string, file c.FileID, found
 		_, err = tx.NewInsert().Model(&seen).Replace().Exec(ctx)
 		return err
 	})
+}
+
+// AddFace puts the face after the picture's last and counts it in the
+// look, in one transaction.
+func (s *Store) AddFace(ctx context.Context, model string, file c.FileID, face c.Face) (int, error) {
+	var n int
+	err := s.DB.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		var seen faceSeenRow
+		err := tx.NewSelect().Model(&seen).Where("model_id = ?", model).Where("file_id = ?", int64(file)).Scan(ctx)
+		if errors.Is(err, sql.ErrNoRows) {
+			return c.ErrNoRow
+		}
+		if err != nil {
+			return err
+		}
+		probe := c.FileFaces{Width: int(seen.Width), Height: int(seen.Height), Faces: []c.Face{face}}
+		if seen.Count >= c.MaxFacesPerFile || probe.Check() != nil {
+			return c.ErrBadFaces
+		}
+		n = int(seen.Count) + 1
+		row := faceRow{
+			ModelID: model, FileID: int64(file), Idx: int64(n),
+			X: face.X, Y: face.Y, W: face.W, H: face.H, Score: face.Score, Points: vectors.EncodePoints(face.Points), Drawn: face.Drawn,
+		}
+		if _, err := tx.NewInsert().Model(&row).Exec(ctx); err != nil {
+			return err
+		}
+		seen.Count = int64(n)
+		_, err = tx.NewUpdate().Model(&seen).WherePK().Column("count").Exec(ctx)
+		return err
+	})
+	return n, err
 }
 
 // Faces reads the looks first, so a file looked at without a face is

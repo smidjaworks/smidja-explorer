@@ -111,6 +111,11 @@ var undoTables = []undoTable{
 		set:    setIn(func(l *Library) map[c.FaceSpot]bool { return l.facesHid }),
 		fileOf: func(k c.FaceSpot) []c.FileID { return []c.FileID{k.File} },
 	},
+	table[markKey, markVal]{
+		tbl: "face_marks", rows: func(l *Library) map[markKey]markVal { return maps.Clone(l.faceMarks) },
+		set:    setIn(func(l *Library) map[markKey]markVal { return l.faceMarks }),
+		fileOf: func(k markKey) []c.FileID { return []c.FileID{k.file} },
+	},
 	table[string, c.Alias]{tbl: "aliases", rows: func(l *Library) map[string]c.Alias { return maps.Clone(l.aliases) }, set: setIn(func(l *Library) map[string]c.Alias { return l.aliases })},
 	table[c.TagID, []c.TagLink]{tbl: "tag_links", rows: func(l *Library) map[c.TagID][]c.TagLink { return maps.Clone(l.tagLinks) }, set: setIn(func(l *Library) map[c.TagID][]c.TagLink { return l.tagLinks })},
 	table[seriesKey, bool]{tbl: "character_series", rows: func(l *Library) map[seriesKey]bool { return maps.Clone(l.charSeries) }, set: setIn(func(l *Library) map[seriesKey]bool { return l.charSeries })},

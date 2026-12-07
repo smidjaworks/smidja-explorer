@@ -3578,6 +3578,25 @@ textarea {
   pointer-events: auto;
 }
 
+/* A line of the part with its button: how many are marked not a face with Show, the drawing with Stop (board 156). */
+.viewer__face-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Drawing a face (board 156): the layer takes the pointer, a crosshair; the boxes in it take none, so a box is drawn over them. */
+.viewer__face-layer--drawing {
+  pointer-events: auto;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.viewer__face-layer--drawing .ap-facebox,
+.viewer__face--mark > .ap-facebox {
+  pointer-events: none;
+}
+
 /* A person's name in a table, one of its faces before it (board 146, section 6). */
 .person-name {
   display: inline-flex;

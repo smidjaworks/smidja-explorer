@@ -163,7 +163,7 @@ fn checkFits(m: *Model, method: protocol.Method, kind: InputKind, why: *protocol
     const id = m.spec.id;
     const role = m.spec.role;
     if (role.method() != method) return why.fail(.unsupported, "model \"{s}\" is {s}; use {s}", .{ id, role.said(), @tagName(role.method()) });
-    if (method == .detect and kind != .image) return why.fail(.unsupported, "detect reads an image input, not {s}", .{@tagName(kind)});
+    if (method == .detect and kind == .tokens) return why.fail(.unsupported, "detect reads an image or a warp input, not {s}", .{@tagName(kind)});
     if (kind != .tokens and !m.spec.image) return why.fail(.unsupported, "model \"{s}\" does not read images", .{id});
     if (kind == .tokens and !m.spec.tokens) return why.fail(.unsupported, "model \"{s}\" does not read tokens", .{id});
 }
@@ -175,7 +175,7 @@ fn imageTensor(m: *Model, item: *Item, p: Params, warp: bool, max_bytes: u64, wh
     const alloc = item.req.allocator();
     const spec = m.spec.prep.?;
     const px: prep.Pixels = if (warp)
-        .{ .px = try prep.warped(alloc, p.path, spec.pixels, p.matrix, max_bytes, why) }
+        try prep.warped(alloc, p.path, spec.pixels, p.matrix, max_bytes, why)
     else
         try prep.pixels(alloc, p.path, spec.pixels, try models.imagePreps(alloc), max_bytes, why);
     const elem = imageElem(&m.image.?);

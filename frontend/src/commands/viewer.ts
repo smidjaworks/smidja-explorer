@@ -20,6 +20,7 @@ export const viewer = table({
   grey: { label: "viewer.grey", keys: ["g"] },
   navigator: { label: "help.navigator", keys: ["n"] },
   faces: { label: "help.faces", keys: ["p"] }, // the faces on the picture (board 147); F is Fit
+  drawFace: { label: "faces.draw", keys: ["shift+p"] }, // draw a face the detector missed (board 156)
   fullScreen: { label: "help.fullScreen", keys: ["F11", "Enter"] },
   back: { label: "help.back", keys: ["Escape"] },
   delete: { label: "viewer.delete", keys: ["Delete"] },

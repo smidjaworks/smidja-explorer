@@ -129,8 +129,10 @@ int rl_prepare(const void *file, size_t file_len, const rl_prep *specs, int n, u
    spec's size by size square, both counted in pixels from the centre of the
    top left one. Bilinear whatever the spec's resampling; what falls outside
    the picture, and its transparent parts, take the spec's colour. The map
-   must not be singular. */
-int rl_prepare_warp(const void *file, size_t file_len, const rl_prep *spec, const double m[6], unsigned char *out);
+   must not be singular. *width and *height receive the upright picture's
+   size, as rl_prepare's. */
+int rl_prepare_warp(const void *file, size_t file_len, const rl_prep *spec, const double m[6], unsigned char *out,
+                    int *width, int *height);
 
 /* How much of an EXIF field as libvips writes it is the value: "Canon" of
    "Canon (Canon, ASCII, 6 components, 6 bytes)". */

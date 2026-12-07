@@ -132,6 +132,25 @@ func TestEachWarpOfAPictureHasItsOwnVector(t *testing.T) {
 	}
 }
 
+// A warp is the part round a face the owner drew (ADR 0065 §8): its own
+// outputs, and the whole picture's size.
+func TestADetectOfAWarpHasThePicturesSize(t *testing.T) {
+	w := withModels(t, detector("d"))
+	ctx := ctxFor(t)
+	pic := picFile(t, "faces.png")
+	whole, err := w.Detect(ctx, detectOf("d", pic, ""))
+	if err != nil {
+		t.Fatal(err)
+	}
+	part, err := w.Detect(ctx, c.DetectParams{Model: "d", Input: warpOf("d", pic, 2, 0, 0, 2, -40, -60).Input})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if part.Width != whole.Width || part.Height != whole.Height || reflect.DeepEqual(part.Outputs, whole.Outputs) {
+		t.Errorf("a warp: %d by %d with outputs %v; want %d by %d with its own", part.Width, part.Height, part.Outputs, whole.Width, whole.Height)
+	}
+}
+
 func TestDetectAndWarpRefuseWhatDoesNotFit(t *testing.T) {
 	w := withModels(t, detector("d"), recogniser("r"), model("text"))
 	ctx := ctxFor(t)
@@ -149,10 +168,6 @@ func TestDetectAndWarpRefuseWhatDoesNotFit(t *testing.T) {
 			return err
 		}, c.ErrUnsupported},
 		"detect of tokens": {func() error { _, err := w.Detect(ctx, c.DetectParams{Model: "d", Input: tokens}); return err }, c.ErrUnsupported},
-		"detect of a warp": {func() error {
-			_, err := w.Detect(ctx, c.DetectParams{Model: "d", Input: warpOf("d", pic, 1, 0, 0, 1, 0, 0).Input})
-			return err
-		}, c.ErrUnsupported},
 		"detect of a missing file":    {func() error { _, err := w.Detect(ctx, detectOf("d", gone, "")); return err }, c.ErrNotFound},
 		"detect on an unloaded model": {func() error { _, err := w.Detect(ctx, detectOf("nope", pic, "")); return err }, c.ErrModelNotReady},
 		"a matrix with no inverse":    {func() error { _, err := w.Embed(ctx, warpOf("r", pic, 1, 2, 2, 4, 0, 0)); return err }, c.ErrBadRequest},

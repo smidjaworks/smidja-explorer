@@ -83,16 +83,21 @@ func (fc *faceCensus) free() map[c.FaceRef][]float32 {
 func (fc *faceCensus) refAt(file c.FileID, box c.FaceBox) (c.FaceRef, bool) {
 	best, at := 0.0, 0
 	for i, f := range fc.found[file].Faces {
-		if o := f.Box().Overlap(box); o >= c.SameFaceOverlap && o > best {
+		if o := f.Box().Overlap(box); !f.Declined && o >= c.SameFaceOverlap && o > best {
 			best, at = o, i+1
 		}
 	}
 	return c.FaceRef{File: file, Face: at}, at > 0
 }
 
-// box is a face's box, and whether the census has the face.
+// box is a face's box, and whether the census has the face: a face the
+// owner said is none it has not (ADR 0065 §8).
 func (fc *faceCensus) box(ref c.FaceRef) (c.FaceBox, bool) {
-	return boxIn(fc.found[ref.File])(ref.Face)
+	ff := fc.found[ref.File]
+	if ref.Face < 1 || ref.Face > len(ff.Faces) || ff.Faces[ref.Face-1].Declined {
+		return c.FaceBox{}, false
+	}
+	return ff.Faces[ref.Face-1].Box(), true
 }
 
 // faceCensus reads the census for the face models in their roles; nil
@@ -123,13 +128,13 @@ func (k *Core) censusFound(ctx context.Context, fc *faceCensus) error {
 			return err
 		}
 		after = page[len(page)-1]
-		found, err := k.Vectors.Faces(ctx, fc.m.Detector, page)
+		found, err := markedFaces(ctx, k.Vectors, k.Lib, fc.m.Detector, page)
 		if err != nil {
 			return err
 		}
 		for _, file := range page {
 			ff := found[file]
-			if len(ff.Faces) == 0 {
+			if !slices.ContainsFunc(ff.Faces, func(f c.Face) bool { return !f.Declined }) {
 				continue
 			}
 			fc.found[file] = ff
@@ -143,7 +148,7 @@ func (k *Core) censusFound(ctx context.Context, fc *faceCensus) error {
 
 // censusRead reads the recogniser's face vectors of the faces found.
 func (k *Core) censusRead(ctx context.Context, fc *faceCensus) error {
-	all, err := k.FaceMatch.load(ctx, fc.m.Recogniser)
+	all, err := k.FaceMatch.load(ctx, fc.m)
 	if err != nil {
 		return err
 	}

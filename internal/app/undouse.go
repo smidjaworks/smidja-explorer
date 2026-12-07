@@ -36,6 +36,7 @@ func (k *Core) useUndo() {
 		Tables: []undo.TablesTurn{
 			{Tables: []string{tableTags, "aliases", "ignored_names", "tag_not_duplicates", tableFileTags}, Turned: k.tagsTurned},
 			{Tables: []string{"face_apart", "face_hidden", tableTagFaces}, Turned: func(context.Context, c.UndoResult, map[string]bool) { k.faceGroupsTurned() }},
+			{Tables: []string{"face_marks"}, Turned: func(ctx context.Context, res c.UndoResult, _ map[string]bool) { k.facesMarksTurned(ctx, res) }},
 			{Tables: []string{"lookalike_dismissed"}, Turned: func(context.Context, c.UndoResult, map[string]bool) { k.lookalikeAnswersTurned() }},
 			{Tables: []string{tableTags, tableFileTags, tableTagFaces}, Turned: func(context.Context, c.UndoResult, map[string]bool) { k.examplesTurned() }},
 			{Turned: func(context.Context, c.UndoResult, map[string]bool) { k.indexChanged() }},

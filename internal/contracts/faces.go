@@ -25,6 +25,14 @@ type Face struct {
 	X, Y, W, H float64 // the box, as fractions of the oriented picture
 	Score      float64 // the detector's, 0 to 1
 	Points     [FacePoints]FacePoint
+	// Drawn is a face the owner drew by hand (ADR 0065 §8): kept among the
+	// detector's faces of the picture, its box the owner's, its score 1.
+	Drawn bool
+	// Declined is a face the owner marked not a face (ADR 0065 §8). The
+	// vector store neither keeps nor reads it: the app sets it as it reads
+	// a picture's faces, from the marks in library.db (FaceMark), and no
+	// face so marked counts.
+	Declined bool
 }
 
 // FacesResult is a detector's answer for one picture, in the order given:
@@ -44,6 +52,20 @@ type FaceDetector interface {
 	// Detect answers a batch, one result per input in order. Its error is
 	// for the whole batch; one bad input sets only its own Err.
 	Detect(ctx context.Context, in []Input) ([]FacesResult, error)
+	// DetectIn looks for faces in a part of one picture, for a face the
+	// owner drew (ADR 0065 §8): the box widened by half, at a lower least
+	// score than Detect's. The faces are placed in the whole picture, as
+	// Detect's are, best first; none is no error.
+	DetectIn(ctx context.Context, in FaceArea) ([]Face, error)
+}
+
+// FaceArea is a part of a picture a face is looked for in: the picture,
+// its size as the detector read it, and the box the owner drew.
+type FaceArea struct {
+	File          FileID
+	ImagePath     string
+	Width, Height int
+	Box           FaceBox
 }
 
 // FaceInput is one face of one picture for a recogniser: the picture, its
