@@ -43,7 +43,7 @@ func newFaceView(t *testing.T) faceView {
 	r.core.UseFaceGroups()
 	v := faceView{r: r, svc: NewFacesService(r.core)}
 	v.one = r.oneFace(t, 9)
-	if got := v.overview(t); got.State != api.FacesViewOff || got.Faces != 0 {
+	if got := v.overview(t); got.State != api.FacesViewOff || got.Faces != 0 || got.Asked {
 		t.Fatalf("before any tag asks: %+v", got)
 	}
 	v.anna = r.person(t, "anna", v.one[:3]...)
@@ -97,7 +97,7 @@ func pageOf(t *testing.T, svc *FacesService, set api.FaceSet) []api.FaceRef {
 func TestTheFacesViewListsEachFaceInOneSet(t *testing.T) {
 	v := newFaceView(t)
 	got := v.overview(t)
-	if got.State != api.FacesViewReady || got.Faces != 9 || got.Photos != 9 {
+	if got.State != api.FacesViewReady || got.Faces != 9 || got.Photos != 9 || !got.Asked {
 		t.Fatalf("the heading: %+v", got)
 	}
 	if len(got.People) != 1 || got.People[0].Tag != int64(v.anna) || got.People[0].Faces != 3 || got.People[0].Face == nil {

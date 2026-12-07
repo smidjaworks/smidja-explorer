@@ -45,8 +45,18 @@ export const naming = signal<"group" | "selected" | null>(null);
 export const picked = signal<readonly api.FaceRef[]>([]);
 /** The toggle Hidden is pressed: the list holds only the groups hidden. */
 export const hiddenShown = signal(false);
-/** How many groups wait for a name, for the sidebar's Faces to name. */
+/** How many groups wait for a name: People's badge in the sidebar's In the pictures (board 153). */
 export const count = signal(0);
+/** Whether faces are in use: a person tag with Recognise by face on, or a face found; People shows in the sidebar while they are. */
+export const inUse = signal(false);
+
+/** Takes the sidebar's count and whether faces are in use from the list. */
+function tally(o: api.FacesOverview): void {
+  batch(() => {
+    count.value = o.groups.length;
+    inUse.value = o.asked || o.faces > 0;
+  });
+}
 
 /** The tab is shown: the list follows faces.changed. */
 let shown = false;
@@ -186,7 +196,7 @@ export function load(): Promise<void> {
       batch(() => {
         overview.value = o;
         loadFailed.value = null;
-        count.value = o.groups.length;
+        tally(o);
         picked.value = picked.value.filter((g) => o.groups.some((x) => sameFace(x.group, g)));
       });
       const was = chosen.value;
@@ -435,10 +445,10 @@ export function clearAnswer(): Promise<boolean> {
 
 let listening = false;
 
-/** Counts the groups now. A failure counts none. */
+/** Counts the groups now, and whether faces are in use. A failure counts none and leaves the use as it was. */
 export async function recount(): Promise<void> {
   try {
-    count.value = (await api.facesOverview()).groups.length;
+    tally(await api.facesOverview());
   } catch {
     count.value = 0;
   }

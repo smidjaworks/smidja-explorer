@@ -15,7 +15,7 @@ Jakmile má štítek osoby zapnuté **Rozpoznávat podle obličeje**, aplikace n
 
 ## Otevřete kartu Obličeje
 
-1. Otevřete **Nástroje** a zvolte **Obličeje**, nebo v postranním panelu stiskněte **Obličeje k pojmenování**.
+1. Otevřete **Nástroje** a zvolte **Obličeje**, nebo v postranním panelu v části **Na obrázcích** stiskněte **Lidé**. Číslo u něj říká, kolik skupin čeká na pojmenování.
 2. Vlevo vyberte osobu, skupinu nebo některé z ostatních.
 
 Levá strana je jeden seznam ve třech částech. **Osoby, které jste pojmenovali** obsahuje každou osobu rozpoznávanou podle obličeje a kolik má obličejů; na začátku je **Čeká na vaši odpověď**. **Tyto vypadají jako jedna osoba** obsahuje skupiny, největší jako první. **Ostatní** obsahuje obličeje, které nejsou v žádné skupině, a ty, které nešlo přečíst. **Vše**, **Pojmenované**, **K pojmenování** a **Nepřečtené** nad seznamem nechají jen jednu část.
@@ -43,7 +43,7 @@ Obličeje skupinu opustí a už se k ní nikdy nepřidají. Chcete-li držet dv�
 1. Vyberte skupinu.
 2. Stiskněte tlačítko nabídky dole vedle **Otevřít fotografie** a zvolte **Skrýt tyto obličeje**.
 
-Skupina zmizí ze seznamu i z počtu **Obličeje k pojmenování** a nové podobné obličeje se skryjí také. Nic se nesmaže: obličeje zůstanou na svých fotografiích a rozpoznávání žádné osoby se nezmění. Chcete-li skupinu vrátit, stiskněte **Skryté** pod hledáním a na řádku skupiny **Znovu zobrazit**. Obličej, který později pojmenujete, skrytou skupinu opustí. Obojí je jeden krok zpět.
+Skupina zmizí ze seznamu i z počtu u **Lidé** v postranním panelu a nové podobné obličeje se skryjí také. Nic se nesmaže: obličeje zůstanou na svých fotografiích a rozpoznávání žádné osoby se nezmění. Chcete-li skupinu vrátit, stiskněte **Skryté** pod hledáním a na řádku skupiny **Znovu zobrazit**. Obličej, který později pojmenujete, skrytou skupinu opustí. Obojí je jeden krok zpět.
 
 ## Odpovězte na obličeje, které čekají
 

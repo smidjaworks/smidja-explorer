@@ -47,6 +47,7 @@ export const setKey = (set: FaceSet): string => `${set.kind}:${set.tag}:${set.gr
 /** A view with no face found and no tag that asks. */
 export const noFacesFound = (): FacesOverview => ({
   state: "off",
+  asked: false,
   faces: 0,
   photos: 0,
   looked: 0,

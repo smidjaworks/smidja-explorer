@@ -139,17 +139,18 @@ const (
 )
 
 // ItemOrderLists are the lists whose order the settings keep, each with the
-// sorts it offers (board 123): the rows of To sort out, Library folders,
-// Medium, Sites and This PC, the most used of Tags in this view (the
+// sorts it offers (board 123): the rows of To sort out, In the pictures
+// (board 153), Library folders, Medium, Sites and This PC, the most used of Tags in this view (the
 // owner's tags first are SidebarTags), and the kinds of tags.
 var ItemOrderLists = map[string][]string{
-	"work":    {SortOwn},
-	"library": {SortByName, SortOwn},
-	"medium":  {SortOwn},
-	"sites":   {SortByCount, SortByName, SortOwn},
-	"pc":      {SortOwn},
-	"tags":    {SortByCount, SortByName},
-	"kinds":   {SortOwn},
+	"work":     {SortOwn},
+	"pictures": {SortOwn},
+	"library":  {SortByName, SortOwn},
+	"medium":   {SortOwn},
+	"sites":    {SortByCount, SortByName, SortOwn},
+	"pc":       {SortOwn},
+	"tags":     {SortByCount, SortByName},
+	"kinds":    {SortOwn},
 }
 
 // The spacings of the grids (Settings.GridSpacing, board 154): the space

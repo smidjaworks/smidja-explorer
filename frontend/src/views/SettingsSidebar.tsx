@@ -15,10 +15,11 @@ import { SidebarRowsSettings } from "./SidebarRowsSettings";
 import { sectionName } from "./SidebarSectionMenu";
 
 /** When a section is drawn only at times, in mute (rule 2). */
-const NOTES: Partial<Record<order.Section, "library" | "work">> = {
+const NOTES: Partial<Record<order.Section, "library" | "work" | "pictures">> = {
   sites: "library",
   batches: "library",
   work: "work",
+  pictures: "pictures",
 };
 
 /** A section as the list names it. */

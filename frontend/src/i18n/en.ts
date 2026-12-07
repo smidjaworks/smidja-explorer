@@ -282,6 +282,9 @@ export const en = defineMessages({
   "sidebar.library.settings": "Library folders in Settings",
   "sidebar.thisPc": "This PC",
   "sidebar.descriptions": "Descriptions",
+  // People in In the pictures (board 153): the Faces tab, its badge the groups of faces waiting for a name
+  "sidebar.people": "People",
+  "sidebar.people.title": "Groups of faces that look like one person, no one named for them",
   "sidebar.work": "To sort out",
   "sidebar.tagsInView": "Tags in this view",
   // A heading of the sidebar folds (board 34); the button says what it does
@@ -301,6 +304,8 @@ export const en = defineMessages({
   "sidebar.show.medium": "Show medium",
   "sidebar.hide.work": "Hide to sort out",
   "sidebar.show.work": "Show to sort out",
+  "sidebar.hide.pictures": "Hide in the pictures",
+  "sidebar.show.pictures": "Show in the pictures",
   // A heading's menu (board 103) and the sections by name
   "sidebar.section.up": "Move up",
   "sidebar.section.down": "Move down",
@@ -311,6 +316,7 @@ export const en = defineMessages({
   "sidebar.name.collections": "Collections",
   "sidebar.name.views": "Saved views",
   "sidebar.name.work": "To sort out",
+  "sidebar.name.pictures": "In the pictures",
   "sidebar.name.library": "Library folders",
   "sidebar.name.medium": "Medium",
   "sidebar.name.sites": "Sites",
@@ -2227,6 +2233,7 @@ export const en = defineMessages({
   "settings.sidebar.sections": "The sidebar's sections",
   "settings.sidebar.note.library": "While a library folder is open",
   "settings.sidebar.note.work": "While something waits",
+  "settings.sidebar.note.pictures": "While faces or descriptions are in use",
   "settings.sidebar.work.hidden": "Its counts then show nowhere else at a glance.",
   "settings.sidebar.hidden.hint":
     "Tick a section to show it again, at the end of the list. A hidden section's places still open from elsewhere: a folder from the address bar, the drives from This PC in a folder's path.",
@@ -6619,8 +6626,6 @@ export const en = defineMessages({
   "faceview.keys.yes": "Yes, on a suggested face",
   "faceview.keys.apart": "Not the same person",
   "faceview.keys.open": "Open the photo",
-  "faceview.sidebar": "Faces to name",
-  "faceview.sidebar.title": "Groups of faces that look like one person, no one named for them",
   "faceview.showAll": "Show all faces",
   "faceview.allFaces": "All faces",
   "viewer.from.faces": "Faces",
