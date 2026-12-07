@@ -89,6 +89,9 @@ type Installed struct {
 	// Scale is an embedder's calibration of a cosine to a text: its
 	// logit scale (already exponentiated) and bias; zero for none.
 	Scale Scale
+	// GroupCut is a recogniser's cosine for the groups of unnamed faces
+	// (ADR 0070); zero for none, and then its faces are not grouped.
+	GroupCut float32
 }
 
 // Scale is an embedder's logit scale and bias (ADR 0047 §1).

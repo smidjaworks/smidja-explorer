@@ -412,6 +412,9 @@ func TestTagsInViewAreHeldForTheViewsReadLast(t *testing.T) {
 		t.Fatalf("first read of a view: %+v", u)
 	}
 	uses(whole) // read last
+	// The first reads started the real loop, which would race the ticks
+	// below for each round; from here only the test counts.
+	r.k.jobLoop.Stop()
 	must(t, r.mem.SettleTags(tctx, 0, ids[:1], []c.TagDecision{{Tag: tags[0], State: c.TagConfirmed}}))
 	r.clock.advance(countsSettle)
 	r.k.tick(tctx)

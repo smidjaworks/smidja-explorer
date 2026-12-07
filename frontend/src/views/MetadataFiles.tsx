@@ -59,7 +59,28 @@ export interface MetaPartProps {
   plan: api.MetadataPlan;
 }
 
-/** Which files: beside each picture, and the sequences'. */
+/** XMP beside each picture, and under it whether another program's XMP files are merged (board 133). */
+function XmpBoxes({ a, plan }: MetaPartProps): JSX.Element {
+  const ch = a.choices;
+  return (
+    <>
+      <Checkbox checked={ch.xmp} label={t("metafiles.files.xmp")} onChange={(on) => meta.setChoice("xmp", on)} />
+      <div class="metafiles__indent">
+        <Checkbox
+          checked={meta.merging(plan, ch)}
+          disabled={!ch.xmp || !plan.deleteAllowed}
+          label={t("metafiles.files.xmpMerge")}
+          onChange={(on) => meta.setChoice("mergeXmp", on)}
+        />
+        <span class="metafiles__note">
+          {t(plan.deleteAllowed ? "metafiles.files.xmpMergeHint" : "metafiles.files.xmpMergeOff")}
+        </span>
+      </div>
+    </>
+  );
+}
+
+/** Which files: beside each picture, the sequences', and XMP. */
 function FileBoxes({ a, plan }: MetaPartProps): JSX.Element {
   const ch = a.choices;
   return (
@@ -75,6 +96,7 @@ function FileBoxes({ a, plan }: MetaPartProps): JSX.Element {
         label={t("metafiles.files.sequences", { count: plan.sequences })}
         onChange={(on) => meta.setChoice("sequenceFiles", on)}
       />
+      <XmpBoxes a={a} plan={plan} />
     </div>
   );
 }
@@ -114,10 +136,11 @@ function AgainChoice({ a }: Pick<MetaPartProps, "a">): JSX.Element {
   );
 }
 
-/** What the files already there get: skipped, or this app's own written again. */
-function thereNote(c: api.MetadataCounts, again: boolean): string | undefined {
+/** What the files already there get: skipped, this app's own written again, or another program's XMP merged. */
+function thereNote(plan: api.MetadataPlan, ch: api.MetadataChoices, c: api.MetadataCounts): string | undefined {
   if (c.ours + c.theirs === 0) return undefined;
-  return again && c.ours > 0 ? t("metafiles.facts.againNote", { count: c.ours }) : t("metafiles.facts.skipNote");
+  if (meta.merging(plan, ch) && plan.xmp.theirs > 0) return t("metafiles.facts.mergeNote", { count: plan.xmp.theirs });
+  return ch.again && c.ours > 0 ? t("metafiles.facts.againNote", { count: c.ours }) : t("metafiles.facts.skipNote");
 }
 
 /** Go's counts: to write, already there, cannot be written. */
@@ -125,13 +148,18 @@ function countFacts(plan: api.MetadataPlan, ch: api.MetadataChoices): FactItem[]
   const c = meta.ticked(plan, ch);
   const all = meta.toWrite(plan, ch);
   const side = ch.sidecars ? plan.sidecars.new + (ch.again ? plan.sidecars.ours : 0) : 0;
-  const there = thereNote(c, ch.again);
+  const xmp = meta.xmpToWrite(plan, ch);
+  const there = thereNote(plan, ch, c);
   return [
     {
       label: t("metafiles.facts.write"),
       value: formatNumber(all),
       mono: true,
-      note: t("metafiles.facts.writeNote", { side: formatNumber(side), count: all - side }),
+      note: t("metafiles.facts.writeNote", {
+        side: formatNumber(side),
+        xmp: formatNumber(xmp),
+        count: all - side - xmp,
+      }),
     },
     {
       label: t("metafiles.facts.there"),

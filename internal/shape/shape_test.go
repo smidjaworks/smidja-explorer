@@ -58,7 +58,7 @@ var detail = FileDetail{
 		Batch:  "2026-11-30 18:00", Sidecar: []string{"a.txt"},
 	},
 	Note:     "The owner's note.",
-	Sequence: &FileSequence{Name: "knight", Step: 2, Steps: 4, Role: "lines", State: "confirmed"},
+	Sequence: &Sequence{Name: "knight", Step: 3, Of: 5, Role: "shading", Others: []string{"knight_01.png", "knight_02.png", "knight_04.png", "knight_05.png"}},
 }
 
 // samples are every answer of the shape, filled in, by their golden

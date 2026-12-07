@@ -13,6 +13,7 @@ import { listenAll, readAllAgain } from "./live";
 import "./liveparts";
 import * as medium from "./medium";
 import * as metadata from "./metadata";
+import * as pagedrag from "./pagedrag";
 import * as personfaces from "./personfaces";
 import * as review from "./review";
 import * as rows from "./rows";
@@ -35,6 +36,7 @@ export { App } from "./views/App";
  */
 export function start(): void {
   closing.listen(); // before Boot, which hands over what was asked before
+  pagedrag.install(); // drags inside the page are its own, by the pointer (ADR 0022)
   const booted = state.start(tabs.start); // the tabs of the last run
   library.start(); // the library's walks
   // Go sends events only once Boot has been called, so what is read with

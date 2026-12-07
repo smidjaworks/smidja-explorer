@@ -320,7 +320,7 @@ func (k *Core) recycleCopy(ctx context.Context, rm *removal, f c.File) (reason s
 	if len(ready) == 0 {
 		return api.ReasonChangedOnDisk, false
 	}
-	moved, err := k.recycle(ctx, ready)
+	moved, companions, err := k.recycleAll(ctx, ready)
 	if len(moved) == 0 {
 		log.Printf("duplicates: the recycle bin refused %s: %v", ready[0].path, err)
 		return reasonOf(trashError(err)), false
@@ -328,6 +328,7 @@ func (k *Core) recycleCopy(ctx context.Context, rm *removal, f c.File) (reason s
 	rm.changes = append(rm.changes, c.PathChange{
 		Kind: c.PathFile, ID: int64(f.ID), Before: ready[0].path, Size: f.Size, Modified: f.ModifiedAt, At: rm.at,
 	})
+	rm.changes = append(rm.changes, companionChanges(companions, rm.at)...)
 	return "", true
 }
 

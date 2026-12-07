@@ -152,19 +152,21 @@ type FileDetail struct {
 	Metadata    []MetadataPart `json:"metadata,omitempty"`
 	Sources     *Sources       `json:"sources,omitempty"`
 	Note        string         `json:"note,omitempty"`
-	Sequence    *FileSequence  `json:"sequence,omitempty"`
+	// Sequence is the picture's place in a confirmed sequence; added in
+	// version 1, so a reader that does not know it passes over it.
+	Sequence *Sequence `json:"sequence,omitempty"`
 }
 
-// FileSequence is a file's step of a sequence (ADR 0061): the sequence's
-// name, the step of how many, the role ("" for none, else sketch, lines,
-// flats, shading or final) and whether the owner confirmed it
-// ("confirmed") or the app suggests it ("suggested").
-type FileSequence struct {
-	Name  string `json:"name"`
-	Step  int    `json:"step"`
-	Steps int    `json:"steps"`
-	Role  string `json:"role,omitempty"`
-	State string `json:"state"`
+// Sequence is a picture's place in a confirmed sequence, the steps of one
+// drawing (ADR 0061): the sequence's name, its step (1-based) of how
+// many, its role ("sketch", "lines", "flats", "shading", "final"; empty
+// for none), and the other steps' file names in order.
+type Sequence struct {
+	Name   string   `json:"name"`
+	Step   int      `json:"step"`
+	Of     int      `json:"of"`
+	Role   string   `json:"role,omitempty"`
+	Others []string `json:"others,omitempty"`
 }
 
 // Tag is a tag of the vocabulary.

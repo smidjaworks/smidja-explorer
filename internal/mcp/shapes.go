@@ -49,7 +49,7 @@ type SearchArgs struct {
 
 type FileArgs struct {
 	File  string   `json:"file" jsonschema:"the file: its path from a search, such as Refs/cats/a.png, or its ref"`
-	Parts []string `json:"parts,omitempty" jsonschema:"the parts to send: tags, suggestions, description, palette, metadata, sources, note, sequence; all when not given"`
+	Parts []string `json:"parts,omitempty" jsonschema:"the parts to send: tags, suggestions, description, palette, metadata, sources, note, sequence (its place among the steps of one drawing); all when not given"`
 }
 
 type ThumbnailArgs struct {
@@ -107,6 +107,7 @@ type (
 	Description   = shape.Description
 	Swatch        = shape.Swatch
 	Sources       = shape.Sources
+	Sequence      = shape.Sequence
 	FileAnswer    = shape.FileDetail
 	TagInfo       = shape.Tag
 	TagPage       = shape.Tags

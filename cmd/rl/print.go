@@ -79,9 +79,18 @@ func showDetail(c *call, d shape.FileDetail) {
 	c.field("palette", joinNames(swatches(d.Palette)))
 	showSources(c, d.Sources)
 	c.field("note", d.Note)
-	if q := d.Sequence; q != nil {
-		c.field("sequence", fmt.Sprintf("%s, step %d of %d %s", q.Name, q.Step, q.Steps, strings.TrimSpace(q.Role+" "+q.State)))
+	showSequence(c, d.Sequence)
+}
+
+func showSequence(c *call, s *shape.Sequence) {
+	if s == nil {
+		return
 	}
+	step := fmt.Sprintf("%s, step %d of %d", s.Name, s.Step, s.Of)
+	if s.Role != "" {
+		step += " (" + s.Role + ")"
+	}
+	c.field("sequence", step)
 }
 
 // tagsBy are a file's tags, each with how it came on.

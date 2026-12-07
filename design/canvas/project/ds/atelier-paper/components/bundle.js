@@ -1388,6 +1388,7 @@
   // A face cut out of a picture: the picture's own thumbnail behind a small frame, placed (place: its size and offset
   // in px) so that the face fills it; without a place the picture covers the frame. Round in place of an icon; dashed
   // and empty while its picture waits for an answer. A button with onClick; without a name, decoration.
+  // selected: ticked in a grid of faces (the Faces view, board 151), a tile's accent edge; focused: the keys' place, for a still board.
   function cutPx(v) { return +(Number(v) || 0).toFixed(2) + 'px'; }
   function FaceCutout(p) {
     var size = Number(p.size) > 0 ? Number(p.size) : 40;
@@ -1399,9 +1400,9 @@
       : h('img', { className: 'ap-cutout__cover', src: p.src, alt: '', draggable: false })) : null;
     var named = has(p['aria-label']);
     return h(p.onClick ? 'button' : 'span', Object.assign({
-      className: cx('ap-cutout', p.shape === 'round' && 'ap-cutout--round', p.waiting && 'ap-cutout--waiting', p.className),
+      className: cx('ap-cutout', p.shape === 'round' && 'ap-cutout--round', p.waiting && 'ap-cutout--waiting', p.selected && 'is-selected', p.focused && 'is-focused', p.className),
       style: style
-    }, p.onClick ? { type: 'button', onClick: p.onClick, 'aria-label': p['aria-label'] }
+    }, p.onClick ? { type: 'button', onClick: p.onClick, 'aria-label': p['aria-label'], 'aria-pressed': p.selected == null ? undefined : !!p.selected }
       : (named ? { role: 'img', 'aria-label': p['aria-label'] } : { 'aria-hidden': true })), img);
   }
 

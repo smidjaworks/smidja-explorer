@@ -32,7 +32,7 @@ func Build(ctx context.Context, p *Points, seed uint64) (Built, error) {
 		return Built{}, err
 	}
 	near := make([][]int, p.Len())
-	if err := each(ctx, p.Len(), func(k int) { near[k] = nearestCells(p.vecs[k], centres, NearCells) }); err != nil {
+	if err := vectors.Each(ctx, p.Len(), func(k int) { near[k] = nearestCells(p.vecs[k], centres, NearCells) }); err != nil {
 		return Built{}, err
 	}
 	members := make([][]int, len(centres))
@@ -40,7 +40,7 @@ func Build(ctx context.Context, p *Points, seed uint64) (Built, error) {
 		members[cells[0]] = append(members[cells[0]], k)
 	}
 	lists := make([]c.Neighbours, p.Len())
-	err = each(ctx, p.Len(), func(k int) {
+	err = vectors.Each(ctx, p.Len(), func(k int) {
 		var cand []int
 		for _, cell := range near[k] {
 			cand = append(cand, members[cell]...)

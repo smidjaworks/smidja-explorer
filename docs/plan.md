@@ -17,7 +17,7 @@ Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7's
 
 ## The review of 2026-12-04
 
-The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked; each item of its Part 1 says whether it is done and by which merge. D24 to D26 and the second half of D28 are built (boards 129 to 131): Delete explained while deleting is off, nothing unbuilt in Storage or the metadata dialog, the Tools menu with keys for Review, Tags, Duplicates and History, every request to the internet in the sent list, and the file log by the innermost folder where a library folder overlaps the app's. C20 and C21 are built (boards 134 and 135: one path per job for a tag's pictures, Images for a tag answered as Review; one search by meaning; note and description each saying what it is for; the models' pause as "Only when I say"). Open, each with a board first: C19 and C22 (one model of a file's facts for the export and the metadata files; `.reflib.json` files following their picture), the first half of D28 and D29 (the sequence in the public JSON, the sidecars making their folder due), what is left of D28 (the update installer's and signed list's answering host, board 131 D5; refusing an overlap of the folders), the rest of E31 (Look alike, view, check, import) and E32 (the window's settings under Background work, Review's intro). C18 waits on the owner (above).
+The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked; each item of its Part 1 says whether it is done and by which merge. D24 to D26 and the second half of D28 are built (boards 129 to 131): Delete explained while deleting is off, nothing unbuilt in Storage or the metadata dialog, the Tools menu with keys for Review, Tags, Duplicates and History, every request to the internet in the sent list, and the file log by the innermost folder where a library folder overlaps the app's. C20 and C21 are built (boards 134 and 135: one path per job for a tag's pictures, Images for a tag answered as Review; one search by meaning; note and description each saying what it is for; the models' pause as "Only when I say"). C19 (one model of a file's facts, [0066](adr/0066-one-model-of-a-files-facts.md)), C22 (metadata files follow their picture, board 132), the XMP sidecar (board 133) and the sequence in the public JSON are built. Open: the sidecars making their folder due (D29), what is left of D28 (the update installer's and signed list's answering host, board 131 D5; refusing an overlap of the folders), the rest of E31 (Look alike, view, check, import) and E32 (the window's settings under Background work, Review's intro). C18 waits on the owner (above).
 
 ## Open work
 
@@ -27,8 +27,8 @@ The structure work of 2026-12-05 (ADR 0069 steps 4 to 25, `internal/models` divi
 
 Ordered in [structure-plan.md](structure-plan.md) block 7; each board is agreed before its code.
 
-- Bugs: no drag inside the window works (#12, a pointer-event drag in the UI); Tools and the progress level on the tabs' middle line (#11); a tag chosen in Import from a folder not added (#7); Escape from Find images for a tag losing the viewer (#2); Review empty after the last conflict (#6).
-- Boards: conflicts answered per picture (#3); Descriptions among the tools beside Review (#8, #13); the grid's gap, Comfortable and Compact (#1); changes made outside the app in the file log (#10); a face declined or drawn by hand (#9).
+- Bugs: no drag inside the window works (#12, a pointer-event drag in the UI); Tools and the progress level on the tabs' middle line (#11); the tags chosen in Import from a folder put on files all already there, which "Nothing to import" offers no way to do (#7, the rest: a board first); Escape from Find images for a tag losing the viewer (#2); Review empty after the last conflict (#6).
+- Boards, drawn and waiting for the owner's answer: conflicts answered per picture (#3, board 152); Descriptions among the tools beside Review (#8, #13, board 153); the grid's gap, Comfortable and Compact (#1, board 154); changes made outside the app in the file log (#10, board 155); a face declined or drawn by hand (#9, board 156); the keys of View and Size (board 157) and every visible key-hint change of block 2 in one list (board 158).
 - To talk about first: a search by faces only (#4); NSFW pictures found and hidden on request (#5).
 
 ### Browse, Queue and selection
@@ -56,6 +56,21 @@ Ordered in [structure-plan.md](structure-plan.md) block 7; each board is agreed 
 - Closed in the match: a face's score no longer depends on how many other faces the library has. A rule is scored by the recogniser's own calibration from its entry (`faces.match`: half and slope) and no background is read; the linear rule is the centroid less what the rejected faces share with it; a rule of five faces names the person's own photos (0065 §7, §9, the tables). Rules fitted the earlier way are fitted again.
 - Board 147: the faces of a picture in the viewer's panel, the boxes on the picture on request, and saying who a face is; the owner's answers for faces in `library.db`. Built: FaceBox, the box on the picture; RelationList with a picture, a note and one button in a row, the part's rows; FaceCutout, a face cut out of its picture's thumbnail, in every list that shows one. A face the picture's confirmed tag takes as its example is shown as the person, by the picture's tag, from the fit's own pick and with nothing stored (`internal/app/facetaken.go`, `FileFace.Taken`).
 
+### The Faces view and groups of unnamed faces
+
+[0070](adr/0070-the-faces-view-and-groups-of-unnamed-faces.md), board 151 (canvas page Tags and review, `UiFacesView.dc.html`), asked for by the owner on 2026-12-05; the board is to be agreed. In two halves.
+
+- **Done, the first half** (branch `feat/faces-view`): the decision; the board; the design system's FaceCutout with `selected` for a grid of faces; `internal/facegroups`, pure and fuzzed: each free face's 10 nearest, exact and kept so as faces come and go (`State`), and the groups (`State.Groups`), with the owner's "Not the same person" as pairs never in one group; each recogniser's cut in its catalogue entry (`faces.group`, `CatalogueEntry.GroupCut`, `Installed.GroupCut`; an entry installed before takes the built-in one's); the check on public photos, which holds each cut to a floor (`internal/models/real_facegroups_test.go`, 0070 §7). Board 151 is placed on the canvas, after board 147 on Tags and review, and in Start here.
+- **Open, the second half**:
+  - `library.db`: the table `face_apart` (two pictures, two boxes, one way round) with undo, and its store methods (`SetFacesApart`, `ClearFacesApart`, `FacesApart`) in SQLite, `memlib` and `libtest`, with their rows in `libtest/changes.go`.
+  - `vectors.db`: the faces' neighbour lists and the groups under the recogniser (`PutFaceNeighbours`, `EachFaceNeighbours`, `ReplaceFaceGroups`, `FaceGroups`, `FaceGroupOf`), in SQLite, memory and `vectest`; removed with the recogniser's vectors and with a picture's faces put again.
+  - The job (`internal/app`, a row in `jobplan.go` after Reading faces): the stored lists brought up to date at the start, new faces a minute after the recogniser's last write, the groups replaced in one write; an answer regroups at once. It needs from the match which faces are a tag's examples (`FaceMatch.picked`, `facetaken.go`) and which are suggested (the `face_match` evidence's boxes).
+  - The calls: the view's counts and list, a page of a set's faces, Name… on a group (This is… for each face, one step of undo), Not the same person.
+  - The tab (`frontend/src/ui/FaceCutout.tsx` gains `selected` first), the Tools menu's row, the sidebar's Faces to name, Show all faces in the tag's panel, All faces in the viewer's part.
+  - The guide: an article on the Faces view, English and Czech, and a paragraph in Recognising by face; boards 146 (D8) and 147 (Q1) reworded.
+- **Decided** (the owner, 2026-12-06): looking for faces still starts only when a person tag has "Recognise by face" on (0065 §1); the empty tab says how to start. **For the owner**: whether a group of strangers can be hidden for good.
+- The second half resumes after ADR 0069 step 9 is merged: it adds to `core.go` and `shell.go`, which steps 7 to 9 rewrite.
+
 ### Animated previews in the grid
 
 [0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page Browse). Built: the probe's length of a GIF or an animated WebP and the sweep of the files read before (`internal/app/animsweep.go`), the type as the tile's badge, `/anim/<id>` made on demand by the worker into the table `animations` of `thumbs.db`, the tile that plays under the pointer or at the cursor (`GridTile`, `ui/tileplays.ts`, `animations.ts`), the switch in Settings › Data and thumbnails, the line in Settings › Storage. Open:
@@ -73,7 +88,7 @@ Ordered in [structure-plan.md](structure-plan.md) block 7; each board is agreed 
 ### Sequences and metadata files
 
 - A layout-likeness clue: the pictures' structure at a low resolution, colour ignored (a sketch against its render), beside the perceptual hash. Needs a board first.
-- The XMP sidecar after the JSON one ([0061](adr/0061-sequences-and-metadata-files.md) §5): tags as `dc:subject` and `lr:hierarchicalSubject`, the description, the source, a sequence as `dc:relation`, the app's fields in its own namespace; only when asked, through the gateway; another tool's `.xmp` merged, never replaced. Later still: other tools' `.xmp` read as evidence.
+- Other tools' `.xmp` read as evidence (`dc:subject`, `lr:hierarchicalSubject`, `dc:description` as a producer's claims, the merge weighing them; [0066](adr/0066-one-model-of-a-files-facts.md)); `picture.xmp` beside raw files as a choice; "metadata files out of date" with Write again, once both sidecars are in use. Each needs a board first.
 
 ### Phase 8: the release
 

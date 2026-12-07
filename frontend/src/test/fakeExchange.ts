@@ -63,6 +63,8 @@ const freshData = (): ExchangeData => ({
     sequences: 1,
     sidecars: { new: 4, ours: 1, theirs: 0, cannot: 0 },
     sequenceFiles: { new: 1, ours: 0, theirs: 0, cannot: 0 },
+    xmp: { new: 4, ours: 0, theirs: 1, cannot: 0 },
+    deleteAllowed: true,
   },
 });
 
