@@ -5,6 +5,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
 	"reflib/internal/app/counts"
 	"reflib/internal/app/event"
 	"reflib/internal/app/job"
@@ -226,3 +227,8 @@ var (
 
 	siteCounts = counts.SiteCounts
 )
+
+// Of base: what every feature is given (ADR 0069 step 7).
+
+// FileDialog is one question to the system's file dialog.
+type FileDialog = base.FileDialog

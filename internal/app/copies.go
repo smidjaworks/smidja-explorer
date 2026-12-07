@@ -121,7 +121,7 @@ func NewCopies(store c.SettingsStore, path string, makeCopy func(ctx context.Con
 // UseCopies hands the core the copies and the emitter.
 func (k *Core) UseCopies(u *Copies) {
 	k.Copies = u
-	u.Emit = k.Emit
+	u.Emit = k.Send
 	u.Line = k.Jobs.Line(api.JobCopy, "")
 	k.Runner.Add(u)
 }

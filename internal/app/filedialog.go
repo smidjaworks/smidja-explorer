@@ -7,18 +7,6 @@ import (
 	"path/filepath"
 )
 
-// FileDialog is one question to the system's file dialog: an export to
-// open, its filter named Name, or, with Save, where to write a file named
-// Name. Dir is the folder the dialog starts in. Pattern is the filter's
-// patterns, such as "*.png;*.jpg"; empty is an export's, "*.jsonl".
-type FileDialog struct {
-	Title   string
-	Save    bool
-	Name    string
-	Dir     string
-	Pattern string
-}
-
 // The kinds of file dialog, each starting where the last one of its kind
 // ended.
 const (

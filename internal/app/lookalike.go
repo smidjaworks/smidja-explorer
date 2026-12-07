@@ -90,7 +90,7 @@ func NewLookalikes(core *Core) *Lookalikes {
 // roles change, whichever is made first.
 func (k *Core) UseLookalikes(l *Lookalikes) {
 	k.Lookalikes = l
-	l.changed.Emit = k.Emit
+	l.changed.Emit = k.Send
 	k.Runner.Add(l)
 	k.Embedded.Add(func([]c.FileID) { l.Kick() })
 	k.RolesChanged.Add(func(*models.Registry) { l.Kick() })

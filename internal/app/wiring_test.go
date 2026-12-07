@@ -1,0 +1,29 @@
+package app
+
+import (
+	"testing"
+
+	"reflib/internal/library/memlib"
+	"reflib/internal/platform/platformtest"
+	"reflib/internal/thumbs"
+)
+
+// A job wired before the core has its emitter still sends through it: the
+// core hands each job its Send, which reads the emitter at the time of
+// each call, never a copy of it (the order trap, structure-analysis
+// bugs.md §8).
+func TestAJobWiredBeforeTheEventsStillSendsThem(t *testing.T) {
+	lib := memlib.New()
+	k := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
+	u := NewCleanup(lib, thumbs.NewMemory(), nil)
+	x := NewSearchIndexer(lib)
+	k.UseCleanup(u)
+	k.UseSearchIndex(x)
+	ev := &events{}
+	k.UseEvents(ev.Add)
+	u.Emit("cleanup.test", 1)
+	x.Emit("index.test", 2)
+	if ev.Count("cleanup.test") != 1 || ev.Count("index.test") != 1 {
+		t.Errorf("events sent: %v; want one from the clean-up and one from the index", ev.Names())
+	}
+}
