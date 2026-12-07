@@ -9,7 +9,7 @@ import type { JSX } from "preact";
 import type * as api from "../api";
 import { formatList, t, textFor } from "../i18n";
 import type { CommandId } from "../commands";
-import { hintPartsOf } from "../commandtext";
+import { hintPartsOf, titleOf } from "../commandtext";
 import { pictureProps } from "../picture";
 import * as sl from "../seqlist";
 import * as sq from "../sequences";
@@ -81,7 +81,7 @@ function StepTile({ suggestion, step }: StepTileProps): JSX.Element {
       icon="close"
       iconOnly
       aria-label={t("sequence.menu.notStep")}
-      title={t("sequences.notStep.title")}
+      title={titleOf("sequences", "notStep")}
       onClick={() => void sl.notStep(id)}
     />
   );

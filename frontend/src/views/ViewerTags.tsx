@@ -69,7 +69,12 @@ function FileTags(): JSX.Element {
           render={(x) => <FileTag tag={x} />}
         />
       ) : null}
-      <TagField on={new Set(tags.map((x) => x.tag))} onAdd={(tag) => void v.tag(tag)} onEmptyBackspace={v.untagLast} />
+      <TagField
+        on={new Set(tags.map((x) => x.tag))}
+        onAdd={(tag) => void v.tag(tag)}
+        onEmptyBackspace={v.untagLast}
+        takesT
+      />
       <SuggestionsLine />
     </div>
   );
