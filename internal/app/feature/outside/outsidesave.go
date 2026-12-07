@@ -1,4 +1,4 @@
-package app
+package outside
 
 import (
 	"context"
@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 
 	c "reflib/internal/contracts"
 	"reflib/internal/transfer"
@@ -21,7 +22,7 @@ import (
 // chosen file is copied. And the route of the held pictures.
 
 func errNotSavable() error {
-	return fail(api.APIInvalid, api.ReasonOutsideGone, "Only one image from outside the library can be saved", nil)
+	return apierr.New(api.APIInvalid, api.ReasonOutsideGone, "Only one image from outside the library can be saved", nil)
 }
 
 // save writes the entry's one image into a folder the owner picks; an
@@ -34,17 +35,17 @@ func (o *Outside) save(id int64, title, name string) (api.OutsideSaved, error) {
 	if !e.img.Savable {
 		return api.OutsideSaved{}, errNotSavable()
 	}
-	if o.core.Pick == nil {
-		return api.OutsideSaved{}, errNotBuilt()
+	if o.Pick == nil {
+		return api.OutsideSaved{}, apierr.NotBuilt()
 	}
-	dir, err := o.core.Pick(title)
+	dir, err := o.Pick(title)
 	if err != nil || dir == "" {
 		if err != nil {
 			log.Printf("find similar: folder dialog: %v", err)
 		}
 		return api.OutsideSaved{}, nil
 	}
-	ctx := o.core.Owner(c.BySaveImage)
+	ctx := o.Owner(c.BySaveImage)
 	dir = c.CleanDirPath(dir)
 	path, err := o.write(ctx, e, dir, name)
 	if err != nil {
@@ -60,12 +61,12 @@ func (o *Outside) save(id int64, title, name string) (api.OutsideSaved, error) {
 // file has its row at once and the tab becomes its Find similar (board
 // 72). The folder's and the file's IDs; 0 for one that has no row.
 func (o *Outside) landed(ctx context.Context, dir, path string) (folder, file int64) {
-	if d, err := o.core.Scan.ScanDir(ctx, dir); err != nil {
+	if d, err := o.Scan.ScanDir(ctx, dir); err != nil {
 		log.Printf("find similar: listing the folder an image was saved to: %v", err)
 	} else {
 		folder = int64(d.ID)
 	}
-	at, err := o.core.Lib.FilesAt(ctx, []string{path})
+	at, err := o.Lib.FilesAt(ctx, []string{path})
 	if err != nil || len(at) == 0 {
 		log.Printf("find similar: the saved image has no row: %v", err)
 		return folder, 0
@@ -81,11 +82,13 @@ func (o *Outside) write(ctx context.Context, e *outsideEntry, dir, name string) 
 		if err != nil {
 			return "", err
 		}
-		return to, savedError(to, o.core.Files.CopyFile(ctx, src, to, nil))
+		return to, savedError(to, o.Files.CopyFile(ctx, src, to, nil))
 	}
 	name = strings.TrimSpace(name)
-	if err := o.core.nameError(name + ".png"); err != nil {
-		return "", err
+	if o.NameError != nil {
+		if err := o.NameError(name + ".png"); err != nil {
+			return "", err
+		}
 	}
 	to, err := o.freePath(ctx, dir, name+".png")
 	if err != nil {
@@ -96,7 +99,7 @@ func (o *Outside) write(ctx context.Context, e *outsideEntry, dir, name string) 
 
 // writeNew writes data as a new file at path.
 func (o *Outside) writeNew(ctx context.Context, path string, data []byte) error {
-	out, err := o.core.Files.CreateNew(ctx, path)
+	out, err := o.Files.CreateNew(ctx, path)
 	if err != nil {
 		return err
 	}
@@ -109,9 +112,9 @@ func (o *Outside) writeNew(ctx context.Context, path string, data []byte) error 
 
 // freePath is name in dir, or the first free "name (2).ext", "name (3).ext".
 func (o *Outside) freePath(ctx context.Context, dir, name string) (string, error) {
-	path, err := transfer.FreeName(ctx, o.core.Files, filepath.Join(dir, name), maxFreeName)
+	path, err := transfer.FreeName(ctx, o.Files, filepath.Join(dir, name), transfer.MaxFreeName)
 	if errors.Is(err, c.ErrNameTaken) {
-		return "", errNameTaken(name)
+		return "", apierr.NameTaken(name)
 	}
 	return path, err
 }
@@ -122,22 +125,22 @@ func savedError(path string, err error) error {
 	case err == nil:
 		return nil
 	case errors.Is(err, c.ErrNameTaken):
-		return errNameTaken(filepath.Base(path))
+		return apierr.NameTaken(filepath.Base(path))
 	case errors.Is(err, c.ErrAuditUnwritten):
-		return errAuditUnwritten()
+		return apierr.AuditUnwritten()
 	}
-	return diskError(filepath.Dir(path), err)
+	return apierr.Disk(filepath.Dir(path), err)
 }
 
-// serveOutside answers /outside/<id>/<n>: a small picture of an outside
+// ServePicture answers /outside/<id>/<n>: a small picture of an outside
 // image held, from memory.
-func (k *Core) serveOutside(w http.ResponseWriter, r *http.Request) {
+func (o *Outside) ServePicture(w http.ResponseWriter, r *http.Request) {
 	id, n, ok := outsideRoute(r.URL.Path)
-	if !ok || k.Outside == nil {
+	if !ok {
 		http.NotFound(w, r)
 		return
 	}
-	pic, ok := k.Outside.picture(id, n)
+	pic, ok := o.picture(id, n)
 	if !ok {
 		http.NotFound(w, r)
 		return

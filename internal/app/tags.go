@@ -145,7 +145,7 @@ func (s *TagService) InView(f api.Filter) ([]api.TagInView, error) {
 	if err != nil || !found {
 		return []api.TagInView{}, storeError(err, errFolderUnknown())
 	}
-	q, none, err := s.core.shownOnly(ctx, f, q)
+	q, none, err := s.core.Sentences.ShownOnly(ctx, f, q)
 	if err != nil || none {
 		return []api.TagInView{}, storeError(err, errFolderUnknown())
 	}

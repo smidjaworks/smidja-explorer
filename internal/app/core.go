@@ -16,6 +16,7 @@ import (
 	"reflib/internal/app/feature/duplicates"
 	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/app/feature/origins"
+	"reflib/internal/app/feature/outside"
 	"reflib/internal/app/feature/palettes"
 	"reflib/internal/app/feature/sequencing"
 	"reflib/internal/app/feature/thumbwork"
@@ -24,7 +25,6 @@ import (
 	appwindow "reflib/internal/app/feature/window"
 	"reflib/internal/conv"
 	"reflib/internal/index"
-	"reflib/internal/meaning"
 	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"
@@ -67,8 +67,8 @@ type Core struct {
 	// sentence (ADR 0059 §4); nil without them.
 	Texts    c.VectorStore
 	TextHeld *vectors.Loader
-	// sentences keeps the last sentences searched, embedded (ADR 0059 §4).
-	sentences meaning.Sentences
+	// Sentences is the search by a sentence (ADR 0059 §4) and by a size.
+	Sentences *outside.Sentences
 	// Lookalikes builds and keeps the look-alike groups (ADR 0047 §7).
 	// nil means there are none.
 	Lookalikes *lookalikes.Lookalikes
@@ -147,7 +147,7 @@ type Core struct {
 	CaptionMatch *CaptionMatch
 	// Outside holds the images from outside the library searched with
 	// (ADR 0055); nil means none: set it with UseOutside.
-	Outside *Outside
+	Outside *outside.Outside
 	// WebClient fetches a picture a web browser drags in as its address
 	// only (board 136), through the system's proxy; nil fetches none.
 	WebClient *http.Client
@@ -252,6 +252,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 	k.useDuplicates() // before the data folder, which is handed its groups
 	k.useData()
 	k.Sequencing = sequencing.NewSequencing(k.Base)
+	k.useSentences()
 	k.useUndo()
 	k.Thumbwork = thumbwork.NewThumbwork(k.Base)
 	k.ModelsPause = k.PauseModels
