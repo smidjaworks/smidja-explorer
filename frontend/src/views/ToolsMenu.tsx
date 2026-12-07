@@ -46,12 +46,12 @@ function keyOf(tool: Tool): string | undefined {
 /** The menu's order: the tools of sorting the library, then of the work and what was done, then Settings. */
 export const ORDER: readonly (Tool | "-")[] = [
   "review",
+  "descriptions",
   "tags",
   "duplicates",
   "lookalikes",
   "sequences",
   "batches",
-  "descriptions",
   "-",
   "queue",
   "history",

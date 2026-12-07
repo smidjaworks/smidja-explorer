@@ -108,12 +108,12 @@ describe("the strip at the top of the window", () => {
     const items = [...menu.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent);
     expect(items).toEqual([
       "ReviewCtrl Shift R",
+      "DescriptionsCtrl Shift D",
       "TagsCtrl Shift T",
       "DuplicatesCtrl Shift U",
       "Look-alikes",
       "Sequences",
       "Batches",
-      "DescriptionsCtrl Shift D",
       "QueueCtrl J",
       "HistoryCtrl H",
       "File log",
