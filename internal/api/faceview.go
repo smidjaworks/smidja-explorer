@@ -26,8 +26,8 @@ const (
 
 // The kinds of a set of faces (FaceSet.Kind).
 const (
-	FaceSetPerson  = "person"  // a person's faces; Tag names the person
-	FaceSetWaiting = "waiting" // faces the match suggests; Tag the person, 0 for every person's
+	FaceSetPerson  = "person"  // a person's confirmed faces: said by the owner or taken from a confirmed photo; Tag names the person
+	FaceSetWaiting = "waiting" // faces the match suggests, the surest first; Tag the person, 0 for every person's
 	FaceSetGroup   = "group"   // a group; Group is its representative
 	FaceSetHidden  = "hidden"  // a group the owner hid; Group is its representative
 	FaceSetLoose   = "loose"   // read, no one named for them, in no group
@@ -59,6 +59,10 @@ type FaceSet struct {
 // is: the person it is with or waits under (Tag, 0 for none), the
 // match's score of a face that waits, whether the owner said it is the
 // person (Said), and, for a face not read, why (the recogniser's error).
+// Of a face that waits, Sure says its score reaches the merge's Suggest
+// (it starts ticked, as Review's suggestions; between Not sure and
+// Suggest it does not), and Like how many of the person's confirmed faces
+// it is as alike as two faces of one group (board 163, the face's pane).
 type ShownFace struct {
 	File   FileRow `json:"file"`
 	Number int     `json:"number"`
@@ -68,15 +72,19 @@ type ShownFace struct {
 	Tag    int64   `json:"tag"`
 	Score  float64 `json:"score"`
 	Said   bool    `json:"said"`
+	Sure   bool    `json:"sure"`
+	Like   int     `json:"like"`
 	Reason string  `json:"reason"`
 }
 
 // FacePerson is a person tag with Recognise by face on, in the view's
-// list: its faces, how many more wait, and one of its faces to show.
+// list: its confirmed faces and the photos they are in, how many more
+// wait, and one of its faces to show.
 type FacePerson struct {
 	Tag     int64      `json:"tag"`
 	Name    string     `json:"name"`
 	Faces   int        `json:"faces"`
+	Photos  int        `json:"photos"`
 	Waiting int        `json:"waiting"`
 	Face    *ShownFace `json:"face"`
 }
@@ -119,9 +127,10 @@ type FacesOverview struct {
 	Failed  int            `json:"failed"`
 }
 
-// FacesPage is a page of a set's faces, of Total: a person's, those that
-// wait first, the surest first; a group's, by picture; the others' by
-// picture.
+// FacesPage is a page of a set's faces, of Total: a person's confirmed
+// faces by picture; those that wait under a person, the surest first; a
+// group's, by picture; the others' by picture. A person's two parts are
+// two sets, each read and counted on its own (board 163).
 type FacesPage struct {
 	Total int         `json:"total"`
 	Faces []ShownFace `json:"faces"`
@@ -157,4 +166,18 @@ type FacesAPI interface {
 	// SetOf is the set a face is in, for All faces in the viewer.
 	// face_gone for a face no longer found.
 	SetOf(face FaceRef) (FaceSet, error)
+	// Answer says yes or no for the faces and a person (board 163):
+	// Confirm and Reject of the suggested faces ticked, Not <name> of
+	// the confirmed. yes also confirms the tag on each picture and takes
+	// the faces out of the faces hidden, as TagService.SetFace does. One
+	// step of undo; it returns how many faces. face_gone for a face no
+	// longer found.
+	Answer(faces []FaceRef, tag int64, answer string) (int, error)
+	// TakeBack takes the owner's answers for the faces and a person away,
+	// in one step of undo; a face with no answer for it is left as it is.
+	// It returns how many answers were taken back.
+	TakeBack(faces []FaceRef, tag int64) (int, error)
+	// Found is how many faces the view's sets hold now, for the Banner of
+	// the faces that came since the list was read (board 163, section 8).
+	Found() (int, error)
 }

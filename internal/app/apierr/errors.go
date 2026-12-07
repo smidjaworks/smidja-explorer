@@ -218,3 +218,20 @@ func SequenceUnknown() error {
 func StepUnknown() error {
 	return New(api.APINotFound, api.ReasonStepUnknown, "This step is no longer in the history", nil)
 }
+
+// MoveMeetsLibrary refuses the data or the models folder moved to path
+// when path lies in one of the library folders or holds one (board 160):
+// the app's own folders hold only the app's files, removed by name, and a
+// folder of the owner's never meets them (ADR 0033). nil when it meets
+// none.
+func MoveMeetsLibrary(path string, libraries []string) error {
+	library, how := c.FirstOverlap(path, libraries)
+	values := map[string]string{api.ValuePath: path, api.ValueLibrary: library}
+	switch how {
+	case c.Inside:
+		return New(api.APIInvalid, api.ReasonMoveInLibrary, path+" is inside the library folder "+library, values)
+	case c.Holds:
+		return New(api.APIInvalid, api.ReasonMoveHoldsLibrary, path+" holds the library folder "+library, values)
+	}
+	return nil
+}

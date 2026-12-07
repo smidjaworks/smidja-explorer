@@ -152,6 +152,37 @@ func TestAMoveIsRefusedWhereItCannotGo(t *testing.T) {
 	}
 }
 
+// The data folder never moves into a library folder nor above one, the
+// library folder named in the refusal (board 160).
+func TestAMoveIntoOrAboveALibraryFolderIsRefused(t *testing.T) {
+	d, _, _ := movingData(t)
+	library := t.TempDir()
+	dir, err := d.Lib.EnsureDir(tctx, library)
+	if err == nil {
+		err = d.Lib.SetLibrary(tctx, dir.ID, true)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := filepath.Join(library, "reflib-data")
+	if err := os.MkdirAll(in, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for path, want := range map[string]string{
+		in:                    api.ReasonMoveInLibrary,
+		library:               api.ReasonMoveInLibrary,
+		filepath.Dir(library): api.ReasonMoveHoldsLibrary,
+	} {
+		err := d.checkMoveTarget(path, 100)
+		if got := reason(err); got != want {
+			t.Errorf("%s: %q, want %q", path, got, want)
+		}
+		if err := d.MoveTo(path); reason(err) != want {
+			t.Errorf("%s: MoveTo %v, want %q", path, err, want)
+		}
+	}
+}
+
 func TestAMoveIsRecordedThenMadeAndTheOldFolderNamedUntilHidden(t *testing.T) {
 	d, _, restarted := movingData(t)
 	old, to := d.DataDir, t.TempDir()

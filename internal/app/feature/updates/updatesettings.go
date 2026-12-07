@@ -146,10 +146,11 @@ func (u *Updates) daily() {
 	})
 }
 
-// recordSent adds a request to the sent list: the address asked, and what
-// it got.
-func (u *Updates) recordSent(what, address, got string) {
-	u.cfg.Sent.Record(what, address, "", got)
+// recordSent adds a request to the sent list: the address asked, the one
+// the answer came from after redirects ("" when none came), and what it
+// got (board 131).
+func (u *Updates) recordSent(what, address, answered, got string) {
+	u.cfg.Sent.Record(what, address, answered, got)
 }
 
 // Sent is the requests of the sent list since a time, newest first.

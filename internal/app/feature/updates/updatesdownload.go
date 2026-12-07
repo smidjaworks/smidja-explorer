@@ -88,27 +88,34 @@ func (u *Updates) line(rel update.Release) *job.JobLine {
 
 // fetch downloads and checks the installer, and says how it ended.
 func (u *Updates) fetch(ctx context.Context, rel update.Release) {
-	path, sum, err := u.download(ctx, rel)
-	u.downloaded(ctx, rel, path, sum, err)
+	got, err := u.download(ctx, rel)
+	u.downloaded(ctx, rel, got, err)
+}
+
+// fetched is what a download of the installer left: the file, its SHA-256,
+// and the address its answer came from after redirects ("" when none
+// came), for the sent list.
+type fetched struct {
+	path, sum, answered string
 }
 
 // download is the check of the list, the room, and the installer itself.
-func (u *Updates) download(ctx context.Context, rel update.Release) (path, sum string, err error) {
+func (u *Updates) download(ctx context.Context, rel update.Release) (fetched, error) {
 	want, err := u.listed(ctx, rel)
 	if err != nil {
-		return "", "", err
+		return fetched{}, err
 	}
-	path = updateFilePath(u.cfg.DataDir, rel.Installer.Name)
+	path := updateFilePath(u.cfg.DataDir, rel.Installer.Name)
 	if err := u.room(path, rel.Installer.Size); err != nil {
-		return "", "", err
+		return fetched{}, err
 	}
 	u.setDownload(func(d *api.UpdateDownload) { d.State = api.UpdateDownloading })
 	f := fetch.File{Name: rel.Installer.Name, URL: rel.Installer.URL, Size: rel.Installer.Size, SHA256: want}
-	err = fetch.FetchFile(ctx, u.cfg.Client, f, path, func(done int64) { u.progress(rel, done) })
+	answered, err := fetch.FetchFile(ctx, u.cfg.Client, f, path, func(done int64) { u.progress(rel, done) })
 	if want, got, ok := fetch.WrongHash(err); ok {
-		return "", "", &checkError{expected: want, got: got}
+		return fetched{answered: answered}, &checkError{expected: want, got: got}
 	}
-	return path, want, err
+	return fetched{path: path, sum: want, answered: answered}, err
 }
 
 // listed reads SHA256SUMS and its signature, checks the signature with the
@@ -135,12 +142,12 @@ func (u *Updates) listed(ctx context.Context, rel update.Release) (string, error
 // getListed reads SHA256SUMS or its signature, at most limit bytes, and
 // puts the request in the sent list (board 131).
 func (u *Updates) getListed(ctx context.Context, f update.Asset, limit int64) ([]byte, error) {
-	data, err := u.cfg.Source.Get(ctx, f.URL, limit)
+	data, answered, err := u.cfg.Source.Get(ctx, f.URL, limit)
 	got := f.Name
 	if err != nil {
 		got = failCode(err)
 	}
-	u.recordSent(api.SentUpdateSignature, f.URL, got)
+	u.recordSent(api.SentUpdateSignature, f.URL, answered, got)
 	return data, err
 }
 
@@ -179,13 +186,13 @@ func (u *Updates) setDownload(change func(d *api.UpdateDownload)) {
 }
 
 // downloaded records how the download ended.
-func (u *Updates) downloaded(ctx context.Context, rel update.Release, path, sum string, err error) {
+func (u *Updates) downloaded(ctx context.Context, rel update.Release, got fetched, err error) {
 	cause := context.Cause(ctx)
 	switch {
 	case err == nil:
-		u.recordSent(api.SentUpdateDownload, rel.Installer.URL, rel.Installer.Name)
+		u.recordSent(api.SentUpdateDownload, rel.Installer.URL, got.answered, rel.Installer.Name)
 		u.mu.Lock()
-		u.ready, u.sum = path, sum
+		u.ready, u.sum = got.path, got.sum
 		u.mu.Unlock()
 		u.setDownload(func(d *api.UpdateDownload) {
 			*d = api.UpdateDownload{State: api.UpdateReady, Done: d.Total, Total: d.Total}
@@ -200,15 +207,16 @@ func (u *Updates) downloaded(ctx context.Context, rel update.Release, path, sum 
 		u.setDownload(func(d *api.UpdateDownload) { *d = api.UpdateDownload{} })
 		u.line(rel).End(context.Canceled)
 	default:
-		u.failed(rel, err)
+		u.failed(rel, got.answered, err)
 	}
 }
 
-// failed records a download that failed: the part of a check that failed
+// failed records a download that failed, with the address its answer
+// came from: the part of a check that failed
 // is thrown away; another keeps its part for Resume.
-func (u *Updates) failed(rel update.Release, err error) {
+func (u *Updates) failed(rel update.Release, answered string, err error) {
 	log.Printf("updates: the download of %s: %v", rel.Version, err)
-	u.recordSent(api.SentUpdateDownload, rel.Installer.URL, downloadFailCode(err))
+	u.recordSent(api.SentUpdateDownload, rel.Installer.URL, answered, downloadFailCode(err))
 	var check *checkError
 	var room *roomError
 	u.setDownload(func(d *api.UpdateDownload) {

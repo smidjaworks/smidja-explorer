@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 	c "reflib/internal/contracts"
 	"reflib/internal/models"
 	"reflib/internal/models/fetch"
@@ -30,7 +31,7 @@ var subfolders = models.OwnFolders
 func (m *Manager) MoveFolder(ctx context.Context, to string) (api.ModelsMove, error) {
 	to = filepath.Clean(to)
 	from := m.rootPath(ctx)
-	if err := m.moveTarget(from, to); err != nil {
+	if err := m.moveTarget(ctx, from, to); err != nil {
 		return api.ModelsMove{}, err
 	}
 	if !m.startMove() {
@@ -56,9 +57,27 @@ func (m *Manager) MoveFolder(ctx context.Context, to string) (api.ModelsMove, er
 	return out, nil
 }
 
-// moveTarget refuses the folder itself, a folder inside it, one that holds
-// models already, and one that cannot be written.
-func (m *Manager) moveTarget(from, to string) error {
+// CheckMove refuses a folder the models cannot move to, before the move
+// is asked about (board 160); nothing is moved or made.
+func (m *Manager) CheckMove(ctx context.Context, to string) error {
+	return m.refuseTarget(ctx, m.rootPath(ctx), filepath.Clean(to))
+}
+
+// moveTarget refuses what refuseTarget does, and one that cannot be
+// written.
+func (m *Manager) moveTarget(ctx context.Context, from, to string) error {
+	if err := m.refuseTarget(ctx, from, to); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(to, 0o755); err != nil || !canWrite(to) {
+		return errFolder(FolderReadOnly, to)
+	}
+	return nil
+}
+
+// refuseTarget refuses the folder itself, a folder inside it, one that
+// holds models already, and one inside a library folder or above one.
+func (m *Manager) refuseTarget(ctx context.Context, from, to string) error {
 	switch {
 	case !filepath.IsAbs(to):
 		return errFolder(FolderMissing, to)
@@ -67,10 +86,14 @@ func (m *Manager) moveTarget(from, to string) error {
 	case holdsModels(to):
 		return errMoveTaken(to)
 	}
-	if err := os.MkdirAll(to, 0o755); err != nil || !canWrite(to) {
-		return errFolder(FolderReadOnly, to)
+	if m.Libraries == nil {
+		return nil
 	}
-	return nil
+	libraries, err := m.Libraries(ctx)
+	if err != nil {
+		return err
+	}
+	return apierr.MoveMeetsLibrary(to, libraries)
 }
 
 // startMove marks a move under way, unless a download or a check runs.

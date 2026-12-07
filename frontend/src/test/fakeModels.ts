@@ -280,6 +280,7 @@ export function fakeModels(act: () => Promise<void>, reject: Reject, sendHeavy: 
       await act();
       each((m) => ({ pending: m.pending.filter((r) => r !== role) }));
     }),
+    checkModelsMove: vi.fn(async (_path: string): Promise<void> => act()),
     moveModelsFolder: vi.fn(async (path: string): Promise<ModelsMove> => {
       await act();
       data.state = { ...data.state, folder: { ...data.state.folder, path, default: false } };

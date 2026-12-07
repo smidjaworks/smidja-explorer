@@ -112,8 +112,9 @@ func (d *Data) HideKeptCopy() error {
 
 // checkMoveTarget refuses a folder the data folder cannot move to: the one
 // in use, one inside it, one that holds databases already, one that is not
-// a folder, one that holds anything not the app's, and one on a drive
-// without room for need and a tenth more. The data folder holds only the
+// a folder, one inside a library folder or above one (board 160), one that
+// holds anything not the app's, and one on a drive without room for need
+// and a tenth more. The data folder holds only the
 // app's files: some it removes by name, and a folder of the owner's must
 // never hold such a name (ADR 0033).
 func (d *Data) checkMoveTarget(to string, need int64) error {
@@ -126,10 +127,22 @@ func (d *Data) checkMoveTarget(to string, need int64) error {
 	case len(DatabaseFiles(to)) > 0:
 		return apierr.New(api.APIInvalid, api.ReasonMoveHasLibrary, "This folder holds a library already: "+to, at)
 	}
+	if err := d.apartFromLibrary(to); err != nil {
+		return err
+	}
 	if err := emptyFolder(to); err != nil {
 		return err
 	}
 	return d.checkMoveRoom(to, need)
+}
+
+// apartFromLibrary refuses a folder inside a library folder or above one.
+func (d *Data) apartFromLibrary(to string) error {
+	libraries, err := d.LibraryPaths(context.Background())
+	if err != nil {
+		return err
+	}
+	return apierr.MoveMeetsLibrary(to, libraries)
 }
 
 // emptyFolder refuses a path that is not a folder, and a folder that holds

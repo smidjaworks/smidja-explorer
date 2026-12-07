@@ -102,4 +102,27 @@ describe("Settings, library folders", () => {
     await screen.findByRole("switch", { name: "Allow deleting files" });
     expect(screen.queryByRole("button", { name: "Add a folder" })).toBeNull();
   });
+
+  it("says each overlap with the app's folders made before, with the way to the section that moves it (board 160)", async () => {
+    const { fake } = await startedApp();
+    fake.overlaps([
+      { library: "D:\Refs", folder: "D:\Refs\models", which: "models", inside: true },
+      { library: "D:\Art", folder: "D:\Art\.reflib", which: "data", inside: true },
+    ]);
+    const lib = await import("../library");
+    lib.start();
+    await openSettingsAt();
+    await screen.findByText(
+      "The library folder D:\Refs holds the models folder D:\Refs\models. Your files there are kept in the file log; move the models folder out of the library.",
+    );
+    expect(screen.getAllByText("Folders overlap")).toHaveLength(2);
+    expect(
+      screen.getByText(
+        "The library folder D:\Art holds the data folder D:\Art\.reflib. Move the data folder out of the library.",
+      ),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Move the models folder" }));
+    const set = await import("../settings");
+    expect(set.section.value).toBe("models");
+  });
 });

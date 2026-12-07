@@ -54,7 +54,7 @@ describe("FaceCutout", () => {
     expect(pressed).toHaveBeenCalledTimes(1);
   });
 
-  it("is ticked in a grid of faces, pressed and edged", () => {
+  it("is selected in a grid that selects, pressed and edged", () => {
     const picked = vi.fn<(e: MouseEvent) => void>();
     render(<FaceCutout size={96} selected aria-label="A face, 2 of 12" onClick={picked} />);
     const face = screen.getByRole("button", { name: "A face, 2 of 12" });
@@ -67,5 +67,31 @@ describe("FaceCutout", () => {
   it("is no toggle where faces are not selected", () => {
     render(<FaceCutout aria-label="A face used" onClick={() => undefined} />);
     expect(screen.getByRole("button", { name: "A face used" }).hasAttribute("aria-pressed")).toBe(false);
+  });
+
+  it("is dashed inside while only suggested, and the score on its badge", () => {
+    const { container } = render(<FaceCutout size={96} suggested badge="91%" aria-label="A face suggested" />);
+    const frame = container.querySelector(".ap-cutout");
+    expect(frame?.classList.contains("ap-cutout--suggested")).toBe(true);
+    expect(frame?.parentElement?.classList.contains("ap-cutout-tile")).toBe(true);
+    expect(container.querySelector(".ap-cutout__badge")?.textContent).toBe("91%");
+  });
+
+  it("draws one control over the face, beside its button, whose presses stay in it", () => {
+    const opened = vi.fn<() => void>();
+    const ticked = vi.fn<() => void>();
+    render(
+      <FaceCutout size={96} aria-label="A face, 1 of 3" onClick={opened}>
+        <input type="checkbox" aria-label="Tick" onClick={ticked} />
+      </FaceCutout>,
+    );
+    const face = screen.getByRole("button", { name: "A face, 1 of 3" });
+    const tick = screen.getByRole("checkbox", { name: "Tick" });
+    expect(face.contains(tick)).toBe(false);
+    fireEvent.click(tick);
+    expect(ticked).toHaveBeenCalledTimes(1);
+    expect(opened).not.toHaveBeenCalled();
+    expect(face.classList.contains("ap-cutout--suggested")).toBe(false);
+    expect(document.querySelector(".ap-cutout__badge")).toBeNull();
   });
 });

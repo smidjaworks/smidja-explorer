@@ -15,7 +15,8 @@ import (
 // (ADR 0025), and the walks that follow a change.
 
 // mayBeLibrary is the rule of ADR 0025: a folder that exists, on a fixed
-// local drive, and neither the data folder, inside it, nor above it.
+// local drive, and neither the data folder nor the models folder, inside
+// one, nor above one.
 func (k *Browser) mayBeLibrary(ctx context.Context, path string) error {
 	e, err := k.Files.Stat(ctx, path)
 	if err == nil && !e.Dir && !e.Link {
@@ -34,10 +35,31 @@ func (k *Browser) mayBeLibrary(ctx context.Context, path string) error {
 	case kind != "fixed":
 		return errNotLocalDrive()
 	}
-	if k.DataDir != "" && (c.Within(path, k.DataDir) || c.Within(k.DataDir, path)) {
-		return errDataFolder(path)
+	return k.apartFromApp(path)
+}
+
+// apartFromApp refuses a folder that is the data folder or the models
+// folder, inside one or above one (board 160): the app's folders hold
+// only the app's files, and a library folder never meets them.
+func (k *Browser) apartFromApp(path string) error {
+	if _, how := c.FirstOverlap(path, nonEmpty(k.DataDir)); how != c.Apart {
+		return errAppFolder(api.ReasonLibraryInData, path)
+	}
+	if k.ModelsFolder == nil {
+		return nil
+	}
+	if _, how := c.FirstOverlap(path, nonEmpty(k.ModelsFolder())); how != c.Apart {
+		return errAppFolder(api.ReasonLibraryInModels, path)
 	}
 	return nil
+}
+
+// nonEmpty is the folder as a list, none when it is not set.
+func nonEmpty(folder string) []string {
+	if folder == "" {
+		return nil
+	}
+	return []string{folder}
 }
 
 // AddLibrary marks a folder as a library folder and queues its walk.
@@ -138,9 +160,11 @@ func errOtherDrive(reason, path string) error {
 	return apierr.New(api.APIInvalid, reason, "Library folders must be on a drive inside this computer: "+path, map[string]string{api.ValuePath: path})
 }
 
-func errDataFolder(path string) error {
-	return apierr.New(api.APIInvalid, api.ReasonLibraryInData,
-		"The app keeps its own data here, so it cannot be a library folder: "+path, map[string]string{api.ValuePath: path})
+// errAppFolder refuses a folder that meets the data folder
+// (library_in_data) or the models folder (library_in_models).
+func errAppFolder(reason, path string) error {
+	return apierr.New(api.APIInvalid, reason,
+		"The app keeps its own files here, so it cannot be a library folder: "+path, map[string]string{api.ValuePath: path})
 }
 
 func errAlreadyLibrary(path, library string) error {

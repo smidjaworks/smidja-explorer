@@ -3641,22 +3641,59 @@ a {
   cursor: no-drop !important;
 }
 
-/* ---- the Faces tab (board 151): laid out as the duplicates; the faces at 96 px in a wrapping grid ---- */
+/* ---- the Faces tab (board 163): laid out as Review; a person's Suggested and Confirmed as two parts of one grid of 96 px faces ---- */
 
 .faces__list {
-  flex: 0 1 var(--panel-side);
+  flex: 0 1 var(--column-md);
   gap: var(--space-2);
-  padding: var(--space-3);
 }
 
-.faces__groups {
-  display: contents;
+/* A person's or a group's face at 16 px before its name in the list's Table. */
+.faces__named {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.faces__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .faces__set {
   flex: 999 1 var(--column-xl);
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+/* Only the faces scroll: the heading above and the keys at the foot stay. */
+.faces__scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
   overflow: auto;
+}
+
+.faces__part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.faces__part--first {
+  padding-bottom: var(--space-3);
+  border-bottom: var(--stroke) solid var(--line);
+}
+
+/* A part's head stays on top while its faces scroll under it. */
+.faces__head {
+  position: sticky;
+  top: 0;
+  z-index: var(--layer-raised);
+  background: var(--panel);
 }
 
 .faces__grid {
@@ -3665,37 +3702,22 @@ a {
   gap: var(--space-2);
 }
 
-.faces__face {
+.faces__cell {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-half);
-  width: min-content;
 }
 
-.faces__face.is-cursor > .ap-cutout {
+.faces__cell.is-cursor .ap-cutout {
   box-shadow: var(--ring);
 }
 
-.faces__score {
-  overflow: hidden;
-  color: var(--mute);
-  font: var(--type-count);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.faces__more {
+  display: flex;
+  gap: var(--space-1);
 }
 
-.faces__naming,
-.faces__foot {
+.faces__naming {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-}
-
-.faces__foot {
-  margin-top: auto;
-}
-
-.faces__foot-hint {
-  flex: 1 1 var(--column-sm);
 }

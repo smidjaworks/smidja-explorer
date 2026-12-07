@@ -39,7 +39,7 @@ Disk use should stay low and selects fast. At 150k files no special engine is ne
 
 **Moving the data folder; the old one is kept.**
 
-- **Move** opens the folder dialog and refuses the folder in use, one inside it, one already holding database files, and a drive without room for the databases plus a tenth. It asks, Cancel the default; agreeing records `moveTo` in the bootstrap file and restarts once every part has stopped in time (otherwise the app ends and the move waits for the next start).
+- **Move** opens the folder dialog and refuses the folder in use, one inside it, one already holding database files, one inside a library folder or above one (`move_in_library`, `move_holds_library`, board 160), and a drive without room for the databases plus a tenth. It asks, Cancel the default; agreeing records `moveTo` in the bootstrap file and restarts once every part has stopped in time (otherwise the app ends and the move waits for the next start).
 - **At that start, before any database opens**, the start-up window copies each `*.db` with its journals, shows progress, runs SQLite's quick check on each copy, then records the new folder and logs the move in the old folder.
 - **On a failed copy or check** the copies are renamed `.failed-copy`, nothing is deleted, the app starts on the old folder and the settings say why.
 - **The old folder is never deleted, emptied or binned.** The bootstrap file names it `keptCopy`; the settings show its path, size and Open until "Hide this note", which only forgets the name, or until it holds no databases. The first start after a move says so in a toast. Logs and other files stay in the old folder.

@@ -57,6 +57,9 @@ type Browser struct {
 	LookCopyUp     func(ctx context.Context, folder int64) (api.CopyUpPlan, error)
 	StopLookCopyUp func()
 	CopyUp         func(plan int64, taken string) (int64, error)
+	// ModelsFolder is the models folder as set, which no library folder
+	// may meet (the model manager's, board 160); nil when there is none.
+	ModelsFolder func() string
 	// MeaningReady says a model can read a sentence, and ApplySentence
 	// puts a search's sentence into its state (the search by a sentence's).
 	MeaningReady  func() bool

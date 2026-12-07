@@ -13,7 +13,7 @@ Each article has a stable id (`guide.<file name>`), which the app's F1 and Learn
 | Installing (`installing`)                             | Download and check the installer; get past SmartScreen while the installer is unsigned; choose the program folder and the components; run the portable zip instead     | Board 121; the site's Download (board 145) |
 | The first start (`first-start`)                       | Choose where the data folder goes; add the first library folder; what happens in the background first (thumbnails); what the start-up window and the library check say | Boards 14, 16, 44                          |
 | Finding your way around (`window`)                    | The tab strip and the toolbar; the sidebar's sections; the status bar and the Queue pill; Help, F1 and `?`                                                             | Boards 1, 110, 138                         |
-| Library folders and other folders (`library-folders`) | What a library folder gets that other folders do not; add one; leave folders out (exclusions); remove one, and what is kept                                            | Boards 1, 2, 19; ADR 0020, 0025            |
+| Library folders and other folders (`library-folders`) | What a library folder gets that other folders do not; add one; leave folders out (exclusions); remove one, and what is kept; the data and models folders are kept apart from them (board 160) | Boards 1, 2, 19, 160; ADR 0020, 0025       |
 
 ## 2. Browsing
 
@@ -35,7 +35,7 @@ Each article has a stable id (`guide.<file name>`), which the app's F1 and Learn
 | The tag manager (`tag-manager`)                               | Rename and merge tags; other names (aliases); a tag's description and what it applies to; alike names; tags suggested from a description     | Boards 38, 49, 74, 111; ADR 0049, 0053 |
 | Which tags show where (`tag-display`)                         | Choose kinds for the sidebar, the tiles and the viewer; suggested tags shown or not                                                                  | Board 59; ADR 0054                     |
 | Recognising a person by face (`recognising-by-face`, written) | Get the face models; switch it on for a person tag; answer the suggestions found by face; say who a face is in the viewer; find pictures with a face; mark a box not a face; draw a face that was missed | Boards 146, 147, 151, 156; ADR 0065    |
-| Naming the people in your photos (`faces-view`, written)      | Open the Faces tab; name a group; take out a face that is someone else; hide a group of strangers; answer the faces that wait                         | Board 151; ADR 0070                    |
+| Naming the people in your photos (`faces-view`, written)      | Open the Faces tab; answer the faces suggested for a person; name a group; take out a face that is someone else; hide a group of strangers | Board 163; ADR 0070                    |
 
 ## 4. Searching
 

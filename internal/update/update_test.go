@@ -95,7 +95,7 @@ func (f *fakeGitHub) fullRelease(tag string) {
 func TestLatestReadsAFullReleaseAndSendsOnlyTheName(t *testing.T) {
 	f := newFake(t)
 	f.fullRelease("v1.1.0")
-	r, err := f.source().Latest(context.Background())
+	r, _, err := f.source().Latest(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -125,7 +125,7 @@ func TestDraftsPreReleasesAndMissingFilesAreNotOffered(t *testing.T) {
 		func() { f.publish("v1.1.0", false, false, f.asset("a-amd64-installer.exe", 1), f.asset(SumsName, 1)) },
 	} {
 		publish()
-		if _, err := f.source().Latest(context.Background()); !errors.Is(err, ErrBadReply) {
+		if _, _, err := f.source().Latest(context.Background()); !errors.Is(err, ErrBadReply) {
 			t.Fatalf("err = %v, want ErrBadReply", err)
 		}
 	}
@@ -134,17 +134,17 @@ func TestDraftsPreReleasesAndMissingFilesAreNotOffered(t *testing.T) {
 func TestStatusesBecomeTheirErrors(t *testing.T) {
 	f := newFake(t)
 	f.status = http.StatusNotFound
-	if _, err := f.source().Latest(context.Background()); !errors.Is(err, ErrNoRelease) {
+	if _, _, err := f.source().Latest(context.Background()); !errors.Is(err, ErrNoRelease) {
 		t.Fatalf("404: %v", err)
 	}
 	f.status = http.StatusForbidden
 	f.header = http.Header{"X-Ratelimit-Remaining": {"0"}, "X-Ratelimit-Reset": {fmt.Sprint(time.Now().Add(30 * time.Minute).Unix())}}
 	var wait *WaitError
-	if _, err := f.source().Latest(context.Background()); !errors.As(err, &wait) || time.Until(wait.Until) < 20*time.Minute {
+	if _, _, err := f.source().Latest(context.Background()); !errors.As(err, &wait) || time.Until(wait.Until) < 20*time.Minute {
 		t.Fatalf("rate limit: %v", err)
 	}
 	f.srv.Close()
-	if _, err := f.source().Latest(context.Background()); !errors.Is(err, ErrUnreachable) {
+	if _, _, err := f.source().Latest(context.Background()); !errors.Is(err, ErrUnreachable) {
 		t.Fatalf("closed: %v", err)
 	}
 }
@@ -152,8 +152,24 @@ func TestStatusesBecomeTheirErrors(t *testing.T) {
 func TestAReplyLongerThanItsLimitIsRefused(t *testing.T) {
 	f := newFake(t)
 	f.files["big"] = make([]byte, 100)
-	if _, err := f.source().Get(context.Background(), f.srv.URL+"/files/big", 99); !errors.Is(err, ErrBadReply) {
+	if _, _, err := f.source().Get(context.Background(), f.srv.URL+"/files/big", 99); !errors.Is(err, ErrBadReply) {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+// Get says where the answer came from after a redirect, as GitHub answers
+// its assets from another host (board 131, D5).
+func TestGetSaysTheAddressThatAnswered(t *testing.T) {
+	f := newFake(t)
+	f.files["SHA256SUMS"] = []byte("sums")
+	asked := httptest.NewServer(http.RedirectHandler(f.srv.URL+"/files/SHA256SUMS", http.StatusFound))
+	t.Cleanup(asked.Close)
+	data, answered, err := f.source().Get(context.Background(), asked.URL+"/download/SHA256SUMS", 99)
+	if err != nil || string(data) != "sums" || answered != f.srv.URL+"/files/SHA256SUMS" {
+		t.Fatalf("%q answered by %q: %v", data, answered, err)
+	}
+	if _, answered, _ := f.source().Get(context.Background(), f.srv.URL+"/files/SHA256SUMS", 99); answered != f.srv.URL+"/files/SHA256SUMS" {
+		t.Fatalf("not redirected, answered by %q", answered)
 	}
 }
 
@@ -242,12 +258,12 @@ func TestOnlyTheInstallerNamedForTheTagsVersionIsTaken(t *testing.T) {
 	f := newFake(t)
 	f.publish("v99.0.0", false, false, f.asset("reflib-0.1.0-amd64-installer.exe", 10),
 		f.asset(SumsName, 10), f.asset(SignatureName, 10))
-	if _, err := f.source().Latest(context.Background()); !errors.Is(err, ErrBadReply) {
+	if _, _, err := f.source().Latest(context.Background()); !errors.Is(err, ErrBadReply) {
 		t.Fatalf("an older installer under a newer tag: %v", err)
 	}
 	f.publish("v1.1.0", false, false, f.asset("reflib-1.0.0-amd64-installer.exe", 10),
 		f.asset(InstallerName("1.1.0"), 10), f.asset(SumsName, 10), f.asset(SignatureName, 10))
-	r, err := f.source().Latest(context.Background())
+	r, _, err := f.source().Latest(context.Background())
 	if err != nil || r.Installer.Name != "reflib-1.1.0-amd64-installer.exe" {
 		t.Fatalf("release = %+v, %v", r, err)
 	}

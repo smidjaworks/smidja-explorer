@@ -1,5 +1,5 @@
 // Tag identity in the fake API (ADR 0049): the tag field's kind prefix as
-// Go reads it, "This is a different tag", Other names to check, the
+// Go reads it, "This is a different tag", Other names to look at, the
 // relations and "Change the kind and merge". The checks and the relations
 // are what a test sets; the rest works over the fake's vocabulary.
 
@@ -14,7 +14,7 @@ export interface IdentityStore {
   known: (id: number) => Tag;
 }
 
-/** What a test sets: the rows of Other names to check, and a tag's relations. */
+/** What a test sets: the rows of Other names to look at, and a tag's relations. */
 export interface IdentityData {
   checks: AliasCheck[];
   relations: Map<number, Relation[]>;

@@ -2,11 +2,11 @@
 id: guide.faces-view
 title: Pojmenování lidí na vašich fotografiích
 chapter: Štítky a kontrola
-lead: Karta Obličeje ukazuje každý obličej, který aplikace na vašich fotografiích našla: lidi, které jste pojmenovali, obličeje čekající na vaši odpověď a ostatní seskupené tam, kde vypadají jako jedna osoba, abyste je pojmenovali najednou.
+lead: Karta Obličeje ukazuje každý obličej, který aplikace na vašich fotografiích našla: lidi, které jste pojmenovali, s obličeji pro ně navrženými, a ostatní seskupené tam, kde vypadají jako jedna osoba, abyste je pojmenovali najednou.
 version: 0.1.0
 minutes: 4
-screens: [board 151]
-translatedFrom: 6bccb22d6a17d3b83aaa5f0bd0a8987898b5d9c2fe18de0bfde0c2264414bed4
+screens: [board 163]
+translatedFrom: 9da5fe81556f2f6b4d062e15e8f55bfa0573d7960e3427bf79ac573cc6265497
 ---
 
 # Pojmenování lidí na vašich fotografiích
@@ -16,48 +16,53 @@ Jakmile má štítek osoby zapnuté **Rozpoznávat podle obličeje**, aplikace n
 ## Otevřete kartu Obličeje
 
 1. Otevřete **Nástroje** a zvolte **Obličeje**, nebo v postranním panelu v části **Na obrázcích** stiskněte **Lidé**. Číslo u něj říká, kolik skupin čeká na pojmenování.
-2. Vlevo vyberte osobu, skupinu nebo některé z ostatních.
+2. Nad seznamem zvolte **Lidé**, **K pojmenování** nebo **Ostatní**. U každé volby je, kolik obsahuje.
+3. V seznamu vyberte osobu nebo skupinu.
 
-Levá strana je jeden seznam ve třech částech. **Osoby, které jste pojmenovali** obsahuje každou osobu rozpoznávanou podle obličeje a kolik má obličejů; na začátku je **Čeká na vaši odpověď**. **Tyto vypadají jako jedna osoba** obsahuje skupiny, největší jako první. **Ostatní** obsahuje obličeje, které nejsou v žádné skupině, a ty, které nešlo přečíst. **Vše**, **Pojmenované**, **K pojmenování** a **Nepřečtené** nad seznamem nechají jen jednu část.
+**Lidé** obsahuje každou osobu rozpoznávanou podle obličeje, na začátku ty, u kterých na vaši odpověď čeká nejvíc obličejů. **K pojmenování** obsahuje skupiny, největší jako první. **Ostatní** obsahuje obličeje, které nejsou v žádné skupině, a ty, které nešlo přečíst. Karta funguje jako **Kontrola**: obličeje mají zaškrtávátka a odpověď platí pro všechny zaškrtnuté. Vpravo je fotografie obličeje pod kurzorem a u ní, kdo to je a proč.
 
 > **Note**
 > Dokud nemá žádný štítek osoby zapnuté **Rozpoznávat podle obličeje**, žádný obličej se nehledá a karta je prázdná. Zapněte ho u někoho, koho jste označili, a obličeje všech ostatních na těch fotografiích se tu ukážou.
 
+## Odpovězte na obličeje navržené pro osobu
+
+1. V části **Lidé** vyberte osobu.
+2. Projděte **Navržené**. Obličeje, kterými si je aplikace jistá, jsou už zaškrtnuté; ostatní zaškrtněte nebo odškrtněte klávesou <kbd>Mezerník</kbd> nebo kliknutím.
+3. Stiskněte **Potvrdit zaškrtnuté (2)**, nebo **Odmítnout zaškrtnuté (2)**.
+
+Pod **Navržené** jsou **Potvrzené**, vlastní obličeje osoby, ať jich čeká kolik chce. Tam není nejdřív zaškrtnuto nic: zaškrtněte obličej, který tou osobou není, a stiskněte **Není to Mira Hoshi: zaškrtnuté (1)**, nebo **Je to někdo jiný…** a řekněte, kdo to je. **Vzít zpět vaši odpověď** je pod tlačítkem nabídky vedle. Každá odpověď je jeden krok zpět, ať je pro kolik obličejů chce.
+
 ## Pojmenujte skupinu
 
-1. Vyberte skupinu v části **Tyto vypadají jako jedna osoba**.
-2. Stiskněte **Pojmenovat…** dole nebo na řádku skupiny.
+1. V části **K pojmenování** vyberte skupinu. Všechny její obličeje jsou zaškrtnuté.
+2. Stiskněte **Pojmenovat zaškrtnuté (4)…**.
 3. Vyberte osobu, nebo napište nové jméno.
 
-Každý obličej skupiny se stane příkladem té osoby a štítek se potvrdí na jeho fotografii. Nové jméno vytvoří štítek osoby se zapnutým **Rozpoznávat podle obličeje**. Skupina ze seznamu zmizí a aplikace hledá další obličeje té osoby. Je to jeden krok zpět.
+Každý zaškrtnutý obličej se stane příkladem té osoby a štítek se potvrdí na jeho fotografii. Nové jméno vytvoří štítek osoby se zapnutým **Rozpoznávat podle obličeje**. Skupina ze seznamu zmizí a aplikace hledá další obličeje té osoby. Je to jeden krok zpět.
 
 ## Vyjměte obličej, který patří někomu jinému
 
-1. Vyberte obličeje, které sem nepatří: kliknutím, s <kbd>Ctrl</kbd> nebo <kbd>Shift</kbd> další.
+1. Ve skupině odškrtněte obličeje, které jsou tou osobou, aby zaškrtnutí zůstali jen cizí.
 2. Stiskněte **Není to stejná osoba**.
 
-Obličeje skupinu opustí a už se k ní nikdy nepřidají. Chcete-li držet dvě skupiny odděleně, stiskněte první, druhou s <kbd>Ctrl</kbd> a stiskněte <kbd>R</kbd>.
+Obličeje skupinu opustí a už se k ní nikdy nepřidají. Chcete-li držet dvě skupiny odděleně, stiskněte v seznamu první, druhou s <kbd>Ctrl</kbd> a stiskněte <kbd>R</kbd>.
 
 ## Skryjte skupinu cizích lidí
 
 1. Vyberte skupinu.
-2. Stiskněte tlačítko nabídky dole vedle **Otevřít fotografie** a zvolte **Skrýt tyto obličeje**.
+2. Stiskněte tlačítko nabídky vedle **Později** a zvolte **Skrýt tyto obličeje**.
 
-Skupina zmizí ze seznamu i z počtu u **Lidé** v postranním panelu a nové podobné obličeje se skryjí také. Nic se nesmaže: obličeje zůstanou na svých fotografiích a rozpoznávání žádné osoby se nezmění. Chcete-li skupinu vrátit, stiskněte **Skryté** pod hledáním a na řádku skupiny **Znovu zobrazit**. Obličej, který později pojmenujete, skrytou skupinu opustí. Obojí je jeden krok zpět.
+Skupina zmizí ze seznamu i z počtu u **Lidé** v postranním panelu a nové podobné obličeje se skryjí také. Nic se nesmaže: obličeje zůstanou na svých fotografiích a rozpoznávání žádné osoby se nezmění. Chcete-li skupinu vrátit, zvolte pod hledáním u **Skupiny** možnost **Skryté** a stiskněte **Znovu zobrazit**. Obličej, který později pojmenujete, skrytou skupinu opustí. Obojí je jeden krok zpět.
 
-## Odpovězte na obličeje, které čekají
-
-1. Vyberte **Čeká na vaši odpověď** nebo osobu.
-2. Vyberte obličej a stiskněte **Ano, Mira Hoshi** nebo **Není to Mira Hoshi**.
-
-Obličej lze pojmenovat také přes **To je…**, v každé části kromě obličejů příliš malých na přečtení. Dvojklik nebo <kbd>Enter</kbd> otevře fotografii obličeje s vyznačeným obličejem; <kbd>Esc</kbd> vás vrátí zpět.
+Zatímco pracujete, seznam se nehýbe. Když se najdou nové obličeje, poznámka nad seznamem řekne kolik; stiskem **Zobrazit je** se seznam načte znovu. Dvojklik nebo <kbd>Enter</kbd> otevře fotografii obličeje s vyznačeným obličejem; <kbd>Esc</kbd> vás vrátí zpět.
 
 ```keys
-Šipka nahoru Šipka dolů: Vybrat osobu nebo skupinu
-Šipka vlevo Šipka vpravo: Pohyb mezi obličeji
-T: To je… nebo Pojmenovat…
-A: Ano, u navrženého obličeje
-R: Není to stejná osoba
+Mezerník: Zaškrtnout nebo zrušit zaškrtnutí
+A: Potvrdit zaškrtnuté
+R: Odmítnout zaškrtnuté
+T: Pojmenovat zaškrtnuté obličeje
+J K: Další nebo předchozí osoba či skupina
+Šipky: Pohyb mezi obličeji
 Enter: Otevřít fotografii
 ```
 

@@ -1,4 +1,4 @@
-// "Other names to check" in the tag manager (board 38, ADR 0049 §7): the
+// "Other names to look at" in the tag manager (board 38, ADR 0049 §7): the
 // other names the merge holds under suspicion, on the Table (board 68): the
 // other name, its tag and why; the row chosen is answered under it with
 // "This is a different tag…" (the split dialog) or "It is the same". The
