@@ -22,17 +22,19 @@ body{margin:0}
 
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 0 4px">1. The window strip: Tools at the right, before the window's buttons, open</span>
-<div style="box-sizing: border-box; border-radius: 10px; background: var(--bg); display: flex; align-items: flex-end; gap: 4px; padding: 8px 0 0 8px; min-height: 420px; position: relative">
-<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="pics" style="align-self: flex-start"></x-import>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--bg); display: flex; align-items: flex-start; gap: 4px; padding: 8px 0 0 8px; min-height: 420px; position: relative">
+<div style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="pics"></x-import>
 <span style="flex: 1"></span>
-<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause" style="align-self: flex-start; display: flex">Thumbnails 1,240 of 3,900</x-import>
-<div style="align-self: flex-start; display: flex; flex-direction: column; align-items: flex-end; gap: 4px">
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause" style="display: flex">Thumbnails 1,240 of 3,900</x-import>
+<div style="position: relative; display: flex">
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" pressed="{{yes}}">Tools</x-import>
-<x-import component-from-global-scope="AtelierPaper.Menu" items="{{tools}}" aria-label="Open a tool" style="display: block; width: 300px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{tools}}" aria-label="Open a tool" style="display: block; width: 300px; position: absolute; top: calc(100% + 4px); right: 0"></x-import>
 </div>
-<div style="align-self: flex-start; display: flex; gap: 0; margin-top: -8px"><span style="width: 46px; height: 32px; display: inline-flex; align-items: center; justify-content: center; color: var(--mute)">—</span><span style="width: 46px; height: 32px; display: inline-flex; align-items: center; justify-content: center; color: var(--mute)">☐</span><span style="width: 46px; height: 32px; display: inline-flex; align-items: center; justify-content: center; color: var(--mute)">✕</span></div>
 </div>
-<span style="font-size: 12px; color: var(--mute); padding: 0 4px">Pictures is in front, so no row is the active one; with Duplicates in front, Duplicates would be the active row and where the focus starts. The pills come and go to the left of Tools; Tools never moves.</span>
+<div style="display: flex; gap: 0; margin-top: -8px"><span style="width: 46px; height: 32px; display: inline-flex; align-items: center; justify-content: center; color: var(--mute)">—</span><span style="width: 46px; height: 32px; display: inline-flex; align-items: center; justify-content: center; color: var(--mute)">☐</span><span style="width: 46px; height: 32px; display: inline-flex; align-items: center; justify-content: center; color: var(--mute)">✕</span></div>
+</div>
+<span style="font-size: 12px; color: var(--mute); padding: 0 4px">Pictures is in front, so no row is the active one; with Duplicates in front, Duplicates would be the active row and where the focus starts. The pills come and go to the left of Tools; Tools never moves. The pills and Tools sit on the tabs' middle line, under the window's buttons.</span>
 
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
