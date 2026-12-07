@@ -17,6 +17,7 @@ import * as rn from "../renaming";
 import { visible } from "../onscreen";
 import { needPalettes, palettesVersion } from "../palettes";
 import { matchesVersion, needMatches } from "../searching";
+import { needPersonMatches, personVersion } from "../personsearch";
 import { has } from "../selection";
 import * as s from "../state";
 import * as rows from "../rows";
@@ -73,6 +74,7 @@ function wanted(sections: readonly GridSection<Item>[], drawn: readonly DrawnRan
   if (ids.length === 0) return;
   rows.need(ids);
   needMatches(ids);
+  needPersonMatches(ids);
   needPalettes(ids);
 }
 
@@ -226,6 +228,7 @@ export function Entries(): JSX.Element {
   const selection = s.selection.value;
   void rows.rowsVersion.value; // draw again when rows arrive
   void matchesVersion.value; // and when it is known where they matched a search
+  void personVersion.value; // and how they were found by a person searched (board 159)
   void palettesVersion.value; // and when their palettes arrive while a colour is searched
   const table = mode === "details";
   const sections = sectionsFor(mode, s.dirs(), { ids: s.ids.value, groups: groups.value });

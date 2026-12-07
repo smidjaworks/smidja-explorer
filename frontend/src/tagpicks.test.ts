@@ -19,6 +19,7 @@ const tag = (id: number, name: string, count: number, more: Partial<Tag> = {}): 
   description: "",
   media: "any",
   byFace: false,
+  foundByFace: 0,
   links: [],
   ...more,
 });

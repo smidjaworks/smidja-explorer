@@ -32,6 +32,10 @@ type Tag struct {
 	// ByFace says the tag, a person, is also matched by face: its switch
 	// Recognise by face (ADR 0065 §6).
 	ByFace bool `json:"byFace"`
+	// FoundByFace is, for a person recognised by face while the face
+	// models are there, the library files the match by face suggests it on
+	// and that are not tagged: the search's list says it (board 159).
+	FoundByFace int `json:"foundByFace"`
 }
 
 // FaceBox is a face's box as fractions of the picture after orientation:

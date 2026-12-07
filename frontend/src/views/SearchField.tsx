@@ -14,6 +14,7 @@ import { formatNumber, t } from "../i18n";
 import { hintOf } from "../commandtext";
 import * as outside from "../outside";
 import * as field from "../searchfield";
+import { personHint } from "../personsearch";
 import type { SearchTerm, SizeTyping, Suggestion } from "../searchterms";
 import { isPixelKey, readSize } from "../sizes";
 import { asSentence, chipVariant, lastToken } from "../searchterms";
@@ -36,12 +37,20 @@ export interface TermChipProps {
   term: SearchTerm;
 }
 
-/** One chip of the search: a tag, crossed out when the files must not have it; a site; a batch; a colour with its swatch. */
+/** What a person's chip adds (board 159): its kind, and while the person is found by face, the tooltip that says so. */
+function personChip(term: SearchTerm, name: string): { kind?: string; title?: string } {
+  if (term.key !== "person") return {};
+  const byFace = field.searchedByFace(term);
+  return { kind: kindName("person"), ...(byFace ? { title: t("person.chip.title", { name }) } : {}) };
+}
+
+/** One chip of the search: a tag, crossed out when the files must not have it; a person with its kind; a site; a batch; a colour with its swatch. */
 function TermChip({ term }: TermChipProps): JSX.Element {
   const name = field.chipName(term);
   return (
     <Chip
       variant={chipVariant(term)}
+      {...personChip(term, name)}
       {...(term.key === "color" ? { swatch: term.value } : {})}
       onRemove={() => field.removeTerm(term)}
       removeLabel={t("search.chip.remove", { name })}
@@ -54,15 +63,16 @@ function TermChip({ term }: TermChipProps): JSX.Element {
 /** What a line of the list stands for: a tag offered, by its place in the list, the text as it is, the text as a sentence, a recent colour, the picker, a size's value, or the size popover. */
 type Line = number | "text" | "sentence" | "descriptions" | "pick" | "pickSize" | `#${string}` | `size:${string}`;
 
-/** A line for a tag: as it would be typed, with its kind or the other name that found it, and how many files carry it. */
+/** A line for a tag: as it would be typed, with its kind or the other name that found it, and how many files carry it; a person, how many are tagged and how many more were found by face (board 159). */
 function suggestionLine(sug: Suggestion, at: number): MenuEntry<Line> {
   const count = formatNumber(sug.tag.count);
+  const kind = kindName(sug.tag.type);
   return {
     value: at,
     label: sug.label,
     hint: sug.alias
       ? t("search.suggest.alias", { alias: sug.alias, count })
-      : t("tags.kindAndCount", { kind: kindName(sug.tag.type), count }),
+      : (personHint(sug.tag, kind) ?? t("tags.kindAndCount", { kind, count })),
   };
 }
 

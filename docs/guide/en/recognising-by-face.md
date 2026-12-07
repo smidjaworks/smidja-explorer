@@ -5,7 +5,7 @@ chapter: Tags and review
 lead: For a person you tagged, the app can suggest your other photos of them by their face. You switch it on for the tags you choose, confirm what is right, and say who a face is in the viewer.
 version: 0.1.0
 minutes: 4
-screens: [boards 146, 147, 151, 156]
+screens: [boards 146, 147, 151, 156, 159]
 ---
 
 # Recognising a person by face
@@ -39,6 +39,14 @@ Under the lines, **Faces used** shows the faces the tag is recognised by. If one
 Photos found by face come to **Review** like every other suggestion. To see only these, set **Found from** to the face model. For each picture, **Why** shows the face that matched, cut out of the picture.
 
 A person tag recognised by face shows one of its faces beside its name in the sidebar and in **Tags**. A small number after it says how many pictures wait for your answer; press it to open them in **Review**.
+
+## Search for a person
+
+Type `person:` and the name in the search field, or pick the person from the list under it. The search finds the pictures with the tag and those where the person's face was recognised, as long as the face models are in use and the tag has **Recognise by face** on; otherwise it finds the tag alone and a banner says why, with **Open the tag** or **Open Models**.
+
+Under each picture a line says how it was found: **Tagged**, by face with how sure the match is, or **Tagged and by face**. A picture found by face shows the face that matched. The line above the results counts both, and two buttons follow it: one lists only the pictures found by face and not tagged yet, to tag them in one go; the other opens the ones that are not sure in **Review**.
+
+`tag:` with the name still finds only the pictures you tagged, and `-person:` leaves out both. Assistants and `rl` find the tag alone.
 
 ## Say who a face is
 

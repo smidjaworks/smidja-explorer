@@ -17,7 +17,7 @@ Most of the library is drawn. Models that find and compare faces are trained on 
 - **Only on tags the owner chooses.** A tag has a switch, Recognise by face, off at first, offered on the person kind only.
 - **Nothing is looked for until a tag asks.** While no tag has the switch on, no face is found and no face is compared.
 - **No one is recognised that the owner did not name.** The app never says who a face is. The faces no one is named for are shown in groups of faces that look alike, without a name until the owner gives one ([0070](0070-the-faces-view-and-groups-of-unnamed-faces.md)).
-- **Nothing leaves the computer** ([0016](0016-privacy-local-and-remote-producers.md), [0032](0032-no-reverse-lookup.md)). The boxes and the faces' vectors are not in the export, the metadata files, the MCP tools or `rl`. A suggestion's list of producers says `face_match`, as it says `classifier`, and no more.
+- **Nothing leaves the computer** ([0016](0016-privacy-local-and-remote-producers.md), [0032](0032-no-reverse-lookup.md)). The boxes and the faces' vectors are not in the export, the metadata files, the MCP tools or `rl`. A suggestion's list of producers says `face_match`, as it says `classifier`, and no more. A search by `person:` in the window finds the pictures the match suggests (section 8); through the MCP tools and `rl` it finds the tag alone, so no face match leaves the window.
 
 ### 2. Two purposes, two models, chosen as the others are
 
@@ -121,6 +121,7 @@ Boards 146, 147 and 156 (Tags and review).
 - **The tag's panel** also shows the faces the tag is recognised by, fifty at first, each with the way to its picture and Not this person, and a button for the pictures that gave no face, by why.
 - **A person tag in a list** (the sidebar's Tags, the tag manager's table) shows one of its faces, round at an icon's size, in place of the kind's icon once the switch is on, and how many pictures wait for it in Review found by face, which opens Review on them.
 - **The Queue**: a line for each of the two models; with no tag switched on they say what they wait for.
+- **Search** (board 159, [0045](0045-phase-3-merge-review-and-search.md)): `person:` finds a person tagged or recognised by face, the match's Suggested ones only, read from the stored suggestions; each picture found says how (Tagged, By face with the face's score, both) and draws the matched face's box dashed; the strip counts the tagged, those by face and the Not sure ones, with Only by face and Review; with the switch off or no face models the tag alone, and a banner says why.
 
 **What the screens read.** One call gives a picture's faces (`TagService.FileFaces`): each with its box, the detector's score, whether it counts and is read, the owner's answers for it, the tag it is taken for, and the tag the match suggests for it; or why there is nothing to show: no tag switched on, no detector, no photo, not looked at yet, or failed: the detector failed on the picture for good, with the failure's code. A picture whose faces were found and the recogniser failed on for good is ready, with the code, and its faces that count are marked as not to be read, apart from those not read yet. A suggestion is named on the face that gave the tag's score on the picture, from the merge's Not sure floor, and not for a tag rejected on the picture, nor for the tag the face is taken for.
 

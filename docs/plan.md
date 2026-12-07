@@ -30,7 +30,7 @@ Ordered in [structure-plan.md](structure-plan.md) block 7; each board is agreed 
 - Bugs: no drag inside the window works (#12, a pointer-event drag in the UI); Tools and the progress level on the tabs' middle line (#11); the tags chosen in Import from a folder put on files all already there, which "Nothing to import" offers no way to do (#7, the rest: a board first).
 - Built: changes made outside the app in the file log, a kind of their own (#10, board 155, ADR 0050 §12); a face declined or drawn by hand (#9, board 156, [0065](adr/0065-recognising-a-person-by-face.md) §8); the sidebar's section In the pictures, People (the Faces tab, the groups of faces to name its badge) and Descriptions, out of To sort out, ordered and hidden in Settings › Sidebar (#8, #13, board 153 C; boards 96, 103, 123, 125, 130, 151).
 - Board drawn and waiting for the owner's answer: the grid's gap, Comfortable and Compact (#1, board 154).
-- Board drawn and waiting for the owner's answer: a person searched by name finds the pictures where the face was recognised too (#4, board 159, canvas page Search).
+- Built: a person searched by name finds the pictures where the face was recognised too (#4, board 159, canvas page Search; [0045](adr/0045-phase-3-merge-review-and-search.md), [0065](adr/0065-recognising-a-person-by-face.md) §8).
 - To talk about first: NSFW pictures found and hidden on request (#5).
 
 ### Browse, Queue and selection

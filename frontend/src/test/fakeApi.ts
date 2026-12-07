@@ -743,6 +743,7 @@ const newTag = (id: number, name: string): Tag => ({
   description: "",
   media: "any",
   byFace: false,
+  foundByFace: 0,
   links: [],
 });
 

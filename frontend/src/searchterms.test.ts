@@ -15,6 +15,7 @@ const tag = (id: number, name: string, type: string, count: number, aliases: str
   description: "",
   media: "any",
   byFace: false,
+  foundByFace: 0,
   links: [],
 });
 
@@ -239,5 +240,36 @@ describe("colours in the line (board 78)", () => {
     expect(st.pickColour("sea -color:#b3", "#b3402a")).toEqual({ term: colour("#b3402a", true), text: "sea " });
     expect(st.typesColour("sea colour:")).toBe(true);
     expect(st.typesColour("sea")).toBe(false);
+  });
+});
+
+describe("person: (board 159)", () => {
+  const people = [
+    tag(1, "Mira Hoshi", "person", 31),
+    tag(2, "Mirage", "general", 12),
+    tag(3, "Kei Arima", "person", 22),
+  ];
+
+  it("offers only people after person:, and a person picked after tag: is written person:", () => {
+    expect(st.suggest("person:k", people).map((s) => s.label)).toEqual(["person:Kei Arima"]);
+    expect(st.suggest("tag:mir", people).map((s) => s.label)).toEqual(["person:Mira Hoshi", "tag:Mirage"]);
+    const [first] = st.suggest("tag:mir", people);
+    if (!first) throw new Error("a line");
+    expect(st.pick("tag:mir", first).term).toEqual({ key: "person", value: "Mira Hoshi", negated: false });
+  });
+
+  it("makes a chip of person:, and of cosplayer: and model: as person:, a minus kept", () => {
+    expect(st.complete('person:"Mira Hoshi" ', people, true)?.term).toEqual({
+      key: "person",
+      value: "Mira Hoshi",
+      negated: false,
+    });
+    expect(st.complete("-model:kei_arima ", people, true)?.term).toEqual({
+      key: "person",
+      value: "kei_arima",
+      negated: true,
+    });
+    expect(st.complete("person:mirage ", people, true)).toBeUndefined();
+    expect(st.termText({ key: "person", value: "Mira Hoshi", negated: true })).toBe('-person:"Mira Hoshi"');
   });
 });
