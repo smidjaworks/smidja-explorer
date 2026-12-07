@@ -52,7 +52,7 @@ const (
 	KindChange = "change" // a begin line with its end line
 	KindRead   = "read"   // a read line, or a reads line of counts
 	// KindOutside is a change made outside the app that the app saw
-	// (ADR 0050 §8): one line, never refused, with how it was seen.
+	// (ADR 0050 §12): one line, never refused, with how it was seen.
 	KindOutside = "outside"
 )
 

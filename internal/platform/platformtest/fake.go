@@ -86,7 +86,7 @@ type Fake struct {
 	// The paths HandOver was told of.
 	HandedOver []string
 	// Every call of Files, with its actor; one whose context names none is
-	// refused with ErrNoActor (ADR 0050 §8).
+	// refused with ErrNoActor (ADR 0050 §12).
 	Calls []FakeCall
 
 	bin     []binItem                               // what Trash took, oldest first

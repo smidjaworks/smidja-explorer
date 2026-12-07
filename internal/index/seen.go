@@ -8,7 +8,7 @@ import (
 )
 
 // The changes a listing of a library folder finds that the app did not
-// make (ADR 0050 §8). The listing compares the disk with what the store
+// make (ADR 0050 §12). The listing compares the disk with what the store
 // had listed: the difference is what another program did since. The file
 // log leaves out what the app did itself.
 

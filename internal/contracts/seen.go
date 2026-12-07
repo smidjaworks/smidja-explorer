@@ -3,7 +3,7 @@ package contracts
 import "context"
 
 // Seen is a change to a file of a library folder that the app did not
-// make and saw (ADR 0050 §8): the listing of a folder found it, or the
+// make and saw (ADR 0050 §12): the listing of a folder found it, or the
 // file's content told it was one that went. The file log records each as
 // an entry of the kind outside, by ByOutside.
 type Seen struct {

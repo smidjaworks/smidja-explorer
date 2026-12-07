@@ -10,7 +10,7 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// The changes made outside the app that it saw (ADR 0050 §8): the scanner
+// The changes made outside the app that it saw (ADR 0050 §12): the scanner
 // tells them when a listing of a library folder finds a file appeared,
 // changed, gone or back, and the file identity when a new file is known by
 // its content as one that went. Each is one line of the kind outside. A

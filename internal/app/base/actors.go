@@ -45,7 +45,7 @@ func (k *Base) MarkStep(ctx context.Context, step c.StepID) {
 }
 
 // Saw has the file log record changes seen made outside the app (ADR
-// 0050 §8), when the assembly gave it the log.
+// 0050 §12), when the assembly gave it the log.
 func (k *Base) Saw(ctx context.Context, seen []c.Seen) {
 	if k.SeenOutside != nil && len(seen) > 0 {
 		k.SeenOutside(ctx, seen)

@@ -41,7 +41,7 @@ const (
 	phaseBegin = "begin"
 	phaseEnd   = "end"
 	phaseRead  = "read"
-	phaseSeen  = "seen" // a change made outside the app that the app saw (ADR 0050 §8)
+	phaseSeen  = "seen" // a change made outside the app that the app saw (ADR 0050 §12)
 )
 
 // The results of a change.

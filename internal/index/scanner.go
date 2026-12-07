@@ -30,7 +30,7 @@ type Scanner struct {
 	// no one. Set it before the first listing.
 	Listed func(path string, files int)
 	// Seen is told the changes a listing of a library folder found that
-	// the app did not make (ADR 0050 §8): files that appeared, changed,
+	// the app did not make (ADR 0050 §12): files that appeared, changed,
 	// went or came back. nil tells no one. Set it before the first listing.
 	Seen func(ctx context.Context, seen []c.Seen)
 

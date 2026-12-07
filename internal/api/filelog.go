@@ -66,7 +66,7 @@ type FileLogQuery struct {
 const (
 	FileLogChange     = "change"     // a change: its begin line with its end line
 	FileLogRead       = "read"       // a read, or the counted reads of a minute
-	FileLogOutside    = "outside"    // a change made outside the app that it saw (ADR 0050 §8)
+	FileLogOutside    = "outside"    // a change made outside the app that it saw (ADR 0050 §12)
 	FileLogUnfinished = "unfinished" // a change with no end line: it runs, or the app stopped during it
 )
 

@@ -39,7 +39,7 @@ func (k *Origins) matchNew(ctx context.Context, id c.FileID) {
 }
 
 // sawMoved has the file log record a file moved outside the app, known
-// by its content (ADR 0050 §8), with what its row kept: the tags
+// by its content (ADR 0050 §12), with what its row kept: the tags
 // confirmed, the note and the sources.
 func (k *Origins) sawMoved(ctx context.Context, got index.Matched) {
 	seen := c.Seen{Op: c.SeenMoved, Path: got.To, From: got.From, Kept: map[string]int{}}
