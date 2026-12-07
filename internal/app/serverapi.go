@@ -21,11 +21,18 @@ import (
 // live state, Stop and Start, and "Start again".
 
 // ServerService is api.EndpointAPI.
-type ServerService struct{ core *Core }
+type ServerService struct {
+	core *Core
+	// limit is how long a check of the owner's server waits: checkLimit,
+	// longer in a test that must not depend on how busy the machine is.
+	limit time.Duration
+}
 
 var _ api.EndpointAPI = (*ServerService)(nil)
 
-func NewServerService(core *Core) *ServerService { return &ServerService{core: core} }
+func NewServerService(core *Core) *ServerService {
+	return &ServerService{core: core, limit: checkLimit}
+}
 
 // checkLimit is how long a check of the owner's server waits.
 const checkLimit = 5 * time.Second
@@ -83,7 +90,7 @@ func (s *ServerService) CheckServer(ctx context.Context) (api.ServerStatus, erro
 	}
 	st := s.core.serverNow()
 	if own, ok := s.core.Servers.Own(); ok {
-		st.Listed, st.Reason = listModels(ctx, own.BaseURL(), own.APIKey())
+		st.Listed, st.Reason = listModels(ctx, own.BaseURL(), own.APIKey(), s.limit)
 	}
 	return st, nil
 }
@@ -229,10 +236,10 @@ func hostOf(base string) string {
 	return u.Host
 }
 
-// listModels asks an OpenAI-style server's /models: the IDs it lists, or
-// why it could not tell.
-func listModels(ctx context.Context, base, key string) ([]string, string) {
-	ctx, cancel := context.WithTimeout(ctx, checkLimit)
+// listModels asks an OpenAI-style server's /models, waiting at most limit:
+// the IDs it lists, or why it could not tell.
+func listModels(ctx context.Context, base, key string, limit time.Duration) ([]string, string) {
+	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/models", nil)
 	if err != nil {
@@ -241,7 +248,7 @@ func listModels(ctx context.Context, base, key string) ([]string, string) {
 	if key != "" {
 		req.Header.Set("Authorization", "Bearer "+key)
 	}
-	resp, err := models.ServerClient(checkLimit).Do(req)
+	resp, err := models.ServerClient(limit).Do(req)
 	if err != nil {
 		return []string{}, api.ReasonNoAnswer
 	}
