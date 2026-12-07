@@ -4,8 +4,9 @@
 // its choices for the tiles and the viewer; "Back to the defaults"; the
 // tags shown first in "Tags in this view" in their order (a ReorderList,
 // as in Choose tags, board 100), with "Add a tag", and what
-// follows them; the tags left out of the most used. Every choice is saved
-// at once and is no step of undo. The only markup written here is layout.
+// follows them; the tags left out of the most used; last, Tags with a
+// description, the whole-library switch (board 93, moved here by board
+// 162). Every choice is saved at once and is no step of undo. The only markup written here is layout.
 
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
@@ -30,6 +31,7 @@ import {
 } from "../ui";
 import { FillChoice, PinPopover, ShownFirst } from "./ChooseTags";
 import { kindName } from "./kindText";
+import { LibraryChecks } from "./LibraryChecks";
 
 /** The section: the table of kinds and the pinned tags. */
 export function TagsSection(): JSX.Element {
@@ -49,6 +51,7 @@ export function TagsSection(): JSX.Element {
       <KindsOrder />
       <PinnedTags />
       <LeftOutTags />
+      <LibraryChecks />
     </section>
   );
 }

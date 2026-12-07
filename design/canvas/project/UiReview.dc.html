@@ -25,8 +25,8 @@ body{margin:0}
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Review" style="display: block"></x-import>
-<span style="color: var(--mute)">Tags found beside and inside 612 files in the library folders</span>
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Suggested 1,406,Not sure 212,Conflicts 3,New names 380,Check again 6" default-value="Suggested 1,406" aria-label="What to review" style="margin-left: auto"></x-import>
+<span style="color: var(--mute)">Tags suggested for 612 files in the library folders</span>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Suggested 1,406,Not sure 212,Conflicts 3,New names 380,Look again 6" default-value="Suggested 1,406" aria-label="What to review" style="margin-left: auto"></x-import>
 </div>
 
 <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px">
@@ -223,7 +223,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Banner" title="申鶴 came with it on 41 files." action="Another name too" style="display: block">Pixiv gave 申鶴 with the translation “shenhe”. Another name for Shenhe (character) too?</x-import>
 <span style="color: var(--mute)">Offered on the same panel, one click; never added without it.</span>
 </div>
-<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Check again: confirmed through a name since split off</span>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Look again: confirmed through a name since split off</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Check again" count="6"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Shenhe" meta="Character" count="6 files" style="display: block">Shenhe was confirmed while xyz was its other name. Nothing is ticked first.</x-import>
 <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px"><sc-for list="{{idTiles}}" as="t" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" style="display: block"><div style="position: absolute; top: 8px; left: 8px; display: flex; border-radius: 4px; background: var(--panel)"><x-import component-from-global-scope="AtelierPaper.Checkbox" checked="{{no}}" aria-label="{{t.name}}"></x-import></div></x-import></sc-for></div>

@@ -52,7 +52,7 @@ Unicode true
 !include "${PORTABLE_FILES}"
 
 ## Starting with Windows: the value Wails's Autostart writes for the app's
-## name, so the app's Settings › Background work shows the same choice.
+## name, so the app's Settings › Window and tray shows the same choice.
 !define RUN_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
 !define RUN_VALUE "reference-library"
 !define WEBVIEW2_CLIENT "Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"

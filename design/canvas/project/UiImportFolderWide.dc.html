@@ -110,7 +110,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Where it starts (Q1; every way in is on board 90)</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{folderMenu}}" aria-label="Actions for this folder"></x-import></div>
-<span style="color: var(--mute)">On a folder in a library folder: its tile, its row in the tree, the open folder's empty part; also the toolbar's Import…, Ctrl+I, Library folders' menu, the empty library folder's button and a folder dropped from Explorer (board 90). Into is then that folder; From opens the system's folder picker first, unless a drop gave it. Settings › Data has "Import a folder, with tags…" under "Import an export"; Into then starts empty.</span>
+<span style="color: var(--mute)">On a folder in a library folder: its tile, its row in the tree, the open folder's empty part; also the toolbar's Import…, Ctrl+I, Library folders' menu, the empty library folder's button and a folder dropped from Explorer (board 90). Into is then that folder; From opens the system's folder picker first, unless a drop gave it. Settings › Data has "Import a folder, with tags…" under "Add from an export"; Into then starts empty.</span>
 </div>
 
 <!-- 3 Reading first -->
@@ -333,7 +333,7 @@ const decide = [
   { n: 'D7', text: 'The design system\'s Dialog: width also for a form of several groups, at measure, two columns that stack under narrow (in Dialog\'s README)?', rec: 'yes: one rule for wide forms, so the next form that needs room follows it rather than a width of its own.' },
 ];
 const questions = [
-  { n: 'Q1', text: 'Where it starts: "Import a folder here, with tags…" (Ctrl+I) in the menu of a folder in the library, and "Import a folder, with tags…" in Settings › Data under "Import an export"; the other ways in are on board 90.' },
+  { n: 'Q1', text: 'Where it starts: "Import a folder here, with tags…" (Ctrl+I) in the menu of a folder in the library, and "Import a folder, with tags…" in Settings › Data under "Add from an export"; the other ways in are on board 90.' },
   { n: 'Q2', text: 'From comes as a folder of its own: Artists\\gallery-dl\\ixy\\….' },
   { n: 'Q3', text: '"Already in the library" is the library folder imported into (ADR 0050 §9); a copy in another library folder is imported and shows in Duplicates.' },
   { n: 'Q4', text: 'Skip them or Ask me, Skip them the default; Ask me asks once, with the whole list.' },

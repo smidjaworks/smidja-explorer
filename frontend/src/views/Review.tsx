@@ -12,16 +12,18 @@ import { findSimilarOf } from "../findsimilar";
 import { t } from "../i18n";
 import { wantFind } from "../listfind";
 import { commandFor } from "../keymap";
+import * as models from "../models";
 import * as review from "../review";
 import * as answers from "../reviewAnswers";
 import { lookInReview } from "../looks";
-import { closeReview, reviewShown } from "../tabs";
+import { closeReview, openModels, reviewShown } from "../tabs";
 import { Chip, Heading, SegmentedControl, type SegmentOption } from "../ui";
 import { Problem } from "./Problem";
 import { ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { ReviewFile } from "./ReviewFile";
 import { ReviewGroup } from "./ReviewGroup";
 import { ReviewGroups } from "./ReviewGroups";
+import { noTaggingModel } from "./reviewText";
 import { toolKeys, unpickOrClose } from "./takesKeys";
 
 /** The file under the cursor, when it is read. */
@@ -147,12 +149,14 @@ function Body(): JSX.Element | null {
   );
 }
 
-/** Nothing to review at all, or nothing of the kind shown. */
+/** Nothing to review at all, or nothing of the kind shown; with no tagging model chosen, why so little comes and Open Models (board 162). */
 function Nothing(): JSX.Element {
   const all = review.counts.value.total === 0;
+  const noModel = all && noTaggingModel(models.state.value);
+  const open = noModel ? { action: t("review.openModels"), onAction: openModels } : {};
   return (
-    <ToolState state="empty" icon="tag" title={all ? t("review.none") : t("review.none.kind")}>
-      {all ? t("review.noneBody") : null}
+    <ToolState state="empty" icon="tag" title={all ? t("review.none") : t("review.none.kind")} {...open}>
+      {all ? t(noModel ? "review.noneBody.noModel" : "review.noneBody") : null}
     </ToolState>
   );
 }

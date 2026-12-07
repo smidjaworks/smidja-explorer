@@ -32,8 +32,8 @@ body{margin:0}
 <sc-for list="{{kinds}}" as="k" hint-placeholder-count="7"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{k.icon}}" label="{{k.label}}" count="{{k.count}}" current="{{k.current}}" style="display: block"></x-import></sc-for>
 <div style="height: 12px"></div>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Needs attention" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Possible duplicates" count="9" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Other names to check" count="4" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Alike names" count="9" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Other names to look at" count="4" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Names from sites" count="380" note="Review" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Ignored names" count="31" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="On no file" count="23" style="display: block"></x-import>
@@ -71,8 +71,8 @@ body{margin:0}
 <div style="flex: 1 1 1400px; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Possible duplicates: a long list</span>
-<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Possible duplicates" columns="{{pairCols}}" rows="{{dupes}}" sort="{{pairSort}}" chosen="rim lite" sticky="{{yes}}" style="display: flex"></x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Alike names: a long list</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Alike names" columns="{{pairCols}}" rows="{{dupes}}" sort="{{pairSort}}" chosen="rim lite" sticky="{{yes}}" style="display: flex"></x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Merge into rim light</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Merge into rim lite</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Not the same</x-import></div>
 <span style="color: var(--mute)">The row chosen shows its pair in the panel at the right, each tag with its kind and files, and the buttons under them act on it. Two tags of different kinds show their kinds and offer "Not the same" first, then "Change the kind and merge"; never a plain merge. A person and an artist of the same name are not listed. The first button keeps the tag on more files. "Not the same" is kept as the pair, until either tag is deleted or merged.</span>
 </div>
@@ -115,7 +115,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">As built 2026-12-02</span>
-<span style="color: var(--mute)">Every list here is the design system's Table (board 68). The tags: Tag, Kind, Applies to, Other names, Files and Suggested, most files first, a sticky header, Files and Suggested at the right in count type, a suggested count a button to its review, a tag on no file muted (TagManager.tsx). Suggested is 12ch wide, so its header fits with the arrow. Possible duplicates: one table, each reason under its heading with the count; Tag, Like and Files sort, by Tag at first (TagManagerPairs.tsx). Other names to check: a grid, the row chosen answered under it; Ignored names: a plain table, Stop ignoring in the last column; nothing sorts in either (TagManagerChecks.tsx, TagManagerIgnored.tsx). The new names from sites: Review's table, most files first (ReviewGroups.tsx).</span>
+<span style="color: var(--mute)">Every list here is the design system's Table (board 68). The tags: Tag, Kind, Applies to, Other names, Files and Suggested, most files first, a sticky header, Files and Suggested at the right in count type, a suggested count a button to its review, a tag on no file muted (TagManager.tsx). Suggested is 12ch wide, so its header fits with the arrow. Alike names: one table, each reason under its heading with the count; Tag, Like and Files sort, by Tag at first (TagManagerPairs.tsx). Other names to look at: a grid, the row chosen answered under it; Ignored names: a plain table, Stop ignoring in the last column; nothing sorts in either (TagManagerChecks.tsx, TagManagerIgnored.tsx). The new names from sites: Review's table, most files first (ReviewGroups.tsx).</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -198,9 +198,9 @@ body{margin:0}
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">xyz is a separate artist tag. 6 files to check again in Review</x-import></div>
 <span style="color: var(--mute)">One undo step: the name comes off, the tag is made or found, the files are merged again at the front, and confirmed tags that lost their support go to Check again (board 4).</span>
 </div>
-<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Other names to check</span>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Other names to check" count="4" current="{{yes}}" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Other names to check" columns="{{idCheckCols}}" rows="{{idCheck}}" chosen="c1" style="display: flex"></x-import>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Other names to look at</span>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Other names to look at" count="4" current="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Other names to look at" columns="{{idCheckCols}}" rows="{{idCheck}}" chosen="c1" style="display: flex"></x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">This is a different tag…</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">It is the same</x-import></div>
 <span style="color: var(--mute)">Listed when the sources state the text as another kind, when it is another kind's tag name, when it is a site account the sources recorded, or when it was made before ADR 0049 on a character or series the sources call an artist. While listed it gives at most Not sure. "It is the same" keeps it off the list until its count doubles.</span>
 </div>
@@ -215,7 +215,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Menu" items="{{idMergeTo}}"></x-import>
 <span style="color: var(--mute)">The field lists only tags of the same kind.</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="A possible duplicate of two kinds" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Possible duplicates" columns="{{pairCols}}" rows="{{idPair}}" sort="{{pairSort}}" chosen="kind1" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Alike names" columns="{{pairCols}}" rows="{{idPair}}" sort="{{pairSort}}" chosen="kind1" style="display: flex"></x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Not the same</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Change the kind and merge</x-import></div>
 <span style="color: var(--mute)">"Change the kind and merge" is one undo step; there is no plain merge across kinds.</span>
 </div>
@@ -354,7 +354,7 @@ const ignored = [
 const goCalls = [
   { label: 'Ready', value: 'Managed, Rename, SetKind, SetSeries, AddAlias, RemoveAlias, Merge, Delete, DeleteEmpty; review: MapName, CreateTags, NotATag, StopIgnoring, Ignored', mono: false },
   { label: 'Suggested counts', value: 'New: a suggested count per tag in Managed (Tag.Suggested), from a store method in sqlitelib and memlib', mono: false },
-  { label: 'Possible duplicates', value: 'New: TagAPI.Duplicates, pairs with a reason code; NotDuplicates with a table of the answered pairs', mono: false },
+  { label: 'Alike names', value: 'New: TagAPI.Duplicates, pairs with a reason code; NotDuplicates with a table of the answered pairs', mono: false },
   { label: 'On no file', value: 'Changed: DeleteEmpty and the empty count spare a tag that is suggested', mono: false },
   { label: 'Names from sites', value: 'New: a site filter on ReviewAPI.Groups for new names, and that count in ReviewCount for the sidebar row', mono: false },
   { label: 'Ignored names', value: 'Changed: Ignored returns each key with whether it is built in', mono: false },
@@ -362,7 +362,7 @@ const goCalls = [
 const rules = [
   { n: '1', text: 'Every tag shows two counts: files with it confirmed, and files with it only suggested. Suggested counts the library folders only, like the review screen.' },
   { n: '2', text: 'A suggested count opens the review tab on that tag\'s group; "Review 38 suggested" on the chosen tag does the same.' },
-  { n: '3', text: 'Possible duplicates are pairs: names alike, the same name in two kinds, or one tag\'s name that is another\'s other name of the same kind (across kinds it goes to Other names to check, rule 12). The app only points them out; nothing merges without the owner. What is alike: A1; "Not the same" is kept: A2.' },
+  { n: '3', text: 'Alike names are pairs: names alike, the same name in two kinds, or one tag\'s name that is another\'s other name of the same kind (across kinds it goes to Other names to look at, rule 12). The app only points them out; nothing merges without the owner. What is alike: A1; "Not the same" is kept: A2.' },
   { n: '4', text: 'A merge is not asked first: it is one step of undo, its toast has Undo, and it turns the name merged away into another name of the tag kept.' },
   { n: '5', text: '"Names from sites" opens the review screen\'s New names with the filter "From sites". A name mapped there becomes another name of the tag and is matched on every file from then on.' },
   { n: '6', text: 'Other names are where site names live: shown and taken off on the chosen tag like any other. Taking one off merges its files again. Their site is not shown (A4).' },
@@ -475,7 +475,7 @@ const idAliasMenu = [
   "danger": true
  }
 ];
-// Other names to check as built (TagManagerChecks.tsx): a grid, the row chosen answered under it; nothing sorts, the order is the merge's.
+// Other names to look at as built (TagManagerChecks.tsx): a grid, the row chosen answered under it; nothing sorts, the order is the merge's.
 const idCheckCols = [col('name', 'Other name', { width: 'minmax(0, 1fr)' }), col('tag', 'Of the tag', { width: 'minmax(0, 1fr)' }), col('why', 'Why', { width: 'minmax(0, 1.4fr)' })];
 const check = (key, text, tag, why) => ({ key, cells: [text, tag, why] });
 const idCheck = [
@@ -571,7 +571,7 @@ const idRules = [
  },
  {
   "n": "12",
-  "text": "Other names to check lists the suspicious ones with their reason and count; \"It is the same\" keeps one until its count doubles. Both answers are one undo step."
+  "text": "Other names to look at lists the suspicious ones with their reason and count; \"It is the same\" keeps one until its count doubles. Both answers are one undo step."
  },
  {
   "n": "13",

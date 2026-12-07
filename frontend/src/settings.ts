@@ -23,7 +23,7 @@ export const groups = [
   { id: "library", sections: ["folders", "files", "tags", "sidebar", "viewer"] },
   { id: "work", sections: ["models", "background"] },
   { id: "data", sections: ["data", "storage"] },
-  { id: "app", sections: ["appearance", "language", "privacy", "assistants", "keyboard", "about"] },
+  { id: "app", sections: ["window", "appearance", "language", "privacy", "assistants", "keyboard", "about"] },
 ] as const;
 export type Section = (typeof groups)[number]["sections"][number];
 export type Group = (typeof groups)[number]["id"];

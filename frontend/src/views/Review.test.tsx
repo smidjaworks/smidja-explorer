@@ -1,10 +1,12 @@
 // The review screen as it is drawn (design board 4), over a fake API: the
 // sidebar row that opens its tab, the box "All N" and the ticked buttons,
-// the question before more than 100 files, the keys, and nothing to review.
+// the question before more than 100 files, the keys, and nothing to review,
+// with or without a tagging model (board 162).
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { startedApp } from "../test/app";
+import { modelOf, modelsStateOf } from "../test/fakeModels";
 import { reviewFiles, reviewGroup } from "../test/fakeReview";
 import { layoutEachTest } from "../test/layout";
 
@@ -163,7 +165,7 @@ describe("the review screen", () => {
     app.fake.review.files.set("suggested:30", files);
     app.review.recount();
     await open(4);
-    expect(screen.getByText("Tags found beside and inside 4 files in the library folders")).toBeTruthy();
+    expect(screen.getByText("Tags suggested for 4 files in the library folders")).toBeTruthy();
     expect(screen.getByText("85%")).toBeTruthy();
     const found = screen.getByRole("group", { name: "Found from" });
     expect([...found.querySelectorAll(".ap-source")].map((c) => [c.textContent, c.getAttribute("title")])).toEqual([
@@ -234,6 +236,26 @@ describe("the review screen", () => {
     expect(screen.queryByRole("button", { name: /To review/ })).toBeNull();
     tabs.openReview();
     await screen.findByText("Nothing to review");
+  });
+
+  it("says only what is beside and inside the files suggests tags while no tagging model is chosen, with Open Models (board 162)", async () => {
+    const { tabs } = await started(0);
+    await (await import("../models")).load();
+    tabs.openReview();
+    expect(await screen.findByText(/^No tagging model is chosen yet: only what is beside and inside the files/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Open Models" }));
+    const set = await import("../settings");
+    await vi.waitFor(() => expect(set.section.value).toBe("models"));
+  });
+
+  it("names every source of suggestions when a tagging model is chosen (board 162)", async () => {
+    const { tabs, fake } = await started(0);
+    const tagger = modelOf({ id: "wd", name: "WD", roles: ["tagger:image"], state: "ready" });
+    fake.models.state = modelsStateOf([{ ...tagger, active: ["tagger:image"] }]);
+    await (await import("../models")).load();
+    tabs.openReview();
+    expect(await screen.findByText(/^Tags are suggested by the tagging and image models, your tags with a description/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Open Models" })).toBeNull();
   });
 });
 

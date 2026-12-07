@@ -218,7 +218,7 @@ export interface AttentionProps {
 function Attention({ sites, counts }: AttentionProps): JSX.Element {
   return (
     <>
-      <KindRow attention which="dupes" label={t("tagman.dupes")} count={pairing.pairs.value.length} />
+      <KindRow attention which="dupes" label={t("tagman.alike")} count={pairing.pairs.value.length} />
       <KindRow attention which="checks" label={t("tagman.checks")} count={tm.checks.value.length} />
       <KindRow
         attention

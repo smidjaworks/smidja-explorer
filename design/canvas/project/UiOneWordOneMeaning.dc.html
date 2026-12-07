@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- Review 2026-12-04, E31, what is left (Part 2, The product as a whole, finding 6): "Look alike" on near duplicates, "Open as a view", "Possible duplicates" of tags, and the meanings of check and import. Added, Show in Explorer, With subfolders and Select were done in fix/review-bugs. On this page because most of it is Duplicates' and Look-alikes'; the tag manager's and Settings' parts are drawn here too. Texts only: no layout changes, no new component -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-07, for the owner's answer: the review of 2026-12-04, E31's last part. Q1 to Q5 below, each with what is recommended" style="display: flex">Suggested</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-07 with every recommendation and built 2026-12-07 (feat/words-and-window): the review of 2026-12-04, E31's last part" style="display: flex">Built</x-import></div>
 
 <div style="flex: 1 1 1900px; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: start">
 
@@ -114,7 +114,9 @@ const texts = [
   r('lookalikes.openAsView', 'Open as a view', 'Open in a new tab', 'Otevřít jako zobrazení', 'Otevřít na nové kartě'),
   r('tagman.dupes', 'Possible duplicates', 'Alike names', 'Možné duplikáty', 'Podobné názvy'),
   r('tagman.checks', 'Other names to check', 'Other names to look at', 'Jiné názvy ke kontrole', 'Jiné názvy k prohlédnutí'),
+ r('tagman.checks.none', 'No other names to check', 'No other names to look at', 'Žádné jiné názvy ke kontrole', 'Žádné jiné názvy k prohlédnutí'),
   r('review.kind.recheck', 'Check again {count}', 'Look again {count}', 'Znovu zkontrolovat {count}', 'Podívat se znovu {count}'),
+ r('review.arrived.recheck', '{count} new items to check again since this list was read.', '{count} new items to look at again since this list was read.', 'Od načtení seznamu přibylo {count} nových položek k opětovné kontrole.', 'Od načtení seznamu přibylo {count} nových položek k opětovnému prohlédnutí.'),
   r('exchange.settings.import.title', 'Import an export', 'Add from an export', 'Import exportu', 'Přidat z exportu'),
   r('exchange.pickExport', 'Import an export', 'Add from an export', 'Importovat export', 'Přidat z exportu'),
   r('startup.damaged.choice.import', 'Import an export', 'Add from an export', 'Importovat export', 'Přidat z exportu'),

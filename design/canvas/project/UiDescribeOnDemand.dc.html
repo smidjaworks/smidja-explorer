@@ -79,7 +79,7 @@ body{margin:0}
 
 <div style="display: flex; flex-direction: column; gap: 8px">
 <div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; box-shadow: 0 0 0 2px var(--text)">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="5. Settings › Background work" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="5. Settings › Models, the description model's card (board 162)" style="display: block"></x-import>
 <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 8px; background: var(--raised)">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Descriptions" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Switch" label="Describe the whole library in the background" checked="{{no}}"></x-import>
@@ -184,7 +184,7 @@ const rules = [
   { n: '7', text: 'The Queue\'s Descriptions card counts the asks, Done of Total, its now line names the first; "Asked for" under the Models cards is a Table: what, when asked, done, time left, state, Cancel.' },
   { n: '8', text: 'Cancel takes the ask\'s pictures not yet described out of the line; what is described stays. A failed picture counts as done with its failure (Could not be processed).' },
   { n: '9', text: 'Asks are kept across a restart. A folder kept open for new pictures shows in the table as "D:\\Refs\\Armor, and new pictures" with Stop in place of Cancel.' },
-  { n: '10', text: 'The switch "Describe the whole library in the background" in Settings › Background work, under "Descriptions", off at first. Off, new pictures are not described by themselves.' },
+  { n: '10', text: 'The switch "Describe the whole library in the background" in Settings › Models, in the description model\'s card (board 162), under "Descriptions", off at first. Off, new pictures are not described by themselves.' },
 ];
 const goSide = [
   { n: '1', text: 'Now (describenow.go) keeps one set of picked files; it becomes a list of asks: Ask {ID, Scope (files, folder with below, tag with suggested), Again, Follow, AskedMs, Total, Done, Failed, State}, kept in library.db\'s settings (describe.asks).' },

@@ -34,6 +34,7 @@ import { Banner, Button, Card, EmptyState, Facts, Heading, Progress, Status, Tab
 import { FeatureBanner, FolderBanner, FolderNotes, MoveDialog } from "./ModelBanners";
 import { ModelDialogs } from "./ModelDialogs";
 import { ModelRow } from "./ModelRow";
+import { DescribeLibrary } from "./DescribeLibrary";
 import { ModelServer, servedLook } from "./ModelServer";
 import { RefusedBanner } from "./RefusedBanner";
 import { TextModelHint } from "./TextModelHint";
@@ -297,6 +298,7 @@ function PurposeCard({ section, st }: PurposeCardProps): JSX.Element {
           ))}
           {section.id === "describing" ? <ModelServer /> : null}
         </div>
+        {section.id === "describing" ? <DescribeLibrary /> : null}
       </Card>
     </section>
   );

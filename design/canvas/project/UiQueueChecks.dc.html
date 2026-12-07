@@ -127,7 +127,7 @@ const models = [
 const states = [
   card('Suggesting tags', 'working', 'Working', { detail: Q, count: '36 of 312', value: 36, max: 312, now: 'Suggest tags on the 420 files you picked', actions: [F(2)], note: 'Suggest tags: Done of Total as suggest.progress counts them; the line says what asked.' }),
   card('Suggesting tags', 'working', 'Working', { detail: Q, count: '80 of 214', value: 80, max: 214, now: 'Find images for "rim light": its best 214', note: 'Find images for this tag; several runs in a row add up, the line names the last.' }),
-  card('Suggesting tags', 'working', 'Working', { detail: Q, count: '12,400 of 46,210', value: 12400, max: 46210, now: 'The whole library, as nothing else waits · 41 described tags', note: 'Only with the switch on (Settings › Background work), after the descriptions.' }),
+  card('Suggesting tags', 'working', 'Working', { detail: Q, count: '12,400 of 46,210', value: 12400, max: 46210, now: 'The whole library, as nothing else waits · 41 described tags', note: 'Only with the switch on (Settings › Tags), after the descriptions.' }),
   card('Suggesting tags', 'idle', 'Nothing asked', { detail: Q, count: 'Last finished 21:40', note: 'The switch off and nothing asked: "Nothing asked", not "Up to date", since the library is not checked.' }),
   card('New names', 'working', 'Working', { detail: Q, count: '1,204 of 3,310', value: 1204, max: 3310, now: 'Files with a new name not asked about; new files as they arrive', actions: [F(1)], note: 'The resolver\'s cursor over the library: files whose new names the model has not answered.' }),
   card('New names', 'waiting', 'Waiting for the model server to start', { detail: Q, count: '2,106 due', now: 'Loading the model; up to two minutes', note: 'The server\'s waits show on all three cards of the model alike (board 85).' }),
@@ -160,7 +160,7 @@ const rules = [
   { n: '5', text: 'Tag checks idle says "Nothing asked" while the switch is off; "Up to date" only when the whole library is checked.' },
   { n: '6', text: 'New names counts the files whose new names the model has not answered; new files as they arrive. It has no switch: text only, and only files with a new name.' },
   { n: '7', text: 'What you ask for goes first: Describe now and the checks of Suggest tags or Find images, then new files, then the backlogs.' },
-  { n: '8', text: 'The switch is in Settings › Background work under "Tags with a description", off at first; its line gives the time for the library at today\'s pace. Greyed, with why and one button, without a description model or a described tag.' },
+  { n: '8', text: 'The switch is in Settings › Tags under "Tags with a description" (moved from Background work by board 162), off at first; its line gives the time for the library at today\'s pace. Greyed, with why and one button, without a description model or a described tag.' },
 ];
 const goSide = [
   { n: '1', text: 'Built: the jobs resolve and match in the describe lane, held, paused and waiting with the description model; their failures per file (cut, unreadable, refused); suggest.progress for the checks.' },
