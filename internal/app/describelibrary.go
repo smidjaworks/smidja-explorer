@@ -6,6 +6,7 @@ import (
 	"log"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/models"
 
 	c "reflib/internal/contracts"
@@ -248,7 +249,7 @@ func (s *DescribeService) Library() (api.DescribeLibrary, error) {
 		out.Reason = api.ReasonNoDescriptionModel
 		return out, nil
 	}
-	got, err := k.Lib.CountDescriptions(context.Background(), model, ProbedExts())
+	got, err := k.Lib.CountDescriptions(context.Background(), model, thumbwork.ProbedExts())
 	if err != nil {
 		return out, storeError(err, errNotBuilt())
 	}

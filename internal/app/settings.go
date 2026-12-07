@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/app/feature/undo"
 	"reflib/internal/conv"
 
@@ -119,7 +120,7 @@ func (k *Core) scanRulesOut(ctx context.Context, s *api.Settings) error {
 	}
 	s.ExcludedDirs, s.ExcludePatterns = r.Dirs, r.Patterns
 	k.ThumbSettingsOut(s)
-	s.ThumbCleanup, err = StoredCleanupEvery(ctx, k.Lib)
+	s.ThumbCleanup, err = thumbwork.StoredCleanupEvery(ctx, k.Lib)
 	return err
 }
 
@@ -155,7 +156,7 @@ func (k *Core) foldsOut(ctx context.Context, s *api.Settings) error {
 			}
 			return err
 		},
-		func() (err error) { s.TileSize, err = StoredTileSize(ctx, k.Lib); return err },
+		func() (err error) { s.TileSize, err = thumbwork.StoredTileSize(ctx, k.Lib); return err },
 		func() (err error) { s.GridSpacing, err = storedGridSpacing(ctx, k.Lib); return err },
 		func() (err error) { s.RecentColours, err = k.storedRecentColours(ctx); return err },
 		func() error { return k.tagDisplayOut(ctx, s) },
@@ -209,7 +210,7 @@ func NewSettingsService(core *Core) *SettingsService { return &SettingsService{c
 // anything is stored.
 func (s *SettingsService) Set(next api.Settings) error {
 	ctx := context.Background()
-	every, err := CleanupEveryIn(next.ThumbCleanup)
+	every, err := thumbwork.CleanupEveryIn(next.ThumbCleanup)
 	if err != nil {
 		return err
 	}

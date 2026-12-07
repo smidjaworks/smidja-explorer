@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/thumbwork"
 
 	c "reflib/internal/contracts"
 )
@@ -95,7 +96,7 @@ func (k *Core) serveThumb(w http.ResponseWriter, r *http.Request) {
 	data, err := k.Thumbs.Get(k.Browsing(r.Context()), f, path, size)
 	switch {
 	case len(data) > 0: // made and stored; only the probe made with it may have failed
-	case errors.Is(err, ErrNoThumb):
+	case errors.Is(err, thumbwork.ErrNoThumb):
 		http.Error(w, "no thumbnail can be made of this file", http.StatusUnsupportedMediaType)
 		return
 	case err != nil:
@@ -149,7 +150,7 @@ func (k *Core) serveMade(w http.ResponseWriter, r *http.Request, prefix, mime st
 	}
 	data, err := picture(k.Browsing(r.Context()), f, path)
 	switch {
-	case errors.Is(err, ErrNoThumb):
+	case errors.Is(err, thumbwork.ErrNoThumb):
 		http.Error(w, "no such picture can be made of this file", http.StatusUnsupportedMediaType)
 		return
 	case err != nil:

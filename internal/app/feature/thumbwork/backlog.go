@@ -1,4 +1,4 @@
-package app
+package thumbwork
 
 import (
 	"context"
@@ -8,6 +8,8 @@ import (
 	"sync/atomic"
 
 	"reflib/internal/api"
+	"reflib/internal/app/event"
+	"reflib/internal/app/job"
 	"reflib/internal/sqlitedb"
 
 	c "reflib/internal/contracts"
@@ -60,19 +62,19 @@ type Backlog struct {
 	// says no. Set it before Start.
 	ShowHidden func() bool
 	// Emit sends background.state. nil sends nothing.
-	Emit Emit
+	Emit event.Emit
 	// Line is the thumbnails' line of the Queue, which sends jobs.progress.
 	// nil reports to no one. Set it before Start.
-	Line *JobLine
+	Line *job.JobLine
 	// Work is told of each file handed to the worker and what came of it
 	// (board 95). nil tells no one.
-	Work *WorkLog
+	Work *job.WorkLog
 	// Fault says whether an error of a store is a failed write that stops
 	// the backlog: api.ReasonDiskFull, api.ReasonWriteFailed, or "" for an
 	// error that may pass. nil stops for none.
 	Fault func(error) string
 	// Problems is told of each file whose thumbnail failed. nil tells no one.
-	Problems *Problems
+	Problems *job.Problems
 	// RefillDone is called once the queue is empty after a refill. nil
 	// calls nothing. Set it before Start.
 	RefillDone func()
@@ -84,8 +86,8 @@ type Backlog struct {
 	// across a restart (ownerpause.go). nil keeps nothing.
 	Keep func(OwnerPause)
 
-	jobLoop
-	stateRevs sequence // of background.state
+	job.Loop
+	stateRevs event.Sequence // of background.state
 
 	mu       sync.Mutex
 	paused   bool            // by the owner
@@ -99,7 +101,7 @@ type Backlog struct {
 
 func NewBacklog(lib backlogStores, thumbs *Thumbs, ready func() bool, run *c.Run) *Backlog {
 	b := &Backlog{lib: lib, thumbs: thumbs, appRun: run, ready: ready, places: backlogPlaces, Fault: WriteFault}
-	b.jobLoop = newLoop(api.JobThumbnail, b.loop)
+	b.Loop = job.NewLoop(api.JobThumbnail, b.loop)
 	return b
 }
 
@@ -196,7 +198,7 @@ func (b *Backlog) loop(ctx context.Context) {
 			if ctx.Err() == nil && !b.stop(err) {
 				log.Printf("backlog: %v", err)
 			}
-			b.Wait(ctx, backlogIdle)
+			b.Wait(ctx, job.Idle)
 		case len(batch) == 0:
 			b.Line.End(nil) // the pass, if one ran
 			b.Wait(ctx, 0)  // until a kick

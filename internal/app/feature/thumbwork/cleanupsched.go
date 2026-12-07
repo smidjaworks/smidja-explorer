@@ -1,4 +1,4 @@
-package app
+package thumbwork
 
 import (
 	"context"
@@ -9,7 +9,11 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
+	"reflib/internal/app/event"
 	"reflib/internal/app/job"
+	"reflib/internal/app/setting"
 
 	c "reflib/internal/contracts"
 )
@@ -50,7 +54,7 @@ func CleanupEveryIn(asked string) (string, error) {
 // StoredCleanupEvery is the stored interval, or every week.
 func StoredCleanupEvery(ctx context.Context, store c.SettingsStore) (string, error) {
 	offered := func(v string) bool { return slices.Contains(CleanupIntervals, v) }
-	return readOffered(ctx, store, keyCleanupEvery, offered, api.CleanupWeek)
+	return setting.ReadOffered(ctx, store, keyCleanupEvery, offered, api.CleanupWeek)
 }
 
 // cleanupStores are the stores the clean-up reads and writes: the files
@@ -72,16 +76,16 @@ type Cleanup struct {
 	// they were added.
 	vectors []*vectorSweep
 	// Emit sends thumbs.cleanup when a run starts and ends. nil sends nothing.
-	Emit Emit
+	Emit event.Emit
 	// Line is the clean-up's line of the Queue. nil reports to no one.
-	Line *JobLine
+	Line *job.JobLine
 
 	force atomic.Bool // the owner asked for a run
 	// periodic is the schedule: the job starts once the first screen is
 	// ready, ends a run at its next step, and a kick has it look now.
-	periodic
+	job.Periodic
 
-	revs    sequence // of thumbs.cleanup
+	revs    event.Sequence // of thumbs.cleanup
 	mu      sync.Mutex
 	running bool
 }
@@ -91,7 +95,7 @@ type Cleanup struct {
 // while it is. nil holds never.
 func NewCleanup(lib cleanupStores, store c.ThumbStore, held func() bool) *Cleanup {
 	u := &Cleanup{lib: lib, held: held}
-	u.periodic = newPeriodic(api.JobCleanup, cleanupFirstWait, cleanupLookEvery, u.look)
+	u.Periodic = job.NewPeriodic(api.JobCleanup, cleanupFirstWait, cleanupLookEvery, u.look)
 	u.sweep = thumbSweeper(lib, store, u.turn)
 	return u
 }
@@ -126,7 +130,7 @@ func (u *Cleanup) due(ctx context.Context) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	last, err := readSetting[CleanupRun](ctx, u.lib, keyCleanupLast)
+	last, err := setting.Read[CleanupRun](ctx, u.lib, keyCleanupLast)
 	if err != nil {
 		return false, err
 	}
@@ -165,7 +169,7 @@ func (u *Cleanup) sweepThumbs(ctx context.Context) {
 		}
 		return
 	}
-	if err := writeSetting(ctx, u.lib, keyCleanupLast, run); err != nil {
+	if err := setting.Write(ctx, u.lib, keyCleanupLast, run); err != nil {
 		log.Printf("clean-up: record the run: %v", err)
 	}
 	log.Printf("clean-up: thumbnails of %d files deleted, %d KB freed", run.Files, run.Bytes>>10)
@@ -192,10 +196,10 @@ func (u *Cleanup) Status(ctx context.Context) (api.ThumbCleanup, error) {
 
 // status is Status with its revision.
 func (u *Cleanup) status(ctx context.Context, rev api.Rev) (api.ThumbCleanup, error) {
-	last, err := readSetting[CleanupRun](ctx, u.lib, keyCleanupLast)
+	last, err := setting.Read[CleanupRun](ctx, u.lib, keyCleanupLast)
 	u.mu.Lock()
 	defer u.mu.Unlock()
-	st := api.ThumbCleanup{Rev: rev, Running: u.running, LastMs: ms(last.At), Files: last.Files, Bytes: last.Bytes}
+	st := api.ThumbCleanup{Rev: rev, Running: u.running, LastMs: base.Ms(last.At), Files: last.Files, Bytes: last.Bytes}
 	return st, err
 }
 
@@ -209,7 +213,7 @@ func (k *Thumbwork) PutCleanupEvery(ctx context.Context, every string) error {
 }
 
 func errCleanupSetting(every string) error {
-	return fail(api.APIInvalid, api.ReasonCleanupSetting, "The settings do not offer this interval for the thumbnail clean-up",
+	return apierr.New(api.APIInvalid, api.ReasonCleanupSetting, "The settings do not offer this interval for the thumbnail clean-up",
 		map[string]string{"every": every})
 }
 
@@ -220,7 +224,7 @@ func (u *Cleanup) cleanupNext(ctx context.Context) {
 	if err != nil {
 		return
 	}
-	last, err := readSetting[CleanupRun](ctx, u.lib, keyCleanupLast)
+	last, err := setting.Read[CleanupRun](ctx, u.lib, keyCleanupLast)
 	if err != nil {
 		return
 	}

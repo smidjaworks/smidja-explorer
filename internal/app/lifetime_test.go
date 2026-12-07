@@ -2,11 +2,12 @@ package app
 
 import (
 	"context"
-	"errors"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"reflib/internal/api"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
@@ -50,8 +51,8 @@ func TestStoppingTheCoreCancelsARefillAndWaitsForIt(t *testing.T) {
 	ctx := tctx
 	lib := &stallingLib{Library: memlib.New()}
 	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
-	core.Thumbs = NewThumbs(thumbs.NewMemory(), &fakeMaker{}, lib, core.Files)
-	core.UseBacklog(NewBacklog(lib, core.Thumbs, func() bool { return true }, aRun()))
+	core.Thumbs = thumbwork.NewThumbs(thumbs.NewMemory(), &fakeMaker{}, lib, core.Files)
+	core.UseBacklog(thumbwork.NewBacklog(lib, core.Thumbs, func() bool { return true }, aRun()))
 	d, err := lib.EnsureDir(ctx, t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -60,12 +61,13 @@ func TestStoppingTheCoreCancelsARefillAndWaitsForIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	lib.stall.Store(true)
-	if err := core.startRefill(ctx); err != nil {
+	// New thumbnail settings start a refill of the library folders.
+	if err := core.PutThumbSettings(ctx, api.Settings{ThumbSize: 512}); err != nil {
 		t.Fatal(err)
 	}
 	eventually(t, "the refill is under way", lib.waiting.Load)
 	returnsWithin(t, 3*time.Second, "Core.Stop", core.Stop)
-	if err := core.startRefill(ctx); err != nil {
+	if err := core.PutThumbSettings(ctx, api.Settings{ThumbSize: 256}); err != nil {
 		t.Fatal(err)
 	}
 	returnsWithin(t, time.Second, "a refill after Stop", core.Life.Wait)
@@ -90,38 +92,5 @@ func TestQueueingAndRefillingLeaveAnAwayLibraryFolderMarked(t *testing.T) {
 	}
 	if d, err := bt.lib.Dir(ctx, root.ID); err != nil || !d.Missing {
 		t.Errorf("the library folder after Queue and Refill: %+v, %v; want it still missing", d, err)
-	}
-}
-
-func TestClosingTheThumbnailsWaitsForARunAndStartsNoMore(t *testing.T) {
-	core, maker, rows := thumbCoreOf(t)
-	maker.hold = make(chan struct{})
-	files, err := core.Lib.Files(tctx, []c.FileID{c.FileID(rows[0].ID)})
-	if err != nil || len(files) != 1 {
-		t.Fatalf("files: %v, %v", files, err)
-	}
-	gone, cancel := context.WithCancel(tctx)
-	cancel() // the request goes away; the run it started goes on
-	if _, err := core.Thumbs.Get(gone, files[0], "a.png", c.ThumbNormal); err == nil {
-		t.Fatal("a request that went away was answered")
-	}
-	eventually(t, "the run is with the worker", func() bool { return maker.calls.Load() == 1 })
-
-	closed := make(chan struct{})
-	go func() {
-		defer close(closed)
-		core.Thumbs.Close()
-	}()
-	select {
-	case <-closed:
-		t.Fatal("Close returned while a run was with the worker")
-	case <-time.After(50 * time.Millisecond):
-	}
-	close(maker.hold)
-	returnsWithin(t, 3*time.Second, "Close", func() { <-closed })
-
-	_, err = core.Thumbs.Get(tctx, files[0], "a.png", c.ThumbLarge)
-	if !errors.Is(err, errThumbsClosed) || maker.calls.Load() != 1 {
-		t.Errorf("after Close: %v, %d calls; want errThumbsClosed and no call", err, maker.calls.Load())
 	}
 }

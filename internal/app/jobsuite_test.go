@@ -9,13 +9,12 @@ import (
 	"testing"
 	"time"
 
-	"reflib/internal/app/feature/sequencing"
-
-	"reflib/internal/app/feature/datafolder"
-
 	"reflib/internal/api"
+	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/app/feature/origins"
+	"reflib/internal/app/feature/sequencing"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/app/feature/updates"
 	"reflib/internal/app/job"
 	"reflib/internal/library/memlib"
@@ -24,6 +23,8 @@ import (
 	"reflib/internal/suite"
 	"reflib/internal/thumbs"
 	"reflib/internal/vectors"
+
+	c "reflib/internal/contracts"
 )
 
 // The conformance suite of the background jobs: what the runner counts on
@@ -47,20 +48,20 @@ func everyJobCore(t *testing.T) *Core {
 	k, dir := r.core, t.TempDir()
 	k.DataDir = dir
 	store := thumbs.NewMemory()
-	k.Thumbs = NewThumbs(store, &fakeMaker{}, r.lib, k.Files)
-	k.UseBacklog(NewBacklog(r.lib, k.Thumbs, func() bool { return true }, aRun()))
+	k.Thumbs = thumbwork.NewThumbs(store, &fakeMaker{}, r.lib, k.Files)
+	k.UseBacklog(thumbwork.NewBacklog(r.lib, k.Thumbs, func() bool { return true }, aRun()))
 	k.UseGovernor(NewGovernor(platformtest.NewFake(), func() []int { return nil }, k.Backlog.Hold))
 	k.UseSources(origins.NewSources(r.lib, k.Files, aRun()))
 	k.UseSearchIndex(NewSearchIndexer(r.lib))
 	k.UsePalettes(NewPalettes(r.lib, store))
-	k.UseAnimationSweep(&fakeHeaders{})
-	k.UseHasher(NewHasher(r.lib, k.Files, aRun()))
-	k.UseCleanup(NewCleanup(r.lib, store, k.Backlog.HeldFor(api.JobCleanup)))
+	k.UseAnimationSweep(stillHeaders{})
+	k.UseHasher(thumbwork.NewHasher(r.lib, k.Files, aRun()))
+	k.UseCleanup(thumbwork.NewCleanup(r.lib, store, k.Backlog.HeldFor(api.JobCleanup)))
 	k.UseCopies(everyJobCopies(t, r.lib, k.Backlog))
 	k.UseSweeps()
 	k.Held = vectors.NewLoader(r.vecs)
 	k.Vectors, k.Texts = r.vecs, r.texts
-	k.UseVectorRepair(NewVectorRepair(r.lib, r.vecs, k.Backlog.Held), NewVectorRepair(r.lib, r.texts, k.Backlog.Held))
+	k.UseVectorRepair(thumbwork.NewVectorRepair(r.lib, r.vecs, k.Backlog.Held), thumbwork.NewVectorRepair(r.lib, r.texts, k.Backlog.Held))
 	k.UseComparison()
 	k.UseClassifier(NewClassifier(r.lib, r.vecs, k.Held))
 	k.UseCaptionMatch(NewCaptionMatch(r.lib, r.texts))
@@ -77,7 +78,7 @@ func everyJobCore(t *testing.T) *Core {
 }
 
 // everyJobCopies are the copies of a library.db of a few bytes.
-func everyJobCopies(t *testing.T, lib *memlib.Library, b *Backlog) *datafolder.Copies {
+func everyJobCopies(t *testing.T, lib *memlib.Library, b *thumbwork.Backlog) *datafolder.Copies {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "library.db")
 	if err := os.WriteFile(path, []byte("library"), 0o644); err != nil {
@@ -215,4 +216,11 @@ func goroutinesDownTo(want int) int {
 		time.Sleep(5 * time.Millisecond)
 	}
 	return n
+}
+
+// stillHeaders reads every file as a picture of one frame.
+type stillHeaders struct{}
+
+func (stillHeaders) Header(context.Context, c.HeaderParams) (c.HeaderResult, error) {
+	return c.HeaderResult{Width: 4, Height: 3, SourceFormat: "gif", Frames: 1}, nil
 }

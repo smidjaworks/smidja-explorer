@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/thumbwork"
 )
 
 // The one size of the tiles (board 66): 168 until changed, kept between
@@ -13,7 +14,7 @@ func TestTheTileSizeIsKeptAndChecked(t *testing.T) {
 	core, _, _ := newCore(t)
 	set := NewSettingsService(core)
 	got, err := set.get()
-	if err != nil || got.TileSize != DefaultTileSize {
+	if err != nil || got.TileSize != thumbwork.DefaultTileSize {
 		t.Fatalf("before any change: %d, %v", got.TileSize, err)
 	}
 	must(t, set.SaveTileSize(640))
@@ -35,8 +36,8 @@ func TestTheTileSizeIsKeptAndChecked(t *testing.T) {
 func TestAStoredTileSizeNotOfferedIsTheDefault(t *testing.T) {
 	core, _, _ := newCore(t)
 	for _, stored := range []string{"999", "\"big\""} {
-		must(t, core.Lib.PutSetting(tctx, keyTileSize, stored))
-		if got, err := NewSettingsService(core).get(); err != nil || got.TileSize != DefaultTileSize {
+		must(t, core.Lib.PutSetting(tctx, "tileSize", stored))
+		if got, err := NewSettingsService(core).get(); err != nil || got.TileSize != thumbwork.DefaultTileSize {
 			t.Errorf("stored %s: %d, %v", stored, got.TileSize, err)
 		}
 	}

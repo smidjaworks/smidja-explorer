@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/exchange"
 
 	c "reflib/internal/contracts"
@@ -139,7 +140,7 @@ func (k *Core) waitHashed(ctx context.Context, dirs []c.DirID, listed func() boo
 		if !turn(ctx) {
 			return ctx.Err()
 		}
-		n, err := k.Lib.HashCounts(ctx, dirs, PreHashLimit)
+		n, err := k.Lib.HashCounts(ctx, dirs, thumbwork.PreHashLimit)
 		if err != nil {
 			return err
 		}

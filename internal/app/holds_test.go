@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/memlib"
 
 	c "reflib/internal/contracts"
@@ -25,7 +26,7 @@ func (j *heldJob) Kick()        {}
 // its kind, and for heavy work the governor's, whichever was made first
 // or after the job registered; with no backlog, the hold it had.
 func TestTheRunnerGivesTheHoldAndTheLine(t *testing.T) {
-	var backlog *Backlog
+	var backlog *thumbwork.Backlog
 	gov := &fakeGovernor{}
 	var governor c.Governor
 	board := NewJobBoard(memlib.New())
@@ -51,7 +52,7 @@ func TestTheRunnerGivesTheHoldAndTheLine(t *testing.T) {
 	if !light.Held() {
 		t.Error("with no backlog, the hold the job had is not kept")
 	}
-	backlog = NewBacklog(memlib.New(), nil, func() bool { return true }, aRun()) // made after the jobs registered
+	backlog = thumbwork.NewBacklog(memlib.New(), nil, func() bool { return true }, aRun()) // made after the jobs registered
 	if light.Held() {
 		t.Error("with a backlog, the hold the job had still holds")
 	}

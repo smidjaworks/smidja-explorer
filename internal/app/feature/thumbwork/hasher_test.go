@@ -1,4 +1,4 @@
-package app
+package thumbwork
 
 import (
 	"context"
@@ -12,17 +12,20 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/app/job"
+	"reflib/internal/index"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
-	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
 )
 
-// hashLib is a core over a library folder in a scratch folder, with the
-// hasher and the thumbnails' probe, and no background running.
+// hashLib is a library folder in a scratch folder, with the hasher as
+// the assembly wires it beside the thumbnails' probe (UseHasher), and no
+// background running.
 type hashLib struct {
-	core *Core
+	lib  c.Library
+	scan *index.Scanner
 	hash *Hasher
 	root string
 }
@@ -30,16 +33,17 @@ type hashLib struct {
 func newHashLib(t *testing.T) *hashLib {
 	t.Helper()
 	ctx := tctx
-	h := &hashLib{root: t.TempDir()}
-	h.core = NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
-	h.core.Thumbs = NewThumbs(thumbs.NewMemory(), contentMaker{}, h.core.Lib, h.core.Files)
-	h.hash = NewHasher(h.core.Lib, h.core.Files, aRun())
-	h.core.UseHasher(h.hash)
-	lib := filepath.Join(h.root, "lib")
-	must(t, os.MkdirAll(lib, 0o755))
-	d, err := h.core.Lib.EnsureDir(ctx, lib)
+	lib, plat := memlib.New(), platformtest.NewFake()
+	h := &hashLib{lib: lib, scan: &index.Scanner{Store: lib, Files: plat}, root: t.TempDir()}
+	h.hash = NewHasher(lib, plat, aRun())
+	h.hash.Probing = func() bool { return true }
+	jobs := job.NewJobBoard(lib)
+	job.NewJobRunner(jobs, func() (func(string) func() bool, c.Governor) { return nil, nil }).Add(h.hash)
+	dir := filepath.Join(h.root, "lib")
+	must(t, os.MkdirAll(dir, 0o755))
+	d, err := lib.EnsureDir(ctx, dir)
 	must(t, err)
-	must(t, h.core.Lib.SetLibrary(ctx, d.ID, true))
+	must(t, lib.SetLibrary(ctx, d.ID, true))
 	return h
 }
 
@@ -58,7 +62,7 @@ func (h *hashLib) write(t *testing.T, rel string, size int) string {
 // pass of the hasher.
 func (h *hashLib) scanAndHash(t *testing.T) {
 	t.Helper()
-	_, err := h.core.Scan.ScanTree(tctx, h.root, nil)
+	_, err := h.scan.ScanTree(tctx, h.root, nil)
 	must(t, err)
 	must(t, h.hash.pass(tctx))
 }
@@ -67,14 +71,14 @@ func (h *hashLib) scanAndHash(t *testing.T) {
 func (h *hashLib) row(t *testing.T, path string) (c.File, bool) {
 	t.Helper()
 	ctx := tctx
-	d, err := h.core.Lib.DirByPath(ctx, filepath.Dir(path))
+	d, err := h.lib.DirByPath(ctx, filepath.Dir(path))
 	if errors.Is(err, c.ErrNoRow) {
 		return c.File{}, false
 	}
 	must(t, err)
-	ids, err := h.core.Lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{d.ID}, ShowHidden: true})
+	ids, err := h.lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{d.ID}, ShowHidden: true})
 	must(t, err)
-	files, err := h.core.Lib.Files(ctx, ids)
+	files, err := h.lib.Files(ctx, ids)
 	must(t, err)
 	for _, f := range files {
 		if f.Name == filepath.Base(path) {
@@ -82,59 +86,6 @@ func (h *hashLib) row(t *testing.T, path string) (c.File, bool) {
 		}
 	}
 	return c.File{}, false
-}
-
-// A video and a TGA, which the worker's probe never reads, are hashed by
-// Go; tagged and moved outside the app, each takes its row back with its
-// tags once the scan found it and the hasher read it, even when its row
-// was looked at before it had an MD5.
-func TestMovedVideosAndTGAsKeepTheirTags(t *testing.T) {
-	ctx := tctx
-	h := newHashLib(t)
-	video := h.write(t, "lib/inbox/clip.mp4", 3*hashChunk+17)
-	tga := h.write(t, "lib/inbox/study.tga", 4096)
-	h.scanAndHash(t)
-	tag, err := h.core.Lib.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "hands"})
-	must(t, err)
-	rows := map[string]c.FileID{}
-	for _, path := range []string{video, tga} {
-		f, ok := h.row(t, path)
-		if !ok || f.MD5 == "" || f.Probed {
-			t.Fatalf("%s: row %v, MD5 %q, probed %v", path, ok, f.MD5, f.Probed)
-		}
-		rows[path] = f.ID
-		must(t, h.core.Lib.SetState(ctx, 0, []c.FileID{f.ID}, tag, c.TagConfirmed))
-	}
-
-	moved := map[string]string{video: filepath.Join(h.root, "lib", "kept", "clip 2.mp4"), tga: filepath.Join(h.root, "lib", "kept", "study.tga")}
-	must(t, os.MkdirAll(filepath.Join(h.root, "lib", "kept"), 0o755))
-	for was, now := range moved {
-		must(t, os.Rename(was, now))
-	}
-	// A look at the new rows before their MD5 is read leaves them new.
-	_, err = h.core.Scan.ScanTree(ctx, h.root, nil)
-	must(t, err)
-	for _, now := range moved {
-		f, _ := h.row(t, now)
-		h.core.Origins.Probed(ctx, f.ID)
-	}
-	must(t, h.hash.pass(ctx))
-
-	for was, now := range moved {
-		f, ok := h.row(t, now)
-		if !ok || f.ID != rows[was] {
-			t.Errorf("%s: row %d (%v), want %d", now, f.ID, ok, rows[was])
-			continue
-		}
-		tags, err := h.core.Lib.TagsOf(ctx, []c.FileID{f.ID})
-		must(t, err)
-		if len(tags[f.ID]) != 1 || tags[f.ID][0] != tag {
-			t.Errorf("%s: tags %v", now, tags[f.ID])
-		}
-	}
-	if all, err := h.core.Lib.QueryIDs(ctx, c.Query{}); err != nil || len(all) != 2 {
-		t.Errorf("rows %v %v, want the two kept", all, err)
-	}
 }
 
 // A library file over the pre-hash limit waits until a missing file with
@@ -154,11 +105,11 @@ func TestALargeFileIsHashedOnlyOnDemand(t *testing.T) {
 	}
 
 	twin := h.write(t, "lib/old/twin.mp4", 1001)
-	_, err := h.core.Scan.ScanTree(ctx, h.root, nil)
+	_, err := h.scan.ScanTree(ctx, h.root, nil)
 	must(t, err)
 	f, _ := h.row(t, twin)
-	must(t, h.core.Lib.SetProbe(ctx, f.ID, c.ProbeInfo{MD5: "0123456789abcdef0123456789abcdef"}))
-	must(t, h.core.Lib.MarkMissing(ctx, []c.FileID{f.ID}))
+	must(t, h.lib.SetProbe(ctx, f.ID, c.ProbeInfo{MD5: "0123456789abcdef0123456789abcdef"}))
+	must(t, h.lib.MarkMissing(ctx, []c.FileID{f.ID}))
 	must(t, h.hash.pass(ctx))
 	if f, _ := h.row(t, over); f.MD5 == "" {
 		t.Errorf("the file over the limit was not hashed for a missing file of its size")
@@ -183,7 +134,7 @@ func TestAFreshFileIsHashedOnlyForAMissingTwin(t *testing.T) {
 	h.scanAndHash(t)
 	f, _ := h.row(t, twin)
 	must(t, os.Rename(twin, twin+".gone"))
-	must(t, h.core.Lib.MarkMissing(ctx, []c.FileID{f.ID}))
+	must(t, h.lib.MarkMissing(ctx, []c.FileID{f.ID}))
 	must(t, h.hash.pass(ctx))
 	if f, _ := h.row(t, away); f.MD5 == "" {
 		t.Errorf("the new file with a missing file's size was not hashed")
@@ -271,11 +222,11 @@ func (l *listedFrom) Unhashed(ctx context.Context, skip []string, maxSize int64,
 // behind it.
 func TestAKickedPassGoesOnFromItsCursor(t *testing.T) {
 	h := newHashLib(t)
-	listed := &listedFrom{Library: h.core.Lib}
+	listed := &listedFrom{Library: h.lib}
 	h.hash.lib = listed
 	small := h.write(t, "lib/a.mp4", 100)
 	others := []string{h.write(t, "lib/b.mp4", 200), h.write(t, "lib/c.mp4", 300)}
-	_, err := h.core.Scan.ScanTree(tctx, h.root, nil)
+	_, err := h.scan.ScanTree(tctx, h.root, nil)
 	must(t, err)
 	kicks := 1
 	h.hash.Hashed = func(context.Context, c.FileID) {
@@ -297,7 +248,7 @@ func TestAKickedPassGoesOnFromItsCursor(t *testing.T) {
 
 	<-h.hash.Wake // the loop takes the kick before the next pass
 	behind := h.write(t, "lib/0.mp4", 50)
-	_, err = h.core.Scan.ScanTree(tctx, h.root, nil)
+	_, err = h.scan.ScanTree(tctx, h.root, nil)
 	must(t, err)
 	must(t, h.hash.pass(tctx))
 	for _, path := range append(others, behind) {
@@ -318,7 +269,7 @@ func TestTheHashingLineKnowsItsTotal(t *testing.T) {
 	h.write(t, "lib/a.mp4", 100)
 	h.write(t, "lib/b.tga", 200)
 	h.write(t, "lib/c.png", 300) // the probe reads it
-	_, err := h.core.Scan.ScanTree(tctx, h.root, nil)
+	_, err := h.scan.ScanTree(tctx, h.root, nil)
 	must(t, err)
 	totals := []int{}
 	h.hash.Hashed = func(context.Context, c.FileID) { totals = append(totals, h.hash.Line.Snapshot().Total) }

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
@@ -19,7 +20,7 @@ import (
 // started: a.png, b.tif and sub/c.jpg are images, notes.txt is not.
 type backlogTest struct {
 	core  *Core
-	b     *Backlog
+	b     *thumbwork.Backlog
 	maker *fakeMaker
 	lib   *memlib.Library
 	plat  *platformtest.Fake
@@ -35,8 +36,8 @@ func newBacklogTest(t *testing.T) *backlogTest {
 		t.Fatal("the test core is not on memlib")
 	}
 	maker := &fakeMaker{}
-	core.Thumbs = NewThumbs(thumbs.NewMemory(), maker, lib, core.Files)
-	b := NewBacklog(lib, core.Thumbs, func() bool { return !maker.gone.Load() }, aRun())
+	core.Thumbs = thumbwork.NewThumbs(thumbs.NewMemory(), maker, lib, core.Files)
+	b := thumbwork.NewBacklog(lib, core.Thumbs, func() bool { return !maker.Gone.Load() }, aRun())
 	ev := &events{}
 	core.Jobs.Every = 5 * time.Millisecond
 	core.Jobs.UseEmit(ev.Add)
@@ -119,8 +120,8 @@ func TestTheBacklogMakesTheThumbnailsOfALibraryFolder(t *testing.T) {
 		t.Errorf("a file with no thumbnail was probed")
 	}
 	bt.checkMetadata(t, files)
-	if p, ok := bt.maker.last.Load().(c.ThumbnailParams); !ok || !p.Probe || p.Size != DefaultThumbSettings.Size {
-		t.Errorf("the worker was asked for %+v", bt.maker.last.Load())
+	if p, ok := bt.maker.Last.Load().(c.ThumbnailParams); !ok || !p.Probe || p.Size != thumbwork.DefaultThumbSettings.Size {
+		t.Errorf("the worker was asked for %+v", bt.maker.Last.Load())
 	}
 	eventually(t, "the last jobs.progress says so", func() bool {
 		last, _ := bt.ev.Last(api.EvJobsProgress).(api.JobsProgress)
@@ -138,8 +139,8 @@ func TestThePauseHoldsTheBacklog(t *testing.T) {
 	}
 	bt.start(t)
 	time.Sleep(50 * time.Millisecond)
-	if bt.maker.calls.Load() != 0 || bt.counts(t).Pending != 3 {
-		t.Fatalf("work was done while paused: %d calls, %+v", bt.maker.calls.Load(), bt.counts(t))
+	if bt.maker.Calls.Load() != 0 || bt.counts(t).Pending != 3 {
+		t.Fatalf("work was done while paused: %d calls, %+v", bt.maker.Calls.Load(), bt.counts(t))
 	}
 	if bg, _ := jobs.Background(); bg.Light != "paused" || bg.Reason != api.ReasonUserPause {
 		t.Errorf("background while paused: %+v", bg)
@@ -160,11 +161,11 @@ func TestThePauseHoldsTheBacklog(t *testing.T) {
 func TestAWorkerThatGoesAwayFailsNoJob(t *testing.T) {
 	bt := newBacklogTest(t)
 	bt.addLibrary(t)
-	bt.maker.hold = make(chan struct{})
+	bt.maker.Hold = make(chan struct{})
 	bt.start(t)
-	eventually(t, "a job is with the worker", func() bool { return bt.maker.calls.Load() > 0 })
-	bt.maker.gone.Store(true)
-	close(bt.maker.hold)
+	eventually(t, "a job is with the worker", func() bool { return bt.maker.Calls.Load() > 0 })
+	bt.maker.Gone.Store(true)
+	close(bt.maker.Hold)
 	eventually(t, "the jobs are back in the queue", func() bool { return bt.counts(t).Running == 0 })
 	if got := bt.counts(t); got.Failed != 0 || got.Pending != 3 {
 		t.Errorf("after the worker went: %+v, want all 3 waiting", got)

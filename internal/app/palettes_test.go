@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/memlib"
 	"reflib/internal/palette"
 	"reflib/internal/platform/platformtest"
@@ -48,7 +49,7 @@ func newPaletteLib(t *testing.T) *paletteLib {
 	t.Helper()
 	p := &paletteLib{dir: filepath.Join(t.TempDir(), "lib"), store: thumbs.NewMemory(), thumbs: aWebP(t)}
 	p.core = NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
-	p.core.Thumbs = NewThumbs(p.store, webpMaker{p.thumbs}, p.core.Lib, p.core.Files)
+	p.core.Thumbs = thumbwork.NewThumbs(p.store, webpMaker{p.thumbs}, p.core.Lib, p.core.Files)
 	p.pals = NewPalettes(p.core.Lib, p.store)
 	p.core.UsePalettes(p.pals)
 	p.pals.Held = func() bool { return p.held }

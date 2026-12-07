@@ -1,4 +1,4 @@
-package app
+package thumbwork
 
 import (
 	"context"
@@ -13,6 +13,9 @@ import (
 	"sync"
 	"time"
 
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
+	"reflib/internal/app/job"
 	"reflib/internal/phash"
 	"reflib/internal/standin"
 	"reflib/internal/worker"
@@ -127,9 +130,9 @@ type Thumbs struct {
 	// before the first thumbnail is made.
 	Coloured func(ctx context.Context, id c.FileID, webp []byte)
 
-	turns    *turns // how many thumbnails are with the worker at once
-	previews *turns // the lane of the previews and the animations
-	runs     group  // the calls that make thumbnails; Close ends them
+	turns    *turns    // how many thumbnails are with the worker at once
+	previews *turns    // the lane of the previews and the animations
+	runs     job.Group // the calls that make thumbnails; Close ends them
 
 	mu     sync.Mutex
 	set    ThumbSettings
@@ -262,15 +265,15 @@ func (t *Thumbs) Close() {
 func (t *Thumbs) await(ctx context.Context, key thumbKey, path string, probe, detach bool) ([]byte, error) {
 	call, mine := t.join(key)
 	if mine {
-		run := func(life context.Context) { t.run(sameActor(life, ctx), key, call, path, probe) }
+		run := func(life context.Context) { t.run(base.SameActor(life, ctx), key, call, path, probe) }
 		start := t.runs.Do // on the caller's goroutine, which waits for it anyway
 		if detach {
 			start = t.runs.Go
 		} else {
 			run = func(life context.Context) {
-				both, stop := endsWith(life, ctx)
+				both, stop := job.EndsWith(life, ctx)
 				defer stop()
-				t.run(sameActor(both, ctx), key, call, path, probe)
+				t.run(base.SameActor(both, ctx), key, call, path, probe)
 			}
 		}
 		if !start(run) {
@@ -636,7 +639,7 @@ func (t *Thumbs) folderGone(ctx context.Context, path string) bool {
 // errNoThumb. Anything else (no worker, a deadline) may pass, and is tried
 // again at the next request.
 func thumbError(err error) error {
-	if fileFault(err) {
+	if apierr.FileFault(err) {
 		return fmt.Errorf("%w: %w", ErrNoThumb, err)
 	}
 	return err

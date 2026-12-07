@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/conv"
 	"reflib/internal/meaning"
 	"reflib/internal/search"
@@ -72,7 +73,7 @@ func (k *Core) scanOf(q api.DescriptionQuery) c.DescriptionScan {
 		by = c.ByOwner
 	}
 	return c.DescriptionScan{
-		State: state, Model: k.captionerID(), Exts: ProbedExts(), By: by,
+		State: state, Model: k.captionerID(), Exts: thumbwork.ProbedExts(), By: by,
 		Since: timeOfMs(q.SinceMs), Dir: c.DirID(q.Dir),
 	}
 }
@@ -286,7 +287,7 @@ func (p *dirPaths) of(ctx context.Context, id c.DirID) (string, error) {
 func (s *DescriptionsService) Counts() (api.DescriptionCounts, error) {
 	k := s.core
 	model := k.captionerID()
-	got, err := k.Lib.CountDescriptions(context.Background(), model, ProbedExts())
+	got, err := k.Lib.CountDescriptions(context.Background(), model, thumbwork.ProbedExts())
 	if err != nil {
 		return api.DescriptionCounts{}, storeError(err, errNotBuilt())
 	}

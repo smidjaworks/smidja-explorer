@@ -18,8 +18,8 @@ func TestAHoldPausesTheBacklogAndSaysWhy(t *testing.T) {
 	g.Look(time.Now())
 	bt.start(t)
 	time.Sleep(50 * time.Millisecond)
-	if bt.maker.calls.Load() != 0 {
-		t.Fatalf("%d thumbnails were made while held", bt.maker.calls.Load())
+	if bt.maker.Calls.Load() != 0 {
+		t.Fatalf("%d thumbnails were made while held", bt.maker.Calls.Load())
 	}
 	if bg, _ := jobs.Background(); bg.Light != "paused" || bg.Reason != api.ReasonGame {
 		t.Errorf("background while held: %+v", bg)

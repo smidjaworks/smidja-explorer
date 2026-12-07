@@ -13,14 +13,14 @@ import (
 	"sync/atomic"
 	"time"
 
-	"reflib/internal/app/feature/sequencing"
-	"reflib/internal/app/feature/undo"
-
 	"reflib/internal/api"
 	"reflib/internal/app"
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/app/feature/origins"
+	"reflib/internal/app/feature/sequencing"
+	"reflib/internal/app/feature/thumbwork"
+	"reflib/internal/app/feature/undo"
 	"reflib/internal/app/feature/updates"
 	"reflib/internal/contracts"
 	"reflib/internal/library/sqlitelib"
@@ -202,14 +202,14 @@ func (sh *shell) assemble(plat contracts.Platform) (*app.Core, error) {
 // the scheduled copies of library.db (board 122), checked first and held
 // only by the owner's pause; the clearing out of old records; and the
 // hashing of the files the probe never reads.
-func (sh *shell) useSweeps(core *app.Core, backlog *app.Backlog) *app.Cleanup {
-	cleanup := app.NewCleanup(sh.lib, sh.thumbs, backlog.HeldFor(api.JobCleanup))
+func (sh *shell) useSweeps(core *app.Core, backlog *thumbwork.Backlog) *thumbwork.Cleanup {
+	cleanup := thumbwork.NewCleanup(sh.lib, sh.thumbs, backlog.HeldFor(api.JobCleanup))
 	core.UseCleanup(cleanup)
 	path := filepath.Join(sh.dataDir, sqlitelib.FileName)
 	check := func(ctx context.Context) error { return sqlitedb.QuickCheckReadOnly(ctx, path) }
 	core.UseCopies(datafolder.NewCopies(sh.lib, path, sh.lib.ScheduledCopy, check, backlog.PausedFor(api.JobCopy)))
 	core.UseSweeps()
-	core.UseHasher(app.NewHasher(sh.lib, sh.gw.files, sh.gw.run))
+	core.UseHasher(thumbwork.NewHasher(sh.lib, sh.gw.files, sh.gw.run))
 	return cleanup
 }
 
@@ -302,7 +302,7 @@ func (sh *shell) useModelManager(plat contracts.Platform, core *app.Core, gov *a
 // role, and has the repair run at the start (ADR 0027, 0047 §17). It makes
 // the model servers and the models in their roles first, read through
 // the manager, which useModels fills.
-func (sh *shell) useVectors(plat contracts.Platform, core *app.Core, manager *models.Manager, cleanup *app.Cleanup, backlog *app.Backlog) {
+func (sh *shell) useVectors(plat contracts.Platform, core *app.Core, manager *models.Manager, cleanup *thumbwork.Cleanup, backlog *thumbwork.Backlog) {
 	sh.servers = sh.modelServers(plat, manager)
 	manager.ServerFor = sh.servers.ForCheck // a model llama-server runs is checked through it
 	manager.Imager = sh.host
@@ -316,8 +316,8 @@ func (sh *shell) useVectors(plat contracts.Platform, core *app.Core, manager *mo
 	core.Held = vectors.NewLoader(sh.vectors)
 	core.Vectors = core.Held.Watch(sh.vectors) // the vectors held follow the writes
 	cleanup.UseVectors(core.Vectors, sh.roles.KeepModels)
-	repair := app.NewVectorRepair(sh.lib, core.Vectors, backlog.Held)
-	isText := app.TextModel(sh.lib)
+	repair := thumbwork.NewVectorRepair(sh.lib, core.Vectors, backlog.Held)
+	isText := thumbwork.TextModel(sh.lib)
 	repair.Takes = func(ctx context.Context, model string) bool { return !isText(ctx, model) }
 	core.UseVectorRepair(repair, sh.useTexts(core, cleanup, backlog, isText))
 }
@@ -325,11 +325,11 @@ func (sh *shell) useVectors(plat contracts.Platform, core *app.Core, manager *mo
 // useTexts has the descriptions' vectors kept in textvectors.db (ADR 0027,
 // 0059 §4): held in memory for search by a sentence, swept and repaired
 // like vectors.db, each of its own models. It returns their repair.
-func (sh *shell) useTexts(core *app.Core, cleanup *app.Cleanup, backlog *app.Backlog, isText func(context.Context, string) bool) *app.VectorRepair {
+func (sh *shell) useTexts(core *app.Core, cleanup *thumbwork.Cleanup, backlog *thumbwork.Backlog, isText func(context.Context, string) bool) *thumbwork.VectorRepair {
 	core.TextHeld = vectors.NewLoader(sh.texts)
 	core.Texts = core.TextHeld.Watch(sh.texts)
 	cleanup.UseVectorFile(sqlitevec.TextFileName, core.Texts, sh.roles.KeepModels)
-	repair := app.NewVectorRepair(sh.lib, core.Texts, backlog.Held)
+	repair := thumbwork.NewVectorRepair(sh.lib, core.Texts, backlog.Held)
 	repair.Takes = isText
 	return repair
 }
@@ -417,7 +417,7 @@ func (sh *shell) useDialogs(core *app.Core) {
 // useIntegrity follows library.db's health (board 44), a damaged file
 // stopping the backlog for the run, and records this version in it,
 // unless the file is damaged.
-func (sh *shell) useIntegrity(core *app.Core, backlog *app.Backlog, thumbsRemade bool) {
+func (sh *shell) useIntegrity(core *app.Core, backlog *thumbwork.Backlog, thumbsRemade bool) {
 	check := datafolder.NewIntegrity(filepath.Join(sh.dataDir, sqlitelib.FileName), sh.sessions)
 	check.Damaged = backlog.Damaged
 	core.UseIntegrity(check)
@@ -455,7 +455,7 @@ func (sh *shell) useLifetime(core *app.Core) {
 // useBackground makes the reading of sources, the search indexer, the
 // palettes and the governor that holds them and the thumbnail backlog,
 // with their stored settings. It returns the governor.
-func (sh *shell) useBackground(plat contracts.Platform, core *app.Core, backlog *app.Backlog) *app.Governor {
+func (sh *shell) useBackground(plat contracts.Platform, core *app.Core, backlog *thumbwork.Backlog) *app.Governor {
 	core.UseSources(origins.NewSources(core.Lib, sh.gw.files, sh.gw.run))
 	core.UseMerge(app.NewMerge(core.Lib))
 	core.UseSearchIndex(app.NewSearchIndexer(core.Lib))

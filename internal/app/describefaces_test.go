@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/models"
 	"reflib/internal/models/modeltest"
 	"reflib/internal/worker"
@@ -374,13 +375,13 @@ func TestTheRepairComparesTheFaceModelsMarkers(t *testing.T) {
 		}
 	}
 	must(t, r.vecs.DeleteFileVectors(tctx, []c.FileID{lost})) // vectors.db lost a picture
-	must(t, NewVectorRepair(r.lib, r.vecs, nil).Run(tctx))
+	must(t, thumbwork.NewVectorRepair(r.lib, r.vecs, nil).Run(tctx))
 	if rows := r.evidenceOf(t, lost, yunetID); len(rows) != 0 {
 		t.Errorf("the marker of a picture vectors.db does not have was kept: %+v", rows)
 	}
 	must(t, r.lib.DeleteEvidence(tctx, kept, c.ProducerFaceDetector, yunetID)) // library.db lost a marker
 	must(t, r.lib.DeleteEvidence(tctx, kept, c.ProducerFaceRecogniser, sfaceID))
-	must(t, NewVectorRepair(r.lib, r.vecs, nil).Run(tctx))
+	must(t, thumbwork.NewVectorRepair(r.lib, r.vecs, nil).Run(tctx))
 	det := r.evidenceOf(t, kept, yunetID)
 	if len(det) != 1 || det[0].Producer != c.ProducerFaceDetector || det[0].Kind != c.EvidenceEmbedding {
 		t.Errorf("the marker of a picture looked at was not written again: %+v", det)
