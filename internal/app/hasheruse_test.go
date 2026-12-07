@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 
 	"reflib/internal/app/feature/thumbwork"
@@ -23,7 +24,7 @@ import (
 // matched by the origins against the missing ones.
 func TestMovedVideosAndTGAsKeepTheirTags(t *testing.T) {
 	ctx := tctx
-	core, hash, root := hashedCore(t)
+	core, hash, held, root := hashedCore(t)
 	video := writeRandom(t, filepath.Join(root, "inbox", "clip.mp4"), 3*(4<<20)+17)
 	tga := writeRandom(t, filepath.Join(root, "inbox", "study.tga"), 4096)
 	_, err := core.Scan.ScanTree(ctx, root, nil)
@@ -47,14 +48,22 @@ func TestMovedVideosAndTGAsKeepTheirTags(t *testing.T) {
 	for was, now := range moved {
 		must(t, os.Rename(was, now))
 	}
-	// A look at the new rows before their MD5 is read leaves them new.
+	// A look at the new rows before their MD5 is read leaves them new: the
+	// hasher is held, so neither is read meanwhile.
+	held.Store(true)
 	_, err = core.Scan.ScanTree(ctx, root, nil)
 	must(t, err)
-	for _, now := range moved {
-		if f, ok := rowAt(t, core.Lib, now); ok {
-			core.Origins.Probed(ctx, f.ID)
+	for was, now := range moved {
+		f, ok := rowAt(t, core.Lib, now)
+		if !ok {
+			t.Fatalf("%s: no row after the scan", now)
+		}
+		core.Origins.Probed(ctx, f.ID)
+		if f, _ := rowAt(t, core.Lib, now); f.ID == rows[was] || f.MD5 != "" {
+			t.Errorf("%s: looked at before its MD5 was read, it took row %d (MD5 %q); want a new row", now, f.ID, f.MD5)
 		}
 	}
+	held.Store(false)
 	hash.Kick()
 	for was, now := range moved {
 		eventually(t, now+" takes its row back", func() bool { f, _ := rowAt(t, core.Lib, now); return f.ID == rows[was] })
@@ -70,12 +79,15 @@ func TestMovedVideosAndTGAsKeepTheirTags(t *testing.T) {
 }
 
 // hashedCore is a core over a library folder in a scratch folder, with the
-// thumbnails' probe and the hasher running, waiting for a kick.
-func hashedCore(t *testing.T) (*Core, *thumbwork.Hasher, string) {
+// thumbnails' probe and the hasher running, waiting for a kick; held holds
+// the hasher, as the owner's pause does, while it is set.
+func hashedCore(t *testing.T) (*Core, *thumbwork.Hasher, *atomic.Bool, string) {
 	t.Helper()
 	core := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
 	core.Thumbs = thumbwork.NewThumbs(thumbs.NewMemory(), contentMaker{}, core.Lib, core.Files)
 	hash := thumbwork.NewHasher(core.Lib, core.Files, aRun())
+	held := &atomic.Bool{}
+	hash.Held = held.Load // the runner's hold asks it first
 	core.UseHasher(hash)
 	root := filepath.Join(t.TempDir(), "lib")
 	must(t, os.MkdirAll(root, 0o755))
@@ -84,7 +96,7 @@ func hashedCore(t *testing.T) (*Core, *thumbwork.Hasher, string) {
 	must(t, core.Lib.SetLibrary(tctx, d.ID, true))
 	hash.Start()
 	t.Cleanup(hash.Stop)
-	return core, hash, root
+	return core, hash, held, root
 }
 
 // writeRandom makes a file of size random bytes at path.
