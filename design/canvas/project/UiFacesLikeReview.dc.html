@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Faces like Review: a person's whole collection, Confirmed and Suggested apart, and Review's ticks and keys</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 4000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner, 2026-12-07, on board 151 as built: "I see all recommendations for a person, but none of the ones I confirmed, and it is difficult to navigate", and "the faces page looks a bit inconsistent compared to review". Why, in the code: a person's faces are one list, those that wait first (facesview.go inSet), read 200 at a time, so with 200 or more suggestions the confirmed never come; the set's pane scrolls as a whole (style.css .faces__set), so the keys, the bar and Name… go down with the faces, and the cursor is never kept in view. This board redraws the tab with Review's parts (board 4, 109, 152): the kinds in the bar, the list a Table, the ticks, the answers in the group's head, the face under the cursor at the right, Review's keys. FaceCutout gains suggested, badge and children (the tick); nothing else is new. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-07, for the owner's answer: the owner's feedback on board 151 as built. Q1 to Q10 below, each with what is recommended. Board 151 stays as built until this is agreed; its sections 3 (the tag field), 5 (opening a face), 11 (the note) and 13 (hiding a group) are kept as they are" style="display: flex">For the owner</x-import></div>
+
+<!-- The screen: a person chosen -->
+<div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Conventions 2025,Faces" default-value="Faces"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" style="margin-left: auto; align-self: center; display: flex">Still looking: 1,870 of 2,400 photos, 212 faces to read</x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Faces" style="display: block"></x-import>
+<span style="color: var(--mute)">3,214 faces in 1,870 photos</span>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="People 9,To name 41,The others 498" value="People 9" aria-label="Which faces" style="margin-left: auto"></x-import>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch">
+<!-- The list: a Table, as Review's tags -->
+<div style="flex: 0 1 340px; min-width: 0; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Show them" style="display: block">3 new faces since this list was read.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Find a person" placeholder="Find a person" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="People" columns="{{peopleCols}}" rows="{{peopleRows}}" sort="{{peopleSort}}" chosen="mira" style="display: flex"></x-import>
+</div>
+
+<!-- The person: Suggested, then Confirmed, one grid in two parts -->
+<div style="flex: 999 1 900px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Mira Hoshi" meta="Person" style="flex: 1 1 320px; display: block">214 confirmed faces in 198 photos; 38 suggested wait for your answer.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">Manage this tag</x-import>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line)">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Suggested" count="38" style="flex: 1 1 200px; display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="primary" icon="check">Confirm 12 ticked</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button">Reject 12 ticked</x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Checkbox" label="All 38" checked="{{mixed}}"></x-import>
+<span style="color: var(--mute)">26 unticked stay suggested</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px" role="grid" aria-label="Faces suggested for Mira Hoshi">
+<sc-for list="{{suggested}}" as="f" hint-placeholder-count="14"><x-import component-from-global-scope="AtelierPaper.FaceCutout" size="96" tone="{{f.tone}}" suggested="{{yes}}" badge="{{f.score}}" focused="{{f.focused}}" aria-label="{{f.label}}" on-click="{{noop}}"><x-import component-from-global-scope="AtelierPaper.Checkbox" on-picture="{{yes}}" checked="{{f.ticked}}" aria-label="{{f.label}}"></x-import></x-import></sc-for>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" style="align-self: flex-start">Show 24 more suggested</x-import>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Confirmed" count="214" style="flex: 1 1 200px; display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" disabled="{{yes}}" title="Tick the faces that are not Mira Hoshi">Not Mira Hoshi: 0 ticked</x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" icon="menu" icon-only="{{yes}}" aria-label="More for the confirmed faces" items="{{confirmedMenu}}" align="end"></x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Checkbox" label="All 214"></x-import>
+<span style="color: var(--mute)">Nothing is ticked first. Tick a face that is not Mira Hoshi.</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px" role="grid" aria-label="Faces confirmed as Mira Hoshi">
+<sc-for list="{{confirmed}}" as="f" hint-placeholder-count="14"><x-import component-from-global-scope="AtelierPaper.FaceCutout" size="96" tone="{{f.tone}}" aria-label="{{f.label}}" on-click="{{noop}}"><x-import component-from-global-scope="AtelierPaper.Checkbox" on-picture="{{yes}}" aria-label="{{f.label}}"></x-import></x-import></sc-for>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" style="align-self: flex-start">Show 200 more confirmed</x-import>
+</div>
+
+<x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{keys}}" aria-label="Keys" style="display: block; margin-top: auto"></x-import>
+</div>
+
+<!-- The face under the cursor, as Review's file -->
+<div style="flex: 1 1 320px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="#8d8376" name="IMG_2231.jpg" title="D:\Photos\2024\IMG_2231.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.FaceBox" x="0.42" y="0.18" width="0.16" height="0.32" look="suggested" label="Mira Hoshi 91%" active="{{yes}}" aria-label="The face under the cursor" style="display: contents"></x-import><x-import component-from-global-scope="AtelierPaper.FaceBox" x="0.72" y="0.3" width="0.09" height="0.18" look="yours" label="Kei Arima" aria-label="Kei Arima" style="display: contents"></x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="This face"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{thisFace}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="In this photo" count="2"></x-import>
+<x-import component-from-global-scope="AtelierPaper.RelationList" items="{{inPhoto}}" active="{{zero}}" aria-label="The faces in this photo" style="display: block"></x-import>
+<div style="margin-top: auto; display: flex; flex-wrap: wrap; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Open in the viewer</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Find pictures with this face</x-import>
+</div>
+</div>
+</div>
+<span style="font-size: 12px; color: var(--mute); padding: 0 4px">As Review (board 4): the kinds in the bar with their counts; the list at the left a Table, sorted by its headers, Up and Down in it as in every Table; the one chosen in the middle with its answers in its head; the face under the cursor at the right. A person is two parts of one grid: Suggested (dashed, the score on the badge, the surest first) and Confirmed (yours and those taken from your confirmed photos), each with its count, its All box, its own buttons and its own Show more, so the confirmed always show however many wait. The arrows go through both parts; the heads and the keys stay in place while the faces scroll.</span>
+</div>
+
+<!-- What else, as cards -->
+<div style="flex: 1 1 2900px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Faces beside Review today: what differs, where, and what this board does</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Faces beside Review" columns="{{diffCols}}" rows="{{diffRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. A group chosen, under To name</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="These 12 faces look like one person" style="flex: 1 1 260px; display: block">From 11 photos. No one is named for them yet.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="primary" icon="tag">Name 10 ticked…</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button">Not the same person: 10 ticked</x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Checkbox" label="All 12" checked="{{mixed}}"></x-import>
+<span style="color: var(--mute)">2 unticked stay in the group</span>
+<span style="margin-left: auto; display: flex; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">Later</x-import><x-import component-from-global-scope="AtelierPaper.MenuButton" icon="menu" icon-only="{{yes}}" size="sm" aria-label="More for this group" items="{{groupMenu}}" align="end"></x-import></span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{group}}" as="f" hint-placeholder-count="12"><x-import component-from-global-scope="AtelierPaper.FaceCutout" size="96" tone="{{f.tone}}" focused="{{f.focused}}" aria-label="{{f.label}}" on-click="{{noop}}"><x-import component-from-global-scope="AtelierPaper.Checkbox" on-picture="{{yes}}" checked="{{f.ticked}}" aria-label="{{f.label}}"></x-import></x-import></sc-for></div>
+<span style="color: var(--mute)">Every face of a group starts ticked, as a suggestion's files do: Name… (T) names the ticked, so naming the whole group stays one key. Untick a stranger and it stays in the group; tick only strangers and Not the same person (R) takes them out. With every face ticked Not the same person is greyed, its reason as its tooltip ("Untick the faces that are the person"). Not the same person never takes out the group's first face, the one in the list: the others are said apart from it. This replaces This is… on a selection and Name… on the group: one button, one field (board 151, section 3). Later (Review's) goes on to the next group; More keeps Open the photos and Hide these faces (board 151, section 13).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Two groups kept apart</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Groups to name" columns="{{groupCols}}" rows="{{groupRows}}" chosen="g2" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="2 of 41 groups selected" aria-label="The selected groups" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Not the same person</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<span style="color: var(--mute)">The Table picks as every Table that picks several (board 108): Ctrl and a click, Ctrl+Space, Shift for a run, Esc to unpick; the SelectionBar under it says what it acts on. In place of today's Ctrl-click read by hand and the row's note "Picked". Hidden is a filter of the find, as Review's filters: Groups: Shown or Hidden (3).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. The others</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The other faces" columns="{{otherCols}}" rows="{{otherRows}}" chosen="loose" style="display: flex"></x-import>
+<span style="color: var(--mute)">In no group: ticks and Name N ticked…, as a group, nothing ticked first. Too small or unclear, Not read yet, Could not be read: no ticks, as Review's tiles where nothing is answered; Enter opens the photo. All, Named, To name and Not read (four parts in the list) become the bar's three kinds; Not read is a row of The others, as it was.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. The keys, as Review's</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The keys of Faces and of Review" columns="{{keyCols}}" rows="{{keyRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">A is always yes and R always no, for what the part answers. The strip shows only the keys the part has, as Review's (A and R only where faces are ticked).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. One answer, one step, one toast</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Confirmed Mira Hoshi on 12 faces</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">2 faces are not Mira Hoshi. They are not offered as her again.</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">10 faces named Aoi Tanaka</x-import></div>
+<span style="color: var(--mute)">Today Yes, Not and Take back send one call per face (faceview.ts answer, clearAnswer): 12 faces are 12 steps of undo. As Review: one call for all the ticked, one step, one toast with Undo. The faces answered leave their part in place; nothing else moves.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. Reading, and nothing to show</span>
+<x-import component-from-global-scope="AtelierPaper.TabState" state="loading" title="Reading the faces…" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="tag" title="No group to name" style="display: block">Three faces or more that look like one person make a group. Faces you named are with their person.</x-import>
+<span style="color: var(--mute)">As Review: the tab's reading state while the list comes, the Table's flat bars while a list is read again (board 110), and per kind what is the case ("Nothing of this kind waits" in Review; here No group to name, Nobody named yet). A part with no faces says so on one line: "Nothing waits for your answer for Mira Hoshi." / "No face of Mira Hoshi is confirmed yet. Confirm a suggestion above, or say who a face is in the viewer." A find that keeps no one: the Table's empty state with Clear the find (board 50). Board 151's sections 7, 8 and 9 stay.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">8. The list holds still</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Show them" style="display: block">3 new faces since this list was read.</x-import>
+<span style="color: var(--mute)">Today the list is read again on every faces.changed while the tab is shown (faceview.ts changed), so rows move while the faces are read and grouped. As Review (board 4, round C): the list holds still while you work; an answer, another person or kind, or the find reads it again; when new faces have come and the count has held still for 5 seconds, this Banner offers them.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">9. The words, English and Czech</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{words}}" style="display: block"></x-import>
+<span style="color: var(--mute)">Review's own keys are reused where the words are the same: Confirm N ticked, Reject N ticked, All N, N unticked stay suggested, Later, Manage this tag, Open in the viewer, Show them, and the key names. The Czech plurals follow cs.ts's "noun: {count}" form where a number stands alone.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<sc-for list="{{goSide}}" as="r" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">What changes on other boards and in the design system</span>
+<sc-for list="{{changes}}" as="r" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":4000}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const tones = ['#b9a48a', '#9a8d7b', '#85665c', '#c9c1b2', '#7d6b5a', '#6f7b84', '#d8d2c6', '#5e6a63', '#a08f7d', '#8d8376', '#b3a79a', '#74675b', '#9c8f86', '#c2b5a3'];
+const person = (name, tone) => (R && A && A.FaceCutout)
+  ? { text: R.createElement('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 8 } }, R.createElement(A.FaceCutout, { size: 16, shape: 'round', tone: tone }), name) }
+  : name;
+const n = (text) => ({ text: text, mono: true });
+const peopleCols = [
+  { key: 'name', label: 'Person', width: 'minmax(0, 1fr)', sortable: true },
+  { key: 'wait', label: 'Wait', width: '52px', align: 'end', mono: true, sortable: true, first: 'descending' },
+  { key: 'faces', label: 'Faces', width: '56px', align: 'end', mono: true, sortable: true, first: 'descending' },
+];
+const peopleRows = [
+  { key: 'mira', cells: [person('Mira Hoshi', tones[0]), n('38'), n('214')] },
+  { key: 'kei', cells: [person('Kei Arima', tones[1]), n('12'), n('96')] },
+  { key: 'yuna', cells: [person('Yuna Sato', tones[3]), n('3'), n('58')] },
+  { key: 'sora', cells: [person('Sora Lind', tones[2]), n(''), n('41')] },
+  { key: 'aoi', cells: [person('Aoi Tanaka', tones[4]), n(''), n('22')] },
+  { key: 'ren', cells: [person('Ren Mori', tones[5]), n(''), n('17')] },
+];
+const scores = ['97%', '95%', '93%', '91%', '90%', '88%', '86%', '84%', '83%', '81%', '79%', '77%', '74%', '72%'];
+const suggested = scores.map((score, i) => ({
+  tone: tones[(i + 3) % tones.length], score, ticked: i < 12, focused: i === 3,
+  label: 'A face suggested for Mira Hoshi, ' + score + (i < 12 ? ', ticked' : ''),
+}));
+const confirmed = tones.map((tone, i) => ({ tone, label: 'A face of Mira Hoshi, ' + (i + 1) + ' of 214' + (i % 3 === 2 ? ', taken from your confirmed photo' : ', confirmed by you') }));
+const group = tones.slice(0, 12).map((tone, i) => ({ tone, ticked: i !== 4 && i !== 9, focused: i === 9, label: 'A face, ' + (i + 1) + ' of 12' + (i !== 4 && i !== 9 ? ', ticked' : '') }));
+const keys = [
+  { keys: ['Space'], text: 'Tick or untick' },
+  { keys: ['Shift', 'Click'], text: 'Tick or untick a run' },
+  { keys: ['Shift', 'Arrows'], text: 'The same as you go' },
+  { keys: ['Ctrl', 'A'], text: 'Tick all' },
+  { keys: ['A'], text: 'Confirm ticked' },
+  { keys: ['R'], text: 'Reject ticked' },
+  { keys: ['J', 'K'], text: 'Next or previous person' },
+  { keys: ['Arrows'], text: 'Move among the faces' },
+  { keys: ['Enter'], text: 'Open the photo' },
+];
+const thisFace = [
+  { label: 'Who', value: 'Suggested for Mira Hoshi, 91%' },
+  { label: 'Why', value: 'Like 3 of her confirmed faces' },
+  { label: 'Photo', value: 'IMG_2231.jpg, 2024-05-11' },
+];
+const inPhoto = [
+  { name: 'Mira Hoshi?', detail: 'Suggested, 91%', picture: { tone: tones[6] }, action: 'Confirm' },
+  { name: 'Kei Arima', detail: 'Confirmed by you', picture: { tone: tones[1] } },
+];
+const confirmedMenu = [
+  { label: 'This is someone else…', hint: 'T' },
+  { label: 'Take back your answer' },
+  '-',
+  { label: 'Find pictures with this face' },
+];
+const groupMenu = [
+  { label: 'Open the photos' },
+  '-',
+  { label: 'Hide these faces' },
+];
+const groupCols = [
+  { key: 'name', label: 'Group', width: 'minmax(0, 1fr)', sortable: true },
+  { key: 'photos', label: 'Photos', width: '60px', align: 'end', mono: true, sortable: true, first: 'descending' },
+  { key: 'faces', label: 'Faces', width: '52px', align: 'end', mono: true, sortable: true, first: 'descending' },
+];
+const groupRows = [
+  { key: 'g1', cells: [person('31 faces', tones[5]), n('29'), n('31')], selected: true },
+  { key: 'g2', cells: [person('12 faces', tones[4]), n('11'), n('12')] },
+  { key: 'g3', cells: [person('9 faces', tones[7]), n('9'), n('9')], selected: true },
+  { key: 'g4', cells: [person('4 faces', tones[8]), n('3'), n('4')] },
+];
+const otherCols = [
+  { key: 'name', label: 'Faces', width: 'minmax(0, 1fr)' },
+  { key: 'count', label: 'Count', width: '56px', align: 'end', mono: true },
+];
+const otherRows = [
+  { key: 'loose', cells: ['In no group', n('187')] },
+  { key: 'small', cells: ['Too small or unclear', n('96')] },
+  { key: 'unread', cells: ['Not read yet', n('212')] },
+  { key: 'failed', cells: ['Could not be read', n('3')] },
+];
+const keyCols = [
+  { key: 'key', label: 'Key', width: '72px' },
+  { key: 'review', label: 'Review', width: 'minmax(0, 1fr)' },
+  { key: 'faces', label: 'Faces', width: 'minmax(0, 1fr)' },
+];
+const keyRows = [
+  { key: 'space', cells: ['Space', 'Tick', 'Tick (was: select)'] },
+  { key: 'a', cells: ['A', 'Confirm ticked', 'Confirm ticked (Suggested)'] },
+  { key: 'r', cells: ['R', 'Reject ticked', 'Reject ticked; Not Mira Hoshi; Not the same person'] },
+  { key: 't', cells: ['T', '', 'Name N ticked…'] },
+  { key: 'jk', cells: ['J K', 'Next or previous tag', 'Next or previous person or group'] },
+  { key: 'arrows', cells: ['Arrows', 'Move among the files', 'Move among the faces (was: Left, Right only)'] },
+  { key: 'ud', cells: ['Up Down', 'In the grid', 'In the grid (was: the list)'] },
+  { key: 'enter', cells: ['Enter', 'Open the file', 'Open the photo'] },
+];
+const diffCols = [
+  { key: 'n', label: '', width: '32px' },
+  { key: 'what', label: 'What', width: '160px' },
+  { key: 'review', label: 'Review (boards 4, 109, 152)', width: 'minmax(0, 1fr)' },
+  { key: 'faces', label: 'Faces today (board 151, the code)', width: 'minmax(0, 1fr)' },
+  { key: 'board', label: 'On this board', width: 'minmax(0, 1fr)' },
+];
+const d = (k, what, review, faces, board) => ({ key: k, cells: [k, what, review, faces, board] });
+const diffRows = [
+  d('1', 'A person\'s faces', 'A tag\'s files, one part.', 'Suggested first, then the person\'s own, as one list read 200 at a time (facesview.go inSet, faceview.ts PAGE): with 200 or more suggested the confirmed never show; under 200 they come only after scrolling past every suggestion. FacesSet.tsx Grid draws the heading only when both are in the first page.', 'Two parts, Suggested and Confirmed, each with its count, its All box, its buttons, its own page and Show more.'),
+  d('2', 'Undoing a confirmation', 'Confirmed tags are undone in the tag manager or by Ctrl+Z.', 'On the person\'s own faces only through a selection: Take back the answer (only faces you answered, not those taken from photos) and This is…; no Not on them, no key.', 'Confirmed has Not Mira Hoshi: N ticked (R), and More: This is someone else…, Take back your answer.'),
+  d('3', 'The kinds', 'A SegmentedControl in the bar with counts: Suggested 1,406, Not sure 212…', 'A SegmentedControl in the list pane without counts: All, Named, To name, Not read; the counts are in a sentence in the bar.', 'The bar\'s SegmentedControl with counts: People, To name, The others. No All.'),
+  d('4', 'The list', 'A Table: sortable headers, kind headings with counts, Up, Down, Home, End, Page keys, loading bars, empty state with Clear the find (board 68).', 'Three RelationLists under level 4 headings; Name… and Show again as a button in each row; Ctrl-click read by hand (FacesList.tsx lastClick); a find with no match is a line of text.', 'A Table per kind; a person\'s or group\'s face at 16 px in the name cell, as the tag manager\'s person rows (board 146). Rows have no buttons.'),
+  d('5', 'Choosing what to answer', 'Ticks: suggestions start ticked, unsure not; Space, Shift and a click or the arrows for a run, Ctrl+A, the All N box; the buttons say how many: Confirm 36 ticked.', 'A selection: a click selects, Ctrl and Shift as in the browse grid, Space toggles; the answers are a floating SelectionBar from one face; a group answers through the foot\'s Name… on all of it.', 'Ticks, as Review\'s, on FaceCutout (new: children, badge, suggested). The SelectionBar goes from the grid; it stays for picked rows of a Table (3).'),
+  d('6', 'Where the answers are', 'In the group\'s head, top right, beside the heading; Later; Manage this tag.', 'At the foot under every face (.faces__foot, margin-top auto), with a hint sentence; the pane scrolls whole, so the foot, the SelectionBar and the keys go down with 200 faces.', 'In each part\'s head; only the faces scroll; the keys stay at the foot of the pane.'),
+  d('7', 'Moving', 'J and K step the groups; the arrows move in the grid in two directions; the cursor is kept in view (VirtualGrid).', 'Up, Down, J and K step the list; only Left and Right move among the faces; the cursor is a ring that can be off screen (no scroll into view).', 'J and K step the list, the arrows move in both directions through Suggested and Confirmed as one grid, kept in view; Up and Down in the list when it has the focus.'),
+  d('8', 'The item under the cursor', 'A third pane: the file, everything waiting on it, why.', 'None: a double click opens the viewer.', 'A third pane: the photo with its boxes, who the face is and why, the other faces in it, Open in the viewer.'),
+  d('9', 'Keys', 'Space tick, A confirm, R reject, J K, Enter; Ctrl+K finds.', 'Space select, A yes, R Not the same person (a group only), no key for Not on a suggestion, T name; no Ctrl+K.', 'Review\'s keys; R is the no of each part; T names; Ctrl+K finds.'),
+  d('10', 'Scores', 'On the tile\'s badge.', 'A line of text under each face: "Mira Hoshi, 91%".', 'On FaceCutout\'s badge, the name in the heading.'),
+  d('11', 'A suggestion\'s look', 'GridTile suggested is dashed, as every suggestion.', 'A suggested face looks like a confirmed one; only the text under it differs.', 'Suggested faces dashed (FaceCutout suggested), confirmed solid, as FaceBox (board 147).'),
+  d('12', 'An answer', 'One call for all the ticked, one step of undo, one toast.', 'One call per face (faceview.ts answer, clearAnswer).', 'One call, one step, one toast (6).'),
+  d('13', 'News while working', 'The list holds still; a Banner offers what arrived (round C).', 'The whole list is read again on every faces.changed while shown.', 'Holds still; the Banner (8).'),
+  d('14', 'The find', 'ListFind, Ctrl+K, with filters (Kind, Site, Found from).', 'A Field; Hidden is a toggle button under it.', 'ListFind; Hidden is its filter (3).'),
+  d('15', 'Group names', 'A row says what it is: the tag.', '"12 faces" / "In 11 photos" as the row\'s name and note.', 'Group, Photos, Faces as columns.'),
+];
+const words = [
+  { label: 'People {count}', value: 'Lidé {count}' },
+  { label: 'To name {count}', value: 'K pojmenování {count}' },
+  { label: 'The others {count}', value: 'Ostatní {count}' },
+  { label: 'Person · Wait · Faces · Group · Photos', value: 'Osoba · Čeká · Obličeje · Skupina · Fotografie' },
+  { label: 'Suggested · Confirmed', value: 'Navržené · Potvrzené' },
+  { label: '{count} confirmed faces in {photos} photos; {waiting} suggested wait for your answer.', value: 'Potvrzené obličeje: {count} na fotografiích: {photos}. Navržené čekající na vaši odpověď: {waiting}.' },
+  { label: 'Not {name}: {count} ticked', value: 'Není to {name}: zaškrtnuté ({count})' },
+  { label: 'Name {count} ticked…', value: 'Pojmenovat zaškrtnuté ({count})…' },
+  { label: 'Not the same person: {count} ticked', value: 'Není to stejná osoba: zaškrtnuté ({count})' },
+  { label: '{count} unticked stay in the group', value: 'Nezaškrtnuté zůstanou ve skupině: {count}' },
+  { label: 'Nothing is ticked first. Tick a face that is not {name}.', value: 'Nejdřív není zaškrtnuto nic. Zaškrtněte obličej, který není {name}.' },
+  { label: 'This is someone else…', value: 'Je to někdo jiný…' },
+  { label: 'Show {count} more suggested · confirmed', value: 'Zobrazit další navržené ({count}) · potvrzené ({count})' },
+  { label: '{count} new faces since this list was read.', value: 'Od načtení seznamu přibyly obličeje: {count}.' },
+  { label: 'This face · In this photo · Who · Why', value: 'Tento obličej · Na této fotografii · Kdo · Proč' },
+  { label: 'Confirmed by you · Taken from your confirmed photo', value: 'Potvrdili jste · Převzato z vaší potvrzené fotografie' },
+  { label: 'Like {count} of their confirmed faces', value: 'Podobá se potvrzeným obličejům: {count}' },
+  { label: 'Next or previous person or group', value: 'Další nebo předchozí osoba či skupina' },
+  { label: 'Confirmed {name} on {count} faces', value: 'Potvrzeno: {name}, obličeje: {count}' },
+  { label: '{count} faces are not {name}. They are not offered as them again.', value: 'Obličeje, které nejsou {name}: {count}. Znovu se jako tato osoba nenabídnou.' },
+  { label: 'Untick the faces that are the person', value: 'Zrušte zaškrtnutí obličejů, které jsou tou osobou' },
+  { label: 'Nothing waits for your answer for {name}.', value: 'U osoby {name} nic nečeká na vaši odpověď.' },
+  { label: 'No face of {name} is confirmed yet. Confirm a suggestion above, or say who a face is in the viewer.', value: 'U osoby {name} zatím není potvrzený žádný obličej. Potvrďte návrh výše, nebo v prohlížeči řekněte, kdo na obličeji je.' },
+  { label: 'Nobody named yet', value: 'Zatím nikdo není pojmenovaný' },
+  { label: 'Groups: Shown · Hidden {count}', value: 'Skupiny: Zobrazené · Skryté {count}' },
+];
+const goSide = [
+  { n: '1', text: 'FacesService.Faces takes the part of a person\'s set: suggested or confirmed, each read and counted on its own (FaceSet gains part, or the call an argument); FacePerson keeps Faces and Waiting. A ShownFace says whether a confirmed face was said by you or taken from a confirmed photo (it has Said; taken is the rest).' },
+  { n: '2', text: 'Confirm, Reject, Not and Take back on many faces: one call, one step of undo (setFace per face today). Name and Apart already are one call.' },
+  { n: '3', text: 'The face under the cursor: the photo\'s faces and the why are the calls of board 147 (a file\'s faces); nothing new.' },
+  { n: '4', text: 'The list read again only at an answer, a kind, a person or the find; the count that arrived since, from Overview (the Banner).' },
+];
+const changes = [
+  { n: '151', text: 'The screen, sections 2 (a person chosen), 4 (Not the same person on two groups) and 10 (nothing to name) are replaced by this board once agreed; 151 moves to Earlier versions with its sections 3, 5, 6 to 9, 11 and 13 named as kept.' },
+  { n: '4', text: 'None: Review is the pattern. Its words are reused.' },
+  { n: '147', text: 'None: the photo pane reuses the viewer\'s boxes and rows of faces.' },
+  { n: 'DS', text: 'FaceCutout gains suggested (dashed inside, as GridTile), badge (the score, as GridTile) and children (the tick, as GridTile\'s overlay, never inside the button). selected stays for a grid that selects. Done in this change (gen2.py, bundle.js).' },
+];
+const decide = [
+  { n: 'Q1', text: 'A person\'s faces: two parts on one page (Suggested over Confirmed), or a switch between them?', rec: 'two parts on one page, each with its own count, ticks, buttons and Show more: the owner sees the whole collection at once and the arrows go through both.' },
+  { n: 'Q2', text: 'Ticks, as Review, in place of the selection and its floating bar?', rec: 'yes: the same keys and the same counts on the buttons as Review; the answer acts on what is ticked, and nothing is answered by a stray click.' },
+  { n: 'Q3', text: 'Which suggested faces start ticked?', rec: 'as Review: those at the merge\'s Suggest score or more start ticked (Review\'s Suggested), those between Not sure and Suggest do not (Review\'s Not sure). Confirmed and the others: nothing ticked first.' },
+  { n: 'Q4', text: 'Undoing a confirmation: Not Mira Hoshi (a no, the face is never offered as her again) or Take back (no answer, the face may be suggested again)?', rec: 'both, Not as the part\'s button and R, Take back in More: Not is what a wrong face needs; Take back is for an answer given by mistake, and Ctrl+Z covers the moment after.' },
+  { n: 'Q5', text: 'Confirmed: show apart the faces you confirmed and those taken from photos you confirmed?', rec: 'no mark in the grid (board 147 draws both as yours); the face\'s pane says which, and the tooltip. A filter only if the owner asks.' },
+  { n: 'Q6', text: 'One button for a group, Name N ticked… with every face ticked first, in place of Name… and This is…?', rec: 'yes: naming the whole group stays T and Enter in the field; a stranger is unticked or taken out with R.' },
+  { n: 'Q7', text: 'The list as a Table with a 16 px face in the name, or keep RelationList\'s 40 px faces?', rec: 'a Table, as Review and the tag manager: sorting, keys, loading and empty states come with it; the faces are at 96 px beside it and in the photo pane.' },
+  { n: 'Q8', text: 'The row Waiting for your answer (every person\'s suggestions in one set)?', rec: 'drop it: the People table sorts by Wait, most first, so the people with suggestions are on top, and J goes from one to the next.' },
+  { n: 'Q9', text: 'A third pane with the face\'s photo, as Review\'s file?', rec: 'yes: a face is often not clear without its photo, and today each look means opening the viewer and coming back.' },
+  { n: 'Q10', text: 'Tile size: Ctrl+ and Ctrl- as in Review?', rec: 'not now: faces stay at 96 px, the one grid size FaceCutout has; ask again if 96 is too small on a large screen.' },
+];
+return { yes: true, zero: 0, mixed: 'mixed', noop: () => {}, peopleCols, peopleRows, peopleSort: { key: 'wait', dir: 'descending' }, suggested, confirmed, group, keys, thisFace, inPhoto, confirmedMenu, groupMenu, groupCols, groupRows, otherCols, otherRows, keyCols, keyRows, diffCols, diffRows, words, goSide, changes, decide };
+}
+}
+</script>
+</body>
+</html>

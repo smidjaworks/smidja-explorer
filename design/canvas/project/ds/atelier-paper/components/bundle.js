@@ -1399,11 +1399,18 @@
       ? h('img', { src: p.src, alt: '', draggable: false, style: { width: cutPx(pl.width), height: cutPx(pl.height), left: cutPx(pl.left), top: cutPx(pl.top) } })
       : h('img', { className: 'ap-cutout__cover', src: p.src, alt: '', draggable: false })) : null;
     var named = has(p['aria-label']);
-    return h(p.onClick ? 'button' : 'span', Object.assign({
-      className: cx('ap-cutout', p.shape === 'round' && 'ap-cutout--round', p.waiting && 'ap-cutout--waiting', p.selected && 'is-selected', p.focused && 'is-focused', p.className),
+    var tiled = p.children != null || has(p.badge);
+    var cut = h(p.onClick ? 'button' : 'span', Object.assign({
+      className: cx('ap-cutout', p.shape === 'round' && 'ap-cutout--round', p.waiting && 'ap-cutout--waiting', p.suggested && 'ap-cutout--suggested', p.selected && 'is-selected', p.focused && 'is-focused', !tiled && p.className),
       style: style
     }, p.onClick ? { type: 'button', onClick: p.onClick, 'aria-label': p['aria-label'], 'aria-pressed': p.selected == null ? undefined : !!p.selected }
       : (named ? { role: 'img', 'aria-label': p['aria-label'] } : { 'aria-hidden': true })), img);
+    if (!tiled) return cut;
+    // In a grid of faces (board 163): the tick over the face and the score on its badge, beside the cut-out's button, never in it.
+    var stay = function (e) { e.stopPropagation(); };
+    return h('span', { className: cx('ap-cutout-tile', p.className) }, cut,
+      p.children != null ? h('span', { className: 'ap-cutout__over', onClick: stay, onDoubleClick: stay }, p.children) : null,
+      has(p.badge) ? h('span', { className: 'ap-cutout__badge' }, p.badge) : null);
   }
 
   window.AtelierPaper = {

@@ -67,7 +67,10 @@ func serverTestEntry(t *testing.T, id string) models.CatalogueEntry {
 }
 
 // fakeServer is the fake server in this process, and the owner's server
-// at its address.
+// at its address. The owner's server waits for its health as long as the
+// test may run: a loopback answer on a busy machine can take longer than
+// healthLimit (TestTheServerEmbedderConforms once timed out at 10 s), and
+// these tests need the answer, not the limit (TestAHealthCheckEndsAtItsLimit).
 func fakeServer(t *testing.T) (*modeltest.FakeServer, *OwnServer) {
 	t.Helper()
 	fake := modeltest.NewFakeServer(16)
@@ -77,7 +80,31 @@ func fakeServer(t *testing.T) (*modeltest.FakeServer, *OwnServer) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	own.client = loopbackClient(time.Hour) // go test's time-out ends it first
 	return fake, own
+}
+
+// A health check of a server that does not answer within the client's
+// limit fails at the limit, not at the server's answer.
+func TestAHealthCheckEndsAtItsLimit(t *testing.T) {
+	release := make(chan struct{})
+	hs := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select { // answers only after the check gave up
+		case <-r.Context().Done():
+		case <-release:
+		}
+	}))
+	t.Cleanup(hs.Close)
+	t.Cleanup(func() { close(release) })
+	own, err := NewOwnServer(hs.URL+"/v1", "")
+	must(t, err)
+	if own.client.Timeout != healthLimit {
+		t.Fatalf("the owner's server waits %v for its health, want %v", own.client.Timeout, healthLimit)
+	}
+	own.client = loopbackClient(50 * time.Millisecond)
+	if err := own.Health(t.Context()); err == nil {
+		t.Error("a server too slow is healthy")
+	}
 }
 
 func TestTheServerCaptionerConforms(t *testing.T) {
@@ -170,6 +197,7 @@ func TestATextTheServerRefusesFailsAlone(t *testing.T) {
 func TestTheServerEmbedderCountsTokensOnTheServer(t *testing.T) {
 	_, own := fakeServer(t)
 	e := NewServerEmbedder(serverTestEntry(t, "test-text-embedder-v1").ServerRunner(""), own, nil)
+	e.fits = time.Hour // the server's count, never the limit's "fits"
 	if !e.TextFits(ctxFor(t), "one two three") || e.TextFits(ctxFor(t), "one two three four five six seven eight nine") {
 		t.Error("the entry's eight tokens not heeded")
 	}

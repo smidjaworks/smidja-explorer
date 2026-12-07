@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 
@@ -73,6 +74,7 @@ type listed struct {
 	dir     c.DirID
 	files   int
 	added   int      // of those, the files the store did not list on disk before
+	due     bool     // something changed that makes the folder due (dueAfter)
 	subdirs []string // names of the subfolders a walk goes into
 }
 
@@ -104,12 +106,28 @@ func (s *Scanner) store(ctx context.Context, path string, listing []c.Entry, tel
 	if err != nil {
 		return listed{}, err
 	}
-	s.tellSeen(ctx, dir, state, files, goneDirs)
-	return listed{dir: dir.ID, files: len(files), added: countAdded(known, files), subdirs: walk}, nil
+	seen := seenIn(dir.Path, state, files, goneDirs)
+	s.tellSeen(ctx, dir, seen)
+	return listed{dir: dir.ID, files: len(files), added: countAdded(known, files), due: dueAfter(seen, goneDirs), subdirs: walk}, nil
+}
+
+// dueAfter says whether what a listing found changed makes its folder
+// due for the work that follows a listing: anything changed but the
+// metadata files beside the pictures (contracts.IsCompanionName), which
+// the app writes itself and nothing reads again (review 2026-12-04, D29).
+// A listing that found nothing changed keeps the folder due, as a watch
+// that saw something the listing cannot tell apart.
+func dueAfter(seen []c.Seen, goneDirs []c.Dir) bool {
+	if len(seen) == 0 || len(goneDirs) > 0 {
+		return true
+	}
+	return slices.ContainsFunc(seen, func(s c.Seen) bool { return !c.IsCompanionName(s.Path) })
 }
 
 // countAdded counts the files on disk that the store did not list on disk
-// before the listing: new ones, and ones back from missing or deleted.
+// before the listing: new ones, and ones back from missing or deleted. A
+// metadata file beside the pictures is not counted: it is no picture the
+// library gained.
 func countAdded(known []c.FileName, onDisk []c.ScanEntry) int {
 	had := make(map[string]bool, len(known))
 	for _, f := range known {
@@ -117,7 +135,7 @@ func countAdded(known []c.FileName, onDisk []c.ScanEntry) int {
 	}
 	n := 0
 	for _, e := range onDisk {
-		if !had[c.NameKey(e.Name)] {
+		if !had[c.NameKey(e.Name)] && !c.IsCompanionName(e.Name) {
 			n++
 		}
 	}
@@ -216,7 +234,7 @@ func (s *Scanner) exclude(ctx context.Context, d c.Dir, why string) (string, err
 type Progress struct {
 	Folders int // listed
 	Files   int // found in them
-	Added   int // of those, the files the library did not list on disk before
+	Added   int // of those, the files the library did not list on disk before, not counting metadata files beside the pictures
 	Skipped int // folders below the root that could not be read
 }
 
