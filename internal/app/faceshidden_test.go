@@ -65,7 +65,7 @@ func TestHidingAGroupTakesItOutOfTheList(t *testing.T) {
 
 func TestAHiddenGroupComesBackByShowAgainOrUndo(t *testing.T) {
 	v := newFaceView(t)
-	rep := v.hideFirst(t)
+	v.hideFirst(t)
 	if _, err := newUndo(v.r.core).Undo(); err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +73,7 @@ func TestAHiddenGroupComesBackByShowAgainOrUndo(t *testing.T) {
 	if got := v.overview(t); len(got.Groups) != 2 || len(got.Hidden) != 0 {
 		t.Errorf("after the undo: groups %+v, hidden %+v", got.Groups, got.Hidden)
 	}
-	rep = v.hideFirst(t)
+	rep := v.hideFirst(t)
 	n, err := v.svc.Show(rep)
 	must(t, err)
 	if got := v.overview(t); n != 3 || len(got.Groups) != 2 || len(got.Hidden) != 0 || len(v.hiddenStored(t)) != 0 {
