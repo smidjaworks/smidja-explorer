@@ -29,6 +29,7 @@ import { ImportUndoDialog } from "./ImportResult";
 import { Duplicates } from "./Duplicates";
 import { History } from "./History";
 import { FileLog } from "./FileLog";
+import { Faces } from "./Faces";
 import { Lookalikes } from "./Lookalikes";
 import { Sequences } from "./Sequences";
 import { Similar } from "./Similar";
@@ -71,6 +72,7 @@ export function App(): JSX.Element {
         <Descriptions />
         <TagMatch />
         <Lookalikes />
+        <Faces />
         <Sequences />
         <Similar />
         <Viewer />

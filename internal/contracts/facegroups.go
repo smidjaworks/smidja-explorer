@@ -45,3 +45,50 @@ type FaceGroup struct {
 	// representative: how alike the group is; 1 is never reached.
 	Alike float32
 }
+
+// FaceSpot is a face named by its picture and its box, as the owner's
+// answers name it, so an answer outlives a change of the detector.
+type FaceSpot struct {
+	File FileID
+	Box  FaceBox
+}
+
+// Compare orders faces by picture, then by box (y, then x).
+func (s FaceSpot) Compare(o FaceSpot) int {
+	return cmp.Or(cmp.Compare(s.File, o.File), cmp.Compare(s.Box.Y, o.Box.Y), cmp.Compare(s.Box.X, o.Box.X),
+		cmp.Compare(s.Box.W, o.Box.W), cmp.Compare(s.Box.H, o.Box.H))
+}
+
+// FaceApart is the owner's answer that two faces are not the same person
+// (ADR 0070 §4): it means the same either way round, and the store keeps
+// it with A before B (Ordered).
+type FaceApart struct {
+	A, B FaceSpot
+}
+
+// Ordered is the answer with its faces in the order the store keeps:
+// A before B by picture and box.
+func (a FaceApart) Ordered() FaceApart {
+	if a.B.Compare(a.A) < 0 {
+		return FaceApart{A: a.B, B: a.A}
+	}
+	return a
+}
+
+// Valid says whether both boxes lie in their pictures and the two are not
+// one face.
+func (a FaceApart) Valid() bool {
+	return a.A.Box.Valid() && a.B.Box.Valid() && (a.A.File != a.B.File || !a.A.Box.SameFace(a.B.Box))
+}
+
+// Rounded is the answer as the store keeps it: the boxes rounded, in
+// order.
+func (a FaceApart) Rounded() FaceApart {
+	return FaceApart{A: FaceSpot{a.A.File, a.A.Box.Rounded()}, B: FaceSpot{a.B.File, a.B.Box.Rounded()}}.Ordered()
+}
+
+// Same says whether two answers name the same two faces, either way round.
+func (a FaceApart) Same(o FaceApart) bool {
+	same := func(x, y FaceSpot) bool { return x.File == y.File && x.Box.SameFace(y.Box) }
+	return (same(a.A, o.A) && same(a.B, o.B)) || (same(a.A, o.B) && same(a.B, o.A))
+}

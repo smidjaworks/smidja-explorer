@@ -38,14 +38,15 @@ const kept = (event: Event): void => event.stopPropagation();
 /** The boxes of the faces of the file shown; nothing while they are not drawn or the picture has not loaded. */
 export function FaceLayer({ id }: FaceLayerProps): JSX.Element | null {
   const list = faces.facesOf(id);
-  if (list.length === 0 || !faces.boxesDrawn()) return null;
+  const strong = faces.openedIn(id);
+  if (list.length === 0 || (!faces.boxesDrawn() && strong === null)) return null;
   const style = placed();
   if (!style) return null;
   const look = v.look();
   return (
     <div class="viewer__face-layer" style={style} role="group" aria-label={t("faces.layer")}>
       {list.map((face) => (
-        <FaceMark key={face.number} face={face} box={drawnBox(face.box, look)} />
+        <FaceMark key={face.number} face={face} box={drawnBox(face.box, look)} strong={strong === face.number} />
       ))}
     </div>
   );
@@ -55,10 +56,12 @@ export interface FaceMarkProps {
   face: faces.FileFace;
   /** The face's box as fractions of the picture as drawn. */
   box: ReturnType<typeof drawnBox>;
+  /** Drawn strong while nothing is pointed at: the face the viewer was opened on (board 151). */
+  strong: boolean;
 }
 
 /** One face's box: a button that opens its menu at the pointer, marked while its row is pointed at. */
-function FaceMark({ face, box }: FaceMarkProps): JSX.Element {
+function FaceMark({ face, box, strong }: FaceMarkProps): JSX.Element {
   const who = faces.whoIs(face);
   const label = boxLabel(who);
   const menu = faces.readable(face) || face.answers.length > 0;
@@ -82,7 +85,7 @@ function FaceMark({ face, box }: FaceMarkProps): JSX.Element {
         width={box.w}
         height={box.h}
         look={lookOf(who)}
-        active={faces.pointed.value === face.number}
+        active={faces.pointed.value === face.number || (faces.pointed.value === null && strong)}
         aria-label={boxName(who)}
         {...(label === "" ? {} : { label })}
         {...(menu ? { onClick: (): void => faces.openMenu(face, focusPoint()) } : {})}

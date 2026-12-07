@@ -5,12 +5,12 @@ chapter: Tags and review
 lead: For a person you tagged, the app can suggest your other photos of them by their face. You switch it on for the tags you choose, confirm what is right, and say who a face is in the viewer.
 version: 0.1.0
 minutes: 4
-screens: [boards 146, 147]
+screens: [boards 146, 147, 151]
 ---
 
 # Recognising a person by face
 
-Say you have ten photos of a cosplayer or a model, tagged with their name, and hundreds more that are not tagged. The app can look at the faces in the tagged photos and suggest the same tag where it sees a face like them. It does this only for person tags you switch it on for, and only in photos. It never groups or names people you did not tag, and nothing leaves your computer.
+Say you have ten photos of a cosplayer or a model, tagged with their name, and hundreds more that are not tagged. The app can look at the faces in the tagged photos and suggest the same tag where it sees a face like them. It does this only for person tags you switch it on for, and only in photos. It never names people you did not tag: their faces show in groups in **Faces**, for you to name if you want to. Nothing leaves your computer.
 
 ## Get the face models
 
@@ -59,8 +59,10 @@ P: Faces on the picture on, off
 > **Tip**
 > **Find pictures with this face** in a face's menu lists the photos with a face like it, most alike first. It needs no tag and stores nothing.
 
+Every face found, by person and in groups, is in the **Faces** tab: **Show all faces** under **Faces used** opens it on the person, and **All faces** in a face's menu opens it where that face is.
+
 ## Related
 
 - [Suggested tags and Review](review.md)
-- [The tag manager](tag-manager.md)
+- [Naming the people in your photos](faces-view.md)
 - [Undo and redo](undo-and-redo.md)

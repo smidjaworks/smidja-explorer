@@ -87,6 +87,7 @@ describe("a face taken for the picture's tag", () => {
       "This is Jun Park",
       "-",
       "Find pictures with this face",
+      "All faces",
     ]);
     expect(items[0]).toMatchObject({ value: `yes:${mira}` });
     expect(items[1]).toMatchObject({ value: `no:${mira}` });
@@ -97,7 +98,14 @@ describe("a face's menu", () => {
   it("offers Yes and Not for a suggestion, then This is…, and find", async () => {
     const { text, jun } = await people();
     const items = text.menuItems(face({ suggested: jun, suggestedScore: 0.8 }), []);
-    expect(labels(items)).toEqual(["Yes, Jun Park", "Not Jun Park", "This is…", "-", "Find pictures with this face"]);
+    expect(labels(items)).toEqual([
+      "Yes, Jun Park",
+      "Not Jun Park",
+      "This is…",
+      "-",
+      "Find pictures with this face",
+      "All faces",
+    ]);
     expect(text.commandOf(`no:${jun}`)).toEqual({ act: "no", tag: jun });
   });
 
@@ -112,6 +120,7 @@ describe("a face's menu", () => {
       "This is Mira Hoshi",
       "-",
       "Find pictures with this face",
+      "All faces",
     ]);
   });
 
@@ -126,13 +135,15 @@ describe("a face's menu", () => {
       "Take back “Not Jun Park”",
       "-",
       "Find pictures with this face",
+      "All faces",
     ]);
     expect(text.commandOf("find")).toEqual({ act: "find", tag: 0 });
+    expect(text.commandOf("all")).toEqual({ act: "all", tag: 0 });
   });
 
   it("cannot look for a face the model has not read", async () => {
     const { text } = await people();
-    const find = text.menuItems(face({ read: false }), []).at(-1);
+    const find = text.menuItems(face({ read: false }), []).at(-2);
     expect(find).toEqual(expect.objectContaining({ value: "find", disabled: true }));
   });
 });

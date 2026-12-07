@@ -208,6 +208,9 @@ func (k *Core) listsTurned(tables map[string]bool) {
 	if tables["batches"] {
 		k.SourcesChanged.Reset()
 	}
+	if tables["face_apart"] || tables["tag_faces"] {
+		k.faceGroupsTurned()
+	}
 	if tables["lookalike_dismissed"] {
 		k.lookalikeAnswersTurned()
 	}

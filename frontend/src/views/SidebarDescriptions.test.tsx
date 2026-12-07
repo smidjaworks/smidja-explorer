@@ -109,6 +109,7 @@ describe("an order of To sort out stored before Descriptions", () => {
       "missing",
       "lookalikes",
       "sequences",
+      "faces",
     ]);
   });
 });

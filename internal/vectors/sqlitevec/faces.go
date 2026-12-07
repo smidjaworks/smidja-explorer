@@ -70,6 +70,9 @@ func (s *Store) PutFaces(ctx context.Context, model string, file c.FileID, found
 		if err != nil {
 			return err
 		}
+		if err := deleteFaceGroupsOf(ctx, tx, []int64{int64(file)}); err != nil {
+			return err
+		}
 		if err := insertRows(ctx, tx, rows); err != nil {
 			return err
 		}

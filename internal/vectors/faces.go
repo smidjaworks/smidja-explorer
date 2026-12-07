@@ -56,6 +56,7 @@ func (s *Memory) PutFaces(_ context.Context, model string, file c.FileID, found 
 	}
 	found.Faces = slices.Clone(found.Faces)
 	s.faces[model][file] = found
+	s.dropFaceGroupsOf(func(f c.FileID) bool { return f == file })
 	return nil
 }
 

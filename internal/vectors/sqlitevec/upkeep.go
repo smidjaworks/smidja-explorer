@@ -50,6 +50,8 @@ func (s *Store) Models(ctx context.Context) ([]string, error) {
 		UNION SELECT DISTINCT model_id FROM lookalike_groups
 		UNION SELECT DISTINCT model_id FROM tag_vectors
 		UNION SELECT DISTINCT model_id FROM faces_seen
+		UNION SELECT DISTINCT model_id FROM face_neighbours
+		UNION SELECT DISTINCT model_id FROM face_groups
 		ORDER BY 1`).Scan(ctx, &models)
 	return models, err
 }
@@ -81,7 +83,7 @@ func (s *Store) DeleteModelData(ctx context.Context, model string) error {
 	}
 	tables := []any{
 		(*vectorRow)(nil), (*cellRow)(nil), (*neighbourRow)(nil), (*groupRow)(nil), (*tagVectorRow)(nil),
-		(*faceRow)(nil), (*faceSeenRow)(nil),
+		(*faceRow)(nil), (*faceSeenRow)(nil), (*faceListRow)(nil), (*faceGroupRow)(nil),
 	}
 	for _, table := range tables {
 		if err := s.deleteInSteps(ctx, table, model); err != nil {
@@ -113,7 +115,9 @@ func (s *Store) FileIDs(ctx context.Context, after c.FileID, limit int) ([]c.Fil
 		UNION SELECT file_id FROM neighbours WHERE file_id > ?
 		UNION SELECT file_id FROM lookalike_groups WHERE file_id > ?
 		UNION SELECT file_id FROM faces_seen WHERE file_id > ?
-		ORDER BY file_id LIMIT ?`, int64(after), int64(after), int64(after), int64(after), limit).Scan(ctx, &ids)
+		UNION SELECT file_id FROM face_neighbours WHERE file_id > ?
+		UNION SELECT file_id FROM face_groups WHERE file_id > ?
+		ORDER BY file_id LIMIT ?`, int64(after), int64(after), int64(after), int64(after), int64(after), int64(after), limit).Scan(ctx, &ids)
 	if err != nil {
 		return nil, err
 	}

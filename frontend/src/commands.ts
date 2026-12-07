@@ -55,6 +55,7 @@ const read: Readonly<Partial<Record<Scope, Rules>>> = {
   tagManager: { match: "exact", noWindows: "all" },
   dupes: { match: "exact", noWindows: "all" },
   sequences: { match: "exact", noWindows: "all" },
+  faces: { match: "exact", noWindows: "all" },
   lookalikes: { match: "exact", noWindows: ["similar", "why", "tags", "favourite"] },
 };
 

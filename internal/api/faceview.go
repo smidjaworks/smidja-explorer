@@ -1,0 +1,143 @@
+package api
+
+// The Faces view (ADR 0070 §2, board 151): every face found, by person,
+// the faces that wait for an answer, the groups of the faces no one is
+// named for, and the others.
+
+// EvFacesChanged says the faces' groups or sets were made again: by the
+// background job, or after an answer or an undo. The view reads again.
+const EvFacesChanged = "faces.changed"
+
+// The states of the view (FacesOverview.State).
+const (
+	// FacesViewOff: no tag has Recognise by face on and nothing was found;
+	// the view says how to start.
+	FacesViewOff = "off"
+	// FacesViewNoModel: a face model is missing.
+	FacesViewNoModel = "no_model"
+	// FacesViewLooking: a tag asks and nothing is found yet.
+	FacesViewLooking = "looking"
+	// FacesViewReady: faces were found; a tag asks.
+	FacesViewReady = "ready"
+	// FacesViewStopped: faces were found before, and no tag asks now:
+	// nothing new is looked for.
+	FacesViewStopped = "stopped"
+)
+
+// The kinds of a set of faces (FaceSet.Kind).
+const (
+	FaceSetPerson  = "person"  // a person's faces; Tag names the person
+	FaceSetWaiting = "waiting" // faces the match suggests; Tag the person, 0 for every person's
+	FaceSetGroup   = "group"   // a group; Group is its representative
+	FaceSetLoose   = "loose"   // read, no one named for them, in no group
+	FaceSetSmall   = "small"   // found, too small or unclear to be read
+	FaceSetUnread  = "unread"  // not read yet
+	FaceSetFailed  = "failed"  // of a picture the recogniser failed on for good
+)
+
+// The reasons of the Faces view's calls.
+const (
+	ReasonFaceGone = "face_gone" // a face named is no longer among those found
+)
+
+// FaceRef names a found face: its picture and its number in it.
+type FaceRef struct {
+	File int64 `json:"file"`
+	Face int   `json:"face"`
+}
+
+// FaceSet names one set of faces of the view.
+type FaceSet struct {
+	Kind  string  `json:"kind"`
+	Tag   int64   `json:"tag"`
+	Group FaceRef `json:"group"`
+}
+
+// ShownFace is one face as the view shows it: its picture's row, its
+// number and box, the size of the picture the detector read, and what it
+// is: the person it is with or waits under (Tag, 0 for none), the
+// match's score of a face that waits, whether the owner said it is the
+// person (Said), and, for a face not read, why (the recogniser's error).
+type ShownFace struct {
+	File   FileRow `json:"file"`
+	Number int     `json:"number"`
+	Box    FaceBox `json:"box"`
+	Width  int     `json:"width"`
+	Height int     `json:"height"`
+	Tag    int64   `json:"tag"`
+	Score  float64 `json:"score"`
+	Said   bool    `json:"said"`
+	Reason string  `json:"reason"`
+}
+
+// FacePerson is a person tag with Recognise by face on, in the view's
+// list: its faces, how many more wait, and one of its faces to show.
+type FacePerson struct {
+	Tag     int64      `json:"tag"`
+	Name    string     `json:"name"`
+	Faces   int        `json:"faces"`
+	Waiting int        `json:"waiting"`
+	Face    *ShownFace `json:"face"`
+}
+
+// FaceGroupRow is a group in the view's list: its representative, how
+// many faces and pictures it has, and the representative to show.
+type FaceGroupRow struct {
+	Group  FaceRef   `json:"group"`
+	Faces  int       `json:"faces"`
+	Photos int       `json:"photos"`
+	Face   ShownFace `json:"face"`
+}
+
+// FacesOverview is the view's heading and its list. Faces and Photos
+// count every face found and the photos they are in; Looked the photos
+// the detector looked at; Due and ToRead the photos the detector and the
+// recogniser have still to look at and read while a tag asks. People are
+// the persons by name, Groups the groups largest first; Waiting, Loose,
+// Small, Unread and Failed count the faces of those sets.
+type FacesOverview struct {
+	State   string         `json:"state"`
+	Faces   int            `json:"faces"`
+	Photos  int            `json:"photos"`
+	Looked  int            `json:"looked"`
+	Due     int            `json:"due"`
+	ToRead  int            `json:"toRead"`
+	People  []FacePerson   `json:"people"`
+	Groups  []FaceGroupRow `json:"groups"`
+	Waiting int            `json:"waiting"`
+	Loose   int            `json:"loose"`
+	Small   int            `json:"small"`
+	Unread  int            `json:"unread"`
+	Failed  int            `json:"failed"`
+}
+
+// FacesPage is a page of a set's faces, of Total: a person's, those that
+// wait first, the surest first; a group's, by picture; the others' by
+// picture.
+type FacesPage struct {
+	Total int         `json:"total"`
+	Faces []ShownFace `json:"faces"`
+}
+
+// FacesAPI is the Faces view's calls (FacesService).
+type FacesAPI interface {
+	// Overview is the view's heading and its list.
+	Overview() (FacesOverview, error)
+	// Faces is a page of a set's faces: from offset, at most limit (200
+	// when limit is 0 or less, 500 at most).
+	Faces(set FaceSet, offset, limit int) (FacesPage, error)
+	// Name says who the faces are, as This is… does for each (board 147):
+	// a Yes for the person on each face, the tag confirmed on each
+	// picture, an answer of another person for a face taken back. tag is
+	// a person tag, or 0 with name, which makes a person tag of it; a
+	// person with Recognise by face off gets it on. One step of undo; it
+	// returns the tag. face_gone for a face no longer found.
+	Name(faces []FaceRef, tag int64, name string) (int64, error)
+	// Apart says the faces are not the same person as the face from:
+	// faces of a group taken out of it, or two groups kept apart by their
+	// representatives. One step of undo.
+	Apart(faces []FaceRef, from FaceRef) error
+	// SetOf is the set a face is in, for All faces in the viewer.
+	// face_gone for a face no longer found.
+	SetOf(face FaceRef) (FaceSet, error)
+}

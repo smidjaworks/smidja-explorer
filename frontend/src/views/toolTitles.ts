@@ -19,5 +19,6 @@ export const TOOL_TITLES: Readonly<Record<ToolKind, () => string>> = {
   descriptions: () => t("descriptions.title"),
   tagmatch: () => t("tagmatch.tab", { name: tagName(tagmatch.tag.value) }),
   lookalikes: () => t("lookalikes.tab"),
+  faces: () => t("faceview.title"),
   sequences: () => t("sequences.title"),
 };

@@ -1,0 +1,317 @@
+package app
+
+import (
+	"cmp"
+	"context"
+	"maps"
+	"slices"
+
+	"reflib/internal/api"
+	"reflib/internal/conv"
+	"reflib/internal/tagkey"
+
+	c "reflib/internal/contracts"
+)
+
+// The Faces view (ADR 0070 §2, board 151): every face found, by the set
+// it is in. The sets are read from the census and the groups the job made
+// last (FaceGroups.View); nothing here looks for a face.
+
+// The page of FacesService.Faces.
+const (
+	facesPageLimit = 200
+	facesPageMax   = 500
+)
+
+// FacesService is the Faces view's calls.
+type FacesService struct{ core *Core }
+
+var _ api.FacesAPI = (*FacesService)(nil)
+
+func NewFacesService(core *Core) *FacesService { return &FacesService{core: core} }
+
+// faceSets is a census and its groups by the set each face is in.
+type faceSets struct {
+	*facesMade
+	inGroup map[c.FaceRef]c.FaceRef // a face to its group's representative
+}
+
+// sets reads what the view shows: nil while a face model is missing.
+func (k *Core) faceSets(ctx context.Context) (*faceSets, FaceModels, error) {
+	m, ok := k.faceModels()
+	if !ok || k.FaceGroups == nil {
+		return nil, m, nil
+	}
+	made, err := k.FaceGroups.View(ctx, m)
+	if err != nil || made == nil {
+		return nil, m, storeError(err, errNotBuilt())
+	}
+	s := &faceSets{facesMade: made, inGroup: map[c.FaceRef]c.FaceRef{}}
+	for _, g := range made.groups {
+		for _, f := range g.Members {
+			s.inGroup[f] = g.Face
+		}
+	}
+	return s, m, nil
+}
+
+// setOf is the set a face is in, and its tag or group.
+func (s *faceSets) setOf(ref c.FaceRef) api.FaceSet {
+	cen := s.census
+	if p, ok := cen.person[ref]; ok {
+		return api.FaceSet{Kind: api.FaceSetPerson, Tag: int64(p.Tag)}
+	}
+	if w, ok := cen.waiting[ref]; ok {
+		return api.FaceSet{Kind: api.FaceSetWaiting, Tag: int64(w.Tag)}
+	}
+	if g, ok := s.inGroup[ref]; ok {
+		return api.FaceSet{Kind: api.FaceSetGroup, Group: faceRefDTO(g)}
+	}
+	_, read := cen.vecs[ref]
+	_, failed := cen.failed[ref.File]
+	switch {
+	case read:
+		return api.FaceSet{Kind: api.FaceSetLoose}
+	case !cen.counts[ref]:
+		return api.FaceSet{Kind: api.FaceSetSmall}
+	case failed:
+		return api.FaceSet{Kind: api.FaceSetFailed}
+	}
+	return api.FaceSet{Kind: api.FaceSetUnread}
+}
+
+// every is each face found, by picture and number.
+func (fc *faceCensus) every() []c.FaceRef {
+	var out []c.FaceRef
+	for _, file := range fc.files {
+		for i := range fc.found[file].Faces {
+			out = append(out, c.FaceRef{File: file, Face: i + 1})
+		}
+	}
+	return out
+}
+
+func faceRefDTO(r c.FaceRef) api.FaceRef { return api.FaceRef{File: int64(r.File), Face: r.Face} }
+
+func faceRefOf(r api.FaceRef) c.FaceRef { return c.FaceRef{File: c.FileID(r.File), Face: r.Face} }
+
+// Overview is the view's heading and its list (board 151).
+func (s *FacesService) Overview() (api.FacesOverview, error) {
+	ctx := context.Background()
+	k := s.core
+	out := api.FacesOverview{State: api.FacesViewNoModel, People: []api.FacePerson{}, Groups: []api.FaceGroupRow{}}
+	asked, err := facesLookedFor(ctx, k.Lib)
+	if err != nil {
+		return out, storeError(err, errNotBuilt())
+	}
+	sets, m, err := k.faceSets(ctx)
+	if err != nil || sets == nil {
+		return out, err
+	}
+	if err := s.heading(ctx, m, asked, sets, &out); err != nil {
+		return out, err
+	}
+	counts := map[string]int{}
+	people := map[int64]*api.FacePerson{}
+	for _, ref := range sets.census.every() {
+		set := sets.setOf(ref)
+		counts[set.Kind]++
+		if set.Kind == api.FaceSetPerson || set.Kind == api.FaceSetWaiting {
+			countFor(people, set)
+		}
+	}
+	out.Waiting, out.Loose, out.Small = counts[api.FaceSetWaiting], counts[api.FaceSetLoose], counts[api.FaceSetSmall]
+	out.Unread, out.Failed = counts[api.FaceSetUnread], counts[api.FaceSetFailed]
+	if out.People, err = k.facePeople(ctx, sets, people); err != nil {
+		return out, err
+	}
+	out.Groups, err = k.faceGroupRows(ctx, sets)
+	return out, err
+}
+
+// heading fills the state and the counts of the heading.
+func (s *FacesService) heading(ctx context.Context, m FaceModels, asked bool, sets *faceSets, out *api.FacesOverview) error {
+	var totals api.FaceScoring
+	if err := s.core.faceTotals(ctx, m, asked, &totals); err != nil {
+		return storeError(err, errNotBuilt())
+	}
+	out.Looked, out.Due, out.ToRead = totals.Looked, totals.Due, totals.ToRead
+	out.Photos = len(sets.census.files)
+	for _, file := range sets.census.files {
+		out.Faces += len(sets.census.found[file].Faces)
+	}
+	switch {
+	case out.Faces > 0 && asked:
+		out.State = api.FacesViewReady
+	case out.Faces > 0:
+		out.State = api.FacesViewStopped
+	case asked:
+		out.State = api.FacesViewLooking
+	default:
+		out.State = api.FacesViewOff
+	}
+	return nil
+}
+
+// countFor counts a person's face, or one that waits under the person.
+func countFor(people map[int64]*api.FacePerson, set api.FaceSet) {
+	p, ok := people[set.Tag]
+	if !ok {
+		p = &api.FacePerson{Tag: set.Tag}
+		people[set.Tag] = p
+	}
+	if set.Kind == api.FaceSetPerson {
+		p.Faces++
+	} else {
+		p.Waiting++
+	}
+}
+
+// facePeople are the tags with the switch on, by name, each with its
+// counts and a face of its own to show: one the owner said is the person
+// first.
+func (k *Core) facePeople(ctx context.Context, sets *faceSets, counted map[int64]*api.FacePerson) ([]api.FacePerson, error) {
+	vocab, err := k.Vocabulary(ctx)
+	if err != nil {
+		return nil, tagError(err)
+	}
+	first := map[c.TagID]c.FaceRef{}
+	for _, ref := range sets.census.every() {
+		p, ok := sets.census.person[ref]
+		if had, has := first[p.Tag]; ok && (!has || p.Said && !sets.census.person[had].Said) {
+			first[p.Tag] = ref
+		}
+	}
+	shown, err := k.shownFaces(ctx, sets, slices.Collect(maps.Values(first)))
+	if err != nil {
+		return nil, err
+	}
+	out := []api.FacePerson{}
+	for _, tag := range sets.census.tags {
+		p := api.FacePerson{Tag: int64(tag), Name: vocab[tag].Name}
+		if n, ok := counted[int64(tag)]; ok {
+			p.Faces, p.Waiting = n.Faces, n.Waiting
+		}
+		if f, ok := shown[first[tag]]; ok {
+			p.Face = &f
+		}
+		out = append(out, p)
+	}
+	slices.SortFunc(out, func(a, b api.FacePerson) int {
+		return cmp.Or(cmp.Compare(tagkey.Fold(a.Name), tagkey.Fold(b.Name)), cmp.Compare(a.Tag, b.Tag))
+	})
+	return out, nil
+}
+
+// faceGroupRows are the groups, largest first, each with its
+// representative.
+func (k *Core) faceGroupRows(ctx context.Context, sets *faceSets) ([]api.FaceGroupRow, error) {
+	shown, err := k.shownFaces(ctx, sets, conv.Map(sets.groups, func(g c.FaceGroup) c.FaceRef { return g.Face }))
+	if err != nil {
+		return nil, err
+	}
+	out := make([]api.FaceGroupRow, 0, len(sets.groups))
+	for _, g := range sets.groups {
+		photos := map[c.FileID]bool{}
+		for _, f := range g.Members {
+			photos[f.File] = true
+		}
+		out = append(out, api.FaceGroupRow{Group: faceRefDTO(g.Face), Faces: g.Size, Photos: len(photos), Face: shown[g.Face]})
+	}
+	return out, nil
+}
+
+// shownFaces are the faces as the view shows them, those whose picture is
+// still in the library.
+func (k *Core) shownFaces(ctx context.Context, sets *faceSets, refs []c.FaceRef) (map[c.FaceRef]api.ShownFace, error) {
+	files := slices.Compact(slices.Sorted(slices.Values(conv.Map(refs, func(r c.FaceRef) c.FileID { return r.File }))))
+	rows, err := k.Rows(ctx, files)
+	if err != nil {
+		return nil, err
+	}
+	byID := keyed(rows, func(r api.FileRow) int64 { return r.ID })
+	out := map[c.FaceRef]api.ShownFace{}
+	cen := sets.census
+	for _, ref := range refs {
+		row, ok := byID[int64(ref.File)]
+		box, found := cen.box(ref)
+		if !ok || !found {
+			continue
+		}
+		ff := cen.found[ref.File]
+		f := api.ShownFace{File: row, Number: ref.Face, Box: api.FaceBox(box), Width: ff.Width, Height: ff.Height}
+		if p, named := cen.person[ref]; named {
+			f.Tag, f.Said = int64(p.Tag), p.Said
+		}
+		if w, waits := cen.waiting[ref]; waits {
+			f.Tag, f.Score = int64(w.Tag), w.Score
+		}
+		f.Reason = cen.failed[ref.File]
+		out[ref] = f
+	}
+	return out, nil
+}
+
+// Faces is a page of a set's faces (FacesPage).
+func (s *FacesService) Faces(set api.FaceSet, offset, limit int) (api.FacesPage, error) {
+	ctx := context.Background()
+	out := api.FacesPage{Faces: []api.ShownFace{}}
+	sets, _, err := s.core.faceSets(ctx)
+	if err != nil || sets == nil {
+		return out, err
+	}
+	refs := sets.inSet(set)
+	out.Total = len(refs)
+	page := conv.Window(refs, max(offset, 0), pageLimit(limit, facesPageLimit, facesPageMax))
+	shown, err := s.core.shownFaces(ctx, sets, page)
+	if err != nil {
+		return out, err
+	}
+	for _, ref := range page {
+		if f, ok := shown[ref]; ok {
+			out.Faces = append(out.Faces, f)
+		}
+	}
+	return out, nil
+}
+
+// inSet are the faces of a set in the view's order: a person's that wait
+// first, the surest first, then its own; those that wait, by person and
+// the surest first; a group's and the others' by picture and number.
+func (s *faceSets) inSet(set api.FaceSet) []c.FaceRef {
+	var own, waits []c.FaceRef
+	for _, ref := range s.census.every() {
+		of := s.setOf(ref)
+		switch {
+		case of.Kind == api.FaceSetWaiting && (set.Kind == api.FaceSetWaiting && set.Tag == 0 || of.Tag == set.Tag && set.Tag != 0):
+			waits = append(waits, ref)
+		case of == set:
+			own = append(own, ref)
+		}
+	}
+	w := s.census.waiting
+	slices.SortStableFunc(waits, func(a, b c.FaceRef) int {
+		return cmp.Or(cmp.Compare(w[a].Tag, w[b].Tag), cmp.Compare(w[b].Score, w[a].Score))
+	})
+	if set.Kind == api.FaceSetPerson || set.Kind == api.FaceSetWaiting {
+		return append(waits, own...)
+	}
+	return own
+}
+
+// SetOf is the set a face is in: what All faces in the viewer opens the
+// view on.
+func (s *FacesService) SetOf(face api.FaceRef) (api.FaceSet, error) {
+	sets, _, err := s.core.faceSets(context.Background())
+	if err != nil {
+		return api.FaceSet{}, err
+	}
+	if sets == nil {
+		return api.FaceSet{}, errNoFaceModels()
+	}
+	ref := faceRefOf(face)
+	if !sets.census.has(ref) {
+		return api.FaceSet{}, errFaceGone()
+	}
+	return sets.setOf(ref), nil
+}

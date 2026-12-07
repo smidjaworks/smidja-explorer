@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 3000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner, 2026-12-05: "we should also have a view where we can view all the found faces", and "go" on grouping the faces no one is named for. ADR 0070; it takes back board 146's D8 and board 147's Q1 (no grouping of unknown faces). Laid out as Duplicates (board 12) and Sequences (board 125): the list at the left, the one chosen at the right. Every part is the design system's; FaceCutout gains selected for the grid. -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" detail="The owner asked for the view and agreed to groups of the faces no one is named for (2026-12-05); the board is to be agreed. ADR 0070. The grouping is built and checked on public photos (internal/facegroups); the store, the job, the calls and the tab follow" style="display: flex">Proposed</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The owner asked for the view and agreed to groups of the faces no one is named for (2026-12-05); built by recommendation 2026-12-07, D1 to D11 as recommended, for the owner to look at. ADR 0070. The cold start keeps the rule (the owner, 2026-12-06): no face is looked for until a person tag has Recognise by face on, and the empty tab says how to start (7). As built: Left and Right move among the faces, Up and Down (J, K) choose a set; Ctrl and a click on a group picks it for Not the same person on two groups, whose toast reads as a face taken out; the note of 11 (shown once, with Got it) waits" style="display: flex">Built</x-import></div>
 
 <!-- The screen -->
 <div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -144,7 +144,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">12. Czech, the longest</span>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Vše,Pojmenované,K pojmenování,Nepřečtené" value="Vše" fill="{{yes}}" aria-label="Které obličeje"></x-import>
-<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="tag">Tohle je…</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Není to stejná osoba</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Najít obrázky s tímto obličejem</x-import></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="tag">To je…</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Není to stejná osoba</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Najít obrázky s tímto obličejem</x-import></div>
 <span style="color: var(--mute)">The four choices fit the list's 420 px at 13 px; the SelectionBar moves what does not fit into More (board 113).</span>
 </div>
 
@@ -242,7 +242,7 @@ const goSide = [
   { n: '2', text: 'The answers: a table face_apart in library.db beside tag_faces, two faces by their photos and boxes, with undo; SQLite, memlib and libtest.' },
   { n: '3', text: 'vectors.db: each unnamed face\'s neighbours and the groups, under the recogniser, made again from the vectors; a migration; SQLite, memory and vectest.' },
   { n: '4', text: 'A job after Reading faces, a minute after the last face: new faces take their place, faces named or gone leave, the groups are written in one step. Your answers regroup at once, without waiting on it.' },
-  { n: '5', text: 'FaceService: Overview (the counts and the list\'s three parts), Faces (a page of a set\'s faces: a person, the suggested, a group, the others), NameGroup, Apart, and the calls of board 147 for single faces.' },
+  { n: '5', text: 'FacesService (built): Overview (the counts and the list\'s three parts), Faces (a page of a set\'s faces: a person, the suggested, a group, the others), Name (Name… on a group, This is… on faces; a new name made a person in the same step), Apart, SetOf (the set of a face, for All faces), and the calls of board 147 for single faces.' },
   { n: '6', text: 'Nothing new leaves the computer: no face, group or answer in the export, the metadata files, MCP or rl; internal/capabilities gains no operation.' },
 ];
 const changes = [
@@ -263,7 +263,7 @@ const decide = [
   { n: 'D8', text: 'A way to hide a group of strangers for good?', rec: 'not in this round: the groups are largest first, so one-off strangers stay at the end. To be asked again once the tab is used on the library.' },
   { n: 'D9', text: 'Does looking for faces start without a tag switched on?', rec: 'no, ADR 0065 §1 stays: the first person is tagged and switched on, then everyone else in those photos shows here. A switch for the whole library would be a new decision; see the report.' },
   { n: 'D10', text: 'Where does Esc in the viewer return?', rec: 'to this tab, the face selected and in view, as every screen that opens the viewer.' },
-  { n: 'D11', text: 'When is it built?', rec: 'the grouping and its check are built; the store, the job, the calls and the tab follow once this board is agreed.' },
+  { n: 'D11', text: 'When is it built?', rec: 'built: the grouping and its check, then (2026-12-07) the stores, the job, the calls and the tab, by recommendation.' },
 ];
 return { yes: true, noop: () => {}, chosen: 1, people, groups, others, faces, suggested, named, keys, tools, work, who, rest, goSide, changes, decide };
 }

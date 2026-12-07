@@ -12,6 +12,7 @@ import "./copyup";
 import "./datafolder";
 import "./describing";
 import "./faces";
+import "./faceview";
 import "./descriptionsview";
 import "./duplicates";
 import "./exchange";

@@ -571,6 +571,16 @@ type TagStore interface {
 	TagFaces(ctx context.Context, tag TagID) ([]TagFace, error)
 	// FileTagFaces lists the answers of a file, by tag and then by box.
 	FileTagFaces(ctx context.Context, file FileID) ([]TagFace, error)
+	// SetFacesApart stores the owner's answers that two faces are not the
+	// same person (ADR 0070 §4), the boxes rounded as FaceBox.Rounded and
+	// each pair kept one way round (FaceApart.Ordered); a pair stored
+	// already for the same two faces (FaceApart.Same) is kept once. A pair
+	// that is not valid is ErrBadTagFace, an unknown file ErrNoRow, and
+	// nothing is written. The answers go with either picture; a fold of
+	// files moves them, as it moves the answers for faces.
+	SetFacesApart(ctx context.Context, step StepID, pairs []FaceApart) error
+	// FacesApart lists every such answer, in the order of A, then of B.
+	FacesApart(ctx context.Context) ([]FaceApart, error)
 	// TagLinks lists the links of the tags, each tag's in the owner's
 	// order; nil lists every tag's. A tag without one is left out.
 	TagLinks(ctx context.Context, tags []TagID) (map[TagID][]TagLink, error)
@@ -684,6 +694,25 @@ type VectorStore interface {
 	FacesSeen(ctx context.Context, model string, files []FileID) (map[FileID]int, error)
 	// CountFaces counts what the detector has looked at and found.
 	CountFaces(ctx context.Context, model string) (FaceCounts, error)
+
+	// The groups of the faces no one is named for (ADR 0070 §5), each
+	// tied to the recogniser whose vectors they were made of, model its
+	// ID. They are made again from the vectors and the owner's answers.
+	// A picture's rows go with PutFaces, whose numbers named its faces,
+	// and with DeleteFileVectors; the recogniser's with DeleteModelData.
+	// PutFaceNeighbours replaces the lists of the faces given and deletes
+	// those of the faces gone, in one write; the similarities are kept at
+	// half precision.
+	PutFaceNeighbours(ctx context.Context, model string, lists []FaceNeighbours, gone []FaceRef) error
+	// EachFaceNeighbours streams every list of the recogniser, by picture
+	// and number.
+	EachFaceNeighbours(ctx context.Context, model string, fn func(FaceNeighbours) error) error
+	// ReplaceFaceGroups replaces every group of the recogniser.
+	ReplaceFaceGroups(ctx context.Context, model string, groups []FaceGroup) error
+	// FaceGroups lists the recogniser's groups, largest first, then by
+	// representative, each with its members by picture and number and its
+	// Alike at half precision.
+	FaceGroups(ctx context.Context, model string) ([]FaceGroup, error)
 
 	// The sweep (ADR 0031): FileIDs lists the files that have anything
 	// stored, any model.

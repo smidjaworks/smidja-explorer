@@ -107,7 +107,7 @@ func TestTheRunnerStopsStageByStage(t *testing.T) {
 	})
 	want := []string{
 		api.JobSources, api.JobMerge, api.JobCensus, api.JobClassify, api.JobCaptionMatch,
-		api.JobLookalike, api.JobSequences, api.JobHash, api.JobPalette, api.JobSearch,
+		api.JobLookalike, KindFaceGroups, api.JobSequences, api.JobHash, api.JobPalette, api.JobSearch,
 	}
 	if !slices.Equal(timed, want) {
 		t.Errorf("the readers stopped as %v, want %v", timed, want)
