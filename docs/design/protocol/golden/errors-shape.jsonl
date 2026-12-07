@@ -16,3 +16,15 @@
 {"id":77,"error":{"code":"unsupported","message":"input kind \"audio\" is not supported"}}
 {"id":78,"method":"load_model","params":{"model":"odd","family":"siglip","dir":"C:\\models\\odd","inputs":["image"],"image_file":"vision.onnx","dim":768,"preprocess":{"image":{"size":384,"resize":"squash","interp":"bilinear","mean":[0.5,0.5,0.5],"std":[0.5,0.5,0.5]}}}}
 {"id":78,"error":{"code":"unsupported","message":"vision.onnx: input pixel_values is int8; only float and float16 are read"}}
+{"id":79,"method":"detect","params":{"model":"siglip2-so400m-16-384-v1","input":{"kind":"image","path":"D:\\refs\\a81f.jpg"}}}
+{"id":79,"error":{"code":"unsupported","message":"model \"siglip2-so400m-16-384-v1\" is an embedder; use embed"}}
+{"id":80,"method":"embed","params":{"model":"yunet-2023mar","input":{"kind":"image","path":"D:\\refs\\a81f.jpg"}}}
+{"id":80,"error":{"code":"unsupported","message":"model \"yunet-2023mar\" is a detector; use detect"}}
+{"id":81,"method":"embed","params":{"model":"sface-2021dec","input":{"kind":"warp","path":"D:\\refs\\a81f.jpg","matrix":[1,2,2,4,0,0]}}}
+{"id":81,"error":{"code":"bad_request","message":"input.matrix must not be singular"}}
+{"id":82,"method":"load_model","params":{"model":"yunet-2023mar","family":"yunet","dir":"C:\\models\\yunet","inputs":["image"],"image_file":"face_detection_yunet_2023mar.onnx","outputs":["cls_32","landmarks"],"preprocess":{"image":{"size":640,"resize":"pad","mean":[0,0,0],"std":[1,1,1],"scale":1,"bgr":true}}}}
+{"id":82,"error":{"code":"unsupported","message":"face_detection_yunet_2023mar.onnx: no output named landmarks"}}
+{"id":83,"method":"thumbnail","params":{"path":"D:\\refs\\still.gif","size":384,"quality":80,"frames":48}}
+{"id":83,"error":{"code":"unsupported","message":"D:\\refs\\still.gif: not an animation"}}
+{"id":84,"method":"header","params":{"path":"D:\\refs\\notes.psd"}}
+{"id":84,"error":{"code":"unsupported","message":"D:\\refs\\notes.psd: no loader for this format"}}

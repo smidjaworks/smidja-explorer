@@ -70,10 +70,11 @@ describe("the expanded view", () => {
     await vi.waitFor(() => expect(s.ids.value).toHaveLength(64));
     await s.openDir(5);
     expect(s.ids.value).toHaveLength(61);
-    const kept = s.save();
-    s.load(s.blank());
+    const tabstate = await import("../tabstate");
+    const kept = tabstate.save();
+    tabstate.load(tabstate.blank());
     expect(s.expanded.value).toBe(false);
-    s.load(kept);
+    tabstate.load(kept);
     expect(s.expanded.value).toBe(true);
     await s.openDir(7); // Downloads, outside the library: walked, and listed with what is below
     expect(s.ids.value).toEqual([301]);

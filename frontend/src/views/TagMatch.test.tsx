@@ -52,6 +52,36 @@ describe("images for a tag", () => {
     await vi.waitFor(() => expect(screen.queryByText("84%")).toBeNull());
   });
 
+  it("opens a picture over the tab with Enter, and Escape is back on the tab, the cursor on it (board 57)", async () => {
+    const { fake, tabs, tagging } = await drawn();
+    const { Viewer } = await import("./Viewer");
+    render(<Viewer />);
+    const v = await import("../viewer");
+    const tm = await import("../tagmatch");
+    const tag = tagging.vocabulary.value[0];
+    if (!tag) throw new Error("no tag");
+    fake.models.matches.set(tag.id, matchesOf([201, 202].map(fileRow), [0.91, 0.84], "description", 412, 412));
+    tabs.findImagesFor(tag.id);
+    await screen.findByText("84%");
+    const open = tabs.tabs.value.length;
+    tm.moveTo(1);
+    await vi.waitFor(() => {
+      if (!v.isOpen()) fireEvent.keyDown(window, { key: "Enter" }); // once the tab listens to the keys
+      expect(v.looking()).toBe(true);
+    });
+    expect(v.file()).toBe(202);
+    expect(await screen.findByRole("button", { name: "Images for a tag" })).toBeTruthy();
+    expect(screen.getByText(`2 of 2 in ${tag.name}`)).toBeTruthy();
+    await vi.waitFor(() => {
+      fireEvent.keyDown(window, { key: "Escape" }); // once the viewer listens to the keys
+      expect(v.isOpen()).toBe(false);
+    });
+    expect(tabs.tagMatchShown()).toBe(true); // not a tab of the file's folder
+    expect(tabs.tabs.value).toHaveLength(open);
+    expect(tm.cursorRow()?.id).toBe(202);
+    expect(screen.getByText("84%")).toBeTruthy();
+  });
+
   it("starts a picture's menu with the three lines, then Confirm and Reject after the rule (boards 71, 134)", async () => {
     const { api, fake, tabs, tagging } = await drawn();
     const tag = tagging.vocabulary.value[0];
@@ -67,7 +97,7 @@ describe("images for a tag", () => {
     expect(lines.map((m) => m.textContent)).toEqual([
       "OpenEnter",
       "Find similarShift S",
-      "Like this paletteShift C",
+      "Like this palette",
       "Show in Explorer",
       `Confirm "${tag.name}"`,
       `Reject "${tag.name}"`,

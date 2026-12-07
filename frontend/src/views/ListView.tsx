@@ -5,7 +5,7 @@ import type { JSX } from "preact";
 import { renameNext } from "../actions";
 import type { DirNode } from "../api";
 import { failedPictures, iconUrl, pictureFailed, pictureUrl } from "../picture";
-import { row } from "../state";
+import { row } from "../rows";
 import { GridTile, Icon, type GridSection } from "../ui";
 import { tileType } from "./kind";
 import { NameField } from "./NameField";

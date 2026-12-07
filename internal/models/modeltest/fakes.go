@@ -1,7 +1,8 @@
-// Package modeltest holds fakes of contracts.Tagger, contracts.Embedder
-// and contracts.Captioner, a scripted OpenAI-style model server, and the
-// conformance tests every tagger, embedder, captioner and model server
-// passes (ADR 0047 §15, 0059 §2). The fakes answer from a hash of the
+// Package modeltest holds fakes of contracts.Tagger, contracts.Embedder,
+// contracts.Captioner and the face models (faces.go), a scripted
+// OpenAI-style model server, and the conformance tests every tagger,
+// embedder, captioner, face model and model server passes (ADR 0047 §15,
+// 0059 §2, 0065 §2). The fakes answer from a hash of the
 // view's path or text, the same every run, without reading files beyond
 // checking they are there.
 package modeltest

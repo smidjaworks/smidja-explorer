@@ -4,8 +4,10 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -76,12 +78,13 @@ func reasonValues(t *testing.T) map[string]string {
 	return out
 }
 
-// refusalReasons are the api.Reason* constants this package refuses with:
-// the reason of a fail, or one handed to an err* constructor.
+// refusalReasons are the api.Reason* constants this package and those
+// below it refuse with: the reason of a fail or of apierr's New, or one
+// handed to an err* constructor.
 func refusalReasons(t *testing.T) []string {
 	t.Helper()
 	seen := map[string]bool{}
-	for _, f := range parseDir(t, ".") {
+	for _, f := range parseFiles(t, ownSources(t)) {
 		ast.Inspect(f, func(n ast.Node) bool {
 			call, ok := n.(*ast.CallExpr)
 			if !ok || !refuses(call) {
@@ -106,10 +109,15 @@ func refusalReasons(t *testing.T) []string {
 	return out
 }
 
-// refuses says whether a call makes a refusal: fail, or an err* function.
+// refuses says whether a call makes a refusal: fail, an err* function, a
+// function of apierr, or New inside apierr.
 func refuses(call *ast.CallExpr) bool {
+	if sel, ok := call.Fun.(*ast.SelectorExpr); ok {
+		pkg, ok := sel.X.(*ast.Ident)
+		return ok && pkg.Name == "apierr"
+	}
 	id, ok := call.Fun.(*ast.Ident)
-	return ok && (id.Name == "fail" || strings.HasPrefix(id.Name, "err"))
+	return ok && (id.Name == "fail" || id.Name == "New" || strings.HasPrefix(id.Name, "err"))
 }
 
 // apiReason is the name of an api.Reason* selector.
@@ -128,16 +136,14 @@ func apiReason(e ast.Expr) (string, bool) {
 // parseDir parses the Go files of a folder, its tests left out.
 func parseDir(t *testing.T, dir string) []*ast.File {
 	t.Helper()
-	paths, err := filepath.Glob(filepath.Join(dir, "*.go"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	return parseFiles(t, goSources(t, dir))
+}
+
+func parseFiles(t *testing.T, paths []string) []*ast.File {
+	t.Helper()
 	fset := token.NewFileSet()
-	var out []*ast.File
+	out := make([]*ast.File, 0, len(paths))
 	for _, p := range paths {
-		if strings.HasSuffix(p, "_test.go") {
-			continue
-		}
 		f, err := parser.ParseFile(fset, p, nil, parser.SkipObjectResolution)
 		if err != nil {
 			t.Fatal(err)
@@ -146,3 +152,46 @@ func parseDir(t *testing.T, dir string) []*ast.File {
 	}
 	return out
 }
+
+// goSources are the Go files of a folder, its tests left out.
+func goSources(t *testing.T, dir string) []string {
+	t.Helper()
+	paths, err := filepath.Glob(filepath.Join(dir, "*.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return slices.DeleteFunc(paths, func(p string) bool { return strings.HasSuffix(p, "_test.go") })
+}
+
+// ownSources are the Go files of this package and of every package below
+// it (ADR 0069), tests left out: what a test that reads internal/app's
+// own code reads. It fails when it sees fewer files than the packages
+// have, or none below this folder, so such a test cannot silently read
+// less.
+func ownSources(t *testing.T) []string {
+	t.Helper()
+	var out []string
+	below := 0
+	err := filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || !d.IsDir() {
+			return err
+		}
+		found := goSources(t, path)
+		if path != "." {
+			below += len(found)
+		}
+		out = append(out, found...)
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(out) < ownSourcesAtLeast || below == 0 {
+		t.Fatalf("%d Go files read, %d of them below internal/app: the scan no longer sees the packages", len(out), below)
+	}
+	return out
+}
+
+// ownSourcesAtLeast is a count internal/app and the packages below it
+// had Go files over, tests aside, when ADR 0069 began (230).
+const ownSourcesAtLeast = 200

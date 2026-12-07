@@ -7,7 +7,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/library/memlib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
 )
@@ -47,7 +47,7 @@ func (l *brokenLib) Dir(ctx context.Context, id c.DirID) (c.Dir, error) {
 func TestAFailingStoreReachesTheUIAsAnInternalError(t *testing.T) {
 	ctx := tctx
 	lib := &brokenLib{Library: memlib.New(), broken: map[string]bool{}}
-	core := NewCore(lib, platform.NewFake(), platform.NewFake())
+	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
 	root, err := lib.EnsureDir(ctx, t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -70,12 +70,5 @@ func TestAFailingStoreReachesTheUIAsAnInternalError(t *testing.T) {
 		if code(err) != api.APIInternal {
 			t.Errorf("%s with %s failing: %v (code %q), want an internal error", tc.name, tc.broken, err, code(err))
 		}
-	}
-}
-
-// A nil error stays nil: a call that worked is not turned into a failure.
-func TestStoreErrorOfNoErrorIsNone(t *testing.T) {
-	if err := storeError(nil, errFileUnknown()); err != nil {
-		t.Errorf("storeError(nil) = %v", err)
 	}
 }

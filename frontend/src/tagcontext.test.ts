@@ -18,6 +18,7 @@ const tag = (id: number, name: string, type: string, count: number, description 
   aliases: [],
   description,
   media: "any",
+  byFace: false,
   links: [],
 });
 

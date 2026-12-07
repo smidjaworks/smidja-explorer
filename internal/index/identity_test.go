@@ -11,7 +11,7 @@ import (
 
 	"reflib/internal/library/memlib"
 	"reflib/internal/library/sqlitelib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
 )
@@ -86,7 +86,7 @@ func fileAt(t *testing.T, lib c.Library, path string) c.FileID {
 // reads the new files.
 func scanAll(t *testing.T, lib c.Library, root string) {
 	t.Helper()
-	if _, err := (&Scanner{Files: platform.NewFake(), Store: lib}).ScanTree(bg, root, nil); err != nil {
+	if _, err := (&Scanner{Files: platformtest.NewFake(), Store: lib}).ScanTree(bg, root, nil); err != nil {
 		t.Fatal(err)
 	}
 	probeAll(t, lib)

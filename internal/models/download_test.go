@@ -18,7 +18,7 @@ import (
 	"reflib/internal/api"
 	c "reflib/internal/contracts"
 	"reflib/internal/library/memlib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 )
 
 // testBody is a small file to download.
@@ -27,7 +27,7 @@ var testBody = bytes.Repeat([]byte("model bytes "), 2000)
 // dl is a manager offering one small tagger on a test server.
 type dl struct {
 	m    *Manager
-	plat *platform.Fake
+	plat *platformtest.Fake
 	lib  *memlib.Library
 	srv  *served
 	url  string
@@ -179,7 +179,7 @@ func TestTheAppsEndKeepsADownloadToGoOn(t *testing.T) {
 		t.Fatalf("after the app's end: %s", row.State)
 	}
 	close(d.srv.hold)
-	m2, err := NewManager(d.lib, d.plat, d.plat, d.m.ProgramDir)
+	m2, err := NewManager(d.lib, d.plat, d.plat, d.m.ProgramDir, d.m.appRun)
 	if err != nil {
 		t.Fatal(err)
 	}

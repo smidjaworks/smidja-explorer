@@ -82,15 +82,16 @@ import type {
   WorkerState,
 } from "../api";
 import { valid } from "../order";
-import { failInto, toApiError, type ApiError } from "../apiError";
+import { failInto, toApiError } from "../apiError";
 import { describeConstants, descriptionsConstants, fakeDescribe, type DescribeData } from "./fakeDescribe";
-import { fakeSuggest, suggestConstants, type SuggestData } from "./fakeSuggest";
+import { fakeSuggest, type SuggestData } from "./fakeSuggest";
 import type { DescriptionDTO } from "../api";
 import { fakeCollections, fakeViews } from "./fakeCollections";
 import { fakeExchange, metadataConstants, type ExchangeData } from "./fakeExchange";
 import { fakeFileWork, type FileWorkData } from "./fakeFileWork";
 import { fakeIdentity, matchOf, splitKind, type IdentityData } from "./fakeIdentity";
 import { fakeModels, type HeavyState, type ModelsData } from "./fakeModels";
+import { rejection } from "./rejection";
 import { fakeQueue, PAUSABLE_KINDS, type LimitsData } from "./fakeQueue";
 import { fakePins } from "./fakePins";
 import { fakeStorage } from "./fakeStorage";
@@ -99,6 +100,7 @@ import { fakeAssistants } from "./fakeAssistants";
 import { fakeWork, type WorkData } from "./fakeWork";
 import { fakeUndo, type Answer, type Made } from "./fakeUndo";
 import { fakeDuplicates, type DuplicateData } from "./fakeDuplicates";
+import { fakeFaces, type FacesData } from "./fakeFaces";
 import { fakeLookalikes, type LookalikeData } from "./fakeLookalikes";
 import { fakeOutside, type OutsideData } from "./fakeOutside";
 import { fakePalette, type PaletteData } from "./fakePalette";
@@ -106,8 +108,11 @@ import { fakeSequences, type SequenceData } from "./fakeSequences";
 import type { OutsideImage } from "../api";
 import { fakeReview, type ReviewData } from "./fakeReview";
 import { fakeSources, type SourceData } from "./fakeSources";
+import { NO_PLACE } from "./metadata";
 import { fakeCompare, type CompareData } from "./fakeCompare";
 import { fakeSearch, searchStateOf, sentenceFound, sortKeys, wordsOf, type SearchData } from "./fakeSearch";
+
+export { rejection };
 
 interface Folder {
   id: number;
@@ -242,6 +247,10 @@ export interface Controls {
   thumbFailed: Map<number, string>;
   /** Files shown from a stand-in (board 81), each with what the viewer is told of it. */
   standIns: Map<number, FileDetail["standIn"]>;
+  /** Animated files (board 150), each with how long it plays in ms. */
+  animated: Map<number, number>;
+  /** Names of files other than the fixed disk's, as a rename gives them. */
+  fileNames: Map<number, string>;
   /** Sends a thumbs.ready event: these files' thumbnails were stored, or all when too many to name. */
   thumbsReady: (files: number[], all?: boolean) => void;
   /** Sends a tags.changed event: these files' tags changed, or all when too many to name. */
@@ -284,6 +293,8 @@ export interface Controls {
   review: ReviewData;
   /** What find similar and the look-alike groups answer (boards 25 and 11). */
   lookalikes: LookalikeData;
+  /** The faces of files and of tags, and what find pictures with this face answers (boards 146 and 147). */
+  faces: FacesData;
   /** The sequences (board 117), as a test sets them. */
   sequences: SequenceData;
   /** Sends sequences.changed for the files, or for all. */
@@ -355,12 +366,6 @@ const folders: readonly Folder[] = [
   { id: 9, parent: 0, name: "D:", files: [] },
 ];
 
-/** What a rejected call throws: an error whose cause is the Go side's APIError. */
-export function rejection(code: string, reason: string, values?: Record<string, string>): Error {
-  const cause: ApiError = { code, reason, message: `fake ${reason}`, ...(values ? { values } : {}) };
-  return new Error(cause.message, { cause });
-}
-
 /** Folders made by NewFolder, and names given by a rename, over the fixed disk. */
 const made: Folder[] = [];
 const fileNames = new Map<number, string>();
@@ -376,6 +381,7 @@ const away = new Map<number, string>();
 const offered = new Set<number>();
 const thumbFailed = new Map<number, string>();
 const standIns = new Map<number, FileDetail["standIn"]>();
+const animated = new Map<number, number>();
 /** Folders a test made library folders. */
 const libraryRoots = new Set<number>();
 /** Folders a test left unlisted. */
@@ -473,6 +479,7 @@ export function fileRow(id: number): FileRow {
     review: 0,
     previewed: false,
     standIn: standIns.get(id)?.source ?? "",
+    animMs: animated.get(id) ?? 0,
     tags: [],
     suggested: [],
     turn: 0,
@@ -665,6 +672,7 @@ function fakeFolders({ act }: Refusals) {
     offered.clear();
     thumbFailed.clear();
     standIns.clear();
+    animated.clear();
     listings.reset();
     walks.reset();
     libraryRoots.clear();
@@ -731,6 +739,7 @@ const newTag = (id: number, name: string): Tag => ({
   aliases: [],
   description: "",
   media: "any",
+  byFace: false,
   links: [],
 });
 
@@ -880,6 +889,13 @@ function fakeTagEdits(store: TagStore, act: () => Promise<void>) {
     setTagMedia: vi.fn(async (tag: number, media: TagMedia): Promise<void> => {
       await act();
       vocabulary.set(tag, { ...known(tag), media });
+    }),
+    /** Go's check of the switch: on for a person only. */
+    setTagByFace: vi.fn(async (tag: number, on: boolean): Promise<void> => {
+      await act();
+      const was = known(tag);
+      if (on && was.type !== "person") throw rejection("invalid", "tag_face_not_person", { name: was.name });
+      vocabulary.set(tag, { ...was, byFace: on });
     }),
     /** Go's check of a tag's links: http or https only, ten at most. */
     setTagLinks: vi.fn(async (tag: number, links: readonly TagLink[]): Promise<void> => {
@@ -1065,6 +1081,7 @@ function fakeSettings({ act }: Refusals) {
   let showHidden = false;
   let showAppFiles = false;
   let dateGroups: boolean | undefined; // on, the app's default, until a test stores it
+  let playAnimations: boolean | undefined; // on, the app's default, until a test stores it
   let thumbs: Pick<Settings, "thumbSize" | "thumbQuality"> | null = null; // the app's defaults until a test stores others
   let thumbCleanup = ""; // every week, the default, until a test stores another
   let closeAction = ""; // keep running in the tray, the default, until a test stores another
@@ -1090,6 +1107,7 @@ function fakeSettings({ act }: Refusals) {
         | "thumbQuality"
         | "thumbCleanup"
         | "dateGroups"
+        | "playAnimations"
         | "closeAction"
         | "startWithWindows"
         | "tagDisplay"
@@ -1105,6 +1123,7 @@ function fakeSettings({ act }: Refusals) {
     allowDelete,
     ...(tabs ? { tabs } : {}),
     ...(dateGroups === undefined ? {} : { dateGroups }),
+    ...(playAnimations === undefined ? {} : { playAnimations }),
     ...(thumbCleanup ? { thumbCleanup } : {}),
     ...(showHidden ? { showHidden } : {}),
     ...(showAppFiles ? { showAppFiles } : {}),
@@ -1139,6 +1158,7 @@ function fakeSettings({ act }: Refusals) {
               | "thumbQuality"
               | "thumbCleanup"
               | "dateGroups"
+              | "playAnimations"
               | "closeAction"
               | "tagDisplay"
               | "sidebarTagsFill"
@@ -1156,6 +1176,7 @@ function fakeSettings({ act }: Refusals) {
         if (next.showHidden !== undefined) showHidden = next.showHidden;
         if (next.showAppFiles !== undefined) showAppFiles = next.showAppFiles;
         if (next.dateGroups !== undefined) dateGroups = next.dateGroups;
+        if (next.playAnimations !== undefined) playAnimations = next.playAnimations;
         if (next.closeAction) closeAction = next.closeAction;
         if (next.tagDisplay) tagShown = { ...tagShown, tagDisplay: next.tagDisplay };
         if (next.sidebarTagsFill) tagShown = { ...tagShown, sidebarTagsFill: next.sidebarTagsFill };
@@ -1205,6 +1226,7 @@ function fakeSettings({ act }: Refusals) {
     showHidden = false;
     showAppFiles = false;
     dateGroups = undefined;
+    playAnimations = undefined;
     thumbs = null;
     thumbCleanup = "";
     closeAction = "";
@@ -1691,7 +1713,7 @@ function fakeFiles(
     }),
     fileMetadata: vi.fn(
       async (id: number): Promise<FileMetadata> =>
-        metadata.get(id) ?? { state: "none", parts: [], keywords: [], other: [] },
+        metadata.get(id) ?? { state: "none", parts: [], keywords: [], other: [], place: NO_PLACE, photo: false },
     ),
   };
   return {
@@ -1871,8 +1893,22 @@ function fakeTransfers({ act }: Refusals) {
   return { spies, send: changes.send, reset };
 }
 
-/** The functions that stand in for those of the api folder, each a spy, over a disk of their own. */
-export function fakeApi() {
+/** The helpers of the api folder that call nothing: the fake hands them on as they are. */
+const PURE: ReadonlySet<string> = new Set(["roleOf"]);
+
+/**
+ * The constants of the api folder, from the folder itself: every export of it that is not a function, and the
+ * helpers that call nothing. The fake declares none of its own, so a code or a list changed there is changed here.
+ */
+async function realConstants(): Promise<Record<string, unknown>> {
+  const real = await vi.importActual<Record<string, unknown>>("../api");
+  return Object.fromEntries(
+    Object.entries(real).filter(([name, value]) => typeof value !== "function" || PURE.has(name)),
+  );
+}
+
+/** The functions that stand in for those of the api folder, each a spy, over a disk of their own; its constants are the real ones. */
+export async function fakeApi() {
   const refused = refusals();
   const dirs = fakeFolders(refused);
   const tags = fakeTags(refused);
@@ -1896,6 +1932,7 @@ export function fakeApi() {
   const sources = fakeSources(refused.act, rejection);
   const duplicates = fakeDuplicates(refused.act);
   const lookalikes = fakeLookalikes(hooks);
+  const faces = fakeFaces(refused.act);
   const outside = fakeOutside(refused.act, rejection);
   const palettes = fakePalette();
   const sequences = fakeSequences({ act: refused.act, reject: rejection, made: undo.made, row: fileRow });
@@ -1933,6 +1970,7 @@ export function fakeApi() {
     sources,
     duplicates,
     lookalikes,
+    faces,
     outside,
     palettes,
     sequences,
@@ -1960,6 +1998,7 @@ export function fakeApi() {
     ...sources.spies,
     ...duplicates.spies,
     ...lookalikes.spies,
+    ...faces.spies,
     ...outside.spies,
     ...palettes.spies,
     ...sequences.spies,
@@ -2004,6 +2043,8 @@ export function fakeApi() {
     offered,
     thumbFailed,
     standIns,
+    animated,
+    fileNames,
     listing: dirs.listing,
     walked: dirs.walked,
     thumbsReady: events.thumbsReady,
@@ -2022,6 +2063,7 @@ export function fakeApi() {
     sourcesChanged: sources.changed,
     duplicates: duplicates.data,
     lookalikes: lookalikes.data,
+    faces: faces.data,
     lookalikesChanged: lookalikes.changed,
     sequences: sequences.data,
     sequencesChanged: sequences.send,
@@ -2071,123 +2113,11 @@ export function fakeApi() {
     },
   };
   return {
+    ...(await realConstants()),
     ...spies,
     ...describeConstants,
     ...descriptionsConstants,
     ...metadataConstants,
-    ...suggestConstants,
-    SITE_UNKNOWN: "-",
-    FAVOURITES: "favourites",
-    REASON_BATCH_UNKNOWN: "batch_unknown",
-    notSearched: {
-      active: false,
-      words: false,
-      colours: false,
-      scope: "",
-      unknownTags: [],
-      unknownBatches: [],
-      unknownKinds: [],
-      unknownColours: [],
-      sentence: {
-        ready: false,
-        asked: false,
-        reason: "",
-        tooLong: false,
-        images: 0,
-        read: 0,
-        sources: [],
-        described: 0,
-      },
-    },
-    REVIEW_KINDS: ["suggested", "unsure", "conflict", "unresolved", "recheck"],
-    PAIR_REASONS: ["alike", "kind", "alias"],
-    FOUND_FROM: ["filename", "keyword", "sidecar", "download"],
-    ALL_REVIEW: { fromSites: false, find: "", type: "", site: "", from: "", sort: "", desc: false },
-    ALL_DUPLICATES: { find: "", kind: "", folder: "", sort: "", desc: false },
-    REASON_USER_PAUSE: "user_pause",
-    REASON_GAME: "game",
-    REASON_BATTERY: "battery",
-    REASON_DISK_FULL: "disk_full",
-    REASON_WRITE_FAILED: "write_failed",
-    REASON_LIBRARY_DAMAGED: "library_damaged",
-    REASON_GPU_BUSY: "gpu_busy",
-    REASON_SCHEDULE: "schedule",
-    REASON_MANUAL: "manual",
-    REASON_GPU_MEMORY: "gpu_memory",
-    JOB_WAITS_FOR: "waits:",
-    JOB_WAIT_MORE_TAGS: "more_tags",
-    JOB_WAIT_QUIET: "quiet",
-    JOB_WAIT_SCHEDULE: "schedule",
-    JOB_WAIT_WATCHING: "watching",
-    JOB_CHECK_PASSED: "passed",
-    JOB_NOT_ASKED: "not_asked",
-    JOB_NOT_IN_USE: "not_in_use",
-    JOB_OFF: "off",
-    LANE_THUMBNAIL: "thumbnail",
-    WORK_KEPT: 200,
-    WORK_ALL_MODELS: "",
-    WORKER_FAILED: "failed",
-    ASK_CLOSE: "ask_close",
-    DRAG_ENTER: "enter",
-    DRAG_OVER: "over",
-    DRAG_LEAVE: "leave",
-    DRAG_DROP: "drop",
-    ASK_QUIT: "ask_quit",
-    SHOW_QUEUE: "show_queue",
-    SHOW_ASSISTANTS: "show_assistants",
-    ASSISTANT_ACCESS: ["off", "read", "tag"],
-    CLOSE_TO_TRAY: "tray",
-    CLOSE_QUITS: "quit",
-    SIMILAR_SCOPES: ["library", "folder", "below"],
-    REASON_NO_EMBEDDER: "no_embedder",
-    REASON_NOT_EMBEDDED: "not_embedded",
-    REASON_LOOKALIKE_GROUP: "lookalike_group",
-    NAME_PROBLEMS: ["name_empty", "name_chars", "name_end", "name_reserved", "name_long", "name_taken"],
-    REASON_PROGRAM: "program:",
-    THUMB_NO_PREVIEW: "no_preview",
-    OVERRIDE_RUN_NOW: "run_now",
-    OVERRIDE_PAUSE: "pause",
-    RUN_NOW_MINUTES: 120,
-    PAUSE_MINUTES: 60,
-    BACKGROUND_MODES: ["auto", "scheduled", "manual"],
-    ROLE_TAGGER: "tagger:image",
-    ROLE_PHOTO: "tagger:image:photo",
-    STEP_ROLES: ["", "sketch", "lines", "flats", "shading", "final"],
-    roleOf: (code: string): string => (["sketch", "lines", "flats", "shading", "final"].includes(code) ? code : ""),
-    LINE_KINDS: [
-      "scan",
-      "thumbnail",
-      "sources",
-      "hash",
-      "palette",
-      "describe",
-      "match",
-      "resolve",
-      "classify",
-      "merge",
-      "census",
-      "lookalike",
-      "sequences",
-      "search",
-      "cleanup",
-      "copy",
-      "check",
-      "prune",
-      "export",
-      "import",
-      "download",
-      "update",
-      "transfer",
-      "compare",
-    ],
-    LINE_STATES: ["working", "waiting", "held", "paused", "idle"],
-    ACTIVITY_KEPT: 20,
-    ALL_KINDS: "all",
-    REASON_LIMIT_OUT_OF_RANGE: "limit_out_of_range",
-    FILE_LOG_LEVELS: ["off", "counted", "every"],
-    FILE_LOG_CHANGE: "change",
-    FILE_LOG_READ: "read",
-    UPDATE_EVERY: ["ask", "day"],
     ...fakeUpdates(),
     toApiError,
     failInto,

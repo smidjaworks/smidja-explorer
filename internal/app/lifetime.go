@@ -138,7 +138,7 @@ func (k *Core) request(kind string) {
 		}
 		return
 	}
-	l.reqs.send(k.Gate.Emit, api.EvAppRequest, func(rev api.Rev) (any, bool) {
+	l.reqs.Send(k.Gate.Emit, api.EvAppRequest, func(rev api.Rev) (any, bool) {
 		return api.AppRequest{Rev: rev, Kind: kind}, true
 	})
 }

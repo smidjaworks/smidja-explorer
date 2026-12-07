@@ -31,7 +31,7 @@ var _ api.MetadataAPI = (*MetadataService)(nil)
 func NewMetadataService(core *Core) *MetadataService { return &MetadataService{core: core} }
 
 func (s *MetadataService) Plan(scope api.MetadataScope) (api.MetadataPlan, error) {
-	ctx := browse()
+	ctx := s.core.browse()
 	t, err := s.core.metaTargets(ctx, scope)
 	if err != nil {
 		return api.MetadataPlan{}, err

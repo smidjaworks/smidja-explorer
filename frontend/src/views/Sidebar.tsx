@@ -17,7 +17,7 @@ import type { ComponentChildren, JSX } from "preact";
 import type { DirNode } from "../api";
 import { formatNumber, t } from "../i18n";
 import * as rows from "../itemorder";
-import * as s from "../state";
+import * as boot from "../boot";
 import * as describing from "../describing";
 import * as dv from "../descriptionsview";
 import { descriptionsShown, openDescriptions } from "../tabs";
@@ -50,10 +50,10 @@ export interface TreeGroupProps {
 const ROOT: rows.RowOf<DirNode> = { key: (d) => d.path, name: (d) => d.name };
 
 /** The library folders in the owner's order (Settings › Sidebar), by name until then. */
-export const libraryRoots = (): DirNode[] => rows.rowsOf("library", s.places.value?.library ?? [], ROOT);
+export const libraryRoots = (): DirNode[] => rows.rowsOf("library", boot.places.value?.library ?? [], ROOT);
 
 /** The standard folders and the drives in the owner's order (Settings › Sidebar). */
-export const pcRoots = (): DirNode[] => rows.rowsOf("pc", s.roots(), ROOT);
+export const pcRoots = (): DirNode[] => rows.rowsOf("pc", boot.roots(), ROOT);
 
 /** The library folders, once there are any, ending with Descriptions. */
 function LibraryGroup(): JSX.Element | null {
@@ -105,7 +105,7 @@ const SECTION_DRAW: Readonly<Record<order.Section, () => JSX.Element | null>> = 
 export function Sidebar(): JSX.Element {
   return (
     <nav class="panel sidebar" aria-label={t("sidebar.label")}>
-      {s.places.value ? (
+      {boot.places.value ? (
         <>
           {order.shown().map((key) => {
             const Draw = SECTION_DRAW[key];

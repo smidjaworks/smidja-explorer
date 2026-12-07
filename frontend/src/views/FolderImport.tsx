@@ -8,11 +8,10 @@
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import type { FolderImport, FolderImportPlan, FolderLevel } from "../api";
-import { errorText, formatSize, namesAndMore, t } from "../i18n";
+import { errorText, namesAndMore, t } from "../i18n";
 import * as fi from "../folderimport";
 import { isKind, kindOrder } from "../kinds";
 import {
-  Button,
   Checkbox,
   Chip,
   Dialog,
@@ -24,12 +23,11 @@ import {
   Picker,
   Progress,
   SegmentedControl,
-  Table,
   type MenuEntry,
-  type TableColumn,
   MenuButton,
 } from "../ui";
 import { AnotherTag, ImportPreview } from "./ImportPreview";
+import { kindLabel, SameRows } from "./ImportSame";
 import { ImportResult, KeptResult, SkippedList } from "./ImportResult";
 import { looking } from "../viewer";
 
@@ -262,9 +260,6 @@ function KindPicker({ kind, onPick }: KindPickerProps): JSX.Element {
   return <MenuButton label={t("folderImport.kind")} value={kindLabel(kind)} items={items} onSelect={onPick} />;
 }
 
-/** A kind's label, or Not a tag. */
-export const kindLabel = (kind: string): string => (isKind(kind) ? t(`tags.kind.${kind}`) : t("folderImport.notATag"));
-
 export interface NowProps {
   now: FolderImport;
 }
@@ -319,55 +314,5 @@ function SameDialog({ now }: NowProps): JSX.Element | null {
       <SameRows now={now} limit={SAME_SHOWN} />
       {more > 0 ? <p class="hint">{t("folderImport.sameAsk.more", { count: more })}</p> : null}
     </Dialog>
-  );
-}
-
-export interface SameRowsProps {
-  now: FolderImport;
-  limit?: number;
-  onOpen?: (file: number) => void;
-}
-
-/** Where in From, where in the library folder, the size at the right; nothing sorts, the plan's order. */
-const sameColumns = (from: string, library: string): TableColumn<"in" | "there" | "size">[] => [
-  { key: "in", label: t("folderImport.same.in", { name: from }), width: "minmax(0, 1fr)", mono: true },
-  { key: "there", label: t("folderImport.same.there", { path: library }), width: "minmax(0, 1fr)", mono: true },
-  { key: "size", label: t("folderImport.same.size"), width: "72px", align: "end", mono: true },
-];
-
-/** The files already there: where in From, where in the library folder, and the size. */
-export function SameRows({ now, limit, onOpen }: SameRowsProps): JSX.Element | null {
-  const plan = now.plan;
-  if (!plan) return null;
-  const rows = limit === undefined ? plan.same : plan.same.slice(0, limit);
-  return (
-    <Table
-      aria-label={t("folderImport.same", { path: plan.library })}
-      columns={sameColumns(plan.fromName, plan.library)}
-      rows={rows}
-      draw={(f) => ({
-        key: f.path,
-        cells: [
-          f.path,
-          { text: onOpen ? <SameLink there={f.there} id={f.thereId} onOpen={onOpen} /> : f.there },
-          formatSize(f.size),
-        ],
-      })}
-    />
-  );
-}
-
-export interface SameLinkProps {
-  there: string;
-  id: number;
-  onOpen: (file: number) => void;
-}
-
-/** The file in the library: a press opens it. */
-function SameLink({ there, id, onOpen }: SameLinkProps): JSX.Element {
-  return (
-    <Button size="sm" variant="plain" onClick={() => onOpen(id)}>
-      {there}
-    </Button>
   );
 }

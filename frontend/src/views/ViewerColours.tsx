@@ -11,13 +11,16 @@
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { FilePalette, JobStatus } from "../api";
+import { handle, run, type CommandId, type SwatchTarget } from "../commands";
 import { holdOf, holdWhy, yourPause } from "../holds";
 import { t } from "../i18n";
+import { commandFor } from "../keymap";
 import * as meta from "../metadata";
 import { copyColour, searchColourFrom } from "../palettelike";
 import * as palettes from "../palettes";
 import { openQueue } from "../tabs";
 import { Button, Disclosure, LoadFailed, Palette, Status, pointOf, type MenuEntry, type Point } from "../ui";
+import { commandItem } from "./commandLines";
 import { MenuAt } from "./MenuAt";
 
 export interface ViewerColoursProps {
@@ -35,22 +38,29 @@ function menuPoint(e: MouseEvent): Point {
   return { x: box.left, y: box.bottom };
 }
 
-/** A colour's menu: search by it, or copy its code. */
-type ColourCommand = "search" | "copy";
+/** What a colour's menu runs: the commands of a colour (commands.ts). */
+type ColourCommand = CommandId<"swatch">;
 
-const colourItems = (hex: string): MenuEntry<ColourCommand>[] => [
-  { value: "search", label: t("palette.menu.search"), hint: t("key.open") },
+/** What a colour's commands do: the library searched by it in a new tab, from the picture it is of; its code copied. */
+handle("swatch", {
+  search: ({ file, hex }) => void searchColourFrom(file, hex),
+  copy: { run: ({ hex }) => void copyColour(hex), label: ({ hex }) => t("palette.menu.copy", { hex }) },
+});
+
+/** A colour's menu: search by it, or copy its code. */
+const colourItems = (on: SwatchTarget): MenuEntry<ColourCommand>[] => [
+  commandItem("swatch", "search", {}, on),
   "-",
-  { value: "copy", label: t("palette.menu.copy", { hex }), hint: t("key.copy") },
+  commandItem("swatch", "copy", {}, on),
 ];
 
 /** Ctrl+C on a focused code copies it. */
-function onCodeKey(hex: string, e: KeyboardEvent): void {
-  if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "c") {
-    e.preventDefault();
-    e.stopPropagation();
-    void copyColour(hex);
-  }
+function onCodeKey(file: number, hex: string, e: KeyboardEvent): void {
+  const command = commandFor("swatch", e);
+  if (command === undefined) return;
+  e.preventDefault();
+  e.stopPropagation();
+  run("swatch", command, { file, hex });
 }
 
 export interface PaletteShownProps {
@@ -65,7 +75,6 @@ function PaletteShown({ id, name, palette }: PaletteShownProps): JSX.Element {
   if (palette.swatches.length === 0) {
     return <Palette colors={[]} aria-label={t("palette.none.label")} empty={t("palette.none")} />;
   }
-  const search = (hex: string): void => void searchColourFrom(id, hex);
   const colors = palette.swatches.map((sw) => ({
     hex: sw.hex,
     share: sw.share,
@@ -77,16 +86,16 @@ function PaletteShown({ id, name, palette }: PaletteShownProps): JSX.Element {
       <Palette
         colors={colors}
         aria-label={t("palette.of", { name })}
-        onPick={search}
+        onPick={(hex) => run("swatch", "search", { file: id, hex })}
         onMenu={(hex, e) => setMenu({ hex, at: menuPoint(e) })}
-        onCodeKey={onCodeKey}
+        onCodeKey={(hex, e) => onCodeKey(id, hex, e)}
       />
       {menu ? (
         <MenuAt
           at={menu.at}
           label={menu.hex}
-          items={colourItems(menu.hex)}
-          onSelect={(c) => (c === "search" ? search(menu.hex) : void copyColour(menu.hex))}
+          items={colourItems({ file: id, hex: menu.hex })}
+          onSelect={(c) => run("swatch", c, { file: id, hex: menu.hex })}
           onClose={() => setMenu(null)}
         />
       ) : null}

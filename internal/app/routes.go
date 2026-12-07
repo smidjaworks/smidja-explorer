@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strconv"
@@ -14,8 +15,9 @@ import (
 // Routes puts the byte routes in front of the UI's own assets. Image bytes
 // never travel through a call (ADR 0019).
 //
-// /file/ gives the original, /thumb/ its thumbnail and /preview/ a large
-// picture of an image the webview cannot draw; /icon/ is the system's icon
+// /file/ gives the original, /thumb/ its thumbnail, /preview/ a large
+// picture of an image the webview cannot draw and /anim/ the start of an
+// animated image for the tile that plays; /icon/ is the system's icon
 // for a file without a picture. A request names a
 // file by its ID, never by a path, so the webview can reach nothing the
 // library has not listed. /file/ serves images and video only, and every
@@ -32,6 +34,9 @@ func (k *Core) Routes(next http.Handler) http.Handler {
 			return
 		case strings.HasPrefix(r.URL.Path, api.RoutePreview):
 			k.servePreview(w, r)
+			return
+		case strings.HasPrefix(r.URL.Path, api.RouteAnim):
+			k.serveAnim(w, r)
 			return
 		case strings.HasPrefix(r.URL.Path, api.RouteIcon):
 			k.serveIcon(w, r)
@@ -87,7 +92,7 @@ func (k *Core) serveThumb(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Get("s") == string(c.ThumbLarge) {
 		size = c.ThumbLarge
 	}
-	data, err := k.Thumbs.Get(browsing(r.Context()), f, path, size)
+	data, err := k.Thumbs.Get(k.browsing(r.Context()), f, path, size)
 	switch {
 	case len(data) > 0: // made and stored; only the probe made with it may have failed
 	case errors.Is(err, errNoThumb):
@@ -116,25 +121,42 @@ func writePicture(w http.ResponseWriter, r *http.Request, mime, version string, 
 // for the viewer, for a format the webview cannot draw. It comes from the
 // preview cache, or is made in the previews' own lane and kept there.
 func (k *Core) servePreview(w http.ResponseWriter, r *http.Request) {
-	f, path, ok := k.routeFile(w, r, api.RoutePreview)
+	k.serveMade(w, r, api.RoutePreview, "image/jpeg", func(c.File) bool { return true }, k.Thumbs.Preview)
+}
+
+// serveAnim answers /anim/<file id>?v=<version>: the start of an animated
+// GIF or WebP as an animated WebP of the thumbnail's size, for the tile
+// that plays (ADR 0068). It comes from the animation cache, or is made in
+// the previews' lane and kept there. A file that is not animated has none.
+func (k *Core) serveAnim(w http.ResponseWriter, r *http.Request) {
+	k.serveMade(w, r, api.RouteAnim, "image/webp", c.File.Animated, k.Thumbs.Animation)
+}
+
+// serveMade answers a route whose picture the worker makes on demand and a
+// cache keeps: 404 for a file that has none (has says), 415 for one the
+// worker refuses, 503 when it is not ready.
+func (k *Core) serveMade(w http.ResponseWriter, r *http.Request, prefix, mime string, has func(c.File) bool,
+	picture func(ctx context.Context, f c.File, path string) ([]byte, error),
+) {
+	f, path, ok := k.routeFile(w, r, prefix)
 	if !ok {
 		return
 	}
 	version := k.Thumbs.Version(f)
-	if version == "" {
+	if version == "" || !has(f) {
 		http.NotFound(w, r)
 		return
 	}
-	data, err := k.Thumbs.Preview(browsing(r.Context()), f, path)
+	data, err := picture(k.browsing(r.Context()), f, path)
 	switch {
 	case errors.Is(err, errNoThumb):
-		http.Error(w, "no preview can be made of this file", http.StatusUnsupportedMediaType)
+		http.Error(w, "no such picture can be made of this file", http.StatusUnsupportedMediaType)
 		return
 	case err != nil:
-		http.Error(w, "the preview is not ready", http.StatusServiceUnavailable)
+		http.Error(w, "the picture is not ready", http.StatusServiceUnavailable)
 		return
 	}
-	writePicture(w, r, "image/jpeg", version, data)
+	writePicture(w, r, mime, version, data)
 }
 
 func (k *Core) serveFile(w http.ResponseWriter, r *http.Request) {

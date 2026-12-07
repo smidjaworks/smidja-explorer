@@ -52,6 +52,10 @@ type Settings struct {
 	// while the first sort key is a date (board 30). One switch for every
 	// folder and tab; on until the owner turns it off.
 	DateGroups bool `json:"dateGroups"`
+	// PlayAnimations plays an animated GIF or WebP on its tile under the
+	// pointer and at the cursor (ADR 0068, board 150). On until the owner
+	// turns it off; off, the tile keeps its still and its badge.
+	PlayAnimations bool `json:"playAnimations"`
 	// SuggestedSequences shows a suggested sequence's step on the tiles
 	// too, not only a confirmed one's (ADR 0061, board 117 D5). Off until
 	// the owner turns it on.
@@ -193,9 +197,13 @@ type ListView struct {
 // first (boards 39, 48 and 88). Note is the note's fold for a file without
 // a note, closed at first; a file with a note shows it open (board 20).
 // Sequence is the part of a picture in a sequence, open at first (board
-// 117). Order is the parts' keys in the owner's order (board 102): file,
-// view, metadata, description, source, sequence, tags, collections, colours
-// and note;
+// 117). Location is the part of a photo whose metadata gives a place, open
+// at first (board 149). Faces is the part of a picture the face models
+// looked at, open at first, and FaceBoxes its switch Show on the picture,
+// off at first: the boxes are drawn on request (board 147). Order is the
+// parts' keys in the owner's order (board 102): file, view, metadata,
+// location, description, source, sequence, tags, faces, collections,
+// colours and note;
 // empty for the default, board 88's. The UI puts a key missing from it at
 // its default place and drops one it does not know. Hidden are the parts
 // not drawn; none by default.
@@ -214,6 +222,9 @@ type Panel struct {
 	Taggers     bool     `json:"taggers"`
 	Note        bool     `json:"note"`
 	Sequence    bool     `json:"sequence"`
+	Location    bool     `json:"location"`
+	Faces       bool     `json:"faces"`
+	FaceBoxes   bool     `json:"faceBoxes"`
 	Order       []string `json:"order"`
 	Hidden      []string `json:"hidden"`
 }

@@ -2,6 +2,7 @@ package vectors
 
 import (
 	"context"
+	"slices"
 
 	c "reflib/internal/contracts"
 )
@@ -44,10 +45,26 @@ func (w *watched) DeleteFileVectors(ctx context.Context, files []c.FileID) error
 	return nil
 }
 
+// DeleteModelData lets the held vectors of the model go, and those of a
+// recogniser when the model is a detector: its faces' vectors may go too.
 func (w *watched) DeleteModelData(ctx context.Context, model string) error {
+	looks, _ := w.CountFaces(ctx, model)
 	err := w.VectorStore.DeleteModelData(ctx, model)
 	w.held.dropModel(model) // what is left of it is read again on next use
+	if looks.Files > 0 {
+		w.held.dropHeldFaces()
+	}
 	return err
+}
+
+// PutFaces takes the picture's face vectors out of the store, every
+// model's; the held ones go with them.
+func (w *watched) PutFaces(ctx context.Context, model string, file c.FileID, found c.FileFaces) error {
+	if err := w.VectorStore.PutFaces(ctx, model, file, found); err != nil {
+		return err
+	}
+	w.held.dropFaces(file)
+	return nil
 }
 
 // put adds a vector written to the store to the held ones of its model,
@@ -109,6 +126,32 @@ func (l *Loader) drop(files []c.FileID) {
 		gone[f] = true
 	}
 	l.held = l.held.next(func(i int) bool { return gone[l.held.Files[i]] })
+}
+
+// dropFaces stops the held face vectors of the file from being found.
+func (l *Loader) dropFaces(file c.FileID) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.held == nil {
+		return
+	}
+	held := l.held
+	isFace := func(i int) bool { return held.Files[i] == file && held.Views[i].Kind == c.ViewFace }
+	for i := range held.Files {
+		if held.Alive(i) && isFace(i) {
+			l.held = held.next(isFace)
+			return
+		}
+	}
+}
+
+// dropHeldFaces lets the held vectors go when they are faces' vectors.
+func (l *Loader) dropHeldFaces() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.held != nil && slices.ContainsFunc(l.held.Views, func(v c.ViewRef) bool { return v.Kind == c.ViewFace }) {
+		l.held = nil
+	}
 }
 
 // dropModel lets the model's vectors go when they are held.

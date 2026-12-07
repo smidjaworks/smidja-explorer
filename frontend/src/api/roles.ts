@@ -11,6 +11,8 @@ import type {
   RoleRule as RoleRuleDTO,
   RoleRuleChange,
   TagMatches as TagMatchesDTO,
+  FaceScoring as FaceScoringDTO,
+  TagFaceScoring as TagFaceScoringDTO,
   TagScoring,
   TagScoringState as TagScoringStateDTO,
 } from "../../bindings/reflib/internal/api/models";
@@ -104,12 +106,29 @@ export type { ModelOnFile };
 /** Each role's model and what it did with the file: "Taggers on this file". */
 export const fileModels = (file: number): Promise<ModelOnFile[]> => RoleService.FileModels(file).then((m) => m ?? []);
 
-/** How every tag is scored by the classifier; no embedder means the column is not shown. */
-export interface TagScoringState extends Omit<TagScoringStateDTO, "tags"> {
-  tags: readonly TagScoring[];
+/** How a tag recognised by face stands (board 146): a model is missing, its pictures are being looked at, it has too few example faces, or it has its rule. */
+export type FaceState = "models" | "finding" | "few" | "matching";
+/** One tag recognised by face: what its confirmed pictures gave, and its rule. */
+export interface TagFaceScoring extends Omit<TagFaceScoringDTO, "state"> {
+  state: FaceState;
 }
+/** How recognising by face stands: the face models, what the detector looked at, how many pictures it has still to look at (due) and the recogniser to read (toRead), and each tag with the switch on, by the numbers of its last fit. */
+export interface FaceScoring extends Omit<FaceScoringDTO, "tags"> {
+  tags: readonly TagFaceScoring[];
+}
+/** How every tag is scored by the classifier; no embedder means the column is not shown. faces is how the tags recognised by face stand. */
+export interface TagScoringState extends Omit<TagScoringStateDTO, "tags" | "faces"> {
+  tags: readonly TagScoring[];
+  faces: FaceScoring;
+}
+const faceStateOf = (state: string): FaceState =>
+  state === "finding" || state === "few" || state === "matching" ? state : "models";
 export const tagScoring = (): Promise<TagScoringState> =>
-  TagService.Scoring().then((s) => ({ ...s, tags: s.tags ?? [] }));
+  TagService.Scoring().then((s) => ({
+    ...s,
+    tags: s.tags ?? [],
+    faces: { ...s.faces, tags: (s.faces.tags ?? []).map((x) => ({ ...x, state: faceStateOf(x.state) })) },
+  }));
 /** The images found for a tag, best first, and how much of the library has been read for it. */
 export interface TagMatches extends Omit<TagMatchesDTO, "files" | "similarity"> {
   files: readonly FileRow[];

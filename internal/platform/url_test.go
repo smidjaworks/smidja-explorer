@@ -1,10 +1,12 @@
-package platform
+package platform_test
 
 import (
 	"errors"
 	"testing"
 
 	"reflib/internal/contracts"
+	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 )
 
 // notWeb are addresses OpenURL refuses: another scheme, a path, no host.
@@ -24,7 +26,7 @@ func TestWebAddress(t *testing.T) {
 }
 
 func TestFakeOpenURLRecordsWebAddressesOnly(t *testing.T) {
-	f := NewFake()
+	f := platformtest.NewFake()
 	if err := f.OpenURL("https://www.pixiv.net/artworks/1"); err != nil || len(f.URLs) != 1 {
 		t.Fatalf("OpenURL: %v, %v", err, f.URLs)
 	}
@@ -41,7 +43,7 @@ func TestFakeOpenURLRecordsWebAddressesOnly(t *testing.T) {
 // The system's OpenURL refuses before it starts anything; a web address is
 // not opened here, which would start a browser.
 func TestNativeOpenURLRefusesOtherSchemes(t *testing.T) {
-	p := New()
+	p := platform.New()
 	for _, bad := range []string{"file:///C:/Windows/notepad.exe", `C:\Windows\notepad.exe`, "ms-settings:"} {
 		if err := p.OpenURL(bad); err == nil {
 			t.Errorf("OpenURL(%q) opened it", bad)

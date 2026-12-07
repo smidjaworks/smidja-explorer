@@ -230,7 +230,7 @@ func (b *JobBoard) fire() {
 // lock: the newest event always says the newest state. The board's lock
 // is taken for the emitter before the sequence's.
 func (b *JobBoard) send() {
-	b.revs.send(b.emitter(), api.EvJobsProgress, func(rev api.Rev) (any, bool) {
+	b.revs.Send(b.emitter(), api.EvJobsProgress, func(rev api.Rev) (any, bool) {
 		jobs, err := b.Status(context.Background())
 		if err != nil {
 			log.Printf("jobs: %v", err)

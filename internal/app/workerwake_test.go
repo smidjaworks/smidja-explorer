@@ -45,7 +45,7 @@ func newWakeTest(t *testing.T, idle time.Duration) *wakeTest {
 	host := NewWorkerHost(nil, io.Discard)
 	host.IdleAfter = idle
 	core.Thumbs = NewThumbs(thumbs.NewMemory(), host, lib, core.Files)
-	b := NewBacklog(lib, core.Thumbs, host.Available)
+	b := NewBacklog(lib, core.Thumbs, host.Available, aRun())
 	host.Changed = b.Kick
 	core.UseBacklog(b)
 	core.Scans.Settle = 10 * time.Millisecond

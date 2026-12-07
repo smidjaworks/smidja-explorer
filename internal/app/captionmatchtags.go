@@ -42,7 +42,7 @@ type tagSource struct {
 // describingTags are the library's tags of a describing kind, by ID, each
 // with its passage and phrases: a character, series, artist or person is
 // never matched against a description (ADR 0036, D6).
-func describingTags(ctx context.Context, lib c.Library) ([]tagSource, error) {
+func describingTags(ctx context.Context, lib c.TagNames) ([]tagSource, error) {
 	tags, err := lib.Tags(ctx, "")
 	if err != nil {
 		return nil, err

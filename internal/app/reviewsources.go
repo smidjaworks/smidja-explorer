@@ -27,6 +27,9 @@ func (s *ReviewService) Sources() api.ReviewSources {
 	if d, ok := reg.Captioner(); ok && (d.Matcher != nil || d.Resolver != nil) {
 		out.Describer = d.Info().ID
 	}
+	if r, ok := reg.FaceRecogniser(); ok {
+		out.Recogniser = r.Info().ID
+	}
 	return out
 }
 

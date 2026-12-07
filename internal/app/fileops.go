@@ -33,7 +33,7 @@ func NewFileOpsService(core *Core) *FileOpsService { return &FileOpsService{core
 const maxFreeName = transfer.MaxFreeName
 
 func (s *FileOpsService) CheckName(dir int64, name, current string) (api.NameCheck, error) {
-	ctx := browse()
+	ctx := s.core.browse()
 	d, err := s.core.dir(ctx, dir)
 	if err != nil {
 		return api.NameCheck{}, err
@@ -48,7 +48,7 @@ func (s *FileOpsService) CheckName(dir int64, name, current string) (api.NameChe
 }
 
 func (s *FileOpsService) NewFolder(parent int64, name string) (api.DirNode, error) {
-	ctx := owner(c.ByNewFolder)
+	ctx := s.core.owner(c.ByNewFolder)
 	d, err := s.core.dir(ctx, parent)
 	if err != nil {
 		return api.DirNode{}, err
@@ -88,7 +88,7 @@ func makeFreeDir(ctx context.Context, files c.Files, parent, name string) (strin
 }
 
 func (s *FileOpsService) Rename(file int64, name string) (api.FileRow, error) {
-	ctx := owner(c.ByRename)
+	ctx := s.core.owner(c.ByRename)
 	f, path, err := s.core.fileAndPath(ctx, c.FileID(file))
 	if err != nil || name == f.Name {
 		return s.core.fileRow(f), err
@@ -170,7 +170,7 @@ func (k *Core) statOf(ctx context.Context, path string) (int64, time.Time) {
 }
 
 func (s *FileOpsService) RenameDir(dir int64, name string) (api.DirNode, error) {
-	ctx := owner(c.ByRename)
+	ctx := s.core.owner(c.ByRename)
 	d, err := s.core.dir(ctx, dir)
 	switch {
 	case err != nil:

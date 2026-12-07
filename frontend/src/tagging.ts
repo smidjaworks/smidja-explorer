@@ -8,8 +8,13 @@ import { batch, computed, effect, signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
 import { menuState } from "./menus";
+import type { Point } from "./ui";
 import { shownTagName } from "./shipped";
 import * as s from "./state";
+import * as problem from "./problem";
+import * as rows from "./rows";
+import * as filtering from "./filtering";
+import { live } from "./live";
 
 /** Every tag, most used first, as the Go side lists them. */
 export const vocabulary = signal<readonly api.Tag[]>([]);
@@ -62,7 +67,7 @@ export async function completeNow(text: string): Promise<api.TagCompletion | nul
   try {
     return await api.completeTag(text);
   } catch (err) {
-    s.complain(err);
+    problem.complain(err);
     return null;
   }
 }
@@ -81,12 +86,12 @@ export async function withSeries(made: readonly api.Tag[], series: string): Prom
 
 /** Reads the vocabulary again; an older read that answers late is dropped. */
 export function readVocabulary(): Promise<void> {
-  return vocabularyReads.read(api.tags, (got) => (vocabulary.value = got), s.complain);
+  return vocabularyReads.read(api.tags, (got) => (vocabulary.value = got), problem.complain);
 }
 
 /** After a change to files: the vocabulary and their rows are read again, and every view of tags is told. */
 async function changed(files: readonly number[]): Promise<void> {
-  s.reread(files);
+  rows.reread(files);
   await readVocabulary();
   changes.value++;
 }
@@ -97,9 +102,9 @@ async function changed(files: readonly number[]): Promise<void> {
  * A tag filter is listed again, since files may have come into it or left it.
  */
 export async function changedElsewhere(files: readonly number[], all: boolean): Promise<void> {
-  if (all) s.rereadAll();
-  else s.reread(files);
-  if (s.filter.value.tags.length > 0) s.reloadAfterDisk();
+  if (all) rows.rereadAll();
+  else rows.reread(files);
+  if (filtering.filter.value.tags.length > 0) s.reloadAfterDisk();
   if (editing.value) void readCounts();
   // The uses of the tag list follow counts.changed (ADR 0051); a change of every
   // file is also one of the vocabulary: a tag renamed, merged or deleted.
@@ -134,7 +139,7 @@ export function othersOf(
 /** Whether the tag may go on the files: at once when it fits them all, else once the owner says so. */
 function mediaFits(files: readonly number[], tag: api.Tag): Promise<boolean> {
   const media = mediaOf(tag);
-  const count = othersOf(files, media, (id) => s.row(id)?.kind);
+  const count = othersOf(files, media, (id) => rows.row(id)?.kind);
   if (media === "any" || count === 0) return Promise.resolve(true);
   return new Promise((resolve) => {
     mediaAsk.value = {
@@ -154,7 +159,7 @@ export async function add(files: readonly number[], tag: api.Tag | string): Prom
   if (files.length === 0) return false;
   if (typeof tag !== "string" && !(await mediaFits(files, tag))) return false;
   const put = (): Promise<unknown> => (typeof tag === "string" ? api.addNewTag(files, tag) : api.addTag(files, tag.id));
-  if (!(await s.attempt(put))) return false;
+  if (!(await problem.attempt(put))) return false;
   await changed(files);
   return true;
 }
@@ -162,7 +167,7 @@ export async function add(files: readonly number[], tag: api.Tag | string): Prom
 /** Makes a medium the files' medium by hand, in place of what it was (board 104): one step of undo. */
 export async function setMedium(files: readonly number[], tag: number): Promise<boolean> {
   if (files.length === 0) return false;
-  if (!(await s.attempt(() => api.setMedium(files, tag)))) return false;
+  if (!(await problem.attempt(() => api.setMedium(files, tag)))) return false;
   await changed(files);
   return true;
 }
@@ -170,7 +175,7 @@ export async function setMedium(files: readonly number[], tag: number): Promise<
 /** Takes a tag off files by hand. */
 export async function takeOff(files: readonly number[], tag: number): Promise<boolean> {
   if (files.length === 0) return false;
-  if (!(await s.attempt(() => api.takeOffTag(files, tag)))) return false;
+  if (!(await problem.attempt(() => api.takeOffTag(files, tag)))) return false;
   await changed(files);
   return true;
 }
@@ -190,7 +195,7 @@ export function readInView(): Promise<void> {
   const take = (got: readonly api.TagInView[]): void => {
     if (s.location.value?.dir.id === dir) inView.value = got;
   };
-  return counting.read(() => api.tagsInView(dir, listing), take, s.complain);
+  return counting.read(() => api.tagsInView(dir, listing), take, problem.complain);
 }
 
 /** Counts the tags of the open folder whenever its list or its tags change; for the plain views Go holds the count and answers at once, and counts.changed says when it moved (ADR 0051). Returns the function that stops it. */
@@ -219,7 +224,7 @@ export function stopDescribing(): void {
 export async function saveDescription(text: string): Promise<void> {
   const tag = describing.value;
   if (!tag) return;
-  if (!(await s.attempt(() => api.setTagDescription(tag.id, text)))) return;
+  if (!(await problem.attempt(() => api.setTagDescription(tag.id, text)))) return;
   describing.value = null;
   await readVocabulary();
 }
@@ -230,7 +235,7 @@ export const mediaOf = (tag: api.Tag): api.TagMedia => MEDIA.find((m) => m === t
 
 /** Sets which files a tag is for, one step of undo; the vocabulary is read again after. */
 export async function setMedia(tag: number, media: api.TagMedia): Promise<void> {
-  if (!(await s.attempt(() => api.setTagMedia(tag, media)))) return;
+  if (!(await problem.attempt(() => api.setTagMedia(tag, media)))) return;
   await readVocabulary();
   changes.value++;
 }
@@ -244,6 +249,12 @@ export const tagById = (id: number): api.Tag | undefined => byId.value.get(id);
 // ---- the menu of a tag: in the sidebar and on a file ----
 
 export const { menu, open: openMenu, close: closeMenu } = menuState<{ tag: number }>();
+
+/** What the commands of a tag's menu act on (commands.ts): the tag, and where its menu was opened, where About this tag floats. */
+export interface TagTarget {
+  tag: number;
+  at: Point;
+}
 
 /** The menu of a tag chip of the filter (board 53), at the chip; null while closed. */
 export const { menu: filterMenu, open: openFilterMenu, close: closeFilterMenu } = menuState<{ tag: number }>();
@@ -264,7 +275,7 @@ export function readCounts(): Promise<void> {
   const take = (got: readonly api.TagCount[]): void => {
     if (editing.value === files) counts.value = got;
   };
-  return countReads.read(() => api.tagCounts(files), take, s.complain);
+  return countReads.read(() => api.tagCounts(files), take, problem.complain);
 }
 
 /** Opens the editor on files. */
@@ -315,3 +326,6 @@ export async function takeOffAll(tag: number): Promise<void> {
   const files = editing.value;
   if (files && (await takeOff(files, tag))) await readCounts();
 }
+
+// Kept up to date with Go (live.ts).
+live("tagging", { readAgain: () => void changedElsewhere([], true) });

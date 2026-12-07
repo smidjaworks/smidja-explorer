@@ -120,7 +120,7 @@ func tagDTO(t c.Tag, count int) api.Tag {
 	return api.Tag{
 		ID: int64(t.ID), Name: t.Name, Type: string(t.Type), Series: series,
 		Count: count, Aliases: []string{}, OtherNames: []api.Alias{}, Description: t.Description,
-		Media: string(t.Media.Or()), Links: []api.TagLink{},
+		Media: string(t.Media.Or()), Links: []api.TagLink{}, ByFace: t.ByFace,
 	}
 }
 
@@ -431,3 +431,8 @@ func (k *Core) takeOff(ctx context.Context, files []int64, tags []int64) error {
 
 // tagError is a store error of a call about a tag: a missing row is the tag.
 func tagError(err error) error { return storeError(err, errTagUnknown()) }
+
+func errTagMediaUnknown(media string) error {
+	return fail(api.APIInvalid, api.ReasonTagMediaUnknown, "A tag is for any file, images or videos, not "+media,
+		map[string]string{"media": media})
+}

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  bindingParts,
   cached,
+  keyPartsIn,
   clockIn,
   dayRangeIn,
   durationIn,
@@ -169,5 +171,35 @@ describe("languageNameIn", () => {
     expect(languageNameIn("en", "en-GB")).toBe("English (United Kingdom)");
     expect(languageNameIn("cs", "cs")).toBe("čeština");
     expect(languageNameIn("en", "not a tag!")).toBe("not a tag!");
+  });
+});
+
+describe("the keys of a binding", () => {
+  const names: Readonly<Record<string, string>> = {
+    ctrl: "Ctrl",
+    shift: "Shift",
+    up: "Nahoru",
+    esc: "Esc",
+    space: "Mezerník",
+  };
+  const name = (code: string): string | undefined => names[code];
+
+  it("cuts a binding into what is held and the key, which may be + or a space", () => {
+    expect(bindingParts("ctrl+shift+c")).toEqual(["ctrl", "shift", "c"]);
+    expect(bindingParts("alt+shift+Enter")).toEqual(["alt", "shift", "Enter"]);
+    expect(bindingParts("ctrl++")).toEqual(["ctrl", "+"]);
+    expect(bindingParts("ctrl+ ")).toEqual(["ctrl", " "]);
+    expect(bindingParts("+")).toEqual(["+"]);
+    expect(bindingParts("F5")).toEqual(["F5"]);
+  });
+
+  it("names each key as the language does, a letter in capitals, any other key by its own name", () => {
+    expect(keyPartsIn("ctrl+shift+c", name)).toEqual(["Ctrl", "Shift", "C"]);
+    expect(keyPartsIn("alt+ArrowUp", name)).toEqual(["alt", "Nahoru"]);
+    expect(keyPartsIn("Escape", name)).toEqual(["Esc"]);
+    expect(keyPartsIn("ctrl+ ", name)).toEqual(["Ctrl", "Mezerník"]);
+    expect(keyPartsIn("F11", name)).toEqual(["F11"]);
+    expect(keyPartsIn("ctrl+,", name)).toEqual(["Ctrl", ","]);
+    expect(keyPartsIn("−", name)).toEqual(["−"]);
   });
 });

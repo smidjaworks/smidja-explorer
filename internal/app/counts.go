@@ -46,10 +46,20 @@ type counter interface {
 // one is the key of a count held once.
 type one struct{}
 
+// countStores are the stores the counts read, and the one that tells
+// them what changed.
+type countStores interface {
+	c.ChangeStore
+	c.MergeStore
+	c.SettingsStore
+	c.SourceReadStore
+	c.TagStore
+}
+
 // Counts is the count service. Make it with NewCounts; it starts on its
 // first read or at Start.
 type Counts struct {
-	lib   c.Library
+	lib   countStores
 	clock countClock
 
 	mu          sync.Mutex
@@ -67,22 +77,22 @@ type Counts struct {
 
 	jobLoop
 	stopped chan struct{}
-	once    sync.Once
 	emit    Emit
 	events  sequence
 }
 
 // NewCounts makes the service over the library and has the library tell it
 // of every write.
-func NewCounts(lib c.Library) *Counts {
-	k := &Counts{lib: lib, clock: wallClock{}, jobLoop: newLoop(), stopped: make(chan struct{})}
+func NewCounts(lib countStores) *Counts {
+	k := &Counts{lib: lib, clock: wallClock{}, stopped: make(chan struct{})}
+	k.jobLoop = newLoop(jobCounts, k.loop)
 	k.hold(lib)
 	lib.OnChange(k.told)
 	return k
 }
 
 // hold makes the held counts, in the order of §5.
-func (k *Counts) hold(lib c.Library) {
+func (k *Counts) hold(lib countStores) {
 	k.review = newHeldCount(k, "the review", 1, func(one) c.Area { return c.ReviewCountAreas },
 		func(ctx context.Context, _ one) (c.ReviewCounts, error) { return lib.ReviewCounts(ctx) })
 	k.sites = newHeldCount(k, "the sites", 1, func(one) c.Area { return c.SiteCountAreas },
@@ -122,7 +132,7 @@ func (k *Counts) wantAll(hidden bool) {
 
 // run starts the loop, once, and wakes it.
 func (k *Counts) run() {
-	k.once.Do(func() { k.start(k.loop) })
+	k.jobLoop.Start()
 	k.Kick()
 }
 
@@ -178,7 +188,10 @@ func (k *Counts) Answered() int64 {
 	return int64(k.seq)
 }
 
-// loop counts again what is due, a round at a time, until ctx ends.
+// loop counts again what is due, a round at a time, until ctx ends. It is
+// the job's own, not passes or polls: besides a kick it wakes by a timer
+// of its own, set by the burst of writes (settled, or waited long enough)
+// and at once when a read waits.
 func (k *Counts) loop(ctx context.Context) {
 	for {
 		select {
@@ -291,7 +304,7 @@ func (k *Counts) TagUses(ctx context.Context, hidden bool) (map[c.TagID]int, err
 
 // sendEvent sends one counts.changed with the next revision.
 func (k *Counts) sendEvent(ev api.CountsChanged) {
-	k.events.send(k.emit, api.EvCountsChanged, func(rev api.Rev) (any, bool) {
+	k.events.Send(k.emit, api.EvCountsChanged, func(rev api.Rev) (any, bool) {
 		ev.Rev = rev
 		return ev, true
 	})

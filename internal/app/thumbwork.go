@@ -11,10 +11,13 @@ import c "reflib/internal/contracts"
 func (k *Core) StartThumbWork(store c.ThumbStore, host *WorkerHost, files c.Files, emit Emit) *Backlog {
 	k.Thumbs = NewThumbs(store, host, k.Lib, files)
 	k.Thumbs.StandIns = NewStandIns(k.scratchDir(), files)
+	if k.Palettes != nil { // made first: UsePalettes hands them on when made after
+		k.Thumbs.Coloured = k.Palettes.Made
+	}
 	if emit != nil {
 		k.UseEvents(emit)
 	}
-	b := NewBacklog(k.Lib, k.Thumbs, host.Available)
+	b := NewBacklog(k.Lib, k.Thumbs, host.Available, k.Run)
 	host.Changed = b.Kick
 	k.UseBacklog(b)
 	return b

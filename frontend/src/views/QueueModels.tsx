@@ -12,7 +12,7 @@ import * as jobs from "../jobs";
 import { runNowMinutes } from "../limits";
 import { nameOf } from "../modelnames";
 import * as resume from "../resumenow";
-import * as s from "../state";
+import * as boot from "../boot";
 import { openSettingsAt } from "../tabs";
 import { heldText, pastText } from "../holds";
 import { Button, Heading, MenuButton, type PropertyItem } from "../ui";
@@ -156,7 +156,7 @@ export function HeavyHeading({ hold, program }: HeavyHeadingProps): JSX.Element 
 
 /** What the worker has loaded, as words: the models by name, or none and why. */
 function loadedText(): string {
-  const w = s.worker.value;
+  const w = boot.worker.value;
   const loaded = w?.models ?? [];
   if (loaded.length > 0) return formatList(loaded.map(nameOf));
   const held = jobs.heavyHold(jobs.background.value?.heavyReason);

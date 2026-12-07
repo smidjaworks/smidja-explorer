@@ -26,7 +26,7 @@ const palettePage = 500
 // Palettes makes the palettes. The zero value is not usable; call
 // NewPalettes.
 type Palettes struct {
-	lib    c.Library
+	lib    c.PaletteStore
 	thumbs c.ThumbStore
 	exts   []string // the extensions the worker draws, as FileExt gives them
 
@@ -34,8 +34,10 @@ type Palettes struct {
 	jobLoop
 }
 
-func NewPalettes(lib c.Library, thumbs c.ThumbStore) *Palettes {
-	return &Palettes{lib: lib, thumbs: thumbs, exts: probedExts(), jobLoop: newLoop()}
+func NewPalettes(lib c.PaletteStore, thumbs c.ThumbStore) *Palettes {
+	p := &Palettes{lib: lib, thumbs: thumbs, exts: probedExts()}
+	p.jobLoop = newLoop(api.JobPalette, p.loop)
+	return p
 }
 
 // UsePalettes has the palettes made as the thumbnails are and filled in
@@ -43,7 +45,7 @@ func NewPalettes(lib c.Library, thumbs c.ThumbStore) *Palettes {
 // after StartThumbWork and UseBacklog.
 func (k *Core) UsePalettes(p *Palettes) {
 	k.Palettes = p
-	k.useJob(api.JobPalette, &p.jobParts, false)
+	k.Runner.Add(p)
 	if k.Thumbs != nil {
 		k.Thumbs.Coloured = p.Made
 	}
@@ -52,7 +54,7 @@ func (k *Core) UsePalettes(p *Palettes) {
 // Start fills in what the library lacks, then waits for a kick.
 func (p *Palettes) Start() {
 	p.Kick()
-	p.start(p.loop)
+	p.jobLoop.Start()
 }
 
 func (p *Palettes) loop(ctx context.Context) {

@@ -5,9 +5,11 @@ import (
 	"slices"
 	"strings"
 
+	"reflib/internal/api"
 	"reflib/internal/conv"
 	"reflib/internal/facts"
 	"reflib/internal/mcp"
+	"reflib/internal/metadata"
 	"reflib/internal/shape"
 
 	c "reflib/internal/contracts"
@@ -64,7 +66,7 @@ func (a *Assistant) fill(ctx context.Context, s *assistantScope, f facts.File, p
 	case mcp.PartPalette:
 		out.Palette, err = a.paletteOf(f.ID)
 	case mcp.PartMetadata:
-		out.Metadata, err = a.metadataOf(f.ID)
+		out.Metadata, err = a.metadataOf(f.ID, s.owner)
 	case mcp.PartSources:
 		out.Sources, err = a.sourcesOf(ctx, f)
 	case mcp.PartNote:
@@ -135,12 +137,33 @@ func (a *Assistant) paletteOf(id c.FileID) ([]mcp.Swatch, error) {
 }
 
 // metadataOf is a file's embedded metadata in the viewer panel's parts.
-func (a *Assistant) metadataOf(id c.FileID) ([]shape.MetadataPart, error) {
+// Where the picture was taken goes to the owner's own commands only, never
+// to an assistant (ADR 0067).
+func (a *Assistant) metadataOf(id c.FileID, owner bool) ([]shape.MetadataPart, error) {
 	m, err := (&LibraryService{core: a.k}).FileMetadata(int64(id))
 	if err != nil {
 		return nil, err
 	}
-	return shapeMetadata(m.Parts), nil
+	parts := m.Parts
+	if !owner {
+		parts = withoutLocation(parts)
+	}
+	return shapeMetadata(parts), nil
+}
+
+// withoutLocation is the metadata's parts without a picture's position; a
+// part left with nothing is left out.
+func withoutLocation(parts []api.MetadataPart) []api.MetadataPart {
+	out := make([]api.MetadataPart, 0, len(parts))
+	for _, p := range parts {
+		kept := slices.DeleteFunc(slices.Clone(p.Fields), func(f api.MetadataField) bool {
+			return f.Code == metadata.Location
+		})
+		if len(kept) > 0 {
+			out = append(out, api.MetadataPart{Code: p.Code, Fields: kept})
+		}
+	}
+	return out
 }
 
 // sourcesOf is where a file came from: its recorded origin, the posts it

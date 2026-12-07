@@ -5,7 +5,7 @@
 import { computed, signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
-import * as s from "./state";
+import * as problem from "./problem";
 
 /** The files waiting for a choice, each with its candidates. */
 export const choices = signal<readonly api.IdentityChoice[]>([]);
@@ -27,7 +27,7 @@ export function load(): Promise<void> {
     if (got[0]?.file.id !== before) picked.value = firstOf(got[0]);
     if (got.length === 0) asking.value = false;
   };
-  return reads.read(api.identityChoices, take, s.complain);
+  return reads.read(api.identityChoices, take, problem.complain);
 }
 
 /** The candidate selected at first: the first listed. */
@@ -48,7 +48,7 @@ export function pick(id: number): void {
 async function settle(chosen: number): Promise<void> {
   const now = current.value;
   if (!now) return;
-  await s.attempt(() => api.resolveIdentityChoice(now.file.id, chosen));
+  await problem.attempt(() => api.resolveIdentityChoice(now.file.id, chosen));
   await load();
 }
 

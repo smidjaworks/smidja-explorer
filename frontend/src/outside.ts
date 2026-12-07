@@ -17,7 +17,9 @@ import { t } from "./i18n";
 import { say } from "./notice";
 import { savedAs } from "./similar";
 import * as s from "./state";
+import * as problem from "./problem";
 import { openOutside, openSimilar } from "./tabs";
+import { live } from "./live";
 
 /** Why an image cannot be searched with now, a reason code; "" when it can. Until Go has said, there is no model. */
 export const blocked = signal<string>(api.REASON_NO_EMBEDDER);
@@ -75,7 +77,7 @@ function refuse(reason: string, err?: unknown): void {
   if (reason === api.REASON_NO_EMBEDDER) say({ kind: "imageSearch", refusal: cardOff() ? "noCard" : "noModel" });
   else if (reason === REASON_NOT_IMAGE) say({ kind: "imageSearch", refusal: "notImage" });
   else if (reason === REASON_TOO_MANY) say({ kind: "imageSearch", refusal: "tooMany" });
-  else if (err !== undefined) s.complain(err);
+  else if (err !== undefined) problem.complain(err);
 }
 
 /** Files were dropped on the search field or its button. */
@@ -116,7 +118,7 @@ export function stamp(ms: number): string {
 
 /** "Save it to a folder…": the folder dialog, then a new file there; the toast says where, and the tab becomes the saved file's (board 72). A save that fails leaves the tab as it was. */
 export async function save(img: api.OutsideImage): Promise<void> {
-  await s.attempt(async () => {
+  await problem.attempt(async () => {
     const name = t("outside.save.name", { stamp: stamp(img.atMs) });
     const saved = await api.saveOutside(img.id, t("outside.save.title"), name);
     if (saved.path === "") return;
@@ -138,3 +140,6 @@ export function reset(): void {
   blocked.value = api.REASON_NO_EMBEDDER;
   popover.value = null;
 }
+
+// Kept up to date with Go (live.ts).
+live("outside", { listen });

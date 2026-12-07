@@ -35,17 +35,29 @@ pub fn hasCuda() bool {
 
 /// The `load_runtime` method.
 pub fn handleLoad(reply: *protocol.ReplyWriter, req: *protocol.Request) error{OutOfMemory}!void {
-    var f = protocol.Fields.init(req);
-    const dir = f.str("dir");
-    if (f.problem) |msg| return reply.fail(req.id, .bad_request, msg);
     var why: protocol.Failure = .{};
+    const dir = readParams(req, &why) catch return reply.fail(req.id, why.code, why.message());
     if (!try reply.attempt(req.id, &why, load(dir, &why))) return;
     var b = protocol.Buf.init(req.allocator());
-    try b.object(.{
-        .ort_version = std.mem.sliceTo(&state.version, 0),
-        .providers = protocol.Raw{ .json = if (state.cuda) "[\"cuda\",\"cpu\"]" else "[\"cpu\"]" },
-    });
+    try writeResult(&b, std.mem.sliceTo(&state.version, 0), state.cuda);
     reply.ok(req.id, b.slice());
+}
+
+/// The params of `load_runtime`: the pack's folder.
+pub fn readParams(req: *protocol.Request, why: *protocol.Failure) error{Failed}![]const u8 {
+    var f = protocol.Fields.init(req);
+    const dir = f.str("dir");
+    if (f.problem) |msg| return why.fail(.bad_request, "{s}", .{msg});
+    return dir;
+}
+
+/// The result of `load_runtime`: the version of the DLL that was loaded
+/// and its providers, CUDA first when it has it.
+pub fn writeResult(b: *protocol.Buf, version: []const u8, cuda: bool) error{OutOfMemory}!void {
+    try b.object(.{
+        .ort_version = version,
+        .providers = protocol.Raw{ .json = if (cuda) "[\"cuda\",\"cpu\"]" else "[\"cpu\"]" },
+    });
 }
 
 /// Loads the runtime from `dir`, once. The same folder again changes
@@ -173,6 +185,35 @@ pub const Output = struct {
     }
 };
 
+/// What one run of a detector gives: each of the outputs asked for, with the
+/// shape the runtime gave it, as float32, in memory of the shim's (`free`).
+pub const Outputs = struct {
+    ios: []const api.Io,
+    raw: [api.max_outputs]api.Out = undefined,
+
+    pub fn count(self: *const Outputs) usize {
+        return self.ios.len;
+    }
+
+    pub fn name(self: *const Outputs, i: usize) []const u8 {
+        return std.mem.sliceTo(&self.ios[i].name, 0);
+    }
+
+    pub fn dims(self: *const Outputs, i: usize) []const i64 {
+        return self.raw[i].dims[0..@intCast(self.raw[i].rank)];
+    }
+
+    pub fn values(self: *const Outputs, i: usize) []const f32 {
+        var n: usize = 1;
+        for (self.dims(i)) |d| n *= @intCast(@max(d, 0));
+        return self.raw[i].values.?[0..n];
+    }
+
+    pub fn free(self: *const Outputs) void {
+        for (self.raw[0..self.ios.len]) |o| api.rl_ort_free(o.values);
+    }
+};
+
 /// How a run failed: the sticky kind ends the worker.
 pub const RunError = error{ Failed, Sticky, OutOfMemory };
 
@@ -185,6 +226,8 @@ pub const Head = struct {
     output: [128:0]u8,
     /// The output's size per row when the file fixes it.
     width: ?usize,
+    /// The outputs `runAll` reads, set by `wantOutputs`: a detector's.
+    outs: []const api.Io = &.{},
 
     pub fn elem(self: *const Head) Elem {
         return Elem.of(self.input.elem);
@@ -246,44 +289,83 @@ pub const Head = struct {
         if (batch != -1 and batch != 1) return why.fail(.unsupported, "{s}: input {s} has a fixed batch of {d}", .{ self.file, self.inputName(), batch });
     }
 
-    fn readOutput(self: *Head, want: []const u8, why: *protocol.Failure) error{Failed}!void {
+    /// The session's outputs into `ios`, as many as it holds, and how many
+    /// the model has.
+    fn listOutputs(self: *Head, ios: *[api.max_outputs]api.Io, why: *protocol.Failure) error{Failed}!usize {
         var err_buf: [512]u8 = @splat(0);
-        var ios: [16]api.Io = undefined;
         var n: c_int = 0;
-        if (api.rl_ort_outputs(self.session, &ios, ios.len, &n, &err_buf, err_buf.len) != api.ok)
+        if (api.rl_ort_outputs(self.session, ios, ios.len, &n, &err_buf, err_buf.len) != api.ok)
             return why.fail(.internal, "{s}: {s}", .{ self.file, std.mem.sliceTo(&err_buf, 0) });
-        const count: usize = @intCast(@min(n, ios.len));
-        for (ios[0..count]) |io| {
-            const name = std.mem.sliceTo(&io.name, 0);
-            if (want.len > 0 and !std.mem.eql(u8, name, want)) continue;
-            @memcpy(self.output[0..name.len], name);
-            self.width = fixedWidth(io);
-            return;
+        if (n < 1) return why.fail(.unsupported, "{s}: the model has no output", .{self.file});
+        return @intCast(n);
+    }
+
+    fn readOutput(self: *Head, want: []const u8, why: *protocol.Failure) error{Failed}!void {
+        var ios: [api.max_outputs]api.Io = undefined;
+        const count = @min(try self.listOutputs(&ios, why), ios.len);
+        const io = find(ios[0..count], want) orelse return why.fail(.unsupported, "{s}: no output named {s}", .{ self.file, want });
+        const name = std.mem.sliceTo(&io.name, 0);
+        @memcpy(self.output[0..name.len], name);
+        self.width = fixedWidth(io);
+    }
+
+    /// Sets what `runAll` reads: the outputs `names`, in that order, or with
+    /// none named every output in the file's order. In `alloc`, which
+    /// outlives the head.
+    pub fn wantOutputs(self: *Head, alloc: std.mem.Allocator, names: []const []const u8, why: *protocol.Failure) error{ Failed, OutOfMemory }!void {
+        var ios: [api.max_outputs]api.Io = undefined;
+        const n = try self.listOutputs(&ios, why);
+        const count = @min(n, ios.len);
+        if (names.len == 0 and n > ios.len) return why.fail(.unsupported, "{s}: the model has {d} outputs; name at most {d} in outputs", .{ self.file, n, ios.len });
+        const outs = try alloc.alloc(api.Io, if (names.len == 0) count else names.len);
+        for (outs, 0..) |*o, i| {
+            o.* = if (names.len == 0) ios[i] else find(ios[0..count], names[i]) orelse return why.fail(.unsupported, "{s}: no output named {s}", .{ self.file, names[i] });
+            const e = Elem.of(o.elem);
+            if (e != .float and e != .float16)
+                return why.fail(.unsupported, "{s}: output {s} is {s}; only float and float16 are read", .{ self.file, std.mem.sliceTo(&o.name, 0), e.name(o.elem) });
         }
-        if (count == 0) return why.fail(.unsupported, "{s}: the model has no output", .{self.file});
-        return why.fail(.unsupported, "{s}: no output named {s}", .{ self.file, want });
+        self.outs = outs;
     }
 
     /// Runs `data`, a batch shaped `dims` (the batch first), and reads the
     /// output. A failure fills `why`; `error.Sticky` when the CUDA context
     /// is gone.
     pub fn run(self: *Head, data: []const u8, dims: []const i64, why: *protocol.Failure) RunError!Output {
+        var out: [1]api.Out = undefined;
+        try self.runInto(data, dims, &.{&self.output}, &out, why);
+        return shaped(out[0].values.?, out[0].dims[0..@intCast(out[0].rank)], @intCast(dims[0]), why);
+    }
+
+    /// Runs `data` and reads every output `wantOutputs` set, each with the
+    /// shape the runtime gives it.
+    pub fn runAll(self: *Head, data: []const u8, dims: []const i64, why: *protocol.Failure) RunError!Outputs {
+        var result = Outputs{ .ios = self.outs };
+        var names: [api.max_outputs][*:0]const u8 = undefined;
+        for (self.outs, 0..) |*io, i| names[i] = @ptrCast(&io.name);
+        try self.runInto(data, dims, names[0..self.outs.len], result.raw[0..self.outs.len], why);
+        return result;
+    }
+
+    fn runInto(self: *Head, data: []const u8, dims: []const i64, names: []const [*:0]const u8, outs: []api.Out, why: *protocol.Failure) RunError!void {
         var err_buf: [1024]u8 = @splat(0);
-        var out: ?[*]f32 = null;
-        var out_dims: [api.max_rank]i64 = undefined;
-        var out_rank: c_int = 0;
-        const rc = api.rl_ort_run(self.session, @ptrCast(&self.input.name), self.input.elem, data.ptr, data.len, dims.ptr, @intCast(dims.len), &self.output, &out, &out_dims, &out_rank, &err_buf, err_buf.len);
-        if (rc != api.ok) {
-            const msg = std.mem.sliceTo(&err_buf, 0);
-            if (isSticky(msg)) {
-                why.fail(.internal, "onnxruntime: {s}", .{msg}) catch {};
-                return error.Sticky;
-            }
-            return why.fail(codeOf(msg), "onnxruntime: {s}", .{msg});
+        const rc = api.rl_ort_run(self.session, @ptrCast(&self.input.name), self.input.elem, data.ptr, data.len, dims.ptr, @intCast(dims.len), names.ptr, @intCast(names.len), outs.ptr, &err_buf, err_buf.len);
+        if (rc == api.ok) return;
+        const msg = std.mem.sliceTo(&err_buf, 0);
+        if (isSticky(msg)) {
+            why.fail(.internal, "onnxruntime: {s}", .{msg}) catch {};
+            return error.Sticky;
         }
-        return shaped(out.?, out_dims[0..@intCast(out_rank)], @intCast(dims[0]), why);
+        return why.fail(codeOf(msg), "onnxruntime: {s}", .{msg});
     }
 };
+
+/// The output named `want`, or the first when it is empty.
+fn find(ios: []const api.Io, want: []const u8) ?api.Io {
+    for (ios) |io| {
+        if (want.len == 0 or std.mem.eql(u8, std.mem.sliceTo(&io.name, 0), want)) return io;
+    }
+    return null;
+}
 
 /// The output as rows, one per input of the batch.
 fn shaped(values: [*]f32, dims: []const i64, n: usize, why: *protocol.Failure) error{Failed}!Output {

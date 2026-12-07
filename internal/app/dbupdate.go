@@ -36,7 +36,7 @@ type updating struct {
 // newUpdating is the update of files in the data folder dir.
 func newUpdating(files []DatabaseUpdate, dir string) *updating {
 	u := &updating{files: files, logDir: LogDir(dir)}
-	u.now.set(api.UpdateProgress{Total: len(files)})
+	u.now.Set(api.UpdateProgress{Total: len(files)})
 	return u
 }
 
@@ -74,7 +74,7 @@ func (s *StartupService) UpdateProgress() api.UpdateProgress {
 	if s.update == nil {
 		return api.UpdateProgress{}
 	}
-	return s.update.now.get()
+	return s.update.now.Get()
 }
 
 // runUpdate updates each file in turn and starts the app again. On a
@@ -90,13 +90,13 @@ func (s *StartupService) runUpdate() {
 func (s *StartupService) updateAll() bool {
 	u := s.update
 	for i, f := range u.files {
-		u.now.update(func(p *api.UpdateProgress) { p.File, p.Done = filepath.Base(f.Path), i })
+		u.now.Update(func(p *api.UpdateProgress) { p.File, p.Done = filepath.Base(f.Path), i })
 		if err := updateOne(f); err != nil {
-			u.now.update(func(p *api.UpdateProgress) { p.Failed, p.Detail, p.LogFolder = true, err.Error(), u.logDir })
+			u.now.Update(func(p *api.UpdateProgress) { p.Failed, p.Detail, p.LogFolder = true, err.Error(), u.logDir })
 			return false
 		}
 	}
-	u.now.update(func(p *api.UpdateProgress) { p.Done = len(u.files) })
+	u.now.Update(func(p *api.UpdateProgress) { p.Done = len(u.files) })
 	log.Printf("database update: done")
 	return true
 }

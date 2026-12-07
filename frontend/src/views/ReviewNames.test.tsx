@@ -36,10 +36,10 @@ const guessed = reviewGroup("unresolved", "shenhe (genshin impact)", {
 
 /** The review tab, opened and drawn, on the kind given. */
 async function reviewOn(app: Awaited<ReturnType<typeof startedApp>>, kind: "unresolved" | "recheck") {
-  await vi.waitFor(() => expect(app.s.info.value).not.toBeNull());
+  await vi.waitFor(() => expect(app.boot.info.value).not.toBeNull());
   const review = await import("../review");
   const tabs = await import("../tabs");
-  tabs.start(app.s.info.value);
+  tabs.start(app.boot.info.value);
   review.listen();
   const { Review } = await import("./Review");
   render(<Review />);

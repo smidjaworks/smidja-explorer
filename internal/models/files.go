@@ -58,6 +58,9 @@ func ownFiles(e CatalogueEntry, dir string) []ownFile {
 			out = append(out, ownFile{path: at("check/" + name), sha256: sum[1]})
 		}
 	}
+	if name, _, sum, err := knownFaceSum(); err == nil && e.Faces != nil {
+		out = append(out, ownFile{path: at("check/" + name), sha256: sum})
+	}
 	return out
 }
 
@@ -98,7 +101,7 @@ func (m *Manager) sendToBin(files []ownFile, dir string) (int, []string) {
 	}
 	trashed := 0
 	if len(paths) > 0 {
-		if err := m.files.Trash(acting(), paths); err != nil {
+		if err := m.files.Trash(m.acting(), paths); err != nil {
 			log.Printf("models: to the recycle bin: %v", err)
 		} else {
 			trashed = len(paths)
@@ -123,7 +126,7 @@ func (m *Manager) removeEmptyBelow(dir string) {
 	})
 	slices.SortFunc(dirs, func(a, b string) int { return len(b) - len(a) })
 	for _, d := range dirs {
-		_ = m.files.RemoveEmptyDir(acting(), d)
+		_ = m.files.RemoveEmptyDir(m.acting(), d)
 	}
 }
 
@@ -188,4 +191,6 @@ func relTo(root, path string) string {
 
 // acting is the context of a change to the models folder: the app's own,
 // not recorded with the owner's files (ADR 0050 §6), but named all the same.
-func acting() context.Context { return c.Acting(context.Background(), c.ByModels, "") }
+func (m *Manager) acting() context.Context {
+	return m.appRun.Acting(context.Background(), c.ByModels, "")
+}

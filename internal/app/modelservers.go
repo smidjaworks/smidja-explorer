@@ -50,7 +50,7 @@ type ModelServers struct {
 	// Logs takes the servers' output a line at a time; nil drops it.
 	Logs io.Writer
 	// Prepare is given each server's command before it starts: the
-	// platform's HideConsole. nil leaves it as it is.
+	// platform's WindowlessChild. nil leaves it as it is.
 	Prepare func(*exec.Cmd)
 	// Bind is told each server's process ID once it started: the
 	// platform's BindLifetime, so it dies with the app. nil binds none.

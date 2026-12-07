@@ -9,17 +9,20 @@
 // bar confirms or rejects the tag on those ticked, as Review (board 134);
 // "Find images like these" comes first on it, Clear last, and each picture
 // has Find similar on its tile, in its menu and with Shift+S (board 71).
-// Escape unticks, then closes it. The only markup written here is layout.
+// A double click, Enter or Open shows a picture in the look-only viewer over
+// the tab (board 57). Escape unticks, then closes it. The only markup written here is layout.
 
 import type { JSX } from "preact";
 import type { FileRow } from "../api";
+import { enabled, handle, run } from "../commands";
 import { findSimilarOf } from "../findsimilar";
 import { formatNumber, formatPercent, t } from "../i18n";
-import { tagMatchCommandFor, type TagMatchCommand } from "../keymap";
+import { commandFor } from "../keymap";
 import { pictureProps } from "../picture";
 import { showMenu } from "../picturemenu";
 import { pointOf } from "../ui";
-import { closeTagMatch, showFile, tagMatchShown } from "../tabs";
+import { lookInTagMatch } from "../looks";
+import { closeTagMatch, tagMatchShown } from "../tabs";
 import * as tagging from "../tagging";
 import * as tm from "../tagmatch";
 import { Banner, Button, Checkbox, GridTile, Heading, SelectionBar, TabState, VirtualGrid } from "../ui";
@@ -43,50 +46,51 @@ function similarRows(): FileRow[] {
   return ticked.length > 0 ? ticked : at ? [at] : [];
 }
 
-/** What each key does; false when it did nothing, and the key goes on. Space and Enter on a button are the button's. */
-const commands: Readonly<Record<TagMatchCommand, (event: KeyboardEvent) => boolean>> = {
-  tick: (event) => !(event.target instanceof HTMLButtonElement) && tm.cursorRow() !== undefined && tickCursor(),
-  tickAll: () => {
-    tm.pickAll(true);
-    return true;
-  },
-  confirm: () => answerKey("confirm"),
-  reject: () => answerKey("reject"),
-  open: (event) => {
-    const at = tm.cursorRow();
-    if (!at || event.target instanceof HTMLButtonElement) return false;
-    void showFile(at.id);
-    return true;
-  },
-  similar: () => {
-    const rows = similarRows();
-    if (rows.length > 0) void findSimilarOf(rows);
-    return rows.length > 0;
-  },
-};
+/** The cursor is on a file. */
+const onFile = (): boolean => tm.cursorRow() !== undefined;
 
-/** A or R: the tag confirmed or rejected on those ticked, else the file under the cursor; false with none. */
-function answerKey(act: tm.Act): boolean {
-  if (tm.answerable().length === 0) return false;
-  void tm.answerTicked(act, tagName(tm.tag.value));
-  return true;
-}
+/** Opens a picture found in the look-only viewer over the tab (board 57): Back and Escape return here. */
+const openOver = (id: number): void => lookInTagMatch(id, tagName(tm.tag.value));
 
-/** Space: the file under the cursor ticked or unticked. */
-function tickCursor(): boolean {
-  tm.toggleCursor();
-  return true;
+/** A or R: the tag confirmed or rejected on those ticked, else the file under the cursor; not offered with none. */
+const answer = (act: tm.Act): { run: () => void; enabled: () => boolean } => ({
+  run: () => void tm.answerTicked(act, tagName(tm.tag.value)),
+  enabled: () => tm.answerable().length > 0,
+});
+
+/** What each key does; one that is not offered has nothing to act on, and its key goes on. */
+handle("tagMatch", {
+  tick: { run: tm.toggleCursor, enabled: onFile },
+  tickAll: () => tm.pickAll(true),
+  confirm: answer("confirm"),
+  reject: answer("reject"),
+  open: {
+    run: () => {
+      const at = tm.cursorRow();
+      if (at) openOver(at.id);
+    },
+    enabled: onFile,
+  },
+  similar: {
+    run: () => {
+      const rows = similarRows();
+      if (rows.length > 0) void findSimilarOf(rows);
+    },
+    enabled: () => similarRows().length > 0,
+  },
+});
+
+/** A key of the tab, used only when its command had something to act on. Space and Enter on a button are the button's. */
+function onTagMatchKey(event: KeyboardEvent): void {
+  const command = commandFor("tagMatch", event);
+  if (command === undefined || !enabled("tagMatch", command)) return;
+  if ((command === "tick" || command === "open") && event.target instanceof HTMLButtonElement) return;
+  event.preventDefault();
+  run("tagMatch", command);
 }
 
 /** Escape unticks, then closes the tab; Space, Ctrl+A, Enter and Shift+S as the key map says. */
-const onKey = toolKeys({
-  close: unpickOrClose(tm.unpick, closeTagMatch),
-  tiles: true,
-  act: (event) => {
-    const command = tagMatchCommandFor(event);
-    if (command !== undefined && commands[command](event)) event.preventDefault();
-  },
-});
+const onKey = toolKeys({ close: unpickOrClose(tm.unpick, closeTagMatch), tiles: true, act: onTagMatchKey });
 
 /** The tab over the browser while it is shown, or nothing. */
 export function TagMatch(): JSX.Element | null {
@@ -205,7 +209,7 @@ function openMenu(e: MouseEvent, file: FileRow): void {
       rows.map((r) => r.id),
       name,
     );
-  showMenu({ at: pointOf(e), rows, open: () => void showFile(file.id), own, onOwn });
+  showMenu({ at: pointOf(e), screen: "tagMatch", rows, open: () => openOver(file.id), own, onOwn });
 }
 
 /** A click on a tile's box ticks as a click on the tile does, once: the tile's own click does not follow. */
@@ -236,7 +240,7 @@ function Tile({ file, score, at }: TileProps): JSX.Element {
         height={TILE}
         title={file.name}
         badge={formatPercent(score)}
-        onDblClick={() => void showFile(file.id)}
+        onDblClick={() => openOver(file.id)}
         {...tileAction(file)}
         {...picture}
       >

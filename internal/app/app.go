@@ -13,9 +13,6 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// Emit sends an event to the UI. main.go passes the Wails emitter.
-type Emit func(name string, data any)
-
 // AppService is api.AppAPI. Every exported method is callable from the UI.
 type AppService struct {
 	version string
@@ -56,7 +53,7 @@ func (s *AppService) Boot() (api.BootInfo, error) {
 
 // ShowLog shows the log in the file manager, in its folder (board 29).
 func (s *AppService) ShowLog() error {
-	if err := s.core.Files.Reveal(owner(c.ByOpen), filepath.Join(LogDir(s.core.DataDir), LogName)); err != nil {
+	if err := s.core.Files.Reveal(s.core.owner(c.ByOpen), filepath.Join(LogDir(s.core.DataDir), LogName)); err != nil {
 		return withDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the log", err)
 	}
 	return nil

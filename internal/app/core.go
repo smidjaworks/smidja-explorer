@@ -13,6 +13,7 @@ import (
 	"reflib/internal/conv"
 	"reflib/internal/index"
 	"reflib/internal/meaning"
+	"reflib/internal/models"
 	"reflib/internal/transfer"
 	"reflib/internal/vectors"
 
@@ -28,6 +29,9 @@ type Core struct {
 	// Files is the owner's files (ADR 0050): in the app the audited one,
 	// in tests a fake.
 	Files c.Files
+	// Run is this run of the app: it gives the actions of the file log
+	// their IDs (ADR 0050 §1).
+	Run *c.Run
 	// StepLine writes the file log's line that closes an action with its
 	// undo step (ADR 0050 §3). main.go sets it; nil writes none.
 	StepLine func(ctx context.Context, step int64) error
@@ -88,6 +92,19 @@ type Core struct {
 	// Jobs is every line of the Queue (board 6): each job reports to its
 	// line, and the board sends them with jobs.progress.
 	Jobs *JobBoard
+	// Runner is the one handler of the background jobs: each registers
+	// with it, and it starts, kicks and stops them (jobrunner.go).
+	Runner *JobRunner
+	// embedded is told the files an embedder wrote vectors for, and
+	// textsRead those the text model wrote description vectors for, by the
+	// scheduler (Describe), and facesRead those whose faces were found or
+	// read; rolesChanged the registry when the models in their roles
+	// change. The core carries them, so a job follows them whether it is
+	// made before the scheduler and the roles or after.
+	embedded     hooks[[]c.FileID]
+	textsRead    hooks[[]c.FileID]
+	facesRead    hooks[[]c.FileID]
+	rolesChanged hooks[*models.Registry]
 	// Work is the files each process has in hand and has processed in
 	// this run (board 95).
 	Work *WorkLog
@@ -134,6 +151,12 @@ type Core struct {
 	// Classifier fits the tags' rules and scores the vectors (ADR 0044);
 	// nil means none: set it with UseClassifier.
 	Classifier *Classifier
+	// FaceMatch is the match by face, run by the classifier (ADR 0065
+	// §7); nil without vectors.db or the classifier.
+	FaceMatch *FaceMatch
+	// faceLeft keeps the count of the pictures the face models have still
+	// to read, for the tag's panel.
+	faceLeft faceLeftCache
 	// CaptionMatch matches the tags against the pictures' descriptions
 	// (board 111); nil means none: set it with UseCaptionMatch.
 	CaptionMatch *CaptionMatch
@@ -241,26 +264,82 @@ func (k *Core) changeFolder(change func(f *DataFolder) error) error {
 	return nil
 }
 
-// Stop cancels the core's own background work and waits for it. Call it
-// before the backlog and the databases stop.
-func (k *Core) Stop() {
-	k.Counts.Stop()
-	k.life.Stop()
+// Stop cancels the core's own background work and waits for it: the
+// counts and what the owner started on the core, the runner's StopCore
+// stage, which the app's end stops in its place.
+func (k *Core) Stop() { k.Runner.Stop(StopCore, nil) }
+
+// holds are the backlog and the governor that hold the jobs now, nil for
+// none: the runner asks at each look, so neither has to be made first.
+func (k *Core) holds() (*Backlog, c.Governor) {
+	var g c.Governor // nil, not a nil *Governor, when there is none
+	if k.Governor != nil {
+		g = k.Governor
+	}
+	return k.Backlog, g
 }
 
-func NewCore(lib c.Library, plat c.Platform, files c.Files) *Core {
+// UseGovernor hands the core the governor, which holds the background
+// work as the settings say, and has the runner run its looks. The parts
+// made before it take it here, and those made after in their own setters
+// (UseServers, UseModels, UseComparison): either order is the same.
+func (k *Core) UseGovernor(g *Governor) {
+	k.Governor = g
+	k.Runner.Add(g)
+	if k.Servers != nil {
+		k.Servers.UseGovernor(g)
+		k.Servers.CanLoad = g.CanLoad
+	}
+	if k.Describe != nil {
+		k.Describe.UseGovernor(g)
+	}
+	if k.Comparison != nil {
+		k.Comparison.Governor = g
+	}
+}
+
+// UseIntegrity hands the core the health of library.db and has the runner
+// run its check, on its line of the Queue.
+func (k *Core) UseIntegrity(g *Integrity) {
+	k.Integrity = g
+	g.Problems = k.Problems
+	g.Line = k.Jobs.Line(api.JobCheck, "")
+	k.Runner.Add(g)
+}
+
+// UseSweeps has the runner run the clearing out of the records of files
+// deleted and of folders long not opened.
+func (k *Core) UseSweeps() {
+	k.Runner.Add(NewPruner(k))
+	k.Runner.Add(NewPurger(k))
+}
+
+// UseVectorRepair has the runner run the repair of vectors.db, and of
+// textvectors.db when there is one (nil for none), at the start (ADR
+// 0047 §17).
+func (k *Core) UseVectorRepair(vectors, texts *VectorRepair) {
+	k.Runner.Add(vectors)
+	if texts != nil {
+		k.Runner.Add(texts.ForTexts())
+	}
+}
+
+func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 	scan := &index.Scanner{Store: lib, Files: files}
-	scans := NewScans(scan, files)
+	scans := NewScans(scan, files, run)
 	problems := NewProblems()
 	scans.Problems = problems
 	k := &Core{
-		Lib: lib, Plat: plat, Files: files, Scan: scan, Scans: scans, Open: newOpenWatch(files, scan, scans),
+		Lib: lib, Plat: plat, Files: files, Run: run, Scan: scan, Scans: scans, Open: newOpenWatch(files, scan, scans),
 		Problems: problems, About: About{Started: time.Now()}, Jobs: NewJobBoard(lib),
 		Work: NewWorkLog(lib), Counts: NewCounts(lib), Sent: NewSentList(lib, nil),
 	}
 	k.Counts.hidden = k.showsHidden
+	k.Runner = newJobRunner(k.Jobs, k.holds)
+	k.Runner.Add(k.Counts)
+	k.Runner.Add(ownerRuns{kind: jobOwnerRuns, life: &k.life})
 	scans.Line = k.Jobs.Line(api.JobScan, "")
-	k.Walks = newWalks(scan, k.walkSkips)
+	k.Walks = newWalks(scan, k.walkSkips, run)
 	return k
 }
 
@@ -278,13 +357,13 @@ func (k *Core) UseEvents(emit Emit) {
 	k.SequencesChanged = NewIDHub(api.EvSequencesChanged, emit)
 	k.pins.emit = emit
 	k.Counts.emit = emit
-	k.undo = changeEvent{name: api.EvUndoChanged, emit: emit}
-	k.views = changeEvent{name: api.EvViewsChanged, emit: emit}
-	k.colls = changeEvent{name: api.EvCollectionsChanged, emit: emit}
-	k.storage.done = changeEvent{name: api.EvStorageMeasured, emit: emit}
-	k.exch.state.use(api.EvExchange, emit, exchangeEvery)
+	k.undo = changeEvent{Name: api.EvUndoChanged, Emit: emit}
+	k.views = changeEvent{Name: api.EvViewsChanged, Emit: emit}
+	k.colls = changeEvent{Name: api.EvCollectionsChanged, Emit: emit}
+	k.storage.done = changeEvent{Name: api.EvStorageMeasured, Emit: emit}
+	k.exch.state.Use(api.EvExchange, emit, exchangeEvery)
 	k.look.emit = emit
-	k.folderImport.state.use(api.EvFolderImport, emit, exchangeEvery)
+	k.folderImport.state.Use(api.EvFolderImport, emit, exchangeEvery)
 	k.Jobs.UseEmit(emit)
 	k.Work.UseEmit(emit)
 	if k.Thumbs != nil && k.ThumbsReady != nil {
@@ -298,6 +377,7 @@ func (k *Core) UseEvents(emit Emit) {
 // UseBacklog hands the backlog what the scans find and the emitter.
 func (k *Core) UseBacklog(b *Backlog) {
 	k.Backlog = b
+	k.Runner.Add(b)
 	b.Emit = k.emit
 	b.Problems = k.Problems
 	b.Line = k.Jobs.Line(api.JobThumbnail, "")
@@ -346,8 +426,17 @@ func (k *Core) fileRow(f c.File) api.FileRow {
 		Turn:       f.Turn,
 		StandIn:    f.StandIn.Source,
 		ThumbV:     k.Thumbs.Version(f),
+		AnimMs:     animMs(f),
 		Previewed:  f.Kind == c.KindImage && !shownByWebview[strings.ToLower(filepath.Ext(f.Name))],
 	}
+}
+
+// animMs is how long an animated image plays; 0 for any other file.
+func animMs(f c.File) int64 {
+	if !f.Animated() {
+		return 0
+	}
+	return f.DurationMs
 }
 
 // dir is the folder the UI names by its ID; one the library no longer

@@ -21,7 +21,7 @@ var _ api.ViewAPI = (*ViewService)(nil)
 func NewViewService(core *Core) *ViewService { return &ViewService{core: core} }
 
 func (s *ViewService) Views() ([]api.View, error) {
-	ctx := browse()
+	ctx := s.core.browse()
 	views, err := s.core.Lib.Views(ctx)
 	if err != nil {
 		return nil, viewError(err)
@@ -30,7 +30,7 @@ func (s *ViewService) Views() ([]api.View, error) {
 }
 
 func (s *ViewService) Save(v api.ViewInput) (api.View, error) {
-	ctx := browse()
+	ctx := s.core.browse()
 	in, err := s.core.viewIn(ctx, v)
 	if err != nil {
 		return api.View{}, err
@@ -39,7 +39,7 @@ func (s *ViewService) Save(v api.ViewInput) (api.View, error) {
 		saved, err := s.core.Lib.SaveView(ctx, step, in)
 		return saved, viewNameError(err, in.Name)
 	})
-	s.core.views.send()
+	s.core.views.Send()
 	return s.core.viewOut(ctx, saved), err
 }
 
@@ -81,7 +81,7 @@ func (s *ViewService) change(ctx context.Context, id int64, action string, do fu
 		}
 	}
 	err := s.core.inStep(ctx, info, do)
-	s.core.views.send()
+	s.core.views.Send()
 	return err
 }
 

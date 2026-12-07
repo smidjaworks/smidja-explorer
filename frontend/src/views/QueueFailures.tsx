@@ -9,17 +9,19 @@
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import type { JobFailure } from "../api";
+import { handle, run, type CommandId } from "../commands";
 import { t, textFor } from "../i18n";
 import { say } from "../notice";
 import * as queue from "../queue";
 import * as qf from "../queuefiles";
 import * as picks from "../queuepicks";
-import * as s from "../state";
-import { Table, type Point, type TableColumn, type TableRow, useWaited } from "../ui";
+import * as shellcalls from "../shellcalls";
+import { Table, type MenuEntry, type Point, type TableColumn, type TableRow, useWaited } from "../ui";
 import * as work from "../worknow";
+import { commandItem, type LineLook } from "./commandLines";
 import { stepText } from "./linesText";
 import { MenuAt } from "./MenuAt";
-import { pickedMenu, QueuePickedBar, rowMenu, type PickedCommand, type RetryLabel } from "./QueuePicked";
+import { pickedMenu, QueuePickedBar, rowMenu, type RetryLabel } from "./QueuePicked";
 
 /** The failed files' columns (board 68): the file, its folder, the step, why, and the tries at the right. */
 const failColumns = (): readonly TableColumn<queue.FailSort | "reason">[] => [
@@ -71,19 +73,33 @@ async function retry(rows: readonly JobFailure[]): Promise<void> {
 
 /** Copies the paths of the files. */
 async function copy(files: readonly number[]): Promise<void> {
-  if (await s.copyPaths([...files], [])) say({ kind: "copied", count: files.length });
+  if (await shellcalls.copyPaths([...files], [])) say({ kind: "copied", count: files.length });
 }
 
-/** Runs a command of the menu on the rows picked (or the one row). */
-function run(c: PickedCommand, rows: readonly JobFailure[]): void {
-  const [first] = rows;
-  if (!first) return;
-  if (c === "open") void (rows.length > 1 ? qf.openPicked(rows) : work.openFile(first));
-  else if (c === "folder") void queue.showFile(first);
-  else if (c === "show") void qf.showPicked(rows);
-  else if (c === "copy") void copy(rows.map((r) => r.file));
-  else void retry(rows);
-}
+/** What the menu runs: the commands of the failed files (commands.ts). */
+type FailedCommand = CommandId<"queueFailed">;
+
+/** A command on the rows picked (or the one row), the first of them named; nothing while none is. */
+const onRows =
+  (act: (rows: readonly JobFailure[], first: JobFailure) => unknown) =>
+  (rows: readonly JobFailure[]): void => {
+    const [first] = rows;
+    if (first) void act(rows, first);
+  };
+
+handle("queueFailed", {
+  open: onRows((rows, first) => (rows.length > 1 ? qf.openPicked(rows) : work.openFile(first))),
+  folder: onRows((_, first) => queue.showFile(first)),
+  show: onRows((rows) => qf.showPicked(rows)),
+  copy: onRows((rows) => copy(rows.map((r) => r.file))),
+  retry: onRows(retry),
+});
+
+/** A line of the menu of the failed files picked. */
+const lineOn =
+  (rows: readonly JobFailure[]) =>
+  (id: FailedCommand, look?: LineLook): MenuEntry<FailedCommand> =>
+    commandItem("queueFailed", id, look, rows);
 
 /** Enter or a double click: the picked files when the row is one of several picked, else the file alone. */
 function open(f: JobFailure, rows: readonly JobFailure[]): void {
@@ -142,8 +158,12 @@ export function FailureTable({ count }: FailureTableProps): JSX.Element {
         <MenuAt
           at={menu}
           label={picked.length > 1 ? t("queue.picked.failedLabel") : (picked[0]?.name ?? "")}
-          items={picked.length > 1 ? pickedMenu(picked.length, retryOf(picked.length)) : rowMenu(true)}
-          onSelect={(c) => run(c, picked)}
+          items={
+            picked.length > 1
+              ? pickedMenu(lineOn(picked), picked.length, retryOf(picked.length))
+              : rowMenu(lineOn(picked), true)
+          }
+          onSelect={(c) => run("queueFailed", c, picked)}
           onClose={() => setMenu(null)}
         />
       ) : null}

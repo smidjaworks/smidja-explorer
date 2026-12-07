@@ -479,3 +479,22 @@ func (s *tagVocab) vocabularyChanged(err error, tag c.TagID, keys ...string) err
 
 // knownKind reports whether a tag can be of this kind.
 func knownKind(k c.TagType) bool { return slices.Contains(c.TagKinds, k) }
+
+func errTagNotSeries(name string) error {
+	return fail(api.APIInvalid, api.ReasonTagNotSeries, name+" is not a series", map[string]string{api.ValueName: name})
+}
+
+func errAliasTaken(alias string, other c.Tag) error {
+	return fail(api.APIInvalid, api.ReasonAliasTaken, alias+" is another name of "+other.Name,
+		map[string]string{api.ValueAlias: alias, api.ValueTag: strconv.FormatInt(int64(other.ID), 10), api.ValueName: other.Name})
+}
+
+func errAliasIsTag(alias string, other c.Tag) error {
+	return fail(api.APIInvalid, api.ReasonAliasIsTag, alias+" is the name of the "+string(other.Type)+" "+other.Name,
+		map[string]string{api.ValueAlias: alias, api.ValueTag: strconv.FormatInt(int64(other.ID), 10), api.ValueName: other.Name, api.ValueKind: string(other.Type)})
+}
+
+func errAliasKindStated(alias string, stated c.NameKind) error {
+	return fail(api.APIInvalid, api.ReasonAliasKindStated, alias+" is named as "+string(stated.Kind)+" by the sources",
+		map[string]string{api.ValueAlias: alias, api.ValueKind: string(stated.Kind), api.ValueCount: strconv.Itoa(stated.Files)})
+}

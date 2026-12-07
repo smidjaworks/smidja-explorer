@@ -5,6 +5,8 @@ import { signal } from "@preact/signals";
 import * as api from "./api";
 import { failure } from "./apiError";
 import * as s from "./state";
+import * as problem from "./problem";
+import * as boot from "./boot";
 import * as sources from "./sources";
 
 /** The library folders, by path. Empty until the settings have asked for them. */
@@ -28,7 +30,7 @@ export async function load(): Promise<void> {
 
 /** The list changed: the settings and the tree both show it, and the sites and batches count its files only. */
 async function changed(): Promise<void> {
-  await Promise.all([load(), s.reloadRoots(), sources.load()]);
+  await Promise.all([load(), boot.reloadRoots(), sources.load()]);
 }
 
 /** Asks for a folder with the dialog of the system and adds it. A cancelled dialog changes nothing. */
@@ -46,7 +48,7 @@ export async function add(title: string): Promise<void> {
 export async function addOpenFolder(): Promise<void> {
   const path = s.location.value?.dir.path;
   if (!path) return;
-  await s.attempt(async () => {
+  await problem.attempt(async () => {
     await api.addLibraryDir(path);
     await changed();
     s.refresh();
@@ -55,9 +57,9 @@ export async function addOpenFolder(): Promise<void> {
 
 /** Looks again for library folders that could not be reached (board 8): they are walked, and the tree and the open folder read again. */
 export async function lookAgain(): Promise<void> {
-  await s.attempt(async () => {
+  await problem.attempt(async () => {
     await api.rescan();
-    await s.reloadRoots();
+    await boot.reloadRoots();
     s.refresh();
   });
 }

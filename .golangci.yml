@@ -26,7 +26,8 @@ linters:
     # the owner's files leave only by the recycle bin (ADR 0033), and every
     # change to them goes through contracts.Files (ADR 0050)
     - forbidigo
-    # OS-specific code only in internal/platform (ADR 0050 §7)
+    # OS-specific code only in internal/platform, Windows' in its own package
+    # below it (ADR 0050 §7)
     - depguard
     # style that prevents mistakes
     - misspell
@@ -71,13 +72,27 @@ linters:
           msg: "The app never empties the recycle bin and moves files to it only in internal/platform (ADR 0033)."
     depguard:
       rules:
+        # Windows' own calls stay in the Windows package; the code every
+        # system shares (internal/platform, anyos, program) and the fakes
+        # make none.
         system:
-          files: ["$all", "!**/internal/platform/**"]
+          files: ["$all", "!**/internal/platform/windows/**"]
           deny:
             - pkg: golang.org/x/sys/windows
-              desc: "OS-specific code lives only in internal/platform (ADR 0050)."
+              desc: "Windows-specific code lives only in internal/platform/windows (ADR 0050)."
             - pkg: github.com/go-ole/go-ole
-              desc: "OS-specific code lives only in internal/platform (ADR 0050)."
+              desc: "Windows-specific code lives only in internal/platform/windows (ADR 0050)."
+        # A system's implementation is reached only through internal/platform,
+        # which picks it by build tag (New, NewFiles, NewDesktop): no other
+        # package, and no package below it, names one.
+        one-door:
+          files:
+            - "$all"
+            - "!**/internal/platform/*.go"
+            - "!**/internal/platform/windows/**"
+          deny:
+            - pkg: reflib/internal/platform/windows
+              desc: "Only internal/platform imports a system's implementation; everything else takes platform.New, NewFiles or NewDesktop behind the contracts (ADR 0050)."
         assistants:
           files: ["**/internal/mcp/**"]
           deny:
@@ -97,6 +112,128 @@ linters:
               desc: "internal/mcp reaches the library only through mcp.Library, which the app implements (ADR 0028)."
             - pkg: os/exec
               desc: "An assistant never starts a program (ADR 0028)."
+        # Test support stays out of the app: the fakes, the shared suites and the
+        # library in memory are imported only by _test files and by one another.
+        # No program in cmd/ needs one; a tool that comes to need one is
+        # exempted here by name.
+        test-support:
+          files:
+            - "!$test"
+            - "!**/internal/platform/platformtest/**"
+            - "!**/internal/platform/filestest/**"
+            - "!**/internal/worker/workertest/**"
+            - "!**/internal/models/modeltest/**"
+            - "!**/internal/library/libtest/**"
+            - "!**/internal/thumbs/thumbtest/**"
+            - "!**/internal/vectors/vectest/**"
+            - "!**/internal/sqlitedb/dbtest/**"
+            - "!**/internal/sequences/seqtest/**"
+            - "!**/internal/classify/classtest/**"
+            - "!**/internal/suite/**"
+            - "!**/internal/metadata/metatest/**"
+          deny:
+            - pkg: reflib/internal/platform/platformtest
+              desc: "Test support, the fakes of the platform and of the owner's files: only a _test file imports it."
+            - pkg: reflib/internal/platform/filestest
+              desc: "Test support, the tests every Files runs: only a _test file imports it."
+            - pkg: reflib/internal/worker/workertest
+              desc: "Test support, the scripted fake worker: only a _test file imports it."
+            - pkg: reflib/internal/models/modeltest
+              desc: "Test support, the fake models and model servers: only a _test file imports it."
+            - pkg: reflib/internal/library/libtest
+              desc: "Test support, the tests every Library runs: only a _test file imports it."
+            - pkg: reflib/internal/library/memlib
+              desc: "Test support, the library in memory: only a _test file imports it."
+            - pkg: reflib/internal/thumbs/thumbtest
+              desc: "Test support, the tests every ThumbStore runs: only a _test file imports it."
+            - pkg: reflib/internal/vectors/vectest
+              desc: "Test support, the tests every VectorStore runs: only a _test file imports it."
+            - pkg: reflib/internal/sqlitedb/dbtest
+              desc: "Test support, the tests every schema passes: only a _test file imports it."
+            - pkg: reflib/internal/sequences/seqtest
+              desc: "Test support, the tests every sequence finder runs, and its fake: only a _test file imports it."
+            - pkg: reflib/internal/classify/classtest
+              desc: "Test support, the classifier's generated vectors: only a _test file imports it."
+            - pkg: reflib/internal/metadata/metatest
+              desc: "Test support, the small pictures that carry a place: only a _test file imports it."
+            - pkg: reflib/internal/suite
+              desc: "Test support, the runner of the shared test suites: only a _test file imports it."
+        # Bun's models and types stay inside the stores and the package that
+        # opens their files (AGENTS.md); cmd/dbtool runs the migrations.
+        bun:
+          files:
+            - "$all"
+            - "!**/internal/library/sqlitelib/**"
+            - "!**/internal/thumbs/sqlitethumbs/**"
+            - "!**/internal/vectors/sqlitevec/**"
+            - "!**/internal/sqlitedb/**"
+            - "!**/cmd/dbtool/**"
+          deny:
+            - pkg: github.com/uptrace/bun
+              desc: "Bun stays inside sqlitelib, sqlitethumbs, sqlitevec and sqlitedb; the rest of the app sees the stores' interfaces."
+        # The contracts and the UI's call surface are the bottom of the module:
+        # they import nothing from it.
+        leaves:
+          files:
+            - "**/internal/contracts/**"
+            - "**/internal/api/**"
+            - "!$test"
+          deny:
+            - pkg: reflib/
+              desc: "internal/contracts and internal/api import no package of this module."
+        # The contracts say what a program started in the background needs
+        # (Platform.WindowlessChild), not how a program is started.
+        contracts-start-nothing:
+          files:
+            - "**/internal/contracts/**"
+            - "!$test"
+          deny:
+            - pkg: os/exec
+              desc: "internal/contracts starts no program and names no command: the platform gives the attributes of a child (WindowlessChild), the caller sets them."
+        # The pure packages compute from what they are given: no files, no
+        # network, no database, no programs, nothing of the app or the machine.
+        # A trailing $ is the package itself, not those below it (net/url).
+        pure:
+          files:
+            - "**/internal/palette/**"
+            - "**/internal/faces/**"
+            - "**/internal/lookalike/**"
+            - "**/internal/sequences/**"
+            - "**/internal/merge/**"
+            - "**/internal/classify/**"
+            - "**/internal/tagcompare/**"
+            - "**/internal/tagtext/**"
+            - "**/internal/dupes/**"
+            - "**/internal/phash/**"
+            - "**/internal/tagkey/**"
+            - "**/internal/tagalike/**"
+            - "!$test"
+          deny:
+            - pkg: os$
+              desc: "A pure package reads and writes no file."
+            - pkg: os/exec
+              desc: "A pure package starts no program."
+            - pkg: net$
+              desc: "A pure package does not reach the network."
+            - pkg: net/http
+              desc: "A pure package does not reach the network."
+            - pkg: database/sql
+              desc: "A pure package reaches no database; the stores hand it its data."
+            - pkg: reflib/internal/app
+              desc: "A pure package knows nothing of the app's services."
+            - pkg: reflib/internal/platform
+              desc: "A pure package knows nothing of the machine."
+        # The leaves of internal/app, which every feature's package uses (ADR
+        # 0069 §3, §4): they import nothing of internal/app, not the assembly
+        # and not one another. A prefix: the package and all below it.
+        app-leaves:
+          files:
+            - "**/internal/app/apierr/**"
+            - "**/internal/app/event/**"
+            - "**/internal/app/setting/**"
+          deny:
+            - pkg: reflib/internal/app
+              desc: "A leaf of internal/app (apierr, event, setting) imports no package of internal/app (ADR 0069)."
     errcheck:
       exclude-functions:
         - (io.Closer).Close
@@ -145,7 +282,7 @@ linters:
         linters: [forbidigo]
       - path: ^internal/notices/(collect|build)\.go$ # run by cmd/notices at build time: the module's own sources and licences
         linters: [forbidigo]
-      - path: ^internal/platform/ # the implementation; a failed copy removes the part it wrote
+      - path: ^internal/platform/ # the implementation, shared (anyos), Windows' (windows) and the fallback; a failed copy removes the part it wrote
         linters: [forbidigo]
       - path: ^internal/audit/ # the file log; the oldest past the ten kept (ADR 0050 §5)
         linters: [forbidigo]
@@ -153,7 +290,7 @@ linters:
         linters: [forbidigo]
       - path: ^internal/ownfiles/ # the copy of the app's own files: the databases, the build's and the tools' scratch files
         linters: [forbidigo]
-      - path: ^internal/models/ # the models folder: downloads, the pack, the manifest, its parts
+      - path: ^internal/models/(byhand|check|check_faces|download|files|folder|install|labels|move|pack|part|status|updates)\.go$ # the models folder: downloads, the pack, the manifest, its parts, its move, the files put there by hand, the labels and licence texts read from it, the checks' outputs
         linters: [forbidigo]
       - path: ^internal/smallfile/ # the one writer of the data folder's small files (ADR 0050 §6)
         linters: [forbidigo]

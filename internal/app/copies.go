@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -94,8 +95,9 @@ type Copies struct {
 	Emit Emit
 
 	force atomic.Bool // the owner asked for a copy
-	wake  chan struct{}
-	looks periodic
+	// periodic is the schedule: the job starts once the first screen is
+	// ready, ends a copy under way, and a kick has it look now.
+	periodic
 
 	revs            sequence
 	mu              sync.Mutex
@@ -111,28 +113,23 @@ type Copies struct {
 func NewCopies(store c.SettingsStore, path string, makeCopy func(ctx context.Context, keep int) (string, error),
 	check func(ctx context.Context) error, held func() bool,
 ) *Copies {
-	return &Copies{store: store, path: path, makeCopy: makeCopy, check: check, held: held, wake: make(chan struct{}, 1)}
+	u := &Copies{store: store, path: path, makeCopy: makeCopy, check: check, held: held}
+	u.periodic = newPeriodic(api.JobCopy, copyFirstWait, copyLookEvery, u.look)
+	return u
 }
 
 // UseCopies hands the core the copies and the emitter.
 func (k *Core) UseCopies(u *Copies) {
 	k.Copies = u
 	u.Emit = k.emit
+	u.Line = k.Jobs.Line(api.JobCopy, "")
+	k.Runner.Add(u)
 }
-
-// Start begins the schedule. Call it once the first screen is ready.
-func (u *Copies) Start() { u.looks.Start(copyFirstWait, copyLookEvery, u.wake, u.look) }
-
-// Stop ends a copy under way and waits for it.
-func (u *Copies) Stop() { u.looks.Stop() }
-
-// Halt ends a copy under way without waiting for it; Stop waits.
-func (u *Copies) Halt() { u.looks.Halt() }
 
 // RunNow asks for a copy whatever the schedule says.
 func (u *Copies) RunNow() {
 	u.force.Store(true)
-	kick(u.wake)
+	u.Kick()
 }
 
 // look makes a copy when the owner asked for one or when one is due.
@@ -287,7 +284,7 @@ func (u *Copies) set(change func()) {
 
 // changed sends library.copies.
 func (u *Copies) changed() {
-	u.revs.send(u.Emit, api.EvLibraryCopies, func(rev api.Rev) (any, bool) {
+	u.revs.Send(u.Emit, api.EvLibraryCopies, func(rev api.Rev) (any, bool) {
 		st, err := u.status(context.Background(), rev)
 		if err != nil {
 			log.Printf("library copy: %v", err)
@@ -298,7 +295,7 @@ func (u *Copies) changed() {
 
 // Status is the copies as the settings show them.
 func (u *Copies) Status(ctx context.Context) (api.LibraryCopies, error) {
-	return u.status(ctx, u.revs.last())
+	return u.status(ctx, u.revs.Last())
 }
 
 // status is Status with its revision.
@@ -358,4 +355,9 @@ func (u *Copies) fillFailed(ctx context.Context, st *api.LibraryCopies) error {
 // copyOut is a copy as the UI gets it.
 func copyOut(k dbcopy.Copy) api.LibraryCopy {
 	return api.LibraryCopy{Path: k.Path, Kind: k.Kind, MadeMs: ms(k.Made), Bytes: k.Bytes}
+}
+
+func errCopySetting(s api.CopySettings) error {
+	return fail(api.APIInvalid, api.ReasonCopySetting, "The settings do not offer this interval or count of library copies",
+		map[string]string{"every": s.Every, "keep": strconv.Itoa(s.Keep)})
 }

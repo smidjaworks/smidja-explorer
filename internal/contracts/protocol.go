@@ -19,11 +19,13 @@ const ProtocolVersion = 2
 const (
 	MethodHello       = "hello"
 	MethodThumbnail   = "thumbnail"
+	MethodHeader      = "header"
 	MethodLoadRuntime = "load_runtime"
 	MethodLoadModel   = "load_model"
 	MethodUnloadModel = "unload_model"
 	MethodEmbed       = "embed"
 	MethodTag         = "tag"
+	MethodDetect      = "detect"
 )
 
 type Request struct {
@@ -81,6 +83,11 @@ type ThumbnailParams struct {
 	Quality int    `json:"quality"`          // 1..100
 	Format  string `json:"format,omitempty"` // "webp" (default) or "jpeg"
 	Probe   bool   `json:"probe,omitempty"`  // also return hashes and metadata
+	// Frames asks for an animation in place of a still (ADR 0068): the
+	// file's first frames as an animated WebP, this many at most and those
+	// that start before MaxMs has played. Not with Probe or "jpeg".
+	Frames int `json:"frames,omitempty"`
+	MaxMs  int `json:"max_ms,omitempty"`
 }
 
 // ThumbnailResult carries the preview back to the app, which stores it. The
@@ -96,6 +103,28 @@ type ThumbnailResult struct {
 	Grey         []byte            `json:"grey,omitempty"`          // 32x32 grey pixels; PerceptualHash turns it into ProbeInfo.PHash
 	SourceFormat string            `json:"source_format,omitempty"` // from the content, not the extension
 	Metadata     map[string]string `json:"metadata"`                // empty, not absent, when there is none
+	// Frames is how many frames the file has, 1 for a picture that is no
+	// animation, and DurationMs how long they play: a frame with a delay
+	// of 10 ms or less plays for 100 ms, as the webview shows it; 0 for
+	// one frame (ADR 0068).
+	Frames     int   `json:"frames"`
+	DurationMs int64 `json:"duration_ms"`
+}
+
+// HeaderParams names the file whose header is read.
+type HeaderParams struct {
+	Path string `json:"path"`
+}
+
+// HeaderResult is what a file's header says, no pixel decoded: the size
+// after the orientation tag, the format from the content, and the frames
+// and their length as ThumbnailResult has them.
+type HeaderResult struct {
+	Width        int    `json:"width"`
+	Height       int    `json:"height"`
+	SourceFormat string `json:"source_format"`
+	Frames       int    `json:"frames"`
+	DurationMs   int64  `json:"duration_ms"`
 }
 
 // LoadRuntimeParams points the worker at the GPU pack. The app sends it after
@@ -119,7 +148,7 @@ type UnloadModelParams struct {
 // vocabulary and trust stay in the app.
 type LoadModelParams struct {
 	Model       string                   `json:"model"`  // ModelManifest.ID
-	Family      string                   `json:"family"` // selects worker code: "siglip", "danbooru-tagger"
+	Family      string                   `json:"family"` // selects worker code: "siglip", "danbooru-tagger", "arcface" (a face recogniser, an embedder), "yunet" (a detector)
 	Dir         string                   `json:"dir"`    // where the model's files are
 	Inputs      []InputKind              `json:"inputs"` // the input kinds it reads
 	ImageFile   string                   `json:"image_file,omitempty"`
@@ -127,6 +156,7 @@ type LoadModelParams struct {
 	LabelsFile  string                   `json:"labels_file,omitempty"` // taggers
 	ImageOutput string                   `json:"image_output,omitempty"`
 	TextOutput  string                   `json:"text_output,omitempty"`
+	Outputs     []string                 `json:"outputs,omitempty"`    // detectors: the outputs detect returns, in this order; every output when empty
 	Activation  string                   `json:"activation,omitempty"` // "none" (default) or "sigmoid", on a tagger's output
 	Dim         int                      `json:"dim,omitempty"`
 	Preprocess  map[InputKind]Preprocess `json:"preprocess"`              // per input kind that needs it: "image"
@@ -145,13 +175,19 @@ type InputKind string
 const (
 	InputImage  InputKind = "image"  // Path: an image file
 	InputTokens InputKind = "tokens" // IDs: token numbers, made in Go
+	InputWarp   InputKind = "warp"   // Path and Matrix: an image file moved by an affine map into the model's square
 )
 
-// InputParams is one input of an embed or tag request.
+// InputParams is one input of an embed, tag or detect request.
 type InputParams struct {
 	Kind InputKind `json:"kind"`
 	Path string    `json:"path,omitempty"`
 	IDs  []int32   `json:"ids,omitempty"`
+	// Matrix is a warp's affine map, six numbers a, b, c, d, tx, ty: the
+	// point (x, y) of the upright picture lands at (a*x + b*y + tx,
+	// c*x + d*y + ty) of the model's input, both in pixels from the centre
+	// of the top left one. It must have an inverse.
+	Matrix []float64 `json:"matrix,omitempty"`
 }
 
 // Vector encodings of an embed reply.
@@ -173,6 +209,34 @@ type EmbedReply struct {
 	Model     string    `json:"model"`
 	Vector    []float32 `json:"vector,omitempty"`
 	VectorF16 []byte    `json:"vector_f16,omitempty"`
+}
+
+// DetectParams asks for a detector's outputs for one picture. Encoding is
+// how each output's numbers come back: EncodingF32 (the default) or
+// EncodingF16, in base64 either way.
+type DetectParams struct {
+	Model    string      `json:"model"`
+	Input    InputParams `json:"input"`
+	Encoding string      `json:"encoding,omitempty"`
+}
+
+// DetectReply is the wire answer to detect: every output of the model as
+// it gave it, for Go to decode, and the picture's size after its
+// orientation tag, to map the model's coordinates back to the picture.
+type DetectReply struct {
+	Model   string         `json:"model"`
+	Width   int            `json:"width"`
+	Height  int            `json:"height"`
+	Outputs []DetectOutput `json:"outputs"`
+}
+
+// DetectOutput is one output tensor: its numbers row-major, little endian,
+// 4 bytes each as float32 or 2 as half precision, by the request's
+// encoding.
+type DetectOutput struct {
+	Name  string `json:"name"`
+	Shape []int  `json:"shape"`
+	Data  []byte `json:"data"`
 }
 
 // PerceptualHash computes the 64-bit hash from the worker's 32x32 grey image.

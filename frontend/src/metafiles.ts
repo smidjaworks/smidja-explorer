@@ -7,7 +7,7 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import * as ex from "./exchange";
-import * as s from "./state";
+import * as problem from "./problem";
 
 /** The ticks of the dialog that say what goes in the files. */
 export type ContentChoice = "tags" | "sources" | "description" | "modelDescription" | "note" | "sequence";
@@ -59,7 +59,7 @@ async function plan(scope: api.MetadataScope): Promise<void> {
   } catch (err: unknown) {
     if (asking.value?.scope !== scope) return; // a dialog opened since is not closed by an earlier one's failure
     asking.value = null;
-    s.complain(err);
+    problem.complain(err);
   }
 }
 
@@ -139,6 +139,6 @@ export async function confirm(): Promise<void> {
     await api.writeMetadata(now.scope, now.choices);
     ex.show();
   } catch (err: unknown) {
-    s.complain(err);
+    problem.complain(err);
   }
 }

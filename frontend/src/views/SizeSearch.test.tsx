@@ -43,34 +43,37 @@ describe("search by picture size", () => {
   });
 
   it("writes the orientation at once, and Any takes it out", async () => {
-    const { s } = await sizeButton(true);
+    await sizeButton(true);
+    const filtering = await import("../filtering");
     const pop = await opened();
     const orientation = within(pop).getByRole("group", { name: "Orientation" });
     fireEvent.click(within(orientation).getByRole("button", { name: "Landscape" }));
-    expect(s.filter.value.terms).toEqual([{ key: "orientation", value: "landscape", negated: false }]);
+    expect(filtering.filter.value.terms).toEqual([{ key: "orientation", value: "landscape", negated: false }]);
     expect(screen.getByRole("button", { name: "Search by picture size" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(within(orientation).getByRole("button", { name: "Any" }));
-    expect(s.filter.value.terms).toEqual([]);
+    expect(filtering.filter.value.terms).toEqual([]);
   });
 
   it("writes a size of pixels from its two fields on Enter, and reads a typed one back", async () => {
-    const { s } = await sizeButton(true);
+    await sizeButton(true);
+    const filtering = await import("../filtering");
     const pop = await opened();
     const least = within(pop).getByRole("textbox", { name: "Width at least" });
     fireEvent.input(least, { target: { value: "1000" } });
     fireEvent.input(within(pop).getByRole("textbox", { name: "Width at most" }), { target: { value: "2000" } });
     fireEvent.keyDown(least, { key: "Enter" });
-    expect(s.filter.value.terms).toEqual([{ key: "width", value: "1000..2000", negated: false }]);
-    s.changeFilter({ ...s.filter.value, terms: [{ key: "long", value: ">2000", negated: false }] });
+    expect(filtering.filter.value.terms).toEqual([{ key: "width", value: "1000..2000", negated: false }]);
+    filtering.changeFilter({ ...filtering.filter.value, terms: [{ key: "long", value: ">2000", negated: false }] });
     expect(await within(pop).findByDisplayValue("2001")).toBe(
       within(pop).getByRole("textbox", { name: "Longer side at least" }),
     );
   });
 
   it("clears every size term, the excluded ones too, and leaves the others", async () => {
-    const { s } = await sizeButton(true);
-    s.changeFilter({
-      ...s.filter.value,
+    await sizeButton(true);
+    const filtering = await import("../filtering");
+    filtering.changeFilter({
+      ...filtering.filter.value,
       terms: [
         { key: "ratio", value: "16:9", negated: false },
         { key: "width", value: "<1000", negated: true },
@@ -79,6 +82,6 @@ describe("search by picture size", () => {
     });
     const pop = await opened();
     fireEvent.click(within(pop).getByRole("button", { name: "Clear the sizes" }));
-    expect(s.filter.value.terms).toEqual([{ key: "color", value: "#2f6fb5", negated: false }]);
+    expect(filtering.filter.value.terms).toEqual([{ key: "color", value: "#2f6fb5", negated: false }]);
   });
 });

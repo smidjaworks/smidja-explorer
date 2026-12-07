@@ -198,8 +198,7 @@ static float half_to_float(uint16_t h) {
 }
 
 /* The output's shape and its numbers as float32, in a new buffer. */
-static int copy_output(OrtValue *v, float **out, int64_t dims[RL_ORT_MAX_RANK], int *rank, char *err,
-                       size_t err_len) {
+static int copy_output(OrtValue *v, rl_ort_out *out, char *err, size_t err_len) {
     OrtTensorTypeAndShapeInfo *ts = NULL;
     ONNXTensorElementDataType elem;
     size_t nd = 0, count = 0;
@@ -208,7 +207,7 @@ static int copy_output(OrtValue *v, float **out, int64_t dims[RL_ORT_MAX_RANK], 
     int rc = failed(ort->GetTensorElementType(ts, &elem), err, err_len);
     if (rc == RL_ORT_OK) rc = failed(ort->GetDimensionsCount(ts, &nd), err, err_len);
     if (rc == RL_ORT_OK && nd > RL_ORT_MAX_RANK) rc = failed(ort->CreateStatus(ORT_FAIL, "output rank too high"), err, err_len);
-    if (rc == RL_ORT_OK) rc = failed(ort->GetDimensions(ts, dims, nd), err, err_len);
+    if (rc == RL_ORT_OK) rc = failed(ort->GetDimensions(ts, out->dims, nd), err, err_len);
     if (rc == RL_ORT_OK) rc = failed(ort->GetTensorShapeElementCount(ts, &count), err, err_len);
     ort->ReleaseTensorTypeAndShapeInfo(ts);
     if (rc != RL_ORT_OK) return rc;
@@ -217,19 +216,38 @@ static int copy_output(OrtValue *v, float **out, int64_t dims[RL_ORT_MAX_RANK], 
         return RL_ORT_FAILED;
     }
     TRY(ort->GetTensorMutableData(v, &data));
-    *out = malloc(count ? count * sizeof(float) : 1);
-    if (!*out) return failed(ort->CreateStatus(ORT_FAIL, "out of memory"), err, err_len);
+    float *values = malloc(count ? count * sizeof(float) : 1);
+    if (!values) return failed(ort->CreateStatus(ORT_FAIL, "out of memory"), err, err_len);
     for (size_t i = 0; i < count; i++)
-        (*out)[i] = elem == ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT ? ((const float *)data)[i] : half_to_float(((const uint16_t *)data)[i]);
-    *rank = (int)nd;
+        values[i] = elem == ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT ? ((const float *)data)[i] : half_to_float(((const uint16_t *)data)[i]);
+    out->values = values;
+    out->rank = (int)nd;
     return RL_ORT_OK;
 }
 
+/* Copies each result out and releases it; after a failure the copies made
+   so far are freed. */
+static int copy_outputs(OrtValue **results, int n, rl_ort_out *outs, char *err, size_t err_len) {
+    int rc = RL_ORT_OK;
+    for (int i = 0; i < n; i++) {
+        outs[i].values = NULL;
+        if (rc == RL_ORT_OK) rc = copy_output(results[i], &outs[i], err, err_len);
+        ort->ReleaseValue(results[i]);
+    }
+    for (int i = 0; i < n && rc != RL_ORT_OK; i++) {
+        free(outs[i].values);
+        outs[i].values = NULL;
+    }
+    return rc;
+}
+
 int rl_ort_run(rl_ort_session *s, const char *input, int elem, const void *data, size_t bytes,
-               const int64_t *dims, int rank, const char *output,
-               float **out, int64_t out_dims[RL_ORT_MAX_RANK], int *out_rank, char *err, size_t err_len) {
+               const int64_t *dims, int rank, const char *const *outputs, int n,
+               rl_ort_out *outs, char *err, size_t err_len) {
     OrtMemoryInfo *mi = NULL;
-    OrtValue *in = NULL, *result = NULL;
+    OrtValue *in = NULL;
+    OrtValue *results[RL_ORT_MAX_OUTPUTS] = {NULL};
+    if (n < 1 || n > RL_ORT_MAX_OUTPUTS) return failed(ort->CreateStatus(ORT_FAIL, "too many outputs asked for"), err, err_len);
     TRY(ort->CreateCpuMemoryInfo(OrtArenaAllocator, OrtMemTypeDefault, &mi));
     int rc = failed(ort->CreateTensorWithDataAsOrtValue(mi, (void *)data, bytes, dims, (size_t)rank,
                                                         (ONNXTensorElementDataType)elem, &in),
@@ -237,12 +255,10 @@ int rl_ort_run(rl_ort_session *s, const char *input, int elem, const void *data,
     ort->ReleaseMemoryInfo(mi);
     if (rc != RL_ORT_OK) return rc;
     const OrtValue *const ins[] = {in};
-    rc = failed(ort->Run(s->session, NULL, &input, ins, 1, &output, 1, &result), err, err_len);
+    rc = failed(ort->Run(s->session, NULL, &input, ins, 1, outputs, (size_t)n, results), err, err_len);
     ort->ReleaseValue(in);
     if (rc != RL_ORT_OK) return rc;
-    rc = copy_output(result, out, out_dims, out_rank, err, err_len);
-    ort->ReleaseValue(result);
-    return rc;
+    return copy_outputs(results, n, outs, err, err_len);
 }
 
 void rl_ort_free(void *p) { free(p); }

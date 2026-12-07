@@ -9,7 +9,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/library/memlib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
@@ -22,7 +22,7 @@ type backlogTest struct {
 	b     *Backlog
 	maker *fakeMaker
 	lib   *memlib.Library
-	plat  *platform.Fake
+	plat  *platformtest.Fake
 	root  string
 	ev    *events
 }
@@ -36,7 +36,7 @@ func newBacklogTest(t *testing.T) *backlogTest {
 	}
 	maker := &fakeMaker{}
 	core.Thumbs = NewThumbs(thumbs.NewMemory(), maker, lib, core.Files)
-	b := NewBacklog(lib, core.Thumbs, func() bool { return !maker.gone.Load() })
+	b := NewBacklog(lib, core.Thumbs, func() bool { return !maker.gone.Load() }, aRun())
 	ev := &events{}
 	core.Jobs.Every = 5 * time.Millisecond
 	core.Jobs.UseEmit(ev.add)

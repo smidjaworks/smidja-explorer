@@ -8,7 +8,8 @@ import { signal } from "@preact/signals";
 import * as api from "./api";
 import { poll } from "./poll";
 import { updateSettings } from "./settings";
-import * as s from "./state";
+import * as problem from "./problem";
+import * as boot from "./boot";
 
 /** The models' rules as the settings hold them. */
 export interface Rules {
@@ -26,7 +27,7 @@ const modeOf = (code: string | undefined): api.BackgroundMode => api.BACKGROUND_
 
 /** The stored rules; the defaults until the settings have been read. */
 export function rules(): Rules {
-  const set = s.info.value?.settings;
+  const set = boot.info.value?.settings;
   if (!set) return { gpu: true, mode: "auto", ...DEFAULT_HOURS, programs: [] };
   // Settings stored before phase 4 lack the fields: the defaults stand in.
   return {
@@ -86,7 +87,7 @@ export async function loadRunning(): Promise<void> {
     running.value = all.filter((p) => !listed.has(programKey(p)));
   } catch (err) {
     running.value = [];
-    s.complain(err);
+    problem.complain(err);
   }
 }
 

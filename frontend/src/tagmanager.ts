@@ -10,7 +10,7 @@ import { batch, signal } from "@preact/signals";
 import * as api from "./api";
 import { failure } from "./apiError";
 import { latest } from "./latest";
-import * as s from "./state";
+import * as problem from "./problem";
 import * as ignoring from "./tagignored";
 import * as pairing from "./tagpairs";
 import { isKind, kindRank } from "./kinds";
@@ -18,6 +18,8 @@ import { holds, listState, sortRows, type Columns, type ListState } from "./list
 import type { TableSort } from "./ui/tableSort";
 import { normal } from "./tagging";
 import { undescribed } from "./tagcontext";
+import { tagsShown, screen } from "./tabs";
+import { live } from "./live";
 
 /** The kinds, in the order the list on the left shows them. */
 export { isKind, kindOrder, kindRank, KINDS } from "./kinds";
@@ -61,7 +63,7 @@ const checkReads = latest();
 export async function load(): Promise<void> {
   await Promise.all([
     reads.read(api.managedTags, took, loadFailed.fail),
-    checkReads.read(api.aliasesToCheck, (l) => (checks.value = l), s.complain),
+    checkReads.read(api.aliasesToCheck, (l) => (checks.value = l), problem.complain),
     pairing.load(),
     ignoring.load(),
   ]);
@@ -223,7 +225,7 @@ async function change(
     await call();
   } catch (err) {
     const e = api.toApiError(err);
-    if (!refused(e)) s.problem.value = e;
+    if (!refused(e)) problem.problem.value = e;
     return false;
   }
   await load();
@@ -261,6 +263,13 @@ export function setMedia(media: api.TagMedia): Promise<boolean> {
   const tag = current();
   if (!tag || tag.media === media) return Promise.resolve(false);
   return change(() => api.setTagMedia(tag.id, media));
+}
+
+/** Switches Recognise by face on or off for the chosen tag, a person (ADR 0065 §6), one step of undo; the same value does nothing. */
+export function setByFace(on: boolean): Promise<boolean> {
+  const tag = current();
+  if (!tag || tag.byFace === on) return Promise.resolve(false);
+  return change(() => api.setTagByFace(tag.id, on));
 }
 
 /** Puts the chosen character in one more series (ADR 0049 §4: a character may have several). */
@@ -351,7 +360,7 @@ export function loadRelations(tag: number): Promise<void> {
   return relationReads.read(
     () => api.relatedTags(tag),
     (l) => (relations.value = l),
-    s.complain,
+    problem.complain,
   );
 }
 
@@ -488,3 +497,13 @@ export function renameKeeping(name: string): Promise<boolean> {
   if (!tag || clean === "" || clean === tag.name) return Promise.resolve(false);
   return change(() => api.renameTagKeeping(tag.id, clean), takenBy);
 }
+
+// The tag manager's tab (board 38): it reads when it comes on screen, and opens on a tag.
+screen("tags", { shown: () => void load(), aim: (tag) => openOn(tag) });
+
+// Kept up to date with Go (live.ts).
+live("tagmanager", {
+  readAgain: () => {
+    if (tagsShown()) void load();
+  },
+});

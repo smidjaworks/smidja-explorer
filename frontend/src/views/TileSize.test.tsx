@@ -73,12 +73,13 @@ describe("The size slider", () => {
   });
 
   it("leaves the bar in List and Details and comes back with Grid", async () => {
-    const { s } = await started();
-    s.setView("list");
+    await started();
+    const viewmode = await import("../viewmode");
+    viewmode.setView("list");
     await vi.waitFor(() => expect(screen.queryByRole("slider", { name: "Size" })).toBeNull());
-    s.setView("details");
+    viewmode.setView("details");
     await vi.waitFor(() => expect(screen.queryByRole("slider", { name: "Size" })).toBeNull());
-    s.setView("grid");
+    viewmode.setView("grid");
     await screen.findByRole("slider", { name: "Size" });
   });
 });

@@ -1,6 +1,7 @@
 // The panel beside the stage (boards 3, 31, 36, 83 and 88): every part a
 // Disclosure with its summary while folded and at most one small control at
-// its end, in order: File, View (images), Metadata, Description (images),
+// its end, in order: File, View (images), Metadata, Location (a photo
+// whose metadata gives a place, board 149), Description (images),
 // Source, Sequence (a picture in one, board 117), Tags, Collections,
 // Colours (images), Note, or in the order the
 // owner set in Settings › Viewer, without the parts hidden there (board
@@ -11,9 +12,12 @@ import type { JSX } from "preact";
 import { copyFile } from "../actions";
 import type { FileRow } from "../api";
 import { formatDateTime, formatNumber, formatSize, t } from "../i18n";
+import { hintPartsOf } from "../commandtext";
 import * as meta from "../metadata";
 import * as parts from "../panelparts";
 import * as s from "../state";
+import * as rows from "../rows";
+import * as shellcalls from "../shellcalls";
 import { Banner, Button, Disclosure, Field, KeyHints, PropertyList, type KeyHint, type PropertyItem } from "../ui";
 import * as si from "../standin";
 import * as v from "../viewer";
@@ -21,10 +25,12 @@ import { changes } from "../transform";
 import { kindText } from "./kind";
 import { changesText } from "./look";
 import { ViewerDescription } from "./ViewerDescription";
+import { ViewerLocation } from "./ViewerLocation";
 import { ViewerMetadata } from "./ViewerMetadata";
 import { ViewerSource } from "./ViewerSource";
 import { ViewerColours } from "./ViewerColours";
 import { ViewerSequence } from "./ViewerSequence";
+import { ViewerFaces } from "./ViewerFaces";
 import { ViewerTags } from "./ViewerTags";
 import { ViewerCollections } from "./ViewerCollections";
 import { ViewerSent } from "./ViewerSent";
@@ -138,7 +144,7 @@ function FileActions({ id }: FileActionsProps): JSX.Element {
       <Button size="sm" onClick={() => void copyFile(id)}>
         {t("action.copyPath")}
       </Button>
-      <Button size="sm" onClick={() => void s.openFile(id)}>
+      <Button size="sm" onClick={() => void shellcalls.openFile(id)}>
         {t("viewer.openExternal")}
       </Button>
     </div>
@@ -203,9 +209,9 @@ export interface LookInfoProps extends ViewerInfoProps {
 }
 
 /** The parts the look-only viewer has (board 57). */
-const LOOK_PARTS: readonly parts.Part[] = ["file", "metadata", "source"];
+const LOOK_PARTS: readonly parts.Part[] = ["file", "metadata", "location", "source"];
 
-/** The look-only viewer's panel (board 57): File, Metadata and Source as in the full one, in the owner's order; from Review, the group's item; the keys. */
+/** The look-only viewer's panel (board 57): File, Metadata, Location and Source as in the full one, in the owner's order; from Review, the group's item; the keys. */
 function LookInfo({ id, row, from }: LookInfoProps): JSX.Element {
   return (
     <aside class="panel viewer__info">
@@ -228,9 +234,12 @@ export interface LookKeysProps {
 /** The keys of the look-only viewer at the panel's foot, no heading: step, tick in Review, and back to the screen. */
 function LookKeys({ from }: LookKeysProps): JSX.Element {
   const items: KeyHint[] = [
-    { keys: [t("key.name.left"), t("key.name.right")], text: t("viewer.look.keys.step") },
+    {
+      keys: [...hintPartsOf("viewer", "previous"), ...hintPartsOf("viewer", "next")],
+      text: t("viewer.look.keys.step"),
+    },
     ...(v.list.value.tick ? [{ keys: [t("key.name.space")], text: t("viewer.look.keys.tick") }] : []),
-    { keys: [t("key.name.esc")], text: t("viewer.back", { name: fromName(from) }) },
+    { keys: hintPartsOf("viewer", "back"), text: t("viewer.back", { name: fromName(from) }) },
   ];
   return (
     <div class="viewer__keys">
@@ -251,10 +260,12 @@ const PART_DRAW: Readonly<Record<parts.Part, (p: PanelPartProps) => JSX.Element 
   file: ({ id, row, actions }) => <FilePart id={id} row={row} actions={actions ?? false} />,
   view: ({ row }) => (isImage(row) ? <ViewPart /> : null),
   metadata: ({ id, row }) => (row ? <ViewerMetadata id={id} kind={row.kind} /> : null),
+  location: ({ id, row }) => (isImage(row) ? <ViewerLocation id={id} /> : null),
   description: ({ id, row }) => (isImage(row) ? <ViewerDescription id={id} /> : null),
   source: ({ id }) => <ViewerSource id={id} />,
   sequence: ({ id, row }) => (isImage(row) ? <ViewerSequence id={id} /> : null),
   tags: ({ id }) => <ViewerTags id={id} />,
+  faces: ({ id, row }) => (isImage(row) ? <ViewerFaces id={id} row={row} /> : null),
   collections: ({ id }) => <ViewerCollections id={id} />,
   colours: ({ id, row }) => (isImage(row) ? <ViewerColours id={id} name={row.name} /> : null),
   note: ({ id }) => <NoteField id={id} />,
@@ -268,7 +279,7 @@ function PanelPart(props: PanelPartProps): JSX.Element | null {
 
 /** The panel of the file: the full viewer's, or the look-only one's. */
 export function ViewerInfo({ id }: ViewerInfoProps): JSX.Element {
-  void s.rowsVersion.value; // the facts come with the row
+  void rows.rowsVersion.value; // the facts come with the row
   const row = v.row(id);
   const from = v.list.value.from;
   if (from !== undefined) return <LookInfo id={id} row={row} from={from} />;

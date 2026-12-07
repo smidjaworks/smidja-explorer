@@ -6,6 +6,8 @@ pub const ok: c_int = 0;
 pub const unsupported: c_int = 1;
 pub const decode_failed: c_int = 2;
 pub const internal: c_int = 3;
+pub const no_animation: c_int = 4;
+pub const too_large: c_int = 5;
 
 pub const format_webp: c_int = 0;
 pub const format_jpeg: c_int = 1;
@@ -32,6 +34,35 @@ pub extern fn rl_thumbnail(
     grey: ?*[grey_len]u8,
     meta: ?*?[*]u8,
     meta_len: ?*usize,
+    played: ?*Played,
+) c_int;
+
+/// rl_played: the frames of an animation and how long they play; 1 frame
+/// and 0 ms for a picture that is none.
+pub const Played = extern struct {
+    frames: c_int = 1,
+    ms: c_longlong = 0,
+};
+
+/// rl_anim_limits.
+pub const AnimLimits = extern struct {
+    max_frames: c_int,
+    max_ms: c_int,
+    max_pixels: f64,
+    max_bytes: usize,
+};
+
+pub extern fn rl_header(file: [*]const u8, file_len: usize, width: *c_int, height: *c_int, source_format: *[format_name_len]u8, played: *Played) c_int;
+pub extern fn rl_animation(
+    file: [*]const u8,
+    file_len: usize,
+    size: c_int,
+    quality: c_int,
+    limits: *const AnimLimits,
+    out: *?[*]u8,
+    out_len: *usize,
+    orig_w: *c_int,
+    orig_h: *c_int,
 ) c_int;
 pub const fit_squash: c_int = 0;
 pub const fit_crop: c_int = 1;
@@ -46,7 +77,8 @@ pub const Prep = extern struct {
     pad_rgb: [3]u8,
 };
 
-pub extern fn rl_prepare(file: [*]const u8, file_len: usize, specs: [*]const Prep, n: c_int, outs: [*]const [*]u8) c_int;
+pub extern fn rl_prepare(file: [*]const u8, file_len: usize, specs: [*]const Prep, n: c_int, outs: [*]const [*]u8, width: *c_int, height: *c_int) c_int;
+pub extern fn rl_prepare_warp(file: [*]const u8, file_len: usize, spec: *const Prep, m: *const [6]f64, out: [*]u8) c_int;
 pub extern fn rl_exif_value_length(s: [*:0]const u8) usize;
 pub extern fn rl_vips_error() ?[*:0]u8;
 pub extern fn rl_vips_free(p: ?*anyopaque) void;
@@ -68,12 +100,20 @@ pub const ort = struct {
     pub const float16: c_int = 10;
 
     pub const max_rank = 8;
+    pub const max_outputs = 32;
 
     pub const Session = opaque {};
 
     pub const Io = extern struct {
         name: [128]u8,
         elem: c_int,
+        rank: c_int,
+        dims: [max_rank]i64,
+    };
+
+    /// One output of a run; `values` is freed with `rl_ort_free`.
+    pub const Out = extern struct {
+        values: ?[*]f32,
         rank: c_int,
         dims: [max_rank]i64,
     };
@@ -97,10 +137,9 @@ pub const ort = struct {
         bytes: usize,
         dims: [*]const i64,
         rank: c_int,
-        output: [*:0]const u8,
-        out: *?[*]f32,
-        out_dims: *[max_rank]i64,
-        out_rank: *c_int,
+        outputs: [*]const [*:0]const u8,
+        n: c_int,
+        outs: [*]Out,
         err: [*]u8,
         err_len: usize,
     ) c_int;

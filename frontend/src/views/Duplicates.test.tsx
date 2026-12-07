@@ -30,11 +30,11 @@ async function started(groups: DuplicateGroup[], allow = true) {
   const app = await startedApp();
   app.fake.duplicates.groups = groups;
   const set = await import("../settings");
-  await vi.waitFor(() => expect(app.s.info.value).not.toBeNull());
+  await vi.waitFor(() => expect(app.boot.info.value).not.toBeNull());
   if (allow) await set.setAllowDelete(true);
   const dupes = await import("../duplicates");
   const tabs = await import("../tabs");
-  tabs.start(app.s.info.value);
+  tabs.start(app.boot.info.value);
   dupes.listen(tabs.duplicatesShown);
   const { Sidebar } = await import("./Sidebar");
   const { Duplicates } = await import("./Duplicates");
@@ -82,7 +82,7 @@ describe("Find similar on a copy (board 71)", () => {
     expect(lines.map((m) => m.textContent)).toEqual([
       "OpenEnter",
       "Find similarShift S",
-      "Like this paletteShift C",
+      "Like this palette",
       "Show in Explorer",
     ]);
     expect(dupes.cursor.value).toBe(2);

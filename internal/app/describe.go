@@ -56,6 +56,7 @@ type Describe struct {
 	vectors c.VectorStore // where embeddings go; nil runs no embedder
 	texts   c.VectorStore // where the descriptions' vectors go; nil runs no text model
 	files   c.Files       // the owner's files: whether a library folder can be reached
+	appRun  *c.Run        // names the action of each turn in the file log
 	roles   func() *models.Registry
 	extract c.Extractor
 	// exts are the extensions the worker decodes (probedExts): a file of
@@ -80,6 +81,9 @@ type Describe struct {
 	// textsRead is told the files the text model wrote description vectors
 	// for: their tags are matched (board 111).
 	textsRead hooks[[]c.FileID]
+	// facesRead is told the files whose faces were found or read: the
+	// match by face scores them (ADR 0065 §7).
+	facesRead hooks[[]c.FileID]
 	// Drained is told each time the jobs ran out: the census counts what
 	// the taggers wrote since its last run. nil tells no one.
 	Drained func()
@@ -127,20 +131,32 @@ type Describe struct {
 
 // NewDescribe runs the models of roles over lib's files, storing
 // embeddings in vectors.
-func NewDescribe(lib c.Library, vectors c.VectorStore, roles func() *models.Registry, files c.Files) *Describe {
-	return &Describe{
-		lib: lib, vectors: vectors, files: files, roles: roles, extract: imageExtractor{files: files},
-		exts:    probedExts(),
-		jobLoop: newLoop(), sent: throttle{every: progressEvery},
+func NewDescribe(lib c.Library, vectors c.VectorStore, roles func() *models.Registry, files c.Files, run *c.Run) *Describe {
+	d := &Describe{
+		lib: lib, vectors: vectors, files: files, appRun: run, roles: roles, extract: imageExtractor{files: files},
+		exts: probedExts(), sent: throttle{Every: progressEvery},
 		caught: map[string]bool{}, done: map[string]int{}, waits: map[string]string{},
 	}
+	d.jobLoop = newLoop(api.JobDescribe, d.loop)
+	return d
 }
 
 // running are the roles whose models the job runs over images: every role
 // but the text model's while there is no store of the descriptions'
 // vectors (textvectors.db, ADR 0059 §4).
 func (d *Describe) running() []models.Role {
-	return d.withStores(d.roles().Running(c.KindImage))
+	return append(d.withStores(d.roles().Running(c.KindImage)), d.faceRoles()...)
+}
+
+// shown are the roles with a line: every filled role with a store, then
+// the face models', asked for or not.
+func (d *Describe) shown() []models.Role {
+	return append(d.withStores(d.roles().Roles()), d.roles().FaceRoles()...)
+}
+
+// filled are every filled role, the face models' last.
+func (d *Describe) filled() []models.Role {
+	return append(d.roles().Roles(), d.roles().FaceRoles()...)
 }
 
 // withStores are the roles whose output has a store: the text model's
@@ -186,9 +202,6 @@ func (d *Describe) UseGovernor(g c.Governor) {
 	})
 }
 
-// Start starts the loop.
-func (d *Describe) Start() { d.start(d.loop) }
-
 // Kick says that roles, files or conditions may have changed: every
 // model's filler looks again.
 func (d *Describe) Kick() {
@@ -216,11 +229,17 @@ func (d *Describe) endTurn() {
 	}
 }
 
+// loop is the scheduler's own, not passes or polls: a turn takes the next
+// jobs of every model in a role and runs them by model, a hold ends it
+// between two batches with its own wait, and a turn that found none
+// drains (the hook, the switches, the asks) before it waits for a kick or
+// describePoll.
 func (d *Describe) loop(ctx context.Context) {
 	for ctx.Err() == nil {
 		if err := d.recheckConditions(ctx, d.running()); err != nil && ctx.Err() == nil {
 			log.Printf("describe: the conditions that changed: %v", err)
 		}
+		d.endIdleSwitch(ctx)
 		if !d.mayRun() {
 			d.stopPasses()
 			d.wait(ctx, backlogIdle)
@@ -276,7 +295,7 @@ func (d *Describe) turn(ctx context.Context, running []models.Role) (int, error)
 		return 0, err
 	}
 	batches := batchesOf(d.unasked(ctx, jobs), running)
-	ctx = c.Acting(ctx, c.ByDescribe, api.JobDescribe) // a turn is a pass of the job
+	ctx = d.appRun.Acting(ctx, c.ByDescribe, api.JobDescribe) // a turn is a pass of the job
 	for i, b := range batches {
 		if turn.Err() != nil || !d.mayRun() {
 			d.release(ctx, batches[i:])
@@ -357,10 +376,10 @@ func (d *Describe) release(ctx context.Context, batches []modelBatch) {
 // progress sends describe.progress, at most every progressEvery unless
 // now is set: each running model's jobs and files done.
 func (d *Describe) progress(now bool) {
-	if d.Emit == nil || !d.sent.due(now) {
+	if d.Emit == nil || !d.sent.Due(now) {
 		return
 	}
-	d.revs.send(d.Emit, api.EvDescribeProgress, func(rev api.Rev) (any, bool) {
+	d.revs.Send(d.Emit, api.EvDescribeProgress, func(rev api.Rev) (any, bool) {
 		st, err := d.Status(context.Background())
 		if err != nil {
 			log.Printf("describe: %v", err)
@@ -374,7 +393,7 @@ func (d *Describe) progress(now bool) {
 // Status is how far each model in a role is.
 func (d *Describe) Status(ctx context.Context) (api.DescribeProgress, error) {
 	st := api.DescribeProgress{Paused: !d.mayRun(), Models: []api.ModelProgress{}}
-	for _, role := range d.withStores(d.roles().Roles()) {
+	for _, role := range append(d.withStores(d.roles().Roles()), d.faceRoles()...) {
 		info := role.Info()
 		counts, err := d.lib.CountModelJobs(ctx, info.Producer, info.ID)
 		if err != nil {

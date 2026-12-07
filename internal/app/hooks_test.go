@@ -2,34 +2,14 @@ package app
 
 import (
 	"context"
-	"slices"
 	"testing"
 
 	"reflib/internal/library/memlib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
 )
-
-func TestHooksTellEveryOneAddedInOrder(t *testing.T) {
-	var h hooks[int]
-	var got []string
-	h.add(func(n int) { got = append(got, "a") })
-	h.add(func(n int) {
-		got = append(got, "b")
-		h.add(func(int) { got = append(got, "late") }) // told from the next call
-	})
-	h.call(1)
-	if !slices.Equal(got, []string{"a", "b"}) {
-		t.Fatalf("first call told %v", got)
-	}
-	got = nil
-	h.call(2)
-	if !slices.Equal(got, []string{"a", "b", "late"}) {
-		t.Errorf("second call told %v", got)
-	}
-}
 
 // woken says whether a job's wake channel holds a kick, and takes it.
 func woken(wake chan struct{}) bool {
@@ -54,12 +34,12 @@ func TestEveryJobIsToldWhateverOrderItWasSetUpIn(t *testing.T) {
 	for name, order := range orders {
 		t.Run(name, func(t *testing.T) {
 			lib := memlib.New()
-			k := NewCore(lib, platform.NewFake(), platform.NewFake())
-			h, x := NewHasher(lib, k.Files), NewSearchIndexer(lib)
-			s, m := NewSources(lib, k.Files), NewMerge(lib)
+			k := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
+			h, x := NewHasher(lib, k.Files, aRun()), NewSearchIndexer(lib)
+			s, m := NewSources(lib, k.Files, aRun()), NewMerge(lib)
 			use := map[string]func(){
 				"backlog": func() {
-					k.UseBacklog(NewBacklog(lib, NewThumbs(thumbs.NewMemory(), &fakeMaker{}, lib, platform.NewFake()), func() bool { return true }))
+					k.UseBacklog(NewBacklog(lib, NewThumbs(thumbs.NewMemory(), &fakeMaker{}, lib, platformtest.NewFake()), func() bool { return true }, aRun()))
 				},
 				"hasher":  func() { k.UseHasher(h) },
 				"search":  func() { k.UseSearchIndex(x) },
@@ -75,7 +55,7 @@ func TestEveryJobIsToldWhateverOrderItWasSetUpIn(t *testing.T) {
 			if !woken(h.wake) || !woken(x.wake) || !woken(s.wake) {
 				t.Errorf("a walk woke the hasher %v, the index %v, the sources %v", len(h.wake), len(x.wake), len(s.wake))
 			}
-			s.changed.call(struct{}{})
+			s.changed.Call(struct{}{})
 			if !woken(m.wake) {
 				t.Error("a pass of the sources did not wake the merge")
 			}

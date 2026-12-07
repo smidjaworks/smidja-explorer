@@ -26,9 +26,9 @@ async function started() {
       batchOf({ id: i + 1, startMs: NEWEST - i * DAY, files: i + 1, label: i === 2 ? "Armor references" : "" }),
     );
   });
-  await vi.waitFor(() => expect(app.s.info.value).not.toBeNull());
+  await vi.waitFor(() => expect(app.boot.info.value).not.toBeNull());
   const tabs = await import("../tabs");
-  tabs.start(app.s.info.value);
+  tabs.start(app.boot.info.value);
   const sources = await import("../sources");
   await sources.load();
   const { Sidebar } = await import("./Sidebar");
@@ -82,27 +82,29 @@ describe("the Batches tab", () => {
   });
 
   it("chooses a batch on a click and opens it in the tab it came from on a double click, staying open behind it", async () => {
-    const { s, tabs } = await started();
+    const { tabs } = await started();
+    const filtering = await import("../filtering");
     const from = tabs.active.value;
     const table = await open();
     const row = within(table).getByText("Armor references").closest<HTMLElement>("[role='row']");
     if (!row) throw new Error("no row");
     fireEvent.click(row);
     expect(row.getAttribute("aria-selected")).toBe("true");
-    expect(s.filter.value.batch).not.toBe(3);
+    expect(filtering.filter.value.batch).not.toBe(3);
     fireEvent.dblClick(row);
-    await vi.waitFor(() => expect(s.filter.value.batch).toBe(3));
+    await vi.waitFor(() => expect(filtering.filter.value.batch).toBe(3));
     expect(tabs.active.value).toBe(from);
     expect(tabs.tabs.value.map((t) => t.kind)).toContain("batches");
   });
 
   it("opens the chosen batch in a new tab with Ctrl Enter", async () => {
-    const { s, tabs } = await started();
+    const { tabs } = await started();
+    const filtering = await import("../filtering");
     await open();
     const before = tabs.tabs.value.length;
     fireEvent.keyDown(window, { key: "ArrowDown" });
     fireEvent.keyDown(window, { key: "Enter", ctrlKey: true });
-    await vi.waitFor(() => expect(s.filter.value.batch).toBe(2));
+    await vi.waitFor(() => expect(filtering.filter.value.batch).toBe(2));
     expect(tabs.tabs.value).toHaveLength(before + 1);
     expect(tabs.activeTab()?.kind).toBe("folder");
   });
@@ -141,9 +143,9 @@ describe("a row's small pictures (board 57)", () => {
       controls.sources.batches = [batchOf({ id: 1, startMs: NEWEST, files: 6, pictures: [201, 202, 203, 204] })];
       controls.sources.batchFiles.set(1, [201, 202, 203, 204, 205, 206]);
     });
-    await vi.waitFor(() => expect(app.s.info.value).not.toBeNull());
+    await vi.waitFor(() => expect(app.boot.info.value).not.toBeNull());
     const tabs = await import("../tabs");
-    tabs.start(app.s.info.value);
+    tabs.start(app.boot.info.value);
     const { Batches } = await import("./Batches");
     const { Viewer } = await import("./Viewer");
     render(

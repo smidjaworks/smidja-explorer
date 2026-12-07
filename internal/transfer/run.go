@@ -25,7 +25,7 @@ func (e *Engine) run(ctx context.Context, j *job) {
 		log.Printf("%s into %s: cancelled before it started", j.Op, j.Dest)
 		return
 	}
-	ctx = c.WithActor(ctx, j.actor())
+	ctx = c.WithActor(ctx, j.actor(e.appRun))
 	p := makePlan(e.look(ctx), j.Request)
 	j.clashes = p.clashes
 	e.update(j, func(s *State) {
@@ -519,13 +519,13 @@ func (e *Engine) look(ctx context.Context) look { return look{ctx: ctx, disk: e.
 
 // actor is who the run's changes are by: the actor the request names, or
 // else a new action of the transfer job.
-func (j *job) actor() c.Actor {
+func (j *job) actor(run *c.Run) c.Actor {
 	a := j.Actor
 	if a.By == "" {
 		a.By = c.ByTransfer
 	}
 	if a.Action == "" {
-		a.Action = c.NewAction()
+		a.Action = run.NewAction()
 	}
 	if a.Job == "" {
 		a.Job = jobKind

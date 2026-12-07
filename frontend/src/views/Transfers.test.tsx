@@ -32,8 +32,8 @@ async function started() {
       <Notice />
     </>,
   );
-  st.s.need([101, 102, 103]);
-  await vi.waitFor(() => expect(st.s.row(103)).toBeDefined());
+  st.rows.need([101, 102, 103]);
+  await vi.waitFor(() => expect(st.rows.row(103)).toBeDefined());
   return { ...st, act, sel, transfers };
 }
 
@@ -66,11 +66,12 @@ describe("cut, copy and paste", () => {
   });
 
   it("shows a refused copy as the window's problem, never in place of the open folder", async () => {
-    const { s, api, transfers } = await started();
+    const { api, transfers } = await started();
+    const problem = await import("../problem");
     api.copyTo.mockRejectedValueOnce(rejection("not_found", "folder_unknown"));
     await transfers.start("copy", { files: [101], dirs: [], from: 4 }, 99);
-    expect(s.problem.value?.reason).toBe("folder_unknown");
-    expect(s.failure.value).toBeNull();
+    expect(problem.problem.value?.reason).toBe("folder_unknown");
+    expect(problem.failure.value).toBeNull();
     expect(document.querySelectorAll(".entry").length).toBeGreaterThan(0);
   });
 

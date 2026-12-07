@@ -10,6 +10,7 @@ import (
 
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
 )
@@ -17,9 +18,9 @@ import (
 const settle = 20 * time.Millisecond
 
 // started arms a watch over the fake platform; its batches arrive on the channel.
-func started(t *testing.T, root string) (*platform.Fake, chan Refresh, *Watch) {
+func started(t *testing.T, root string) (*platformtest.Fake, chan Refresh, *Watch) {
 	t.Helper()
-	plat := platform.NewFake()
+	plat := platformtest.NewFake()
 	got := make(chan Refresh, 10)
 	w, err := StartWatch(bg, plat, root, true, settle, func(r Refresh) { got <- r })
 	if err != nil {
@@ -97,7 +98,7 @@ func TestWatchEndsWithTheLastBatch(t *testing.T) {
 }
 
 func TestStartWatchWhereThereIsNone(t *testing.T) {
-	plat := platform.NewFake()
+	plat := platformtest.NewFake()
 	plat.WatchErr = c.ErrWatchNotSupported
 	if _, err := StartWatch(bg, plat, "/lib", true, settle, func(Refresh) {}); !errors.Is(err, c.ErrWatchNotSupported) {
 		t.Errorf("error %v", err)
@@ -109,7 +110,7 @@ func TestRefreshListsWhatChanged(t *testing.T) {
 	root := t.TempDir()
 	write(t, filepath.Join(root, "a", "one.png"), "1")
 	lib := memlib.New()
-	s := &Scanner{Files: platform.NewFake(), Store: lib}
+	s := &Scanner{Files: platformtest.NewFake(), Store: lib}
 	if _, err := s.ScanTree(ctx, root, nil); err != nil {
 		t.Fatal(err)
 	}

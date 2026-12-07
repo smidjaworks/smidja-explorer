@@ -48,7 +48,7 @@ func (d *Describe) stopPasses() {
 // pass, and whether it waits for image similarity; then the description
 // model's tasks' lines.
 func (d *Describe) Lines(ctx context.Context) ([]api.JobStatus, error) {
-	roles := d.withStores(d.roles().Roles())
+	roles := d.shown()
 	out := make([]api.JobStatus, 0, len(roles))
 	for _, role := range roles {
 		st, err := d.lineOf(ctx, role)
@@ -58,7 +58,8 @@ func (d *Describe) Lines(ctx context.Context) ([]api.JobStatus, error) {
 		out = append(out, st)
 	}
 	waitForEmbedder(out, roles)
-	out = append(out, unusedLines(d.roles().Roles())...)
+	d.faceLines(out, roles)
+	out = append(out, unusedLines(d.filled())...)
 	tasks, err := d.taskLines(ctx)
 	return append(out, tasks...), err
 }
@@ -67,6 +68,7 @@ func (d *Describe) Lines(ctx context.Context) ([]api.JobStatus, error) {
 // order of the roles (board 94, rule 4).
 var queueRoles = []c.ModelRole{
 	c.RoleEmbedderImage, c.RoleTaggerImage, c.RoleTaggerImagePhoto, c.RoleCaptionerImage, c.RoleEmbedderText,
+	c.RoleDetectorFace, c.RoleRecogniserFace,
 }
 
 // unusedLines are an idle line for each role no model holds: "Not in use",

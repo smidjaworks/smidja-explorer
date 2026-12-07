@@ -32,11 +32,11 @@ async function started(groups: FakeGroup[], before?: (fake: Awaited<ReturnType<t
   const app = await startedApp();
   app.fake.lookalikes.groups = groups;
   before?.(app.fake);
-  await vi.waitFor(() => expect(app.s.info.value).not.toBeNull());
+  await vi.waitFor(() => expect(app.boot.info.value).not.toBeNull());
   const tabs = await import("../tabs");
   const lk = await import("../lookalikes");
   const undo = await import("../undo");
-  tabs.start(app.s.info.value);
+  tabs.start(app.boot.info.value);
   undo.listen();
   lk.listen();
   const { Sidebar } = await import("./Sidebar");
@@ -148,7 +148,7 @@ describe("the group", () => {
     expect(lines.slice(0, 5).map((m) => m.textContent)).toEqual([
       "OpenEnter",
       "Find similarShift S",
-      "Like this paletteShift C",
+      "Like this palette",
       "Show in Explorer",
       "Why it is hereI",
     ]);

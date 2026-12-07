@@ -31,6 +31,8 @@ var modelTests = map[string]func(*testing.T, Store){
 	"EvidenceAfterStreamsByFile":          testEvidenceAfterStreamsByFile,
 	"EmbeddingMarkersAreListed":           testEmbeddingMarkersAreListed,
 	"FilesWithEvidenceOfAModel":           testFilesWithEvidenceOfAModel,
+	"EvidenceFilesPagesAModelsFiles":      testEvidenceFilesPagesAModelsFiles,
+	"CountDescribeLeftIsWhatAModelWaits":  testCountDescribeLeftIsWhatAModelWaits,
 }
 
 const (
@@ -201,8 +203,10 @@ func testEmbeddingMarkersAreNotMergeDue(t *testing.T, l Store) {
 	mergeAll(t, l)
 	marker := c.Evidence{File: files[0], Producer: c.ProducerEmbedder, Model: siglip, Kind: c.EvidenceEmbedding, Payload: []byte(`{}`)}
 	must(t, l.PutEvidence(ctx, []c.Evidence{marker}))
+	read := c.Evidence{File: files[0], Producer: c.ProducerFaceRecogniser, Model: "sface", Kind: c.EvidenceFaces, Payload: []byte(`{"faces":0}`)}
+	must(t, l.PutEvidence(ctx, []c.Evidence{read}))
 	if isDue(t, l, files[0]) {
-		t.Errorf("an embedding's marker marked its file for the merge")
+		t.Errorf("a marker marked its file for the merge")
 	}
 	must(t, l.PutEvidence(ctx, []c.Evidence{labelRow(files[1], pixai)}))
 	same(t, "a tagger's evidence marks its file", mergeDueFiles(t, l), files[1:])
@@ -517,15 +521,25 @@ func testEmbeddingMarkersAreListed(t *testing.T, l Store) {
 			Model: model, Kind: c.EvidenceEmbedding, Payload: []byte(`{}`),
 		}
 	}
+	// A face model's markers are listed too (ADR 0065 §5); a recogniser's
+	// row that says a picture is read is none.
+	face := marker(files[1], "sface", 1)
+	face.Producer, face.View.Kind = c.ProducerFaceRecogniser, c.ViewFace
+	read := marker(files[1], "sface", 0)
+	read.Producer, read.Kind = c.ProducerFaceRecogniser, c.EvidenceFaces
 	must(t, l.PutEvidence(ctx, []c.Evidence{
 		marker(files[2], siglip, 0), marker(files[0], siglip, 0), marker(files[0], siglip, 1),
-		marker(files[1], "base-v1", 0), labelRow(files[1], pixai),
+		marker(files[1], "base-v1", 0), labelRow(files[1], pixai), face, read,
 	}))
 	models, err := l.MarkerModels(ctx)
 	must(t, err)
-	if !reflect.DeepEqual(models, []string{"base-v1", siglip}) {
+	if !reflect.DeepEqual(models, []string{"base-v1", "sface", siglip}) {
 		t.Errorf("the models with markers: %v", models)
 	}
+	if n, err := l.CountMarkers(ctx, "sface"); err != nil || n != 1 {
+		t.Errorf("the recogniser's markers: %d, %v, want its one vector's", n, err)
+	}
+
 	n, err := l.CountMarkers(ctx, siglip)
 	must(t, err)
 	if n != 3 {
@@ -562,4 +576,97 @@ func testFilesWithEvidenceOfAModel(t *testing.T, l Store) {
 	got, err = l.FilesWithEvidence(ctx, c.ProducerTagger, joytag, nil)
 	must(t, err)
 	same(t, "no files asked", got, []c.FileID{})
+}
+
+func testEvidenceFilesPagesAModelsFiles(t *testing.T, l Store) {
+	files := settledFiles(t, l, 4)
+	must(t, l.PutEvidence(ctx, []c.Evidence{
+		labelRow(files[3], joytag), labelRow(files[0], joytag), labelRow(files[2], joytag), labelRow(files[1], pixai),
+		{
+			File: files[0], View: c.ViewRef{Kind: c.ViewImage, Index: 1}, Producer: c.ProducerTagger, Model: joytag,
+			Kind: c.EvidenceLabelScores, Payload: []byte(`{"labels":[1],"scores":[500]}`),
+		},
+	}))
+	page := func(producer, model string, limit int) []c.FileID {
+		t.Helper()
+		got, err := l.EvidenceFiles(ctx, producer, model, limit)
+		must(t, err)
+		return got
+	}
+	same(t, "the first two, each once, by ID", page(c.ProducerTagger, joytag, 2), []c.FileID{files[0], files[2]})
+	same(t, "all of them", page(c.ProducerTagger, joytag, 10), []c.FileID{files[0], files[2], files[3]})
+	same(t, "another producer", page(c.ProducerEmbedder, joytag, 10), nil)
+	same(t, "no room", page(c.ProducerTagger, joytag, 0), nil)
+	must(t, l.DeleteEvidenceOf(ctx, files[:3], c.ProducerTagger, joytag))
+	same(t, "after a page is deleted", page(c.ProducerTagger, joytag, 2), files[3:])
+}
+
+// What a conditional model has still to read is counted as its filler
+// would find it: the files its condition matches and the examples, less
+// those it has read and those that failed for good.
+func testCountDescribeLeftIsWhatAModelWaits(t *testing.T, l Store) {
+	const det, rec = "det-v1", "rec-v1"
+	files := settledFiles(t, l, 6)
+	cos := scanOne(t, l, "/lib/cos/deep", "z.png", 9, "md5-z")
+	claim(t, l, cos)
+	photo, err := l.PutTag(ctx, 0, c.Tag{Type: c.TagMedium, Name: "Photo"})
+	must(t, err)
+	mira := person(t, l, "Mira Hoshi")
+	must(t, l.PutConditionScores(ctx, photo, siglip, map[c.FileID]float32{
+		files[0]: 0.9, files[1]: 0.9, files[2]: 0.1, files[4]: 0.9, files[5]: 0.1,
+	}))
+	must(t, l.SetState(ctx, 0, files[5:], mira, c.TagConfirmed))
+	left := c.DescribeLeft{
+		Scan: c.DescribeScan{Producer: c.ProducerFaceDetector, Model: det, Kinds: []c.MediaKind{c.KindImage}, Exts: []string{"png"}},
+		Role: c.RoleDetectorFace, Cond: &c.RoleCondition{TagType: c.TagMedium, TagName: "photo", Min: 0.5, Model: siglip},
+	}
+	count := func(what string, q c.DescribeLeft, want int) {
+		t.Helper()
+		got, err := l.CountDescribeLeft(ctx, q)
+		must(t, err)
+		if got != want {
+			t.Errorf("%s: %d left, want %d", what, got, want)
+		}
+	}
+	count("the photos by their score", left, 3)
+	left.Examples = []c.TagID{mira}
+	count("and the example that is no photo", left, 4)
+	must(t, l.SetState(ctx, 0, files[:1], photo, c.TagRejected))
+	must(t, l.SetState(ctx, 0, files[2:3], photo, c.TagConfirmed))
+	count("the owner's answer comes before the score", left, 4) // 1, 2, 4, 5
+
+	looked := c.Evidence{File: files[1], Producer: c.ProducerFaceDetector, Model: det, Kind: c.EvidenceEmbedding, Payload: []byte(`{"faces":1}`)}
+	must(t, l.PutEvidence(ctx, []c.Evidence{looked}))
+	count("less the one looked at", left, 3) // 2, 4, 5
+	must(t, l.Ensure(ctx, []c.Job{describe(files[4], c.ProducerFaceDetector, det, 0), describe(files[2], c.ProducerFaceDetector, "other", 0)}, false))
+	for _, j := range jobs(t, l) {
+		must(t, l.Fail(ctx, j.ID, "decode_failed"))
+	}
+	count("less the one that failed for good", left, 2) // 2, 5
+
+	dir, err := l.DirByPath(ctx, p("/lib/cos"))
+	must(t, err)
+	must(t, l.SetRoleRule(ctx, 0, dir.ID, c.RoleDetectorFace, c.RoleAlways))
+	count("a folder's rule always, from above", left, 3) // 2, 5, cos
+	lib, err := l.DirByPath(ctx, p("/lib"))
+	must(t, err)
+	must(t, l.SetRoleRule(ctx, 0, lib.ID, c.RoleDetectorFace, c.RoleNever))
+	must(t, l.SetRoleRule(ctx, 0, lib.ID, c.RoleTaggerImagePhoto, c.RoleAlways)) // another role's
+	must(t, l.PutConditionScores(ctx, photo, siglip, map[c.FileID]float32{files[3]: 0.9}))
+	count("the nearest rule wins, the answers and the examples stand", left, 3)
+
+	every := c.DescribeLeft{Scan: left.Scan}
+	count("with no condition, every file not read and not failed", every, 5)
+	every.Scan.Exts = nil
+	count("no extensions", every, 0)
+	read := c.DescribeLeft{Scan: c.DescribeScan{
+		Producer: c.ProducerFaceRecogniser, Model: rec, Kinds: []c.MediaKind{c.KindImage}, Exts: []string{"png"}, Needs: c.ProducerFaceDetector,
+	}, NeedsModel: det}
+	count("the pictures looked at and not read", read, 1)
+	read.NeedsModel = "other"
+	count("looked at by another detector", read, 0)
+	read.NeedsModel = ""
+	count("looked at by any", read, 1)
+	must(t, l.PutEvidence(ctx, []c.Evidence{{File: files[1], Producer: c.ProducerFaceRecogniser, Model: rec, Kind: c.EvidenceFaces, Payload: []byte(`{"faces":1}`)}}))
+	count("once read", read, 0)
 }

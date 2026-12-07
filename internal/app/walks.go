@@ -21,7 +21,9 @@ import (
 // zero value is not usable; call newWalks.
 type Walks struct {
 	scan *index.Scanner
-	skip func(context.Context, c.Dir) bool // the folders a walk does not go into
+	// appRun names the action of each walk in the file log.
+	appRun *c.Run
+	skip   func(context.Context, c.Dir) bool // the folders a walk does not go into
 	// Emit sends walk.progress. nil sends nothing.
 	Emit Emit
 	// Every is the shortest time between two progress events of one walk.
@@ -42,8 +44,8 @@ type walking struct {
 	again    bool // Start was asked while stopping: walk once more
 }
 
-func newWalks(scan *index.Scanner, skip func(context.Context, c.Dir) bool) *Walks {
-	return &Walks{scan: scan, skip: skip, Every: scanEvery, running: map[c.DirID]walking{}}
+func newWalks(scan *index.Scanner, skip func(context.Context, c.Dir) bool, run *c.Run) *Walks {
+	return &Walks{scan: scan, skip: skip, appRun: run, Every: scanEvery, running: map[c.DirID]walking{}}
 }
 
 // Start walks a folder in the background. A folder already being walked
@@ -141,11 +143,11 @@ func (w *Walks) restart(id c.DirID) (context.Context, bool) {
 // walkOnce walks one folder and logs how it ended. What it reads is read for
 // the screen that shows the folder.
 func (w *Walks) walkOnce(ctx context.Context, d c.Dir) index.Progress {
-	ctx = c.Acting(ctx, c.ByBrowse, "")
+	ctx = w.appRun.Acting(ctx, c.ByBrowse, "")
 	skip := func(d c.Dir) bool { return w.skip(ctx, d) }
-	sent := throttle{every: w.Every}
+	sent := throttle{Every: w.Every}
 	report := func(p index.Progress) {
-		if sent.due(false) {
+		if sent.Due(false) {
 			w.send(d.ID, p, false)
 		}
 	}
@@ -163,7 +165,7 @@ func (w *Walks) walkOnce(ctx context.Context, d c.Dir) index.Progress {
 
 // send emits walk.progress.
 func (w *Walks) send(dir c.DirID, p index.Progress, done bool) {
-	w.revs.send(w.Emit, api.EvWalkProgress, func(rev api.Rev) (any, bool) {
+	w.revs.Send(w.Emit, api.EvWalkProgress, func(rev api.Rev) (any, bool) {
 		return api.WalkStatus{Rev: rev, Dir: int64(dir), Folders: p.Folders, Files: p.Files, Done: done}, true
 	})
 }

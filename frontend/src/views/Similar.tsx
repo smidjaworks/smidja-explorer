@@ -10,8 +10,9 @@
 import type { JSX } from "preact";
 import * as api from "../api";
 import type { FileRow } from "../api";
+import { handle, run } from "../commands";
 import { t } from "../i18n";
-import { similarCommandFor, type SimilarCommand } from "../keymap";
+import { commandFor } from "../keymap";
 import { pictureProps } from "../picture";
 import * as similar from "../similar";
 import { lookInSimilar } from "../looks";
@@ -29,6 +30,7 @@ import { OutsideHead, OutsideKept, OutsideState, outsideStops } from "./SimilarO
 import { alikeText, partlyText, scopeName, similarBody, similarTitle } from "./similarText";
 import { toolKeys } from "./takesKeys";
 import { PaletteBody, OwnPalette } from "./PaletteLike";
+import { AskedFace, FaceBody } from "./SimilarFace";
 import * as picked from "../pickedfiles";
 import { FoundBar } from "./FoundBar";
 import { fileLines, isFileLine, runFileLine, type FileLine } from "./fileLines";
@@ -64,29 +66,34 @@ function findAgain(tab: number): void {
 /** The IDs of the files a command acts on: those selected, else the one under the cursor. */
 const targetIds = (tab: number): number[] => similar.targets(tab).map((r) => r.id);
 
-/** What each key does on the tab. */
-const commands: Readonly<Record<SimilarCommand, (tab: number) => void>> = {
-  open: openFirst,
-  selectAll: (tab) => similar.selectAll(tab),
-  toggle: (tab) => similar.toggleCursor(tab),
-  findAgain,
-  palette: (tab) => void likePaletteOf(similar.targets(tab), folderOf(tab)),
-  tags: (tab) => picked.editTags(targetIds(tab)),
-  favourite: (tab) => picked.toggleFavourite(targetIds(tab)),
+/** A command on the find similar tab on screen, which is the one that has the keys; nothing with none. */
+const onShown = (act: (tab: number) => void) => (): void => {
+  const tab = similarShown();
+  if (tab !== undefined) act(tab);
 };
 
-/** The keys of the tab: Escape clears the selection, then closes it; Ctrl+A, Space, Enter, Shift+S, T and S; Ctrl+ and Ctrl- step the size of the tiles. Space on a button is the button's. */
+/** What each key does on the tab on screen. */
+handle("similar", {
+  open: onShown(openFirst),
+  selectAll: onShown(similar.selectAll),
+  toggle: onShown(similar.toggleCursor),
+  findAgain: onShown(findAgain),
+  palette: onShown((tab) => void likePaletteOf(similar.targets(tab), folderOf(tab))),
+  tags: onShown((tab) => picked.editTags(targetIds(tab))),
+  favourite: onShown((tab) => picked.toggleFavourite(targetIds(tab))),
+});
+
+/** A key of the tab on screen. Space on a button is the button's. */
+function onSimilarKey(event: KeyboardEvent): void {
+  const command = commandFor("similar", event);
+  if (command === undefined || (command === "toggle" && event.target instanceof HTMLButtonElement)) return;
+  event.preventDefault();
+  run("similar", command);
+}
+
+/** The keys of the tab: Escape clears the selection, then closes it; Ctrl+A, Space, Enter, Shift+S, T and S; Ctrl+ and Ctrl- step the size of the tiles. */
 function keysOf(tab: number): (event: KeyboardEvent) => void {
-  return toolKeys({
-    close: () => similar.clearSelection(tab) || closeActive(),
-    tiles: true,
-    act: (event) => {
-      const command = similarCommandFor(event);
-      if (command === undefined || (command === "toggle" && event.target instanceof HTMLButtonElement)) return;
-      event.preventDefault();
-      commands[command](tab);
-    },
-  });
+  return toolKeys({ close: () => similar.clearSelection(tab) || closeActive(), tiles: true, act: onSimilarKey });
 }
 
 /** The open tab. It takes the keyboard while it is open and gives it back after. */
@@ -129,7 +136,7 @@ function Head({ search }: SearchProps): JSX.Element {
     return (
       <div class="similar__head">
         <span class="similar__asked">
-          <Picture row={one} height={72} />
+          {search.face ? <AskedFace row={one} look={search.face} /> : <Picture row={one} height={72} />}
         </span>
         <span class="similar__heading">{heading}</span>
       </div>
@@ -211,6 +218,7 @@ export interface BodyProps extends SearchProps {
 /** Why nothing can be looked for, the line while the index loads, nothing found, or the files found. */
 function Body({ tab, search }: BodyProps): JSX.Element {
   if (search.palette) return <PaletteBody tab={tab} search={search} look={search.palette} folder={folderOf(tab)} />;
+  if (search.face) return <FaceBody tab={tab} search={search} look={search.face} folder={folderOf(tab)} />;
   if (search.outside && outsideStops(search, search.outside)) {
     return <OutsideState search={search} img={search.outside} />;
   }
@@ -274,7 +282,7 @@ function Nothing({ tab, search }: BodyProps): JSX.Element {
 
 /** Runs a line of the menu, the picture's first lines (board 71) or those on the files picked (board 112), on the files selected. */
 function runFile(tab: number, command: PictureCommand | FileLine): void {
-  if (isFileLine(command)) runFileLine(command, targetIds(tab));
+  if (isFileLine(command)) runFileLine("similar", command, targetIds(tab));
   else runPicture(command, { rows: similar.targets(tab), open: () => openFirst(tab), folder: folderOf(tab) });
 }
 
@@ -286,7 +294,7 @@ function FileMenu({ tab }: SimilarTabProps): JSX.Element | null {
     <MenuAt
       at={open.at}
       label={t("similar.menu.label")}
-      items={pictureItems(similar.targets(tab), fileLines(targetIds(tab)))}
+      items={pictureItems("similar", similar.targets(tab), fileLines("similar", targetIds(tab)))}
       onSelect={(c) => runFile(tab, c)}
       onClose={similar.closeMenu}
     />

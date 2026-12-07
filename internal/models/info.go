@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"path/filepath"
-	"strings"
 
 	c "reflib/internal/contracts"
 )
@@ -13,15 +12,13 @@ import (
 // registry, the merge and review, its load_model params for the worker,
 // and the key its licences are accepted by.
 
-// Producer is the evidence's producer of the entry's model: embedder for
-// an embedding role, captioner for a describing one, tagger otherwise.
+// Producer is the evidence's producer of the entry's model, by its first
+// role: embedder for an embedding role, captioner for a describing one,
+// the face models' markers for theirs, tagger otherwise.
 func (e CatalogueEntry) Producer() string {
 	for _, r := range e.Roles {
-		switch {
-		case strings.HasPrefix(string(r), "embedder:"):
-			return c.ProducerEmbedder
-		case strings.HasPrefix(string(r), "captioner:"):
-			return c.ProducerCaptioner
+		if p := producerOf(r); p != "" {
+			return p
 		}
 	}
 	return c.ProducerTagger
@@ -57,6 +54,9 @@ func (e CatalogueEntry) LoadParams(dir string) c.LoadModelParams {
 		LabelsFile: e.Load.LabelsFile, ImageOutput: e.Load.ImageOutput, TextOutput: e.Load.TextOutput,
 		Activation: e.Load.Activation, Dim: e.Dim, Preprocess: e.Preprocess, MaxBatch: e.Load.MaxBatch,
 	}
+	if e.Faces != nil {
+		p.Outputs = e.Faces.outputs()
+	}
 	for _, in := range e.Inputs {
 		switch in {
 		case c.ViewImage:
@@ -70,7 +70,11 @@ func (e CatalogueEntry) LoadParams(dir string) c.LoadModelParams {
 
 // Runner is what a worker runner needs of the model installed in dir.
 func (e CatalogueEntry) Runner(dir string, labels []c.Label) Entry {
-	return Entry{Info: e.Info(dir, labels), Load: e.LoadParams(dir)}
+	out := Entry{Info: e.Info(dir, labels), Load: e.LoadParams(dir)}
+	if e.Faces != nil {
+		out.Faces = *e.Faces
+	}
+	return out
 }
 
 // LicenceKey is what the owner's acceptance holds for: the SHA-256 of the
@@ -92,6 +96,13 @@ func (e CatalogueEntry) LicenceKey() string {
 // the classifier's phrase rules, through the registry: SigLIP's
 // logit_scale as the catalogue keeps it, already exponentiated (109.855,
 // not 4.699), and logit_bias; zero for a model that has none.
+//
+// A face recogniser's is its calibration of a face's cosine to a person's
+// example faces (FaceMatch), in the same form: the slope, and the bias
+// that puts a half at its cosine.
 func (e CatalogueEntry) Scale() Scale {
+	if e.Faces != nil && e.Faces.Match.whole() {
+		return Scale{Logit: e.Faces.Match.Slope, Bias: -e.Faces.Match.Slope * e.Faces.Match.Half}
+	}
 	return Scale{Logit: e.LogitScale, Bias: e.LogitBias}
 }

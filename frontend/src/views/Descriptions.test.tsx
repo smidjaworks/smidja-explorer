@@ -73,7 +73,7 @@ async function opened(setUp?: (fake: Awaited<ReturnType<typeof startedApp>>["fak
   });
   await (await import("../models")).load();
   const tabs = await import("../tabs");
-  tabs.start(app.s.info.value);
+  tabs.start(app.boot.info.value);
   const { Descriptions } = await import("./Descriptions");
   const { DescribeAsk } = await import("./DescribeAsk");
   render(
@@ -99,6 +99,23 @@ describe("Descriptions", () => {
     expect(within(side).getByRole("button", { name: "Edit" })).toBeTruthy();
     expect(within(side).getByRole("button", { name: "Describe again" })).toBeTruthy();
     expect(screen.getByText("3 descriptions")).toBeTruthy();
+  });
+
+  it("opens the chosen picture over the tab, and closing the viewer is back on the tab (board 57)", async () => {
+    const { tabs, dv } = await opened();
+    const v = await import("../viewer");
+    const side = await screen.findByRole("complementary", { name: "The chosen description" });
+    await vi.waitFor(() => expect(side.textContent).toContain(KNIGHT));
+    const open = tabs.tabs.value.length;
+    fireEvent.click(within(side).getByRole("button", { name: "Open" }));
+    expect(v.looking()).toBe(true);
+    expect(v.list.value.from).toBe("descriptions");
+    expect(v.ids()).toEqual([1, 2, 3]);
+    v.step(1);
+    v.run("back"); // Escape
+    expect(tabs.descriptionsShown()).toBe(true); // not a tab of the file's folder
+    expect(tabs.tabs.value).toHaveLength(open);
+    expect(dv.chosenRow()?.file).toBe(2);
   });
 
   it("shows the tags the chosen description suggests, its words marked, and confirms one on a click (board 111)", async () => {

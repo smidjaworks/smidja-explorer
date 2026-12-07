@@ -29,12 +29,12 @@ type watching struct {
 // context that stop cancels. ok is false when it could not be armed; a
 // system without watching is not worth a line in the log.
 func startWatch(
-	watcher index.Watcher, path string, tree bool, settle time.Duration,
+	run *c.Run, watcher index.Watcher, path string, tree bool, settle time.Duration,
 	refresh func(context.Context, index.Refresh),
 ) (w watching, ok bool) {
-	ctx, cancel := context.WithCancel(c.Acting(context.Background(), c.ByWatch, api.JobScan))
+	ctx, cancel := context.WithCancel(run.Acting(context.Background(), c.ByWatch, api.JobScan))
 	watch, err := index.StartWatch(ctx, watcher, path, tree, settle, func(r index.Refresh) {
-		refresh(c.Acting(ctx, c.ByWatch, api.JobScan), r) // each batch of changes is an action of its own
+		refresh(run.Acting(ctx, c.ByWatch, api.JobScan), r) // each batch of changes is an action of its own
 	})
 	if err != nil {
 		cancel()
@@ -63,7 +63,7 @@ func (s *Scans) arm(path string, p index.Progress) {
 	_, on := s.watches[key]
 	s.mu.Unlock()
 	if !on {
-		w, ok := startWatch(s.watcher, path, true, s.Settle, func(ctx context.Context, r index.Refresh) { s.refresh(ctx, path, r) })
+		w, ok := startWatch(s.appRun, s.watcher, path, true, s.Settle, func(ctx context.Context, r index.Refresh) { s.refresh(ctx, path, r) })
 		if !ok || !s.keep(key, w) {
 			return
 		}
@@ -145,12 +145,12 @@ func stopEnded(wg *sync.WaitGroup, w watching, then func()) {
 // much changed to name them.
 func (s *Scans) changed(listed []c.DirID, all bool) {
 	if len(listed) > 0 {
-		s.dirRevs.send(s.Emit, api.EvDirsChanged, func(rev api.Rev) (any, bool) {
+		s.dirRevs.Send(s.Emit, api.EvDirsChanged, func(rev api.Rev) (any, bool) {
 			return api.IDsChanged{Rev: rev, IDs: conv.Plain(listed)}, true
 		})
 	}
 	if all {
-		s.fileRevs.send(s.Emit, api.EvFilesChanged, func(rev api.Rev) (any, bool) {
+		s.fileRevs.Send(s.Emit, api.EvFilesChanged, func(rev api.Rev) (any, bool) {
 			return api.FilesChanged{Rev: rev, Added: []int64{}, Removed: []int64{}, Changed: []int64{}, Reset: true}, true
 		})
 	}

@@ -56,6 +56,15 @@ func (h *WorkerHost) Tag(ctx context.Context, p c.TagParams) (c.TagReply, error)
 	return super.Tag(ctx, p)
 }
 
+// Detect asks the worker for one picture's faces, as a detector's outputs.
+func (h *WorkerHost) Detect(ctx context.Context, p c.DetectParams) (c.DetectReply, error) {
+	super := h.supervisor()
+	if super == nil {
+		return c.DetectReply{}, worker.ErrStopped
+	}
+	return super.Detect(ctx, p)
+}
+
 // freeCardWithin is how long freeing the card waits for the batch in
 // flight to end.
 const freeCardWithin = time.Minute
@@ -83,15 +92,17 @@ const (
 	tokenizerLength = 64
 )
 
-// WorkerRunners run the models of the registry in the worker: one tagger
-// and one embedder type for every entry. An embedder whose folder holds a
-// tokenizer embeds text too.
+// WorkerRunners run the models of the registry in the worker: one tagger,
+// one embedder, one face detector and one face recogniser type for every
+// entry. An embedder whose folder holds a tokenizer embeds text too.
 func WorkerRunners(w models.Worker) models.Runners {
 	return models.Runners{
 		Tagger: func(e models.Entry) c.Tagger { return models.NewWorkerTagger(e, w) },
 		Embedder: func(e models.Entry) c.Embedder {
 			return models.NewWorkerEmbedder(e, w, openTokenizer(e))
 		},
+		FaceDetector:   func(e models.Entry) c.FaceDetector { return models.NewWorkerFaceDetector(e, w) },
+		FaceRecogniser: func(e models.Entry) c.FaceRecogniser { return models.NewWorkerFaceRecogniser(e, w) },
 	}
 }
 

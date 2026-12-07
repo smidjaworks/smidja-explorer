@@ -85,7 +85,7 @@ func TestTheQueueOutlivesARestart(t *testing.T) {
 	if a, q := rowOf(t, d.lib, d.e.ID), rowOf(t, d.lib, b.ID); a.State != c.ModelDownloading || q.State != c.ModelQueued {
 		t.Fatalf("after the app's end: %s and %s", a.State, q.State)
 	}
-	m2, err := NewManager(d.lib, d.plat, d.plat, d.m.ProgramDir)
+	m2, err := NewManager(d.lib, d.plat, d.plat, d.m.ProgramDir, d.m.appRun)
 	if err != nil {
 		t.Fatal(err)
 	}

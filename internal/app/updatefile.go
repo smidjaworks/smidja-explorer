@@ -13,6 +13,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/datafiles"
 	"reflib/internal/models"
+	"reflib/internal/platform/program"
 	"reflib/internal/uninstall"
 )
 
@@ -28,10 +29,12 @@ const (
 	updatePendingName = datafiles.UpdatePending
 	// installerResultName is what the installer writes (ADR 0058).
 	installerResultName = uninstall.ResultName
-	// uninstallerName is what the installer writes beside the app (ADR
-	// 0058): a copy without it runs from a folder of its own (portable).
-	uninstallerName = "uninstall.exe"
 )
+
+// uninstallerName is what the installer writes beside the app (ADR 0058),
+// uninstall.exe on Windows: a copy without it runs from a folder of its own
+// (portable).
+var uninstallerName = program.File("uninstall")
 
 // pendingUpdate is update.json: the versions from and to, the installer
 // run, its notes for What's new, and when it was started.

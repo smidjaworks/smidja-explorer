@@ -11,6 +11,7 @@ import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useRef, useState } from "preact/hooks";
 import { listsCollection } from "../filter";
 import { formatNumber, t } from "../i18n";
+import { hintOf } from "../commandtext";
 import * as outside from "../outside";
 import * as field from "../searchfield";
 import type { SearchTerm, SizeTyping, Suggestion } from "../searchterms";
@@ -18,6 +19,7 @@ import { isPixelKey, readSize } from "../sizes";
 import { asSentence, chipVariant, lastToken } from "../searchterms";
 import * as ask from "../describeask";
 import * as s from "../state";
+import * as filtering from "../filtering";
 import { openDescriptions } from "../tabs";
 import { Chip, Field, Floating, Menu, useDrop, type MenuEntry } from "../ui";
 import { cx } from "../ui/cx";
@@ -138,7 +140,7 @@ function chooseLine(line: Line, found: readonly Suggestion[], typing: SizeTyping
   else if (line === "pickSize") field.openSizePicker();
   else if (sug) field.pickSuggestion(sug);
   else if (line === "sentence") field.pickSentence();
-  else if (line === "descriptions") openDescriptions(s.filter.value.text.trim());
+  else if (line === "descriptions") openDescriptions(filtering.filter.value.text.trim());
   else if (line === "pick") field.openColourPicker();
   else if (typeof line === "string" && line.startsWith("#")) field.pickRecentColour(line);
   else field.enter();
@@ -185,7 +187,7 @@ function belowOf(library: boolean): { error?: string; hint?: string } {
 
 /** The field's example text: a collection's, the library's, or the name filter's. */
 function placeholderKey(library: boolean): "collection.search" | "search.placeholder" | "toolbar.filter.placeholder" {
-  if (listsCollection(s.filter.value)) return "collection.search";
+  if (listsCollection(filtering.filter.value)) return "collection.search";
   return library ? "search.placeholder" : "toolbar.filter.placeholder";
 }
 
@@ -204,7 +206,7 @@ function listOf(
   found: readonly Suggestion[],
   sentence: boolean,
 ): { label: string; items: MenuEntry<Line>[] } {
-  const text = s.filter.value.text;
+  const text = filtering.filter.value.text;
   if (sizing) {
     const label = t(sizing.key === "orientation" ? "size.suggest.orientations" : "size.suggest.label");
     return { label, items: sizeLines(sizing, text) };
@@ -244,7 +246,7 @@ export function SearchField({ children }: SearchFieldProps): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
   const drop = useDrop<HTMLDivElement>(searchDrop());
   const [typing, setTyping] = useState<boolean>(false);
-  const f = s.filter.value;
+  const f = filtering.filter.value;
   const library = field.inLibrary();
   const type = (text: string): void => {
     setTyping(true);
@@ -273,7 +275,7 @@ export function SearchField({ children }: SearchFieldProps): JSX.Element {
         search
         aria-label={t(library ? "search.label" : "toolbar.filter.label")}
         placeholder={t(placeholderKey(library))}
-        keyHint={t("key.filter")}
+        keyHint={hintOf("browser", "filter") ?? ""}
         spellcheck={false}
         value={f.text}
         below="float"

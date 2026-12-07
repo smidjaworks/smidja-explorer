@@ -13,7 +13,7 @@ import (
 	"reflib/internal/conv"
 	"reflib/internal/library/memlib"
 	"reflib/internal/library/sqlitelib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 	"reflib/internal/search"
 
 	c "reflib/internal/contracts"
@@ -33,7 +33,7 @@ type searchRig struct {
 
 func newSearchRig(t *testing.T, lib c.Library) *searchRig {
 	t.Helper()
-	core := NewCore(lib, platform.NewFake(), platform.NewFake())
+	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
 	return &searchRig{core: core, svc: NewLibraryService(core), lib: lib, root: t.TempDir(), dirs: map[string]c.DirID{}}
 }
 

@@ -10,7 +10,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/index"
 	"reflib/internal/library/sqlitelib"
-	"reflib/internal/platform"
+	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
 )
@@ -144,7 +144,7 @@ func walkAndStop(t *testing.T, folders, files int, every time.Duration) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = lib.Close() })
-	core := NewCore(lib, platform.NewFake(), platform.NewFake())
+	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
 	core.Walks.Every = every
 	t.Cleanup(core.Walks.Close)
 	nav := NewNavService(core)

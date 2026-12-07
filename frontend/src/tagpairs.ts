@@ -8,7 +8,7 @@ import { signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
 import { holds, listState, sortRows, type Columns, type ListState } from "./listview";
-import * as s from "./state";
+import * as problem from "./problem";
 import { tagById } from "./tagging";
 
 /** The pairs, by reason, as Go lists them. */
@@ -128,7 +128,7 @@ const reads = latest();
 
 /** Reads the pairs again; an older read that answers late is dropped. */
 export function load(): Promise<void> {
-  return reads.read(api.tagDuplicates, (list) => (pairs.value = list), s.complain);
+  return reads.read(api.tagDuplicates, (list) => (pairs.value = list), problem.complain);
 }
 
 /** "Not the same" for the pair chosen: kept by Go, and the pair goes from the list. */
@@ -138,7 +138,7 @@ export async function notTheSame(): Promise<boolean> {
   try {
     await api.notDuplicates(p.a, p.b);
   } catch (err) {
-    s.problem.value = api.toApiError(err);
+    problem.problem.value = api.toApiError(err);
     return false;
   }
   await load();

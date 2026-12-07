@@ -69,7 +69,7 @@ func verifyLibrary(path string) func(ctx context.Context) error {
 // (after an update or an unclean end), and reports whether it did (design
 // boards "Start-up" and 44). A newer file is never opened or changed, and a
 // damaged one is never updated.
-func databasesFirst(folder app.DataFolder, plat contracts.Platform, files contracts.Files, sessions *app.Sessions, lang *app.LanguageService) bool {
+func databasesFirst(folder app.DataFolder, plat contracts.Platform, gw *gateway, sessions *app.Sessions, lang *app.LanguageService) bool {
 	dir := folder.Path
 	lib := filepath.Join(dir, sqlitelib.FileName)
 	restore := app.PendingRestore(dir, lib, sessions) // first: it finishes a restore cut short
@@ -92,7 +92,7 @@ func databasesFirst(folder app.DataFolder, plat contracts.Platform, files contra
 			return app.NewUpdatingService(dir, updates, restart, quit)
 		})
 	default:
-		plan := checkPlan(dir, lib, cmp.Or(reason, api.CheckUpdated), plat, files)
+		plan := checkPlan(dir, lib, cmp.Or(reason, api.CheckUpdated), plat, gw)
 		plan.Restore = restore
 		runStartupSized(dir, lang, checkWindow, func(_ func(string) (string, error), restart, quit func()) *app.StartupService {
 			return app.NewCheckingService(dir, plan, updates, sessions, restart, quit)
@@ -117,7 +117,7 @@ func startReason(newer, restore, lib string, sessions *app.Sessions, plat contra
 }
 
 // checkPlan is what the start-up window checks in library.db at lib.
-func checkPlan(dir, lib, reason string, plat contracts.Platform, files contracts.Files) app.LibraryCheckPlan {
+func checkPlan(dir, lib, reason string, plat contracts.Platform, gw *gateway) app.LibraryCheckPlan {
 	return app.LibraryCheckPlan{
 		Path: lib, Reason: reason, Version: version,
 		Settle: func(ctx context.Context) error {
@@ -131,7 +131,7 @@ func checkPlan(dir, lib, reason string, plat contracts.Platform, files contracts
 		ReadBytes:  func() (int64, error) { return plat.ProcessReadBytes(os.Getpid()) },
 		LastExport: func() (string, time.Time) { return app.ReadLastExport(dir) },
 		ShowLog: func() error {
-			return files.Reveal(contracts.Acting(context.Background(), contracts.ByOpen, ""), filepath.Join(app.LogDir(dir), app.LogName))
+			return gw.files.Reveal(gw.run.Acting(context.Background(), contracts.ByOpen, ""), filepath.Join(app.LogDir(dir), app.LogName))
 		},
 	}
 }

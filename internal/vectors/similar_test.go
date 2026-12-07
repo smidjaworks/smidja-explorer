@@ -272,3 +272,57 @@ func TestTheHeldVectorsFollowTheWrites(t *testing.T) {
 		t.Errorf("the model's data went and its vectors are still held: %v", err)
 	}
 }
+
+// A picture's faces put again take its face vectors out of the store; the
+// held ones go with them, and the picture's other vectors stay. A
+// detector's data going lets a recogniser's held vectors go.
+func TestTheHeldFaceVectorsFollowTheFaces(t *testing.T) {
+	ctx := context.Background()
+	memory := vectors.NewMemory()
+	loader := vectors.NewLoader(memory)
+	store := loader.Watch(memory)
+	face := c.ViewRef{Kind: c.ViewFace, Index: 1}
+	whole := c.ViewRef{Kind: c.ViewImage}
+	look := c.FileFaces{Width: 10, Height: 10}
+	for f := c.FileID(1); f <= 2; f++ {
+		if err := store.PutFaces(ctx, "det", f, look); err != nil {
+			t.Fatal(err)
+		}
+		if err := store.PutVector(ctx, "rec", f, face, []float32{1, 0}); err != nil {
+			t.Fatal(err)
+		}
+		if err := store.PutVector(ctx, "rec", f, whole, []float32{0, 1}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	alive := func() (n int) {
+		held, err := loader.Get(ctx, "rec")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i := range held.Len() {
+			if held.Alive(i) {
+				n++
+			}
+		}
+		return n
+	}
+	if n := alive(); n != 4 {
+		t.Fatalf("%d vectors held, want 4", n)
+	}
+	if err := store.PutFaces(ctx, "det", 1, look); err != nil {
+		t.Fatal(err)
+	}
+	if n := alive(); n != 3 || !loader.Holds("rec") {
+		t.Errorf("%d vectors held after file 1's faces were put again, want 3, still held", n)
+	}
+	if err := store.DeleteModelData(ctx, "det"); err != nil {
+		t.Fatal(err)
+	}
+	if loader.Holds("rec") {
+		t.Errorf("the recogniser's vectors are still held after the detector's data went")
+	}
+	if n := alive(); n != 2 {
+		t.Errorf("%d vectors read again, want the 2 that are not faces", n)
+	}
+}

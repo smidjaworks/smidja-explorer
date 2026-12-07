@@ -1,0 +1,343 @@
+package app
+
+import (
+	"context"
+	"slices"
+
+	"reflib/internal/api"
+	"reflib/internal/classify"
+	"reflib/internal/conv"
+	"reflib/internal/faces"
+	"reflib/internal/vectors"
+
+	c "reflib/internal/contracts"
+)
+
+// The faces as the viewer and the tag's panel read them (board 147): a
+// picture's faces with what is said or suggested for each, the faces a
+// tag is recognised by, and the pictures with a face like one.
+
+func errNoFaceModels() error {
+	return fail(api.APIUnavailable, api.ReasonNoFaceModels, "The face models are not in use", nil)
+}
+
+func errFaceNotRead() error {
+	return fail(api.APIUnavailable, api.ReasonFaceNotRead, "This face has not been read by the face model", nil)
+}
+
+// FileFaces is what the detector found in a file, each face with the
+// owner's answers for it, the tag of the picture that takes it as its
+// example, and the tag the match by face suggests.
+func (s *TagService) FileFaces(file int64) (api.FileFaces, error) {
+	ctx := context.Background()
+	id := c.FileID(file)
+	out := api.FileFaces{State: api.FacesOff, Faces: []api.FileFace{}}
+	asked, err := s.core.Lib.TagsByFace(ctx)
+	if err != nil || len(asked) == 0 {
+		return out, storeError(err, errFileUnknown())
+	}
+	m, _ := s.core.faceModels()
+	if m.Detector == "" {
+		out.State = api.FacesNoModel
+		return out, nil
+	}
+	out.Detector, out.Recogniser = m.Detector, m.Recogniser
+	found, err := s.core.Vectors.Faces(ctx, m.Detector, []c.FileID{id})
+	if err != nil {
+		return out, storeError(err, errFileUnknown())
+	}
+	failed, err := s.core.faceFailures(ctx, m, id)
+	if err != nil {
+		return out, err
+	}
+	ff, ok := found[id]
+	if !ok {
+		if code, gone := failed[m.Detector]; gone {
+			out.State, out.Reason = api.FacesFailed, code
+			return out, nil
+		}
+		out.State, err = s.core.notLooked(ctx, id)
+		return out, err
+	}
+	out.State, out.Width, out.Height = api.FacesReady, ff.Width, ff.Height
+	out.Faces, err = s.core.fileFaces(ctx, m, id, ff)
+	if code, gone := failed[m.Recogniser]; gone && m.Recogniser != "" {
+		out.Reason = code
+		for i, face := range out.Faces {
+			out.Faces[i].Failed = face.Counts && !face.Read
+		}
+	}
+	return out, err
+}
+
+// faceFailures are the face models in their roles that failed on a file
+// for good, each with its job's code.
+func (k *Core) faceFailures(ctx context.Context, m FaceModels, file c.FileID) (map[string]string, error) {
+	jobs, err := k.Lib.JobsFor(ctx, c.JobDescribe, []c.FileID{file})
+	if err != nil {
+		return nil, storeError(err, errFileUnknown())
+	}
+	out := map[string]string{}
+	for _, j := range jobs {
+		detector := j.Producer == c.ProducerFaceDetector && j.Model == m.Detector
+		recogniser := j.Producer == c.ProducerFaceRecogniser && j.Model == m.Recogniser
+		if j.State == c.JobFailed && (detector || recogniser) {
+			out[j.Model] = j.LastError
+		}
+	}
+	return out, nil
+}
+
+// notLooked says why the detector has not looked at a file: it is no
+// photo by the detector's condition, or its turn has not come.
+func (k *Core) notLooked(ctx context.Context, file c.FileID) (string, error) {
+	role, ok := k.Models.Registry().FaceDetector()
+	if !ok || role.When == nil || k.Describe == nil {
+		return api.FacesWaiting, nil
+	}
+	answers, err := k.Describe.matches(ctx, role, conditionModel(k.Describe.running()), []c.FileID{file})
+	if err != nil {
+		return "", storeError(err, errFileUnknown())
+	}
+	if answers[file] == c.MatchNo {
+		return api.FacesNotPhoto, nil
+	}
+	return api.FacesWaiting, nil
+}
+
+// fileFaces are a looked-at file's faces for the UI.
+func (k *Core) fileFaces(ctx context.Context, m FaceModels, file c.FileID, ff c.FileFaces) ([]api.FileFace, error) {
+	answers, err := k.Lib.FileTagFaces(ctx, file)
+	if err != nil {
+		return nil, storeError(err, errFileUnknown())
+	}
+	r, err := k.faceReads(ctx, m, file)
+	if err != nil {
+		return nil, storeError(err, errFileUnknown())
+	}
+	taken, err := k.takenFaces(ctx, m, file, ff, answers, r)
+	if err != nil {
+		return nil, storeError(err, errFileUnknown())
+	}
+	counting := faces.CountingAt(ff.Faces, ff.Width, ff.Height, faces.Stored())
+	out := make([]api.FileFace, len(ff.Faces))
+	for i, f := range ff.Faces {
+		face := api.FileFace{
+			Number: i + 1, Box: api.FaceBox(f.Box()), Score: f.Score,
+			Counts: slices.Contains(counting, i), Read: r.read[i+1], Answers: []api.FaceAnswer{},
+		}
+		for _, a := range answers {
+			if a.Box.SameFace(f.Box()) {
+				face.Answers = append(face.Answers, api.FaceAnswer{Tag: int64(a.Tag), Answer: string(a.Answer), Box: api.FaceBox(a.Box)})
+			}
+		}
+		face.Taken = takenFor(taken, i+1, face.Answers)
+		face.Suggested, face.SuggestedScore = suggestedFor(f.Box(), face.Answers, face.Taken, r.matched)
+		out[i] = face
+	}
+	return out, nil
+}
+
+// fileRead is what the recogniser and the match have of a file: the
+// numbers of its faces read, with their vectors; the tags the match by
+// face names on it at the merge's Not sure floor or more, without those
+// rejected on the file; and the tags confirmed on it, by ID.
+type fileRead struct {
+	read      map[int]bool
+	vecs      []c.ViewVector
+	matched   map[c.TagID]classify.MatchedFace
+	confirmed []c.TagID
+}
+
+// faceReads reads them; nothing without a recogniser.
+func (k *Core) faceReads(ctx context.Context, m FaceModels, file c.FileID) (fileRead, error) {
+	r := fileRead{read: map[int]bool{}}
+	if m.Recogniser == "" {
+		return r, nil
+	}
+	vecs, err := k.Vectors.GetVectors(ctx, m.Recogniser, []c.FileID{file})
+	if err != nil {
+		return r, err
+	}
+	r.vecs = vecs[file]
+	for _, v := range r.vecs {
+		r.read[v.View.Index] = v.View.Kind == c.ViewFace
+	}
+	have, err := k.Lib.EvidenceOf(ctx, c.ProducerFaceMatch, []c.FileID{file})
+	if err != nil {
+		return r, err
+	}
+	r.matched = classify.MatchedFaces(have[file], m.Recogniser)
+	states, err := k.Lib.Assignments(ctx, file)
+	if err != nil {
+		return r, err
+	}
+	floor := k.mergeRules().Unsure
+	for _, a := range states {
+		switch a.State {
+		case c.TagRejected:
+			delete(r.matched, a.Tag)
+		case c.TagConfirmed:
+			r.confirmed = append(r.confirmed, a.Tag)
+		}
+	}
+	slices.Sort(r.confirmed)
+	for tag, hit := range r.matched {
+		if hit.P*k.faceTrust() < floor {
+			delete(r.matched, tag)
+		}
+	}
+	return r, nil
+}
+
+// suggestedFor is the tag the match by face suggests for a face, the best
+// of those whose matched face it is, without the tags the owner answered
+// for it and the tag it is taken for; 0 for none.
+func suggestedFor(box c.FaceBox, answers []api.FaceAnswer, taken int64, matched map[c.TagID]classify.MatchedFace) (int64, float64) {
+	tag, score := c.TagID(0), 0.0
+	for id, m := range matched {
+		answered := slices.ContainsFunc(answers, func(a api.FaceAnswer) bool { return a.Tag == int64(id) })
+		if answered || int64(id) == taken || !m.Box.SameFace(box) {
+			continue
+		}
+		if m.P > score || (m.P == score && id < tag) {
+			tag, score = id, m.P
+		}
+	}
+	return int64(tag), score
+}
+
+// The page of FacesUsed.
+const (
+	facesUsedLimit = 60
+	facesUsedMax   = 500
+)
+
+// FacesUsed are the faces a tag is recognised by: its examples, a page of
+// them, and the confirmed pictures that gave none, by why.
+func (s *TagService) FacesUsed(tag int64, offset, limit int) (api.FacesUsed, error) {
+	ctx := context.Background()
+	out := api.FacesUsed{Faces: []api.UsedFace{}, NoFace: []int64{}, Several: []int64{}, Unclear: []int64{}, Pending: []int64{}}
+	t, err := s.core.knownTag(ctx, tag)
+	if err != nil {
+		return out, err
+	}
+	m, ok := s.core.faceModels()
+	if !ok || !byFace(t) || s.core.FaceMatch == nil {
+		return out, nil
+	}
+	g, err := s.core.FaceMatch.gather(ctx, m, t.ID)
+	if err != nil {
+		return out, storeError(err, errTagUnknown())
+	}
+	g.leftOut(&out)
+	out.Pictures, out.Total = len(g.confirmed), len(g.picked.Examples)
+	page := pageOf(g.picked.Examples, max(offset, 0), pageLimit(limit, facesUsedLimit, facesUsedMax))
+	rows, err := s.core.rows(ctx, conv.Map(page, func(t faces.Taken) c.FileID { return g.confirmed[t.Picture] }))
+	if err != nil {
+		return out, err
+	}
+	byID := keyed(rows, func(r api.FileRow) int64 { return r.ID })
+	for _, taken := range page {
+		file := g.confirmed[taken.Picture]
+		row, ok := byID[int64(file)]
+		if !ok {
+			continue
+		}
+		p, ff := g.pictures[taken.Picture], g.read.found[file]
+		out.Faces = append(out.Faces, api.UsedFace{
+			File: row, Number: g.numbers[taken.Picture][taken.Face], Box: api.FaceBox(p.Faces[taken.Face].Box()),
+			Width: ff.Width, Height: ff.Height, Said: saidYes(p, taken.Face),
+		})
+	}
+	return out, nil
+}
+
+// saidYes says whether the owner said the picture's face is the person.
+func saidYes(p faces.Picture, face int) bool {
+	return slices.ContainsFunc(p.Yes, func(b c.Face) bool { return b.Box().SameFace(p.Faces[face].Box()) })
+}
+
+// leftOut lists the confirmed pictures that gave no face, by why.
+func (g gathered) leftOut(out *api.FacesUsed) {
+	gave := map[int]bool{}
+	for _, t := range g.picked.Examples {
+		gave[t.Picture] = true
+	}
+	for i, why := range g.picked.Why {
+		file := int64(g.confirmed[i])
+		switch {
+		case gave[i]:
+		case why == faces.Waiting:
+			out.Several = append(out.Several, file)
+		case why == faces.Unclear:
+			out.Unclear = append(out.Unclear, file)
+		case g.pending(i):
+			out.Pending = append(out.Pending, file)
+		default:
+			out.NoFace = append(out.NoFace, file)
+		}
+	}
+}
+
+// FindSimilarFace scans every face vector of the recogniser in use for
+// the pictures with a face most like one face of a file, in the query's
+// scope: each with its face that matched. Nothing is stored.
+func (s *LookalikeService) FindSimilarFace(ctx context.Context, q api.FaceQuery) (api.FaceMatches, error) {
+	k := s.core
+	m, ok := k.faceModels()
+	if !ok {
+		return api.FaceMatches{}, errNoFaceModels()
+	}
+	file := c.FileID(q.File)
+	own, err := k.Vectors.GetVectors(ctx, m.Recogniser, []c.FileID{file})
+	if err != nil {
+		return api.FaceMatches{}, storeError(err, errFileUnknown())
+	}
+	at := slices.IndexFunc(own[file], func(v c.ViewVector) bool { return v.View.Kind == c.ViewFace && v.View.Index == q.Face })
+	if at < 0 {
+		return api.FaceMatches{}, errFaceNotRead()
+	}
+	query := own[file][at].Vec
+	keep, inScope, err := k.similarScope(ctx, api.SimilarQuery{Files: []int64{q.File}, ScopeQuery: q.ScopeQuery}, []c.FileID{file})
+	if err != nil {
+		return api.FaceMatches{}, storeError(err, errFolderUnknown())
+	}
+	held, err := vectors.NewLoader(k.Vectors).Get(ctx, m.Recogniser) // read for this ranking, then let go
+	if err != nil {
+		return api.FaceMatches{}, storeError(err, errNotBuilt())
+	}
+	hits, err := held.Similar(ctx, query, scopedLimit(q.ScopeQuery), keep)
+	if err != nil {
+		return api.FaceMatches{}, err
+	}
+	res, err := k.similarRows(ctx, hits)
+	if err != nil {
+		return api.FaceMatches{}, err
+	}
+	res.InScope, res.Read = inScope, readIn(held, keep)
+	out := api.FaceMatches{SimilarResult: res}
+	out.Faces, err = k.matchedBoxes(ctx, m, rowFiles(res.Files), query)
+	return out, storeError(err, errNotBuilt())
+}
+
+// matchedBoxes are, for each file in order, the box of its face most like
+// the query.
+func (k *Core) matchedBoxes(ctx context.Context, m FaceModels, files []c.FileID, query []float32) ([]api.FaceBox, error) {
+	vecs, err := k.Vectors.GetVectors(ctx, m.Recogniser, files)
+	if err != nil {
+		return nil, err
+	}
+	found, err := k.Vectors.Faces(ctx, m.Detector, files)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]api.FaceBox, len(files))
+	for i, f := range files {
+		if v, ok := nearest(vecs[f], query); ok {
+			box, _ := boxIn(found[f])(v.View.Index)
+			out[i] = api.FaceBox(box)
+		}
+	}
+	return out, nil
+}

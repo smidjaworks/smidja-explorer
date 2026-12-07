@@ -10,7 +10,7 @@ import * as api from "./api";
 import { lastPart, type QueueFile } from "./queuefiles";
 import * as lines from "./queuelines";
 import * as picks from "./queuepicks";
-import * as s from "./state";
+import * as problem from "./problem";
 import * as tabs from "./tabs";
 import * as v from "./viewer";
 import type { TableSort } from "./ui";
@@ -153,7 +153,7 @@ export async function openFile(f: QueueFile): Promise<void> {
 
 /** Puts a row's work back first in its model's line. */
 export async function tryAgain(row: api.WorkDone): Promise<void> {
-  await s.attempt(() => api.tryWorkAgain(row.file, row.kind, row.model));
+  await problem.attempt(() => api.tryWorkAgain(row.file, row.kind, row.model));
 }
 
 /** Back to nothing read: for tests. */

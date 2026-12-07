@@ -65,7 +65,7 @@ func (l *looks) stop() {
 
 // progress sends how far a look reads.
 func (l *looks) progress(name string, done, total int) {
-	l.revs.send(l.emit, name, func(rev api.Rev) (any, bool) {
+	l.revs.Send(l.emit, name, func(rev api.Rev) (any, bool) {
 		return api.LookProgress{Rev: rev, Done: done, Total: total}, true
 	})
 }
@@ -87,7 +87,7 @@ func (s *FileOpsService) CopyUpPlan(ctx context.Context, folder int64) (api.Copy
 		return api.CopyUpPlan{}, err
 	}
 	defer end()
-	ctx = c.Acting(ctx, c.ByTransfer, api.JobTransfer)
+	ctx = s.core.Run.Acting(ctx, c.ByTransfer, api.JobTransfer)
 	d, err := k.dir(ctx, folder)
 	if err != nil {
 		return api.CopyUpPlan{}, err

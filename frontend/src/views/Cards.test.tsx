@@ -14,13 +14,15 @@ layoutEachTest();
 describe("Cards view", () => {
   it("draws each file as a card: the picture, the name, pixels, type and bytes, then when it was added", async () => {
     const { s } = await startedApp();
-    s.setView("cards");
+    const rows = await import("../rows");
+    const viewmode = await import("../viewmode");
+    viewmode.setView("cards");
     const { Folder } = await import("./Folder");
     const view = render(<Folder />);
     await vi.waitFor(() => expect(view.container.querySelectorAll(".file-card")).toHaveLength(3));
     await vi.waitFor(() => expect(view.container.querySelectorAll(".ap-tile--loading")).toHaveLength(0));
     const [first] = s.ids.value;
-    const r = first === undefined ? undefined : s.row(first);
+    const r = first === undefined ? undefined : rows.row(first);
     if (!r) throw new Error("no row");
     const card = view.container.querySelector(`.ap-card[aria-label="${r.name}"]`);
     expect(card?.querySelector(".ap-tile")).not.toBeNull();
@@ -31,8 +33,9 @@ describe("Cards view", () => {
   });
 
   it("rings a picked card whole, not its picture", async () => {
-    const { s } = await startedApp();
-    s.setView("cards");
+    await startedApp();
+    const viewmode = await import("../viewmode");
+    viewmode.setView("cards");
     const { Folder } = await import("./Folder");
     const view = render(<Folder />);
     await vi.waitFor(() => expect(view.container.querySelectorAll(".file-card")).toHaveLength(3));
@@ -44,15 +47,18 @@ describe("Cards view", () => {
   });
 
   it("is a fourth choice in View, kept for the folder, and Ctrl+4 chooses it", async () => {
-    const { s } = await startedApp();
+    await startedApp();
+    const viewmode = await import("../viewmode");
     const { Toolbar } = await import("./Toolbar");
     const bar = render(<Toolbar />);
     const options = [...bar.container.querySelectorAll('[aria-label="View"] button')].map((b) => b.textContent);
     expect(options).toEqual(["Grid", "Cards", "List", "Details"]);
     const { run } = await import("../actions");
     run("view.cards");
-    expect(s.view.value).toBe("cards");
+    expect(viewmode.view.value).toBe("cards");
     const { commandFor } = await import("../keymap");
-    expect(commandFor({ key: "4", ctrlKey: true, altKey: false, shiftKey: false, metaKey: false })).toBe("view.cards");
+    expect(commandFor("browser", { key: "4", ctrlKey: true, altKey: false, shiftKey: false, metaKey: false })).toBe(
+      "view.cards",
+    );
   });
 });

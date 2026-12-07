@@ -14,7 +14,8 @@ import * as api from "./api";
 import { byName, sortIn } from "./itemorder";
 import { KINDS, kindOf, kindOrder } from "./kinds";
 import { updateSettings } from "./settings";
-import * as s from "./state";
+import * as problem from "./problem";
+import * as boot from "./boot";
 
 /** Whether a kind's tags are among the most used of "Tags in this view": "all" yes, "off" no. */
 export type SidebarShow = "all" | "off";
@@ -80,7 +81,7 @@ export function displayOf(stored: Readonly<Record<string, api.TagShow | undefine
 }
 
 /** The setting in force; the defaults until the settings are read. */
-export const display = (): Display => displayOf(s.info.value?.settings?.tagDisplay);
+export const display = (): Display => displayOf(boot.info.value?.settings?.tagDisplay);
 
 /** Whether every kind is as it is until the owner changes it. */
 export const isDefault = (d: Display): boolean =>
@@ -110,13 +111,13 @@ export const setAmongMostUsed = (kind: api.TagKind, on: boolean): Promise<void> 
 // ---- the tags chosen to come first ----
 
 /** The tags the owner chose to come first in "Tags in this view", in the owner's order. */
-export const pinned = (): readonly number[] => s.info.value?.settings?.sidebarTags ?? [];
+export const pinned = (): readonly number[] => boot.info.value?.settings?.sidebarTags ?? [];
 
 /** Stores the chosen tags with their own call; they show once Go has them. */
 export async function setPinned(next: readonly number[]): Promise<void> {
-  if (!(await s.attempt(() => api.saveSidebarTags(next)))) return;
-  const now = s.info.value;
-  if (now) s.info.value = { ...now, settings: { ...now.settings, sidebarTags: [...next] } };
+  if (!(await problem.attempt(() => api.saveSidebarTags(next)))) return;
+  const now = boot.info.value;
+  if (now) boot.info.value = { ...now, settings: { ...now.settings, sidebarTags: [...next] } };
 }
 
 export const isPinned = (tag: number): boolean => pinned().includes(tag);
@@ -149,7 +150,7 @@ export function movePinnedTo(tag: number, to: number): Promise<void> {
 export type Fill = "top" | "none";
 
 /** What follows the chosen tags; the most used until the owner changes it. */
-export const fill = (): Fill => (s.info.value?.settings?.sidebarTagsFill === "none" ? "none" : "top");
+export const fill = (): Fill => (boot.info.value?.settings?.sidebarTagsFill === "none" ? "none" : "top");
 
 /** Stores what follows the chosen tags. */
 export async function setFill(next: Fill): Promise<void> {
@@ -157,7 +158,7 @@ export async function setFill(next: Fill): Promise<void> {
 }
 
 /** The tags left out of the most used. */
-export const leftOut = (): readonly number[] => s.info.value?.settings?.sidebarTagsOut ?? [];
+export const leftOut = (): readonly number[] => boot.info.value?.settings?.sidebarTagsOut ?? [];
 
 export const isLeftOut = (tag: number): boolean => leftOut().includes(tag);
 
@@ -165,9 +166,9 @@ export const isLeftOut = (tag: number): boolean => leftOut().includes(tag);
 export async function toggleLeftOut(tag: number): Promise<void> {
   const now = leftOut();
   const next = now.includes(tag) ? now.filter((t) => t !== tag) : [...now, tag];
-  if (!(await s.attempt(() => api.saveSidebarTagsOut(next)))) return;
-  const info = s.info.value;
-  if (info) s.info.value = { ...info, settings: { ...info.settings, sidebarTagsOut: next } };
+  if (!(await problem.attempt(() => api.saveSidebarTagsOut(next)))) return;
+  const info = boot.info.value;
+  if (info) boot.info.value = { ...info, settings: { ...info.settings, sidebarTagsOut: next } };
 }
 
 // ---- the sidebar: "Tags in this view" ----

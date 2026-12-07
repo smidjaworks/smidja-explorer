@@ -44,7 +44,7 @@ func (k *Core) startMetadata(scope api.MetadataScope, choices api.MetadataChoice
 	if !choices.Sidecars && !choices.SequenceFiles && !choices.XMP {
 		return errMetadataNothing()
 	}
-	asked := c.Acting(context.Background(), c.ByMetadata, api.JobMetadata)
+	asked := k.Run.Acting(context.Background(), c.ByMetadata, api.JobMetadata)
 	t, err := k.metaTargets(asked, scope)
 	if err != nil {
 		return err

@@ -47,6 +47,7 @@ The owner wants the app to suggest characters and categories from the images it 
 
 - **A character drawn in very different styles scatters** in embedding space: one centroid lies between the styles and scores none of them well. It needs more examples, and the linear classifier copes better than the centroid; the tagger's character tags and the source post's tags add evidence the embeddings lack.
 - **Similar-looking characters overlap.** Their centroids lie close; rejections are the negatives that move the boundary between them, so each rejection in review tightens it.
+- **A person tag follows the costume and the shoot** as much as the person, on the vector of the whole picture. A person tag the owner switches it on for gets a second rule on the faces of its pictures ([0065](0065-recognising-a-person-by-face.md)).
 - **The facets of [0013](0013-categorisation.md) hold.** Medium has exactly one value per file: its rules compete in one softmax and the merge keeps the best, a close second becoming a conflict for review. A medium's examples adjust its phrase's logit in that softmax rather than replace it, the phrase at a weight learned from the examples, calibrated against the other media and not against a background full of the medium's own images ([0047](0047-phase-4-fast-models.md) §8). "Find images for this tag" ranks a medium by its share of that softmax, the probability its evidence is written at, not by its rule's own probability. Subject allows several: each rule scores on its own.
 
 ## Alternatives considered

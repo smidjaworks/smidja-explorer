@@ -33,6 +33,8 @@ var purposes = []purpose{
 		title: "Search by meaning: text model", roles: []c.ModelRole{c.RoleEmbedderText},
 		none: "None yet: the text model comes with phase 5 ([ADR 0059](adr/0059-model-contracts-and-search-by-meaning.md)).",
 	},
+	{title: "Faces: finding faces", roles: []c.ModelRole{c.RoleDetectorFace}},
+	{title: "Faces: recognising faces", roles: []c.ModelRole{c.RoleRecogniserFace}},
 	{title: "Runtime: GPU pack", roles: []c.ModelRole{c.RoleRuntime}},
 	{title: "Runtime: llama-server", roles: []c.ModelRole{c.RoleServerRuntime}},
 }
@@ -44,6 +46,8 @@ var roleNames = map[c.ModelRole]string{
 	c.RoleTaggerImagePhoto: "photo tagger",
 	c.RoleCaptionerImage:   "description",
 	c.RoleEmbedderText:     "text embedder",
+	c.RoleDetectorFace:     "face detector",
+	c.RoleRecogniserFace:   "face recogniser",
 	c.RoleRuntime:          "runtime",
 	c.RoleServerRuntime:    "model server",
 }

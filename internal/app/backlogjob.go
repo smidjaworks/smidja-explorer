@@ -206,7 +206,7 @@ func (b *Backlog) fillLine(ctx context.Context, st *api.JobStatus) error {
 }
 
 // Background is whether background work runs, and why not.
-func (b *Backlog) Background() api.BackgroundState { return b.background(b.stateRevs.last()) }
+func (b *Backlog) Background() api.BackgroundState { return b.background(b.stateRevs.Last()) }
 
 // background is the state with its revision, with the heavy work's hold
 // and the owner's override when Heavy is set.
@@ -244,7 +244,7 @@ func (b *Backlog) lightState(rev api.Rev) api.BackgroundState {
 }
 
 func (b *Backlog) sendBackground() {
-	b.stateRevs.send(b.Emit, api.EvBackgroundState, func(rev api.Rev) (any, bool) { return b.background(rev), true })
+	b.stateRevs.Send(b.Emit, api.EvBackgroundState, func(rev api.Rev) (any, bool) { return b.background(rev), true })
 }
 
 // Queue gives the backlog the images of a library folder that the worker

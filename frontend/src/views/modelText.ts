@@ -205,6 +205,8 @@ const ROLE_TEXT = {
   "embedder:text": ["models.role.text", "models.role.text.note"],
   "tagger:image:photo": ["models.role.photo", "models.role.photo.note"],
   "captioner:image": ["models.role.captioner", "models.role.captioner.note"],
+  "detector:face": ["models.role.detector", "models.role.detector.note"],
+  "recogniser:face": ["models.role.recogniser", "models.role.recogniser.note"],
   "tagger:image": ["models.role.tagger", "models.role.tagger.note"],
 } as const satisfies Record<Role, readonly [MessageKey, MessageKey]>;
 
@@ -224,6 +226,7 @@ export const partText = (m: Model, part: string): string =>
 const SUMMARIES = [
   "models.licence.apache2",
   "models.licence.mit",
+  "models.licence.mitModel",
   "models.licence.nvidiaCuda",
   "models.licence.nvidiaCudnn",
 ] as const;

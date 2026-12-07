@@ -8,6 +8,8 @@ import * as api from "./api";
 import { say } from "./notice";
 import { allowDelete } from "./settings";
 import * as s from "./state";
+import * as problem from "./problem";
+import * as rows from "./rows";
 
 /** The files the owner is being asked about. */
 export interface Asking {
@@ -31,7 +33,7 @@ export function ask(ids: readonly number[]): void {
   }
   const names: string[] = [];
   for (const id of ids.slice(0, NAMES_SHOWN)) {
-    const name = s.row(id)?.name;
+    const name = rows.row(id)?.name;
     if (name !== undefined) names.push(name);
   }
   asking.value = { ids: [...ids], names };
@@ -59,6 +61,6 @@ export async function confirm(): Promise<void> {
     tell(done.recycled.length, done.skipped);
   } catch (err) {
     s.refresh(); // some may have gone before the error
-    s.complain(err); // after: reading a folder clears the last problem
+    problem.complain(err); // after: reading a folder clears the last problem
   }
 }

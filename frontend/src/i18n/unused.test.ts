@@ -12,9 +12,9 @@
 import { describe, expect, it } from "vitest";
 import { en } from "./en";
 
-/** The sources of the app, without the tests and the catalogue itself. */
+/** The sources of the app, without the tests and the catalogues themselves: another language holds every key, and reads none. */
 const sources: Readonly<Record<string, string>> = import.meta.glob<string>(
-  ["../**/*.{ts,tsx}", "!../**/*.test.{ts,tsx}", "!../test/**", "!./en.ts"],
+  ["../**/*.{ts,tsx}", "!../**/*.test.{ts,tsx}", "!../test/**", "!./en.ts", "!./cs.ts"],
   { query: "?raw", import: "default", eager: true },
 );
 
@@ -26,6 +26,8 @@ const families: readonly string[] = [
   // segments(set.thumbQualities, "settings.thumbs.quality") reads "settings.thumbs.quality.80";
   // the head is a key of its own (the label), so it does not count as a family by itself.
   "settings.thumbs.quality.",
+  // segments(copies.intervals, "copies.every") reads "copies.every.day"; the head is a key of its own too.
+  "copies.every.",
 ];
 
 /** What a source says in quotes: whole literals, and the heads of templates with a value in them. */

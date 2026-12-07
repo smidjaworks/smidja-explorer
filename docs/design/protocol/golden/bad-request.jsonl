@@ -18,3 +18,17 @@
 {"id":48,"error":{"code":"bad_request","message":"input.ids has the wrong length"}}
 {"id":49,"method":"embed_image","params":{"path":"D:\\refs\\a81f.jpg","model":"siglip2-so400m-16-384-v1"}}
 {"id":49,"error":{"code":"bad_request","message":"unknown method"}}
+{"id":50,"method":"detect","params":{"model":"yunet-2023mar"}}
+{"id":50,"error":{"code":"bad_request","message":"input is required"}}
+{"id":51,"method":"embed","params":{"model":"sface-2021dec","input":{"kind":"warp","path":"D:\\refs\\a81f.jpg","matrix":[1,0,0,1,0]}}}
+{"id":51,"error":{"code":"bad_request","message":"input.matrix has the wrong number of numbers"}}
+{"id":52,"method":"embed","params":{"model":"sface-2021dec","input":{"kind":"warp","path":"D:\\refs\\a81f.jpg"}}}
+{"id":52,"error":{"code":"bad_request","message":"input.matrix is required"}}
+{"id":53,"method":"detect","params":{"model":"yunet-2023mar","input":{"kind":"image","path":"D:\\refs\\a81f.jpg"},"encoding":"f8"}}
+{"id":53,"error":{"code":"bad_request","message":"encoding has an unknown value"}}
+{"id":54,"method":"thumbnail","params":{"path":"D:\\refs\\walk-cycle.gif","size":384,"quality":80,"frames":48,"probe":true}}
+{"id":54,"error":{"code":"bad_request","message":"frames goes with webp and without probe"}}
+{"id":55,"method":"thumbnail","params":{"path":"D:\\refs\\walk-cycle.gif","size":384,"quality":80,"frames":1}}
+{"id":55,"error":{"code":"bad_request","message":"frames is out of range"}}
+{"id":56,"method":"header","params":{}}
+{"id":56,"error":{"code":"bad_request","message":"path is required"}}

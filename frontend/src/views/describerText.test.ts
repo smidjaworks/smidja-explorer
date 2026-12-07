@@ -30,6 +30,7 @@ const tag = (id: number, name: string): Tag => ({
   suggested: 0,
   description: "",
   media: "any",
+  byFace: false,
   links: [],
   aliases: [],
 });
@@ -94,7 +95,7 @@ describe("the description model in review (board 92)", () => {
   });
 
   it("has two lines of Found from, in a part of their own, kept while chosen", () => {
-    const sources = { taggers: [], embedder: "", describer: QWEN };
+    const sources = { taggers: [], embedder: "", describer: QWEN, recogniser: "" };
     const got = foundFromOptions(sources, "").slice(-2);
     expect(got).toEqual([
       { value: "matcher:qwen3.5-2b", label: "Description model (Qwen3.5-2B): checked", divided: true },

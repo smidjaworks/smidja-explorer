@@ -5,7 +5,7 @@
 
 import { vi } from "vitest";
 import type { AliasCheck, Relation, Tag, TagCompletion, TagKind } from "../api";
-import { rejection } from "./fakeApi";
+import { rejection } from "./rejection";
 
 /** What of the fake's tag store tag identity reads and changes. */
 export interface IdentityStore {

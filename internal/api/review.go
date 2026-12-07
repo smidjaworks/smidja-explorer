@@ -114,6 +114,12 @@ type ReviewFile struct {
 // classifier's adds its rule: Rule "phrase" is the tag's description,
 // "centroid" and "linear" the owner's examples, with Positives confirmed
 // and Negatives rejected.
+//
+// The match by face's (producer "face_match", ADR 0065 §7) is as the
+// classifier's with Rule "centroid" or "linear": Model is the face
+// recogniser's ID, Positives the example faces and Negatives the faces
+// that are not the person, and Face the box of the face that matched, as
+// fractions of the picture; no other producer sets Face.
 type Evidence struct {
 	Producer  string  `json:"producer"`
 	Format    string  `json:"format"`
@@ -127,7 +133,8 @@ type Evidence struct {
 	Negatives int     `json:"negatives"`
 	// Source is, for the resolver's, the producer of the new name it read
 	// (Text), Format that source's format: "sidecar" and "txt".
-	Source string `json:"source"`
+	Source string  `json:"source"`
+	Face   FaceBox `json:"face"`
 }
 
 // Candidate is a tag an item proposes (0 for a new name) with its
@@ -274,6 +281,9 @@ const (
 	// FromCaptionMatch is the pictures' descriptions matched against the
 	// tags (board 111): "Its description".
 	FromCaptionMatch = "caption_match"
+	// FromFace is a person's face, matched against the faces of the
+	// owner's examples (ADR 0065 §7).
+	FromFace = "face"
 	// FromTaggerModel starts the code of one tagger: "tagger:" and its model's ID.
 	FromTaggerModel = "tagger:"
 	// FromMatcherModel and FromResolverModel start the codes of a
@@ -288,11 +298,13 @@ const (
 // taggers whose evidence the merge counts, by model ID, and the image
 // model whose embedding the classifier's rules read, "" when none; the
 // description model whose checks and readings of new names count, ""
-// when none (board 92).
+// when none (board 92); the face recogniser whose vectors the match by
+// face reads, "" when none (ADR 0065 §7).
 type ReviewSources struct {
-	Taggers   []string `json:"taggers"`
-	Embedder  string   `json:"embedder"`
-	Describer string   `json:"describer"`
+	Taggers    []string `json:"taggers"`
+	Embedder   string   `json:"embedder"`
+	Describer  string   `json:"describer"`
+	Recogniser string   `json:"recogniser"`
 }
 
 // NameRead is what the description model read a new name as (board 92,

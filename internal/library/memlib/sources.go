@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"reflib/internal/conv"
+
 	c "reflib/internal/contracts"
 )
 
@@ -162,7 +164,7 @@ next:
 		l.evidence = append(l.evidence, e)
 	}
 	for _, e := range rows {
-		if e.Kind != c.EvidenceEmbedding { // a marker changes no tag (ADR 0047 §10)
+		if !e.Kind.Marker() { // a marker changes no tag (ADR 0047 §10)
 			l.markDue(false, e.File)
 		}
 	}
@@ -193,6 +195,19 @@ func (l *Library) DeleteEvidenceOf(_ context.Context, files []c.FileID, producer
 	})
 	l.markDue(false, files...)
 	return nil
+}
+
+func (l *Library) EvidenceFiles(_ context.Context, producer, model string, limit int) ([]c.FileID, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []c.FileID{}
+	for _, e := range l.evidence {
+		if e.Producer == producer && e.Model == model {
+			out = append(out, e.File)
+		}
+	}
+	slices.Sort(out)
+	return conv.First(slices.Compact(out), max(limit, 0)), nil
 }
 
 func (l *Library) FilesWithEvidence(_ context.Context, producer, model string, files []c.FileID) ([]c.FileID, error) {

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tabs: pin a tab, and close the tabs to its left, to its right or the others</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1240px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+<div style="flex: 1 1 1700px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="The window's tab strip (board 67): the Tabs component with pinned tabs, and a tab's Menu" style="display: flex">Built</x-import></div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Pinned tabs stand first, in the order they were pinned: the pin before the name, no close button. The others follow as before</span><div style="padding: 8px 8px 0; border-radius: 10px 10px 0 0; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Tabs" items="{{rest}}" value="poses"></x-import></div><div style="height: 24px; margin-top: -2px; border-radius: 0 10px 10px 10px; background: var(--panel)"></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A pinned tab shown: the same block as any active tab, still without a close button</span><div style="padding: 8px 8px 0; border-radius: 10px 10px 0 0; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Tabs" items="{{rest}}" value="aemeath"></x-import></div><div style="height: 24px; margin-top: -2px; border-radius: 0 10px 10px 10px; background: var(--panel)"></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Under the pointer and with the keyboard focus: the name turns to text and takes the ring as on any tab; no close button appears</span><div style="padding: 8px 8px 0; border-radius: 10px 10px 0 0; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Tabs" items="{{states}}" value="poses"></x-import></div><div style="height: 24px; margin-top: -2px; border-radius: 0 10px 10px 10px; background: var(--panel)"></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A narrow window (fit shrink): a pinned tab narrows and cuts its name like the others; the pin stays</span><div style="padding: 8px 8px 0; border-radius: 10px 10px 0 0; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Tabs" items="{{rest}}" value="poses" fit="shrink" style="display: block; width: 420px"></x-import></div><div style="height: 24px; margin-top: -2px; border-radius: 0 10px 10px 10px; background: var(--panel)"></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A right click on a tab, or the menu key or Shift+F10 on the focused one, opens its menu at the pointer (from the keys: at the tab's middle)</span>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; padding: 12px; border-radius: 10px; background: var(--bg)">
+<div style="flex: 0 0 260px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute); min-height: 40px">On Poses, with tabs on both sides that can close</span><x-import component-from-global-scope="AtelierPaper.Menu" items="{{menuMiddle}}" aria-label="Tab Poses" style="display: block"></x-import></div>
+<div style="flex: 0 0 260px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute); min-height: 40px">On Environments, the first tab after the pinned ones: nothing to close on its left</span><x-import component-from-global-scope="AtelierPaper.Menu" items="{{menuFirst}}" aria-label="Tab Environments" style="display: block"></x-import></div>
+<div style="flex: 0 0 260px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute); min-height: 40px">On Duplicates, the last tab: nothing to close on its right</span><x-import component-from-global-scope="AtelierPaper.Menu" items="{{menuLast}}" aria-label="Tab Duplicates" style="display: block"></x-import></div>
+<div style="flex: 0 0 260px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute); min-height: 40px">On aemeath, a pinned tab: Unpin tab; Close tab is greyed until it is unpinned</span><x-import component-from-global-scope="AtelierPaper.Menu" items="{{menuPinned}}" aria-label="Tab aemeath" style="display: block"></x-import></div>
+<div style="flex: 0 0 260px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute); min-height: 40px">On the only tab that is not pinned: only the pin and Close tab</span><x-import component-from-global-scope="AtelierPaper.Menu" items="{{menuAlone}}" aria-label="Tab Poses" style="display: block"></x-import></div>
+</div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Pin tab on Review ...</span><div style="padding: 8px 8px 0; border-radius: 10px 10px 0 0; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Tabs" items="{{before}}" value="poses"></x-import></div><div style="height: 24px; margin-top: -2px; border-radius: 0 10px 10px 10px; background: var(--panel)"></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">... moves it to the end of the pinned ones; Unpin tab puts it back right after them</span><div style="padding: 8px 8px 0; border-radius: 10px 10px 0 0; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Tabs" items="{{afterPin}}" value="poses"></x-import></div><div style="height: 24px; margin-top: -2px; border-radius: 0 10px 10px 10px; background: var(--panel)"></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Close tabs to the right on Environments, with Poses shown: the tabs right of it close, the pinned ones never, and Environments is shown, as the shown tab closed</span><div style="padding: 8px 8px 0; border-radius: 10px 10px 0 0; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Tabs" items="{{afterRight}}" value="env"></x-import></div><div style="height: 24px; margin-top: -2px; border-radius: 0 10px 10px 10px; background: var(--panel)"></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Close other tabs on Poses: only the pinned tabs and Poses stay</span><div style="padding: 8px 8px 0; border-radius: 10px 10px 0 0; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Tabs" items="{{afterOthers}}" value="poses"></x-import></div><div style="height: 24px; margin-top: -2px; border-radius: 0 10px 10px 10px; background: var(--panel)"></div></div>
+</div>
+</div>
+
+<div style="flex: 1 1 800px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px"><div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Decisions" style="display: block"></x-import>
+<sc-for list="{{decisions}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1240}}'>
+class Component extends DCLogic {
+renderVals() {
+const t = (value, label, extra) => Object.assign({ value, label }, extra || {});
+const pin = { pinned: true };
+const tail = [t('env', 'Environments'), t('poses', 'Poses'), t('review', 'Review'), t('dupes', 'Duplicates')];
+const rest = [t('aemeath', 'aemeath', pin), t('queue', 'Queue', pin)].concat(tail);
+const states = rest.map((x) => (x.value === 'aemeath' ? Object.assign({}, x, { hovered: true }) : x.value === 'queue' ? Object.assign({}, x, { focused: true }) : x));
+const before = rest.map((x) => (x.value === 'review' ? Object.assign({}, x, { hovered: true }) : x));
+const afterPin = [t('aemeath', 'aemeath', pin), t('queue', 'Queue', pin), t('review', 'Review', pin), t('env', 'Environments'), t('poses', 'Poses'), t('dupes', 'Duplicates')];
+const afterRight = [t('aemeath', 'aemeath', pin), t('queue', 'Queue', pin), t('env', 'Environments')];
+const afterOthers = [t('aemeath', 'aemeath', pin), t('queue', 'Queue', pin), t('poses', 'Poses')];
+// One menu, the same items in the same order on every tab; what has nothing to do is greyed, never left out.
+const menu = (o) => [
+  { label: o.pinned ? 'Unpin tab' : 'Pin tab' },
+  '-',
+  Object.assign({ label: 'Close tab', disabled: !!o.pinned }, o.shown ? { hint: 'Ctrl W' } : {}),
+  { label: 'Close other tabs', disabled: !o.others },
+  { label: 'Close tabs to the left', disabled: !o.left },
+  { label: 'Close tabs to the right', disabled: !o.right },
+];
+const menuMiddle = menu({ shown: true, others: true, left: true, right: true });
+const menuFirst = menu({ others: true, right: true });
+const menuLast = menu({ others: true, left: true });
+const menuPinned = menu({ pinned: true, others: true, right: true });
+const menuAlone = menu({ shown: true });
+const rules = [
+  { n: '1', text: 'A tab\'s menu: Pin tab or Unpin tab; then Close tab (Ctrl W beside it on the tab shown, the one the key closes), Close other tabs, Close tabs to the left, Close tabs to the right. It opens on a right click at the pointer, and on the menu key or Shift+F10 at the middle of the focused tab; Escape or a press outside closes it. Every tab has it, a folder\'s and a tool\'s alike.' },
+  { n: '2', text: 'The items never change place. One with nothing to do is greyed: a side with no tab that can close, Close other tabs when every other tab is pinned, Close tab on a pinned tab.' },
+  { n: '3', text: 'Pin tab moves the tab to the left end, after the tabs already pinned; Unpin tab puts it at the first place after the pinned ones. The pinned tabs keep the order they were pinned in. The tab shown stays shown.' },
+  { n: '4', text: 'A pinned tab shows the 12px pin before its name and has no close button. Nothing closes it until it is unpinned: not a middle click, not Ctrl W, not the three closes of another tab\'s menu. A screen reader hears "aemeath, pinned".' },
+  { n: '5', text: 'Close tabs to the left and to the right count from the tab the menu is on, not from the tab shown. When the tab shown is among those closed, the tab the menu is on is shown.' },
+  { n: '6', text: 'A new tab (Ctrl T, the plus, a middle click on a folder) opens after the tab shown, and never among the pinned ones: from a pinned tab it opens right after the last pinned one.' },
+  { n: '7', text: 'A tool\'s own way out (Escape in Queue, Review, Tags and the others, the Back button of Tags) closes its tab as today. When that tab is pinned it stays, and the tab shown before it comes back.' },
+  { n: '8', text: 'Pins are kept between runs with the tabs (ADR 0022): a pinned tab comes back pinned, at the left. A find similar tab or the images for a tag can be pinned for the session; they are not kept between runs, pinned or not, as before.' },
+  { n: '9', text: 'In the design system: Tabs draws a pinned item (the pin, no close button, no middle-click close), names it for a screen reader (pinnedLabel) and asks the screen for a tab\'s menu (onMenu); the menu is the Menu component at a point, as on a folder of the tree (board 26). No new component, icon or token.' },
+];
+const decisions = [
+  { n: 'D1', text: 'One idea, Pin: it keeps the tab open and in its place in the strip. It does not lock what the tab shows: going to another folder inside a pinned tab still changes that tab, as in a browser. A lock that opens every way out of the folder in a new tab is left for the owner to ask for (Q1).' },
+  { n: 'D2', text: 'Ctrl W on a pinned tab does nothing. Closing it takes two steps on purpose: Unpin tab, then close.' },
+  { n: 'D3', text: 'A pinned tab keeps its whole name. Tabs here are folders, and several would share one icon, so a pinned tab is not shrunk to an icon as a browser does.' },
+  { n: 'D4', text: 'Close other tabs was not there before; it comes with the two sides, by the same rule.' },
+  { n: 'D5', text: 'No new keys: the three closes and the pin are in the menu only. Ctrl T, Ctrl W, Ctrl Tab and the middle click are as on board 67.' },
+  { n: 'Q1', text: 'Open: should a pinned folder tab also lock its folder, so that opening a folder, Back, Up, a pin or a collection from it opens a new tab? Not built: every way of going somewhere would have to pass one gate first.' },
+];
+return { rest, states, before, afterPin, afterRight, afterOthers, menuMiddle, menuFirst, menuLast, menuPinned, menuAlone, rules, decisions };
+}
+}
+</script>
+</body>
+</html>
