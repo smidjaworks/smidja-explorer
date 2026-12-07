@@ -64,7 +64,7 @@ func newOutsideRig(t *testing.T) *outsideRig {
 			r.mu.Unlock()
 		}
 	})
-	r.svc = NewOutsideService(r.core)
+	r.svc = NewOutsideService(r.core.Outside)
 	return r
 }
 

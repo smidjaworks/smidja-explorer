@@ -113,7 +113,7 @@ func (k *Core) faceModels() (FaceModels, bool) {
 	}
 	if role, ok := reg.FaceRecogniser(); ok {
 		m.Recogniser = role.Info().ID
-		m.Scale = scaleOf(reg, m.Recogniser)
+		m.Scale = ScaleOf(reg, m.Recogniser)
 	}
 	return m, m.Detector != "" && m.Recogniser != ""
 }

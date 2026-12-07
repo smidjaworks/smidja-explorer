@@ -180,8 +180,8 @@ func (a *Assistant) inFolder(ctx context.Context, s *assistantScope, q c.Query, 
 func (a *Assistant) found(ctx context.Context, q c.Query, f api.Filter, state *api.SearchState) ([]int64, error) {
 	var res api.QueryResult
 	var err error
-	if sentence := sentenceOf(f); sentence != "" {
-		res, err = a.k.listedLike(ctx, q, sentence, &state.Sentence)
+	if sentence := SentenceOf(f); sentence != "" {
+		res, err = a.k.Sentences.ListedLike(ctx, q, sentence, &state.Sentence)
 	} else {
 		res, err = a.k.listed(ctx, q)
 	}

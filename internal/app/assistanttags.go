@@ -109,7 +109,7 @@ func (a *Assistant) searched(ctx context.Context, s *assistantScope, line string
 	}
 	q.Dirs, q.Recursive = nil, false
 	q.Order = nil
-	if sentenceOf(api.Filter{Text: line}) != "" {
+	if SentenceOf(api.Filter{Text: line}) != "" {
 		return q, false, mcp.Fail(mcp.CodeInvalid, "a sentence (like:) only searches; it does not filter tags or suggestions")
 	}
 	return s.limited(q), true, nil

@@ -281,7 +281,7 @@ func (k *Core) UseClassifier(cl *Classifier) {
 		if !ok {
 			return ClassifierModel{}, false
 		}
-		return ClassifierModel{Embedder: e, Scale: scaleOf(reg, e.Info().ID)}, true
+		return ClassifierModel{Embedder: e, Scale: ScaleOf(reg, e.Info().ID)}, true
 	}
 	if conds := roles.Registry().Conditions(); len(conds) > 0 {
 		cl.Watched = conv.Map(conds, func(w models.When) c.RoleCondition {
@@ -311,7 +311,7 @@ func (k *Core) UseCaptionMatch(m *CaptionMatch) {
 		if !ok || role.Embedder == nil {
 			return CaptionModel{}, false
 		}
-		out := CaptionModel{Embedder: role.Embedder, Scale: scaleOf(reg, role.Info().ID)}
+		out := CaptionModel{Embedder: role.Embedder, Scale: ScaleOf(reg, role.Info().ID)}
 		if p, ok := role.Embedder.(c.QueryPrefixer); ok {
 			out.Prefix = p.QueryPrefix()
 		}

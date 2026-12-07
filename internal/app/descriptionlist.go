@@ -138,11 +138,11 @@ func (k *Core) listByMeaning(ctx context.Context, q api.DescriptionQuery, scan c
 // keep, in the list's order, with each one's estimate. Best match keeps
 // the joined order, as the search line does.
 func (k *Core) filesByMeaning(ctx context.Context, q api.DescriptionQuery, scan c.DescriptionScan) ([]c.FileID, map[c.FileID]float64, error) {
-	srcs := k.meaningSources()
+	srcs := k.Sentences.MeaningSources()
 	if len(srcs) == 0 {
 		return nil, nil, fail(api.APIUnavailable, api.ReasonNoEmbedder, "No model reads a sentence", nil)
 	}
-	sources := conv.Map(srcs, func(s sentenceSource) meaning.Source { return s.Source })
+	sources := conv.Map(srcs, func(s SentenceSource) meaning.Source { return s.Source })
 	found, err := meaning.Search(ctx, sources, strings.TrimSpace(q.Text), nil, api.SentenceLimit)
 	if err != nil {
 		return nil, nil, storeError(err, errNotBuilt())
@@ -291,7 +291,7 @@ func (s *DescriptionsService) Counts() (api.DescriptionCounts, error) {
 	if err != nil {
 		return api.DescriptionCounts{}, storeError(err, errNotBuilt())
 	}
-	_, meaning := k.descriptionsSource()
+	_, meaning := k.Sentences.DescriptionsSource()
 	out := api.DescriptionCounts{
 		Images: got.Images, Described: got.Described, Earlier: got.Earlier, Failed: got.Failed,
 		None: got.None, Edited: got.Edited, Model: model, Meaning: meaning, Models: []api.DescriptionModel{},

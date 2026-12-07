@@ -6,6 +6,8 @@ import (
 	"log"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
 	"reflib/internal/conv"
 	"reflib/internal/vectors"
 
@@ -42,7 +44,7 @@ func (o *Outside) ensureRead(ctx context.Context, e *outsideEntry) error {
 func (o *Outside) read(ctx context.Context, e *outsideEntry) error {
 	emb, ok := o.embedder()
 	if !ok {
-		return errEmbedderNotInUse()
+		return apierr.EmbedderNotInUse()
 	}
 	model := emb.Info().ID
 	paths, done, err := o.readable(e)
@@ -74,16 +76,16 @@ func (o *Outside) read(ctx context.Context, e *outsideEntry) error {
 func (o *Outside) readable(e *outsideEntry) (paths []string, done func(), err error) {
 	if e.png == nil {
 		for _, p := range e.paths {
-			o.core.Files.HandOver(o.core.Browse(), p)
+			o.Files.HandOver(o.Browse(), p)
 		}
 		return e.paths, func() {}, nil
 	}
-	temp, err := o.core.WriteScratch(pastedPattern, e.png)
+	temp, err := o.WriteScratch(base.PastedPattern, e.png)
 	if err != nil {
 		log.Printf("find similar: write the pasted image for the worker: %v", err)
 		return nil, nil, errCannotRead()
 	}
-	return []string{temp}, func() { dropScratchFile(temp) }, nil
+	return []string{temp}, func() { base.DropScratchFile(temp) }, nil
 }
 
 // libraryVectors are the stored vectors of the files the library has, every
@@ -93,16 +95,16 @@ func (o *Outside) libraryVectors(ctx context.Context, model string, files []c.Fi
 	if len(files) == 0 {
 		return nil, nil, nil
 	}
-	got, err := o.core.Vectors.GetVectors(ctx, model, files)
+	got, err := o.Vectors.GetVectors(ctx, model, files)
 	if err != nil {
-		return nil, nil, storeError(err, errNotEmbedded())
+		return nil, nil, apierr.Store(err, apierr.NotEmbedded())
 	}
 	for _, f := range files {
 		views := got[f]
 		if len(views) == 0 {
-			path, err := o.core.Lib.Path(ctx, f)
+			path, err := o.Lib.Path(ctx, f)
 			if err != nil {
-				return nil, nil, storeError(err, errFileUnknown())
+				return nil, nil, apierr.Store(err, apierr.FileUnknown())
 			}
 			unread = append(unread, path)
 			continue
@@ -117,7 +119,11 @@ func (o *Outside) libraryVectors(ctx context.Context, model string, files []c.Fi
 // pictures are the small pictures of the first images, and the first's
 // size. Without the thumbnails there are none.
 func (o *Outside) pictures(ctx context.Context, paths []string) (pics [][]byte, w, h int, err error) {
-	if o.core.Thumbs == nil || o.core.Thumbs.Maker == nil {
+	var thumbnail MakeThumbnail
+	if o.Maker != nil {
+		thumbnail = o.Maker()
+	}
+	if thumbnail == nil {
 		return nil, 0, 0, nil
 	}
 	for i, p := range paths {
@@ -126,7 +132,7 @@ func (o *Outside) pictures(ctx context.Context, paths []string) (pics [][]byte, 
 		}
 		params := outsidePicture
 		params.Path = p
-		res, err := o.core.Thumbs.Maker.Thumbnail(ctx, params)
+		res, err := thumbnail(ctx, params)
 		if err != nil {
 			return nil, 0, 0, readError(err)
 		}
@@ -174,12 +180,12 @@ func readError(err error) error {
 		return err
 	case !errors.As(err, &werr):
 		log.Printf("find similar: reading an image from outside the library: %v", err)
-	case fileFault(err):
+	case apierr.FileFault(err):
 		return errCannotRead()
 	default:
 		log.Printf("find similar: reading an image from outside the library: the worker answered %s", werr.Code)
 	}
-	return fail(api.APIUnavailable, api.ReasonReadNotNow, "The image could not be read now; see the log", nil)
+	return apierr.New(api.APIUnavailable, api.ReasonReadNotNow, "The image could not be read now; see the log", nil)
 }
 
 // find is the files most like the entry, in the query's scope.
@@ -195,5 +201,5 @@ func (o *Outside) find(ctx context.Context, q api.OutsideQuery) (api.SimilarResu
 	if !ok {
 		return api.SimilarResult{}, errCannotRead()
 	}
-	return o.core.SimilarIn(ctx, e.model, query, api.SimilarQuery{ScopeQuery: q.ScopeQuery}, e.files)
+	return o.SimilarIn(ctx, e.model, query, api.SimilarQuery{ScopeQuery: q.ScopeQuery}, e.files)
 }

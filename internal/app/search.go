@@ -27,7 +27,7 @@ func (k *Core) filterQuery(ctx context.Context, f api.Filter) (q c.Query, state 
 		UnknownTags: []string{}, UnknownBatches: []string{}, UnknownKinds: []string{}, UnknownColours: []string{},
 		UnknownSizes: []api.BadSize{},
 	}
-	state.Sentence.Ready, state.Sentence.Sources = len(k.meaningSources()) > 0, []string{}
+	state.Sentence.Ready, state.Sentence.Sources = len(k.Sentences.MeaningSources()) > 0, []string{}
 	if f.Semantic {
 		return q, state, true, nil
 	}
@@ -39,7 +39,7 @@ func (k *Core) filterQuery(ctx context.Context, f api.Filter) (q c.Query, state 
 	if err := k.applySearch(ctx, &q, p, &state); err != nil {
 		return q, state, false, err
 	}
-	k.applySentence(ctx, p.Like, &state.Sentence)
+	k.Sentences.ApplySentence(ctx, p.Like, &state.Sentence)
 	state.Active, state.Words, state.Colours, state.Size.Asked = true, q.Ranked(), q.Coloured(), q.Sized()
 	state.Scope = withScope(&q, f.Scope)
 	unknown := len(state.UnknownTags) + len(state.UnknownBatches) + len(state.UnknownKinds) + len(state.UnknownColours) +

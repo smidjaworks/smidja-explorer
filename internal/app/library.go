@@ -33,15 +33,15 @@ func NewLibraryService(core *Core) *LibraryService { return &LibraryService{core
 func (s *LibraryService) Query(ctx context.Context, f api.Filter) (api.QueryResult, error) {
 	q, state, found, err := s.core.filterQuery(ctx, f)
 	res := api.QueryResult{IDs: []int64{}, Times: []int64{}}
-	switch sentence := sentenceOf(f); {
+	switch sentence := SentenceOf(f); {
 	case err != nil || !found:
 	case sentence != "":
-		res, err = s.core.listedLike(ctx, q, sentence, &state.Sentence)
+		res, err = s.core.Sentences.ListedLike(ctx, q, sentence, &state.Sentence)
 	default:
 		res, err = s.core.listed(ctx, q)
 	}
 	if err == nil && found {
-		err = s.core.sizeCounts(ctx, q, len(res.IDs), &state.Size)
+		err = s.core.Sentences.SizeCounts(ctx, q, len(res.IDs), &state.Size)
 	}
 	if err != nil {
 		return api.QueryResult{}, storeError(err, errFileUnknown())

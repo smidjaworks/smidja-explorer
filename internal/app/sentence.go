@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
 	"reflib/internal/classify"
 	"reflib/internal/conv"
 	"reflib/internal/meaning"
@@ -21,40 +22,77 @@ import (
 // order the best api.SentenceLimit of them, each with the model's own
 // estimate that the sentence describes it.
 
+// Sentences is the search by a sentence and what a search by a size left
+// out. The zero value is not usable; NewSentences makes it.
+type Sentences struct {
+	*base.Base
+	// Registry is the models in their roles (the roles'); the assembly
+	// sets it; nil, or a nil registry, is none.
+	Registry func() *models.Registry
+	// TextHeld is the descriptions' vectors held in memory (ADR 0059 §4);
+	// the assembly sets it; nil, or a nil loader, is none.
+	TextHeld func() *vectors.Loader
+	// Listed is the files a query matches, with their dates when its first
+	// key is one (the browse's); the assembly sets it.
+	Listed func(ctx context.Context, q c.Query) (api.QueryResult, error)
+
+	// remember keeps the last sentences searched, embedded (ADR 0059 §4).
+	remember meaning.Sentences
+}
+
+// NewSentences makes the search by a sentence over b.
+func NewSentences(b *base.Base) *Sentences { return &Sentences{Base: b} }
+
+// registry is the models in their roles; nil for none.
+func (k *Sentences) registry() *models.Registry {
+	if k.Registry == nil {
+		return nil
+	}
+	return k.Registry()
+}
+
+// textHeld is the descriptions' vectors held; nil for none.
+func (k *Sentences) textHeld() *vectors.Loader {
+	if k.TextHeld == nil {
+		return nil
+	}
+	return k.TextHeld()
+}
+
 // imageSpace is the image-space source: the embedder in its role, while it
 // reads text in its image space and gives its calibration; false
 // otherwise.
-func (k *Core) imageSpace() (meaning.ImageSpace, bool) {
-	if k.Models == nil || k.Held == nil {
+func (k *Sentences) imageSpace() (meaning.ImageSpace, bool) {
+	reg := k.registry()
+	if reg == nil || k.Held == nil {
 		return meaning.ImageSpace{}, false
 	}
-	reg := k.Models.Registry()
 	e, ok := reg.Embedder(c.KindImage)
 	if !ok {
 		return meaning.ImageSpace{}, false
 	}
-	scale := scaleOf(reg, e.Info().ID)
+	scale := ScaleOf(reg, e.Info().ID)
 	if !meaning.ReadsText(e.Info(), scale) {
 		return meaning.ImageSpace{}, false
 	}
-	return meaning.ImageSpace{Embedder: e, Scale: scale, Vectors: k.Held.Get, Remember: &k.sentences}, true
+	return meaning.ImageSpace{Embedder: e, Scale: scale, Vectors: k.Held.Get, Remember: &k.remember}, true
 }
 
-// descriptionsSource is the descriptions' source: the text model in its
+// DescriptionsSource is the descriptions' source: the text model in its
 // role and the descriptions' vectors held (ADR 0059 §4); false without
 // them.
-func (k *Core) descriptionsSource() (meaning.Descriptions, bool) {
-	if k.Models == nil || k.TextHeld == nil {
+func (k *Sentences) DescriptionsSource() (meaning.Descriptions, bool) {
+	reg, held := k.registry(), k.textHeld()
+	if reg == nil || held == nil {
 		return meaning.Descriptions{}, false
 	}
-	reg := k.Models.Registry()
 	role, ok := reg.TextEmbedder()
 	if !ok || role.Pending || role.Embedder == nil {
 		return meaning.Descriptions{}, false
 	}
 	src := meaning.Descriptions{
-		Embedder: role.Embedder, Scale: scaleOf(reg, role.Info().ID),
-		Vectors: k.TextHeld.Get, Remember: &k.sentences,
+		Embedder: role.Embedder, Scale: ScaleOf(reg, role.Info().ID),
+		Vectors: held.Get, Remember: &k.remember,
 	}
 	if p, ok := role.Embedder.(c.QueryPrefixer); ok {
 		src.Prefix = p.QueryPrefix()
@@ -62,44 +100,44 @@ func (k *Core) descriptionsSource() (meaning.Descriptions, bool) {
 	return src, true
 }
 
-// sentenceSource is a meaning source that says whether it reads a whole
+// SentenceSource is a meaning source that says whether it reads a whole
 // sentence, with the model and the vectors its counts are of.
-type sentenceSource struct {
+type SentenceSource struct {
 	meaning.Source
 	fits    func(ctx context.Context, sentence string) bool
 	model   string
 	vectors func(ctx context.Context, model string) (*vectors.Loaded, error)
 }
 
-// meaningSources are the sources a sentence is searched with: the image
+// MeaningSources are the sources a sentence is searched with: the image
 // space's, then the descriptions'; none when no model reads a sentence.
-func (k *Core) meaningSources() []sentenceSource {
-	var out []sentenceSource
+func (k *Sentences) MeaningSources() []SentenceSource {
+	var out []SentenceSource
 	if src, ok := k.imageSpace(); ok {
-		out = append(out, sentenceSource{src, src.Fits, src.Embedder.Info().ID, src.Vectors})
+		out = append(out, SentenceSource{src, src.Fits, src.Embedder.Info().ID, src.Vectors})
 	}
-	if src, ok := k.descriptionsSource(); ok {
-		out = append(out, sentenceSource{src, src.Fits, src.Embedder.Info().ID, src.Vectors})
+	if src, ok := k.DescriptionsSource(); ok {
+		out = append(out, SentenceSource{src, src.Fits, src.Embedder.Info().ID, src.Vectors})
 	}
 	return out
 }
 
-// sentenceOf is the sentence a filter's text asks for; "" for none.
-func sentenceOf(f api.Filter) string {
+// SentenceOf is the sentence a filter's text asks for; "" for none.
+func SentenceOf(f api.Filter) string {
 	if f.Semantic {
 		return ""
 	}
 	return search.Parse(f.Text).Like
 }
 
-// applySentence says in the state what a sentence asks for and whether it
+// ApplySentence says in the state what a sentence asks for and whether it
 // can be searched: no model reads it, or it is longer than the model reads.
-func (k *Core) applySentence(ctx context.Context, sentence string, st *api.SentenceState) {
+func (k *Sentences) ApplySentence(ctx context.Context, sentence string, st *api.SentenceState) {
 	if sentence == "" {
 		return
 	}
 	st.Asked = true
-	srcs := k.meaningSources()
+	srcs := k.MeaningSources()
 	if len(srcs) == 0 {
 		st.Reason = api.ReasonNoEmbedder
 		return
@@ -110,12 +148,12 @@ func (k *Core) applySentence(ctx context.Context, sentence string, st *api.Sente
 	}
 }
 
-// listedLike is the files a query matches that fit the sentence best, at
+// ListedLike is the files a query matches that fit the sentence best, at
 // most api.SentenceLimit, with each one's fit. With Best match first they
 // are in the sentence's order, the view's keys breaking ties; otherwise in
 // the view's order.
-func (k *Core) listedLike(ctx context.Context, q c.Query, sentence string, st *api.SentenceState) (api.QueryResult, error) {
-	srcs := k.meaningSources()
+func (k *Sentences) ListedLike(ctx context.Context, q c.Query, sentence string, st *api.SentenceState) (api.QueryResult, error) {
+	srcs := k.MeaningSources()
 	if len(srcs) == 0 {
 		return api.QueryResult{IDs: []int64{}, Times: []int64{}, Fit: []float64{}, FitBy: [][]api.SourceFit{}}, nil
 	}
@@ -123,7 +161,7 @@ func (k *Core) listedLike(ctx context.Context, q c.Query, sentence string, st *a
 	if best {
 		q.Order = q.Order[1:]
 	}
-	all, err := k.listed(ctx, q)
+	all, err := k.Listed(ctx, q)
 	if err != nil {
 		return api.QueryResult{}, err
 	}
@@ -144,7 +182,7 @@ func (k *Core) listedLike(ctx context.Context, q c.Query, sentence string, st *a
 		return api.QueryResult{}, err
 	}
 	sortByFit(found, pos, best)
-	names := conv.Map(srcs, func(src sentenceSource) string { return src.Name() })
+	names := conv.Map(srcs, func(src SentenceSource) string { return src.Name() })
 	return sentenceResult(all, pos, found, names), nil
 }
 
@@ -152,10 +190,10 @@ func (k *Core) listedLike(ctx context.Context, q c.Query, sentence string, st *a
 // how many of them each source's model has read: the image similarity
 // model's in Read, the text model's in Described (Read too without the
 // first).
-func (k *Core) sentenceCounts(ctx context.Context, q c.Query, srcs []sentenceSource, keep meaning.Scope, st *api.SentenceState) error {
+func (k *Sentences) sentenceCounts(ctx context.Context, q c.Query, srcs []SentenceSource, keep meaning.Scope, st *api.SentenceState) error {
 	images := q
 	images.Order = nil
-	if images.Kinds = kindsWithin(q.Kinds, []c.MediaKind{c.KindImage}); len(images.Kinds) == 0 {
+	if images.Kinds = imagesWithin(q.Kinds); len(images.Kinds) == 0 {
 		return nil
 	}
 	in, err := k.Lib.QueryIDs(ctx, images)
@@ -168,13 +206,22 @@ func (k *Core) sentenceCounts(ctx context.Context, q c.Query, srcs []sentenceSou
 		if err != nil {
 			return err
 		}
-		n := readIn(held, keep)
+		n := base.ReadIn(held, keep)
 		if src.Name() == api.FitCaption {
 			st.Described = n
 		}
 		if i == 0 {
 			st.Read = n
 		}
+	}
+	return nil
+}
+
+// imagesWithin is the images among the kinds a query shows: the images
+// when it names no kind, none when it shows only other kinds.
+func imagesWithin(shown []c.MediaKind) []c.MediaKind {
+	if len(shown) == 0 || slices.Contains(shown, c.KindImage) {
+		return []c.MediaKind{c.KindImage}
 	}
 	return nil
 }
@@ -213,17 +260,17 @@ func sentenceResult(all api.QueryResult, pos map[c.FileID]int, found []meaning.F
 	return out
 }
 
-// shownOnly is the query kept to the files a sentence shows, the best
+// ShownOnly is the query kept to the files a sentence shows, the best
 // api.SentenceLimit, so the counts beside them match the grid (ADR 0059
 // §5); the query as it is without a sentence. none says the sentence shows
 // no file.
-func (k *Core) shownOnly(ctx context.Context, f api.Filter, q c.Query) (out c.Query, none bool, err error) {
-	sentence := sentenceOf(f)
+func (k *Sentences) ShownOnly(ctx context.Context, f api.Filter, q c.Query) (out c.Query, none bool, err error) {
+	sentence := SentenceOf(f)
 	if sentence == "" {
 		return q, false, nil
 	}
 	var st api.SentenceState
-	shown, err := k.listedLike(ctx, q, sentence, &st)
+	shown, err := k.ListedLike(ctx, q, sentence, &st)
 	if err != nil || len(shown.IDs) == 0 {
 		return q, true, err
 	}
@@ -234,8 +281,8 @@ func (k *Core) shownOnly(ctx context.Context, f api.Filter, q c.Query) (out c.Qu
 	return q, false, nil
 }
 
-// scaleOf is a model's calibrated scale as the classifier reads it.
-func scaleOf(reg *models.Registry, model string) classify.Scale {
+// ScaleOf is a model's calibrated scale as the classifier reads it.
+func ScaleOf(reg *models.Registry, model string) classify.Scale {
 	s := reg.Scale(model)
 	return classify.Scale{Logit: s.Logit, Bias: s.Bias}
 }

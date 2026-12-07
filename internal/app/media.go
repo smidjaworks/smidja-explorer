@@ -82,7 +82,7 @@ func (s *TagService) MediaInView(f api.Filter) ([]api.MediumInView, error) {
 	if err != nil || !found {
 		return out, storeError(err, errFolderUnknown())
 	}
-	q, none, err := s.core.shownOnly(ctx, f, q)
+	q, none, err := s.core.Sentences.ShownOnly(ctx, f, q)
 	if err != nil || none {
 		return out, storeError(err, errFolderUnknown())
 	}

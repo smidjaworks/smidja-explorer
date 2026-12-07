@@ -21,7 +21,6 @@ import (
 	appwindow "reflib/internal/app/feature/window"
 	"reflib/internal/conv"
 	"reflib/internal/index"
-	"reflib/internal/meaning"
 	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"
@@ -64,8 +63,8 @@ type Core struct {
 	// sentence (ADR 0059 §4); nil without them.
 	Texts    c.VectorStore
 	TextHeld *vectors.Loader
-	// sentences keeps the last sentences searched, embedded (ADR 0059 §4).
-	sentences meaning.Sentences
+	// Sentences is the search by a sentence (ADR 0059 §4) and by a size.
+	Sentences *Sentences
 	// Lookalikes builds and keeps the look-alike groups (ADR 0047 §7).
 	// nil means there are none.
 	Lookalikes *lookalikes.Lookalikes
@@ -244,6 +243,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 	k.Window = &appwindow.Window{Base: k.Base}
 	k.useData()
 	k.Sequencing = sequencing.NewSequencing(k.Base)
+	k.useSentences()
 	k.useUndo()
 	k.Thumbwork = thumbwork.NewThumbwork(k.Base)
 	k.ModelsPause = k.PauseModels

@@ -5,24 +5,28 @@ import (
 	"path/filepath"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
 )
 
 // The search with an outside image as the UI calls it (board 72). The
 // work is Outside's, in outside.go, outsideread.go and outsidesave.go.
 
 // OutsideService is the search with an image from outside the library.
-type OutsideService struct{ core *Core }
+type OutsideService struct{ o *Outside }
 
 var _ api.OutsideAPI = (*OutsideService)(nil)
 
-func NewOutsideService(core *Core) *OutsideService { return &OutsideService{core: core} }
+// NewOutsideService is the service over o; nil, without the holder, is
+// a service that refuses.
+func NewOutsideService(o *Outside) *OutsideService { return &OutsideService{o: o} }
 
 // held is the holder, or the error that there is none.
 func (s *OutsideService) held() (*Outside, error) {
-	if s.core.Outside == nil {
-		return nil, errNotBuilt()
+	if s.o == nil {
+		return nil, apierr.NotBuilt()
 	}
-	return s.core.Outside, nil
+	return s.o, nil
 }
 
 // OutsideReady says whether an image can be searched with, or why not.
@@ -50,13 +54,13 @@ func (s *OutsideService) ChooseImage(title, filter string) (api.OutsideImage, er
 		return api.OutsideImage{}, err
 	}
 	if reason := o.ready(); reason != "" {
-		return api.OutsideImage{}, errEmbedderNotInUse()
+		return api.OutsideImage{}, apierr.EmbedderNotInUse()
 	}
-	path, err := s.core.ChooseFile(FileDialog{Title: title, Name: filter, Pattern: imagePattern}, dialogImage)
+	path, err := o.ChooseFile(base.FileDialog{Title: title, Name: filter, Pattern: base.ImagePattern}, base.DialogImage)
 	if err != nil || path == "" {
 		return withFiles(api.OutsideImage{}, err)
 	}
-	return withFiles(o.fromPaths(s.core.Browse(), []string{filepath.Clean(path)}, api.OutsideChosen))
+	return withFiles(o.fromPaths(o.Browse(), []string{filepath.Clean(path)}, api.OutsideChosen))
 }
 
 // ReadOutside has the worker read the image held.
