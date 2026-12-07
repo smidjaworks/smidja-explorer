@@ -1,6 +1,6 @@
 # 0071: `internal/models` divided: what runs a model below, the manager as a feature
 
-Status: Proposed. Follows [0069](0069-internal-app-divided-by-feature.md) and, once accepted, replaces its §5 line "`internal/models`' service stays where it is" and its §7 line that `internal/models` is not divided; both are edited in step 1 of §6 to point here. Counted on `main` at `39a118c7`.
+Status: Accepted (the owner, 2026-12-07: the manager as a feature, `serve` its own package, steps 1 to 3 after the feature moves of 0069 and step 4 on a day with no faces work under way). Follows [0069](0069-internal-app-divided-by-feature.md) and, once accepted, replaces its §5 line "`internal/models`' service stays where it is" and its §7 line that `internal/models` is not divided; both are edited in step 1 of §6 to point here. Counted on `main` at `39a118c7`.
 
 ## Context
 
