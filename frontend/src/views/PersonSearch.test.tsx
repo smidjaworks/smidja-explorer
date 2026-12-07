@@ -72,8 +72,10 @@ describe("a person searched by name", () => {
     const { field, fake, tag, s } = await drawn();
     const filtering = await import("../filtering");
     fake.search.people = [mira(tag)];
-    fireEvent.input(field, { target: { value: 'person:Mira ' } });
-    expect(await screen.findByText(/files match in Pictures and the folders below it: 1 tagged, 2 by face$/)).toBeTruthy();
+    fireEvent.input(field, { target: { value: "person:Mira " } });
+    expect(
+      await screen.findByText(/files match in Pictures and the folders below it: 1 tagged, 2 by face$/),
+    ).toBeTruthy();
     expect(screen.getByText("3 more are not sure")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Review 3" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Only by face: 2" }));
@@ -92,7 +94,7 @@ describe("a person searched by name", () => {
       [260, { id: 260, tagged: false, face: true, score: 0.84, box: { x: 0.2, y: 0.2, w: 0.2, h: 0.2 } }],
       [259, { id: 259, tagged: true, face: true, score: 0.93, box: { x: 0.4, y: 0.3, w: 0.2, h: 0.2 } }],
     ]);
-    fireEvent.input(field, { target: { value: 'person:Mira ' } });
+    fireEvent.input(field, { target: { value: "person:Mira " } });
     expect(await screen.findByText("By face 84%")).toBeTruthy();
     expect(screen.getByText("Tagged")).toBeTruthy();
     expect(screen.getByText("Tagged and by face")).toBeTruthy();
@@ -106,7 +108,7 @@ describe("a person searched by name", () => {
   it("says why a person is found by the tag alone, with the way to the switch", async () => {
     const { field, fake, tag } = await drawn();
     fake.search.people = [mira(tag, { faces: "off" })];
-    fireEvent.input(field, { target: { value: 'person:Mira ' } });
+    fireEvent.input(field, { target: { value: "person:Mira " } });
     expect(
       await screen.findByText("Mira is found by the tag alone: Recognise by face is off for this person."),
     ).toBeTruthy();

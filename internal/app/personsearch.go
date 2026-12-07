@@ -73,7 +73,9 @@ func (k *Core) personRows(ctx context.Context, files []c.FileID) (personRows, er
 // face is the best of the tags'.
 func (r personRows) match(file c.FileID, tags []c.TagID, recogniser string, suggestsAt float64) (api.PersonMatch, bool) {
 	pm := api.PersonMatch{ID: int64(file)}
-	in := func(ids []c.TagID) bool { return slices.ContainsFunc(ids, func(t c.TagID) bool { return slices.Contains(tags, t) }) }
+	in := func(ids []c.TagID) bool {
+		return slices.ContainsFunc(ids, func(t c.TagID) bool { return slices.Contains(tags, t) })
+	}
 	pm.Tagged = in(r.confirmed[file])
 	faces := classify.MatchedFaces(r.evidence[file], recogniser)
 	var best classify.MatchedFace

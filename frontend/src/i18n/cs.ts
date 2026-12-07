@@ -8318,7 +8318,8 @@ export const cs = defineLanguage({
     one: "Ve složce {folder} a jejích podsložkách odpovídá {count} soubor: {tagged} se štítkem, {faces} podle obličeje",
     few: "Ve složce {folder} a jejích podsložkách odpovídají {count} soubory: {tagged} se štítkem, {faces} podle obličeje",
     many: "Ve složce {folder} a jejích podsložkách odpovídá {count} souboru: {tagged} se štítkem, {faces} podle obličeje",
-    other: "Ve složce {folder} a jejích podsložkách odpovídá {count} souborů: {tagged} se štítkem, {faces} podle obličeje",
+    other:
+      "Ve složce {folder} a jejích podsložkách odpovídá {count} souborů: {tagged} se štítkem, {faces} podle obličeje",
   },
   "person.found.library": {
     one: "V knihovně odpovídá {count} soubor: {tagged} se štítkem, {faces} podle obličeje",
