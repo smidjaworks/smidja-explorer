@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"reflib/internal/models"
+	"reflib/internal/models/serve"
 	"reflib/internal/worker"
 
 	c "reflib/internal/contracts"
@@ -43,7 +44,7 @@ func (d *Describe) handed(ctx context.Context, role models.Role, kind c.JobKind,
 		return ctx, t
 	}
 	d.Work.TookIDs(ctx, t, ids)
-	return models.OnAnswer(ctx, func(i int, took time.Duration) { d.Work.Answered(t.Lane, fileAt(i), took) }), t
+	return serve.OnAnswer(ctx, func(i int, took time.Duration) { d.Work.Answered(t.Lane, fileAt(i), took) }), t
 }
 
 // batchLost tells the log of a batch that failed whole: back to the line

@@ -1,4 +1,4 @@
-package models
+package serve
 
 import (
 	"context"
@@ -17,6 +17,7 @@ import (
 	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/models"
 	"reflib/internal/models/modeltest"
 )
 
@@ -52,9 +53,9 @@ const testCatalogue = `{"format": 2, "version": 1, "entries": [
 
 const zeros = "0000000000000000000000000000000000000000000000000000000000000000"
 
-func serverTestEntry(t *testing.T, id string) CatalogueEntry {
+func serverTestEntry(t *testing.T, id string) models.CatalogueEntry {
 	t.Helper()
-	cat, err := Parse([]byte(testCatalogue))
+	cat, err := models.Parse([]byte(testCatalogue))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -395,17 +396,19 @@ func TestHeavyWorkHeldStopsTheServer(t *testing.T) {
 
 func TestAServerEntryIsValidatedWhole(t *testing.T) {
 	good := serverTestEntry(t, "test-captioner-v1")
-	breaks := map[string]func(e *CatalogueEntry){
-		"no projector":           func(e *CatalogueEntry) { e.Server.MMProj = "" },
-		"a model not its file":   func(e *CatalogueEntry) { e.Server.Model = "other.gguf" },
-		"no prompt version":      func(e *CatalogueEntry) { e.Server.PromptVersion = 0 },
-		"no image edge":          func(e *CatalogueEntry) { e.Server.ImageEdge = 0 },
-		"no token limit":         func(e *CatalogueEntry) { e.Server.MaxTokens = 0 },
-		"no context":             func(e *CatalogueEntry) { e.Server.Context = 0 },
-		"a schema without text":  func(e *CatalogueEntry) { e.Server.Schema = []byte(`{"type":"object","properties":{"subject":{}}}`) },
-		"a role it cannot take":  func(e *CatalogueEntry) { e.Roles = []c.ModelRole{c.RoleTaggerImage} },
-		"no server part":         func(e *CatalogueEntry) { e.Server = nil },
-		"a server in the worker": func(e *CatalogueEntry) { e.RunsIn = "worker" },
+	breaks := map[string]func(e *models.CatalogueEntry){
+		"no projector":         func(e *models.CatalogueEntry) { e.Server.MMProj = "" },
+		"a model not its file": func(e *models.CatalogueEntry) { e.Server.Model = "other.gguf" },
+		"no prompt version":    func(e *models.CatalogueEntry) { e.Server.PromptVersion = 0 },
+		"no image edge":        func(e *models.CatalogueEntry) { e.Server.ImageEdge = 0 },
+		"no token limit":       func(e *models.CatalogueEntry) { e.Server.MaxTokens = 0 },
+		"no context":           func(e *models.CatalogueEntry) { e.Server.Context = 0 },
+		"a schema without text": func(e *models.CatalogueEntry) {
+			e.Server.Schema = []byte(`{"type":"object","properties":{"subject":{}}}`)
+		},
+		"a role it cannot take":  func(e *models.CatalogueEntry) { e.Roles = []c.ModelRole{c.RoleTaggerImage} },
+		"no server part":         func(e *models.CatalogueEntry) { e.Server = nil },
+		"a server in the worker": func(e *models.CatalogueEntry) { e.RunsIn = "worker" },
 	}
 	if err := good.Valid(); err != nil {
 		t.Fatal(err)
@@ -575,14 +578,14 @@ func TestTheLlamaServerIsBoundToTheApp(t *testing.T) {
 // does not know, and a runtime with other roles are refused, so Download
 // never reads a role that is not there (review MW-1).
 func TestAnEntrysRolesAreValidated(t *testing.T) {
-	cat, err := BuiltIn()
+	cat, err := models.BuiltIn()
 	if err != nil {
 		t.Fatal(err)
 	}
-	var model, runtime CatalogueEntry
+	var model, runtime models.CatalogueEntry
 	for _, e := range cat.Entries {
 		switch {
-		case e.Kind == KindRuntime:
+		case e.Kind == models.KindRuntime:
 			runtime = e
 		case model.ID == "":
 			model = e

@@ -1,4 +1,4 @@
-package models
+package serve
 
 import (
 	"context"
@@ -20,6 +20,7 @@ import (
 	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/models"
 	"reflib/internal/worker"
 )
 
@@ -45,10 +46,10 @@ const loopbackHost = "127.0.0.1"
 
 // LlamaConfig is how the app runs llama-server for one model.
 type LlamaConfig struct {
-	Exe   string         // llama-server.exe, from its download
-	Entry CatalogueEntry // the model's entry, with its server part
-	Dir   string         // the model's folder
-	Logs  io.Writer      // where its output goes, a line at a time
+	Exe   string                // llama-server.exe, from its download
+	Entry models.CatalogueEntry // the model's entry, with its server part
+	Dir   string                // the model's folder
+	Logs  io.Writer             // where its output goes, a line at a time
 	// Prepare is given the command before it starts: the platform's
 	// WindowlessChild. nil leaves it as it is.
 	Prepare func(*exec.Cmd)
@@ -395,7 +396,7 @@ var _ c.ModelServer = (*OwnServer)(nil)
 // An address not on this machine is ErrRemoteServer (ADR 0016).
 func NewOwnServer(base, key string) (*OwnServer, error) {
 	u, err := url.Parse(base)
-	if err != nil || (u.Scheme != "http" && u.Scheme != SchemeHTTPS) || u.Host == "" {
+	if err != nil || (u.Scheme != "http" && u.Scheme != models.SchemeHTTPS) || u.Host == "" {
 		return nil, fmt.Errorf("models: %q is not a server's address", base)
 	}
 	if !Loopback(u.Hostname()) {
