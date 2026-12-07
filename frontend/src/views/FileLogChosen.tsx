@@ -7,9 +7,10 @@ import type { JSX } from "preact";
 import type { FileLogEntry } from "../api";
 import * as fv from "../filelogview";
 import { formatClock, formatDuration, formatMoment, formatSize, t, textFor } from "../i18n";
+import { FileLogOutside } from "./FileLogOutside";
 import { showStep } from "../tabs";
 import { Button, EmptyState, Heading, PropertyList, type PropertyItem } from "../ui";
-import { byText, resultWords, whatText } from "./fileLogText";
+import { byText, pathFields, resultWords, whatText } from "./fileLogText";
 import { stepName } from "./FileLogTop";
 
 /** The panel at the right: the chosen entry, or what to do to see one. */
@@ -17,7 +18,15 @@ export function FileLogChosen(): JSX.Element {
   const e = fv.chosenEntry.value;
   return (
     <aside class="panel filelog__chosen" aria-label={t("filelog.entry.label")}>
-      {e ? <Chosen entry={e} /> : <EmptyState plain title={t("filelog.entry.none")} />}
+      {e ? (
+        e.kind === "outside" ? (
+          <FileLogOutside entry={e} />
+        ) : (
+          <Chosen entry={e} />
+        )
+      ) : (
+        <EmptyState plain title={t("filelog.entry.none")} />
+      )}
     </aside>
   );
 }
@@ -72,20 +81,6 @@ function sentenceOf(e: FileLogEntry): string {
       return t(e.running ? "filelog.entry.running" : "filelog.entry.stoppedDuring");
   }
   return e.op === "reads" ? t("filelog.entry.counted") : "";
-}
-
-/** The paths of an entry: from and to, or the file, or the files. */
-function pathFields(e: FileLogEntry): PropertyItem[] {
-  if (e.from !== "" || e.to !== "") {
-    return [
-      { label: t("filelog.entry.from"), value: e.from, mono: true },
-      { label: t("filelog.entry.to"), value: e.to, mono: true },
-    ];
-  }
-  const paths = e.paths ?? [];
-  if (paths.length > 1) return [{ label: t("filelog.entry.files"), value: paths.join("\n"), mono: true, clamp: 6 }];
-  const path = e.path !== "" ? e.path : (paths[0] ?? "");
-  return path === "" ? [] : [{ label: t("filelog.entry.path"), value: path, mono: true }];
 }
 
 /** The result in words, with the error's code in brackets. */

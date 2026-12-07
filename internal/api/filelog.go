@@ -154,4 +154,7 @@ type FileLogAPI interface {
 	// done, else where it was; for a file sent to the recycle bin, the
 	// folder it was in; the folder when the file is no longer there.
 	RevealEntry(seq int64) error
+	// FileOf is the library's file at the path RevealEntry would show,
+	// for Show in the browser (board 155); 0 when there is none on disk.
+	FileOf(seq int64) (int64, error)
 }

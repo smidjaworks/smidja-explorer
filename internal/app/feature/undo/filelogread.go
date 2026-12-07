@@ -59,18 +59,12 @@ func (s *FileLogService) reading() func(read int) {
 // RevealEntry shows the file of the entry with this seq in Explorer
 // (board 62): revealed picks which path.
 func (s *FileLogService) RevealEntry(seq int64) error {
-	if s.core.fileLog == nil {
-		return apierr.NotBuilt()
-	}
-	page, err := s.core.fileLog.log.Entries(audit.Query{Before: seq + 1, Limit: 1})
+	e, err := s.entryAt(seq)
 	if err != nil {
-		return s.unread(err)
-	}
-	if len(page.Entries) == 0 || page.Entries[0].Seq != seq {
-		return apierr.New(api.APINotFound, api.ReasonEntryGone, "The entry is no longer in the file log", nil)
+		return err
 	}
 	ctx := s.core.Owner(c.ByOpen)
-	path := revealed(page.Entries[0])
+	path := revealed(e)
 	if _, err := s.core.Files.Stat(ctx, path); err != nil {
 		path = filepath.Dir(path) // gone since: the folder it was in
 	}
@@ -78,6 +72,39 @@ func (s *FileLogService) RevealEntry(seq int64) error {
 		return apierr.WithDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the file", err)
 	}
 	return nil
+}
+
+// FileOf is the library's file at the path of the entry with this seq,
+// where revealed says, for Show in the browser (board 155); 0 when the
+// library has no file there on disk.
+func (s *FileLogService) FileOf(seq int64) (int64, error) {
+	e, err := s.entryAt(seq)
+	if err != nil {
+		return 0, err
+	}
+	found, err := s.core.Lib.FilesAt(s.core.Browse(), []string{revealed(e)})
+	if err != nil {
+		return 0, apierr.Store(err, apierr.FileUnknown())
+	}
+	if len(found) == 0 {
+		return 0, nil
+	}
+	return int64(found[0].ID), nil
+}
+
+// entryAt is the entry with this seq.
+func (s *FileLogService) entryAt(seq int64) (audit.Entry, error) {
+	if s.core.fileLog == nil {
+		return audit.Entry{}, apierr.NotBuilt()
+	}
+	page, err := s.core.fileLog.log.Entries(audit.Query{Before: seq + 1, Limit: 1})
+	if err != nil {
+		return audit.Entry{}, s.unread(err)
+	}
+	if len(page.Entries) == 0 || page.Entries[0].Seq != seq {
+		return audit.Entry{}, apierr.New(api.APINotFound, api.ReasonEntryGone, "The entry is no longer in the file log", nil)
+	}
+	return page.Entries[0], nil
 }
 
 // revealed is the path of e to show: where a copy, move or rename put the

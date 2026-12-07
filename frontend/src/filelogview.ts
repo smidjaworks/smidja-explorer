@@ -14,11 +14,35 @@ import * as problem from "./problem";
 import { WAIT_SLOW_MS } from "./ui/wait";
 import { screen } from "./tabs";
 
-/** What was done: every change, one kind of change, the reads, or everything. */
+/** A kind of change made outside the app that the app saw (board 155, ADR 0050 §8). */
+export type OutsideOp = "outside.appeared" | "outside.changed" | "outside.gone" | "outside.back" | "outside.moved";
+/** What was done: every change, one kind of change, every change outside the app or one kind of them, the reads, or everything. */
 export type What =
-  "changes" | "copy" | "move" | "rename" | "mkdir" | "trash" | "restore" | "rmdir" | "written" | "reads" | "all";
+  | "changes"
+  | "copy"
+  | "move"
+  | "rename"
+  | "mkdir"
+  | "trash"
+  | "restore"
+  | "rmdir"
+  | "written"
+  | "outside"
+  | OutsideOp
+  | "reads"
+  | "all";
 /** The changes the What menu names one by one, in its order. */
 export const CHANGES: readonly What[] = ["copy", "move", "rename", "mkdir", "trash", "restore", "rmdir", "written"];
+/** The changes outside the app the What menu names one by one, in its order. */
+export const OUTSIDE: readonly OutsideOp[] = [
+  "outside.appeared",
+  "outside.changed",
+  "outside.gone",
+  "outside.back",
+  "outside.moved",
+];
+/** Whether What picks the changes outside the app, all or one kind. */
+export const isOutside = (what: What): boolean => what === "outside" || (OUTSIDE as readonly What[]).includes(what);
 
 /** How an entry ended, as the log writes it. */
 export type Result = "ok" | "refused" | "failed" | "stopped" | "unfinished";
@@ -43,8 +67,9 @@ export type Caller =
   | "scans"
   | "job.thumbnail"
   | "job.sources"
-  | "app.start";
-/** The callers the By menu offers after Anyone, in its order. */
+  | "app.start"
+  | "outside";
+/** The callers the By menu offers after Anyone, in its order; Outside the app comes apart, last. */
 export const CALLERS: readonly Caller[] = [
   "ui.rename",
   "ui.new-folder",
@@ -140,6 +165,8 @@ function whatQuery(what: What): Pick<api.FileLogQuery, "kind" | "op"> {
   if (what === "all") return { kind: "", op: null };
   if (what === "changes") return { kind: api.FILE_LOG_CHANGE, op: null };
   if (what === "reads") return { kind: api.FILE_LOG_READ, op: null };
+  if (what === "outside") return { kind: api.FILE_LOG_OUTSIDE, op: null };
+  if (isOutside(what)) return { kind: api.FILE_LOG_OUTSIDE, op: [what] };
   return { kind: api.FILE_LOG_CHANGE, op: what === "written" ? ["create", "commit"] : [what] };
 }
 
@@ -202,11 +229,18 @@ export const cursor = computed(() => entries.value.findIndex((e) => e.seq === ch
 /** The chosen entry, if it is read. */
 export const chosenEntry = computed(() => entries.value.find((e) => e.seq === chosen.value));
 
-/** How many entries the days hold, the counted reads aside: every result counted. */
+/** The sum of a summary's counts. */
+const sumOf = (counts: Readonly<Record<string, number | undefined>> | null | undefined): number =>
+  Object.values(counts ?? {}).reduce((a: number, b) => a + (b ?? 0), 0);
+
+/** How many entries the days hold, the counted reads aside: every result counted, and the changes seen outside the app. */
 export function totalOf(sum: api.FileLogSummary | null): number {
   if (!sum) return 0;
-  return Object.values(sum.results ?? {}).reduce((a: number, b) => a + (b ?? 0), 0);
+  return sumOf(sum.results) + sumOf(sum.outside);
 }
+
+/** How many changes outside the app the days hold. */
+export const outsideOf = (sum: api.FileLogSummary | null): number => (sum ? sumOf(sum.outside) : 0);
 
 const pages = latest();
 const sums = latest();
