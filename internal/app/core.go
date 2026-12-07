@@ -11,8 +11,8 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/base"
-	appwindow "reflib/internal/app/feature/window"
 	"reflib/internal/app/feature/updates"
+	appwindow "reflib/internal/app/feature/window"
 	"reflib/internal/conv"
 	"reflib/internal/index"
 	"reflib/internal/meaning"

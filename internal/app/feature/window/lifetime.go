@@ -26,9 +26,9 @@ type Lifetime struct {
 	pending []string // what was asked while no UI listened; Boot hands it over
 }
 
-func (l *Lifetime) hide() { call(l.Hide) }
+func (l *Lifetime) hide()       { call(l.Hide) }
 func (l *Lifetime) ShowWindow() { call(l.Show) }
-func (l *Lifetime) EndApp()  { call(l.End) }
+func (l *Lifetime) EndApp()     { call(l.End) }
 
 func call(fn func()) {
 	if fn != nil {

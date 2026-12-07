@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"reflib/internal/api"
-
 )
 
 // lifeLog records what the shell was asked to do with the window and the app.
