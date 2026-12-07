@@ -1,4 +1,4 @@
-package app
+package exchanges
 
 import (
 	"context"
@@ -9,7 +9,8 @@ import (
 	"time"
 
 	"reflib/internal/api"
-	"reflib/internal/app/feature/thumbwork"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/job"
 	"reflib/internal/exchange"
 
 	c "reflib/internal/contracts"
@@ -38,10 +39,10 @@ type importJob struct {
 
 // openExport reads an export's header: an error the UI words when it is
 // not one, or of a newer version.
-func (k *Core) openExport(ctx context.Context, path string) (io.ReadCloser, exchange.Header, *exchange.Reader, error) {
+func (k *Exchanges) openExport(ctx context.Context, path string) (io.ReadCloser, exchange.Header, *exchange.Reader, error) {
 	f, err := k.openToRead(ctx, path)
 	if err != nil {
-		return nil, exchange.Header{}, nil, fail(api.APIFileSystem, api.ReasonExportUnread, "Could not read the export",
+		return nil, exchange.Header{}, nil, apierr.New(api.APIFileSystem, api.ReasonExportUnread, "Could not read the export",
 			map[string]string{api.ValuePath: path, api.ValueDetail: err.Error()})
 	}
 	h, r, err := exchange.NewReader(f)
@@ -49,18 +50,18 @@ func (k *Core) openExport(ctx context.Context, path string) (io.ReadCloser, exch
 	switch {
 	case errors.As(err, &newer):
 		_ = f.Close()
-		return nil, h, nil, fail(api.APIInvalid, api.ReasonExportNewer, err.Error(), map[string]string{
+		return nil, h, nil, apierr.New(api.APIInvalid, api.ReasonExportNewer, err.Error(), map[string]string{
 			api.ValuePath: path, "version": strconv.Itoa(newer.Version), "supported": strconv.Itoa(exchange.Version),
 		})
 	case err != nil:
 		_ = f.Close()
-		return nil, h, nil, fail(api.APIInvalid, api.ReasonNotExport, "The file is not an export of the library", map[string]string{api.ValuePath: path})
+		return nil, h, nil, apierr.New(api.APIInvalid, api.ReasonNotExport, "The file is not an export of the library", map[string]string{api.ValuePath: path})
 	}
 	return f, h, r, nil
 }
 
 // startImport checks the export and the roots, and starts the import.
-func (k *Core) startImport(path string, roots []api.RootChoice) error {
+func (k *Exchanges) startImport(path string, roots []api.RootChoice) error {
 	asked := k.Run.Acting(context.Background(), c.ByImport, api.JobImport)
 	f, h, _, err := k.openExport(asked, path)
 	if err != nil {
@@ -73,23 +74,23 @@ func (k *Core) startImport(path string, roots []api.RootChoice) error {
 			continue
 		}
 		if !filepath.IsAbs(r.Path) {
-			return errPathNotFull()
+			return apierr.PathNotFull()
 		}
 		job.here[r.ID] = c.CleanDirPath(r.Path)
 	}
-	return k.startExchange(asked, api.ExchangeImport, path, func(ctx context.Context) error { return k.runImport(ctx, job) })
+	return k.Start(asked, api.ExchangeImport, path, func(ctx context.Context) error { return k.runImport(ctx, job) })
 }
 
 // runImport runs the phases of an import.
-func (k *Core) runImport(ctx context.Context, job importJob) error {
+func (k *Exchanges) runImport(ctx context.Context, job importJob) error {
 	dirs, err := k.prepareRoots(ctx, job)
 	if err != nil {
 		return err
 	}
 	show := func(n c.HashCount) {
-		k.setExchange(false, func(x *api.Exchange) { x.Hashed, x.ToHash = n.Hashed, n.Files })
+		k.Set(false, func(x *api.Exchange) { x.Hashed, x.ToHash = n.Hashed, n.Files })
 	}
-	if err := k.waitHashed(ctx, dirs, func() bool { return k.rootsListed(job) }, k.exchangeTurn, show); err != nil {
+	if err := k.WaitHashed(ctx, dirs, func() bool { return k.rootsListed(job) }, k.Turn, show); err != nil {
 		return err
 	}
 	run, err := k.matchExport(ctx, job)
@@ -101,8 +102,8 @@ func (k *Core) runImport(ctx context.Context, job importJob) error {
 
 // prepareRoots makes each chosen folder of a library root a library
 // folder, unless it is in one, and returns the folders' rows.
-func (k *Core) prepareRoots(ctx context.Context, job importJob) ([]c.DirID, error) {
-	k.setExchange(true, func(x *api.Exchange) { x.State = api.ExchangeReading })
+func (k *Exchanges) prepareRoots(ctx context.Context, job importJob) ([]c.DirID, error) {
+	k.Set(true, func(x *api.Exchange) { x.State = api.ExchangeReading })
 	var dirs []c.DirID
 	for _, root := range job.header.Roots {
 		here, ok := job.here[root.ID]
@@ -110,7 +111,7 @@ func (k *Core) prepareRoots(ctx context.Context, job importJob) ([]c.DirID, erro
 			continue
 		}
 		if root.Library && !job.header.Rest {
-			if err := k.addLibrary(ctx, here); err != nil && !alreadyInLibrary(err) {
+			if err := k.AddLibrary(ctx, here); err != nil && !alreadyInLibrary(err) {
 				return nil, err
 			}
 		}
@@ -127,12 +128,12 @@ func alreadyInLibrary(err error) bool {
 	return errors.As(err, &e) && e.Reason == api.ReasonAlreadyLibrary
 }
 
-// waitHashed waits until the folders are listed (listed) and the MD5s of
+// WaitHashed waits until the folders are listed (listed) and the MD5s of
 // the files below them read, telling show how far, as an import does
 // before it matches files (board 43). turn waits while the work is held
 // and is false once ctx ends. It stops waiting after importStall with no
 // file read once the folders are listed.
-func (k *Core) waitHashed(ctx context.Context, dirs []c.DirID, listed func() bool,
+func (k *Exchanges) WaitHashed(ctx context.Context, dirs []c.DirID, listed func() bool,
 	turn func(context.Context) bool, show func(c.HashCount),
 ) error {
 	last, since := -1, time.Now()
@@ -140,7 +141,7 @@ func (k *Core) waitHashed(ctx context.Context, dirs []c.DirID, listed func() boo
 		if !turn(ctx) {
 			return ctx.Err()
 		}
-		n, err := k.Lib.HashCounts(ctx, dirs, thumbwork.PreHashLimit)
+		n, err := k.Lib.HashCounts(ctx, dirs, k.HashLimit)
 		if err != nil {
 			return err
 		}
@@ -152,7 +153,7 @@ func (k *Core) waitHashed(ctx context.Context, dirs []c.DirID, listed func() boo
 		if n.Hashed != last || !walked {
 			last, since = n.Hashed, time.Now()
 		}
-		if time.Since(since) > importStall || !sleep(ctx, backlogIdle) {
+		if time.Since(since) > importStall || !job.Sleep(ctx, job.Idle) {
 			return ctx.Err()
 		}
 	}
@@ -160,7 +161,7 @@ func (k *Core) waitHashed(ctx context.Context, dirs []c.DirID, listed func() boo
 
 // rootsListed says whether the library folders of the chosen roots were
 // walked in this run of the app.
-func (k *Core) rootsListed(job importJob) bool {
+func (k *Exchanges) rootsListed(job importJob) bool {
 	if k.Scans == nil {
 		return true
 	}
@@ -170,7 +171,7 @@ func (k *Core) rootsListed(job importJob) bool {
 	}
 	for _, here := range job.here {
 		for _, m := range marked {
-			if c.Within(here, m.Path) && !scanEnded(k.Scans.Status(m.Path).State) {
+			if c.Within(here, m.Path) && !ScanEnded(k.Scans.Status(m.Path).State) {
 				return false
 			}
 		}
@@ -178,14 +179,14 @@ func (k *Core) rootsListed(job importJob) bool {
 	return true
 }
 
-// scanEnded says a walk is not queued or running: it ended, is watched, or
+// ScanEnded says a walk is not queued or running: it ended, is watched, or
 // the folder is gone or could not be read.
-func scanEnded(state string) bool {
+func ScanEnded(state string) bool {
 	return state != api.ScanWaiting && state != api.ScanScanning
 }
 
 // eachLine reads the lines of an export after its header.
-func (k *Core) eachLine(ctx context.Context, path string, fn func(line exchange.Line) error) error {
+func (k *Exchanges) eachLine(ctx context.Context, path string, fn func(line exchange.Line) error) error {
 	f, _, r, err := k.openExport(ctx, path)
 	if err != nil {
 		return err
@@ -197,7 +198,7 @@ func (k *Core) eachLine(ctx context.Context, path string, fn func(line exchange.
 			return nil
 		}
 		if err != nil {
-			return fail(api.APIInvalid, api.ReasonExportUnread, "Could not read the export",
+			return apierr.New(api.APIInvalid, api.ReasonExportUnread, "Could not read the export",
 				map[string]string{api.ValuePath: path, api.ValueDetail: err.Error()})
 		}
 		if err := fn(line); err != nil {
@@ -209,7 +210,7 @@ func (k *Core) eachLine(ctx context.Context, path string, fn func(line exchange.
 // openToRead opens an export: one the owner picked through Files (ADR
 // 0050), the rest of an import, which is the app's own in the data folder
 // (§6), straight from the disk.
-func (k *Core) openToRead(ctx context.Context, path string) (io.ReadCloser, error) {
+func (k *Exchanges) openToRead(ctx context.Context, path string) (io.ReadCloser, error) {
 	if k.DataDir != "" && c.Within(path, k.DataDir) {
 		return openDataFile(path)
 	}

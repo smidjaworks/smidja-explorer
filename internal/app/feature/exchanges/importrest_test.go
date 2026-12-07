@@ -1,4 +1,4 @@
-package app
+package exchanges
 
 import (
 	"os"
@@ -15,7 +15,7 @@ import (
 func TestTheRestOfAnImportNeverTruncatesAFileOfItsName(t *testing.T) {
 	dir := t.TempDir()
 	at := time.Date(2026, 12, 4, 10, 15, 0, 0, time.UTC)
-	taken := filepath.Join(dir, restName(at))
+	taken := filepath.Join(dir, RestName(at))
 	if err := os.WriteFile(taken, []byte("kept"), 0o644); err != nil {
 		t.Fatal(err)
 	}

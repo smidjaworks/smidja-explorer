@@ -1,4 +1,4 @@
-package app
+package exchanges
 
 import (
 	"context"
@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/exchange"
 	"reflib/internal/merge"
 	"reflib/internal/tagkey"
@@ -64,7 +65,7 @@ func (v *importVocab) keep(line exchange.Line) {
 }
 
 // settleVocab writes the vocabulary in the step.
-func (k *Core) settleVocab(ctx context.Context, step c.StepID, run *importRun) error {
+func (k *Exchanges) settleVocab(ctx context.Context, step c.StepID, run *importRun) error {
 	for _, settle := range []func(context.Context, c.StepID, *importRun) error{
 		k.settleTags, k.settleAliases, k.settleNames, k.settleViews, k.settleBatches, k.settleRoleRules,
 	} {
@@ -84,7 +85,7 @@ type vocabKey struct {
 // settleTags finds or makes each tag; a new one takes its description,
 // which files it is for and, once all are made, its series. A tag here
 // takes the file's description and media where it has none of its own.
-func (k *Core) settleTags(ctx context.Context, step c.StepID, run *importRun) error {
+func (k *Exchanges) settleTags(ctx context.Context, step c.StepID, run *importRun) error {
 	v := &run.vocab
 	v.tagHere = map[int]c.TagID{}
 	have, err := k.Lib.Tags(ctx, "")
@@ -123,7 +124,7 @@ func (k *Core) settleTags(ctx context.Context, step c.StepID, run *importRun) er
 
 // fillTag gives a tag here the file's description, media, links and
 // switch Recognise by face where it has none of its own. A link this version does not take is left out.
-func (k *Core) fillTag(ctx context.Context, step c.StepID, old c.Tag, t exchange.Tag) error {
+func (k *Exchanges) fillTag(ctx context.Context, step c.StepID, old c.Tag, t exchange.Tag) error {
 	if err := k.fillLinks(ctx, step, old.ID, t.Links); err != nil {
 		return err
 	}
@@ -142,7 +143,7 @@ func (k *Core) fillTag(ctx context.Context, step c.StepID, old c.Tag, t exchange
 
 // fillByFace switches Recognise by face on for a person the file has it
 // on for (ADR 0065 §6); a tag here that has it on keeps it.
-func (k *Core) fillByFace(ctx context.Context, step c.StepID, old c.Tag, t exchange.Tag) error {
+func (k *Exchanges) fillByFace(ctx context.Context, step c.StepID, old c.Tag, t exchange.Tag) error {
 	if !t.ByFace || old.ByFace || old.Type != c.TagPerson {
 		return nil
 	}
@@ -150,7 +151,7 @@ func (k *Core) fillByFace(ctx context.Context, step c.StepID, old c.Tag, t excha
 }
 
 // fillLinks gives a tag the file's links when it has none (board 111, D4).
-func (k *Core) fillLinks(ctx context.Context, step c.StepID, tag c.TagID, from []exchange.Link) error {
+func (k *Exchanges) fillLinks(ctx context.Context, step c.StepID, tag c.TagID, from []exchange.Link) error {
 	if len(from) == 0 {
 		return nil
 	}
@@ -178,7 +179,7 @@ func mediaRead(s string) c.TagMedia {
 
 // settleSeries gives each character made its series of the file, those
 // that are series here; the old single series is read as one (exchange.Tag).
-func (k *Core) settleSeries(ctx context.Context, step c.StepID, v *importVocab, made []exchange.Tag) error {
+func (k *Exchanges) settleSeries(ctx context.Context, step c.StepID, v *importVocab, made []exchange.Tag) error {
 	for _, t := range made {
 		var series []c.TagID
 		for _, s := range t.AllSeries() {
@@ -198,7 +199,7 @@ func (k *Core) settleSeries(ctx context.Context, step c.StepID, v *importVocab, 
 
 // settleAliases adds each alias no tag has here and that names no tag of
 // another kind here; the others are counted as skipped (ADR 0049 §3).
-func (k *Core) settleAliases(ctx context.Context, step c.StepID, run *importRun) error {
+func (k *Exchanges) settleAliases(ctx context.Context, step c.StepID, run *importRun) error {
 	g, err := k.aliasGateNow(ctx)
 	if err != nil {
 		return err
@@ -214,7 +215,7 @@ func (k *Core) settleAliases(ctx context.Context, step c.StepID, run *importRun)
 }
 
 // aliasGateNow is the gate over the aliases and tags stored now.
-func (k *Core) aliasGateNow(ctx context.Context) (aliasGate, error) {
+func (k *Exchanges) aliasGateNow(ctx context.Context) (aliasGate, error) {
 	g := aliasGate{owner: map[string]c.TagID{}, named: map[string][]c.Tag{}, kinds: map[c.TagID]c.TagType{}}
 	have, err := k.Lib.Aliases(ctx)
 	if err != nil {
@@ -236,7 +237,7 @@ func (k *Core) aliasGateNow(ctx context.Context) (aliasGate, error) {
 
 // settleTagAliases stores the aliases of one imported tag the gate lets
 // on, and notes those it skips, with why.
-func (k *Core) settleTagAliases(ctx context.Context, step c.StepID, g *aliasGate, v *importVocab, t exchange.Tag) error {
+func (k *Exchanges) settleTagAliases(ctx context.Context, step c.StepID, g *aliasGate, v *importVocab, t exchange.Tag) error {
 	here := v.tagHere[t.ID]
 	for _, text := range t.Aliases {
 		text = tagkey.Alias(text)
@@ -281,7 +282,7 @@ func (g aliasGate) admit(text string, tag c.TagID) (reason string, add bool) {
 }
 
 // settleNames adds the ignored names and the pairs not answered here.
-func (k *Core) settleNames(ctx context.Context, step c.StepID, run *importRun) error {
+func (k *Exchanges) settleNames(ctx context.Context, step c.StepID, run *importRun) error {
 	have, err := k.Lib.IgnoredNames(ctx)
 	if err != nil {
 		return err
@@ -312,7 +313,7 @@ func (k *Core) settleNames(ctx context.Context, step c.StepID, run *importRun) e
 // settleViews saves each view: one of the same name and the same search is
 // there already; one of the same name with another is saved as "name
 // (imported)", unless that is taken too. The rest of an import adds none.
-func (k *Core) settleViews(ctx context.Context, step c.StepID, run *importRun) error {
+func (k *Exchanges) settleViews(ctx context.Context, step c.StepID, run *importRun) error {
 	if run.job.header.Rest {
 		return nil
 	}
@@ -348,7 +349,7 @@ func (k *Core) settleViews(ctx context.Context, step c.StepID, run *importRun) e
 // a conditional role, unless the folder has one for that role already. A
 // folder not here, or a mode this version does not know, is passed over.
 // The rest of an import adds none.
-func (k *Core) settleRoleRules(ctx context.Context, step c.StepID, run *importRun) error {
+func (k *Exchanges) settleRoleRules(ctx context.Context, step c.StepID, run *importRun) error {
 	if run.job.header.Rest || len(run.vocab.roleRules) == 0 {
 		return nil
 	}
@@ -381,6 +382,11 @@ func (k *Core) settleRoleRules(ctx context.Context, step c.StepID, run *importRu
 	return nil
 }
 
+// stepFiles are the files of the steps, in their order.
+func stepFiles(steps []c.SequenceStep) []c.FileID {
+	return conv.Map(steps, func(st c.SequenceStep) c.FileID { return st.File })
+}
+
 // importedName is the name of a view or collection whose name is taken
 // here by one with other content.
 func importedName(name string) string { return name + " (imported)" }
@@ -400,7 +406,7 @@ func (job importJob) folderHere(root int, path string) string {
 
 // settleBatches finds each batch by site, label and start, or makes it,
 // its label written in the step.
-func (k *Core) settleBatches(ctx context.Context, step c.StepID, run *importRun) error {
+func (k *Exchanges) settleBatches(ctx context.Context, step c.StepID, run *importRun) error {
 	v := &run.vocab
 	v.batchHere = map[int]c.BatchID{}
 	have, err := k.Lib.Batches(ctx)
@@ -431,7 +437,7 @@ func (k *Core) settleBatches(ctx context.Context, step c.StepID, run *importRun)
 
 // makeBatch makes a batch of the export here, with its folder when that
 // has a row.
-func (k *Core) makeBatch(ctx context.Context, step c.StepID, job importJob, line exchange.Batch) (c.BatchID, error) {
+func (k *Exchanges) makeBatch(ctx context.Context, step c.StepID, job importJob, line exchange.Batch) (c.BatchID, error) {
 	b := c.Batch{Site: line.Site, StartedAt: time.UnixMilli(line.StartedAt), EndedAt: time.UnixMilli(line.EndedAt)}
 	if dir := job.folderHere(line.Root, line.Path); dir != "" {
 		if d, err := k.Lib.DirByPath(ctx, dir); err == nil {

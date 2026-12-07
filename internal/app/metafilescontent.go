@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
 	"reflib/internal/exchange"
 	"reflib/internal/facts"
 
@@ -69,7 +70,7 @@ func (m *metaContent) readChunk(ctx context.Context, k *Core, pics []metaPicture
 }
 
 // metaFacts are a picture's facts as the export's read gives them.
-func metaFacts(p metaPicture) facts.File { return baseFacts(p.export, p.file) }
+func metaFacts(p metaPicture) facts.File { return base.FileFacts(p.export, p.file) }
 
 // ticked are the facts with what is not ticked left out.
 func (m *metaContent) ticked(f facts.File) facts.File {

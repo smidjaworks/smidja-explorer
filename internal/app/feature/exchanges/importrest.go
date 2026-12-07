@@ -1,4 +1,4 @@
-package app
+package exchanges
 
 import (
 	"errors"
@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 	"reflib/internal/datafiles"
 	"reflib/internal/exchange"
 )
@@ -22,7 +23,7 @@ import (
 // imports it; the list and its text file are read from it.
 
 // openRest starts the file of the lines not matched, when there are any.
-func (k *Core) openRest(w *importWriter) error {
+func (k *Exchanges) openRest(w *importWriter) error {
 	if k.DataDir == "" || len(w.run.missed) == 0 {
 		return nil
 	}
@@ -47,13 +48,13 @@ const restTries = 100
 // opening one that is there: a name taken, by an import of the same second
 // or by a file of anyone's, gets a number after its time.
 func createRest(dataDir string, at time.Time) (*os.File, error) {
-	name := restName(at)
+	name := RestName(at)
 	for i := 2; ; i++ {
 		f, err := os.OpenFile(filepath.Join(dataDir, name), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 		if !errors.Is(err, fs.ErrExist) || i > restTries {
 			return f, err
 		}
-		name = strings.Replace(restName(at), "-unmatched", fmt.Sprintf("-%d-unmatched", i), 1)
+		name = strings.Replace(RestName(at), "-unmatched", fmt.Sprintf("-%d-unmatched", i), 1)
 	}
 }
 
@@ -99,7 +100,7 @@ func (w *importWriter) keepRest(line *exchange.File, why string) {
 
 // closeRest finishes the file of the lines not matched, and keeps it as the
 // last import's.
-func (k *Core) closeRest(w *importWriter) {
+func (k *Exchanges) closeRest(w *importWriter) {
 	if w.rest == nil {
 		return
 	}
@@ -111,13 +112,13 @@ func (k *Core) closeRest(w *importWriter) {
 		log.Printf("import: the files not matched: %v", err)
 		return
 	}
-	k.exch.unmatched.Set(w.restOut.Name())
+	k.restFile.Set(w.restOut.Name())
 }
 
 // lastRest is the file of the lines the last import did not match: the one
 // of this run, or the newest in the data folder.
-func (k *Core) lastRest() string {
-	path := k.exch.unmatched.Get()
+func (k *Exchanges) lastRest() string {
+	path := k.restFile.Get()
 	if path != "" || k.DataDir == "" {
 		return path
 	}
@@ -130,11 +131,11 @@ func (k *Core) lastRest() string {
 
 // errNoUnmatched says no import left files not matched.
 func errNoUnmatched() error {
-	return fail(api.APINotFound, api.ReasonNoUnmatched, "No import left files not found", nil)
+	return apierr.New(api.APINotFound, api.ReasonNoUnmatched, "No import left files not found", nil)
 }
 
 // unmatched lists up to limit files of the last import's rest.
-func (k *Core) unmatched(limit int) ([]api.UnmatchedFile, error) {
+func (k *Exchanges) unmatched(limit int) ([]api.UnmatchedFile, error) {
 	path := k.lastRest()
 	if path == "" {
 		return []api.UnmatchedFile{}, nil
@@ -170,7 +171,7 @@ func unmatchedOf(f *exchange.File, names map[int]string) api.UnmatchedFile {
 }
 
 // lookAgain imports the last import's rest, each root in its folder here.
-func (k *Core) lookAgain() error {
+func (k *Exchanges) lookAgain() error {
 	path := k.lastRest()
 	if path == "" {
 		return errNoUnmatched()

@@ -1,4 +1,4 @@
-package app
+package exchanges
 
 import (
 	"encoding/json"
@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	"reflib/internal/app/base"
 )
 
 // LastExportFile is the record in the data folder of the owner's last
@@ -37,13 +39,13 @@ func ReadLastExport(dir string) (string, time.Time) {
 }
 
 // recordExport keeps the export as the last one; a failure is logged.
-func (k *Core) recordExport(path string, at time.Time) {
+func (k *Exchanges) recordExport(path string, at time.Time) {
 	if k.DataDir == "" {
 		return
 	}
 	data, err := json.Marshal(lastExportRecord{Path: path, Ms: at.UnixMilli()})
 	if err == nil {
-		err = writeReplace(k.DataDir, filepath.Join(k.DataDir, LastExportFile), data)
+		err = base.WriteReplace(k.DataDir, filepath.Join(k.DataDir, LastExportFile), data)
 	}
 	if err != nil {
 		log.Printf("export: record the last one: %v", err)

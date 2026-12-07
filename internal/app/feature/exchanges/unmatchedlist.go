@@ -1,4 +1,4 @@
-package app
+package exchanges
 
 import (
 	"bufio"
@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 
 	c "reflib/internal/contracts"
 )
@@ -19,7 +20,7 @@ import (
 // goes where the owner picked, through Files.CreateNew (ADR 0050): a file
 // there already is never emptied or replaced, and a list that could not be
 // written whole leaves nothing.
-func (k *Core) saveUnmatched(ctx context.Context, path string) error {
+func (k *Exchanges) saveUnmatched(ctx context.Context, path string) error {
 	files, err := k.unmatched(0)
 	if err != nil {
 		return err
@@ -29,14 +30,14 @@ func (k *Core) saveUnmatched(ctx context.Context, path string) error {
 	}
 	out, err := k.Files.CreateNew(ctx, path)
 	if err != nil {
-		return listUnwritten(path, err)
+		return ListUnwritten(path, err)
 	}
 	if err := writeUnmatched(out, files); err != nil {
 		out.Abandon()
-		return listUnwritten(path, err)
+		return ListUnwritten(path, err)
 	}
 	if err := out.Commit(); err != nil {
-		return listUnwritten(path, err)
+		return ListUnwritten(path, err)
 	}
 	return nil
 }
@@ -53,11 +54,11 @@ func writeUnmatched(to io.Writer, files []api.UnmatchedFile) error {
 	return w.Flush()
 }
 
-// listUnwritten is a write of the list that failed: a name taken is said
+// ListUnwritten is a write of the list that failed: a name taken is said
 // as the export says it.
-func listUnwritten(path string, err error) error {
+func ListUnwritten(path string, err error) error {
 	if errors.Is(err, c.ErrNameTaken) {
-		return errNameTaken(filepath.Base(path))
+		return apierr.NameTaken(filepath.Base(path))
 	}
-	return withDetail(api.APIFileSystem, api.ReasonExportUnwritten, "Could not write the list", err)
+	return apierr.WithDetail(api.APIFileSystem, api.ReasonExportUnwritten, "Could not write the list", err)
 }

@@ -9,8 +9,9 @@ import (
 	"path/filepath"
 	"time"
 
+	"reflib/internal/app/feature/exchanges"
+
 	"reflib/internal/api"
-	"reflib/internal/app"
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/contracts"
 	"reflib/internal/library/sqlitelib"
@@ -130,7 +131,7 @@ func checkPlan(dir, lib, reason string, plat contracts.Platform, gw *gateway) da
 			return datafolder.RecordVersion(ctx, l, version)
 		},
 		ReadBytes:  func() (int64, error) { return plat.ProcessReadBytes(os.Getpid()) },
-		LastExport: func() (string, time.Time) { return app.ReadLastExport(dir) },
+		LastExport: func() (string, time.Time) { return exchanges.ReadLastExport(dir) },
 		ShowLog: func() error {
 			return gw.files.Reveal(gw.run.Acting(context.Background(), contracts.ByOpen, ""), filepath.Join(datafolder.LogDir(dir), datafolder.LogName))
 		},

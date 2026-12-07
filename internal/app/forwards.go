@@ -63,11 +63,10 @@ type (
 	// IDHub gathers the IDs of one event and sends them together.
 	IDHub = event.IDHub
 
-	hooks[A any]   = event.Hooks[A]
-	guarded[T any] = event.Guarded[T]
-	sequence       = event.Sequence
-	throttle       = event.Throttle
-	changeEvent    = event.Change
+	hooks[A any] = event.Hooks[A]
+	sequence     = event.Sequence
+	throttle     = event.Throttle
+	changeEvent  = event.Change
 )
 
 var (
@@ -259,8 +258,6 @@ var DropStaleScratch = base.DropStaleScratch
 var (
 	stepOf       = base.StepOf
 	sameActor    = base.SameActor
-	copyScratch  = base.CopyScratch
-	dropScratch  = base.DropScratch
 	writeReplace = base.WriteReplace
 )
 

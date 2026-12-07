@@ -248,7 +248,7 @@ func (f *follower) Held(r transfer.Request) string {
 	if r.Kind != transfer.KindImport {
 		return ""
 	}
-	return f.k.heldReason()
+	return f.k.Exchanges.HeldReason()
 }
 
 // Tidied marks missing the rows of the folders a move emptied and removed,

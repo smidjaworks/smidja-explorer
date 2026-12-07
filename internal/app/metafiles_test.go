@@ -55,7 +55,7 @@ func (r *metaRig) write(t *testing.T, scope api.MetadataScope, ch api.MetadataCh
 	tg, err := r.core.metaTargets(tctx, scope)
 	must(t, err)
 	must(t, r.core.runMetadata(c.WithActor(tctx, c.Actor{By: c.ByMetadata, Action: "a1-1"}), tg, ch))
-	res := r.core.exchangeNow().Metadata
+	res := r.core.Exchanges.Now().Metadata
 	if res == nil {
 		t.Fatal("no result")
 	}

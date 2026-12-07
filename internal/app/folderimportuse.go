@@ -3,6 +3,8 @@ package app
 import (
 	"context"
 
+	"reflib/internal/app/feature/exchanges"
+
 	"reflib/internal/api"
 	"reflib/internal/app/feature/folderimport"
 	"reflib/internal/app/feature/thumbwork"
@@ -27,12 +29,12 @@ func (k *Core) useImporting() {
 	f.VocabularyChanged = func(err error, tag c.TagID, keys ...string) error {
 		return k.tagVocab().vocabularyChanged(err, tag, keys...)
 	}
-	f.WorkHeld = func() bool { return k.heldReason() != "" }
+	f.WorkHeld = func() bool { return k.Exchanges.HeldReason() != "" }
 	f.WaitLibrary = func(ctx context.Context, dir c.DirID, path string, turn func(context.Context) bool, show func(c.HashCount)) error {
-		listed := func() bool { return k.Scans == nil || scanEnded(k.Scans.Status(path).State) }
-		return k.waitHashed(ctx, []c.DirID{dir}, listed, turn, show)
+		listed := func() bool { return k.Scans == nil || exchanges.ScanEnded(k.Scans.Status(path).State) }
+		return k.Exchanges.WaitHashed(ctx, []c.DirID{dir}, listed, turn, show)
 	}
-	f.ListUnwritten = listUnwritten
+	f.ListUnwritten = exchanges.ListUnwritten
 	f.HashFile = thumbwork.HashFile
 	f.Cancel = func(id int64) error { return transferError(k.Transfers.Cancel(id)) }
 	f.LabelLater = func(ids []c.FileID, label string) {

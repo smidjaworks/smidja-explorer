@@ -8,6 +8,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"reflib/internal/app/feature/exchanges"
+
 	"reflib/internal/api"
 	"reflib/internal/app/base"
 	"reflib/internal/app/feature/datafolder"
@@ -92,6 +94,9 @@ type Core struct {
 	// this run (board 95).
 	Work *WorkLog
 
+	// Exchanges is the export and the import (ADR 0046 §4, §5); UseEvents
+	// gives it the emitter.
+	Exchanges *exchanges.Exchanges
 	// Duplicates is the duplicate groups and the answers of their copies
 	// (ADR 0043).
 	Duplicates *duplicates.Duplicates
@@ -163,7 +168,6 @@ type Core struct {
 	Assistants Assistants
 
 	pins pinEvents // pins.changed; UseEvents gives it the emitter
-	exch exchanges // the export or import that runs or ran last; UseEvents gives it the emitter
 	// Importing is the import from a folder that runs or ran last, and
 	// the look through a folder before a copy from its subfolders.
 	Importing *folderimport.Importing
@@ -257,7 +261,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 	k.Origins = origins.NewOrigins(k.Base)
 	k.Origins.ClaimSettled = k.claimSettled
 	k.Origins.DropStored = k.DropStored
-	k.ExportFolder = k.exportFolder
+	k.useExchanges()
 	k.ThumbVersion = func(f c.File) string { return k.Thumbs.Version(f) }
 	k.Counts.Hidden = k.ShowsHidden
 	k.Runner = newJobRunner(k.Jobs, k.holds)
@@ -287,7 +291,7 @@ func (k *Core) UseEvents(emit Emit) {
 	k.Views = changeEvent{Name: api.EvViewsChanged, Emit: emit}
 	k.Colls = changeEvent{Name: api.EvCollectionsChanged, Emit: emit}
 	k.UseEmit(emit)
-	k.exch.state.Use(api.EvExchange, emit, exchangeEvery)
+	k.Exchanges.UseEvents(emit)
 	k.Importing.UseEmit(emit)
 	k.Jobs.UseEmit(emit)
 	k.Work.UseEmit(emit)

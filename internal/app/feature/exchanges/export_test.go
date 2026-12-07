@@ -1,8 +1,7 @@
-package app
+package exchanges
 
 import (
 	"context"
-	"crypto/rand"
 	"errors"
 	"fmt"
 	"os"
@@ -11,73 +10,12 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"reflib/internal/api"
-	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/exchange"
-	"reflib/internal/library/sqlitelib"
-	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
 )
-
-// exportRig is a library on SQLite in a data folder of its own, over one
-// library folder of generated files, listed and hashed.
-type exportRig struct {
-	core *Core
-	root string
-}
-
-func newExportRig(t *testing.T, root string) *exportRig {
-	t.Helper()
-	ctx := tctx
-	data := t.TempDir()
-	lib, err := sqlitelib.Open(ctx, filepath.Join(data, sqlitelib.FileName))
-	must(t, err)
-	t.Cleanup(func() { _ = lib.Close() })
-	r := &exportRig{core: NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun()), root: root}
-	r.core.DataDir, r.core.Version = data, "0.3.0"
-	r.core.Scans = nil // the folders are listed here, not in the background
-	d, err := lib.EnsureDir(ctx, root)
-	must(t, err)
-	must(t, lib.SetLibrary(ctx, d.ID, true))
-	_, err = r.core.Scan.ScanTree(ctx, root, nil)
-	must(t, err)
-	hashAll(t, r.core)
-	return r
-}
-
-// hashAll has the hasher read every file of the library, as it does in
-// the background, and waits until it has.
-func hashAll(t *testing.T, k *Core) {
-	t.Helper()
-	h := thumbwork.NewHasher(k.Lib, k.Files, aRun())
-	k.Runner.Add(h)
-	h.Start()
-	t.Cleanup(h.Stop)
-	eventually(t, "every file is hashed", func() bool {
-		left, err := k.Lib.CountUnhashed(tctx, nil, thumbwork.PreHashLimit)
-		return err == nil && left == 0
-	})
-	h.Stop()
-}
-
-// writeFiles makes n files of random bytes below root, in a few folders.
-func writeFiles(t *testing.T, root string, n int) []string {
-	t.Helper()
-	var rels []string
-	for i := range n {
-		rel := fmt.Sprintf("sub%d/file_%03d.jpg", i%4, i)
-		body := make([]byte, 64+i)
-		_, _ = rand.Read(body)
-		path := filepath.Join(root, filepath.FromSlash(rel))
-		must(t, os.MkdirAll(filepath.Dir(path), 0o755))
-		must(t, os.WriteFile(path, body, 0o644))
-		rels = append(rels, rel)
-	}
-	return rels
-}
 
 // copyTree copies the files below from to the same paths below to, but
 // those left out.
@@ -110,50 +48,6 @@ func (r *exportRig) ids(t *testing.T) map[string]c.FileID {
 		out[filepath.ToSlash(rel)] = id
 	}
 	return out
-}
-
-// work gives the library the owner's work: tags confirmed and rejected,
-// a series and its character, an alias, notes, Favourites and a collection
-// in an order, two views and a labelled batch.
-func (r *exportRig) work(t *testing.T, rels []string) {
-	t.Helper()
-	ctx := tctx
-	lib, ids := r.core.Lib, r.ids(t)
-	f := func(i int) c.FileID { return ids[rels[i]] }
-	put := func(tag c.Tag) c.TagID {
-		id, err := lib.PutTag(ctx, 0, tag)
-		must(t, err)
-		return id
-	}
-	coat, hand := put(c.Tag{Type: c.TagGeneral, Name: "coat", Description: "A coat"}), put(c.Tag{Type: c.TagGeneral, Name: "hand", Media: c.TagForImage})
-	saga, tales := put(c.Tag{Type: c.TagSeries, Name: "Armor Saga"}), put(c.Tag{Type: c.TagSeries, Name: "Armor Tales"})
-	knight := put(c.Tag{Type: c.TagCharacter, Name: "Knight"})
-	must(t, lib.SetSeries(ctx, 0, knight, []c.TagID{saga, tales})) // a crossover: two series
-	must(t, lib.SetTagByFace(ctx, 0, put(c.Tag{Type: c.TagPerson, Name: "Mira Hoshi"}), true))
-	put(c.Tag{Type: c.TagPerson, Name: "Kai"})
-	must(t, lib.PutAlias(ctx, 0, c.Alias{Text: "coats", Tag: coat}))
-	must(t, lib.SetTagLinks(ctx, 0, coat, []c.TagLink{{URL: "https://example.com/coats", Title: "Coats"}, {URL: "http://b.example"}}))
-	for i := range 20 {
-		must(t, lib.SetState(ctx, 0, []c.FileID{f(i)}, coat, c.TagConfirmed))
-		must(t, lib.SetState(ctx, 0, []c.FileID{f(i + 10)}, hand, c.TagRejected))
-	}
-	must(t, lib.SetState(ctx, 0, []c.FileID{f(5)}, knight, c.TagConfirmed))
-	for i := 0; i < len(rels); i += 7 {
-		must(t, lib.SetNote(ctx, 0, f(i), fmt.Sprintf("note %d", i)))
-	}
-	armor, err := lib.CreateCollection(ctx, 0, "Armor")
-	must(t, err)
-	_, err = lib.AddToCollection(ctx, 0, armor.ID, []c.FileID{f(3), f(1), f(8), f(len(rels) - 1)})
-	must(t, err)
-	_, err = lib.AddToCollection(ctx, 0, 1, []c.FileID{f(9), f(2)})
-	must(t, err)
-	_, err = lib.SaveView(ctx, 0, c.SavedView{Name: "Coats", Query: c.SavedQuery{Text: "tag:coat", Scope: c.ScopeLibrary, Mode: "grid"}})
-	must(t, err)
-	_, err = lib.SaveView(ctx, 0, c.SavedView{Name: "Old", Query: c.SavedQuery{Scope: c.ScopeBelow}, Path: filepath.Join(r.root, "sub1")})
-	must(t, err)
-	batch, err := lib.CreateBatch(ctx, c.Batch{Site: "pixiv.net", StartedAt: time.UnixMilli(1_700_000_000_000)}, []c.FileID{f(20), f(21), f(22)})
-	must(t, err)
-	must(t, lib.LabelBatch(ctx, 0, batch, "Armor sheets"))
 }
 
 // fileWork is what a file carries of the owner's, named so it reads the
@@ -298,7 +192,7 @@ func TestExportAndImportOnAnotherTreeDoneWhen(t *testing.T) {
 	}
 	exported, err := a.core.Lib.ExportIDs(tctx, 0)
 	must(t, err)
-	res := b.core.exchangeNow().Import
+	res := b.core.Now().Import
 	if res == nil || res.Matched != len(exported)-1 || res.NotFound != 1 || res.Changed+res.Several != 0 {
 		t.Fatalf("result %+v of %d exported", res, len(exported))
 	}
@@ -313,15 +207,8 @@ func TestExportAndImportOnAnotherTreeDoneWhen(t *testing.T) {
 // undoWhole undoes the import as one step: the library is as before it.
 func undoWhole(t *testing.T, r *exportRig, before libraryWork, files int) {
 	t.Helper()
-	undo := newUndo(r.core)
-	hist, err := undo.History(5)
-	must(t, err)
-	if hist.Undo.Action != "import" || hist.Undo.Files != files {
-		t.Fatalf("the step to undo: %+v", hist.Undo)
-	}
-	res, err := undo.Undo()
-	if err != nil || res.State != api.StepUndone {
-		t.Fatalf("undo: %+v, %v", res, err)
+	if st := undoLast(t, r.core.Lib); st.Action != "import" || st.Files != files {
+		t.Fatalf("the step undone: %+v", st)
 	}
 	if got := r.snapshot(t); !reflect.DeepEqual(got, before) {
 		t.Errorf("undone:\n got %+v\nwant %+v", got, before)
@@ -372,7 +259,7 @@ func TestImportNeverOverridesTheLibrary(t *testing.T) {
 	if len(got.Collections["armor"]) != 1 || len(got.Collections["Armor (imported)"]) != 4 {
 		t.Errorf("collections %v", got.Collections)
 	}
-	if res := b.core.exchangeNow().Import; res == nil || res.NotesKept != 1 {
+	if res := b.core.Now().Import; res == nil || res.NotesKept != 1 {
 		t.Errorf("result %+v, want one note kept", res)
 	}
 	b.importInto(t, out)
@@ -399,7 +286,7 @@ func TestImportRefusesANewerOrForeignFile(t *testing.T) {
 	if err := r.core.startImport(other, nil); !errors.As(err, &e) || e.Reason != api.ReasonNotExport {
 		t.Errorf("not an export: %v", err)
 	}
-	if r.core.exchangeNow().ID != 0 {
+	if r.core.Now().ID != 0 {
 		t.Errorf("a refused import ran")
 	}
 }
@@ -489,7 +376,7 @@ func TestAWatchedFolderIsListed(t *testing.T) {
 		api.ScanWaiting: false, api.ScanScanning: false, api.ScanReady: true,
 		api.ScanWatching: true, api.ScanMissing: true, api.ScanFailed: true,
 	} {
-		if scanEnded(state) != ended {
+		if ScanEnded(state) != ended {
 			t.Errorf("%s: ended %v", state, !ended)
 		}
 	}
@@ -537,11 +424,8 @@ func TestRoleRulesAndLookalikeAnswersSurviveTheExport(t *testing.T) {
 	if again, err := b.core.Lib.LookalikeDismissed(ctx, nil); err != nil || len(again) != 1 {
 		t.Errorf("after a second import: %+v, %v", again, err)
 	}
-	undo := newUndo(b.core)
-	_, err = undo.Undo() // the second import
-	must(t, err)
-	_, err = undo.Undo() // the first: rules and answers go with it
-	must(t, err)
+	undoLast(t, b.core.Lib) // the second import, which wrote nothing, kept no step: this is the first
+	undoNext(t, b.core.Lib) // nothing more, as Undo says; the rules and answers went with the first
 	if rules, _ := b.core.Lib.RoleRules(ctx); len(rules) != 0 {
 		t.Errorf("rules after the undo: %+v", rules)
 	}

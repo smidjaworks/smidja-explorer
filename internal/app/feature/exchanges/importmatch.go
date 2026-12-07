@@ -1,4 +1,4 @@
-package app
+package exchanges
 
 import (
 	"context"
@@ -38,8 +38,8 @@ type fileRef struct {
 
 // matchExport reads the export once: the vocabulary is kept, and each file
 // line matched, a chunk at a time.
-func (k *Core) matchExport(ctx context.Context, job importJob) (*importRun, error) {
-	k.setExchange(true, func(x *api.Exchange) {
+func (k *Exchanges) matchExport(ctx context.Context, job importJob) (*importRun, error) {
+	k.Set(true, func(x *api.Exchange) {
 		x.State, x.Done, x.Total, x.Held = api.ExchangeMatching, 0, job.header.Counts.Files, ""
 	})
 	run := &importRun{job: job, matches: map[int]c.FileID{}, missed: map[int]string{}, claimed: map[c.FileID]bool{}}
@@ -71,8 +71,8 @@ func (k *Core) matchExport(ctx context.Context, job importJob) (*importRun, erro
 }
 
 // matchChunk matches a chunk of file lines, after a turn at the pause.
-func (k *Core) matchChunk(ctx context.Context, run *importRun, refs []fileRef) error {
-	if !k.exchangeTurn(ctx) {
+func (k *Exchanges) matchChunk(ctx context.Context, run *importRun, refs []fileRef) error {
+	if !k.Turn(ctx) {
 		return ctx.Err()
 	}
 	byContent, byPath, err := k.filesFor(ctx, refs)
@@ -83,13 +83,13 @@ func (k *Core) matchChunk(ctx context.Context, run *importRun, refs []fileRef) e
 		run.decide(r, byContent[c.ContentKey{Size: r.line.Size, MD5: r.line.MD5}], byPath)
 	}
 	done := run.files
-	k.setExchange(false, func(x *api.Exchange) { x.Done = done })
+	k.Set(false, func(x *api.Exchange) { x.Done = done })
 	return nil
 }
 
 // filesFor reads the stored files a chunk's lines may be: by their size
 // and MD5, and by their paths here (keyed by PathKey).
-func (k *Core) filesFor(ctx context.Context, refs []fileRef) (map[c.ContentKey][]c.FileAt, map[string]c.FileAt, error) {
+func (k *Exchanges) filesFor(ctx context.Context, refs []fileRef) (map[c.ContentKey][]c.FileAt, map[string]c.FileAt, error) {
 	var keys []c.ContentKey
 	paths := make([]string, 0, len(refs))
 	for _, r := range refs {

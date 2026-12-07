@@ -1,4 +1,4 @@
-package app
+package exchanges
 
 import (
 	"context"
@@ -102,7 +102,7 @@ func TestTheExportIsWrittenThroughCreateNew(t *testing.T) {
 	if got := fakeNames(t, files, out); len(got) != 1 || got[0] != "export.jsonl" {
 		t.Errorf("the folder holds %v", got)
 	}
-	if x := r.core.exchangeNow(); x.Export == nil || x.Export.Bytes != int64(len(body)) {
+	if x := r.core.Now(); x.Export == nil || x.Export.Bytes != int64(len(body)) {
 		t.Errorf("the result: %+v, want %d bytes", x.Export, len(body))
 	}
 }

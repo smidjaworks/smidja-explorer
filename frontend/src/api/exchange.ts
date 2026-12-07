@@ -11,7 +11,7 @@ import type {
   RootChoice,
   UnmatchedFile as UnmatchedFileDTO,
 } from "../../bindings/reflib/internal/api/models";
-import * as ExportService from "../../bindings/reflib/internal/app/exportservice";
+import * as ExportService from "../../bindings/reflib/internal/app/feature/exchanges/exportservice";
 import * as UndoService from "../../bindings/reflib/internal/app/feature/undo/undoservice";
 import { on } from "./internal";
 

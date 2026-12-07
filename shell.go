@@ -13,6 +13,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"reflib/internal/app/feature/exchanges"
+
 	"reflib/internal/api"
 	"reflib/internal/app"
 	"reflib/internal/app/feature/datafolder"
@@ -524,7 +526,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewViewService(core)),
 		application.NewService(app.NewCollectionService(core)),
 		application.NewService(undo.NewUndoService(core.Undoing)),
-		application.NewService(app.NewExportService(core)),
+		application.NewService(exchanges.NewExportService(core.Exchanges)),
 		application.NewService(lookalikes.NewLookalikeService(core.Lookalikes)),
 		application.NewService(app.NewFacesService(core)),
 		application.NewService(app.NewRoleService(core)),

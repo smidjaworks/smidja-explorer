@@ -1,4 +1,4 @@
-package app
+package exchanges
 
 import (
 	"cmp"
@@ -11,9 +11,8 @@ import (
 	"strconv"
 	"time"
 
-	"reflib/internal/app/feature/sequencing"
-
 	"reflib/internal/api"
+	"reflib/internal/app/base"
 	"reflib/internal/exchange"
 	"reflib/internal/tagkey"
 
@@ -66,8 +65,8 @@ type pendingAnchor struct {
 func lineKey(root int, path string) string { return strconv.Itoa(root) + "/" + path }
 
 // writeImport makes the step and writes everything in it.
-func (k *Core) writeImport(ctx context.Context, run *importRun) error {
-	info := stepOf("import", len(run.matches), "name", filepath.Base(run.job.path))
+func (k *Exchanges) writeImport(ctx context.Context, run *importRun) error {
+	info := base.StepOf("import", len(run.matches), "name", filepath.Base(run.job.path))
 	step, err := k.Lib.NewStep(ctx, info)
 	if err != nil {
 		return err
@@ -85,7 +84,7 @@ func (k *Core) writeImport(ctx context.Context, run *importRun) error {
 		return err
 	}
 	w.result.SkippedAliases, w.result.AliasesSkipped = run.vocab.skipped, len(run.vocab.skipped)
-	k.setExchange(true, func(x *api.Exchange) { x.State, x.Done, x.Total = api.ExchangeSaving, 0, len(run.matches) })
+	k.Set(true, func(x *api.Exchange) { x.State, x.Done, x.Total = api.ExchangeSaving, 0, len(run.matches) })
 	if err := k.openRest(w); err != nil {
 		log.Printf("import: the files not matched are not kept: %v", err)
 	}
@@ -118,22 +117,21 @@ func countMissed(r *api.ImportResult, why string) {
 
 // finishImport closes the rest, says what changed, and keeps the result,
 // also when the import was stopped.
-func (k *Core) finishImport(w *importWriter) {
+func (k *Exchanges) finishImport(w *importWriter) {
 	k.closeRest(w)
 	k.TagsChanged.Reset()
 	k.Colls.Send()
 	k.Views.Send()
 	result := w.result
-	k.setExchange(true, func(x *api.Exchange) { x.Import = &result })
-	if k.Merge != nil {
-		k.Merge.VocabularyChanged()
-		k.Merge.Kick()
+	k.Set(true, func(x *api.Exchange) { x.Import = &result })
+	if k.VocabularyChanged != nil {
+		k.VocabularyChanged()
 	}
 }
 
 // writeMatched reads the export again and writes what each matched line
 // carried, a chunk at a time.
-func (k *Core) writeMatched(ctx context.Context, w *importWriter) error {
+func (k *Exchanges) writeMatched(ctx context.Context, w *importWriter) error {
 	err := k.eachLine(ctx, w.run.job.path, func(line exchange.Line) error {
 		if line.File == nil {
 			return nil
@@ -170,7 +168,7 @@ func (w *importWriter) take(line *exchange.File, id c.FileID) {
 	for _, s := range line.Sources {
 		in.Sources = append(in.Sources, c.Source{
 			Site: s.Site, PostURL: s.PostURL, MediaURL: s.MediaURL, Author: s.Author, AuthorHandle: s.AuthorHandle,
-			Caption: s.Caption, Hashtags: s.Hashtags, PostedAt: timeOfMs(s.PostedAt),
+			Caption: s.Caption, Hashtags: s.Hashtags, PostedAt: base.TimeOfMs(s.PostedAt),
 		})
 	}
 	if o := line.Origin; o != nil {
@@ -189,17 +187,9 @@ func (w *importWriter) take(line *exchange.File, id c.FileID) {
 	}
 }
 
-// timeOfMs is a time in Unix milliseconds; the zero time for 0.
-func timeOfMs(ms int64) time.Time {
-	if ms == 0 {
-		return time.Time{}
-	}
-	return time.UnixMilli(ms)
-}
-
 // writeChunk writes a chunk in the step, after a turn at the pause.
-func (k *Core) writeChunk(ctx context.Context, w *importWriter) error {
-	if !k.exchangeTurn(ctx) {
+func (k *Exchanges) writeChunk(ctx context.Context, w *importWriter) error {
+	if !k.Turn(ctx) {
 		return ctx.Err()
 	}
 	n, err := k.Lib.ImportFiles(ctx, w.step, w.chunk)
@@ -209,7 +199,7 @@ func (k *Core) writeChunk(ctx context.Context, w *importWriter) error {
 	w.result.NotesKept += n.NotesKept
 	written := len(w.chunk)
 	w.chunk = w.chunk[:0]
-	k.setExchange(false, func(x *api.Exchange) { x.Done += written })
+	k.Set(false, func(x *api.Exchange) { x.Done += written })
 	return nil
 }
 
@@ -217,7 +207,7 @@ func (k *Core) writeChunk(ctx context.Context, w *importWriter) error {
 // export, in its order: Favourites to Favourites; a collection to the one
 // of its name here when that holds none but its files, or to "name
 // (imported)" when the name is taken by other content.
-func (k *Core) settleCollections(ctx context.Context, w *importWriter) error {
+func (k *Exchanges) settleCollections(ctx context.Context, w *importWriter) error {
 	have, err := k.Lib.Collections(ctx)
 	if err != nil {
 		return err
@@ -250,7 +240,7 @@ func (w *importWriter) ordered(id int) []c.FileID {
 
 // collectionHere is the collection an export's collection goes to, made
 // when there is none.
-func (k *Core) collectionHere(ctx context.Context, w *importWriter, have []c.Collection, line exchange.Collection, files []c.FileID) (c.CollectionID, error) {
+func (k *Exchanges) collectionHere(ctx context.Context, w *importWriter, have []c.Collection, line exchange.Collection, files []c.FileID) (c.CollectionID, error) {
 	if line.Builtin != "" {
 		for _, col := range have {
 			if col.Builtin == line.Builtin {
@@ -284,7 +274,7 @@ func collectionNamed(have []c.Collection, name string) (c.Collection, bool) {
 }
 
 // holdsOnly says whether a collection holds none but these files.
-func (k *Core) holdsOnly(ctx context.Context, id c.CollectionID, files []c.FileID) (bool, error) {
+func (k *Exchanges) holdsOnly(ctx context.Context, id c.CollectionID, files []c.FileID) (bool, error) {
 	in, err := k.Lib.CollectionFiles(ctx, id)
 	if err != nil {
 		return false, err
@@ -303,7 +293,7 @@ func (k *Core) holdsOnly(ctx context.Context, id c.CollectionID, files []c.FileI
 
 // settleAnswers writes the duplicate answers of pairs both matched and not
 // answered here.
-func (k *Core) settleAnswers(ctx context.Context, w *importWriter) error {
+func (k *Exchanges) settleAnswers(ctx context.Context, w *importWriter) error {
 	if len(w.answers) == 0 {
 		return nil
 	}
@@ -328,7 +318,7 @@ func (k *Core) settleAnswers(ctx context.Context, w *importWriter) error {
 
 // settleNotAlike writes the look-alike answers whose file and anchor are
 // both matched and not answered here.
-func (k *Core) settleNotAlike(ctx context.Context, w *importWriter) error {
+func (k *Exchanges) settleNotAlike(ctx context.Context, w *importWriter) error {
 	if len(w.anchors) == 0 {
 		return nil
 	}
@@ -358,8 +348,8 @@ func (k *Core) settleNotAlike(ctx context.Context, w *importWriter) error {
 	return nil
 }
 
-// restName is the name of the file of the lines an import did not match.
-func restName(at time.Time) string {
+// RestName is the name of the file of the lines an import did not match.
+func RestName(at time.Time) string {
 	return fmt.Sprintf("import-%s-unmatched.jsonl", at.Format("20060102-150405"))
 }
 
@@ -367,13 +357,13 @@ func restName(at time.Time) string {
 // were matched, two or more, confirmed here (ADR 0061 §3); one with a step
 // in a sequence the owner confirmed here is left, as what the library
 // holds wins.
-func (k *Core) settleSequences(ctx context.Context, w *importWriter) error {
+func (k *Exchanges) settleSequences(ctx context.Context, w *importWriter) error {
 	for _, line := range w.run.vocab.sequences {
 		steps := importedSteps(line, w.keyHere)
 		if len(steps) < 2 || line.Name == "" {
 			continue
 		}
-		marks, err := k.Lib.SequenceMarks(ctx, sequencing.StepFiles(steps))
+		marks, err := k.Lib.SequenceMarks(ctx, stepFiles(steps))
 		if err != nil {
 			return err
 		}
