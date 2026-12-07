@@ -1,4 +1,4 @@
-package app
+package folderimport
 
 import (
 	"cmp"
@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/job"
 	"reflib/internal/search"
 	"reflib/internal/tagkey"
 
@@ -22,6 +24,22 @@ import (
 
 // maxTreeRows caps the folders the preview lists.
 const maxTreeRows = 200
+
+// contentChunk is how many sizes and MD5s are looked up in the library at
+// a time, as the import of an export does.
+const contentChunk = 1000
+
+// Vocab is the vocabulary a typed name is looked up in, as the tag field
+// reads it: the tags, the tag a name of a kind is, and a name as a tag
+// has it.
+type Vocab struct {
+	Tags []c.Tag
+	// Match is the tag a typed name is, of the kind if given; 0 for none,
+	// with the tags of several kinds whose other name it is to choose from.
+	Match func(kind c.TagType, name string) (c.TagID, []c.TagID)
+	// Name is a typed name as a tag has it; "" for none.
+	Name func(name string) string
+}
 
 // importPlan is a plan with what Start needs.
 type importPlan struct {
@@ -42,10 +60,10 @@ type nameKey struct {
 }
 
 // planImport looks through From and the library folder.
-func (k *Core) planImport(ctx context.Context, opts api.FolderImportOptions, library string) (*importPlan, error) {
+func (k *Importing) planImport(ctx context.Context, opts api.FolderImportOptions, library string) (*importPlan, error) {
 	w, err := k.walkBelow(ctx, opts.From, true)
 	if err != nil {
-		return nil, diskError(opts.From, err)
+		return nil, apierr.Disk(opts.From, err)
 	}
 	if err := k.readImportMD5s(ctx, w.files); err != nil {
 		return nil, err
@@ -75,8 +93,8 @@ func (k *Core) planImport(ctx context.Context, opts api.FolderImportOptions, lib
 
 // readImportMD5s reads every file's MD5, saying how far, held while the
 // background work is held (rule 10).
-func (k *Core) readImportMD5s(ctx context.Context, files []found) error {
-	x := &k.folderImport
+func (k *Importing) readImportMD5s(ctx context.Context, files []found) error {
+	x := &k.imports
 	x.set(true, func(f *api.FolderImport) { f.Phase, f.Total = api.FolderImportLooking, len(files) })
 	all := make([]int, len(files))
 	for i := range all {
@@ -91,29 +109,29 @@ func (k *Core) readImportMD5s(ctx context.Context, files []found) error {
 }
 
 // importTurn waits while the background work is held; false once ctx ends.
-func (k *Core) importTurn() func(context.Context) bool {
-	return func(ctx context.Context) bool { return turn(ctx, func() bool { return k.heldReason() != "" }) }
+func (k *Importing) importTurn() func(context.Context) bool {
+	held := func() bool { return k.WorkHeld != nil && k.WorkHeld() }
+	return func(ctx context.Context) bool { return job.Turn(ctx, held) }
 }
 
 // waitLibraryHashes waits until the library folder is walked and its
 // files' MD5s read.
-func (k *Core) waitLibraryHashes(ctx context.Context, library string) error {
+func (k *Importing) waitLibraryHashes(ctx context.Context, library string) error {
 	d, err := k.Lib.DirByPath(ctx, library)
 	if err != nil {
-		return storeError(err, errFolderUnknown())
+		return apierr.Store(err, apierr.FolderUnknown())
 	}
-	listed := func() bool { return k.Scans == nil || scanEnded(k.Scans.Status(library).State) }
 	show := func(n c.HashCount) {
-		k.folderImport.set(false, func(f *api.FolderImport) {
+		k.imports.set(false, func(f *api.FolderImport) {
 			f.Phase, f.Hashed, f.ToHash = api.FolderImportWaiting, n.Hashed, n.Files
 		})
 	}
-	return storeError(k.waitHashed(ctx, []c.DirID{d.ID}, listed, k.importTurn(), show), errFolderUnknown())
+	return apierr.Store(k.WaitLibrary(ctx, d.ID, library, k.importTurn(), show), apierr.FolderUnknown())
 }
 
 // matchLibrary finds the files the library folder has already: the same
 // size and MD5, below the library folder imported into (Q3).
-func (k *Core) matchLibrary(ctx context.Context, p *importPlan) error {
+func (k *Importing) matchLibrary(ctx context.Context, p *importPlan) error {
 	var keys []c.ContentKey
 	for _, f := range p.files {
 		if f.md5 != "" {
@@ -121,10 +139,10 @@ func (k *Core) matchLibrary(ctx context.Context, p *importPlan) error {
 		}
 	}
 	there := map[string]c.FileAt{}
-	for start := 0; start < len(keys); start += importChunk {
-		got, err := k.Lib.FilesByContent(ctx, keys[start:min(start+importChunk, len(keys))])
+	for start := 0; start < len(keys); start += contentChunk {
+		got, err := k.Lib.FilesByContent(ctx, keys[start:min(start+contentChunk, len(keys))])
 		if err != nil {
-			return storeError(err, errFolderUnknown())
+			return apierr.Store(err, apierr.FolderUnknown())
 		}
 		for _, f := range got {
 			key := found{md5: f.MD5, size: f.Size}.contentKey()
@@ -192,8 +210,8 @@ func depth(rel string) int { return len(levelsOf(filepath.Join(rel, "x"))) }
 
 // readNames reads the typed tags and every subfolder's name against the
 // tags (rule 9).
-func (k *Core) readNames(ctx context.Context, p *importPlan) error {
-	l, err := k.tagVocab().lookup(ctx)
+func (k *Importing) readNames(ctx context.Context, p *importPlan) error {
+	l, err := k.Lookup(ctx)
 	if err != nil {
 		return err
 	}
@@ -233,7 +251,7 @@ func (p *importPlan) countNames(rel string) {
 
 // kindAt is the kind chosen for a level; "" for Not a tag.
 func (p *importPlan) kindAt(level int) string {
-	if !p.opts.ByNames || level > len(p.opts.Kinds) || !knownKind(c.TagType(p.opts.Kinds[level-1])) {
+	if !p.opts.ByNames || level > len(p.opts.Kinds) || !slices.Contains(c.TagKinds, c.TagType(p.opts.Kinds[level-1])) {
 		return ""
 	}
 	return p.opts.Kinds[level-1]
@@ -241,14 +259,14 @@ func (p *importPlan) kindAt(level int) string {
 
 // planned reads a tag typed for every file as the tag field reads it: the
 // tag it names, or a new one of its kind, General without one.
-func (l tagLookup) planned(text string) (api.PlannedTag, bool, error) {
+func (l Vocab) planned(text string) (api.PlannedTag, bool, error) {
 	kind, name := search.SplitKind(text)
-	if name = tagName(name); name == "" {
+	if name = l.Name(name); name == "" {
 		return api.PlannedTag{}, false, nil
 	}
-	id, choose := l.match(kind, name)
+	id, choose := l.Match(kind, name)
 	if len(choose) > 1 {
-		return api.PlannedTag{}, false, errTagNameAmbiguous(name)
+		return api.PlannedTag{}, false, apierr.TagNameAmbiguous(name)
 	}
 	t := api.PlannedTag{Text: text, Tag: int64(id), Name: name, Kind: string(cmp.Or(kind, c.TagGeneral))}
 	if tag, ok := l.byID(id); ok {
@@ -258,29 +276,29 @@ func (l tagLookup) planned(text string) (api.PlannedTag, bool, error) {
 }
 
 // byID is the tag of an ID.
-func (l tagLookup) byID(id c.TagID) (c.Tag, bool) {
+func (l Vocab) byID(id c.TagID) (c.Tag, bool) {
 	if id == 0 {
 		return c.Tag{}, false
 	}
-	i := slices.IndexFunc(l.tags, func(t c.Tag) bool { return t.ID == id })
+	i := slices.IndexFunc(l.Tags, func(t c.Tag) bool { return t.ID == id })
 	if i < 0 {
 		return c.Tag{}, false
 	}
-	return l.tags[i], true
+	return l.Tags[i], true
 }
 
 // becomes says what a subfolder's name becomes at its level's kind: the
 // tag of that kind by name or other name, a new tag, or, when a tag of
 // another kind has the name, nothing until the owner answers (rule 9; ADR
 // 0049: never an other name).
-func (l tagLookup) becomes(n *api.FolderName) {
+func (l Vocab) becomes(n *api.FolderName) {
 	if n.Kind == "" {
 		n.Becomes = api.BecomesNone
 		return
 	}
-	id, choose := l.match(c.TagType(n.Kind), n.Name)
+	id, choose := l.Match(c.TagType(n.Kind), n.Name)
 	if id == 0 && len(choose) == 0 {
-		if id, choose = l.match("", n.Name); id == 0 && len(choose) == 0 {
+		if id, choose = l.Match("", n.Name); id == 0 && len(choose) == 0 {
 			n.Becomes = api.BecomesNew
 			return
 		}
@@ -304,7 +322,7 @@ func (l tagLookup) becomes(n *api.FolderName) {
 
 // planFolders lists the folders the copy goes into for the preview, and
 // counts those that are made.
-func (k *Core) planFolders(ctx context.Context, p *importPlan) {
+func (k *Importing) planFolders(ctx context.Context, p *importPlan) {
 	p.NewFolders = len(k.foldersToMake(ctx, p, false))
 	p.NewFoldersAll = len(k.foldersToMake(ctx, p, true))
 	below := map[string]int{}
@@ -330,7 +348,7 @@ func (k *Core) planFolders(ctx context.Context, p *importPlan) {
 
 // foldersToMake are the folders the copies need that are not there,
 // parents first: Dest, and each folder below it a copied file is in.
-func (k *Core) foldersToMake(ctx context.Context, p *importPlan, withSame bool) []string {
+func (k *Importing) foldersToMake(ctx context.Context, p *importPlan, withSame bool) []string {
 	need := map[string]bool{}
 	for _, i := range p.copies(withSame) {
 		for dir := filepath.Dir(p.files[i].rel); ; dir = filepath.Dir(dir) {
@@ -350,4 +368,10 @@ func (k *Core) foldersToMake(ctx context.Context, p *importPlan, withSame bool) 
 		return cmp.Or(cmp.Compare(strings.Count(a, string(filepath.Separator)), strings.Count(b, string(filepath.Separator))), cmp.Compare(a, b))
 	})
 	return out
+}
+
+// exists says something is at path.
+func (k *Importing) exists(ctx context.Context, path string) bool {
+	_, err := k.Files.Stat(ctx, path)
+	return err == nil
 }

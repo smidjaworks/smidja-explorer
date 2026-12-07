@@ -1,4 +1,4 @@
-package app
+package folderimport
 
 import (
 	"context"
@@ -7,6 +7,8 @@ import (
 	"sync"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/event"
 	"reflib/internal/transfer"
 
 	c "reflib/internal/contracts"
@@ -24,8 +26,8 @@ type looks struct {
 	mu     sync.Mutex
 	cancel context.CancelFunc
 	next   int64
-	revs   sequence
-	emit   Emit
+	revs   event.Sequence
+	emit   event.Emit
 	copyUp copyUpPlan // the last plan made
 }
 
@@ -41,7 +43,7 @@ func (l *looks) begin(ctx context.Context) (context.Context, func(), error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.cancel != nil {
-		return nil, nil, fail(api.APIBusy, api.ReasonLookBusy, "A look through a folder runs already", nil)
+		return nil, nil, apierr.New(api.APIBusy, api.ReasonLookBusy, "A look through a folder runs already", nil)
 	}
 	ctx, cancel := context.WithCancel(ctx)
 	l.cancel = cancel
@@ -71,23 +73,22 @@ func (l *looks) progress(name string, done, total int) {
 }
 
 func errLookStopped() error {
-	return fail(api.APIInvalid, api.ReasonLookStopped, "The look through the folder was stopped", nil)
+	return apierr.New(api.APIInvalid, api.ReasonLookStopped, "The look through the folder was stopped", nil)
 }
 
 func errPlanGone() error {
-	return fail(api.APIInvalid, api.ReasonPlanGone, "The plan is no longer there; look through the folder again", nil)
+	return apierr.New(api.APIInvalid, api.ReasonPlanGone, "The plan is no longer there; look through the folder again", nil)
 }
 
 // CopyUpPlan looks through a folder's subfolders (board 55, panel 2). The
-// look ends when the call is cancelled or StopCopyUpPlan is called.
-func (s *FileOpsService) CopyUpPlan(ctx context.Context, folder int64) (api.CopyUpPlan, error) {
-	k := s.core
+// look ends when the call is cancelled or StopLook is called.
+func (k *Importing) CopyUpPlan(ctx context.Context, folder int64) (api.CopyUpPlan, error) {
 	ctx, end, err := k.look.begin(ctx)
 	if err != nil {
 		return api.CopyUpPlan{}, err
 	}
 	defer end()
-	ctx = s.core.Run.Acting(ctx, c.ByTransfer, api.JobTransfer)
+	ctx = k.Run.Acting(ctx, c.ByTransfer, api.JobTransfer)
 	d, err := k.Dir(ctx, folder)
 	if err != nil {
 		return api.CopyUpPlan{}, err
@@ -97,7 +98,7 @@ func (s *FileOpsService) CopyUpPlan(ctx context.Context, folder int64) (api.Copy
 		return api.CopyUpPlan{}, errLookStopped()
 	}
 	if err != nil {
-		return api.CopyUpPlan{}, diskError(d.Path, err)
+		return api.CopyUpPlan{}, apierr.Disk(d.Path, err)
 	}
 	k.look.mu.Lock()
 	k.look.next++
@@ -107,15 +108,14 @@ func (s *FileOpsService) CopyUpPlan(ctx context.Context, folder int64) (api.Copy
 	return p.CopyUpPlan, nil
 }
 
-// StopCopyUpPlan stops the look that runs.
-func (s *FileOpsService) StopCopyUpPlan() error {
-	s.core.look.stop()
-	return nil
+// StopLook stops the look that runs.
+func (k *Importing) StopLook() {
+	k.look.stop()
 }
 
 // planCopyUp reads the subfolders, the folder's own files, and the MD5s
 // the comparison needs.
-func (k *Core) planCopyUp(ctx context.Context, d c.Dir) (copyUpPlan, error) {
+func (k *Importing) planCopyUp(ctx context.Context, d c.Dir) (copyUpPlan, error) {
 	below, err := k.walkBelow(ctx, d.Path, false)
 	if err != nil {
 		return copyUpPlan{}, err
@@ -143,7 +143,7 @@ func (k *Core) planCopyUp(ctx context.Context, d c.Dir) (copyUpPlan, error) {
 }
 
 // ownFiles are the files directly in a folder, as the look sees them.
-func (k *Core) ownFiles(ctx context.Context, dir string) ([]found, error) {
+func (k *Importing) ownFiles(ctx context.Context, dir string) ([]found, error) {
 	entries, err := k.Files.List(ctx, dir)
 	if err != nil {
 		return nil, err
@@ -215,8 +215,7 @@ func (p *copyUpPlan) choose(here, below []found) {
 }
 
 // CopyUp starts the copy of a plan (board 55, panel 3).
-func (s *FileOpsService) CopyUp(plan int64, taken string) (int64, error) {
-	k := s.core
+func (k *Importing) CopyUp(plan int64, taken string) (int64, error) {
 	k.look.mu.Lock()
 	p := k.look.copyUp
 	k.look.mu.Unlock()
@@ -244,5 +243,5 @@ func aheadOf(taken string) (transfer.Choice, error) {
 	case string(transfer.Skip), string(transfer.KeepBoth):
 		return transfer.Choice(taken), nil
 	}
-	return "", errBadChoice(taken)
+	return "", apierr.BadChoice(taken)
 }

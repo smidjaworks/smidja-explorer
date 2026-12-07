@@ -19,7 +19,7 @@ import type {
   PlannedTag,
   SameFile,
 } from "../../bindings/reflib/internal/api/models";
-import * as FolderImportService from "../../bindings/reflib/internal/app/folderimportservice";
+import * as FolderImportService from "../../bindings/reflib/internal/app/feature/folderimport/folderimportservice";
 import { on } from "./internal";
 
 export type {

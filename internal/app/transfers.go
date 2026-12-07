@@ -195,7 +195,7 @@ func (f *follower) Finished(ctx context.Context, r transfer.Request, done []tran
 	}
 	var result *api.FolderImportResult
 	if r.Kind == transfer.KindImport {
-		result = f.k.folderImport.finished(ctx, f.k, done)
+		result = f.k.Importing.Finished(ctx, done)
 	}
 	if r.Undoing || len(done) == 0 {
 		return
@@ -223,7 +223,7 @@ func (f *follower) Finished(ctx context.Context, r transfer.Request, done []tran
 		changes = append(changes, p)
 	}
 	step := f.k.FileStep(ctx, info, changes)
-	f.k.folderImport.keep(ctx, f.k, step, result)
+	f.k.Importing.Keep(ctx, step, result)
 }
 
 // stepAction is the action of a transfer's step of undo: a copy or a
@@ -238,7 +238,7 @@ func stepAction(r transfer.Request) string {
 // Arrived hands each file an import copied to the import, which tags it.
 func (f *follower) Arrived(ctx context.Context, r transfer.Request, d transfer.Done) {
 	if r.Kind == transfer.KindImport {
-		f.k.folderImport.arrived(ctx, f.k, d)
+		f.k.Importing.Arrived(ctx, d)
 	}
 }
 
@@ -384,10 +384,6 @@ func (s *FileOpsService) AnswerClash(id int64, clash int, choice string, all boo
 	return transferError(err)
 }
 
-func errBadChoice(choice string) error {
-	return fail(api.APIInvalid, api.ReasonBadChoice, "Not an answer to a name that is taken: "+choice, map[string]string{"choice": choice})
-}
-
 func (s *FileOpsService) CancelTransfer(id int64) error {
 	return transferError(s.core.Transfers.Cancel(id))
 }
@@ -450,7 +446,7 @@ func (k *Core) Dropped(ctx context.Context, paths []string, at DropTarget) (int6
 	if len(sources) == 0 {
 		return 0, errNothingToMove()
 	}
-	if !at.Move && k.importsDrop(ctx, sources, dest) {
+	if !at.Move && k.Importing.ImportsDrop(ctx, sources, dest) {
 		return 0, nil
 	}
 	op := transfer.Copy
