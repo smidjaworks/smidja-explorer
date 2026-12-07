@@ -19,15 +19,15 @@ body{margin:0}
 
 <!-- The owner's feedback of 2026-12-03: "the order of items in the sidebar should be configurable in the settings too". Board 65's sections in Settings › Sidebar, and moved from the sidebar itself by a heading's menu. Waits for the owner -->
 <div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: every recommendation agreed by the owner; built on feat/settings-one-pattern. Library folders' and Tags in this view's own menus end with the section items" style="display: flex">Agreed and built</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: every recommendation agreed by the owner; built on feat/settings-one-pattern. Library folders' and Tags in this view's own menus end with the section items" style="display: flex">Agreed and built</x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The owner, 2026-12-07 (board 153, C): a new section, In the pictures, with People and Descriptions, by default right after To sort out; moved and hidden like the others" style="display: flex">Agreed: In the pictures</x-import></div>
 
 <div style="display: grid; grid-template-columns: 300px 300px minmax(0, 1.1fr) minmax(0, 1fr); gap: 8px; align-items: start">
 
 <!-- Today -->
 <div style="display: flex; flex-direction: column; gap: 8px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 0 4px">Today: the order is fixed (Sidebar.tsx)</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 0 4px">The default order</span>
 <nav style="box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px" aria-label="The sidebar today">
-<sc-for list="{{today}}" as="s" hint-placeholder-count="10"><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="{{s.title}}" open="{{s.open}}" style="display: block"><sc-for list="{{s.rows}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" icon="{{r.icon}}" count="{{r.count}}" style="display: block"></x-import></sc-for></x-import></sc-for>
+<sc-for list="{{today}}" as="s" hint-placeholder-count="11"><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="{{s.title}}" open="{{s.open}}" style="display: block"><sc-for list="{{s.rows}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" icon="{{r.icon}}" count="{{r.count}}" alert="{{r.alert}}" style="display: block"></x-import></sc-for></x-import></sc-for>
 </nav>
 </div>
 
@@ -35,7 +35,7 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 8px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 0 4px">After: the order at the right, This PC hidden</span>
 <nav style="box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px" aria-label="The sidebar in the owner's order">
-<sc-for list="{{after}}" as="s" hint-placeholder-count="9"><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="{{s.title}}" open="{{s.open}}" style="display: block"><sc-for list="{{s.rows}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" icon="{{r.icon}}" count="{{r.count}}" style="display: block"></x-import></sc-for></x-import></sc-for>
+<sc-for list="{{after}}" as="s" hint-placeholder-count="10"><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="{{s.title}}" open="{{s.open}}" style="display: block"><sc-for list="{{s.rows}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" icon="{{r.icon}}" count="{{r.count}}" alert="{{r.alert}}" style="display: block"></x-import></sc-for></x-import></sc-for>
 </nav>
 </div>
 
@@ -68,7 +68,7 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 8px">
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
-<sc-for list="{{rules}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="For the builder: what is stored" style="display: block"></x-import>
@@ -92,7 +92,8 @@ const all = {
   pins: { title: 'Pinned', rows: [{ label: 'Poses', icon: 'pin' }, { label: 'Hands', icon: 'pin' }] },
   collections: { title: 'Collections', rows: [{ label: 'Favourites', icon: 'heart' }, { label: 'Colour studies', icon: 'images' }] },
   views: { title: 'Saved views', rows: [{ label: 'Warm palettes', icon: 'bookmark' }] },
-  work: { title: 'To sort out', rows: [{ label: 'Review', icon: 'tag', count: '1,204' }, { label: 'Descriptions', icon: 'book' }, { label: 'Duplicates', icon: 'layers', count: '38' }] },
+  work: { title: 'To sort out', rows: [{ label: 'To review', icon: 'tag', count: '1,204' }, { label: 'Duplicates', icon: 'images', count: '38' }] },
+  pictures: { title: 'In the pictures', rows: [{ label: 'People', icon: 'users', count: '41', alert: true }, { label: 'Descriptions', icon: 'book' }] },
   library: { title: 'Library folders', rows: [{ label: 'D:\\Refs', icon: 'folder', count: '148,212' }] },
   medium: { title: 'Medium', rows: [{ label: 'Art', icon: 'brush', count: '96,410' }, { label: 'Photo', icon: 'camera', count: '31,022' }] },
   sites: { title: 'Sites', rows: [{ label: 'Twitter/X', icon: 'cloud', count: '12,880' }] },
@@ -102,26 +103,27 @@ const all = {
 };
 const folded = { batches: true, sites: true };
 const draw = (keys) => keys.map((k) => Object.assign({ open: !folded[k] }, all[k]));
-const today = draw(['pins', 'collections', 'views', 'work', 'library', 'medium', 'sites', 'batches', 'pc', 'tags']);
-const order = ['library', 'tags', 'pins', 'work', 'collections', 'views', 'medium', 'sites', 'batches'];
+const today = draw(['pins', 'collections', 'views', 'work', 'pictures', 'library', 'medium', 'sites', 'batches', 'pc', 'tags']);
+const order = ['library', 'tags', 'pins', 'work', 'pictures', 'collections', 'views', 'medium', 'sites', 'batches'];
 const after = draw(order);
 const fold = (open) => mk('MenuButton', { size: 'xs', variant: 'plain', label: open ? 'Open' : 'Folded', items: [{ label: 'Open', value: 'open', checked: open }, { label: 'Folded', value: 'folded', checked: !open }], 'aria-label': 'Open or folded' });
-const notes = { sites: 'While a library folder is open', batches: 'While a library folder is open', work: 'While something waits' };
+const notes = { sites: 'While a library folder is open', batches: 'While a library folder is open', work: 'While something waits', pictures: 'While faces or descriptions are in use' };
 const sections = order.map((k) => ({ key: k, label: all[k].title, note: notes[k], end: fold(!folded[k]) }));
 const noop = () => {};
 const headMenu = [{ label: 'Move up', value: 'up' }, { label: 'Move down', value: 'down' }, { label: 'Hide Saved views', value: 'hide' }, '-', { label: 'Show a hidden section', items: [{ label: 'This PC', value: 'pc' }] }, { label: 'Sidebar settings…', value: 'settings' }];
 const rules = [
-  { n: '1', text: 'The sidebar\'s ten sections, as its folds name them: Pinned, Collections, Saved views, To sort out, Library folders, Medium, Sites, Batches, This PC, Tags in this view. Each is one row of Settings › Sidebar.' },
-  { n: '2', text: 'The order is the owner\'s; the default is today\'s. A section shown only at times (To sort out while something waits; Sites and Batches while a library folder is open) keeps its place and is simply not drawn the rest of the time; its row says when, in mute.' },
+  { n: '1', text: 'The sidebar\'s eleven sections, as its folds name them: Pinned, Collections, Saved views, To sort out, In the pictures, Library folders, Medium, Sites, Batches, This PC, Tags in this view. Each is one row of Settings › Sidebar.' },
+  { n: '2', text: 'The order is the owner\'s; the default is today\'s. A section shown only at times (To sort out while something waits; In the pictures while faces or descriptions are in use; Sites and Batches while a library folder is open) keeps its place and is simply not drawn the rest of the time; its row says when, in mute.' },
   { n: '3', text: 'The fold at a row\'s end is the heading\'s fold: one value, as the viewer\'s parts (board 102).' },
   { n: '4', text: 'A hidden section is not drawn. What it held stays reachable elsewhere: a folder by its path, a tag from the tag manager, Review and Duplicates from their tabs once open.' },
   { n: '5', text: 'In the sidebar, a heading\'s menu (right click, the menu key, Shift+F10) moves the section up or down, hides it, shows a hidden one, and opens Settings › Sidebar. A drag of a heading moves nothing: drags in the sidebar are for files (pins, folders, collections, tags, board 104).' },
   { n: '6', text: 'Back to the defaults puts today\'s order back, shows every section and opens every fold; without asking, no step of undo.' },
   { n: '7', text: 'The rows inside each section have their own order, set in Settings › Sidebar under the sections and by a drag of a row within its section (board 123).' },
-  { n: '8', text: 'Descriptions is a row of To sort out, right after To review, with no count (board 153): a way in to its tool once a picture is described or a description model is in use, current while that tab is shown. A row, not a section: it moves with the rows of To sort out and hides with that section.' },
+  { n: '8', text: 'In the pictures (board 153, agreed 2026-12-07) holds the ways in to what the models read in the pictures: People, the Faces tab (board 151), its attention badge the groups of faces waiting for a name; Descriptions, its tab, no count. By default right after To sort out; a stored order without it takes it there. Shown while one of its rows is: People once faces are in use, Descriptions once descriptions are.' },
+  { n: '9', text: 'To sort out holds only work waiting: To review, Duplicates, Look-alikes, This might be a sequence, Missing files. Faces to name is no longer a row of it: its count is People\'s badge.' },
 ];
 const stored = [
-  { label: 'Today', value: 'Settings.Folded: the folded headings by the UI\'s names (folds.ts Heading: pins, collections, views, work, library, medium, pc, tags, sites, batches); SaveFolded writes it.' },
+  { label: 'Today', value: 'Settings.Folded: the folded headings by the UI\'s names (folds.ts Heading: pins, collections, views, work, pictures, library, medium, pc, tags, sites, batches); SaveFolded writes it.' },
   { label: 'Add', value: 'Settings.SidebarOrder: those names in the owner\'s order, empty for the default; a name missing from it goes at its default place, an unknown one is dropped. Settings.SidebarHidden: names, none by default. Saved by calls of their own (SaveSidebarOrder, SaveSidebarHidden), as SaveFolded; Set leaves them as they are.' },
   { label: 'Keep', value: 'Folded is read as it is: the owner\'s folds stay.' },
 ];
