@@ -187,6 +187,9 @@ type ServerEmbedder struct {
 	srv    c.ModelServer
 	tok    *tokenize.Tokenizer
 	client *http.Client
+	// fits is how long TextFits waits for the server to count:
+	// tokenizeLimit, longer in a test that needs the server's answer.
+	fits time.Duration
 }
 
 var (
@@ -198,7 +201,7 @@ var (
 // text's tokens when the app has the model's tokenizer; nil asks the
 // server.
 func NewServerEmbedder(e models.ServerEntry, srv c.ModelServer, tok *tokenize.Tokenizer) *ServerEmbedder {
-	return &ServerEmbedder{entry: e, srv: srv, tok: tok, client: loopbackClient(requestLimit)}
+	return &ServerEmbedder{entry: e, srv: srv, tok: tok, client: loopbackClient(requestLimit), fits: tokenizeLimit}
 }
 
 func (e *ServerEmbedder) Info() c.ModelInfo { return e.entry.Info }
@@ -294,7 +297,7 @@ func (e *ServerEmbedder) TextFits(ctx context.Context, text string) bool {
 	if at.base == "" {
 		return true
 	}
-	ctx, cancel := context.WithTimeout(ctx, tokenizeLimit)
+	ctx, cancel := context.WithTimeout(ctx, e.fits)
 	defer cancel()
 	var reply struct {
 		Tokens []json.RawMessage `json:"tokens"`
