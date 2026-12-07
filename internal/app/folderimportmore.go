@@ -1,7 +1,6 @@
 package app
 
 import (
-	"reflib/internal/app/feature/exchanges"
 	"bufio"
 	"context"
 	"fmt"
@@ -9,6 +8,8 @@ import (
 	"log"
 	"path/filepath"
 	"strconv"
+
+	"reflib/internal/app/feature/exchanges"
 
 	"reflib/internal/api"
 	"reflib/internal/conv"

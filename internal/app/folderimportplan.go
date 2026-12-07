@@ -1,13 +1,14 @@
 package app
 
 import (
-	"reflib/internal/app/feature/exchanges"
 	"cmp"
 	"context"
 	"maps"
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"reflib/internal/app/feature/exchanges"
 
 	"reflib/internal/api"
 	"reflib/internal/search"

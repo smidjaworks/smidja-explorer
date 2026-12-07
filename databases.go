@@ -1,7 +1,6 @@
 package main
 
 import (
-	"reflib/internal/app/feature/exchanges"
 	"cmp"
 	"context"
 	"io"
@@ -9,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	"reflib/internal/app/feature/exchanges"
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/datafolder"

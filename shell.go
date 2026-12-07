@@ -1,7 +1,6 @@
 package main
 
 import (
-	"reflib/internal/app/feature/exchanges"
 	"context"
 	"io"
 	"log"
@@ -13,6 +12,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"reflib/internal/app/feature/exchanges"
 
 	"reflib/internal/api"
 	"reflib/internal/app"

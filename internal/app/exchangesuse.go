@@ -1,8 +1,8 @@
 package app
 
 import (
-	"reflib/internal/app/feature/exchanges"
 	"reflib/internal/api"
+	"reflib/internal/app/feature/exchanges"
 	"reflib/internal/app/feature/thumbwork"
 )
 

@@ -1,7 +1,6 @@
 package app
 
 import (
-	"reflib/internal/app/feature/exchanges"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -11,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"reflib/internal/app/feature/exchanges"
 
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/app/feature/thumbwork"
