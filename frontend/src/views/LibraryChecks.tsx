@@ -23,7 +23,7 @@ export function LibraryChecks(): JSX.Element {
   const refusal = lib ? refusalOf(lib.reason) : null;
   return (
     <>
-      <Heading level={3} title={t("settings.tagMatch.heading")} />
+      <Heading title={t("settings.tagMatch.heading")} />
       <div class="tagcheck tagcheck--column">
         <Switch
           label={t("settings.tagMatch.switch")}

@@ -51,7 +51,9 @@ export function TagsSection(): JSX.Element {
       <KindsOrder />
       <PinnedTags />
       <LeftOutTags />
-      <LibraryChecks />
+      <div class="tagshow__pins">
+        <LibraryChecks />
+      </div>
     </section>
   );
 }
