@@ -3,7 +3,7 @@
 
 import { SimilarOutside as SimilarOutsideEvent } from "../../bindings/events";
 import type { OutsideImage as OutsideImageDTO, OutsideSaved } from "../../bindings/reflib/internal/api/models";
-import * as OutsideService from "../../bindings/reflib/internal/app/outsideservice";
+import * as OutsideService from "../../bindings/reflib/internal/app/feature/outside/outsideservice";
 import { on } from "./internal";
 import type { Stoppable } from "./core";
 import { similarOf } from "./internal";

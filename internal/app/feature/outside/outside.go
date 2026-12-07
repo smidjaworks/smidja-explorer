@@ -1,4 +1,4 @@
-package app
+package outside
 
 import (
 	"context"
@@ -12,6 +12,9 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
+	"reflib/internal/app/event"
 	"reflib/internal/conv"
 	"reflib/internal/index"
 
@@ -26,11 +29,24 @@ import (
 // (ADR 0016). A dropped file the library has is searched by its stored
 // vector.
 
+// MakeThumbnail makes a small picture of an image: the thumbnails' maker.
+type MakeThumbnail = func(ctx context.Context, p c.ThumbnailParams) (c.ThumbnailResult, error)
+
 // Outside holds the outside images being searched with. The zero value is
-// not usable; Core.UseOutside makes it.
+// not usable; NewOutside makes it.
 type Outside struct {
-	core *Core
-	emit Emit
+	*base.Base
+	// Embedder is the model in the image embedder's role, whichever it is
+	// (the classifier's); the assembly sets it, nil is none.
+	Embedder func() (c.Embedder, bool)
+	// Maker is the thumbnails' maker as it is now, nil without one (the
+	// thumbnail work's); the assembly sets it, nil makes no pictures.
+	Maker func() MakeThumbnail
+	// NameError is the error for a name the system does not allow (the
+	// browse's); the assembly sets it, nil allows every name.
+	NameError func(name string) error
+
+	emit event.Emit
 	now  func() time.Time
 
 	mu   sync.Mutex
@@ -52,36 +68,36 @@ type outsideEntry struct {
 	failed error       // why it could not be read; it is not read again
 }
 
-// UseOutside makes the holder of the outside images; emit sends the drop's
-// event.
-func (k *Core) UseOutside(emit Emit) {
-	k.Outside = &Outside{core: k, emit: emit, now: time.Now, held: map[int64]*outsideEntry{}}
+// NewOutside makes the holder of the outside images over b; emit sends the
+// drop's event.
+func NewOutside(b *base.Base, emit event.Emit) *Outside {
+	return &Outside{Base: b, emit: emit, now: time.Now, held: map[int64]*outsideEntry{}}
 }
 
 func errNoPicture() error {
-	return fail(api.APIInvalid, api.ReasonNoPicture, "The clipboard holds no picture", nil)
+	return apierr.New(api.APIInvalid, api.ReasonNoPicture, "The clipboard holds no picture", nil)
 }
 
 func errNotImage() error {
-	return fail(api.APIInvalid, api.ReasonNotImage, "Only an image can be searched with", nil)
+	return apierr.New(api.APIInvalid, api.ReasonNotImage, "Only an image can be searched with", nil)
 }
 
 func errTooMany(count int) error {
-	return fail(api.APIInvalid, api.ReasonTooMany, "Too many images to search with together",
+	return apierr.New(api.APIInvalid, api.ReasonTooMany, "Too many images to search with together",
 		map[string]string{api.ValueCount: strconv.Itoa(count), "most": strconv.Itoa(api.OutsideMost)})
 }
 
 func errCannotRead() error {
-	return fail(api.APIInvalid, api.ReasonCannotRead, "The image could not be read", nil)
+	return apierr.New(api.APIInvalid, api.ReasonCannotRead, "The image could not be read", nil)
 }
 
 func errOutsideGone() error {
-	return fail(api.APINotFound, api.ReasonOutsideGone, "The image is no longer held", nil)
+	return apierr.New(api.APINotFound, api.ReasonOutsideGone, "The image is no longer held", nil)
 }
 
 // ready is "" when an outside image can be searched with, else the reason.
 func (o *Outside) ready() string {
-	if _, ok := o.embedder(); !ok || o.core.Vectors == nil || o.core.Held == nil {
+	if _, ok := o.embedder(); !ok || o.Vectors == nil || o.Held == nil {
 		return api.ReasonNoEmbedder
 	}
 	return ""
@@ -89,12 +105,10 @@ func (o *Outside) ready() string {
 
 // embedder is the model in the image embedder's role, whichever it is.
 func (o *Outside) embedder() (c.Embedder, bool) {
-	cl := o.core.Classifier
-	if cl == nil || cl.Model == nil {
+	if o.Embedder == nil {
 		return nil, false
 	}
-	m, ok := cl.Model()
-	return m.Embedder, ok && m.Embedder != nil
+	return o.Embedder()
 }
 
 // hold keeps an entry under a new ID and says what it is.
@@ -102,7 +116,7 @@ func (o *Outside) hold(e *outsideEntry, origin string) api.OutsideImage {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	o.last++
-	e.img.ID, e.img.Origin, e.img.AtMs = o.last, origin, ms(o.now())
+	e.img.ID, e.img.Origin, e.img.AtMs = o.last, origin, base.Ms(o.now())
 	e.img.Count, e.img.Outside = len(e.files)+len(e.paths), len(e.paths)
 	if e.png != nil {
 		e.img.Count, e.img.Outside = 1, 1
@@ -133,7 +147,7 @@ func (o *Outside) forget(id int64) {
 
 // pasted holds the picture on the clipboard.
 func (o *Outside) pasted() (api.OutsideImage, error) {
-	png, err := o.core.Plat.ClipboardImage()
+	png, err := o.Plat.ClipboardImage()
 	if err != nil {
 		log.Printf("find similar: the clipboard: %v", err)
 		return api.OutsideImage{}, errNoPicture()
@@ -142,7 +156,7 @@ func (o *Outside) pasted() (api.OutsideImage, error) {
 		return api.OutsideImage{}, errNoPicture()
 	}
 	if reason := o.ready(); reason != "" {
-		return api.OutsideImage{}, errEmbedderNotInUse()
+		return api.OutsideImage{}, apierr.EmbedderNotInUse()
 	}
 	return o.hold(&outsideEntry{png: png}, api.OutsidePasted), nil
 }
@@ -165,7 +179,7 @@ func (o *Outside) fromPaths(ctx context.Context, paths []string, origin string) 
 	case len(clean) > api.OutsideMost:
 		return api.OutsideImage{}, errTooMany(len(clean))
 	case o.ready() != "":
-		return api.OutsideImage{}, errEmbedderNotInUse()
+		return api.OutsideImage{}, apierr.EmbedderNotInUse()
 	}
 	e := &outsideEntry{}
 	for _, p := range clean {
@@ -183,11 +197,11 @@ func (o *Outside) fromPaths(ctx context.Context, paths []string, origin string) 
 
 // inLibrary is the library's file at path, when a library folder holds it.
 func (o *Outside) inLibrary(ctx context.Context, path string) (c.FileID, bool) {
-	d, err := o.core.Lib.DirByPath(ctx, filepath.Dir(path))
+	d, err := o.Lib.DirByPath(ctx, filepath.Dir(path))
 	if err != nil || !d.Library {
 		return 0, false
 	}
-	names, err := o.core.Lib.FileNames(ctx, d.ID)
+	names, err := o.Lib.FileNames(ctx, d.ID)
 	if err != nil {
 		return 0, false
 	}

@@ -47,7 +47,6 @@ var (
 	errCopyFailed       = apierr.CopyFailed
 	errModelNotReady    = apierr.ModelNotReady
 	errEmbedderNotInUse = apierr.EmbedderNotInUse
-	errNotEmbedded      = apierr.NotEmbedded
 	errNoFaceModels     = apierr.NoFaceModels
 	errSequenceUnknown  = apierr.SequenceUnknown
 	errStepUnknown      = apierr.StepUnknown
@@ -257,12 +256,11 @@ const (
 var DropStaleScratch = base.DropStaleScratch
 
 var (
-	stepOf          = base.StepOf
-	sameActor       = base.SameActor
-	copyScratch     = base.CopyScratch
-	dropScratch     = base.DropScratch
-	dropScratchFile = base.DropScratchFile
-	writeReplace    = base.WriteReplace
+	stepOf       = base.StepOf
+	sameActor    = base.SameActor
+	copyScratch  = base.CopyScratch
+	dropScratch  = base.DropScratch
+	writeReplace = base.WriteReplace
 )
 
 func asStep[T any](ctx context.Context, k *Core, info c.StepInfo, do func(step c.StepID) (T, error)) (T, error) {
