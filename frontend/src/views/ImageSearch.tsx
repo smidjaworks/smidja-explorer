@@ -8,6 +8,7 @@
 import type { JSX } from "preact";
 import { useRef } from "preact/hooks";
 import * as drag from "../dragging";
+import { titleWith } from "../commandtext";
 import { t } from "../i18n";
 import * as outside from "../outside";
 import { openModels } from "../tabs";
@@ -58,6 +59,10 @@ export interface ImagePopoverProps {
   /** Where it floats: under the button. */
   at: Point;
 }
+
+/** The button's tooltip: Ctrl V beside it only while it would search with the picture on the clipboard; with files cut or copied in the app it pastes them (board 158). */
+const imageTitle = (): string =>
+  outside.pastesPicture() ? titleWith(t("outside.button.title"), "browser", "paste") : t("outside.button.title");
 
 /** The popover of the button: the area, or the banner without the model; and what is kept of the image. */
 function ImagePopover({ at }: ImagePopoverProps): JSX.Element {
@@ -110,7 +115,7 @@ export function ImageSearchButton(): JSX.Element {
         iconOnly
         disabled={block !== undefined}
         aria-label={t("outside.button")}
-        title={block ? outsideOffText(block) : t("outside.button.title")}
+        title={block ? outsideOffText(block) : imageTitle()}
         onClick={toggle}
       />
       {at ? <ImagePopover at={at} /> : null}

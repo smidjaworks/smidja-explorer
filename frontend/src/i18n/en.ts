@@ -28,6 +28,7 @@ export const en = defineMessages({
   // The slider of the tile size after View, in Grid only (board 66); the value is the height of a tile's picture
   "toolbar.size": "Size",
   "toolbar.size.value": { one: "{count} pixel", other: "{count} pixels" },
+  "toolbar.size.title": "{size}. Bigger and smaller: {keys}",
   "toolbar.scope.label": "Which files",
   "toolbar.scope.folder": "This folder",
   "toolbar.scope.below": "With subfolders",
@@ -421,8 +422,8 @@ export const en = defineMessages({
   "pins.tint.cool": "Slate",
   "pins.tint.warm": "Clay",
   "pins.pointAt.title": "Point the pin at another folder",
-  "pins.toolbar.pin": "Pin this folder to the sidebar (Ctrl+D)",
-  "pins.toolbar.unpin": "Pinned to the sidebar. Unpin (Ctrl+D)",
+  "pins.toolbar.pin": "Pin this folder to the sidebar",
+  "pins.toolbar.unpin": "Pinned to the sidebar. Unpin",
   "pins.toolbar.pin.label": "Pin this folder",
   "pins.toolbar.unpin.label": "Unpin this folder",
   // The names of the icons a pin can take, read out and shown as tooltips
@@ -1804,7 +1805,6 @@ export const en = defineMessages({
   "sequences.fact.folder": "Folder",
   "sequences.fact.foundBy": "Found by",
   "sequences.fact.sure": "How sure",
-  "sequences.notStep.title": "Not a step of this (Delete)",
   "sequences.keys.label": "Keys",
   "sequences.keys.choose": "Choose a sequence",
   "sequences.keys.step": "Choose a step",
@@ -2096,6 +2096,7 @@ export const en = defineMessages({
   "help.duplicates": "Duplicates",
   "help.history": "History",
   "help.queueSection": "Previous, next section of the Queue",
+  "help.queueFocus": "Between the Queue's sections and the page",
   "help.quit": "Quit the app",
   "help.dragMove": "Move to a folder",
   "help.dragCopy": "Copy to a folder",
@@ -2633,7 +2634,7 @@ export const en = defineMessages({
   "copyUp.nothing.empty": "Its subfolders hold no files, or only excluded and hidden ones.",
   "folderImport.menu": "Import a folder here, with tags…",
   "folderImport.button": "Import…",
-  "folderImport.button.title": "Import a folder here, with tags (Ctrl+I)",
+  "folderImport.button.title": "Import a folder here, with tags",
   "folderImport.title": "Import a folder, with tags",
   "folderImport.look": "Look through the folder",
   "folderImport.cancel": "Cancel",
@@ -3406,8 +3407,8 @@ export const en = defineMessages({
 
   // Adding (board 41).
   "favourite.label": "Favourite",
-  "favourite.add": "Add to favourites (S)",
-  "favourite.remove": "Take it out of favourites (S)",
+  "favourite.add": "Add to favourites",
+  "favourite.remove": "Take it out of favourites",
   "action.favourite": "Add to favourites",
   "action.unfavourite": "Take out of favourites",
   "action.addToCollection": "Add to a collection",
@@ -4974,7 +4975,6 @@ export const en = defineMessages({
   "action.findSimilar": "Find similar",
   "action.findLikeThese": "Find images like these",
   "help.similar": "Find similar; on several files, images like these",
-  "viewer.findSimilar": "Find similar (Shift S)",
   // Find similar from every picture (board 71): why it cannot run, as the tooltip and the toast, and as a menu line's hint
   "similar.off.noModel": "Find similar needs the image similarity model",
   "similar.off.notRead": "Not read by the image similarity model yet",
@@ -5081,7 +5081,7 @@ export const en = defineMessages({
   },
   // ---- search with an image from outside the library (board 72) ----
   "outside.button": "Search with an image",
-  "outside.button.title": "Search with an image: drop one here or paste it (Ctrl+V)",
+  "outside.button.title": "Search with an image: drop one here or paste it",
   "outside.popover.title": "Search with an image",
   "outside.popover.close": "Close",
   "outside.popover.drop": "Drop an image here, or paste one",

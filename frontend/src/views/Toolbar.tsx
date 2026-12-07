@@ -5,11 +5,12 @@
 
 import type { JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { run } from "../actions";
+import { importTarget, run, selectedItems } from "../actions";
 import type { SortBy } from "../api";
 import * as coll from "../collections";
 import { enabled, run as runCommand } from "../commands";
-import { labelOf } from "../commandtext";
+import { keysText, labelOf, titleOf, titleWith } from "../commandtext";
+import { hintKey } from "../commands";
 import { kindFilters, listsCollection } from "../filter";
 import * as fi from "../folderimport";
 import { canGroup, groupsOn, setGroupsOn } from "../grouping";
@@ -65,12 +66,16 @@ export function Toolbar(): JSX.Element {
         <SuggestedSequences />
         <FoldSequences />
         {listsCollection(filtering.filter.value) ? null : (
-          <Button icon="plus" onClick={() => run("newFolder")}>
+          <Button icon="plus" title={titleOf("browser", "newFolder")} onClick={() => run("newFolder")}>
             {labelOf("browser", "newFolder")}
           </Button>
         )}
         <ImportButton />
-        <Button variant="plain" onClick={() => runCommand("tabs", "tab.settings")}>
+        <Button
+          variant="plain"
+          title={titleWith(t("toolbar.settings"), "tabs", "tab.settings")}
+          onClick={() => runCommand("tabs", "tab.settings")}
+        >
           {t("toolbar.settings")}
         </Button>
       </div>
@@ -85,7 +90,11 @@ function ImportButton(): JSX.Element | null {
   return (
     <Button
       icon="download"
-      title={t("folderImport.button.title")}
+      title={
+        importTarget()?.id === here.id
+          ? titleWith(t("folderImport.button.title"), "browser", "importHere")
+          : t("folderImport.button.title")
+      }
       onClick={() => void fi.begin(here.path, t("folderImport.pickFrom"))}
     >
       {t("folderImport.button")}
@@ -176,6 +185,13 @@ function CollectionTitle(): JSX.Element {
   );
 }
 
+/** The pin's tooltip: Ctrl D beside it only while nothing is selected, when Ctrl D pins this folder (board 158). */
+function pinTitle(pinned: boolean): string {
+  const text = t(pinned ? "pins.toolbar.unpin" : "pins.toolbar.pin");
+  const chosen = selectedItems();
+  return chosen.files.length + chosen.dirs.length === 0 ? titleWith(text, "browser", "togglePin") : text;
+}
+
 /** Pins the open folder to the sidebar, or unpins it; filled while it is pinned (board 34). */
 function PinButton(): JSX.Element | null {
   const here = s.location.value?.dir;
@@ -188,7 +204,7 @@ function PinButton(): JSX.Element | null {
       icon="pin"
       iconOnly
       aria-label={t(pinned ? "pins.toolbar.unpin.label" : "pins.toolbar.pin.label")}
-      title={t(pinned ? "pins.toolbar.unpin" : "pins.toolbar.pin")}
+      title={pinTitle(pinned)}
       onClick={() => void pins.togglePinned([target])}
     />
   );
@@ -363,11 +379,17 @@ function View(): JSX.Element {
   return (
     <SegmentedControl
       aria-label={t("toolbar.view.label")}
-      options={segments(viewModes, "view")}
+      options={segments(viewModes, "view").map((o) => ({ ...o, title: titleOf("browser", `view.${o.value}`) }))}
       value={viewmode.view.value}
       onChange={viewmode.setView}
     />
   );
+}
+
+/** The slider's tooltip: the size, then the keys that step it (board 157). */
+function sizeTitle(): string {
+  const keys = [hintKey("browser", "bigger"), hintKey("browser", "smaller")].filter((k) => k !== undefined);
+  return t("toolbar.size.title", { size: t("toolbar.size.value", { count: tiles.size.value }), keys: keysText(keys) });
 }
 
 /**
@@ -389,6 +411,7 @@ function TileSize(): JSX.Element | null {
       max={tiles.sizes.length - 1}
       step={1}
       valueText={t("toolbar.size.value", { count: tiles.size.value })}
+      title={sizeTitle()}
       onChange={choose}
     />
   );
