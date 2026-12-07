@@ -133,18 +133,15 @@ func updatesCore(t *testing.T, r *releaseServer, change func(cfg *UpdatesConfig)
 	return k, &busy
 }
 
-// waitDownload waits for the download to reach a state.
+// waitDownload waits for the download to reach a state, as long as the
+// test may run: the fake server's answers on loopback come when a busy
+// machine gets to them, which once took more than five seconds.
 func waitDownload(t *testing.T, u *Updates, state string) api.UpdateStatus {
 	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
-	for time.Now().Before(deadline) {
-		if st := u.Status(); st.Download.State == state {
-			return st
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
-	t.Fatalf("the download is %+v, not %s", u.Status().Download, state)
-	return api.UpdateStatus{}
+	var st api.UpdateStatus
+	waitFor(t, func() bool { st = u.Status(); return st.Download.State == state },
+		func() string { return fmt.Sprintf("the download is %+v, not %s", u.Status().Download, state) })
+	return st
 }
 
 func TestWithoutAnAddressUpdatesAreOffAndNothingIsAsked(t *testing.T) {
@@ -361,10 +358,7 @@ func TestPauseKeepsThePartAndStopThrowsItAway(t *testing.T) {
 	_ = u.Download()
 	waitDownload(t, u, api.UpdateDownloading)
 	path := updateFilePath(k.DataDir, testInstaller)
-	deadline := time.Now().Add(5 * time.Second)
-	for partSize(path) == 0 && time.Now().Before(deadline) {
-		time.Sleep(5 * time.Millisecond)
-	}
+	waitFor(t, func() bool { return partSize(path) > 0 }, func() string { return "nothing of the installer reached its part" })
 	_ = u.Pause()
 	close(r.hold)
 	waitDownload(t, u, api.UpdatePaused)
