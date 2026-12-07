@@ -9,6 +9,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/conv"
 	"reflib/internal/tagkey"
+	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"
 )
@@ -262,7 +263,7 @@ func (k *Core) shownFaces(ctx context.Context, sets *faceSets, refs []c.FaceRef)
 			f.Tag, f.Said = int64(p.Tag), p.Said
 		}
 		if w, waits := cen.waiting[ref]; waits {
-			f.Tag, f.Score = int64(w.Tag), w.Score
+			f.Tag, f.Score, f.Sure, f.Like = int64(w.Tag), w.Score, w.Sure, cen.likeOwn(ref, w.Tag)
 		}
 		f.Reason = cen.failed[ref.File]
 		out[ref] = f
@@ -293,28 +294,43 @@ func (s *FacesService) Faces(set api.FaceSet, offset, limit int) (api.FacesPage,
 	return out, nil
 }
 
-// inSet are the faces of a set in the view's order: a person's that wait
-// first, the surest first, then its own; those that wait, by person and
-// the surest first; a group's and the others' by picture and number.
+// inSet are the faces of a set in the view's order: those that wait
+// under a person (or under every person, Tag 0), by person and the surest
+// first; a person's confirmed faces, a group's and the others' by picture
+// and number. A person's suggested and confirmed faces are two sets, each
+// with its own count and pages (board 163).
 func (s *faceSets) inSet(set api.FaceSet) []c.FaceRef {
-	var own, waits []c.FaceRef
+	var out []c.FaceRef
 	for _, ref := range s.census.every() {
 		of := s.setOf(ref)
-		switch {
-		case of.Kind == api.FaceSetWaiting && (set.Kind == api.FaceSetWaiting && set.Tag == 0 || of.Tag == set.Tag && set.Tag != 0):
-			waits = append(waits, ref)
-		case of == set:
-			own = append(own, ref)
+		waits := set.Kind == api.FaceSetWaiting && of.Kind == api.FaceSetWaiting && (set.Tag == 0 || of.Tag == set.Tag)
+		if waits || set.Kind != api.FaceSetWaiting && of == set {
+			out = append(out, ref)
 		}
 	}
-	w := s.census.waiting
-	slices.SortStableFunc(waits, func(a, b c.FaceRef) int {
-		return cmp.Or(cmp.Compare(w[a].Tag, w[b].Tag), cmp.Compare(w[b].Score, w[a].Score))
-	})
-	if set.Kind == api.FaceSetPerson || set.Kind == api.FaceSetWaiting {
-		return append(waits, own...)
+	if set.Kind == api.FaceSetWaiting {
+		w := s.census.waiting
+		slices.SortStableFunc(out, func(a, b c.FaceRef) int {
+			return cmp.Or(cmp.Compare(w[a].Tag, w[b].Tag), cmp.Compare(w[b].Score, w[a].Score))
+		})
 	}
-	return own
+	return out
+}
+
+// likeOwn is how many of the person's confirmed faces read the face is
+// as alike as two faces of one group: at the recogniser's cut or more.
+func (fc *faceCensus) likeOwn(ref c.FaceRef, tag c.TagID) int {
+	v, ok := fc.vecs[ref]
+	if !ok || fc.cut <= 0 {
+		return 0
+	}
+	n := 0
+	for other, p := range fc.person {
+		if o, read := fc.vecs[other]; p.Tag == tag && read && vectors.Dot32(v, o) >= fc.cut {
+			n++
+		}
+	}
+	return n
 }
 
 // SetOf is the set a face is in: what All faces in the viewer opens the
@@ -332,4 +348,14 @@ func (s *FacesService) SetOf(face api.FaceRef) (api.FaceSet, error) {
 		return api.FaceSet{}, errFaceGone()
 	}
 	return sets.setOf(ref), nil
+}
+
+// Found is how many faces the view's sets hold now (FacesAPI.Found): as
+// the groups were last made, so it moves when faces.changed is sent.
+func (s *FacesService) Found() (int, error) {
+	sets, _, err := s.core.faceSets(context.Background())
+	if err != nil || sets == nil {
+		return 0, err
+	}
+	return len(sets.census.every()), nil
 }
