@@ -19,7 +19,7 @@ const settingSwept = "standins.swept."
 // what the models said of its files before is dropped too: the worker read
 // some of them as their tiny thumbnail, or misread them. Run at the start,
 // before the library folders are scanned.
-func (k *Core) SweepStandIns(ctx context.Context) error {
+func (k *Thumbwork) SweepStandIns(ctx context.Context) error {
 	for _, a := range standin.Adapters() {
 		for _, ext := range a.Extensions() {
 			if err := k.sweepExt(ctx, ext, a.Version()); err != nil {
@@ -32,7 +32,7 @@ func (k *Core) SweepStandIns(ctx context.Context) error {
 
 // sweepExt reads the files of one extension again for adapter version
 // version, unless it was done.
-func (k *Core) sweepExt(ctx context.Context, ext string, version int) error {
+func (k *Thumbwork) sweepExt(ctx context.Context, ext string, version int) error {
 	swept, err := k.sweptVersion(ctx, ext)
 	if err != nil || swept >= version {
 		return err
@@ -57,6 +57,6 @@ func (k *Core) sweepExt(ctx context.Context, ext string, version int) error {
 
 // sweptVersion is the adapter version an extension was last swept for, 0
 // for none; a setting that does not read is 0, swept again.
-func (k *Core) sweptVersion(ctx context.Context, ext string) (int, error) {
+func (k *Thumbwork) sweptVersion(ctx context.Context, ext string) (int, error) {
 	return readSetting[int](ctx, k.Lib, settingSwept+ext)
 }

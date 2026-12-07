@@ -64,7 +64,7 @@ func storedThumbSettings(ctx context.Context, store c.SettingsStore) (ThumbSetti
 // LoadThumbSettings hands the stored settings to the thumbnails, and tells
 // the backlog of a refill an earlier run did not end. Call it at start,
 // after UseBacklog.
-func (k *Core) LoadThumbSettings(ctx context.Context) error {
+func (k *Thumbwork) LoadThumbSettings(ctx context.Context) error {
 	s, err := storedThumbSettings(ctx, k.Lib)
 	if err != nil {
 		return err
@@ -78,8 +78,8 @@ func (k *Core) LoadThumbSettings(ctx context.Context) error {
 	return nil
 }
 
-// thumbSettingsOut adds the thumbnail settings to what the UI gets.
-func (k *Core) thumbSettingsOut(s *api.Settings) {
+// ThumbSettingsOut adds the thumbnail settings to what the UI gets.
+func (k *Thumbwork) ThumbSettingsOut(s *api.Settings) {
 	now := DefaultThumbSettings
 	if k.Thumbs != nil {
 		now = k.Thumbs.Settings()
@@ -87,9 +87,9 @@ func (k *Core) thumbSettingsOut(s *api.Settings) {
 	s.ThumbSize, s.ThumbQuality = now.Size, now.Quality
 }
 
-// putThumbSettings stores the size and quality. When either changed, every
+// PutThumbSettings stores the size and quality. When either changed, every
 // thumbnail of the library folders is made again in the background.
-func (k *Core) putThumbSettings(ctx context.Context, next api.Settings) error {
+func (k *Thumbwork) PutThumbSettings(ctx context.Context, next api.Settings) error {
 	if k.Thumbs == nil {
 		return nil
 	}
@@ -108,7 +108,7 @@ func (k *Core) putThumbSettings(ctx context.Context, next api.Settings) error {
 
 // startRefill records that a refill runs, so a restart goes on with it, and
 // queues it in the background: listing 150,000 files takes a moment.
-func (k *Core) startRefill(ctx context.Context) error {
+func (k *Thumbwork) startRefill(ctx context.Context) error {
 	if k.Backlog == nil {
 		return nil
 	}
@@ -127,8 +127,8 @@ func (k *Core) startRefill(ctx context.Context) error {
 	return nil
 }
 
-// refillDone forgets a refill once the backlog has made it.
-func (k *Core) refillDone() {
+// RefillDone forgets a refill once the backlog has made it.
+func (k *Thumbwork) RefillDone() {
 	if err := writeSetting(context.Background(), k.Lib, keyThumbRefill, false); err != nil {
 		log.Printf("refill of the thumbnails: %v", err)
 	}

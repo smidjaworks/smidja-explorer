@@ -70,10 +70,10 @@ func iconSize(r *http.Request) (int, bool) {
 	return min(n, maxIconSize), err == nil && n > 0
 }
 
-// serveIcon answers /icon/<type>?s=<px>[&id=<file id>] with a PNG. The id is
+// ServeIcon answers /icon/<type>?s=<px>[&id=<file id>] with a PNG. The id is
 // read only for a type whose files carry their own icon. A system without
 // icons answers 501, and the UI keeps the type written on the tile.
-func (k *Core) serveIcon(w http.ResponseWriter, r *http.Request) {
+func (k *Thumbwork) ServeIcon(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -111,7 +111,7 @@ func (k *Core) serveIcon(w http.ResponseWriter, r *http.Request) {
 // with its own icon the path, the size and when the file last changed, so
 // a program built again shows its new icon. A file that cannot be read is
 // keyed by its path alone; the platform answers for it.
-func (k *Core) iconKey(ctx context.Context, name string, own bool, size int) string {
+func (k *Thumbwork) iconKey(ctx context.Context, name string, own bool, size int) string {
 	key := name + "|" + strconv.Itoa(size)
 	if !own {
 		return key
@@ -125,7 +125,7 @@ func (k *Core) iconKey(ctx context.Context, name string, own bool, size int) str
 // iconName is what the platform is asked for: ".psd" for a type, or the
 // file's path for a type whose files have their own icon and a request that
 // names the file. It has answered the request itself when ok is false.
-func (k *Core) iconName(w http.ResponseWriter, r *http.Request, ext string) (name string, own, ok bool) {
+func (k *Thumbwork) iconName(w http.ResponseWriter, r *http.Request, ext string) (name string, own, ok bool) {
 	id := r.URL.Query().Get("id")
 	if id == "" || !ownIconTypes[ext] {
 		return "." + ext, false, true

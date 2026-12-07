@@ -118,8 +118,8 @@ func (k *Core) scanRulesOut(ctx context.Context, s *api.Settings) error {
 		return err
 	}
 	s.ExcludedDirs, s.ExcludePatterns = r.Dirs, r.Patterns
-	k.thumbSettingsOut(s)
-	s.ThumbCleanup, err = storedCleanupEvery(ctx, k.Lib)
+	k.ThumbSettingsOut(s)
+	s.ThumbCleanup, err = StoredCleanupEvery(ctx, k.Lib)
 	return err
 }
 
@@ -155,7 +155,7 @@ func (k *Core) foldsOut(ctx context.Context, s *api.Settings) error {
 			}
 			return err
 		},
-		func() (err error) { s.TileSize, err = storedTileSize(ctx, k.Lib); return err },
+		func() (err error) { s.TileSize, err = StoredTileSize(ctx, k.Lib); return err },
 		func() (err error) { s.GridSpacing, err = storedGridSpacing(ctx, k.Lib); return err },
 		func() (err error) { s.RecentColours, err = k.storedRecentColours(ctx); return err },
 		func() error { return k.tagDisplayOut(ctx, s) },
@@ -209,7 +209,7 @@ func NewSettingsService(core *Core) *SettingsService { return &SettingsService{c
 // anything is stored.
 func (s *SettingsService) Set(next api.Settings) error {
 	ctx := context.Background()
-	every, err := cleanupEveryIn(next.ThumbCleanup)
+	every, err := CleanupEveryIn(next.ThumbCleanup)
 	if err != nil {
 		return err
 	}
@@ -219,8 +219,8 @@ func (s *SettingsService) Set(next api.Settings) error {
 	}
 	k := s.core
 	return runSteps(
-		func() error { return k.putThumbSettings(ctx, next) },
-		func() error { return k.putCleanupEvery(ctx, every) },
+		func() error { return k.PutThumbSettings(ctx, next) },
+		func() error { return k.PutCleanupEvery(ctx, every) },
 		func() error { return k.putShowHidden(ctx, next.ShowHidden) },
 		func() error { return k.putShowAppFiles(ctx, next.ShowAppFiles) },
 		func() error { return k.putPauses(ctx, next) },

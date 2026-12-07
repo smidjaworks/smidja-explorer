@@ -78,7 +78,7 @@ func (f *fakeMarkers) PutEvidence(_ context.Context, rows []c.Evidence) error {
 
 func (f *fakeMarkers) mark(model string, files ...c.FileID) {
 	for _, file := range files {
-		_ = f.PutEvidence(tctx, []c.Evidence{embeddingMarker(file, c.ViewRef{Kind: c.ViewImage}, model, time.Time{})})
+		_ = f.PutEvidence(tctx, []c.Evidence{EmbeddingMarker(file, c.ViewRef{Kind: c.ViewImage}, model, time.Time{})})
 	}
 }
 

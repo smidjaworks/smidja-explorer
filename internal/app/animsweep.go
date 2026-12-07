@@ -69,13 +69,6 @@ func NewAnimationSweep(
 	return &AnimationSweep{lib: lib, worker: worker, files: files, appRun: run, held: held}
 }
 
-// UseAnimationSweep has the runner run the sweep of the animations at the
-// start, held with the backlog. Call it after UseBacklog.
-func (k *Core) UseAnimationSweep(worker HeaderReader) {
-	held := k.Runner.Hold(jobAnimSweep, false, nil)
-	k.Runner.Add(NewAnimationSweep(k.Lib, worker, k.Files, k.Run, held))
-}
-
 // Kind names the job (Job).
 func (*AnimationSweep) Kind() string { return jobAnimSweep }
 

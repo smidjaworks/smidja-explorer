@@ -18,8 +18,8 @@ func errNotPausable(kind string) error {
 		map[string]string{api.ValueKind: kind})
 }
 
-// checkKind refuses a kind that is neither "" (all) nor pausable.
-func checkKind(kind string) error {
+// CheckKind refuses a kind that is neither "" (all) nor pausable.
+func CheckKind(kind string) error {
 	if kind == "" || slices.Contains(pausableKinds, kind) {
 		return nil
 	}

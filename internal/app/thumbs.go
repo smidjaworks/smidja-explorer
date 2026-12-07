@@ -67,10 +67,10 @@ type ProbeStore interface {
 	PutEvidence(ctx context.Context, e []c.Evidence) error
 }
 
-// errNoThumb says the worker cannot draw this file. It is remembered, so a
+// ErrNoThumb says the worker cannot draw this file. It is remembered, so a
 // broken file is decoded once and not at every scroll. The worker's error
 // is wrapped with it, for its code.
-var errNoThumb = errors.New("no thumbnail can be made of this file")
+var ErrNoThumb = errors.New("no thumbnail can be made of this file")
 
 // errThumbsClosed says the app is stopping and makes no more thumbnails.
 var errThumbsClosed = errors.New("the thumbnails are closed")
@@ -357,7 +357,7 @@ func (t *Thumbs) finish(ctx context.Context, key thumbKey, call *thumbCall, path
 	call.data, call.err = data, err
 	// Not under the lock: a folder on a drive that does not answer would
 	// hold up every thumbnail.
-	refuse := errors.Is(err, errNoThumb) && !t.folderGone(ctx, path)
+	refuse := errors.Is(err, ErrNoThumb) && !t.folderGone(ctx, path)
 	t.mu.Lock()
 	delete(t.making, key)
 	if refuse {
@@ -474,7 +474,7 @@ func (t *Thumbs) keepProbe(ctx context.Context, id c.FileID, res c.ThumbnailResu
 // in one pass over the file, its size and format as the adapter says, and
 // what the stand-in was. The grey image's hash stays the stand-in's.
 func (t *Thumbs) original(ctx context.Context, info c.ProbeInfo, src StandIn, path string) (c.ProbeInfo, error) {
-	sum, err := hashFile(ctx, t.Files, path, src.Size, func() bool { return false },
+	sum, err := HashFile(ctx, t.Files, path, src.Size, func() bool { return false },
 		func(ctx context.Context) bool { return ctx.Err() == nil })
 	if err != nil {
 		return info, err
@@ -563,7 +563,7 @@ var animationVersion = fmt.Sprintf("-a%dx%d", AnimationFrames, AnimationMs)
 // animation the worker refuses.
 func (t *Thumbs) Animation(ctx context.Context, f c.File, path string) ([]byte, error) {
 	if !f.Animated() {
-		return nil, errNoThumb
+		return nil, ErrNoThumb
 	}
 	s := t.Settings()
 	p := c.ThumbnailParams{Size: s.Size, Quality: s.Quality, Frames: AnimationFrames, MaxMs: AnimationMs}
@@ -637,7 +637,7 @@ func (t *Thumbs) folderGone(ctx context.Context, path string) bool {
 // again at the next request.
 func thumbError(err error) error {
 	if fileFault(err) {
-		return fmt.Errorf("%w: %w", errNoThumb, err)
+		return fmt.Errorf("%w: %w", ErrNoThumb, err)
 	}
 	return err
 }

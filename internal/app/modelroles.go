@@ -217,7 +217,7 @@ func (k *Core) wireDescribe(d *Describe) {
 	d.Work = k.Work
 	k.Work.Roles = d.filled
 	if x, ok := d.extractor(); ok {
-		x.standIns = k.standIns()
+		x.standIns = k.HeldStandIns()
 		d.extract = x
 	}
 	if k.Governor != nil {

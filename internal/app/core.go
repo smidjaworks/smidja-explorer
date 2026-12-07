@@ -46,6 +46,9 @@ type Core struct {
 	// Undoing is the undo and the file log (ADR 0069 step 18); its fields
 	// and methods read as the core's.
 	*undo.Undoing
+	// Thumbwork is the thumbnails, their backlog and the work beside it
+	// (ADR 0069 step 24); its fields and methods read as the core's.
+	*Thumbwork
 
 	// appFiles says the browse lists the app's own metadata files
 	// (settings' ShowAppFiles).
@@ -56,9 +59,6 @@ type Core struct {
 	// Clip puts text on the clipboard and reports whether it worked. main.go
 	// passes the one of the window system; nil means there is no clipboard.
 	Clip func(text string) bool
-	// Thumbs makes and keeps the thumbnails. nil means there are none: file
-	// rows then carry no thumbnail address and the route answers 404.
-	Thumbs *Thumbs
 	// Texts are the descriptions' vectors by the text model,
 	// textvectors.db, and TextHeld those held in memory for search by a
 	// sentence (ADR 0059 §4); nil without them.
@@ -77,10 +77,6 @@ type Core struct {
 	// it; nil means there is no worker to start.
 	RestartWorker func()
 
-	// Cleanup sweeps thumbs.db of the thumbnails of files the library no
-	// longer has. nil means there is none.
-	Cleanup *Cleanup
-
 	// Governor holds the background work for a full-screen program or the
 	// battery, as the settings say. nil means there is none.
 	Governor *Governor
@@ -94,9 +90,6 @@ type Core struct {
 	// this run (board 95).
 	Work *WorkLog
 
-	// Backlog makes the thumbnails of the library folders in the background.
-	// nil means there is none: set it with UseBacklog.
-	Backlog *Backlog
 	// Origins is where the library's files came from: the sources read in
 	// the background (Origins.Sources, nil until UseSources), the sites
 	// and batches, the missing files.
@@ -169,7 +162,6 @@ type Core struct {
 	look looks     // the look through a folder before a copy, and the last plan made
 	// folderImport is the import from a folder that runs or ran last.
 	folderImport folderImports
-	icons        iconCache  // the system's icons the /icon/ route gave
 	dupes        dupeFinder // the duplicate groups kept between calls
 }
 
@@ -253,9 +245,11 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 	k.useData()
 	k.Sequencing = sequencing.NewSequencing(k.Base)
 	k.useUndo()
+	k.Thumbwork = NewThumbwork(k.Base)
+	k.ModelsPause = k.PauseModels
 	k.Origins = origins.NewOrigins(k.Base)
 	k.Origins.ClaimSettled = k.claimSettled
-	k.Origins.DropStored = k.dropStored
+	k.Origins.DropStored = k.DropStored
 	k.ExportFolder = k.exportFolder
 	k.ThumbVersion = func(f c.File) string { return k.Thumbs.Version(f) }
 	k.Counts.Hidden = k.ShowsHidden
@@ -307,12 +301,12 @@ func (k *Core) UseBacklog(b *Backlog) {
 	b.Problems = k.Problems
 	b.Line = k.Jobs.Line(api.JobThumbnail, "")
 	b.Work = k.Work
-	b.Line.Fill(b.fillLine)
+	b.Line.Fill(b.FillLine)
 	k.Jobs.UseState(b.Background)
 	b.Skip = func(name string) bool { return k.Scan.Rules().SkipsName(name) }
 	b.ShowHidden = k.ShowsHidden
-	b.RefillDone = k.refillDone
-	b.Keep = k.keepPause
+	b.RefillDone = k.RefillDone
+	b.Keep = k.KeepPause
 	k.Scans.OnFound(func(ctx context.Context, root string, dirs []c.DirID) {
 		if err := b.Queue(ctx, root, dirs); err != nil && ctx.Err() == nil {
 			log.Printf("backlog of %s: %v", root, err)

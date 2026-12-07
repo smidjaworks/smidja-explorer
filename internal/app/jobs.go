@@ -92,7 +92,7 @@ func (s *JobService) ResumeNow(kind string, overrideHolds bool) error {
 	if s.core.Governor == nil {
 		return errNotBuilt()
 	}
-	if err := checkKind(kind); err != nil {
+	if err := CheckKind(kind); err != nil {
 		return err
 	}
 	if s.core.Backlog != nil {
@@ -105,7 +105,7 @@ func (s *JobService) ResumeNow(kind string, overrideHolds bool) error {
 
 // paused checks the kind and changes the backlog's pauses.
 func (s *JobService) paused(kind string, set func(*Backlog)) error {
-	if err := checkKind(kind); err != nil {
+	if err := CheckKind(kind); err != nil {
 		return err
 	}
 	if s.core.Backlog == nil {
