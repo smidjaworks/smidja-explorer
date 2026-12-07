@@ -49,6 +49,7 @@ type Scans struct {
 	status   map[string]api.ScanStatus // by path key; no entry means not walked in this run
 	watches  map[string]watching       // by path key
 	running  string                    // path key of the walk in progress
+	walked   map[string]bool           // by path key: walked once in this run, so a change it sees is not at start-up
 	added    int                       // files the watches added since the line's pass began
 	cancel   context.CancelFunc        // stops that walk
 	busy     bool                      // the goroutine is alive
@@ -62,7 +63,7 @@ type Scans struct {
 func NewScans(scan *index.Scanner, watcher index.Watcher, run *c.Run) *Scans {
 	return &Scans{
 		scan: scan, watcher: watcher, appRun: run, Settle: settleTime,
-		status: map[string]api.ScanStatus{}, watches: map[string]watching{},
+		status: map[string]api.ScanStatus{}, watches: map[string]watching{}, walked: map[string]bool{},
 	}
 }
 
@@ -173,7 +174,12 @@ func (s *Scans) next() (path string, ctx context.Context, ok bool) {
 	path, s.waiting = s.waiting[0], s.waiting[1:]
 	ctx, s.cancel = context.WithCancel(s.appRun.Acting(context.Background(), c.ByScan, api.JobScan)) // a walk is a pass of the job
 	s.running = c.PathKey(path)
-	return path, ctx, true
+	how := c.SeenAtStart
+	if s.walked[s.running] {
+		how = c.SeenByAgain
+	}
+	s.walked[s.running] = true
+	return path, c.SeeingBy(ctx, how), true
 }
 
 func (s *Scans) run() {

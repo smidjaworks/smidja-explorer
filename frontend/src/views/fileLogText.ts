@@ -15,7 +15,7 @@ import {
   t,
   textFor,
 } from "../i18n";
-import type { ListCell } from "../ui";
+import type { ListCell, PropertyItem } from "../ui";
 
 /** The ops of a read: what a reads line counts as looking at, apart from reading a file. */
 const READ_OPS: ReadonlySet<string> = new Set(["list", "stat", "walk", "open", "icon", "hand-over", "watch"]);
@@ -50,8 +50,16 @@ function readsWhat(e: FileLogEntry): string {
 /** What was done: the op's word, or for counted reads how many files. */
 export const whatText = (e: FileLogEntry): string => (e.op === "reads" ? readsWhat(e) : opText(e.op));
 
+/** A change outside the app of a file's size or date: from what size to what, or a new date. */
+function changedText(e: FileLogEntry): string {
+  return e.was !== e.size
+    ? t("filelog.file.sized", { path: e.path, was: formatSize(e.was), size: formatSize(e.size) })
+    : t("filelog.file.newDate", { path: e.path });
+}
+
 /** The file: full paths; a move or copy says from and to its folder, a rename the new name, a trash of several how many more. */
 export function fileText(e: FileLogEntry): string {
+  if (e.op === "outside.changed") return changedText(e);
   if (e.op === "reads") {
     if (e.path === "") return "";
     return e.bytes > 0
@@ -73,8 +81,20 @@ export interface ResultWords {
   tone: "ok" | "warn" | "danger" | undefined;
 }
 
+/** How the app saw a change outside it, in the words of the table. */
+export const seenText = (e: FileLogEntry): string => textFor(`filelog.seen.${e.seen}`) ?? t("filelog.seen.listed");
+
+/** What a change outside the app came to, in the words of the table: gone is marked missing, a move known by its content. */
+function outsideWords(e: FileLogEntry): ResultWords {
+  if (e.op === "outside.gone") return { text: t("filelog.seen.missing"), tone: "warn" };
+  if (e.op === "outside.moved") return { text: t("filelog.seen.kept"), tone: "ok" };
+  if (e.op === "outside.changed") return { text: t("filelog.seen.readAgain", { seen: seenText(e) }), tone: "ok" };
+  return { text: seenText(e), tone: "ok" };
+}
+
 /** How an entry ended, in the words of the table. */
 export function resultWords(e: FileLogEntry): ResultWords {
+  if (e.kind === "outside") return outsideWords(e);
   switch (e.result) {
     case "ok":
       return { text: t("filelog.done"), tone: "ok" };
@@ -126,4 +146,18 @@ export function daysText(d: Days, now: number): string {
   if (d.preset === "last7" || d.preset === "last30") return t(`filelog.day.${d.preset}`);
   if (d.preset === "day") return dayName(d.first, now);
   return formatDayRange(d.first, d.last);
+}
+
+/** The paths of an entry: from and to, or the file, or the files. */
+export function pathFields(e: FileLogEntry): PropertyItem[] {
+  if (e.from !== "" || e.to !== "") {
+    return [
+      { label: t("filelog.entry.from"), value: e.from, mono: true },
+      { label: t("filelog.entry.to"), value: e.to, mono: true },
+    ];
+  }
+  const paths = e.paths ?? [];
+  if (paths.length > 1) return [{ label: t("filelog.entry.files"), value: paths.join("\n"), mono: true, clamp: 6 }];
+  const path = e.path !== "" ? e.path : (paths[0] ?? "");
+  return path === "" ? [] : [{ label: t("filelog.entry.path"), value: path, mono: true }];
 }

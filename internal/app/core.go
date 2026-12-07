@@ -258,6 +258,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 	k.Runner.Add(newOwnerRuns(jobOwnerRuns, &k.Life, nil))
 	scans.Line = k.Jobs.Line(api.JobScan, "")
 	k.Walks = newWalks(scan, k.walkSkips, run)
+	scan.Seen = k.Saw
 	return k
 }
 

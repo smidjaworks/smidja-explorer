@@ -387,6 +387,22 @@ func (l *Library) FileNames(_ context.Context, dir c.DirID) ([]c.FileName, error
 	return out, nil
 }
 
+func (l *Library) ScanState(_ context.Context, dir c.DirID) ([]c.ScanKnown, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []c.ScanKnown{}
+	for _, f := range l.files {
+		if f.Dir != dir || l.fileByKey[fileKey{dir, c.NameKey(f.Name)}] != f.ID {
+			continue // another folder's, or set aside
+		}
+		out = append(out, c.ScanKnown{
+			ID: f.ID, Name: f.Name, Size: f.Size, ModifiedAt: f.ModifiedAt, Missing: f.Missing, Deleted: !f.DeletedAt.IsZero(),
+		})
+	}
+	slices.SortFunc(out, func(a, b c.ScanKnown) int { return cmp.Compare(a.ID, b.ID) })
+	return out, nil
+}
+
 func (l *Library) SetLibrary(_ context.Context, id c.DirID, on bool) (err error) {
 	defer l.changes.Told(c.AreaFiles, &err)
 	return edit(l, l.dirs, id, func(d *dir) { d.own = on })

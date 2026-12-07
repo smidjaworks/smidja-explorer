@@ -69,6 +69,10 @@ type Log struct {
 	// before one reads files.<i+2>.jsonl next. Both under files.
 	files     sync.RWMutex
 	rotations int
+
+	// own are the paths the app changed lately, so a change seen outside
+	// it that is its own is not recorded again (outside.go).
+	own ownPaths
 }
 
 // NewLog is the log in dir, the logs folder. Nothing is opened yet.
