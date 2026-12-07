@@ -1,6 +1,6 @@
 # 0071: `internal/models` divided: what runs a model below, the manager as a feature
 
-Status: Accepted (the owner, 2026-12-07: the manager as a feature, `serve` its own package, steps 1 to 3 after the feature moves of 0069 and step 4 on a day with no faces work under way). Follows [0069](0069-internal-app-divided-by-feature.md) and replaces its §5 line that `internal/models`' service stays where it is and its §7 line that `internal/models` is not divided; both point here. Counted on `main` at `39a118c7`.
+Status: Accepted (the owner, 2026-12-07: the manager as a feature, `serve` its own package, steps 1 to 3 after the feature moves of 0069 and step 4 on a day with no faces work under way). Follows [0069](0069-internal-app-divided-by-feature.md) and replaces its §5 line that `internal/models`' service stays where it is and its §7 line that `internal/models` is not divided; both point here. Step 3 made. Counted on `main` at `39a118c7`.
 
 ## Context
 
@@ -41,7 +41,8 @@ internal/models/            the catalogue and its licence texts, an entry's info
                             CatalogueURL
 internal/models/serve/      LlamaServer, OwnServer, the server runners (captioner, embedder,
                             resolver, matcher), the OpenAI-style calls, the governor's hold
-internal/models/fetch/      the part file, the fetcher, FetchFile, WrongHash, the clients
+internal/models/fetch/      the part file, the fetcher, FetchFile, WrongHash, the client of the
+                            internet; its own File, one download
 internal/models/modeltest/  as today
 internal/app/feature/modelmanager/
                             Manager: its rows and queue, download and install, the pack, the
@@ -50,13 +51,13 @@ internal/app/feature/modelmanager/
                             and Service
 ```
 
-`serve` and `fetch` import `internal/models`; the manager imports all three. `serve` and `fetch` do not import each other. `internal/models` imports neither.
+`serve` imports `internal/models`; `fetch` imports nothing of it. A download needs a name, an address, a size and a SHA-256, so `fetch` has its own `File` and owns `PartSuffix`: it stands below the manager while the manager is still in the root (step 3 before step 4), and the manager hands it a catalogue's file (`fetchable`). The app's own update hands it its installer as a `fetch.File`. The manager imports all three. `serve` and `fetch` do not import each other. `internal/models` imports neither; the root's `partSuffix`, which names the write probe and the parts the uninstaller knows, is held equal to `fetch.PartSuffix` by a test of the root.
 
 | Part | Files | Lines (tests) |
 |---|---|---|
 | `internal/models` | `catalogue`, `described`, `details`, `faces`, `info`, `labels`, `registry`, `runner`, `workers`, `texts`, `server_entry`, `ownlist`, `remote`; new: `layout.go` (from `folder.go`, `files.go`, `pack.go`, `byhand.go`, `install.go`, `part.go`), `licences.go` (from `pack.go`), `knownanswer.go` (from `check.go`, `check_faces.go`) with `testdata/known-answer/`, which it embeds, and `ReadInstalled` (from `registry_entry.go`) | about 2,600 (1,200) |
 | `serve` | `servers`, `server_runners`, `server_tasks`, `openai`, `hold`, `loopback` (the loopback client, from `httpclient.go`) | 1,300 (650) |
-| `fetch` | `download`, `fetchfile`, `part`, `httpclient` (the external client and the user agent) | 520 (about 270) |
+| `fetch` | `download`, `fetchfile` (with `File`), `part` (with `PartSuffix`), `httpclient` (the external client and the user agent) | 520 (160) |
 | `modelmanager` | `manager`, `install`, `queue`, `pack`, `updates`, `check`, `check_faces`, `check_served`, `files`, `folder`, `move`, `byhand`, `status`, `screen`, `errors`, `service`, `Manager.Reader` | 3,300 (2,600) |
 
 `server_entry.go` stays with the catalogue: it is an entry's `server` part (`ServerSpec`, `LlamaArgs`, `ServerRunner`), validated with it. `details.go` stays: its codes are written by the checks and by `internal/app`'s `ModelServers.ForCheck`. `CatalogueURL` stays, so the documented `-X reflib/internal/models.CatalogueURL=…` of [build.md](../build.md) keeps its path; the manager reads it. `FolderFrom`, `KnownFiles` and `ProgramThere` stay, since `cmd/rlsetup`, `internal/uninstall` and `internal/app` read them and must not import a feature.
@@ -72,7 +73,7 @@ Made first, in `package models`, where no cycle can be (step 1):
 - The known answers to `knownanswer.go`: the embedded files of `testdata/known-answer/`, their types and readers (`readKnown`, `readKnownFaces`) and their sums (`knownImageSums`, `knownFaceSum`), from `check.go` and `check_faces.go`. `ownFiles` lists the check images a model's folder holds, and `KnownFiles` gives them to the uninstaller, so the root needs their names and SHA-256; the checks that run on them stay the manager's and read them from the root.
 - `userAgent` to the downloader's `httpclient.go`. The downloader tells the sent list an outcome of its own (`outcomeFile`, `outcomeStopped`, `outcomeBadReply`, `outcomeUnreachable`, from `outcomeOf`; exported in step 3); the manager's `sentGot` names it with `api`'s codes, so `fetch` needs no `api`.
 
-The step is done when the count of the Context shows no upward tie. Then each move is `git mv`, the package clause, the names exported, the qualified names and the callers. A name exported only because a sibling package now reads it is exported by tool in one commit of the move: about 6 for `serve`, 13 and 7 fields for `fetch`, about 25 of the root for the manager (`detail…`, `readLabels`, `merged`, `errNoInfo`, `errNotNewer`, `familyRecogniser`, `served`, `whole`, the layout's names).
+The step is done when the count of the Context shows no upward tie. Then each move is `git mv`, the package clause, the names exported, the qualified names and the callers. A name exported only because a sibling package now reads it is exported by tool in one commit of the move: about 6 for `serve`, 17 and 8 fields for `fetch`, about 25 of the root for the manager (`detail…`, `readLabels`, `merged`, `errNoInfo`, `errNotNewer`, `familyRecogniser`, `served`, `whole`, the layout's names).
 
 ### 3. The manager as a feature
 
@@ -81,13 +82,13 @@ The step is done when the count of the Context shows no upward tie. Then each mo
 - **It does not embed `base.Base`.** It takes its narrow `Store`, as a job does (AGENTS.md), and is handed what it needs as today: `Emit`, `Sent`, `CanLoad`, `Runtime`, `StateChanged`, `ServerFor`, `Imager`, `StopServers`. The base would hand it the whole library for nothing. It is the one feature without the base; the line of 0069 §2 that a feature embeds it gains "unless it uses nothing of it".
 - **The shell still makes it** (`useModelManager`), and `Core` does not hold it; the root package and `cmd/modelrig` may import a feature (0069 §4). No feature imports it: the updates take `fetch`, the data folder and the clean-up are handed funcs as today.
 - **The service keeps its name** (`Service`; 0069 §7: no service is renamed). Its bindings file moves to `bindings/reflib/internal/app/feature/modelmanager/service`: one import line in `frontend/src/api/models.ts` and one in `roles.ts`, in the same change. A stale path fails the type check of `wails3 task lint`. DTOs, events, setting keys (`models.folder`, the delete switch, the catalogue's address) and codes do not change.
-- **The tests go with what they test.** The manager takes `manager_test`, `queue_test`, `updates_test`, `check_test`, `check_faces_test`, `check_served_test`, `byhand_test`, `move_test`, `pack_test`, `screen_test`, `download_test` without the fetcher's own cases, `registry_test`'s cases that build through the manager, and `real_faces_check_test.go`, which runs its face check on the real worker. `fetch` takes `part_test` and the fetcher's cases of `download_test` (with `outcomeOf`'s; `heldTimer`, the stall's timer the test fires, is copied for the manager's stall test). `serve` takes `servers_test` and `loopback_test`, with the three helpers `servers_test` uses copied beside it. `described_test.go` stays in the root and uses three helpers of `updates_test.go` (`fetchedJSON`, `copyOf`, `mustBuiltIn`): they are copied beside it. The runners' tests, the real worker's ones included, stay in `internal/models`.
+- **The tests go with what they test.** The manager takes `manager_test`, `queue_test`, `updates_test`, `check_test`, `check_faces_test`, `check_served_test`, `byhand_test`, `move_test`, `pack_test`, `screen_test`, `download_test` without the fetcher's own cases, `registry_test`'s cases that build through the manager, and `real_faces_check_test.go`, which runs its face check on the real worker. `fetch` takes `part_test` and the fetcher's cases of `download_test` (the long reply, the part from elsewhere, `outcomeOf`'s), with copies of the three helpers they use (`sha`, `writeFile`, `partSize`); the stalled download's test runs the manager (`Download`, `Resume`) and stays with it and its `heldTimer`, which hands the fetcher an `AfterFunc`. `serve` takes `servers_test` and `loopback_test`, with the three helpers `servers_test` uses copied beside it. `described_test.go` stays in the root and uses three helpers of `updates_test.go` (`fetchedJSON`, `copyOf`, `mustBuiltIn`): they are copied beside it. The runners' tests, the real worker's ones included, stay in `internal/models`.
 
 ### 4. The rules, held by depguard and forbidigo
 
 | Rule | Files | Denied |
 |---|---|---|
-| `models-below` | `**/internal/models/**` | `reflib/internal/api`, `reflib/internal/app`: what runs a model knows nothing of the screens or the app |
+| `models-below` | `**/internal/models/**` (`fetch` from step 3; the whole from step 4) | `reflib/internal/api`, `reflib/internal/app`: what runs a model knows nothing of the screens or the app |
 | `models-root` | `**/internal/models/**` but `!**/internal/models/serve/**`, `!**/internal/models/fetch/**`, `!$test` | `net/http`, `os/exec`: the root starts no program and makes no request |
 | `models-parts` | `**/internal/models/serve/**`, `**/internal/models/fetch/**` | each the other |
 | `app-features` (0069) | `internal/app/feature/**` | as it is; it now holds `modelmanager` too |
@@ -103,10 +104,10 @@ Each step its own worktree, branch and merge, with the checks of [the structure 
 |---|---|---|---|---|
 | 1 | Loosen, in `package models`; 0069 §5 and §7 edited to point here | nothing between packages; about 12 files edited | none | 45 min |
 | 2 | `serve` | 5 files and the loopback half of `httpclient.go`, 1,300 lines; `servers_test.go`, 617 | 7 files of `internal/app`, the manager's `check_served.go` and `manager.go` | 45 to 60 min |
-| 3 | `fetch` | 3 files and the external half, 520 lines; about 840 of tests split from `download_test.go` with `part_test`, `httpclient_test` | `feature/updates` (3 files), `shell.go`, `updates.go`, the manager | 45 to 60 min |
+| 3 | `fetch` | 3 files and the external half, 520 lines; the fetcher's three cases of `download_test.go` and `part_test`, 160 lines of tests | `feature/updates` (3 files), `shell.go`, `updates.go`, the manager | 45 to 60 min |
 | 4 | `modelmanager` | 17 files, 3,300 lines; 11 test files, about 2,600 | `shell.go`, `gateway.go`, `cmd/modelrig` (3 files), `modelroles_manager_test.go`, the two UI modules, `.golangci.yml`, AGENTS.md's table, the paths in `docs/` (52 mentions in 17 files) | 75 to 90 min |
 
-About 3.5 to 4.5 hours. Steps 2 and 3 are independent of each other; step 4 needs both. Each step is worth having alone: after step 3 the root has no HTTP, and if step 4 is never made, `models` still imports `api` but nothing else changes.
+About 3.5 to 4.5 hours. Steps 2 and 3 are independent of each other; step 4 needs both. Each step is worth having alone: after step 3 the downloader imports nothing of the root, and if step 4 is never made, `models` still imports `api` but nothing else changes.
 
 ## What is not done
 

@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 
+	"reflib/internal/models/fetch"
+
 	"reflib/internal/api"
 	c "reflib/internal/contracts"
 )
@@ -110,7 +112,7 @@ func stateFor(isDefault bool, state string) string {
 // canWrite makes a file in dir and abandons it: a drive that is read only,
 // or refuses the file, cannot hold models.
 func canWrite(dir string) bool {
-	p, err := newPart(filepath.Join(dir, writeProbe))
+	p, err := fetch.NewPart(filepath.Join(dir, writeProbe))
 	if err != nil {
 		return false
 	}

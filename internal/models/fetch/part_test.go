@@ -1,4 +1,4 @@
-package models
+package fetch
 
 import (
 	"errors"
