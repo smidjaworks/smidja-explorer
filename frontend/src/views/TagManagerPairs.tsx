@@ -106,6 +106,7 @@ export function PairList(): JSX.Element {
   return (
     <section class="panel tagman__list" aria-label={t("tagman.dupes")}>
       <ListFind
+        scope="tagManager"
         label={t("tagman.pairs.find")}
         text={pairing.list.find.value}
         onText={(v) => (pairing.list.find.value = v)}

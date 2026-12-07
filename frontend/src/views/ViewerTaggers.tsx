@@ -8,7 +8,7 @@
 // The only markup written here is layout.
 
 import type { JSX } from "preact";
-import * as api from "../api";
+import type * as api from "../api";
 import * as fm from "../filemodels";
 import { formatPercent, formatShortDateTime, t } from "../i18n";
 import * as jobs from "../jobs";

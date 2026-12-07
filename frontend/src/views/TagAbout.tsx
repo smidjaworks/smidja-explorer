@@ -4,7 +4,7 @@
 // written here is layout.
 
 import type { JSX } from "preact";
-import * as api from "../api";
+import type * as api from "../api";
 import { formatList, t } from "../i18n";
 import { openTags } from "../tabs";
 import * as ctx from "../tagcontext";

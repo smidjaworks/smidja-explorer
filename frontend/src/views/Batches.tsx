@@ -53,12 +53,13 @@ function openChosen(how: "here" | "newTab" | "rename"): void {
   if (b) void openListedBatch(b, how);
 }
 
-/** What each key of the tab does; Enter opens in this tab (with Ctrl in a new one, which the key handler reads from the press). */
+/** What each key of the tab does; Enter opens in this tab, Ctrl Enter in a new one. */
 handle("batches", {
   find: () => bl.findFocus.value++,
   previous: () => bl.choose(bl.cursor.value - 1),
   next: () => bl.choose(bl.cursor.value + 1),
   open: () => openChosen("here"),
+  openTab: () => openChosen("newTab"),
   rename: () => openChosen("rename"),
 });
 
@@ -70,9 +71,7 @@ const onKey = toolKeys({
     const command = commandFor("batches", event);
     if (command === undefined) return;
     event.preventDefault();
-    // Ctrl is the press's, and a command takes none: Ctrl Enter is opened here.
-    if (command === "open" && event.ctrlKey) openChosen("newTab");
-    else run("batches", command);
+    run("batches", command);
   },
 });
 
@@ -227,7 +226,7 @@ function KeyHints(): JSX.Element {
   const items = [
     { keys: [...key("previous"), ...key("next")], text: t("batches.keys.choose") },
     { keys: key("open"), text: t("batches.keys.open") },
-    { keys: [t("key.name.ctrl"), ...key("open")], text: t("batches.keys.openTab") },
+    { keys: key("openTab"), text: t("batches.keys.openTab") },
     { keys: key("rename"), text: t("batches.keys.rename") },
     { keys: key("find"), text: t("batches.keys.find") },
   ];

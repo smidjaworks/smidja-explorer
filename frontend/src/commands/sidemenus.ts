@@ -36,9 +36,9 @@ export const pin = table({
 export const collection = table({
   open: { label: "collections.menu.open", hint: "Enter" },
   newTab: { label: "collections.menu.newTab" },
-  rename: { label: "collections.menu.rename", hint: "F2" },
-  up: { label: "collections.menu.up", hint: "ctrl+shift+ArrowUp" },
-  down: { label: "collections.menu.down", hint: "ctrl+shift+ArrowDown" },
+  rename: { label: "collections.menu.rename", keys: ["F2"] },
+  up: { label: "collections.menu.up", keys: ["ctrl+shift+ArrowUp"] }, // the list moves it
+  down: { label: "collections.menu.down", keys: ["ctrl+shift+ArrowDown"] },
   export: { label: "collections.menu.export" },
   delete: { label: "collections.menu.delete" },
 });
@@ -47,9 +47,9 @@ export const collection = table({
 export const savedView = table({
   open: { label: "views.menu.open", hint: "Enter" },
   newTab: { label: "views.menu.newTab" },
-  rename: { label: "views.menu.rename", hint: "F2" },
-  up: { label: "views.menu.up", hint: "ctrl+shift+ArrowUp" },
-  down: { label: "views.menu.down", hint: "ctrl+shift+ArrowDown" },
+  rename: { label: "views.menu.rename", keys: ["F2"] },
+  up: { label: "views.menu.up", keys: ["ctrl+shift+ArrowUp"] }, // the list moves it
+  down: { label: "views.menu.down", keys: ["ctrl+shift+ArrowDown"] },
   delete: { label: "views.menu.delete" },
   lookAgain: { label: "views.menu.lookAgain" },
   wholeLibrary: { label: "views.menu.wholeLibrary" },
