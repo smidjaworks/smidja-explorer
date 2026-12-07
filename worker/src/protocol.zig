@@ -6,6 +6,7 @@
 //! code that handles them.
 
 const std = @import("std");
+const builtin = @import("builtin");
 const os = @import("os.zig");
 
 pub const version = 2;
@@ -666,7 +667,11 @@ fn errorBody(body: *Buf, code: ErrorCode, message: []const u8) !void {
 
 pub const Level = enum(u8) { err = 0, warn = 1, info = 2, debug = 3 };
 
-var log_level: Level = .info;
+/// The worker logs info and above. A test logs errors only: a passing
+/// `zig build test` then prints nothing, not the libvips warnings of the
+/// broken test images, which the build runner shows under "failed command"
+/// even when every test passed. A test that wants the log sets the level.
+var log_level: Level = if (builtin.is_test) .err else .info;
 var log_lock: os.Mutex = .{};
 
 /// Whether debug lines are logged: libraries are then asked for their
