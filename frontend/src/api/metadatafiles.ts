@@ -11,7 +11,7 @@ import type {
   MetadataResult,
   MetadataScope,
 } from "../../bindings/reflib/internal/api/models";
-import * as MetadataService from "../../bindings/reflib/internal/app/metadataservice";
+import * as MetadataService from "../../bindings/reflib/internal/app/feature/metafiles/metadataservice";
 
 export type { MetadataChoices, MetadataCounts, MetadataFailure, MetadataPlan, MetadataResult, MetadataScope };
 

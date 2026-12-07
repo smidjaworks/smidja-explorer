@@ -8,6 +8,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"reflib/internal/app/feature/metafiles"
+
 	"reflib/internal/app/feature/exchanges"
 
 	"reflib/internal/api"
@@ -97,6 +99,9 @@ type Core struct {
 	// Exchanges is the export and the import (ADR 0046 §4, §5); UseEvents
 	// gives it the emitter.
 	Exchanges *exchanges.Exchanges
+	// Metafiles is the writing of the metadata files beside the pictures
+	// (ADR 0061 §5), in the exchanges' run slot.
+	Metafiles *metafiles.Metafiles
 	// Duplicates is the duplicate groups and the answers of their copies
 	// (ADR 0043).
 	Duplicates *duplicates.Duplicates
@@ -255,6 +260,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 	k.Sequencing = sequencing.NewSequencing(k.Base)
 	k.useSentences()
 	k.useImporting()
+	k.useMetafiles() // before the undo, which is handed its turn
 	k.useUndo()
 	k.Thumbwork = thumbwork.NewThumbwork(k.Base)
 	k.ModelsPause = k.PauseModels

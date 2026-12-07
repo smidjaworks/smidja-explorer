@@ -1,10 +1,12 @@
-package app
+package metafiles
 
 import (
 	"context"
 	"log"
 	"path/filepath"
 	"strings"
+
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -76,7 +78,7 @@ func sequenceTarget(s c.Sequence, path string, missing bool) metaTarget {
 
 // metaPictures reads the pictures, in the order of their paths; a file
 // the library no longer has is left out.
-func (k *Core) metaPictures(ctx context.Context, ids []c.FileID) ([]metaPicture, error) {
+func (k *Metafiles) metaPictures(ctx context.Context, ids []c.FileID) ([]metaPicture, error) {
 	exported, err := k.Lib.ExportFiles(ctx, ids)
 	if err != nil {
 		return nil, err
@@ -85,7 +87,7 @@ func (k *Core) metaPictures(ctx context.Context, ids []c.FileID) ([]metaPicture,
 	if err != nil {
 		return nil, err
 	}
-	byID := keyed(rows, func(f c.File) c.FileID { return f.ID })
+	byID := conv.Keyed(rows, func(f c.File) c.FileID { return f.ID })
 	out := make([]metaPicture, 0, len(exported))
 	for _, e := range exported {
 		f, ok := byID[e.ID]
@@ -123,12 +125,12 @@ type metaDir struct {
 
 // metaLook finds what is at the places of metadata files.
 type metaLook struct {
-	k       *Core
+	k       *Metafiles
 	dirs    map[string]*metaDir
 	written map[metaID]c.WrittenFile
 }
 
-func newMetaLook(k *Core) *metaLook {
+func newMetaLook(k *Metafiles) *metaLook {
 	return &metaLook{k: k, dirs: map[string]*metaDir{}, written: map[metaID]c.WrittenFile{}}
 }
 
@@ -216,7 +218,7 @@ func (l *metaLook) noted(rec c.WrittenFile, e c.Entry) {
 // each one's first step. A sequence whose name another one before it in
 // the folder has gets its UID's start after its name (sequenceFileApart),
 // so each has a file of its own.
-func (k *Core) sequencePaths(ctx context.Context, seqs []c.Sequence) ([]string, error) {
+func (k *Metafiles) sequencePaths(ctx context.Context, seqs []c.Sequence) ([]string, error) {
 	out := make([]string, 0, len(seqs))
 	taken := map[string]bool{}
 	for _, s := range seqs {
