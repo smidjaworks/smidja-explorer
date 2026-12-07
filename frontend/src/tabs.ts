@@ -61,6 +61,8 @@ export interface Tab extends KeptTab {
   id: number;
   /** Its state while it is hidden; null for a tab not shown yet, which opens `path`. */
   state: TabState | null;
+  /** The file the viewer showed over this folder tab when another tab was shown: it opens again with the tab. */
+  viewing?: number;
 }
 
 /** What a screen does for its tab. Every part is optional: a tab whose screen has none only shows. */
@@ -144,11 +146,23 @@ export const screened = (kind: ScreenKind): boolean => screens[kind] !== undefin
 /** What a kind's screen does for its tab; nothing for a kind without one, or while its module is not loaded. */
 const screenOf = (kind: TabKind): TabScreen | undefined => (isScreenKind(kind) ? screens[kind] : undefined);
 
-let closeOver = (): void => undefined;
+/** What lies over a folder tab: the viewer. It goes before another tab is shown, and comes back with its tab. */
+export interface Over {
+  /** Closes it. */
+  close: () => void;
+  /** The file it shows over the folder's own files, kept with the tab; undefined when it shows nothing to keep. */
+  kept: () => number | undefined;
+  /** Opens it again on the file kept, when the folder still has it. */
+  restore: (file: number) => void;
+}
 
-/** The viewer registers how it closes: it lies over the tab it was opened in, and goes before another tab is shown. */
-export function over(close: () => void): void {
-  closeOver = close;
+let lying: Over = { close: () => undefined, kept: () => undefined, restore: () => undefined };
+
+const closeOver = (): void => lying.close();
+
+/** The viewer registers how it closes, what of it a tab keeps, and how it comes back: it lies over the tab it was opened in. */
+export function over(it: Over): void {
+  lying = it;
 }
 
 /** The record stored in the settings. */
@@ -274,11 +288,27 @@ function insert(t: Tab): void {
   tabs.value = list;
 }
 
-/** The active tab keeps its part of the state before another is shown. */
-function stash(): void {
+/** The active tab keeps its part of the state before another is shown, with the file the viewer showed over it. */
+function stash(viewing: number | undefined): void {
   tabs.value = tabs.value.map((t) =>
-    t.id === active.value && t.kind === "folder" ? { ...described(t), state: tabstate.save() } : t,
+    t.id === active.value && t.kind === "folder"
+      ? withViewing({ ...described(t), state: tabstate.save() }, viewing)
+      : t,
   );
+}
+
+/** A tab with the file the viewer showed over it, or without one. */
+function withViewing(t: Tab, viewing: number | undefined): Tab {
+  const { viewing: _was, ...rest } = t;
+  return viewing === undefined ? rest : { ...rest, viewing };
+}
+
+/** A folder tab shown again opens the viewer again on the file it showed, once. */
+function viewAgain(t: Tab): void {
+  if (t.viewing === undefined) return;
+  const file = t.viewing;
+  tabs.value = tabs.value.map((x) => (x.id === t.id ? withViewing(x, undefined) : x));
+  lying.restore(file);
 }
 
 /** Shows a tab: a tool, or a folder with its state, or the folder a new tab opens. Resolves once a folder is open. */
@@ -290,6 +320,7 @@ function show(t: Tab): Promise<void> {
   if (t.kind !== "folder") return Promise.resolve();
   if (t.state) {
     tabstate.load(t.state);
+    viewAgain(t);
     return Promise.resolve();
   }
   tabstate.load(tabstate.blank());
@@ -302,8 +333,9 @@ function show(t: Tab): Promise<void> {
 export function activate(id: number): Promise<void> {
   const next = tabs.value.find((t) => t.id === id);
   if (!next || id === active.value) return Promise.resolve();
+  const viewing = lying.kept();
   closeOver();
-  stash();
+  stash(viewing);
   previous = active.value;
   active.value = id;
   return show(next);
