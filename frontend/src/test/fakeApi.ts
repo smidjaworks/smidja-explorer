@@ -76,6 +76,7 @@ import type {
   LibraryCopies,
   LibraryCopy,
   FileDragStep,
+  WebPictureDrop,
   TrayText,
   Transfer,
   WalkStatus,
@@ -275,6 +276,8 @@ export interface Controls {
   ask: (kind: string) => void;
   /** Sends window.filedrag, as the Go side does for each step of a drag of files from Explorer. */
   drag: (d: FileDragStep) => void;
+  /** Go says a picture dragged from a web browser was not saved (board 136). */
+  webPicture: (d: WebPictureDrop) => void;
   /** What Boot hands over as asked before the UI listened. */
   askAtBoot: (kinds: string[]) => void;
   /** Marks a pin's folder or file as gone ("folder") or its drive as away ("drive"). */
@@ -1271,6 +1274,7 @@ function fakeCleanup() {
 function fakeTray() {
   const requests = listeners<[string]>();
   const drags = listeners<[FileDragStep]>();
+  const webPictures = listeners<[WebPictureDrop]>();
   const spies = {
     setTray: vi.fn(async (_text: TrayText): Promise<void> => undefined),
     languageInfo: vi.fn(async () => ({ chosen: "system", windows: "en-GB" })),
@@ -1281,6 +1285,7 @@ function fakeTray() {
     queueSeen: vi.fn(async (): Promise<void> => undefined),
     onAppRequest: vi.fn(requests.on),
     onFileDrag: vi.fn(drags.on),
+    onWebPicture: vi.fn(webPictures.on),
     fileDragTaken: vi.fn(async (_taken: boolean): Promise<void> => undefined),
     dropFilesAt: vi.fn((_paths: readonly string[], _x: number, _y: number): void => undefined),
     endFileDrag: vi.fn((): void => undefined),
@@ -1288,8 +1293,9 @@ function fakeTray() {
   const reset = (): void => {
     requests.reset();
     drags.reset();
+    webPictures.reset();
   };
-  return { spies, ask: requests.send, drag: drags.send, reset };
+  return { spies, ask: requests.send, drag: drags.send, webPicture: webPictures.send, reset };
 }
 
 /** The library folders. A path that starts with two backslashes is refused as a network drive. */
@@ -2056,6 +2062,7 @@ export async function fakeApi() {
     copyList: copies.setList,
     ask: tray.ask,
     drag: tray.drag,
+    webPicture: tray.webPicture,
     askAtBoot: settings.askAtBoot,
     libraryFolder: (dir) => libraryRoots.add(dir),
     pinAway: pins.pinAway,

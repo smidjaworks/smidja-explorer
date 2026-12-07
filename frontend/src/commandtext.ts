@@ -16,6 +16,17 @@ export function hintOf<S extends Scope>(scope: S, id: CommandId<S>): string | un
   return key === undefined ? undefined : formatKey(key);
 }
 
+/** A tooltip: the text with the command's key after it, "Turn left (Shift R)"; the text alone for a command without a key. */
+export function titleWith<S extends Scope>(text: string, scope: S, id: CommandId<S>): string {
+  const key = hintOf(scope, id);
+  return key === undefined ? text : t("command.title", { label: text, key });
+}
+
+/** A command's tooltip: its label with its key after it. */
+export function titleOf<S extends Scope>(scope: S, id: CommandId<S>, ...on: On<S>): string {
+  return titleWith(labelOf(scope, id, ...on), scope, id);
+}
+
 /** The key of a command as a strip of key hints draws it, one text per key: ["Ctrl", "K"]; none for a command without a key. */
 export function hintPartsOf<S extends Scope>(scope: S, id: CommandId<S>): string[] {
   const key = hintKey(scope, id);

@@ -232,4 +232,11 @@ handle("batch", {
 });
 
 // Kept up to date with Go (live.ts).
-live("sources", { listen: () => void load(), readAgain: () => void load() });
+live("sources", {
+  listen: () => void load(),
+  readAgain: () => void load(),
+  onCounts: (change) => {
+    if (change.sites) sitesCame(change.sites);
+  },
+  onSources: () => void changed(),
+});

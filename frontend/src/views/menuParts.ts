@@ -2,7 +2,7 @@
 // the submenu "Add to a collection ›" (board 41), and the submenu "Photo
 // tagger ›" of library folders (board 48).
 
-import * as api from "../api";
+import type * as api from "../api";
 import * as coll from "../collections";
 import { run, type CommandId } from "../commands";
 import * as photo from "../photorules";

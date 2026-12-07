@@ -13,10 +13,23 @@ class Items extends Array<{ kind: string; type: string }> {
   }
 }
 
-/** Chromium's DataTransfer made by `new DataTransfer()`: strings by format, files as "Files". */
+/**
+ * Chromium's DataTransfer made by `new DataTransfer()`: strings by format, files as "Files". It is a clipboard's,
+ * not a drag's: effectAllowed and dropEffect read "none" whatever is written to them.
+ */
 export class ChromeDataTransfer {
-  dropEffect = "none";
-  effectAllowed = "uninitialized";
+  get dropEffect(): string {
+    return "none";
+  }
+  set dropEffect(_: string) {
+    // a clipboard's DataTransfer keeps no effect
+  }
+  get effectAllowed(): string {
+    return "none";
+  }
+  set effectAllowed(_: string) {
+    // nor what the source allows
+  }
   readonly items = new Items();
   private readonly strings = new Map<string, string>();
   get types(): string[] {

@@ -6,7 +6,7 @@ import { renameNext } from "../actions";
 import type { DirNode } from "../api";
 import { failedPictures, iconUrl, pictureFailed, pictureUrl } from "../picture";
 import { row } from "../rows";
-import { GridTile, Icon, type GridSection } from "../ui";
+import { GridTile, Icon, screenRatio, type GridSection } from "../ui";
 import { tileType } from "./kind";
 import { NameField } from "./NameField";
 import { twoSections, type CellProps, type Files, type Item } from "./sections";
@@ -51,7 +51,7 @@ function ListPicture({ item, gone, cut }: ListPictureProps): JSX.Element {
   if (src !== undefined) {
     return <GridTile src={src} state={state} height={PICTURE} onPictureError={(): void => pictureFailed(src)} />;
   }
-  const icon = iconUrl(r, ICON * (window.devicePixelRatio || 1), failedPictures.value);
+  const icon = iconUrl(r, ICON * screenRatio.value, failedPictures.value);
   if (icon === undefined) return <GridTile kind={NO_TEXT} state={state} height={PICTURE} title={tileType(r)} />;
   const iconed = { icon, onIconError: (): void => pictureFailed(icon) };
   return <GridTile {...iconed} state={state} height={PICTURE} title={tileType(r)} />;

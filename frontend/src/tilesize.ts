@@ -7,8 +7,10 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { commandFor, type KeyPress } from "./keymap";
+import { live } from "./live";
 import { thumbSize } from "./settings";
 import * as problem from "./problem";
+import { screenRatio, watchScreenRatio } from "./ui/screenRatio";
 
 export const sizes = [120, 168, 240, 320, 480, 640] as const;
 export type TileSize = (typeof sizes)[number];
@@ -71,13 +73,19 @@ export const tileWidth = (height: number): number => Math.round((height * 4) / 3
 export const cellWidth = (height: number): number => tileWidth(height) + GAP;
 
 /**
- * Whether a tile asks for the large thumbnail: when its picture, in device pixels, is bigger than the normal
- * thumbnail (ADR 0026). tile is the picture's size in CSS pixels, ratio the screen's devicePixelRatio, normal
- * the thumbnail size setting. Past the large size the large one is stretched: there is no bigger one.
+ * Whether a tile asks for the large thumbnail: when its picture's width, in device pixels, is bigger than the
+ * normal thumbnail's longest side (ADR 0026). The picture covers a cell four thirds as wide as it is high, so a
+ * square or landscape picture is drawn at least that wide: the height alone would let a 168 tile at 150% draw a
+ * 384 thumbnail 336 pixels high and 448 wide, soft (board 136). tile is the picture's height in CSS pixels, ratio
+ * the screen's device pixel ratio, normal the thumbnail size setting. Past the large size the large one is
+ * stretched: there is no bigger one.
  */
 export function wantsLarge(tile: number, ratio: number, normal: number): boolean {
-  return tile * ratio > normal;
+  return tileWidth(tile) * ratio > normal;
 }
 
-/** Whether a tile whose picture is this high on this screen asks for the large thumbnail. */
-export const wantsLargeAt = (tile: number): boolean => wantsLarge(tile, window.devicePixelRatio || 1, thumbSize());
+/** Whether a tile whose picture is this high on this screen asks for the large thumbnail; it follows the window to another monitor. */
+export const wantsLargeAt = (tile: number): boolean => wantsLarge(tile, screenRatio.value, thumbSize());
+
+// Kept up to date with Go (live.ts); the screen's ratio is followed from the start, so the grids and the viewer follow the window to a monitor of another scaling (board 136).
+live("tilesize", { early: () => void watchScreenRatio(), booted: startSize });

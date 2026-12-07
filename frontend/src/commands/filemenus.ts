@@ -50,3 +50,11 @@ export const suggestion = table({
   manage: { label: "tags.menu.manage" },
   review: { label: "viewer.suggest.review" },
 });
+
+/** A step of a sequence in the viewer's panel (board 117), by its file: open it, move it, take it out. Its roles are the menu's own. The keys beside the moves are the step list's own, while a step has the focus. */
+export const sequenceStep = table({
+  open: { label: "sequence.menu.open" },
+  earlier: { label: "sequence.menu.earlier", hint: "ctrl+shift+ArrowUp" },
+  later: { label: "sequence.menu.later", hint: "ctrl+shift+ArrowDown" },
+  notStep: { label: "sequence.menu.notStep" },
+});

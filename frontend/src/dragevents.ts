@@ -5,6 +5,18 @@
 // Both turn each step into the events the browser would have sent, so every
 // drop target reads them as for any drag.
 
+/**
+ * A DataTransfer for a drag event the page makes. Chromium makes `new DataTransfer()` a clipboard's: it ignores
+ * effectAllowed and dropEffect and keeps both "none", so no target could say what a drop would do and every drop
+ * would be refused. Here the two are plain fields of the object, read and written as on the browser's own drag.
+ */
+export function dragData(): DataTransfer {
+  const data = new DataTransfer();
+  Object.defineProperty(data, "effectAllowed", { value: "uninitialized", writable: true, enumerable: true });
+  Object.defineProperty(data, "dropEffect", { value: "none", writable: true, enumerable: true });
+  return data;
+}
+
 /** The element a drag event goes to at a point: above a disabled control, which takes no events. */
 export function elementAt(x: number, y: number): Element | null {
   const el = document.elementFromPoint(x, y);

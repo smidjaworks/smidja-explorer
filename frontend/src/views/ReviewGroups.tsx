@@ -75,6 +75,7 @@ function Arrived(): JSX.Element | null {
 function ReviewFind(): JSX.Element {
   return (
     <ListFind
+      scope="review"
       label={review.kind.value === "unresolved" ? t("review.find.names") : t("review.find")}
       text={review.findShown()}
       onText={review.findText}

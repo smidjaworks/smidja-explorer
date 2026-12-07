@@ -1,7 +1,10 @@
 // The Queue's sections (board 110): the list at its left jumps to each and
 // follows the scroll; a segment of the status bar opens the Queue at one;
 // Ctrl+Up and Ctrl+Down step through them. Upkeep and Started elsewhere fold
-// while they have nothing to say and open by themselves when they do.
+// while they have nothing to say and open by themselves when they do. Only
+// what needs you (board 110 D12, board 137) leaves the summary, the kinds of
+// work with a card that needs the owner, with only those cards, the failed
+// files when there are any and the worker when it failed.
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
@@ -35,9 +38,36 @@ export const wanted = signal<Section | null>(null);
 /** The groups the owner opened while they had nothing to say; reset when the app starts. */
 export const opened = signal<ReadonlySet<lines.GroupId>>(new Set());
 
+/** Only what needs you: on, the Queue shows only what waits on the owner. Off at each opening. */
+export const onlyNeeds = signal(false);
+
+/** Whether a card needs the owner: failed or stopped, held, paused, with files that failed, or asking about a name. */
+export function needsYou(l: api.JobStatus, workerState: string | undefined): boolean {
+  const state = lines.cardState(l, workerState);
+  return state === "failed" || state === "held" || state === "paused" || l.failed > 0 || l.reason === api.JOB_ASKING;
+}
+
+/** The groups shown: every one, or with Only what needs you those with a card that needs the owner, with only those cards. */
+export function shownGroups(workerState: string | undefined): lines.Group[] {
+  const all = lines.groups();
+  if (!onlyNeeds.value) return all;
+  return all
+    .map((g) => ({ id: g.id, lines: g.lines.filter((l) => needsYou(l, workerState)) }))
+    .filter((g) => g.lines.length > 0);
+}
+
+/** Whether a part after the kinds of work is shown: every one, or with Only what needs you the failed files when there are some and the worker when it failed. */
+export function partShown(section: Section, workerState: string | undefined): boolean {
+  if (!onlyNeeds.value) return true;
+  if (section === "failed") return lines.failedAll() > 0;
+  return section === "worker" && workerState === "failed";
+}
+
 /** The sections on the page now: a group's only while it is shown. */
-export function sections(): Section[] {
-  return [...HEAD, ...lines.groups().map((g) => g.id), ...TAIL];
+export function sections(workerState?: string): Section[] {
+  const head = onlyNeeds.value ? HEAD.filter((x) => x === "summary") : HEAD;
+  const tail = TAIL.filter((x) => partShown(x, workerState));
+  return [...head, ...shownGroups(workerState).map((g) => g.id), ...tail];
 }
 
 /** Shows a section: the page scrolls to its top. */
@@ -53,8 +83,8 @@ export function stepped(by: 1 | -1, among: readonly Section[] = sections()): Sec
   return among[next] ?? current.value;
 }
 
-/** Steps to the section before or after. */
-export const step = (by: 1 | -1): void => goTo(stepped(by));
+/** Steps to the section before or after, among those shown. */
+export const step = (by: 1 | -1, workerState?: string): void => goTo(stepped(by, sections(workerState)));
 
 /** Where a section's top is, in the page's pixels from its top. */
 export interface SectionTop {
@@ -109,6 +139,7 @@ export const inHand = (lanes: readonly api.Lane[]): number => lanes.reduce((n, l
 
 /** Back to the top and nothing opened: for tests. */
 export function reset(): void {
+  onlyNeeds.value = false;
   current.value = "summary";
   wanted.value = null;
   opened.value = new Set();

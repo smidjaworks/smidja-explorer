@@ -187,3 +187,16 @@ describe("Up and Down", () => {
     expect(v.commandFor(up)).toBeUndefined();
   });
 });
+
+describe("what the rules learned", () => {
+  it("is read, and read again after a change", async () => {
+    const { api } = await freshApi();
+    const seq = await import("./sequences");
+    seq.readLearning();
+    await vi.waitFor(() => expect(seq.learning.value).not.toBeNull());
+    expect(seq.learning.value?.use).toBe(true);
+    seq.setLearned(false);
+    await vi.waitFor(() => expect(seq.learning.value?.use).toBe(false));
+    expect(api.setSequenceLearning).toHaveBeenCalledWith(false);
+  });
+});

@@ -144,4 +144,4 @@ export function need(wanted: readonly number[]): void {
 }
 
 // Kept up to date with Go (live.ts).
-live("rows", { readAgain: () => thumbsReady([], true) });
+live("rows", { readAgain: () => thumbsReady([], true), onThumbs: thumbsReady });

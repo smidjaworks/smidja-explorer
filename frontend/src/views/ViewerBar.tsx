@@ -5,6 +5,7 @@
 
 import type { JSX } from "preact";
 import * as coll from "../collections";
+import { labelOf, titleOf, titleWith } from "../commandtext";
 import * as fs from "../findsimilar";
 import { formatNumber, t } from "../i18n";
 import * as palettes from "../palettes";
@@ -32,7 +33,7 @@ function FindButton({ id }: FindButtonProps): JSX.Element {
   const block = row && fs.offered(row) ? fs.blockOf([id]) : undefined;
   const why = block === "noModel" ? t("similar.off.noModel") : block === "notRead" ? t("similar.off.notRead") : "";
   return (
-    <Button title={why || t("viewer.findSimilar")} disabled={why !== ""} onClick={v.findSimilar}>
+    <Button title={why || titleOf("viewer", "similar")} disabled={why !== ""} onClick={v.findSimilar}>
       {t("action.findSimilar")}
     </Button>
   );
@@ -47,7 +48,7 @@ function LikeButton({ id }: FindButtonProps): JSX.Element | null {
     <Button
       icon="palette"
       disabled={!ready}
-      title={ready ? t("palette.like.title") : t("palette.like.off")}
+      title={ready ? titleWith(t("palette.like.title"), "viewer", "palette") : t("palette.like.off")}
       onClick={v.likePalette}
     >
       {t("action.likePalette")}
@@ -78,24 +79,31 @@ function ZoomTools(): JSX.Element {
         value={vz.mode.value}
         onChange={choose}
       />
-      <Tool icon="zoom-out" label={t("viewer.zoom.out")} command="zoomOut" />
+      <Tool icon="zoom-out" command="zoomOut" />
       <ZoomField />
-      <Tool icon="zoom-in" label={t("viewer.zoom.in")} command="zoomIn" />
+      <Tool icon="zoom-in" command="zoomIn" />
     </div>
   );
 }
 
 export interface ToolProps {
   icon: IconName;
-  /** What it does, with its key; also the tooltip. */
-  label: string;
   command: v.ViewerCommand;
+  /** What it does, when not the command's label. */
+  label?: string;
 }
 
-/** An icon button that runs a command of the viewer. */
-export function Tool({ icon, label, command }: ToolProps): JSX.Element {
+/** An icon button that runs a command of the viewer; the tooltip adds the command's key. */
+export function Tool({ icon, command, label = labelOf("viewer", command) }: ToolProps): JSX.Element {
   return (
-    <Button variant="plain" icon={icon} iconOnly aria-label={label} title={label} onClick={() => v.run(command)} />
+    <Button
+      variant="plain"
+      icon={icon}
+      iconOnly
+      aria-label={label}
+      title={titleWith(label, "viewer", command)}
+      onClick={() => v.run(command)}
+    />
   );
 }
 
@@ -103,10 +111,10 @@ export function Tool({ icon, label, command }: ToolProps): JSX.Element {
 function LookTools(): JSX.Element {
   return (
     <div class="viewer__group">
-      <Tool icon="rotate-left" label={t("viewer.turnLeft")} command="turnLeft" />
-      <Tool icon="rotate-right" label={t("viewer.turnRight")} command="turnRight" />
-      <Tool icon="flip-horizontal" label={t("viewer.flipX")} command="flipX" />
-      <Tool icon="flip-vertical" label={t("viewer.flipY")} command="flipY" />
+      <Tool icon="rotate-left" command="turnLeft" />
+      <Tool icon="rotate-right" command="turnRight" />
+      <Tool icon="flip-horizontal" command="flipX" />
+      <Tool icon="flip-vertical" command="flipY" />
     </div>
   );
 }
@@ -204,7 +212,7 @@ function FullBar({ id, index }: OpenViewerProps): JSX.Element {
         <LookTools />
         <Switch label={t("viewer.grey")} checked={v.grey.value} onChange={(on) => (v.grey.value = on)} />
         <span class="viewer__rule" />
-        <Tool icon="full-screen" label={t("viewer.fullScreen")} command="fullScreen" />
+        <Tool icon="full-screen" command="fullScreen" />
         <FindButton id={id} />
         <LikeButton id={id} />
         <Button onClick={() => void shellcalls.revealFile(id)}>{t("action.reveal")}</Button>

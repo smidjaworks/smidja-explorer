@@ -12,6 +12,7 @@ import * as api from "./api";
 import type { Filter } from "./filter";
 import { t } from "./i18n";
 import { latest } from "./latest";
+import { live } from "./live";
 import {
   addTerm,
   MEDIUM_KEYS,
@@ -160,3 +161,6 @@ export function badgeOf(
   const state = medium.suggested ? "suggested" : "confirmed";
   return { label, state, title: t(`medium.badge.${state}`, { group: label, tag: name }) };
 }
+
+// Kept up to date with Go (live.ts).
+live("medium", { early: () => void start() });

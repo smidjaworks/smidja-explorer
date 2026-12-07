@@ -148,7 +148,7 @@ describe("Viewer", () => {
     v.measured({ width: 2400, height: 1600 });
     press("h");
     await vi.waitFor(() => expect(transform()).toContain("scale(-0.5, 0.5)"));
-    fireEvent.click(screen.getByRole("button", { name: "Flip top to bottom (V)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Flip top to bottom" }));
     await vi.waitFor(() => expect(transform()).toContain("scale(-0.5, -0.5)"));
     fireEvent.click(screen.getByRole("switch", { name: "Grey" }));
     await vi.waitFor(() => expect(picture()?.classList.contains("is-grey")).toBe(true));

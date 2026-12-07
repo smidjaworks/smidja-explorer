@@ -54,6 +54,7 @@ const (
 	SentUpdateSignature = "update_signature" // the release's SHA256SUMS or its signature
 	SentCatalogue       = "catalogue"        // the models' catalogue
 	SentModelDownload   = "model_download"   // a file of a model, the runtime pack or llama-server
+	SentWebPicture      = "web_picture"      // a picture fetched from the address a browser dragged in (board 136); Got is its type or a failure's code
 )
 
 // SentStopped is the Got of a request stopped before its end: a download

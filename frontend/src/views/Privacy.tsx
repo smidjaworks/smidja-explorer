@@ -1,14 +1,16 @@
 // Settings › Privacy, board 106: the folders and tags never sent to an
-// assistant, how many files they keep back, and what was sent lately. Go
-// builds the rules into every call and checks each answer again; the only
-// markup written here is layout.
+// assistant, how many files they keep back, and what was sent lately, with
+// the switch for fetching a picture a web browser drags in as its address
+// (board 136). Go builds the rules into every call and checks each answer
+// again; the only markup written here is layout.
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { NeverSend, NeverSendFolder, SentRequest, SentSummary } from "../api";
 import * as as from "../assistants";
+import * as set from "../settings";
 import { formatDateTime, formatList, formatNumber, t, textFor } from "../i18n";
-import { Button, Chip, Heading, PropertyList, Table } from "../ui";
+import { Button, Chip, Heading, PropertyList, Switch, Table } from "../ui";
 import type { TableColumn, TableRow } from "../ui";
 import { RefusedBanner } from "./RefusedBanner";
 import { TagField } from "./TagField";
@@ -141,6 +143,12 @@ function Sent({ sent }: SentProps): JSX.Element {
         ]}
       />
       <Requests requests={sent.requests} days={sent.days} />
+      <Switch
+        label={t("privacy.fetch.switch")}
+        checked={set.fetchDropped()}
+        onChange={(on) => void set.setFetchDropped(on)}
+      />
+      <span class="hint">{t("privacy.fetch.hint")}</span>
     </div>
   );
 }
@@ -159,7 +167,7 @@ const requestColumns = (): readonly TableColumn<RequestColumn>[] => [
   { key: "got", label: t("privacy.requests.col.got"), width: "minmax(0, 1fr)" },
 ];
 
-/** What a request got, in words: a failure, the version found, the catalogue, or the file downloaded. */
+/** What a request got, in words: a failure, the version found, the catalogue, the type of a picture fetched, or the file downloaded. */
 function gotText(r: SentRequest): string {
   if (r.got === "bad_reply" && r.what === "update_check") return t("privacy.requests.got.noReleaseOfApp");
   const failure = r.got === "" ? undefined : textFor(`privacy.requests.got.${r.got}`);
@@ -167,6 +175,7 @@ function gotText(r: SentRequest): string {
   if (r.what === "update_check") {
     return r.got === "" ? t("privacy.requests.got.noRelease") : t("privacy.requests.got.version", { version: r.got });
   }
+  if (r.what === "web_picture") return t("privacy.requests.picture", { type: r.got.toUpperCase() });
   return r.what === "catalogue" ? t("privacy.requests.got.catalogue") : r.got;
 }
 
@@ -180,7 +189,7 @@ const requestRow = (r: SentRequest, i: number): TableRow => ({
   ...(r.got !== "" && textFor(`privacy.requests.got.${r.got}`) ? { tone: "warn" as const } : {}),
 });
 
-/** Every request to the internet in the last days (board 131): update checks and downloads, the models' list and files, newest first. */
+/** Every request to the internet in the last days (board 131): update checks and downloads, the models' list and files, pictures a browser dragged in as their address (board 136), newest first. */
 function Requests({ requests, days }: RequestsProps): JSX.Element {
   const rows = requests.map((r, i) => ({ r, i }));
   return (

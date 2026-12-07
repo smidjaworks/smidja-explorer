@@ -659,7 +659,6 @@ export function listen(shown: () => boolean): void {
   api.onLibraryScan((status) => {
     if (status.state !== "scanning" && status.state !== "waiting") recountSoon();
   });
-  api.onThumbsReady(thumbsStored);
 }
 
 // The duplicates' tab (board 12): it looks again when it comes on screen.
@@ -672,4 +671,11 @@ live("duplicates", {
     if (duplicatesShown()) void load();
     recountSoon();
   },
+  onThumbs: () => {
+    if (listening) thumbsStored();
+  },
+  onTags: (files, all) => {
+    if (duplicatesShown() && shows(files, all)) void load();
+  },
+  after: ["tagging"], // the tags changed are read after tagging has read them
 });

@@ -20,6 +20,7 @@ import {
   type SectionBox,
   type SectionMeasure,
 } from "./gridLayout";
+import { onDevicePixels, screenRatio } from "./screenRatio";
 
 export interface GridSection<T> {
   /** Names the section among the others. It stays the same while the section does. */
@@ -161,7 +162,8 @@ function SectionRows<T>({
 }: SectionRowsProps<T>): JSX.Element {
   const start = first * box.cols;
   const placed: CSSProperties = {
-    transform: `translateY(${first * box.rowHeight}px)`,
+    // On the device's pixel grid: the rows are a layer of their own, drawn soft between pixels at 125% or 150%.
+    transform: `translateY(${onDevicePixels(first * box.rowHeight, screenRatio.value)}px)`,
     gridTemplateColumns: columnsOf(box.cols, section.cellWidth, section.fixed ?? false),
     gridAutoRows: `${box.rowHeight}px`,
     ...(section.fixed ? { justifyContent: "center" } : {}),

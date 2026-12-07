@@ -123,6 +123,37 @@ describe("what a toast says", () => {
   });
 });
 
+describe("a picture from a web browser (board 136)", () => {
+  it("says where it was saved, and offers Undo and Show that folder", () => {
+    const saved = { kind: "webSaved", count: 1, dest: "refs", dir: 7 } as const;
+    expect(sentenceOf(saved)).toEqual(say("toast.webSaved", { dest: "refs" }));
+    expect(offersOf(saved).map((o) => o.act)).toEqual([{ id: "undo" }, { id: "openFolder", dir: 7 }]);
+    expect(isFailure(saved)).toBe(false);
+  });
+
+  it("says why it was not saved, the host of a fetch that failed named, and fails", () => {
+    const refused = (reason: string): Parameters<typeof offersOf>[0] => ({
+      kind: "webRefused",
+      reason,
+      host: "cdn.example.org",
+    });
+    expect(sentenceOf(refused("web_fetch_failed"))).toEqual(
+      say("toast.web.web_fetch_failed", { host: "cdn.example.org" }),
+    );
+    expect(sentenceOf(refused("web_too_large"))).toEqual(say("toast.web.web_too_large"));
+    expect(sentenceOf(refused("something_new"))).toEqual(say("toast.web.web_not_saved"));
+    expect(isFailure(refused("web_no_picture"))).toBe(true);
+  });
+
+  it("offers Privacy settings only when fetching is off", () => {
+    expect(offersOf({ kind: "webRefused", reason: "web_fetch_off", host: "" })[0]?.act).toEqual({
+      id: "openSettings",
+      section: "privacy",
+    });
+    expect(acts({ kind: "webRefused", reason: "web_no_picture", host: "" })).toEqual([]);
+  });
+});
+
 describe("what a toast offers", () => {
   it("is Undo for a step that can be undone, Redo for one undone, and nothing for a plain count", () => {
     expect(offersOf({ kind: "deleted", count: 3 })).toEqual([{ label: say("toast.undo"), act: { id: "undo" } }]);

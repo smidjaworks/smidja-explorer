@@ -10,6 +10,7 @@ import { enabled, handle, run } from "../commands";
 import { REVIEW_KINDS, type FileRow, type ReviewKind } from "../api";
 import { findSimilarOf } from "../findsimilar";
 import { t } from "../i18n";
+import { wantFind } from "../listfind";
 import { commandFor } from "../keymap";
 import * as review from "../review";
 import * as answers from "../reviewAnswers";
@@ -47,6 +48,7 @@ handle("review", {
     },
     enabled: () => cursorRow() !== undefined,
   },
+  find: wantFind,
 });
 
 /** Space and Enter on a button are the button's. */
