@@ -63,7 +63,7 @@ func TestExplorersFilesDroppedOnATagTagOnlyTheLibrarys(t *testing.T) {
 	if n := confirmedOn(t, tags, all, rim); n != 1 {
 		t.Fatalf("the tag is on %d files, want a.png alone", n)
 	}
-	if _, err := NewUndoService(core.Undoing).Undo(); err != nil {
+	if _, err := newUndo(core).Undo(); err != nil {
 		t.Fatal(err)
 	}
 	if n := confirmedOn(t, tags, all, rim); n != 0 {
@@ -88,12 +88,12 @@ func TestAMediumDroppedOnReplacesTheOneBefore(t *testing.T) {
 	if p, i := confirmedOn(t, tags, []int64{a, b}, photo), confirmedOn(t, tags, []int64{a, b}, art); p != 1 || i != 1 {
 		t.Errorf("photo on %d, illustration on %d; want one each", p, i)
 	}
-	h, err := NewUndoService(core.Undoing).History(1)
+	h, err := newUndo(core).History(1)
 	must(t, err)
 	if len(h.Steps) != 1 || h.Steps[0].Action != "tags.medium" || h.Steps[0].Args[api.ValueTag] != "photo" {
 		t.Errorf("the step: %+v", h.Steps)
 	}
-	if _, err := NewUndoService(core.Undoing).Undo(); err != nil {
+	if _, err := newUndo(core).Undo(); err != nil {
 		t.Fatal(err)
 	}
 	if n := confirmedOn(t, tags, []int64{a}, art); n != 1 {

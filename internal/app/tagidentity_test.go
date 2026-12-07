@@ -276,7 +276,7 @@ func TestSeveralSeriesUndo(t *testing.T) {
 	if got := managed(t, r.tags); !slices.Equal(got[int64(saber)].Series, []int64{int64(fate), int64(fgo)}) || got[int64(fate)].Characters != 1 {
 		t.Errorf("after setting: %+v, %+v", got[int64(saber)], got[int64(fate)])
 	}
-	_, err := NewUndoService(r.core.Undoing).Undo()
+	_, err := newUndo(r.core).Undo()
 	must(t, err)
 	if got := managed(t, r.tags)[int64(saber)].Series; len(got) != 0 {
 		t.Errorf("after the undo: %v", got)
@@ -331,7 +331,7 @@ func TestSplitAliasIsOneUndoStep(t *testing.T) {
 		t.Errorf("the merge took Check again away: %+v", counts)
 	}
 
-	_, err = NewUndoService(r.core.Undoing).Undo()
+	_, err = newUndo(r.core).Undo()
 	must(t, err)
 	if got := r.aliasesOf(t, shenhe); !slices.Equal(got, []string{"xyz"}) {
 		t.Errorf("after the undo Shenhe's other names %v", got)
@@ -343,7 +343,7 @@ func TestSplitAliasIsOneUndoStep(t *testing.T) {
 		t.Errorf("Check again of a split undone stayed: %+v", counts)
 	}
 
-	_, err = NewUndoService(r.core.Undoing).Redo()
+	_, err = newUndo(r.core).Redo()
 	must(t, err)
 	if counts := reviewNow(t, r.core); counts.Recheck != 1 {
 		t.Errorf("the redo did not bring Check again back: %+v", counts)
@@ -416,7 +416,7 @@ func TestKeepAliasUntilItsCountDoubles(t *testing.T) {
 		t.Error("not listed again once the count doubled")
 	}
 	must(t, r.lib.PutNameKinds(ctx, []c.NameKind{{Key: "shenhe art", Kind: c.TagArtist, Files: 3}}))
-	_, err := NewUndoService(r.core.Undoing).Undo()
+	_, err := newUndo(r.core).Undo()
 	must(t, err)
 	if listed() != 1 {
 		t.Error("the undo of It is the same left it out")

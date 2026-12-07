@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"reflib/internal/app/feature/sequencing"
+	"reflib/internal/app/feature/undo"
 
 	"reflib/internal/app/feature/datafolder"
 
@@ -44,7 +45,7 @@ type Core struct {
 	*sequencing.Sequencing
 	// Undoing is the undo and the file log (ADR 0069 step 18); its fields
 	// and methods read as the core's.
-	*Undoing
+	*undo.Undoing
 
 	// appFiles says the browse lists the app's own metadata files
 	// (settings' ShowAppFiles).

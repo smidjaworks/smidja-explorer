@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"reflib/internal/app/feature/sequencing"
+	"reflib/internal/app/feature/undo"
 
 	"reflib/internal/api"
 	"reflib/internal/app"
@@ -519,12 +520,12 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewReviewService(core)),
 		application.NewService(app.NewViewService(core)),
 		application.NewService(app.NewCollectionService(core)),
-		application.NewService(app.NewUndoService(core.Undoing)),
+		application.NewService(undo.NewUndoService(core.Undoing)),
 		application.NewService(app.NewExportService(core)),
 		application.NewService(lookalikes.NewLookalikeService(core.Lookalikes)),
 		application.NewService(app.NewFacesService(core)),
 		application.NewService(app.NewRoleService(core)),
-		application.NewService(app.NewFileLogService(core.Undoing)),
+		application.NewService(undo.NewFileLogService(core.Undoing)),
 		application.NewService(app.NewFolderImportService(core)),
 		application.NewService(datafolder.NewStorageService(core.Data)),
 		application.NewService(app.NewOutsideService(core)),

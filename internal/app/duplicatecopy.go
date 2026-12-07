@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/undo"
 	"reflib/internal/conv"
 	"reflib/internal/dupes"
 
@@ -189,7 +190,7 @@ func (k *Core) turnRemoval(ctx context.Context, st c.Step, back bool) (api.UndoR
 		if err == nil && files.Reason == "" {
 			files.Reason = api.UndoFilesLeft
 		}
-		files.Step, files.State = StepOut(st), string(st.State)
+		files.Step, files.State = undo.StepOut(st), string(st.State)
 		return files, err
 	}
 	r, err := k.TurnRows(ctx, st, back)

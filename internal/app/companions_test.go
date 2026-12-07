@@ -34,7 +34,7 @@ func TestADeletedPictureTakesItsCompanionsToTheBinAndBack(t *testing.T) {
 	if len(plat.Trashed) != 3 || !free(a+c.AppMetaSuffix) || !free(a+c.XMPSuffix) {
 		t.Fatalf("the bin got %v", plat.Trashed)
 	}
-	undo := NewUndoService(core.Undoing)
+	undo := newUndo(core)
 	res, err := undo.Undo()
 	if err != nil || res.Done != 1 || len(res.Left) != 0 {
 		t.Fatalf("undo: %+v, %v", res, err)

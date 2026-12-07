@@ -8,7 +8,7 @@ import type {
   UndoLeft,
   UndoResult as UndoResultDTO,
 } from "../../bindings/reflib/internal/api/models";
-import * as UndoService from "../../bindings/reflib/internal/app/undoservice";
+import * as UndoService from "../../bindings/reflib/internal/app/feature/undo/undoservice";
 import { on } from "./internal";
 
 /** One step: an action code, the names and counts its label needs, its state, and why it cannot be undone. */

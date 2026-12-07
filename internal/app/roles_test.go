@@ -35,7 +35,7 @@ func TestAFolderRuleIsOneStepAndLooksAgainAtItsFiles(t *testing.T) {
 	if a := steps[0].Args; steps[0].Action != stepRoleRule || a["mode"] != "never" || a["name"] != filepath.Base(dir.Path) || a["count"] != "1" {
 		t.Errorf("the step %+v", steps[0].StepInfo)
 	}
-	if _, err := NewUndoService(r.core.Undoing).Undo(); err != nil {
+	if _, err := newUndo(r.core).Undo(); err != nil {
 		t.Fatal(err)
 	}
 	if rules, _ := roles.RoleRules(); len(rules) != 0 {

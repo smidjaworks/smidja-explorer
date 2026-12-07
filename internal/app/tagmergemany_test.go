@@ -57,12 +57,12 @@ func TestMergeManyFoldsEveryTagIntoOneAsOneStep(t *testing.T) {
 	if got.Description != "A woman with a braid." {
 		t.Errorf("the description of the next tag on most files: %q", got.Description)
 	}
-	history, err := NewUndoService(r.core.Undoing).History(1)
+	history, err := newUndo(r.core).History(1)
 	must(t, err)
 	if top := history.Steps[0]; top.Action != "tag.mergeMany" || top.Args["into"] != "raiden shogun" || top.Args["tags"] != "3" {
 		t.Errorf("one line in History: %+v", top)
 	}
-	_, err = NewUndoService(r.core.Undoing).Undo()
+	_, err = newUndo(r.core).Undo()
 	must(t, err)
 	if r.count(t) != before {
 		t.Errorf("one undo brings all three back: %d tags", r.count(t))
@@ -81,12 +81,12 @@ func TestMergeManyTakesAnotherNameAndKeepsTheOld(t *testing.T) {
 	if got.Name != "raiden" || !reflect.DeepEqual(aliases, []string{"baal", "ei", "raiden ei", "raiden shogun"}) {
 		t.Errorf("after the merge %q, other names %v", got.Name, aliases)
 	}
-	history, err := NewUndoService(r.core.Undoing).History(1)
+	history, err := newUndo(r.core).History(1)
 	must(t, err)
 	if top := history.Steps[0]; top.Args["into"] != "raiden" {
 		t.Errorf("the step names the tag by its new name: %+v", top)
 	}
-	_, err = NewUndoService(r.core.Undoing).Undo()
+	_, err = newUndo(r.core).Undo()
 	must(t, err)
 	if got := managed(t, r.tags)[int64(shogun)]; got.Name != "raiden shogun" || len(got.Aliases) != 0 {
 		t.Errorf("one undo takes back the merges and the rename: %+v", got)

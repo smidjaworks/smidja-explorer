@@ -32,7 +32,7 @@ func TestARenameAndItsUndoNameTheirActors(t *testing.T) {
 	if _, err := NewFileOpsService(core).Rename(o.rows[0].ID, "pose.jpg"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := NewUndoService(core.Undoing).Undo(); err != nil {
+	if _, err := newUndo(core).Undo(); err != nil {
 		t.Fatal(err)
 	}
 	if len(steps) != 2 || steps[0].actor.By != c.ByRename || steps[1].actor.By != c.ByUndo ||

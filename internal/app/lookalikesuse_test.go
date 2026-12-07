@@ -58,7 +58,7 @@ func TestNotAlikeHidesAGroupAndUndoBringsItBack(t *testing.T) {
 	if page := groupsOf(t, svc); page.Total != 2 {
 		t.Fatalf("after not alike: %d groups; want 2", page.Total)
 	}
-	if _, err := NewUndoService(l.core.Undoing).Undo(); err != nil {
+	if _, err := newUndo(l.core).Undo(); err != nil {
 		t.Fatal(err)
 	}
 	l.core.Life.Wait()

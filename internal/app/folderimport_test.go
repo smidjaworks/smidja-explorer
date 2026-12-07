@@ -158,7 +158,7 @@ func TestAnImportOfFilesAllThereCanTagThem(t *testing.T) {
 // "Add the tags to these too" in it, and that a step of no import has none.
 func keptWithItsStep(t *testing.T, r *importRig, step c.StepID) {
 	t.Helper()
-	hist, err := NewUndoService(r.core.Undoing).History(10)
+	hist, err := newUndo(r.core).History(10)
 	must(t, err)
 	var withResult []int64
 	for _, st := range hist.Steps {
@@ -271,7 +271,7 @@ func TestRedoOfAnImportPutsItsTagsBack(t *testing.T) {
 			t.Fatalf("%s has %d tags after the import, want %d", rel, got, n)
 		}
 	}
-	undo := NewUndoService(r.core.Undoing)
+	undo := newUndo(r.core)
 	mustTurn(t, undo.Undo, api.StepUndone)
 	if !free(dest) {
 		t.Fatal("the undo left the copies")

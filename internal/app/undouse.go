@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 
+	"reflib/internal/app/feature/undo"
 	c "reflib/internal/contracts"
 
 	"reflib/internal/conv"
@@ -14,16 +15,16 @@ import (
 
 // useUndo makes the undo over the base and fills its table of turns.
 func (k *Core) useUndo() {
-	k.Undoing = NewUndoing(k.Base)
+	k.Undoing = undo.NewUndoing(k.Base)
 	k.RenameAt = k.renameAt
-	k.Turns = Turns{
-		Steps: map[string]StepTurn{stepDupesRemove: k.turnRemoval, stepDupesKeepOnly: k.turnRemoval},
-		Files: map[string]FileTurn{stepMetadata: k.turnMetadata},
-		Rows: map[string]RowsTurn{
+	k.Turns = undo.Turns{
+		Steps: map[string]undo.StepTurn{stepDupesRemove: k.turnRemoval, stepDupesKeepOnly: k.turnRemoval},
+		Files: map[string]undo.FileTurn{stepMetadata: k.turnMetadata},
+		Rows: map[string]undo.RowsTurn{
 			stepRoleRule: func(ctx context.Context, st c.Step, _ bool) { k.roleRuleTurned(ctx, st) },
 			stepSplit:    k.splitTurned,
 		},
-		Tables: []TablesTurn{
+		Tables: []undo.TablesTurn{
 			{Tables: []string{"tags", "aliases", "ignored_names", "tag_not_duplicates", "file_tags"}, Turned: k.tagsTurned},
 			{Tables: []string{"face_apart", "tag_faces"}, Turned: func(context.Context, c.UndoResult, map[string]bool) { k.faceGroupsTurned() }},
 			{Tables: []string{"lookalike_dismissed"}, Turned: func(context.Context, c.UndoResult, map[string]bool) { k.lookalikeAnswersTurned() }},
