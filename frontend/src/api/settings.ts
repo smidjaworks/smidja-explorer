@@ -31,6 +31,9 @@ export const saveSidebarTagsOut = (tags: readonly number[]): Promise<void> =>
   SettingsService.SaveSidebarTagsOut([...tags]);
 /** Stores the one size of the tiles, the height of a tile's picture (board 66); it comes back in the settings' `tileSize`. */
 export const saveTileSize = (px: number): Promise<void> => SettingsService.SaveTileSize(px);
+
+/** Stores the one spacing of the grids (board 154); it comes back in the settings' `gridSpacing`. */
+export const saveGridSpacing = (spacing: string): Promise<void> => SettingsService.SaveGridSpacing(spacing);
 /** Puts a colour searched by first among the recent ones (board 78) and returns them, newest first; they come back in the settings' `recentColours`. */
 export const saveRecentColour = async (hex: string): Promise<string[]> =>
   (await SettingsService.SaveRecentColour(hex)) ?? [];

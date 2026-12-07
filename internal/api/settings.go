@@ -107,6 +107,10 @@ type Settings struct {
 	// height of a tile's picture in CSS pixels (board 66): 120, 168, 240,
 	// 320, 480 or 640; 168 until the owner changes it.
 	TileSize int `json:"tileSize"`
+	// GridSpacing is the space under a tile's last line in every grid that
+	// writes names under its pictures (board 154): SpacingComfortable until
+	// the owner changes it, or SpacingCompact.
+	GridSpacing string `json:"gridSpacing"`
 	// RecentColours are the colours last searched by (board 78), "#rrggbb",
 	// newest first, at most RecentColoursKept; none until the owner searches
 	// by a colour.
@@ -147,6 +151,13 @@ var ItemOrderLists = map[string][]string{
 	"tags":    {SortByCount, SortByName},
 	"kinds":   {SortOwn},
 }
+
+// The spacings of the grids (Settings.GridSpacing, board 154): the space
+// under a tile's last line, 12 px or 4 px.
+const (
+	SpacingComfortable = "comfortable"
+	SpacingCompact     = "compact"
+)
 
 // RecentColoursKept is how many colours searched by the settings keep.
 const RecentColoursKept = 8
@@ -296,7 +307,7 @@ type SettingsAPI interface {
 	LibraryDirs() ([]LibraryDir, error)
 	// Set stores the settings; Tabs, Panel, Folded, SidebarOrder,
 	// SidebarHidden, Lists, SidebarTags, SidebarTagsOut, TileSize,
-	// RecentColours and ItemOrders are left as they are, and
+	// GridSpacing, RecentColours and ItemOrders are left as they are, and
 	// so is TagDisplay when nil.
 	Set(s Settings) error
 	// SaveTabs stores the UI's record of its open tabs, which comes back in
@@ -331,6 +342,9 @@ type SettingsAPI interface {
 	// SaveTileSize stores the one size of the tiles, which comes back in
 	// Settings.TileSize; a size the grids do not offer is refused.
 	SaveTileSize(px int) error
+	// SaveGridSpacing stores the one spacing of the grids, which comes back
+	// in Settings.GridSpacing; a spacing not offered is refused.
+	SaveGridSpacing(spacing string) error
 	// SaveRecentColour puts a colour searched by first among the recent
 	// colours, which come back in Settings.RecentColours, and returns
 	// them; a value that is not a hex code is refused (ReasonInvalid).

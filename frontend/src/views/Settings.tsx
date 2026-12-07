@@ -13,6 +13,7 @@ import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import type { LibraryDir } from "../api";
 import { formatNumber, t } from "../i18n";
+import { setSpacing, spacing, spacings } from "../gridspacing";
 import * as assistants from "../assistants";
 import * as ex from "../exclusions";
 import * as lib from "../library";
@@ -134,7 +135,7 @@ function SectionContent(): JSX.Element {
   return <Page />;
 }
 
-/** The theme: Paper, Graphite, or the one Windows uses. */
+/** The theme: Paper, Graphite, or the one Windows uses; the grids' spacing, Comfortable or Compact (board 154). */
 function Appearance(): JSX.Element {
   return (
     <section class="settings__section">
@@ -146,6 +147,15 @@ function Appearance(): JSX.Element {
           options={themes.map((value) => ({ value, label: t(`settings.theme.${value}`) }))}
           value={set.theme()}
           onChange={(next) => void set.setTheme(next)}
+        />
+      </div>
+      <div class="settings__row settings__row--plain">
+        <span class="settings__label">{t("settings.spacing")}</span>
+        <SegmentedControl
+          aria-label={t("settings.spacing")}
+          options={spacings.map((value) => ({ value, label: t(`settings.spacing.${value}`) }))}
+          value={spacing.value}
+          onChange={setSpacing}
         />
       </div>
     </section>
