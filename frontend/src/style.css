@@ -3571,3 +3571,39 @@ textarea {
   gap: var(--space-2);
   min-width: 0;
 }
+
+/* ---- drags inside the page (pagedrag.ts, ADR 0022) ---- */
+
+/* No element starts the browser's own drag, which would go to the system and be lost: the page drags by the pointer.
+   A drag source takes a touch or a pen as a drag, not as a scroll. */
+[draggable="true"],
+img,
+a {
+  -webkit-user-drag: none;
+}
+
+[draggable="true"] {
+  touch-action: none;
+}
+
+/* While a drag runs, the pointer says over the whole page what a drop would do, and no text is selected. */
+:root[data-page-drag],
+:root[data-page-drag] * {
+  cursor: default !important;
+  user-select: none !important;
+}
+
+:root[data-page-drag="copy"],
+:root[data-page-drag="copy"] * {
+  cursor: copy !important;
+}
+
+:root[data-page-drag="link"],
+:root[data-page-drag="link"] * {
+  cursor: alias !important;
+}
+
+:root[data-page-drag="none"],
+:root[data-page-drag="none"] * {
+  cursor: no-drop !important;
+}
