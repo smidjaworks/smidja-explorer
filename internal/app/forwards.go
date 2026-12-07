@@ -256,11 +256,11 @@ const (
 var DropStaleScratch = base.DropStaleScratch
 
 var (
-	stepOf          = base.StepOf
-	sameActor       = base.SameActor
-	copyScratch     = base.CopyScratch
-	dropScratch     = base.DropScratch
-	writeReplace    = base.WriteReplace
+	stepOf       = base.StepOf
+	sameActor    = base.SameActor
+	copyScratch  = base.CopyScratch
+	dropScratch  = base.DropScratch
+	writeReplace = base.WriteReplace
 )
 
 func asStep[T any](ctx context.Context, k *Core, info c.StepInfo, do func(step c.StepID) (T, error)) (T, error) {
