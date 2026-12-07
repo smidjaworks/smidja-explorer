@@ -103,7 +103,7 @@ func TestTheCommandLineSeesWhatIsNeverSentAndTagsAsTheOwner(t *testing.T) {
 	if w.Files != 1 {
 		t.Fatalf("tag add: %+v", w)
 	}
-	hist, err := NewUndoService(r.k).History(10)
+	hist, err := newUndo(r.k).History(10)
 	if err != nil || hist.Undo.Args[StepBy] != "" {
 		t.Fatalf("the step is the owner's: %+v, %v", hist.Undo, err)
 	}

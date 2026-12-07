@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/undo"
 	"reflib/internal/conv"
 	"reflib/internal/dupes"
 
@@ -177,22 +178,22 @@ func errExactCopy() error {
 }
 
 // turnRemoval undoes copies moved to the recycle bin, or moves them again:
-// the files first, through turnDeletes, then, once one at least came back
+// the files first, through TurnDeletes, then, once one at least came back
 // or went again, the rows their folds wrote. Files left are listed.
 func (k *Core) turnRemoval(ctx context.Context, st c.Step, back bool) (api.UndoResult, error) {
 	paths, err := k.Lib.StepPaths(ctx, st.ID)
 	if err != nil {
 		return api.UndoResult{}, storeError(err, errStepUnknown())
 	}
-	files, err := turnDeletes(k, ctx, paths, back)
+	files, err := k.TurnDeletes(ctx, paths, back)
 	if err != nil || files.Reason != "" || files.Done == 0 {
 		if err == nil && files.Reason == "" {
 			files.Reason = api.UndoFilesLeft
 		}
-		files.Step, files.State = stepOut(st), string(st.State)
+		files.Step, files.State = undo.StepOut(st), string(st.State)
 		return files, err
 	}
-	r, err := k.turnRows(ctx, st, back)
+	r, err := k.TurnRows(ctx, st, back)
 	r.Done, r.Left = files.Done, files.Left
 	return r, err
 }

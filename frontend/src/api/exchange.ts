@@ -12,7 +12,7 @@ import type {
   UnmatchedFile as UnmatchedFileDTO,
 } from "../../bindings/reflib/internal/api/models";
 import * as ExportService from "../../bindings/reflib/internal/app/exportservice";
-import * as UndoService from "../../bindings/reflib/internal/app/undoservice";
+import * as UndoService from "../../bindings/reflib/internal/app/feature/undo/undoservice";
 import { on } from "./internal";
 
 export type { Exchange, ExportPlan, ExportRoot, LastExport, RootChoice };

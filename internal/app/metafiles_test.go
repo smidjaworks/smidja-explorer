@@ -149,7 +149,7 @@ func (r *metaRig) checkSequenceFile(t *testing.T) {
 // undoBack undoes the writing again, then the first writing.
 func (r *metaRig) undoBack(t *testing.T, before []byte, theirs string) {
 	t.Helper()
-	undo := NewUndoService(r.core)
+	undo := newUndo(r.core)
 	res, err := undo.Undo()
 	must(t, err)
 	if res.Done != 8 || len(res.Left) != 0 {
@@ -311,7 +311,7 @@ func TestUndoLeavesAFileChangedToTheSameSizeAndTime(t *testing.T) {
 	must(t, os.WriteFile(path, changed, 0o644))
 	must(t, os.Chtimes(path, info.ModTime(), info.ModTime()))
 	must(t, writeSetting(tctx, r.core.Lib, keyAllowDelete, true))
-	res, err := NewUndoService(r.core).Undo()
+	res, err := newUndo(r.core).Undo()
 	must(t, err)
 	if len(res.Left) != 1 || res.Left[0].Path != path || res.Done != 8 {
 		t.Fatalf("undo: %+v", res)

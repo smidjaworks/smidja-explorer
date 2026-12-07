@@ -302,7 +302,7 @@ func (f *follower) rowAt(ctx context.Context, path string) (c.FileID, error) {
 	defer f.mu.Unlock()
 	dir := filepath.Dir(path)
 	if c.PathKey(dir) != c.PathKey(f.dirPath) {
-		rows, err := f.k.rowsIn(ctx, dir)
+		rows, err := f.k.RowsIn(ctx, dir)
 		if err != nil {
 			return 0, err
 		}
@@ -318,27 +318,6 @@ func (f *follower) forget() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.dirPath, f.rows = "", nil
-}
-
-// rowsIn are the files of a folder by lower-case name.
-func (k *Core) rowsIn(ctx context.Context, dir string) (map[string]c.FileID, error) {
-	d, err := k.Lib.EnsureDir(ctx, dir)
-	if err != nil {
-		return nil, err
-	}
-	ids, err := k.Lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{d.ID}, ShowHidden: true})
-	if err != nil {
-		return nil, err
-	}
-	files, err := k.Lib.Files(ctx, ids)
-	if err != nil {
-		return nil, err
-	}
-	out := make(map[string]c.FileID, len(files))
-	for _, fl := range files {
-		out[c.NameKey(fl.Name)] = fl.ID
-	}
-	return out, nil
 }
 
 // The service's calls.

@@ -31,7 +31,7 @@ func TestUndoOfATaggingOf500FilesDoneWhen(t *testing.T) {
 	if reflect.DeepEqual(before, after) {
 		t.Fatal("the confirm changed no row")
 	}
-	undo := NewUndoService(r.core)
+	undo := newUndo(r.core)
 	hist, err := undo.History(10)
 	if err != nil || len(hist.Steps) != 1 || hist.Undo.Action != "review.confirm" || hist.Undo.Files != doneFiles ||
 		hist.Undo.Args["tag"] != "portrait" || hist.Redo.ID != 0 {
@@ -114,7 +114,7 @@ func TestUndoRefusesAStepChangedSince(t *testing.T) {
 	if err := core.Lib.TakeOff(tctx, 0, []c.FileID{c.FileID(o.rows[0].ID)}, c.TagID(made.ID)); err != nil {
 		t.Fatal(err)
 	}
-	undo := NewUndoService(core)
+	undo := newUndo(core)
 	res, err := undo.Undo()
 	if err != nil || res.State != api.StepBlocked || res.Reason != api.UndoChanged {
 		t.Fatalf("the undo of a changed step: %+v, %v", res, err)
@@ -130,7 +130,7 @@ func TestUndoRefusesAStepChangedSince(t *testing.T) {
 func TestUndoARenameAndANewFolder(t *testing.T) {
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
-	ops, undo := NewFileOpsService(core), NewUndoService(core)
+	ops, undo := NewFileOpsService(core), newUndo(core)
 	a := o.rows[0]
 	if _, err := ops.Rename(a.ID, "z.png"); err != nil {
 		t.Fatal(err)
@@ -165,7 +165,7 @@ func TestUndoLeavesAFileWhoseNameWasTaken(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "a.png"), []byte("new"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	res, err := NewUndoService(core).Undo()
+	res, err := newUndo(core).Undo()
 	if err != nil || res.Reason != api.UndoFilesLeft || len(res.Left) != 1 || res.Left[0].Reason != api.UndoFileTaken ||
 		res.State != api.StepDone {
 		t.Errorf("undo onto a taken name: %+v, %v", res, err)
@@ -186,7 +186,7 @@ func TestUndoADeleteTakesTheFileOutOfTheBin(t *testing.T) {
 	if !free(path) {
 		t.Fatal("the fake bin left the file")
 	}
-	undo := NewUndoService(core)
+	undo := newUndo(core)
 	mustTurn(t, undo.Undo, api.StepUndone)
 	rows, err := core.Lib.Files(ctx, []c.FileID{c.FileID(b.ID)})
 	if free(path) || err != nil || len(rows) != 1 || !rows[0].DeletedAt.IsZero() {
@@ -207,7 +207,7 @@ func TestUndoACopyAndAMove(t *testing.T) {
 	r, wait := newTransferRig(t)
 	r.plat.BinDir = t.TempDir()
 	sub := r.dir(t, filepath.Join(r.root, "sub"))
-	undo := NewUndoService(r.core)
+	undo := newUndo(r.core)
 	id, err := r.ops.Copy([]int64{r.o.rows[0].ID}, nil, sub.ID)
 	if err != nil {
 		t.Fatal(err)
@@ -252,7 +252,7 @@ func TestAViewAndACollectionAreSteps(t *testing.T) {
 	ev := &events{}
 	core.UseEvents(ev.Add)
 	t.Cleanup(core.TagsChanged.Close)
-	cols, views, undo := NewCollectionService(core), NewViewService(core), NewUndoService(core)
+	cols, views, undo := NewCollectionService(core), NewViewService(core), newUndo(core)
 	in, err := cols.ToggleFavourites([]int64{o.rows[0].ID})
 	if err != nil || !in {
 		t.Fatalf("favourite: %v, %v", in, err)

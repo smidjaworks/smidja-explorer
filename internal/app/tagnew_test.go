@@ -49,12 +49,12 @@ func TestNewTagIsOneUndoStep(t *testing.T) {
 	before := r.count(t)
 	made, err := r.tags.Create("artist", "mori_k")
 	must(t, err)
-	history, err := NewUndoService(r.core).History(1)
+	history, err := newUndo(r.core).History(1)
 	must(t, err)
 	if top := history.Steps[0]; top.Action != "tag.new" || top.Args["tag"] != "mori_k" || top.Args["tagKind"] != "artist" {
 		t.Errorf("the step %+v", top)
 	}
-	if _, err := NewUndoService(r.core).Undo(); err != nil {
+	if _, err := newUndo(r.core).Undo(); err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := managed(t, r.tags)[made.ID]; ok || r.count(t) != before {
@@ -74,7 +74,7 @@ func TestMergeIntoANameNoTagHasRenamesAndKeepsTheOldName(t *testing.T) {
 	if got.OtherNames[0].Origin != string(c.AliasMerge) {
 		t.Errorf("the old name's origin %+v", got.OtherNames)
 	}
-	if _, err := NewUndoService(r.core).Undo(); err != nil {
+	if _, err := newUndo(r.core).Undo(); err != nil {
 		t.Fatal(err)
 	}
 	got = managed(t, r.tags)[int64(raiden)]
@@ -113,12 +113,12 @@ func TestAnotherNameForANewTagIsOneStep(t *testing.T) {
 	if got := r.aliasesOf(t, c.TagID(made.ID)); !reflect.DeepEqual(got, []string{"八重神子"}) {
 		t.Errorf("its other names %v", got)
 	}
-	history, err := NewUndoService(r.core).History(1)
+	history, err := newUndo(r.core).History(1)
 	must(t, err)
 	if top := history.Steps[0]; top.Action != "review.aliasNew" || top.Args["name"] != "八重神子" || top.Args["tag"] != "yae miko" {
 		t.Errorf("the step %+v", top)
 	}
-	if _, err := NewUndoService(r.core).Undo(); err != nil {
+	if _, err := newUndo(r.core).Undo(); err != nil {
 		t.Fatal(err)
 	}
 	if r.count(t) != before || len(r.aliasesOf(t, c.TagID(made.ID))) != 0 {

@@ -1,4 +1,4 @@
-package app
+package undo
 
 import (
 	"context"
@@ -10,6 +10,8 @@ import (
 	"slices"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
 	"reflib/internal/conv"
 	"reflib/internal/transfer"
 
@@ -24,13 +26,13 @@ import (
 // transfer engine with its progress.
 
 // fileTurn undoes (back) or does again one kind of file step.
-type fileTurn func(k *Core, ctx context.Context, paths []c.PathChange, back bool) (api.UndoResult, error)
+type fileTurn func(k *Undoing, ctx context.Context, paths []c.PathChange, back bool) (api.UndoResult, error)
 
-// fileTurns are the file steps by action.
+// fileTurns are the undo's own file steps by action.
 var fileTurns = map[string]fileTurn{
 	"file.rename":    turnRenames,
 	"file.newFolder": turnNewFolders,
-	"file.delete":    turnDeletes,
+	"file.delete":    (*Undoing).TurnDeletes,
 	"file.move":      turnMove,
 	"file.copy":      turnCopy,
 	"file.copyup":    turnCopy,
@@ -40,10 +42,10 @@ var fileTurns = map[string]fileTurn{
 
 // turnFiles undoes a file step or does it again. Unless every file was left,
 // the step changes state; the files left are listed.
-func (k *Core) turnFiles(ctx context.Context, st c.Step, back bool) (api.UndoResult, error) {
+func (k *Undoing) turnFiles(ctx context.Context, st c.Step, back bool) (api.UndoResult, error) {
 	paths, err := k.Lib.StepPaths(ctx, st.ID)
 	if err != nil {
-		return api.UndoResult{}, storeError(err, errStepUnknown())
+		return api.UndoResult{}, apierr.Store(err, apierr.StepUnknown())
 	}
 	r, err := k.turnStep(ctx, st, paths, back)
 	if err != nil {
@@ -58,21 +60,22 @@ func (k *Core) turnFiles(ctx context.Context, st c.Step, back bool) (api.UndoRes
 			st.State = c.StepUndone
 		}
 		if err := k.Lib.SetStepState(ctx, st.ID, st.State); err != nil {
-			return r, storeError(err, errStepUnknown())
+			return r, apierr.Store(err, apierr.StepUnknown())
 		}
 	}
-	r.Step, r.State = stepOut(st), string(st.State)
+	r.Step, r.State = StepOut(st), string(st.State)
 	return r, nil
 }
 
-// turnStep undoes or does again a file step by its action.
-func (k *Core) turnStep(ctx context.Context, st c.Step, paths []c.PathChange, back bool) (api.UndoResult, error) {
-	if st.Action == stepMetadata {
-		return k.turnMetadata(ctx, st, paths, back)
+// turnStep undoes or does again a file step by its action: by the turns
+// of the features first, then by the undo's own.
+func (k *Undoing) turnStep(ctx context.Context, st c.Step, paths []c.PathChange, back bool) (api.UndoResult, error) {
+	if told, ok := k.Turns.Files[st.Action]; ok {
+		return told(ctx, st, paths, back)
 	}
 	turn, ok := fileTurns[st.Action]
 	if !ok {
-		return api.UndoResult{}, errStepUnknown()
+		return api.UndoResult{}, apierr.StepUnknown()
 	}
 	return turn(k, ctx, paths, back)
 }
@@ -85,14 +88,14 @@ func ends(p c.PathChange, back bool) (from, to string) {
 	return p.Before, p.After
 }
 
-// leave adds a file left as it is to a result.
-func leave(r *api.UndoResult, path, why string) {
+// Leave adds a file left as it is to a result.
+func Leave(r *api.UndoResult, path, why string) {
 	r.Left = append(r.Left, api.UndoLeft{Path: path, Reason: why})
 }
 
 // movable says why the file or folder at from may not go to to; empty means
 // it may. sameTime asks for the changed time the step recorded too.
-func (k *Core) movable(ctx context.Context, p c.PathChange, from, to string, sameTime bool) string {
+func (k *Undoing) movable(ctx context.Context, p c.PathChange, from, to string, sameTime bool) string {
 	if why := k.asLeft(ctx, p, from, sameTime); why != "" {
 		return why
 	}
@@ -104,7 +107,7 @@ func (k *Core) movable(ctx context.Context, p c.PathChange, from, to string, sam
 
 // asLeft says whether the thing at path is as the step left it: a folder,
 // or a plain file of the size, and the time, it recorded.
-func (k *Core) asLeft(ctx context.Context, p c.PathChange, path string, sameTime bool) string {
+func (k *Undoing) asLeft(ctx context.Context, p c.PathChange, path string, sameTime bool) string {
 	e, err := k.Files.Stat(ctx, path)
 	switch {
 	case err != nil:
@@ -122,23 +125,23 @@ func (k *Core) asLeft(ctx context.Context, p c.PathChange, path string, sameTime
 }
 
 // free says nothing is at path.
-func (k *Core) free(ctx context.Context, path string) bool {
+func (k *Undoing) free(ctx context.Context, path string) bool {
 	_, err := k.Files.Stat(ctx, path)
 	return errors.Is(err, fs.ErrNotExist)
 }
 
 // turnRenames gives renamed files and folders their other name.
-func turnRenames(k *Core, ctx context.Context, paths []c.PathChange, back bool) (api.UndoResult, error) {
+func turnRenames(k *Undoing, ctx context.Context, paths []c.PathChange, back bool) (api.UndoResult, error) {
 	var r api.UndoResult
 	for _, p := range paths {
 		from, to := ends(p, back)
 		if why := k.movable(ctx, p, from, to, true); why != "" {
-			leave(&r, from, why)
+			Leave(&r, from, why)
 			continue
 		}
-		if err := k.renameAt(ctx, p, from, filepath.Base(to)); err != nil {
+		if err := k.RenameAt(ctx, p, from, filepath.Base(to)); err != nil {
 			log.Printf("undo: renaming %s: %v", from, err)
-			leave(&r, from, api.UndoFileFailed)
+			Leave(&r, from, api.UndoFileFailed)
 			continue
 		}
 		r.Done++
@@ -146,31 +149,14 @@ func turnRenames(k *Core, ctx context.Context, paths []c.PathChange, back bool) 
 	return r, nil
 }
 
-// renameAt renames the file or folder of a path's row, which must be at
-// from.
-func (k *Core) renameAt(ctx context.Context, p c.PathChange, from, name string) error {
-	if p.Kind == c.PathDir {
-		d, err := k.Dir(ctx, p.ID)
-		if err != nil || c.PathKey(d.Path) != c.PathKey(from) {
-			return errors.Join(err, errors.New("the folder's row is elsewhere"))
-		}
-		return k.renameDir(ctx, d, name)
-	}
-	f, path, err := k.fileAndPath(ctx, c.FileID(p.ID))
-	if err != nil || c.PathKey(path) != c.PathKey(from) {
-		return errors.Join(err, errors.New("the file's row is elsewhere"))
-	}
-	return k.renameFile(ctx, f, path, name)
-}
-
 // turnNewFolders removes new folders while they are empty, or makes them
 // again.
-func turnNewFolders(k *Core, ctx context.Context, paths []c.PathChange, back bool) (api.UndoResult, error) {
+func turnNewFolders(k *Undoing, ctx context.Context, paths []c.PathChange, back bool) (api.UndoResult, error) {
 	var r api.UndoResult
 	for _, p := range paths {
 		why := k.newFolder(ctx, p.After, back)
 		if why != "" {
-			leave(&r, p.After, why)
+			Leave(&r, p.After, why)
 			continue
 		}
 		r.Done++
@@ -181,7 +167,7 @@ func turnNewFolders(k *Core, ctx context.Context, paths []c.PathChange, back boo
 
 // newFolder removes the folder at path (back) or makes it, and says why it
 // did not.
-func (k *Core) newFolder(ctx context.Context, path string, back bool) string {
+func (k *Undoing) newFolder(ctx context.Context, path string, back bool) string {
 	if !back {
 		if !k.free(ctx, path) {
 			return api.UndoFileTaken
@@ -227,15 +213,15 @@ func makeDirs(ctx context.Context, files c.Files, path string) error {
 }
 
 // relist lists a folder again, so the library follows what an undo did.
-func (k *Core) relist(ctx context.Context, dir string) {
+func (k *Undoing) relist(ctx context.Context, dir string) {
 	if _, err := k.Scan.ScanDir(ctx, dir); err != nil && ctx.Err() == nil {
 		log.Printf("undo: listing %s again: %v", dir, err)
 	}
 }
 
-// turnDeletes takes files back out of the recycle bin, or sends them there
+// TurnDeletes takes files back out of the recycle bin, or sends them there
 // again while deleting is allowed.
-func turnDeletes(k *Core, ctx context.Context, paths []c.PathChange, back bool) (api.UndoResult, error) {
+func (k *Undoing) TurnDeletes(ctx context.Context, paths []c.PathChange, back bool) (api.UndoResult, error) {
 	if !back {
 		return k.deleteAgain(ctx, paths)
 	}
@@ -243,7 +229,7 @@ func turnDeletes(k *Core, ctx context.Context, paths []c.PathChange, back bool) 
 	dirs := map[string]string{}
 	for _, p := range paths {
 		if why := restoreError(k.Files.Restore(ctx, p.Before, p.At)); why != "" {
-			leave(&r, p.Before, why)
+			Leave(&r, p.Before, why)
 			continue
 		}
 		if p.ID != 0 {
@@ -273,37 +259,37 @@ func restoreError(err error) string {
 
 // deleteAgain sends the files of a delete undone to the recycle bin again,
 // with the checks of a delete.
-func (k *Core) deleteAgain(ctx context.Context, paths []c.PathChange) (api.UndoResult, error) {
+func (k *Undoing) deleteAgain(ctx context.Context, paths []c.PathChange) (api.UndoResult, error) {
 	if !k.DeleteAllowed(ctx) {
 		return api.UndoResult{Reason: api.UndoDeleteOff}, nil
 	}
 	paths = slices.DeleteFunc(slices.Clone(paths), func(p c.PathChange) bool { return p.ID == 0 }) // companions go with their pictures
 	files, err := k.Lib.Files(ctx, conv.Map(paths, func(p c.PathChange) c.FileID { return c.FileID(p.ID) }))
 	if err != nil {
-		return api.UndoResult{}, storeError(err, errFileUnknown())
+		return api.UndoResult{}, apierr.Store(err, apierr.FileUnknown())
 	}
 	moved, err := k.Recycle(ctx, k.Unchanged(ctx, files))
 	r := api.UndoResult{Done: len(moved)}
 	for _, p := range paths {
 		if !slices.Contains(moved, c.FileID(p.ID)) {
-			leave(&r, p.Before, api.UndoFileChanged)
+			Leave(&r, p.Before, api.UndoFileChanged)
 		}
 	}
 	if err != nil {
-		return r, trashError(err)
+		return r, base.TrashError(err)
 	}
 	return r, nil
 }
 
 // turnMove moves files and folders back where they were, or there again,
 // through the transfer engine.
-func turnMove(k *Core, ctx context.Context, paths []c.PathChange, back bool) (api.UndoResult, error) {
+func turnMove(k *Undoing, ctx context.Context, paths []c.PathChange, back bool) (api.UndoResult, error) {
 	return k.transferBack(ctx, transfer.Move, paths, back, true)
 }
 
 // turnCopy sends the copies to the recycle bin, which needs deleting to be
 // allowed (ADR 0033), or copies again.
-func turnCopy(k *Core, ctx context.Context, paths []c.PathChange, back bool) (api.UndoResult, error) {
+func turnCopy(k *Undoing, ctx context.Context, paths []c.PathChange, back bool) (api.UndoResult, error) {
 	if !back {
 		return k.transferBack(ctx, transfer.Copy, paths, false, false)
 	}
@@ -311,38 +297,29 @@ func turnCopy(k *Core, ctx context.Context, paths []c.PathChange, back bool) (ap
 		return api.UndoResult{Reason: api.UndoDeleteOff}, nil
 	}
 	var r api.UndoResult
-	var doomed []doomed
+	var doomed []base.Doomed
 	for _, p := range paths {
 		if p.Kind == c.PathDir {
 			continue
 		}
 		if why := k.asLeft(ctx, p, p.After, true); why != "" {
-			leave(&r, p.After, why)
+			Leave(&r, p.After, why)
 			continue
 		}
-		doomed = append(doomed, k.doomedAt(ctx, p.After))
+		doomed = append(doomed, k.DoomedAt(ctx, p.After))
 	}
 	moved, err := k.Recycle(ctx, doomed)
 	r.Done = len(moved)
 	if err != nil {
-		return r, trashError(err)
+		return r, base.TrashError(err)
 	}
 	k.removeMade(ctx, paths)
 	return r, nil
 }
 
-// doomedAt is the file at path, with its row when it has one.
-func (k *Core) doomedAt(ctx context.Context, path string) doomed {
-	rows, err := k.rowsIn(ctx, filepath.Dir(path))
-	if err != nil {
-		log.Printf("undo: the rows of %s: %v", filepath.Dir(path), err)
-	}
-	return doomed{ID: rows[c.NameKey(filepath.Base(path))], Path: path}
-}
-
 // removeMade removes the folders a copy made, the deepest first, while they
 // are empty.
-func (k *Core) removeMade(ctx context.Context, paths []c.PathChange) {
+func (k *Undoing) removeMade(ctx context.Context, paths []c.PathChange) {
 	for _, p := range slices.Backward(paths) {
 		if p.Kind != c.PathDir || p.Before != "" {
 			continue
@@ -356,9 +333,9 @@ func (k *Core) removeMade(ctx context.Context, paths []c.PathChange) {
 // transferBack starts the transfer that turns a move or a copy: the files
 // and folders that may go, each to its own path. The folders the step made
 // are made first going forward; going back they are left, empty.
-func (k *Core) transferBack(ctx context.Context, op transfer.Op, paths []c.PathChange, back, sameTime bool) (api.UndoResult, error) {
+func (k *Undoing) transferBack(ctx context.Context, op transfer.Op, paths []c.PathChange, back, sameTime bool) (api.UndoResult, error) {
 	if k.Transfers == nil {
-		return api.UndoResult{}, errNotBuilt()
+		return api.UndoResult{}, apierr.NotBuilt()
 	}
 	var r api.UndoResult
 	actor, _ := c.ActorOf(ctx)
@@ -368,15 +345,15 @@ func (k *Core) transferBack(ctx context.Context, op transfer.Op, paths []c.PathC
 		from, to := ends(p, back)
 		if p.Before == "" {
 			if !back {
-				logError("undo: making "+to, makeDirs(ctx, k.Files, to))
+				base.LogError("undo: making "+to, makeDirs(ctx, k.Files, to))
 			}
 			continue
 		}
 		if why := k.movable(ctx, p, from, to, sameTime); why != "" {
-			leave(&r, from, why)
+			Leave(&r, from, why)
 			continue
 		}
-		logError("undo: making "+filepath.Dir(to), makeDirs(ctx, k.Files, filepath.Dir(to)))
+		base.LogError("undo: making "+filepath.Dir(to), makeDirs(ctx, k.Files, filepath.Dir(to)))
 		req.Sources, req.To = append(req.Sources, from), append(req.To, to)
 	}
 	if len(req.Sources) == 0 {

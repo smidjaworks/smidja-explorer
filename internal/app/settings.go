@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/undo"
 	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
@@ -78,7 +79,7 @@ func (k *Core) switchesOut(ctx context.Context, s *api.Settings) error {
 		func() (err error) { s.AllowDelete, err = readSetting[bool](ctx, k.Lib, keyAllowDelete); return err },
 		func() (err error) { s.Tabs, err = readSetting[string](ctx, k.Lib, keyTabs); return err },
 		func() error {
-			level, err := FileLogReads(ctx, k.Lib)
+			level, err := undo.FileLogReads(ctx, k.Lib)
 			s.FileLog = string(level)
 			return err
 		},
@@ -225,7 +226,7 @@ func (s *SettingsService) Set(next api.Settings) error {
 		func() error { return k.putPauses(ctx, next) },
 		func() error { return k.PutBackgroundRules(ctx, rulesIn(next)) },
 		func() error { return k.Put(ctx, keyAllowDelete, next.AllowDelete) },
-		func() error { return k.putFileLog(ctx, next.FileLog) },
+		func() error { return k.PutFileLog(ctx, next.FileLog) },
 		func() error { return k.Put(ctx, keyTheme, themeOf(next.Theme)) },
 		func() error { return k.Put(ctx, keyDateGroups, next.DateGroups) },
 		func() error { return k.Put(ctx, keyPlayAnims, next.PlayAnimations) },

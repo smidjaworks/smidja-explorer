@@ -297,7 +297,7 @@ func TestExportAndImportOnAnotherTreeDoneWhen(t *testing.T) {
 // undoWhole undoes the import as one step: the library is as before it.
 func undoWhole(t *testing.T, r *exportRig, before libraryWork, files int) {
 	t.Helper()
-	undo := NewUndoService(r.core)
+	undo := newUndo(r.core)
 	hist, err := undo.History(5)
 	must(t, err)
 	if hist.Undo.Action != "import" || hist.Undo.Files != files {
@@ -521,7 +521,7 @@ func TestRoleRulesAndLookalikeAnswersSurviveTheExport(t *testing.T) {
 	if again, err := b.core.Lib.LookalikeDismissed(ctx, nil); err != nil || len(again) != 1 {
 		t.Errorf("after a second import: %+v, %v", again, err)
 	}
-	undo := NewUndoService(b.core)
+	undo := newUndo(b.core)
 	_, err = undo.Undo() // the second import
 	must(t, err)
 	_, err = undo.Undo() // the first: rules and answers go with it

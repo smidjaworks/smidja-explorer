@@ -68,7 +68,7 @@ func TestMetadataXMPFilesAreWrittenAndMerged(t *testing.T) {
 // undoXMP undoes the writing: theirs back in place, the new ones gone.
 func (r *metaRig) undoXMP(t *testing.T) {
 	t.Helper()
-	res, err := NewUndoService(r.core).Undo()
+	res, err := newUndo(r.core).Undo()
 	must(t, err)
 	if res.Done != 3 || len(res.Left) != 0 {
 		t.Fatalf("undo: %+v", res)

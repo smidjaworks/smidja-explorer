@@ -6,8 +6,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"reflib/internal/app"
 	"reflib/internal/app/feature/datafolder"
+	"reflib/internal/app/feature/undo"
 	"reflib/internal/audit"
 	"reflib/internal/contracts"
 	"reflib/internal/models"
@@ -45,7 +45,7 @@ func newGateway(dataDir string) *gateway {
 func (g *gateway) useStores(lib contracts.Library, mgr *models.Manager) {
 	g.lib.Store(&lib)
 	g.manager.Store(mgr)
-	level, err := app.FileLogReads(context.Background(), lib)
+	level, err := undo.FileLogReads(context.Background(), lib)
 	if err != nil {
 		log.Print("the file log's setting: ", err)
 	}
@@ -66,7 +66,7 @@ func (g *gateway) roots() []audit.Root {
 	if lib == nil {
 		return nil
 	}
-	roots, err := app.FileLogRoots(context.Background(), *lib)
+	roots, err := undo.FileLogRoots(context.Background(), *lib)
 	if err != nil {
 		log.Print("the file log's library folders: ", err)
 	}

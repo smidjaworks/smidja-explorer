@@ -12,6 +12,8 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
+	"reflib/internal/app/feature/undo"
 	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
@@ -102,7 +104,7 @@ func (k *Core) putBackOwn(ctx context.Context, r *api.UndoResult, again []c.Path
 			why = ownError(writeOwn(ctx, k.Files, p.After, rec.MD5, rec.Before))
 		}
 		if why != "" {
-			leave(r, p.After, why)
+			undo.Leave(r, p.After, why)
 			continue
 		}
 		back = append(back, k.rewritten(ctx, rec, p.After, rec.Before))
@@ -139,13 +141,13 @@ func (k *Core) rewritten(ctx context.Context, was c.WrittenFile, path string, da
 // binMade sends the new files to the bin, those still as written, and
 // forgets them.
 func (k *Core) binMade(ctx context.Context, r *api.UndoResult, made []c.PathChange, recs map[string]c.WrittenFile) error {
-	var going []doomed
+	var going []base.Doomed
 	for _, p := range made {
 		if why := k.asWritten(ctx, p.After, recs); why != "" {
-			leave(r, p.After, why)
+			undo.Leave(r, p.After, why)
 			continue
 		}
-		going = append(going, k.doomedAt(ctx, p.After))
+		going = append(going, k.DoomedAt(ctx, p.After))
 	}
 	moved, err := k.Recycle(ctx, going)
 	r.Done += len(moved)
@@ -191,10 +193,10 @@ func (k *Core) rewriteMeta(ctx context.Context, st c.Step, paths []c.PathChange)
 	run.record(ctx, st.ID)
 	r := api.UndoResult{Done: run.result.Written + run.result.Again}
 	for _, path := range left {
-		leave(&r, path, api.UndoFileChanged)
+		undo.Leave(&r, path, api.UndoFileChanged)
 	}
 	for _, f := range run.result.Failures {
-		leave(&r, f.Path, api.UndoFileFailed)
+		undo.Leave(&r, f.Path, api.UndoFileFailed)
 	}
 	return r, nil
 }

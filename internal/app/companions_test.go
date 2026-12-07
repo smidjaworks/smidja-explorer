@@ -34,7 +34,7 @@ func TestADeletedPictureTakesItsCompanionsToTheBinAndBack(t *testing.T) {
 	if len(plat.Trashed) != 3 || !free(a+c.AppMetaSuffix) || !free(a+c.XMPSuffix) {
 		t.Fatalf("the bin got %v", plat.Trashed)
 	}
-	undo := NewUndoService(core)
+	undo := newUndo(core)
 	res, err := undo.Undo()
 	if err != nil || res.Done != 1 || len(res.Left) != 0 {
 		t.Fatalf("undo: %+v, %v", res, err)
@@ -141,7 +141,7 @@ func TestImportCarriesSidecarsAndTagsOnlyThePictures(t *testing.T) {
 	if _, err := r.core.Scan.ScanDir(tctx, mori); err != nil {
 		t.Fatal(err)
 	}
-	rows, err := r.core.rowsIn(tctx, mori)
+	rows, err := r.core.RowsIn(tctx, mori)
 	must(t, err)
 	tags, err := r.core.Lib.TagsOf(tctx, []c.FileID{rows["3.png"], rows["3.png.reflib.json"]})
 	must(t, err)

@@ -177,7 +177,7 @@ func TestAnAssistantsTagIsAStepNamingItAndTheFileIsInTheSentList(t *testing.T) {
 	if _, code := r.call(t, "add_tags", map[string]any{"files": []string{"Refs/a.png"}, "tags": []string{"dog"}}); code != "" {
 		t.Fatalf("add_tags: %v", code)
 	}
-	hist, err := NewUndoService(r.k).History(10)
+	hist, err := newUndo(r.k).History(10)
 	if err != nil || hist.Undo.Args[StepBy] != StepByMCP || hist.Undo.Args[StepByClient] != "test-client" {
 		t.Fatalf("the step: %+v, %v", hist.Undo, err)
 	}

@@ -101,7 +101,7 @@ func TestImportFromAFolderCopiesTagsAndSkips(t *testing.T) {
 	if got := fileNames(t, filepath.Join(r.from, "mori")); got != "3.png,4.png" {
 		t.Errorf("From changed: %s", got)
 	}
-	rows, err := r.core.rowsIn(tctx, filepath.Join(dest, "ixy"))
+	rows, err := r.core.RowsIn(tctx, filepath.Join(dest, "ixy"))
 	must(t, err)
 	tags, err := r.core.Lib.TagsOf(tctx, []c.FileID{rows["2.png"]})
 	must(t, err)
@@ -158,7 +158,7 @@ func TestAnImportOfFilesAllThereCanTagThem(t *testing.T) {
 // "Add the tags to these too" in it, and that a step of no import has none.
 func keptWithItsStep(t *testing.T, r *importRig, step c.StepID) {
 	t.Helper()
-	hist, err := NewUndoService(r.core).History(10)
+	hist, err := newUndo(r.core).History(10)
 	must(t, err)
 	var withResult []int64
 	for _, st := range hist.Steps {
@@ -194,7 +194,7 @@ func TestCopiesLeftByAStoppedImportAreTaggedAtTheNextStart(t *testing.T) {
 	away := filepath.Join(r.root, "away", "y.png")
 	must(t, r.core.Lib.PutImportTaggings(tctx, []c.ImportTagging{{Path: copied, Tags: tag}, {Path: gone, Tags: tag}, {Path: away, Tags: tag}}))
 	r.core.tagLeftCopies(tctx)
-	rows, err := r.core.rowsIn(tctx, into)
+	rows, err := r.core.RowsIn(tctx, into)
 	must(t, err)
 	tags, err := r.core.Lib.TagsOf(tctx, []c.FileID{rows["x.png"]})
 	must(t, err)
@@ -259,7 +259,7 @@ func TestRedoOfAnImportPutsItsTagsBack(t *testing.T) {
 	want := map[string]int{"ixy/2.png": 2, "mori/3.png": 2, "top.png": 1}
 	tagsAt := func(rel string) int {
 		path := filepath.Join(dest, filepath.FromSlash(rel))
-		rows, err := r.core.rowsIn(tctx, filepath.Dir(path))
+		rows, err := r.core.RowsIn(tctx, filepath.Dir(path))
 		must(t, err)
 		id := rows[filepath.Base(path)]
 		tags, err := r.core.Lib.TagsOf(tctx, []c.FileID{id})
@@ -271,7 +271,7 @@ func TestRedoOfAnImportPutsItsTagsBack(t *testing.T) {
 			t.Fatalf("%s has %d tags after the import, want %d", rel, got, n)
 		}
 	}
-	undo := NewUndoService(r.core)
+	undo := newUndo(r.core)
 	mustTurn(t, undo.Undo, api.StepUndone)
 	if !free(dest) {
 		t.Fatal("the undo left the copies")

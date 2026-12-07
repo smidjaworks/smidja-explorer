@@ -43,7 +43,7 @@ func TestOnlyAPersonIsRecognisedByFace(t *testing.T) {
 	if !on() {
 		t.Error("the switch stayed off")
 	}
-	undo := NewUndoService(core)
+	undo := newUndo(core)
 	if hist, _ := undo.History(10); hist.Undo.Action != "tag.by_face" || hist.Undo.Args["tag"] != "Mira Hoshi" {
 		t.Errorf("the step: %+v", hist.Undo)
 	}
@@ -62,7 +62,7 @@ func TestOnlyAPersonIsRecognisedByFace(t *testing.T) {
 func TestAnAnswerForAFaceIsOneStep(t *testing.T) {
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
-	tags, undo := NewTagService(core), NewUndoService(core)
+	tags, undo := NewTagService(core), newUndo(core)
 	a, b := o.rows[0].ID, o.rows[1].ID
 	mira, err := tags.Create(string(c.TagPerson), "Mira Hoshi")
 	must(t, err)
@@ -161,7 +161,7 @@ func unkick(l *jobLoop) {
 // fitted again at once, as the change itself does (ADR 0065 §7).
 func TestUndoOfAFaceAnswerOrTheSwitchFitsTheTagAgainAtOnce(t *testing.T) {
 	r, cl := matchRig(t, 40)
-	tags, undo := NewTagService(r.core), NewUndoService(r.core)
+	tags, undo := NewTagService(r.core), newUndo(r.core)
 	examples := r.oneFace(t, 6)
 	anna := r.person(t, "anna", examples[:5]...)
 	r.drain(t)

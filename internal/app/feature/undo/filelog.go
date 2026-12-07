@@ -1,10 +1,13 @@
-package app
+package undo
 
 import (
 	"context"
 	"sync"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/event"
+	"reflib/internal/app/setting"
 	"reflib/internal/audit"
 
 	c "reflib/internal/contracts"
@@ -17,7 +20,7 @@ const keyFileLog = "fileLog"
 // FileLogReads is how the file log records reads, as stored; off for
 // anything else, as before library.db is open.
 func FileLogReads(ctx context.Context, store c.SettingsStore) (audit.ReadLevel, error) {
-	v, err := readSettingOr(ctx, store, keyFileLog, string(audit.ReadsOff))
+	v, err := setting.ReadOr(ctx, store, keyFileLog, string(audit.ReadsOff))
 	return readLevel(v), err
 }
 
@@ -43,20 +46,20 @@ func FileLogRoots(ctx context.Context, lib c.FileLookup) ([]audit.Root, error) {
 	return out, nil
 }
 
-// fileLog is the file log as the core uses it: where it is, the level of
+// fileLog is the file log as the undo uses it: where it is, the level of
 // reads it is told, and the event that says it stopped or goes again.
 type fileLog struct {
 	log   *audit.Log
 	reads func(audit.ReadLevel) // tells the gateway a new level
-	revs  sequence
-	emit  Emit // filelog.reading, while the log is read back
+	revs  event.Sequence
+	emit  event.Emit // filelog.reading, while the log is read back
 }
 
-// UseFileLog gives the core the file log: its row in the settings reads
+// UseFileLog gives the undo the file log: its row in the settings reads
 // it, a change of the level of reads is told to reads at once, and
 // filelog.state is sent when the log stops being writable and when it is
 // written again (board 56).
-func (k *Core) UseFileLog(lg *audit.Log, reads func(audit.ReadLevel), emit Emit) {
+func (k *Undoing) UseFileLog(lg *audit.Log, reads func(audit.ReadLevel), emit event.Emit) {
 	k.fileLog = &fileLog{log: lg, reads: reads, emit: emit}
 	f := k.fileLog
 	lg.OnState(func(writable bool) {
@@ -66,8 +69,8 @@ func (k *Core) UseFileLog(lg *audit.Log, reads func(audit.ReadLevel), emit Emit)
 	})
 }
 
-// putFileLog stores the level of reads and has the gateway follow it.
-func (k *Core) putFileLog(ctx context.Context, v string) error {
+// PutFileLog stores the level of reads and has the gateway follow it.
+func (k *Undoing) PutFileLog(ctx context.Context, v string) error {
 	level := readLevel(v)
 	if err := k.Put(ctx, keyFileLog, string(level)); err != nil {
 		return err
@@ -80,18 +83,18 @@ func (k *Core) putFileLog(ctx context.Context, v string) error {
 
 // FileLogService is api.FileLogAPI.
 type FileLogService struct {
-	core *Core
+	core *Undoing
 	mu   sync.Mutex
 }
 
 var _ api.FileLogAPI = (*FileLogService)(nil)
 
-func NewFileLogService(core *Core) *FileLogService { return &FileLogService{core: core} }
+func NewFileLogService(core *Undoing) *FileLogService { return &FileLogService{core: core} }
 
 // Info reads where the log is and how large, when the section opens.
 func (s *FileLogService) Info() (api.FileLogInfo, error) {
 	if s.core.fileLog == nil {
-		return api.FileLogInfo{Writable: true}, errNotBuilt()
+		return api.FileLogInfo{Writable: true}, apierr.NotBuilt()
 	}
 	in := s.core.fileLog.log.Info()
 	return api.FileLogInfo{
@@ -105,7 +108,7 @@ func (s *FileLogService) Info() (api.FileLogInfo, error) {
 // the app's own file, so this is not recorded (ADR 0050 §6).
 func (s *FileLogService) Reveal() error {
 	if s.core.fileLog == nil {
-		return errNotBuilt()
+		return apierr.NotBuilt()
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -119,7 +122,7 @@ func (s *FileLogService) Reveal() error {
 		}
 	}
 	if err := s.core.Files.Reveal(ctx, path); err != nil {
-		return withDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the file log", err)
+		return apierr.WithDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the file log", err)
 	}
 	return nil
 }

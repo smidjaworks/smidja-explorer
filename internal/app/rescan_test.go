@@ -211,7 +211,7 @@ func (r *opsRig) path(rel string) string { return filepath.Join(r.root, filepath
 // file is the row of the file at rel.
 func (r *opsRig) file(t *testing.T, rel string) int64 {
 	t.Helper()
-	rows, err := r.core.rowsIn(tctx, filepath.Dir(r.path(rel)))
+	rows, err := r.core.RowsIn(tctx, filepath.Dir(r.path(rel)))
 	id := rows[strings.ToLower(filepath.Base(rel))]
 	if err != nil || id == 0 {
 		t.Fatalf("no row for %s: %v", rel, err)

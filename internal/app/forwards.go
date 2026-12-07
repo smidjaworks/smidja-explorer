@@ -50,6 +50,7 @@ var (
 	errNotEmbedded      = apierr.NotEmbedded
 	errNoFaceModels     = apierr.NoFaceModels
 	errSequenceUnknown  = apierr.SequenceUnknown
+	errStepUnknown      = apierr.StepUnknown
 )
 
 // Of event: the ways an event is sent. The shell and the tools make a
@@ -279,10 +280,9 @@ func asStep[T any](ctx context.Context, k *Core, info c.StepInfo, do func(step c
 // keyAllowDelete is the setting of the switch that lets the app delete.
 const keyAllowDelete = base.KeyAllowDelete
 
-type doomed = base.Doomed
-
 var (
 	ms               = base.Ms
+	logError         = base.LogError
 	compareNames     = base.CompareNames
 	rowFiles         = base.RowFiles
 	companionChanges = base.CompanionChanges

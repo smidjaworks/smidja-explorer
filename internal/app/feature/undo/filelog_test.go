@@ -1,4 +1,4 @@
-package app
+package undo
 
 import (
 	"fmt"
@@ -8,78 +8,19 @@ import (
 	"testing"
 	"time"
 
-	"reflib/internal/app/feature/datafolder"
-
 	"reflib/internal/api"
+	"reflib/internal/app/base"
 	"reflib/internal/audit"
 
 	c "reflib/internal/contracts"
 )
 
-func TestTheFileLogsLevelIsStoredAndToldAtOnce(t *testing.T) {
-	core, _, _ := newCore(t)
-	var told []audit.ReadLevel
-	core.UseFileLog(audit.NewLog(t.TempDir()), func(l audit.ReadLevel) { told = append(told, l) }, nil)
-	s := NewSettingsService(core)
-	got, err := s.get()
-	if err != nil || got.FileLog != api.FileLogOff {
-		t.Fatalf("a new library: %q, %v", got.FileLog, err)
-	}
-	got.FileLog = api.FileLogEvery
-	must(t, s.Set(got))
-	if got, _ = s.get(); got.FileLog != api.FileLogEvery {
-		t.Errorf("stored: %q", got.FileLog)
-	}
-	got.FileLog = "loud"
-	must(t, s.Set(got))
-	if got, _ = s.get(); got.FileLog != api.FileLogOff {
-		t.Errorf("a level the settings do not offer: %q", got.FileLog)
-	}
-	if len(told) != 2 || told[0] != audit.ReadsEvery || told[1] != audit.ReadsOff {
-		t.Errorf("the gateway was told %v", told)
-	}
-}
-
-func TestShowTheFileLogSelectsTheNewestFile(t *testing.T) {
-	core, plat, _ := newCore(t)
-	core.DataDir = t.TempDir()
-	logs := datafolder.LogDir(core.DataDir)
-	core.UseFileLog(audit.NewLog(logs), nil, nil)
-	svc := NewFileLogService(core)
-	must(t, svc.Reveal())
-	must(t, os.MkdirAll(logs, 0o755))
-	must(t, svc.Reveal())
-	must(t, os.WriteFile(filepath.Join(logs, audit.FileName), []byte("{}\n"), 0o644))
-	must(t, svc.Reveal())
-	want := []string{core.DataDir, logs, filepath.Join(logs, audit.FileName)}
-	if len(plat.Revealed) != 3 || plat.Revealed[0] != want[0] || plat.Revealed[1] != want[1] || plat.Revealed[2] != want[2] {
-		t.Errorf("revealed %v, want %v", plat.Revealed, want)
-	}
-	info, err := svc.Info()
-	if err != nil || !info.Exists || info.Size != 3 || info.Older != 0 || info.MaxBytes != 100<<20 || !info.Writable {
-		t.Errorf("info: %+v, %v", info, err)
-	}
-}
-
-func TestAChangeTheFileLogRefusedSaysSo(t *testing.T) {
-	err := renameError(c.ErrAuditUnwritten, "a.png")
-	if reason(err) != api.ReasonAuditUnwritten {
-		t.Errorf("rename: %v", err)
-	}
-	if reason(trashError(c.ErrAuditUnwritten)) != api.ReasonAuditUnwritten {
-		t.Error("trash")
-	}
-	if reason(withDetail(api.APIFileSystem, api.ReasonCopyFailed, "x", c.ErrAuditUnwritten)) != api.ReasonAuditUnwritten {
-		t.Error("with detail")
-	}
-}
-
 func TestTheFileLogsEntriesAndADaysSummary(t *testing.T) {
-	core, _, _ := newCore(t)
+	u, _, _ := newUndoing(t)
 	logs := t.TempDir()
 	lg := audit.NewLog(logs)
-	core.UseFileLog(lg, nil, nil)
-	svc := NewFileLogService(core)
+	u.UseFileLog(lg, nil, nil)
+	svc := NewFileLogService(u)
 	if page, err := svc.Entries(api.FileLogQuery{}); err != nil || len(page.Entries) != 0 || page.Next != 0 {
 		t.Fatalf("no log yet: %+v, %v", page, err)
 	}
@@ -127,10 +68,10 @@ func mkdirLines(t time.Time, seq, n int) string {
 }
 
 func TestTheFileLogsSummaryOfARangeOfDaysReadsTheOlderFiles(t *testing.T) {
-	core, _, _ := newCore(t)
+	u, _, _ := newUndoing(t)
 	logs := t.TempDir()
-	core.UseFileLog(audit.NewLog(logs), nil, nil)
-	svc := NewFileLogService(core)
+	u.UseFileLog(audit.NewLog(logs), nil, nil)
+	svc := NewFileLogService(u)
 	today, _ := dayOf(time.Now())
 	twoAgo, threeAgo := today.AddDate(0, 0, -2), today.AddDate(0, 0, -3)
 	older := mkdirLines(threeAgo.Add(20*time.Hour), 1, 3) + mkdirLines(twoAgo.Add(time.Hour), 7, 2)
@@ -155,8 +96,8 @@ func TestTheFileLogsSummaryOfARangeOfDaysReadsTheOlderFiles(t *testing.T) {
 		if sum.Ops["mkdir"] != tc.want || sum.Results["ok"] != tc.want {
 			t.Errorf("%s: %+v, want %d", tc.name, sum, tc.want)
 		}
-		if sum.From != ms(tc.start) {
-			t.Errorf("%s: from %d, want %d", tc.name, sum.From, ms(tc.start))
+		if sum.From != base.Ms(tc.start) {
+			t.Errorf("%s: from %d, want %d", tc.name, sum.From, base.Ms(tc.start))
 		}
 	}
 	if sum, _ := svc.Summary(noon(twoAgo), noon(today)); sum.To != today.AddDate(0, 0, 1).UnixMilli() {
@@ -175,10 +116,10 @@ func TestTheFileLogsCodesMatch(t *testing.T) {
 // the source of one that failed, the folder of a file sent to the recycle
 // bin, the folder of a file gone since; an entry not in the log is not found.
 func TestShowTheFileOfAnEntry(t *testing.T) {
-	core, plat, root := newCore(t)
+	u, plat, root := newUndoing(t)
 	logs := t.TempDir()
-	core.UseFileLog(audit.NewLog(logs), nil, nil)
-	svc := NewFileLogService(core)
+	u.UseFileLog(audit.NewLog(logs), nil, nil)
+	svc := NewFileLogService(u)
 	at := func(name string) string { return filepath.Join(root, name) }
 	line := func(seq int, phase, op, fields, result string) string {
 		s := fmt.Sprintf(`{"t":1,"seq":%d,"phase":%q,"op":%q,%s,"by":"ui.rename","action":"a%d"`, seq, phase, op, fields, seq)
@@ -211,16 +152,16 @@ func TestShowTheFileOfAnEntry(t *testing.T) {
 // An unfinished change of this run still runs; one of a run before, the
 // app stopped during it. The reading is told file by file.
 func TestAnUnfinishedChangeOfThisRunStillRuns(t *testing.T) {
-	core, _, _ := newCore(t)
+	u, _, _ := newUndoing(t)
 	logs := t.TempDir()
 	var told []api.FileLogReading
-	core.UseFileLog(audit.NewLog(logs), nil, func(name string, data any) {
+	u.UseFileLog(audit.NewLog(logs), nil, func(name string, data any) {
 		if r, ok := data.(api.FileLogReading); ok && name == api.EvFileLogReading {
 			told = append(told, r)
 		}
 	})
-	svc := NewFileLogService(core)
-	now := core.Run.NewAction()
+	svc := NewFileLogService(u)
+	now := u.Run.NewAction()
 	text := fmt.Sprintf(`{"t":1,"seq":1,"phase":"begin","op":"mkdir","path":"x","by":"ui.new-folder","action":"a1-1"}
 {"t":2,"seq":2,"phase":"begin","op":"mkdir","path":"y","by":"ui.new-folder","action":%q}
 `, now)
@@ -239,16 +180,16 @@ func TestAnUnfinishedChangeOfThisRunStillRuns(t *testing.T) {
 // unfinished is one the app stopped during, the same change of this run
 // still runs. Each run knows only its own actions.
 func TestAnUnfinishedChangeOfAnEarlierRunIsNotRunning(t *testing.T) {
-	core, _, _ := newCore(t)
+	u, _, _ := newUndoing(t)
 	logs := t.TempDir()
-	core.UseFileLog(audit.NewLog(logs), nil, nil)
+	u.UseFileLog(audit.NewLog(logs), nil, nil)
 	earlier := c.NewRun(time.Now().Add(-time.Hour))
-	before, now := earlier.NewAction(), core.Run.NewAction()
+	before, now := earlier.NewAction(), u.Run.NewAction()
 	text := fmt.Sprintf(`{"t":1,"seq":1,"phase":"begin","op":"mkdir","path":"x","by":"ui.new-folder","action":%q}
 {"t":2,"seq":2,"phase":"begin","op":"mkdir","path":"y","by":"ui.new-folder","action":%q}
 `, before, now)
 	must(t, os.WriteFile(filepath.Join(logs, audit.FileName), []byte(text), 0o644))
-	page, err := NewFileLogService(core).Entries(api.FileLogQuery{Kind: api.FileLogChange, Result: []string{api.FileLogUnfinished}})
+	page, err := NewFileLogService(u).Entries(api.FileLogQuery{Kind: api.FileLogChange, Result: []string{api.FileLogUnfinished}})
 	must(t, err)
 	if len(page.Entries) != 2 {
 		t.Fatalf("the unfinished changes: %+v", page.Entries)

@@ -171,3 +171,25 @@ func (k *Base) withSequences(ctx context.Context, rows []api.FileRow) error {
 	}
 	return nil
 }
+
+// RowsIn are the IDs of the rows of the files in the folder at dir, by the
+// key of their names; the folder's row is made when it has none.
+func (k *Base) RowsIn(ctx context.Context, dir string) (map[string]c.FileID, error) {
+	d, err := k.Lib.EnsureDir(ctx, dir)
+	if err != nil {
+		return nil, err
+	}
+	ids, err := k.Lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{d.ID}, ShowHidden: true})
+	if err != nil {
+		return nil, err
+	}
+	files, err := k.Lib.Files(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]c.FileID, len(files))
+	for _, fl := range files {
+		out[c.NameKey(fl.Name)] = fl.ID
+	}
+	return out, nil
+}

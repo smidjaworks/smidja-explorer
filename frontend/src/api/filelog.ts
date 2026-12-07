@@ -11,7 +11,7 @@ import type {
   FileLogState,
   FileLogSummary,
 } from "../../bindings/reflib/internal/api/models";
-import * as FileLogService from "../../bindings/reflib/internal/app/filelogservice";
+import * as FileLogService from "../../bindings/reflib/internal/app/feature/undo/filelogservice";
 import { on } from "./internal";
 
 export type { FileLogEntry, FileLogInfo, FileLogPage, FileLogQuery, FileLogReading, FileLogState, FileLogSummary };

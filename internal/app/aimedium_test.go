@@ -75,7 +75,7 @@ func TestAnOlderAiGeneratedTagFoldsIntoTheMedium(t *testing.T) {
 		t.Error("the older tag is still there")
 	}
 
-	_, err = NewUndoService(r.core).Undo()
+	_, err = newUndo(r.core).Undo()
 	must(t, err)
 	if stateOn(t, r, r.files[0], old) != c.TagConfirmed || stateOn(t, r, r.files[0], medium) != "" {
 		t.Errorf("one undo did not bring the tag back: old %q, medium %q",
