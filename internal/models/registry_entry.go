@@ -28,7 +28,7 @@ func readInstalled(row c.InstalledModel, root string) (Installed, error) {
 	if err := json.Unmarshal(row.Manifest, &e); err != nil {
 		return Installed{}, err
 	}
-	e = withBuiltInMatch(e)
+	e = withBuiltInFaces(e)
 	if e.Kind != KindModel || (!e.Supported() && !e.served()) {
 		return Installed{}, fmt.Errorf("it runs in %q, which this version does not run", e.RunsIn)
 	}
@@ -37,28 +37,38 @@ func readInstalled(row c.InstalledModel, root string) (Installed, error) {
 	}
 	dir := modelDir(root, row.ID)
 	in := Installed{Entry: e.Runner(dir, row.Labels), When: e.When, Scale: e.Scale()}
+	in.GroupCut, _ = e.GroupCut()
 	if e.RunsIn == RunsInLlama {
 		in.Server = &ServerModel{Entry: e, Dir: dir}
 	}
 	return in, nil
 }
 
-// withBuiltInMatch gives a recogniser installed before its entry had the
-// match's calibration (FaceMatch) the built-in entry's of the same ID:
-// the model's files are the same, and without it the model would not run.
-func withBuiltInMatch(e CatalogueEntry) CatalogueEntry {
-	if e.Family != familyRecogniser || e.Faces == nil || e.Faces.Match.whole() {
+// withBuiltInFaces gives a recogniser installed before its entry had the
+// match's calibration (FaceMatch) or the groups' cut (FaceGroup) the
+// built-in entry's of the same ID: the model's files are the same, and
+// without the first the model would not run, without the second its
+// faces would not be grouped.
+func withBuiltInFaces(e CatalogueEntry) CatalogueEntry {
+	if e.Family != familyRecogniser || e.Faces == nil || (e.Faces.Match.whole() && e.Faces.Group.whole()) {
 		return e
 	}
 	cat, err := BuiltIn()
 	if err != nil {
 		return e
 	}
-	if now, ok := cat.Entry(e.ID); ok && now.Faces != nil && now.Faces.Match.whole() {
-		spec := *e.Faces
-		spec.Match = now.Faces.Match
-		e.Faces = &spec
+	now, ok := cat.Entry(e.ID)
+	if !ok || now.Faces == nil {
+		return e
 	}
+	spec := *e.Faces
+	if !spec.Match.whole() && now.Faces.Match.whole() {
+		spec.Match = now.Faces.Match
+	}
+	if !spec.Group.whole() && now.Faces.Group.whole() {
+		spec.Group = now.Faces.Group
+	}
+	e.Faces = &spec
 	return e
 }
 

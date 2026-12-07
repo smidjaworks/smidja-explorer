@@ -32,9 +32,33 @@ type FaceSpec struct {
 	Overlap float64 `json:"overlap,omitempty"`
 	// A recogniser: where it wants the five points, in the pixels of its
 	// input, and how alike a face and a person's example faces are for
-	// the match (ADR 0065 §7).
+	// the match (ADR 0065 §7), and for the groups of unnamed faces (ADR
+	// 0070).
 	Template [][2]float64 `json:"template,omitempty"`
 	Match    *FaceMatch   `json:"match,omitempty"`
+	Group    *FaceGroup   `json:"group,omitempty"`
+}
+
+// FaceGroup is a recogniser's own number for the groups of unnamed faces:
+// the cosine two faces need to be taken for one person with no one named.
+// It lies over what the faces of two people reached on the photos of ADR
+// 0070 §7, since a group of two people is worse than a person in two
+// groups.
+type FaceGroup struct {
+	Cut float64 `json:"cut"`
+}
+
+// whole says whether the groups can be made by it.
+func (g *FaceGroup) whole() bool { return g != nil && g.Cut > 0 && g.Cut < 1 }
+
+// GroupCut is the cosine the groups of unnamed faces are made at with
+// this entry's recogniser; ok is false for an entry without one, whose
+// faces are not grouped.
+func (e CatalogueEntry) GroupCut() (float32, bool) {
+	if e.Faces == nil || !e.Faces.Group.whole() {
+		return 0, false
+	}
+	return float32(e.Faces.Group.Cut), true
 }
 
 // FaceMatch is a recogniser's own calibration of the match by face: the
