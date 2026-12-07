@@ -55,6 +55,17 @@ describe("the queue", () => {
     expect(tabs.tabs.value.filter((t) => t.kind === "queue")).toHaveLength(1);
   });
 
+  it("shows only what needs you while ticked, and says when nothing does (board 137)", async () => {
+    const { fake } = await drawn();
+    await openFromPill(fake);
+    const only = screen.getByRole("checkbox", { name: "Only what needs you" });
+    fireEvent.click(only);
+    expect(await screen.findByText("Nothing needs you")).toBeTruthy();
+    expect(screen.queryByText("Thumbnails and embedded metadata")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show all of it" }));
+    expect(screen.getByText("Thumbnails and embedded metadata")).toBeTruthy();
+  });
+
   it("pauses and resumes from its heading", async () => {
     const { api, fake } = await drawn();
     await openFromPill(fake);

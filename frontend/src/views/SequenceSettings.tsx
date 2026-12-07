@@ -6,10 +6,10 @@
 // this only says it.
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "preact/hooks";
-import * as api from "../api";
+import { useEffect } from "preact/hooks";
+import type * as api from "../api";
 import { formatDate, formatNumber, t } from "../i18n";
-import { complain } from "../problem";
+import * as seq from "../sequences";
 import { Button, PropertyList } from "../ui";
 
 /** The row in words: the answers used, or the starting rules and why. */
@@ -30,13 +30,10 @@ function actionOf(l: api.SequenceLearning): { label: string; use: boolean } | nu
   return null;
 }
 
-/** Reads the state once, and again after each change. */
+/** Reads the state once on show; it is read again after each change. */
 function useLearning(): [api.SequenceLearning | null, (use: boolean) => void] {
-  const [learning, setLearning] = useState<api.SequenceLearning | null>(null);
-  const read = (): void => void api.sequenceLearning().then(setLearning, complain);
-  useEffect(read, []);
-  const change = (use: boolean): void => void api.setSequenceLearning(use).then(read, complain);
-  return [learning, change];
+  useEffect(seq.readLearning, []);
+  return [seq.learning.value, seq.setLearned];
 }
 
 /** What the sequence finder's rules learned from the answers, as one row, and the way back. */

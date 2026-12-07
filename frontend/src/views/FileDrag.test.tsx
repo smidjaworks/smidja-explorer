@@ -3,40 +3,15 @@
 // leaves without a drop target (ADR 0022), and sends its steps; the page
 // turns each into the drag events it would have had. Here the steps come
 // from the fake API, and the browser's drag events, which happy-dom lacks,
-// are given as Chromium makes them.
+// are given as Chromium makes them (test/pointerdrag.ts).
 
 import { render } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FileDragStep } from "../api";
 import { startedApp } from "../test/app";
+import { ChromeDataTransfer, ChromeDragEvent } from "../test/pointerdrag";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
-
-/** The items of a drag as Chromium lists them: a file by its type. */
-class Items extends Array<{ kind: string; type: string }> {
-  add(file: File): void {
-    this.push({ kind: "file", type: file.type });
-  }
-}
-
-/** Chromium's DataTransfer of files: its types say only "Files". */
-class ChromeDataTransfer {
-  dropEffect = "none";
-  effectAllowed = "none";
-  readonly items = new Items();
-  get types(): string[] {
-    return this.items.length > 0 ? ["Files"] : [];
-  }
-}
-
-/** A drag event with its data, as the browser makes them. */
-class ChromeDragEvent extends MouseEvent {
-  readonly dataTransfer: unknown;
-  constructor(type: string, init: MouseEventInit & { dataTransfer?: unknown }) {
-    super(type, init);
-    this.dataTransfer = init.dataTransfer ?? null;
-  }
-}
 
 beforeEach(() => {
   vi.stubGlobal("DataTransfer", ChromeDataTransfer);
@@ -141,5 +116,48 @@ describe("files dragged where nothing takes them", () => {
     app.fake.drag(at("over", 12, 10));
     expect(app.drag.hint.value).toBeNull();
     expect(app.api.fileDragTaken).not.toHaveBeenCalledWith(true);
+  });
+});
+
+describe("a picture dragged from a web browser (board 136)", () => {
+  /** A folder that takes drops, as the folder views mark one, drawn beside the search field. */
+  async function folder(app: Awaited<ReturnType<typeof started>>): Promise<HTMLElement> {
+    const el = document.createElement("div");
+    for (const [name, value] of Object.entries(app.drag.dropTarget({ id: 7 }))) el.setAttribute(name, value);
+    el.addEventListener("dragover", (e) => app.drag.over(e, { id: 7, name: "refs" }));
+    document.body.append(el);
+    return el;
+  }
+
+  it("says it is saved into the folder under its name, and hands the place to Wails on the drop", async () => {
+    const app = await started();
+    app.pointAt.mockReturnValue(await folder(app));
+    app.fake.drag(at("enter", 300, 80, { paths: ["cat.png"], types: ["image/*"], web: true }));
+    expect(app.drag.hint.value?.web).toEqual({ name: "cat.png" });
+    expect(app.drag.hint.value?.op).toBe("copy");
+    const { dropLines } = await import("./DragHint");
+    const hint = app.drag.hint.value;
+    if (!hint) throw new Error("no hint");
+    expect(dropLines(hint)).toEqual(["Save cat.png into refs", "As a new file; a name already there asks first"]);
+    expect(app.api.fileDragTaken).toHaveBeenLastCalledWith(true);
+    app.fake.drag(at("drop", 300, 80, { paths: ["cat.png"], web: true }));
+    expect(app.api.dropFilesAt).toHaveBeenCalledWith(["cat.png"], 150, 40);
+  });
+
+  it("is not taken by the search field", async () => {
+    const app = await started();
+    const field = document.querySelector(".search-field input");
+    if (!field) throw new Error("no search field");
+    app.pointAt.mockReturnValue(field);
+    app.fake.drag(at("enter", 300, 80, { paths: ["cat.png"], types: ["image/*"], web: true }));
+    expect(app.drag.hint.value).toBeNull();
+    expect(app.api.fileDragTaken).not.toHaveBeenCalledWith(true);
+  });
+
+  it("says why it was not saved", async () => {
+    const app = await started();
+    const notice = await import("../notice");
+    app.fake.webPicture({ reason: "web_fetch_failed", values: { host: "example.org" } });
+    expect(notice.notice.value).toEqual({ kind: "webRefused", reason: "web_fetch_failed", host: "example.org" });
   });
 });

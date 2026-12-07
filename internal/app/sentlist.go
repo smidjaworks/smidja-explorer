@@ -18,8 +18,9 @@ const keptSent = 200
 
 // SentList is Privacy › Sent's list of the requests the app made to the
 // internet for no file of the library (board 131): the updates' checks,
-// downloads and signatures, the models' catalogue and every file of a
-// model. One list for the core, kept in the library's settings, newest
+// downloads and signatures, the models' catalogue, every file of a
+// model and every picture fetched from an address a browser dragged in
+// (board 136). One list for the core, kept in the library's settings, newest
 // first; nil records nothing and lists none.
 type SentList struct {
 	store c.SettingsStore

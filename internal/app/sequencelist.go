@@ -38,7 +38,7 @@ func (s *SequenceService) Suggested(ctx context.Context, q api.SequenceQuery, of
 	}
 	kept := filterSequences(all, q)
 	sortSequences(kept, q)
-	page := pageOf(kept, offset, pageLimit(limit, sequencePage, sequencePageMax))
+	page := conv.Window(kept, offset, pageLimit(limit, sequencePage, sequencePageMax))
 	out := api.SuggestedPage{
 		Groups: make([]api.SuggestedSequence, 0, len(page)), Total: len(kept), All: len(all), Folders: foldersOf(all),
 	}

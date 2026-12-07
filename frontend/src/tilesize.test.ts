@@ -78,28 +78,29 @@ describe("cellWidth", () => {
 });
 
 describe("wantsLarge", () => {
-  it("asks for the large thumbnail only once the picture in device pixels passes the normal size", async () => {
+  it("asks for the large thumbnail once the picture's width in device pixels passes the normal size", async () => {
     const { tiles } = await started();
     const { wantsLarge } = tiles;
-    expect(wantsLarge(168, 1, 384)).toBe(false);
-    expect(wantsLarge(320, 1, 384)).toBe(false);
-    expect(wantsLarge(240, 1.5, 384)).toBe(false); // 360 device pixels
-    expect(wantsLarge(320, 1.5, 384)).toBe(true); // 480
-    expect(wantsLarge(168, 2, 384)).toBe(false); // 336
-    expect(wantsLarge(240, 2, 384)).toBe(true); // 480
-    expect(wantsLarge(192, 2, 384)).toBe(false); // exactly the normal size
-    expect(wantsLarge(320, 1, 256)).toBe(true); // a smaller setting
-    expect(wantsLarge(240, 2, 512)).toBe(false); // a larger one
+    expect(wantsLarge(168, 1, 384)).toBe(false); // 224 wide
+    expect(wantsLarge(168, 1.5, 384)).toBe(false); // 336
+    expect(wantsLarge(168, 2, 384)).toBe(true); // 448: a square picture covers it, 384 would be stretched
+    expect(wantsLarge(240, 1, 384)).toBe(false); // 320
+    expect(wantsLarge(240, 1.25, 384)).toBe(true); // 400
+    expect(wantsLarge(240, 1.5, 384)).toBe(true); // 480
+    expect(wantsLarge(288, 1, 384)).toBe(false); // exactly the normal size
+    expect(wantsLarge(320, 1, 384)).toBe(true); // 427
+    expect(wantsLarge(168, 1, 256)).toBe(false); // a smaller setting: 224
+    expect(wantsLarge(240, 1, 256)).toBe(true); // 320
+    expect(wantsLarge(240, 2, 512)).toBe(true); // a larger one: 640
+    expect(wantsLarge(168, 2, 512)).toBe(false); // 448
   });
 
-  it("asks for it at 480 and 640 at every scaling, as board 66's table says", async () => {
+  it("asks for it from 320 at 100%, from 240 at 125% and 150%, from 168 at 200%", async () => {
     const { tiles } = await started();
-    for (const ratio of [1, 1.5, 2]) {
-      expect(tiles.wantsLarge(480, ratio, 384)).toBe(true);
-      expect(tiles.wantsLarge(640, ratio, 384)).toBe(true);
-    }
-    expect(tiles.wantsLarge(120, 2, 384)).toBe(false);
-    expect(tiles.wantsLarge(320, 1, 384)).toBe(false);
-    expect(tiles.wantsLarge(320, 1.5, 384)).toBe(true);
+    const first = (ratio: number): number | undefined => tiles.sizes.find((h) => tiles.wantsLarge(h, ratio, 384));
+    expect(first(1)).toBe(320);
+    expect(first(1.25)).toBe(240);
+    expect(first(1.5)).toBe(240);
+    expect(first(2)).toBe(168);
   });
 });

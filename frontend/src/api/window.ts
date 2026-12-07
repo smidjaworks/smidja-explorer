@@ -2,8 +2,16 @@
 // Only the files of this folder talk to Go (ADR 0019).
 
 import { Window } from "@wailsio/runtime";
-import { AppRequest as AppRequestEvent, WindowFiledrag as FileDragEvent } from "../../bindings/events";
-import type { FileDrag, TrayText } from "../../bindings/reflib/internal/api/models";
+import {
+  AppRequest as AppRequestEvent,
+  WindowFiledrag as FileDragEvent,
+  WindowWebpicture as WebPictureEvent,
+} from "../../bindings/events";
+import type {
+  FileDrag,
+  TrayText,
+  WebPictureDrop as WebPictureDropDTO,
+} from "../../bindings/reflib/internal/api/models";
 import * as AppService from "../../bindings/reflib/internal/app/appservice";
 import * as SettingsService from "../../bindings/reflib/internal/app/settingsservice";
 import { on } from "./internal";
@@ -42,11 +50,13 @@ export const onAppRequest = (fn: (kind: string) => void): (() => void) => on(App
 // ---- files dragged in from Explorer (board 23, board 72) ----
 
 /** One step of a drag of files from Explorer over the window: where the pointer is, in the window's pixels, the keys, and on entering and dropping the paths, with their types on entering. */
-export interface FileDragStep extends Omit<FileDrag, "paths" | "types" | "files"> {
+export interface FileDragStep extends Omit<FileDrag, "paths" | "types" | "files" | "web"> {
   paths: string[];
   types: string[];
   /** On entering: the library's files among the paths, by ID (board 104). */
   files: number[];
+  /** A picture from a web browser, without a path (board 136): paths holds the name it would be saved under. */
+  web?: boolean;
 }
 /** The steps of a drag from Explorer (FileDrag.phase). */
 export const DRAG_ENTER = "enter";
@@ -56,6 +66,13 @@ export const DRAG_DROP = "drop";
 /** Calls back with each step of a drag of files from Explorer over the window, which Go takes for the web view (ADR 0022). */
 export const onFileDrag = (fn: (d: FileDragStep) => void): (() => void) =>
   on(FileDragEvent, (d) => fn({ ...d, paths: d.paths ?? [], types: d.types ?? [], files: d.files ?? [] }));
+/** A picture dragged from a web browser not saved, and why (board 136). */
+export interface WebPictureDrop extends Omit<WebPictureDropDTO, "values"> {
+  values: Readonly<Record<string, string | undefined>>;
+}
+/** Calls back when a picture dragged from a web browser was not saved (board 136), with why. */
+export const onWebPicture = (fn: (d: WebPictureDrop) => void): (() => void) =>
+  on(WebPictureEvent, (d) => fn({ reason: d.reason, values: d.values ?? {} }));
 /** Tells Go whether the place under the pointer takes the files dragged: where it does not, Explorer shows "no drop". */
 export const fileDragTaken = (taken: boolean): Promise<void> => AppService.FileDragTaken(taken);
 
