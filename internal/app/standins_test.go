@@ -197,7 +197,7 @@ func TestTheJobOfARawWithoutAPreviewFailsAsNoPreview(t *testing.T) {
 	for range 2 {
 		err := bt.core.Thumbs.Fill(tctx, files["bare.nef"], filepath.Join(bt.root, "bare.nef"))
 		var w *c.WorkerError
-		if !errors.Is(err, errNoThumb) || !errors.As(err, &w) || w.Code != c.ErrNoPreview {
+		if !errors.Is(err, ErrNoThumb) || !errors.As(err, &w) || w.Code != c.ErrNoPreview {
 			t.Fatalf("the grid's fill: %v, want no_preview", err)
 		}
 	}
@@ -244,7 +244,7 @@ func TestTheExtractorHandsOverTheStandIn(t *testing.T) {
 	must(t, err)
 	path, err := core.Lib.Path(tctx, f.ID)
 	must(t, err)
-	x := imageExtractor{files: core.Files, standIns: core.standIns()}
+	x := imageExtractor{files: core.Files, standIns: core.HeldStandIns()}
 	got, err := x.Extract(tctx, path, f)
 	must(t, err)
 	if len(got.Views) != 1 || filepath.Dir(got.Views[0].ImagePath) != core.Thumbs.StandIns.dir || got.Release == nil {
@@ -306,7 +306,7 @@ func TestStandInsOverTheCapGoOldestFirst(t *testing.T) {
 
 func TestTheAdaptersExtensionsAreImagesWithThumbnails(t *testing.T) {
 	for _, ext := range []string{"nef", "cr3", "raf", "dng"} {
-		if !slices.Contains(probedExts(), ext) || index.KindOf("x."+strings.ToUpper(ext)) != c.KindImage {
+		if !slices.Contains(ProbedExts(), ext) || index.KindOf("x."+strings.ToUpper(ext)) != c.KindImage {
 			t.Errorf(".%s is not read as an image with a thumbnail", ext)
 		}
 	}

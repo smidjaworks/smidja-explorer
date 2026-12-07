@@ -127,7 +127,7 @@ func (s *LibraryService) Detail(id int64) (api.FileDetail, error) {
 	d := api.FileDetail{
 		Row: s.core.FileRow(f), Path: path, Note: f.Note, MD5: f.MD5, Sources: []api.Source{}, Sent: []api.SentLine{},
 		StandIn: api.StandIn{
-			Source: f.StandIn.Source, Width: f.StandIn.Width, Height: f.StandIn.Height, Adapter: adapterName(f.Name),
+			Source: f.StandIn.Source, Width: f.StandIn.Width, Height: f.StandIn.Height, Adapter: AdapterName(f.Name),
 		},
 	}
 	if o, ok, _ := s.core.Lib.OriginOf(ctx, f.ID); ok {

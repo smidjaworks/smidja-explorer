@@ -78,24 +78,6 @@ func (k *Classifier) fitting(ctx context.Context, n int) {
 	k.Line.Doing(api.NowFitting, "", n)
 }
 
-// cleanupNext says when the clean-up is next due, from its interval and
-// its last run.
-func (u *Cleanup) cleanupNext(ctx context.Context) {
-	every, err := storedCleanupEvery(ctx, u.lib)
-	if err != nil {
-		return
-	}
-	last, err := readSetting[CleanupRun](ctx, u.lib, keyCleanupLast)
-	if err != nil {
-		return
-	}
-	next := int64(0)
-	if !last.At.IsZero() {
-		next = last.At.Add(cleanupEvery[every]).UnixMilli()
-	}
-	u.Line.Set(func(st *api.JobStatus) { st.NextMs = next })
-}
-
 // exchangeLine follows an export or an import: it works while it runs,
 // with what it has done of what it has to do.
 func (k *Core) exchangeLine(x api.Exchange, running bool) {

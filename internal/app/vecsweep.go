@@ -94,11 +94,24 @@ func (v *vectorSweep) retire(ctx context.Context) error {
 // dropVectors deletes what vectors.db has of files whose rows were just
 // dropped from library.db. A failure is only logged: the sweep finds what
 // is left.
-func (k *Core) dropVectors(ctx context.Context, files []c.FileID) {
+func (k *Thumbwork) dropVectors(ctx context.Context, files []c.FileID) {
 	if k.Vectors == nil || len(files) == 0 {
 		return
 	}
 	if err := k.Vectors.DeleteFileVectors(ctx, files); err != nil {
 		log.Printf("vectors of %d dropped files: %v; the clean-up takes them", len(files), err)
 	}
+}
+
+// HeldModels are the models whose vectors the sweep of vectors.db keeps;
+// none without that sweep.
+func (u *Cleanup) HeldModels(ctx context.Context) ([]string, error) {
+	if len(u.vectors) == 0 || u.vectors[0].keep == nil {
+		return nil, nil
+	}
+	held, err := u.vectors[0].keep(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return append([]string{}, held...), nil
 }

@@ -29,7 +29,7 @@ func (k *Core) Purge(ctx context.Context, now time.Time) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	k.dropStored(ctx, removed)
+	k.DropStored(ctx, removed)
 	steps, err := k.Lib.DropSteps(ctx, now.Add(-c.UndoAge), c.UndoKeep)
 	if err != nil {
 		return len(removed), err

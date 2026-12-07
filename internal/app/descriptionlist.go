@@ -72,7 +72,7 @@ func (k *Core) scanOf(q api.DescriptionQuery) c.DescriptionScan {
 		by = c.ByOwner
 	}
 	return c.DescriptionScan{
-		State: state, Model: k.captionerID(), Exts: probedExts(), By: by,
+		State: state, Model: k.captionerID(), Exts: ProbedExts(), By: by,
 		Since: timeOfMs(q.SinceMs), Dir: c.DirID(q.Dir),
 	}
 }
@@ -286,7 +286,7 @@ func (p *dirPaths) of(ctx context.Context, id c.DirID) (string, error) {
 func (s *DescriptionsService) Counts() (api.DescriptionCounts, error) {
 	k := s.core
 	model := k.captionerID()
-	got, err := k.Lib.CountDescriptions(context.Background(), model, probedExts())
+	got, err := k.Lib.CountDescriptions(context.Background(), model, ProbedExts())
 	if err != nil {
 		return api.DescriptionCounts{}, storeError(err, errNotBuilt())
 	}

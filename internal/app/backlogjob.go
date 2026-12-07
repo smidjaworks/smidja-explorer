@@ -23,7 +23,7 @@ func (b *Backlog) one(ctx context.Context, j c.Job) error {
 		err = b.lib.Complete(ctx, j.ID)
 	case errors.Is(err, errAway):
 		err = b.lib.Postpone(ctx, j.ID, time.Now().Add(backlogRetry), c.JobErrAway)
-	case errors.Is(err, errNoThumb):
+	case errors.Is(err, ErrNoThumb):
 		b.problem(ctx, j.File, failReason(err))
 		b.Line.Failed(1)
 		err = b.lib.Fail(ctx, j.ID, failReason(err))
@@ -71,7 +71,7 @@ func (b *Backlog) fill(ctx context.Context, id c.FileID) error {
 	}
 	b.Work.Took(workTask{Lane: api.LaneThumbnail, Kind: string(c.JobThumbnail)}, []api.LaneFile{laneFile(f, path)})
 	err = b.thumbs.Fill(ctx, f, path)
-	if errors.Is(err, errNoThumb) && awayIn(ctx, b.lib, b.thumbs.Files, path) != "" {
+	if errors.Is(err, ErrNoThumb) && awayIn(ctx, b.lib, b.thumbs.Files, path) != "" {
 		return errAway // its drive went while the worker read it
 	}
 	return err
@@ -87,7 +87,7 @@ func (b *Backlog) gave(ctx context.Context, file c.FileID, err error) {
 		b.Work.Gave(lane, file, done(0, 0))
 	case errors.Is(err, errAway) || ctx.Err() != nil:
 		b.Work.Dropped(lane, files)
-	case errors.Is(err, errNoThumb):
+	case errors.Is(err, ErrNoThumb):
 		b.Work.Gave(lane, file, failedFor(failReason(err)))
 	default:
 		if errors.Is(err, worker.ErrStopped) || errors.Is(err, worker.ErrHung) {
@@ -172,10 +172,10 @@ func (b *Backlog) Status(ctx context.Context) (api.JobStatus, error) {
 // is kept for the callers' sake, the board sends at most once a second.
 func (b *Backlog) progress(bool) { b.Line.Changed() }
 
-// fillLine completes the thumbnails' line from the queue: what is due,
+// FillLine completes the thumbnails' line from the queue: what is due,
 // with the worker, failed and done since it was last empty; it works while
 // anything is due.
-func (b *Backlog) fillLine(ctx context.Context, st *api.JobStatus) error {
+func (b *Backlog) FillLine(ctx context.Context, st *api.JobStatus) error {
 	own, err := b.Status(ctx)
 	if err != nil {
 		return err

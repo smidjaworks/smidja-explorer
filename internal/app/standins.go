@@ -144,23 +144,13 @@ func (s *StandIns) await(ctx context.Context, e *standInEntry) (StandIn, func(),
 	return e.in, func() { s.release(e) }, nil
 }
 
-// standIns are the core's stand-ins, kept with its thumbnails; nil before
+// HeldStandIns are the core's stand-ins, kept with its thumbnails; nil before
 // they are built.
-func (k *Core) standIns() *StandIns {
+func (k *Thumbwork) HeldStandIns() *StandIns {
 	if k.Thumbs == nil {
 		return nil
 	}
 	return k.Thumbs.StandIns
-}
-
-// extractor is the describe jobs' extractor when it is the images' own,
-// to give it the stand-ins; a test's fake is left as it is.
-func (d *Describe) extractor() (imageExtractor, bool) {
-	if d == nil {
-		return imageExtractor{}, false
-	}
-	x, ok := d.extract.(imageExtractor)
-	return x, ok
 }
 
 // standInName names a stand-in by the file, its state and the adapter, so
@@ -284,9 +274,9 @@ func (s *StandIns) Close() {
 	dropStandIns(s.dir)
 }
 
-// adapterName is the name of the stand-in adapter that reads a file of
+// AdapterName is the name of the stand-in adapter that reads a file of
 // this name, "" when none does.
-func adapterName(name string) string {
+func AdapterName(name string) string {
 	if a, ok := standin.For(c.FileExt(name)); ok {
 		return a.Name()
 	}
@@ -295,16 +285,16 @@ func adapterName(name string) string {
 
 // The extensions of a stand-in's file.
 const (
-	standInJPEG = ".jpg"
-	standInPNG  = ".png"
+	StandInJPEG = ".jpg"
+	StandInPNG  = ".png"
 )
 
 // pictureExt is the extension of a stand-in's bytes: JPEG or PNG.
 func pictureExt(data []byte) string {
 	if len(data) > 1 && data[0] == 0xFF && data[1] == 0xD8 {
-		return standInJPEG
+		return StandInJPEG
 	}
-	return standInPNG
+	return StandInPNG
 }
 
 // standInError turns an adapter's failure into the worker's code for the

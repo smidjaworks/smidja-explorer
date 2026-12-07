@@ -30,14 +30,10 @@ func (k *Core) useData() {
 		return &b, nil
 	}
 	k.HeldModels = func(ctx context.Context) ([]string, error) {
-		if k.Cleanup == nil || len(k.Cleanup.vectors) == 0 || k.Cleanup.vectors[0].keep == nil {
+		if k.Cleanup == nil {
 			return nil, nil
 		}
-		held, err := k.Cleanup.vectors[0].keep(ctx)
-		if err != nil {
-			return nil, err
-		}
-		return append([]string{}, held...), nil
+		return k.Cleanup.HeldModels(ctx)
 	}
 	k.TextBytes = func(ctx context.Context) (map[string]int64, error) {
 		if k.Texts == nil {

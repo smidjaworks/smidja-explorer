@@ -18,7 +18,7 @@ const ComparisonFile = "tagger-comparison.json"
 // held as the describe jobs are. Call it after UseModels.
 func (k *Core) UseComparison() {
 	cmp := NewComparison(k.Lib, k.Models, k.mergeRules, k.DataDir, k.Files, k.Run)
-	cmp.extract = imageExtractor{files: k.Files, standIns: k.standIns()}
+	cmp.extract = imageExtractor{files: k.Files, standIns: k.HeldStandIns()}
 	k.Runner.Add(newOwnerRuns(api.JobCompare, &cmp.life, &cmp.jobParts))
 	cmp.UseEmit(k.Send)
 	if k.Governor != nil {

@@ -60,7 +60,7 @@ func (k *Core) LoadPauses(ctx context.Context) error {
 		k.Governor.SetPauses(p)
 		k.Governor.SetRules(r)
 	}
-	return errors.Join(err, rerr, k.loadLimits(ctx), k.loadOwnerPause(ctx))
+	return errors.Join(err, rerr, k.loadLimits(ctx), k.LoadOwnerPause(ctx))
 }
 
 // putPauses stores the switches and hands them to the governor, which
