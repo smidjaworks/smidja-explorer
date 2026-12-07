@@ -55,30 +55,54 @@ func TestTheShellRegistersEveryJob(t *testing.T) {
 	if got := core.Runner.Kinds(); !slices.Equal(got, shellJobs) {
 		t.Errorf("the jobs registered are\n%v, want\n%v", got, shellJobs)
 	}
-	job := reflect.TypeFor[app.Job]()
-	v := reflect.ValueOf(core).Elem()
 	held := 0
-	for i := range v.NumField() {
-		f := v.Type().Field(i)
-		if !f.IsExported() || !f.Type.Implements(job) {
-			continue
-		}
+	for name, made := range coreJobs(t, reflect.ValueOf(core)) {
 		held++
-		if v.Field(i).IsNil() {
-			t.Errorf("the core's %s, a job, was not made", f.Name)
+		if made == nil {
+			t.Errorf("the core's %s, a job, was not made", name)
 			continue
-		}
-		made, ok := v.Field(i).Interface().(app.Job)
-		if !ok {
-			t.Fatalf("the core's %s is not a job", f.Name)
 		}
 		if registered, _ := core.Runner.Job(made.Kind()); registered != made {
-			t.Errorf("the core's %s (%s) is made and not registered with the runner", f.Name, made.Kind())
+			t.Errorf("the core's %s (%s) is made and not registered with the runner", name, made.Kind())
 		}
 	}
 	if held < 10 {
 		t.Errorf("the core holds %d jobs: the check looks at the wrong fields", held)
 	}
+}
+
+// coreJobs are the jobs the core holds in its exported fields, by name,
+// and in those of the parts it embeds (the base and the features), each
+// once; a job's field left nil is nil here.
+func coreJobs(t *testing.T, v reflect.Value) map[string]app.Job {
+	t.Helper()
+	job := reflect.TypeFor[app.Job]()
+	out := map[string]app.Job{}
+	seen := map[uintptr]bool{}
+	var walk func(v reflect.Value)
+	walk = func(v reflect.Value) {
+		if v.IsNil() || seen[v.Pointer()] {
+			return
+		}
+		seen[v.Pointer()] = true
+		v = v.Elem()
+		for i := range v.NumField() {
+			f := v.Type().Field(i)
+			switch {
+			case !f.IsExported():
+			case f.Type.Implements(job):
+				made, _ := v.Field(i).Interface().(app.Job)
+				if v.Field(i).IsNil() {
+					made = nil
+				}
+				out[f.Name] = made
+			case f.Anonymous && f.Type.Kind() == reflect.Pointer && f.Type.Elem().Kind() == reflect.Struct:
+				walk(v.Field(i))
+			}
+		}
+	}
+	walk(v)
+	return out
 }
 
 // No service the UI calls is registered as nil, or made on a part that is.
