@@ -506,4 +506,10 @@ live("tagmanager", {
   readAgain: () => {
     if (tagsShown()) void load();
   },
+  onTags: (_files, all) => {
+    if (all && tagsShown()) void load(); // its uses follow counts.changed
+  },
+  onCounts: (change) => {
+    if ((change.tagUses || change.suggested) && tagsShown()) void load();
+  },
 });

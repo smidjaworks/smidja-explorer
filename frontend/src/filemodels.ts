@@ -41,4 +41,4 @@ export const wouldRead = (m: api.ModelOnFile): boolean =>
   m.why === "confirmed" || m.why === "folder_always" || (m.why === "score" && m.score >= m.min);
 
 // Kept up to date with Go (live.ts).
-live("filemodels", { readAgain: () => tagsChanged([], true) });
+live("filemodels", { readAgain: () => tagsChanged([], true), onTags: tagsChanged, after: ["tagging"] });

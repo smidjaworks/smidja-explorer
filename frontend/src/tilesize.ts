@@ -7,6 +7,7 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { commandFor, type KeyPress } from "./keymap";
+import { live } from "./live";
 import { thumbSize } from "./settings";
 import * as problem from "./problem";
 
@@ -81,3 +82,6 @@ export function wantsLarge(tile: number, ratio: number, normal: number): boolean
 
 /** Whether a tile whose picture is this high on this screen asks for the large thumbnail. */
 export const wantsLargeAt = (tile: number): boolean => wantsLarge(tile, window.devicePixelRatio || 1, thumbSize());
+
+// Kept up to date with Go (live.ts).
+live("tilesize", { booted: startSize });

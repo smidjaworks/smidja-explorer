@@ -119,4 +119,4 @@ export function listen(): () => void {
 export const tagsChanged = (): void => void loadWaiting();
 
 // Kept up to date with Go (live.ts).
-live("personfaces", { listen, after: ["modelwork"] });
+live("personfaces", { listen, after: ["modelwork"], onTags: tagsChanged });
