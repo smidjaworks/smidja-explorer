@@ -453,7 +453,7 @@ describe("the screens", () => {
       again: () => said.push("log again"),
       aim: (step) => said.push(`log on ${step}`),
     });
-    fresh.over(() => said.push("viewer closed"));
+    fresh.over({ close: () => said.push("viewer closed"), kept: () => undefined, restore: () => undefined });
     fresh.reviewTag(7);
     expect(said).toEqual(['review on {"tag":7}', "viewer closed", "review shown"]);
     said.length = 0;

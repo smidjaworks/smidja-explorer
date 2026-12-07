@@ -110,6 +110,7 @@ describe("the rows of the sidebar's sections (board 123)", () => {
     const list = within(work).getByRole("list", { name: "The rows of To sort out" });
     expect(rowNames(list)).toEqual([
       "To review",
+      "Descriptions",
       "Duplicates",
       "Look-alikes",
       "This might be a sequence",
@@ -123,7 +124,7 @@ describe("the rows of the sidebar's sections (board 123)", () => {
     await vi.waitFor(() =>
       expect(api.saveItemOrder).toHaveBeenLastCalledWith("work", {
         sort: "own",
-        keys: ["review", "dupes", "lookalikes", "missing", "sequences"],
+        keys: ["review", "descriptions", "dupes", "lookalikes", "missing", "sequences"],
       }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Back to the defaults" }));

@@ -7,6 +7,7 @@ import (
 	"reflib/internal/app/apierr"
 	"reflib/internal/app/event"
 	"reflib/internal/app/setting"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -92,3 +93,12 @@ var (
 	storedVersionIs = setting.VersionIs
 	storedNames     = setting.Names
 )
+
+// Of conv: the helpers this package had before the job package needed them
+// (ADR 0069 step 3½).
+
+var pageLimit = conv.Limit
+
+func keyed[K comparable, V any](in []V, key func(V) K) map[K]V {
+	return conv.Keyed(in, key)
+}

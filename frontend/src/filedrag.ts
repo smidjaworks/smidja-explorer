@@ -13,7 +13,7 @@
 
 import * as api from "./api";
 import * as drag from "./dragging";
-import { elementAt, fireDrag } from "./dragevents";
+import { dragData, elementAt, fireDrag } from "./dragevents";
 import { say } from "./notice";
 import * as tagdrop from "./tagdrop";
 import { live } from "./live";
@@ -41,7 +41,7 @@ function pagePoint(d: api.FileDragStep): { x: number; y: number } {
 
 /** Sends a drag event of the files to an element, as the browser would; the event, to read what the page did with it. */
 function fire(type: string, to: Element, init: DragEventInit, files: readonly File[]): DragEvent {
-  const data = new DataTransfer();
+  const data = dragData();
   data.effectAllowed = "copyMove";
   for (const f of files) data.items.add(f);
   return fireDrag(type, to, init, data);
