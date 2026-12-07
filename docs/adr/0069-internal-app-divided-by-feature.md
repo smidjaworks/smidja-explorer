@@ -1,6 +1,6 @@
 # 0069: `internal/app` divided by feature, from the edges in
 
-Status: Accepted. Steps 1 to 10 of §6 are done (the leaves `apierr`, `event`, `setting`, the page helpers in `internal/conv`, `job` with the work log, `apptest`, `scans`, `counts`, the base: its fields, steps, actors, file dialog, scratch files and shared reads, and the first feature, `updates`); the order in §6 is the plan for the rest. Builds on the one `Job` and `JobRunner`, the shell's `assemble` and the narrow stores of the jobs, and adds rules to the linter beside those of [0050](0050-one-gateway-for-file-operations.md).
+Status: Accepted. Steps 1 to 11 of §6 are done (the leaves `apierr`, `event`, `setting`, the page helpers in `internal/conv`, `job` with the work log, `apptest`, `scans`, `counts`, the base: its fields, steps, actors, file dialog, scratch files and shared reads, and the features `updates` and `governor`); the order in §6 is the plan for the rest. Builds on the one `Job` and `JobRunner`, the shell's `assemble` and the narrow stores of the jobs, and adds rules to the linter beside those of [0050](0050-one-gateway-for-file-operations.md).
 
 ## Context
 
@@ -154,7 +154,7 @@ A feature moves in two merges. **Loosen**, still in `package app`: the feature g
 | 8 (done) | `base`, the steps and the actors | `steps.go` without `tagStep`, `tagArg` and `notUndoable`, `actors.go`, `scratch.go`, `filedialog.go`; `writeReplace` | `exportFolder` (`exportapi.go`) handed as a func; `pickFile` becomes `ChooseFile` |
 | 9 (done) | `base`, the reads | of `core.go` `ms`, `shownByWebview`, `fileRow`, `animMs`, `dir`, `file`, `showsHidden`; `rows`, `rowsWith`, `rowFiles`, `withFailures`, `withTags` of `library.go`, `withSequences`; `put`; `embedder`; `vocabulary`; `delete.go` with `deleteAllowed` and `keyAllowDelete` | the thumbnails' version handed as a func; `mergeDue` becomes a hook |
 | 10 (done) | `updates` | `updatefile.go`, `updates.go`, `updatesdownload.go`, `updatesettings.go`, `updatesinstall.go` | `sentlist.go` to the base (the updates, the models and the pictures from a browser all record in it); `UpdatesService` over the updates, not the core |
-| 11 | `governor` | `governor.go`, `governor_gpu.go`, `limits.go`, the rules' types of `pauses.go` (`BackgroundRules`, `Pauses`) | none |
+| 11 (done) | `governor` | `governor.go`, `governor_gpu.go`, `limits.go`, the rules' types of `pauses.go` (`BackgroundRules`, `Pauses`) | the three `SettingsService` methods of `limits.go` and the core's `loadLimits` and `PutLimits` stay in `internal/app` (`settingslimits.go`) |
 | 12 | `window` | `tray.go`, `lifetime.go`, `autostart.go`, `windowplace.go`; `trayapi.go` and `filedrag.go` are `AppService`'s and stay | none |
 | 13 | `lookalikes` | `lookalike.go`, `lookalikeapi.go`, `lookalikecopies.go`, `lookalikewhy.go` | the reads by likeness others use (`similarRows`, `similarIn`, `scopeQuery`, `readIn`, `scopedLimit`) to the base; `duplicateGroups` |
 | 14 | `palettes` | `palettes.go`, `paletteapi.go`, `recentcolours.go` | `Thumbs.Coloured`, `SettingsService.lists` |

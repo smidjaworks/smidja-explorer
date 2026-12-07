@@ -8,6 +8,7 @@ import (
 	"reflib/internal/app/base"
 	"reflib/internal/app/counts"
 	"reflib/internal/app/event"
+	"reflib/internal/app/feature/governor"
 	"reflib/internal/app/job"
 	"reflib/internal/app/scans"
 	"reflib/internal/app/setting"
@@ -301,3 +302,43 @@ var (
 
 	requestHost = base.RequestHost
 )
+
+// Of the governor (ADR 0069 step 11): the shell, the tools and the
+// staying code name it as before.
+type (
+	// Governor holds the background work for a full-screen program, the
+	// battery, the card and the owner's rules.
+	Governor = governor.Governor
+	// OwnProcesses are the app's own processes, which the governor leaves out.
+	OwnProcesses = governor.OwnProcesses
+	// Pauses says which signals hold the background work.
+	Pauses = governor.Pauses
+	// BackgroundRules are the heavy work's mode, hours and programs.
+	BackgroundRules = governor.BackgroundRules
+)
+
+// The modes of the heavy work.
+const (
+	ModeAuto      = governor.ModeAuto
+	ModeScheduled = governor.ModeScheduled
+	ModeManual    = governor.ModeManual
+)
+
+var (
+	// NewGovernor makes the governor.
+	NewGovernor = governor.NewGovernor
+	// NewOwnProcesses looks up the app's own processes.
+	NewOwnProcesses = governor.NewOwnProcesses
+	// DefaultPauses, DefaultBackgroundRules and DefaultLimits are the
+	// governor's settings until the owner changes them.
+	DefaultPauses          = governor.DefaultPauses
+	DefaultBackgroundRules = governor.DefaultBackgroundRules
+	DefaultLimits          = governor.DefaultLimits
+
+	checkLimits  = governor.CheckLimits
+	storedLimits = governor.StoredLimits
+	limitsMin    = governor.LimitsMin
+	limitsMax    = governor.LimitsMax
+)
+
+const keyLimits = governor.KeyLimits

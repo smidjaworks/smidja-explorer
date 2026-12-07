@@ -447,7 +447,7 @@ NVML (section 12) is part of NVIDIA's driver, already on the machine; it is call
 
 ### 12. The pause rules
 
-**Per class of work, not one hold.** The governor of phase 1a holds all background work at once (`internal/app/governor.go`, one `hold` for the backlog). Phase 4 makes it answer per class, as 0021 already describes and `contracts.Governor.Allow(class)` already asks:
+**Per class of work, not one hold.** The governor of phase 1a holds all background work at once (`internal/app/feature/governor/governor.go`, one `hold` for the backlog). Phase 4 makes it answer per class, as 0021 already describes and `contracts.Governor.Allow(class)` already asks:
 
 | Signal                                               | Light (thumbnail backlog, listing, origin) | Heavy (models: tag, embed, classify, groups) |
 |------------------------------------------------------|--------------------------------------------|----------------------------------------------|
