@@ -350,7 +350,11 @@ function SuggestedSequences(): JSX.Element | null {
 /** The switch that folds each confirmed sequence into its first step (board 128, D10): off at first; in every view, as the later steps are left out of each. */
 function FoldSequences(): JSX.Element {
   return (
-    <Switch label={t("toolbar.foldSequences")} checked={seq.foldShown()} onChange={(on) => void settings.setFoldShown(on)} />
+    <Switch
+      label={t("toolbar.foldSequences")}
+      checked={seq.foldShown()}
+      onChange={(on) => void settings.setFoldShown(on)}
+    />
   );
 }
 

@@ -168,7 +168,9 @@ describe("what a toast offers", () => {
   });
 
   it("says what a look for sequences found, and offers Show them only when it suggested some", () => {
-    expect(sentenceOf({ kind: "sequencesLooked", suggested: 0, maybe: 0 })).toMatchObject({ key: "sequences.look.none" });
+    expect(sentenceOf({ kind: "sequencesLooked", suggested: 0, maybe: 0 })).toMatchObject({
+      key: "sequences.look.none",
+    });
     expect(sentenceOf({ kind: "sequencesLooked", suggested: 3, maybe: 0 })).toMatchObject({
       key: "sequences.look.found",
       values: { count: 3 },
