@@ -1,4 +1,4 @@
-package app
+package sequencing
 
 import (
 	"cmp"
@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
 	"reflib/internal/datafiles"
 	"reflib/internal/sequences"
 	"reflib/internal/smallfile"
@@ -109,7 +110,7 @@ func (s *Sequences) saveTable(r tableRecord) {
 	if path := s.tablePath(); path != "" {
 		data, err := json.Marshal(r)
 		if err == nil {
-			err = writeReplace(s.core.DataDir, path, data)
+			err = base.WriteReplace(s.core.DataDir, path, data)
 		}
 		if err != nil {
 			log.Printf("sequences: the fitted table's record is not written: %v", err)

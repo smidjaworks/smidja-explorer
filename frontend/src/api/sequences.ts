@@ -19,7 +19,7 @@ import type {
   SuggestedPage as SuggestedPageDTO,
   SuggestedSequence as SuggestedDTO,
 } from "../../bindings/reflib/internal/api/models";
-import * as SequenceService from "../../bindings/reflib/internal/app/sequenceservice";
+import * as SequenceService from "../../bindings/reflib/internal/app/feature/sequencing/sequenceservice";
 import type { Stoppable } from "./core";
 import { on } from "./internal";
 

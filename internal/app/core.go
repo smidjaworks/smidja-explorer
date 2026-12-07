@@ -1,6 +1,7 @@
 package app
 
 import (
+	"reflib/internal/app/feature/sequencing"
 	"context"
 	"log"
 	"net/http"
@@ -39,7 +40,7 @@ type Core struct {
 	*datafolder.Data
 	// Sequencing is the sequences of a folder's pictures (ADR 0069 step
 	// 16); its fields and methods read as the core's.
-	*Sequencing
+	*sequencing.Sequencing
 
 	// fileLog is the file log's row in the settings (UseFileLog); nil in
 	// tests that do not need it.
@@ -248,7 +249,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 	}
 	k.Window = &appwindow.Window{Base: k.Base}
 	k.useData()
-	k.Sequencing = NewSequencing(k.Base)
+	k.Sequencing = sequencing.NewSequencing(k.Base)
 	k.Origins = origins.NewOrigins(k.Base)
 	k.Origins.ClaimSettled = k.claimSettled
 	k.Origins.DropStored = k.dropStored

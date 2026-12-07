@@ -1,6 +1,7 @@
 package app
 
 import (
+	"reflib/internal/app/feature/sequencing"
 	"context"
 	"maps"
 	"path/filepath"
@@ -217,7 +218,7 @@ func (k *Core) readSequences(ctx context.Context, v *exportVocab, _ c.Collection
 func (v *exportVocab) stepFiles() []c.FileID {
 	var out []c.FileID
 	for _, s := range v.sequences {
-		out = append(out, StepFiles(s.Steps)...)
+		out = append(out, sequencing.StepFiles(s.Steps)...)
 	}
 	return out
 }

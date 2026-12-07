@@ -1,4 +1,4 @@
-package app
+package sequencing
 
 import (
 	"context"
@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	"reflib/internal/api"
+	"reflib/internal/app/job"
 	"reflib/internal/conv"
 	"reflib/internal/sequences"
 
@@ -52,8 +53,8 @@ type Sequences struct {
 	// to look again.
 	prints map[c.DirID]uint64
 
-	jobParts
-	jobLoop
+	job.Parts
+	job.Loop
 }
 
 // NewSequences is the job over the finders, in the order their results
@@ -63,7 +64,7 @@ func NewSequences(core *Sequencing, finders ...c.SequenceFinder) *Sequences {
 		core: core, finders: finders, with: sequences.Refs(finders), stale: true, refit: true,
 		dirs: map[c.DirID]bool{}, files: map[c.FileID]bool{}, prints: map[c.DirID]uint64{},
 	}
-	s.jobLoop = newLoop(api.JobSequences, s.loop)
+	s.Loop = job.NewLoop(api.JobSequences, s.loop)
 	return s
 }
 
@@ -84,7 +85,7 @@ func (k *Sequencing) UseSequences(s *Sequences) {
 func (s *Sequences) Start() {
 	s.loadTable()
 	s.Kick()
-	s.jobLoop.Start()
+	s.Loop.Start()
 }
 
 func (s *Sequences) loop(ctx context.Context) {
@@ -217,7 +218,7 @@ func (s *Sequences) pass(ctx context.Context) error {
 	}
 	s.Line.Begin(len(dirs))
 	for i, d := range dirs {
-		if !turn(ctx, s.Held) {
+		if !job.Turn(ctx, s.Held) {
 			s.Due(dirs[i:])
 			return ctx.Err()
 		}

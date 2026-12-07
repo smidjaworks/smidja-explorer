@@ -1,4 +1,4 @@
-package app
+package sequencing
 
 import (
 	"encoding/json"
@@ -45,9 +45,7 @@ func TestTheOwnersAnswersAreKeptAsLabelledPairs(t *testing.T) {
 	if got := s.labelsNow(t); len(got) != 8 || got[7].Source != c.LabelAdd || !got[7].Same {
 		t.Fatalf("added: %+v", got)
 	}
-	undo := NewUndoService(s.core)
-	_, err = undo.Undo()
-	must(t, err)
+	undoLast(t, s.core.Lib)
 	if got := s.labelsNow(t); len(got) != 6 {
 		t.Errorf("the add undone, its pairs stay: %+v", got)
 	}

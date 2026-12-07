@@ -1,6 +1,7 @@
 package app
 
 import (
+	"reflib/internal/app/feature/sequencing"
 	"cmp"
 	"context"
 	"fmt"
@@ -371,7 +372,7 @@ func (k *Core) settleSequences(ctx context.Context, w *importWriter) error {
 		if len(steps) < 2 || line.Name == "" {
 			continue
 		}
-		marks, err := k.Lib.SequenceMarks(ctx, StepFiles(steps))
+		marks, err := k.Lib.SequenceMarks(ctx, sequencing.StepFiles(steps))
 		if err != nil {
 			return err
 		}
