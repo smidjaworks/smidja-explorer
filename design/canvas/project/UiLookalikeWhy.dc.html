@@ -42,7 +42,7 @@ body{margin:0}
 <div style="flex: 1; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
 <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.Heading" title="214 files alike" meta="named by aemeath_fullbody_03.jpg" style="flex: 1 1 300px; display: block">Tag them all at once, or take out the ones that don't belong.</x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" size="sm">Open as a view</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm">Open in a new tab</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm">Select all</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Not alike</x-import>
 </div>
@@ -278,7 +278,7 @@ const roundC = [
   { n: '4', text: 'Recommended: copies under one tile with "N copies", the counts in files. Alternative: every copy its own tile, each with the badge "Copy of 3"; the grid is then longer by the copies and the medoid\'s nearest look like a run of one picture.' },
   { n: '7', text: 'A behaviour note, no new drawing: the same as the file grid. Both grids are FoundTiles, so one change serves Find similar and the look-alikes.' },
   { n: 'Q1', text: 'For finding 4: which copy stands for the others, the one Duplicates suggests keeping or the one most alike to the named file? Recommended: the one Duplicates suggests keeping, so both tabs show the same file.' },
-  { n: 'B1', text: 'For building finding 4: LookalikeGroupFiles gives each member its duplicates group and the copies in this group (from dupes.Finder), or the UI asks for them once per group; the hidden copies stay members for Tag all, Select all and Open as a view.' },
+  { n: 'B1', text: 'For building finding 4: LookalikeGroupFiles gives each member its duplicates group and the copies in this group (from dupes.Finder), or the UI asks for them once per group; the hidden copies stay members for Tag all, Select all and Open in a new tab.' },
   { n: 'B2', text: 'For building finding 3: TagField puts its Menu in Floating at the field\'s foot (as MenuButton does), not in the flow; .tag-field > .ap-menu goes.' },
 ];
 return { tagMenuC, copyTiles, copyMenu, roundC, yes: true, no: false, tabs, groups, why, whySplit, tagMenu, tiles, whyFile, fileMenu, reasons, rules, goCalls, questions, asBuilt };

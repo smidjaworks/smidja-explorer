@@ -2,7 +2,16 @@
 // (board 4), from the codes Go sends: the producer of a piece of evidence,
 // the kind of an item, the confidence as a percentage.
 
-import type { Candidate, EntryKind, Evidence, FaceBox, ReviewEntry, ReviewFile, ReviewGroup } from "../api";
+import type {
+  Candidate,
+  EntryKind,
+  Evidence,
+  FaceBox,
+  ModelsState,
+  ReviewEntry,
+  ReviewFile,
+  ReviewGroup,
+} from "../api";
 import { formatChoices, formatList, formatPercent, t, textFor } from "../i18n";
 import type { PropertyItem } from "../ui";
 import { nameOf, shortNameOf } from "../modelnames";
@@ -10,6 +19,13 @@ import { groupName } from "../review";
 import { shownTagName } from "../shipped";
 import { tagById } from "../tagging";
 import { kindName } from "./kindText";
+
+/** The roles whose models suggest tags of a picture: the taggers and the image model (board 162). */
+const TAGGING_ROLES = ["tagger:image", "tagger:image:photo", "embedder:image"];
+
+/** Whether no tagger and no image model hold their roles; false while Models is not read, so the general text shows. */
+export const noTaggingModel = (st: ModelsState | null): boolean =>
+  st !== null && !st.models.some((m) => m.active.some((role) => TAGGING_ROLES.includes(role)));
 
 /** Whether a piece of evidence is a model's: a tagger's, the classifier's rule (ADR 0047 §3, §8), or the description model's check or reading of a new name (board 92). */
 export const fromModel = (e: Evidence): boolean =>

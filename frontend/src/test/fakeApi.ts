@@ -341,7 +341,7 @@ export interface Controls {
   countsChanged: (change: Partial<CountsChange>) => void;
   /** Gives a tag suggestions on so many library files, as Managed counts them (board 38). */
   suggest: (tag: number, count: number) => void;
-  /** Tag identity (ADR 0049): the rows of Other names to check and each tag's relations, as a test sets them. */
+  /** Tag identity (ADR 0049): the rows of Other names to look at and each tag's relations, as a test sets them. */
   identity: IdentityData;
   /** The models' data: the model manager's screen, licence texts and downloaded licences (boards 9, 17, 45, 46);
    * the card, the programs, the rules, the models on files, the scoring, the images for tags (WP11b). */

@@ -155,7 +155,7 @@ const num = (key, label, width) => ({ key, label, width, align: 'end', mono: tru
 const groupCols = [{ key: 'name', label: 'Name', width: 'minmax(0, 1fr)', sortable: true }, num('copies', 'Copies', '9ch'), num('size', 'Size', '64px')];
 const groupSort = { key: 'copies', dir: 'descending' };
 const exactKind = { key: 'exact', title: 'The same file', note: 'Identical bytes' };
-const nearKind = { key: 'near', title: 'The same picture', note: 'Look alike' };
+const nearKind = { key: 'near', title: 'The same picture', note: 'Resized or recompressed' };
 const line = (kind) => (key, name, copies, size) => ({ key, group: kind, cells: [name, copies, size] });
 const sameFile = line(exactKind), samePicture = line(nearKind);
 const groups = [

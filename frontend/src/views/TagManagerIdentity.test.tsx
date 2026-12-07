@@ -1,7 +1,7 @@
 // The tag manager's tag identity as drawn (boards 32 and 38, ADR 0049), over
 // a fake API: an other name's chip with its origin, mark and menu; "This is
 // a different tag…" and its dialog, with Undo in the toast; the refusals of
-// "Add a name" and "Add it anyway"; Other names to check; a character's
+// "Add a name" and "Add it anyway"; Other names to look at; a character's
 // series as chips; the relations and the files a row opens; the merge
 // target of one kind.
 
@@ -101,12 +101,12 @@ describe("an other name in the tag manager", () => {
     await vi.waitFor(() => expect(api.addTagAlias).toHaveBeenLastCalledWith(expect.any(Number), "def", true));
   });
 
-  it("lists Other names to check and keeps one with It is the same", async () => {
+  it("lists Other names to look at and keeps one with It is the same", async () => {
     const { api, shenhe } = await opened();
-    fireEvent.click(screen.getByRole("button", { name: /Other names to check/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Other names to look at/ }));
     expect(await screen.findByText("Named as an artist on 9 files")).toBeTruthy();
     expect(screen.getByText("Shenhe · character")).toBeTruthy();
-    const table = screen.getByRole("grid", { name: "Other names to check" });
+    const table = screen.getByRole("grid", { name: "Other names to look at" });
     const heads = within(table).getAllByRole("columnheader");
     expect(heads.map((h) => h.textContent)).toEqual(["Other name", "Of the tag", "Why"]);
     const row = within(table).getAllByRole("row")[1];
@@ -114,9 +114,9 @@ describe("an other name in the tag manager", () => {
     expect(row?.tabIndex).toBe(0);
     fireEvent.click(screen.getByRole("button", { name: "It is the same" }));
     await vi.waitFor(() => expect(api.keepAlias).toHaveBeenCalledWith(shenhe, "xyz"));
-    expect(await screen.findByText("No other names to check")).toBeTruthy();
+    expect(await screen.findByText("No other names to look at")).toBeTruthy();
     expect(
-      within(screen.getByRole("grid", { name: "Other names to check" })).getAllByRole("columnheader"),
+      within(screen.getByRole("grid", { name: "Other names to look at" })).getAllByRole("columnheader"),
     ).toHaveLength(3);
   });
 

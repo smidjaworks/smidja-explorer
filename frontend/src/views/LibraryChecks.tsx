@@ -1,4 +1,4 @@
-// Settings › Background work › Tags with a description (board 93): the
+// Settings › Tags › Tags with a description (boards 93, 162): the
 // whole-library switch, off at first. Its line says what it does and the
 // time for the library at today's pace; greyed with why and one button
 // without a description model, image similarity or a described tag; on,
@@ -23,10 +23,10 @@ export function LibraryChecks(): JSX.Element {
   const refusal = lib ? refusalOf(lib.reason) : null;
   return (
     <>
-      <Heading level={3} title={t("settings.library.heading")} />
+      <Heading title={t("settings.tagMatch.heading")} />
       <div class="tagcheck tagcheck--column">
         <Switch
-          label={t("settings.library.switch")}
+          label={t("settings.tagMatch.switch")}
           checked={lib?.on === true}
           disabled={!lib || refusal !== null}
           onChange={(on) => void suggesting.setLibrary(on)}
@@ -34,7 +34,7 @@ export function LibraryChecks(): JSX.Element {
         {lib ? (
           <LibraryLine library={lib} refusal={refusal} />
         ) : (
-          <span class="hint">{t("settings.library.reading")}</span>
+          <span class="hint">{t("settings.tagMatch.reading")}</span>
         )}
         <Calibration />
       </div>
@@ -59,15 +59,19 @@ interface Refusal {
 /** The refusal a reason code stands for; null when the switch can be used. */
 function refusalOf(reason: string): Refusal | null {
   if (reason === api.REASON_NO_DESCRIPTION_MODEL)
-    return { text: t("settings.library.needsModel"), action: t("settings.library.openModels"), onAction: openModels };
+    return { text: t("settings.tagMatch.needsModel"), action: t("settings.tagMatch.openModels"), onAction: openModels };
   if (reason === api.REASON_NO_EMBEDDER)
     return {
-      text: t("settings.library.needsEmbedder"),
-      action: t("settings.library.openModels"),
+      text: t("settings.tagMatch.needsEmbedder"),
+      action: t("settings.tagMatch.openModels"),
       onAction: openModels,
     };
   if (reason === api.REASON_NO_DESCRIBED_TAG)
-    return { text: t("settings.library.noTag"), action: t("settings.library.manageTags"), onAction: () => openTags() };
+    return {
+      text: t("settings.tagMatch.noTag"),
+      action: t("settings.tagMatch.manageTags"),
+      onAction: () => openTags(),
+    };
   return null;
 }
 
@@ -83,11 +87,11 @@ function LibraryLine({ library: lib, refusal }: LibraryLineProps): JSX.Element {
     const p = suggesting.progress.value;
     const text =
       p && suggesting.checking(p)
-        ? t("settings.library.on", { done: p.done, total: p.total })
-        : t("settings.library.onIdle");
-    return <Line text={text} action={t("settings.library.openQueue")} onAction={openQueue} />;
+        ? t("settings.tagMatch.on", { done: p.done, total: p.total })
+        : t("settings.tagMatch.onIdle");
+    return <Line text={text} action={t("settings.tagMatch.openQueue")} onAction={openQueue} />;
   }
-  return <span class="hint">{t("settings.library.off", { count: lib.checks, time: aboutText(lib.seconds) })}</span>;
+  return <span class="hint">{t("settings.tagMatch.off", { count: lib.checks, time: aboutText(lib.seconds) })}</span>;
 }
 
 export interface LineProps {

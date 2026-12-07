@@ -9,7 +9,7 @@
 // file: each one step of undo, whose toast the history announces. Copies
 // of one picture (one duplicates group) show as one tile, the copy
 // Duplicates suggests keeping, with "N copies" (round C); the counts, Tag
-// all and Open as a view take every copy. Nothing here is ever deleted. After lookalikes.changed the list is read again
+// all and Open in a new tab take every copy. Nothing here is ever deleted. After lookalikes.changed the list is read again
 // while the tab is shown, and the count for the sidebar always.
 
 import { batch, signal } from "@preact/signals";
@@ -43,7 +43,7 @@ export const order = signal<api.LookalikeOrder>("largest");
 export const chosen = signal(0);
 /** The tiles of the group shown, in the order chosen: every file but the copies under another's tile; null while they are read. */
 export const files = signal<readonly api.FileRow[] | null>(null);
-/** Every file of the group shown, the copies under a tile too: what Tag all and Open as a view take; null while read. */
+/** Every file of the group shown, the copies under a tile too: what Tag all and Open in a new tab take; null while read. */
 export const everyFile = signal<readonly api.FileRow[] | null>(null);
 /** The tiles' files with their likeness to the named file, why each is there and their copies, in the same order; null while read. */
 export const members = signal<readonly api.LookalikeMember[] | null>(null);

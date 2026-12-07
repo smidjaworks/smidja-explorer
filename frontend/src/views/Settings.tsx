@@ -5,7 +5,7 @@
 // the library folders and what is excluded from them, Files, Tags, the
 // sidebar (board 103), the viewer (board 102), Models whole (board 99) with
 // Compare the taggers as its sub-page, background work, the data folder
-// and thumbnails, storage (board 70), appearance, the language (board 119),
+// and thumbnails, storage (board 70), the window and tray (board 162), appearance, the language (board 119),
 // keyboard, and "About and diagnostics". The only markup written here is
 // layout.
 
@@ -34,7 +34,7 @@ import { StorageSection } from "./SettingsStorage";
 import { Exclusions } from "./Exclusions";
 import { RefusedBanner } from "./RefusedBanner";
 import { FolderOverlaps } from "./FolderOverlaps";
-import { BackgroundSection, KeyboardSection } from "./SettingsMore";
+import { BackgroundSection, KeyboardSection, WindowSection } from "./SettingsMore";
 import { SidebarSettings } from "./SettingsSidebar";
 import { ViewerSettings } from "./SettingsViewer";
 import { OrderRows } from "./SortOrder";
@@ -122,6 +122,7 @@ const PAGES: Readonly<Record<set.Section, () => JSX.Element>> = {
   background: BackgroundSection,
   data: DataSection,
   storage: StorageSection,
+  window: WindowSection,
   appearance: Appearance,
   language: LanguageSection,
   privacy: PrivacySection,

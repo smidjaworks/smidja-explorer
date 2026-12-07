@@ -54,7 +54,7 @@ const reads = latest();
 /** Why the last read of the tags failed, drawn over the manager with Try again (board 75); null once one works. */
 export const loadFailed = failure();
 
-/** Other names to check (ADR 0049 §7), by tag and text. */
+/** Other names to look at (ADR 0049 §7), by tag and text. */
 export const checks = signal<readonly api.AliasCheck[]>([]);
 
 const checkReads = latest();

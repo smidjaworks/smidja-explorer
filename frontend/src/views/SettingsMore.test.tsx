@@ -1,8 +1,10 @@
-// The sections "Background work" and "Keyboard" of the settings, over a fake
-// API: the switches of the background work are stored, each with the other
+// The sections "Background work", "Window and tray" and "Keyboard" of the
+// settings, over a fake API: Window and tray first under App, the window's
+// settings and the whole-library switches out of Background work (board
+// 162); the switches of the background work are stored, each with the other
 // as it is, and the key map is listed and searched.
 
-import { fireEvent, screen } from "@testing-library/preact";
+import { fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { openSettingsAt, startedApp } from "../test/app";
 
@@ -28,6 +30,46 @@ describe("Settings, background work", () => {
         expect.objectContaining({ pauseFullScreen: false, pauseOnBattery: false }),
       ),
     );
+  });
+});
+
+describe("Settings, where each setting is (board 162)", () => {
+  it("lists Window and tray first under App, with the window's settings in it", async () => {
+    await startedApp();
+    await openSettingsAt("Window and tray");
+    const nav = within(screen.getByRole("navigation", { name: "Sections of the settings" }));
+    const app = nav.getByRole("heading", { name: "App" }).closest<HTMLElement>(".settings__group");
+    const rows = within(app ?? document.body)
+      .getAllByRole("button")
+      .map((b) => b.textContent);
+    expect(rows.slice(0, 2)).toEqual(["Window and tray", "Appearance"]);
+    expect(await screen.findByRole("group", { name: "When the window is closed" })).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: "Start with Windows, in the tray" })).toBeTruthy();
+  });
+
+  it("keeps the window's settings and the whole-library switches out of Background work", async () => {
+    await startedApp();
+    await openSettingsAt("Background work");
+    await screen.findByRole("checkbox", { name: "Pause on battery" });
+    expect(screen.queryByRole("group", { name: "When the window is closed" })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "Start with Windows, in the tray" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Describe the whole library in the background" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Suggest tags for the whole library in the background" })).toBeNull();
+  });
+
+  it("puts Suggest tags for the whole library in Tags", async () => {
+    await startedApp();
+    await openSettingsAt("Tags");
+    expect(
+      await screen.findByRole("switch", { name: "Suggest tags for the whole library in the background" }),
+    ).toBeTruthy();
+  });
+
+  it("puts Describe the whole library in Models, in the description model's card", async () => {
+    await startedApp();
+    await openSettingsAt("Models");
+    const card = await screen.findByRole("region", { name: "Describing pictures" });
+    expect(within(card).getByRole("switch", { name: "Describe the whole library in the background" })).toBeTruthy();
   });
 });
 

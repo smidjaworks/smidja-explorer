@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- Review 2026-12-04, E32 (Part 2, The product as a whole, findings 12 and 13): When the window is closed and Start with Windows sit under Models and work › Background work (views/SettingsMore.tsx BackgroundSection), and Review's intro and empty text name only sidecars, keywords, file names and download records (review.about, review.noneBody), while most suggestions now come from the models. Board 98's section list and pattern; nothing new in the design system -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-07, for the owner's answer: the review of 2026-12-04, E32. Q1 to Q4 below, each with what is recommended" style="display: flex">Suggested</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-07 with every recommendation and built 2026-12-07 (feat/words-and-window): the review of 2026-12-04, E32" style="display: flex">Built</x-import></div>
 
 <div style="flex: 1 1 1900px; min-width: 0; display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 0.7fr) minmax(0, 1.2fr) minmax(0, 1.2fr); gap: 8px; align-items: start">
 
@@ -112,6 +112,7 @@ const texts = [
   t('review.noneBody', 'Tags are suggested by the tagging and image models, your tags with a description, the faces of people you named, and what is beside and inside the files: sidecars, keywords, file names and download records. New ones show here as the background work reads files.', 'Štítky navrhují štítkovací a obrazové modely, vaše štítky s popisem, obličeje lidí, které jste pojmenovali, a to, co je u souborů a v nich: doprovodné soubory, klíčová slova, názvy souborů a záznamy o stahování. Nové se tu objeví, jak práce na pozadí čte soubory.'),
   t('review.noneBody.noModel', 'No tagging model is chosen yet: only what is beside and inside the files suggests tags. New ones show here as the background work reads files.', 'Zatím není vybraný žádný štítkovací model: štítky navrhuje jen to, co je u souborů a v nich. Nové se tu objeví, jak práce na pozadí čte soubory.'),
   t('review.openModels', 'Open Models', 'Otevřít Modely'),
+ t('descriptions.empty.body', 'Pick pictures, a folder or a tag and choose Describe, or turn on the whole library in Settings › Models.', 'Vyberte obrázky, složku nebo štítek a zvolte Popsat, nebo zapněte celou knihovnu v Nastavení › Modely.'),
 ];
 const rules = [
   { n: '1', text: 'A setting sits with what it changes: the window\'s and the start\'s with the app, the work\'s pauses with the work, a model\'s job with the model, a tag\'s with the tags (board 98: one place, one pattern).' },

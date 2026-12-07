@@ -133,7 +133,7 @@ renderVals() {
 const num = (key, label, width) => ({ key, label, width, align: 'end', mono: true, sortable: true, first: 'descending' });
 const groupCols = [{ key: 'name', label: 'Name', width: 'minmax(0, 1fr)', sortable: true }, num('copies', 'Copies', '9ch'), num('size', 'Size', '64px')];
 const exactKind = { key: 'exact', title: 'The same file', note: 'Identical bytes' };
-const nearKind = { key: 'near', title: 'The same picture', note: 'Look alike' };
+const nearKind = { key: 'near', title: 'The same picture', note: 'Resized or recompressed' };
 const exact = [['hands_study_12.png', '2', '4.1 MB'], ['coat_folds_ref.jpg', '3', '1.2 MB'], ['128450007_p0.png', '2', '6.8 MB']]
   .map((c, i) => ({ key: 'e' + (i + 1), group: exactKind, cells: c }));
 const near = ['aemeath_fullbody_03.jpg', 'pose_run_014.jpg', 'forest_path_02.png', 'rim_light_study.jpg', 'night_street_11.webp', 'armour_backlit_01.jpg', 'back_view_07.jpg', 'dusk_harbour.png', 'fabric_drape_2.jpg']

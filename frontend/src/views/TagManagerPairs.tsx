@@ -104,7 +104,7 @@ export function PairList(): JSX.Element {
     [pairing.list.find.value, pairing.list.filters.value, pairing.list.sort.value],
   );
   return (
-    <section class="panel tagman__list" aria-label={t("tagman.dupes")}>
+    <section class="panel tagman__list" aria-label={t("tagman.alike")}>
       <ListFind
         scope="tagManager"
         label={t("tagman.pairs.find")}
@@ -113,7 +113,7 @@ export function PairList(): JSX.Element {
         filters={pairFilters()}
       />
       <Table
-        aria-label={t("tagman.dupes")}
+        aria-label={t("tagman.alike")}
         columns={pairColumns()}
         rows={lines}
         draw={pairRow}
@@ -199,13 +199,13 @@ export function PairPanel(): JSX.Element {
   const shown = p ? pairing.shown(p, tm.tagById) : undefined;
   if (!shown) {
     return (
-      <section class="panel tagman__panel" aria-label={t("tagman.dupes")}>
+      <section class="panel tagman__panel" aria-label={t("tagman.alike")}>
         <span class="tagman__note">{t("tagman.pairs.about")}</span>
       </section>
     );
   }
   return (
-    <section class="panel tagman__panel" aria-label={t("tagman.dupes")}>
+    <section class="panel tagman__panel" aria-label={t("tagman.alike")}>
       <div class="tagman__tag">
         <PairTag tag={shown.first} />
         <PairTag tag={shown.second} />

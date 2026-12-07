@@ -1,4 +1,4 @@
-// The New name panel and Check again as drawn (board 4, ADR 0049): the kind
+// The New name panel and Look again as drawn (board 4, ADR 0049): the kind
 // line stated or guessed, "Create the tag" turned into "Another name for
 // Shenhe (character)?" when the name is taken, the refusal across a stated
 // kind and its "Create xyz as an artist", the sentence before the button of
@@ -197,7 +197,7 @@ describe("a new name for a tag no one has (board 49)", () => {
   });
 });
 
-describe("Check again", () => {
+describe("Look again", () => {
   it("ticks nothing first, and takes the tag off the ticked files", async () => {
     const app = await startedApp();
     app.fake.review.groups.set("recheck", [

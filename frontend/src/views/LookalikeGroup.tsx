@@ -1,5 +1,5 @@
 // The group chosen on the look-alikes tab (design boards 11, 64 and 112):
-// how many files and the file it is named by, Open as a view and Not
+// how many files and the file it is named by, Open in a new tab and Not
 // alike; why its files are together (the model, how alike, the bar it joined
 // at); Tag all with every tag taken into its field as chips; the tags
 // already on some of its files; its files in a grid, most or least alike

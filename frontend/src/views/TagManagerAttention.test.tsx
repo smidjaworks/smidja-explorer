@@ -45,10 +45,10 @@ describe("the tag manager's second half", () => {
 
   it("lists possible duplicates and merges one at once (ADR 0046 §9)", async () => {
     const { api } = await opened();
-    await vi.waitFor(() => expect(line(/Possible duplicates/).textContent).toContain("1"));
-    fireEvent.click(line(/Possible duplicates/));
+    await vi.waitFor(() => expect(line(/Alike names/).textContent).toContain("1"));
+    fireEvent.click(line(/Alike names/));
     await screen.findByText("Names alike");
-    const table = screen.getByRole("grid", { name: "Possible duplicates" });
+    const table = screen.getByRole("grid", { name: "Alike names" });
     const group = within(table).getByRole("rowgroup", { name: "Names alike" });
     const pair = within(group).getByRole("row");
     expect(pair.getAttribute("aria-selected")).toBe("true");
@@ -64,7 +64,7 @@ describe("the tag manager's second half", () => {
     await api.setTagKind(1, "character");
     await api.renameTag(2, "Hatsune Miku");
     await (await import("../tagmanager")).load();
-    fireEvent.click(line(/Possible duplicates/));
+    fireEvent.click(line(/Alike names/));
     await screen.findByText("Same name, another kind");
     expect(screen.queryByRole("button", { name: 'Merge into "Hatsune Miku"' })).toBeNull();
     const answers = screen.getAllByRole("button", { name: /Not the same|Change the kind and merge/ });
@@ -75,11 +75,11 @@ describe("the tag manager's second half", () => {
 
   it("forgets a pair answered Not the same", async () => {
     const { api } = await opened();
-    fireEvent.click(line(/Possible duplicates/));
+    fireEvent.click(line(/Alike names/));
     fireEvent.click(await screen.findByRole("button", { name: "Not the same" }));
     await vi.waitFor(() => expect(api.notDuplicates).toHaveBeenCalledWith(1, 2));
     await screen.findByText("No possible duplicates");
-    expect(line(/Possible duplicates/).className).toContain("muted");
+    expect(line(/Alike names/).className).toContain("muted");
   });
 
   it("says no names from sites wait, and opens New names from sites in the review tab when some do", async () => {

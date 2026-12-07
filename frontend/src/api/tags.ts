@@ -112,7 +112,7 @@ export const mergeManyTags = (from: readonly number[], into: number, name: strin
 
 /** An other name of a tag: its text, where it came from, its site, and whether it is under suspicion. */
 export type OtherName = AliasDTO;
-/** A row of Other names to check: the name, its tag, why, the count behind it, and the kind to preset. */
+/** A row of Other names to look at: the name, its tag, why, the count behind it, and the kind to preset. */
 export type { AliasCheck };
 /** A tag of a relation, with the files it shares with the tag (0 for the stored ones). */
 export type { Related };
@@ -125,7 +125,7 @@ export type { SkippedAlias };
 /** "This is a different tag": the other name comes off the tag and names a tag of the kind and name, made or found; one step. */
 export const splitAlias = (tag: number, alias: string, kind: TagKind, name: string): Promise<Tag> =>
   TagService.SplitAlias(tag, alias, kind, name);
-/** Other names to check, by tag and text. */
+/** Other names to look at, by tag and text. */
 export const aliasesToCheck = (): Promise<AliasCheck[]> => TagService.AliasesToCheck().then((l) => l ?? []);
 /** "It is the same": the other name is not listed again until its count doubles. */
 export const keepAlias = (tag: number, alias: string): Promise<void> => TagService.KeepAlias(tag, alias);

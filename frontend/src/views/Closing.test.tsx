@@ -1,6 +1,6 @@
 // The app in the tray (board 33) over a fake API: the tray's text sent at
 // Boot, the questions Go asks before the window goes or the app ends, Ctrl+Q,
-// "Show what failed", and the two rows of Settings › Background work.
+// "Show what failed", and the two rows of Settings › Window and tray.
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
@@ -115,10 +115,10 @@ describe("Ctrl+Q", () => {
   });
 });
 
-describe("Settings, background work: the tray", () => {
+describe("Settings, window and tray (board 162)", () => {
   it("keeps running in the tray until Quit is chosen", async () => {
     const { api } = await startedApp();
-    await openSettingsAt("Background work");
+    await openSettingsAt("Window and tray");
     const group = await screen.findByRole("group", { name: "When the window is closed" });
     const choice = (name: string): HTMLElement => within(group).getByRole("button", { name });
     expect(choice("Keep running in the tray").getAttribute("aria-pressed")).toBe("true");
@@ -131,7 +131,7 @@ describe("Settings, background work: the tray", () => {
 
   it("starts with Windows only once ticked, through its own call", async () => {
     const { api } = await startedApp();
-    await openSettingsAt("Background work");
+    await openSettingsAt("Window and tray");
     const box = await screen.findByRole("checkbox", { name: "Start with Windows, in the tray" });
     expect(box instanceof HTMLInputElement && box.checked).toBe(false);
     fireEvent.click(box);

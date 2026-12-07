@@ -117,7 +117,7 @@ describe("DescribeLibrary", () => {
     expect(await screen.findByText(/^12,076 of 148,212 described/)).toBeTruthy();
   });
 
-  it("is greyed without a description model, with Open Models", async () => {
+  it("is greyed without a description model, with no Open Models: it is in the model's card (board 162)", async () => {
     const { fake } = await freshApi();
     fake.descriptions.library = { on: false, described: 0, images: 10, seconds: 0, reason: "no_description_model" };
     const { DescribeLibrary } = await import("./DescribeLibrary");
@@ -125,6 +125,6 @@ describe("DescribeLibrary", () => {
     expect(await screen.findByText("Needs a description model.")).toBeTruthy();
     const toggle = screen.getByRole("switch", { name: "Describe the whole library in the background" });
     expect(toggle.hasAttribute("disabled")).toBe(true);
-    expect(screen.getByRole("button", { name: "Open Models" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Open Models" })).toBeNull();
   });
 });

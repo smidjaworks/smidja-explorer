@@ -104,7 +104,7 @@ type DescribeAPI interface {
 	// Cancel takes the ask's pictures not described yet out of the line;
 	// what is described stays. A folder kept open for new pictures stops.
 	Cancel(ask int64) error
-	// Library is the whole-library switch (Settings › Background work):
+	// Library is the whole-library switch (Settings › Models, the description model's card):
 	// on or off, how much is described and what is left would take.
 	Library() (DescribeLibrary, error)
 	// SetLibrary switches describing the whole library on or off.

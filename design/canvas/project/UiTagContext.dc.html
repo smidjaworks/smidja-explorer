@@ -29,8 +29,8 @@ body{margin:0}
 <sc-for list="{{kinds}}" as="k" hint-placeholder-count="9"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{k.icon}}" label="{{k.label}}" count="{{k.count}}" current="{{k.current}}" style="display: block"></x-import></sc-for>
 <div style="height: 12px"></div>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Needs attention" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Possible duplicates" count="9" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Other names to check" count="4" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Alike names" count="9" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Other names to look at" count="4" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="On no file" count="23" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Used often, no description" count="41" title="Tags on 20 files or more that describe a picture and have no description: they are matched by their names alone" style="display: block"></x-import>
 <span style="font-size: 12px; color: var(--mute); padding: 4px 10px">New row (D13): the describing kinds on 20 files or more without a description, the most files first. Not an alert: nothing is wrong.</span>

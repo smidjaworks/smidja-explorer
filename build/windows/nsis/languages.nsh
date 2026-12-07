@@ -33,8 +33,8 @@ LangString descDesktop ${LANG_CZECH} "Zástupce aplikace na vaší ploše."
 
 LangString secAutostart ${LANG_ENGLISH} "Start with Windows, in the tray"
 LangString secAutostart ${LANG_CZECH} "Spouštět s Windows, v oznamovací oblasti"
-LangString descAutostart ${LANG_ENGLISH} "The same choice as in the app's Settings › Background work; change it there later."
-LangString descAutostart ${LANG_CZECH} "Stejná volba jako v aplikaci v Nastavení › Práce na pozadí; později ji změníte tam."
+LangString descAutostart ${LANG_ENGLISH} "The same choice as in the app's Settings › Window and tray; change it there later."
+LangString descAutostart ${LANG_CZECH} "Stejná volba jako v aplikaci v Nastavení › Okno a oznamovací oblast; později ji změníte tam."
 
 LangString secPath ${LANG_ENGLISH} "rl, the command line, on the PATH for you"
 LangString secPath ${LANG_CZECH} "rl, příkazový řádek, v proměnné PATH pro vás"
