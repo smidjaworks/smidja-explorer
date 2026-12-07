@@ -59,6 +59,13 @@ func (s FaceSpot) Compare(o FaceSpot) int {
 		cmp.Compare(s.Box.W, o.Box.W), cmp.Compare(s.Box.H, o.Box.H))
 }
 
+// Same says whether two spots are one face: one picture, the same face's
+// box (FaceBox.SameFace).
+func (s FaceSpot) Same(o FaceSpot) bool { return s.File == o.File && s.Box.SameFace(o.Box) }
+
+// Rounded is the spot as the store keeps it, the box rounded.
+func (s FaceSpot) Rounded() FaceSpot { return FaceSpot{File: s.File, Box: s.Box.Rounded()} }
+
 // FaceApart is the owner's answer that two faces are not the same person
 // (ADR 0070 §4): it means the same either way round, and the store keeps
 // it with A before B (Ordered).
@@ -89,6 +96,5 @@ func (a FaceApart) Rounded() FaceApart {
 
 // Same says whether two answers name the same two faces, either way round.
 func (a FaceApart) Same(o FaceApart) bool {
-	same := func(x, y FaceSpot) bool { return x.File == y.File && x.Box.SameFace(y.Box) }
-	return (same(a.A, o.A) && same(a.B, o.B)) || (same(a.A, o.B) && same(a.B, o.A))
+	return (a.A.Same(o.A) && a.B.Same(o.B)) || (a.A.Same(o.B) && a.B.Same(o.A))
 }

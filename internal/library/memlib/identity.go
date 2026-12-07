@@ -112,6 +112,7 @@ func (l *Library) foldOwned(from, into c.FileID) {
 	l.foldTags(from, into)
 	l.foldTagFaces(from, into)
 	l.foldFacesApart(from, into)
+	l.foldFacesHidden(from, into)
 	l.foldEvidence(from, into)
 	l.foldSources(from, into)
 	l.moveRest(from, into)

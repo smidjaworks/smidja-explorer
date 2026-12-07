@@ -33,7 +33,8 @@ const holdsWork = `(f.note <> '' OR f.turn <> 0
 	OR EXISTS (SELECT 1 FROM duplicate_answers AS da WHERE da.file_b = f.id)
 	OR EXISTS (SELECT 1 FROM lookalike_dismissed AS ld WHERE ld.file_id = f.id)
 	OR EXISTS (SELECT 1 FROM tag_faces AS tf WHERE tf.file_id = f.id)
-	OR EXISTS (SELECT 1 FROM face_apart AS fa WHERE fa.file_a = f.id OR fa.file_b = f.id))`
+	OR EXISTS (SELECT 1 FROM face_apart AS fa WHERE fa.file_a = f.id OR fa.file_b = f.id)
+	OR EXISTS (SELECT 1 FROM face_hidden AS fh WHERE fh.file_id = f.id))`
 
 // anchorOfExported is the condition on a file f that it is the anchor of
 // a look-alike answer whose file is exported: not deleted, and, for one
