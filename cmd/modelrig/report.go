@@ -12,6 +12,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app"
+	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/merge"
 	"reflib/internal/models"
@@ -460,11 +461,11 @@ func mapKeys(m map[string]int) func(func(string) bool) {
 }
 
 // lookalikes is the service the UI calls, over the report's stores.
-func (r *rig) lookalikes() *app.LookalikeService {
+func (r *rig) lookalikes() *lookalikes.LookalikeService {
 	core := app.NewCore(r.lib, platform.New(), platform.NewFiles(), c.NewRun(time.Now()))
 	core.Vectors = r.vecs
 	core.Held = vectors.NewLoader(r.vecs)
-	return app.NewLookalikeService(core)
+	return lookalikes.NewLookalikeService(lookalikes.NewLookalikes(core.Base))
 }
 
 // similar: find similar answers each photo-like image with its two near

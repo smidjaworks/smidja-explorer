@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"
@@ -108,7 +109,9 @@ func TestFindPicturesWithThisFace(t *testing.T) {
 	r, _ := matchRig(t, 40)
 	one := r.oneFace(t, 4)
 	r.person(t, "anna", one[0])
-	svc := NewLookalikeService(r.core)
+	look := lookalikes.NewLookalikes(r.core.Base)
+	look.SimilarFace = r.core.findSimilarFace // as UseLookalikes hands it
+	svc := lookalikes.NewLookalikeService(look)
 	if _, err := svc.FindSimilarFace(tctx, api.FaceQuery{File: int64(one[0]), Face: 1}); reasonOf(err) != api.ReasonFaceNotRead {
 		t.Fatalf("a face not read yet: %v", err)
 	}

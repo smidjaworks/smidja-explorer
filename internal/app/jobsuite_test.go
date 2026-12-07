@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/app/feature/updates"
 	"reflib/internal/app/job"
 	"reflib/internal/library/memlib"
@@ -58,7 +59,7 @@ func everyJobCore(t *testing.T) *Core {
 	k.UseComparison()
 	k.UseClassifier(NewClassifier(r.lib, r.vecs, k.Held))
 	k.UseCaptionMatch(NewCaptionMatch(r.lib, r.texts))
-	k.UseLookalikes(NewLookalikes(k))
+	k.UseLookalikes(lookalikes.NewLookalikes(k.Base))
 	k.UseFaceGroups()
 	k.UseSequences(NewSequences(k, sequences.Rules{}))
 	k.UseIntegrity(NewIntegrity(filepath.Join(dir, "library.db"), OpenSessions(dir)))

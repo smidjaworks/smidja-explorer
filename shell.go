@@ -15,6 +15,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app"
+	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/app/feature/updates"
 	"reflib/internal/contracts"
 	"reflib/internal/library/sqlitelib"
@@ -376,7 +377,7 @@ func (sh *shell) useModels(core *app.Core, manager *models.Manager, gov *app.Gov
 		core.UseCaptionMatch(app.NewCaptionMatch(core.Lib, core.Texts))
 	}
 	core.UseSuggest()
-	core.UseLookalikes(app.NewLookalikes(core))
+	core.UseLookalikes(lookalikes.NewLookalikes(core.Base))
 	core.UseFaceGroups() // after the classifier, whose match by face names the faces
 	core.UseSequences(app.NewSequences(core, sequenceFinders()...)) // after the descriptions: their vectors make a folder due
 	core.UseOutside(sh.emit)
@@ -516,7 +517,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewCollectionService(core)),
 		application.NewService(app.NewUndoService(core)),
 		application.NewService(app.NewExportService(core)),
-		application.NewService(app.NewLookalikeService(core)),
+		application.NewService(lookalikes.NewLookalikeService(core.Lookalikes)),
 		application.NewService(app.NewFacesService(core)),
 		application.NewService(app.NewRoleService(core)),
 		application.NewService(app.NewFileLogService(core)),

@@ -7,7 +7,7 @@ import type {
   LookalikeGroup as LookalikeGroupDTO,
   LookalikeMember as LookalikeMemberDTO,
 } from "../../bindings/reflib/internal/api/models";
-import * as LookalikeService from "../../bindings/reflib/internal/app/lookalikeservice";
+import * as LookalikeService from "../../bindings/reflib/internal/app/feature/lookalikes/lookalikeservice";
 import { on, similarOf } from "./internal";
 import type { Stoppable } from "./core";
 

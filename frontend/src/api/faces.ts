@@ -10,7 +10,7 @@ import type {
   FileRow,
   UsedFace,
 } from "../../bindings/reflib/internal/api/models";
-import * as LookalikeService from "../../bindings/reflib/internal/app/lookalikeservice";
+import * as LookalikeService from "../../bindings/reflib/internal/app/feature/lookalikes/lookalikeservice";
 import * as TagService from "../../bindings/reflib/internal/app/tagservice";
 import type { Stoppable } from "./core";
 import type { SimilarScope } from "./similar";

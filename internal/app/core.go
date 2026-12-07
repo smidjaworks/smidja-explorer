@@ -11,6 +11,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/base"
+	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/app/feature/updates"
 	appwindow "reflib/internal/app/feature/window"
 	"reflib/internal/conv"
@@ -56,7 +57,7 @@ type Core struct {
 	sentences meaning.Sentences
 	// Lookalikes builds and keeps the look-alike groups (ADR 0047 §7).
 	// nil means there are none.
-	Lookalikes *Lookalikes
+	Lookalikes *lookalikes.Lookalikes
 	// Open watches the open folder when it is not in the library.
 	Open *OpenWatch
 	// Walks walks folders outside the library for their expanded view.

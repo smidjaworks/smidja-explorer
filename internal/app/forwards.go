@@ -48,6 +48,7 @@ var (
 	errModelNotReady    = apierr.ModelNotReady
 	errEmbedderNotInUse = apierr.EmbedderNotInUse
 	errNotEmbedded      = apierr.NotEmbedded
+	errNoFaceModels     = apierr.NoFaceModels
 )
 
 // Of event: the ways an event is sent. The shell and the tools make a
