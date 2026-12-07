@@ -13,6 +13,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app"
 	"reflib/internal/app/feature/lookalikes"
+	"reflib/internal/app/feature/modelmanager"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/merge"
 	"reflib/internal/models"
@@ -92,7 +93,7 @@ func openRig(ctx context.Context, data string) (*rig, func(), error) {
 
 // load builds the registry and reads the library's images.
 func (r *rig) load(ctx context.Context) error {
-	mgr, err := models.NewManager(r.lib, platform.New(), platform.NewFiles(), "", c.NewRun(time.Now()))
+	mgr, err := modelmanager.NewManager(r.lib, platform.New(), platform.NewFiles(), "", c.NewRun(time.Now()))
 	if err != nil {
 		return err
 	}

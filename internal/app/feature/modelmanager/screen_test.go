@@ -1,14 +1,15 @@
-package models
+package modelmanager
 
 import (
 	"context"
 	"testing"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/models"
 )
 
 func TestALicenceRowNamesItsVersion(t *testing.T) {
-	cat, err := BuiltIn()
+	cat, err := models.BuiltIn()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -21,7 +22,7 @@ func TestALicenceRowNamesItsVersion(t *testing.T) {
 			t.Errorf("%s: %q, want %q", id, got, want)
 		}
 	}
-	if got := versionOf(CatalogueEntry{Kind: KindModel}, LicencePart{Source: "added by hand"}); got != "" {
+	if got := versionOf(models.CatalogueEntry{Kind: models.KindModel}, models.LicencePart{Source: "added by hand"}); got != "" {
 		t.Errorf("no commit: %q", got)
 	}
 }

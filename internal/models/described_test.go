@@ -83,3 +83,52 @@ func TestPlaceIsWhereTheDownloadFindsAFile(t *testing.T) {
 		t.Errorf("the entry's folder: %s", got)
 	}
 }
+
+// The three helpers below are the model manager's updates_test.go's,
+// copied: that package is above this one (ADR 0071 §3).
+
+// fetchedJSON is the built-in catalogue with a higher version, edited by
+// change, as a catalogue the server sends.
+func fetchedJSON(t *testing.T, change func(entries []map[string]any) []map[string]any) []byte {
+	t.Helper()
+	var cat struct {
+		Format  int              `json:"format"`
+		Version int              `json:"version"`
+		Entries []map[string]any `json:"entries"`
+	}
+	if err := json.Unmarshal(builtIn, &cat); err != nil {
+		t.Fatal(err)
+	}
+	cat.Version += 10
+	cat.Entries = change(cat.Entries)
+	data, err := json.Marshal(cat)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+// copyOf is a deep copy of the built-in entry id with a new ID.
+func copyOf(t *testing.T, entries []map[string]any, id, newID string) map[string]any {
+	t.Helper()
+	for _, e := range entries {
+		if e["id"] == id {
+			data, _ := json.Marshal(e)
+			var out map[string]any
+			_ = json.Unmarshal(data, &out)
+			out["id"] = newID
+			return out
+		}
+	}
+	t.Fatalf("no entry %s", id)
+	return nil
+}
+
+func mustBuiltIn(t *testing.T) Catalogue {
+	t.Helper()
+	cat, err := BuiltIn()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return cat
+}

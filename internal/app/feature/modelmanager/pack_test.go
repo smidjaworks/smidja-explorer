@@ -1,4 +1,4 @@
-package models
+package modelmanager
 
 import (
 	"archive/zip"
@@ -10,6 +10,7 @@ import (
 	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/models"
 )
 
 // The runtime pack: archives fetched, their files taken out and checked,
@@ -22,7 +23,7 @@ var (
 
 // testArchive is a zip holding a DLL and a licence, and the pack entry
 // that takes them out.
-func testArchive(t *testing.T, url string) ([]byte, CatalogueEntry) {
+func testArchive(t *testing.T, url string) ([]byte, models.CatalogueEntry) {
 	t.Helper()
 	var b bytes.Buffer
 	zw := zip.NewWriter(&b)
@@ -37,13 +38,13 @@ func testArchive(t *testing.T, url string) ([]byte, CatalogueEntry) {
 		t.Fatal(err)
 	}
 	zipped := b.Bytes()
-	e := CatalogueEntry{
-		ID: "test-pack", Kind: KindRuntime, Name: "Test pack", Roles: []c.ModelRole{c.RoleRuntime}, Version: "9.9.9",
-		Files: []File{{Name: "pack.zip", URL: url + "/pack.zip", Size: int64(len(zipped)), SHA256: sha(zipped), Extract: []Extract{
+	e := models.CatalogueEntry{
+		ID: "test-pack", Kind: models.KindRuntime, Name: "Test pack", Roles: []c.ModelRole{c.RoleRuntime}, Version: "9.9.9",
+		Files: []models.File{{Name: "pack.zip", URL: url + "/pack.zip", Size: int64(len(zipped)), SHA256: sha(zipped), Extract: []models.Extract{
 			{From: "lib/x.dll", To: "x.dll", Size: int64(len(testDLL)), SHA256: sha(testDLL)},
 			{From: "LICENSE", To: "licences/MIT.txt", Size: int64(len(testLicence)), SHA256: sha(testLicence)},
 		}}},
-		Licences: []LicencePart{{Part: "ort", SPDX: "MIT", Text: "licences/MIT.txt", SHA256: sha(testLicence)}},
+		Licences: []models.LicencePart{{Part: "ort", SPDX: "MIT", Text: "licences/MIT.txt", SHA256: sha(testLicence)}},
 		Verified: "downloaded",
 	}
 	return zipped, e
@@ -53,7 +54,7 @@ func testArchive(t *testing.T, url string) ([]byte, CatalogueEntry) {
 func packTest(t *testing.T) (dl, c.LoadRuntimeParams) {
 	t.Helper()
 	m, plat, lib := newTestManager(t)
-	s, url := serve(t, nil)
+	s, url := serveFile(t, nil)
 	zipped, e := testArchive(t, url)
 	s.body = zipped
 	offer(m, e)
@@ -72,13 +73,13 @@ func TestThePacksFilesAreTakenOutAndItsArchiveAbandoned(t *testing.T) {
 	if p.Dir != filepath.Join(d.m.rootPath(context.Background()), "runtime", "9.9.9") {
 		t.Fatalf("dir %s", p.Dir)
 	}
-	for _, name := range []string{"x.dll", "licences/MIT.txt", PackRecord, ManifestName} {
-		if !FileExists(filepath.Join(p.Dir, filepath.FromSlash(name))) {
+	for _, name := range []string{"x.dll", "licences/MIT.txt", models.PackRecord, models.ManifestName} {
+		if !models.FileExists(filepath.Join(p.Dir, filepath.FromSlash(name))) {
 			t.Errorf("%s is missing", name)
 		}
 	}
 	for _, name := range []string{"other.txt", "download/pack.zip", "download/pack.zip.part"} {
-		if FileExists(filepath.Join(p.Dir, filepath.FromSlash(name))) {
+		if models.FileExists(filepath.Join(p.Dir, filepath.FromSlash(name))) {
 			t.Errorf("%s was kept", name)
 		}
 	}
@@ -121,17 +122,17 @@ func TestAMissingPackFileFailsThePack(t *testing.T) {
 // way, not a wrong download (review MW-2).
 func TestAPackArchiveInTheWayIsSaidSo(t *testing.T) {
 	m, plat, lib := newTestManager(t)
-	s, url := serve(t, nil)
+	s, url := serveFile(t, nil)
 	zipped, e := testArchive(t, url)
 	s.body = zipped
 	offer(m, e)
 	dir := filepath.Join(m.rootPath(context.Background()), "runtime", "9.9.9")
-	path := writeFile(t, dir, ArchiveDir+"/pack.zip", "the owner's own")
+	path := writeFile(t, dir, models.ArchiveDir+"/pack.zip", "the owner's own")
 	d := dl{m: m, plat: plat, lib: lib, srv: s, url: url, e: e}
 	d.download(t)
 	settle(t, m)
 	row := rowOf(t, lib, e.ID)
-	if row.State != c.ModelFailed || row.StateDetail != DetailInTheWay+":"+ArchiveDir+"/pack.zip" {
+	if row.State != c.ModelFailed || row.StateDetail != models.DetailInTheWay+":"+models.ArchiveDir+"/pack.zip" {
 		t.Fatalf("state %s %q", row.State, row.StateDetail)
 	}
 	if data, _ := os.ReadFile(path); string(data) != "the owner's own" {
@@ -177,17 +178,17 @@ func TestLlamasDownloadIsARuntimeOfItsOwn(t *testing.T) {
 	w, _ := zw.Create("llama-server.exe")
 	_, _ = w.Write(program)
 	must(t, zw.Close())
-	_, zipURL := serve(t, b.Bytes())
-	_, textURL := serve(t, testLicence)
-	e := CatalogueEntry{
-		ID: "test-llama", Kind: KindRuntime, Name: "Test llama-server", Roles: []c.ModelRole{c.RoleServerRuntime}, Version: "b1",
-		Files: []File{
-			{Name: "llama.zip", URL: zipURL + "/llama.zip", Size: int64(b.Len()), SHA256: sha(b.Bytes()), Extract: []Extract{
+	_, zipURL := serveFile(t, b.Bytes())
+	_, textURL := serveFile(t, testLicence)
+	e := models.CatalogueEntry{
+		ID: "test-llama", Kind: models.KindRuntime, Name: "Test llama-server", Roles: []c.ModelRole{c.RoleServerRuntime}, Version: "b1",
+		Files: []models.File{
+			{Name: "llama.zip", URL: zipURL + "/llama.zip", Size: int64(b.Len()), SHA256: sha(b.Bytes()), Extract: []models.Extract{
 				{From: "llama-server.exe", To: "llama-server.exe", Size: int64(len(program)), SHA256: sha(program)},
 			}},
 			{Name: "licences/MIT.txt", URL: textURL + "/LICENSE", Size: int64(len(testLicence)), SHA256: sha(testLicence)},
 		},
-		Licences: []LicencePart{{Part: "llama.cpp", SPDX: "MIT", Text: "licences/MIT.txt", SHA256: sha(testLicence)}},
+		Licences: []models.LicencePart{{Part: "llama.cpp", SPDX: "MIT", Text: "licences/MIT.txt", SHA256: sha(testLicence)}},
 		Verified: "downloaded",
 	}
 	offer(d.m, e)
@@ -199,7 +200,7 @@ func TestLlamasDownloadIsARuntimeOfItsOwn(t *testing.T) {
 		t.Fatalf("program %q with %v; row %+v", exe, libs, rowOf(t, d.lib, e.ID))
 	}
 	for _, name := range []string{"licences/MIT.txt", "download/licences/MIT.txt"} {
-		if !FileExists(filepath.Join(dir, filepath.FromSlash(name))) {
+		if !models.FileExists(filepath.Join(dir, filepath.FromSlash(name))) {
 			t.Errorf("%s is missing", name)
 		}
 	}

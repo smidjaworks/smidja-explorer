@@ -138,3 +138,11 @@ func Merged(builtIn, fetched Catalogue) (Catalogue, error) {
 	}
 	return out, nil
 }
+
+// CatalogueURL is the address the catalogue's updates come from, an https
+// address of a catalogue.json; "" is off. A build sets it with
+//
+//	-ldflags "-X reflib/internal/models.CatalogueURL=https://..."
+//
+// and the owner's advanced setting (SetCatalogueAddress) overrides it.
+var CatalogueURL = ""

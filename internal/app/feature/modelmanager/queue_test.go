@@ -1,4 +1,4 @@
-package models
+package modelmanager
 
 import (
 	"context"
@@ -8,13 +8,14 @@ import (
 	"testing"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/models"
 )
 
 // The queue of downloads: one at a time, the next when one ends, kept over
 // a restart, the pack first.
 
 // second is another small tagger on the same server.
-func (d dl) second(t *testing.T) CatalogueEntry {
+func (d dl) second(t *testing.T) models.CatalogueEntry {
 	t.Helper()
 	e := testEntry(t, d.url, testBody)
 	e.ID, e.Name = "test-tagger-2", "Test tagger 2"
@@ -30,7 +31,7 @@ func (d dl) release() {
 	d.srv.hold = nil
 }
 
-func (d dl) queue(t *testing.T, m *Manager, e CatalogueEntry) {
+func (d dl) queue(t *testing.T, m *Manager, e models.CatalogueEntry) {
 	t.Helper()
 	if err := m.Download(context.Background(), e.ID, e.LicenceKey()); err != nil {
 		t.Fatal(err)
@@ -52,7 +53,7 @@ func TestDownloadsRunOneAtATimeInTheOrderAsked(t *testing.T) {
 	}
 	d.release() // the held answer ends early: the first stops, and the second goes
 	waitFor(t, func() bool { return rowOf(t, d.lib, b.ID).State == c.ModelChecking })
-	if row := rowOf(t, d.lib, d.e.ID); row.State != c.ModelPaused || row.StateDetail != DetailNetwork {
+	if row := rowOf(t, d.lib, d.e.ID); row.State != c.ModelPaused || row.StateDetail != models.DetailNetwork {
 		t.Fatalf("the first download is %s (%s)", row.State, row.StateDetail)
 	}
 }

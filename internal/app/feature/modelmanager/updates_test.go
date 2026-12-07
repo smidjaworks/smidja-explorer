@@ -1,4 +1,4 @@
-package models
+package modelmanager
 
 import (
 	"context"
@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"reflib/internal/models/fetch"
-
 	"reflib/internal/api"
+	"reflib/internal/models"
+	"reflib/internal/models/fetch"
 )
 
 // The catalogue's updates against a local https server: the fetch, the
@@ -73,12 +73,23 @@ func fetchedJSON(t *testing.T, change func(entries []map[string]any) []map[strin
 		Version int              `json:"version"`
 		Entries []map[string]any `json:"entries"`
 	}
-	if err := json.Unmarshal(builtIn, &cat); err != nil {
+	if err := json.Unmarshal(builtInJSON(t), &cat); err != nil {
 		t.Fatal(err)
 	}
 	cat.Version += 10
 	cat.Entries = change(cat.Entries)
 	data, err := json.Marshal(cat)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+// builtInJSON is the built-in catalogue's file, the bytes internal/models
+// embeds.
+func builtInJSON(t *testing.T) []byte {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "models", "catalogue.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -155,8 +166,8 @@ func TestUpdatesAreOffWithNoAddress(t *testing.T) {
 	m, plat, _ := newTestManager(t)
 	plat.ProxyAddr = proxy.URL
 	m.http = fetch.ExternalClient(plat)
-	if CatalogueURL != "" {
-		t.Fatalf("the app's address is %q; it stays empty until the repository is published", CatalogueURL)
+	if models.CatalogueURL != "" {
+		t.Fatalf("the app's address is %q; it stays empty until the repository is published", models.CatalogueURL)
 	}
 	if out := check(t, m); out.Status != api.CatalogueOff {
 		t.Fatalf("%+v", out)
@@ -170,14 +181,14 @@ func TestUpdatesAreOffWithNoAddress(t *testing.T) {
 
 func TestTheAppsAddressIsUsedUnlessTheOwnerSetsOne(t *testing.T) {
 	srv := newCatalogueServer(t, withNew(t))
-	old := CatalogueURL
-	CatalogueURL = testAddress
-	t.Cleanup(func() { CatalogueURL = old })
+	old := models.CatalogueURL
+	models.CatalogueURL = testAddress
+	t.Cleanup(func() { models.CatalogueURL = old })
 	m, _ := updatingManager(t, srv, "")
 	if err := m.SetCatalogueAddress(context.Background(), ""); err != nil {
 		t.Fatal(err)
 	}
-	if u := m.Updates(context.Background()); !u.On || u.Custom || u.URL != CatalogueURL {
+	if u := m.Updates(context.Background()); !u.On || u.Custom || u.URL != models.CatalogueURL {
 		t.Fatalf("%+v", u)
 	}
 	if out := check(t, m); out.Status != api.CatalogueDone || !out.Fetched {
@@ -277,12 +288,12 @@ func TestAFetchedCatalogueCannotTouchTheRuntimePack(t *testing.T) {
 	pack, _ := mustBuiltIn(t).Pack()
 	srv := newCatalogueServer(t, fetchedJSON(t, func(entries []map[string]any) []map[string]any {
 		for _, e := range entries {
-			if e["kind"] == KindRuntime {
+			if e["kind"] == models.KindRuntime {
 				e["name"] = "A changed pack"
 			}
 		}
 		other := copyOf(t, entries, "joytag-v1", "another-pack")
-		other["kind"] = KindRuntime
+		other["kind"] = models.KindRuntime
 		evil := copyOf(t, entries, "joytag-v1", pack.ID) // a model in the pack's place
 		return append(entries, other, evil)
 	}))
@@ -290,7 +301,7 @@ func TestAFetchedCatalogueCannotTouchTheRuntimePack(t *testing.T) {
 	check(t, m)
 	cat := m.Catalogue()
 	got, _ := cat.Pack()
-	if got.Name != pack.Name || got.Kind != KindRuntime {
+	if got.Name != pack.Name || got.Kind != models.KindRuntime {
 		t.Fatalf("the pack came from the fetched catalogue: %+v", got.Name)
 	}
 	if _, ok := cat.Entry("another-pack"); ok {
@@ -362,12 +373,12 @@ func TestAnEntryTheAppCannotHonourNeedsANewerVersion(t *testing.T) {
 func TestTheBuiltInCatalogueWinsUnlessTheFetchedOneIsNewer(t *testing.T) {
 	builtInCat := mustBuiltIn(t)
 	fetched := withNew(t)
-	same, _, err := ParseFetched(fetched)
+	same, _, err := models.ParseFetched(fetched)
 	if err != nil {
 		t.Fatal(err)
 	}
 	same.Version = builtInCat.Version
-	if got, _ := Merged(builtInCat, same); len(got.Entries) != len(builtInCat.Entries) {
+	if got, _ := models.Merged(builtInCat, same); len(got.Entries) != len(builtInCat.Entries) {
 		t.Fatal("a fetched catalogue no newer than the app's was used")
 	}
 	srv := newCatalogueServer(t, fetchedJSON(t, func(entries []map[string]any) []map[string]any {
@@ -409,9 +420,9 @@ func TestTheFetchGoesThroughTheProxy(t *testing.T) {
 	}
 }
 
-func mustBuiltIn(t *testing.T) Catalogue {
+func mustBuiltIn(t *testing.T) models.Catalogue {
 	t.Helper()
-	cat, err := BuiltIn()
+	cat, err := models.BuiltIn()
 	if err != nil {
 		t.Fatal(err)
 	}

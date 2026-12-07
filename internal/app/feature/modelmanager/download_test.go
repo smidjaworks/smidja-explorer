@@ -1,4 +1,4 @@
-package models
+package modelmanager
 
 import (
 	"bytes"
@@ -14,11 +14,11 @@ import (
 	"testing"
 	"time"
 
-	"reflib/internal/models/fetch"
-
 	"reflib/internal/api"
 	c "reflib/internal/contracts"
 	"reflib/internal/library/memlib"
+	"reflib/internal/models"
+	"reflib/internal/models/fetch"
 	"reflib/internal/platform/platformtest"
 )
 
@@ -32,20 +32,20 @@ type dl struct {
 	lib  *memlib.Library
 	srv  *served
 	url  string
-	e    CatalogueEntry
+	e    models.CatalogueEntry
 }
 
 func downloadTest(t *testing.T) dl {
 	t.Helper()
 	m, plat, lib := newTestManager(t)
-	s, url := serve(t, testBody)
+	s, url := serveFile(t, testBody)
 	e := testEntry(t, url, testBody)
 	offer(m, e)
 	return dl{m: m, plat: plat, lib: lib, srv: s, url: url, e: e}
 }
 
 func (d dl) file() string {
-	return filepath.Join(EntryDir(d.m.rootPath(context.Background()), d.e), "model.onnx")
+	return filepath.Join(models.EntryDir(d.m.rootPath(context.Background()), d.e), "model.onnx")
 }
 
 func (d dl) download(t *testing.T) {
@@ -78,7 +78,7 @@ func TestADownloadIsStoredWithItsLicenceAndWaitsForTheWorker(t *testing.T) {
 	d.download(t)
 	settle(t, d.m)
 	row := rowOf(t, d.lib, d.e.ID)
-	if row.State != c.ModelChecking || row.StateDetail != DetailWaitingWorker {
+	if row.State != c.ModelChecking || row.StateDetail != models.DetailWaitingWorker {
 		t.Fatalf("state %s %q", row.State, row.StateDetail)
 	}
 	if row.LicenceSHA256 != d.e.LicenceKey() || row.LicenceAccepted.IsZero() || row.BytesDone != row.BytesTotal || row.BytesTotal != int64(len(testBody)) {
@@ -89,12 +89,12 @@ func TestADownloadIsStoredWithItsLicenceAndWaitsForTheWorker(t *testing.T) {
 		t.Fatalf("the file: %v", err)
 	}
 	dir := filepath.Dir(d.file())
-	for _, name := range []string{ManifestName, d.e.Licences[0].Text} {
-		if !FileExists(filepath.Join(dir, filepath.FromSlash(name))) {
+	for _, name := range []string{models.ManifestName, d.e.Licences[0].Text} {
+		if !models.FileExists(filepath.Join(dir, filepath.FromSlash(name))) {
 			t.Errorf("%s is not beside the model", name)
 		}
 	}
-	if FileExists(d.file()+".part") || events.Load() == 0 {
+	if models.FileExists(d.file()+".part") || events.Load() == 0 {
 		t.Fatalf("a part left, or no event (%d)", events.Load())
 	}
 }
@@ -132,7 +132,7 @@ func TestAHashWrongTwiceFailsAndAbandonsThePart(t *testing.T) {
 	if row.State != c.ModelFailed || row.StateDetail != "sha256:model.onnx" {
 		t.Fatalf("state %s %q", row.State, row.StateDetail)
 	}
-	if FileExists(d.file()) || FileExists(d.file()+".part") {
+	if models.FileExists(d.file()) || models.FileExists(d.file()+".part") {
 		t.Fatal("a file of the wrong bytes was kept")
 	}
 	if err := d.m.Retry(context.Background(), d.e.ID); err != nil {
@@ -154,8 +154,8 @@ func TestPauseKeepsThePartAndResumeGoesOn(t *testing.T) {
 		t.Fatal(err)
 	}
 	row := rowOf(t, d.lib, d.e.ID)
-	if row.State != c.ModelPaused || !FileExists(part) || row.BytesDone != int64(len(testBody)/2) {
-		t.Fatalf("paused: %s, %d bytes, part %v", row.State, row.BytesDone, FileExists(part))
+	if row.State != c.ModelPaused || !models.FileExists(part) || row.BytesDone != int64(len(testBody)/2) {
+		t.Fatalf("paused: %s, %d bytes, part %v", row.State, row.BytesDone, models.FileExists(part))
 	}
 	close(d.srv.hold)
 	if err := d.m.Resume(context.Background(), d.e.ID); err != nil {
@@ -249,7 +249,7 @@ func TestAFileInTheWayIsNotReplaced(t *testing.T) {
 	d.download(t)
 	settle(t, d.m)
 	row := rowOf(t, d.lib, d.e.ID)
-	if row.State != c.ModelFailed || row.StateDetail != DetailInTheWay+":model.onnx" || len(d.srv.asked()) != 0 {
+	if row.State != c.ModelFailed || row.StateDetail != models.DetailInTheWay+":model.onnx" || len(d.srv.asked()) != 0 {
 		t.Fatalf("state %s %q", row.State, row.StateDetail)
 	}
 	if data, _ := os.ReadFile(d.file()); string(data) != "the owner's own" {
@@ -278,11 +278,11 @@ func cdnTest(t *testing.T) (dl, string) {
 	t.Cleanup(hub.Close)
 	e := d.e
 	e.ID = "test-embedder"
-	e.Files = []File{{Name: "onnx/model.onnx", URL: hub.URL + "/resolve/onnx/model.onnx", Size: int64(len(testBody)), SHA256: sha(testBody)}}
-	e.Load = LoadSpec{ImageFile: "onnx/model.onnx"}
+	e.Files = []models.File{{Name: "onnx/model.onnx", URL: hub.URL + "/resolve/onnx/model.onnx", Size: int64(len(testBody)), SHA256: sha(testBody)}}
+	e.Load = models.LoadSpec{ImageFile: "onnx/model.onnx"}
 	offer(d.m, e)
 	d.e = e
-	return d, filepath.Join(EntryDir(d.m.rootPath(context.Background()), e), "onnx", "model.onnx")
+	return d, filepath.Join(models.EntryDir(d.m.rootPath(context.Background()), e), "onnx", "model.onnx")
 }
 
 func TestAFileInASubfolderIsFetchedThroughARedirect(t *testing.T) {
@@ -302,7 +302,7 @@ func TestAFolderThatCannotBeMadeStopsWithTheFolder(t *testing.T) {
 	writeFile(t, filepath.Dir(filepath.Dir(file)), "onnx", "a file where the folder goes")
 	d.download(t)
 	settle(t, d.m)
-	if row := rowOf(t, d.lib, d.e.ID); row.State != c.ModelPaused || row.StateDetail != DetailFolder {
+	if row := rowOf(t, d.lib, d.e.ID); row.State != c.ModelPaused || row.StateDetail != models.DetailFolder {
 		t.Fatalf("state %s %q", row.State, row.StateDetail)
 	}
 }
@@ -343,7 +343,7 @@ func TestAStalledDownloadStopsAndResumesFromItsPart(t *testing.T) {
 	stall.fire()
 	settle(t, d.m)
 	row := rowOf(t, d.lib, d.e.ID)
-	if row.State != c.ModelPaused || row.StateDetail != DetailNetwork || partSize(d.file()) != int64(len(testBody)/2) {
+	if row.State != c.ModelPaused || row.StateDetail != models.DetailNetwork || partSize(d.file()) != int64(len(testBody)/2) {
 		t.Fatalf("stalled: %s %q, part of %d", row.State, row.StateDetail, partSize(d.file()))
 	}
 	close(d.srv.hold)
@@ -379,7 +379,7 @@ func (s *told) all() [][4]string {
 
 func TestEachDownloadRequestIsToldWithTheHostThatAnsweredAndTheAppsName(t *testing.T) {
 	m, _, _ := newTestManager(t)
-	_, cdn := serve(t, testBody)
+	_, cdn := serveFile(t, testBody)
 	var agent atomic.Value
 	front := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		agent.Store(r.Header.Get("User-Agent"))

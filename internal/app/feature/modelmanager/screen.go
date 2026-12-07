@@ -1,4 +1,4 @@
-package models
+package modelmanager
 
 import (
 	"context"
@@ -6,6 +6,7 @@ import (
 
 	"reflib/internal/api"
 	c "reflib/internal/contracts"
+	"reflib/internal/models"
 )
 
 // What the model screens read and do beside the manager's answers: a
@@ -53,8 +54,8 @@ var commit = regexp.MustCompile(`\bat ([0-9a-f]{40})\b`)
 
 // versionOf is what About lists as a downloaded part's version: the
 // pack's version, or the last commit the source names, short.
-func versionOf(e CatalogueEntry, l LicencePart) string {
-	if e.Kind == KindRuntime {
+func versionOf(e models.CatalogueEntry, l models.LicencePart) string {
+	if e.Kind == models.KindRuntime {
 		return e.Version
 	}
 	found := commit.FindAllStringSubmatch(l.Source, -1)

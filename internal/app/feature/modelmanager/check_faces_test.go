@@ -1,4 +1,4 @@
-package models
+package modelmanager
 
 import (
 	"context"
@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/models"
 	"reflib/internal/vectors"
 )
 
@@ -21,16 +22,16 @@ import (
 // faceAnswering is a Runtime giving faces/expected.json's answers.
 type faceAnswering struct {
 	*answering
-	known  KnownFaces
-	entry  CatalogueEntry
+	known  models.KnownFaces
+	entry  models.CatalogueEntry
 	noFace bool // finds no face in the portrait
 	moved  bool // finds the face somewhere else
 	ghost  bool // finds a face in the picture without one
 }
 
-func newFaceAnswering(t *testing.T, e CatalogueEntry) *faceAnswering {
+func newFaceAnswering(t *testing.T, e models.CatalogueEntry) *faceAnswering {
 	t.Helper()
-	known, err := ReadKnownFaces()
+	known, err := models.ReadKnownFaces()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +40,7 @@ func newFaceAnswering(t *testing.T, e CatalogueEntry) *faceAnswering {
 
 // gridOf is the detector's outputs for one face at the model's input, in
 // its pixels, all other cells empty; none for a nil face.
-func gridOf(spec FaceSpec, size int, face *[4]float64, points [][2]float64) []c.DetectOutput {
+func gridOf(spec models.FaceSpec, size int, face *[4]float64, points [][2]float64) []c.DetectOutput {
 	var out []c.DetectOutput
 	for _, stride := range spec.Strides {
 		side := size / stride
@@ -112,7 +113,7 @@ func (a *faceAnswering) Embed(_ context.Context, p c.EmbedParams) (c.EmbedReply,
 // and returns the model's row after.
 func faceCheckOf(t *testing.T, id string, off func(*faceAnswering)) c.InstalledModel {
 	t.Helper()
-	cat, _ := BuiltIn()
+	cat, _ := models.BuiltIn()
 	e, ok := cat.Entry(id)
 	if !ok {
 		t.Fatalf("no %s in the catalogue", id)
@@ -159,14 +160,14 @@ func TestAFaceModelGivingOtherAnswersFailsItsCheck(t *testing.T) {
 // A face model of a catalogue without known answers is run all the same,
 // and ready as unreferenced.
 func TestAFaceModelWithASanityCheckIsReadyUnreferenced(t *testing.T) {
-	cat, _ := BuiltIn()
+	cat, _ := models.BuiltIn()
 	for _, id := range []string{"yunet-2023mar", "sface-2021dec"} {
 		e, _ := cat.Entry(id)
 		a := newFaceAnswering(t, e)
-		e.Check = CheckSpec{Kind: CheckSanity}
+		e.Check = models.CheckSpec{Kind: models.CheckSanity}
 		dir := t.TempDir()
 		detail, err := runCheck(context.Background(), a, e, e.Runner(dir, nil), dir, filepath.Join(dir, "check"))
-		if err != nil || detail != DetailUnreferenced {
+		if err != nil || detail != models.DetailUnreferenced {
 			t.Errorf("%s: %q %v", id, detail, err)
 		}
 	}

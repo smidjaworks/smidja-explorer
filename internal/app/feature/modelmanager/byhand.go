@@ -1,4 +1,4 @@
-package models
+package modelmanager
 
 import (
 	"context"
@@ -7,6 +7,7 @@ import (
 
 	"reflib/internal/api"
 	c "reflib/internal/contracts"
+	"reflib/internal/models"
 )
 
 // Files got by hand (board 87, ADR 0047 §11): where each of an entry's
@@ -18,7 +19,7 @@ import (
 
 // foundBySize is what is at a file's place: the file at its size, nothing,
 // or a file of another size, which is not ours to replace.
-func foundBySize(f File, dir string) string {
+func foundBySize(f models.File, dir string) string {
 	info, err := os.Stat(filepath.Join(dir, filepath.FromSlash(f.Name)))
 	switch {
 	case err != nil:
@@ -31,7 +32,7 @@ func foundBySize(f File, dir string) string {
 
 // handFiles are an entry's downloads as the screen lists them, each with
 // what is in its place when look is set.
-func handFiles(e CatalogueEntry, dir string, look bool) []api.ModelFile {
+func handFiles(e models.CatalogueEntry, dir string, look bool) []api.ModelFile {
 	out := make([]api.ModelFile, 0, len(e.Files))
 	for _, f := range e.Files {
 		d := api.ModelFile{Name: f.Name, Size: f.Size, URL: f.URL, SHA256: f.SHA256}
@@ -67,15 +68,15 @@ func inPlace(files []api.ModelFile) (state, inTheWay string) {
 }
 
 // allInPlace says whether every file of an entry is in dir at its size.
-func allInPlace(e CatalogueEntry, dir string) bool {
+func allInPlace(e models.CatalogueEntry, dir string) bool {
 	state, _ := inPlace(handFiles(e, dir, true))
 	return state == api.InPlaceAll
 }
 
 // withFiles adds to a DTO where its files go and, for an entry not
 // installed, which are there.
-func withFiles(d *api.Model, e CatalogueEntry, root string) {
-	dir := HandDir(root, e)
+func withFiles(d *api.Model, e models.CatalogueEntry, root string) {
+	dir := models.HandDir(root, e)
 	look := d.State == ""
 	d.Folder, d.Files = dir, handFiles(e, dir, look)
 	if look {
@@ -94,7 +95,7 @@ func (m *Manager) ShowFiles(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	dir := HandDir(root, e)
+	dir := models.HandDir(root, e)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return errFolder(FolderReadOnly, root)
 	}

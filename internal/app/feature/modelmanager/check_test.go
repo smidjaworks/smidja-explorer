@@ -1,8 +1,9 @@
-package models
+package modelmanager
 
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/models"
 	"reflib/internal/vectors"
 	"reflib/internal/worker"
 )
@@ -24,7 +26,7 @@ import (
 type answering struct {
 	mu       sync.Mutex
 	images   map[string]map[string]json.RawMessage // by file name
-	phrases  []KnownPhrase
+	phrases  []models.KnownPhrase
 	drop     bool // leaves out the reference's first tag
 	extra    bool // adds a tag the reference does not list
 	turn     bool // gives each vector reversed
@@ -36,7 +38,7 @@ type answering struct {
 
 func newAnswering(t *testing.T) *answering {
 	t.Helper()
-	known, err := ReadKnown()
+	known, err := models.ReadKnown()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,16 +126,16 @@ func (a *answering) State() worker.State {
 // checkTest installs a catalogue entry's row, as downloaded, and a ready
 // pack, and gives the manager the fake worker. The fake answers by the
 // catalogue's model ID, so the reference key is the model's name there.
-func checkTest(t *testing.T, id string, a *answering) (dl, CatalogueEntry) {
+func checkTest(t *testing.T, id string, a *answering) (dl, models.CatalogueEntry) {
 	t.Helper()
 	m, plat, lib := newTestManager(t)
 	ctx := context.Background()
 	e, _ := m.Catalogue().Entry(id)
 	pack, _ := m.Catalogue().Pack()
-	for _, entry := range []CatalogueEntry{pack, e} {
+	for _, entry := range []models.CatalogueEntry{pack, e} {
 		manifest, _ := json.Marshal(entry)
 		row := c.InstalledModel{ID: entry.ID, Role: entry.Roles[0], Manifest: manifest, State: c.ModelChecking}
-		if entry.Kind == KindRuntime {
+		if entry.Kind == models.KindRuntime {
 			row.State = c.ModelReady
 		}
 		if err := lib.PutModel(ctx, row); err != nil {
@@ -141,11 +143,11 @@ func checkTest(t *testing.T, id string, a *answering) (dl, CatalogueEntry) {
 		}
 	}
 	if e.Tokenizer != "" {
-		data, err := os.ReadFile(filepath.Join("..", "tokenize", "testdata", "tokenizer.model"))
+		data, err := os.ReadFile(filepath.Join("..", "..", "..", "tokenize", "testdata", "tokenizer.model"))
 		if err != nil {
 			t.Fatal(err)
 		}
-		writeFile(t, ModelDir(m.rootPath(ctx), id), e.Tokenizer, string(data))
+		writeFile(t, models.ModelDir(m.rootPath(ctx), id), e.Tokenizer, string(data))
 	}
 	m.Runtime = func() Runtime { return a }
 	return dl{m: m, plat: plat, lib: lib, e: e}, e
@@ -206,7 +208,7 @@ func TestACheckWaitsForTheWorkerAndThePack(t *testing.T) {
 	ctx := context.Background()
 	d.m.Runtime = nil
 	_ = d.m.check(ctx, e.ID)
-	if row := rowOf(t, d.lib, e.ID); row.State != c.ModelChecking || row.StateDetail != DetailWaitingWorker {
+	if row := rowOf(t, d.lib, e.ID); row.State != c.ModelChecking || row.StateDetail != models.DetailWaitingWorker {
 		t.Fatalf("without a worker: %s %q", row.State, row.StateDetail)
 	}
 	d.m.Runtime = func() Runtime { return a }
@@ -215,7 +217,7 @@ func TestACheckWaitsForTheWorkerAndThePack(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = d.m.check(ctx, e.ID)
-	if row := rowOf(t, d.lib, e.ID); row.State != c.ModelChecking || row.StateDetail != DetailWaitingRuntime {
+	if row := rowOf(t, d.lib, e.ID); row.State != c.ModelChecking || row.StateDetail != models.DetailWaitingRuntime {
 		t.Fatalf("without a pack: %s %q", row.State, row.StateDetail)
 	}
 }
@@ -235,7 +237,7 @@ func TestACheckWaitingForTheCardRunsAgainByItself(t *testing.T) {
 		return false, "gpu_memory"
 	}
 	_ = d.m.check(context.Background(), e.ID)
-	if row := rowOf(t, d.lib, e.ID); row.State != c.ModelChecking || row.StateDetail != DetailWaiting+"gpu_memory" {
+	if row := rowOf(t, d.lib, e.ID); row.State != c.ModelChecking || row.StateDetail != models.DetailWaiting+"gpu_memory" {
 		t.Fatalf("without the memory: %s %q", row.State, row.StateDetail)
 	}
 	free.Store(true)
@@ -251,7 +253,7 @@ func TestACheckWaitingForTheCardRunsAgainByItself(t *testing.T) {
 func TestTheRealModelsGiveTheKnownAnswers(t *testing.T) {
 	dir := modelsFolder(t)
 	s := realSupervisor(t, dir)
-	cat, _ := BuiltIn()
+	cat, _ := models.BuiltIn()
 	for id, sub := range map[string]string{"pixai-tagger-v0.9": "pixai", "siglip2-so400m-16-384-v1": "siglip2", "joytag-v1": "joytag"} {
 		modelDir := filepath.Join(dir, sub)
 		if _, err := os.Stat(modelDir); err != nil {
@@ -260,7 +262,7 @@ func TestTheRealModelsGiveTheKnownAnswers(t *testing.T) {
 		e, _ := cat.Entry(id)
 		var labels []c.Label
 		if e.Load.LabelsFile != "" {
-			l, err := ReadLabels(filepath.Join(modelDir, e.Load.LabelsFile), filepath.Ext(e.Load.LabelsFile) == ".csv")
+			l, err := models.ReadLabels(filepath.Join(modelDir, e.Load.LabelsFile), filepath.Ext(e.Load.LabelsFile) == ".csv")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -296,4 +298,33 @@ func TestAPackOfAnotherOnnxRuntimeIsNotLoaded(t *testing.T) {
 	if row := rowOf(t, d.lib, pack.ID); row.State != c.ModelFailed || row.StateDetail != "ort_version:1.99.0" {
 		t.Fatalf("state %s %q", row.State, row.StateDetail)
 	}
+}
+
+// modelsFolder is REFLIB_TEST_MODELS, or skips the test.
+func modelsFolder(t *testing.T) string {
+	t.Helper()
+	dir := os.Getenv("REFLIB_TEST_MODELS")
+	if dir == "" {
+		t.Skip("REFLIB_TEST_MODELS is not set")
+	}
+	return dir
+}
+
+// realSupervisor runs the built worker with the folder's runtime loaded.
+func realSupervisor(t *testing.T, dir string) *worker.Supervisor {
+	t.Helper()
+	exe, err := filepath.Abs(filepath.Join("..", "..", "..", "..", "bin", worker.ExeName))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(exe); err != nil {
+		t.Skip("the worker is not built: ", exe)
+	}
+	s := worker.NewSupervisor(exe, io.Discard, nil)
+	go s.Run()
+	t.Cleanup(s.Stop)
+	if _, err := s.LoadRuntime(ctxFor(t), c.LoadRuntimeParams{Dir: filepath.Join(dir, "runtime")}); err != nil {
+		t.Fatal(err)
+	}
+	return s
 }

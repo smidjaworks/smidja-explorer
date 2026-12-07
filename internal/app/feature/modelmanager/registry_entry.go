@@ -1,9 +1,10 @@
-package models
+package modelmanager
 
 import (
 	"context"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/models"
 )
 
 // The registry's reader of the installed models (ADR 0047 §15): each row's
@@ -12,8 +13,8 @@ import (
 
 // Reader is the reader of the installed models for the registry: their
 // entries as installed, with the files where the models folder is now.
-func (m *Manager) Reader() Reader {
-	return func(row c.InstalledModel) (Installed, error) {
-		return ReadInstalled(row, m.rootPath(context.Background()))
+func (m *Manager) Reader() models.Reader {
+	return func(row c.InstalledModel) (models.Installed, error) {
+		return models.ReadInstalled(row, m.rootPath(context.Background()))
 	}
 }

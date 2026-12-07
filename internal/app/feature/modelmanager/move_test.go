@@ -1,4 +1,4 @@
-package models
+package modelmanager
 
 import (
 	"context"
@@ -10,6 +10,7 @@ import (
 
 	"reflib/internal/api"
 	c "reflib/internal/contracts"
+	"reflib/internal/models"
 )
 
 // installed is the small tagger downloaded and ready.
@@ -43,7 +44,7 @@ func TestAMoveOnOneDriveRenamesTheFolders(t *testing.T) {
 	if out.Path != to || len(out.Left) != 0 || len(d.plat.Renamed) != 1 || len(d.plat.Copied) != 0 {
 		t.Fatalf("%+v, renamed %v", out, d.plat.Renamed)
 	}
-	if d.m.rootPath(context.Background()) != to || !FileExists(d.file()) || FileExists(old) {
+	if d.m.rootPath(context.Background()) != to || !models.FileExists(d.file()) || models.FileExists(old) {
 		t.Fatalf("the model is not in the new folder: %s", d.file())
 	}
 }
@@ -56,7 +57,7 @@ func TestAMoveCarriesLlamaServer(t *testing.T) {
 	if _, err := d.m.MoveFolder(context.Background(), to); err != nil {
 		t.Fatal(err)
 	}
-	if !FileExists(filepath.Join(to, "llama-server", "b1", "llama-server.exe")) {
+	if !models.FileExists(filepath.Join(to, "llama-server", "b1", "llama-server.exe")) {
 		t.Fatal("llama-server stayed behind")
 	}
 }
@@ -74,7 +75,7 @@ func TestAMoveToAnotherDriveLeavesTheOldCopiesWhileDeletingIsOff(t *testing.T) {
 	if !slices.Equal(out.Left, []string{oldDir}) || out.Trashed != 0 || len(d.plat.Trashed) != 0 {
 		t.Fatalf("%+v, trashed %v", out, d.plat.Trashed)
 	}
-	if !FileExists(old) || !FileExists(d.file()) || d.file() == old {
+	if !models.FileExists(old) || !models.FileExists(d.file()) || d.file() == old {
 		t.Fatal("the copy or the original is missing")
 	}
 }
@@ -92,7 +93,7 @@ func TestAMoveToAnotherDriveSendsTheOldCopiesToTheBinWhileDeletingIsOn(t *testin
 	if len(out.Left) != 0 || out.Trashed != 3 || !slices.Contains(d.plat.Trashed, old) {
 		t.Fatalf("%+v, trashed %v", out, d.plat.Trashed)
 	}
-	if FileExists(oldDir) || !FileExists(d.file()) {
+	if models.FileExists(oldDir) || !models.FileExists(d.file()) {
 		t.Fatal("the old folder stayed, or the new copy is missing")
 	}
 }
@@ -103,7 +104,7 @@ func TestACopyThatFailsLeavesTheOldFolderInUse(t *testing.T) {
 	d.plat.FailCopy = map[string]error{"model.onnx": errors.New("the drive went away")}
 	before := d.m.rootPath(context.Background())
 	_, err := d.m.MoveFolder(context.Background(), filepath.Join(t.TempDir(), "other drive"))
-	if reasonOf(err) != api.ReasonModelsMoveFailed || d.m.rootPath(context.Background()) != before || !FileExists(d.file()) {
+	if reasonOf(err) != api.ReasonModelsMoveFailed || d.m.rootPath(context.Background()) != before || !models.FileExists(d.file()) {
 		t.Fatalf("%v; folder %s", err, d.m.rootPath(context.Background()))
 	}
 }
@@ -147,7 +148,7 @@ func TestRemovingLeavesTheFilesWhileDeletingIsOff(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(out.Left, []string{filepath.Dir(d.file())}) || out.Trashed != 0 || !FileExists(d.file()) {
+	if !slices.Equal(out.Left, []string{filepath.Dir(d.file())}) || out.Trashed != 0 || !models.FileExists(d.file()) {
 		t.Fatalf("%+v", out)
 	}
 	if _, err := d.lib.Model(context.Background(), d.e.ID); !errors.Is(err, c.ErrNoRow) {
@@ -165,7 +166,7 @@ func TestRemovingSendsOnlyTheAppsOwnFilesToTheBin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if out.Trashed != 2 || slices.Contains(d.plat.Trashed, d.file()) || !FileExists(d.file()) {
+	if out.Trashed != 2 || slices.Contains(d.plat.Trashed, d.file()) || !models.FileExists(d.file()) {
 		t.Fatalf("%+v, trashed %v", out, d.plat.Trashed)
 	}
 	if !slices.Equal(out.Left, []string{filepath.Dir(d.file())}) {

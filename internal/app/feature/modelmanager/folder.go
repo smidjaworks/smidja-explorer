@@ -1,4 +1,4 @@
-package models
+package modelmanager
 
 import (
 	"context"
@@ -7,10 +7,10 @@ import (
 	"os"
 	"path/filepath"
 
-	"reflib/internal/models/fetch"
-
 	"reflib/internal/api"
 	c "reflib/internal/contracts"
+	"reflib/internal/models"
+	"reflib/internal/models/fetch"
 )
 
 // The models folder (ADR 0047 §4): models in the program folder by
@@ -65,11 +65,11 @@ func (m *Manager) FolderPath(ctx context.Context) string { return m.rootPath(ctx
 // rootPath is the folder as set, whatever its state: where the installed
 // files are looked for.
 func (m *Manager) rootPath(ctx context.Context) string {
-	return FolderFrom(ctx, m.store, m.ProgramDir)
+	return models.FolderFrom(ctx, m.store, m.ProgramDir)
 }
 
 func (m *Manager) chosenFolder(ctx context.Context) (string, error) {
-	return ChosenIn(ctx, m.store)
+	return models.ChosenIn(ctx, m.store)
 }
 
 func (m *Manager) setFolder(ctx context.Context, path string) error {
@@ -77,7 +77,7 @@ func (m *Manager) setFolder(ctx context.Context, path string) error {
 	if err != nil {
 		return err
 	}
-	return m.store.PutSetting(ctx, SettingFolder, string(text))
+	return m.store.PutSetting(ctx, models.SettingFolder, string(text))
 }
 
 // folderState is "" for a folder that can be used. The default needs no
@@ -112,7 +112,7 @@ func stateFor(isDefault bool, state string) string {
 // canWrite makes a file in dir and abandons it: a drive that is read only,
 // or refuses the file, cannot hold models.
 func canWrite(dir string) bool {
-	p, err := fetch.NewPart(filepath.Join(dir, ProbeName))
+	p, err := fetch.NewPart(filepath.Join(dir, models.ProbeName))
 	if err != nil {
 		return false
 	}
@@ -148,13 +148,13 @@ func (m *Manager) LlamaProgram(ctx context.Context) (exe string, libs []string) 
 	if !ok {
 		return "", nil
 	}
-	dir := EntryDir(m.rootPath(ctx), e)
+	dir := models.EntryDir(m.rootPath(ctx), e)
 	m.packMu.Lock()
 	bad, err := verifyPackFiles(e, dir)
 	m.packMu.Unlock()
 	if err != nil {
-		m.setState(ctx, row.ID, c.ModelFailed, DetailPackFile+bad)
+		m.setState(ctx, row.ID, c.ModelFailed, models.DetailPackFile+bad)
 		return "", nil
 	}
-	return filepath.Join(dir, LlamaFile), []string{gpu.Dir}
+	return filepath.Join(dir, models.LlamaFile), []string{gpu.Dir}
 }

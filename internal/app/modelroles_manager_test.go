@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/modelmanager"
 	c "reflib/internal/contracts"
 	"reflib/internal/library/memlib"
 	"reflib/internal/models"
@@ -22,7 +23,7 @@ import (
 func TestTheClassifiersScaleIsTheCatalogues(t *testing.T) {
 	ctx := tctx
 	lib := memlib.New()
-	mgr, err := models.NewManager(lib, platformtest.NewFake(), platformtest.NewFake(), t.TempDir(), aRun())
+	mgr, err := modelmanager.NewManager(lib, platformtest.NewFake(), platformtest.NewFake(), t.TempDir(), aRun())
 	if err != nil {
 		t.Fatal(err)
 	}

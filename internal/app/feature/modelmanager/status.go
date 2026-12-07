@@ -1,4 +1,4 @@
-package models
+package modelmanager
 
 import (
 	"context"
@@ -8,6 +8,7 @@ import (
 
 	"reflib/internal/api"
 	c "reflib/internal/contracts"
+	"reflib/internal/models"
 )
 
 // What the model manager's screen reads, and the owner's other answers:
@@ -42,14 +43,14 @@ func (m *Manager) State(ctx context.Context) (api.ModelsState, error) {
 
 // shownModel is an entry the screen shows, with its row when installed.
 type shownModel struct {
-	entry     CatalogueEntry
+	entry     models.CatalogueEntry
 	row       c.InstalledModel
 	installed bool
 }
 
 // shown are the catalogue's entries with their rows, then the installed
 // models the catalogue no longer lists, as installed.
-func (m *Manager) shown(ctx context.Context, cat Catalogue, rows []c.InstalledModel) []shownModel {
+func (m *Manager) shown(ctx context.Context, cat models.Catalogue, rows []c.InstalledModel) []shownModel {
 	byID := map[string]c.InstalledModel{}
 	for _, row := range rows {
 		byID[row.ID] = row
@@ -72,7 +73,7 @@ func (m *Manager) shown(ctx context.Context, cat Catalogue, rows []c.InstalledMo
 
 // modelDTO is an entry as the screen shows it, with its row when there is
 // one.
-func modelDTO(e CatalogueEntry, row c.InstalledModel, installed bool, roles []c.RoleSlot) api.Model {
+func modelDTO(e models.CatalogueEntry, row c.InstalledModel, installed bool, roles []c.RoleSlot) api.Model {
 	d := api.Model{
 		ID: e.ID, Kind: e.Kind, Name: e.Name, ShortName: e.Short(), Roles: []string{}, Default: e.Default, Supported: e.Supported(), Served: e.Served(),
 		SizeBytes: e.Size(), VRAMMB: e.VRAMMB, Licences: []api.Licence{}, LicenceKey: e.LicenceKey(),
@@ -138,9 +139,9 @@ func (m *Manager) LicenceText(ctx context.Context, id, part string) (api.Licence
 		if l.Part != part {
 			continue
 		}
-		out := api.LicenceText{Text: EmbeddedText(l), URL: l.CardURL}
+		out := api.LicenceText{Text: models.EmbeddedText(l), URL: l.CardURL}
 		if out.Text == "" {
-			if data, err := os.ReadFile(filepath.Join(EntryDir(m.rootPath(ctx), e), filepath.FromSlash(l.Text))); err == nil {
+			if data, err := os.ReadFile(filepath.Join(models.EntryDir(m.rootPath(ctx), e), filepath.FromSlash(l.Text))); err == nil {
 				out.Text = string(data)
 			}
 		}
@@ -164,11 +165,11 @@ func (m *Manager) DownloadedLicences(ctx context.Context) ([]api.DownloadedLicen
 		if err != nil {
 			continue
 		}
-		dir := EntryDir(root, e)
+		dir := models.EntryDir(root, e)
 		for _, l := range e.Licences {
 			path := filepath.Join(dir, filepath.FromSlash(l.Text))
 			out = append(out, api.DownloadedLicence{
-				ID: e.ID, Name: e.Name, Part: l.Part, SPDX: l.SPDX, Path: path, Missing: !FileExists(path),
+				ID: e.ID, Name: e.Name, Part: l.Part, SPDX: l.SPDX, Path: path, Missing: !models.FileExists(path),
 				Version: versionOf(e, l), Summary: l.Summary, Source: l.Source, CardURL: l.CardURL,
 				AcceptedMs: acceptedMs(row),
 			})
@@ -194,7 +195,7 @@ func (m *Manager) Select(ctx context.Context, role c.ModelRole, id string) error
 	if err != nil {
 		return err
 	}
-	if e.makesVectors() && active != "" && active != id {
+	if makesVectors(e) && active != "" && active != id {
 		err = m.store.SetPending(ctx, role, id)
 	} else {
 		err = m.store.SetActive(ctx, role, id)
@@ -208,7 +209,7 @@ func (m *Manager) Select(ctx context.Context, role c.ModelRole, id string) error
 
 // makesVectors says the entry's model is one whose vectors the others'
 // cannot stand in for: an embedder or a face recogniser.
-func (e CatalogueEntry) makesVectors() bool {
+func makesVectors(e models.CatalogueEntry) bool {
 	p := e.Producer()
 	return p == c.ProducerEmbedder || p == c.ProducerFaceRecogniser
 }

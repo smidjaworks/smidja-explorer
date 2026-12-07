@@ -1,4 +1,4 @@
-package models
+package modelmanager
 
 import (
 	"bytes"
@@ -16,11 +16,11 @@ import (
 	"testing"
 	"time"
 
-	"reflib/internal/models/fetch"
-
 	"reflib/internal/api"
 	c "reflib/internal/contracts"
 	"reflib/internal/library/memlib"
+	"reflib/internal/models"
+	"reflib/internal/models/fetch"
 	"reflib/internal/platform/platformtest"
 )
 
@@ -83,8 +83,8 @@ func (s *served) asked() []string {
 	return slices.Clone(s.ranges)
 }
 
-// serve runs a server for one file.
-func serve(t *testing.T, body []byte) (*served, string) {
+// serveFile runs a server for one file.
+func serveFile(t *testing.T, body []byte) (*served, string) {
 	t.Helper()
 	s := &served{body: body}
 	srv := httptest.NewServer(s)
@@ -99,24 +99,24 @@ func sha(b []byte) string {
 
 // testEntry is a small tagger of one file at url, under the built-in
 // Apache licence, checked for sanity only.
-func testEntry(t *testing.T, url string, body []byte) CatalogueEntry {
+func testEntry(t *testing.T, url string, body []byte) models.CatalogueEntry {
 	t.Helper()
-	cat, err := BuiltIn()
+	cat, err := models.BuiltIn()
 	if err != nil {
 		t.Fatal(err)
 	}
 	joy, _ := cat.Entry("joytag-v1")
-	return CatalogueEntry{
-		ID: "test-tagger", Kind: KindModel, Name: "Test tagger", Roles: []c.ModelRole{c.RoleTaggerImage},
+	return models.CatalogueEntry{
+		ID: "test-tagger", Kind: models.KindModel, Name: "Test tagger", Roles: []c.ModelRole{c.RoleTaggerImage},
 		Family: "danbooru-tagger", RunsIn: "worker", FileKinds: []c.MediaKind{c.KindImage}, Inputs: []c.ViewKind{c.ViewImage},
-		Files:    []File{{Name: "model.onnx", URL: url + "/model.onnx", Size: int64(len(body)), SHA256: sha(body)}},
-		Licences: joy.Licences, Load: LoadSpec{ImageFile: "model.onnx"}, Check: CheckSpec{Kind: CheckSanity},
+		Files:    []models.File{{Name: "model.onnx", URL: url + "/model.onnx", Size: int64(len(body)), SHA256: sha(body)}},
+		Licences: joy.Licences, Load: models.LoadSpec{ImageFile: "model.onnx"}, Check: models.CheckSpec{Kind: models.CheckSanity},
 		Verified: "downloaded",
 	}
 }
 
 // offer adds an entry to the manager's catalogue.
-func offer(m *Manager, e CatalogueEntry) {
+func offer(m *Manager, e models.CatalogueEntry) {
 	m.mu.Lock()
 	m.cat.Entries = append(m.cat.Entries, e)
 	m.mu.Unlock()
@@ -158,14 +158,14 @@ func reasonOf(err error) string {
 // The models llama-server runs are offered with llama-server's own
 // download, which needs the GPU pack's cuBLAS (the spike of phase 5).
 func TestTheModelsTheServerRunsAreOfferedWithTheServer(t *testing.T) {
-	cat, err := BuiltIn()
+	cat, err := models.BuiltIn()
 	if err != nil {
 		t.Fatal(err)
 	}
 	served := 0
 	for _, e := range cat.Entries {
 		d := modelDTO(e, c.InstalledModel{}, false, nil)
-		if want := e.RunsIn == RunsInLlama; d.Served != want {
+		if want := e.RunsIn == models.RunsInLlama; d.Served != want {
 			t.Errorf("%s: served %v, want %v", e.ID, d.Served, want)
 		}
 		if d.Served {
@@ -184,7 +184,7 @@ func TestTheModelsTheServerRunsAreOfferedWithTheServer(t *testing.T) {
 
 // The embedded images are held to their sums by knownanswer_test.go.
 func TestTheEmbeddedLicencesAreTheOnesNamed(t *testing.T) {
-	cat, _ := BuiltIn()
+	cat, _ := models.BuiltIn()
 	for _, e := range cat.Entries {
 		if err := writeLicences(e, t.TempDir()); err != nil {
 			t.Errorf("%s: %v", e.ID, err)

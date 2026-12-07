@@ -1,4 +1,4 @@
-package models
+package modelmanager
 
 import (
 	"context"
@@ -9,10 +9,10 @@ import (
 	"sync"
 	"time"
 
-	"reflib/internal/models/fetch"
-
 	"reflib/internal/api"
 	c "reflib/internal/contracts"
+	"reflib/internal/models"
+	"reflib/internal/models/fetch"
 	"reflib/internal/worker"
 )
 
@@ -28,7 +28,7 @@ type Store interface {
 // check, unloads a model before its files go, and restarts the worker
 // without the runtime before the folder moves.
 type Runtime interface {
-	Worker
+	models.Worker
 	LoadRuntime(ctx context.Context, p c.LoadRuntimeParams) (c.LoadRuntimeResult, error)
 	UnloadModel(ctx context.Context, model string) error
 	RestartWithoutRuntime(ctx context.Context) error
@@ -49,10 +49,10 @@ type Manager struct {
 	// appRun names the actions of the manager's changes and of what it
 	// shows in the file manager.
 	appRun *c.Run
-	cat    Catalogue // the built-in one, or merged with a fetched one
+	cat    models.Catalogue // the built-in one, or merged with a fetched one
 	http   *http.Client
 
-	builtIn Catalogue
+	builtIn models.Catalogue
 	upd     updateState
 	checkMu sync.Mutex // one fetch of the catalogue at a time
 	dataDir string     // where the fetched catalogue is kept; "" keeps none
@@ -74,14 +74,10 @@ type Manager struct {
 	// ServerFor is the server a model llama-server runs is checked on at
 	// install (the app's, started for the check, or the owner's), or the
 	// detail the check waits with; nil checks none: they wait.
-	ServerFor func(e CatalogueEntry, dir string) (srv c.ModelServer, wait string)
+	ServerFor func(e models.CatalogueEntry, dir string) (srv c.ModelServer, wait string)
 	// Imager makes the images a description model is checked with: the
 	// worker's thumbnail.
-	Imager Imager
-	// Served makes the runners such a model is checked through:
-	// internal/models/serve's, handed in, as that package imports this one.
-	// Without them the checks wait, as without ServerFor.
-	Served ServedRunners
+	Imager models.Imager
 	// StopServers stops the app's model servers before llama-server's
 	// files or a model it runs are moved or removed. nil stops none.
 	StopServers func(ctx context.Context) error
@@ -119,7 +115,7 @@ type job struct {
 
 // NewManager makes the manager over the built-in catalogue.
 func NewManager(store Store, plat c.Platform, files c.Files, programDir string, run *c.Run) (*Manager, error) {
-	cat, err := BuiltIn()
+	cat, err := models.BuiltIn()
 	if err != nil {
 		return nil, err
 	}
@@ -132,7 +128,7 @@ func NewManager(store Store, plat c.Platform, files c.Files, programDir string, 
 }
 
 // Catalogue is the catalogue in use.
-func (m *Manager) Catalogue() Catalogue {
+func (m *Manager) Catalogue() models.Catalogue {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.cat
@@ -254,14 +250,14 @@ func (m *Manager) changed(id string) {
 }
 
 // installed is a model's row and its entry as installed.
-func (m *Manager) installed(ctx context.Context, id string) (c.InstalledModel, CatalogueEntry, error) {
+func (m *Manager) installed(ctx context.Context, id string) (c.InstalledModel, models.CatalogueEntry, error) {
 	row, err := m.store.Model(ctx, id)
 	if err != nil {
-		return c.InstalledModel{}, CatalogueEntry{}, err
+		return c.InstalledModel{}, models.CatalogueEntry{}, err
 	}
-	var e CatalogueEntry
+	var e models.CatalogueEntry
 	if err := json.Unmarshal(row.Manifest, &e); err != nil || e.ID == "" {
-		return row, CatalogueEntry{}, errors.New(id + ": the manifest as installed cannot be read")
+		return row, models.CatalogueEntry{}, errors.New(id + ": the manifest as installed cannot be read")
 	}
 	return row, e, nil
 }

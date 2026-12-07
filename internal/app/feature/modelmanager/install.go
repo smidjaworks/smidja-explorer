@@ -1,4 +1,4 @@
-package models
+package modelmanager
 
 import (
 	"context"
@@ -13,10 +13,10 @@ import (
 	"sync"
 	"time"
 
-	"reflib/internal/models/fetch"
-
 	"reflib/internal/api"
 	c "reflib/internal/contracts"
+	"reflib/internal/models"
+	"reflib/internal/models/fetch"
 )
 
 // Downloads: the licence first, then the row, then the files (ADR 0047
@@ -41,7 +41,7 @@ func (m *Manager) Download(ctx context.Context, id, licenceKey string) error {
 	if err != nil {
 		return err
 	}
-	if err := m.roomFor(e, EntryDir(root, e)); err != nil {
+	if err := m.roomFor(e, models.EntryDir(root, e)); err != nil {
 		return err
 	}
 	manifest, err := json.Marshal(e)
@@ -60,13 +60,13 @@ func (m *Manager) Download(ctx context.Context, id, licenceKey string) error {
 
 // newRow is the row of an entry whose download is queued: its first role,
 // its manifest, its size.
-func newRow(e CatalogueEntry, manifest []byte) c.InstalledModel {
+func newRow(e models.CatalogueEntry, manifest []byte) c.InstalledModel {
 	return c.InstalledModel{ID: e.ID, Role: e.Roles[0], Manifest: manifest, State: c.ModelQueued, BytesTotal: e.Size()}
 }
 
 // canDownload refuses an entry this app cannot run, one that runs or is
 // installed, and any model while the features are off.
-func (m *Manager) canDownload(ctx context.Context, e CatalogueEntry) error {
+func (m *Manager) canDownload(ctx context.Context, e models.CatalogueEntry) error {
 	if !e.Supported() {
 		return errUnsupported(e.ID)
 	}
@@ -131,22 +131,22 @@ func (m *Manager) Resume(ctx context.Context, id string) error {
 func (m *Manager) install(ctx context.Context, id string) error {
 	_, e, err := m.installed(ctx, id)
 	if err != nil {
-		m.setState(ctx, id, c.ModelFailed, DetailManifest)
+		m.setState(ctx, id, c.ModelFailed, models.DetailManifest)
 		return err
 	}
 	root, err := m.root(ctx)
 	if err != nil {
-		m.setState(ctx, id, c.ModelPaused, DetailFolder)
+		m.setState(ctx, id, c.ModelPaused, models.DetailFolder)
 		return err
 	}
-	dir := EntryDir(root, e)
+	dir := models.EntryDir(root, e)
 	if err := m.prepare(e, dir); err != nil {
 		m.stopWith(ctx, id, e, dir, err)
 		return err
 	}
-	if allInPlace(e, HandDir(root, e)) {
+	if allInPlace(e, models.HandDir(root, e)) {
 		// Files got by hand: each is hashed and taken, nothing is fetched.
-		m.setState(ctx, id, c.ModelDownloading, DetailInPlace)
+		m.setState(ctx, id, c.ModelDownloading, models.DetailInPlace)
 	}
 	if err := m.fetchAll(ctx, id, e, dir); err != nil {
 		m.stopWith(ctx, id, e, dir, err)
@@ -157,7 +157,7 @@ func (m *Manager) install(ctx context.Context, id string) error {
 
 // prepare makes the folder, checks the room, and writes the manifest and
 // the licence texts the app holds itself.
-func (m *Manager) prepare(e CatalogueEntry, dir string) error {
+func (m *Manager) prepare(e models.CatalogueEntry, dir string) error {
 	if err := m.roomFor(e, dir); err != nil {
 		return err
 	}
@@ -168,7 +168,7 @@ func (m *Manager) prepare(e CatalogueEntry, dir string) error {
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(dir, ManifestName), manifest, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, models.ManifestName), manifest, 0o644); err != nil {
 		return err
 	}
 	return writeLicences(e, dir)
@@ -176,10 +176,10 @@ func (m *Manager) prepare(e CatalogueEntry, dir string) error {
 
 // finish ends a download: the pack is recorded and ready, a model's
 // labels are stored and its check runs.
-func (m *Manager) finish(ctx context.Context, id string, e CatalogueEntry, dir string) error {
-	if e.Kind == KindRuntime {
+func (m *Manager) finish(ctx context.Context, id string, e models.CatalogueEntry, dir string) error {
+	if e.Kind == models.KindRuntime {
 		if err := recordPack(e, dir); err != nil {
-			m.setState(ctx, id, c.ModelFailed, DetailRecord)
+			m.setState(ctx, id, c.ModelFailed, models.DetailRecord)
 			return err
 		}
 		m.setState(ctx, id, c.ModelReady, "")
@@ -187,7 +187,7 @@ func (m *Manager) finish(ctx context.Context, id string, e CatalogueEntry, dir s
 		return nil
 	}
 	if err := m.storeLabels(ctx, id, e, dir); err != nil {
-		m.setState(ctx, id, c.ModelFailed, DetailLabels)
+		m.setState(ctx, id, c.ModelFailed, models.DetailLabels)
 		return err
 	}
 	m.setState(ctx, id, c.ModelChecking, "")
@@ -197,22 +197,22 @@ func (m *Manager) finish(ctx context.Context, id string, e CatalogueEntry, dir s
 // stopWith stores why a download stopped: paused by the owner or by the
 // app's end, failed for a hash that stays wrong, or paused with the reason
 // to resume later (a full drive, the network).
-func (m *Manager) stopWith(ctx context.Context, id string, e CatalogueEntry, dir string, err error) {
+func (m *Manager) stopWith(ctx context.Context, id string, e models.CatalogueEntry, dir string, err error) {
 	var bad *fetch.HashError
 	switch {
 	case errors.Is(err, context.Canceled):
 		// Pause stores paused itself; the app's end keeps downloading, to
 		// go on at the next start.
 	case errors.As(err, &bad) && bad.InTheWay != "":
-		m.setState(ctx, id, c.ModelFailed, DetailInTheWay+":"+inEntry(dir, bad.InTheWay))
+		m.setState(ctx, id, c.ModelFailed, models.DetailInTheWay+":"+inEntry(dir, bad.InTheWay))
 	case errors.As(err, &bad):
-		m.setState(ctx, id, c.ModelFailed, DetailHash+bad.Name)
+		m.setState(ctx, id, c.ModelFailed, models.DetailHash+bad.Name)
 	case isDiskFull(err) || m.roomFor(e, dir) != nil:
-		m.setState(ctx, id, c.ModelPaused, DetailDiskFull)
+		m.setState(ctx, id, c.ModelPaused, models.DetailDiskFull)
 	case isFileError(err):
-		m.setState(ctx, id, c.ModelPaused, DetailFolder)
+		m.setState(ctx, id, c.ModelPaused, models.DetailFolder)
 	default:
-		m.setState(ctx, id, c.ModelPaused, DetailNetwork)
+		m.setState(ctx, id, c.ModelPaused, models.DetailNetwork)
 	}
 }
 
@@ -241,7 +241,7 @@ func isFileError(err error) bool {
 
 // fetchAll fetches the entry's files in order, storing the progress every
 // few seconds.
-func (m *Manager) fetchAll(ctx context.Context, id string, e CatalogueEntry, dir string) error {
+func (m *Manager) fetchAll(ctx context.Context, id string, e models.CatalogueEntry, dir string) error {
 	prog := m.newProgress(ctx, id, e.Size())
 	defer prog.flush()
 	for _, f := range e.Files {
@@ -250,7 +250,7 @@ func (m *Manager) fetchAll(ctx context.Context, id string, e CatalogueEntry, dir
 		switch {
 		case len(f.Extract) > 0:
 			err = fetchArchive(ctx, d, f, dir)
-		case e.Kind == KindRuntime:
+		case e.Kind == models.KindRuntime:
 			err = fetchCopied(ctx, d, f, dir)
 		default:
 			err = d.Fetch(ctx, fetchable(f), filepath.Join(dir, filepath.FromSlash(f.Name)))
@@ -264,11 +264,11 @@ func (m *Manager) fetchAll(ctx context.Context, id string, e CatalogueEntry, dir
 }
 
 // storeLabels reads a tagger's labels into its row.
-func (m *Manager) storeLabels(ctx context.Context, id string, e CatalogueEntry, dir string) error {
+func (m *Manager) storeLabels(ctx context.Context, id string, e models.CatalogueEntry, dir string) error {
 	if e.Load.LabelsFile == "" {
 		return nil
 	}
-	labels, err := ReadLabels(filepath.Join(dir, filepath.FromSlash(e.Load.LabelsFile)),
+	labels, err := models.ReadLabels(filepath.Join(dir, filepath.FromSlash(e.Load.LabelsFile)),
 		strings.HasSuffix(strings.ToLower(e.Load.LabelsFile), ".csv"))
 	if err != nil {
 		return err
@@ -282,7 +282,7 @@ func (m *Manager) storeLabels(ctx context.Context, id string, e CatalogueEntry, 
 }
 
 // roomFor checks the drive has the bytes still to come and a tenth more.
-func (m *Manager) roomFor(e CatalogueEntry, dir string) error {
+func (m *Manager) roomFor(e models.CatalogueEntry, dir string) error {
 	need := remaining(e, dir) * 11 / 10
 	if need == 0 {
 		return nil
@@ -296,17 +296,17 @@ func (m *Manager) roomFor(e CatalogueEntry, dir string) error {
 
 // remaining is the bytes an entry's download still writes into dir: each
 // file not whole less its part, an archive's files too.
-func remaining(e CatalogueEntry, dir string) int64 {
+func remaining(e models.CatalogueEntry, dir string) int64 {
 	var n int64
 	for _, f := range e.Files {
 		if len(f.Extract) > 0 {
 			if !extracted(f, dir) {
-				n += f.Size - partSize(filepath.Join(dir, ArchiveDir, f.Name)) + extractSize(f)
+				n += f.Size - partSize(filepath.Join(dir, models.ArchiveDir, f.Name)) + extractSize(f)
 			}
 			continue
 		}
 		path := filepath.Join(dir, filepath.FromSlash(f.Name))
-		if !FileExists(path) {
+		if !models.FileExists(path) {
 			n += f.Size - partSize(path)
 		}
 	}
@@ -391,7 +391,7 @@ func (m *Manager) checkJob(ctx context.Context, id string) error {
 // pack every model's again, since another runtime could compute
 // differently (ADR 0047 §16); after llama-server's, those of the models it
 // runs that wait for it.
-func (m *Manager) recheckAfter(ctx context.Context, e CatalogueEntry) {
+func (m *Manager) recheckAfter(ctx context.Context, e models.CatalogueEntry) {
 	rows, err := m.store.Models(ctx)
 	if err != nil {
 		log.Printf("models: the models to check again: %v", err)
@@ -412,7 +412,7 @@ func (m *Manager) recheckAfter(ctx context.Context, e CatalogueEntry) {
 // for the server after llama-server's.
 func recheckable(row c.InstalledModel, server bool) bool {
 	if server {
-		return row.State == c.ModelChecking && row.StateDetail == DetailWaitingServer
+		return row.State == c.ModelChecking && row.StateDetail == models.DetailWaitingServer
 	}
 	switch row.State {
 	case c.ModelReady, c.ModelFailedCheck, c.ModelChecking:
@@ -422,6 +422,6 @@ func recheckable(row c.InstalledModel, server bool) bool {
 }
 
 // fetchable is a catalogue's file as the downloader takes it.
-func fetchable(f File) fetch.File {
+func fetchable(f models.File) fetch.File {
 	return fetch.File{Name: f.Name, URL: f.URL, Size: f.Size, SHA256: f.SHA256}
 }

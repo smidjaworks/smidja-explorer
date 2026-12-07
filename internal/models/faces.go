@@ -79,14 +79,14 @@ func (m *FaceMatch) whole() bool {
 // mostFaces is how many faces of one picture a detector's answer keeps.
 const mostFaces = 64
 
-// detects says whether the spec is a detector's, whole.
-func (s FaceSpec) detects() bool {
+// Detects says whether the spec is a detector's, whole.
+func (s FaceSpec) Detects() bool {
 	return len(s.Strides) > 0 && s.Cls != "" && s.Obj != "" && s.Box != "" && s.Points != "" &&
 		s.Least > 0 && s.Least < 1 && s.Overlap > 0 && s.Overlap < 1
 }
 
-// recognises says whether the spec is a recogniser's, whole.
-func (s FaceSpec) recognises() bool { return len(s.Template) == c.FacePoints && s.Match.whole() }
+// Recognises says whether the spec is a recogniser's, whole.
+func (s FaceSpec) Recognises() bool { return len(s.Template) == c.FacePoints && s.Match.whole() }
 
 // outputs are the names of the outputs a detector's layout reads, for
 // load_model: nothing else is sent back.

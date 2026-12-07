@@ -14,6 +14,7 @@ import (
 
 	"reflib/internal/app"
 	"reflib/internal/app/feature/datafolder"
+	"reflib/internal/app/feature/modelmanager"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/models"
 	"reflib/internal/platform"
@@ -132,19 +133,19 @@ func putJSON(ctx context.Context, lib *sqlitelib.Library, key string, v any) err
 
 // newManager is the model manager over lib, with a worker of its own for
 // the known-answer checks, which checks the pack before load_runtime.
-func newManager(lib *sqlitelib.Library, exe string) (*models.Manager, func(), error) {
+func newManager(lib *sqlitelib.Library, exe string) (*modelmanager.Manager, func(), error) {
 	exe, err := filepath.Abs(exe)
 	if err != nil {
 		return nil, nil, err
 	}
-	mgr, err := models.NewManager(lib, platform.New(), platform.NewFiles(), filepath.Dir(exe), c.NewRun(time.Now()))
+	mgr, err := modelmanager.NewManager(lib, platform.New(), platform.NewFiles(), filepath.Dir(exe), c.NewRun(time.Now()))
 	if err != nil {
 		return nil, nil, err
 	}
 	sup := worker.NewSupervisor(exe, io.Discard, nil)
 	sup.SetPackCheck(mgr.VerifyPack)
 	go sup.Run()
-	mgr.Runtime = func() models.Runtime { return sup }
+	mgr.Runtime = func() modelmanager.Runtime { return sup }
 	return mgr, func() { mgr.Stop(); sup.Stop() }, nil
 }
 
@@ -211,7 +212,7 @@ func link(src, dst string) error {
 
 // installAll installs the pack, then each model, accepting the licences
 // shown, waits for each to be ready, and puts the models in their roles.
-func installAll(ctx context.Context, lib *sqlitelib.Library, mgr *models.Manager, cat models.Catalogue) error {
+func installAll(ctx context.Context, lib *sqlitelib.Library, mgr *modelmanager.Manager, cat models.Catalogue) error {
 	if f := mgr.Features(); !f.On {
 		return fmt.Errorf("the model features are off here: %s", f.Reason)
 	}
@@ -235,7 +236,7 @@ func installAll(ctx context.Context, lib *sqlitelib.Library, mgr *models.Manager
 }
 
 // installOne downloads (from the linked files) and checks one entry.
-func installOne(ctx context.Context, lib *sqlitelib.Library, mgr *models.Manager, cat models.Catalogue, id string) error {
+func installOne(ctx context.Context, lib *sqlitelib.Library, mgr *modelmanager.Manager, cat models.Catalogue, id string) error {
 	if row, err := lib.Model(ctx, id); err == nil && row.State == c.ModelReady {
 		fmt.Printf("modelrig: %s is ready already\n", id)
 		return nil

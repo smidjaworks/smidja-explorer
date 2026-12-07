@@ -1,4 +1,4 @@
-package models
+package modelmanager
 
 import (
 	"context"
@@ -10,6 +10,7 @@ import (
 
 	"reflib/internal/api"
 	c "reflib/internal/contracts"
+	"reflib/internal/models"
 )
 
 // Files got by hand (board 87): found by size when the screen is read,
@@ -66,9 +67,9 @@ func TestFilesPutInPlaceAreFoundBySize(t *testing.T) {
 	d := downloadTest(t)
 	e := d.e
 	e.ID = "test-two"
-	e.Files = append(slices.Clone(e.Files), File{Name: "tags.csv", URL: d.url + "/tags.csv", Size: 5, SHA256: sha([]byte("a,b,c"))})
+	e.Files = append(slices.Clone(e.Files), models.File{Name: "tags.csv", URL: d.url + "/tags.csv", Size: 5, SHA256: sha([]byte("a,b,c"))})
 	offer(d.m, e)
-	dir := HandDir(d.m.rootPath(context.Background()), e)
+	dir := models.HandDir(d.m.rootPath(context.Background()), e)
 
 	if got := dtoOf(t, d.m, e.ID); got.InPlace != api.InPlaceNone || got.InTheWay != "" {
 		t.Fatalf("before: %+v", got)
@@ -117,7 +118,7 @@ func TestAcceptWithEveryFileInPlaceFetchesNothing(t *testing.T) {
 	}
 	mu.Lock()
 	defer mu.Unlock()
-	if !slices.Contains(details, string(c.ModelDownloading)+"/"+DetailInPlace) {
+	if !slices.Contains(details, string(c.ModelDownloading)+"/"+models.DetailInPlace) {
 		t.Fatalf("the download did not say it took the files in place: %v", details)
 	}
 	if got := dtoOf(t, d.m, d.e.ID); got.InPlace != "" || got.Files[0].Found != "" {

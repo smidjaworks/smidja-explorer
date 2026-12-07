@@ -1,4 +1,4 @@
-package models
+package modelmanager
 
 import (
 	"cmp"
@@ -16,28 +16,21 @@ import (
 	"strings"
 	"time"
 
-	"reflib/internal/models/fetch"
-
 	"reflib/internal/api"
+	"reflib/internal/models"
+	"reflib/internal/models/fetch"
 )
 
 // The catalogue's updates (ADR 0047 §16). For now they come from this
 // project's repository, a raw address of catalogue.json on its branch
 // "catalogue"; a separate repository or service is planned later. The
 // repository is not published yet, so the address is empty, and empty is
-// off: nothing is contacted.
-
-// CatalogueURL is the address the catalogue's updates come from, an https
-// address of a catalogue.json; "" is off. A build sets it with
-//
-//	-ldflags "-X reflib/internal/models.CatalogueURL=https://..."
-//
-// and the owner's advanced setting (SetCatalogueAddress) overrides it.
-var CatalogueURL = ""
+// off: nothing is contacted. The address is models.CatalogueURL, kept in
+// internal/models so a build's -X keeps its path (ADR 0071 §1).
 
 const (
 	// settingCatalogueURL is the owner's address, as a JSON string; empty
-	// or not written means CatalogueURL.
+	// or not written means models.CatalogueURL.
 	settingCatalogueURL = "models.catalogueUrl"
 	// checkEvery is how often the catalogue is fetched at most.
 	checkEvery = 24 * time.Hour
@@ -80,7 +73,7 @@ func (m *Manager) UseDataFolder(ctx context.Context, dir string) {
 	if err := json.Unmarshal(data, &cache); err != nil || cache.URL != addr {
 		return
 	}
-	if err := m.apply(addr, cache.Catalogue, time.UnixMilli(cache.FetchedMs)); err != nil && !errors.Is(err, ErrNotNewer) {
+	if err := m.apply(addr, cache.Catalogue, time.UnixMilli(cache.FetchedMs)); err != nil && !errors.Is(err, models.ErrNotNewer) {
 		log.Printf("models: the catalogue kept in the data folder: %v", err)
 	}
 }
@@ -98,7 +91,7 @@ func (m *Manager) source(ctx context.Context) (string, bool, error) {
 	if addr != "" {
 		return addr, true, nil
 	}
-	return CatalogueURL, false, nil
+	return models.CatalogueURL, false, nil
 }
 
 // SetCatalogueAddress stores the owner's address; "" goes back to the
@@ -125,7 +118,7 @@ func (m *Manager) SetCatalogueAddress(ctx context.Context, addr string) error {
 // httpsAddress says whether addr is an https address with a host.
 func httpsAddress(addr string) bool {
 	u, err := url.Parse(addr)
-	return err == nil && u.Scheme == SchemeHTTPS && u.Host != ""
+	return err == nil && u.Scheme == models.SchemeHTTPS && u.Host != ""
 }
 
 // Updates is where the catalogue's updates come from, for the screen.
@@ -213,7 +206,7 @@ func (m *Manager) fetchAndApply(ctx context.Context, addr string, now time.Time)
 	if reason != "" {
 		return m.failed(reason, detail)
 	}
-	if err := m.apply(addr, data, now); err != nil && !errors.Is(err, ErrNotNewer) {
+	if err := m.apply(addr, data, now); err != nil && !errors.Is(err, models.ErrNotNewer) {
 		return m.failed(api.ReasonCatalogueFormat, err.Error())
 	}
 	m.keep(addr, data, now)
@@ -277,7 +270,7 @@ func (m *Manager) fetchCatalogue(ctx context.Context, addr string) (body []byte,
 // apply reads a fetched catalogue and offers it merged with the built-in
 // one; the fetch counts as having worked from at.
 func (m *Manager) apply(addr string, data []byte, at time.Time) error {
-	fetched, refused, err := ParseFetched(data)
+	fetched, refused, err := models.ParseFetched(data)
 	if err != nil {
 		return err
 	}
@@ -286,7 +279,7 @@ func (m *Manager) apply(addr string, data []byte, at time.Time) error {
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	cat, err := Merged(m.builtIn, fetched)
+	cat, err := models.Merged(m.builtIn, fetched)
 	m.cat = cat
 	if m.upd.url != addr {
 		m.upd = updateState{url: addr}

@@ -1,4 +1,4 @@
-package models
+package modelmanager
 
 import (
 	"context"
@@ -9,10 +9,10 @@ import (
 	"slices"
 	"strings"
 
-	"reflib/internal/models/fetch"
-
 	"reflib/internal/api"
 	c "reflib/internal/contracts"
+	"reflib/internal/models"
+	"reflib/internal/models/fetch"
 )
 
 // The files a model or the pack has in the models folder, and how they
@@ -26,12 +26,12 @@ import (
 const settingAllowDelete = "allowDelete"
 
 // present keeps the files that are there.
-func present(files []OwnFile) []OwnFile {
-	return slices.DeleteFunc(slices.Clone(files), func(f OwnFile) bool { return !FileExists(f.Path) })
+func present(files []models.OwnFile) []models.OwnFile {
+	return slices.DeleteFunc(slices.Clone(files), func(f models.OwnFile) bool { return !models.FileExists(f.Path) })
 }
 
 // ours says whether a file is still the one the app put there.
-func ours(f OwnFile) bool {
+func ours(f models.OwnFile) bool {
 	if f.SHA256 == "" {
 		return true
 	}
@@ -53,7 +53,7 @@ func (m *Manager) deleteAllowed(ctx context.Context) bool {
 // and takes out the folders it emptied below dir. It returns how many went
 // and the paths left: the rest of dir's files, and dir itself while it
 // holds any.
-func (m *Manager) sendToBin(files []OwnFile, dir string) (int, []string) {
+func (m *Manager) sendToBin(files []models.OwnFile, dir string) (int, []string) {
 	var paths []string
 	for _, f := range present(files) {
 		if ours(f) {
@@ -69,7 +69,7 @@ func (m *Manager) sendToBin(files []OwnFile, dir string) (int, []string) {
 		}
 	}
 	m.removeEmptyBelow(dir)
-	if FileExists(dir) {
+	if models.FileExists(dir) {
 		return trashed, []string{dir}
 	}
 	return trashed, []string{}
@@ -106,11 +106,11 @@ func (m *Manager) Remove(ctx context.Context, id string) (api.ModelRemoval, erro
 	if err := m.letGo(ctx, e); err != nil {
 		return api.ModelRemoval{}, err
 	}
-	dir := EntryDir(m.rootPath(ctx), e)
+	dir := models.EntryDir(m.rootPath(ctx), e)
 	out := api.ModelRemoval{Left: []string{}}
 	if m.deleteAllowed(ctx) {
-		out.Trashed, out.Left = m.sendToBin(OwnFiles(e, dir), dir)
-	} else if FileExists(dir) {
+		out.Trashed, out.Left = m.sendToBin(models.OwnFiles(e, dir), dir)
+	} else if models.FileExists(dir) {
 		out.Left = []string{dir}
 	}
 	if err := m.store.DeleteModel(ctx, id); err != nil {
@@ -124,8 +124,8 @@ func (m *Manager) Remove(ctx context.Context, id string) (api.ModelRemoval, erro
 // letGo makes the worker let go of an entry's files: the model unloaded,
 // or, for the pack, the worker started again without the runtime; the
 // app's model servers stopped for llama-server and a model it runs.
-func (m *Manager) letGo(ctx context.Context, e CatalogueEntry) error {
-	if e.RunsIn == RunsInLlama || slices.Contains(e.Roles, c.RoleServerRuntime) {
+func (m *Manager) letGo(ctx context.Context, e models.CatalogueEntry) error {
+	if e.RunsIn == models.RunsInLlama || slices.Contains(e.Roles, c.RoleServerRuntime) {
 		if m.StopServers == nil {
 			return nil
 		}
@@ -135,7 +135,7 @@ func (m *Manager) letGo(ctx context.Context, e CatalogueEntry) error {
 	if rt == nil {
 		return nil
 	}
-	if e.Kind == KindRuntime {
+	if e.Kind == models.KindRuntime {
 		return rt.RestartWithoutRuntime(ctx)
 	}
 	return rt.UnloadModel(ctx, e.ID)

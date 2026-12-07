@@ -1,4 +1,4 @@
-package models
+package modelmanager
 
 import (
 	"context"
@@ -8,10 +8,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"reflib/internal/models/fetch"
-
 	"reflib/internal/api"
 	c "reflib/internal/contracts"
+	"reflib/internal/models"
+	"reflib/internal/models/fetch"
 )
 
 // Moving the models folder (ADR 0047 §4): the worker stops first, since
@@ -24,7 +24,7 @@ import (
 
 // subfolders are what the app keeps in the models folder: one list with
 // the uninstaller's, so a move refuses, carries and leaves the same three.
-var subfolders = OwnFolders
+var subfolders = models.OwnFolders
 
 // MoveFolder makes to the models folder, taking what is installed along.
 func (m *Manager) MoveFolder(ctx context.Context, to string) (api.ModelsMove, error) {
@@ -107,7 +107,7 @@ func (m *Manager) moveByRename(ctx context.Context, from, to string) (api.Models
 	}
 	var moved []string
 	for _, sub := range subfolders {
-		if !FileExists(filepath.Join(from, sub)) {
+		if !models.FileExists(filepath.Join(from, sub)) {
 			continue
 		}
 		if err := m.files.Rename(ctx, filepath.Join(from, sub), filepath.Join(to, sub)); err != nil {
@@ -153,15 +153,15 @@ func (m *Manager) moveByCopy(ctx context.Context, from, to string) (api.ModelsMo
 }
 
 // allOwnFiles lists the files of every installed model and pack in root.
-func (m *Manager) allOwnFiles(ctx context.Context, root string) ([]OwnFile, error) {
+func (m *Manager) allOwnFiles(ctx context.Context, root string) ([]models.OwnFile, error) {
 	rows, err := m.store.Models(ctx)
 	if err != nil {
 		return nil, err
 	}
-	var out []OwnFile
+	var out []models.OwnFile
 	for _, row := range rows {
 		if _, e, err := m.installed(ctx, row.ID); err == nil {
-			out = append(out, present(OwnFiles(e, EntryDir(root, e)))...)
+			out = append(out, present(models.OwnFiles(e, models.EntryDir(root, e)))...)
 		}
 	}
 	return out, nil
@@ -169,7 +169,7 @@ func (m *Manager) allOwnFiles(ctx context.Context, root string) ([]OwnFile, erro
 
 // copyChecked copies one file to its place under to and checks the copy:
 // by its SHA-256, or, for a file the app wrote, against the original.
-func (m *Manager) copyChecked(f OwnFile, from, to string) error {
+func (m *Manager) copyChecked(f models.OwnFile, from, to string) error {
 	rel := relTo(from, f.Path)
 	target := filepath.Join(to, filepath.FromSlash(rel))
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
@@ -226,7 +226,7 @@ func holdsModels(dir string) bool {
 func existingSubfolders(dir string) []string {
 	out := []string{}
 	for _, sub := range subfolders {
-		if p := filepath.Join(dir, sub); FileExists(p) {
+		if p := filepath.Join(dir, sub); models.FileExists(p) {
 			out = append(out, p)
 		}
 	}
