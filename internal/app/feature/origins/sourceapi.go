@@ -1,4 +1,4 @@
-package app
+package origins
 
 import (
 	"context"
@@ -7,6 +7,9 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
+	"reflib/internal/app/counts"
 	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
@@ -25,24 +28,24 @@ func NewSourceService(o *Origins) *SourceService { return &SourceService{o} }
 const maxBatchPage = 500
 
 func errBatchUnknown() error {
-	return fail(api.APINotFound, api.ReasonBatchUnknown, "This batch is no longer known", nil)
+	return apierr.New(api.APINotFound, api.ReasonBatchUnknown, "This batch is no longer known", nil)
 }
 
 // Sites are the sites with files, in the list's order, then the files with
 // none found.
 func (s *SourceService) Sites() ([]api.SiteCount, error) {
-	counts, err := s.o.Counts.Sites(context.Background())
+	got, err := s.o.Counts.Sites(context.Background())
 	if err != nil {
-		return nil, storeError(err, errNotBuilt())
+		return nil, apierr.Store(err, apierr.NotBuilt())
 	}
-	return siteCounts(counts), nil
+	return counts.SiteCounts(got), nil
 }
 
 func (s *SourceService) Batches(offset, limit int) (api.BatchPage, error) {
 	ctx := context.Background()
-	page, total, err := s.o.Lib.BatchPage(ctx, offset, pageLimit(limit, maxBatchPage, maxBatchPage))
+	page, total, err := s.o.Lib.BatchPage(ctx, offset, conv.Limit(limit, maxBatchPage, maxBatchPage))
 	if err != nil {
-		return api.BatchPage{}, storeError(err, errNotBuilt())
+		return api.BatchPage{}, apierr.Store(err, apierr.NotBuilt())
 	}
 	places := s.o.NewPlaces(ctx)
 	return api.BatchPage{Batches: conv.Map(page, func(b c.Batch) api.Batch { return s.o.batchDTO(ctx, b, places) }), Total: total}, nil
@@ -53,7 +56,7 @@ func (s *SourceService) Batch(id int64) (api.Batch, error) {
 	ctx := context.Background()
 	b, ok, err := s.o.Lib.Batch(ctx, c.BatchID(id))
 	if err != nil {
-		return api.Batch{}, storeError(err, errBatchUnknown())
+		return api.Batch{}, apierr.Store(err, errBatchUnknown())
 	}
 	if !ok {
 		return api.Batch{}, errBatchUnknown()
@@ -64,8 +67,8 @@ func (s *SourceService) Batch(id int64) (api.Batch, error) {
 // SetBatchLabel labels a batch, trimmed; an empty label takes it off.
 func (s *SourceService) SetBatchLabel(id int64, label string) error {
 	ctx := context.Background()
-	err := s.o.InStep(ctx, stepOf("batch.label", 0, "label", strings.TrimSpace(label)), func(step c.StepID) error {
-		return storeError(s.o.Lib.LabelBatch(ctx, step, c.BatchID(id), strings.TrimSpace(label)), errBatchUnknown())
+	err := s.o.InStep(ctx, base.StepOf("batch.label", 0, "label", strings.TrimSpace(label)), func(step c.StepID) error {
+		return apierr.Store(s.o.Lib.LabelBatch(ctx, step, c.BatchID(id), strings.TrimSpace(label)), errBatchUnknown())
 	})
 	if err == nil {
 		s.o.SourcesChanged.Reset()
@@ -81,14 +84,14 @@ func (s *SourceService) FileSource(id int64) (api.FileSource, error) {
 	}
 	out := api.FileSource{Sources: []api.Source{}, Found: []string{}}
 	if in, err := s.o.dirInLibrary(ctx, f.Dir); err != nil || !in {
-		return out, storeError(err, errFileUnknown())
+		return out, apierr.Store(err, apierr.FileUnknown())
 	}
 	if err := s.o.fileSite(ctx, f.ID, &out); err != nil {
-		return api.FileSource{}, storeError(err, errFileUnknown())
+		return api.FileSource{}, apierr.Store(err, apierr.FileUnknown())
 	}
 	b, ok, err := s.o.Lib.BatchOf(ctx, f.ID)
 	if err != nil {
-		return api.FileSource{}, storeError(err, errFileUnknown())
+		return api.FileSource{}, apierr.Store(err, apierr.FileUnknown())
 	}
 	if ok {
 		dto := s.o.batchDTO(ctx, b, s.o.NewPlaces(ctx))
@@ -114,7 +117,7 @@ func (k *Origins) fileSite(ctx context.Context, id c.FileID, out *api.FileSource
 	if err != nil || !ok {
 		return err
 	}
-	out.Read, out.Site, out.SiteName, out.Confidence = true, read.Site, siteName(read.Site), read.Confidence
+	out.Read, out.Site, out.SiteName, out.Confidence = true, read.Site, base.SiteName(read.Site), read.Confidence
 	o, has, err := k.Lib.OriginOf(ctx, id)
 	if err != nil {
 		return err
@@ -127,7 +130,7 @@ func (k *Origins) fileSite(ctx context.Context, id c.FileID, out *api.FileSource
 		return err
 	}
 	out.Sources = conv.Map(srcs, func(s c.Source) api.Source {
-		return api.Source{Site: s.Site, Artist: s.Author, PostURL: s.PostURL, Caption: s.Caption, PostedMs: ms(s.PostedAt)}
+		return api.Source{Site: s.Site, Artist: s.Author, PostURL: s.PostURL, Caption: s.Caption, PostedMs: base.Ms(s.PostedAt)}
 	})
 
 	out.Found, err = k.foundFrom(ctx, id, read.Site)
@@ -164,11 +167,11 @@ func (k *Origins) foundFrom(ctx context.Context, id c.FileID, site string) ([]st
 }
 
 // batchDTO is a batch as the UI gets it.
-func (k *Origins) batchDTO(ctx context.Context, b c.Batch, p *places) api.Batch {
+func (k *Origins) batchDTO(ctx context.Context, b c.Batch, p *base.Places) api.Batch {
 	path := k.PathOf(ctx, p, b.Dir)
 	return api.Batch{
-		ID: int64(b.ID), Site: b.Site, SiteName: siteName(b.Site), Dir: int64(b.Dir), DirPath: path,
-		Place: placeOf(path, p.Roots), Label: b.Label, StartMs: ms(b.StartedAt), EndMs: ms(b.EndedAt),
+		ID: int64(b.ID), Site: b.Site, SiteName: base.SiteName(b.Site), Dir: int64(b.Dir), DirPath: path,
+		Place: base.PlaceOf(path, p.Roots), Label: b.Label, StartMs: base.Ms(b.StartedAt), EndMs: base.Ms(b.EndedAt),
 		Files: b.FileCount,
 	}
 }
@@ -176,10 +179,10 @@ func (k *Origins) batchDTO(ctx context.Context, b c.Batch, p *places) api.Batch 
 // OpenURL opens a web address in the system's browser: http and https only.
 func (s *SourceService) OpenURL(address string) error {
 	if !c.WebAddress(address) {
-		return fail(api.APIInvalid, api.ReasonURLRefused, "Only a web address is opened", nil)
+		return apierr.New(api.APIInvalid, api.ReasonURLRefused, "Only a web address is opened", nil)
 	}
 	if err := s.o.Plat.OpenURL(address); err != nil {
-		return withDetail(api.APIFileSystem, api.ReasonURLOpenFailed, "Could not open the address", err)
+		return apierr.WithDetail(api.APIFileSystem, api.ReasonURLOpenFailed, "Could not open the address", err)
 	}
 	return nil
 }

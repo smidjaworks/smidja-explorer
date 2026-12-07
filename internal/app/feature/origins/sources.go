@@ -1,4 +1,4 @@
-package app
+package origins
 
 import (
 	"context"
@@ -10,6 +10,9 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/event"
+	"reflib/internal/app/job"
+	"reflib/internal/app/setting"
 	"reflib/internal/sites"
 	"reflib/internal/sources"
 
@@ -59,10 +62,10 @@ type Sources struct {
 	Fault func(error) string
 	// Changed is told after a pass that read files or grouped the whole
 	// library: the sites and batches may differ.
-	Changed hooks[struct{}]
+	Changed event.Hooks[struct{}]
 
-	jobParts
-	jobLoop
+	job.Parts
+	job.Loop
 
 	mu    sync.Mutex
 	whole bool              // the whole library is to be looked at
@@ -144,7 +147,7 @@ func NewSources(lib sourceStores, files c.Files, run *c.Run) *Sources {
 		dirs: map[c.DirID]bool{}, files: map[c.FileID]bool{},
 	}
 	s.reader = sources.Reader{Lib: lib, Files: files, Fatal: s.fatal}
-	s.jobLoop = newLoop(api.JobSources, s.loop)
+	s.Loop = job.NewLoop(api.JobSources, s.loop)
 	return s
 }
 
@@ -155,7 +158,7 @@ func (s *Sources) fatal(err error) bool { return s.Fault != nil && s.Fault(err) 
 // Start reads what is not read in the whole library, then waits for more.
 func (s *Sources) Start() {
 	s.Found(nil)
-	s.jobLoop.Start()
+	s.Loop.Start()
 }
 
 // Found says that the scans found files in these folders, or anywhere in
@@ -246,7 +249,7 @@ func (s *Sources) read(ctx context.Context, todo []c.FileID) error {
 		log.Printf("sources: read %d, skipped %d, failed %d, of %d", t.Read, t.Skipped, t.Failed, len(todo))
 	}()
 	for start := 0; start < len(todo); start += sourcesChunk {
-		if !turn(ctx, s.Held) {
+		if !job.Turn(ctx, s.Held) {
 			return ctx.Err()
 		}
 		got, err := p.Read(ctx, todo[start:min(start+sourcesChunk, len(todo))])
@@ -265,14 +268,14 @@ func (s *Sources) read(ctx context.Context, todo []c.FileID) error {
 // many were read or it was never grouped with this version, otherwise the
 // time around them. It says whether it grouped the whole library.
 func (s *Sources) group(ctx context.Context, read []c.FileID) (bool, error) {
-	if !turn(ctx, s.Held) {
+	if !job.Turn(ctx, s.Held) {
 		return false, ctx.Err()
 	}
 	if len(read) > sourcesWholeAbove || !s.groupedWith(ctx, sources.Version()) {
 		if err := sources.Group(ctx, s.lib, time.Time{}, time.Time{}); err != nil {
 			return false, err
 		}
-		return true, writeSetting(ctx, s.lib, settingGrouped, sources.Version())
+		return true, setting.Write(ctx, s.lib, settingGrouped, sources.Version())
 	}
 	if len(read) == 0 {
 		return false, nil
@@ -286,7 +289,7 @@ func (s *Sources) group(ctx context.Context, read []c.FileID) (bool, error) {
 
 // groupedWith says whether the whole library was grouped with version.
 func (s *Sources) groupedWith(ctx context.Context, version string) bool {
-	same, _ := storedVersionIs(ctx, s.lib, settingGrouped, version)
+	same, _ := setting.VersionIs(ctx, s.lib, settingGrouped, version)
 	return same
 }
 

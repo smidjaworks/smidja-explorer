@@ -1,4 +1,4 @@
-package app
+package origins
 
 import (
 	"cmp"
@@ -7,6 +7,7 @@ import (
 	"log"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 	"reflib/internal/conv"
 	"reflib/internal/index"
 
@@ -41,14 +42,14 @@ func (k *Origins) matchNew(ctx context.Context, id c.FileID) {
 func (k *Origins) IdentityChoices(ctx context.Context) ([]api.IdentityChoice, error) {
 	choices, err := k.Lib.IdentityChoices(ctx)
 	if err != nil {
-		return nil, storeError(err, errFileUnknown())
+		return nil, apierr.Store(err, apierr.FileUnknown())
 	}
 	folders := map[c.DirID]string{}
 	out := make([]api.IdentityChoice, 0, len(choices))
 	for _, ch := range choices {
 		files, err := k.Lib.Files(ctx, append([]c.FileID{ch.File}, ch.Candidates...))
 		if err != nil {
-			return nil, storeError(err, errFileUnknown())
+			return nil, apierr.Store(err, apierr.FileUnknown())
 		}
 		if len(files) < 2 || files[0].ID != ch.File {
 			continue // the file went meanwhile
@@ -67,14 +68,14 @@ func (k *Origins) IdentityChoices(ctx context.Context) ([]api.IdentityChoice, er
 func (k *Origins) ResolveIdentityChoice(ctx context.Context, file, chosen int64) error {
 	files, err := k.Lib.Files(ctx, []c.FileID{c.FileID(file)})
 	if err != nil || len(files) == 0 {
-		return storeError(cmp.Or(err, c.ErrNoRow), errChoiceUnknown())
+		return apierr.Store(cmp.Or(err, c.ErrNoRow), errChoiceUnknown())
 	}
 	err = k.Lib.ResolveIdentityChoice(ctx, c.FileID(file), c.FileID(chosen))
 	if errors.Is(err, c.ErrNotMissing) {
-		return fail(api.APINotFound, api.ReasonNotMissing, "That file is no longer missing", nil)
+		return apierr.New(api.APINotFound, api.ReasonNotMissing, "That file is no longer missing", nil)
 	}
 	if err != nil {
-		return storeError(err, errChoiceUnknown())
+		return apierr.Store(err, errChoiceUnknown())
 	}
 	if chosen != 0 {
 		k.movedHere(ctx, c.FileID(chosen))
@@ -94,5 +95,5 @@ func (k *Origins) claimSettled(ctx context.Context, files ...c.FileID) {
 }
 
 func errChoiceUnknown() error {
-	return fail(api.APINotFound, api.ReasonChoiceUnknown, "This choice is no longer open", nil)
+	return apierr.New(api.APINotFound, api.ReasonChoiceUnknown, "This choice is no longer open", nil)
 }

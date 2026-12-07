@@ -52,6 +52,14 @@ func Reason(err error) string {
 	return ""
 }
 
+// WantReason fails unless err is an API error with this reason.
+func WantReason(t *testing.T, what string, err error, want string) {
+	t.Helper()
+	if Reason(err) != want {
+		t.Errorf("%s: %v, want %s", what, err, want)
+	}
+}
+
 // Exists reports whether something is at path, read straight from the disk.
 func Exists(path string) bool {
 	_, err := os.Lstat(path)

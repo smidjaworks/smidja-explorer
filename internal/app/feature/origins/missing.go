@@ -1,4 +1,4 @@
-package app
+package origins
 
 import (
 	"cmp"
@@ -10,6 +10,8 @@ import (
 	"slices"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
 	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
@@ -23,7 +25,7 @@ import (
 func (k *Origins) Missing(ctx context.Context) ([]api.MissingFile, error) {
 	files, err := k.missingFiles(ctx)
 	if err != nil {
-		return nil, storeError(err, errFileUnknown())
+		return nil, apierr.Store(err, apierr.FileUnknown())
 	}
 	folders := map[c.DirID]string{}
 	out := make([]api.MissingFile, 0, len(files))
@@ -46,8 +48,8 @@ func (k *Origins) missingFile(ctx context.Context, f c.File, folders map[c.DirID
 		}
 		folders[f.Dir] = dir
 	}
-	seen := ms(f.SeenAt)
-	return api.MissingFile{ID: int64(f.ID), Name: f.Name, DirPath: dir, Size: f.Size, SeenMs: seen, MissingMs: cmp.Or(ms(f.MissingAt), seen)}
+	seen := base.Ms(f.SeenAt)
+	return api.MissingFile{ID: int64(f.ID), Name: f.Name, DirPath: dir, Size: f.Size, SeenMs: seen, MissingMs: cmp.Or(base.Ms(f.MissingAt), seen)}
 }
 
 // MissingCount is how many files are missing.
@@ -61,16 +63,16 @@ func (k *Origins) MissingCount(ctx context.Context) (int, error) {
 func (k *Origins) RemoveMissing(ctx context.Context, fileIDs []int64) (api.RemoveResult, error) {
 	gone, back, err := k.stillGone(ctx, conv.Typed[c.FileID](fileIDs))
 	if err != nil {
-		return api.RemoveResult{}, storeError(err, errFileUnknown())
+		return api.RemoveResult{}, apierr.Store(err, apierr.FileUnknown())
 	}
 	removed, err := k.Lib.RemoveMissing(ctx, gone)
 	if err != nil {
-		return api.RemoveResult{}, storeError(err, errFileUnknown())
+		return api.RemoveResult{}, apierr.Store(err, apierr.FileUnknown())
 	}
 	if k.DropStored != nil {
 		k.DropStored(ctx, removed)
 	}
-	k.notUndoable(ctx, stepOf("missing.remove", len(removed)), c.UndoRemoved)
+	k.notUndoable(ctx, base.StepOf("missing.remove", len(removed)), c.UndoRemoved)
 	log.Printf("missing: %d removed from the library, %d on disk again and kept", len(removed), back)
 	return api.RemoveResult{Removed: conv.Plain(removed), Back: back}, nil
 }

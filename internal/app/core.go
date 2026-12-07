@@ -12,6 +12,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/base"
 	"reflib/internal/app/feature/lookalikes"
+	"reflib/internal/app/feature/origins"
 	"reflib/internal/app/feature/updates"
 	appwindow "reflib/internal/app/feature/window"
 	"reflib/internal/conv"
@@ -92,7 +93,7 @@ type Core struct {
 	// Origins is where the library's files came from: the sources read in
 	// the background (Origins.Sources, nil until UseSources), the sites
 	// and batches, the missing files.
-	Origins *Origins
+	Origins *origins.Origins
 	// Merge merges the evidence of the library's files into suggestions and
 	// review items, in the background. nil means it does not run: set it
 	// with UseMerge.
@@ -278,7 +279,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 		Work: NewWorkLog(lib),
 	}
 	k.Window = &appwindow.Window{Base: k.Base}
-	k.Origins = NewOrigins(k.Base)
+	k.Origins = origins.NewOrigins(k.Base)
 	k.Origins.ClaimSettled = k.claimSettled
 	k.Origins.DropStored = k.dropStored
 	k.ExportFolder = k.exportFolder

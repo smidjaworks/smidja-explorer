@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/origins"
 
 	c "reflib/internal/contracts"
 )
@@ -16,7 +17,7 @@ import (
 // backlog, kicked by what the scans find, and saying through
 // sources.changed what a pass changed and waking the merge, whenever that
 // is set up.
-func (k *Core) UseSources(s *Sources) {
+func (k *Core) UseSources(s *origins.Sources) {
 	k.Origins.Sources = s
 	s.Files = k.Origins.SourceFiles
 	s.Fault = WriteFault

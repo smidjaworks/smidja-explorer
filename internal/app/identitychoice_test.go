@@ -48,7 +48,7 @@ func TestIdentityChoicesAreListedAndChosen(t *testing.T) {
 	b := scanTwin(t, k, filepath.Join(root, "Old", "Armor"), "armor-front.png")
 	must(t, k.Lib.MarkMissing(ctx, []c.FileID{a, b})) // one marking: they went missing at the same time
 	found := scanTwin(t, k, filepath.Join(root, "2026", "Armor"), "armor-front.png")
-	k.Origins.matchNew(ctx, found)
+	k.Origins.Probed(ctx, found)
 	if ev.Count(api.EvDirsChanged) == 0 {
 		t.Error("a tie did not name its folder")
 	}
@@ -90,7 +90,7 @@ func TestIdentityChoiceOfNoneKeepsANewFile(t *testing.T) {
 	b := scanTwin(t, k, filepath.Join(root, "two"), "x.png")
 	must(t, k.Lib.MarkMissing(ctx, []c.FileID{a, b})) // one marking: they went missing at the same time
 	found := scanTwin(t, k, filepath.Join(root, "three"), "x.png")
-	k.Origins.matchNew(ctx, found)
+	k.Origins.Probed(ctx, found)
 	must(t, lib.ResolveIdentityChoice(int64(found), 0))
 	if n, _ := lib.MissingCount(); n != 2 {
 		t.Errorf("missing: %d, want 2", n)
@@ -116,7 +116,7 @@ func TestIdentityTakesTheFileMissingLast(t *testing.T) {
 	now = now.Add(time.Microsecond)
 	must(t, k.Lib.MarkMissing(ctx, []c.FileID{a}))
 	found := scanTwin(t, k, filepath.Join(root, "three", "pics"), "x.png")
-	k.Origins.matchNew(ctx, found)
+	k.Origins.Probed(ctx, found)
 	path, err := k.Lib.Path(ctx, a)
 	must(t, err)
 	if path != filepath.Join(root, "three", "pics", "x.png") {

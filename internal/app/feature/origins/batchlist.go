@@ -1,4 +1,4 @@
-package app
+package origins
 
 import (
 	"cmp"
@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 	"reflib/internal/conv"
 	"reflib/internal/sites"
 	"reflib/internal/tagkey"
@@ -32,12 +33,12 @@ func (s *SourceService) BatchSummary(q api.BatchListQuery) (api.BatchSummary, er
 	bq := batchQuery(q, time.Now())
 	picked, err := s.o.Lib.BatchBriefs(ctx, bq)
 	if err != nil {
-		return api.BatchSummary{}, storeError(err, errNotBuilt())
+		return api.BatchSummary{}, apierr.Store(err, apierr.NotBuilt())
 	}
 	every := picked
 	if bq.Find != "" || bq.Site != "" || !bq.From.IsZero() {
 		if every, err = s.o.Lib.BatchBriefs(ctx, c.BatchQuery{}); err != nil {
-			return api.BatchSummary{}, storeError(err, errNotBuilt())
+			return api.BatchSummary{}, apierr.Store(err, apierr.NotBuilt())
 		}
 	}
 	out := api.BatchSummary{Total: len(picked), All: len(every), Sites: batchSites(every), Months: []api.BatchMonth{}}
@@ -50,14 +51,14 @@ func (s *SourceService) BatchSummary(q api.BatchListQuery) (api.BatchSummary, er
 func (s *SourceService) BatchList(q api.BatchListQuery, offset, limit int) ([]api.Batch, error) {
 	ctx := context.Background()
 	bq := batchQuery(q, time.Now())
-	bq.Offset, bq.Limit = offset, pageLimit(limit, maxBatchPage, maxBatchPage)
+	bq.Offset, bq.Limit = offset, conv.Limit(limit, maxBatchPage, maxBatchPage)
 	page, err := s.o.Lib.BatchList(ctx, bq)
 	if err != nil {
-		return nil, storeError(err, errNotBuilt())
+		return nil, apierr.Store(err, apierr.NotBuilt())
 	}
 	pictures, err := s.o.Lib.BatchPictures(ctx, conv.Map(page, func(b c.Batch) c.BatchID { return b.ID }), api.BatchPictures)
 	if err != nil {
-		return nil, storeError(err, errNotBuilt())
+		return nil, apierr.Store(err, apierr.NotBuilt())
 	}
 	places := s.o.NewPlaces(ctx)
 	return conv.Map(page, func(b c.Batch) api.Batch {
