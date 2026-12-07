@@ -17,6 +17,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app"
+	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/contracts"
 	"reflib/internal/instance"
 	"reflib/internal/library/sqlitelib"
@@ -100,7 +101,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	webView, ok := app.WebView(plat)
+	webView, ok := datafolder.WebView(plat)
 	if !ok {
 		return
 	}
@@ -108,14 +109,14 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	folder, err := app.FindDataFolder(defaultDir)
+	folder, err := datafolder.FindDataFolder(defaultDir)
 	if err != nil {
 		log.Fatal(err)
 	}
-	sessions := app.OpenSessions(folder.Path)
+	sessions := datafolder.OpenSessions(folder.Path)
 	gw := newGateway(folder.Path)
 	defer gw.close()
-	lang := app.NewLanguageService(defaultDir, plat)
+	lang := datafolder.NewLanguageService(defaultDir, plat)
 	if startupFirst(folder, lang) || databasesFirst(folder, plat, gw, sessions, lang) {
 		return
 	}

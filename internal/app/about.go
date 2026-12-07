@@ -1,6 +1,7 @@
 package app
 
 import (
+	"reflib/internal/app/feature/datafolder"
 	"context"
 	"os"
 	"path/filepath"
@@ -105,7 +106,7 @@ func (k *Core) aboutData() api.AboutData {
 func databaseSizes(dir string) []api.AboutFile {
 	out := []api.AboutFile{}
 	at := map[string]int{}
-	for _, f := range DatabaseFiles(dir) {
+	for _, f := range datafolder.DatabaseFiles(dir) {
 		name := strings.TrimSuffix(strings.TrimSuffix(f.Name, "-wal"), "-shm")
 		i, ok := at[strings.ToLower(name)]
 		if !ok {

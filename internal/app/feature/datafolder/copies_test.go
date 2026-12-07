@@ -1,4 +1,4 @@
-package app
+package datafolder
 
 import (
 	"context"
@@ -11,6 +11,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/base"
+	"reflib/internal/app/setting"
 	"reflib/internal/library/memlib"
 	"reflib/internal/sqlitedb/dbcopy"
 )
@@ -107,15 +108,15 @@ func TestACopyIsDueDailyUnlessTheSettingIsOff(t *testing.T) {
 	if due, err := f.due(ctx, now); err != nil || !due {
 		t.Errorf("never copied: due %v, %v", due, err)
 	}
-	dbOK(t, writeSetting(ctx, f.store, keyCopyLast, CopyRun{At: now.Add(-23 * time.Hour)}))
+	dbOK(t, setting.Write(ctx, f.store, keyCopyLast, CopyRun{At: now.Add(-23 * time.Hour)}))
 	if due, _ := f.due(ctx, now); due {
 		t.Error("due 23 hours after the last copy")
 	}
-	dbOK(t, writeSetting(ctx, f.store, keyCopyLast, CopyRun{At: now.Add(-25 * time.Hour)}))
+	dbOK(t, setting.Write(ctx, f.store, keyCopyLast, CopyRun{At: now.Add(-25 * time.Hour)}))
 	if due, _ := f.due(ctx, now); !due {
 		t.Error("not due 25 hours after the last copy: a machine that was off catches up")
 	}
-	dbOK(t, writeSetting(ctx, f.store, keyCopyEvery, api.CopiesOff))
+	dbOK(t, setting.Write(ctx, f.store, keyCopyEvery, api.CopiesOff))
 	if due, _ := f.due(ctx, now); due {
 		t.Error("due with the setting off")
 	}
@@ -123,7 +124,7 @@ func TestACopyIsDueDailyUnlessTheSettingIsOff(t *testing.T) {
 
 func TestCopyNowChecksCopiesAndRecordsTheCopy(t *testing.T) {
 	f := newFakeCopies(t, nil, nil)
-	dbOK(t, writeSetting(context.Background(), f.store, keyCopyKeep, 14))
+	dbOK(t, setting.Write(context.Background(), f.store, keyCopyKeep, 14))
 	svc := &Data{Base: &base.Base{}, Copies: f.Copies}
 	dbOK(t, svc.CopyLibraryNow())
 	f.Start()

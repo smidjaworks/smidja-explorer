@@ -1,4 +1,4 @@
-package app
+package datafolder
 
 import (
 	"context"
@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 	"reflib/internal/sqlitedb/dbcopy"
 )
 
@@ -55,7 +56,7 @@ func (u *Copies) RestoreAtNextStart(path string) (api.LibraryCopy, error) {
 	}
 	p := dbcopy.Pending{Path: k.Path, AskedMs: time.Now().UnixMilli()}
 	if err := dbcopy.WritePending(filepath.Dir(u.path), p); err != nil {
-		return api.LibraryCopy{}, withDetail(api.APIFileSystem, api.ReasonRestoreNotWritten, "Could not write the restore", err)
+		return api.LibraryCopy{}, apierr.WithDetail(api.APIFileSystem, api.ReasonRestoreNotWritten, "Could not write the restore", err)
 	}
 	log.Printf("library copy: %s is restored at the next start", filepath.Base(k.Path))
 	u.changed()
@@ -65,7 +66,7 @@ func (u *Copies) RestoreAtNextStart(path string) (api.LibraryCopy, error) {
 // CancelRestore clears a restore that waits.
 func (u *Copies) CancelRestore() error {
 	if err := dbcopy.WritePending(filepath.Dir(u.path), dbcopy.Pending{}); err != nil {
-		return withDetail(api.APIFileSystem, api.ReasonRestoreNotWritten, "Could not cancel the restore", err)
+		return apierr.WithDetail(api.APIFileSystem, api.ReasonRestoreNotWritten, "Could not cancel the restore", err)
 	}
 	log.Printf("library copy: the restore at the next start was cancelled")
 	u.changed()
@@ -75,10 +76,10 @@ func (u *Copies) CancelRestore() error {
 // LibraryCopies is the copies of library.db as the settings show them.
 func (d *Data) LibraryCopies() (api.LibraryCopies, error) {
 	if d.Copies == nil {
-		return api.LibraryCopies{}, errNotBuilt()
+		return api.LibraryCopies{}, apierr.NotBuilt()
 	}
 	st, err := d.Copies.Status(context.Background())
-	return st, storeError(err, errNotBuilt())
+	return st, apierr.Store(err, apierr.NotBuilt())
 }
 
 // SetLibraryCopies stores how often library.db is copied and how many
@@ -107,7 +108,7 @@ func (d *Data) SetLibraryCopies(next api.CopySettings) error {
 // line of the Queue and library.copies follow it.
 func (d *Data) CopyLibraryNow() error {
 	if d.Copies == nil {
-		return errNotBuilt()
+		return apierr.NotBuilt()
 	}
 	d.Copies.RunNow()
 	return nil
@@ -116,11 +117,11 @@ func (d *Data) CopyLibraryNow() error {
 // CopyList is every copy of library.db, newest first.
 func (d *Data) CopyList() ([]api.LibraryCopy, error) {
 	if d.Copies == nil {
-		return nil, errNotBuilt()
+		return nil, apierr.NotBuilt()
 	}
 	all, err := d.Copies.List()
 	if err != nil {
-		return nil, withDetail(api.APIFileSystem, api.ReasonCopiesUnread, "Could not list the copies", err)
+		return nil, apierr.WithDetail(api.APIFileSystem, api.ReasonCopiesUnread, "Could not list the copies", err)
 	}
 	return all, nil
 }
@@ -130,7 +131,7 @@ func (d *Data) CopyList() ([]api.LibraryCopy, error) {
 // Quit and a start.
 func (d *Data) RestoreAtNextStart(path string, restart bool) error {
 	if d.Copies == nil {
-		return errNotBuilt()
+		return apierr.NotBuilt()
 	}
 	if _, err := d.Copies.RestoreAtNextStart(path); err != nil {
 		return err
@@ -144,11 +145,11 @@ func (d *Data) RestoreAtNextStart(path string, restart bool) error {
 // CancelRestore clears a restore that waits for the next start.
 func (d *Data) CancelRestore() error {
 	if d.Copies == nil {
-		return errNotBuilt()
+		return apierr.NotBuilt()
 	}
 	return d.Copies.CancelRestore()
 }
 
 func errNoSuchCopy(path string) error {
-	return fail(api.APINotFound, api.ReasonNoSuchCopy, "This is no copy of the library", map[string]string{api.ValuePath: path})
+	return apierr.New(api.APINotFound, api.ReasonNoSuchCopy, "This is no copy of the library", map[string]string{api.ValuePath: path})
 }

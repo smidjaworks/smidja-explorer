@@ -1,10 +1,11 @@
-package app
+package datafolder
 
 import (
 	"slices"
 	"sync"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 
 	c "reflib/internal/contracts"
 )
@@ -45,12 +46,12 @@ func (s *LanguageService) Language() api.Language {
 // SetLanguage stores a choice the settings offer.
 func (s *LanguageService) SetLanguage(chosen string) error {
 	if !slices.Contains(languages, chosen) {
-		return fail(api.APIInvalid, api.ReasonLanguage, "Not a language the app offers", map[string]string{"language": chosen})
+		return apierr.New(api.APIInvalid, api.ReasonLanguage, "Not a language the app offers", map[string]string{"language": chosen})
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err := saveLanguage(s.dir, chosen); err != nil {
-		return withDetail(api.APIFileSystem, api.ReasonLanguageNotSaved, "Could not store the language", err)
+		return apierr.WithDetail(api.APIFileSystem, api.ReasonLanguageNotSaved, "Could not store the language", err)
 	}
 	return nil
 }

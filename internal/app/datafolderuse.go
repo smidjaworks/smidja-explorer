@@ -1,6 +1,7 @@
 package app
 
 import (
+	"reflib/internal/app/feature/datafolder"
 	"context"
 
 	"reflib/internal/api"
@@ -16,7 +17,7 @@ import (
 // useData makes the data folder over the base and hands it what Settings
 // › Storage reads of the rest of the app, read at each call.
 func (k *Core) useData() {
-	k.Data = NewData(k.Base)
+	k.Data = datafolder.NewData(k.Base)
 	k.Data.ThumbBytes = func(ctx context.Context) (*c.ThumbBytes, error) {
 		if k.Thumbs == nil || k.Thumbs.Store == nil {
 			return nil, nil

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"reflib/internal/app/feature/datafolder"
 	"context"
 	"os"
 	"path/filepath"
@@ -99,7 +100,7 @@ func itemOf(items []api.StorageItem, kind, name string) (api.StorageItem, bool) 
 
 func TestStorageMeasuresTheQuickPartAtOnce(t *testing.T) {
 	core, _ := storageCore(t)
-	got, err := NewStorageService(core.Data).Storage()
+	got, err := datafolder.NewStorageService(core.Data).Storage()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -141,7 +142,7 @@ func TestStorageMeasuresTheQuickPartAtOnce(t *testing.T) {
 
 func TestStoragePicturesAreSummedByFolderAndExtension(t *testing.T) {
 	core, _ := storageCore(t)
-	got, err := NewStorageService(core.Data).Storage()
+	got, err := datafolder.NewStorageService(core.Data).Storage()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,7 +162,7 @@ func TestStoragePicturesAreSummedByFolderAndExtension(t *testing.T) {
 
 func TestStorageSlowPartFillsInAndIsTold(t *testing.T) {
 	core, told := storageCore(t)
-	svc := NewStorageService(core.Data)
+	svc := datafolder.NewStorageService(core.Data)
 	first, err := svc.MeasureStorage()
 	if err != nil {
 		t.Fatal(err)
@@ -200,16 +201,6 @@ func TestStorageSlowPartFillsInAndIsTold(t *testing.T) {
 	}
 }
 
-func TestAnOlderMeasurementDoesNotOverwriteANewerOne(t *testing.T) {
-	var m storageMeter
-	old := m.start(api.Storage{MeasuredMs: 1, Measuring: true})
-	m.start(api.Storage{MeasuredMs: 2, Measuring: true})
-	m.finish(old, &slowPart{duplicates: &api.StorageDuplicates{Ready: true}})
-	if got, _ := m.get(); got.MeasuredMs != 2 || !got.Measuring || got.Duplicates.Ready {
-		t.Errorf("the newer measurement changed: %+v", got)
-	}
-}
-
 func TestStorageCountsExactDuplicatesBeyondOneCopy(t *testing.T) {
 	core, _ := storageCore(t)
 	ids, err := core.Lib.QueryIDs(tctx, c.Query{WholeLibrary: true, ShowHidden: true})
@@ -227,11 +218,13 @@ func TestStorageCountsExactDuplicatesBeyondOneCopy(t *testing.T) {
 			}
 		}
 	}
-	var slow slowPart
-	if err := core.slowDuplicates(tctx, &slow); err != nil {
+	svc := datafolder.NewStorageService(core.Data)
+	if _, err := svc.MeasureStorage(); err != nil {
 		t.Fatal(err)
 	}
-	if d := slow.duplicates; d == nil || d.Groups != 1 || d.Bytes != 2 {
+	core.Life.Wait()
+	got, _ := svc.Storage()
+	if d := got.Duplicates; !d.Ready || d.Groups != 1 || d.Bytes != 2 {
 		t.Errorf("one group of three copies of a byte: %+v", d)
 	}
 }

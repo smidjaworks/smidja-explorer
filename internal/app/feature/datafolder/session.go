@@ -1,4 +1,4 @@
-package app
+package datafolder
 
 import (
 	"encoding/json"
@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
 )
 
 // SessionFile is the name of the record in the data folder of how the app
@@ -74,7 +75,7 @@ func (s Session) save(dir string) error {
 	if err != nil {
 		return err
 	}
-	return writeReplace(dir, sessionPath(dir), data)
+	return base.WriteReplace(dir, sessionPath(dir), data)
 }
 
 // CheckReason says why library.db is checked in the start-up window, as an

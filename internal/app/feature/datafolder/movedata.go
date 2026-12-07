@@ -1,4 +1,4 @@
-package app
+package datafolder
 
 import (
 	"context"
@@ -11,12 +11,13 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 	"reflib/internal/datafiles"
+	"reflib/internal/ownfiles"
 	"reflib/internal/sqlitedb"
 	"reflib/internal/sqlitedb/dbcopy"
 
 	c "reflib/internal/contracts"
-	"reflib/internal/ownfiles"
 )
 
 // Moving the data folder (design board 7 and the board "Start-up", ADR 0017):
@@ -36,7 +37,7 @@ const failedSuffix = datafiles.FailedCopySuffix
 // it. Nothing is recorded yet.
 func (d *Data) ChooseTarget(title string) (api.MoveTarget, error) {
 	if d.Pick == nil {
-		return api.MoveTarget{}, errNotBuilt()
+		return api.MoveTarget{}, apierr.NotBuilt()
 	}
 	path, err := d.Pick(title)
 	if err != nil || path == "" {
@@ -57,7 +58,7 @@ func (d *Data) ChooseTarget(title string) (api.MoveTarget, error) {
 // again; the copy is made at that start, before any database is opened.
 func (d *Data) MoveTo(path string) error {
 	if !filepath.IsAbs(path) {
-		return errPathNotFull()
+		return apierr.PathNotFull()
 	}
 	path = c.CleanDirPath(path)
 	if err := d.checkMoveTarget(path, movedBytes(d.DataDir)); err != nil {
@@ -69,7 +70,7 @@ func (d *Data) MoveTo(path string) error {
 		return f.save()
 	})
 	if err != nil {
-		return withDetail(api.APIFileSystem, api.ReasonDataFolderNotSaved, "Could not record the data folder", err)
+		return apierr.WithDetail(api.APIFileSystem, api.ReasonDataFolderNotSaved, "Could not record the data folder", err)
 	}
 	log.Printf("data folder: moves from %s to %s at the next start", d.DataDir, path)
 	if d.Restart != nil {
@@ -85,7 +86,7 @@ func (d *Data) OpenKeptCopy() error {
 		return nil
 	}
 	if err := d.Files.OpenWithSystem(d.Owner(c.ByOpen), kept); err != nil {
-		return withDetail(api.APIFileSystem, api.ReasonOpenFailed, "Could not open the old data folder", err)
+		return apierr.WithDetail(api.APIFileSystem, api.ReasonOpenFailed, "Could not open the old data folder", err)
 	}
 	return nil
 }
@@ -101,7 +102,7 @@ func (d *Data) HideKeptCopy() error {
 		return f.settled().save()
 	})
 	if err != nil {
-		return withDetail(api.APIFileSystem, api.ReasonDataFolderNotSaved, "Could not record the data folder", err)
+		return apierr.WithDetail(api.APIFileSystem, api.ReasonDataFolderNotSaved, "Could not record the data folder", err)
 	}
 	if kept != "" {
 		log.Printf("data folder: the note on the old copy %s is hidden; the folder stays", kept)
@@ -119,11 +120,11 @@ func (d *Data) checkMoveTarget(to string, need int64) error {
 	at := map[string]string{api.ValuePath: to}
 	switch {
 	case c.PathKey(to) == c.PathKey(d.DataDir):
-		return fail(api.APIInvalid, api.ReasonMoveSameFolder, "The data folder is there already: "+to, at)
+		return apierr.New(api.APIInvalid, api.ReasonMoveSameFolder, "The data folder is there already: "+to, at)
 	case c.Within(to, d.DataDir):
-		return fail(api.APIInvalid, api.ReasonMoveInside, "A folder inside the data folder: "+to, at)
+		return apierr.New(api.APIInvalid, api.ReasonMoveInside, "A folder inside the data folder: "+to, at)
 	case len(DatabaseFiles(to)) > 0:
-		return fail(api.APIInvalid, api.ReasonMoveHasLibrary, "This folder holds a library already: "+to, at)
+		return apierr.New(api.APIInvalid, api.ReasonMoveHasLibrary, "This folder holds a library already: "+to, at)
 	}
 	if err := emptyFolder(to); err != nil {
 		return err
@@ -140,11 +141,11 @@ func emptyFolder(to string) error {
 		if info, serr := os.Stat(to); serr == nil && !info.IsDir() {
 			err = fmt.Errorf("%s is not a folder", to)
 		}
-		return diskError(to, err)
+		return apierr.Disk(to, err)
 	}
 	for _, e := range entries {
 		if e.IsDir() || datafiles.Of(e.Name()) == datafiles.Foreign {
-			return fail(api.APIInvalid, api.ReasonMoveNotEmpty, "This folder is not empty: "+to, map[string]string{api.ValuePath: to})
+			return apierr.New(api.APIInvalid, api.ReasonMoveNotEmpty, "This folder is not empty: "+to, map[string]string{api.ValuePath: to})
 		}
 	}
 	return nil
@@ -159,7 +160,7 @@ func (d *Data) checkMoveRoom(to string, need int64) error {
 		return nil
 	}
 	if free < need+need/10 {
-		return fail(api.APIInvalid, api.ReasonMoveNoSpace, "Not enough free space for the data folder: "+to, map[string]string{api.ValuePath: to})
+		return apierr.New(api.APIInvalid, api.ReasonMoveNoSpace, "Not enough free space for the data folder: "+to, map[string]string{api.ValuePath: to})
 	}
 	return nil
 }

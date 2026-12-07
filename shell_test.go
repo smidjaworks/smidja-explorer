@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"reflib/internal/app"
+	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/platform/platformtest"
 )
 
@@ -19,8 +20,8 @@ func assembled(t *testing.T) (*shell, *app.Core) {
 	plat := platformtest.NewFake()
 	gw := newGateway(dir)
 	sh := &shell{
-		dataDir: dir, folder: app.DataFolder{Path: dir}, sessions: app.OpenSessions(dir),
-		gw: gw, lang: app.NewLanguageService(dir, plat),
+		dataDir: dir, folder: datafolder.DataFolder{Path: dir}, sessions: datafolder.OpenSessions(dir),
+		gw: gw, lang: datafolder.NewLanguageService(dir, plat),
 	}
 	core, err := sh.assemble(plat)
 	if err != nil {

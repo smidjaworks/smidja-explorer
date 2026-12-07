@@ -1,4 +1,4 @@
-package app
+package datafolder
 
 import (
 	"encoding/json"
@@ -10,6 +10,8 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
 	"reflib/internal/datafiles"
 	"reflib/internal/instance"
 	"reflib/internal/smallfile"
@@ -142,7 +144,7 @@ func (d DataFolder) save() error {
 	if err != nil {
 		return err
 	}
-	return writeReplace(d.Default, filepath.Join(d.Default, BootstrapName), text)
+	return base.WriteReplace(d.Default, filepath.Join(d.Default, BootstrapName), text)
 }
 
 // LanguageName is the file in the default data folder that holds the
@@ -179,7 +181,7 @@ func saveLanguage(defaultDir, chosen string) error {
 	if err != nil {
 		return err
 	}
-	return writeReplace(defaultDir, filepath.Join(defaultDir, LanguageName), text)
+	return base.WriteReplace(defaultDir, filepath.Join(defaultDir, LanguageName), text)
 }
 
 // Info says where the data folder is and how much its databases hold,
@@ -203,7 +205,7 @@ func (d *Data) Info() (api.DataFolderInfo, error) {
 // OpenFolder opens the data folder in the file manager.
 func (d *Data) OpenFolder() error {
 	if err := d.Files.OpenWithSystem(d.Owner(c.ByOpen), d.DataDir); err != nil {
-		return withDetail(api.APIFileSystem, api.ReasonOpenFailed, "Could not open the data folder", err)
+		return apierr.WithDetail(api.APIFileSystem, api.ReasonOpenFailed, "Could not open the data folder", err)
 	}
 	return nil
 }

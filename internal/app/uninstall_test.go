@@ -11,8 +11,11 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/audit"
 	"reflib/internal/datafiles"
+	"reflib/internal/library/sqlitelib"
+	"reflib/internal/thumbs/sqlitethumbs"
 	"reflib/internal/sqlitedb"
 	"reflib/internal/sqlitedb/dbcopy"
 	"reflib/internal/uninstall"
@@ -24,7 +27,7 @@ import (
 // the library" would leave it behind.
 func TestUninstallKnowsTheDataFolder(t *testing.T) {
 	dir := t.TempDir()
-	names := appDataNames(filepath.Join(dir, libraryFile))
+	names := appDataNames(filepath.Join(dir, sqlitelib.FileName))
 	for _, n := range names {
 		write(t, filepath.Join(dir, n))
 	}
@@ -43,17 +46,17 @@ func TestUninstallKnowsTheDataFolder(t *testing.T) {
 // folder, made with the app's own names and name functions.
 func appDataNames(lib string) []string {
 	at := time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)
-	logs := filepath.Base(LogDir(filepath.Dir(lib)))
+	logs := filepath.Base(datafolder.LogDir(filepath.Dir(lib)))
 	names := []string{
-		libraryFile, libraryFile + "-wal", thumbsFile, vectorsFile + "-shm", sqlitevec.TextFileName,
+		sqlitelib.FileName, sqlitelib.FileName + "-wal", sqlitethumbs.FileName, sqlitevec.FileName + "-shm", sqlitevec.TextFileName,
 		filepath.Base(sqlitedb.BackupName(lib, at)), filepath.Base(sqlitedb.DamagedName(lib, at)),
-		libraryFile + sqlitedb.FailedInfix + "20261204T100000Z", libraryFile + failedSuffix, libraryFile + "-wal" + failedSuffix,
-		libraryFile + datafiles.RestoringSuffix, dbcopy.PendingFile, dbcopy.PendingFile + ".new",
-		WindowPlaceName, WindowPlaceName + ".new", SessionFile, LastExportFile, ComparisonFile,
-		BootstrapName, CrashName, LanguageName, LanguageName + ".new", restName(at), datafiles.CatalogueName,
+		sqlitelib.FileName + sqlitedb.FailedInfix + "20261204T100000Z", sqlitelib.FileName + datafiles.FailedCopySuffix, sqlitelib.FileName + "-wal" + datafiles.FailedCopySuffix,
+		sqlitelib.FileName + datafiles.RestoringSuffix, dbcopy.PendingFile, dbcopy.PendingFile + ".new",
+		WindowPlaceName, WindowPlaceName + ".new", datafolder.SessionFile, LastExportFile, ComparisonFile,
+		datafolder.BootstrapName, datafolder.CrashName, datafolder.LanguageName, datafolder.LanguageName + ".new", restName(at), datafiles.CatalogueName,
 		strings.Replace(scratchPattern, "*", "1", 1), strings.Replace(pastedPattern, "*", "2", 1),
-		filepath.Join(logs, LogName), filepath.Join(logs, OldLogName), filepath.Join(logs, CrashName),
-		filepath.Join(logs, CallLogName), filepath.Join(logs, "mcp.3.jsonl"), filepath.Join(logs, audit.FileName),
+		filepath.Join(logs, datafolder.LogName), filepath.Join(logs, datafolder.OldLogName), filepath.Join(logs, datafolder.CrashName),
+		filepath.Join(logs, datafolder.CallLogName), filepath.Join(logs, "mcp.3.jsonl"), filepath.Join(logs, audit.FileName),
 		filepath.Join(standInsFolder, "812-1a2b-kx3e9f0-psd2"+standInJPEG),
 		datafiles.UpdatePending, uninstall.ResultName, filepath.Join(datafiles.UpdatesFolder, "reflib-0.2.0-amd64-installer.exe.part"),
 		filepath.Join(datafiles.WebViewFolder, "EBWebView", "Local State"),

@@ -11,6 +11,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app"
+	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/contracts"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/sqlitedb"
@@ -69,10 +70,10 @@ func verifyLibrary(path string) func(ctx context.Context) error {
 // (after an update or an unclean end), and reports whether it did (design
 // boards "Start-up" and 44). A newer file is never opened or changed, and a
 // damaged one is never updated.
-func databasesFirst(folder app.DataFolder, plat contracts.Platform, gw *gateway, sessions *app.Sessions, lang *app.LanguageService) bool {
+func databasesFirst(folder datafolder.DataFolder, plat contracts.Platform, gw *gateway, sessions *datafolder.Sessions, lang *datafolder.LanguageService) bool {
 	dir := folder.Path
 	lib := filepath.Join(dir, sqlitelib.FileName)
-	restore := app.PendingRestore(dir, lib, sessions) // first: it finishes a restore cut short
+	restore := datafolder.PendingRestore(dir, lib, sessions) // first: it finishes a restore cut short
 	updates, newer := updatesOf(dir)
 	reason := startReason(newer, restore, lib, sessions, plat, len(updates) > 0)
 	if newer == "" && reason == "" && len(updates) == 0 {
@@ -84,18 +85,18 @@ func databasesFirst(folder app.DataFolder, plat contracts.Platform, gw *gateway,
 	switch {
 	case newer != "":
 		log.Printf("start-up: %s was written by a newer version of the app; it is not opened", newer)
-		runStartup(dir, lang, func(pick func(string) (string, error), restart, quit func()) *app.StartupService {
-			return app.NewNewerService(folder, newer, sqlitelib.FileName, version, pick, restart, quit)
+		runStartup(dir, lang, func(pick func(string) (string, error), restart, quit func()) *datafolder.StartupService {
+			return datafolder.NewNewerService(folder, newer, sqlitelib.FileName, version, pick, restart, quit)
 		})
 	case reason == "" && !sqlitedb.Exists(lib):
-		runStartup(dir, lang, func(_ func(string) (string, error), restart, quit func()) *app.StartupService {
-			return app.NewUpdatingService(dir, updates, restart, quit)
+		runStartup(dir, lang, func(_ func(string) (string, error), restart, quit func()) *datafolder.StartupService {
+			return datafolder.NewUpdatingService(dir, updates, restart, quit)
 		})
 	default:
 		plan := checkPlan(dir, lib, cmp.Or(reason, api.CheckUpdated), plat, gw)
 		plan.Restore = restore
-		runStartupSized(dir, lang, checkWindow, func(_ func(string) (string, error), restart, quit func()) *app.StartupService {
-			return app.NewCheckingService(dir, plan, updates, sessions, restart, quit)
+		runStartupSized(dir, lang, checkWindow, func(_ func(string) (string, error), restart, quit func()) *datafolder.StartupService {
+			return datafolder.NewCheckingService(dir, plan, updates, sessions, restart, quit)
 		})
 	}
 	return true
@@ -104,7 +105,7 @@ func databasesFirst(folder app.DataFolder, plat contracts.Platform, gw *gateway,
 // startReason is why library.db is checked in the start-up window, or ""
 // for no check: not when a newer app wrote a database; a restore the owner
 // chose (board 122) before any other reason.
-func startReason(newer, restore, lib string, sessions *app.Sessions, plat contracts.Platform, updateDue bool) string {
+func startReason(newer, restore, lib string, sessions *datafolder.Sessions, plat contracts.Platform, updateDue bool) string {
 	switch {
 	case newer != "":
 		return ""
@@ -117,8 +118,8 @@ func startReason(newer, restore, lib string, sessions *app.Sessions, plat contra
 }
 
 // checkPlan is what the start-up window checks in library.db at lib.
-func checkPlan(dir, lib, reason string, plat contracts.Platform, gw *gateway) app.LibraryCheckPlan {
-	return app.LibraryCheckPlan{
+func checkPlan(dir, lib, reason string, plat contracts.Platform, gw *gateway) datafolder.LibraryCheckPlan {
+	return datafolder.LibraryCheckPlan{
 		Path: lib, Reason: reason, Version: version,
 		Settle: func(ctx context.Context) error {
 			l, err := sqlitelib.Open(ctx, lib) // up to date by now: nothing is migrated
@@ -126,12 +127,12 @@ func checkPlan(dir, lib, reason string, plat contracts.Platform, gw *gateway) ap
 				return err
 			}
 			defer l.Close()
-			return app.RecordVersion(ctx, l, version)
+			return datafolder.RecordVersion(ctx, l, version)
 		},
 		ReadBytes:  func() (int64, error) { return plat.ProcessReadBytes(os.Getpid()) },
 		LastExport: func() (string, time.Time) { return app.ReadLastExport(dir) },
 		ShowLog: func() error {
-			return gw.files.Reveal(gw.run.Acting(context.Background(), contracts.ByOpen, ""), filepath.Join(app.LogDir(dir), app.LogName))
+			return gw.files.Reveal(gw.run.Acting(context.Background(), contracts.ByOpen, ""), filepath.Join(datafolder.LogDir(dir), datafolder.LogName))
 		},
 	}
 }
@@ -144,7 +145,7 @@ func lastVersion(path string) string {
 		return ""
 	}
 	defer l.Close()
-	v, err := app.LastVersion(context.Background(), l)
+	v, err := datafolder.LastVersion(context.Background(), l)
 	if err != nil {
 		log.Printf("start-up: the version that last opened the library: %v", err)
 	}
@@ -153,7 +154,7 @@ func lastVersion(path string) string {
 
 // updatesOf reads the state of each database of dir: the ones that need an
 // update, or the path of one from a newer app.
-func updatesOf(dir string) (updates []app.DatabaseUpdate, newer string) {
+func updatesOf(dir string) (updates []datafolder.DatabaseUpdate, newer string) {
 	for _, db := range databasesOf(dir) {
 		st, err := db.schema.State(context.Background(), db.path)
 		if err != nil {
@@ -163,7 +164,7 @@ func updatesOf(dir string) (updates []app.DatabaseUpdate, newer string) {
 			return nil, db.path
 		}
 		if st.Update() {
-			updates = append(updates, app.DatabaseUpdate{Path: db.path, Run: db.open, HasCopy: db.hasCopy, Verify: db.verify})
+			updates = append(updates, datafolder.DatabaseUpdate{Path: db.path, Run: db.open, HasCopy: db.hasCopy, Verify: db.verify})
 		}
 	}
 	return updates, ""

@@ -1,4 +1,4 @@
-package app
+package datafolder
 
 import (
 	"context"
@@ -8,6 +8,9 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
+	"reflib/internal/app/event"
 	"reflib/internal/sqlitedb"
 )
 
@@ -43,7 +46,7 @@ func (s *StorageService) MeasureStorage() (api.Storage, error) {
 	ctx := context.Background()
 	quick, err := s.d.measureQuick(ctx)
 	if err != nil {
-		return api.Storage{}, storeError(err, errNotBuilt())
+		return api.Storage{}, apierr.Store(err, apierr.NotBuilt())
 	}
 	quick.Measuring = true
 	gen := s.d.storage.start(quick)
@@ -61,7 +64,7 @@ type storageMeter struct {
 	kept api.Storage
 	has  bool
 	gen  int
-	done changeEvent // storage.measured; UseEvents gives it the emitter
+	done event.Change // storage.measured; UseEvents gives it the emitter
 }
 
 // get is the measurement kept, and whether there is one.
@@ -100,7 +103,7 @@ func (m *storageMeter) finish(gen int, slow *slowPart) {
 // the models folder by a walk of its few folders, the pictures by sums in
 // library.db and the room on each drive.
 func (d *Data) measureQuick(ctx context.Context) (api.Storage, error) {
-	out := api.Storage{MeasuredMs: ms(time.Now()), DataPath: d.DataDir}
+	out := api.Storage{MeasuredMs: base.Ms(time.Now()), DataPath: d.DataDir}
 	out.Data = dataItems(d.DataDir)
 	if d.ModelsDir != nil {
 		out.ModelsPath = d.ModelsDir()
@@ -143,7 +146,7 @@ func (s *StorageService) RemoveBeforeRestore() (api.Storage, error) {
 	lib := filepath.Join(s.d.DataDir, libraryFile)
 	n, err := sqlitedb.RemoveBeforeRestore(lib)
 	if err != nil {
-		return api.Storage{}, withDetail(api.APIFileSystem, api.ReasonRestoreNotRemoved, "Could not remove the library before the restore", err)
+		return api.Storage{}, apierr.WithDetail(api.APIFileSystem, api.ReasonRestoreNotRemoved, "Could not remove the library before the restore", err)
 	}
 	log.Printf("storage: %d copies of the library before a restore removed", n)
 	if s.d.Copies != nil {

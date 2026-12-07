@@ -1,6 +1,7 @@
 package app
 
 import (
+	"reflib/internal/app/feature/datafolder"
 	"context"
 	"log"
 	"net/http"
@@ -34,7 +35,7 @@ type Core struct {
 	*appwindow.Window
 	// Data is the data folder, its copies and checks, and Settings ›
 	// Storage (ADR 0069 step 17); its fields and methods read as the core's.
-	*Data
+	*datafolder.Data
 
 	// fileLog is the file log's row in the settings (UseFileLog); nil in
 	// tests that do not need it.
@@ -204,7 +205,7 @@ func (k *Core) UseGovernor(g *Governor) {
 
 // UseIntegrity hands the core the health of library.db and has the runner
 // run its check, on its line of the Queue.
-func (k *Core) UseIntegrity(g *Integrity) {
+func (k *Core) UseIntegrity(g *datafolder.Integrity) {
 	k.Integrity = g
 	g.Problems = k.Problems
 	g.Line = k.Jobs.Line(api.JobCheck, "")

@@ -229,3 +229,12 @@ func (bt *backlogTest) checkMetadata(t *testing.T, files map[string]c.File) {
 		t.Errorf("evidence of a.png, which has no metadata: %+v (%v)", none, err)
 	}
 }
+
+func TestADamagedLibraryPausesTheBacklogAndTryAgainDoesNotEndIt(t *testing.T) {
+	bt := newBacklogTest(t)
+	bt.b.Damaged()
+	bt.b.TryAgain()
+	if st := bt.b.Background(); st.Reason != api.ReasonLibraryDamaged || st.Light != "paused" || !bt.b.Held() {
+		t.Errorf("background %+v, held %v", st, bt.b.Held())
+	}
+}

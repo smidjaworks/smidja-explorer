@@ -1,4 +1,4 @@
-package app
+package datafolder
 
 import (
 	"context"
@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/job"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/sqlitedb/dbtest"
 )
@@ -100,7 +101,7 @@ func TestTheBackgroundCheckFindsADamagedLibraryAndPausesTheWork(t *testing.T) {
 	sessions := OpenSessions(dir)
 	g := NewIntegrity(path, sessions)
 	g.After = time.Millisecond
-	g.Problems = NewProblems()
+	g.Problems = job.NewProblems()
 	damaged := make(chan struct{}, 1)
 	g.Damaged = func() { damaged <- struct{}{} }
 	g.Start()
@@ -155,14 +156,5 @@ func TestAStartAfterOpenAnywayIsDamagedWithoutACheck(t *testing.T) {
 	}
 	if s := sessions.Now(); s.OpenAnyway || !s.Damaged {
 		t.Errorf("session %+v: the next start must show the window", s)
-	}
-}
-
-func TestADamagedLibraryPausesTheBacklogAndTryAgainDoesNotEndIt(t *testing.T) {
-	bt := newBacklogTest(t)
-	bt.b.Damaged()
-	bt.b.TryAgain()
-	if st := bt.b.Background(); st.Reason != api.ReasonLibraryDamaged || st.Light != "paused" || !bt.b.Held() {
-		t.Errorf("background %+v, held %v", st, bt.b.Held())
 	}
 }
