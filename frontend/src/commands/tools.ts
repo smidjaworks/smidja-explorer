@@ -133,6 +133,26 @@ export const lookalikes = table({
   favourite: { label: "action.favourite", keys: ["s"] },
 });
 
+
+/**
+ * The Faces tab (board 151): Up and Down, or J and K, choose a person or a
+ * group; Left and Right move among the faces; Space and Ctrl+A select; T is
+ * This is…, or Name… on a group with nothing selected; A says Yes to a face
+ * the match suggests; R is Not the same person; Enter opens the photo.
+ */
+export const faces = table({
+  previous: { label: "faceview.keys.choose", keys: ["ArrowUp", "k"] },
+  next: { label: "faceview.keys.choose", keys: ["ArrowDown", "j"] },
+  previousFace: { label: "faceview.keys.move", keys: ["ArrowLeft"] },
+  nextFace: { label: "faceview.keys.move", keys: ["ArrowRight"] },
+  toggle: { label: "help.toggle", keys: [" ", "ctrl+ "] },
+  selectAll: { label: "help.all", keys: ["ctrl+a"] },
+  name: { label: "faceview.keys.name", keys: ["t"] },
+  yes: { label: "faceview.keys.yes", keys: ["a"] },
+  apart: { label: "faceview.keys.apart", keys: ["r"] },
+  open: { label: "faceview.keys.open", keys: ["Enter"] },
+});
+
 /** A find similar tab (board 25): open the first file, select all, Space and Ctrl+Space pick the file under the cursor (board 113, D2), find again from those selected, like the palette of the first (board 80), Tags and favourites on the files picked (board 112). */
 export const similar = table({
   open: { label: "review.keys.open", keys: ["Enter", "shift+Enter"] },

@@ -50,6 +50,7 @@ export function forget(): void {
     over.value = false;
     menu.value = null;
     naming.value = null;
+    opened.value = null;
   });
 }
 
@@ -127,6 +128,13 @@ export const toggleBoxes = (): void => setBoxes(!boxesOn());
 export const over = signal(false);
 /** The face, by its number, whose row or box the pointer or the focus is on; null for none. */
 export const pointed = signal<number | null>(null);
+
+
+/** The face a screen opened the viewer on (the Faces view, board 151): its picture shows the boxes, this face drawn strong, whatever Show on the picture says; null for none. */
+export const opened = signal<{ file: number; face: number } | null>(null);
+
+/** The face the viewer was opened on in this file, by its number; null for none. */
+export const openedIn = (file: number): number | null => (opened.value?.file === file ? opened.value.face : null);
 
 /** Whether the boxes are drawn now: the switch is on, the pointer is on the part, or a face's menu or field is open. */
 export const boxesDrawn = (): boolean =>

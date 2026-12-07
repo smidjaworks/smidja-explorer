@@ -137,4 +137,7 @@ type FacesAPI interface {
 	// faces of a group taken out of it, or two groups kept apart by their
 	// representatives. One step of undo.
 	Apart(faces []FaceRef, from FaceRef) error
+	// SetOf is the set a face is in, for All faces in the viewer.
+	// face_gone for a face no longer found.
+	SetOf(face FaceRef) (FaceSet, error)
 }

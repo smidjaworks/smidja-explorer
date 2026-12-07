@@ -3621,3 +3621,62 @@ a {
 :root[data-page-drag="none"] * {
   cursor: no-drop !important;
 }
+
+/* ---- the Faces tab (board 151): laid out as the duplicates; the faces at 96 px in a wrapping grid ---- */
+
+.faces__list {
+  flex: 0 1 var(--panel-side);
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.faces__groups {
+  display: contents;
+}
+
+.faces__set {
+  flex: 999 1 var(--column-xl);
+  padding: var(--space-3);
+  overflow: auto;
+}
+
+.faces__grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.faces__face {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+  width: min-content;
+}
+
+.faces__face.is-cursor > .ap-cutout {
+  box-shadow: var(--ring);
+}
+
+.faces__score {
+  overflow: hidden;
+  color: var(--mute);
+  font: var(--type-count);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.faces__naming,
+.faces__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.faces__foot {
+  margin-top: auto;
+}
+
+.faces__foot-hint {
+  flex: 1 1 var(--column-sm);
+}

@@ -3,7 +3,19 @@
 // is recognised by, and the pictures with a face like one.
 
 import { vi } from "vitest";
-import type { FaceBox, FaceMatches, FaceQuery, FaceSaid, FacesUsed, FileFaces } from "../api";
+import type {
+  FaceBox,
+  FaceMatches,
+  FaceQuery,
+  FaceRef,
+  FaceSaid,
+  FaceSet,
+  FacesOverview,
+  FacesPage,
+  FacesUsed,
+  FileFaces,
+  ShownFace,
+} from "../api";
 
 /** What the fake answers, set by a test. */
 export interface FacesData {
@@ -15,9 +27,44 @@ export interface FacesData {
   similar: (q: FaceQuery) => FaceMatches | undefined;
   /** What find pictures with this face fails with; null answers. */
   similarFails: Error | null;
+  /** The Faces view (board 151): its heading and list, and each set's faces by setKey. */
+  overview: FacesOverview;
+  sets: Map<string, ShownFace[]>;
+  /** Name… and Not the same person as they were called. */
+  named: { faces: FaceRef[]; tag: number; name: string }[];
+  apart: { faces: FaceRef[]; from: FaceRef }[];
 }
 
-const empty = (): FacesData => ({ files: new Map(), used: new Map(), similar: () => undefined, similarFails: null });
+/** The key of a set of faces, for FacesData.sets. */
+export const setKey = (set: FaceSet): string => `${set.kind}:${set.tag}:${set.group.file}:${set.group.face}`;
+
+/** A view with no face found and no tag that asks. */
+export const noFacesFound = (): FacesOverview => ({
+  state: "off",
+  faces: 0,
+  photos: 0,
+  looked: 0,
+  due: 0,
+  toRead: 0,
+  people: [],
+  groups: [],
+  waiting: 0,
+  loose: 0,
+  small: 0,
+  unread: 0,
+  failed: 0,
+});
+
+const empty = (): FacesData => ({
+  files: new Map(),
+  used: new Map(),
+  similar: () => undefined,
+  similarFails: null,
+  overview: noFacesFound(),
+  sets: new Map(),
+  named: [],
+  apart: [],
+});
 
 const noFaces = (): FileFaces => ({
   state: "off",
@@ -47,6 +94,9 @@ function sameFace(a: FaceBox, b: FaceBox): boolean {
 }
 
 export function fakeFaces(act: () => Promise<void>) {
+  const listeners = new Set<() => void>();
+  /** Tells the view its sets were made again. */
+  const changed = (): void => listeners.forEach((fn) => fn());
   const data = empty();
   /** Stores or takes away the answer for the face of the box, as Go does: one answer per face and tag. */
   const answer = (file: number, tag: number, box: FaceBox, said: FaceSaid | null): void => {
@@ -60,6 +110,27 @@ export function fakeFaces(act: () => Promise<void>) {
     data.files.set(file, { ...had, faces });
   };
   const spies = {
+    facesOverview: vi.fn(async (): Promise<FacesOverview> => data.overview),
+    facesPage: vi.fn(async (set: FaceSet, offset: number, limit: number): Promise<FacesPage> => {
+      const all = data.sets.get(setKey(set)) ?? [];
+      return { total: all.length, faces: all.slice(offset, offset + (limit > 0 ? limit : 200)) };
+    }),
+    nameFaces: vi.fn(async (faces: readonly FaceRef[], tag: number, name: string): Promise<number> => {
+      await act();
+      data.named.push({ faces: [...faces], tag, name });
+      return tag === 0 ? 900 : tag;
+    }),
+    facesApart: vi.fn(async (faces: readonly FaceRef[], from: FaceRef): Promise<void> => {
+      await act();
+      data.apart.push({ faces: [...faces], from });
+    }),
+    faceSetOf: vi.fn(
+      async (face: FaceRef): Promise<FaceSet> => ({ kind: "group", tag: 0, group: { file: face.file, face: face.face } }),
+    ),
+    onFacesChanged: vi.fn((fn: () => void): (() => void) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    }),
     fileFaces: vi.fn(async (file: number): Promise<FileFaces> => data.files.get(file) ?? noFaces()),
     setFace: vi.fn(async (file: number, tag: number, box: FaceBox, said: FaceSaid): Promise<void> => {
       await act();
@@ -82,5 +153,5 @@ export function fakeFaces(act: () => Promise<void>) {
   const reset = (): void => {
     Object.assign(data, empty());
   };
-  return { spies, data, reset };
+  return { spies, data, reset, changed };
 }

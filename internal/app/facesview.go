@@ -298,3 +298,20 @@ func (s *faceSets) inSet(set api.FaceSet) []c.FaceRef {
 	}
 	return own
 }
+
+// SetOf is the set a face is in: what All faces in the viewer opens the
+// view on.
+func (s *FacesService) SetOf(face api.FaceRef) (api.FaceSet, error) {
+	sets, _, err := s.core.faceSets(context.Background())
+	if err != nil {
+		return api.FaceSet{}, err
+	}
+	if sets == nil {
+		return api.FaceSet{}, errNoFaceModels()
+	}
+	ref := faceRefOf(face)
+	if !sets.census.has(ref) {
+		return api.FaceSet{}, errFaceGone()
+	}
+	return sets.setOf(ref), nil
+}

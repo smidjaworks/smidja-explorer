@@ -62,7 +62,16 @@ export type ViewerMode = "full" | "look";
 
 /** The screens a look-only viewer opens from; each names the back button. */
 export type ViewerFrom =
-  "review" | "duplicates" | "lookalikes" | "similar" | "batches" | "import" | "tagmatch" | "descriptions" | "folder";
+  | "review"
+  | "duplicates"
+  | "lookalikes"
+  | "faces"
+  | "similar"
+  | "batches"
+  | "import"
+  | "tagmatch"
+  | "descriptions"
+  | "folder";
 
 /** What the viewer walks and where it goes back to (board 57, rule 7). */
 export interface ViewerList {
