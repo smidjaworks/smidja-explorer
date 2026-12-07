@@ -162,13 +162,8 @@ func (k *Importing) tagFor(ctx context.Context, run *folderRun, kind c.TagType, 
 	}
 	t, err := k.NewTag(string(kind), name)
 	if err != nil {
-		var e *api.APIError
-		if errors.As(err, &e) && e.Reason == api.ReasonTagNameTaken {
-			if l, lerr := k.Lookup(ctx); lerr == nil {
-				if found, _ := l.Match(kind, name); found != 0 {
-					return found, nil
-				}
-			}
+		if found := k.madeMeanwhile(ctx, err, kind, name); found != 0 {
+			return found, nil
 		}
 		return 0, err
 	}
@@ -178,6 +173,21 @@ func (k *Importing) tagFor(ctx context.Context, run *folderRun, kind c.TagType, 
 	}
 	run.made = append(run.made, t.Name)
 	return made, k.VocabularyChanged(nil, made, tagkey.Alias(t.Name))
+}
+
+// madeMeanwhile is the tag of the kind and name when err says the name
+// is taken: one made since the plan was read; 0 otherwise.
+func (k *Importing) madeMeanwhile(ctx context.Context, err error, kind c.TagType, name string) c.TagID {
+	var e *api.APIError
+	if !errors.As(err, &e) || e.Reason != api.ReasonTagNameTaken {
+		return 0
+	}
+	l, lerr := k.Lookup(ctx)
+	if lerr != nil {
+		return 0
+	}
+	found, _ := l.Match(kind, name)
+	return found
 }
 
 // tagsOf are the tags a file gets: those for every file and those of the
