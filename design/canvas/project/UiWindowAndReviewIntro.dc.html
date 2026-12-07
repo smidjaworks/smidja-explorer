@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings: the window and tray under App, and Review's intro naming every source</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Review 2026-12-04, E32 (Part 2, The product as a whole, findings 12 and 13): When the window is closed and Start with Windows sit under Models and work › Background work (views/SettingsMore.tsx BackgroundSection), and Review's intro and empty text name only sidecars, keywords, file names and download records (review.about, review.noneBody), while most suggestions now come from the models. Board 98's section list and pattern; nothing new in the design system -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-07, for the owner's answer: the review of 2026-12-04, E32. Q1 to Q4 below, each with what is recommended" style="display: flex">Suggested</x-import></div>
+
+<div style="flex: 1 1 1900px; min-width: 0; display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 0.7fr) minmax(0, 1.2fr) minmax(0, 1.2fr); gap: 8px; align-items: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. The section list today</span>
+<sc-for list="{{before}}" as="g" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="{{g.title}}" style="display: block"></x-import><sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" selected="{{r.selected}}" style="display: block"></x-import></sc-for></div></sc-for>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Proposed: Window and tray, first under App (Q1)</span>
+<sc-for list="{{after}}" as="g" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="{{g.title}}" style="display: block"></x-import><sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" selected="{{r.selected}}" style="display: block"></x-import></sc-for></div></sc-for>
+</div>
+
+<div style="box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. App › Window and tray</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Window and tray" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span>When the window is closed</span><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Keep running in the tray,Quit" value="Keep running in the tray" aria-label="When the window is closed"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" label="Start with Windows, in the tray" style="display: block"></x-import>
+<span style="color: var(--mute)">Kept running, the app waits by the clock with the work going on; Quit in the tray icon's menu ends it. Starting with Windows is off until you turn it on.</span>
+<span style="color: var(--mute); font-size: 12px">The two settings and their line move as they are, with their texts and keys (settings.background.close, startWithWindows, tray become settings.window.*); board 33 (the tray) points here.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Models and work › Background work, after (Q2)</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Background work" style="display: block">Thumbnails of the library folders are made in the background. The work waits while you are busy with something else; what is on screen is always made at once.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" label="Pause while a full-screen program is in front" checked="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" label="Pause on battery" checked="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Sequences" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="The graphics card" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Limits" style="display: block"></x-import>
+<span style="color: var(--mute); font-size: 12px">What is left is the work's own: when it pauses, the sequences' search, the graphics card and the limits. Describe the whole library goes to Models, under the description model it runs; Suggest tags for the whole library to Tags, beside the tags with a description it matches.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Review: the intro (Q3)</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Review" style="display: block">Tags suggested for 2,012 files in the library folders</x-import>
+<span style="color: var(--mute)">Was: Tags found beside and inside 2,012 files in the library folders. The intro counts; where each suggestion came from is Found from's and Why's (board 60), so it names no source and cannot go out of date.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Review: nothing to review, and no tagging model yet (Q4)</span>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="tag" title="Nothing to review" style="display: block">Tags are suggested by the tagging and image models, your tags with a description, the faces of people you named, and what is beside and inside the files: sidecars, keywords, file names and download records. New ones show here as the background work reads files.</x-import>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="tag" title="Nothing to review" action="Open Models" style="display: block">No tagging model is chosen yet: only what is beside and inside the files suggests tags. New ones show here as the background work reads files.</x-import>
+</div>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The texts, English and Czech</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The texts" columns="{{tCols}}" rows="{{texts}}" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2000}}'>
+class Component extends DCLogic {
+renderVals() {
+const rows = (...labels) => labels.map((label) => (typeof label === 'string' ? { label } : label));
+const before = [
+  { title: 'Library', rows: rows('Folders', 'Files', 'Tags', 'Sidebar', 'Viewer') },
+  { title: 'Models and work', rows: rows('Models', { label: 'Background work', selected: true }) },
+  { title: 'Data', rows: rows('Data and thumbnails', 'Storage') },
+  { title: 'App', rows: rows('Appearance', 'Language', 'Privacy', 'Assistants (MCP)', 'Keyboard', 'About and diagnostics') },
+];
+const after = [
+  { title: 'Library', rows: rows('Folders', 'Files', 'Tags', 'Sidebar', 'Viewer') },
+  { title: 'Models and work', rows: rows('Models', 'Background work') },
+  { title: 'Data', rows: rows('Data and thumbnails', 'Storage') },
+  { title: 'App', rows: rows({ label: 'Window and tray', selected: true }, 'Appearance', 'Language', 'Privacy', 'Assistants (MCP)', 'Keyboard', 'About and diagnostics') },
+];
+const tCols = [
+  { key: 'key', label: 'Key', width: 'minmax(0, 0.6fr)', mono: true },
+  { key: 'en', label: 'English', width: 'minmax(0, 1.2fr)' },
+  { key: 'cs', label: 'Czech', width: 'minmax(0, 1.2fr)' },
+];
+const t = (key, en, cs) => ({ key, cells: [key, en, cs] });
+const texts = [
+  t('settings.section.window', 'Window and tray', 'Okno a oznamovací oblast'),
+  t('review.about', 'Tags suggested for {count} files in the library folders', 'Navržené štítky pro soubory ve složkách knihovny: {count}'),
+  t('review.noneBody', 'Tags are suggested by the tagging and image models, your tags with a description, the faces of people you named, and what is beside and inside the files: sidecars, keywords, file names and download records. New ones show here as the background work reads files.', 'Štítky navrhují štítkovací a obrazové modely, vaše štítky s popisem, obličeje lidí, které jste pojmenovali, a to, co je u souborů a v nich: doprovodné soubory, klíčová slova, názvy souborů a záznamy o stahování. Nové se tu objeví, jak práce na pozadí čte soubory.'),
+  t('review.noneBody.noModel', 'No tagging model is chosen yet: only what is beside and inside the files suggests tags. New ones show here as the background work reads files.', 'Zatím není vybraný žádný štítkovací model: štítky navrhuje jen to, co je u souborů a v nich. Nové se tu objeví, jak práce na pozadí čte soubory.'),
+  t('review.openModels', 'Open Models', 'Otevřít Modely'),
+];
+const rules = [
+  { n: '1', text: 'A setting sits with what it changes: the window\'s and the start\'s with the app, the work\'s pauses with the work, a model\'s job with the model, a tag\'s with the tags (board 98: one place, one pattern).' },
+  { n: '2', text: 'Nothing a setting stores changes: the same keys in library.db\'s settings, the same defaults; only where each is drawn.' },
+  { n: '3', text: 'The tray\'s menu (board 33), the guide\'s articles on the tray and on background work, and the key help point to the new places, in English and Czech.' },
+  { n: '4', text: 'Review\'s empty text says the sources as a sentence of the interface, never from a list in Go; the noModel form is chosen when no tagger and no image model hold their roles.' },
+];
+const decide = [
+  { n: 'Q1', text: 'The window\'s two settings: a section Window and tray under App, or a part of Appearance?', rec: 'a section of its own, first under App: they are about how the app runs, not how it looks, and the tray is where the owner will look for them.' },
+  { n: 'Q2', text: 'Also move Describe the whole library and Suggest tags for the whole library out of Background work?', rec: 'yes, in the same change: to Models (under the description model) and Tags (with the tags with a description), as the review found; Background work keeps the work\'s own settings.' },
+  { n: 'Q3', text: 'Review\'s intro: name the sources, or only count?', rec: 'only count: Found from names each source, and a list in the intro went out of date once already.' },
+  { n: 'Q4', text: 'The empty text with no tagging model: a form of its own with Open Models?', rec: 'yes: it says why so little is suggested, and the one way on.' },
+];
+return { yes: true, before, after, tCols, texts, rules, decide };
+}
+}
+</script>
+</body>
+</html>

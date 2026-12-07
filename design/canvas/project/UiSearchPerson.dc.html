@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Search by a person: the pictures tagged, and those where the face was recognised</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner's idea #4 of 2026-12-06, chosen 2026-12-07: a named person typed in search finds the pictures where that person's face was recognised (ADR 0065 §7, the face match), not only those tagged. person: is a kind key of TagKind already (internal/search/kind.go, tagkey.NamespaceKind) and today reads the confirmed tag alone, as tag: does. Board 37 (the field, its chips and list, Found in), board 114 (a key, its chips and states), board 146 and 147 (the match, the boxes), board 151 (the Faces view). Every part is the design system's: Field, Chip with kind, Menu, GridTile with a FaceBox inside, Banner, ListRow, PropertyList, Table -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-07, for the owner's answer: the owner's idea #4, a search by a person's face. Q1 to Q8 below, each with what is recommended" style="display: flex">Suggested</x-import></div>
+
+<!-- The browser with a person searched -->
+<div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--panel)">
+<div style="display: flex; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-left" icon-only="{{yes}}" aria-label="Back"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-right" icon-only="{{yes}}" muted="{{yes}}" aria-label="Forward"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-up" icon-only="{{yes}}" aria-label="Up one folder"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Field" rounded="{{yes}}" aria-label="Folder path" value="D:\Refs\Cosplay" style="flex: 1 1 160px; min-width: 120px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="" key-hint="Ctrl K" style="flex: 3 1 240px; min-width: 160px; max-width: 560px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" kind="Person" removable="{{yes}}" title="Mira Hoshi: tagged, or recognised by face">Mira Hoshi</x-import></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto">
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="All,Media,Images,Video,Other" value="All" aria-label="Kind of file"></x-import>
+<div style="display: flex; align-items: center; gap: 4px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Best match,Added,Changed,Name,Size" value="Best match" aria-label="Sort by"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain">More</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,Cards,List,Details" value="Grid" aria-label="View"></x-import>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,With subfolders,Whole library" default-value="Whole library" aria-label="Where to search"></x-import>
+<span style="color: var(--mute)">48 files match in the library: 31 tagged, 17 by face<span style="margin-left: 12px">12 more are not sure</span></span>
+<div style="display: flex; gap: 4px; margin-left: auto">
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">Only by face: 17</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">Review 12</x-import>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Banner" style="display: block">Faces are still looked for in 1,204 photos: more pictures of Mira Hoshi may be found.</x-import>
+
+<div style="box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. The results: the caption says what matched while a person is searched; a picture found by face shows the face that matched (Q3, Q4)</span>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px 10px">
+<sc-for list="{{results}}" as="t" hint-placeholder-count="12">
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.bg}}" state="{{t.state}}" name="{{t.name}}" label="{{t.how}}" title="{{t.name}}" style="display: block"><sc-for list="{{t.boxes}}" as="b" hint-placeholder-count="1"><x-import component-from-global-scope="AtelierPaper.FaceBox" x="{{b.x}}" y="{{b.y}}" width="{{b.w}}" height="{{b.h}}" look="suggested" aria-label="The face that matched" style="display: contents"></x-import></sc-for></x-import>
+</sc-for>
+</div>
+<span style="color: var(--mute)">Best match puts the tagged pictures first, then those found by face by their score; any other order mixes them. The caption is Tagged, By face with the score, or Tagged and by face. A picture found by face draws the box of the face that matched, dashed as a suggestion is, without its name: the field already says who. Without a person in the line the grid is as before.</span>
+</div>
+</div>
+
+<!-- The parts -->
+<div style="flex: 1 1 1900px; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Typing a name: the list under the field (Q2)</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="mira" key-hint="Ctrl K" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{typingWord}}" aria-label="Tags for the search"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="person:k" key-hint="Ctrl K" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{typingKey}}" aria-label="People for the search"></x-import>
+<span style="color: var(--mute)">Board 37's list. A person tag's row says how many pictures are tagged and how many more were found by face; picking it writes person:"Mira Hoshi" and makes the chip, whatever was typed. After person:, only people. A person whose Recognise by face is off says tagged alone.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. The chips, and with other terms (Q1, Q5)</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="beach" key-hint="Ctrl K" style="display: block"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" kind="Person" removable="{{yes}}">Mira Hoshi</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" kind="Person" removable="{{yes}}">Kei Arima</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="excluded" removable="{{yes}}">wip</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{combine}}"></x-import>
+<span style="color: var(--mute)">Every term narrows, as now: two people are the pictures with both, each tagged or found by face, two faces of one picture included. Words, tags, size, colour and kind narrow; like: orders. A minus takes out what the person would find: tagged and by face.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. When faces cannot be searched (Q6)</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Open the tag" style="display: block">Mira Hoshi is found by the tag alone: Recognise by face is off for this person.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Open Models" style="display: block">Mira Hoshi is found by the tag alone: the face models are not downloaded.</x-import>
+<div style="padding-bottom: 36px"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" below="float" value="person:sunset" error="No person is named &quot;sunset&quot;." style="display: block"></x-import></div>
+<span style="color: var(--mute)">The search still runs, by the tag, and the banner says why faces are left out, with the one way on: the tag's panel, where the switch is (board 146), or Settings › Models › Faces. Nothing starts from the search. A name that is no person tag is refused as an unknown tag is (board 37). In a folder outside the library, faces are never read: the tag alone, no banner.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Found by: the details view, and Only by face (Q4, Q7)</span>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{dHead}}" columns="{{dCols}}"></x-import><sc-for list="{{details}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{dCols}}"></x-import></sc-for></div>
+<span style="color: var(--mute)">Board 37's Found in gains Face with its score, beside Tag. The strip's Only by face writes person:"Mira Hoshi" -tag:"Mira Hoshi": the pictures recognised and not tagged yet, to tag them in one go (board 112's tagging of the picked). Review 12 opens Review on Mira Hoshi's Not sure items found by face.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">What can be typed: board 37's table, the person line changed</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{syntax}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The texts, English and Czech</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The texts" columns="{{tCols}}" rows="{{texts}}" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+</div>
+
+<div style="flex: 1 1 1900px; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: start">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2000}}'>
+class Component extends DCLogic {
+renderVals() {
+const cool = 'var(--thumb-cool)';
+const warm = 'var(--thumb-warm)';
+const face = (x, y, w, h) => [{ x, y, w, h }];
+const results = [
+  { name: 'mira_studio_01.jpg', how: 'Tagged', bg: warm, boxes: [] },
+  { name: 'mira_studio_02.jpg', how: 'Tagged and by face', bg: cool, boxes: [] },
+  { name: 'con_day2_114.jpg', how: 'Tagged', bg: warm, boxes: [], state: 'selected' },
+  { name: 'IMG_4410.jpg', how: 'By face 91%', bg: cool, boxes: face(0.36, 0.18, 0.3, 0.22) },
+  { name: 'IMG_4415.jpg', how: 'By face 84%', bg: warm, boxes: face(0.18, 0.24, 0.26, 0.19) },
+  { name: 'group_shoot_07.jpg', how: 'By face 78%', bg: cool, boxes: face(0.58, 0.3, 0.2, 0.15) },
+  { name: 'mira_armor_wip.png', how: 'Tagged', bg: cool, boxes: [] },
+  { name: 'DSC08812.jpg', how: 'By face 76%', bg: warm, boxes: face(0.4, 0.12, 0.28, 0.2) },
+  { name: 'panel_q_and_a.jpg', how: 'By face 73%', bg: cool, boxes: face(0.1, 0.34, 0.22, 0.16) },
+  { name: 'mira_hoshi_print.jpg', how: 'Tagged', bg: warm, boxes: [] },
+  { name: 'DSC08830.jpg', how: 'By face 72%', bg: cool, boxes: face(0.46, 0.2, 0.24, 0.18) },
+  { name: 'backstage_03.jpg', how: 'Tagged and by face', bg: warm, boxes: [] },
+];
+const typingWord = [
+  { label: 'Mira Hoshi', hint: 'Person · 31 tagged · 17 by face', active: true },
+  { label: 'Mirage', hint: 'General · 12' },
+  { label: 'Miranda Vale', hint: 'Person · 6 tagged' },
+  '-',
+  { label: 'Search the text for "mira"', hint: 'Enter' },
+];
+const typingKey = [
+  { label: 'Kei Arima', hint: 'Person · 22 tagged · 9 by face', active: true },
+  { label: 'Kaito Ren', hint: 'Person · 4 tagged' },
+];
+const combine = [
+  { label: 'person:"Mira Hoshi" beach', value: 'Mira Hoshi, with the word beach', mono: true },
+  { label: 'person:"Mira Hoshi" person:"Kei Arima"', value: 'Both in one picture', mono: true },
+  { label: 'person:"Mira Hoshi" -tag:wip', value: 'Without the tag wip', mono: true },
+  { label: '-person:"Mira Hoshi"', value: 'Neither tagged nor found by face', mono: true },
+  { label: 'person:"Mira Hoshi" like:"on a stage"', value: 'Hers, the best fit for the sentence first', mono: true },
+];
+const dCols = 'minmax(0, 1.4fr) minmax(0, 1fr) 72px';
+const dHead = ['Name', 'Found by', 'Score'];
+const details = [
+  ['mira_studio_01.jpg', 'Tag', { text: '', mono: true, align: 'end' }],
+  ['mira_studio_02.jpg', 'Tag and face', { text: '93%', mono: true, align: 'end' }],
+  ['IMG_4410.jpg', 'Face', { text: '91%', mono: true, align: 'end' }],
+  ['group_shoot_07.jpg', 'Face', { text: '78%', mono: true, align: 'end' }],
+];
+const syntax = [
+  { label: 'person:"Mira Hoshi"', value: 'The person: tagged, or the face recognised. Also cosplayer: and model:, the other keys of the person kind', mono: true },
+  { label: 'tag:"Mira Hoshi"', value: 'Tagged only, as every tag: confirmed on the file', mono: true },
+  { label: '-person:"Mira Hoshi"', value: 'Neither tagged nor found by face', mono: true },
+  { label: 'person:"Mira Hoshi" -tag:"Mira Hoshi"', value: 'Found by face and not tagged yet: Only by face', mono: true },
+];
+const tCols = [
+  { key: 'where', label: 'Where', width: 'minmax(0, 0.8fr)' },
+  { key: 'en', label: 'English', width: 'minmax(0, 1.3fr)' },
+  { key: 'cs', label: 'Czech', width: 'minmax(0, 1.3fr)' },
+];
+const t = (key, where, en, cs) => ({ key, cells: [where, en, cs] });
+const texts = [
+  t('chip', 'The chip\'s tooltip', 'Mira Hoshi: tagged, or recognised by face', 'Mira Hoshi: se štítkem, nebo rozpoznáno podle obličeje'),
+  t('strip', 'The strip', '48 files match in the library: 31 tagged, 17 by face', 'V knihovně odpovídá 48 souborů: 31 se štítkem, 17 podle obličeje'),
+  t('unsure', 'The strip', '12 more are not sure', 'Dalších 12 je nejistých'),
+  t('only', 'The strip\'s button', 'Only by face: 17', 'Jen podle obličeje: 17'),
+  t('review', 'The strip\'s button', 'Review 12', 'Zkontrolovat 12'),
+  t('tagged', 'A tile\'s caption', 'Tagged', 'Se štítkem'),
+  t('byface', 'A tile\'s caption', 'By face 84%', 'Podle obličeje 84 %'),
+  t('both', 'A tile\'s caption', 'Tagged and by face', 'Se štítkem i podle obličeje'),
+  t('hint', 'The list\'s row', 'Person · 31 tagged · 17 by face', 'Osoba · 31 se štítkem · 17 podle obličeje'),
+  t('foundby', 'Details\' column', 'Found by: Tag, Face, Tag and face', 'Nalezeno podle: Štítek, Obličej, Štítek i obličej'),
+  t('looking', 'The banner', 'Faces are still looked for in 1,204 photos: more pictures of Mira Hoshi may be found.', 'Obličeje se ještě hledají na 1 204 fotkách: může se najít víc obrázků osoby Mira Hoshi.'),
+  t('off', 'The banner', 'Mira Hoshi is found by the tag alone: Recognise by face is off for this person.', 'Mira Hoshi se hledá jen podle štítku: rozpoznávání podle obličeje je pro tuto osobu vypnuté.'),
+  t('models', 'The banner', 'Mira Hoshi is found by the tag alone: the face models are not downloaded.', 'Mira Hoshi se hledá jen podle štítku: modely obličejů nejsou stažené.'),
+  t('actions', 'The banners\' buttons', 'Open the tag · Open Models', 'Otevřít štítek · Otevřít Modely'),
+  t('unknown', 'The field\'s error', 'No person is named "sunset".', 'Žádná osoba se nejmenuje „sunset“.'),
+];
+const rules = [
+  { n: '1', text: 'person: (and cosplayer:, model:, the person kind\'s other keys) finds a picture where the person tag is confirmed, or where the face match suggests it (ADR 0065 §7): producer face_match at the merge\'s Suggested floor or more. tag: stays confirmed only.' },
+  { n: '2', text: 'The owner\'s answers win: a picture where the tag was rejected, or the face said Not this person, is never found by face; a face marked Not a face is no face (board 156). A face named by you confirms the tag and is found as tagged.' },
+  { n: '3', text: 'Read from the stored evidence, not computed in the search: the same rows Review reads, so the search and Review never disagree, and a search costs no face model. New faces count once the classifier\'s pass has scored them.' },
+  { n: '4', text: 'Go sends each result\'s way of matching (tag, face, both) and the face\'s box and score as codes and numbers; the UI writes the words (ADR 0030).' },
+  { n: '5', text: 'A saved view with person: is read again each time, so it grows as faces are found.' },
+  { n: '6', text: 'Assistants (MCP) and rl read person: as the tag alone: no face match leaves the window (ADR 0065 §1), and the never-send rules hold as they are.' },
+  { n: '7', text: 'The guide\'s articles on search and on recognising by face gain the person line, in English and Czech.' },
+];
+const decide = [
+  { n: 'Q1', text: 'person: finds faces too, while tag: stays the confirmed tag alone?', rec: 'yes: the kind key already names people; medium: already reads the suggested medium while none is confirmed (internal/search/medium.go), and tag: keeps its one meaning everywhere.' },
+  { n: 'Q2', text: 'A person tag picked from the list writes person:, not tag:?', rec: 'yes: picking a person is asking for the person; a typed tag: stays as typed.' },
+  { n: 'Q3', text: 'Which face matches count: Suggested only, or Not sure too?', rec: 'Suggested only (about 0.71 for a face alone); the Not sure ones are counted in the strip and opened in Review, where a wrong one can be answered.' },
+  { n: 'Q4', text: 'Show what matched on every tile, or only in Details?', rec: 'on every tile while a person is searched: the caption and the face\'s box; without it, the owner cannot tell a found face from a tag at a glance.' },
+  { n: 'Q5', text: 'Does a minus take out the face matches too?', rec: 'yes: -person: is everything person: would not find; -tag: keeps taking out the tagged alone.' },
+  { n: 'Q6', text: 'With Recognise by face off or no face models: search by the tag, or refuse?', rec: 'search by the tag and say why in a banner, with the way to the switch or the models; starting the work from the search would start a model without the owner\'s asking.' },
+  { n: 'Q7', text: 'A key of its own for faces only (face:)?', rec: 'no: Only by face writes person: with -tag:, from terms that exist; one key less to learn.' },
+  { n: 'Q8', text: 'Assistants and rl: the face matches too?', rec: 'no, the tag alone, as ADR 0065 §1 keeps faces in the window; to be asked again only if the owner wants rl, his own command, to have them.' },
+];
+return { yes: true, results, typingWord, typingKey, combine, dCols, dHead, details, syntax, tCols, texts, rules, decide };
+}
+}
+</script>
+</body>
+</html>

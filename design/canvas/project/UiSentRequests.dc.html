@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1800px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- Review 2026-12-04, D28 second half: Privacy › Sent listed only the update check and the installer (board 120, D14), and showed only the newest; the catalogue, the signature and every model download were missing. And the file log skipped every path inside the data or models folder, the owner's pictures in a library folder there too. Replaces the "Update checks and downloads" part of board 106. -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The owner asked to go with the recommendations (2026-12-04): D1 to D5 below; built on fix/dead-ends" style="display: flex">Agreed by recommendation</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The owner asked to go with the recommendations (2026-12-04): D1 to D5 below; built on fix/dead-ends" style="display: flex">Agreed by recommendation</x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-07: D5 changed, for the owner's answer: the update's installer and signed list name the host that answered too (rows 5 to 7), as the models' requests do. Review 2026-12-04, D28's last part" style="display: flex">D5 suggested</x-import></div>
 
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 0 4px">1. Settings › Privacy, the sent list</span>
@@ -78,9 +78,9 @@ const rows = [
   r('2', '4 Dec, 14:01', 'A model\'s file', 'huggingface.co, answered by cdn-lfs.hf.co', 'selected_tags.csv'),
   r('3', '4 Dec, 13:58', 'A model\'s file', 'huggingface.co, answered by cdn-lfs.hf.co', 'Stopped before the end', 'warn'),
   r('4', '4 Dec, 09:12', 'The list of models', 'raw.githubusercontent.com', 'The list'),
-  r('5', '3 Dec, 18:40', 'The update\'s installer', 'github.com', 'reflib-0.3.0-amd64-installer.exe'),
-  r('6', '3 Dec, 18:39', 'The update\'s signed list', 'github.com', 'SHA256SUMS.sig'),
-  r('7', '3 Dec, 18:39', 'The update\'s signed list', 'github.com', 'SHA256SUMS'),
+  r('5', '3 Dec, 18:40', 'The update\'s installer', 'github.com, answered by release-assets.githubusercontent.com', 'reflib-0.3.0-amd64-installer.exe'),
+  r('6', '3 Dec, 18:39', 'The update\'s signed list', 'github.com, answered by release-assets.githubusercontent.com', 'SHA256SUMS.sig'),
+  r('7', '3 Dec, 18:39', 'The update\'s signed list', 'github.com, answered by release-assets.githubusercontent.com', 'SHA256SUMS'),
   r('8', '3 Dec, 18:38', 'Update check', 'api.github.com', 'The newest release: 0.3.0'),
   r('9', '2 Dec, 18:38', 'Update check', 'api.github.com', 'Not reached', 'warn'),
 ];
@@ -105,13 +105,14 @@ const rules = [
   { n: '5', text: 'Go records them in one SentList (internal/app/base/sentlist.go): the updates call it, the model manager is told through Manager.Sent; the list is kept in library.db\'s settings as before.' },
 ];
 const decisions = [
+  // D5 reopened 2026-12-07; the others stand as agreed
   { n: 'D1', text: 'The newest request alone (board 120, D14), or a list?', rec: 'a Table of every request in the 90 days, newest first: one row says nothing about Hugging Face.' },
   { n: 'D2', text: 'One row per file of a model, or one per model?', rec: 'per request: what left the computer, as it left; a resumed download shows its pieces.' },
   { n: 'D3', text: 'Record at the transport (every hop), or where each request is made?', rec: 'where it is made, with the host that answered after redirects: the row can say what it was for and what it got.' },
   { n: 'D4', text: 'The file log where a library folder and the data or models folder overlap?', rec: 'the innermost folder decides, in the gateway (audit.ownOnly); refusing the overlap is left to the change that checks the folders.' },
-  { n: 'D5', text: "The update's installer and signed list: the host that answered?", rec: "not yet: they are fetched through the updates' own reader and recorded with the host asked, github.com; the models' requests name it." },
+  { n: 'D5', text: "The update's installer and signed list: the host that answered?", rec: "changed 2026-12-07, for the owner's answer: yes, as rule 2 says for every request: the updates' reader keeps the response's final address and the row names the host that answered (release-assets.githubusercontent.com), as the models' do. Was: not yet, the host asked alone. No new text: the row's words are rule 2's." },
 ];
-return { assist, cols, rows, none, empty, got, overlap, rules, decisions };
+return { yes: true, assist, cols, rows, none, empty, got, overlap, rules, decisions };
 }
 }
 </script>
