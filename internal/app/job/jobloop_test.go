@@ -1,4 +1,4 @@
-package app
+package job
 
 import (
 	"context"
@@ -9,7 +9,7 @@ import (
 // Kicks while the loop works are one: the wait after takes one, and the
 // one after that waits for the time.
 func TestALoopsKicksCoalesce(t *testing.T) {
-	l := newLoop("", nil)
+	l := NewLoop("", nil)
 	l.Kick()
 	l.Kick()
 	l.Kick()
@@ -25,7 +25,7 @@ func TestALoopsKicksCoalesce(t *testing.T) {
 // A wait returns on a kick, on the time, and false once ctx ends; a wait
 // without a time waits for a kick alone.
 func TestALoopsWaitEnds(t *testing.T) {
-	l := newLoop("", nil)
+	l := NewLoop("", nil)
 	ctx, cancel := context.WithCancel(context.Background())
 	go func() {
 		time.Sleep(10 * time.Millisecond)
@@ -52,7 +52,7 @@ func TestALoopsWaitEnds(t *testing.T) {
 
 // Stop ends the loop's context and waits for it; nothing starts after.
 func TestALoopsStopEndsIt(t *testing.T) {
-	l := newLoop("", nil)
+	l := NewLoop("", nil)
 	ended := make(chan struct{})
 	l.start(func(ctx context.Context) {
 		for l.Wait(ctx, 0) {
@@ -79,9 +79,9 @@ func TestALoopsStopEndsIt(t *testing.T) {
 // ran).
 func TestHaltedLoopsWindDownTogether(t *testing.T) {
 	const loops, unwind = 5, 200 * time.Millisecond
-	all := make([]jobLoop, loops)
+	all := make([]Loop, loops)
 	for i := range all {
-		all[i] = newLoop("", nil)
+		all[i] = NewLoop("", nil)
 		all[i].start(func(ctx context.Context) {
 			<-ctx.Done()
 			time.Sleep(unwind) // the batch it was on, put back

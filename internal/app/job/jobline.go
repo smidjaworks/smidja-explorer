@@ -1,4 +1,4 @@
-package app
+package job
 
 import (
 	"context"
@@ -227,4 +227,18 @@ func (l *JobLine) read(ctx context.Context) (api.JobStatus, error) {
 	}
 	err := fill(ctx, &st)
 	return st, err
+}
+
+// NextIn says the line's next pass is due in d.
+func NextIn(l *JobLine, d time.Duration) {
+	next := time.Now().Add(d).UnixMilli()
+	l.Set(func(st *api.JobStatus) { st.NextMs = next })
+}
+
+// Checked says how a library check ended: passed, or failed.
+func Checked(l *JobLine, err error) {
+	l.End(err)
+	if err == nil {
+		l.Set(func(st *api.JobStatus) { st.Reason = api.JobCheckPassed })
+	}
 }

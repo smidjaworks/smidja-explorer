@@ -1,4 +1,4 @@
-package app
+package job
 
 import (
 	"context"
@@ -124,7 +124,7 @@ func TestJobsProgressIsSentAtMostOnceASecondAndEndsWithTheLast(t *testing.T) {
 
 func TestRecentActivityKeepsTheLastTwentyPassesNewestFirst(t *testing.T) {
 	b := NewJobBoard(memlib.New())
-	b.join = 0 // every pass a row of its own
+	b.Join = 0 // every pass a row of its own
 	ev := &events{}
 	b.UseEmit(ev.add)
 	l := b.Line(api.JobHash, "")
@@ -158,12 +158,12 @@ func TestAFailedPassSaysSo(t *testing.T) {
 	b := NewJobBoard(memlib.New())
 	l := b.Line(api.JobCheck, "")
 	l.Start(0)
-	checked(l, errors.New("damaged"))
+	Checked(l, errors.New("damaged"))
 	if a := b.Activity(1); len(a) != 1 || a[0].Result != api.ActivityFailed {
 		t.Errorf("activity: %+v", a)
 	}
 	l.Start(0)
-	checked(l, nil)
+	Checked(l, nil)
 	if st, _ := lineIn(boardStatus(t, b), api.JobCheck); st.State != api.JobIdle || st.Reason != api.JobCheckPassed {
 		t.Errorf("the check that passed: %+v", st)
 	}

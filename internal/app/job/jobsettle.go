@@ -1,4 +1,4 @@
-package app
+package job
 
 import (
 	"time"
@@ -19,9 +19,10 @@ type SettleTimes struct {
 	in, out time.Duration
 }
 
-// lineSettle is every new board's settling. The package's tests run
-// without it; those of the settling set it on their board.
-var lineSettle = SettleTimes{in: 2 * time.Second, out: 5 * time.Second}
+// LineSettle is every new board's settling. The tests of the app and of
+// this package run without it (SettleTimes{}); those of the settling set
+// it on their board.
+var LineSettle = SettleTimes{in: 2 * time.Second, out: 5 * time.Second}
 
 // jobRun is a line's passes shown as one steady Working.
 type jobRun struct {

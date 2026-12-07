@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/job"
 	"reflib/internal/dupes"
 	"reflib/internal/lookalike"
 	"reflib/internal/models"
@@ -124,9 +125,9 @@ func (l *Lookalikes) waitSettled(ctx context.Context) bool {
 	l.Line.Wait(api.JobWaitQuiet)
 	for {
 		switch l.Await(ctx, l.Settle) {
-		case WokeStop:
+		case job.WokeStop:
 			return false
-		case WokeTime:
+		case job.WokeTime:
 			return true
 		}
 	}

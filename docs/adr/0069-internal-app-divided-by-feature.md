@@ -1,6 +1,6 @@
 # 0069: `internal/app` divided by feature, from the edges in
 
-Status: Accepted. Steps 1 to 3½ of §6 are done (the leaves `apierr`, `event`, `setting`, and the page helpers in `internal/conv`); the order in §6 is the plan for the rest. Builds on the one `Job` and `JobRunner`, the shell's `assemble` and the narrow stores of the jobs, and adds rules to the linter beside those of [0050](0050-one-gateway-for-file-operations.md).
+Status: Accepted. Steps 1 to 4 of §6 are done (the leaves `apierr`, `event`, `setting`, the page helpers in `internal/conv`, and `job`); the order in §6 is the plan for the rest. Builds on the one `Job` and `JobRunner`, the shell's `assemble` and the narrow stores of the jobs, and adds rules to the linter beside those of [0050](0050-one-gateway-for-file-operations.md).
 
 ## Context
 
@@ -114,7 +114,7 @@ All of them import `contracts`, `api`, `conv` and the pure packages freely. `key
 
 ### 4. The rules, held by depguard
 
-Five rules in `.golangci.yml`, each a prefix to deny over a set of folders, as the present ones are. A rule is added when its first package is; `app-leaves` is there, over the three leaves, which also keeps them from importing one another. How depguard matches was tried with lint on packages made for it: a denied `pkg` is a prefix, so `reflib/internal/app` is the package and all below it; a trailing `$` makes it that package alone (`reflib/internal/app$` reports an import of the assembly and passes one of `reflib/internal/app/apierr`); a glob in `files` that begins with `!` takes its files out of the rule. A rule's `files` name the folder with `**/internal/app/<name>/**`, tests included.
+Five rules in `.golangci.yml`, each a prefix to deny over a set of folders, as the present ones are. A rule is added when its first package is; `app-leaves` is there, over the three leaves, which also keeps them from importing one another, and `app-job`, over `job` until the scans and the counts join it. How depguard matches was tried with lint on packages made for it: a denied `pkg` is a prefix, so `reflib/internal/app` is the package and all below it; a trailing `$` makes it that package alone (`reflib/internal/app$` reports an import of the assembly and passes one of `reflib/internal/app/apierr`); a glob in `files` that begins with `!` takes its files out of the rule. A rule's `files` name the folder with `**/internal/app/<name>/**`, tests included.
 
 | Rule | Files | Denied |
 |---|---|---|
@@ -146,7 +146,7 @@ A feature moves in two merges. **Loosen**, still in `package app`: the feature g
 | 2 (done) | `event` | `hub.go`, `hooks.go`, `gate.go`, part of `published.go`, `app.go`, `background.go`, `steps.go` (about 500 lines); the tests of these alone go with them, with a recorder of their own (`helpers_test.go`) | the methods' and fields' exported names, by tool in one commit |
 | 3 (done) | `setting` | part of `settings.go` (about 70 lines) | none |
 | 3½ (done) | `internal/conv` takes `keyed` (`Keyed`) and `page.go` (`pageLimit` as `Limit`; `pageOf` is `Window`) | `page.go`, part of `convert.go`; forwards for `keyed` and `pageLimit` | none |
-| 4 | `job` | the files of §3 without `worklog.go`; first one commit of renames by tool of the unexported names the staying side reaches through a moved type | `holds`, the backlog's three constants, `retryReason`, `progressEvery`, `JobBoard.Running`; `ownerRuns` gets a constructor |
+| 4 (done) | `job` | the files of §3 without `worklog.go`; first one commit of renames by tool of the unexported names the staying side reaches through a moved type | `holds`, the backlog's three constants, `retryReason`, `progressEvery`, `JobBoard.Running`; `ownerRuns` gets a constructor |
 | 4b | `job`, the work log | `worklog.go`, `WorkLog`'s methods of `worklogread.go` | `queueRoles` (`describeline.go`); before step 24 |
 | 5 | `apptest` | the helpers of §3, from `actors_test.go`, `identity_test.go`, `watches_test.go`, `browse_test.go` and the others that declare them | the six tests that read `events.got` or `events.mu` get a method first |
 | 6 | `scans`, then `counts` | 3 files, 555 lines; 4 files, 701 lines | `waitingNames` (`census.go`), `siteCounts` (`sourceapi.go`) |

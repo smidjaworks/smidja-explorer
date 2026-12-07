@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/job"
 	"reflib/internal/models"
 
 	c "reflib/internal/contracts"
@@ -276,7 +277,7 @@ func (d *Describe) drained(ctx context.Context, running []models.Role) {
 	d.endPasses()
 	d.settleAsks(ctx)
 	d.asked(api.JobNow{})
-	if d.Await(ctx, describePoll) == WokeTime {
+	if d.Await(ctx, describePoll) == job.WokeTime {
 		d.Kick()
 	}
 }

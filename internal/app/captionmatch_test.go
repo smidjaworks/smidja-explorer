@@ -208,7 +208,7 @@ func TestTheRunnersHaltEndsTheCaptionMatchInABatch(t *testing.T) {
 		r.k.loop(ctx)
 		close(ended)
 	})
-	runner := newJobRunner(NewJobBoard(r.lib), func() (*Backlog, c.Governor) { return nil, nil })
+	runner := newJobRunner(NewJobBoard(r.lib), func() (func(string) func() bool, c.Governor) { return nil, nil })
 	runner.Add(r.k)
 	t.Cleanup(r.k.Stop)
 	r.k.Enqueue(r.files)

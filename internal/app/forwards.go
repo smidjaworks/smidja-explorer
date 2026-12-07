@@ -6,6 +6,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/apierr"
 	"reflib/internal/app/event"
+	"reflib/internal/app/job"
 	"reflib/internal/app/setting"
 	"reflib/internal/conv"
 
@@ -54,10 +55,6 @@ type (
 
 	hooks[A any]   = event.Hooks[A]
 	guarded[T any] = event.Guarded[T]
-	published[T any, P interface {
-		*T
-		SetRev(rev api.Rev)
-	}] = event.Published[T, P]
 	sequence    = event.Sequence
 	throttle    = event.Throttle
 	changeEvent = event.Change
@@ -102,3 +99,78 @@ var pageLimit = conv.Limit
 func keyed[K comparable, V any](in []V, key func(V) K) map[K]V {
 	return conv.Keyed(in, key)
 }
+
+// Of job: the jobs, their runner, the Queue's board and lines, the loops
+// (ADR 0069 step 4).
+type (
+	// Job is a piece of background work the runner starts and stops.
+	Job = job.Job
+	// JobRunner is the one handler of the background jobs.
+	JobRunner = job.JobRunner
+	// JobBoard is the Queue's lines and Recent activity.
+	JobBoard = job.JobBoard
+	// JobLine is one line of the Queue.
+	JobLine = job.JobLine
+	// Problems are the latest problems the About screen lists.
+	Problems = job.Problems
+	// StopStage is a stage of the app's end.
+	StopStage = job.StopStage
+
+	group                  = job.Group
+	jobLoop                = job.Loop
+	periodic               = job.Periodic
+	jobParts               = job.Parts
+	ownerRuns              = job.OwnerRuns
+	runStart[T any]        = job.RunStart[T]
+	runState[T any, P interface {
+		*T
+		SetRev(rev api.Rev)
+	}] = job.RunState[T, P]
+)
+
+// The stages of the app's end, in order (quit.go).
+const (
+	StopFirst     = job.StopFirst
+	StopGovernor  = job.StopGovernor
+	StopReaders   = job.StopReaders
+	StopSweeps    = job.StopSweeps
+	StopCore      = job.StopCore
+	StopModelWork = job.StopModelWork
+	StopLast      = job.StopLast
+)
+
+const (
+	backlogIdle   = job.Idle
+	backlogRetry  = job.Retry
+	progressEvery = job.ProgressEvery
+
+	jobAnimSweep  = job.KindAnimSweep
+	jobCounts     = job.KindCounts
+	jobGovernor   = job.KindGovernor
+	jobOwnerRuns  = job.KindOwnerRuns
+	jobPurge      = job.KindPurge
+	jobTextFix    = job.KindTextFix
+	jobUpdateLook = job.KindUpdateLook
+	jobVectorFix  = job.KindVectorFix
+)
+
+var (
+	// NewJobBoard makes the board with a line for every kind that always has one.
+	NewJobBoard = job.NewJobBoard
+	// NewProblems makes an empty list of problems.
+	NewProblems = job.NewProblems
+
+	newLoop       = job.NewLoop
+	newPeriodic   = job.NewPeriodic
+	newJobRunner  = job.NewJobRunner
+	newOwnerRuns  = job.NewOwnerRuns
+	heavyHeld     = job.HeavyHeld
+	turn          = job.Turn
+	sleep         = job.Sleep
+	endsWith      = job.EndsWith
+	embedderBusy  = job.EmbedderBusy
+	nextIn        = job.NextIn
+	checked       = job.Checked
+	retryReason   = job.RetryReason
+	pausableKinds = job.PausableKinds
+)

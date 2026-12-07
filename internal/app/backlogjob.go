@@ -124,23 +124,6 @@ func failReason(err error) string {
 	return c.ErrDecodeFailed
 }
 
-// retryReason is the code a job keeps for a failure that may pass; the log
-// has the error itself. A model's file that stopped the worker, even when
-// sent again alone (models.runBatch), keeps the crash or the deadline as
-// its reason, as a thumbnail's does.
-func retryReason(err error) string {
-	var w *c.WorkerError
-	switch {
-	case errors.As(err, &w):
-		return w.Code
-	case errors.Is(err, worker.ErrHung):
-		return c.JobErrTimeout
-	case errors.Is(err, worker.ErrStopped):
-		return c.JobErrCrashed
-	}
-	return c.JobErrOther
-}
-
 // hung counts an attempt on the job the worker was killed for, as taking
 // too long. It is no longer running, so the crash that follows does not
 // blame it again; the others in flight become suspects.

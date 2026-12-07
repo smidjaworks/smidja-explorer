@@ -321,9 +321,9 @@ func TestTheHashingLineKnowsItsTotal(t *testing.T) {
 	_, err := h.core.Scan.ScanTree(tctx, h.root, nil)
 	must(t, err)
 	totals := []int{}
-	h.hash.Hashed = func(context.Context, c.FileID) { totals = append(totals, h.hash.Line.st.Total) }
+	h.hash.Hashed = func(context.Context, c.FileID) { totals = append(totals, h.hash.Line.Snapshot().Total) }
 	must(t, h.hash.pass(tctx))
-	if !reflect.DeepEqual(totals, []int{2, 2}) || h.hash.Line.st.Done != 2 {
-		t.Errorf("totals %v, done %d; want 2 of 2 throughout", totals, h.hash.Line.st.Done)
+	if !reflect.DeepEqual(totals, []int{2, 2}) || h.hash.Line.Snapshot().Done != 2 {
+		t.Errorf("totals %v, done %d; want 2 of 2 throughout", totals, h.hash.Line.Snapshot().Done)
 	}
 }

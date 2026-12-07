@@ -1,4 +1,4 @@
-package app
+package job
 
 import (
 	"context"
@@ -11,10 +11,10 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// group runs goroutines under one context until Stop, which cancels it and
-// waits for them. The zero value is ready; a group stopped once starts
+// Group runs goroutines under one context until Stop, which cancels it and
+// waits for them. The zero value is ready; a Group stopped once starts
 // nothing more.
-type group struct {
+type Group struct {
 	mu      sync.Mutex
 	ctx     context.Context
 	cancel  context.CancelFunc
@@ -23,7 +23,7 @@ type group struct {
 }
 
 // init makes the context on first use. The caller holds mu.
-func (g *group) init() {
+func (g *Group) init() {
 	if g.ctx == nil {
 		g.ctx, g.cancel = context.WithCancel(context.Background())
 	}
@@ -31,7 +31,7 @@ func (g *group) init() {
 
 // enter counts one more piece of work, which must call wg.Done, and gives
 // it the group's context; ok is false after Stop, and nothing is counted.
-func (g *group) enter() (ctx context.Context, ok bool) {
+func (g *Group) enter() (ctx context.Context, ok bool) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if g.stopped {
@@ -44,7 +44,7 @@ func (g *group) enter() (ctx context.Context, ok bool) {
 
 // Go runs f on a goroutine of its own, under the group's context. It runs
 // nothing after Stop and then returns false.
-func (g *group) Go(f func(ctx context.Context)) bool {
+func (g *Group) Go(f func(ctx context.Context)) bool {
 	ctx, ok := g.enter()
 	if ok {
 		go func() {
@@ -58,7 +58,7 @@ func (g *group) Go(f func(ctx context.Context)) bool {
 // Do runs f on the caller's goroutine, under the group's context and
 // counted among its work, so Stop waits for it as for the goroutines. It
 // runs nothing after Stop and then returns false.
-func (g *group) Do(f func(ctx context.Context)) bool {
+func (g *Group) Do(f func(ctx context.Context)) bool {
 	ctx, ok := g.enter()
 	if ok {
 		defer g.wg.Done()
@@ -68,11 +68,11 @@ func (g *group) Do(f func(ctx context.Context)) bool {
 }
 
 // Wait returns once every goroutine started so far has returned.
-func (g *group) Wait() { g.wg.Wait() }
+func (g *Group) Wait() { g.wg.Wait() }
 
 // Stop cancels the context and waits for the goroutines. It may be called
 // more than once, and before anything ran.
-func (g *group) Stop() {
+func (g *Group) Stop() {
 	g.Halt()
 	g.wg.Wait()
 }
@@ -80,7 +80,7 @@ func (g *group) Stop() {
 // Halt cancels the context and starts nothing more, without waiting: the
 // app's end halts every part at once, so their work winds down together,
 // then waits for each in order with Stop. It may be called more than once.
-func (g *group) Halt() {
+func (g *Group) Halt() {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	g.stopped = true
@@ -88,29 +88,29 @@ func (g *group) Halt() {
 	g.cancel()
 }
 
-// periodic is a job that runs a task on a schedule until Stop: first
+// Periodic is a job that runs a task on a schedule until Stop: first
 // after first, then every after each run ends, and at once at each kick.
 // A job embeds it and is a Job by it; the zero value is not usable, call
 // newPeriodic.
-type periodic struct {
+type Periodic struct {
 	kind         string
 	First, Every time.Duration
 	run          func(ctx context.Context)
 	wake         chan struct{}
-	g            group
+	g            Group
 	started      atomic.Bool
 }
 
-func newPeriodic(kind string, first, every time.Duration, run func(ctx context.Context)) periodic {
-	return periodic{kind: kind, First: first, Every: every, run: run, wake: make(chan struct{}, 1)}
+func NewPeriodic(kind string, first, every time.Duration, run func(ctx context.Context)) Periodic {
+	return Periodic{kind: kind, First: first, Every: every, run: run, wake: make(chan struct{}, 1)}
 }
 
 // Kind names the job (Job).
-func (p *periodic) Kind() string { return p.kind }
+func (p *Periodic) Kind() string { return p.kind }
 
 // Start begins the schedule. Only the first Start does anything, and none
 // after Stop.
-func (p *periodic) Start() {
+func (p *Periodic) Start() {
 	if p.started.Swap(true) {
 		return
 	}
@@ -118,14 +118,14 @@ func (p *periodic) Start() {
 }
 
 // Kick has the task run now, whatever the schedule says. It never blocks.
-func (p *periodic) Kick() { kick(p.wake) }
+func (p *Periodic) Kick() { kick(p.wake) }
 
 // Stop cancels the context run gets and waits for a run under way. It may
 // be called before Start and more than once.
-func (p *periodic) Stop() { p.g.Stop() }
+func (p *Periodic) Stop() { p.g.Stop() }
 
 // Halt cancels the context run gets, without waiting.
-func (p *periodic) Halt() { p.g.Halt() }
+func (p *Periodic) Halt() { p.g.Halt() }
 
 // repeat is the loop of periodic.
 func repeat(ctx context.Context, first, every time.Duration, wake <-chan struct{}, run func(ctx context.Context)) {
@@ -144,48 +144,48 @@ func repeat(ctx context.Context, first, every time.Duration, wake <-chan struct{
 	}
 }
 
-// jobLoop is the loop of a background job: its kind, its life, and the
+// Loop is the loop of a background job: its kind, its life, and the
 // wake that kicks tell it by. A kick while the loop works waits for it;
 // more kicks meanwhile are one. A job embeds it and is a Job by it; the
 // zero value is not usable, call newLoop. (Not named loop: the jobs' loop
 // methods are.)
-type jobLoop struct {
+type Loop struct {
 	kind string
 	run  func(ctx context.Context)
 	Wake chan struct{}
-	life group
+	life Group
 	// started says Start ran: a second one starts no second loop.
 	started atomic.Bool
 }
 
-// newLoop is the loop of the job of a kind, which Start runs as run.
-func newLoop(kind string, run func(ctx context.Context)) jobLoop {
-	return jobLoop{kind: kind, run: run, Wake: make(chan struct{}, 1)}
+// NewLoop is the loop of the job of a kind, which Start runs as run.
+func NewLoop(kind string, run func(ctx context.Context)) Loop {
+	return Loop{kind: kind, run: run, Wake: make(chan struct{}, 1)}
 }
 
 // Kind names the job (Job).
-func (l *jobLoop) Kind() string { return l.kind }
+func (l *Loop) Kind() string { return l.kind }
 
 // Start runs the loop on a goroutine of its own. Only the first Start does
 // anything, and none after Stop.
-func (l *jobLoop) Start() {
+func (l *Loop) Start() {
 	if !l.started.Swap(true) {
 		l.start(l.run)
 	}
 }
 
 // Kick wakes the loop. It never blocks.
-func (l *jobLoop) Kick() { kick(l.Wake) }
+func (l *Loop) Kick() { kick(l.Wake) }
 
 // Stop ends the loop and waits for it. It may be called before Start and
 // more than once.
-func (l *jobLoop) Stop() { l.life.Stop() }
+func (l *Loop) Stop() { l.life.Stop() }
 
 // Halt ends the loop's context without waiting; Stop waits for it.
-func (l *jobLoop) Halt() { l.life.Halt() }
+func (l *Loop) Halt() { l.life.Halt() }
 
 // start runs run as the loop, on a goroutine of its own, none after Stop.
-func (l *jobLoop) start(run func(ctx context.Context)) { l.life.Go(run) }
+func (l *Loop) start(run func(ctx context.Context)) { l.life.Go(run) }
 
 // Woke is what ended a wait.
 type Woke int
@@ -197,7 +197,7 @@ const (
 )
 
 // Await waits for d, a kick or ctx to end; d <= 0 waits for a kick alone.
-func (l *jobLoop) Await(ctx context.Context, d time.Duration) Woke {
+func (l *Loop) Await(ctx context.Context, d time.Duration) Woke {
 	var timeout <-chan time.Time
 	if d > 0 {
 		timer := time.NewTimer(d)
@@ -215,10 +215,10 @@ func (l *jobLoop) Await(ctx context.Context, d time.Duration) Woke {
 }
 
 // Wait is Await reporting false once ctx ended.
-func (l *jobLoop) Wait(ctx context.Context, d time.Duration) bool { return l.Await(ctx, d) != WokeStop }
+func (l *Loop) Wait(ctx context.Context, d time.Duration) bool { return l.Await(ctx, d) != WokeStop }
 
 // Kicked says whether a kick waits, and leaves it waiting.
-func (l *jobLoop) Kicked() bool {
+func (l *Loop) Kicked() bool {
 	select {
 	case <-l.Wake:
 		l.Kick()
@@ -236,10 +236,10 @@ func kick(wake chan<- struct{}) {
 	}
 }
 
-// heavyHeld says why heavy work is held now, or "": the owner's pause or a
+// HeavyHeld says why heavy work is held now, or "": the owner's pause or a
 // light hold (held; nil holds never), then the governor's heavy class (nil
 // holds never).
-func heavyHeld(held func() bool, g c.Governor) string {
+func HeavyHeld(held func() bool, g c.Governor) string {
 	if held != nil && held() {
 		return api.ReasonUserPause
 	}
@@ -252,20 +252,20 @@ func heavyHeld(held func() bool, g c.Governor) string {
 	return ""
 }
 
-// turn waits while held says the work is held, nil holding never; false
-// once ctx ends. The light background jobs (sources, merge) take a turn
+// Turn waits while held says the work is held, nil holding never; false
+// once ctx ends. The light background jobs (sources, merge) take a Turn
 // before each chunk.
-func turn(ctx context.Context, held func() bool) bool {
+func Turn(ctx context.Context, held func() bool) bool {
 	for held != nil && held() {
-		if !sleep(ctx, backlogIdle) {
+		if !Sleep(ctx, Idle) {
 			return false
 		}
 	}
 	return ctx.Err() == nil
 }
 
-// sleep waits for d or for ctx to end; false when it ended.
-func sleep(ctx context.Context, d time.Duration) bool {
+// Sleep waits for d or for ctx to end; false when it ended.
+func Sleep(ctx context.Context, d time.Duration) bool {
 	timer := time.NewTimer(d)
 	defer timer.Stop()
 	select {
@@ -276,8 +276,8 @@ func sleep(ctx context.Context, d time.Duration) bool {
 	}
 }
 
-// endsWith is ctx ended also when other ends; stop releases it.
-func endsWith(ctx, other context.Context) (context.Context, func()) {
+// EndsWith is ctx ended also when other ends; stop releases it.
+func EndsWith(ctx, other context.Context) (context.Context, func()) {
 	both, cancel := context.WithCancel(ctx)
 	unhook := context.AfterFunc(other, cancel)
 	return both, func() {

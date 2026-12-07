@@ -174,7 +174,7 @@ func (sh *shell) closeLog() {
 //
 // The background jobs are the runner's (core.Runner): it halts them, and
 // stops those of each stage in the stage's order, which is written down in
-// internal/app/jobplan.go. What is not a job (the assistants, the copies
+// internal/app/job/jobplan.go. What is not a job (the assistants, the copies
 // and moves, the watches, the scans and the walks, the model manager, the
 // thumbnails, the hubs, the worker and the model servers, the stand-ins,
 // the queue's lines, the databases) stops here, between the stages.
