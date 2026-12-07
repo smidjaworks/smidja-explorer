@@ -1,6 +1,6 @@
 # 0070: The Faces view, and groups of the faces no one is named for
 
-Status: Accepted by recommendation: the owner asked for the view on 2026-12-05 ("we should also have a view where we can view all the found faces") and agreed to grouping the faces no one is named for. [Board 151](../../design/canvas/project/UiFacesView.dc.html) is proposed and to be agreed. Built: the grouping, `internal/facegroups`, and its check on public photos (section 7). Open: the stores, the job, the calls and the tab ([plan](../plan.md)). Changes one line of [0065](0065-recognising-a-person-by-face.md) §1, which said faces are never grouped into unknown people; everything else of 0065 holds.
+Status: Accepted by recommendation: the owner asked for the view on 2026-12-05 ("we should also have a view where we can view all the found faces") and agreed to grouping the faces no one is named for; on 2026-12-06 that looking for faces still starts only with a person tag switched on (section 1). [Board 151](../../design/canvas/project/UiFacesView.dc.html) is built by recommendation, for the owner to look at. Built: the grouping, `internal/facegroups`, and its check on public photos (section 7); the stores, the job, the calls and the tab with its ways in (2026-12-07). Open: whether a group of strangers can be hidden for good ([plan](../plan.md)). Changes one line of [0065](0065-recognising-a-person-by-face.md) §1, which said faces are never grouped into unknown people; everything else of 0065 holds.
 
 ## Context
 
@@ -15,7 +15,7 @@ Naming the others one face at a time does not scale: a convention's photos hold 
 **The faces no one is named for are shown in groups of faces that look alike.** That takes back "faces are never grouped into unknown people" (0065 §1). What holds:
 
 - **The app names no one.** A group says only that its faces look like one person. It has no name, no number that stands for a person and no guess at who it is, until the owner names it.
-- **Nothing is looked for until a tag asks.** Faces are found only in photos, and only while a person tag has Recognise by face on (0065 §3). The Faces view shows what that found; it starts no looking of its own.
+- **Nothing is looked for until a tag asks.** Faces are found only in photos, and only while a person tag has Recognise by face on (0065 §3). There is no switch to look in the whole library (the owner, 2026-12-06): the gate is one function, `facesLookedFor` in `internal/app/facecensus.go`, which the scheduler asks, and the empty Faces view says how to start. The view shows what was found; it starts no looking of its own.
 - **Nothing leaves the computer.** The faces, their vectors, the groups and the owner's answers about them are not in the export, the metadata files, the MCP tools or `rl` (section 6).
 
 ### 2. The Faces view
@@ -37,6 +37,10 @@ The view's heading says how many faces were found in how many of the photos, how
 A face is shown cut out of its picture's own thumbnail (0065 §8); no picture of a face is made or stored for the view. Opening a face opens its picture in the viewer with the boxes shown and that face's drawn strong; Escape and the back button return to the view with the face selected, as from every screen that opens the viewer.
 
 **The states**: no tag has the switch on and nothing was found: the view says how to start. A face model is missing: it says so, with the way to Settings › Models. Looking and nothing found yet: it says how far the looking is. With the last switch off and faces found before, the view shows them and says nothing new is looked for (section 5).
+
+**The ways in**: Faces in the Tools menu after Look-alikes; Faces to name in the sidebar's To sort out, with how many groups wait, while one does; Show all faces under Faces used in a person tag's panel, on that person; All faces in the menu of a face in the viewer, on the set the face is in. Over the view the look-only viewer draws the boxes and has the part Faces, so a face is answered there too.
+
+**The calls** (`FacesService`): `Overview`, the heading and the list; `Faces`, a page of a set's faces; `Name`, Name… on a group and This is… on faces, a new name made a person tag in the same step; `Apart`, Not the same person; `SetOf`, the set a face is in. The answers for single faces are those of 0065 §8 (`SetFace`, `ClearFace`).
 
 ### 3. A group
 
@@ -84,7 +88,7 @@ Named faces leave the grouping at once (section 5), so a group named is gone fro
 
 **Derived data, in `vectors.db`, as the look-alike groups are** (0047 §7): each free face's neighbour list and the groups with their members, under the recogniser's id. They are made again from the vectors and the answers; deleting them loses nothing.
 
-**A background job makes them**, registered with the `JobRunner` after Reading faces. It takes the vector store and, of the library, a small interface of exactly what it reads: the answers for faces (`tag_faces`, `face_apart`) and the match's examples and suggestions.
+**A background job makes them** (`facegroups`, in the plan of the jobs after the look-alike groups, with no line of the Queue of its own), held and paused as heavy work is. It takes the vector store and, of the library, the one read of its own: the answers that two faces are apart (`face_apart`). What each face is, a person's, waiting under a person, free to be grouped or not read, comes with the census the core reads for it and for the view (`internal/app/facecensus.go`): the faces found, their vectors, the answers for faces (`tag_faces`), the examples each tag's pick takes (0065 §7) and the faces the match suggests at the merge's Not sure floor.
 
 - **At its first run for a recogniser** it reads the recogniser's face vectors and builds every list (a scan per face: for 50,000 faces of 128 numbers about a minute of processor time, estimated; held and paused as heavy work is, [0021](0021-activity-aware-background-work.md)).
 - **After that it is incremental**, from the lists it holds in memory (`facegroups.State`): a minute after the recogniser last wrote, each new face gets its list by one scan and takes its place in the lists of the faces it is nearer to; a face named, suggested or gone leaves, and the lists that named it are made again. The lists are exact after every step, so the groups do not depend on the order of the work. At the app's start the stored lists are brought up to date against the vectors the same way.
