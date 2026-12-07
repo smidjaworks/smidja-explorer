@@ -68,7 +68,7 @@ func TestFilesPutInPlaceAreFoundBySize(t *testing.T) {
 	e.ID = "test-two"
 	e.Files = append(slices.Clone(e.Files), File{Name: "tags.csv", URL: d.url + "/tags.csv", Size: 5, SHA256: sha([]byte("a,b,c"))})
 	offer(d.m, e)
-	dir := handDir(d.m.rootPath(context.Background()), e)
+	dir := HandDir(d.m.rootPath(context.Background()), e)
 
 	if got := dtoOf(t, d.m, e.ID); got.InPlace != api.InPlaceNone || got.InTheWay != "" {
 		t.Fatalf("before: %+v", got)

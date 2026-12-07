@@ -14,29 +14,29 @@ import (
 // the picture with a face, and what the reference implementations gave
 // for them, embedded. The model manager's checks run on them; the files
 // they write into a model's check folder are named here, with their
-// SHA-256, so the models folder's layout lists them (ownFiles) without
+// SHA-256, so the models folder's layout lists them (OwnFiles) without
 // the checks.
 
 //go:embed testdata/known-answer/*.png testdata/known-answer/expected.json
-var knownFS embed.FS
+var KnownFS embed.FS
 
-const knownDir = "testdata/known-answer"
+const KnownDir = "testdata/known-answer"
 
-// knownAnswers is expected.json: the phrases and, per image, each
+// KnownAnswers is expected.json: the phrases and, per image, each
 // reference model's answer under its key.
-type knownAnswers struct {
-	Phrases []knownPhrase `json:"phrases"`
-	Images  []knownRecord `json:"images"`
+type KnownAnswers struct {
+	Phrases []KnownPhrase `json:"phrases"`
+	Images  []KnownRecord `json:"images"`
 }
 
-// knownRecord is one image in expected.json: its file, its SHA-256, and
+// KnownRecord is one image in expected.json: its file, its SHA-256, and
 // each reference model's answer under its key.
-type knownRecord struct {
+type KnownRecord struct {
 	File, SHA256 string
 	Answers      map[string]json.RawMessage
 }
 
-func (r *knownRecord) UnmarshalJSON(b []byte) error {
+func (r *KnownRecord) UnmarshalJSON(b []byte) error {
 	if err := json.Unmarshal(b, &r.Answers); err != nil {
 		return err
 	}
@@ -49,31 +49,31 @@ func (r *knownRecord) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-type knownPhrase struct {
+type KnownPhrase struct {
 	Text      string    `json:"text"`
 	IDs       []int32   `json:"ids"`
 	Embedding []float32 `json:"embedding_l2"`
 }
 
-func readKnown() (knownAnswers, error) {
-	data, err := knownFS.ReadFile(knownDir + "/expected.json")
+func ReadKnown() (KnownAnswers, error) {
+	data, err := KnownFS.ReadFile(KnownDir + "/expected.json")
 	if err != nil {
-		return knownAnswers{}, err
+		return KnownAnswers{}, err
 	}
-	var k knownAnswers
+	var k KnownAnswers
 	return k, json.Unmarshal(data, &k)
 }
 
 // knownImageSums are the SHA-256 of the known images, as expected.json
 // names them: a test holds the files to them.
 func knownImageSums() (map[string][2]string, error) {
-	known, err := readKnown()
+	known, err := ReadKnown()
 	if err != nil {
 		return nil, err
 	}
 	out := map[string][2]string{}
 	for _, img := range known.Images {
-		data, err := knownFS.ReadFile(knownDir + "/" + img.File)
+		data, err := KnownFS.ReadFile(KnownDir + "/" + img.File)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", img.File, err)
 		}
@@ -84,14 +84,14 @@ func knownImageSums() (map[string][2]string, error) {
 }
 
 //go:embed testdata/known-answer/faces/portrait.jpg testdata/known-answer/faces/expected.json
-var knownFacesFS embed.FS
+var KnownFacesFS embed.FS
 
-const knownFacesDir = knownDir + "/faces"
+const KnownFacesDir = KnownDir + "/faces"
 
-// knownFaces is faces/expected.json: the picture with a face, the known
+// KnownFaces is faces/expected.json: the picture with a face, the known
 // image without one, the face a recogniser is given, and each reference
 // model's answer under its key.
-type knownFaces struct {
+type KnownFaces struct {
 	Picture struct {
 		File   string `json:"file"`
 		SHA256 string `json:"sha256"`
@@ -99,14 +99,14 @@ type knownFaces struct {
 		Height int    `json:"height"`
 	} `json:"picture"`
 	Empty       string                     `json:"empty"`
-	Face        knownFace                  `json:"face"`
-	Detectors   map[string][]knownFace     `json:"detectors"`
+	Face        KnownFace                  `json:"face"`
+	Detectors   map[string][]KnownFace     `json:"detectors"`
 	Recognisers map[string]json.RawMessage `json:"recognisers"` // each an embedding_l2
 }
 
-// knownFace is a face as the known answers keep it: contracts.Face in
+// KnownFace is a face as the known answers keep it: contracts.Face in
 // fractions of the picture.
-type knownFace struct {
+type KnownFace struct {
 	X      float64      `json:"x"`
 	Y      float64      `json:"y"`
 	W      float64      `json:"w"`
@@ -115,7 +115,7 @@ type knownFace struct {
 	Points [][2]float64 `json:"points"`
 }
 
-func (k knownFace) face() c.Face {
+func (k KnownFace) Face() c.Face {
 	f := c.Face{X: k.X, Y: k.Y, W: k.W, H: k.H, Score: k.Score}
 	for i := range min(len(k.Points), c.FacePoints) {
 		f.Points[i] = c.FacePoint{X: k.Points[i][0], Y: k.Points[i][1]}
@@ -123,23 +123,23 @@ func (k knownFace) face() c.Face {
 	return f
 }
 
-func readKnownFaces() (knownFaces, error) {
-	data, err := knownFacesFS.ReadFile(knownFacesDir + "/expected.json")
+func ReadKnownFaces() (KnownFaces, error) {
+	data, err := KnownFacesFS.ReadFile(KnownFacesDir + "/expected.json")
 	if err != nil {
-		return knownFaces{}, err
+		return KnownFaces{}, err
 	}
-	var k knownFaces
+	var k KnownFaces
 	return k, json.Unmarshal(data, &k)
 }
 
 // knownFaceSum is the picture with a face: its name, the SHA-256 the
 // known answers give it and the one it has. A test holds them equal.
 func knownFaceSum() (name, want, got string, err error) {
-	known, err := readKnownFaces()
+	known, err := ReadKnownFaces()
 	if err != nil {
 		return "", "", "", err
 	}
-	data, err := knownFacesFS.ReadFile(knownFacesDir + "/" + known.Picture.File)
+	data, err := KnownFacesFS.ReadFile(KnownFacesDir + "/" + known.Picture.File)
 	if err != nil {
 		return "", "", "", err
 	}

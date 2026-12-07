@@ -80,7 +80,7 @@ func (m *Manager) UseDataFolder(ctx context.Context, dir string) {
 	if err := json.Unmarshal(data, &cache); err != nil || cache.URL != addr {
 		return
 	}
-	if err := m.apply(addr, cache.Catalogue, time.UnixMilli(cache.FetchedMs)); err != nil && !errors.Is(err, errNotNewer) {
+	if err := m.apply(addr, cache.Catalogue, time.UnixMilli(cache.FetchedMs)); err != nil && !errors.Is(err, ErrNotNewer) {
 		log.Printf("models: the catalogue kept in the data folder: %v", err)
 	}
 }
@@ -213,7 +213,7 @@ func (m *Manager) fetchAndApply(ctx context.Context, addr string, now time.Time)
 	if reason != "" {
 		return m.failed(reason, detail)
 	}
-	if err := m.apply(addr, data, now); err != nil && !errors.Is(err, errNotNewer) {
+	if err := m.apply(addr, data, now); err != nil && !errors.Is(err, ErrNotNewer) {
 		return m.failed(api.ReasonCatalogueFormat, err.Error())
 	}
 	m.keep(addr, data, now)
@@ -286,7 +286,7 @@ func (m *Manager) apply(addr string, data []byte, at time.Time) error {
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	cat, err := merged(m.builtIn, fetched)
+	cat, err := Merged(m.builtIn, fetched)
 	m.cat = cat
 	if m.upd.url != addr {
 		m.upd = updateState{url: addr}

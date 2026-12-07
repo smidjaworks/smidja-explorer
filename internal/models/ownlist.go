@@ -28,8 +28,8 @@ func KnownFiles(root string) ([]string, error) {
 // entryKnownFiles is what KnownFiles lists of one entry.
 func entryKnownFiles(root string, e CatalogueEntry) []string {
 	var out []string
-	for _, f := range ownFiles(e, entryDir(root, e)) {
-		out = append(out, f.path, f.path+partSuffix)
+	for _, f := range OwnFiles(e, EntryDir(root, e)) {
+		out = append(out, f.Path, f.Path+partSuffix)
 	}
 	for _, f := range e.Files {
 		place := filepath.Join(root, filepath.FromSlash(e.Place(f)))

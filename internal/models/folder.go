@@ -69,7 +69,7 @@ func (m *Manager) rootPath(ctx context.Context) string {
 }
 
 func (m *Manager) chosenFolder(ctx context.Context) (string, error) {
-	return chosenIn(ctx, m.store)
+	return ChosenIn(ctx, m.store)
 }
 
 func (m *Manager) setFolder(ctx context.Context, path string) error {
@@ -77,7 +77,7 @@ func (m *Manager) setFolder(ctx context.Context, path string) error {
 	if err != nil {
 		return err
 	}
-	return m.store.PutSetting(ctx, settingFolder, string(text))
+	return m.store.PutSetting(ctx, SettingFolder, string(text))
 }
 
 // folderState is "" for a folder that can be used. The default needs no
@@ -112,7 +112,7 @@ func stateFor(isDefault bool, state string) string {
 // canWrite makes a file in dir and abandons it: a drive that is read only,
 // or refuses the file, cannot hold models.
 func canWrite(dir string) bool {
-	p, err := fetch.NewPart(filepath.Join(dir, writeProbe))
+	p, err := fetch.NewPart(filepath.Join(dir, ProbeName))
 	if err != nil {
 		return false
 	}
@@ -148,7 +148,7 @@ func (m *Manager) LlamaProgram(ctx context.Context) (exe string, libs []string) 
 	if !ok {
 		return "", nil
 	}
-	dir := entryDir(m.rootPath(ctx), e)
+	dir := EntryDir(m.rootPath(ctx), e)
 	m.packMu.Lock()
 	bad, err := verifyPackFiles(e, dir)
 	m.packMu.Unlock()
@@ -156,5 +156,5 @@ func (m *Manager) LlamaProgram(ctx context.Context) (exe string, libs []string) 
 		m.setState(ctx, row.ID, c.ModelFailed, DetailPackFile+bad)
 		return "", nil
 	}
-	return filepath.Join(dir, llamaFile), []string{gpu.Dir}
+	return filepath.Join(dir, LlamaFile), []string{gpu.Dir}
 }

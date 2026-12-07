@@ -72,13 +72,13 @@ func TestThePacksFilesAreTakenOutAndItsArchiveAbandoned(t *testing.T) {
 	if p.Dir != filepath.Join(d.m.rootPath(context.Background()), "runtime", "9.9.9") {
 		t.Fatalf("dir %s", p.Dir)
 	}
-	for _, name := range []string{"x.dll", "licences/MIT.txt", packRecord, manifestName} {
-		if !fileExists(filepath.Join(p.Dir, filepath.FromSlash(name))) {
+	for _, name := range []string{"x.dll", "licences/MIT.txt", PackRecord, ManifestName} {
+		if !FileExists(filepath.Join(p.Dir, filepath.FromSlash(name))) {
 			t.Errorf("%s is missing", name)
 		}
 	}
 	for _, name := range []string{"other.txt", "download/pack.zip", "download/pack.zip.part"} {
-		if fileExists(filepath.Join(p.Dir, filepath.FromSlash(name))) {
+		if FileExists(filepath.Join(p.Dir, filepath.FromSlash(name))) {
 			t.Errorf("%s was kept", name)
 		}
 	}
@@ -126,12 +126,12 @@ func TestAPackArchiveInTheWayIsSaidSo(t *testing.T) {
 	s.body = zipped
 	offer(m, e)
 	dir := filepath.Join(m.rootPath(context.Background()), "runtime", "9.9.9")
-	path := writeFile(t, dir, archiveDir+"/pack.zip", "the owner's own")
+	path := writeFile(t, dir, ArchiveDir+"/pack.zip", "the owner's own")
 	d := dl{m: m, plat: plat, lib: lib, srv: s, url: url, e: e}
 	d.download(t)
 	settle(t, m)
 	row := rowOf(t, lib, e.ID)
-	if row.State != c.ModelFailed || row.StateDetail != DetailInTheWay+":"+archiveDir+"/pack.zip" {
+	if row.State != c.ModelFailed || row.StateDetail != DetailInTheWay+":"+ArchiveDir+"/pack.zip" {
 		t.Fatalf("state %s %q", row.State, row.StateDetail)
 	}
 	if data, _ := os.ReadFile(path); string(data) != "the owner's own" {
@@ -199,7 +199,7 @@ func TestLlamasDownloadIsARuntimeOfItsOwn(t *testing.T) {
 		t.Fatalf("program %q with %v; row %+v", exe, libs, rowOf(t, d.lib, e.ID))
 	}
 	for _, name := range []string{"licences/MIT.txt", "download/licences/MIT.txt"} {
-		if !fileExists(filepath.Join(dir, filepath.FromSlash(name))) {
+		if !FileExists(filepath.Join(dir, filepath.FromSlash(name))) {
 			t.Errorf("%s is missing", name)
 		}
 	}

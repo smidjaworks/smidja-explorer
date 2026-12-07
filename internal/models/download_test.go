@@ -45,7 +45,7 @@ func downloadTest(t *testing.T) dl {
 }
 
 func (d dl) file() string {
-	return filepath.Join(entryDir(d.m.rootPath(context.Background()), d.e), "model.onnx")
+	return filepath.Join(EntryDir(d.m.rootPath(context.Background()), d.e), "model.onnx")
 }
 
 func (d dl) download(t *testing.T) {
@@ -89,12 +89,12 @@ func TestADownloadIsStoredWithItsLicenceAndWaitsForTheWorker(t *testing.T) {
 		t.Fatalf("the file: %v", err)
 	}
 	dir := filepath.Dir(d.file())
-	for _, name := range []string{manifestName, d.e.Licences[0].Text} {
-		if !fileExists(filepath.Join(dir, filepath.FromSlash(name))) {
+	for _, name := range []string{ManifestName, d.e.Licences[0].Text} {
+		if !FileExists(filepath.Join(dir, filepath.FromSlash(name))) {
 			t.Errorf("%s is not beside the model", name)
 		}
 	}
-	if fileExists(d.file()+".part") || events.Load() == 0 {
+	if FileExists(d.file()+".part") || events.Load() == 0 {
 		t.Fatalf("a part left, or no event (%d)", events.Load())
 	}
 }
@@ -132,7 +132,7 @@ func TestAHashWrongTwiceFailsAndAbandonsThePart(t *testing.T) {
 	if row.State != c.ModelFailed || row.StateDetail != "sha256:model.onnx" {
 		t.Fatalf("state %s %q", row.State, row.StateDetail)
 	}
-	if fileExists(d.file()) || fileExists(d.file()+".part") {
+	if FileExists(d.file()) || FileExists(d.file()+".part") {
 		t.Fatal("a file of the wrong bytes was kept")
 	}
 	if err := d.m.Retry(context.Background(), d.e.ID); err != nil {
@@ -154,8 +154,8 @@ func TestPauseKeepsThePartAndResumeGoesOn(t *testing.T) {
 		t.Fatal(err)
 	}
 	row := rowOf(t, d.lib, d.e.ID)
-	if row.State != c.ModelPaused || !fileExists(part) || row.BytesDone != int64(len(testBody)/2) {
-		t.Fatalf("paused: %s, %d bytes, part %v", row.State, row.BytesDone, fileExists(part))
+	if row.State != c.ModelPaused || !FileExists(part) || row.BytesDone != int64(len(testBody)/2) {
+		t.Fatalf("paused: %s, %d bytes, part %v", row.State, row.BytesDone, FileExists(part))
 	}
 	close(d.srv.hold)
 	if err := d.m.Resume(context.Background(), d.e.ID); err != nil {
@@ -282,7 +282,7 @@ func cdnTest(t *testing.T) (dl, string) {
 	e.Load = LoadSpec{ImageFile: "onnx/model.onnx"}
 	offer(d.m, e)
 	d.e = e
-	return d, filepath.Join(entryDir(d.m.rootPath(context.Background()), e), "onnx", "model.onnx")
+	return d, filepath.Join(EntryDir(d.m.rootPath(context.Background()), e), "onnx", "model.onnx")
 }
 
 func TestAFileInASubfolderIsFetchedThroughARedirect(t *testing.T) {

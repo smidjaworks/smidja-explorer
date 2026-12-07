@@ -51,9 +51,9 @@ const CaptionField = "description"
 // serverRoles are the roles a model llama-server runs may take.
 var serverRoles = []c.ModelRole{c.RoleCaptionerImage, c.RoleEmbedderText}
 
-// served says whether the app runs the entry's model on a server: one
+// Served says whether the app runs the entry's model on a server: one
 // llama-server runs, of images, its server part whole.
-func (e CatalogueEntry) served() bool {
+func (e CatalogueEntry) Served() bool {
 	return e.RunsIn == RunsInLlama && e.Server != nil && e.serverValid() == nil &&
 		slices.Equal(e.FileKinds, []c.MediaKind{c.KindImage}) && len(e.Inputs) > 0
 }

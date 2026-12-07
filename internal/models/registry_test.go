@@ -266,7 +266,7 @@ func TestARecognisersEntryCalibratesTheMatch(t *testing.T) {
 			t.Errorf("%s without a match is offered", id)
 		}
 		manifest, _ := json.Marshal(bare)
-		in, err := readInstalled(c.InstalledModel{ID: id, Role: c.RoleRecogniserFace, Manifest: manifest}, t.TempDir())
+		in, err := ReadInstalled(c.InstalledModel{ID: id, Role: c.RoleRecogniserFace, Manifest: manifest}, t.TempDir())
 		if err != nil || in.Scale != e.Scale() {
 			t.Errorf("%s installed before it had a match: %+v, %v", id, in.Scale, err)
 		}
@@ -277,7 +277,7 @@ func TestARecognisersEntryCalibratesTheMatch(t *testing.T) {
 			t.Errorf("%s: a cut for the groups %v, and without one offered %v", id, grouped, bare.Supported())
 		}
 		manifest, _ = json.Marshal(bare)
-		in, err = readInstalled(c.InstalledModel{ID: id, Role: c.RoleRecogniserFace, Manifest: manifest}, t.TempDir())
+		in, err = ReadInstalled(c.InstalledModel{ID: id, Role: c.RoleRecogniserFace, Manifest: manifest}, t.TempDir())
 		if want := map[string]float32{"sface-2021dec": 0.5, "auraface-v1": 0.55}[id]; err != nil || in.GroupCut != cut || cut != want {
 			t.Errorf("%s installed before it had a cut for the groups: %v, the entry's %v, want %v, %v", id, in.GroupCut, cut, want, err)
 		}

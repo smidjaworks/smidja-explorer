@@ -15,9 +15,6 @@ import (
 // CheckServed is checkServed.
 var CheckServed = checkServed
 
-// FileExists is fileExists.
-var FileExists = fileExists
-
 // NewTestManager is newTestManager's manager and its store.
 func NewTestManager(t *testing.T) (*Manager, *memlib.Library) {
 	t.Helper()

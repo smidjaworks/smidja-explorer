@@ -75,7 +75,7 @@ func allInPlace(e CatalogueEntry, dir string) bool {
 // withFiles adds to a DTO where its files go and, for an entry not
 // installed, which are there.
 func withFiles(d *api.Model, e CatalogueEntry, root string) {
-	dir := handDir(root, e)
+	dir := HandDir(root, e)
 	look := d.State == ""
 	d.Folder, d.Files = dir, handFiles(e, dir, look)
 	if look {
@@ -94,7 +94,7 @@ func (m *Manager) ShowFiles(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	dir := handDir(root, e)
+	dir := HandDir(root, e)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return errFolder(FolderReadOnly, root)
 	}

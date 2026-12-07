@@ -10,6 +10,7 @@ import (
 
 	c "reflib/internal/contracts"
 	"reflib/internal/faces"
+	"reflib/internal/models/modeltest"
 	"reflib/internal/worker"
 )
 
@@ -312,4 +313,39 @@ func shareOf(v []float64, above bool, cut float64) float64 {
 // cutAt says how much of each a cut gets right.
 func cutAt(same, other []float64, cut float64) string {
 	return fmt.Sprintf("cut %.2f: same found %.1f%%, different refused %.2f%%", cut, 100*shareOf(same, true, cut), 100*shareOf(other, false, cut))
+}
+
+var faceModels = []string{"yunet-2023mar", "sface-2021dec", "auraface-v1"}
+
+func facesFolder(t *testing.T) string {
+	t.Helper()
+	dir := os.Getenv("REFLIB_TEST_FACES")
+	if dir == "" {
+		t.Skip("REFLIB_TEST_FACES is not set")
+	}
+	return dir
+}
+
+func TestTheRealFaceDetectorConforms(t *testing.T) {
+	dir := facesFolder(t)
+	s, device := gateSupervisor(t)
+	_, run, ok := gateEntry(t, dir, "yunet-2023mar", device)
+	if !ok {
+		t.Skip("the detector's file is not there")
+	}
+	modeltest.RunFaceDetector(t, func() c.FaceDetector { return NewWorkerFaceDetector(run, s) })
+}
+
+func TestTheRealFaceRecognisersConform(t *testing.T) {
+	dir := facesFolder(t)
+	s, device := gateSupervisor(t)
+	for _, id := range faceModels[1:] {
+		_, run, ok := gateEntry(t, dir, id, device)
+		if !ok {
+			continue
+		}
+		t.Run(id, func(t *testing.T) {
+			modeltest.RunFaceRecogniser(t, func() c.FaceRecogniser { return NewWorkerFaceRecogniser(run, s) })
+		})
+	}
 }

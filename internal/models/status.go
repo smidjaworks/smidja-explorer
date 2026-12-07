@@ -74,7 +74,7 @@ func (m *Manager) shown(ctx context.Context, cat Catalogue, rows []c.InstalledMo
 // one.
 func modelDTO(e CatalogueEntry, row c.InstalledModel, installed bool, roles []c.RoleSlot) api.Model {
 	d := api.Model{
-		ID: e.ID, Kind: e.Kind, Name: e.Name, ShortName: e.Short(), Roles: []string{}, Default: e.Default, Supported: e.Supported(), Served: e.served(),
+		ID: e.ID, Kind: e.Kind, Name: e.Name, ShortName: e.Short(), Roles: []string{}, Default: e.Default, Supported: e.Supported(), Served: e.Served(),
 		SizeBytes: e.Size(), VRAMMB: e.VRAMMB, Licences: []api.Licence{}, LicenceKey: e.LicenceKey(),
 		Active: []string{}, Pending: []string{}, Verified: e.Verified, Unverified: e.Unverified, Total: e.Size(),
 		About: e.About, Homepage: e.Homepage, Manual: e.Manual,
@@ -138,9 +138,9 @@ func (m *Manager) LicenceText(ctx context.Context, id, part string) (api.Licence
 		if l.Part != part {
 			continue
 		}
-		out := api.LicenceText{Text: embeddedText(l), URL: l.CardURL}
+		out := api.LicenceText{Text: EmbeddedText(l), URL: l.CardURL}
 		if out.Text == "" {
-			if data, err := os.ReadFile(filepath.Join(entryDir(m.rootPath(ctx), e), filepath.FromSlash(l.Text))); err == nil {
+			if data, err := os.ReadFile(filepath.Join(EntryDir(m.rootPath(ctx), e), filepath.FromSlash(l.Text))); err == nil {
 				out.Text = string(data)
 			}
 		}
@@ -164,11 +164,11 @@ func (m *Manager) DownloadedLicences(ctx context.Context) ([]api.DownloadedLicen
 		if err != nil {
 			continue
 		}
-		dir := entryDir(root, e)
+		dir := EntryDir(root, e)
 		for _, l := range e.Licences {
 			path := filepath.Join(dir, filepath.FromSlash(l.Text))
 			out = append(out, api.DownloadedLicence{
-				ID: e.ID, Name: e.Name, Part: l.Part, SPDX: l.SPDX, Path: path, Missing: !fileExists(path),
+				ID: e.ID, Name: e.Name, Part: l.Part, SPDX: l.SPDX, Path: path, Missing: !FileExists(path),
 				Version: versionOf(e, l), Summary: l.Summary, Source: l.Source, CardURL: l.CardURL,
 				AcceptedMs: acceptedMs(row),
 			})

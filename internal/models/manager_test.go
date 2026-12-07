@@ -155,50 +155,6 @@ func reasonOf(err error) string {
 	return ""
 }
 
-func TestTheBuiltInCatalogueIsWhole(t *testing.T) {
-	cat, err := BuiltIn()
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := []string{
-		"siglip2-so400m-16-384-v1", "siglip2-base-16-384-v1", "pixai-tagger-v0.9",
-		"wd-eva02-large-tagger-v3", "joytag-v1", "qwen3.5-2b-q8-v1", "minicpm-v-4.6-q8-v1",
-		"qwen3-embedding-0.6b-q8-v1", "yunet-2023mar", "sface-2021dec", "auraface-v1",
-		"gpu-pack-1.32.0", "llama-server-b12774",
-	}
-	var got []string
-	for _, e := range cat.Entries {
-		got = append(got, e.ID)
-		if err := e.Valid(); err != nil || !e.Supported() {
-			t.Errorf("%s: %v, supported %v", e.ID, err, e.Supported())
-		}
-		if e.Verified != "downloaded" && e.Unverified == "" {
-			t.Errorf("%s: published only, without saying what was not checked", e.ID)
-		}
-	}
-	if !slices.Equal(got, want) {
-		t.Fatalf("entries %v, want %v", got, want)
-	}
-	for id, want := range map[string]float64{"siglip2-so400m-16-384-v1": -15.932409286499023, "siglip2-base-16-384-v1": -16.77224349975586} {
-		e, _ := cat.Entry(id)
-		if s := e.Scale(); s.Bias != want || s.Logit < 100 || s.Logit > 120 {
-			t.Errorf("%s: scale %+v", id, s)
-		}
-	}
-	for id, want := range map[string]string{
-		"siglip2-so400m-16-384-v1": "SigLIP 2", "siglip2-base-16-384-v1": "SigLIP 2 base", "pixai-tagger-v0.9": "PixAI v0.9",
-		"wd-eva02-large-tagger-v3": "WD EVA02", "joytag-v1": "JoyTag", "gpu-pack-1.32.0": "GPU runtime pack: ONNX Runtime 1.32.0, cuBLAS 13.1, cuDNN 9.28",
-	} {
-		if e, _ := cat.Entry(id); e.Short() != want {
-			t.Errorf("%s: short name %q, want %q (board 60)", id, e.Short(), want)
-		}
-	}
-	pack, ok := cat.Pack()
-	if !ok || len(pack.Licences) != 3 || pack.LicenceKey() == pack.Licences[0].SHA256 {
-		t.Fatalf("the pack's licences: %+v", pack.Licences)
-	}
-}
-
 // The models llama-server runs are offered with llama-server's own
 // download, which needs the GPU pack's cuBLAS (the spike of phase 5).
 func TestTheModelsTheServerRunsAreOfferedWithTheServer(t *testing.T) {
@@ -226,54 +182,13 @@ func TestTheModelsTheServerRunsAreOfferedWithTheServer(t *testing.T) {
 	}
 }
 
-func TestTheEmbeddedLicenceAndImagesAreTheOnesNamed(t *testing.T) {
-	sums, err := knownImageSums()
-	if err != nil || len(sums) != 5 {
-		t.Fatal(len(sums), err)
-	}
-	for name, s := range sums {
-		if s[0] != s[1] {
-			t.Errorf("%s: %s, expected.json says %s", name, s[1], s[0])
-		}
-	}
-	if name, want, got, err := knownFaceSum(); err != nil || want != got {
-		t.Errorf("%s: %s, its expected.json says %s (%v)", name, got, want, err)
-	}
+// The embedded images are held to their sums by knownanswer_test.go.
+func TestTheEmbeddedLicencesAreTheOnesNamed(t *testing.T) {
 	cat, _ := BuiltIn()
 	for _, e := range cat.Entries {
 		if err := writeLicences(e, t.TempDir()); err != nil {
 			t.Errorf("%s: %v", e.ID, err)
 		}
-	}
-}
-
-func TestAnEntryOffAnAllowedHostIsDropped(t *testing.T) {
-	cat, _ := BuiltIn()
-	e := cat.Entries[4]
-	e.Files = slices.Clone(e.Files)
-	e.Files[0].URL = "https://example.com/model.onnx"
-	if e.Valid() == nil {
-		t.Fatal("an address off the allowed hosts passed")
-	}
-}
-
-func TestLabelsAreReadAsTheWorkerReadsThem(t *testing.T) {
-	labels, err := csvLabels([]byte("tag_id,name,category,count,ips\n1,1girl,0,5,\n2,hatsune_miku,4,3,\"[\"\"vocaloid\"\"]\"\n3,general,9,1,\n"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := []c.Label{{Name: "1girl", NS: "general"}, {Name: "hatsune_miku", NS: "character", Series: []string{"vocaloid"}}, {Name: "general", NS: "rating"}}
-	if len(labels) != len(want) {
-		t.Fatalf("%+v", labels)
-	}
-	for i := range want {
-		if labels[i].Name != want[i].Name || labels[i].NS != want[i].NS || !slices.Equal(labels[i].Series, want[i].Series) {
-			t.Errorf("label %d: %+v, want %+v", i, labels[i], want[i])
-		}
-	}
-	list, err := listLabels([]byte("a\r\nb\n\n"))
-	if err != nil || len(list) != 2 || list[1].Name != "b" {
-		t.Fatalf("%+v %v", list, err)
 	}
 }
 

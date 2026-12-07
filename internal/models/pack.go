@@ -76,7 +76,7 @@ func (m *Manager) RuntimeParams(ctx context.Context) (c.LoadRuntimeParams, bool)
 	if !ok {
 		return c.LoadRuntimeParams{}, false
 	}
-	return c.LoadRuntimeParams{Dir: packDir(m.rootPath(ctx), e.Version)}, true
+	return c.LoadRuntimeParams{Dir: PackDir(m.rootPath(ctx), e.Version)}, true
 }
 
 // readyPack is the GPU pack's row and entry, when one is ready.
@@ -200,7 +200,7 @@ func verifyOne(x Extract, dir string, rec recorded) (recorded, error) {
 
 func readRecord(dir string) map[string]recorded {
 	rec := map[string]recorded{}
-	data, err := os.ReadFile(filepath.Join(dir, packRecord))
+	data, err := os.ReadFile(filepath.Join(dir, PackRecord))
 	if err == nil {
 		_ = json.Unmarshal(data, &rec)
 	}
@@ -212,7 +212,7 @@ func writeRecord(dir string, rec map[string]recorded) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(dir, packRecord), data, 0o644)
+	return os.WriteFile(filepath.Join(dir, PackRecord), data, 0o644)
 }
 
 // recordPack records the files just taken out and checked.
@@ -227,7 +227,7 @@ func fetchArchive(ctx context.Context, d *fetch.Fetcher, f File, dir string) err
 	if extracted(f, dir) {
 		return nil
 	}
-	adir := filepath.Join(dir, archiveDir)
+	adir := filepath.Join(dir, ArchiveDir)
 	if err := os.MkdirAll(adir, 0o755); err != nil {
 		return err
 	}
@@ -255,7 +255,7 @@ func fetchCopied(ctx context.Context, d *fetch.Fetcher, f File, dir string) erro
 	if ok, err := fetch.Whole(fetchable(f), target); ok || err != nil {
 		return err
 	}
-	got := filepath.Join(dir, archiveDir, filepath.FromSlash(f.Name))
+	got := filepath.Join(dir, ArchiveDir, filepath.FromSlash(f.Name))
 	if err := os.MkdirAll(filepath.Dir(got), 0o755); err != nil {
 		return err
 	}
@@ -377,7 +377,7 @@ func writeLicences(e CatalogueEntry, dir string) error {
 		if l.Embedded == "" {
 			continue // it comes with an archive
 		}
-		text, err := heldText(l)
+		text, err := HeldText(l)
 		if err != nil {
 			return err
 		}

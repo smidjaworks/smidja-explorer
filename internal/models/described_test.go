@@ -79,7 +79,7 @@ func TestPlaceIsWhereTheDownloadFindsAFile(t *testing.T) {
 	if got := pack.Place(pack.Files[0]); got != "runtime/1.32.0/download/"+pack.Files[0].Name {
 		t.Errorf("an archive of the pack: %s", got)
 	}
-	if got := entryDir("root", so); got != filepath.Join("root", "models", so.ID) {
+	if got := EntryDir("root", so); got != filepath.Join("root", "models", so.ID) {
 		t.Errorf("the entry's folder: %s", got)
 	}
 }

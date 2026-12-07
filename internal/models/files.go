@@ -26,17 +26,17 @@ import (
 const settingAllowDelete = "allowDelete"
 
 // present keeps the files that are there.
-func present(files []ownFile) []ownFile {
-	return slices.DeleteFunc(slices.Clone(files), func(f ownFile) bool { return !fileExists(f.path) })
+func present(files []OwnFile) []OwnFile {
+	return slices.DeleteFunc(slices.Clone(files), func(f OwnFile) bool { return !FileExists(f.Path) })
 }
 
 // ours says whether a file is still the one the app put there.
-func ours(f ownFile) bool {
-	if f.sha256 == "" {
+func ours(f OwnFile) bool {
+	if f.SHA256 == "" {
 		return true
 	}
-	sum, _, err := fetch.HashFile(f.path)
-	return err == nil && sum == f.sha256
+	sum, _, err := fetch.HashFile(f.Path)
+	return err == nil && sum == f.SHA256
 }
 
 // deleteAllowed says whether the owner switched deleting on.
@@ -53,11 +53,11 @@ func (m *Manager) deleteAllowed(ctx context.Context) bool {
 // and takes out the folders it emptied below dir. It returns how many went
 // and the paths left: the rest of dir's files, and dir itself while it
 // holds any.
-func (m *Manager) sendToBin(files []ownFile, dir string) (int, []string) {
+func (m *Manager) sendToBin(files []OwnFile, dir string) (int, []string) {
 	var paths []string
 	for _, f := range present(files) {
 		if ours(f) {
-			paths = append(paths, f.path)
+			paths = append(paths, f.Path)
 		}
 	}
 	trashed := 0
@@ -69,7 +69,7 @@ func (m *Manager) sendToBin(files []ownFile, dir string) (int, []string) {
 		}
 	}
 	m.removeEmptyBelow(dir)
-	if fileExists(dir) {
+	if FileExists(dir) {
 		return trashed, []string{dir}
 	}
 	return trashed, []string{}
@@ -106,11 +106,11 @@ func (m *Manager) Remove(ctx context.Context, id string) (api.ModelRemoval, erro
 	if err := m.letGo(ctx, e); err != nil {
 		return api.ModelRemoval{}, err
 	}
-	dir := entryDir(m.rootPath(ctx), e)
+	dir := EntryDir(m.rootPath(ctx), e)
 	out := api.ModelRemoval{Left: []string{}}
 	if m.deleteAllowed(ctx) {
-		out.Trashed, out.Left = m.sendToBin(ownFiles(e, dir), dir)
-	} else if fileExists(dir) {
+		out.Trashed, out.Left = m.sendToBin(OwnFiles(e, dir), dir)
+	} else if FileExists(dir) {
 		out.Left = []string{dir}
 	}
 	if err := m.store.DeleteModel(ctx, id); err != nil {

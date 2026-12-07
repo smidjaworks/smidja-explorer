@@ -106,25 +106,25 @@ func strictly(text json.RawMessage) bool {
 // model; a model's texts are the app's own copies (writeLicences).
 func licencesHeld(e CatalogueEntry) bool {
 	for _, l := range e.Licences {
-		if embeddedText(l) == "" {
+		if EmbeddedText(l) == "" {
 			return false
 		}
 	}
 	return true
 }
 
-// errNotNewer says a fetched catalogue is not newer than the built-in one.
-var errNotNewer = errors.New("the fetched catalogue is not newer than the app's")
+// ErrNotNewer says a fetched catalogue is not newer than the built-in one.
+var ErrNotNewer = errors.New("the fetched catalogue is not newer than the app's")
 
-// merged is the catalogue the manager offers from the built-in one and a
+// Merged is the catalogue the manager offers from the built-in one and a
 // fetched one. The fetched one counts only when its version is higher than
 // the built-in one's; then each of its models is added, or replaces the
 // built-in model with its ID. The built-in entries it does not list stay,
 // and the runtime pack is always the built-in one. A release whose built-in
 // catalogue is as new or newer wins whole.
-func merged(builtIn, fetched Catalogue) (Catalogue, error) {
+func Merged(builtIn, fetched Catalogue) (Catalogue, error) {
 	if fetched.Version <= builtIn.Version {
-		return builtIn, errNotNewer
+		return builtIn, ErrNotNewer
 	}
 	out := Catalogue{Format: builtIn.Format, Version: fetched.Version, Entries: slices.Clone(builtIn.Entries)}
 	for _, e := range fetched.Entries {

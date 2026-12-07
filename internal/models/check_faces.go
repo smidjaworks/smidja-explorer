@@ -26,14 +26,14 @@ const sameBox = 0.5
 // faceCheck is what a face model's check runs on: the known answers and
 // the two pictures, written into the model's check folder.
 type faceCheck struct {
-	known           knownFaces
+	known           KnownFaces
 	portrait, empty knownImage
 }
 
 // writeFaceCheck writes the picture with a face and the one without into
 // out.
 func writeFaceCheck(out string) (faceCheck, error) {
-	known, err := readKnownFaces()
+	known, err := ReadKnownFaces()
 	if err != nil {
 		return faceCheck{}, err
 	}
@@ -46,7 +46,7 @@ func writeFaceCheck(out string) (faceCheck, error) {
 		dir  string
 		name string
 		into *knownImage
-	}{{knownFacesFS, knownFacesDir, known.Picture.File, &fc.portrait}, {knownFS, knownDir, known.Empty, &fc.empty}} {
+	}{{KnownFacesFS, KnownFacesDir, known.Picture.File, &fc.portrait}, {KnownFS, KnownDir, known.Empty, &fc.empty}} {
 		data, err := f.fs.ReadFile(f.dir + "/" + f.name)
 		if err != nil {
 			return faceCheck{}, err
@@ -83,7 +83,7 @@ func checkDetector(ctx context.Context, d c.FaceDetector, spec CheckSpec, fc fac
 	}
 	for i, r := range res {
 		if failed(r.Err) {
-			return detailError + images[i].name, nil
+			return DetailError + images[i].name, nil
 		}
 	}
 	if spec.Kind == CheckSanity {
@@ -91,27 +91,27 @@ func checkDetector(ctx context.Context, d c.FaceDetector, spec CheckSpec, fc fac
 	}
 	want, ok := fc.known.Detectors[spec.Ref]
 	if !ok || spec.Kind != CheckFaces {
-		return detailReference + fc.portrait.name, nil
+		return DetailReference + fc.portrait.name, nil
 	}
 	if n := len(res[1].Faces); n != 0 {
-		return detailFaces + strconv.Itoa(n) + ":" + fc.empty.name, nil
+		return DetailFaces + strconv.Itoa(n) + ":" + fc.empty.name, nil
 	}
 	return facesDiffer(res[0].Faces, want, fc.portrait.name), nil
 }
 
 // facesDiffer is "" when the faces found are the reference's: as many,
 // and each reference face under one found.
-func facesDiffer(got []c.Face, want []knownFace, name string) string {
+func facesDiffer(got []c.Face, want []KnownFace, name string) string {
 	if len(got) != len(want) {
-		return detailFaces + strconv.Itoa(len(got)) + ":" + name
+		return DetailFaces + strconv.Itoa(len(got)) + ":" + name
 	}
 	for i, w := range want {
 		best := 0.0
 		for _, g := range got {
-			best = max(best, faces.Overlap(g, w.face()))
+			best = max(best, faces.Overlap(g, w.Face()))
 		}
 		if best < sameBox {
-			return detailFace + strconv.Itoa(i) + ":" + name
+			return DetailFace + strconv.Itoa(i) + ":" + name
 		}
 	}
 	return ""
@@ -122,7 +122,7 @@ func facesDiffer(got []c.Face, want []knownFace, name string) string {
 func checkRecogniser(ctx context.Context, r c.FaceRecogniser, e CatalogueEntry, fc faceCheck) (string, error) {
 	pic := fc.known.Picture
 	res, err := r.Embed(ctx, []c.FaceInput{{
-		ImagePath: fc.portrait.path, Ref: c.ViewRef{Kind: c.ViewImage}, Width: pic.Width, Height: pic.Height, Face: fc.known.Face.face(),
+		ImagePath: fc.portrait.path, Ref: c.ViewRef{Kind: c.ViewImage}, Width: pic.Width, Height: pic.Height, Face: fc.known.Face.Face(),
 	}})
 	if err != nil {
 		return "", err
@@ -131,7 +131,7 @@ func checkRecogniser(ctx context.Context, r c.FaceRecogniser, e CatalogueEntry, 
 	if e.Check.Kind != CheckSanity {
 		answer, ok := fc.known.Recognisers[e.Check.Ref]
 		if !ok || e.Check.Kind != CheckFaceEmbedding {
-			return detailReference + img.name, nil
+			return DetailReference + img.name, nil
 		}
 		img.answer = answer
 	}

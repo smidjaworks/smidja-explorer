@@ -41,7 +41,7 @@ func (m *Manager) Download(ctx context.Context, id, licenceKey string) error {
 	if err != nil {
 		return err
 	}
-	if err := m.roomFor(e, entryDir(root, e)); err != nil {
+	if err := m.roomFor(e, EntryDir(root, e)); err != nil {
 		return err
 	}
 	manifest, err := json.Marshal(e)
@@ -139,12 +139,12 @@ func (m *Manager) install(ctx context.Context, id string) error {
 		m.setState(ctx, id, c.ModelPaused, DetailFolder)
 		return err
 	}
-	dir := entryDir(root, e)
+	dir := EntryDir(root, e)
 	if err := m.prepare(e, dir); err != nil {
 		m.stopWith(ctx, id, e, dir, err)
 		return err
 	}
-	if allInPlace(e, handDir(root, e)) {
+	if allInPlace(e, HandDir(root, e)) {
 		// Files got by hand: each is hashed and taken, nothing is fetched.
 		m.setState(ctx, id, c.ModelDownloading, DetailInPlace)
 	}
@@ -168,7 +168,7 @@ func (m *Manager) prepare(e CatalogueEntry, dir string) error {
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(dir, manifestName), manifest, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, ManifestName), manifest, 0o644); err != nil {
 		return err
 	}
 	return writeLicences(e, dir)
@@ -268,7 +268,7 @@ func (m *Manager) storeLabels(ctx context.Context, id string, e CatalogueEntry, 
 	if e.Load.LabelsFile == "" {
 		return nil
 	}
-	labels, err := readLabels(filepath.Join(dir, filepath.FromSlash(e.Load.LabelsFile)),
+	labels, err := ReadLabels(filepath.Join(dir, filepath.FromSlash(e.Load.LabelsFile)),
 		strings.HasSuffix(strings.ToLower(e.Load.LabelsFile), ".csv"))
 	if err != nil {
 		return err
@@ -301,12 +301,12 @@ func remaining(e CatalogueEntry, dir string) int64 {
 	for _, f := range e.Files {
 		if len(f.Extract) > 0 {
 			if !extracted(f, dir) {
-				n += f.Size - partSize(filepath.Join(dir, archiveDir, f.Name)) + extractSize(f)
+				n += f.Size - partSize(filepath.Join(dir, ArchiveDir, f.Name)) + extractSize(f)
 			}
 			continue
 		}
 		path := filepath.Join(dir, filepath.FromSlash(f.Name))
-		if !fileExists(path) {
+		if !FileExists(path) {
 			n += f.Size - partSize(path)
 		}
 	}

@@ -337,7 +337,7 @@ func (e CatalogueEntry) Supported() bool {
 	if e.needsNewer {
 		return false
 	}
-	if e.Kind == KindRuntime || e.served() {
+	if e.Kind == KindRuntime || e.Served() {
 		return true
 	}
 	if e.RunsIn != "worker" || !slices.Contains(families, e.Family) || !slices.Equal(e.FileKinds, []c.MediaKind{c.KindImage}) {

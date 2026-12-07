@@ -21,7 +21,7 @@ import (
 // faceAnswering is a Runtime giving faces/expected.json's answers.
 type faceAnswering struct {
 	*answering
-	known  knownFaces
+	known  KnownFaces
 	entry  CatalogueEntry
 	noFace bool // finds no face in the portrait
 	moved  bool // finds the face somewhere else
@@ -30,7 +30,7 @@ type faceAnswering struct {
 
 func newFaceAnswering(t *testing.T, e CatalogueEntry) *faceAnswering {
 	t.Helper()
-	known, err := readKnownFaces()
+	known, err := ReadKnownFaces()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,21 +168,6 @@ func TestAFaceModelWithASanityCheckIsReadyUnreferenced(t *testing.T) {
 		detail, err := runCheck(context.Background(), a, e, e.Runner(dir, nil), dir, filepath.Join(dir, "check"))
 		if err != nil || detail != DetailUnreferenced {
 			t.Errorf("%s: %q %v", id, detail, err)
-		}
-	}
-}
-
-// The picture with a face is one of a face model's own files, so it goes
-// with the model and the uninstaller knows it; no other model has it.
-func TestTheFacePictureIsAFaceModelsOwnFile(t *testing.T) {
-	cat, _ := BuiltIn()
-	for id, want := range map[string]bool{"yunet-2023mar": true, "auraface-v1": true, "joytag-v1": false} {
-		e, _ := cat.Entry(id)
-		has := slices.ContainsFunc(ownFiles(e, `C:\m`), func(f ownFile) bool {
-			return filepath.Base(f.path) == "portrait.jpg" && f.sha256 != ""
-		})
-		if has != want {
-			t.Errorf("%s: the picture among its files %v, want %v", id, has, want)
 		}
 	}
 }

@@ -44,7 +44,7 @@ func (m *Manager) checkOnServer(ctx context.Context, id string, e CatalogueEntry
 		m.waitToCheck(ctx, id, DetailWaitingServer)
 		return nil
 	}
-	dir := modelDir(m.rootPath(ctx), id)
+	dir := ModelDir(m.rootPath(ctx), id)
 	srv, wait := m.ServerFor(e, dir)
 	if wait != "" {
 		m.waitToCheck(ctx, id, wait)
@@ -90,9 +90,9 @@ func checkCaptioner(ctx context.Context, k c.Captioner, checkDir, ref string) (s
 	for i, r := range res {
 		switch {
 		case failed(r.Err):
-			return detailError + images[i].name, nil
+			return DetailError + images[i].name, nil
 		case strings.TrimSpace(r.Caption.Text) == "":
-			return detailCaption + images[i].name, nil
+			return DetailCaption + images[i].name, nil
 		}
 	}
 	return DetailUnreferenced, nil
@@ -101,7 +101,7 @@ func checkCaptioner(ctx context.Context, k c.Captioner, checkDir, ref string) (s
 // checkTextEmbedder has the known phrases embedded: each a vector of dim
 // numbers and of length one.
 func checkTextEmbedder(ctx context.Context, emb c.Embedder, dim int) (string, error) {
-	known, err := readKnown()
+	known, err := ReadKnown()
 	if err != nil {
 		return "", err
 	}
@@ -111,7 +111,7 @@ func checkTextEmbedder(ctx context.Context, emb c.Embedder, dim int) (string, er
 	}
 	for i, v := range vecs {
 		if !unitVector(v, dim) {
-			return detailVector + detailPhrase + strconv.Itoa(i), nil
+			return DetailVector + DetailPhrase + strconv.Itoa(i), nil
 		}
 	}
 	return DetailUnreferenced, nil

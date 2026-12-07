@@ -14,6 +14,6 @@ import (
 // entries as installed, with the files where the models folder is now.
 func (m *Manager) Reader() Reader {
 	return func(row c.InstalledModel) (Installed, error) {
-		return readInstalled(row, m.rootPath(context.Background()))
+		return ReadInstalled(row, m.rootPath(context.Background()))
 	}
 }

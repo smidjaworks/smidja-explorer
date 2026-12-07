@@ -27,8 +27,8 @@ var danbooruNS = map[string]string{
 
 var errNoLabels = errors.New("the labels file has no names, or no name column")
 
-// readLabels reads a labels file; csv says which form it is.
-func readLabels(path string, isCSV bool) ([]c.Label, error) {
+// ReadLabels reads a labels file; csv says which form it is.
+func ReadLabels(path string, isCSV bool) ([]c.Label, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err

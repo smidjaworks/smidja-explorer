@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	c "reflib/internal/contracts"
-	"reflib/internal/models/modeltest"
 )
 
 // The face models' known-answer check and conformance tests against the
@@ -17,17 +16,6 @@ import (
 // REFLIB_WRITE_FACE_REFS=1 too, the references in
 // testdata/known-answer/faces/expected.json are written again from what
 // the models give.
-
-var faceModels = []string{"yunet-2023mar", "sface-2021dec", "auraface-v1"}
-
-func facesFolder(t *testing.T) string {
-	t.Helper()
-	dir := os.Getenv("REFLIB_TEST_FACES")
-	if dir == "" {
-		t.Skip("REFLIB_TEST_FACES is not set")
-	}
-	return dir
-}
 
 func TestTheRealFaceModelsGiveTheKnownAnswers(t *testing.T) {
 	dir := facesFolder(t)
@@ -45,35 +33,11 @@ func TestTheRealFaceModelsGiveTheKnownAnswers(t *testing.T) {
 	}
 }
 
-func TestTheRealFaceDetectorConforms(t *testing.T) {
-	dir := facesFolder(t)
-	s, device := gateSupervisor(t)
-	_, run, ok := gateEntry(t, dir, "yunet-2023mar", device)
-	if !ok {
-		t.Skip("the detector's file is not there")
-	}
-	modeltest.RunFaceDetector(t, func() c.FaceDetector { return NewWorkerFaceDetector(run, s) })
-}
-
-func TestTheRealFaceRecognisersConform(t *testing.T) {
-	dir := facesFolder(t)
-	s, device := gateSupervisor(t)
-	for _, id := range faceModels[1:] {
-		_, run, ok := gateEntry(t, dir, id, device)
-		if !ok {
-			continue
-		}
-		t.Run(id, func(t *testing.T) {
-			modeltest.RunFaceRecogniser(t, func() c.FaceRecogniser { return NewWorkerFaceRecogniser(run, s) })
-		})
-	}
-}
-
 // round6 keeps six decimals: more than a check by overlap or cosine reads.
 func round6(v float64) float64 { return math.Round(v*1e6) / 1e6 }
 
-func knownOf(f c.Face) knownFace {
-	k := knownFace{X: round6(f.X), Y: round6(f.Y), W: round6(f.W), H: round6(f.H), Score: round6(f.Score)}
+func knownOf(f c.Face) KnownFace {
+	k := KnownFace{X: round6(f.X), Y: round6(f.Y), W: round6(f.W), H: round6(f.H), Score: round6(f.Score)}
 	for _, p := range f.Points {
 		k.Points = append(k.Points, [2]float64{round6(p.X), round6(p.Y)})
 	}
@@ -103,7 +67,7 @@ func TestWriteTheFaceReferences(t *testing.T) {
 	pic := fc.known.Picture
 	pic.Width, pic.Height = res[0].Width, res[0].Height
 	out["picture"], out["face"] = pic, face
-	out["detectors"] = map[string][]knownFace{e.Check.Ref: {face}}
+	out["detectors"] = map[string][]KnownFace{e.Check.Ref: {face}}
 	vecs := map[string]any{}
 	for _, id := range faceModels[1:] {
 		e, run, ok := gateEntry(t, dir, id, device)
@@ -111,7 +75,7 @@ func TestWriteTheFaceReferences(t *testing.T) {
 			t.Fatalf("%s is not there", id)
 		}
 		got, err := NewWorkerFaceRecogniser(run, s).Embed(ctxFor(t), []c.FaceInput{{
-			ImagePath: fc.portrait.path, Width: pic.Width, Height: pic.Height, Face: face.face(),
+			ImagePath: fc.portrait.path, Width: pic.Width, Height: pic.Height, Face: face.Face(),
 		}})
 		if err != nil || got[0].Err != nil {
 			t.Fatal(id, err, got)

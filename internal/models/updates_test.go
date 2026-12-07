@@ -367,7 +367,7 @@ func TestTheBuiltInCatalogueWinsUnlessTheFetchedOneIsNewer(t *testing.T) {
 		t.Fatal(err)
 	}
 	same.Version = builtInCat.Version
-	if got, _ := merged(builtInCat, same); len(got.Entries) != len(builtInCat.Entries) {
+	if got, _ := Merged(builtInCat, same); len(got.Entries) != len(builtInCat.Entries) {
 		t.Fatal("a fetched catalogue no newer than the app's was used")
 	}
 	srv := newCatalogueServer(t, fetchedJSON(t, func(entries []map[string]any) []map[string]any {
@@ -382,21 +382,6 @@ func TestTheBuiltInCatalogueWinsUnlessTheFetchedOneIsNewer(t *testing.T) {
 	check(t, m)
 	if e, _ := m.Catalogue().Entry("joytag-v1"); e.Trust != 0.7 || len(m.Catalogue().Entries) != len(builtInCat.Entries) {
 		t.Fatalf("a newer catalogue's model did not replace the built-in one: %v", e.Trust)
-	}
-}
-
-func TestTheBuiltInModelsPassTheFetchedRules(t *testing.T) {
-	cat, refused, err := ParseFetched(builtIn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(refused) != 2 || !strings.Contains(refused[0], "runtime pack") || !strings.Contains(refused[1], "runtime pack") {
-		t.Fatalf("only the two runtimes are refused: %v", refused)
-	}
-	for _, e := range cat.Entries {
-		if e.needsNewer || (!e.Supported() && !e.served()) {
-			t.Errorf("%s needs a newer version", e.ID)
-		}
 	}
 }
 

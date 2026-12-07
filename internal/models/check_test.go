@@ -24,7 +24,7 @@ import (
 type answering struct {
 	mu       sync.Mutex
 	images   map[string]map[string]json.RawMessage // by file name
-	phrases  []knownPhrase
+	phrases  []KnownPhrase
 	drop     bool // leaves out the reference's first tag
 	extra    bool // adds a tag the reference does not list
 	turn     bool // gives each vector reversed
@@ -36,7 +36,7 @@ type answering struct {
 
 func newAnswering(t *testing.T) *answering {
 	t.Helper()
-	known, err := readKnown()
+	known, err := ReadKnown()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,7 +145,7 @@ func checkTest(t *testing.T, id string, a *answering) (dl, CatalogueEntry) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		writeFile(t, modelDir(m.rootPath(ctx), id), e.Tokenizer, string(data))
+		writeFile(t, ModelDir(m.rootPath(ctx), id), e.Tokenizer, string(data))
 	}
 	m.Runtime = func() Runtime { return a }
 	return dl{m: m, plat: plat, lib: lib, e: e}, e
@@ -260,7 +260,7 @@ func TestTheRealModelsGiveTheKnownAnswers(t *testing.T) {
 		e, _ := cat.Entry(id)
 		var labels []c.Label
 		if e.Load.LabelsFile != "" {
-			l, err := readLabels(filepath.Join(modelDir, e.Load.LabelsFile), filepath.Ext(e.Load.LabelsFile) == ".csv")
+			l, err := ReadLabels(filepath.Join(modelDir, e.Load.LabelsFile), filepath.Ext(e.Load.LabelsFile) == ".csv")
 			if err != nil {
 				t.Fatal(err)
 			}

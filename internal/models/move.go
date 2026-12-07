@@ -107,7 +107,7 @@ func (m *Manager) moveByRename(ctx context.Context, from, to string) (api.Models
 	}
 	var moved []string
 	for _, sub := range subfolders {
-		if !fileExists(filepath.Join(from, sub)) {
+		if !FileExists(filepath.Join(from, sub)) {
 			continue
 		}
 		if err := m.files.Rename(ctx, filepath.Join(from, sub), filepath.Join(to, sub)); err != nil {
@@ -153,15 +153,15 @@ func (m *Manager) moveByCopy(ctx context.Context, from, to string) (api.ModelsMo
 }
 
 // allOwnFiles lists the files of every installed model and pack in root.
-func (m *Manager) allOwnFiles(ctx context.Context, root string) ([]ownFile, error) {
+func (m *Manager) allOwnFiles(ctx context.Context, root string) ([]OwnFile, error) {
 	rows, err := m.store.Models(ctx)
 	if err != nil {
 		return nil, err
 	}
-	var out []ownFile
+	var out []OwnFile
 	for _, row := range rows {
 		if _, e, err := m.installed(ctx, row.ID); err == nil {
-			out = append(out, present(ownFiles(e, entryDir(root, e)))...)
+			out = append(out, present(OwnFiles(e, EntryDir(root, e)))...)
 		}
 	}
 	return out, nil
@@ -169,18 +169,18 @@ func (m *Manager) allOwnFiles(ctx context.Context, root string) ([]ownFile, erro
 
 // copyChecked copies one file to its place under to and checks the copy:
 // by its SHA-256, or, for a file the app wrote, against the original.
-func (m *Manager) copyChecked(f ownFile, from, to string) error {
-	rel := relTo(from, f.path)
+func (m *Manager) copyChecked(f OwnFile, from, to string) error {
+	rel := relTo(from, f.Path)
 	target := filepath.Join(to, filepath.FromSlash(rel))
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return errMoveFailed(rel, err)
 	}
-	if err := m.files.CopyFile(m.acting(), f.path, target, nil); err != nil {
+	if err := m.files.CopyFile(m.acting(), f.Path, target, nil); err != nil {
 		return errMoveFailed(rel, err)
 	}
-	want := f.sha256
+	want := f.SHA256
 	if want == "" {
-		sum, _, err := fetch.HashFile(f.path)
+		sum, _, err := fetch.HashFile(f.Path)
 		if err != nil {
 			return errMoveFailed(rel, err)
 		}
@@ -226,7 +226,7 @@ func holdsModels(dir string) bool {
 func existingSubfolders(dir string) []string {
 	out := []string{}
 	for _, sub := range subfolders {
-		if p := filepath.Join(dir, sub); fileExists(p) {
+		if p := filepath.Join(dir, sub); FileExists(p) {
 			out = append(out, p)
 		}
 	}
