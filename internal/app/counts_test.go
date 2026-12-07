@@ -25,11 +25,8 @@ func second[T any](_ T, err error) error { return err }
 // every write so far.
 func reviewNow(t *testing.T, k *Core) api.ReviewCount {
 	t.Helper()
-	k.Counts.mu.Lock()
-	k.Counts.review.want(one{})
-	seq := int64(k.Counts.seq)
-	k.Counts.mu.Unlock()
-	k.Counts.run()
+	seq := int64(k.Counts.Seq())
+	k.Counts.Start() // every count again, the review's with them
 	var out api.ReviewCount
 	eventually(t, "the review counts as of the last write", func() bool {
 		var err error
@@ -112,7 +109,7 @@ func newCountRig(t *testing.T) *countRig {
 	mem := memlib.New()
 	r := &countRig{lib: &reviewSpy{Library: mem}, mem: mem, clock: &testClock{now: time.Unix(1000, 0)}, ev: &events{}}
 	r.k = NewCounts(r.lib)
-	r.k.clock, r.k.emit = r.clock, r.ev.Add
+	r.k.clock, r.k.Emit = r.clock, r.ev.Add
 	t.Cleanup(r.k.Stop)
 	return r
 }
@@ -120,7 +117,7 @@ func newCountRig(t *testing.T) *countRig {
 // first counts every count once, as the start does, by hand.
 func (r *countRig) first(t *testing.T) {
 	t.Helper()
-	hidden := r.k.hidden()
+	hidden := r.k.Hidden()
 	r.k.mu.Lock()
 	r.k.wantAll(hidden)
 	r.k.mu.Unlock()
@@ -443,7 +440,7 @@ func TestTheStartAsksForHiddenFilesOutsideItsLock(t *testing.T) {
 	r := newCountRig(t)
 	var scanMu sync.Mutex
 	asked := make(chan struct{})
-	r.k.hidden = func() bool {
+	r.k.Hidden = func() bool {
 		close(asked)
 		scanMu.Lock()
 		defer scanMu.Unlock()

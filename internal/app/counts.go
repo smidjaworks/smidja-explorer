@@ -72,12 +72,12 @@ type Counts struct {
 	tagUses     *heldCount[bool, map[c.TagID]int] // by "show hidden"
 	inView      *heldCount[viewKey, map[c.TagID]c.TagUse]
 	suggested   *heldCount[one, map[c.TagID]int]
-	hidden      func() bool // whether hidden files are shown: the tag uses the start counts
+	Hidden      func() bool // whether hidden files are shown: the tag uses the start counts
 	order       []counter   // in the order of §5
 
 	jobLoop
 	stopped chan struct{}
-	emit    Emit
+	Emit    Emit
 	events  sequence
 }
 
@@ -104,7 +104,7 @@ func (k *Counts) hold(lib countStores) {
 	k.inView = newHeldCount(k, "the tags in view", 4, func(v viewKey) c.Area { return v.areas }, countView(lib))
 	k.suggested = newHeldCount(k, "the suggested uses", 1, func(one) c.Area { return c.SuggestedAreas },
 		func(ctx context.Context, _ one) (map[c.TagID]int, error) { return lib.SuggestedCounts(ctx) })
-	k.hidden = func() bool { return false }
+	k.Hidden = func() bool { return false }
 	k.order = []counter{k.review, k.sites, k.tagUses, k.inView, k.suggested}
 }
 
@@ -114,7 +114,7 @@ func (k *Counts) hold(lib countStores) {
 // answers under its own lock, and it writes, which tells the counts, under
 // it too.
 func (k *Counts) Start() {
-	hidden := k.hidden()
+	hidden := k.Hidden()
 	k.mu.Lock()
 	k.wantAll(hidden)
 	k.mu.Unlock()
@@ -304,7 +304,7 @@ func (k *Counts) TagUses(ctx context.Context, hidden bool) (map[c.TagID]int, err
 
 // sendEvent sends one counts.changed with the next revision.
 func (k *Counts) sendEvent(ev api.CountsChanged) {
-	k.events.Send(k.emit, api.EvCountsChanged, func(rev api.Rev) (any, bool) {
+	k.events.Send(k.Emit, api.EvCountsChanged, func(rev api.Rev) (any, bool) {
 		ev.Rev = rev
 		return ev, true
 	})
