@@ -120,7 +120,6 @@ type (
 	jobLoop         = job.Loop
 	periodic        = job.Periodic
 	jobParts        = job.Parts
-	ownerRuns       = job.OwnerRuns
 	runStart[T any] = job.RunStart[T]
 	runState[T any, P interface {
 		*T
