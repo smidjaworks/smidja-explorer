@@ -32,7 +32,7 @@ func (x *folderImports) keepAgain(ctx context.Context, k *Core) {
 	x.mu.Lock()
 	step := x.step
 	x.mu.Unlock()
-	if r := x.state.get().Result; step != 0 && r != nil {
+	if r := x.state.Get().Result; step != 0 && r != nil {
 		k.putImportResult(ctx, step, *r)
 	}
 }
@@ -48,7 +48,7 @@ func (k *Core) putImportResult(ctx context.Context, step c.StepID, r api.FolderI
 		log.Printf("import: the result of step %d was not kept: %v", step, err)
 		return
 	}
-	k.undo.send()
+	k.undo.Send()
 }
 
 // Result reads the result kept with an import's step of undo

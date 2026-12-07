@@ -36,7 +36,7 @@ func (k *Core) Purge(ctx context.Context, now time.Time) (int, error) {
 	}
 	if steps > 0 {
 		log.Printf("purge: %d steps of undo older than %d days dropped", steps, int(c.UndoAge.Hours()/24))
-		k.undo.send()
+		k.undo.Send()
 	}
 	return len(removed), nil
 }

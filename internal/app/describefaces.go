@@ -365,7 +365,7 @@ func (d *Describe) facesWritten(role models.Role, files []c.FileID) {
 		d.mu.Unlock()
 	}
 	if !role.Pending {
-		d.facesRead.call(files)
+		d.facesRead.Call(files)
 	}
 }
 

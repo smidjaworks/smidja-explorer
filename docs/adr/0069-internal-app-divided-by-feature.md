@@ -1,6 +1,6 @@
 # 0069: `internal/app` divided by feature, from the edges in
 
-Status: Accepted. Nothing is moved yet; the order in §6 is the plan. Builds on the one `Job` and `JobRunner`, the shell's `assemble` and the narrow stores of the jobs, and adds rules to the linter beside those of [0050](0050-one-gateway-for-file-operations.md).
+Status: Accepted. Steps 1 to 3 of §6 are done (the leaves `apierr`, `event`, `setting`); the order in §6 is the plan for the rest. Builds on the one `Job` and `JobRunner`, the shell's `assemble` and the narrow stores of the jobs, and adds rules to the linter beside those of [0050](0050-one-gateway-for-file-operations.md).
 
 ## Context
 
@@ -99,20 +99,20 @@ type SequenceService struct{ f *Feature }
 
 | Package | Takes | May import (of `internal/app`) |
 |---|---|---|
-| `apierr` | from `errors.go`: `fail`, `withDetail`, `storeError`, `diskError`, `fileFault` and the 14 constructors more than one cluster uses (`errFileUnknown`, `errFolderUnknown`, `errTagUnknown`, `errNotBuilt`, `errPathNotFull`, `errNameTaken`, ...); `auditRefused` and `errAuditUnwritten` from `filelog.go`, which `storeError` reads. The 31 constructors one cluster uses go to that cluster's files | nothing |
-| `event` | `Emit` (`app.go`), `IDHub` (`hub.go`), `hooks` (`hooks.go`), `guarded` and `published` (`published.go`), `sequence` and `throttle` (`background.go`), `changeEvent` (`steps.go`), `Gate` (`gate.go`) | nothing |
-| `setting` | from `settings.go`: `readSetting`, `readSettingOr`, `readOffered`, `writeSetting`, `storedVersionIs`, `storedNames`, `parsedOr` | nothing |
+| `apierr` | from `errors.go`: `New` (`fail`), `WithDetail`, `Store` (`storeError`), `Disk` (`diskError`), `FileFault` and the 14 constructors more than one cluster uses, named without `err` (`FileUnknown`, `FolderUnknown`, `TagUnknown`, `TagNameEmpty`, `TagNameTaken`, `TagNameAmbiguous`, `TagKindUnknown`, `TagNotCharacter`, `AliasEmpty`, `NameTaken`, `PathNotFull`, `NotBuilt`, `CopyFailed`, `ModelNotReady`); `AuditRefused` and `AuditUnwritten` from `filelog.go`, which `WithDetail` and `Disk` read. The 31 constructors one cluster uses are in the file of that cluster that uses them | nothing |
+| `event` | `Emit` (`app.go`), `IDHub` with `HubEvery` (`hub.go`), `Hooks` (`hooks.go`), `Guarded` and `Published` (`published.go`), `Sequence` and `Throttle` (`background.go`), `Change` (`changeEvent` of `steps.go`), `Gate` (`gate.go`); their methods, and the fields set from outside (`Throttle.Every`, `Throttle.Last`, `Change.Name`, `Change.Emit`), are exported. `listed`, what a walk listed, was in `hooks.go` and is the scans' (`scans.go`) | nothing |
+| `setting` | from `settings.go`: `Read` (`readSetting`), `ReadOr`, `ReadOffered`, `Write`, `VersionIs` (`storedVersionIs`), `Names` (`storedNames`); `parsedOr`, which only `ReadOr` uses, stays unexported in it | nothing |
 | `job` | `job.go`, `jobrunner.go`, `jobplan.go`, `jobparts.go`, `jobboard.go`, `jobline.go`, `jobsettle.go`, the rest of `background.go` (`group`, `periodic`, `jobLoop`, `turn`, `sleep`), `runState` and `oneRun` (`published.go`), `problems.go`, `worklog.go`: 2,364 lines | `apierr`, `event`, `setting` |
 | `scans` | `scans.go`, `watches.go`, `openwatch.go`, and `Scans`' methods in `jobhooks.go` | the four above |
 | `counts` | `counts.go`, `countheld.go`, `countsview.go`, `countsreview.go` | the four above |
 | `base` | §2 | all of the above |
 | `apptest` | `tctx`, `must`, `eventually`, `events`, `reason`, and a base on the in-memory library and the fakes | all of the above; imported only by tests |
 
-All of them import `contracts`, `api`, `conv` and the pure packages freely. `job` loses its three ties upward first: the runner's `holds` names `*Backlog`, and `backlogIdle`, `backlogRetry` and `pausableKinds` are the backlog's constants. The rest of `jobhooks.go` is methods of `Merge`, `Census`, `Classifier`, `Cleanup` and `Comparison`; each goes where its type goes.
+All of them import `contracts`, `api`, `conv` and the pure packages freely. A test inside `apierr`, `event`, `setting` or `job` cannot use `apptest`, which imports them: it has the few helpers it needs beside it (`event/helpers_test.go`), or is a test of the package from outside (`package event_test`). `job` loses its three ties upward first: the runner's `holds` names `*Backlog`, and `backlogIdle`, `backlogRetry` and `pausableKinds` are the backlog's constants. The rest of `jobhooks.go` is methods of `Merge`, `Census`, `Classifier`, `Cleanup` and `Comparison`; each goes where its type goes.
 
 ### 4. The rules, held by depguard
 
-Five rules in `.golangci.yml`, each a prefix to deny over a set of folders, as the present ones are:
+Five rules in `.golangci.yml`, each a prefix to deny over a set of folders, as the present ones are. A rule is added when its first package is; `app-leaves` is there, over the three leaves, which also keeps them from importing one another. How depguard matches was tried with lint on packages made for it: a denied `pkg` is a prefix, so `reflib/internal/app` is the package and all below it; a trailing `$` makes it that package alone (`reflib/internal/app$` reports an import of the assembly and passes one of `reflib/internal/app/apierr`); a glob in `files` that begins with `!` takes its files out of the rule. A rule's `files` name the folder with `**/internal/app/<name>/**`, tests included.
 
 | Rule | Files | Denied |
 |---|---|---|
@@ -140,9 +140,9 @@ A feature moves in two merges. **Loosen**, still in `package app`: the feature g
 
 | # | Step | Files | Cuts first |
 |---|---|---|---|
-| 1 | `apierr`; `reasons_test.go` and `uninstall_test.go`, which parse the package's own files, read the folders below too | `errors.go` (298 lines) | `errThumbSetting` to `thumbsettings.go` |
-| 2 | `event` | `hub.go`, `hooks.go`, `gate.go`, part of `published.go`, `app.go`, `background.go`, `steps.go` (about 500 lines) | none |
-| 3 | `setting` | part of `settings.go` (about 70 lines) | none |
+| 1 (done) | `apierr`; `reasons_test.go` and `uninstall_test.go`, which parse the package's own files, read the folders below too (`ownSources`) | `errors.go` (298 lines) to `apierr/errors.go`; the forwards in `forwards.go` | `errThumbSetting` to `thumbsettings.go`, and the 30 others of one cluster to theirs |
+| 2 (done) | `event` | `hub.go`, `hooks.go`, `gate.go`, part of `published.go`, `app.go`, `background.go`, `steps.go` (about 500 lines); the tests of these alone go with them, with a recorder of their own (`helpers_test.go`) | the methods' and fields' exported names, by tool in one commit |
+| 3 (done) | `setting` | part of `settings.go` (about 70 lines) | none |
 | 4 | `job` | the 12 files of §3 | `holds` and the backlog's three constants |
 | 5 | `apptest` | from `actors_test.go`, `identity_test.go`, `watches_test.go`, `browse_test.go` | none |
 | 6 | `scans`, then `counts` | 3 files, 555 lines; 4 files, 701 lines | `waitingNames` (`census.go`), `siteCounts` (`sourceapi.go`) |
@@ -190,9 +190,9 @@ Steps 7 to 9 are the turn: after them a feature can be written without `Core`. A
 |---|---|
 | An import cycle found in the middle of a move | The loosening is merged first, in `package app`, where no cycle can be. A feature is loose when the count this record was made with shows its files using only the leaves, the base and their own names. The move is then mechanical; the compiler refuses a cycle, so none can be merged |
 | Tests that use unexported names across the new borders (57 files) | A test moves with the feature it tests and builds it on `apptest`'s base. A test that needs several features stays in `internal/app` and uses exported names. A name exported only for a test is not: the test is moved or asks through the service |
-| Tests that read the package's own files (`reasons_test.go`, `uninstall_test.go`) silently reading less | Step 1 makes them read every folder below `internal/app`; a count of the files read is asserted |
+| Tests that read the package's own files (`reasons_test.go`, `uninstall_test.go`) silently reading less | They read every folder below `internal/app` through `ownSources` (`reasons_test.go`), which fails under 200 files or with none from a folder below; the scan of the refusals also counts a call of `apierr` |
 | The bindings' paths | §5: the type check fails on a stale path; the app is started and the screen opened in every move |
-| Feature work merged into `internal/app` every day | Whole files move with `git mv` and change little else in the same merge, so a merge of another branch follows the rename. A file added meanwhile lands in `internal/app`, still compiles there, and is taken by the next step. A leaf's move keeps the old unexported names in `package app` as one-line forwards (`var storeError = apierr.Store`), so no other file changes that day; a file drops them when it moves, and the forwards go when the last does. Renames of methods (`send`, `wait`, `inStep`) are done by tool in one commit and merged at once. Conflicts are resolved in the worktree, never in the main checkout |
+| Feature work merged into `internal/app` every day | Whole files move with `git mv` and change little else in the same merge, so a merge of another branch follows the rename. A file added meanwhile lands in `internal/app`, still compiles there, and is taken by the next step. A leaf's move keeps the old names in `package app` as one-line forwards (`var storeError = apierr.Store`, `type guarded[T any] = event.Guarded[T]`, and the exported `Emit`, `Gate`, `NewGate`, `IDHub`, `NewIDHub` the shell and the tools use; a generic function has no value to assign, so `readSetting` and the like are one-line functions; all in `forwards.go`), so no other file changes that day; a file drops them when it moves, and the forwards go when the last does. Renames of methods (`send`, `wait`, `inStep`) are done by tool in one commit and merged at once. Conflicts are resolved in the worktree, never in the main checkout |
 | `Base` growing into `Core` | It cannot name a feature (`app-base`); the three-users test of §2 for every addition |
 | The move stopping half-way | Every step leaves a working tree with fewer ties than before; the state after any step is better than the start, and steps 1 to 9 pay for themselves in what the linter then holds |
 

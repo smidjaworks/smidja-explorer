@@ -111,13 +111,13 @@ func (k *Core) closeRest(w *importWriter) {
 		log.Printf("import: the files not matched: %v", err)
 		return
 	}
-	k.exch.unmatched.set(w.restOut.Name())
+	k.exch.unmatched.Set(w.restOut.Name())
 }
 
 // lastRest is the file of the lines the last import did not match: the one
 // of this run, or the newest in the data folder.
 func (k *Core) lastRest() string {
-	path := k.exch.unmatched.get()
+	path := k.exch.unmatched.Get()
 	if path != "" || k.DataDir == "" {
 		return path
 	}

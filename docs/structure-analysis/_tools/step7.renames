@@ -1,0 +1,7 @@
+core.go|^\s+emit\s+Emit|emit|Emit
+core.go|^\s+undo\s+changeEvent|undo|Undo
+core.go|^\s+views\s+changeEvent|views|Views
+core.go|^\s+colls\s+changeEvent|colls|Colls
+core.go|^\s+life\s+group|life|Life
+core.go|^\s+embedded\s+hooks|embedded|Embedded
+core.go|^\s+rolesChanged\s+hooks|rolesChanged|RolesChanged

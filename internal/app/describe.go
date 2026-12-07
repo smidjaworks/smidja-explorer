@@ -134,7 +134,7 @@ type Describe struct {
 func NewDescribe(lib c.Library, vectors c.VectorStore, roles func() *models.Registry, files c.Files, run *c.Run) *Describe {
 	d := &Describe{
 		lib: lib, vectors: vectors, files: files, appRun: run, roles: roles, extract: imageExtractor{files: files},
-		exts: probedExts(), sent: throttle{every: progressEvery},
+		exts: probedExts(), sent: throttle{Every: progressEvery},
 		caught: map[string]bool{}, done: map[string]int{}, waits: map[string]string{},
 	}
 	d.jobLoop = newLoop(api.JobDescribe, d.loop)
@@ -376,10 +376,10 @@ func (d *Describe) release(ctx context.Context, batches []modelBatch) {
 // progress sends describe.progress, at most every progressEvery unless
 // now is set: each running model's jobs and files done.
 func (d *Describe) progress(now bool) {
-	if d.Emit == nil || !d.sent.due(now) {
+	if d.Emit == nil || !d.sent.Due(now) {
 		return
 	}
-	d.revs.send(d.Emit, api.EvDescribeProgress, func(rev api.Rev) (any, bool) {
+	d.revs.Send(d.Emit, api.EvDescribeProgress, func(rev api.Rev) (any, bool) {
 		st, err := d.Status(context.Background())
 		if err != nil {
 			log.Printf("describe: %v", err)

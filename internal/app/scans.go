@@ -68,7 +68,7 @@ func NewScans(scan *index.Scanner, watcher index.Watcher, run *c.Run) *Scans {
 // walked is not queued twice.
 func (s *Scans) Queue(paths ...string) {
 	for _, path := range paths {
-		s.revs.send(s.emit(), api.EvLibraryScan, func(rev api.Rev) (any, bool) {
+		s.revs.Send(s.emit(), api.EvLibraryScan, func(rev api.Rev) (any, bool) {
 			s.mu.Lock()
 			defer s.mu.Unlock()
 			if st := s.status[c.PathKey(path)].State; st == api.ScanWaiting || st == api.ScanScanning {
@@ -193,11 +193,11 @@ func (s *Scans) run() {
 // watches it once it has been walked.
 func (s *Scans) walk(ctx context.Context, path string) {
 	s.progress(path, api.ScanScanning, index.Progress{})
-	sent := throttle{every: scanEvery, last: time.Now()}
+	sent := throttle{Every: scanEvery, Last: time.Now()}
 	s.lineStarts(path)
 	s.work.Lock()
 	p, err := s.scan.ScanTree(ctx, path, func(p index.Progress) {
-		if sent.due(false) {
+		if sent.Due(false) {
 			s.progress(path, api.ScanScanning, p)
 			s.lineFound(p)
 		}
@@ -224,19 +224,19 @@ func (s *Scans) walk(ctx context.Context, path string) {
 }
 
 func (s *Scans) found(ctx context.Context, root string, dirs []c.DirID) {
-	s.onFound.call(listed{Ctx: ctx, Root: root, Dirs: dirs})
+	s.onFound.Call(listed{Ctx: ctx, Root: root, Dirs: dirs})
 }
 
 // OnFound has f told what each walk or refresh listed: the root with
 // everything below it (dirs nil), or those folders; ctx is the walk's.
 // Every f added is told, in the order they were added.
 func (s *Scans) OnFound(f func(ctx context.Context, root string, dirs []c.DirID)) {
-	s.onFound.add(func(l listed) { f(l.Ctx, l.Root, l.Dirs) })
+	s.onFound.Add(func(l listed) { f(l.Ctx, l.Root, l.Dirs) })
 }
 
 // progress records and sends a state, unless the folder was dropped meanwhile.
 func (s *Scans) progress(path, state string, p index.Progress) {
-	s.revs.send(s.emit(), api.EvLibraryScan, func(rev api.Rev) (any, bool) {
+	s.revs.Send(s.emit(), api.EvLibraryScan, func(rev api.Rev) (any, bool) {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		if _, known := s.status[c.PathKey(path)]; !known {
@@ -244,4 +244,13 @@ func (s *Scans) progress(path, state string, p index.Progress) {
 		}
 		return s.set(path, state, p, rev), true
 	})
+}
+
+// listed is what a walk or a refresh listed: the root with everything
+// below it (Dirs nil), or those folders. Ctx is the walk's, which ends
+// when the folder is dropped or the app stops.
+type listed struct {
+	Ctx  context.Context
+	Root string
+	Dirs []c.DirID
 }

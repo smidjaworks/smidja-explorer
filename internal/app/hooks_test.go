@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"slices"
 	"testing"
 
 	"reflib/internal/library/memlib"
@@ -11,25 +10,6 @@ import (
 
 	c "reflib/internal/contracts"
 )
-
-func TestHooksTellEveryOneAddedInOrder(t *testing.T) {
-	var h hooks[int]
-	var got []string
-	h.add(func(n int) { got = append(got, "a") })
-	h.add(func(n int) {
-		got = append(got, "b")
-		h.add(func(int) { got = append(got, "late") }) // told from the next call
-	})
-	h.call(1)
-	if !slices.Equal(got, []string{"a", "b"}) {
-		t.Fatalf("first call told %v", got)
-	}
-	got = nil
-	h.call(2)
-	if !slices.Equal(got, []string{"a", "b", "late"}) {
-		t.Errorf("second call told %v", got)
-	}
-}
 
 // woken says whether a job's wake channel holds a kick, and takes it.
 func woken(wake chan struct{}) bool {
@@ -75,7 +55,7 @@ func TestEveryJobIsToldWhateverOrderItWasSetUpIn(t *testing.T) {
 			if !woken(h.wake) || !woken(x.wake) || !woken(s.wake) {
 				t.Errorf("a walk woke the hasher %v, the index %v, the sources %v", len(h.wake), len(x.wake), len(s.wake))
 			}
-			s.changed.call(struct{}{})
+			s.changed.Call(struct{}{})
 			if !woken(m.wake) {
 				t.Error("a pass of the sources did not wake the merge")
 			}

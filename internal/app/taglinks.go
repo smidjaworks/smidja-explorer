@@ -85,3 +85,8 @@ func (k *Core) tagRead(ctx context.Context, tag c.TagID, passage string) (string
 	}
 	return model, false, nil
 }
+
+func errTagLinkRefused(url string) error {
+	return fail(api.APIInvalid, api.ReasonTagLinkRefused, "A tag's link is an http or https address, at most ten",
+		map[string]string{"url": url})
+}

@@ -431,3 +431,8 @@ func (k *Core) takeOff(ctx context.Context, files []int64, tags []int64) error {
 
 // tagError is a store error of a call about a tag: a missing row is the tag.
 func tagError(err error) error { return storeError(err, errTagUnknown()) }
+
+func errTagMediaUnknown(media string) error {
+	return fail(api.APIInvalid, api.ReasonTagMediaUnknown, "A tag is for any file, images or videos, not "+media,
+		map[string]string{"media": media})
+}

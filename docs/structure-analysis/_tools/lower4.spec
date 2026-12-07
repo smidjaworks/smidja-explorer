@@ -1,0 +1,21 @@
+job.go
+jobrunner.go
+jobplan.go
+jobparts.go
+jobboard.go
+jobline.go
+jobsettle.go
+background.go
+published.go
+problems.go
+JobBoard.*
+jobhooks.go:errDownloadFailed
+# tests
+jobhooks.go:nextIn
+jobhooks.go:checked
+updatesinstall.go:JobBoard.Running
+forwards.go
+scans.go
+watches.go
+openwatch.go
+Scans.*

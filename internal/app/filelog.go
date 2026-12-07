@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"errors"
 	"sync"
 
 	"reflib/internal/api"
@@ -61,7 +60,7 @@ func (k *Core) UseFileLog(lg *audit.Log, reads func(audit.ReadLevel), emit Emit)
 	k.fileLog = &fileLog{log: lg, reads: reads, emit: emit}
 	f := k.fileLog
 	lg.OnState(func(writable bool) {
-		f.revs.send(emit, api.EvFileLog, func(rev api.Rev) (any, bool) {
+		f.revs.Send(emit, api.EvFileLog, func(rev api.Rev) (any, bool) {
 			return api.FileLogState{Rev: rev, Writable: writable}, true
 		})
 	})
@@ -123,19 +122,4 @@ func (s *FileLogService) Reveal() error {
 		return withDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the file log", err)
 	}
 	return nil
-}
-
-// errAuditUnwritten is a change the file log refused: it could not be
-// written, so nothing was changed (ADR 0050 §3).
-func errAuditUnwritten() error {
-	return fail(api.APIFileSystem, api.ReasonAuditUnwritten, "The file log cannot be written, so nothing was changed", nil)
-}
-
-// auditRefused is the error the UI words for a change the file log
-// refused; false for any other error.
-func auditRefused(err error) (error, bool) {
-	if errors.Is(err, c.ErrAuditUnwritten) {
-		return errAuditUnwritten(), true
-	}
-	return nil, false
 }

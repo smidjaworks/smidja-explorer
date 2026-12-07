@@ -4,7 +4,6 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"os"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -81,8 +80,12 @@ var notInTheDataFolder = map[string]string{
 // uninstaller and Settings › Storage know it (datafiles), or it is listed
 // above as written elsewhere: the lists cannot drift from the code.
 func TestEveryFileNameTheAppDeclaresIsKnown(t *testing.T) {
-	for _, dir := range []string{".", filepath.Join("..", ".."), filepath.Join("..", "audit"), filepath.Join("..", "instance")} {
-		for _, name := range declaredFileNames(t, dir) {
+	sources := map[string][]string{".": ownSources(t)}
+	for _, dir := range []string{filepath.Join("..", ".."), filepath.Join("..", "audit"), filepath.Join("..", "instance")} {
+		sources[dir] = goSources(t, dir)
+	}
+	for dir, paths := range sources {
+		for _, name := range declaredFileNames(t, paths) {
 			if _, ok := notInTheDataFolder[name]; ok {
 				continue
 			}
@@ -94,20 +97,13 @@ func TestEveryFileNameTheAppDeclaresIsKnown(t *testing.T) {
 	}
 }
 
-// declaredFileNames are the string constants of a package's files, tests
-// aside, that look like a file's name.
-func declaredFileNames(t *testing.T, dir string) []string {
+// declaredFileNames are the string constants of Go files that look like a
+// file's name.
+func declaredFileNames(t *testing.T, paths []string) []string {
 	t.Helper()
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
 	var out []string
-	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".go") || strings.HasSuffix(e.Name(), "_test.go") {
-			continue
-		}
-		file, err := parser.ParseFile(token.NewFileSet(), filepath.Join(dir, e.Name()), nil, 0)
+	for _, path := range paths {
+		file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
 		if err != nil {
 			t.Fatal(err)
 		}

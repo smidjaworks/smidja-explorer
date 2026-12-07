@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -283,7 +284,7 @@ func (u *Copies) set(change func()) {
 
 // changed sends library.copies.
 func (u *Copies) changed() {
-	u.revs.send(u.Emit, api.EvLibraryCopies, func(rev api.Rev) (any, bool) {
+	u.revs.Send(u.Emit, api.EvLibraryCopies, func(rev api.Rev) (any, bool) {
 		st, err := u.status(context.Background(), rev)
 		if err != nil {
 			log.Printf("library copy: %v", err)
@@ -294,7 +295,7 @@ func (u *Copies) changed() {
 
 // Status is the copies as the settings show them.
 func (u *Copies) Status(ctx context.Context) (api.LibraryCopies, error) {
-	return u.status(ctx, u.revs.last())
+	return u.status(ctx, u.revs.Last())
 }
 
 // status is Status with its revision.
@@ -354,4 +355,9 @@ func (u *Copies) fillFailed(ctx context.Context, st *api.LibraryCopies) error {
 // copyOut is a copy as the UI gets it.
 func copyOut(k dbcopy.Copy) api.LibraryCopy {
 	return api.LibraryCopy{Path: k.Path, Kind: k.Kind, MadeMs: ms(k.Made), Bytes: k.Bytes}
+}
+
+func errCopySetting(s api.CopySettings) error {
+	return fail(api.APIInvalid, api.ReasonCopySetting, "The settings do not offer this interval or count of library copies",
+		map[string]string{"every": s.Every, "keep": strconv.Itoa(s.Keep)})
 }

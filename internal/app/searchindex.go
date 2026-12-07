@@ -54,7 +54,7 @@ type SearchIndexer struct {
 }
 
 func NewSearchIndexer(lib searchIndexStores) *SearchIndexer {
-	x := &SearchIndexer{lib: lib, reported: throttle{every: indexReport}}
+	x := &SearchIndexer{lib: lib, reported: throttle{Every: indexReport}}
 	x.jobLoop = newLoop(api.JobSearch, x.loop)
 	return x
 }
@@ -115,10 +115,10 @@ func (x *SearchIndexer) pass(ctx context.Context) error {
 // always at the end of a pass. The coverage is read under the sequence's
 // lock, so a newer revision never says an older coverage.
 func (x *SearchIndexer) report(ctx context.Context, last bool) {
-	if !x.reported.due(last) || x.Emit == nil {
+	if !x.reported.Due(last) || x.Emit == nil {
 		return
 	}
-	x.revs.send(x.Emit, api.EvSearchIndex, func(rev api.Rev) (any, bool) {
+	x.revs.Send(x.Emit, api.EvSearchIndex, func(rev api.Rev) (any, bool) {
 		status, err := x.status(ctx, rev)
 		if err != nil {
 			log.Printf("search index: %v", err)
@@ -144,7 +144,7 @@ func (x *SearchIndexer) due(n int) {
 // of the last search.index: the coverage is read after it, so it is at
 // least as new as that event's.
 func (x *SearchIndexer) Status(ctx context.Context) (api.SearchIndex, error) {
-	return x.status(ctx, x.revs.last())
+	return x.status(ctx, x.revs.Last())
 }
 
 // status is the coverage read now, with rev.

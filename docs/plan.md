@@ -21,6 +21,16 @@ The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked; each i
 
 ## Open work
 
+The structure work of 2026-12-05 (ADR 0069 steps 4 to 25, `internal/models` divided, the small fixes it found) is ordered in [structure-plan.md](structure-plan.md).
+
+### The owner's ideas of 2026-12-06
+
+Ordered in [structure-plan.md](structure-plan.md) block 7; each board is agreed before its code.
+
+- Bugs: no drag inside the window works (#12, a pointer-event drag in the UI); Tools and the progress level on the tabs' middle line (#11); a tag chosen in Import from a folder not added (#7); Escape from Find images for a tag losing the viewer (#2); Review empty after the last conflict (#6).
+- Boards: conflicts answered per picture (#3); Descriptions among the tools beside Review (#8, #13); the grid's gap, Comfortable and Compact (#1); changes made outside the app in the file log (#10); a face declined or drawn by hand (#9).
+- To talk about first: a search by faces only (#4); NSFW pictures found and hidden on request (#5).
+
 ### Browse, Queue and selection
 
 - Pictures dragged from a web browser saved as a new file in the open folder, through the gateway (board 104, D2).

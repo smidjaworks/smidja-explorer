@@ -262,7 +262,7 @@ func TestALookEndingAfterTheCopyStartedKeepsCopying(t *testing.T) {
 	x.ready(&importPlan{})
 	x.lookEnded(nil, true)
 	x.lookEnded(errNotAFolder, false)
-	if now := x.state.get(); now.Phase != api.FolderImportCopying || now.Plan != nil {
+	if now := x.state.Get(); now.Phase != api.FolderImportCopying || now.Plan != nil {
 		t.Errorf("after a late look: %+v", now)
 	}
 	if x.plan != nil {
@@ -270,7 +270,7 @@ func TestALookEndingAfterTheCopyStartedKeepsCopying(t *testing.T) {
 	}
 	x.set(true, func(f *api.FolderImport) { f.Phase = api.FolderImportLooking })
 	x.ready(&importPlan{})
-	if now := x.state.get(); now.Phase != api.FolderImportReady || x.plan == nil {
+	if now := x.state.Get(); now.Phase != api.FolderImportReady || x.plan == nil {
 		t.Errorf("a look under way did not end ready: %+v", now)
 	}
 }

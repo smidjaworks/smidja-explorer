@@ -4,7 +4,6 @@ import (
 	"context"
 	"log"
 
-	"reflib/internal/api"
 	"reflib/internal/mcp"
 
 	c "reflib/internal/contracts"
@@ -15,19 +14,6 @@ import (
 // action code and the names its label needs, and hands its ID to each
 // store call of the action; the store writes the rows before and after in
 // the change's transaction.
-
-// changeEvent is an event that only says something changed, numbered so
-// the UI keeps the newest (ADR 0019).
-type changeEvent struct {
-	name string
-	emit Emit
-	revs sequence
-}
-
-// send says it changed.
-func (e *changeEvent) send() {
-	e.revs.send(e.emit, e.name, func(rev api.Rev) (any, bool) { return rev, true })
-}
 
 // stepOf is a step's info: its action, how many files it touches, and the
 // names and values of its label, in pairs.
@@ -72,7 +58,7 @@ func asStep[T any](ctx context.Context, k *Core, info c.StepInfo, do func(step c
 		return none, storeError(err, errNotBuilt())
 	}
 	v, err := do(step)
-	k.undo.send()
+	k.undo.Send()
 	return v, err
 }
 
@@ -122,7 +108,7 @@ func (k *Core) fileStep(ctx context.Context, info c.StepInfo, changes []c.PathCh
 	} else {
 		k.markStep(ctx, step)
 	}
-	k.undo.send()
+	k.undo.Send()
 	return step
 }
 
@@ -137,5 +123,5 @@ func (k *Core) notUndoable(ctx context.Context, info c.StepInfo, reason string) 
 	if _, err := k.Lib.NewStep(context.WithoutCancel(ctx), info); err != nil {
 		log.Printf("undo: the line of %s was not kept: %v", info.Action, err)
 	}
-	k.undo.send()
+	k.undo.Send()
 }

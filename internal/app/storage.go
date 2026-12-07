@@ -93,7 +93,7 @@ func (m *storageMeter) finish(gen int, slow *slowPart) {
 	}
 	m.kept.Measuring = false
 	m.mu.Unlock()
-	m.done.send()
+	m.done.Send()
 }
 
 // measureQuick is the quick part: the data folder's files by a stat each,

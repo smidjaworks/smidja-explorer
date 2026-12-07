@@ -22,7 +22,7 @@ import (
 func (k *Core) UseListing(emit Emit) {
 	var revs sequence
 	k.Scan.Listed = func(path string, files int) {
-		revs.send(emit, api.EvListingProgress, func(rev api.Rev) (any, bool) {
+		revs.Send(emit, api.EvListingProgress, func(rev api.Rev) (any, bool) {
 			st := api.ListingStatus{Rev: rev, Path: path, Files: files}
 			if d, err := k.Lib.EnsureDir(context.Background(), path); err == nil {
 				st.Dir = int64(d.ID) // its row is there: the listing writes into it

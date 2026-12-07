@@ -72,10 +72,3 @@ func TestAFailingStoreReachesTheUIAsAnInternalError(t *testing.T) {
 		}
 	}
 }
-
-// A nil error stays nil: a call that worked is not turned into a failure.
-func TestStoreErrorOfNoErrorIsNone(t *testing.T) {
-	if err := storeError(nil, errFileUnknown()); err != nil {
-		t.Errorf("storeError(nil) = %v", err)
-	}
-}

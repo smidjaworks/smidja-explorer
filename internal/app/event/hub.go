@@ -1,4 +1,4 @@
-package app
+package event
 
 import (
 	"sync"
@@ -7,23 +7,23 @@ import (
 	"reflib/internal/api"
 )
 
-// hubEvery is how often an event of the hub is sent at most (ADR 0019):
+// HubEvery is how often an event of the hub is sent at most (ADR 0019):
 // a backlog that stores 300 thumbnails a second sends ten events.
-const hubEvery = 100 * time.Millisecond
+const HubEvery = 100 * time.Millisecond
 
 // hubCap is how many IDs one event names at most; past it the event says
 // reset, and the UI reads again everything it shows of that kind.
 const hubCap = 2000
 
 // IDHub gathers the IDs of one event and sends them together, at most once
-// every hubEvery, each event with the next revision. The zero value is not
+// every HubEvery, each event with the next revision. The zero value is not
 // usable; a nil one sends nothing.
 type IDHub struct {
 	name  string
 	emit  Emit
 	every time.Duration
 
-	revs    sequence // taken before mu
+	revs    Sequence // taken before mu
 	mu      sync.Mutex
 	ids     []int64
 	seen    map[int64]bool
@@ -39,10 +39,10 @@ func NewIDHub(name string, emit Emit) *IDHub {
 	if emit == nil {
 		return nil
 	}
-	return &IDHub{name: name, emit: emit, every: hubEvery, seen: map[int64]bool{}}
+	return &IDHub{name: name, emit: emit, every: HubEvery, seen: map[int64]bool{}}
 }
 
-// Add names IDs for the next event, which is sent within hubEvery.
+// Add names IDs for the next event, which is sent within HubEvery.
 func (h *IDHub) Add(ids ...int64) {
 	if h == nil || len(ids) == 0 {
 		return
@@ -59,7 +59,7 @@ func (h *IDHub) Add(ids ...int64) {
 }
 
 // Reset makes the next event a reset: the UI reads again everything it
-// shows of that kind. It is sent within hubEvery.
+// shows of that kind. It is sent within HubEvery.
 func (h *IDHub) Reset() {
 	if h == nil {
 		return
@@ -116,7 +116,7 @@ func (h *IDHub) gather(ids []int64) {
 // sequence's lock: events leave in the order of their revisions.
 func (h *IDHub) flush() {
 	defer h.pending.Done()
-	h.revs.send(h.emit, h.name, func(rev api.Rev) (any, bool) {
+	h.revs.Send(h.emit, h.name, func(rev api.Rev) (any, bool) {
 		h.mu.Lock()
 		defer h.mu.Unlock()
 		event := api.IDsChanged{Rev: rev, IDs: h.ids, Reset: h.reset}

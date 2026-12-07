@@ -205,9 +205,9 @@ func (k *Core) UseModels(roles *ModelRoles, d *Describe, census *Census) {
 // Queue (one per model in a role), the stand-ins and the governor.
 func (k *Core) wireDescribe(d *Describe) {
 	d.Emit = k.emit
-	d.embedded.add(k.embedded.call)
-	d.textsRead.add(k.textsRead.call)
-	d.facesRead.add(k.facesRead.call)
+	d.embedded.Add(k.embedded.Call)
+	d.textsRead.Add(k.textsRead.Call)
+	d.facesRead.Add(k.facesRead.Call)
 	d.Described = func(files []c.FileID) { k.Described.Add(conv.Plain(files)...) }
 	k.Runner.Add(d)
 	d.Held = k.Runner.Hold(api.JobDescribe, false, d.Held) // the governor is read apart, for its reason
@@ -251,7 +251,7 @@ func (k *Core) followRoles(roles *ModelRoles, d *Describe, census *Census) {
 			census.RolesChanged(reg)
 		}
 	})
-	roles.OnChange(k.rolesChanged.call) // after the core's own, as the jobs that follow it were
+	roles.OnChange(k.rolesChanged.Call) // after the core's own, as the jobs that follow it were
 	if d != nil {
 		d.SwitchDone = roles.endSwitch
 	}
@@ -288,9 +288,9 @@ func (k *Core) UseClassifier(cl *Classifier) {
 			return c.RoleCondition{TagType: w.TagType, TagName: w.TagName, Min: w.Min}
 		})
 	}
-	k.rolesChanged.add(func(*models.Registry) { cl.Kick() })
+	k.rolesChanged.Add(func(*models.Registry) { cl.Kick() })
 	k.useFaceMatch(cl)
-	k.embedded.add(cl.Enqueue)
+	k.embedded.Add(cl.Enqueue)
 	cl.Conditioned = func(files []c.FileID) { // the scheduler as it is then
 		if k.Describe != nil {
 			k.Describe.ConditionsChanged(files)
@@ -317,8 +317,8 @@ func (k *Core) UseCaptionMatch(m *CaptionMatch) {
 		}
 		return out, true
 	}
-	k.rolesChanged.add(func(*models.Registry) { m.Kick() })
-	k.textsRead.add(m.Enqueue)
+	k.rolesChanged.Add(func(*models.Registry) { m.Kick() })
+	k.textsRead.Add(m.Enqueue)
 	none := m.Texts
 	m.Texts = func(ctx context.Context, files []c.FileID) (map[c.FileID]string, error) {
 		if k.Describe != nil { // the scheduler as it is then
@@ -349,4 +349,8 @@ func (m *ModelRoles) Tagger(ctx context.Context, id string) (c.Tagger, error) {
 		in.Entry.Info.Vocabulary.Labels = row.Labels
 	}
 	return m.run.Tagger(in.Entry), nil
+}
+
+func errCompareNotTagger(id string) error {
+	return fail(api.APIInvalid, api.ReasonCompareNotTagger, id+" is not a tagger", map[string]string{"id": id})
 }

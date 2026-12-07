@@ -202,3 +202,8 @@ func (s *SettingsService) saveTagList(key string, tags []int64) error {
 	}
 	return s.core.put(ctx, key, out)
 }
+
+func errTagDisplaySetting(kind string, show api.TagShow) error {
+	return fail(api.APIInvalid, api.ReasonTagDisplaySetting, "Tags of "+kind+" cannot show so",
+		map[string]string{api.ValueKind: kind, "sidebar": show.Sidebar, "tiles": show.Tiles, "viewer": show.Viewer})
+}

@@ -148,3 +148,7 @@ func (s *SettingsService) CancelRestore() error {
 	}
 	return s.core.Copies.CancelRestore()
 }
+
+func errNoSuchCopy(path string) error {
+	return fail(api.APINotFound, api.ReasonNoSuchCopy, "This is no copy of the library", map[string]string{api.ValuePath: path})
+}
