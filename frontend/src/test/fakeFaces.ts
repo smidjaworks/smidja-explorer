@@ -34,6 +34,10 @@ export interface FacesData {
   /** Name… and Not the same person as they were called. */
   named: { faces: FaceRef[]; tag: number; name: string }[];
   apart: { faces: FaceRef[]; from: FaceRef }[];
+  /** The answers on many faces (board 163) as they were called: Confirm, Reject, Not <name>, Take back. */
+  answered: { faces: FaceRef[]; tag: number; answer: "yes" | "no" | "back" }[];
+  /** What Found answers: how many faces the sets hold now; undefined is the overview's count. */
+  found: number | undefined;
   /** Hide these faces and Show again as they were called, by group. */
   hidden: FaceRef[];
   /** The faces marked not a face, by file, to be brought back by It is a face (board 156). */
@@ -72,6 +76,8 @@ const empty = (): FacesData => ({
   sets: new Map(),
   named: [],
   apart: [],
+  answered: [],
+  found: undefined,
   hidden: [],
   shown: [],
   declined: new Map(),
@@ -187,6 +193,17 @@ export function fakeFaces(act: () => Promise<void>) {
       await act();
       data.apart.push({ faces: [...faces], from });
     }),
+    answerFaces: vi.fn(async (faces: readonly FaceRef[], tag: number, answer: "yes" | "no"): Promise<number> => {
+      await act();
+      data.answered.push({ faces: [...faces], tag, answer });
+      return faces.length;
+    }),
+    takeBackFaces: vi.fn(async (faces: readonly FaceRef[], tag: number): Promise<number> => {
+      await act();
+      data.answered.push({ faces: [...faces], tag, answer: "back" });
+      return faces.length;
+    }),
+    facesFound: vi.fn(async (): Promise<number> => data.found ?? data.overview.faces),
     hideFaces: vi.fn(async (group: FaceRef): Promise<number> => {
       await act();
       data.hidden.push(group);

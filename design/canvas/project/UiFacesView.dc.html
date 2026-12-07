@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 3300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner, 2026-12-05: "we should also have a view where we can view all the found faces", and "go" on grouping the faces no one is named for. ADR 0070; it takes back board 146's D8 and board 147's Q1 (no grouping of unknown faces). Laid out as Duplicates (board 12) and Sequences (board 125): the list at the left, the one chosen at the right. Every part is the design system's; FaceCutout gains selected for the grid. -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The owner asked for the view and agreed to groups of the faces no one is named for (2026-12-05); built by recommendation 2026-12-07, D1 to D11 as recommended, for the owner to look at. ADR 0070. The cold start keeps the rule (the owner, 2026-12-06): no face is looked for until a person tag has Recognise by face on, and the empty tab says how to start (7). As built: Left and Right move among the faces, Up and Down (J, K) choose a set; Ctrl and a click on a group picks it for Not the same person on two groups, whose toast reads as a face taken out; the note of 11 (shown once, with Got it) waits" style="display: flex">Built</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The owner asked for the view and agreed to groups of the faces no one is named for (2026-12-05); built by recommendation 2026-12-07, D1 to D11 as recommended, for the owner to look at. ADR 0070. The cold start keeps the rule (the owner, 2026-12-06): no face is looked for until a person tag has Recognise by face on, and the empty tab says how to start (7). As built: Left and Right move among the faces, Up and Down (J, K) choose a set; Ctrl and a click on a group picks it for Not the same person on two groups, whose toast reads as a face taken out; the note of 11 (shown once, with Got it) waits. Board 163 replaced the list, sections 2, 4 and 10 and the selection (2026-12-07); sections 3, 5, 6 to 9, 11 and 13 are kept" style="display: flex">Built, then replaced by 163</x-import></div>
 
 <!-- The screen -->
 <div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -72,7 +72,7 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. A person chosen</span>
+<div style="display: flex; align-items: center; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. A person chosen</span><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Replaced by board 163 (2026-12-07): kept for its history, not to build from" style="display: flex">Replaced</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Mira Hoshi" note="Person" style="display: block">214 faces in 198 photos. 3 more wait for your answer.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Waiting for your answer" count="3" style="display: block"></x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{suggested}}" as="f" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 2px; width: 96px"><x-import component-from-global-scope="AtelierPaper.FaceCutout" size="96" tone="{{f.tone}}" selected="{{f.selected}}" aria-label="{{f.label}}" on-click="{{noop}}"></x-import><span style="font-size: 12px; color: var(--mute); font-family: 'Geist Mono', monospace">{{f.score}}</span></div></sc-for></div>
@@ -91,7 +91,7 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Not the same person</span>
+<div style="display: flex; align-items: center; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Not the same person</span><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Replaced by board 163 (2026-12-07): kept for its history, not to build from" style="display: flex">Replaced</x-import></div>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Took 2 faces out of the group. They will not be put with it again.</x-import></div>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">These 2 groups are kept apart</x-import></div>
 <span style="color: var(--mute)">On faces selected in a group: each is remembered as not the same person as the group's first face (the one in the list), and leaves; faces more like it than like the group may go with it, and can make a group of their own. On two groups selected in the list (Ctrl and a click): they are never joined, however many faces come between them. The answer is kept by the faces' places in their photos, so it holds when the groups are made again and when the face models change. One step of undo each.</span>
@@ -131,7 +131,7 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">10. Nothing to name</span>
+<div style="display: flex; align-items: center; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">10. Nothing to name</span><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Replaced by board 163 (2026-12-07): kept for its history, not to build from" style="display: flex">Replaced</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" title="No groups to name" style="display: block; margin: auto 0">Three faces or more that look like one person make a group. Faces you named are with their person.</x-import>
 <span style="color: var(--mute)">Under To name when no group waits; the sidebar row is gone by then. A find that keeps no one: "No person matches “dragon”", with Clear the find (board 50).</span>
 </div>

@@ -40,10 +40,13 @@ type personFace struct {
 	Said bool
 }
 
-// waitingFace is a face the match suggests for a person, with its score.
+// waitingFace is a face the match suggests for a person, with its score,
+// and whether the score after the producer's trust reaches the merge's
+// Suggest (board 163: it starts ticked).
 type waitingFace struct {
 	Tag   c.TagID
 	Score float64
+	Sure  bool
 }
 
 // faceCensus is every face the detector in its role found, by picture,
@@ -247,7 +250,7 @@ func (k *Core) censusWaiting(ctx context.Context, fc *faceCensus) error {
 	if err != nil {
 		return err
 	}
-	floor, trust := k.mergeRules().Unsure, k.faceTrust()
+	rules, trust := k.mergeRules(), k.faceTrust()
 	for chunk := range slices.Chunk(fc.files, classifyWriteBatch) {
 		have, err := k.Lib.EvidenceOf(ctx, c.ProducerFaceMatch, chunk)
 		if err != nil {
@@ -255,10 +258,10 @@ func (k *Core) censusWaiting(ctx context.Context, fc *faceCensus) error {
 		}
 		for _, file := range chunk {
 			for tag, hit := range classify.MatchedFaces(have[file], fc.m.Recogniser) {
-				if !slices.Contains(fc.tags, tag) || rejected[tag][file] || hit.P*trust < floor {
+				if !slices.Contains(fc.tags, tag) || rejected[tag][file] || hit.P*trust < rules.Unsure {
 					continue
 				}
-				fc.suggest(file, tag, hit)
+				fc.suggest(file, tag, hit, hit.P*trust >= rules.Suggest)
 			}
 		}
 	}
@@ -267,7 +270,7 @@ func (k *Core) censusWaiting(ctx context.Context, fc *faceCensus) error {
 
 // suggest has a face wait under the tag unless it is someone's, the owner
 // answered for it and the tag, or a surer tag has it.
-func (fc *faceCensus) suggest(file c.FileID, tag c.TagID, hit classify.MatchedFace) {
+func (fc *faceCensus) suggest(file c.FileID, tag c.TagID, hit classify.MatchedFace, sure bool) {
 	ref, ok := fc.refAt(file, hit.Box)
 	if !ok {
 		return
@@ -281,7 +284,7 @@ func (fc *faceCensus) suggest(file c.FileID, tag c.TagID, hit classify.MatchedFa
 	if w, has := fc.waiting[ref]; has && (w.Score > hit.P || (w.Score == hit.P && w.Tag < tag)) {
 		return
 	}
-	fc.waiting[ref] = waitingFace{Tag: tag, Score: hit.P}
+	fc.waiting[ref] = waitingFace{Tag: tag, Score: hit.P, Sure: sure}
 }
 
 // censusRejected are the pictures each tag is rejected on.

@@ -1,73 +1,110 @@
-// The Faces tab (design board 151, ADR 0070): a tab of its own, laid out as
-// the duplicates. The bar with how many faces were found and, while the
-// face models work, how far they are; at the left the people named, the
-// groups of the faces no one is named for and the others (FacesList.tsx);
-// at the right the set chosen (FacesSet.tsx). Without a tag that asks, the
-// empty state says how to start; without a face model, what it needs.
-// Escape clears the selection, then closes the tab. Only layout is written
-// here.
+// The Faces tab (design board 163, ADR 0070): a tab of its own, laid out as
+// Review. The bar with how many faces were found, the kinds with their
+// counts, and while the face models work how far they are; at the left the
+// list of the kind (FacesList.tsx), in the middle the person or group chosen
+// with its answers (FacesSet.tsx), at the right the face under the cursor
+// (FacesFace.tsx). Without a tag that asks, the empty state says how to
+// start; without a face model, what it needs. The keys are Review's.
+// Escape shuts the field, then unpicks the groups, then closes the tab.
+// Only layout is written here.
 
 import type { JSX } from "preact";
 import type * as api from "../api";
 import { enabled, handle, run } from "../commands";
+import * as answers from "../faceanswers";
+import { findWithShown } from "../facefind";
+import * as fp from "../faceparts";
 import * as fv from "../faceview";
 import { formatNumber, t } from "../i18n";
 import { commandFor } from "../keymap";
+import { wantFind } from "../listfind";
 import { lookInFaces } from "../looks";
 import { closeFaces, facesShown, openModels } from "../tabs";
-import { Heading, Status } from "../ui";
+import { Heading, SegmentedControl, Status, type SegmentOption } from "../ui";
+import { FacesFace } from "./FacesFace";
 import { FacesList } from "./FacesList";
 import { FacesSet } from "./FacesSet";
 import { Problem } from "./Problem";
 import { ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { toolKeys } from "./takesKeys";
 
-/** Escape clears the selection, then closes the tab. */
+/** Escape shuts the field, then lets the groups picked go, then closes the tab. */
 function escape(): void {
-  if (fv.naming.value !== null) fv.naming.value = null;
-  else if (!fv.clearSelection()) closeFaces();
+  if (answers.naming.value !== null) answers.naming.value = null;
+  else if (fv.picked.value.length > 0) fv.picked.value = [];
+  else closeFaces();
 }
 
 /** Opens the photo of the face under the cursor; with none, the photos of the group shown. */
 function openCursor(): void {
-  const at = fv.selection.value.cursor;
+  const at = fp.cursor.value;
   if (at >= 0) lookInFaces(at);
-  else if (fv.groupChosen()) fv.openPhotos();
+  else if (answers.groupChosen()) answers.openPhotos();
 }
 
-/** T: This is… on the faces selected, else Name… on the group shown. */
-function startNaming(): void {
-  const set = fv.chosen.value;
-  if (fv.selectedFaces().length > 0) fv.naming.value = "selected";
-  else if (set?.kind === "group") fv.naming.value = "group";
-  else if (fv.targets().length > 0) fv.naming.value = "selected";
+/** Find pictures with the face under the cursor. */
+function findCursor(): void {
+  const face = fp.faceAt(fp.cursor.value);
+  if (face) void findWithShown(face);
 }
 
-/** What each key does (board 151). */
+/** Whether the part under the cursor has ticks. */
+const ticksHere = (): boolean => {
+  const part = fp.cursorPart();
+  return !!part && fp.tickable(part);
+};
+
+/** What each key does (board 163, section 5). */
 handle("faces", {
   previous: () => fv.stepSet(-1),
   next: () => fv.stepSet(1),
-  previousFace: () => fv.moveCursor(-1),
-  nextFace: () => fv.moveCursor(1),
-  toggle: fv.toggleCursor,
-  selectAll: fv.selectAll,
-  name: startNaming,
-  yes: { run: () => void fv.answer("yes"), enabled: () => fv.targets().some((f) => f.score > 0) },
-  apart: {
-    run: () => void fv.apart(),
-    enabled: () => fv.chosen.value?.kind === "group" || fv.picked.value.length === 2,
+  left: () => fp.move("ArrowLeft"),
+  right: () => fp.move("ArrowRight"),
+  up: () => fp.move("ArrowUp"),
+  down: () => fp.move("ArrowDown"),
+  first: () => fp.move("Home"),
+  last: () => fp.move("End"),
+  tick: { run: fp.tickCursor, enabled: ticksHere },
+  tickAll: { run: () => fp.tickAll(fp.cursorPart()?.key ?? "faces", true), enabled: ticksHere },
+  name: { run: answers.startNaming, enabled: () => answers.nameable(fp.cursorPart()) },
+  yes: () => void answers.yesKey(),
+  no: () => void answers.noKey(),
+  open: { run: openCursor, enabled: () => fp.cursor.value >= 0 || answers.groupChosen() },
+  find: wantFind,
+  openPhotos: { run: answers.openPhotos, enabled: answers.groupChosen },
+  hide: { run: () => void answers.hideGroup(), enabled: () => fp.chosen.value?.kind === "group" },
+  show: { run: () => void answers.showGroup(), enabled: () => fp.chosen.value?.kind === "hidden" },
+  someoneElse: {
+    run: () => (answers.naming.value = "confirmed"),
+    enabled: () => fp.tickedIn(fp.parts.value?.find((p) => p.key === "confirmed")).length > 0,
   },
-  open: { run: openCursor, enabled: () => fv.selection.value.cursor >= 0 || fv.groupChosen() },
-  openPhotos: { run: fv.openPhotos, enabled: fv.groupChosen },
-  hide: { run: () => void fv.hideGroup(), enabled: () => fv.chosen.value?.kind === "group" },
-  show: { run: () => void fv.showGroup(), enabled: () => fv.chosen.value?.kind === "hidden" },
+  takeBack: { run: () => void answers.takeBack(), enabled: () => answers.canTakeBack() },
+  findWith: { run: findCursor, enabled: () => fp.cursor.value >= 0 },
 });
 
-/** A key of the tab, used only when its command had something to act on; Space and Enter on a button are the button's. */
+/** The arrows, Home and End move the cursor through the parts; with Shift they tick as they go. */
+const MOVES: Readonly<Record<string, "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown" | "Home" | "End">> = {
+  left: "ArrowLeft",
+  right: "ArrowRight",
+  up: "ArrowUp",
+  down: "ArrowDown",
+  first: "Home",
+  last: "End",
+};
+
+/** A key of the tab, used only when its command has something to act on; a key a field, a button or the list took is theirs. */
 function onFaceKey(event: KeyboardEvent): void {
+  if (event.defaultPrevented) return;
   const command = commandFor("faces", event);
-  if (command === undefined || !enabled("faces", command)) return;
-  if ((command === "toggle" || command === "open") && event.target instanceof HTMLButtonElement) return;
+  if (command === undefined) return;
+  if ((command === "tick" || command === "open") && event.target instanceof HTMLButtonElement) return;
+  const move = MOVES[command];
+  if (move) {
+    event.preventDefault();
+    fp.move(move, event.shiftKey);
+    return;
+  }
+  if (!enabled("faces", command)) return;
   event.preventDefault();
   run("faces", command);
 }
@@ -91,27 +128,40 @@ function OpenFaces(): JSX.Element {
   );
 }
 
-/** How many faces were found and of what, in one sentence. */
-function summary(o: api.FacesOverview): string {
-  return t("faceview.summary", {
-    faces: t("faceview.summary.faces", { count: o.faces }),
-    photos: t("faceview.summary.photos", { count: o.photos }),
-    people: t("faceview.summary.people", { count: o.people.length }),
-    waiting: t("faceview.summary.waiting", { count: o.waiting }),
-    groups: t("faceview.summary.groups", { count: o.groups.length }),
-  });
+/** The kinds of the bar, each with its count. */
+function kinds(o: api.FacesOverview | null): SegmentOption<fv.FaceKind>[] {
+  return [
+    { value: "people", label: t("faceview.kind.people", { count: o?.people.length ?? 0 }) },
+    { value: "toname", label: t("faceview.kind.toname", { count: o?.groups.length ?? 0 }) },
+    { value: "others", label: t("faceview.kind.others", { count: o ? fv.othersCount(o) : 0 }) },
+  ];
 }
 
-/** The title, the counts, and how far the face models are. */
+/** The title, how many faces in how many photos, how far the face models are, and the kinds. */
 function Bar(): JSX.Element {
   const o = fv.overview.value;
   return (
     <div class="panel tool__bar">
       <Heading title={t("faceview.title")} />
-      {o && o.faces > 0 ? <span class="hint">{summary(o)}</span> : null}
-      <span class="dupes__push">
-        <Looking />
-      </span>
+      {o && o.faces > 0 ? (
+        <span class="hint">
+          {t("faceview.summary", {
+            faces: t("faceview.summary.faces", { count: o.faces }),
+            photos: t("faceview.summary.photos", { count: o.photos }),
+          })}
+        </span>
+      ) : null}
+      <Looking />
+      {o && o.faces > 0 ? (
+        <span class="dupes__push">
+          <SegmentedControl
+            options={kinds(o)}
+            value={fv.kind.value}
+            aria-label={t("faceview.kinds")}
+            onChange={(k) => void fv.setKind(k)}
+          />
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -140,16 +190,17 @@ function Failed(): JSX.Element | null {
   return <ToolFailed title={t("faceview.failed")} error={failed} onRetry={() => void fv.load()} />;
 }
 
-/** While the list is read, the states with nothing to show, or the list and the set chosen. */
+/** While the list is read, the states with nothing to show, or the three panes. */
 function Body(): JSX.Element | null {
   const o = fv.overview.value;
   if (o === null) return fv.loadFailed.value ? null : <ToolState title={t("faceview.reading")} />;
   const empty = emptyOf(o);
   if (empty) return empty;
   return (
-    <div class="tool__body tool__body--wrap">
+    <div class="tool__body">
       <FacesList overview={o} />
       <FacesSet />
+      <FacesFace />
     </div>
   );
 }

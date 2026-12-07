@@ -305,6 +305,8 @@ export interface Controls {
   sequences: SequenceData;
   /** Sends sequences.changed for the files, or for all. */
   sequencesChanged: (files: number[], all?: boolean) => void;
+  /** Sends faces.changed: the faces' sets were made again (board 163). */
+  facesChanged: () => void;
   /** Sends lookalikes.changed. */
   lookalikesChanged: () => void;
   /** What the search with an outside image answers (board 72). */
@@ -2089,6 +2091,7 @@ export async function fakeApi() {
     duplicates: duplicates.data,
     lookalikes: lookalikes.data,
     faces: faces.data,
+    facesChanged: faces.changed,
     lookalikesChanged: lookalikes.changed,
     sequences: sequences.data,
     sequencesChanged: sequences.send,
