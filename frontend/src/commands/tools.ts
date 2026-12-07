@@ -19,6 +19,7 @@ export const review = table({
   previousGroup: { label: "command.review.previousGroup", keys: ["k"] },
   open: { label: "review.keys.open", keys: ["Enter"] },
   similar: { label: "action.findSimilar", keys: ["shift+s"] },
+  find: { label: "command.list.find", keys: ["ctrl+k"] },
 });
 
 /** Images for a tag (board 27), as Review's files (board 113, D5, board 134): tick the file under the cursor, tick every file, confirm or reject, open it, find similar. */
@@ -37,11 +38,12 @@ export const fileLog = table({
   next: { label: "command.list.next", keys: ["ArrowDown"] },
 });
 
-/** The Batches tab (board 52), with whatever held: Up and Down choose, Enter opens (Ctrl in a new tab), F2 renames; Ctrl+K finds, K alone is nothing. */
+/** The Batches tab (board 52), with whatever held: Up and Down choose, Enter opens, Ctrl+Enter in a new tab, F2 renames; Ctrl+K finds, K alone is nothing. */
 export const batches = table({
   previous: { label: "command.list.previous", keys: ["ArrowUp"] },
   next: { label: "command.list.next", keys: ["ArrowDown"] },
   open: { label: "batches.keys.open", keys: ["Enter"] },
+  openTab: { label: "batches.keys.openTab", keys: ["ctrl+Enter"] },
   rename: { label: "batches.keys.rename", keys: ["F2"] },
   find: { label: "batches.keys.find", keys: ["ctrl+k"] },
 });
@@ -51,6 +53,7 @@ export const descriptions = table({
   previous: { label: "command.list.previous", keys: ["ArrowUp"] },
   next: { label: "command.list.next", keys: ["ArrowDown"] },
   open: { label: "descriptions.keys.open", keys: ["Enter"] },
+  openTab: { label: "descriptions.keys.open", keys: ["ctrl+Enter"] }, // as Enter: the Batches tab's keys, and a picture has no tab of its own
   rename: { label: "descriptions.keys.edit", keys: ["F2"] },
   find: { label: "descriptions.keys.find", keys: ["ctrl+k"] },
 });
@@ -62,9 +65,10 @@ export const history = table({
   fileLog: { label: "history.menu.fileLog" },
 });
 
-/** The tag manager: Ctrl+N alone is "New tag" (board 49, Q1). */
+/** The tag manager: Ctrl+N alone is "New tag" (board 49, Q1); Ctrl+K finds. */
 export const tagManager = table({
   newTag: { label: "tagman.new", keys: ["ctrl+n"] },
+  find: { label: "command.list.find", keys: ["ctrl+k"] },
 });
 
 /**
@@ -75,10 +79,18 @@ export const tagManager = table({
  * opens, Shift+S finds similar (board 71).
  */
 export const dupes = table({
-  previousCopy: { label: "dupes.keys.choose", keys: ["ArrowLeft", "shift+ArrowLeft", "ctrl+ArrowLeft"] },
-  nextCopy: { label: "dupes.keys.choose", keys: ["ArrowRight", "shift+ArrowRight", "ctrl+ArrowRight"] },
-  copyAbove: { label: "dupes.keys.choose", keys: ["ArrowUp", "shift+ArrowUp", "ctrl+ArrowUp"] },
-  copyBelow: { label: "dupes.keys.choose", keys: ["ArrowDown", "shift+ArrowDown", "ctrl+ArrowDown"] },
+  previousCopy: { label: "dupes.keys.choose", keys: ["ArrowLeft"] },
+  nextCopy: { label: "dupes.keys.choose", keys: ["ArrowRight"] },
+  copyAbove: { label: "dupes.keys.choose", keys: ["ArrowUp"] },
+  copyBelow: { label: "dupes.keys.choose", keys: ["ArrowDown"] },
+  "previousCopy.stretch": { label: "dupes.keys.run", keys: ["shift+ArrowLeft"] },
+  "nextCopy.stretch": { label: "dupes.keys.run", keys: ["shift+ArrowRight"] },
+  "copyAbove.stretch": { label: "dupes.keys.run", keys: ["shift+ArrowUp"] },
+  "copyBelow.stretch": { label: "dupes.keys.run", keys: ["shift+ArrowDown"] },
+  "previousCopy.keys": { label: "command.dupes.moveKeys", keys: ["ctrl+ArrowLeft"] },
+  "nextCopy.keys": { label: "command.dupes.moveKeys", keys: ["ctrl+ArrowRight"] },
+  "copyAbove.keys": { label: "command.dupes.moveKeys", keys: ["ctrl+ArrowUp"] },
+  "copyBelow.keys": { label: "command.dupes.moveKeys", keys: ["ctrl+ArrowDown"] },
   pickAll: { label: "dupes.keys.all", keys: ["ctrl+a"] },
   togglePick: { label: "help.toggle", keys: [" ", "ctrl+ "] },
   keep: { label: "dupes.keys.keep", keys: ["k"] },
@@ -87,6 +99,7 @@ export const dupes = table({
   keepOnly: { label: "command.dupes.keepOnly" }, // of the menu of the copies picked: no key
   open: { label: "review.keys.open", keys: ["Enter"] },
   similar: { label: "action.findSimilar", keys: ["shift+s"] },
+  find: { label: "command.list.find", keys: ["ctrl+k"] },
 });
 
 /**
@@ -104,6 +117,7 @@ export const sequences = table({
   reject: { label: "sequences.keys.reject", keys: ["r"] },
   notStep: { label: "sequences.keys.notStep", keys: ["Delete"] },
   open: { label: "sequences.keys.film", keys: ["Enter"] },
+  find: { label: "command.list.find", keys: ["ctrl+k"] },
 });
 
 /** The look-alike groups (board 11): select all, Space and Ctrl+Space pick the file under the cursor (board 113, D2), open the file, find similar, why it is here (board 64), Tags and favourites on the files picked (board 112). */
@@ -126,4 +140,9 @@ export const similar = table({
   palette: { label: "action.likePalette", keys: ["shift+c"] },
   tags: { label: "tags.title", keys: ["t"] },
   favourite: { label: "action.favourite", keys: ["s"] },
+});
+
+/** The keyboard help (board 13): ? opens and closes it on every screen, with Shift or without, as the keyboard makes it. */
+export const keysHelp = table({
+  toggle: { label: "help.title", keys: ["?", "shift+?"] },
 });

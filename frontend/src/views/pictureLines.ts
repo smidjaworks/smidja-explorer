@@ -5,7 +5,7 @@
 // Find similar is disabled with the reason while it cannot run, and left out
 // for files that are not images or are gone.
 
-import * as api from "../api";
+import type * as api from "../api";
 import { isCommand, run, type CommandId } from "../commands";
 import * as fs from "../findsimilar";
 import { t } from "../i18n";

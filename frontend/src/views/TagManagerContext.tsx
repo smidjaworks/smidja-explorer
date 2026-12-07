@@ -7,7 +7,7 @@
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
-import * as api from "../api";
+import type * as api from "../api";
 import { formatList, t } from "../i18n";
 import { nameOf } from "../modelnames";
 import * as ctx from "../tagcontext";
