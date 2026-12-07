@@ -428,17 +428,17 @@ func TestARequestTellsWhatItGot(t *testing.T) {
 	cases := []struct {
 		ctx  context.Context
 		err  error
-		want string
+		want outcome
 	}{
-		{context.Background(), nil, "model.onnx"},
-		{ctx, context.Canceled, api.SentStopped},
-		{context.Background(), errStatus, api.UpdateBadReply},
-		{context.Background(), errShort, api.UpdateBadReply},
-		{context.Background(), errors.New("dial tcp: refused"), api.UpdateUnreachable},
+		{context.Background(), nil, outcomeFile},
+		{ctx, context.Canceled, outcomeStopped},
+		{context.Background(), errStatus, outcomeBadReply},
+		{context.Background(), errShort, outcomeBadReply},
+		{context.Background(), errors.New("dial tcp: refused"), outcomeUnreachable},
 	}
 	for _, tc := range cases {
-		if got := sentGot(tc.ctx, "model.onnx", tc.err); got != tc.want {
-			t.Errorf("%v: %q, want %q", tc.err, got, tc.want)
+		if got := outcomeOf(tc.ctx, tc.err); got != tc.want {
+			t.Errorf("%v: %d, want %d", tc.err, got, tc.want)
 		}
 	}
 }

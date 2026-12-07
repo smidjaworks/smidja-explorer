@@ -21,9 +21,6 @@ import (
 // §4, §10, §11). The row is written when a download starts: it holds the
 // acceptance and the progress, which the manager shows after a restart.
 
-// manifestName is the entry as installed, kept beside the model's files.
-const manifestName = "manifest.json"
-
 // Download accepts an entry's licences, by the key the owner was shown
 // with them, stores the acceptance with the model's row, and queues the
 // download. Nothing is fetched without it.
@@ -238,11 +235,6 @@ func isDiskFull(err error) bool {
 func isFileError(err error) bool {
 	var pathErr *fs.PathError
 	return errors.As(err, &pathErr)
-}
-
-func fileExists(path string) bool {
-	_, err := os.Stat(path)
-	return err == nil
 }
 
 // fetchAll fetches the entry's files in order, storing the progress every

@@ -363,3 +363,20 @@ func TestTheStateListsTheCatalogueWithWhatIsInstalled(t *testing.T) {
 		t.Fatalf("updates on with no address: %+v", st.Updates)
 	}
 }
+
+func TestTheSentListNamesWhatADownloadGot(t *testing.T) {
+	cases := []struct {
+		got  outcome
+		want string
+	}{
+		{outcomeFile, "model.onnx"},
+		{outcomeStopped, api.SentStopped},
+		{outcomeBadReply, api.UpdateBadReply},
+		{outcomeUnreachable, api.UpdateUnreachable},
+	}
+	for _, tc := range cases {
+		if got := sentGot("model.onnx", tc.got); got != tc.want {
+			t.Errorf("%d: %q, want %q", tc.got, got, tc.want)
+		}
+	}
+}

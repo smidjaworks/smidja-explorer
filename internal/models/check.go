@@ -2,12 +2,8 @@ package models
 
 import (
 	"context"
-	"crypto/sha256"
-	"embed"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -28,44 +24,6 @@ import (
 // The images are written into the model's own folder (check\) and stay
 // with its files.
 
-//go:embed testdata/known-answer/*.png testdata/known-answer/expected.json
-var knownFS embed.FS
-
-const knownDir = "testdata/known-answer"
-
-// knownAnswers is expected.json: the phrases and, per image, each
-// reference model's answer under its key.
-type knownAnswers struct {
-	Phrases []knownPhrase `json:"phrases"`
-	Images  []knownRecord `json:"images"`
-}
-
-// knownRecord is one image in expected.json: its file, its SHA-256, and
-// each reference model's answer under its key.
-type knownRecord struct {
-	File, SHA256 string
-	Answers      map[string]json.RawMessage
-}
-
-func (r *knownRecord) UnmarshalJSON(b []byte) error {
-	if err := json.Unmarshal(b, &r.Answers); err != nil {
-		return err
-	}
-	if err := json.Unmarshal(r.Answers["file"], &r.File); err != nil {
-		return fmt.Errorf("a known image without its file: %w", err)
-	}
-	if sum, ok := r.Answers["sha256"]; ok {
-		return json.Unmarshal(sum, &r.SHA256)
-	}
-	return nil
-}
-
-type knownPhrase struct {
-	Text      string    `json:"text"`
-	IDs       []int32   `json:"ids"`
-	Embedding []float32 `json:"embedding_l2"`
-}
-
 type knownTag struct {
 	Name  string  `json:"name"`
 	Score float64 `json:"score"`
@@ -76,15 +34,6 @@ type knownTag struct {
 type knownImage struct {
 	name, path string
 	answer     json.RawMessage
-}
-
-func readKnown() (knownAnswers, error) {
-	data, err := knownFS.ReadFile(knownDir + "/expected.json")
-	if err != nil {
-		return knownAnswers{}, err
-	}
-	var k knownAnswers
-	return k, json.Unmarshal(data, &k)
 }
 
 // check runs the known-answer check of an installed model and stores its
@@ -400,22 +349,3 @@ func tagsDiffer(got []c.RawTag, img knownImage, spec CheckSpec) string {
 
 // failed says whether an input failed: the check's answer, not its error.
 func failed(err error) bool { return err != nil }
-
-// knownImageSums are the SHA-256 of the known images, as expected.json
-// names them: a test holds the files to them.
-func knownImageSums() (map[string][2]string, error) {
-	known, err := readKnown()
-	if err != nil {
-		return nil, err
-	}
-	out := map[string][2]string{}
-	for _, img := range known.Images {
-		data, err := knownFS.ReadFile(knownDir + "/" + img.File)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", img.File, err)
-		}
-		sum := sha256.Sum256(data)
-		out[img.File] = [2]string{img.SHA256, hex.EncodeToString(sum[:])}
-	}
-	return out, nil
-}

@@ -4,7 +4,6 @@ import (
 	"archive/zip"
 	"context"
 	"crypto/sha256"
-	"embed"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -25,28 +24,17 @@ import (
 // its licence is shown, the files the worker needs taken out, the archive
 // abandoned as a part. Every file is checked before load_runtime.
 
-// archiveDir holds the archives' parts while they come.
-const archiveDir = "download"
-
-// packRecord is the pack's files as checked: their size and time, so a
-// check before load_runtime hashes again only a file that changed.
-const packRecord = "pack.json"
-
 // The reasons the model features are off (api.Features.Reason).
 const (
-	ReasonNoNVIDIA     = "no_nvidia"
-	ReasonNoReading    = "no_gpu_reading"
-	ReasonDriverOld    = "driver_old"
-	ReasonCardOld      = "card_old"
-	ReasonVCRuntime    = "vc_runtime_missing"
-	minDriver          = 580 // CUDA 13 needs R580 or newer
-	minComputeMajor    = 7   // and a card of compute capability 7.5 (Turing) or more
-	minComputeMinor    = 5
-	licencesFolderName = "licences/"
+	ReasonNoNVIDIA  = "no_nvidia"
+	ReasonNoReading = "no_gpu_reading"
+	ReasonDriverOld = "driver_old"
+	ReasonCardOld   = "card_old"
+	ReasonVCRuntime = "vc_runtime_missing"
+	minDriver       = 580 // CUDA 13 needs R580 or newer
+	minComputeMajor = 7   // and a card of compute capability 7.5 (Turing) or more
+	minComputeMinor = 5
 )
-
-//go:embed licences/*.txt
-var licenceTexts embed.FS
 
 // Features says whether the model features can run here, and if not, why.
 func (m *Manager) Features() api.Features {
@@ -400,30 +388,4 @@ func writeLicences(e CatalogueEntry, dir string) error {
 		}
 	}
 	return nil
-}
-
-// embeddedText is the app's own copy of a licence's text, "" when it has
-// none, or none of the bytes the catalogue names.
-func embeddedText(l LicencePart) string {
-	text, err := heldText(l)
-	if err != nil {
-		return ""
-	}
-	return string(text)
-}
-
-// heldText is the app's own copy of a licence's text, when it holds one
-// whose SHA-256 is the catalogue's.
-func heldText(l LicencePart) ([]byte, error) {
-	if l.Embedded == "" {
-		return nil, fmt.Errorf("the app holds no text of %s", l.SPDX)
-	}
-	text, err := licenceTexts.ReadFile(licencesFolderName + l.Embedded + ".txt")
-	if err != nil {
-		return nil, fmt.Errorf("the app holds no text of %s", l.Embedded)
-	}
-	if sum := sha256.Sum256(text); hex.EncodeToString(sum[:]) != l.SHA256 {
-		return nil, fmt.Errorf("the app's text of %s is not the one the catalogue names", l.Embedded)
-	}
-	return text, nil
 }

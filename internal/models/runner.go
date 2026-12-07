@@ -129,3 +129,23 @@ func rerunStopped[I, R any](ctx context.Context, w Worker, load c.LoadModelParam
 	}
 	return nil
 }
+
+// answerError is an input's error for an answer that cannot be read.
+func answerError(format string, args ...any) error {
+	return &c.WorkerError{Code: c.ErrUnreadable, Message: fmt.Sprintf(format, args...)}
+}
+
+// vectorError is an input's error for a vector of got numbers where the
+// entry says want: an answer that does not read, whichever runner had it.
+func vectorError(got, want int) error {
+	return answerError("an embedding of %d numbers, the entry says %d", got, want)
+}
+
+// results are a batch's answers as results, one per input in order.
+func results[I, V, R any](in []I, vals []V, errs []error, of func(I, V, error) R) []R {
+	out := make([]R, len(in))
+	for i, input := range in {
+		out[i] = of(input, vals[i], errs[i])
+	}
+	return out
+}

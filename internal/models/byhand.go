@@ -16,15 +16,6 @@ import (
 // the owner accepts, by the download, which takes a whole file as it is
 // and fetches nothing for it.
 
-// handDir is the folder an entry's files go in by hand: a model's own, or
-// the pack's folder for its archives.
-func handDir(root string, e CatalogueEntry) string {
-	if e.Kind == KindRuntime {
-		return filepath.Join(entryDir(root, e), archiveDir)
-	}
-	return entryDir(root, e)
-}
-
 // foundBySize is what is at a file's place: the file at its size, nothing,
 // or a file of another size, which is not ours to replace.
 func foundBySize(f File, dir string) string {

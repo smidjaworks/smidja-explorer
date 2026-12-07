@@ -29,11 +29,11 @@ func KnownFiles(root string) ([]string, error) {
 func entryKnownFiles(root string, e CatalogueEntry) []string {
 	var out []string
 	for _, f := range ownFiles(e, entryDir(root, e)) {
-		out = append(out, f.path, PartName(f.path))
+		out = append(out, f.path, f.path+partSuffix)
 	}
 	for _, f := range e.Files {
 		place := filepath.Join(root, filepath.FromSlash(e.Place(f)))
-		out = append(out, place, PartName(place))
+		out = append(out, place, place+partSuffix)
 	}
 	return out
 }

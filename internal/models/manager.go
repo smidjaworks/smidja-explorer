@@ -283,7 +283,23 @@ func (m *Manager) tellSent(what, asked, answered, got string) {
 	}
 }
 
-// sentDownload tells Sent of a request for a model's file.
-func (m *Manager) sentDownload(asked, answered, got string) {
-	m.tellSent(api.SentModelDownload, asked, answered, got)
+// sentDownload tells Sent of a request for a model's file, name.
+func (m *Manager) sentDownload(asked, answered, name string, got outcome) {
+	m.tellSent(api.SentModelDownload, asked, answered, sentGot(name, got))
+}
+
+// sentGot is what a request got, as the sent list names it: the file's
+// name, api.SentStopped for one stopped (a pause, the app closing),
+// api.UpdateBadReply for an answer that was not the file, or
+// api.UpdateUnreachable.
+func sentGot(name string, got outcome) string {
+	switch got {
+	case outcomeFile:
+		return name
+	case outcomeStopped:
+		return api.SentStopped
+	case outcomeBadReply:
+		return api.UpdateBadReply
+	}
+	return api.UpdateUnreachable
 }

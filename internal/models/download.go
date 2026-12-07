@@ -15,8 +15,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"reflib/internal/api"
 )
 
 // The downloader (ADR 0047 §4): each file through its part, resumed with
@@ -63,9 +61,9 @@ type fetcher struct {
 	progress func(done int64)
 	stall    time.Duration
 	// sent is told each request: the address asked, the one answered
-	// after redirects, and the file's name or a failure's code; nil tells
-	// none.
-	sent func(asked, answered, got string)
+	// after redirects, the file's name and what the request got; nil
+	// tells none.
+	sent func(asked, answered, name string, got outcome)
 }
 
 // fetch makes path the file f, resuming its part, and keeps it.
@@ -187,7 +185,7 @@ func (d *fetcher) request(ctx context.Context, f File, p *partFile, h hash.Hash,
 	answered := ""
 	err := d.ask(ctx, f, p, h, have, watch, &answered)
 	if d.sent != nil && answered != "-" {
-		d.sent(f.URL, answered, sentGot(ctx, f.Name, err))
+		d.sent(f.URL, answered, f.Name, outcomeOf(ctx, err))
 	}
 	return err
 }
@@ -321,18 +319,26 @@ func hashFile(path string) (string, int64, error) {
 	return hex.EncodeToString(h.Sum(nil)), n, nil
 }
 
-// sentGot is what a request got, as the sent list names it: the file's
-// name, api.SentStopped for one stopped (a pause, the app closing),
-// api.UpdateBadReply for an answer that was not the file, or
-// api.UpdateUnreachable.
-func sentGot(ctx context.Context, name string, err error) string {
+// outcome is what one request of the downloader got, as it tells the
+// sent list; the one who asked names it with the list's codes.
+type outcome int
+
+const (
+	outcomeFile        outcome = iota // the file, or the part of it asked for
+	outcomeStopped                    // stopped before its end: a pause, the app closing
+	outcomeBadReply                   // an answer that was not the file
+	outcomeUnreachable                // the server could not be reached, or stalled
+)
+
+// outcomeOf is what a request that ended with err got.
+func outcomeOf(ctx context.Context, err error) outcome {
 	switch {
 	case err == nil:
-		return name
+		return outcomeFile
 	case ctx.Err() != nil && !errors.Is(context.Cause(ctx), errStalled):
-		return api.SentStopped
+		return outcomeStopped
 	case errors.Is(err, errStatus), errors.Is(err, errLong), errors.Is(err, errShort), errors.Is(err, errRange):
-		return api.UpdateBadReply
+		return outcomeBadReply
 	}
-	return api.UpdateUnreachable
+	return outcomeUnreachable
 }
