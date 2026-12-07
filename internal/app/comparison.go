@@ -92,7 +92,7 @@ func (k *Comparison) Halt() { k.life.Halt() }
 func (k *Comparison) State() api.ComparisonProgress { return k.state.Snapshot() }
 
 // Cancel stops the comparison running, if one does; the last report stays.
-func (k *Comparison) Cancel() { k.state.run.stop() }
+func (k *Comparison) Cancel() { k.state.Run.Stop() }
 
 // pair is the two taggers compared: the active one first.
 type pair [2]c.Tagger
@@ -101,7 +101,7 @@ type pair [2]c.Tagger
 // tagger, the candidate installed and ready, and a kind with enough
 // answers.
 func (k *Comparison) Start(ctx context.Context, candidate string) error {
-	if k.state.run.running() {
+	if k.state.Run.Running() {
 		return errCompareRunning()
 	}
 	taggers, err := k.taggers(ctx, candidate)
@@ -155,17 +155,17 @@ func (k *Comparison) kinds(ctx context.Context) ([]c.TagType, error) {
 
 // begin starts the run, unless one started meanwhile.
 func (k *Comparison) begin(taggers pair, kinds []c.TagType) error {
-	started := k.state.start(k.appRun.Acting(context.Background(), c.ByCompare, api.JobCompare), &k.life, runStart[api.ComparisonProgress]{
-		reset: func(now *api.ComparisonProgress) {
+	started := k.state.Start(k.appRun.Acting(context.Background(), c.ByCompare, api.JobCompare), &k.life, runStart[api.ComparisonProgress]{
+		Reset: func(now *api.ComparisonProgress) {
 			*now = api.ComparisonProgress{State: api.ComparisonRunning, Active: taggers[0].Info().ID, Candidate: taggers[1].Info().ID}
 		},
-		begun: func(api.ComparisonProgress) { k.Line.Start(0) },
-		work: func(ctx context.Context) error {
+		Begun: func(api.ComparisonProgress) { k.Line.Start(0) },
+		Work: func(ctx context.Context) error {
 			err := k.run(ctx, taggers, kinds)
 			k.unload(taggers[1].Info().ID)
 			return err
 		},
-		ended: func(err error, _ bool) { k.finish(err) },
+		Ended: func(err error, _ bool) { k.finish(err) },
 	})
 	if !started {
 		return errCompareRunning()
@@ -182,7 +182,7 @@ func (k *Comparison) finish(err error) {
 	}
 	k.change(true, func(now *api.ComparisonProgress) { *now = st })
 	k.Line.End(err)
-	k.state.run.end()
+	k.state.Run.End()
 }
 
 // unload takes the candidate out of the worker's memory, unless a role

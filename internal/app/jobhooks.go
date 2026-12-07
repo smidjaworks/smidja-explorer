@@ -3,24 +3,18 @@ package app
 import (
 	"context"
 	"errors"
-	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/index"
 	"reflib/internal/transfer"
-
-	c "reflib/internal/contracts"
 )
 
 // What the jobs tell their lines of the Queue (board 6), kept here so each
 // job's own code changes by a call or two.
 
-// errExchangeFailed and errDownloadFailed end a line as failed; the
-// export's and the model's own screens say why.
-var (
-	errExchangeFailed = errors.New("the export or import failed")
-	errDownloadFailed = errors.New("the download failed")
-)
+// errExchangeFailed ends a line as failed; the export's and the import's
+// own screens say why.
+var errExchangeFailed = errors.New("the export or import failed")
 
 // UseLines reads when each line of the Queue last finished, and has the
 // library check's line say a check passed that the start-up window made.
@@ -145,20 +139,6 @@ func (u *Cleanup) cleanupNext(ctx context.Context) {
 	u.Line.Set(func(st *api.JobStatus) { st.NextMs = next })
 }
 
-// nextIn says the line's next pass is due in d.
-func nextIn(l *JobLine, d time.Duration) {
-	next := time.Now().Add(d).UnixMilli()
-	l.Set(func(st *api.JobStatus) { st.NextMs = next })
-}
-
-// checked says how a library check ended: passed, or failed.
-func checked(l *JobLine, err error) {
-	l.End(err)
-	if err == nil {
-		l.Set(func(st *api.JobStatus) { st.Reason = api.JobCheckPassed })
-	}
-}
-
 // exchangeLine follows an export or an import: it works while it runs,
 // with what it has done of what it has to do.
 func (k *Core) exchangeLine(x api.Exchange, running bool) {
@@ -206,35 +186,6 @@ func (k *Core) transferLine(s transfer.State) {
 		l.End(nil)
 	case transfer.Cancelled:
 		l.End(context.Canceled)
-	}
-}
-
-// Note follows the events the board has no job for: a model's download,
-// from models.changed. It hands every event on to emit.
-func (b *JobBoard) Note(emit Emit) Emit {
-	return func(name string, data any) {
-		if ev, ok := data.(api.ModelsChanged); ok && name == api.EvModelsChanged && ev.ID != "" {
-			b.download(ev)
-		}
-		emit(name, data)
-	}
-}
-
-// download follows one model's download: it works while the model
-// downloads, with bytes done of its size, and ends when it stops.
-func (b *JobBoard) download(ev api.ModelsChanged) {
-	l := b.Line(api.JobDownload, ev.ID)
-	switch {
-	case ev.State == string(c.ModelDownloading):
-		l.Start(0)
-		l.Progress(int(ev.Done), int(ev.Total))
-	case !l.Running():
-	case ev.State == string(c.ModelFailed):
-		l.End(errDownloadFailed)
-	case ev.State == string(c.ModelPaused):
-		l.Stop("")
-	default:
-		l.End(nil)
 	}
 }
 

@@ -115,7 +115,7 @@ func (h *Hasher) Start() {
 }
 
 func (h *Hasher) loop(ctx context.Context) {
-	h.passes(ctx, "hashing", h.Line, h.Held, h.pass, h.Kick)
+	h.Passes(ctx, "hashing", h.Line, h.Held, h.pass, h.Kick)
 }
 
 // hashPage is how many of the library's files a pass lists at a time.
@@ -186,7 +186,7 @@ func (h *Hasher) hashAll(ctx context.Context, run *hashRun, files []c.File, swee
 		if !turn(ctx, h.Held) {
 			return false, ctx.Err()
 		}
-		if h.kicked() {
+		if h.Kicked() {
 			return false, nil
 		}
 		err := h.one(ctx, f)

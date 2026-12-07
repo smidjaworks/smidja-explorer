@@ -1,4 +1,4 @@
-package app
+package job
 
 import (
 	"slices"
@@ -14,7 +14,7 @@ import (
 type planJob struct {
 	kind string
 	did  *[]string
-	jobParts
+	Parts
 }
 
 func (j *planJob) Kind() string { return j.kind }
@@ -31,7 +31,7 @@ func (j *haltJob) Halt() { *j.did = append(*j.did, "halt "+j.kind) }
 // of the plan, and what the runner did to them.
 func planRunner() (*JobRunner, *[]string) {
 	did := &[]string{}
-	r := newJobRunner(NewJobBoard(memlib.New()), func() (*Backlog, c.Governor) { return nil, nil })
+	r := NewJobRunner(NewJobBoard(memlib.New()), func() (func(string) func() bool, c.Governor) { return nil, nil })
 	for _, p := range jobStarts {
 		r.Add(&haltJob{planJob{kind: p.kind, did: did}})
 	}
@@ -62,7 +62,7 @@ func TestThePlansOrdersHoldTheSameJobs(t *testing.T) {
 // those of the first screen apart.
 func TestTheRunnerStartsInThePlansOrder(t *testing.T) {
 	did := &[]string{}
-	r := newJobRunner(NewJobBoard(memlib.New()), func() (*Backlog, c.Governor) { return nil, nil })
+	r := NewJobRunner(NewJobBoard(memlib.New()), func() (func(string) func() bool, c.Governor) { return nil, nil })
 	for _, p := range slices.Backward(jobStarts) {
 		r.Add(&planJob{kind: p.kind, did: did})
 	}
@@ -88,7 +88,7 @@ func TestTheRunnerStartsInThePlansOrder(t *testing.T) {
 	}
 }
 
-// The end halts every job but those the plan keeps in turn, then stops
+// The end halts every job but those the plan keeps in Turn, then stops
 // each stage in its order: the order written in jobStops, not the
 // reverse of the start.
 func TestTheRunnerStopsStageByStage(t *testing.T) {
@@ -127,18 +127,18 @@ func TestTheRunnerStopsEveryJobOnce(t *testing.T) {
 		t.Fatalf("%d stops for %d jobs: %v", len(stops), len(jobStarts), stops)
 	}
 	at := func(kind string) int { return slices.Index(stops, "stop "+kind) }
-	if at(jobUpdateLook) != 0 || at(api.JobCheck) != len(stops)-1 {
+	if at(KindUpdateLook) != 0 || at(api.JobCheck) != len(stops)-1 {
 		t.Errorf("the first and the last stop: %v", stops)
 	}
 	for _, pair := range [][2]string{
-		{jobGovernor, api.JobSources},
+		{KindGovernor, api.JobSources},
 		{api.JobSources, api.JobMerge},
 		{api.JobMerge, api.JobSearch},
 		{api.JobSearch, api.JobPrune},
-		{jobPurge, jobCounts},
-		{jobCounts, api.JobThumbnail},
+		{KindPurge, KindCounts},
+		{KindCounts, api.JobThumbnail},
 		{api.JobDescribe, api.JobThumbnail},
-		{api.JobThumbnail, jobVectorFix},
+		{api.JobThumbnail, KindVectorFix},
 	} {
 		if at(pair[0]) > at(pair[1]) {
 			t.Errorf("%s stopped after %s: %v", pair[0], pair[1], stops)
@@ -149,7 +149,7 @@ func TestTheRunnerStopsEveryJobOnce(t *testing.T) {
 // A kick reaches the job of the kind, and no one when none registered.
 func TestTheRunnerKicksByKind(t *testing.T) {
 	did := &[]string{}
-	r := newJobRunner(NewJobBoard(memlib.New()), func() (*Backlog, c.Governor) { return nil, nil })
+	r := NewJobRunner(NewJobBoard(memlib.New()), func() (func(string) func() bool, c.Governor) { return nil, nil })
 	r.Add(&planJob{kind: api.JobMerge, did: did})
 	if !r.Kick(api.JobMerge) || r.Kick(api.JobSources) {
 		t.Error("a kick of a job registered said false, or one of none true")
@@ -165,7 +165,7 @@ func TestTheRunnerKicksByKind(t *testing.T) {
 // A job the plan does not know, and a second of a kind, are refused the
 // moment they register.
 func TestTheRunnerRefusesAJobOutsideThePlan(t *testing.T) {
-	r := newJobRunner(NewJobBoard(memlib.New()), func() (*Backlog, c.Governor) { return nil, nil })
+	r := NewJobRunner(NewJobBoard(memlib.New()), func() (func(string) func() bool, c.Governor) { return nil, nil })
 	refused := func(j Job) (was bool) {
 		defer func() { was = recover() != nil }()
 		r.Add(j)
@@ -177,50 +177,5 @@ func TestTheRunnerRefusesAJobOutsideThePlan(t *testing.T) {
 	}
 	if refused(&planJob{kind: api.JobMerge, did: did}) || !refused(&planJob{kind: api.JobMerge, did: did}) {
 		t.Error("the first job of a kind was refused, or the second was not")
-	}
-}
-
-// A job has its line and its hold from the runner: the backlog's hold of
-// its kind, and for heavy work the governor's, whichever was made first
-// or after the job registered; with no backlog, the hold it had.
-func TestTheRunnerGivesTheHoldAndTheLine(t *testing.T) {
-	var backlog *Backlog
-	gov := &fakeGovernor{}
-	var governor c.Governor
-	board := NewJobBoard(memlib.New())
-	r := newJobRunner(board, func() (*Backlog, c.Governor) { return backlog, governor })
-	did := &[]string{}
-	own := false
-	light := &planJob{kind: api.JobMerge, did: did}
-	light.Held = func() bool { return own }
-	heavy := &planJob{kind: api.JobClassify, did: did}
-	r.Add(light)
-	r.Add(heavy)
-	if light.Line != board.Line(api.JobMerge, "") || heavy.Line != board.Line(api.JobClassify, "") {
-		t.Error("a job did not get the line of its kind")
-	}
-	if light.Held() || heavy.Held() {
-		t.Fatal("held with no backlog, no governor and no hold of its own")
-	}
-	own = true
-	if !light.Held() {
-		t.Error("with no backlog, the hold the job had is not kept")
-	}
-	backlog = NewBacklog(memlib.New(), nil, func() bool { return true }, aRun()) // made after the jobs registered
-	if light.Held() {
-		t.Error("with a backlog, the hold the job had still holds")
-	}
-	backlog.PauseKind(api.JobMerge, true)
-	if !light.Held() || heavy.Held() {
-		t.Errorf("the pause of the merge: the merge held %v, the classifier %v", light.Held(), heavy.Held())
-	}
-	governor = gov
-	gov.hold()
-	if !heavy.Held() {
-		t.Error("the governor's hold of heavy work does not hold a heavy job")
-	}
-	backlog.PauseKind(api.JobMerge, false)
-	if light.Held() {
-		t.Error("the governor's hold of heavy work holds a light job")
 	}
 }

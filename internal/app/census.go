@@ -131,7 +131,7 @@ func (s *Census) loop(ctx context.Context) {
 		if err := s.maybeRun(ctx); err != nil && ctx.Err() == nil {
 			log.Printf("census: %v", err)
 		}
-		if !s.wait(ctx, 0) {
+		if !s.Wait(ctx, 0) {
 			return
 		}
 	}

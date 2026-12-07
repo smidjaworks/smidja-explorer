@@ -96,7 +96,7 @@ func (m *Merge) VocabularyChanged() {
 }
 
 func (m *Merge) loop(ctx context.Context) {
-	m.polls(ctx, "merge", m.Line, mergePoll, mergePoll, m.checkedPass)
+	m.Polls(ctx, "merge", m.Line, mergePoll, mergePoll, m.checkedPass)
 }
 
 // checkedPass is a pass after a look at the rules, whose failure is logged

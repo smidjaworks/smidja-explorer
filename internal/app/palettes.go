@@ -58,7 +58,7 @@ func (p *Palettes) Start() {
 }
 
 func (p *Palettes) loop(ctx context.Context) {
-	p.passes(ctx, "palettes", p.Line, p.Held, p.pass, p.Kick)
+	p.Passes(ctx, "palettes", p.Line, p.Held, p.pass, p.Kick)
 }
 
 // pass makes the palettes of the files listed without one, a page at a

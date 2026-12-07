@@ -6,7 +6,6 @@ import (
 	"log"
 	"sync"
 	"sync/atomic"
-	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/sqlitedb"
@@ -31,16 +30,6 @@ const backlogBatch = 16
 // leaves some for the screen, which goes first. One job takes about 37 ms
 // of the worker; five at once give about 120 a second (docs/measured-targets.md).
 const backlogPlaces = 5
-
-// backlogRetry is how long a job that failed for a passing reason waits.
-const backlogRetry = time.Minute
-
-// backlogIdle is how long background work waits before it looks again
-// after a passing error, or while the governor holds heavy work.
-const backlogIdle = time.Second
-
-// progressEvery is the shortest time between two jobs.progress events.
-const progressEvery = 250 * time.Millisecond
 
 var thumbJobs = []c.JobKind{c.JobThumbnail}
 
@@ -207,10 +196,10 @@ func (b *Backlog) loop(ctx context.Context) {
 			if ctx.Err() == nil && !b.stop(err) {
 				log.Printf("backlog: %v", err)
 			}
-			b.wait(ctx, backlogIdle)
+			b.Wait(ctx, backlogIdle)
 		case len(batch) == 0:
 			b.Line.End(nil) // the pass, if one ran
-			b.wait(ctx, 0)  // until a kick
+			b.Wait(ctx, 0)  // until a kick
 		default:
 			b.Line.Start(0)
 			b.run(b.appRun.Acting(ctx, c.ByThumbnail, api.JobThumbnail), batch) // a batch is a pass of the job
@@ -231,7 +220,7 @@ func (b *Backlog) waitTurn(ctx context.Context) bool {
 		if !b.thumbsHeld() && b.ready() {
 			return true
 		}
-		if !b.wait(ctx, 0) {
+		if !b.Wait(ctx, 0) {
 			return false
 		}
 	}

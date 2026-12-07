@@ -144,7 +144,7 @@ func (k *Classifier) Enqueue(files []c.FileID) {
 }
 
 func (k *Classifier) loop(ctx context.Context) {
-	k.polls(ctx, "classifier", k.Line, classifyPoll, classifyPoll, k.pass)
+	k.Polls(ctx, "classifier", k.Line, classifyPoll, classifyPoll, k.pass)
 }
 
 // pass fits the tags due, then scores the new vectors, a batch at a time

@@ -52,7 +52,7 @@ func (s *FolderImportService) State() (api.FolderImport, error) {
 // Stop ends the look, or the copy: what was copied stays.
 func (s *FolderImportService) Stop() error {
 	x := &s.core.folderImport
-	x.state.run.stop()
+	x.state.Run.Stop()
 	now := x.state.Get()
 	transfer, copying := now.Transfer, now.Phase == api.FolderImportCopying
 	if copying && transfer != 0 {
@@ -122,16 +122,16 @@ func (k *Core) startLook(look func(ctx context.Context) error, opts api.FolderIm
 	if x.state.Get().Phase == api.FolderImportCopying {
 		return errImportBusy()
 	}
-	started := x.state.start(k.Run.Acting(context.Background(), c.ByImport, api.JobTransfer), &k.life, runStart[api.FolderImport]{
-		reset: func(now *api.FolderImport) {
+	started := x.state.Start(k.Run.Acting(context.Background(), c.ByImport, api.JobTransfer), &k.life, runStart[api.FolderImport]{
+		Reset: func(now *api.FolderImport) {
 			*now = api.FolderImport{
 				ID: now.ID + 1, Phase: api.FolderImportLooking, From: opts.From, FromName: filepath.Base(opts.From),
 				IntoName: filepath.Base(opts.Into), Library: library,
 			}
 		},
-		begun: func(api.FolderImport) { x.forgetPlan() },
-		work:  look,
-		ended: x.lookEnded,
+		Begun: func(api.FolderImport) { x.forgetPlan() },
+		Work:  look,
+		Ended: x.lookEnded,
 	})
 	if !started {
 		return errImportBusy()
@@ -161,7 +161,7 @@ func (x *folderImports) lookEnded(err error, stopped bool) {
 			now.Phase, now.Failure = api.FolderImportFailed, api.AsAPIError(err)
 		}
 	})
-	x.state.run.end()
+	x.state.Run.End()
 }
 
 // ready keeps the plan made and says so, while its look is the one under

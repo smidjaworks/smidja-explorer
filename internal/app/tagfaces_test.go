@@ -152,7 +152,7 @@ func TestAnAnswerForAFaceIsRefused(t *testing.T) {
 // unkick takes a kick that waits, so the next is seen.
 func unkick(l *jobLoop) {
 	select {
-	case <-l.wake:
+	case <-l.Wake:
 	default:
 	}
 }
@@ -184,7 +184,7 @@ func TestUndoOfAFaceAnswerOrTheSwitchFitsTheTagAgainAtOnce(t *testing.T) {
 		if _, got := faceStateOf(t, r, anna); !got.Due && got.State != api.FaceStateModels {
 			t.Errorf("%s: the tag is not due: %+v", what, got)
 		}
-		if !cl.kicked() || !r.describe.kicked() {
+		if !cl.Kicked() || !r.describe.Kicked() {
 			t.Errorf("%s: the classifier and the scheduler were not woken", what)
 		}
 		must(t, cl.pass(tctx))

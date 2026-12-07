@@ -540,7 +540,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 func (sh *shell) ownPIDs() []int { return append(sh.own.PIDs(), sh.servers.PIDs()...) }
 
 // start runs the worker and the background jobs, in the order of the
-// runner's plan (internal/app/jobplan.go), and walks every library folder
+// runner's plan (internal/app/job/jobplan.go), and walks every library folder
 // again, as at each start.
 func (sh *shell) start() {
 	// Before the backlog and the scan: the files a new stand-in adapter
