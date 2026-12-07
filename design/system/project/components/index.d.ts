@@ -1299,7 +1299,13 @@ export interface FaceCutoutProps {
   selected?: boolean;
   /** For a still board: drawn with the ring, the face the keys are on. */
   focused?: boolean;
-  /** Makes it a button: opens the face's picture, or its menu; in a grid of faces the screen reads Ctrl and Shift from the event to select. */
+  /** Only suggested, not yet the owner's: a face the match suggests for a person (board 163). A 1px dashed mute edge inside the frame, as GridTile's suggested; a face the owner confirmed is drawn without it. */
+  suggested?: boolean;
+  /** In a grid of faces: a short word at the bottom left on a panel fill in mono, as GridTile's badge: the match's score of a suggested face (91%). The screen formats it. */
+  badge?: string;
+  /** In a grid of faces: one control at the top left over the face, as GridTile's overlay: Review's tick, a Checkbox with onPicture (board 163). Its presses stay in it. With children or badge the cut-out stands in a positioned box of its size, so the tick is never inside the cut-out's button. */
+  children?: ReactNode;
+  /** Makes it a button: opens the face's picture, or its menu; in a grid of faces the screen reads Ctrl and Shift from the event to tick a run, as Review's tiles. */
   onClick?: (event) => void;
   /** Names it: The matched face, A face used, 3 of 9. Without a name it is decoration beside words that say who it is. */
   'aria-label'?: string;

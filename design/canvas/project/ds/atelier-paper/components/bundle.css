@@ -654,6 +654,11 @@ button.ap-cutout:hover{box-shadow:0 0 0 var(--stroke, 1px) var(--text, #151515)}
 .ap-cutout:focus-visible{outline:0;box-shadow:var(--ring, 0 0 0 2px var(--panel, #ffffff), 0 0 0 4px var(--accent, #151515))}
 .ap-cutout.is-selected,button.ap-cutout.is-selected:hover{box-shadow:0 0 0 3px var(--accent, #151515)}
 .ap-cutout.is-focused,.ap-cutout.is-selected:focus-visible{box-shadow:var(--ring, 0 0 0 2px var(--panel, #ffffff), 0 0 0 4px var(--accent, #151515))}
+.ap-cutout--suggested::after{content:"";position:absolute;inset:0;z-index:var(--layer-raised, 1);border:var(--stroke, 1px) dashed var(--mute, #5a5a5a);border-radius:inherit;pointer-events:none}
+.ap-cutout-tile{position:relative;flex:none;display:inline-block;vertical-align:top}
+.ap-cutout-tile>.ap-cutout{position:relative}
+.ap-cutout__over{position:absolute;top:6px;left:6px;z-index:var(--layer-raised, 1);display:flex}
+.ap-cutout__badge{position:absolute;left:6px;bottom:6px;z-index:var(--layer-raised, 1);padding:1px 6px;border-radius:4px;background:var(--panel, #ffffff);color:var(--text, #151515);font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:11px;pointer-events:none}
 .ap-facebox{position:absolute;display:block;box-sizing:border-box;margin:0;padding:0;border:var(--stroke-strong, 2px) solid var(--panel, #ffffff);border-radius:4px;background:transparent;color:var(--text, #151515);font:inherit;text-align:left;box-shadow:0 0 0 var(--stroke, 1px) color-mix(in srgb,var(--text, #151515) 55%,transparent)}
 button.ap-facebox{cursor:pointer}
 .ap-facebox--suggested{border-style:dashed}
