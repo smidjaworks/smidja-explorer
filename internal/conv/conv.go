@@ -1,7 +1,8 @@
 // Package conv holds the small generic helpers over slices and sets that
 // the standard library lacks, shared by the stores and the app: a slice
-// mapped, IDs as plain numbers and back, a set of a slice, and a page of a
-// set. It imports nothing from this module.
+// mapped or keyed, IDs as plain numbers and back, a set of a slice, a page
+// of a slice or a set, and a caller's limit bounded (Limit). It imports
+// nothing from this module.
 package conv
 
 import (
@@ -42,6 +43,16 @@ func Set[K comparable](in []K) map[K]bool {
 	out := make(map[K]bool, len(in))
 	for _, k := range in {
 		out[k] = true
+	}
+	return out
+}
+
+// Keyed is a map of the elements by key(element); a later one with the
+// same key wins.
+func Keyed[K comparable, V any](in []V, key func(V) K) map[K]V {
+	out := make(map[K]V, len(in))
+	for _, v := range in {
+		out[key(v)] = v
 	}
 	return out
 }
