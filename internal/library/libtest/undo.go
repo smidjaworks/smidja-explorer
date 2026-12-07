@@ -86,6 +86,7 @@ type libraryState struct {
 	Faces       map[c.FileID][]c.TagFace
 	Apart       []c.FaceApart
 	Hidden      []c.FaceSpot
+	Marks       map[c.FileID][]c.FaceMark
 	Assigned    map[c.FileID][]c.TagAssignment
 	NotDupes    []c.TagPair
 	Ignored     []c.IgnoredName
@@ -124,6 +125,8 @@ func stateOf(t *testing.T, l Store, files []c.FileID) libraryState {
 	s.Apart, err = l.FacesApart(ctx)
 	must(t, err)
 	s.Hidden, err = l.FacesHidden(ctx)
+	must(t, err)
+	s.Marks, err = l.FaceMarks(ctx, files)
 	must(t, err)
 	s.Assigned, s.Notes, s.InThem = map[c.FileID][]c.TagAssignment{}, map[c.FileID]string{}, map[c.CollectionID][]c.FileID{}
 	s.Faces = map[c.FileID][]c.TagFace{}

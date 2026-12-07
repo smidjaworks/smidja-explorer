@@ -687,7 +687,7 @@ fn damagedOnce(name: []const u8, bytes: []const u8) !void {
     var w: c_int = 0;
     var h: c_int = 0;
     const input = shims.rl_prepare(bytes.ptr, bytes.len, &spec, 1, &outs, &w, &h);
-    const warp = shims.rl_prepare_warp(bytes.ptr, bytes.len, &spec[0], &.{ 0.5, -0.25, 0.25, 0.5, 3, -2 }, &out);
+    const warp = shims.rl_prepare_warp(bytes.ptr, bytes.len, &spec[0], &.{ 0.5, -0.25, 0.25, 0.5, 3, -2 }, &out, &w, &h);
     shims.rl_vips_free(shims.rl_vips_error());
     const still = moving == shims.no_animation or moving == shims.too_large;
     if (stated(thumb) and stated(input) and stated(warp) and stated(header_rc) and (stated(moving) or still)) return;

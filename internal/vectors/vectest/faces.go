@@ -22,6 +22,9 @@ var faceTests = map[string]func(*testing.T, c.VectorStore){
 	"FacesGoWithTheirFile":                testFacesGoWithTheirFile,
 	"FacesGoWithTheirDetector":            testFacesGoWithTheirDetector,
 	"ADetectorIsAModelWithFilesAndBytes":  testADetectorIsAModelWithFilesAndBytes,
+	"AFaceDrawnIsKeptAsDrawn":             testAFaceDrawnIsKeptAsDrawn,
+	"AFaceAddedKeepsTheOthersAndVectors":  testAFaceAddedKeepsTheOthersAndVectors,
+	"AFaceIsAddedOnlyToAPictureLookedAt":  testAFaceIsAddedOnlyToAPictureLookedAt,
 }
 
 // A detector, another after a model change, and two recognisers.
@@ -329,4 +332,47 @@ func testADetectorIsAModelWithFilesAndBytes(t *testing.T, s c.VectorStore) {
 	if n, err := s.CountVectors(ctx, detector); err != nil || n != 0 {
 		t.Errorf("a detector's vectors: %d, %v; want none", n, err)
 	}
+}
+
+// A face the owner drew is kept among the detector's, as drawn; what the
+// app says of a face as it reads it (Declined) is never kept.
+func testAFaceDrawnIsKeptAsDrawn(t *testing.T, s c.VectorStore) {
+	drawn, said := aFace(2), aFace(1)
+	drawn.Drawn, said.Declined = true, true
+	putFaces(t, s, detector, 1, said, drawn)
+	kept := aFace(1)
+	wantFaces(t, s, detector, 1, []c.Face{kept, drawn})
+}
+
+// A face drawn is added after the picture's faces: theirs and their
+// vectors stay, and the look counts it.
+func testAFaceAddedKeepsTheOthersAndVectors(t *testing.T, s c.VectorStore) {
+	putFaces(t, s, detector, 1, aFace(1))
+	put(t, s, recA, 1, face1, 1, 0)
+	drawn := aFace(3)
+	drawn.Drawn = true
+	n, err := s.AddFace(ctx, detector, 1, drawn)
+	if err != nil || n != 2 {
+		t.Fatalf("add a face: number %d, %v; want 2", n, err)
+	}
+	wantFaces(t, s, detector, 1, []c.Face{aFace(1), drawn})
+	wantAll(t, s, recA, stored{1, face1, []float32{1, 0}})
+	if seen, err := s.FacesSeen(ctx, detector, []c.FileID{1}); err != nil || seen[1] != 2 {
+		t.Errorf("the faces seen: %v, %v; want 2", seen, err)
+	}
+}
+
+// A face is added only to a picture the detector looked at, and only one
+// it would keep.
+func testAFaceIsAddedOnlyToAPictureLookedAt(t *testing.T, s c.VectorStore) {
+	if _, err := s.AddFace(ctx, detector, 9, aFace(1)); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("a picture not looked at: %v; want ErrNoRow", err)
+	}
+	putFaces(t, s, detector, 1)
+	bad := aFace(1)
+	bad.W = 2
+	if _, err := s.AddFace(ctx, detector, 1, bad); !errors.Is(err, c.ErrBadFaces) {
+		t.Errorf("a face outside the picture: %v; want ErrBadFaces", err)
+	}
+	wantFaces(t, s, detector, 1, []c.Face{})
 }

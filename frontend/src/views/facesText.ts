@@ -2,7 +2,7 @@
 // Faces, its box's name on the picture, and the lines of its menu, from who
 // the face is (faces.ts) and the tags of the file.
 
-import type { FileRow, TagOnFile } from "../api";
+import type { FaceBox, FileRow, TagOnFile } from "../api";
 import { faceCrop } from "../facecrop";
 import * as faces from "../faces";
 import { formatList, formatPercent, t } from "../i18n";
@@ -51,11 +51,18 @@ function noneNote(face: faces.FileFace): string {
   return face.read ? "" : t("faces.row.notRead");
 }
 
+/** The note of a face the owner drew (board 156): drawn by you, and whether it is read by its box alone. */
+const drawnNote = (face: faces.FileFace): string => t(face.byBox ? "faces.row.drawnByBox" : "faces.row.drawn");
+
 /** The words of a face's row: the name, the note under it, and its one button. */
 function rowWords(face: faces.FileFace, who: faces.Who, actions: boolean): Omit<RelationItem, "picture"> {
   const act = (label: string): { action?: string } => (actions ? { action: label } : {});
   if (who.look === "yours")
-    return { name: nameOf(who.tag), detail: t("faces.row.yours"), ...act(t("faces.action.change")) };
+    return {
+      name: nameOf(who.tag),
+      detail: face.drawn ? drawnNote(face) : t("faces.row.yours"),
+      ...act(t("faces.action.change")),
+    };
   if (who.look === "taken")
     return { name: nameOf(who.tag), detail: t("faces.row.taken"), ...act(t("faces.action.confirm")) };
   if (who.look === "suggested")
@@ -66,7 +73,7 @@ function rowWords(face: faces.FileFace, who: faces.Who, actions: boolean): Omit<
     };
   if (who.look === "unread")
     return { name: t("faces.row.none"), detail: t(face.failed === true ? "faces.row.failed" : "faces.row.small") };
-  const note = noneNote(face);
+  const note = face.drawn ? drawnNote(face) : noneNote(face);
   return { name: t("faces.row.none"), ...(note === "" ? {} : { detail: note }), ...act(t("faces.action.name")) };
 }
 
@@ -91,8 +98,8 @@ export function rowOf(
 
 // ---- a face's menu ----
 
-/** What a line of a face's menu does: This is…, find the pictures with the face, or an answer for a tag. */
-export type FaceCommand = "name" | "find" | "all" | `${"yes" | "no" | "clear"}:${number}`;
+/** What a line of a face's menu does: This is…, find the pictures with the face, all faces, Not a face, Remove this box (a face drawn), or an answer for a tag. */
+export type FaceCommand = "name" | "find" | "all" | "notFace" | "remove" | `${"yes" | "no" | "clear"}:${number}`;
 
 /** The people confirmed on the picture that a face could be said to be: recognised by face, not answered for this face, and not the one it is taken for. */
 function onPicture(face: faces.FileFace, onFile: readonly TagOnFile[]): TagOnFile[] {
@@ -133,21 +140,34 @@ export function menuItems(face: faces.FileFace, onFile: readonly TagOnFile[]): M
       });
   for (const a of face.answers.filter((x) => x.answer === "no"))
     lines.push({ value: `clear:${a.tag}`, label: t("faces.menu.takeBack", { name: nameOf(a.tag) }) });
-  if (!faces.readable(face)) return lines;
-  return [
-    ...lines,
-    "-",
-    { value: "find", label: t("faces.menu.find"), disabled: !face.read },
-    { value: "all", label: t("faceview.allFaces") },
-  ];
+  const looks: MenuEntry<FaceCommand>[] = faces.readable(face)
+    ? ["-", { value: "find", label: t("faces.menu.find"), disabled: !face.read }, { value: "all", label: t("faceview.allFaces") }]
+    : [];
+  return [...lines, ...looks, ...lastLine(face, lines.length + looks.length > 0)];
+}
+
+/** The last line of every face's menu, after a divider (board 156): Remove this box for a face the owner drew, else Not a face. */
+function lastLine(face: faces.FileFace, divided: boolean): MenuEntry<FaceCommand>[] {
+  const line: MenuEntry<FaceCommand> = face.drawn
+    ? { value: "remove", label: t("faces.menu.removeBox") }
+    : { value: "notFace", label: t("faces.menu.notFace") };
+  return divided ? ["-", line] : [line];
 }
 
 /** A command of the menu taken apart: what it does, and for which tag (0 for none). */
 export function commandOf(command: FaceCommand): {
-  act: "name" | "find" | "all" | "yes" | "no" | "clear";
+  act: "name" | "find" | "all" | "notFace" | "remove" | "yes" | "no" | "clear";
   tag: number;
 } {
-  if (command === "name" || command === "find" || command === "all") return { act: command, tag: 0 };
+  if (command === "name" || command === "find" || command === "all" || command === "notFace" || command === "remove")
+    return { act: command, tag: 0 };
   const [act, tag] = command.split(":");
   return { act: act === "yes" || act === "no" ? act : "clear", tag: Number(tag) };
+}
+
+/** A row of a box marked not a face, listed by Show (board 156): its cut-out, the note Not a face, and It is a face. */
+export function notFaceRow(box: FaceBox, file: Pick<FileRow, "id" | "thumbV"> | undefined, read: Read): RelationItem {
+  const src = file && file.thumbV !== "" ? thumbUrl(file.id, file.thumbV, true) : undefined;
+  const picture = src === undefined ? {} : { src, place: faceCrop(box, read.width, read.height, ROW_FACE) };
+  return { name: t("faces.row.notFace"), action: t("faces.action.isFace"), picture };
 }

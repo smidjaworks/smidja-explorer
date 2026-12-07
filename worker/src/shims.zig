@@ -78,7 +78,7 @@ pub const Prep = extern struct {
 };
 
 pub extern fn rl_prepare(file: [*]const u8, file_len: usize, specs: [*]const Prep, n: c_int, outs: [*]const [*]u8, width: *c_int, height: *c_int) c_int;
-pub extern fn rl_prepare_warp(file: [*]const u8, file_len: usize, spec: *const Prep, m: *const [6]f64, out: [*]u8) c_int;
+pub extern fn rl_prepare_warp(file: [*]const u8, file_len: usize, spec: *const Prep, m: *const [6]f64, out: [*]u8, width: *c_int, height: *c_int) c_int;
 pub extern fn rl_exif_value_length(s: [*:0]const u8) usize;
 pub extern fn rl_vips_error() ?[*:0]u8;
 pub extern fn rl_vips_free(p: ?*anyopaque) void;

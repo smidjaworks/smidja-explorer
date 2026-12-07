@@ -201,7 +201,7 @@ Params:
 | `bgr`         | boolean                         | No       | `false`           | Channel order is blue, green, red                                                             |
 | `nhwc`        | boolean                         | No       | `false`           | Channel-last input                                                                            |
 
-**Roles.** The family gives the model its role, and the role its method: an embedder answers `embed`, a tagger `tag`, a detector `detect`; another method is `unsupported`. A face recogniser (`arcface`: SFace, AuraFace and their like) is an embedder with an `image` input and no text half: one picture in, one vector of `dim` numbers out, L2-normalised by the worker like any other. A detector reads images only (`inputs` is `["image"]`), and nothing about its outputs is the worker's to know: `detect` returns them as they are.
+**Roles.** The family gives the model its role, and the role its method: an embedder answers `embed`, a tagger `tag`, a detector `detect`; another method is `unsupported`. A face recogniser (`arcface`: SFace, AuraFace and their like) is an embedder with an `image` input and no text half: one picture in, one vector of `dim` numbers out, L2-normalised by the worker like any other. A detector reads images only (`inputs` is `["image"]`), whole or as a `warp` (the part round a face the owner drew, [ADR 0065](../adr/0065-recognising-a-person-by-face.md) §8), and nothing about its outputs is the worker's to know: `detect` returns them as they are.
 
 **What the worker reads from the model file**: each input's element type (`float` or `float16`; the worker converts to it, so an fp16 export needs no flag) and whether its batch dimension can vary. A fixed batch of 1 runs requests one at a time whatever `max_batch` says; another fixed size, or an element type the worker cannot write (`int8`), is `unsupported` with the input's name in the message. A model has one input. An output is read as `float` or `float16`; a detector's output of another type, or one `outputs` names that the file does not have, is `unsupported` with its name.
 
@@ -278,10 +278,10 @@ Params:
 | Field      | Type               | Required | Default | Meaning                                       |
 |------------|--------------------|----------|---------|-----------------------------------------------|
 | `model`    | string             | Yes      |         | A loaded detector                             |
-| `input`    | object             | Yes      |         | As for `embed`; a detector reads `image` only |
+| `input`    | object             | Yes      |         | As for `embed`; a detector reads `image` and `warp` |
 | `encoding` | `"f32"` or `"f16"` | No       | `"f32"` | How each output's numbers come back           |
 
-The picture is pre-processed as the model's `preprocess.image` says, like any image input.
+The picture is pre-processed as the model's `preprocess.image` says, like any image input; a `warp` is moved by its matrix into the input instead, and `width` and `height` are still the whole upright picture's.
 
 Result:
 
@@ -295,7 +295,7 @@ Result:
 
 The whole reply is one line, so at most 8 MiB: about 1.5 million numbers as `f32`, 3 million as `f16`; more is `internal`.
 
-Errors: as `embed`; `unsupported` also for a model that is not a detector and for an input that is not an `image`.
+Errors: as `embed`; `unsupported` also for a model that is not a detector and for a `tokens` input.
 
 ### Batches
 
@@ -341,7 +341,7 @@ libvips' and GLib's own lines come the same way, their source first (`warn VIPS:
 
 `thumbnail`'s `frames` and `max_ms`, a probe's `frames` and `duration_ms`, and `header` came into version 2 this way ([ADR 0068](../adr/0068-animated-previews-in-the-grid.md)): a worker without them answers `header` with `bad_request` and returns a still for `frames`; the two ship together, so the app does not guard for it.
 
-`detect`, the `warp` input and `load_model`'s `outputs` came into version 2 this way: a worker without them answers `detect` with `bad_request`, a `warp` with `unsupported`, and returns nothing more for `outputs`.
+`detect`, the `warp` input and `load_model`'s `outputs` came into version 2 this way: a worker without them answers `detect` with `bad_request`, a `warp` with `unsupported`, and returns nothing more for `outputs`. `detect` of a `warp` came the same way: an older worker answers it `unsupported`.
 
 Version 2 (phase 4) replaced `embed_image` and `embed_text` with `embed`, moved `tag`'s `path` into `input`, made `load_model`'s `inputs` required and its `preprocess` one object per input kind, and dropped `tokenizer_file`. No version 1 peer ever answered a model method, so nothing else changed.
 

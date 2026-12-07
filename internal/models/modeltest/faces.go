@@ -45,6 +45,21 @@ func (f *FakeFaceDetector) Detect(ctx context.Context, in []c.Input) ([]c.FacesR
 	return out, nil
 }
 
+// DetectIn finds one face inside the box asked about, of nine tenths its
+// shorter side, centred, with a score of 0.5; none for an image path whose
+// Fail error is set, or a box outside the picture. It reads no file.
+func (f *FakeFaceDetector) DetectIn(ctx context.Context, in c.FaceArea) ([]c.Face, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if f.Fail[in.ImagePath] != nil || !in.Box.Valid() {
+		return nil, nil
+	}
+	side := 0.9 * min(in.Box.W, in.Box.H)
+	face := FaceAt(in.Box.X+(in.Box.W-side)/2, in.Box.Y+(in.Box.H-side)/2, side, 0.5)
+	return []c.Face{face}, nil
+}
+
 // Faces are the fake detector's faces of key: none to three, best first.
 func Faces(key string) []c.Face {
 	list := []c.Face{}
@@ -135,6 +150,29 @@ func RunFaceDetector(t *testing.T, newDetector func() c.FaceDetector) {
 					len(again[i].Faces), again[i].Width, again[i].Height)
 			}
 		}
+	})
+	runDetectIn(t, newDetector)
+}
+
+// runDetectIn checks DetectIn on a box drawn in a picture of Inputs: no
+// error, and its faces inside the picture, scored and best first.
+func runDetectIn(t *testing.T, newDetector func() c.FaceDetector) {
+	t.Run("LooksInsideABoxDrawn", func(t *testing.T) {
+		d := newDetector()
+		in := Inputs(t, d.Info(), false)[0]
+		whole, err := d.Detect(context.Background(), []c.Input{in})
+		if err != nil || whole[0].Err != nil {
+			t.Fatal(err, whole)
+		}
+		area := c.FaceArea{
+			File: in.File, ImagePath: in.View.ImagePath, Width: whole[0].Width, Height: whole[0].Height,
+			Box: c.FaceBox{X: 0.3, Y: 0.25, W: 0.4, H: 0.5},
+		}
+		found, err := d.DetectIn(context.Background(), area)
+		if err != nil {
+			t.Fatal(err)
+		}
+		checkFaces(t, 0, c.FacesResult{Width: area.Width, Height: area.Height, Faces: found})
 	})
 }
 

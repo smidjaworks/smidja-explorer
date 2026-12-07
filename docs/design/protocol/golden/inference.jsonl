@@ -16,3 +16,5 @@
 {"id":27,"result":{"model":"test-embed-4","vector":[0.5,0.5,-0.5,0.5]}}
 {"id":28,"method":"embed","params":{"model":"test-embed-4","input":{"kind":"warp","path":"D:\\refs\\a81f.jpg","matrix":[1,0,0,1,-300,-420]},"encoding":"f16"}}
 {"id":28,"result":{"model":"test-embed-4","vector_f16":"ADgAOAC4ADg="}}
+{"id":85,"method":"detect","params":{"model":"yunet-boxes-only","input":{"kind":"warp","path":"D:\\refs\\a81f.jpg","matrix":[4.2,0,0,4.2,-1890.7,-2393.9]},"encoding":"f16"}}
+{"id":85,"result":{"model":"yunet-boxes-only","width":1200,"height":1800,"outputs":[{"name":"cls_32","shape":[1,2,1],"data":"SDsfJQ=="},{"name":"bbox_32","shape":[1,2,4],"data":"jzbNNGYyKTTNOGYuZip7LA=="}]}}

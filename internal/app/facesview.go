@@ -94,8 +94,10 @@ func (s *faceSets) setOf(ref c.FaceRef) api.FaceSet {
 func (fc *faceCensus) every() []c.FaceRef {
 	var out []c.FaceRef
 	for _, file := range fc.files {
-		for i := range fc.found[file].Faces {
-			out = append(out, c.FaceRef{File: file, Face: i + 1})
+		for i, f := range fc.found[file].Faces {
+			if !f.Declined {
+				out = append(out, c.FaceRef{File: file, Face: i + 1})
+			}
 		}
 	}
 	return out
@@ -155,9 +157,7 @@ func (s *FacesService) heading(ctx context.Context, m FaceModels, asked bool, se
 	}
 	out.Looked, out.Due, out.ToRead = totals.Looked, totals.Due, totals.ToRead
 	out.Photos = len(sets.census.files)
-	for _, file := range sets.census.files {
-		out.Faces += len(sets.census.found[file].Faces)
-	}
+	out.Faces = len(sets.census.every())
 	switch {
 	case out.Faces > 0 && asked:
 		out.State = api.FacesViewReady

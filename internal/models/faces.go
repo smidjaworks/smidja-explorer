@@ -162,11 +162,46 @@ func (d *WorkerFaceDetector) one(ctx context.Context, in c.Input) (found, error)
 	return found{width: r.Width, height: r.Height, faces: list}, nil
 }
 
-// read turns the worker's reply into the picture's faces, best first.
-func (d *WorkerFaceDetector) read(r c.DetectReply) ([]c.Face, error) {
-	if r.Width <= 0 || r.Height <= 0 {
-		return nil, fmt.Errorf("a picture of %d by %d", r.Width, r.Height)
+// DetectIn runs the detector on the square round a box drawn (ADR 0065
+// §8), warped into its input, at half its entry's least score, and puts
+// the faces it finds back in the picture, best first.
+func (d *WorkerFaceDetector) DetectIn(ctx context.Context, in c.FaceArea) ([]c.Face, error) {
+	if !in.Box.Valid() || in.Width <= 0 || in.Height <= 0 {
+		return nil, &c.WorkerError{Code: c.ErrUnsupported, Message: fmt.Sprintf("a box drawn outside a picture of %d by %d", in.Width, in.Height)}
 	}
+	got, errs, err := runBatch(ctx, d.w, d.entry.Load, []c.FaceArea{in}, d.within)
+	if err != nil {
+		return nil, err
+	}
+	return got[0], errs[0]
+}
+
+// within is DetectIn's one request.
+func (d *WorkerFaceDetector) within(ctx context.Context, in c.FaceArea) ([]c.Face, error) {
+	spec, size := d.entry.Faces, d.entry.Load.Preprocess[c.InputImage].Size
+	m := faces.Region(in.Box, in.Width, in.Height, size)
+	r, err := d.w.Detect(ctx, c.DetectParams{
+		Model: d.entry.Load.Model, Input: c.InputParams{Kind: c.InputWarp, Path: in.ImagePath, Matrix: m[:]}, Encoding: c.EncodingF16,
+	})
+	if err != nil {
+		return nil, err
+	}
+	boxes, err := d.boxes(r, spec.Least/2)
+	if err != nil {
+		return nil, answerError("detect: %v", err)
+	}
+	var list []c.Face
+	for _, b := range faces.Keep(boxes, spec.Overlap, mostFaces) {
+		if f, ok := faces.PlaceIn(b, m, in.Width, in.Height); ok {
+			list = append(list, f)
+		}
+	}
+	return list, nil
+}
+
+// boxes reads the worker's reply into the boxes of the model's input
+// scoring least or more.
+func (d *WorkerFaceDetector) boxes(r c.DetectReply, least float64) ([]faces.Box, error) {
 	outs := make([]faces.Output, len(r.Outputs))
 	for i, o := range r.Outputs {
 		data, err := vectors.Decode(o.Data)
@@ -176,7 +211,16 @@ func (d *WorkerFaceDetector) read(r c.DetectReply) ([]c.Face, error) {
 		outs[i] = faces.Output{Name: o.Name, Data: data}
 	}
 	spec, size := d.entry.Faces, d.entry.Load.Preprocess[c.InputImage].Size
-	boxes, err := faces.Decode(outs, spec.layout(size), spec.Least)
+	return faces.Decode(outs, spec.layout(size), least)
+}
+
+// read turns the worker's reply into the picture's faces, best first.
+func (d *WorkerFaceDetector) read(r c.DetectReply) ([]c.Face, error) {
+	if r.Width <= 0 || r.Height <= 0 {
+		return nil, fmt.Errorf("a picture of %d by %d", r.Width, r.Height)
+	}
+	spec, size := d.entry.Faces, d.entry.Load.Preprocess[c.InputImage].Size
+	boxes, err := d.boxes(r, spec.Least)
 	if err != nil {
 		return nil, err
 	}

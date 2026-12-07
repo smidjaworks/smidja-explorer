@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FaceBox } from "./api";
-import { drawnBox, layerOf } from "./faceplace";
+import { boxBetween, drawnBox, layerOf, pictureBox, readableSize } from "./faceplace";
 import { plain, turnedSize, type Look, type Turn } from "./transform";
 
 /** A point of the picture, as fractions, where the viewer's transform puts it: turned about the centre, then flipped along the screen's sides; as fractions of the turned picture. */
@@ -79,5 +79,26 @@ describe("the layer the boxes are drawn in", () => {
       height: 1200,
       centre: { x: 0, y: 0 },
     });
+  });
+});
+
+describe("a box drawn on the picture as shown, back in the picture's frame (board 156)", () => {
+  const box: FaceBox = { x: 0.22, y: 0.18, w: 0.13, h: 0.26 };
+  const looks: Look[] = [];
+  for (const turn of [0, 1, 2, 3] as const)
+    for (const flipX of [false, true]) for (const flipY of [false, true]) looks.push({ turn, flipX, flipY });
+
+  it("undoes drawnBox at every turn and flip", () => {
+    for (const look of looks) close(pictureBox(drawnBox(box, look), look), box);
+  });
+
+  it("is the box between two points pressed and let go, either way round, cut to the picture", () => {
+    expect(boxBetween({ x: 0.5, y: 0.6 }, { x: 0.2, y: 0.1 })).toEqual({ x: 0.2, y: 0.1, w: 0.3, h: 0.5 });
+    close(boxBetween({ x: -0.2, y: 0.9 }, { x: 0.1, y: 1.4 }), { x: 0, y: 0.9, w: 0.1, h: 0.1 });
+  });
+
+  it("is read only from the least side the models read", () => {
+    expect(readableSize({ x: 0, y: 0, w: 0.05, h: 0.1 }, 1000, 1000)).toBe(true);
+    expect(readableSize({ x: 0, y: 0, w: 0.039, h: 0.1 }, 1000, 1000)).toBe(false);
   });
 });

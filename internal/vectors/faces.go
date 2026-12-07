@@ -55,9 +55,29 @@ func (s *Memory) PutFaces(_ context.Context, model string, file c.FileID, found 
 		s.faces[model] = map[c.FileID]c.FileFaces{}
 	}
 	found.Faces = slices.Clone(found.Faces)
+	for i := range found.Faces {
+		found.Faces[i].Declined = false // the app's, never kept
+	}
 	s.faces[model][file] = found
 	s.dropFaceGroupsOf(func(f c.FileID) bool { return f == file })
 	return nil
+}
+
+func (s *Memory) AddFace(_ context.Context, model string, file c.FileID, face c.Face) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	found, seen := s.faces[model][file]
+	if !seen {
+		return 0, c.ErrNoRow
+	}
+	face.Declined = false // the app's, never kept
+	probe := c.FileFaces{Width: found.Width, Height: found.Height, Faces: []c.Face{face}}
+	if len(found.Faces) >= c.MaxFacesPerFile || probe.Check() != nil {
+		return 0, c.ErrBadFaces
+	}
+	found.Faces = append(slices.Clone(found.Faces), face)
+	s.faces[model][file] = found
+	return len(found.Faces), nil
 }
 
 func (s *Memory) Faces(_ context.Context, model string, files []c.FileID) (map[c.FileID]c.FileFaces, error) {

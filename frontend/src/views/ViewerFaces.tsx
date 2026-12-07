@@ -12,8 +12,9 @@ import { formatNumber, t } from "../i18n";
 import * as meta from "../metadata";
 import { openModels } from "../tabs";
 import * as v from "../viewer";
-import { Button, Disclosure, RelationList, Switch } from "../ui";
-import { commandOf, menuItems, rowOf, type FaceCommand } from "./facesText";
+import { Button, Disclosure, KeyHints, RelationList, Switch, type KeyHint } from "../ui";
+import { hintPartsOf, titleOf } from "../commandtext";
+import { commandOf, menuItems, notFaceRow, rowOf, type FaceCommand } from "./facesText";
 import { focusPoint } from "./focusPoint";
 import { MenuAt } from "./MenuAt";
 import { TagField } from "./TagField";
@@ -24,12 +25,12 @@ export interface ViewerFacesProps {
   row: FileRow;
 }
 
-/** What the part says in place of the rows, by how the file stands; "" when it has rows. */
+/** What the part says in place of the rows, by how the file stands; "" when it is looked at and has rows or a face can be drawn. */
 function lineOf(read: faces.FileFaces): string {
   if (read.state === "no_model") return t("faces.noModel");
   if (read.state === "waiting") return t("faces.waiting");
   if (read.state === "failed") return t("faces.failed");
-  return read.faces.length === 0 ? t("faces.none") : "";
+  return "";
 }
 
 /** The faces found in the photo shown; nothing while no tag is recognised by face, and for a picture that is no photo. */
@@ -46,7 +47,7 @@ export function ViewerFaces({ id, row }: ViewerFacesProps): JSX.Element | null {
         title={t("faces.title")}
         open={meta.isOpen("faces")}
         onToggle={(open) => meta.setOpen("faces", open)}
-        summary={line === "" ? t("faces.count", { count }) : line}
+        summary={line !== "" ? line : count === 0 ? t("faces.none") : t("faces.count", { count })}
         {...(count > 0 ? { count: formatNumber(count) } : {})}
       >
         {line === "" ? <Found id={id} row={row} read={read} /> : <span class="viewer__note">{line}</span>}
@@ -71,8 +72,21 @@ export interface FoundProps extends ViewerFacesProps {
   read: faces.FileFaces;
 }
 
-/** The rows, the field while a face is being named, and the switch. */
+/** The rows (or that no face was found), the faces marked not a face, the field while a face is being named, Draw a face, and the switch. */
 function Found({ id, row, read }: FoundProps): JSX.Element {
+  return (
+    <>
+      {read.faces.length === 0 ? <span class="viewer__note">{t("faces.none")}</span> : <Rows id={id} row={row} read={read} />}
+      <NotFaces id={id} row={row} read={read} />
+      <Naming id={id} read={read} />
+      <Drawing />
+      <Switch label={t("faces.show")} checked={faces.boxesOn()} onChange={faces.setBoxes} />
+    </>
+  );
+}
+
+/** A row per face: its cut-out, who it is, and one button; the row pointed at marks its box. */
+function Rows({ id, row, read }: FoundProps): JSX.Element {
   const list = read.faces;
   const pointed = list.findIndex((f) => f.number === faces.pointed.value);
   const press = (index: number): void => {
@@ -84,19 +98,68 @@ function Found({ id, row, read }: FoundProps): JSX.Element {
     if (face) faces.openMenu(face, focusPoint());
   };
   return (
+    <RelationList
+      items={list.map((f) => rowOf(f, row, read))}
+      onOpen={open}
+      onAction={press}
+      {...(pointed >= 0 ? { active: pointed } : {})}
+      onActive={(index) => (faces.pointed.value = index === null ? null : (list[index]?.number ?? null))}
+    />
+  );
+}
+
+/** The line "1 marked not a face" with Show (board 156), and while shown a row per box with It is a face. */
+function NotFaces({ id, row, read }: FoundProps): JSX.Element | null {
+  const boxes = read.notFaces;
+  if (boxes.length === 0) return null;
+  const listed = faces.notListed.value;
+  return (
     <>
-      <RelationList
-        items={list.map((f) => rowOf(f, row, read))}
-        onOpen={open}
-        onAction={press}
-        {...(pointed >= 0 ? { active: pointed } : {})}
-        onActive={(index) => (faces.pointed.value = index === null ? null : (list[index]?.number ?? null))}
-      />
-      <Naming id={id} read={read} />
-      <Switch label={t("faces.show")} checked={faces.boxesOn()} onChange={faces.setBoxes} />
+      <div class="viewer__face-line">
+        <span class="viewer__note">{t("faces.notFaces", { count: boxes.length })}</span>
+        <Button size="xs" variant="plain" onClick={faces.toggleNotListed}>
+          {t(listed ? "faces.notFaces.hide" : "faces.notFaces.show")}
+        </Button>
+      </div>
+      {listed ? (
+        <RelationList
+          items={boxes.map((box) => notFaceRow(box, row, read))}
+          onAction={(index) => {
+            const box = boxes[index];
+            if (box) void faces.markIsFace(id, box);
+          }}
+        />
+      ) : null}
     </>
   );
 }
+
+/** Draw a face (Shift P) at the part's end; while drawing, that a face is drawn, the note of a box too small, and Stop. */
+function Drawing(): JSX.Element {
+  if (faces.drawing.value === null)
+    return (
+      <Button size="sm" icon="plus" title={titleOf("viewer", "drawFace")} onClick={faces.toggleDrawing}>
+        {t("faces.draw")}
+      </Button>
+    );
+  return (
+    <>
+      <div class="viewer__face-line">
+        <span class="viewer__note">{t(faces.drawNote.value ? "faces.drawing.small" : "faces.drawing")}</span>
+        <Button size="xs" variant="plain" onClick={faces.stopDrawing}>
+          {t("faces.drawing.stop")}
+        </Button>
+      </div>
+      <KeyHints items={drawKeys()} layout="column" aria-label={t("faces.drawing")} />
+    </>
+  );
+}
+
+/** The keys while a face is drawn: the drag draws the box, Escape stops. */
+const drawKeys = (): KeyHint[] => [
+  { keys: [t("key.name.drag")], text: t("faces.drawing.keys.drag") },
+  { keys: hintPartsOf("viewer", "back"), text: t("faces.drawing.keys.stop") },
+];
 
 /** A row's button: Confirm says yes to the suggestion, or to the person the picture's tag takes the face for; Change and This is… open the field. */
 function pressed(id: number, face: faces.FileFace): void {
@@ -143,6 +206,8 @@ function Naming({ id, read }: NamingProps): JSX.Element | null {
 function run(command: FaceCommand, id: number, row: FileRow, read: faces.FileFaces, face: faces.FileFace): void {
   const { act, tag } = commandOf(command);
   if (act === "name") faces.startNaming(face.number);
+  else if (act === "notFace") void faces.markNotFace(id, face);
+  else if (act === "remove") void faces.removeDrawn(id, face);
   else if (act === "find") void findWith(row, read, face);
   else if (act === "all") void allFacesOf(id, face.number);
   else if (act === "clear") {
@@ -156,6 +221,7 @@ function FaceMenu({ id, row, read }: FoundProps): JSX.Element | null {
   const open = faces.menu.value;
   const face = open ? read.faces.find((f) => f.number === open.face) : undefined;
   if (!open || !face) return null;
+  const drawn = faces.justDrawn.value === face.number;
   return (
     <MenuAt
       at={open.at}
@@ -163,6 +229,7 @@ function FaceMenu({ id, row, read }: FoundProps): JSX.Element | null {
       items={menuItems(face, v.fileTags.value?.file === id ? v.fileTags.value.tags : [])}
       onSelect={(c) => run(c, id, row, read, face)}
       onClose={faces.closeMenu}
+      {...(drawn ? { onEscape: () => void faces.removeDrawn(id, face).finally(faces.closeMenu) } : {})}
     />
   );
 }

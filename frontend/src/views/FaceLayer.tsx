@@ -6,10 +6,11 @@
 // here is layout.
 
 import type { CSSProperties, JSX } from "preact";
-import { drawnBox, layerOf } from "../faceplace";
+import type { FaceBox as FaceBoxValue } from "../api";
+import { boxBetween, drawnBox, layerOf, pictureBox } from "../faceplace";
 import * as faces from "../faces";
 import { t } from "../i18n";
-import { FaceBox, pointOf } from "../ui";
+import { FaceBox, pointOf, type Point } from "../ui";
 import * as v from "../viewer";
 import * as vz from "../viewzoom";
 import { boxLabel, boxName, lookOf } from "./facesText";
@@ -35,20 +36,96 @@ function placed(): CSSProperties | null {
 /** A press on the layer is not a drag of the picture, and two are not a zoom. */
 const kept = (event: Event): void => event.stopPropagation();
 
-/** The boxes of the faces of the file shown; nothing while they are not drawn or the picture has not loaded. */
+/** The boxes marked not a face drawn now: while Show lists them (board 156). */
+const notShown = (id: number): readonly FaceBoxValue[] => (faces.notListed.value ? faces.notFacesOf(id) : []);
+
+/** The boxes of the faces of the file shown, and a face being drawn; nothing while they are not drawn or the picture has not loaded. */
 export function FaceLayer({ id }: FaceLayerProps): JSX.Element | null {
   const list = faces.facesOf(id);
+  const marked = notShown(id);
   const strong = faces.openedIn(id);
-  if (list.length === 0 || (!faces.boxesDrawn() && strong === null)) return null;
+  const drawing = faces.drawing.value !== null;
+  if (!drawing && list.length + marked.length === 0) return null;
+  if (!drawing && !faces.boxesDrawn() && strong === null && marked.length === 0) return null;
   const style = placed();
   if (!style) return null;
   const look = v.look();
   return (
-    <div class="viewer__face-layer" style={style} role="group" aria-label={t("faces.layer")}>
+    <div
+      class={drawing ? "viewer__face-layer viewer__face-layer--drawing" : "viewer__face-layer"}
+      style={style}
+      role="group"
+      aria-label={t(drawing ? "faces.drawing.layer" : "faces.layer")}
+      {...(drawing ? drawHandlers(id) : {})}
+    >
       {list.map((face) => (
         <FaceMark key={face.number} face={face} box={drawnBox(face.box, look)} strong={strong === face.number} />
       ))}
+      {marked.map((box, i) => (
+        <NotFaceMark key={`not${i}`} box={drawnBox(box, look)} />
+      ))}
+      <DrawnNow />
     </div>
+  );
+}
+
+/** Where a pointer event is on the layer, as fractions of the picture as drawn. */
+function fractionOf(event: PointerEvent): Point {
+  const target = event.currentTarget;
+  if (!(target instanceof Element)) return { x: 0, y: 0 };
+  const rect = target.getBoundingClientRect();
+  return { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height };
+}
+
+/** What the layer does with the pointer while a face is drawn. */
+interface DrawHandlers {
+  onPointerDown: (event: PointerEvent) => void;
+  onPointerMove: (event: PointerEvent) => void;
+  onPointerUp: (event: PointerEvent) => void;
+}
+
+/** The pointer on the layer while a face is drawn (board 156): a press starts the box, the drag sizes it, letting go keeps it in the picture's own frame. */
+function drawHandlers(id: number): DrawHandlers {
+  return {
+    onPointerDown: (event: PointerEvent) => {
+      event.stopPropagation();
+      if (event.currentTarget instanceof Element) event.currentTarget.setPointerCapture(event.pointerId);
+      faces.pressAt(fractionOf(event));
+    },
+    onPointerMove: (event: PointerEvent) => faces.dragTo(fractionOf(event)),
+    onPointerUp: (event: PointerEvent) => {
+      event.stopPropagation();
+      const now = faces.drawing.value;
+      if (now === null || now === "on") return;
+      const drawn = boxBetween(now.from, fractionOf(event));
+      void faces.letGo(id, pictureBox(drawn, v.look()), pointOf(event));
+    },
+  };
+}
+
+/** The box being drawn: a face no one is named for, in its strong state. */
+function DrawnNow(): JSX.Element | null {
+  const now = faces.drawing.value;
+  if (now === null || now === "on") return null;
+  const box = boxBetween(now.from, now.to);
+  return (
+    <span class="viewer__face viewer__face--mark">
+      <FaceBox x={box.x} y={box.y} width={box.w} height={box.h} look="none" active aria-label={t("faces.box.drawn")} />
+    </span>
+  );
+}
+
+export interface NotFaceMarkProps {
+  /** The box as fractions of the picture as drawn. */
+  box: FaceBoxValue;
+}
+
+/** A box marked not a face while Show lists it: dotted, as a face not read; a mark, never pressed. */
+function NotFaceMark({ box }: NotFaceMarkProps): JSX.Element {
+  return (
+    <span class="viewer__face viewer__face--mark">
+      <FaceBox x={box.x} y={box.y} width={box.w} height={box.h} look="unread" active={false} aria-label={t("faces.box.notFace")} />
+    </span>
   );
 }
 
@@ -64,7 +141,6 @@ export interface FaceMarkProps {
 function FaceMark({ face, box, strong }: FaceMarkProps): JSX.Element {
   const who = faces.whoIs(face);
   const label = boxLabel(who);
-  const menu = faces.readable(face) || face.answers.length > 0;
   const atPointer = (event: MouseEvent): void => {
     event.preventDefault();
     event.stopPropagation();
@@ -88,7 +164,7 @@ function FaceMark({ face, box, strong }: FaceMarkProps): JSX.Element {
         active={faces.pointed.value === face.number || (faces.pointed.value === null && strong)}
         aria-label={boxName(who)}
         {...(label === "" ? {} : { label })}
-        {...(menu ? { onClick: (): void => faces.openMenu(face, focusPoint()) } : {})}
+        onClick={(): void => faces.openMenu(face, focusPoint())}
       />
     </span>
   );

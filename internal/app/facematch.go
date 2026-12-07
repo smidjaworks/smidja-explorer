@@ -282,7 +282,7 @@ func (f *FaceMatch) refit(ctx context.Context, tags map[c.TagID]c.Tag, tickets [
 	if len(redone) == 0 {
 		return nil
 	}
-	all, err := f.load(ctx, m.Recogniser)
+	all, err := f.load(ctx, m)
 	if err != nil {
 		return err
 	}
@@ -454,6 +454,9 @@ func (f *FaceMatch) scoreNew(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	if err := f.dropDeclined(ctx, m, vecs); err != nil {
+		return 0, err
+	}
 	rules, err := f.lib.ClassifierRules(ctx, m.Recogniser)
 	if err != nil {
 		return 0, err
@@ -504,19 +507,34 @@ type faceVectors struct {
 	byFile map[c.FileID][]c.ViewVector
 }
 
-// load reads the recogniser's face vectors.
-func (f *FaceMatch) load(ctx context.Context, recogniser string) (*faceVectors, error) {
+// load reads the recogniser's face vectors, those of the faces the owner
+// said are none left out (ADR 0065 §8).
+func (f *FaceMatch) load(ctx context.Context, m FaceModels) (*faceVectors, error) {
 	all := &faceVectors{byFile: map[c.FileID][]c.ViewVector{}}
-	err := f.vecs.EachVector(ctx, recogniser, func(file c.FileID, view c.ViewRef, vec []float32) error {
+	err := f.vecs.EachVector(ctx, m.Recogniser, func(file c.FileID, view c.ViewRef, vec []float32) error {
 		if view.Kind == c.ViewFace {
 			all.byFile[file] = append(all.byFile[file], c.ViewVector{View: view, Vec: slices.Clone(vec)})
 		}
 		return ctx.Err()
 	})
+	if err != nil {
+		return all, err
+	}
 	for _, list := range all.byFile {
 		slices.SortFunc(list, func(a, b c.ViewVector) int { return a.View.Index - b.View.Index })
 	}
-	return all, err
+	return all, f.dropDeclined(ctx, m, all.byFile)
+}
+
+// dropDeclined takes the vectors of the faces the owner said are none,
+// or drew and took away, out of the pictures' vectors.
+func (f *FaceMatch) dropDeclined(ctx context.Context, m FaceModels, vecs map[c.FileID][]c.ViewVector) error {
+	found, err := markedFaces(ctx, f.vecs, f.lib, m.Detector, slices.Sorted(maps.Keys(vecs)))
+	if err != nil {
+		return err
+	}
+	dropDeclined(vecs, declinedOf(found))
+	return nil
 }
 
 // views are the faces a picture at a time, by file ID.
@@ -597,12 +615,16 @@ type readFaces struct {
 func (f *FaceMatch) readFaces(ctx context.Context, m FaceModels, files []c.FileID) (readFaces, error) {
 	slices.Sort(files)
 	files = slices.Compact(files)
-	found, err := f.vecs.Faces(ctx, m.Detector, files)
+	found, err := markedFaces(ctx, f.vecs, f.lib, m.Detector, files)
 	if err != nil {
 		return readFaces{}, err
 	}
 	vecs, err := f.vecs.GetVectors(ctx, m.Recogniser, files)
-	return readFaces{found: found, vecs: vecs}, err
+	if err != nil {
+		return readFaces{}, err
+	}
+	dropDeclined(vecs, declinedOf(found))
+	return readFaces{found: found, vecs: vecs}, nil
 }
 
 // vector is the vector of a picture's face by its number, nil when the
