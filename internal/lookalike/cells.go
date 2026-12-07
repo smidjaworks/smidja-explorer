@@ -4,9 +4,7 @@ import (
 	"context"
 	"math"
 	"math/rand/v2"
-	"runtime"
 	"slices"
-	"sync"
 
 	"reflib/internal/vectors"
 )
@@ -65,7 +63,7 @@ func unitOr(vec []float32) []float32 {
 // assign is the nearest cell of each point.
 func assign(ctx context.Context, p *Points, centres [][]float32) ([]int, error) {
 	out := make([]int, p.Len())
-	err := each(ctx, p.Len(), func(k int) { out[k] = nearestCells(p.vecs[k], centres, 1)[0] })
+	err := vectors.Each(ctx, p.Len(), func(k int) { out[k] = nearestCells(p.vecs[k], centres, 1)[0] })
 	return out, err
 }
 
@@ -122,25 +120,4 @@ func nearestCells(vec []uint16, centres [][]float32, m int) []int {
 		best[at], sims[at] = i, s
 	}
 	return best
-}
-
-// each runs fn for 0 to n-1 across a few goroutines, each over a slice of
-// its own; it stops early when ctx ends.
-func each(ctx context.Context, n int, fn func(i int)) error {
-	parts := max(1, min(8, runtime.GOMAXPROCS(0)))
-	size := max(1, (n+parts-1)/parts)
-	var wg sync.WaitGroup
-	for start := 0; start < n; start += size {
-		end := min(start+size, n)
-		wg.Go(func() {
-			for i := start; i < end; i++ {
-				if i%1024 == 0 && ctx.Err() != nil {
-					return
-				}
-				fn(i)
-			}
-		})
-	}
-	wg.Wait()
-	return ctx.Err()
 }

@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Faces: every face found, by person, and the faces no one is named for in groups</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 3000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner, 2026-12-05: "we should also have a view where we can view all the found faces", and "go" on grouping the faces no one is named for. ADR 0070; it takes back board 146's D8 and board 147's Q1 (no grouping of unknown faces). Laid out as Duplicates (board 12) and Sequences (board 125): the list at the left, the one chosen at the right. Every part is the design system's; FaceCutout gains selected for the grid. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" detail="The owner asked for the view and agreed to groups of the faces no one is named for (2026-12-05); the board is to be agreed. ADR 0070. The grouping is built and checked on public photos (internal/facegroups); the store, the job, the calls and the tab follow" style="display: flex">Proposed</x-import></div>
+
+<!-- The screen -->
+<div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Conventions 2025,Faces" default-value="Faces"></x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Faces" style="display: block"></x-import>
+<span style="color: var(--mute)">3,214 faces in 1,870 photos. 9 people named, 38 faces wait for your answer, 41 groups to name.</span>
+<x-import component-from-global-scope="AtelierPaper.Status" style="margin-left: auto; display: flex">Still looking: 1,870 of 2,400 photos, 212 faces to read</x-import>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch">
+<div style="flex: 0 1 420px; min-width: 0; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="All,Named,To name,Not read" value="All" fill="{{yes}}" aria-label="Which faces"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Find a person" placeholder="Find a person"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="People you named" count="9" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.RelationList" items="{{people}}" more-label="and 5 more" aria-label="People you named" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="These look like one person" count="41" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.RelationList" items="{{groups}}" active="{{chosen}}" more-label="and 37 more" aria-label="Groups of faces no one is named for" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="The others" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.RelationList" items="{{others}}" aria-label="The other faces" style="display: block"></x-import>
+</div>
+
+<div style="flex: 999 1 900px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; box-shadow: inset 0 0 0 2px var(--text)">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="These 12 faces look like one person" style="display: block">From 11 photos. No one is named for them yet: say who it is, or take out the faces that are someone else.</x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px" role="listbox" aria-multiselectable="true" aria-label="The faces of the group">
+<sc-for list="{{faces}}" as="f" hint-placeholder-count="12"><x-import component-from-global-scope="AtelierPaper.FaceCutout" size="96" tone="{{f.tone}}" selected="{{f.selected}}" focused="{{f.focused}}" aria-label="{{f.label}}" on-click="{{noop}}"></x-import></sc-for>
+</div>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="2 faces selected" aria-label="The selected faces" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="tag">This is…</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Not the same person</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Find pictures with this face</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{keys}}" aria-label="Keys" style="display: block"></x-import>
+<div style="margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<span style="flex: 1 1 300px; color: var(--mute)">Name… says who all 12 are: each face becomes an example of that person, and the tag is confirmed on its photo. One step of undo.</span>
+<x-import component-from-global-scope="AtelierPaper.Button">Open the photos</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="primary" icon="tag">Name…</x-import>
+</div>
+</div>
+</div>
+<span style="font-size: 12px; color: var(--mute); padding: 0 4px">Outlined: the set chosen. The left is one list in three parts. People you named: each person tag with Recognise by face on, one of its faces, how many faces it has, and how many more wait for your answer. These look like one person: the groups of the faces no one is named for, the largest first, each with the face nearest its middle and Name… at the row's end. The others: the faces that are in no group, and those that could not be read. All, Named, To name and Not read keep one part; the find keeps the people whose name or alias matches. The right is the chosen set's faces, each cut out of its photo's own thumbnail at 96 px (FaceCutout, ADR 0065 §8): a click selects one, Ctrl and Shift as in every grid, a double-click or Enter opens its photo. The answers are the SelectionBar's, for the faces selected, and the buttons at the bottom, for the whole set.</span>
+</div>
+
+<!-- States and rules -->
+<div style="flex: 1 1 2900px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Where it opens</span>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{tools}}" aria-label="Tools" style="display: block; width: 100%"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="To sort out" toggle-label="Hide to sort out" open="{{yes}}" style="display: block"><sc-for list="{{work}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" label="{{r.label}}" count="{{r.count}}" current="{{r.current}}" title="{{r.title}}" style="display: block"></x-import></sc-for></x-import>
+<span style="color: var(--mute)">Faces in the Tools menu (board 130), after Look-alikes; never two of it. "Faces to name" in the sidebar's To sort out, with how many groups wait, shown only while there is one. Also: Show all faces under Faces used in a person tag's panel (board 147, section 3) opens it on that person, and All faces in the menu of the viewer's part Faces opens it on the set the face is in.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. A person chosen</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Mira Hoshi" note="Person" style="display: block">214 faces in 198 photos. 3 more wait for your answer.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Waiting for your answer" count="3" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{suggested}}" as="f" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 2px; width: 96px"><x-import component-from-global-scope="AtelierPaper.FaceCutout" size="96" tone="{{f.tone}}" selected="{{f.selected}}" aria-label="{{f.label}}" on-click="{{noop}}"></x-import><span style="font-size: 12px; color: var(--mute); font-family: 'Geist Mono', monospace">{{f.score}}</span></div></sc-for></div>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="1 face selected" aria-label="The selected faces" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Yes, Mira Hoshi</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Not Mira Hoshi</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="tag">This is…</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Mira Hoshi's faces" count="214" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{named}}" as="f" hint-placeholder-count="14"><x-import component-from-global-scope="AtelierPaper.FaceCutout" size="96" tone="{{f.tone}}" aria-label="{{f.label}}" on-click="{{noop}}"></x-import></sc-for></div>
+<span style="color: var(--mute)">Waiting for your answer first: the faces the match suggests for this person (board 146), the surest first, each with its score. Yes confirms the tag on the photo and makes the face an example; Not rejects the suggestion as Review does, and the face is not offered this person again. Then the person's faces: those you said are the person, and the faces taken as examples from your confirmed photos. On a selection of them: Not Mira Hoshi, This is… (someone else), Clear the answer. The first row of the list, Waiting for your answer, shows the suggested faces of every person, under a heading per person. The grid shows 200 faces at first, then Show more, as every long list.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Name… and This is…</span>
+<x-import component-from-global-scope="AtelierPaper.Field" aria-label="Who is this?" placeholder="A person's name" value="aoi" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{who}}" aria-label="People" style="display: block; width: 100%"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">12 faces named Aoi Tanaka</x-import></div>
+<span style="color: var(--mute)">The tag field of board 147, held to person tags, under the button pressed. A person chosen with Recognise by face off gets it switched on; a new name makes a person tag with the switch on. Name… is This is… for each face of the group, as one step of undo: the group leaves the list, the person gains the faces, and the match looks for more of them.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Not the same person</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Took 2 faces out of the group. They will not be put with it again.</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">These 2 groups are kept apart</x-import></div>
+<span style="color: var(--mute)">On faces selected in a group: each is remembered as not the same person as the group's first face (the one in the list), and leaves; faces more like it than like the group may go with it, and can make a group of their own. On two groups selected in the list (Ctrl and a click): they are never joined, however many faces come between them. The answer is kept by the faces' places in their photos, so it holds when the groups are made again and when the face models change. One step of undo each.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Opening a face</span>
+<div style="position: relative; aspect-ratio: 3 / 2; border-radius: 8px; background: linear-gradient(160deg, #8d8376, #5e6a63); overflow: hidden" role="img" aria-label="The photo of the face, a box round it">
+<x-import component-from-global-scope="AtelierPaper.FaceBox" x="0.44" y="0.2" width="0.14" height="0.3" look="none" active="{{yes}}" aria-label="The face opened" style="display: contents"></x-import>
+<x-import component-from-global-scope="AtelierPaper.FaceBox" x="0.7" y="0.3" width="0.08" height="0.16" look="none" aria-label="Another face" style="display: contents"></x-import>
+</div>
+<span style="color: var(--mute)">A double-click or Enter opens the face's photo in the viewer, over the faces of the set (Left and Right go through their photos), with the boxes shown and this face's drawn strong (board 147), whatever Show on the picture is set to. The back button names Faces; it and Esc return to the tab with the face you ended on selected and in view (boards 27, 57 and 96). An answer given in the viewer shows here on return.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. The others</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{rest}}"></x-import>
+<span style="color: var(--mute)">In no group: faces read, like no two others closely enough; they can be named by This is… and join a group when more photos are read. Too small or unclear: found, under 40 px or under the least score (board 146, step 3); shown, never named. Not read yet, and failed with the reason. Each a row of The others, opened as a set.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. No face is looked for yet</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="tag" title="No faces yet" action="Open the tag manager" style="display: block; margin: auto 0">Faces are looked for in your photos once a person tag has Recognise by face on. Switch it on for someone you tagged; the faces of everyone else in those photos show here in groups.</x-import>
+<span style="color: var(--mute)">While no tag has the switch on (ADR 0065 §1): nothing was found, so there is nothing to show. With the last switch off and faces found before, the tab shows them as they are, and the bar's Status says "Not looking: no person is recognised by face".</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">8. A face model is missing</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="download" title="The face models are not here" action="Open Settings › Models" style="display: block; margin: auto 0">Finding and reading faces needs two models, 40 MB together. Get them in the section Faces.</x-import>
+<span style="color: var(--mute)">As the tag's panel says it (board 146). With the models there and the first photos not looked at yet: the loading state of 9.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">9. Still looking, nothing yet</span>
+<x-import component-from-global-scope="AtelierPaper.TabState" state="loading" title="Looking for faces in your photos" style="display: block; margin: auto 0">212 of 2,400 photos so far. Faces show here as they are found.</x-import>
+<span style="color: var(--mute)">While the Queue's lines Finding faces and Reading faces work and nothing is found yet. With some found the lists show, and the bar's Status counts until both lines are idle. The groups are made again a minute after the last face was read.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">10. Nothing to name</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" title="No groups to name" style="display: block; margin: auto 0">Three faces or more that look like one person make a group. Faces you named are with their person.</x-import>
+<span style="color: var(--mute)">Under To name when no group waits; the sidebar row is gone by then. A find that keeps no one: "No person matches “dragon”", with Clear the find (board 50).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">11. What stays on this computer</span>
+<x-import component-from-global-scope="AtelierPaper.Callout" tone="note" label="Note" style="display: block">The app never says who a face is. A group only says these faces look alike; it has a name once you give one. The faces, their groups and your answers about them are not in the export, the metadata files, the assistants' tools or rl.</x-import>
+<span style="color: var(--mute)">Shown once, under the heading of the first group opened, with Got it; the same words are in the guide's article.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">12. Czech, the longest</span>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Vše,Pojmenované,K pojmenování,Nepřečtené" value="Vše" fill="{{yes}}" aria-label="Které obličeje"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="tag">Tohle je…</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Není to stejná osoba</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Najít obrázky s tímto obličejem</x-import></div>
+<span style="color: var(--mute)">The four choices fit the list's 420 px at 13 px; the SelectionBar moves what does not fit into More (board 113).</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<sc-for list="{{goSide}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">What changes on other boards</span>
+<sc-for list="{{changes}}" as="r" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="11"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3000}}'>
+class Component extends DCLogic {
+renderVals() {
+const tones = ['#b9a48a', '#9a8d7b', '#85665c', '#c9c1b2', '#7d6b5a', '#6f7b84', '#d8d2c6', '#5e6a63', '#a08f7d', '#8d8376', '#b3a79a', '#74675b', '#9c8f86', '#c2b5a3'];
+const people = [
+  { name: 'Waiting for your answer', detail: 'Suggested by face, for 5 people', count: '38' },
+  { name: 'Mira Hoshi', detail: '3 wait for your answer', count: '214', picture: { tone: tones[0] } },
+  { name: 'Kei Arima', detail: '1 waits for your answer', count: '96', picture: { tone: tones[1] } },
+  { name: 'Sora Lind', count: '41', picture: { tone: tones[2] } },
+];
+const groups = [
+  { name: '31 faces', detail: 'In 29 photos', picture: { tone: tones[5] }, action: 'Name…' },
+  { name: '12 faces', detail: 'In 11 photos', picture: { tone: tones[4] }, action: 'Name…' },
+  { name: '9 faces', detail: 'In 9 photos', picture: { tone: tones[7] }, action: 'Name…' },
+  { name: '4 faces', detail: 'In 3 photos', picture: { tone: tones[8] }, action: 'Name…' },
+];
+const others = [
+  { name: 'In no group', detail: 'Read, like no two others', count: '187' },
+  { name: 'Too small or unclear', detail: 'Found, not read', count: '96' },
+  { name: 'Not read yet', count: '212' },
+  { name: 'Could not be read', detail: 'The model failed on the photo', count: '3' },
+];
+const faces = tones.slice(0, 12).map((tone, i) => ({
+  tone, selected: i === 3 || i === 8, focused: i === 8,
+  label: 'A face, ' + (i + 1) + ' of 12' + (i === 3 || i === 8 ? ', selected' : ''),
+}));
+const suggested = [
+  { tone: tones[9], selected: true, score: '91%', label: 'A face suggested for Mira Hoshi, 91%, selected' },
+  { tone: tones[10], selected: false, score: '84%', label: 'A face suggested for Mira Hoshi, 84%' },
+  { tone: tones[11], selected: false, score: '73%', label: 'A face suggested for Mira Hoshi, 73%' },
+];
+const named = tones.map((tone, i) => ({ tone, label: 'A face of Mira Hoshi, ' + (i + 1) + ' of 214' }));
+const keys = [
+  { keys: ['Up', 'Down'], text: 'Choose a person or a group' },
+  { keys: ['Tab'], text: 'To the faces and back' },
+  { keys: ['Arrows'], text: 'Move among the faces' },
+  { keys: ['Space'], text: 'Select' },
+  { keys: ['Ctrl', 'A'], text: 'Select all' },
+  { keys: ['T'], text: 'This is… or Name…' },
+  { keys: ['A'], text: 'Yes, on a suggested face' },
+  { keys: ['R'], text: 'Not the same person' },
+  { keys: ['Enter'], text: 'Open the photo' },
+  { keys: ['Ctrl', 'Z'], text: 'Undo' },
+];
+const tools = [
+  { label: 'Review', hint: 'Ctrl Shift R' },
+  { label: 'Tags', hint: 'Ctrl Shift T' },
+  { label: 'Duplicates', hint: 'Ctrl Shift U' },
+  { label: 'Look-alikes' },
+  { label: 'Faces', active: true },
+  { label: 'Sequences' },
+  { label: 'Batches' },
+];
+const work = [
+  { icon: 'tag', label: 'To review', count: '38' },
+  { icon: 'images', label: 'Duplicates', count: '6' },
+  { icon: 'film', label: 'This might be a sequence', count: '14' },
+  { icon: 'tag', label: 'Faces to name', count: '41', current: true, title: 'Groups of faces that look like one person, no one named for them' },
+];
+const who = [
+  { label: 'Aoi Tanaka', hint: 'Person', active: true },
+  { label: 'Aoi Sato', hint: 'Person' },
+  '-',
+  { label: 'New person “aoi”' },
+];
+const rest = [
+  { label: 'In no group', value: '187 faces' },
+  { label: 'Too small or unclear', value: '96 faces' },
+  { label: 'Not read yet', value: '212 faces' },
+  { label: 'Could not be read', value: '3 photos' },
+];
+const goSide = [
+  { n: '1', text: 'internal/facegroups (built): the faces no one is named for, each with its 10 nearest, exactly; pairs that are each among the other\'s nearest at the recogniser\'s cut or more (faces.group in its catalogue entry: 0.50 for SFace, 0.55 for AuraFace), joined most alike first unless you said two of their faces are apart or the faces of the two sets are on the whole less alike than the cut; 3 faces or more are a group, named by the face nearest its middle. The same faces and answers give the same groups.' },
+  { n: '2', text: 'The answers: a table face_apart in library.db beside tag_faces, two faces by their photos and boxes, with undo; SQLite, memlib and libtest.' },
+  { n: '3', text: 'vectors.db: each unnamed face\'s neighbours and the groups, under the recogniser, made again from the vectors; a migration; SQLite, memory and vectest.' },
+  { n: '4', text: 'A job after Reading faces, a minute after the last face: new faces take their place, faces named or gone leave, the groups are written in one step. Your answers regroup at once, without waiting on it.' },
+  { n: '5', text: 'FaceService: Overview (the counts and the list\'s three parts), Faces (a page of a set\'s faces: a person, the suggested, a group, the others), NameGroup, Apart, and the calls of board 147 for single faces.' },
+  { n: '6', text: 'Nothing new leaves the computer: no face, group or answer in the export, the metadata files, MCP or rl; internal/capabilities gains no operation.' },
+];
+const changes = [
+  { n: '146', text: 'Section 1, what it never does: "No one is recognised that you did not name" stays; "faces are never grouped into unknown people" goes: the faces no one is named for are shown in groups in the Faces tab, and the app still names no one. D8 reads: grouped, named only by you.' },
+  { n: '147', text: 'Q1 reads: in the viewer, and all faces in the Faces tab (board 151). Section 3, Faces used: a Show all faces button that opens the tab on the person. The menu of the viewer\'s part Faces gains All faces.' },
+  { n: '130', text: 'The Tools menu gains Faces after Look-alikes; "Other ways" gains: Faces: To sort out in the sidebar, a person tag\'s panel.' },
+  { n: '125', text: 'To sort out gains the row Faces to name (section 1 here).' },
+  { n: 'DS', text: 'FaceCutout gains selected and focused, and a fifth size in use, 96 px. No new component.' },
+];
+const decide = [
+  { n: 'D1', text: 'A tab of its own, or a part of the tag manager?', rec: 'a tool tab, as Duplicates, Look-alikes and Sequences: it lists what the models found, not the vocabulary, and most of its faces have no tag.' },
+  { n: 'D2', text: 'Layout?', rec: 'the Duplicates layout: the sets at the left (people, groups, the others), the chosen set\'s faces at the right. One grid and one SelectionBar serve a person, a group and the others.' },
+  { n: 'D3', text: 'What is grouped?', rec: 'only faces no one is named for: no example of a tag, no Yes of yours, no suggestion that waits. A suggested face is answered under its person first; rejected, it joins the others.' },
+  { n: 'D4', text: 'A mixed group or a person in two groups: which is worse?', rec: 'a mixed group: Name… would name the wrong faces. So the cut is high: on 2,841 public photos of 458 people the only faces in a wrong group were two photos the set itself has under the wrong name, and about one face in twenty-five of a person stayed out of the groups (SFace; ADR 0070 §7). Two groups of one person are joined by naming both the same.' },
+  { n: 'D5', text: 'The least size of a group?', rec: '3 faces. Two faces alike are too often two takes of one shot.' },
+  { n: 'D6', text: 'Does the app offer a name for a group?', rec: 'no. A group like a person you named shows as suggested faces under that person, by the match of board 146; the group itself is never named by the app.' },
+  { n: 'D7', text: 'Tighter and Looser, as Look-alikes has?', rec: 'no: the cut is the recogniser\'s own, checked on real faces, and a looser one mixes people. Wrong faces are taken out by Not the same person.' },
+  { n: 'D8', text: 'A way to hide a group of strangers for good?', rec: 'not in this round: the groups are largest first, so one-off strangers stay at the end. To be asked again once the tab is used on the library.' },
+  { n: 'D9', text: 'Does looking for faces start without a tag switched on?', rec: 'no, ADR 0065 §1 stays: the first person is tagged and switched on, then everyone else in those photos shows here. A switch for the whole library would be a new decision; see the report.' },
+  { n: 'D10', text: 'Where does Esc in the viewer return?', rec: 'to this tab, the face selected and in view, as every screen that opens the viewer.' },
+  { n: 'D11', text: 'When is it built?', rec: 'the grouping and its check are built; the store, the job, the calls and the tab follow once this board is agreed.' },
+];
+return { yes: true, noop: () => {}, chosen: 1, people, groups, others, faces, suggested, named, keys, tools, work, who, rest, goSide, changes, decide };
+}
+}
+</script>
+</body>
+</html>
