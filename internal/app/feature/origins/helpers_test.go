@@ -21,7 +21,6 @@ var (
 	tctx       = apptest.Ctx
 	must       = apptest.Must
 	aRun       = apptest.ARun
-	reason     = apptest.Reason
 	eventually = apptest.Eventually
 	wantReason = apptest.WantReason
 )

@@ -226,12 +226,8 @@ type Counts = counts.Counts
 // under the gate; the census writes it, the counts read it.
 const settingWaiting = counts.SettingWaiting
 
-var (
-	// NewCounts makes the count service over the library.
-	NewCounts = counts.NewCounts
-
-	siteCounts = counts.SiteCounts
-)
+// NewCounts makes the count service over the library.
+var NewCounts = counts.NewCounts
 
 // Of base: what every feature is given (ADR 0069 step 7).
 
