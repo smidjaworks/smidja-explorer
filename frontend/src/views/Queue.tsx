@@ -1,7 +1,8 @@
 // The queue (design boards 6, 61, 94 and 95): the summary strip with the
 // first reason and four facts, the files each process has in hand now, one
 // card per kind of background work, the files that could not be processed,
-// the passes that ended, the files processed, and the worker. A tab of its
+// the passes that ended, the files processed, and the worker; Only what
+// needs you leaves what waits on the owner (board 137). A tab of its
 // own, opened from the pill. The only markup written here is layout.
 
 import type { JSX } from "preact";
@@ -11,6 +12,7 @@ import { heldText, stoppedText } from "../holds";
 import { formatList, formatNumber, t, textFor } from "../i18n";
 import * as jobs from "../jobs";
 import * as queue from "../queue";
+import * as nav from "../queuenav";
 import * as picks from "../queuepicks";
 import * as lines from "../queuelines";
 import * as s from "../state";
@@ -55,6 +57,7 @@ function OpenQueue(): JSX.Element {
   useEffect(() => queue.failList.restore(), []); // the failed files' sort, as kept
   useEffect(() => work.watch(), []); // the files in hand and processed, only while shown (board 95)
   useEffect(() => picks.resetAll, []); // nothing stays picked once the Queue closes (board 108)
+  useEffect(() => () => void (nav.onlyNeeds.value = false), []); // off at the next opening (board 137)
   const page = useRef<HTMLDivElement>(null);
   useJump(page);
   useQueueKeys(page);
@@ -64,19 +67,30 @@ function OpenQueue(): JSX.Element {
       <div ref={page} class="queue__page" tabIndex={-1} onScroll={() => followScroll(page.current)}>
         <Problem />
         <QueueHeading />
-        <QueueNow />
+        {nav.onlyNeeds.value ? null : <QueueNow />}
         <QueueLines />
-        <div class="queue__body">
-          <Failures />
-          <div class="queue__side">
-            <QueueActivity />
-            <QueueProcessed />
-            <div class="queue__part" data-section="worker">
-              <Worker />
-              <QueueServer />
-            </div>
+        <QueueBody />
+      </div>
+    </div>
+  );
+}
+
+/** The failed files, and beside them what ended, what was processed and the worker; with Only what needs you, only the failed files and a worker that failed (board 137). */
+function QueueBody(): JSX.Element {
+  const worker = s.worker.value?.state;
+  const all = !nav.onlyNeeds.value;
+  return (
+    <div class="queue__body">
+      {nav.partShown("failed", worker) ? <Failures /> : null}
+      <div class="queue__side">
+        {all ? <QueueActivity /> : null}
+        {all ? <QueueProcessed /> : null}
+        {nav.partShown("worker", worker) ? (
+          <div class="queue__part" data-section="worker">
+            <Worker />
+            <QueueServer />
           </div>
-        </div>
+        ) : null}
       </div>
     </div>
   );

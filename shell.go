@@ -65,8 +65,11 @@ type shell struct {
 	// restored says a copy took library.db's place at this start: the
 	// clean-up runs at once, so no row of a file the library lacks is read.
 	restored bool
-	tray     trayIcon   // the icon by the clock and its menu (ADR 0040)
-	mcp      assistants // the MCP server and its local channel (ADR 0028)
+	tray     trayIcon // the icon by the clock and its menu (ADR 0040)
+	// webDrop is the picture a web browser's drag let go, until the page
+	// names the folder it landed on (filedrop.go); nil for none.
+	webDrop atomic.Pointer[app.WebPicture]
+	mcp     assistants // the MCP server and its local channel (ADR 0028)
 
 	host    *app.WorkerHost
 	core    *app.Core
@@ -354,6 +357,7 @@ func (sh *shell) useModels(core *app.Core) {
 	core.UseLookalikes(app.NewLookalikes(core))
 	core.UseSequences(app.NewSequences(core, sequenceFinders()...)) // after the descriptions: their vectors make a folder due
 	core.UseOutside(sh.emit)
+	core.WebClient = models.ExternalClient(core.Plat) // a picture a browser drags in as its address (board 136)
 	sh.useLines(core)
 }
 

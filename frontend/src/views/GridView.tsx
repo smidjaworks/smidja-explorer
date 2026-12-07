@@ -21,7 +21,18 @@ import * as seq from "../sequences";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
 import { cellWidth, size, wantsLargeAt } from "../tilesize";
-import { Button, Chip, FolderTile, GridTile, Marked, Palette, SourceChip, type GridSection, Heading } from "../ui";
+import {
+  Button,
+  Chip,
+  FolderTile,
+  GridTile,
+  Marked,
+  Palette,
+  SourceChip,
+  screenRatio,
+  type GridSection,
+  Heading,
+} from "../ui";
 import { asTurn } from "../transform";
 import { plainTitle, standInTile, tileType } from "./kind";
 import { tileTurn, turnBadge } from "./look";
@@ -405,7 +416,7 @@ export function FileTile({ id, selected, editing, cut, gone, bare = false }: Fil
     const tile = { row: r, heart, label: named.label, src, state, reason, height, named: !editing && !bare };
     return <PictureTile {...tile} />;
   }
-  const icon = iconUrl(r, iconWidth(height) * (window.devicePixelRatio || 1), failedPictures.value);
+  const icon = iconUrl(r, iconWidth(height) * screenRatio.value, failedPictures.value);
   const iconed = icon === undefined ? {} : { icon, onIconError: (): void => pictureFailed(icon) };
   return (
     <GridTile

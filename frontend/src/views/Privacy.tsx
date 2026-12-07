@@ -1,5 +1,7 @@
 // Settings › Privacy, board 106: the folders and tags never sent to an
-// assistant, how many files they keep back, and what was sent lately. Go
+// assistant, how many files they keep back, and what was sent lately; the
+// switch for fetching a picture a web browser drags in as its address, and
+// the fetches (board 136). Go
 // builds the rules into every call and checks each answer again; the only
 // markup written here is layout.
 
@@ -7,8 +9,9 @@ import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { NeverSend, NeverSendFolder, SentRequest, SentSummary } from "../api";
 import * as as from "../assistants";
+import * as set from "../settings";
 import { formatDateTime, formatList, formatNumber, t, textFor } from "../i18n";
-import { Button, Chip, Heading, PropertyList, Table } from "../ui";
+import { Button, Chip, Heading, PropertyList, Switch, Table } from "../ui";
 import type { TableColumn, TableRow } from "../ui";
 import { RefusedBanner } from "./RefusedBanner";
 import { TagField } from "./TagField";
@@ -140,8 +143,44 @@ function Sent({ sent }: SentProps): JSX.Element {
           { label: t("privacy.sent.kept"), value: t("privacy.sent.kept.value") },
         ]}
       />
-      <Requests requests={sent.requests} days={sent.days} />
+      <Requests requests={sent.requests.filter((r) => r.what !== WEB_PICTURE)} days={sent.days} />
+      <Fetched requests={sent.requests.filter((r) => r.what === WEB_PICTURE)} days={sent.days} />
     </div>
+  );
+}
+
+/** A picture fetched from the address a web browser dragged in (board 136): SentRequest.what. */
+const WEB_PICTURE = "web_picture";
+
+/** What a fetch got, in words: why it gave no picture, or the picture's type. */
+const fetchedText = (got: string): string =>
+  textFor(`toast.web.${got}`) ?? t("privacy.fetch.picture", { type: got.toUpperCase() });
+
+/** The switch for fetching a dragged picture's address, and the newest fetch in full with how many in the last days (board 136). */
+function Fetched({ requests, days }: RequestsProps): JSX.Element {
+  const last = requests[0];
+  return (
+    <>
+      <Heading level={3} flush title={t("privacy.fetch")} count={formatNumber(requests.length)} />
+      <Switch
+        label={t("privacy.fetch.switch")}
+        checked={set.fetchDropped()}
+        onChange={(on) => void set.setFetchDropped(on)}
+      />
+      <p class="hint">{t("privacy.fetch.hint")}</p>
+      {last ? (
+        <>
+          <PropertyList
+            items={[
+              { label: t("privacy.sent.update.when"), value: formatDateTime(last.atMs) },
+              { label: t("privacy.sent.update.to"), value: last.host },
+              { label: t("privacy.sent.update.got"), value: fetchedText(last.got) },
+            ]}
+          />
+          <span class="hint">{t("privacy.sent.updates.count", { count: requests.length, days })}</span>
+        </>
+      ) : null}
+    </>
   );
 }
 

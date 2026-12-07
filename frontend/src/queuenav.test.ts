@@ -92,4 +92,37 @@ describe("the Queue's sections", () => {
     if (!files) throw new Error("no group");
     expect(nav.markOf(files, "ready")).toEqual({ failed: 2, state: "held" });
   });
+
+  it("with Only what needs you, keeps the cards that failed, wait or ask, and the parts with something to say", async () => {
+    const { fake, lines, nav } = await started();
+    fake.lines(2, [
+      { kind: "thumbnail", state: "working" },
+      { kind: "palette", state: "held" },
+      { kind: "hash", state: "idle", failed: 3 },
+      { kind: "search", state: "idle" },
+      { kind: "transfer", state: "working", reason: "asking" },
+    ]);
+    await vi.waitFor(() => expect(lines.groups().length).toBeGreaterThan(1));
+    expect(nav.sections("ready")).toContain("now");
+    nav.onlyNeeds.value = true;
+    const shown = nav.shownGroups("ready");
+    expect(shown.map((g) => g.id)).toEqual(["files", "elsewhere"]);
+    expect(shown[0]?.lines.map((l) => l.kind)).toEqual(["palette", "hash"]);
+    expect(nav.sections("ready")).toEqual(["summary", "files", "elsewhere", "failed"]);
+    expect(nav.sections("failed")).toEqual(["summary", "files", "elsewhere", "failed", "worker"]);
+    nav.reset();
+    expect(nav.onlyNeeds.value).toBe(false);
+  });
+
+  it("with Only what needs you and nothing waiting, shows no kind of work", async () => {
+    const { fake, lines, nav } = await started();
+    fake.lines(2, [
+      { kind: "thumbnail", state: "working" },
+      { kind: "search", state: "idle" },
+    ]);
+    await vi.waitFor(() => expect(lines.groups().length).toBeGreaterThan(0));
+    nav.onlyNeeds.value = true;
+    expect(nav.shownGroups("ready")).toEqual([]);
+    expect(nav.sections("ready")).toEqual(["summary"]);
+  });
 });

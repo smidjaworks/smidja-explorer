@@ -126,6 +126,10 @@ const (
 	// JobNotInUse says an idle model's line stands for a role no model
 	// holds: its Model is empty, its Role the role (board 94, rule 4).
 	JobNotInUse = "not_in_use"
+	// JobAsking says a working line waits on the owner's answer: a copy or
+	// a move asking what to do with a name taken (board 137, Only what
+	// needs you).
+	JobAsking = "asking"
 	// JobOff says an idle upkeep line is off in Settings: the copies of
 	// the library (board 122, the off state of board 110).
 	JobOff = "off"

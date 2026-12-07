@@ -55,6 +55,25 @@ type FileDrag struct {
 	// Taken says whether the place under the pointer takes them, as the page
 	// last said; the pointer shows "no drop" where it does not.
 	Taken func() bool
+	// EnterWeb: a picture dragged from a web browser came over the window
+	// (board 136). It has no path: name is the file name the browser gives
+	// it and address the address, either of them "". Over and Leave follow
+	// as for files.
+	EnterWeb func(name, address string, at DragPoint)
+	// DropWeb: the picture was let go there, with what the browser carries.
+	DropWeb func(p WebPicture, at DragPoint)
+}
+
+// WebPicture is what a web browser's drag of a picture carries: the
+// picture's bytes when it hands them over as a file without a path, its
+// address, and the HTML of what was dragged. Any of them may be empty.
+type WebPicture struct {
+	Name string
+	Data []byte
+	URL  string
+	// HTML is the system's "HTML Format" as it is: a header (with the
+	// address of the page it came from) before the HTML dragged.
+	HTML string
 }
 
 // DragPoint is where the pointer is in the window, in the window's pixels,

@@ -16,9 +16,9 @@ export interface Renamed {
   name: string;
 }
 
-/** Files copied or moved into a folder: how many, and the folder, which Show opens. */
+/** Files copied or moved into a folder, or a picture from a web browser saved there (board 136): how many, and the folder, which Show opens. */
 export interface Transferred {
-  kind: "copiedTo" | "movedTo";
+  kind: "copiedTo" | "movedTo" | "webSaved";
   count: number;
   dest: string;
   dir: number;
@@ -199,6 +199,13 @@ export interface ImageRefused {
   refusal: "noCard" | "noModel" | "notImage" | "tooMany";
 }
 
+/** A picture dragged from a web browser not saved (board 136): Go's reason, and the host of a fetch that failed. */
+export interface WebRefused {
+  kind: "webRefused";
+  reason: string;
+  host: string;
+}
+
 /** An outside image saved to a folder (board 72): its name and the folder, which Show opens. */
 export interface ImageSaved {
   kind: "imageSaved";
@@ -286,6 +293,7 @@ export type Notice =
   | AddressesCopied
   | ImageRefused
   | ImageSaved
+  | WebRefused
   | SimilarOff
   | Counted
   | Renamed

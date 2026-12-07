@@ -49,6 +49,7 @@ import * as transfers from "./transfers";
 import * as undo from "./undo";
 import * as updates from "./updates";
 import * as viewer from "./viewer";
+import { watchScreenRatio } from "./ui/screenRatio";
 
 export { App } from "./views/App";
 
@@ -93,6 +94,7 @@ function listenToWork(): void {
   exchange.listen();
   filelog.listen();
   copyup.listen();
+  watchScreenRatio(); // the grids and the viewer follow the window to a monitor of another scaling (board 136)
   folderimport.listen(transfers.wasWatched);
   // Phase 4 (WP11b): the models' backlog, the photo tagger's folder rules, how tags are scored
   modelwork.start();

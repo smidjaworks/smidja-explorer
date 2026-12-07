@@ -126,6 +126,10 @@ function finished(tr: api.Transfer): void {
 function sayDone(tr: api.Transfer): void {
   const subfolders = subfoldersOf(tr.id);
   if (tr.kind === "import") return;
+  if (tr.kind === "web") {
+    say({ kind: "webSaved", count: tr.done, dest: tr.destName, dir: tr.dest });
+    return;
+  }
   if (tr.kind === "copyup" && subfolders !== undefined) {
     say({ kind: "copiedUp", count: tr.done, dest: tr.destName, subfolders });
     return;

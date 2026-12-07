@@ -4,6 +4,7 @@
 // zoom.ts.
 
 import { batch, signal } from "@preact/signals";
+import { screenRatio } from "./ui/screenRatio";
 import * as z from "./zoom";
 
 /** Fit, Fill, 100%, or a scale typed, stepped or wheeled to. */
@@ -15,8 +16,8 @@ export const pan = signal<z.Point>(z.origin);
 /** The size of the stage in CSS pixels, once measured. */
 export const stage = signal<z.Size>({ width: 0, height: 0 });
 
-/** The display's scaling: CSS pixels to screen pixels. */
-export const dpr = (): number => window.devicePixelRatio || 1;
+/** The display's scaling: CSS pixels to screen pixels; it follows the window to another monitor (board 136). */
+export const dpr = (): number => screenRatio.value;
 
 /** The scale the picture is drawn at. */
 export function scale(picture: z.Size): number {

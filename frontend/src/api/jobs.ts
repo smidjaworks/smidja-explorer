@@ -80,6 +80,8 @@ export const JOB_NOT_ASKED = "not_asked";
 export const JOB_NOT_IN_USE = "not_in_use";
 /** An idle upkeep line that is off in Settings: the copies of the library (board 122). */
 export const JOB_OFF = "off";
+/** A working line that waits on the owner's answer: a copy or move asking about a name taken (board 137). */
+export const JOB_ASKING = "asking";
 /** The results of a pass. */
 export type ActivityResult = "done" | "stopped" | "failed";
 /** How many passes Recent activity keeps. */

@@ -1659,6 +1659,10 @@ export const en = defineMessages({
   "queue.nav.held": "held",
   "queue.nav.paused": "paused",
   "queue.nav.working": "working",
+  "queue.onlyNeeds": "Only what needs you",
+  "queue.onlyNeeds.none": "Nothing needs you",
+  "queue.onlyNeeds.none.text": "No kind of work has failed, is held or paused, or waits on an answer.",
+  "queue.onlyNeeds.all": "Show all of it",
   "queue.fold": "Show or hide {name}",
 
   // The viewer
@@ -2724,6 +2728,10 @@ export const en = defineMessages({
   "drop.releaseShift": "Let go of Shift to copy instead",
   "drop.import": "Import a folder into {dest}, with tags",
   "drop.import.how": "The files are copied; you choose the tags first",
+  // A picture dragged from a web browser onto a folder (board 136)
+  "drop.web": "Save the picture into {dest}",
+  "drop.web.named": "Save {name} into {dest}",
+  "drop.web.how": "As a new file; a name already there asks first",
   // Dropped onto a tag or a medium (board 104): the label by the pointer
   "drop.tag": { one: "Tag {count} file {tag}", other: "Tag {count} files {tag}" },
   "drop.tag.more": { one: "Tag {count} more file {tag}", other: "Tag {count} more files {tag}" },
@@ -2762,6 +2770,13 @@ export const en = defineMessages({
   "toast.thumbsRemade": "The thumbnails were damaged. They are being made again",
   "toast.copiedTo": { one: "{count} file copied to {dest}", other: "{count} files copied to {dest}" },
   "toast.movedTo": { one: "{count} file moved to {dest}", other: "{count} files moved to {dest}" },
+  "toast.webSaved": "Picture from the web browser saved to {dest}",
+  "toast.web.web_no_picture": "What was dragged holds no picture the app can save",
+  "toast.web.web_fetch_off": "Only the picture's address came, and fetching it is off in Settings › Privacy",
+  "toast.web.web_fetch_failed": "{host} did not give the picture",
+  "toast.web.web_too_large": "The picture is too large to save",
+  "toast.web.web_not_saved": "The picture could not be saved",
+  "toast.privacySettings": "Privacy settings",
   "toast.copiedUp": {
     one: "Copied {count} file into {dest} from {folders} subfolders",
     other: "Copied {count} files into {dest} from {folders} subfolders",
@@ -3655,6 +3670,7 @@ export const en = defineMessages({
     other: "Copied {count} files into {dest} from its subfolders",
   },
   "undo.step.file.import": { one: "Imported {count} file from {from}", other: "Imported {count} files from {from}" },
+  "undo.step.file.web": "Saved {name} from a web browser into {dest}",
   "undo.step.import.tagSkipped": {
     one: "Tagged {count} file already in the library, from the import of {from}",
     other: "Tagged {count} files already in the library, from the import of {from}",
@@ -5100,6 +5116,7 @@ export const en = defineMessages({
   "lines.name.transfer": "Copy and move",
   "lines.name.compare": "Comparison of the taggers",
   "lines.state.working": "Working",
+  "lines.state.asking": "Waiting for your answer",
   "lines.state.waiting": "Waiting",
   "lines.state.idle": "Up to date",
   "lines.state.passed": "Passed",
@@ -6070,6 +6087,11 @@ export const en = defineMessages({
   "privacy.sent.update.got.check_failed": "A file that did not pass its check",
   "privacy.sent.update.noRelease": "No release yet",
   "privacy.sent.update.gotVersion": "The newest release: {version}",
+  "privacy.fetch": "Pictures fetched for a drop from a browser",
+  "privacy.fetch.switch": "Fetch a picture a web browser drags in as its address only",
+  "privacy.fetch.hint":
+    "Most browsers hand the picture over itself. When one gives only its address, the app asks that site for it, as the browser did; nothing of your library is sent. Each request is listed here.",
+  "privacy.fetch.picture": "A picture, {type}",
   "privacy.sent.updates.count": {
     one: "{count} request in the last {days} days",
     other: "{count} requests in the last {days} days",

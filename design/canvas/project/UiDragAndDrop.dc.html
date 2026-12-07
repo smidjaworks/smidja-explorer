@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- The owner's question of 2026-12-03: "is it possible to add drag and drop to the application, or is it impossible?" The answer from Wails v3.1.0's source and the app's code, and the new drops. Agreed 2026-12-03 and built (branch feat/drop-on-tags) -->
 <div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed with the owner 2026-12-03, every recommended answer, and built (D1, D3, D4; D2 later): tagdrop.ts, SidebarTags.tsx, SidebarMedium.tsx, TagManager.tsx, DragHint.tsx (the system's DragHint), filedrag.ts, keyhelp.ts, States.tsx; filedrop.go, internal/app/tagdrop.go" style="display: flex">Agreed and built</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed with the owner 2026-12-03, every recommended answer, and built (D1, D3, D4; D2 on board 136): tagdrop.ts, SidebarTags.tsx, SidebarMedium.tsx, TagManager.tsx, DragHint.tsx (the system's DragHint), filedrag.ts, keyhelp.ts, States.tsx; filedrop.go, internal/app/tagdrop.go" style="display: flex">Agreed and built</x-import></div>
 
 <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 0.75fr); gap: 8px; align-items: start">
 
@@ -137,7 +137,7 @@ const rules = [
 ];
 const decide = [
   { n: 'D1', text: 'Build drop onto a tag and onto a medium, from the app and from Explorer, as drawn. Agreed: small, and it is the tagging the library is for.' },
-  { n: 'D2', text: 'Pictures dragged from a web browser: later, as its own change (the bytes saved as a new file in the open folder, through the gateway). Agreed: later.' },
+  { n: 'D2', text: 'Pictures dragged from a web browser: later, as its own change (the bytes saved as a new file in the open folder, through the gateway). Agreed: later; built on board 136.' },
   { n: 'D3', text: 'The label by the pointer becomes a design system component, DragHint, before the new drops are built. Agreed: it is drawn by one view today and every new drop uses it.' },
   { n: 'D4', text: 'The empty folder\'s line and the Mouse group in the keyboard help, so the drops are found. Agreed.' },
 ];

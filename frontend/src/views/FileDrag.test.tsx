@@ -143,3 +143,46 @@ describe("files dragged where nothing takes them", () => {
     expect(app.api.fileDragTaken).not.toHaveBeenCalledWith(true);
   });
 });
+
+describe("a picture dragged from a web browser (board 136)", () => {
+  /** A folder that takes drops, as the folder views mark one, drawn beside the search field. */
+  async function folder(app: Awaited<ReturnType<typeof started>>): Promise<HTMLElement> {
+    const el = document.createElement("div");
+    for (const [name, value] of Object.entries(app.drag.dropTarget({ id: 7 }))) el.setAttribute(name, value);
+    el.addEventListener("dragover", (e) => app.drag.over(e, { id: 7, name: "refs" }));
+    document.body.append(el);
+    return el;
+  }
+
+  it("says it is saved into the folder under its name, and hands the place to Wails on the drop", async () => {
+    const app = await started();
+    app.pointAt.mockReturnValue(await folder(app));
+    app.fake.drag(at("enter", 300, 80, { paths: ["cat.png"], types: ["image/*"], web: true }));
+    expect(app.drag.hint.value?.web).toEqual({ name: "cat.png" });
+    expect(app.drag.hint.value?.op).toBe("copy");
+    const { dropLines } = await import("./DragHint");
+    const hint = app.drag.hint.value;
+    if (!hint) throw new Error("no hint");
+    expect(dropLines(hint)).toEqual(["Save cat.png into refs", "As a new file; a name already there asks first"]);
+    expect(app.api.fileDragTaken).toHaveBeenLastCalledWith(true);
+    app.fake.drag(at("drop", 300, 80, { paths: ["cat.png"], web: true }));
+    expect(app.api.dropFilesAt).toHaveBeenCalledWith(["cat.png"], 150, 40);
+  });
+
+  it("is not taken by the search field", async () => {
+    const app = await started();
+    const field = document.querySelector(".search-field input");
+    if (!field) throw new Error("no search field");
+    app.pointAt.mockReturnValue(field);
+    app.fake.drag(at("enter", 300, 80, { paths: ["cat.png"], types: ["image/*"], web: true }));
+    expect(app.drag.hint.value).toBeNull();
+    expect(app.api.fileDragTaken).not.toHaveBeenCalledWith(true);
+  });
+
+  it("says why it was not saved", async () => {
+    const app = await started();
+    const notice = await import("../notice");
+    app.fake.webPicture({ reason: "web_fetch_failed", values: { host: "example.org" } });
+    expect(notice.notice.value).toEqual({ kind: "webRefused", reason: "web_fetch_failed", host: "example.org" });
+  });
+});

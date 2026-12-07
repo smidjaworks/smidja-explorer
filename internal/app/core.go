@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"log"
+	"net/http"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -137,6 +138,9 @@ type Core struct {
 	// Outside holds the images from outside the library searched with
 	// (ADR 0055); nil means none: set it with UseOutside.
 	Outside *Outside
+	// WebClient fetches a picture a web browser drags in as its address
+	// only (board 136), through the system's proxy; nil fetches none.
+	WebClient *http.Client
 	// DragTaken is whether the place under the pointer takes the files
 	// dragged in from Explorer now, as the page last said (FileDragTaken).
 	DragTaken atomic.Bool

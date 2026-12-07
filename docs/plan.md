@@ -23,8 +23,6 @@ The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked, with t
 
 ### Browse, Queue and selection
 
-- Pictures dragged from a web browser saved as a new file in the open folder, through the gateway (board 104, D2).
-- "Only what needs you", a filter on the Queue, once the owner has used its list of sections (board 110, D12).
 - Compare the picked files side by side (board 115, option C), if the Cards view leaves the need.
 
 ### Tags and descriptions
@@ -47,7 +45,7 @@ The findings are in [review-2026-12-04.md](review-2026-12-04.md), ranked, with t
 
 - The installer and uninstall (board 121): written, in English and Czech, with `rlsetup` and `internal/uninstall`; compiled and tried once NSIS is installed (above).
 - Code signing, later: the installer and uninstaller signed (the `!finalize` lines); until then the release page says how to pass SmartScreen and gives each file's SHA-256.
-- The grid at 100, 150 and 200% scaling and on several monitors.
+- The grid at 100, 125, 150 and 200% scaling and on two monitors of different scaling, checked by hand by the owner: the list on board 136 (the code's part is built: the ratio followed, the thumbnail by the tile's width, the rows on device pixels).
 - NVIDIA's terms for fetching CUDA and cuDNN for another user, read; their files keep coming only from NVIDIA's addresses, no mirror, none in the installer.
 
 ### Documents and design

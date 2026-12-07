@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"reflib/internal/datafiles"
+	"reflib/internal/transfer"
 )
 
 // The app's own scratch files (ADR 0050 §6), in the data folder: they never
@@ -19,6 +20,10 @@ import (
 //   - A pasted image is written to a file for the worker to read, and
 //     removed once it has (ADR 0055, board 72): the worker reads files, not
 //     bytes.
+//   - A picture dragged from a web browser (board 136) is written to a
+//     file for the transfer to copy into the folder it was dropped on, and
+//     removed once the transfer has ended: the transfer's clash question
+//     and its step of undo then hold for it as for any copy.
 //   - A stand-in, the picture an adapter makes of a file the worker does
 //     not decode (ADR 0056), is written to standins\ for the worker to read,
 //     and removed a minute after its last use (standins.go).
@@ -169,5 +174,40 @@ func dropStale(dataDir, pattern, what string) {
 			continue
 		}
 		log.Printf("scratch: removed %s left from an earlier run, %s", what, filepath.Base(p))
+	}
+}
+
+// newWebScratch writes a picture to a scratch file of its own and returns
+// its path.
+func (k *Core) newWebScratch(data []byte) (string, error) {
+	f, err := os.CreateTemp(k.scratchDir(), datafiles.WebPattern)
+	if err != nil {
+		return "", err
+	}
+	_, err = f.Write(data)
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		dropScratchFile(f.Name())
+		return "", err
+	}
+	return f.Name(), nil
+}
+
+// webCopied removes the scratch files of a transfer of a picture from a
+// browser once it has ended, copied or not.
+func (k *Core) webCopied(r transfer.Request) {
+	for _, p := range r.Sources {
+		if filepath.Dir(p) == filepath.Clean(k.scratchDir()) && datafiles.ScratchFile(filepath.Base(p)) {
+			dropScratchFile(p)
+		}
+	}
+}
+
+// dropScratchFile removes a scratch file; one already gone is no matter.
+func dropScratchFile(path string) {
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		log.Printf("a scratch file in the data folder: %v", err)
 	}
 }

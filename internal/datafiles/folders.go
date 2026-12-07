@@ -11,11 +11,14 @@ import (
 const (
 	ExportPattern = "reflib-export-*.scratch"
 	PastedPattern = "reflib-pasted-*.png"
+	// WebPattern is a picture dragged from a web browser, held until the
+	// transfer has copied it into the folder it was dropped on (board 136).
+	WebPattern = "reflib-web-*.scratch"
 )
 
 // ScratchFile says whether a name is a scratch file's.
 func ScratchFile(name string) bool {
-	for _, p := range []string{ExportPattern, PastedPattern} {
+	for _, p := range []string{ExportPattern, PastedPattern, WebPattern} {
 		if starDigits(p, name) {
 			return true
 		}

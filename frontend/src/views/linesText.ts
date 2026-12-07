@@ -75,7 +75,7 @@ function waitingWords(l: api.JobStatus): string {
 export function stateText(l: api.JobStatus): string {
   switch (l.state) {
     case "working":
-      return t("lines.state.working");
+      return l.reason === api.JOB_ASKING ? t("lines.state.asking") : t("lines.state.working");
     case "waiting":
       return waitingWords(l);
     case "held":

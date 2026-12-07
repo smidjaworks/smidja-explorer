@@ -4,9 +4,12 @@ import (
 	"context"
 	"log"
 	"slices"
+	"sync"
 	"time"
 
 	"reflib/internal/api"
+
+	c "reflib/internal/contracts"
 )
 
 // The owner's choices of the updates (board 120): Look for updates, the
@@ -125,19 +128,36 @@ func (u *Updates) daily() {
 	})
 }
 
-// recordSent adds a request to the sent list, the oldest past keptSent
-// dropped.
+// recordSent adds a request of the updates to the sent list.
 func (u *Updates) recordSent(ctx context.Context, what, address, got string) {
-	u.sentMu.Lock()
-	defer u.sentMu.Unlock()
-	list, _ := readSetting[[]api.SentRequest](ctx, u.cfg.Store, keyUpdateSent)
-	list = append([]api.SentRequest{{AtMs: u.cfg.Now().UnixMilli(), What: what, Host: requestHost(address), Got: got}}, list...)
+	noteSent(ctx, u.cfg.Store, api.SentRequest{AtMs: u.cfg.Now().UnixMilli(), What: what, Host: requestHost(address), Got: got})
+}
+
+// sentMu keeps two writers of the sent list from losing an entry.
+var sentMu sync.Mutex
+
+// noteSent adds a request that left the computer for no file of the
+// library to the sent list (board 120 D14, board 136), the oldest past
+// keptSent dropped.
+func noteSent(ctx context.Context, store c.SettingsStore, r api.SentRequest) {
+	sentMu.Lock()
+	defer sentMu.Unlock()
+	list, _ := readSetting[[]api.SentRequest](ctx, store, keyUpdateSent)
+	list = append([]api.SentRequest{r}, list...)
 	if len(list) > keptSent {
 		list = list[:keptSent]
 	}
-	if err := writeSetting(ctx, u.cfg.Store, keyUpdateSent, list); err != nil {
-		log.Printf("updates: the sent list: %v", err)
+	if err := writeSetting(ctx, store, keyUpdateSent, list); err != nil {
+		log.Printf("the sent list: %v", err)
 	}
+}
+
+// sentSince is the sent list's requests since a time, newest first.
+func sentSince(ctx context.Context, store c.SettingsStore, since time.Time) []api.SentRequest {
+	list, _ := readSetting[[]api.SentRequest](ctx, store, keyUpdateSent)
+	return slices.DeleteFunc(append([]api.SentRequest{}, list...), func(r api.SentRequest) bool {
+		return r.AtMs < since.UnixMilli()
+	})
 }
 
 // Sent is the requests since a time, newest first.
@@ -145,8 +165,5 @@ func (u *Updates) Sent(since time.Time) []api.SentRequest {
 	if u == nil {
 		return []api.SentRequest{}
 	}
-	list, _ := readSetting[[]api.SentRequest](context.Background(), u.cfg.Store, keyUpdateSent)
-	return slices.DeleteFunc(append([]api.SentRequest{}, list...), func(r api.SentRequest) bool {
-		return r.AtMs < since.UnixMilli()
-	})
+	return sentSince(context.Background(), u.cfg.Store, since)
 }

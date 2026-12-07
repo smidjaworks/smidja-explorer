@@ -10,18 +10,32 @@ import { t } from "../i18n";
 import * as jobs from "../jobs";
 import * as lines from "../queuelines";
 import * as nav from "../queuenav";
-import { Heading, JobCard } from "../ui";
+import * as s from "../state";
+import { EmptyState, Heading, JobCard } from "../ui";
 import { cardOf } from "./jobCards";
 import { QueueAsks } from "./QueueAsks";
 
-/** Every kind of background work, in its groups; under the models' cards, what was asked to be described (board 97). */
+/** Every kind of background work, in its groups; under the models' cards, what was asked to be described (board 97). With Only what needs you, only the cards that wait on the owner, or a line saying none does (board 137). */
 export function QueueLines(): JSX.Element {
+  const groups = nav.shownGroups(s.worker.value?.state);
+  const only = nav.onlyNeeds.value;
   return (
     <section class="panel queue__lines" aria-label={t("lines.title")}>
-      {lines.groups().map((g) => (
+      {only && groups.length === 0 ? (
+        <EmptyState
+          plain
+          icon="check"
+          title={t("queue.onlyNeeds.none")}
+          action={t("queue.onlyNeeds.all")}
+          onAction={() => (nav.onlyNeeds.value = false)}
+        >
+          {t("queue.onlyNeeds.none.text")}
+        </EmptyState>
+      ) : null}
+      {groups.map((g) => (
         <Fragment key={g.id}>
           <CardGroup group={g} />
-          {g.id === "models" ? <QueueAsks /> : null}
+          {g.id === "models" && !only ? <QueueAsks /> : null}
         </Fragment>
       ))}
     </section>

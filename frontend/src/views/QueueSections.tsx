@@ -1,8 +1,9 @@
 // The Queue's sections at its left (board 110), in the sidebar's look as
 // Settings has them: each jumps to its part of the one page, the part at
 // the page's top is current as it scrolls, a kind of work says when it is
-// held, paused, at work or has failures. The page's scroll, its jumps and
-// its keys (Ctrl+Up, Ctrl+Down, F6) are here too. The only markup written
+// held, paused, at work or has failures; Only what needs you above them
+// leaves only what waits on the owner (board 137). The page's scroll, its
+// jumps and its keys (Ctrl+Up, Ctrl+Down, F6) are here too. The only markup written
 // here is layout.
 
 import type { JSX, RefObject } from "preact";
@@ -14,7 +15,7 @@ import * as nav from "../queuenav";
 import * as picks from "../queuepicks";
 import * as s from "../state";
 import { closeQueue } from "../tabs";
-import { Heading, SidebarRow, useWindowKey } from "../ui";
+import { Checkbox, Heading, SidebarRow, useWindowKey } from "../ui";
 import * as work from "../worknow";
 import { escapeCloses, questionOpen, unpickOrClose } from "./takesKeys";
 
@@ -63,18 +64,24 @@ function PartRow({ section }: PartRowProps): JSX.Element {
   );
 }
 
-/** The list of the Queue's sections. */
+/** The list of the Queue's sections, under Only what needs you (board 137): with it ticked, only those that wait on the owner. */
 export function QueueSections(): JSX.Element {
+  const worker = s.worker.value?.state;
+  const only = nav.onlyNeeds.value;
+  const groups = nav.shownGroups(worker);
   return (
     <nav class="panel queue__sections" aria-label={t("queue.nav.label")}>
       <div class="queue__sections-group">
-        {PARTS_BEFORE.map((p) => (
+        <Checkbox checked={only} label={t("queue.onlyNeeds")} onChange={(on) => (nav.onlyNeeds.value = on)} />
+      </div>
+      <div class="queue__sections-group">
+        {PARTS_BEFORE.filter((p) => !only || p === "summary").map((p) => (
           <PartRow key={p} section={p} />
         ))}
       </div>
       <div class="queue__sections-group">
         <Heading level={3} title={t("queue.nav.kinds")} />
-        {lines.groups().map((g) => (
+        {groups.map((g) => (
           <SidebarRow
             key={g.id}
             label={t(`lines.group.${g.id}`)}
@@ -86,7 +93,7 @@ export function QueueSections(): JSX.Element {
         ))}
       </div>
       <div class="queue__sections-group">
-        {PARTS_AFTER.map((p) => (
+        {PARTS_AFTER.filter((p) => nav.partShown(p, worker)).map((p) => (
           <PartRow key={p} section={p} />
         ))}
       </div>
@@ -99,7 +106,7 @@ function topsIn(page: HTMLElement): nav.SectionTop[] {
   const at = page.getBoundingClientRect().top;
   const parts = Array.from(page.querySelectorAll<HTMLElement>("[data-section]"));
   return parts.flatMap((el) => {
-    const section = nav.sections().find((x) => x === el.dataset["section"]);
+    const section = nav.sections(s.worker.value?.state).find((x) => x === el.dataset["section"]);
     return section ? [{ section, top: el.getBoundingClientRect().top - at }] : [];
   });
 }
@@ -155,6 +162,6 @@ export function useQueueKeys(page: RefObject<HTMLDivElement | null>): void {
     if (command === undefined) return;
     event.preventDefault();
     if (command === "section.focus") switchFocus(page.current);
-    else nav.step(command === "section.next" ? 1 : -1);
+    else nav.step(command === "section.next" ? 1 : -1, s.worker.value?.state);
   });
 }

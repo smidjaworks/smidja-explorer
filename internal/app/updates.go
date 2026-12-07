@@ -30,8 +30,6 @@ type Updates struct {
 	work group
 	// revs numbers the statuses sent, so the UI drops an older one.
 	revs sequence
-	// sentMu keeps two writers of the sent list from losing an entry.
-	sentMu sync.Mutex
 
 	mu       sync.Mutex
 	st       api.UpdateStatus

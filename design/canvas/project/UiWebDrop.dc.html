@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pictures dragged from a web browser, and the grid at every scaling</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- docs/plan.md, Browse: board 104's D2 (pictures from a web browser, saved as a new file through the gateway) and Phase 8's grid at 100, 150 and 200% scaling and on several monitors. Recommended answers taken (the owner, 2026-12-04: go with the recommendations), built on branch feat/small-open -->
+<div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Recommended answers taken and built (D1 to D9): platform/webdrop_windows.go, filedrop.go, internal/app/webdrop.go, webpicture.go, dragging.ts, filedrag.ts, DragHint.tsx, Privacy.tsx; ui/screenRatio.ts, VirtualGrid.tsx, tilesize.ts; ADR 0016 and 0026" style="display: flex">Built, the owner may change any D</x-import></div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 0.8fr); gap: 8px; align-items: start">
+
+<!-- The drop -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="A picture dragged from a web browser onto a folder" style="display: block">It has no path: the window's drop target reads what the browser carries, and the folder under the pointer takes it as a copy. Go writes it to a scratch file of its own, then the transfer copies it in, so the clash question, the Queue's line, the toast and undo are those of any copy.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="What a browser carries" columns="{{carryCols}}" rows="{{carryRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="The label by the pointer" style="display: block">Only a folder takes it: a folder tile, a row, the tree, a folder's tab and the open folder's veil. Elsewhere nothing is outlined and the pointer shows no drop.</x-import>
+<sc-for list="{{hints}}" as="h" hint-placeholder-count="3"><div style="display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 12px; align-items: center"><span style="color: var(--mute)">{{h.when}}</span><x-import component-from-global-scope="AtelierPaper.DragHint" what="{{h.what}}" how="{{h.how}}" style="display: block; justify-self: start"></x-import></div></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Where it is taken" columns="{{whereCols}}" rows="{{whereRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+</div>
+
+<!-- After the drop, and Privacy -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="After the drop: the toasts" style="display: block">Saved: Undo sends the file to the recycle bin as for any copy; Show opens the folder. Not saved: why, in the danger tone.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Toast" actions="{{savedActs}}" style="display: block">Picture from the web browser saved to refs</x-import>
+<x-import component-from-global-scope="AtelierPaper.Toast" tone="danger" actions="{{privacyActs}}" closable="{{yes}}" style="display: block">Only the picture's address came, and fetching it is off in Settings › Privacy</x-import>
+<x-import component-from-global-scope="AtelierPaper.Toast" tone="danger" closable="{{yes}}" style="display: block">cdn.example.org did not give the picture</x-import>
+<x-import component-from-global-scope="AtelierPaper.Toast" tone="danger" closable="{{yes}}" style="display: block">What was dragged holds no picture the app can save</x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Settings › Privacy, under What was sent (board 106): the switch and the fetches</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Pictures fetched for a drop from a browser" count="3" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Switch" label="Fetch a picture a web browser drags in as its address only" default-checked="{{yes}}" style="display: block"></x-import>
+<span style="color: var(--mute)">Most browsers hand the picture over itself. When one gives only its address, the app asks that site for it, as the browser did; nothing of your library is sent. Each request is listed here.</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{fetched}}" style="display: block"></x-import>
+<span style="color: var(--mute)">3 requests in the last 90 days</span>
+</div>
+</div>
+
+<!-- Rules and decisions -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decided by recommendation 2026-12-04; the owner may change any</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+</div>
+
+<!-- Scaling -->
+<div style="display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 8px; align-items: start">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="The grid at 100, 125, 150 and 200%, and across monitors" style="display: block">Read through: tilesize.ts, VirtualGrid.tsx, gridLayout.ts, GridView.tsx, ListView.tsx, viewzoom.ts, filedrag.ts; window.go and Wails v3.1.0's WM_DPICHANGED handling. What was found and what changed.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The scaling audit" columns="{{auditCols}}" rows="{{auditRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Which thumbnail each tile asks for, with the 384 setting" style="display: block">Large when the picture's width in device pixels passes the normal size (D8). Bold: changed from the height's rule.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Thumbnail per tile size and scaling" columns="{{sizeCols}}" rows="{{sizeRows}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Checked by hand by the owner" style="display: block"></x-import>
+<sc-for list="{{byHand}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1700}}'>
+class Component extends DCLogic {
+renderVals() {
+const col = (key, label, o) => Object.assign({ key, label }, o || {});
+const tone = (text, t) => ({ text, tone: t });
+const carryCols = [col('what', 'The browser carries', { width: 'minmax(0, 1fr)' }), col('how', 'The app', { width: 'minmax(0, 1.6fr)' })];
+const carry = [
+  ['The picture as a file without a path (FileGroupDescriptorW and FileContents): Chrome, Edge, Firefox', 'Takes its bytes as they are, by global memory or a stream, up to 256 MB. Nothing is fetched.'],
+  ['An address of data (data:image/png;base64,…)', 'Reads the picture from the address itself. Nothing is fetched.'],
+  ['Only the picture\'s address, or a page\'s HTML with an <img>', 'Fetches the address (the <img>\'s made whole against the page\'s) while the switch in Privacy is on; each request goes in the sent list.'],
+  ['Anything that is not a picture once read (a page, text)', 'Not saved; the toast says so. The type is read from the first bytes, not the name.'],
+];
+const carryRows = carry.map((cells, i) => ({ key: i, cells }));
+const hints = [
+  { when: 'The browser names it', what: 'Save cat.png into refs', how: 'As a new file; a name already there asks first' },
+  { when: 'Only an address with no name', what: 'Save the picture into refs', how: 'As a new file; a name already there asks first' },
+  { when: 'Over the open folder', what: 'Save cat.png into Downloads', how: 'As a new file; a name already there asks first' },
+];
+const whereCols = [col('place', 'Under the pointer', { width: 'minmax(0, 1fr)' }), col('does', 'A browser\'s picture', { width: 'minmax(0, 1.2fr)' })];
+const where = [
+  ['A folder, a folder\'s tab, the open folder', tone('Saved there as a new file', 'ok')],
+  ['Pinned, a collection, a tag, a medium', tone('Not taken: it is no file yet', 'warn')],
+  ['The search field and its button', tone('Not taken: save it first, then Find similar', 'warn')],
+];
+const whereRows = where.map((cells, i) => ({ key: i, cells }));
+const savedActs = [{ label: 'Undo', onClick: () => {} }, { label: 'Show', onClick: () => {} }];
+const privacyActs = [{ label: 'Privacy settings', onClick: () => {} }];
+const fetched = [
+  { label: 'When', value: '4 Dec 2026, 15:30' },
+  { label: 'To', value: 'cdn.example.org' },
+  { label: 'Got', value: 'A picture, WEBP' },
+];
+const rules = [
+  { n: '1', text: 'A browser\'s picture is a copy into the folder, never a move: Shift changes nothing. It goes through the transfer and the audited Files gateway (ADR 0050).' },
+  { n: '2', text: 'Its name is the browser\'s, else the last part of its address, cleaned of what Windows refuses and given the extension of its type; else pasted-<date>-<time>.' },
+  { n: '3', text: 'A name already there asks the transfer\'s question (board 23): Keep both, Skip, or Replace with deleting on.' },
+  { n: '4', text: 'An address is fetched only when the browser gave no picture, and only while the switch is on; the fetch says nothing about the library (ADR 0016) and is listed with the update checks.' },
+  { n: '5', text: 'The scratch file is in the data folder (reflib-web-*.scratch), removed when the transfer ends, and at the next start if the app ended first.' },
+  { n: '6', text: 'Undo sends the saved file to the recycle bin; Redo cannot copy it again, its scratch file being gone, and lists it as not found.' },
+];
+const decide = [
+  { n: 'D1', text: 'Save a picture dragged from a browser onto a folder, as board 104\'s D2 had it. Recommended: it is how references are collected.' },
+  { n: 'D2', text: 'Through the transfer from a scratch file, not CreateNew alone: the clash question, the Queue\'s line, the toast and undo come with it. Recommended.' },
+  { n: 'D3', text: 'Named by the browser, else by its address, else pasted-<date>-<time>, with the extension of its real type.' },
+  { n: 'D4', text: 'Fetch an address only when nothing else holds the picture, with a switch in Settings › Privacy, on by default: the owner\'s own drop, which the browser has already fetched once. Recommended; off would refuse a few sites\' drags with a toast.' },
+  { n: 'D5', text: 'Every fetch, with what it got, in the sent list beside the update checks.' },
+  { n: 'D6', text: 'Only folders take it; pins, collections, tags and the search field do not. Recommended: it is no file until saved.' },
+  { n: 'D7', text: 'The grids, the viewer and the icons follow the window to a monitor of another scaling at once (screenRatio), not at the next redraw.' },
+  { n: 'D8', text: 'A tile asks for the large thumbnail by the picture\'s width, four thirds of its height, not its height: the picture covers the tile, so a square or landscape one is drawn that wide. More large thumbnails at 150 and 200%, made only when shown (ADR 0026). Recommended: the default tile at 200% and 240 at 150% were stretched.' },
+  { n: 'D9', text: 'The rows of a grid are moved on the device\'s pixel grid, so a row at 125 or 150% is not drawn between pixels.' },
+];
+const auditCols = [col('what', 'What', { width: 'minmax(0, 0.9fr)' }), col('found', 'Found', { width: 'minmax(0, 1.5fr)' }), col('now', 'Now', { width: 'minmax(0, 0.9fr)' })];
+const audit = [
+  ['The thumbnail a tile asks for', 'By the picture\'s height times the ratio; the picture covers a 4:3 tile, so a square one at 150% on the 240 tile was drawn 480 wide from a 384 thumbnail.', tone('By its width (D8)', 'ok')],
+  ['A move to a monitor of another scaling', 'The ratio was read when a tile was drawn: tiles kept the thumbnail and icon sizes of the old monitor, and the viewer\'s 100% its old scale, until something else redrew.', tone('Followed at once (D7)', 'ok')],
+  ['Rows of the grids', 'Each window of rows is a layer moved by a transform of rows times their height; at 125 and 150% an odd height put it between device pixels, its pictures and text soft.', tone('Snapped to device pixels (D9)', 'ok')],
+  ['Tile sizes', '120 to 640, all multiples of 4: whole device pixels at 125, 150, 175 and 200%.', tone('Nothing to change', 'ok')],
+  ['A drag from Explorer', 'The window\'s pixels over the ratio, read at each step: right on every monitor.', tone('Nothing to change', 'ok')],
+  ['The window across monitors', 'Wails resizes the window on WM_DPICHANGED; WebView2 follows the monitor\'s scaling itself under composition hosting. The saved place is in DIPs, as the screens\' work areas are; a place on no screen is centred.', tone('Nothing to change', 'ok')],
+];
+const auditRows = audit.map((cells, i) => ({ key: i, cells }));
+const sizeCols = [col('tile', 'Tile', { width: '72px', mono: true }), col('s100', '100%'), col('s125', '125%'), col('s150', '150%'), col('s200', '200%')];
+const sizes = [
+  ['120', 'Normal', 'Normal', 'Normal', 'Normal'],
+  ['168', 'Normal', 'Normal', 'Normal', 'Large (was normal)'],
+  ['240', 'Normal', 'Large (was normal)', 'Large (was normal)', 'Large'],
+  ['320', 'Large (was normal)', 'Large', 'Large', 'Large, stretched 1.1'],
+  ['480', 'Large', 'Large, stretched 1.04', 'Large, stretched 1.25', 'Large, stretched 1.67'],
+  ['640', 'Large, stretched 1.1', 'Large, stretched 1.4', 'Large, stretched 1.67', 'Large, stretched 2.2'],
+];
+const sizeRows = sizes.map((cells, i) => ({ key: i, cells }));
+const byHand = [
+  { n: '1', text: 'At 100, 125, 150 and 200% scaling in Windows\' Display settings: the grid\'s tiles sharp at every size, no row a pixel soft while scrolling.' },
+  { n: '2', text: 'With two monitors of different scaling: drag the window across; the tiles, folder icons and the viewer\'s 100% follow at once, and nothing is drawn shrunk or black.' },
+  { n: '3', text: 'Quit on the second monitor and start again: the window opens where it was; unplug that monitor and it opens centred on the first.' },
+  { n: '4', text: 'A drag from Explorer onto a folder on each monitor: the folder under the pointer is the one outlined.' },
+  { n: '5', text: 'Drag a picture from Chrome, Edge and Firefox onto a folder: saved under its name; the same again asks the clash question.' },
+];
+return { yes: true, carryCols, carryRows, hints, whereCols, whereRows, savedActs, privacyActs, fetched, rules, decide, auditCols, auditRows, sizeCols, sizeRows, byHand };
+}
+}
+</script>
+</body>
+</html>

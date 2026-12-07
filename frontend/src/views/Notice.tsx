@@ -9,7 +9,7 @@ import type { JSX } from "preact";
 import type { MetadataResult } from "../api";
 import * as ex from "../exchange";
 import * as fi from "../folderimport";
-import { formatDate, formatPercent, formatTime, inside, t } from "../i18n";
+import { formatDate, formatPercent, formatTime, inside, t, textFor } from "../i18n";
 import * as jobs from "../jobs";
 import * as outside from "../outside";
 import { dismiss, notice, noticeKey, type CopiedUp, type Counted, type Notice as Told } from "../notice";
@@ -52,6 +52,7 @@ const FILE_WORK = [
   "rejectedTag",
   "copiedTo",
   "movedTo",
+  "webSaved",
   "copiedUp",
   "imported",
   "exported",
@@ -76,7 +77,14 @@ const isCounted = kindIn([
 ] as const);
 
 /** The toasts of what was put on the clipboard or saved, and of a picture not searched with. */
-const CLIP = ["imageSearch", "imageSaved", "colourCopied", "descriptionCopied", "addressesCopied"] as const;
+const CLIP = [
+  "imageSearch",
+  "imageSaved",
+  "webRefused",
+  "colourCopied",
+  "descriptionCopied",
+  "addressesCopied",
+] as const;
 type ClipTold = Extract<Told, { kind: (typeof CLIP)[number] }>;
 const isClip = kindIn(CLIP);
 
@@ -159,6 +167,7 @@ function fileSentence(told: FileWork): string {
   if (told.kind === "copiedTo" || told.kind === "movedTo") {
     return t(told.kind === "copiedTo" ? "toast.copiedTo" : "toast.movedTo", { count: told.count, dest: told.dest });
   }
+  if (told.kind === "webSaved") return t("toast.webSaved", { dest: told.dest });
   if (told.kind === "copiedUp") return copiedUpText(told);
   if (told.kind === "imported") return t("toast.imported", { count: told.count, dest: told.dest });
   if (told.kind === "exported") return t("exchange.exported", { count: told.files, name: told.name });
@@ -171,6 +180,8 @@ function fileSentence(told: FileWork): string {
 function clipSentence(told: ClipTold): string {
   if (told.kind === "imageSearch") return t(refusalKeys[told.refusal]);
   if (told.kind === "imageSaved") return t("outside.saved", { name: told.name, folder: told.folder });
+  if (told.kind === "webRefused")
+    return textFor(`toast.web.${told.reason}`, { host: told.host }) ?? t("toast.web.web_not_saved");
   if (told.kind === "colourCopied") return t("toast.colourCopied", { hex: told.hex });
   if (told.kind === "descriptionCopied") return t("toast.descriptionCopied");
   return t("toast.addressesCopied", { count: told.count });
@@ -299,21 +310,26 @@ function exchangeActions(told: Told): UiAction[] | null {
   return [{ label: t("exchange.undo"), onClick: () => void ex.undoImport(step) }];
 }
 
+/** The buttons after a picture saved from outside, or a browser's picture refused for fetching off; null for any other toast. */
+function outsideActions(told: Told): UiAction[] | null {
+  if (told.kind === "webRefused" && told.reason === "web_fetch_off")
+    return [{ label: t("toast.privacySettings"), onClick: () => openSettingsAt("privacy") }];
+  if (told.kind !== "imageSaved") return null;
+  const { folder, dir } = told;
+  return [{ label: t("toast.show"), onClick: () => outside.showSaved(folder, dir) }];
+}
+
 /** The buttons a toast has: Undo, Redo, or the way to the history. Files copied or moved somewhere have Undo and Show, which opens that folder (board 23); an import has Undo and Show the result (board 63). */
 export function actionsOf(told: Told): readonly UiAction[] {
   const own = groupActions(told);
   if (own) return own;
-  if (told.kind === "copiedTo" || told.kind === "movedTo") {
+  if (told.kind === "copiedTo" || told.kind === "movedTo" || told.kind === "webSaved") {
     const dir = told.dir;
     return [undoAction(), { label: t("toast.show"), onClick: () => void s.openDir(dir) }];
   }
   if (told.kind === "imported") return [undoAction(), { label: t("folderImport.result.show"), onClick: fi.showLast }];
-  const exchanged = exchangeActions(told);
+  const exchanged = exchangeActions(told) ?? outsideActions(told);
   if (exchanged) return exchanged;
-  if (told.kind === "imageSaved") {
-    const { folder, dir } = told;
-    return [{ label: t("toast.show"), onClick: () => outside.showSaved(folder, dir) }];
-  }
   if (undoable.has(told.kind)) return [undoAction()];
   if (told.kind === "undone") return [{ label: t("toast.redo"), onClick: () => void undo.redo() }];
   if (told.kind === "runningNow") return [{ label: t("work.stop"), onClick: () => void jobs.stopRunNow() }];
@@ -332,6 +348,7 @@ const failures: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>([
   "restoreDropped",
   "updateNotInstalled",
   "updateCheckFailed",
+  "webRefused",
 ]);
 
 /** Whether a toast says something failed: the checks with files that could not be read too (board 91, 5). */
