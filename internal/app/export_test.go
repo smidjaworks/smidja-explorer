@@ -263,11 +263,11 @@ func (r *exportRig) fileWork(t *testing.T, id c.FileID, names map[c.TagID]c.Tag)
 // folder, as the job does after the folder was read.
 func (r *exportRig) importInto(t *testing.T, path string) {
 	t.Helper()
-	f, h, _, err := r.core.openExport(tctx, path)
+	f, h, _, err := r.core.Exchanges.openExport(tctx, path)
 	must(t, err)
 	_ = f.Close()
 	job := importJob{path: path, header: h, here: map[int]string{1: r.root}}
-	must(t, r.core.runImport(tctx, job))
+	must(t, r.core.Exchanges.runImport(tctx, job))
 }
 
 // The "done when" of phase 3b's export (ADR 0046): a library exported, its
@@ -283,7 +283,7 @@ func TestExportAndImportOnAnotherTreeDoneWhen(t *testing.T) {
 	a.work(t, rels)
 	out := filepath.Join(base, "out", "reflib-export.jsonl")
 	must(t, os.MkdirAll(filepath.Dir(out), 0o755))
-	must(t, a.core.runExport(tctx, exportJob{path: out}))
+	must(t, a.core.Exchanges.runExport(tctx, exportJob{path: out}))
 	lost := rels[len(rels)-1]
 	copyTree(t, rootA, rootB, rels, map[string]bool{lost: true})
 	b := newExportRig(t, rootB)
@@ -298,11 +298,11 @@ func TestExportAndImportOnAnotherTreeDoneWhen(t *testing.T) {
 	}
 	exported, err := a.core.Lib.ExportIDs(tctx, 0)
 	must(t, err)
-	res := b.core.exchangeNow().Import
+	res := b.core.Exchanges.Now().Import
 	if res == nil || res.Matched != len(exported)-1 || res.NotFound != 1 || res.Changed+res.Several != 0 {
 		t.Fatalf("result %+v of %d exported", res, len(exported))
 	}
-	missed, err := b.core.unmatched(0)
+	missed, err := b.core.Exchanges.unmatched(0)
 	must(t, err)
 	if len(missed) != 1 || missed[0].Path != lost || missed[0].Reason != api.UnmatchedNotFound || !reflect.DeepEqual(missed[0].Collections, []string{"Armor"}) {
 		t.Errorf("not found %+v, want %s in Armor", missed, lost)
@@ -339,7 +339,7 @@ func TestImportNeverOverridesTheLibrary(t *testing.T) {
 	a := newExportRig(t, root)
 	a.work(t, rels)
 	out := filepath.Join(base, "e.jsonl")
-	must(t, a.core.runExport(tctx, exportJob{path: out}))
+	must(t, a.core.Exchanges.runExport(tctx, exportJob{path: out}))
 
 	copyTree(t, root, filepath.Join(base, "copy"), rels, nil)
 	b := newExportRig(t, filepath.Join(base, "copy"))
@@ -372,7 +372,7 @@ func TestImportNeverOverridesTheLibrary(t *testing.T) {
 	if len(got.Collections["armor"]) != 1 || len(got.Collections["Armor (imported)"]) != 4 {
 		t.Errorf("collections %v", got.Collections)
 	}
-	if res := b.core.exchangeNow().Import; res == nil || res.NotesKept != 1 {
+	if res := b.core.Exchanges.Now().Import; res == nil || res.NotesKept != 1 {
 		t.Errorf("result %+v, want one note kept", res)
 	}
 	b.importInto(t, out)
@@ -389,17 +389,17 @@ func TestImportRefusesANewerOrForeignFile(t *testing.T) {
 	r := newExportRig(t, filepath.Join(dir, "Refs"))
 	newer := filepath.Join(dir, "newer.jsonl")
 	must(t, os.WriteFile(newer, []byte(`{"format":"reflib-export","version":3,"roots":[]}`+"\n"), 0o644))
-	err := r.core.startImport(newer, nil)
+	err := r.core.Exchanges.startImport(newer, nil)
 	var e *api.APIError
 	if !errors.As(err, &e) || e.Reason != api.ReasonExportNewer || e.Values["version"] != "3" || e.Values["supported"] != "2" {
 		t.Errorf("newer: %v", err)
 	}
 	other := filepath.Join(dir, "notes.txt")
 	must(t, os.WriteFile(other, []byte("hello\n"), 0o644))
-	if err := r.core.startImport(other, nil); !errors.As(err, &e) || e.Reason != api.ReasonNotExport {
+	if err := r.core.Exchanges.startImport(other, nil); !errors.As(err, &e) || e.Reason != api.ReasonNotExport {
 		t.Errorf("not an export: %v", err)
 	}
-	if r.core.exchangeNow().ID != 0 {
+	if r.core.Exchanges.Now().ID != 0 {
 		t.Errorf("a refused import ran")
 	}
 }
@@ -436,7 +436,7 @@ func TestOneCollectionAlone(t *testing.T) {
 	out := filepath.Join(base, "armor.jsonl")
 	cols, err := r.core.Lib.Collections(tctx)
 	must(t, err)
-	must(t, r.core.runExport(tctx, exportJob{in: cols[1].ID, path: out}))
+	must(t, r.core.Exchanges.runExport(tctx, exportJob{in: cols[1].ID, path: out}))
 	body, err := os.ReadFile(out)
 	must(t, err)
 	_, rd, err := exchange.NewReader(strings.NewReader(string(body)))
@@ -473,7 +473,7 @@ func TestAStoppedExportLeavesNoFile(t *testing.T) {
 	ctx, cancel := context.WithCancel(tctx)
 	cancel()
 	out := filepath.Join(base, "stopped.jsonl")
-	if err := r.core.runExport(ctx, exportJob{path: out}); err == nil {
+	if err := r.core.Exchanges.runExport(ctx, exportJob{path: out}); err == nil {
 		t.Fatal("a stopped export ended well")
 	}
 	left, _ := filepath.Glob(filepath.Join(base, "stopped*"))
@@ -489,7 +489,7 @@ func TestAWatchedFolderIsListed(t *testing.T) {
 		api.ScanWaiting: false, api.ScanScanning: false, api.ScanReady: true,
 		api.ScanWatching: true, api.ScanMissing: true, api.ScanFailed: true,
 	} {
-		if scanEnded(state) != ended {
+		if ScanEnded(state) != ended {
 			t.Errorf("%s: ended %v", state, !ended)
 		}
 	}
@@ -509,14 +509,14 @@ func TestRoleRulesAndLookalikeAnswersSurviveTheExport(t *testing.T) {
 	must(t, a.core.Lib.SetRoleRule(ctx, 0, sub.ID, c.RoleTaggerImagePhoto, c.RoleNever))
 	idsA := a.ids(t)
 	must(t, a.core.Lib.DismissLookalikes(ctx, 0, idsA[rels[0]], []c.FileID{idsA[rels[1]]}))
-	plan, err := NewExportService(a.core).ExportPlan(0)
+	plan, err := NewExportService(a.core.Exchanges).ExportPlan(0)
 	must(t, err)
 	if plan.Files != 2 {
 		t.Errorf("the plan counts %d files, want the file taken out and its anchor", plan.Files)
 	}
 	out := filepath.Join(base, "out", "export.jsonl")
 	must(t, os.MkdirAll(filepath.Dir(out), 0o755))
-	must(t, a.core.runExport(ctx, exportJob{path: out}))
+	must(t, a.core.Exchanges.runExport(ctx, exportJob{path: out}))
 
 	copyTree(t, rootA, rootB, rels, nil)
 	b := newExportRig(t, rootB)
@@ -562,7 +562,7 @@ func TestConfirmedSequencesSurviveTheExport(t *testing.T) {
 	must(t, err)
 	out := filepath.Join(base, "out", "export.jsonl")
 	must(t, os.MkdirAll(filepath.Dir(out), 0o755))
-	must(t, a.core.runExport(ctx, exportJob{path: out}))
+	must(t, a.core.Exchanges.runExport(ctx, exportJob{path: out}))
 
 	copyTree(t, rootA, rootB, rels, nil)
 	b := newExportRig(t, rootB)

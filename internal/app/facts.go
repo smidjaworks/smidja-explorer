@@ -4,6 +4,7 @@ import (
 	"context"
 	"path/filepath"
 
+	"reflib/internal/app/base"
 	"reflib/internal/facts"
 
 	c "reflib/internal/contracts"
@@ -23,19 +24,6 @@ type factsWant struct {
 	sequence         bool // the place in a confirmed sequence
 }
 
-// baseFacts are what the export's read and a file's row give.
-func baseFacts(e c.ExportFile, f c.File) facts.File {
-	out := facts.File{
-		ID: e.ID, Path: e.Path, Size: e.Size, MD5: e.MD5, Width: f.Width, Height: f.Height,
-		Created: e.Created, Modified: e.Modified, Note: e.Note, Turn: e.Turn,
-		Sources: e.Sources, Origin: e.Origin, Batch: e.Batch,
-	}
-	for _, t := range e.Tags {
-		out.Tags = append(out.Tags, facts.Tag{ID: t.Tag, State: t.State})
-	}
-	return out
-}
-
 // factsOf are the files' facts with the parts asked for, in the order the
 // export reads them; a file the library no longer has is left out.
 func (k *Core) factsOf(ctx context.Context, ids []c.FileID, want factsWant) ([]facts.File, error) {
@@ -51,7 +39,7 @@ func (k *Core) factsOf(ctx context.Context, ids []c.FileID, want factsWant) ([]f
 	out := make([]facts.File, 0, len(exported))
 	for _, e := range exported {
 		if f, ok := byID[e.ID]; ok {
-			out = append(out, baseFacts(e, f))
+			out = append(out, base.FileFacts(e, f))
 		}
 	}
 	return out, k.addFacts(ctx, out, want, nil)

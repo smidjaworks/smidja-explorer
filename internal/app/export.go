@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
 	"reflib/internal/exchange"
 
 	c "reflib/internal/contracts"
@@ -45,41 +47,41 @@ type exportWriter struct {
 }
 
 // startExport checks where the export goes and starts it.
-func (k *Core) startExport(in c.CollectionID, folder, name string) error {
+func (k *Exchanges) startExport(in c.CollectionID, folder, name string) error {
 	asked := k.Run.Acting(context.Background(), c.ByExport, api.JobExport)
 	path, err := k.exportPath(asked, folder, name)
 	if err != nil {
 		return err
 	}
 	job := exportJob{in: in, path: path}
-	return k.startExchange(asked, api.ExchangeExport, path, func(ctx context.Context) error { return k.runExport(ctx, job) })
+	return k.Start(asked, api.ExchangeExport, path, func(ctx context.Context) error { return k.runExport(ctx, job) })
 }
 
 // exportPath is where the export is written: a full path, not in a library
 // folder or the data folder, and not over a file that is there.
-func (k *Core) exportPath(ctx context.Context, folder, name string) (string, error) {
+func (k *Exchanges) exportPath(ctx context.Context, folder, name string) (string, error) {
 	name = filepath.Base(filepath.Clean(name))
 	if !filepath.IsAbs(folder) || name == "." || name == string(filepath.Separator) {
-		return "", errPathNotFull()
+		return "", apierr.PathNotFull()
 	}
 	path := filepath.Join(folder, name)
 	dirs, err := k.Lib.LibraryDirs(ctx)
 	if err != nil {
-		return "", storeError(err, errFolderUnknown())
+		return "", apierr.Store(err, apierr.FolderUnknown())
 	}
 	for _, d := range dirs {
 		if c.Within(folder, d.Path) {
-			return "", fail(api.APIInvalid, api.ReasonExportInLibrary, "The export is not written into a library folder", map[string]string{api.ValuePath: folder})
+			return "", apierr.New(api.APIInvalid, api.ReasonExportInLibrary, "The export is not written into a library folder", map[string]string{api.ValuePath: folder})
 		}
 	}
 	if _, err := k.Files.Stat(ctx, path); err == nil {
-		return "", errNameTaken(name)
+		return "", apierr.NameTaken(name)
 	}
 	return path, nil
 }
 
 // runExport writes the export.
-func (k *Core) runExport(ctx context.Context, job exportJob) error {
+func (k *Exchanges) runExport(ctx context.Context, job exportJob) error {
 	vocab, err := k.readVocab(ctx, job.in)
 	if err != nil {
 		return err
@@ -91,7 +93,7 @@ func (k *Core) runExport(ctx context.Context, job exportJob) error {
 	if job.in == 0 { // the steps of the confirmed sequences, as files of the owner's work
 		ids = slices.Compact(slices.Sorted(slices.Values(append(ids, vocab.stepFiles()...))))
 	}
-	k.setExchange(true, func(x *api.Exchange) { x.State, x.Total = api.ExchangeWriting, len(ids) })
+	k.Set(true, func(x *api.Exchange) { x.State, x.Total = api.ExchangeWriting, len(ids) })
 	part, err := k.Files.CreateNew(ctx, job.path)
 	if err != nil {
 		return exportUnwritten(job.path, err)
@@ -101,7 +103,7 @@ func (k *Core) runExport(ctx context.Context, job exportJob) error {
 		part.Abandon()
 		return exportUnwritten(job.path, err)
 	}
-	defer dropScratch(scratch)
+	defer base.DropScratch(scratch)
 	w := &exportWriter{
 		vocab: vocab, body: exchange.NewWriter(scratch), tags: map[c.TagID]bool{}, batches: map[c.BatchID]bool{},
 		written: map[c.FileID]bool{},
@@ -114,23 +116,23 @@ func (k *Core) runExport(ctx context.Context, job exportJob) error {
 	if err != nil {
 		return err
 	}
-	k.setExchange(true, func(x *api.Exchange) { x.Export = &result })
+	k.Set(true, func(x *api.Exchange) { x.Export = &result })
 	return nil
 }
 
 // exportUnwritten is a write of the export that failed.
 func exportUnwritten(path string, err error) error {
 	if errors.Is(err, c.ErrNameTaken) {
-		return errNameTaken(filepath.Base(path))
+		return apierr.NameTaken(filepath.Base(path))
 	}
-	return fail(api.APIFileSystem, api.ReasonExportUnwritten, "Could not write the export",
+	return apierr.New(api.APIFileSystem, api.ReasonExportUnwritten, "Could not write the export",
 		map[string]string{api.ValuePath: path, api.ValueDetail: err.Error()})
 }
 
 // writeFiles writes the file lines, a chunk at a time.
-func (k *Core) writeFiles(ctx context.Context, w *exportWriter, ids []c.FileID) error {
+func (k *Exchanges) writeFiles(ctx context.Context, w *exportWriter, ids []c.FileID) error {
 	for part := range slices.Chunk(ids, exportChunk) {
-		if !k.exchangeTurn(ctx) {
+		if !k.Turn(ctx) {
 			return ctx.Err()
 		}
 		files, err := k.Lib.ExportFiles(ctx, part)
@@ -145,7 +147,7 @@ func (k *Core) writeFiles(ctx context.Context, w *exportWriter, ids []c.FileID) 
 		}
 		w.files += len(files)
 		done := w.files
-		k.setExchange(false, func(x *api.Exchange) { x.Done = done })
+		k.Set(false, func(x *api.Exchange) { x.Done = done })
 	}
 	return w.body.Flush()
 }
@@ -156,7 +158,7 @@ func (k *Core) writeFiles(ctx context.Context, w *exportWriter, ids []c.FileID) 
 func (w *exportWriter) fileLine(f c.ExportFile) exchange.File {
 	root, rel := w.vocab.roots.place(f.Path)
 	w.vocab.roots.count(root)
-	line := exchange.FileLineOf(baseFacts(f, c.File{}))
+	line := exchange.FileLineOf(base.FileFacts(f, c.File{}))
 	line.Root, line.Path = root, rel
 	line.Collections, line.Answers, line.NotAlike = w.vocab.places[f.ID], w.vocab.answers[f.ID], w.vocab.notAlike[f.ID]
 	for _, t := range f.Tags {
@@ -170,7 +172,7 @@ func (w *exportWriter) fileLine(f c.ExportFile) exchange.File {
 
 // finishExport writes the header and the vocabulary, then the file lines,
 // and gives the file its name. A failure drops the part.
-func (k *Core) finishExport(job exportJob, part c.NewFile, scratch *os.File, w *exportWriter) (api.ExportResult, error) {
+func (k *Exchanges) finishExport(job exportJob, part c.NewFile, scratch *os.File, w *exportWriter) (api.ExportResult, error) {
 	tags := w.tags
 	if job.in == 0 {
 		tags = nil // every tag of the library
@@ -209,7 +211,7 @@ func writeExport(to io.Writer, scratch *os.File, lines []any) error {
 	if err := out.Flush(); err != nil {
 		return err
 	}
-	return copyScratch(to, scratch)
+	return base.CopyScratch(to, scratch)
 }
 
 // countingWriter counts the bytes written through it.
@@ -236,7 +238,7 @@ func (v *exportVocab) withSeries(tags map[c.TagID]bool) {
 }
 
 // exportHeader is the first line, counting the lines that follow.
-func (k *Core) exportHeader(job exportJob, w *exportWriter, lines []any) exchange.Header {
+func (k *Exchanges) exportHeader(job exportJob, w *exportWriter, lines []any) exchange.Header {
 	h := exchange.Header{
 		Format: exchange.Format, Version: exchange.Version, App: k.Version, ExportedAt: time.Now().UnixMilli(),
 		Roots: w.vocab.roots.roots, Counts: exchange.Counts{Files: w.files},

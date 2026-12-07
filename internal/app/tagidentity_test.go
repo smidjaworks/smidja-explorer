@@ -511,7 +511,7 @@ func TestImportSkipsAliasesOfAnotherThing(t *testing.T) {
 	}, "\n")+"\n"), 0o644))
 	rig.importInto(t, export)
 
-	res := rig.core.exchangeNow().Import
+	res := rig.core.Exchanges.Now().Import
 	if res == nil || res.AliasesSkipped != 2 {
 		t.Fatalf("result %+v", res)
 	}

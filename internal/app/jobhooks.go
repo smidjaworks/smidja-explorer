@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"errors"
 
 	"reflib/internal/api"
 	"reflib/internal/transfer"
@@ -10,10 +9,6 @@ import (
 
 // What the jobs tell their lines of the Queue (board 6), kept here so each
 // job's own code changes by a call or two.
-
-// errExchangeFailed ends a line as failed; the export's and the import's
-// own screens say why.
-var errExchangeFailed = errors.New("the export or import failed")
 
 // UseLines reads when each line of the Queue last finished, and has the
 // library check's line say a check passed that the start-up window made.
@@ -76,31 +71,6 @@ func (k *Classifier) fitting(ctx context.Context, n int) {
 	k.Line.Start(0)
 	k.Line.Set(func(st *api.JobStatus) { st.Pending = due })
 	k.Line.Doing(api.NowFitting, "", n)
-}
-
-// exchangeLine follows an export or an import: it works while it runs,
-// with what it has done of what it has to do.
-func (k *Core) exchangeLine(x api.Exchange, running bool) {
-	l := k.Jobs.Line(x.Kind, "")
-	if !running {
-		return
-	}
-	l.Start(0)
-	l.Progress(x.Done, x.Total)
-	l.Doing(api.NowFile, x.Path, 0)
-}
-
-// exchangeEnded ends the line of an export or an import as it ended.
-func (k *Core) exchangeEnded(x api.Exchange) {
-	l := k.Jobs.Line(x.Kind, "")
-	switch x.State {
-	case api.ExchangeStopped:
-		l.End(context.Canceled)
-	case api.ExchangeFailed:
-		l.End(errExchangeFailed)
-	default:
-		l.End(nil)
-	}
 }
 
 // transferLine follows a copy or a move: it works while it runs or asks,

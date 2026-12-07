@@ -184,6 +184,6 @@ func looking(phase string) bool {
 	return phase == api.FolderImportLooking || phase == api.FolderImportWaiting
 }
 
-// set changes the state and says so, at most every exchangeEvery unless
+// set changes the state and says so, at most every Every unless
 // now.
 func (x *folderImports) set(now bool, change func(f *api.FolderImport)) { x.state.Change(now, change) }

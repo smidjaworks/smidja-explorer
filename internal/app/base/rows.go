@@ -25,6 +25,14 @@ func (k *Base) thumbVersion(f c.File) string {
 	return k.ThumbVersion(f)
 }
 
+// TimeOfMs is a time in Unix milliseconds; the zero time for 0.
+func TimeOfMs(ms int64) time.Time {
+	if ms == 0 {
+		return time.Time{}
+	}
+	return time.UnixMilli(ms)
+}
+
 // Ms is t in Unix milliseconds, as the DTOs carry times; 0 for the zero time.
 func Ms(t time.Time) int64 {
 	if t.IsZero() {

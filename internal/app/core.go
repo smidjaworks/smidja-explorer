@@ -91,6 +91,9 @@ type Core struct {
 	// this run (board 95).
 	Work *WorkLog
 
+	// Exchanges is the export and the import (ADR 0046 §4, §5); UseEvents
+	// gives it the emitter.
+	Exchanges *Exchanges
 	// Duplicates is the duplicate groups and the answers of their copies
 	// (ADR 0043).
 	Duplicates *duplicates.Duplicates
@@ -162,7 +165,6 @@ type Core struct {
 	Assistants Assistants
 
 	pins pinEvents // pins.changed; UseEvents gives it the emitter
-	exch exchanges // the export or import that runs or ran last; UseEvents gives it the emitter
 	look looks     // the look through a folder before a copy, and the last plan made
 	// folderImport is the import from a folder that runs or ran last.
 	folderImport folderImports
@@ -254,7 +256,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 	k.Origins = origins.NewOrigins(k.Base)
 	k.Origins.ClaimSettled = k.claimSettled
 	k.Origins.DropStored = k.DropStored
-	k.ExportFolder = k.exportFolder
+	k.useExchanges()
 	k.ThumbVersion = func(f c.File) string { return k.Thumbs.Version(f) }
 	k.Counts.Hidden = k.ShowsHidden
 	k.Runner = newJobRunner(k.Jobs, k.holds)
@@ -284,9 +286,9 @@ func (k *Core) UseEvents(emit Emit) {
 	k.Views = changeEvent{Name: api.EvViewsChanged, Emit: emit}
 	k.Colls = changeEvent{Name: api.EvCollectionsChanged, Emit: emit}
 	k.UseEmit(emit)
-	k.exch.state.Use(api.EvExchange, emit, exchangeEvery)
+	k.Exchanges.UseEvents(emit)
 	k.look.emit = emit
-	k.folderImport.state.Use(api.EvFolderImport, emit, exchangeEvery)
+	k.folderImport.state.Use(api.EvFolderImport, emit, Every)
 	k.Jobs.UseEmit(emit)
 	k.Work.UseEmit(emit)
 	if k.Thumbs != nil && k.ThumbsReady != nil {

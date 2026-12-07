@@ -52,7 +52,7 @@ func (k *Core) startMetadata(scope api.MetadataScope, choices api.MetadataChoice
 	if len(t.pictures) == 0 {
 		return errMetadataNothing()
 	}
-	return k.startExchange(asked, api.ExchangeMetadata, "", func(ctx context.Context) error {
+	return k.Exchanges.Start(asked, api.ExchangeMetadata, "", func(ctx context.Context) error {
 		return k.runMetadata(ctx, t, choices)
 	})
 }
@@ -110,12 +110,12 @@ func (k *Core) runMetadata(ctx context.Context, t metaTargets, choices api.Metad
 	if choices.SequenceFiles {
 		total += len(t.seqs)
 	}
-	k.setExchange(true, func(x *api.Exchange) { x.State, x.Total = api.ExchangeWriting, total })
-	r.progress = func(done int) { k.setExchange(false, func(x *api.Exchange) { x.Done = done }) }
-	r.turn = k.exchangeTurn
+	k.Exchanges.Set(true, func(x *api.Exchange) { x.State, x.Total = api.ExchangeWriting, total })
+	r.progress = func(done int) { k.Exchanges.Set(false, func(x *api.Exchange) { x.Done = done }) }
+	r.turn = k.Exchanges.Turn
 	err = r.writeAll(ctx, t)
 	result := r.finish(ctx)
-	k.setExchange(true, func(x *api.Exchange) { x.Metadata = &result })
+	k.Exchanges.Set(true, func(x *api.Exchange) { x.Metadata = &result })
 	return err
 }
 

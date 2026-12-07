@@ -6,8 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 
-	"reflib/internal/app/feature/sequencing"
-
+	"reflib/internal/app/base"
 	"reflib/internal/conv"
 	"reflib/internal/exchange"
 
@@ -42,7 +41,7 @@ type exportVocab struct {
 
 // readVocab reads the vocabulary; in, not 0, keeps only that collection
 // and leaves out the views, ignored names and pairs.
-func (k *Core) readVocab(ctx context.Context, in c.CollectionID) (*exportVocab, error) {
+func (k *Exchanges) readVocab(ctx context.Context, in c.CollectionID) (*exportVocab, error) {
 	v := &exportVocab{aliases: map[c.TagID][]string{}, places: map[c.FileID][][2]int{}, batchDirs: map[c.BatchID]string{}}
 	var err error
 	if v.roots, err = k.exportRoots(ctx); err != nil {
@@ -58,7 +57,7 @@ func (k *Core) readVocab(ctx context.Context, in c.CollectionID) (*exportVocab, 
 	return v, nil
 }
 
-func (k *Core) readTagVocab(ctx context.Context, v *exportVocab, in c.CollectionID) error {
+func (k *Exchanges) readTagVocab(ctx context.Context, v *exportVocab, in c.CollectionID) error {
 	var err error
 	if v.tags, err = k.Lib.Tags(ctx, ""); err != nil {
 		return err
@@ -86,7 +85,7 @@ func (k *Core) readTagVocab(ctx context.Context, v *exportVocab, in c.Collection
 	return err
 }
 
-func (k *Core) readCollections(ctx context.Context, v *exportVocab, in c.CollectionID) error {
+func (k *Exchanges) readCollections(ctx context.Context, v *exportVocab, in c.CollectionID) error {
 	all, err := k.Lib.Collections(ctx)
 	if err != nil {
 		return err
@@ -107,7 +106,7 @@ func (k *Core) readCollections(ctx context.Context, v *exportVocab, in c.Collect
 	return nil
 }
 
-func (k *Core) readBatches(ctx context.Context, v *exportVocab, _ c.CollectionID) error {
+func (k *Exchanges) readBatches(ctx context.Context, v *exportVocab, _ c.CollectionID) error {
 	all, err := k.Lib.Batches(ctx)
 	if err != nil {
 		return err
@@ -127,7 +126,7 @@ func (k *Core) readBatches(ctx context.Context, v *exportVocab, _ c.CollectionID
 
 // readAnswers reads the duplicate answers, each kept on the line of its
 // pair's first file and naming the other by its root, path and MD5.
-func (k *Core) readAnswers(ctx context.Context, v *exportVocab, _ c.CollectionID) error {
+func (k *Exchanges) readAnswers(ctx context.Context, v *exportVocab, _ c.CollectionID) error {
 	answers, err := k.Lib.DuplicateAnswers(ctx)
 	if err != nil || len(answers) == 0 {
 		return err
@@ -156,7 +155,7 @@ func (k *Core) readAnswers(ctx context.Context, v *exportVocab, _ c.CollectionID
 
 // readRoleRules reads the folders' rules for the conditional roles; an
 // export of one collection leaves them out, as it leaves out the views.
-func (k *Core) readRoleRules(ctx context.Context, v *exportVocab, in c.CollectionID) error {
+func (k *Exchanges) readRoleRules(ctx context.Context, v *exportVocab, in c.CollectionID) error {
 	if in != 0 {
 		return nil
 	}
@@ -168,7 +167,7 @@ func (k *Core) readRoleRules(ctx context.Context, v *exportVocab, in c.Collectio
 // readNotAlike reads the owner's look-alike answers, each kept on the line
 // of the file taken out and naming its anchor by root, path and MD5, as a
 // duplicate answer names the other file (ADR 0047 §10).
-func (k *Core) readNotAlike(ctx context.Context, v *exportVocab, _ c.CollectionID) error {
+func (k *Exchanges) readNotAlike(ctx context.Context, v *exportVocab, _ c.CollectionID) error {
 	pairs, err := k.Lib.LookalikeDismissed(ctx, nil)
 	if err != nil || len(pairs) == 0 {
 		return err
@@ -198,7 +197,7 @@ func (k *Core) readNotAlike(ctx context.Context, v *exportVocab, _ c.CollectionI
 
 // readSequences reads the confirmed sequences and where each step's file
 // is.
-func (k *Core) readSequences(ctx context.Context, v *exportVocab, _ c.CollectionID) error {
+func (k *Exchanges) readSequences(ctx context.Context, v *exportVocab, _ c.CollectionID) error {
 	var err error
 	if v.sequences, err = k.Lib.ConfirmedSequences(ctx); err != nil || len(v.sequences) == 0 {
 		return err
@@ -219,7 +218,7 @@ func (k *Core) readSequences(ctx context.Context, v *exportVocab, _ c.Collection
 func (v *exportVocab) stepFiles() []c.FileID {
 	var out []c.FileID
 	for _, s := range v.sequences {
-		out = append(out, sequencing.StepFiles(s.Steps)...)
+		out = append(out, stepFiles(s.Steps)...)
 	}
 	return out
 }
@@ -253,7 +252,7 @@ type rootSet struct {
 }
 
 // exportRoots starts the roots with the library folders.
-func (k *Core) exportRoots(ctx context.Context) (*rootSet, error) {
+func (k *Exchanges) exportRoots(ctx context.Context) (*rootSet, error) {
 	dirs, err := k.Lib.LibraryDirs(ctx)
 	if err != nil {
 		return nil, err
@@ -375,7 +374,7 @@ func (v *exportVocab) viewLine(view c.SavedView) exchange.View {
 func (v *exportVocab) batchLine(b c.Batch) exchange.Batch {
 	line := exchange.Batch{
 		Type: exchange.TypeBatch, ID: int(b.ID), Site: b.Site, Label: b.Label,
-		StartedAt: ms(b.StartedAt), EndedAt: ms(b.EndedAt),
+		StartedAt: base.Ms(b.StartedAt), EndedAt: base.Ms(b.EndedAt),
 	}
 	if dir := v.batchDirs[b.ID]; dir != "" {
 		line.Root, line.Path = v.roots.placeDir(dir)

@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
 	"reflib/internal/exchange"
 
 	c "reflib/internal/contracts"
@@ -14,31 +16,32 @@ import (
 // ExportService is api.ExportAPI: the export and the import (ADR 0046 §4,
 // §5, board 43). Every exported method is callable from the UI.
 type ExportService struct {
-	core *Core
+	x *Exchanges
 }
 
 var _ api.ExportAPI = (*ExportService)(nil)
 
-func NewExportService(core *Core) *ExportService { return &ExportService{core: core} }
+// NewExportService is the export and the import of x.
+func NewExportService(x *Exchanges) *ExportService { return &ExportService{x: x} }
 
 func (s *ExportService) ExportPlan(collection int64) (api.ExportPlan, error) {
 	ctx := context.Background()
 	in := c.CollectionID(collection)
-	plan := api.ExportPlan{Name: exportName(time.Now()), Folder: s.core.exportFolder()}
+	plan := api.ExportPlan{Name: exportName(time.Now()), Folder: s.x.DefaultFolder()}
 	if in != 0 {
-		col, err := s.core.collectionOf(ctx, in)
+		col, err := s.x.collectionOf(ctx, in)
 		if err != nil {
 			return plan, err
 		}
 		plan.Collection, plan.Builtin = col.Name, col.Builtin
 	}
-	ids, err := s.core.Lib.ExportIDs(ctx, in)
+	ids, err := s.x.Lib.ExportIDs(ctx, in)
 	if err != nil {
-		return plan, storeError(err, errNotBuilt())
+		return plan, apierr.Store(err, apierr.NotBuilt())
 	}
-	all, err := s.core.Lib.QueryIDs(ctx, c.Query{WholeLibrary: true, ShowHidden: true})
+	all, err := s.x.Lib.QueryIDs(ctx, c.Query{WholeLibrary: true, ShowHidden: true})
 	if err != nil {
-		return plan, storeError(err, errNotBuilt())
+		return plan, apierr.Store(err, apierr.NotBuilt())
 	}
 	plan.Files, plan.AllFiles, plan.Bytes = len(ids), len(all), int64(len(ids))*exportLineBytes
 	return plan, nil
@@ -47,9 +50,9 @@ func (s *ExportService) ExportPlan(collection int64) (api.ExportPlan, error) {
 // exportName is the default name of an export made on that day.
 func exportName(at time.Time) string { return "reflib-export-" + at.Format("2006-01-02") + ".jsonl" }
 
-// exportFolder is where an export goes by default: the folder of the last
+// DefaultFolder is where an export goes by default: the folder of the last
 // one, or Documents.
-func (k *Core) exportFolder() string {
+func (k *Exchanges) DefaultFolder() string {
 	if path, _ := ReadLastExport(k.DataDir); path != "" {
 		return filepath.Dir(path)
 	}
@@ -57,50 +60,50 @@ func (k *Core) exportFolder() string {
 }
 
 // collectionOf is the collection with the ID.
-func (k *Core) collectionOf(ctx context.Context, id c.CollectionID) (c.Collection, error) {
+func (k *Exchanges) collectionOf(ctx context.Context, id c.CollectionID) (c.Collection, error) {
 	all, err := k.Lib.Collections(ctx)
 	if err != nil {
-		return c.Collection{}, storeError(err, errNotBuilt())
+		return c.Collection{}, apierr.Store(err, apierr.NotBuilt())
 	}
 	for _, col := range all {
 		if col.ID == id {
 			return col, nil
 		}
 	}
-	return c.Collection{}, fail(api.APINotFound, api.ReasonCollectionUnknown, "The collection is gone", nil)
+	return c.Collection{}, apierr.New(api.APINotFound, api.ReasonCollectionUnknown, "The collection is gone", nil)
 }
 
 func (s *ExportService) Export(collection int64, folder, name string) error {
 	if collection != 0 {
-		if _, err := s.core.collectionOf(context.Background(), c.CollectionID(collection)); err != nil {
+		if _, err := s.x.collectionOf(context.Background(), c.CollectionID(collection)); err != nil {
 			return err
 		}
 	}
-	return s.core.startExport(c.CollectionID(collection), folder, name)
+	return s.x.startExport(c.CollectionID(collection), folder, name)
 }
 
 func (s *ExportService) LastExport() (api.LastExport, error) {
-	path, at := ReadLastExport(s.core.DataDir)
-	return api.LastExport{Path: path, AtMs: ms(at)}, nil
+	path, at := ReadLastExport(s.x.DataDir)
+	return api.LastExport{Path: path, AtMs: base.Ms(at)}, nil
 }
 
 func (s *ExportService) PickExport(title, filter string) (string, error) {
-	return s.core.ChooseFile(FileDialog{Title: title, Name: filter}, dialogExport)
+	return s.x.ChooseFile(base.FileDialog{Title: title, Name: filter}, base.DialogExport)
 }
 
 func (s *ExportService) ReadHeader(path string) (api.ExportHeader, error) {
-	ctx := s.core.Browse()
-	f, h, _, err := s.core.openExport(ctx, path)
+	ctx := s.x.Browse()
+	f, h, _, err := s.x.openExport(ctx, path)
 	if err != nil {
 		return api.ExportHeader{}, err
 	}
 	_ = f.Close()
-	return s.core.headerOut(ctx, path, h), nil
+	return s.x.headerOut(ctx, path, h), nil
 }
 
 // headerOut is the header as the import's dialog shows it, each root with
 // the same folder here when it exists.
-func (k *Core) headerOut(ctx context.Context, path string, h exchange.Header) api.ExportHeader {
+func (k *Exchanges) headerOut(ctx context.Context, path string, h exchange.Header) api.ExportHeader {
 	out := api.ExportHeader{
 		Path: path, Version: h.Version, App: h.App, ExportedMs: h.ExportedAt, Files: h.Counts.Files,
 		Tags: h.Counts.Tags, Aliases: h.Counts.Aliases, Collections: h.Counts.Collections, Views: h.Counts.Views,
@@ -117,40 +120,40 @@ func (k *Core) headerOut(ctx context.Context, path string, h exchange.Header) ap
 }
 
 func (s *ExportService) Import(path string, roots []api.RootChoice) error {
-	return s.core.startImport(path, roots)
+	return s.x.startImport(path, roots)
 }
 
-func (s *ExportService) Exchange() (api.Exchange, error) { return s.core.exchangeNow(), nil }
+func (s *ExportService) Exchange() (api.Exchange, error) { return s.x.Now(), nil }
 
 func (s *ExportService) StopExchange() error {
-	s.core.stopExchange()
+	s.x.StopExchange()
 	return nil
 }
 
 func (s *ExportService) Unmatched(limit int) ([]api.UnmatchedFile, error) {
-	return s.core.unmatched(limit)
+	return s.x.unmatched(limit)
 }
 
-func (s *ExportService) LookAgain() error { return s.core.lookAgain() }
+func (s *ExportService) LookAgain() error { return s.x.lookAgain() }
 
 func (s *ExportService) SaveUnmatched(title, name string) (string, error) {
-	path, err := s.core.ChooseFile(FileDialog{Title: title, Save: true, Name: name}, dialogList)
+	path, err := s.x.ChooseFile(base.FileDialog{Title: title, Save: true, Name: name}, base.DialogList)
 	if err != nil || path == "" {
 		return "", err
 	}
-	return path, s.core.saveUnmatched(s.core.Owner(c.BySaveList), path)
+	return path, s.x.saveUnmatched(s.x.Owner(c.BySaveList), path)
 }
 
 func (s *ExportService) RevealExport() error {
-	path, _ := ReadLastExport(s.core.DataDir)
-	if now := s.core.exchangeNow(); now.Kind == api.ExchangeExport && now.Export != nil {
+	path, _ := ReadLastExport(s.x.DataDir)
+	if now := s.x.Now(); now.Kind == api.ExchangeExport && now.Export != nil {
 		path = now.Export.Path
 	}
 	if path == "" {
-		return fail(api.APINotFound, api.ReasonFileUnknown, "There is no export", nil)
+		return apierr.New(api.APINotFound, api.ReasonFileUnknown, "There is no export", nil)
 	}
-	if err := s.core.Files.Reveal(s.core.Owner(c.ByOpen), path); err != nil {
-		return withDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the export", err)
+	if err := s.x.Files.Reveal(s.x.Owner(c.ByOpen), path); err != nil {
+		return apierr.WithDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the export", err)
 	}
 	return nil
 }
@@ -158,8 +161,8 @@ func (s *ExportService) RevealExport() error {
 // PendingImport is the export the start-up window chose to fill this new
 // library from, once; empty when there is none.
 func (s *ExportService) PendingImport() (string, error) {
-	if s.core.Integrity == nil {
+	if s.x.TakeImport == nil {
 		return "", nil
 	}
-	return s.core.Integrity.TakeImport(), nil
+	return s.x.TakeImport(), nil
 }

@@ -54,7 +54,7 @@ func appDataNames(lib string) []string {
 		sqlitelib.FileName + sqlitedb.FailedInfix + "20261204T100000Z", sqlitelib.FileName + datafiles.FailedCopySuffix, sqlitelib.FileName + "-wal" + datafiles.FailedCopySuffix,
 		sqlitelib.FileName + datafiles.RestoringSuffix, dbcopy.PendingFile, dbcopy.PendingFile + ".new",
 		WindowPlaceName, WindowPlaceName + ".new", datafolder.SessionFile, LastExportFile, ComparisonFile,
-		datafolder.BootstrapName, datafolder.CrashName, datafolder.LanguageName, datafolder.LanguageName + ".new", restName(at), datafiles.CatalogueName,
+		datafolder.BootstrapName, datafolder.CrashName, datafolder.LanguageName, datafolder.LanguageName + ".new", RestName(at), datafiles.CatalogueName,
 		strings.Replace(scratchPattern, "*", "1", 1), strings.Replace(pastedPattern, "*", "2", 1),
 		filepath.Join(logs, datafolder.LogName), filepath.Join(logs, datafolder.OldLogName), filepath.Join(logs, datafolder.CrashName),
 		filepath.Join(logs, datafolder.CallLogName), filepath.Join(logs, "mcp.3.jsonl"), filepath.Join(logs, audit.FileName),

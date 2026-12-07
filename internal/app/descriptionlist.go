@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/conv"
 	"reflib/internal/meaning"
@@ -74,7 +75,7 @@ func (k *Core) scanOf(q api.DescriptionQuery) c.DescriptionScan {
 	}
 	return c.DescriptionScan{
 		State: state, Model: k.captionerID(), Exts: thumbwork.ProbedExts(), By: by,
-		Since: timeOfMs(q.SinceMs), Dir: c.DirID(q.Dir),
+		Since: base.TimeOfMs(q.SinceMs), Dir: c.DirID(q.Dir),
 	}
 }
 

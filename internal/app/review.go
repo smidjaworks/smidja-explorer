@@ -352,6 +352,12 @@ type newTag struct {
 	keep bool
 }
 
+// newTagKey is a new tag as PutTag finds it: its kind and folded name.
+type newTagKey struct {
+	kind c.TagType
+	name string
+}
+
 // plan checks every new name before anything is made.
 func (s *ReviewService) plan(ctx context.Context, names []api.NewTag) ([]newTag, error) {
 	vocab, err := s.core.Vocabulary(ctx)
@@ -359,13 +365,13 @@ func (s *ReviewService) plan(ctx context.Context, names []api.NewTag) ([]newTag,
 		return nil, tagError(err)
 	}
 	out := make([]newTag, 0, len(names))
-	planned := map[vocabKey]bool{}
+	planned := map[newTagKey]bool{}
 	for _, n := range names {
 		p, err := s.planOne(ctx, vocab, n)
 		if err != nil {
 			return nil, err
 		}
-		at := vocabKey{p.tag.Type, tagkey.Fold(p.tag.Name)}
+		at := newTagKey{p.tag.Type, tagkey.Fold(p.tag.Name)}
 		if planned[at] {
 			return nil, errTagNameTaken(p.tag)
 		}
