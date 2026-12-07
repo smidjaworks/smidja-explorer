@@ -214,7 +214,7 @@ Open, each before the block it blocks:
 | Board for #1: whether Compact also changes the cards and the Duplicates and Sequences grids | #1 (block 7) |
 | Board for #8 and #13: whether the Descriptions row shows a count | the Descriptions move (block 7) |
 | Board for #10 | #10 (block 7) |
-| Board for #9 | #9, which is also built only after faces-view's second half |
+| Board for #9 | Agreed 2026-12-07 and built on `feat/faces-decline-draw` |
 | The ADR of block 5 | block 5 |
 | **`npm install`** refused here (403 on `typescript-7.0.2`) | nothing; already under [Waiting on the owner](plan.md#waiting-on-the-owner) |
 

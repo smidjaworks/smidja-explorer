@@ -5,7 +5,7 @@ chapter: Štítky a kontrola
 lead: Pro osobu, kterou jste označili štítkem, umí aplikace navrhnout vaše další fotografie s ní podle obličeje. Zapnete to u štítků, které si vyberete, potvrdíte, co je správně, a v prohlížeči řeknete, čí obličej to je.
 version: 0.1.0
 minutes: 4
-screens: [boards 146, 147, 151]
+screens: [boards 146, 147, 151, 156]
 translatedFrom: 0065f25ac342577839834952702134924ff827eff508b162a06996c289b252a2
 ---
 
@@ -55,12 +55,22 @@ Na obrázku, který už štítek osoby má, aplikace pojmenuje obličej, který 
 
 ```keys
 P: Obličeje na obrázku zapnout, vypnout
+Shift P: Nakreslit obličej
 ```
 
 > **Tip**
 > **Najít obrázky s tímto obličejem** v nabídce obličeje vypíše fotografie s podobným obličejem, nejpodobnější jako první. Nepotřebuje žádný štítek a nic neukládá.
 
 Každý nalezený obličej, podle osob i ve skupinách, je na kartě **Obličeje**: **Ukázat všechny obličeje** pod **Použité obličeje** ji otevře u osoby a **Všechny obličeje** v nabídce obličeje tam, kde ten obličej je.
+
+## Opravte, co se našlo
+
+Modely někdy najdou obličej tam, kde žádný není, třeba potisk na tričku, a jindy obličej, který tam je, přehlédnou.
+
+- **Není obličej**: stiskněte řádek obličeje nebo jeho rámeček a zvolte **Není obličej**, poslední řádek jeho nabídky. Rámeček i řádek hned zmizí a obličej se už nikdy neporovnává ani nepoužije jako příklad. Část pak řekne, kolik jich je označeno; **Zobrazit** je vypíše a **Je to obličej** odpověď vezme zpět.
+- **Nakreslit obličej**: stiskněte **Nakreslit obličej** na konci části nebo <kbd>Shift</kbd>+<kbd>P</kbd> a táhněte rámeček kolem obličeje na obrázku. Když pustíte, otevře se nabídka obličeje: zvolte **To je…** a řekněte, kdo to je, nebo stiskněte <kbd>Esc</kbd> a rámeček odeberte. Rámeček musí mít aspoň 40 pixelů fotografie na stranu. Aplikace v rámečku hledá oči, nos a ústa; když je nenajde, řádek řekne, že shoda může být slabší.
+
+Obojí je jeden krok zpět. Obličeje se kreslí jen na fotografie.
 
 ## Related
 

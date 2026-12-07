@@ -19,6 +19,8 @@ const face = (number: number, over: Partial<FileFace> = {}): FileFace => ({
   suggested: 0,
   suggestedScore: 0,
   answers: [],
+  drawn: false,
+  byBox: false,
   ...over,
 });
 
@@ -30,6 +32,7 @@ const ready = (faces: FileFace[]): FileFaces => ({
   width: 800,
   height: 600,
   faces,
+  notFaces: [],
 });
 
 /** The viewer drawn on file 260, whose faces are `data`; Mira and Jun are persons recognised by face. */
@@ -168,5 +171,53 @@ describe("the faces part", () => {
       ),
     );
     expect(similar.searchOf(tabs.activeTab()?.id ?? 0)?.face?.box).toEqual(face(1).box);
+  });
+});
+
+describe("not a face, and a face drawn (board 156)", () => {
+  it("ends a face's menu with Not a face; the face leaves, and Show lists it with It is a face", async () => {
+    const { api, v } = await opened(ready([face(1), face(2)]));
+    fireEvent.click((await screen.findAllByRole("button", { name: /No one you named/ }))[0] ?? document.body);
+    const menu = await screen.findByRole("menu", { name: "This face" });
+    const items = within(menu).getAllByRole("menuitem");
+    expect(items.at(-1)?.textContent).toBe("Not a face");
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Not a face" }));
+    await vi.waitFor(() => expect(api.notFace).toHaveBeenCalledWith(260, face(1).box));
+    expect(await screen.findByText("1 marked not a face")).toBeTruthy();
+    expect(screen.getAllByText("No one you named")).toHaveLength(1);
+    v.measured({ width: 800, height: 600 });
+    fireEvent.click(screen.getByRole("button", { name: "Show" }));
+    const layer = await screen.findByRole("group", { name: "Faces on the picture" });
+    expect(within(layer).getByLabelText("Marked not a face").className).toContain("ap-facebox--unread");
+    fireEvent.click(await screen.findByRole("button", { name: "It is a face" }));
+    await vi.waitFor(() => expect(api.isFace).toHaveBeenCalledWith(260, face(1).box));
+    await vi.waitFor(() => expect(screen.getAllByText("No one you named")).toHaveLength(2));
+  });
+
+  it("offers Draw a face on a photo where none was found; Shift P starts it and Escape stops it before Back", async () => {
+    const { f, v } = await opened(ready([]));
+    expect(await screen.findByText("No face was found in this picture.")).toBeTruthy();
+    const draw = screen.getByRole("button", { name: "Draw a face" });
+    expect(draw.getAttribute("title")).toContain("Shift");
+    const command = v.commandFor({ key: "P", ctrlKey: false, altKey: false, shiftKey: true, metaKey: false });
+    expect(command).toBe("drawFace");
+    v.run("drawFace");
+    expect(await screen.findByText("Drawing a face")).toBeTruthy();
+    expect(f.drawing.value).toBe("on");
+    v.measured({ width: 800, height: 600 });
+    expect(await screen.findByRole("group", { name: "Draw a box round the face" })).toBeTruthy();
+    v.run("back");
+    expect(f.drawing.value).toBeNull();
+    expect(v.file()).toBe(260); // the viewer is still open
+  });
+
+  it("names a face drawn by you as drawn, and its menu removes the box in place of Not a face", async () => {
+    const { api } = await opened(ready([face(1, { drawn: true, byBox: true })]));
+    expect(await screen.findByText("Drawn by you. Read by its box: the match may be weaker")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /No one you named/ }));
+    const menu = await screen.findByRole("menu", { name: "This face" });
+    expect(within(menu).queryByRole("menuitem", { name: "Not a face" })).toBeNull();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Remove this box" }));
+    await vi.waitFor(() => expect(api.removeFace).toHaveBeenCalledWith(260, face(1).box));
   });
 });

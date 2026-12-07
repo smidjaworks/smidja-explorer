@@ -37,6 +37,14 @@ const (
 	ReasonFaceNotRead  = "face_not_read"  // the recogniser has no vector of this face: too small, or not read yet
 )
 
+// The reasons of the owner's marks on faces (board 156): NotFace, IsFace,
+// DrawFace and RemoveFace.
+const (
+	ReasonFaceNotLooked = "face_not_looked" // the detector has not looked at the photo yet: a face is drawn once it has
+	ReasonFaceTooSmall  = "face_too_small"  // a box drawn whose shorter side is under the least the models read; Values["side"] is it, in pixels of the picture
+	ReasonFaceThere     = "face_there"      // a box drawn on a face already found or drawn
+)
+
 // FileFaces are the faces of one file, in one call (board 147). State is
 // one of the Faces values; only FacesReady has Width, Height and Faces.
 // Width and Height are the picture's size as the detector read it, in
@@ -46,6 +54,9 @@ const (
 // unsupported, not_found, no_preview), "" for none: the detector's with
 // FacesFailed, the recogniser's with FacesReady, where the faces it will
 // not read have Failed set.
+//
+// Faces leaves out the faces the owner marked not a face; NotFaces lists
+// their boxes, by box, for Show and It is a face (board 156).
 type FileFaces struct {
 	State      string     `json:"state"`
 	Reason     string     `json:"reason"`
@@ -54,6 +65,7 @@ type FileFaces struct {
 	Width      int        `json:"width"`
 	Height     int        `json:"height"`
 	Faces      []FileFace `json:"faces"`
+	NotFaces   []FaceBox  `json:"notFaces"`
 }
 
 // FileFace is one face of a file, the detector's best first. Number names
@@ -76,6 +88,9 @@ type FileFaces struct {
 // best of the tags whose match on the file is this face, at the merge's
 // Not sure floor or more, without the tags answered for the face, the tag
 // it is taken for and those rejected on the file; SuggestedScore is the match's probability, 0 to 1.
+// Drawn says the owner drew the face by hand (board 156); ByBox that the
+// detector found no face inside the box drawn, so the face is read by its
+// box alone and the match may be weaker.
 type FileFace struct {
 	Number         int          `json:"number"`
 	Box            FaceBox      `json:"box"`
@@ -87,6 +102,8 @@ type FileFace struct {
 	Taken          int64        `json:"taken"`
 	Suggested      int64        `json:"suggested"`
 	SuggestedScore float64      `json:"suggestedScore"`
+	Drawn          bool         `json:"drawn"`
+	ByBox          bool         `json:"byBox"`
 }
 
 // FaceAnswer is the owner's answer for a face and a tag: "yes" or "no".

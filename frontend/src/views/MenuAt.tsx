@@ -12,6 +12,8 @@ export interface MenuAtProps<V extends string | number> {
   /** Runs a choice, after the menu closed. */
   onSelect: (value: V) => void;
   onClose: () => void;
+  /** Escape in the menu, when it does more than close it; onClose otherwise. */
+  onEscape?: () => void;
 }
 
 /** A menu floating at a point; a choice closes it, then runs. */
@@ -21,6 +23,7 @@ export function MenuAt<V extends string | number>({
   items,
   onSelect,
   onClose,
+  onEscape = onClose,
 }: MenuAtProps<V>): JSX.Element {
   return (
     <Floating at={at} onClose={onClose}>
@@ -32,7 +35,7 @@ export function MenuAt<V extends string | number>({
           onClose();
           onSelect(value);
         }}
-        onClose={onClose}
+        onClose={onEscape}
       />
     </Floating>
   );

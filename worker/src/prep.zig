@@ -135,15 +135,17 @@ pub fn pixels(alloc: std.mem.Allocator, path: []const u8, want: shims.Prep, othe
 pub const Matrix = [6]f64;
 
 /// The pixels of `path` moved by `matrix` into the square of `want`
-/// (`rl_prepare_warp`). The file is decoded for this one input: the cache
-/// keeps resized inputs, never a decoded original, so a second warp of the
-/// same file decodes it again.
-pub fn warped(alloc: std.mem.Allocator, path: []const u8, want: shims.Prep, matrix: Matrix, max_bytes: u64, why: *protocol.Failure) error{ Failed, OutOfMemory }![]u8 {
+/// (`rl_prepare_warp`), with the upright picture's size. The file is
+/// decoded for this one input: the cache keeps resized inputs, never a
+/// decoded original, so a second warp of the same file decodes it again.
+pub fn warped(alloc: std.mem.Allocator, path: []const u8, want: shims.Prep, matrix: Matrix, max_bytes: u64, why: *protocol.Failure) error{ Failed, OutOfMemory }!Pixels {
     const bytes = os.readFile(alloc, path, max_bytes) catch |err| return image.fileFailure(err, path, why);
     const out = try alloc.alloc(u8, pixelBytes(want));
-    const rc = shims.rl_prepare_warp(bytes.ptr, bytes.len, &want, &matrix, out.ptr);
+    var w: c_int = 0;
+    var h: c_int = 0;
+    const rc = shims.rl_prepare_warp(bytes.ptr, bytes.len, &want, &matrix, out.ptr, &w, &h);
     if (rc != shims.ok) return image.vipsFailure(rc, path, why);
-    return out;
+    return .{ .px = out, .of = .{ .width = @intCast(w), .height = @intCast(h) } };
 }
 
 fn pixelBytes(p: shims.Prep) usize {

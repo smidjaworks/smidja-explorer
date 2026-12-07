@@ -19,6 +19,8 @@ const face = (number: number, over: Partial<FileFace> = {}): FileFace => ({
   suggested: 0,
   suggestedScore: 0,
   answers: [],
+  drawn: false,
+  byBox: false,
   ...over,
 });
 
@@ -30,6 +32,7 @@ const ready = (faces: FileFace[]): FileFaces => ({
   width: 800,
   height: 600,
   faces,
+  notFaces: [],
 });
 
 describe("who a face is", () => {
@@ -102,8 +105,9 @@ describe("the faces of the file shown", () => {
     f.pointed.value = 2;
     expect(f.boxesDrawn()).toBe(true);
     f.pointed.value = null;
-    f.openMenu(face(1, { counts: false }), { x: 1, y: 1 }); // a face that cannot be read has no menu
-    expect(f.menu.value).toBeNull();
+    f.openMenu(face(1, { counts: false }), { x: 1, y: 1 }); // a face that cannot be read has a menu too: Not a face (board 156)
+    expect(f.menu.value).toEqual({ face: 1, at: { x: 1, y: 1 } });
+    f.closeMenu();
     f.openMenu(face(1), { x: 1, y: 1 });
     expect(f.boxesDrawn()).toBe(true);
     f.startNaming(1);
@@ -143,5 +147,66 @@ describe("the faces of the file shown", () => {
     expect(api.createTag).not.toHaveBeenCalled();
     expect(api.setTagByFace).toHaveBeenCalledWith(ada.id, true);
     expect(api.setFace).toHaveBeenCalledWith(260, ada.id, face(1).box, "yes");
+  });
+});
+
+describe("not a face, and a face drawn (board 156)", () => {
+  it("marks a face not a face, lists its box by Show, and takes it back", async () => {
+    const { api, fake } = await freshApi();
+    const f = await import("./faces");
+    fake.faces.files.set(260, ready([face(1), face(2)]));
+    f.read(260);
+    await vi.waitFor(() => expect(f.facesOf(260)).toHaveLength(2));
+    expect(await f.markNotFace(260, face(1))).toBe(true);
+    expect(api.notFace).toHaveBeenCalledWith(260, face(1).box);
+    expect(f.facesOf(260).map((x) => x.number)).toEqual([2]);
+    expect(f.notFacesOf(260)).toEqual([face(1).box]);
+    f.toggleNotListed();
+    expect(f.notListed.value).toBe(true);
+    expect(await f.markIsFace(260, face(1).box)).toBe(true);
+    expect(f.facesOf(260).map((x) => x.number)).toEqual([1, 2]);
+    expect(f.notFacesOf(260)).toEqual([]);
+  });
+
+  it("draws a face in three steps: the crosshair, the drag, the menu on letting go", async () => {
+    const { api, fake } = await freshApi();
+    const f = await import("./faces");
+    fake.faces.files.set(260, ready([]));
+    f.read(260);
+    await vi.waitFor(() => expect(f.canDraw()).toBe(true));
+    f.toggleDrawing();
+    expect(f.drawing.value).toBe("on");
+    expect(f.boxesDrawn()).toBe(true);
+    f.pressAt({ x: 0.2, y: 0.2 });
+    f.dragTo({ x: 0.4, y: 0.5 });
+    expect(f.drawing.value).toEqual({ from: { x: 0.2, y: 0.2 }, to: { x: 0.4, y: 0.5 } });
+    const box = { x: 0.2, y: 0.2, w: 0.2, h: 0.3 };
+    expect(await f.letGo(260, box, { x: 50, y: 60 })).toBe(true);
+    expect(api.drawFace).toHaveBeenCalledWith(260, box);
+    expect(f.drawing.value).toBeNull();
+    expect(f.facesOf(260)[0]?.drawn).toBe(true);
+    expect(f.menu.value).toEqual({ face: 1, at: { x: 50, y: 60 } });
+    expect(f.justDrawn.value).toBe(1);
+    const drawn = f.facesOf(260)[0];
+    if (!drawn) throw new Error("no face drawn");
+    expect(await f.removeDrawn(260, drawn)).toBe(true);
+    expect(f.facesOf(260)).toEqual([]);
+  });
+
+  it("takes no box smaller than the models read, says so, and goes on drawing", async () => {
+    const { api, fake } = await freshApi();
+    const f = await import("./faces");
+    fake.faces.files.set(260, ready([]));
+    f.read(260);
+    await vi.waitFor(() => expect(f.canDraw()).toBe(true));
+    f.toggleDrawing();
+    f.pressAt({ x: 0.2, y: 0.2 });
+    expect(await f.letGo(260, { x: 0.2, y: 0.2, w: 0.04, h: 0.3 }, { x: 0, y: 0 })).toBe(false); // 32 px of 800
+    expect(api.drawFace).not.toHaveBeenCalled();
+    expect(f.drawing.value).toBe("on");
+    expect(f.drawNote.value).toBe(true);
+    f.stopDrawing();
+    expect(f.drawing.value).toBeNull();
+    expect(f.drawNote.value).toBe(false);
   });
 });

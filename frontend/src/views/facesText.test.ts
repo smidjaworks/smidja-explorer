@@ -18,6 +18,8 @@ const face = (over: Partial<FileFace> = {}): FileFace => ({
   suggested: 0,
   suggestedScore: 0,
   answers: [],
+  drawn: false,
+  byBox: false,
   ...over,
 });
 
@@ -88,6 +90,8 @@ describe("a face taken for the picture's tag", () => {
       "-",
       "Find pictures with this face",
       "All faces",
+      "-",
+      "Not a face",
     ]);
     expect(items[0]).toMatchObject({ value: `yes:${mira}` });
     expect(items[1]).toMatchObject({ value: `no:${mira}` });
@@ -105,6 +109,8 @@ describe("a face's menu", () => {
       "-",
       "Find pictures with this face",
       "All faces",
+      "-",
+      "Not a face",
     ]);
     expect(text.commandOf(`no:${jun}`)).toEqual({ act: "no", tag: jun });
   });
@@ -121,6 +127,8 @@ describe("a face's menu", () => {
       "-",
       "Find pictures with this face",
       "All faces",
+      "-",
+      "Not a face",
     ]);
   });
 
@@ -136,6 +144,8 @@ describe("a face's menu", () => {
       "-",
       "Find pictures with this face",
       "All faces",
+      "-",
+      "Not a face",
     ]);
     expect(text.commandOf("find")).toEqual({ act: "find", tag: 0 });
     expect(text.commandOf("all")).toEqual({ act: "all", tag: 0 });
@@ -143,7 +153,7 @@ describe("a face's menu", () => {
 
   it("cannot look for a face the model has not read", async () => {
     const { text } = await people();
-    const find = text.menuItems(face({ read: false }), []).at(-2);
+    const find = text.menuItems(face({ read: false }), []).at(-4);
     expect(find).toEqual(expect.objectContaining({ value: "find", disabled: true }));
   });
 });
