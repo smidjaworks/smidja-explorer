@@ -78,12 +78,12 @@ func (o *Outside) readable(e *outsideEntry) (paths []string, done func(), err er
 		}
 		return e.paths, func() {}, nil
 	}
-	temp, err := o.core.newPasted(e.png)
+	temp, err := o.core.writeScratch(pastedPattern, e.png)
 	if err != nil {
 		log.Printf("find similar: write the pasted image for the worker: %v", err)
 		return nil, nil, errCannotRead()
 	}
-	return []string{temp}, func() { dropPasted(temp) }, nil
+	return []string{temp}, func() { dropScratchFile(temp) }, nil
 }
 
 // libraryVectors are the stored vectors of the files the library has, every

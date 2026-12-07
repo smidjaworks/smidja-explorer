@@ -17,8 +17,9 @@ With a size slider and high-density screens, one thumbnail size is blurry at lar
 
 - `thumbs.db` holds one row per file and size, keyed by file ID and size.
 - The route carries the size: `/thumb/<id>?v=<version>&s=n` or `&s=l`. The version covers the file and the settings, so a URL never changes its content.
-- A tile asks for the large size when its picture height times `devicePixelRatio` is above the normal size (`wantsLarge` in `tilesize.ts`), in every grid of pictures. A miss on either size is made on the request.
-- The tiles are 120, 168, 240, 320, 480 or 640 pixels high and four thirds of that wide, one size for every grid (board 66). At 480 and 640, and from 240 up at 200% scaling, the large size is used; where the picture is bigger than it (640 at 150% and 200%, 480 at 200%) the large thumbnail is stretched, up to 1.67 times, a little soft. There is no third size.
+- A tile asks for the large size when its picture's width, four thirds of its height, times the screen's device pixel ratio is above the normal size (`wantsLarge` in `tilesize.ts`), in every grid of pictures: the picture covers the tile, so a square or landscape one is drawn that wide (board 136). The ratio is followed as it changes, when the window moves to a monitor of another scaling (`ui/screenRatio.ts`). A miss on either size is made on the request.
+- The tiles are 120, 168, 240, 320, 480 or 640 pixels high and four thirds of that wide, one size for every grid (board 66). With the 384 setting the large size is used from 320 at 100%, from 240 at 125% and 150%, and from 168 at 200%; where the picture is wider than it (640 from 100%, 480 from 125%, 320 at 200%) the large thumbnail is stretched, up to 2.2 times at 640 and 200%, a little soft. There is no third size.
+- The rows of a grid are moved on the device's pixel grid (`onDevicePixels`), so at 125% or 150% a row is not drawn between pixels.
 - The perceptual hash, MD5 and metadata come from the first pass only; the large size does not probe again.
 
 ### Settings

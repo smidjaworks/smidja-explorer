@@ -90,6 +90,7 @@ type Request struct {
 const (
 	KindCopyUp = "copyup" // copy files from subfolders (board 55)
 	KindImport = "import" // import from a folder (board 54)
+	KindWeb    = "web"    // a picture dragged from a web browser, from the app's scratch file (board 136)
 )
 
 // Done is one file or folder a transfer copied or moved, and where to; a

@@ -6,6 +6,7 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { failure } from "./apiError";
+import { live } from "./live";
 import { say } from "./notice";
 import { poll } from "./poll";
 
@@ -70,3 +71,6 @@ export function lastCheck(h: api.LibraryHealth): LastCheck {
 export function share(h: api.LibraryHealth): number {
   return h.total > 0 ? Math.min(1, h.done / h.total) : 0;
 }
+
+// Kept up to date with Go (live.ts).
+live("integrity", { early: () => void announce() });

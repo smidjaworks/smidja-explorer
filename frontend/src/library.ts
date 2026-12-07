@@ -4,6 +4,7 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { failure } from "./apiError";
+import { live } from "./live";
 import * as s from "./state";
 import * as problem from "./problem";
 import * as boot from "./boot";
@@ -87,3 +88,6 @@ export function start(): void {
   api.onDirsChanged(s.changedOnDisk);
   api.onFilesReset(s.reloadAfterDisk);
 }
+
+// Kept up to date with Go (live.ts).
+live("library", { early: start }); // the library's walks, followed from before Boot

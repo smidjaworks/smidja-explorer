@@ -9,6 +9,7 @@ import type { JSX } from "preact";
 import type * as api from "../api";
 import { handle, run } from "../commands";
 import { formatNumber, t } from "../i18n";
+import { wantFind } from "../listfind";
 import { commandFor } from "../keymap";
 import * as sl from "../seqlist";
 import { closeSequences, sequencesShown } from "../tabs";
@@ -31,6 +32,7 @@ handle("sequences", {
   reject: () => void sl.reject(),
   notStep: () => void sl.notStep(),
   open: openFilmAt,
+  find: wantFind,
 });
 
 /** A key of the tab; none while the film lies over it, and Enter and the arrows on a button are the button's. */
@@ -220,7 +222,15 @@ function SequencesFind(): JSX.Element {
     onChange: (p) => void sl.setFolder(p),
     mono: true,
   };
-  return <ListFind label={t("sequences.find")} text={sl.list.find.value} onText={sl.findText} filters={[folder]} />;
+  return (
+    <ListFind
+      scope="sequences"
+      label={t("sequences.find")}
+      text={sl.list.find.value}
+      onText={sl.findText}
+      filters={[folder]}
+    />
+  );
 }
 
 /** Nothing the find and the folder keep: what was looked for, and "Clear the find". */

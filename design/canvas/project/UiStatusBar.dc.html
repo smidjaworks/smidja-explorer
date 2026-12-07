@@ -22,7 +22,7 @@ body{margin:0}
 
 <!-- The owner's ideas.md: "make the queues easier to navigate (maybe also have a proper status bar with all the components running worker, llama cpp etc..)" and "make the loadings smoother". A spike: nothing built. -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed with the owner 2026-12-03, every recommended answer (D12 later: the list of sections first), and built: StatusBar, Table loading, GridTile's fade, motion-quick and wait-slow in the design system; WindowStatus.tsx, statusSegments.ts, QueueSections.tsx, queuenav.ts, Ctrl+J; WorkerState.Disabled" style="display: flex">Agreed and built</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed with the owner 2026-12-03, every recommended answer (D12 later: the list of sections first; built on board 137), and built: StatusBar, Table loading, GridTile's fade, motion-quick and wait-slow in the design system; WindowStatus.tsx, statusSegments.ts, QueueSections.tsx, queuenav.ts, Ctrl+J; WorkerState.Disabled" style="display: flex">Agreed and built</x-import></div>
 <div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Queue,Settings" value="Queue" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="warn" icon="pause" action="Run now">Models held: a full-screen program is in front</x-import>
@@ -286,7 +286,7 @@ const rules = [
   { n: '3', text: 'Each segment says one thing in a word or two and its detail, in the Queue\'s words (holds.ts, linesText.ts): the same text, never a second wording.' },
   { n: '4', text: 'A click, Enter or Space on a segment opens the Queue scrolled to its section, the section\'s row current in the list at the left. No segment acts by itself: Pause, Resume and Run now stay on the pill and in the Queue.' },
   { n: '5', text: 'The Queue keeps its one page; the list of sections at its left (SidebarRow, as Settings) jumps to each and follows the scroll. A section\'s row carries its count, failures as alert, held as a note.' },
-  { n: '6', text: 'Later (D12), if the list alone leaves the page long: Only what needs you, showing the sections with something failed, held, paused or stopped, and in them only those cards. Off at each opening.' },
+  { n: '6', text: 'Later (D12), if the list alone leaves the page long: Only what needs you, showing the sections with something failed, held, paused or stopped, and in them only those cards. Off at each opening. Built on board 137.' },
   { n: '7', text: 'A count changes in place, at most once a second; a tone changes at once. Nothing in the bar moves when a count grows a digit: the counts are tabular figures.' },
   { n: '8', text: 'A read under 150 ms shows nothing; past it, the old content stays dimmed with a bar, or for a first read the content\'s own places (rows, cards). Never an empty state before the first answer.' },
   { n: '9', text: 'A thumbnail fades in over 120 ms when it was not on screen before; with reduced motion, none.' },

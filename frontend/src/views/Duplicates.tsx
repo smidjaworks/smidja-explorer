@@ -6,11 +6,12 @@
 
 import type { JSX } from "preact";
 import type { DuplicateGroup, DuplicateCopy } from "../api";
-import { enabled, handle, run, type CommandId } from "../commands";
+import { enabled, handle, run } from "../commands";
 import * as dupes from "../duplicates";
 import { findSimilarOf } from "../findsimilar";
 import { lookInDuplicates } from "../looks";
 import { formatNumber, formatSize, t } from "../i18n";
+import { wantFind } from "../listfind";
 import { commandFor } from "../keymap";
 import * as boot from "../boot";
 import { closeDuplicates, duplicatesShown } from "../tabs";
@@ -49,11 +50,13 @@ const moves: Readonly<Record<"previousCopy" | "nextCopy" | "copyAbove" | "copyBe
   copyBelow: cardsPerRow,
 };
 
-/** An arrow alone picks the copy, with Shift stretches the run, with Ctrl moves the keys only. */
-const moveOf = (e: KeyboardEvent): dupes.CopyMove => (e.shiftKey ? "stretch" : e.ctrlKey ? "keys" : "pick");
+type Move = keyof typeof moves;
 
-/** An arrow with nothing held: the copy that far away is picked. */
-const pickAt = (move: keyof typeof moves) => (): void => dupes.stepCopy(moves[move](), "pick");
+/** An arrow: alone it picks the copy that far away, with Shift it stretches the run, with Ctrl it moves the keys only. */
+const pickAt =
+  (move: Move, how: dupes.CopyMove = "pick") =>
+  (): void =>
+    dupes.stepCopy(moves[move](), how);
 
 /**
  * What each key does to the group shown (boards 51 and 107): an arrow picks
@@ -66,6 +69,14 @@ handle("dupes", {
   nextCopy: pickAt("nextCopy"),
   copyAbove: pickAt("copyAbove"),
   copyBelow: pickAt("copyBelow"),
+  "previousCopy.stretch": pickAt("previousCopy", "stretch"),
+  "nextCopy.stretch": pickAt("nextCopy", "stretch"),
+  "copyAbove.stretch": pickAt("copyAbove", "stretch"),
+  "copyBelow.stretch": pickAt("copyBelow", "stretch"),
+  "previousCopy.keys": pickAt("previousCopy", "keys"),
+  "nextCopy.keys": pickAt("nextCopy", "keys"),
+  "copyAbove.keys": pickAt("copyAbove", "keys"),
+  "copyBelow.keys": pickAt("copyBelow", "keys"),
   pickAll: dupes.pickAll,
   togglePick: dupes.toggleUnder,
   keep: () => void dupes.keepPicked(),
@@ -73,6 +84,7 @@ handle("dupes", {
   notDuplicate: () => void dupes.notDuplicatesPicked(),
   keepOnly: dupes.keepOnlyPicked,
   open: () => onCursor(lookInDuplicates),
+  find: wantFind,
   similar: {
     run: () => {
       const copy = cursorCopy();
@@ -111,13 +123,8 @@ function onCopyKey(event: KeyboardEvent): void {
   if (command === undefined || ((command === "open" || command === "togglePick") && onButton)) return;
   if (command === "similar" && !enabled("dupes", "similar")) return;
   event.preventDefault();
-  // Shift and Ctrl are the press's, and a command takes none: an arrow is moved here.
-  if (isMove(command)) dupes.stepCopy(moves[command](), moveOf(event));
-  else run("dupes", command);
+  run("dupes", command);
 }
-
-/** Whether a command moves the keys among the copies. */
-const isMove = (c: CommandId<"dupes">): c is keyof typeof moves => Object.hasOwn(moves, c);
 
 /** The duplicates over the browser while their tab is shown, or nothing. */
 export function Duplicates(): JSX.Element | null {
@@ -307,7 +314,13 @@ function DupesFind(): JSX.Element {
     mono: true,
   };
   return (
-    <ListFind label={t("dupes.find")} text={dupes.list.find.value} onText={dupes.findText} filters={[folder]}>
+    <ListFind
+      scope="dupes"
+      label={t("dupes.find")}
+      text={dupes.list.find.value}
+      onText={dupes.findText}
+      filters={[folder]}
+    >
       <SegmentedControl
         options={dupes.DUP_KINDS.map(kindOption)}
         value={dupes.kindShown()}

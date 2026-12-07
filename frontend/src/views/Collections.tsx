@@ -9,6 +9,7 @@ import type { JSX } from "preact";
 import type { Collection } from "../api";
 import * as coll from "../collections";
 import { handle, run, type CommandId } from "../commands";
+import { commandFor } from "../keymap";
 import * as drag from "../dragging";
 import * as ex from "../exchange";
 import { formatNumber, t } from "../i18n";
@@ -97,11 +98,12 @@ function OwnCollections({ list }: OwnCollectionsProps): JSX.Element | null {
         e.preventDefault();
         coll.openMenu({ id }, pointOf(e));
       }}
-      onKeyDown={(id, e) => {
-        if (e.key !== "F2") return;
-        e.preventDefault();
-        coll.renaming.value = id;
-      }}
+      onKeyDown={(id, e) =>
+        onRowKey(
+          e,
+          list.find((c) => c.id === id),
+        )
+      }
       {...(editing ? { editing } : {})}
     />
   );
@@ -130,13 +132,11 @@ function onDrop(event: DragEvent, id: number): void {
   void coll.addTo(id, items.files);
 }
 
-/** F2 renames, Ctrl+Shift+Up and Down move, the menu key opens the menu. */
-function onRowKey(event: KeyboardEvent, c: Collection): void {
-  const moving = event.ctrlKey && event.shiftKey && (event.key === "ArrowUp" || event.key === "ArrowDown");
-  if (event.key === "F2" && !coll.isFavourites(c)) coll.renaming.value = c.id;
-  else if (moving && !coll.isFavourites(c)) void coll.moveBy(c.id, event.key === "ArrowUp" ? -1 : 1);
-  else return;
+/** A key on a collection's row: F2 renames; the list moves it on Ctrl+Shift+Up and Down. */
+function onRowKey(event: KeyboardEvent, c: Collection | undefined): void {
+  if (!c || commandFor("collection", event) !== "rename") return;
   event.preventDefault();
+  run("collection", "rename", c);
 }
 
 /** The name a row shows: Favourites in the language of the app, a collection as the owner named it. */
@@ -160,7 +160,6 @@ function CollectionLine({ collection: c }: CollectionLineProps): JSX.Element {
       onDragOver={(e) => onOver(e, c.id)}
       onDragLeave={onLeave}
       onDrop={(e) => onDrop(e, c.id)}
-      onKeyDown={(e) => onRowKey(e, c)}
       onMouseDown={(e) => e.button === 1 && e.preventDefault()}
       onAuxClick={(e) => {
         if (e.button === 1) void tabs.showCollectionInNewTab(c.id);

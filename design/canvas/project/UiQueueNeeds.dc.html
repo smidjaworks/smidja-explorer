@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Queue: only what needs you</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- docs/plan.md, Browse, Queue and selection: board 110's D12, Only what needs you, a checkbox on the Queue. Recommended answers taken (the owner, 2026-12-04), built on branch feat/small-open -->
+<div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Board 110's D12, recommended answers taken and built (D1 to D6): queuenav.ts (onlyNeeds, needsYou, shownGroups, partShown), QueueSections.tsx, QueueLines.tsx, Queue.tsx; api.JobAsking on the transfer's line (jobhooks.go)" style="display: flex">Built, the owner may change any D</x-import></div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.75fr); gap: 8px; align-items: start">
+
+<!-- Ticked, with something to do -->
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; overflow: hidden">
+<div style="display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 760px">
+<nav style="box-sizing: border-box; padding: 12px 8px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px" aria-label="Queue sections">
+<div style="padding: 0 8px 8px"><x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="Only what needs you" style="display: block"></x-import></div>
+<sc-for list="{{railBefore}}" as="r" hint-placeholder-count="1"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" count="{{r.count}}" alert="{{r.alert}}" note="{{r.note}}" current="{{r.current}}" style="display: block"></x-import></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Kinds of work" style="display: block; padding-top: 8px"></x-import>
+<sc-for list="{{railKinds}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" count="{{r.count}}" alert="{{r.alert}}" note="{{r.note}}" current="{{r.current}}" style="display: block"></x-import></sc-for>
+<div style="height: 8px"></div>
+<sc-for list="{{railAfter}}" as="r" hint-placeholder-count="1"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" count="{{r.count}}" alert="{{r.alert}}" note="{{r.note}}" current="{{r.current}}" style="display: block"></x-import></sc-for>
+</nav>
+<div style="box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Held while a game runs" style="display: block">The summary stays as it is: one reason and its button.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="New files" note="Only the cards that need you" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start"><sc-for list="{{fileCards}}" as="c" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.JobCard" name="{{c.name}}" state="{{c.state}}" status="{{c.status}}" reason="{{c.reason}}" count="{{c.count}}" actions="{{c.actions}}" style="display: block"></x-import></sc-for></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Models" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start"><sc-for list="{{modelCards}}" as="c" hint-placeholder-count="1"><x-import component-from-global-scope="AtelierPaper.JobCard" name="{{c.name}}" state="{{c.state}}" status="{{c.status}}" reason="{{c.reason}}" actions="{{c.actions}}" style="display: block"></x-import></sc-for></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Started elsewhere" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start"><sc-for list="{{elseCards}}" as="c" hint-placeholder-count="1"><x-import component-from-global-scope="AtelierPaper.JobCard" name="{{c.name}}" state="{{c.state}}" status="{{c.status}}" now="{{c.now}}" count="{{c.count}}" value="{{c.value}}" max="{{c.max}}" style="display: block"></x-import></sc-for></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Could not be processed" count="12" style="display: block"></x-import>
+<span style="color: var(--mute)">The failed files' list as it is (board 108), shown while there are failures.</span>
+</div>
+</div>
+</div>
+
+<!-- Ticked, nothing to do; and unticked -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Ticked, and nothing waits on you</span>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="Only what needs you" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="check" title="Nothing needs you" action="Show all of it" style="display: block">No kind of work has failed, is held or paused, or waits on an answer.</x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="What it keeps" style="display: block">Unticked, the Queue is board 110's, every part and card in its place.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="What Only what needs you keeps" columns="{{keepCols}}" rows="{{keepRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+</div>
+
+<!-- Rules and decisions -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decided by recommendation 2026-12-04; the owner may change any</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1900}}'>
+class Component extends DCLogic {
+renderVals() {
+const col = (key, label, o) => Object.assign({ key, label }, o || {});
+const tone = (text, t) => ({ text, tone: t });
+const railBefore = [{ label: 'Summary', current: true }];
+const railKinds = [
+  { label: 'New files', count: '12', alert: true },
+  { label: 'Models', note: 'Held' },
+  { label: 'Started elsewhere', note: 'At work' },
+];
+const railAfter = [{ label: 'Could not be processed', count: '12', alert: true }];
+const fileCards = [
+  { name: 'Colour palettes', state: 'held', status: 'Held while a game runs', reason: 'Goes on when it closes', actions: [{ label: 'Run now', onClick: () => {} }] },
+  { name: 'Fingerprints', state: 'idle', status: 'Done at 09:40', count: '12 failed', actions: [{ label: 'Show failures', onClick: () => {} }] },
+];
+const modelCards = [
+  { name: 'Image tagger', state: 'paused', status: 'Paused by you', reason: 'Since 09:12', actions: [{ label: 'Resume', onClick: () => {} }] },
+];
+const elseCards = [
+  { name: 'Copy', state: 'working', status: 'Waiting for your answer', now: 'A file of this name is in refs', count: '3 of 40', value: 3, max: 40 },
+];
+const keepCols = [col('part', 'Part', { width: 'minmax(0, 0.8fr)' }), col('shown', 'Ticked', { width: 'minmax(0, 1.4fr)' })];
+const keep = [
+  ['Summary', tone('Always', 'ok')],
+  ['Now', tone('Not shown', 'warn')],
+  ['A kind of work', 'Only while a card in it has failed files, is held, paused or stopped, or asks a question; only those cards'],
+  ['Could not be processed', 'Only while there are failures'],
+  ['Recent activity, Processed', tone('Not shown', 'warn')],
+  ['The worker', 'Only when it failed'],
+];
+const keepRows = keep.map((cells, i) => ({ key: i, cells }));
+const rules = [
+  { n: '1', text: 'A card needs you when it has failed or is stopped, is held, is paused, has files that failed, or a copy or move asks what to do with a name.' },
+  { n: '2', text: 'The list at the left shows the same parts as the page, so Ctrl+Up and Ctrl+Down step only through those.' },
+  { n: '3', text: 'Unticked at each opening of the Queue: the full page is the one people know.' },
+  { n: '4', text: 'With nothing left the page says so, with the way back to all of it.' },
+  { n: '5', text: 'Nothing else changes: the cards, their buttons and the failed files\' list are the same components.' },
+];
+const decide = [
+  { n: 'D1', text: 'Build Only what needs you now, as board 110\'s D12 drew it. Recommended: the owner\'s list of sections has been in use; the page is long with every kind shown.' },
+  { n: 'D2', text: 'A Checkbox at the top of the sections\' list, not a SegmentedControl over the page: it filters the list too.' },
+  { n: 'D3', text: 'Off at each opening, not kept in the settings.' },
+  { n: 'D4', text: 'A copy or move asking about a name counts: Go marks its line (reason asking) while the question is open.' },
+  { n: 'D5', text: 'Now, Recent activity and Processed are not shown while ticked: they never wait on the owner.' },
+  { n: 'D6', text: 'The models\' asks (board 97) are not shown while ticked: they run by themselves.' },
+];
+return { yes: true, railBefore, railKinds, railAfter, fileCards, modelCards, elseCards, keepCols, keepRows, rules, decide };
+}
+}
+</script>
+</body>
+</html>

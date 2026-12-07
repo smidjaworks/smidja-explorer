@@ -25,7 +25,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Sent list" style="display: block">What was sent, to which program and when, is kept with each file for 90 days and shown in the viewer's info panel.</x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{assist}}"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Requests to the internet" count="9" style="display: block">Every request the app made in the last 90 days for no file of yours: update checks and downloads, the list of models and their files. Each names only the app; none carries a file, path, tag or number of yours.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Requests to the internet" count="9" style="display: block">Every request the app made in the last 90 days for no file of yours: update checks and downloads, the list of models and their files, and pictures a web browser dragged in as their address only (board 136). Each names only the app; none carries a file, path, tag or number of yours.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Requests to the internet" columns="{{cols}}" rows="{{rows}}" style="display: flex"></x-import>
 </div>
 
@@ -98,7 +98,7 @@ const overlap = [
   { label: 'D:\\reflib-data\\thumbs.db', value: 'The app\'s own, as before' },
 ];
 const rules = [
-  { n: '1', text: 'Every request the app makes to the internet is in the list, as it ends: the update\'s check, its SHA256SUMS and signature, its installer; the models\' list; each file of a model, the runtime pack and llama-server, each request of a resumed download apart. Newest first, the last 200, those of the last 90 days shown.' },
+  { n: '1', text: 'Every request the app makes to the internet is in the list, as it ends: the update\'s check, its SHA256SUMS and signature, its installer; the models\' list; each file of a model, the runtime pack and llama-server, each request of a resumed download apart; each picture fetched from the address a browser dragged in (board 136). Newest first, the last 200, those of the last 90 days shown.' },
   { n: '2', text: 'To is the host asked; after a redirect to another host, "answered by" names the host the bytes came from.' },
   { n: '3', text: 'Every request names the app (User-Agent reflib) and nothing else; the models\' downloads too, which said Go-http-client before.' },
   { n: '4', text: 'A row that failed is in warn, as a Table row\'s tone; nothing is asked or offered from here.' },
