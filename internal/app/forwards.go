@@ -46,6 +46,8 @@ var (
 	errNotBuilt         = apierr.NotBuilt
 	errCopyFailed       = apierr.CopyFailed
 	errModelNotReady    = apierr.ModelNotReady
+	errEmbedderNotInUse = apierr.EmbedderNotInUse
+	errNotEmbedded      = apierr.NotEmbedded
 )
 
 // Of event: the ways an event is sent. The shell and the tools make a
@@ -370,3 +372,9 @@ const (
 
 // LoadWindowPlace reads where the window was.
 var LoadWindowPlace = appwindow.LoadWindowPlace
+
+// The reads by likeness (ADR 0069 step 13's first part).
+var (
+	readIn      = base.ReadIn
+	scopedLimit = base.ScopedLimit
+)

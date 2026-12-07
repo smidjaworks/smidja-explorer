@@ -299,7 +299,7 @@ func (s *LookalikeService) FindSimilarFace(ctx context.Context, q api.FaceQuery)
 		return api.FaceMatches{}, errFaceNotRead()
 	}
 	query := own[file][at].Vec
-	keep, inScope, err := k.similarScope(ctx, api.SimilarQuery{Files: []int64{q.File}, ScopeQuery: q.ScopeQuery}, []c.FileID{file})
+	keep, inScope, err := k.SimilarScope(ctx, api.SimilarQuery{Files: []int64{q.File}, ScopeQuery: q.ScopeQuery}, []c.FileID{file})
 	if err != nil {
 		return api.FaceMatches{}, storeError(err, errFolderUnknown())
 	}
@@ -311,7 +311,7 @@ func (s *LookalikeService) FindSimilarFace(ctx context.Context, q api.FaceQuery)
 	if err != nil {
 		return api.FaceMatches{}, err
 	}
-	res, err := k.similarRows(ctx, hits)
+	res, err := k.SimilarRows(ctx, hits)
 	if err != nil {
 		return api.FaceMatches{}, err
 	}

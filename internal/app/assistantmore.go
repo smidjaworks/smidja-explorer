@@ -66,15 +66,15 @@ func (a *Assistant) similarAnswer(ctx context.Context, s *assistantScope, by str
 
 // byLook is the files whose image vectors are nearest the file's.
 func (a *Assistant) byLook(ctx context.Context, s *assistantScope, id c.FileID, limit int) ([]c.FileID, map[c.FileID]float64, error) {
-	model, err := a.k.embedderOrFail(ctx)
+	model, err := a.k.EmbedderOrFail(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
-	query, err := a.k.similarQuery(ctx, model, []c.FileID{id})
+	query, err := a.k.SimilarQuery(ctx, model, []c.FileID{id})
 	if err != nil {
 		return nil, nil, err
 	}
-	keep, _, err := a.k.keepIn(ctx, s.base, []c.FileID{id})
+	keep, _, err := a.k.KeepIn(ctx, s.base, []c.FileID{id})
 	if err != nil {
 		return nil, nil, err
 	}

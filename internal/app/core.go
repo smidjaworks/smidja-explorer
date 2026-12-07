@@ -47,10 +47,6 @@ type Core struct {
 	// Thumbs makes and keeps the thumbnails. nil means there are none: file
 	// rows then carry no thumbnail address and the route answers 404.
 	Thumbs *Thumbs
-	// Held is the active model's vectors in memory, read on first use and
-	// let go when the window has been hidden a while (ADR 0047 §5). nil
-	// when Vectors is.
-	Held *vectors.Loader
 	// Texts are the descriptions' vectors by the text model,
 	// textvectors.db, and TextHeld those held in memory for search by a
 	// sentence (ADR 0059 §4); nil without them.
