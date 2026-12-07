@@ -13,6 +13,7 @@ import (
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/app/feature/origins"
+	"reflib/internal/app/feature/palettes"
 	"reflib/internal/app/feature/sequencing"
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/app/feature/undo"
@@ -102,7 +103,7 @@ type Core struct {
 	Index *SearchIndexer
 	// Palettes makes the images' colour palettes (ADR 0057). nil means
 	// none are made: set it with UsePalettes.
-	Palettes *Palettes
+	Palettes *palettes.Palettes
 	// Models holds the models in their roles (ADR 0047 §15); Describe runs
 	// them over the library's files; Census counts the taggers' names for
 	// the gate of New names. nil means none: set them with UseModels.

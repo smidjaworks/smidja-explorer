@@ -7,7 +7,7 @@ import type {
   PaletteCoverage,
   PaletteSwatch,
 } from "../../bindings/reflib/internal/api/models";
-import * as PaletteService from "../../bindings/reflib/internal/app/paletteservice";
+import * as PaletteService from "../../bindings/reflib/internal/app/feature/palettes/paletteservice";
 import type { Stoppable } from "./core";
 import type { SimilarScope } from "./similar";
 

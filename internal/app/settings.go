@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/palettes"
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/app/feature/undo"
 	"reflib/internal/conv"
@@ -158,7 +159,7 @@ func (k *Core) foldsOut(ctx context.Context, s *api.Settings) error {
 		},
 		func() (err error) { s.TileSize, err = thumbwork.StoredTileSize(ctx, k.Lib); return err },
 		func() (err error) { s.GridSpacing, err = storedGridSpacing(ctx, k.Lib); return err },
-		func() (err error) { s.RecentColours, err = k.storedRecentColours(ctx); return err },
+		func() (err error) { s.RecentColours, err = palettes.StoredRecentColours(ctx, k.Lib); return err },
 		func() error { return k.tagDisplayOut(ctx, s) },
 		func() (err error) { s.ItemOrders, err = storedItemOrders(ctx, k); return err },
 	)
