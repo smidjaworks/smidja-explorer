@@ -1,4 +1,4 @@
-package app
+package sequencing
 
 import (
 	"context"
@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	"reflib/internal/api"
+	"reflib/internal/app/job"
 	"reflib/internal/conv"
 	"reflib/internal/sequences"
 
@@ -31,7 +32,7 @@ import (
 
 // Sequences finds the sequences. Make it with NewSequences.
 type Sequences struct {
-	core *Core
+	core *Sequencing
 
 	// work holds one folder's finding at a time: the background's or a
 	// look the owner asked for.
@@ -52,25 +53,25 @@ type Sequences struct {
 	// to look again.
 	prints map[c.DirID]uint64
 
-	jobParts
-	jobLoop
+	job.Parts
+	job.Loop
 }
 
 // NewSequences is the job over the finders, in the order their results
 // are joined in (sequences.Join).
-func NewSequences(core *Core, finders ...c.SequenceFinder) *Sequences {
+func NewSequences(core *Sequencing, finders ...c.SequenceFinder) *Sequences {
 	s := &Sequences{
 		core: core, finders: finders, with: sequences.Refs(finders), stale: true, refit: true,
 		dirs: map[c.DirID]bool{}, files: map[c.FileID]bool{}, prints: map[c.DirID]uint64{},
 	}
-	s.jobLoop = newLoop(api.JobSequences, s.loop)
+	s.Loop = job.NewLoop(api.JobSequences, s.loop)
 	return s
 }
 
 // UseSequences has the folders a listing found looked at again, and those
 // whose pictures got vectors; held with the backlog, on its line of the
 // Queue.
-func (k *Core) UseSequences(s *Sequences) {
+func (k *Sequencing) UseSequences(s *Sequences) {
 	k.Sequences = s
 	k.Runner.Add(s)
 	if k.Scans != nil {
@@ -84,7 +85,7 @@ func (k *Core) UseSequences(s *Sequences) {
 func (s *Sequences) Start() {
 	s.loadTable()
 	s.Kick()
-	s.jobLoop.Start()
+	s.Loop.Start()
 }
 
 func (s *Sequences) loop(ctx context.Context) {
@@ -217,7 +218,7 @@ func (s *Sequences) pass(ctx context.Context) error {
 	}
 	s.Line.Begin(len(dirs))
 	for i, d := range dirs {
-		if !turn(ctx, s.Held) {
+		if !job.Turn(ctx, s.Held) {
 			s.Due(dirs[i:])
 			return ctx.Err()
 		}

@@ -1,4 +1,4 @@
-package app
+package sequencing
 
 import (
 	"context"
@@ -73,7 +73,7 @@ func togetherIn(files []c.FileID, marks map[c.FileID]c.SequenceMark) map[c.Dupli
 
 // recordLabels writes the answer's pairs in its step; a failure is logged
 // and the answer stands.
-func (k *Core) recordLabels(ctx context.Context, step c.StepID, plan labelPlan) {
+func (k *Sequencing) recordLabels(ctx context.Context, step c.StepID, plan labelPlan) {
 	if len(plan.pairs) == 0 {
 		return
 	}
@@ -92,7 +92,7 @@ func (k *Core) recordLabels(ctx context.Context, step c.StepID, plan labelPlan) 
 
 // labelsOf are the plan's pairs as labels, each with what the rules read
 // of it.
-func (k *Core) labelsOf(ctx context.Context, plan labelPlan) ([]c.SequenceLabel, error) {
+func (k *Sequencing) labelsOf(ctx context.Context, plan labelPlan) ([]c.SequenceLabel, error) {
 	files := map[c.FileID]bool{}
 	for _, p := range plan.pairs {
 		files[p.A], files[p.B] = true, true
@@ -124,7 +124,7 @@ func (k *Core) labelsOf(ctx context.Context, plan labelPlan) ([]c.SequenceLabel,
 }
 
 // sequenceRules is the rules finder the job runs, else the rules by default.
-func (k *Core) sequenceRules() sequences.Rules {
+func (k *Sequencing) sequenceRules() sequences.Rules {
 	if k.Sequences != nil {
 		return k.Sequences.rules()
 	}
@@ -133,7 +133,7 @@ func (k *Core) sequenceRules() sequences.Rules {
 
 // sequencePicturesOf are the files as the finders read them, from their folders;
 // a file that is not an image on disk is left out.
-func (k *Core) sequencePicturesOf(ctx context.Context, files []c.FileID) (map[c.FileID]sequences.Picture, error) {
+func (k *Sequencing) sequencePicturesOf(ctx context.Context, files []c.FileID) (map[c.FileID]sequences.Picture, error) {
 	rows, err := k.Lib.Files(ctx, files)
 	if err != nil {
 		return nil, err
@@ -164,7 +164,7 @@ func (k *Core) sequencePicturesOf(ctx context.Context, files []c.FileID) (map[c.
 
 // sequencePictures are the pictures with their image vectors, when the
 // embedder in its role wrote any, and their palettes.
-func (k *Core) sequencePictures(ctx context.Context, in []c.SequenceInput) ([]sequences.Picture, error) {
+func (k *Sequencing) sequencePictures(ctx context.Context, in []c.SequenceInput) ([]sequences.Picture, error) {
 	pics := conv.Map(in, func(p c.SequenceInput) sequences.Picture { return sequences.Picture{SequenceInput: p} })
 	if len(in) < 2 {
 		return pics, nil
@@ -187,7 +187,7 @@ func (k *Core) sequencePictures(ctx context.Context, in []c.SequenceInput) ([]se
 
 // imageVectors are the files' vectors of the embedder in its role; none
 // without one.
-func (k *Core) imageVectors(ctx context.Context, ids []c.FileID) (map[c.FileID][]c.ViewVector, error) {
+func (k *Sequencing) imageVectors(ctx context.Context, ids []c.FileID) (map[c.FileID][]c.ViewVector, error) {
 	if k.Vectors == nil {
 		return nil, nil
 	}

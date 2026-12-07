@@ -1,4 +1,4 @@
-package app
+package sequencing
 
 import (
 	"cmp"
@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 	"reflib/internal/conv"
 	"reflib/internal/sequences"
 
@@ -29,7 +30,7 @@ func (s *SequenceService) LookHere(dir int64) (api.SequenceLook, error) {
 	}
 	suggested, maybe, err := s.core.Sequences.Look(context.Background(), c.DirID(dir))
 	if err != nil {
-		return api.SequenceLook{}, storeError(err, errFileUnknown())
+		return api.SequenceLook{}, apierr.Store(err, apierr.FileUnknown())
 	}
 	return api.SequenceLook{Suggested: suggested, Maybe: maybe}, nil
 }
@@ -40,22 +41,22 @@ func (s *SequenceService) Explain(files []int64) (api.SequenceExplain, error) {
 	ctx := context.Background()
 	ids := conv.Typed[c.FileID](files)
 	if len(ids) < 2 || len(ids) > explainMost {
-		return api.SequenceExplain{}, fail(api.APIInvalid, api.ReasonSequenceBad, "Choose 2 to 50 pictures", nil)
+		return api.SequenceExplain{}, apierr.New(api.APIInvalid, api.ReasonSequenceBad, "Choose 2 to 50 pictures", nil)
 	}
 	rules := s.core.sequenceRules()
 	w := rules.InUse()
 	pics, err := s.core.sequencePicturesOf(ctx, ids)
 	if err != nil {
-		return api.SequenceExplain{}, storeError(err, errFileUnknown())
+		return api.SequenceExplain{}, apierr.Store(err, apierr.FileUnknown())
 	}
 	rows, err := s.core.Rows(ctx, ids)
 	if err != nil {
 		return api.SequenceExplain{}, err
 	}
-	byID := keyed(rows, func(r api.FileRow) c.FileID { return c.FileID(r.ID) })
+	byID := conv.Keyed(rows, func(r api.FileRow) c.FileID { return c.FileID(r.ID) })
 	stored, err := s.core.Lib.Files(ctx, ids)
 	if err != nil {
-		return api.SequenceExplain{}, storeError(err, errFileUnknown())
+		return api.SequenceExplain{}, apierr.Store(err, apierr.FileUnknown())
 	}
 	dirs := map[c.FileID]c.DirID{}
 	for _, f := range stored {
@@ -107,7 +108,7 @@ func (s *SequenceService) InFolder(file int64) ([]api.SequenceBrief, error) {
 	ctx := context.Background()
 	got, err := s.core.Lib.Files(ctx, []c.FileID{c.FileID(file)})
 	if err != nil || len(got) == 0 {
-		return nil, storeError(err, errFileUnknown())
+		return nil, apierr.Store(err, apierr.FileUnknown())
 	}
 	seqs, err := s.core.Lib.SequencesIn(ctx, got[0].Dir)
 	if err != nil {

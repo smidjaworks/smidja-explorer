@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"time"
 
+	"reflib/internal/app/feature/sequencing"
+
 	"reflib/internal/api"
 	"reflib/internal/exchange"
 	"reflib/internal/tagkey"
@@ -371,7 +373,7 @@ func (k *Core) settleSequences(ctx context.Context, w *importWriter) error {
 		if len(steps) < 2 || line.Name == "" {
 			continue
 		}
-		marks, err := k.Lib.SequenceMarks(ctx, stepFiles(steps))
+		marks, err := k.Lib.SequenceMarks(ctx, sequencing.StepFiles(steps))
 		if err != nil {
 			return err
 		}

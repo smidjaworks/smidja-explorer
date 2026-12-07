@@ -1,4 +1,4 @@
-package app
+package sequencing
 
 import (
 	"encoding/json"
@@ -9,7 +9,6 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/library/memlib"
-	"reflib/internal/platform/platformtest"
 	"reflib/internal/sequences"
 	"reflib/internal/sequences/seqtest"
 	"reflib/internal/vectors"
@@ -17,10 +16,10 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// seqLib is a core over one library folder with the sequences' job and
-// service, and no background running.
+// seqLib is the sequencing over a base on one library folder, with the
+// sequences' job and service, and no background running.
 type seqLib struct {
-	core *Core
+	core *Sequencing
 	job  *Sequences
 	api  *SequenceService
 	dir  string
@@ -36,7 +35,7 @@ func newSeqLib(t *testing.T) *seqLib {
 func newSeqLibWith(t *testing.T, finders ...c.SequenceFinder) *seqLib {
 	t.Helper()
 	s := &seqLib{dir: t.TempDir(), ids: map[string]c.FileID{}}
-	s.core = NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
+	s.core = newSequencing(memlib.New())
 	s.job = NewSequences(s.core, finders...)
 	s.core.UseSequences(s.job)
 	s.api = NewSequenceService(s.core)
@@ -262,9 +261,7 @@ func TestMakingASequenceByHand(t *testing.T) {
 	if !reflect.DeepEqual(rows[0].Sequence, want) || rows[1].Sequence != nil {
 		t.Errorf("the rows' marks: %+v, %+v", rows[0].Sequence, rows[1].Sequence)
 	}
-	undo := NewUndoService(s.core)
-	_, err = undo.Undo()
-	must(t, err)
+	undoLast(t, s.core.Lib)
 	if s.of(t, "knight_final.png").Steps[2].Role != api.RoleFinal {
 		t.Error("the role was not undone")
 	}

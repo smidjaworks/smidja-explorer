@@ -49,6 +49,7 @@ var (
 	errEmbedderNotInUse = apierr.EmbedderNotInUse
 	errNotEmbedded      = apierr.NotEmbedded
 	errNoFaceModels     = apierr.NoFaceModels
+	errSequenceUnknown  = apierr.SequenceUnknown
 )
 
 // Of event: the ways an event is sent. The shell and the tools make a
@@ -282,6 +283,7 @@ type doomed = base.Doomed
 
 var (
 	ms               = base.Ms
+	compareNames     = base.CompareNames
 	rowFiles         = base.RowFiles
 	companionChanges = base.CompanionChanges
 	errDeleteOff     = base.ErrDeleteOff

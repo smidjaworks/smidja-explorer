@@ -8,6 +8,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"reflib/internal/app/feature/sequencing"
+
 	"reflib/internal/app/feature/datafolder"
 
 	"reflib/internal/api"
@@ -37,6 +39,9 @@ type Core struct {
 	// Data is the data folder, its copies and checks, and Settings ›
 	// Storage (ADR 0069 step 17); its fields and methods read as the core's.
 	*datafolder.Data
+	// Sequencing is the sequences of a folder's pictures (ADR 0069 step
+	// 16); its fields and methods read as the core's.
+	*sequencing.Sequencing
 
 	// fileLog is the file log's row in the settings (UseFileLog); nil in
 	// tests that do not need it.
@@ -105,9 +110,6 @@ type Core struct {
 	// Palettes makes the images' colour palettes (ADR 0057). nil means
 	// none are made: set it with UsePalettes.
 	Palettes *Palettes
-	// Sequences finds the sequences of each folder (ADR 0061). nil means
-	// none are found: set it with UseSequences.
-	Sequences *Sequences
 	// Models holds the models in their roles (ADR 0047 §15); Describe runs
 	// them over the library's files; Census counts the taggers' names for
 	// the gate of New names. nil means none: set them with UseModels.
@@ -248,6 +250,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 	}
 	k.Window = &appwindow.Window{Base: k.Base}
 	k.useData()
+	k.Sequencing = sequencing.NewSequencing(k.Base)
 	k.Origins = origins.NewOrigins(k.Base)
 	k.Origins.ClaimSettled = k.claimSettled
 	k.Origins.DropStored = k.dropStored

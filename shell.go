@@ -13,6 +13,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"reflib/internal/app/feature/sequencing"
+
 	"reflib/internal/api"
 	"reflib/internal/app"
 	"reflib/internal/app/feature/datafolder"
@@ -380,8 +382,8 @@ func (sh *shell) useModels(core *app.Core, manager *models.Manager, gov *app.Gov
 	}
 	core.UseSuggest()
 	core.UseLookalikes(lookalikes.NewLookalikes(core.Base))
-	core.UseFaceGroups()                                            // after the classifier, whose match by face names the faces
-	core.UseSequences(app.NewSequences(core, sequenceFinders()...)) // after the descriptions: their vectors make a folder due
+	core.UseFaceGroups()                                                              // after the classifier, whose match by face names the faces
+	core.UseSequences(sequencing.NewSequences(core.Sequencing, sequenceFinders()...)) // after the descriptions: their vectors make a folder due
 	core.UseOutside(sh.emit)
 	core.WebClient = models.ExternalClient(core.Plat) // a picture a browser drags in as its address (board 136)
 	sh.useLines(core, manager)
@@ -527,7 +529,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(datafolder.NewStorageService(core.Data)),
 		application.NewService(app.NewOutsideService(core)),
 		application.NewService(app.NewPaletteService(core)),
-		application.NewService(app.NewSequenceService(core)),
+		application.NewService(sequencing.NewSequenceService(core.Sequencing)),
 		application.NewService(app.NewMetadataService(core)),
 		application.NewService(app.NewDescribeService(core)),
 		application.NewService(app.NewDescriptionsService(core)),

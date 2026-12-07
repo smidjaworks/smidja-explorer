@@ -1,4 +1,4 @@
-package app
+package sequencing
 
 import (
 	"cmp"
@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
 	"reflib/internal/datafiles"
 	"reflib/internal/sequences"
 	"reflib/internal/smallfile"
@@ -109,7 +110,7 @@ func (s *Sequences) saveTable(r tableRecord) {
 	if path := s.tablePath(); path != "" {
 		data, err := json.Marshal(r)
 		if err == nil {
-			err = writeReplace(s.core.DataDir, path, data)
+			err = base.WriteReplace(s.core.DataDir, path, data)
 		}
 		if err != nil {
 			log.Printf("sequences: the fitted table's record is not written: %v", err)
@@ -179,7 +180,7 @@ func (s *Sequences) fitIfDue(ctx context.Context) {
 
 // labelsForFit are the labelled pairs as the fitting reads them: the last
 // answer about each pair, of the rules of today.
-func (k *Core) labelsForFit(ctx context.Context) ([]sequences.Label, error) {
+func (k *Sequencing) labelsForFit(ctx context.Context) ([]sequences.Label, error) {
 	all, err := k.Lib.SequenceLabels(ctx)
 	if err != nil {
 		return nil, err

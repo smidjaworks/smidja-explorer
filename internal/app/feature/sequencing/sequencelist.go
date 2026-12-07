@@ -1,4 +1,4 @@
-package app
+package sequencing
 
 import (
 	"cmp"
@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
 	"reflib/internal/conv"
 	"reflib/internal/tagkey"
 
@@ -38,14 +40,14 @@ func (s *SequenceService) Suggested(ctx context.Context, q api.SequenceQuery, of
 	}
 	kept := filterSequences(all, q)
 	sortSequences(kept, q)
-	page := conv.Window(kept, offset, pageLimit(limit, sequencePage, sequencePageMax))
+	page := conv.Window(kept, offset, conv.Limit(limit, sequencePage, sequencePageMax))
 	out := api.SuggestedPage{
 		Groups: make([]api.SuggestedSequence, 0, len(page)), Total: len(kept), All: len(all), Folders: foldersOf(all),
 	}
 	for _, l := range page {
 		seq, err := s.core.sequenceOut(ctx, l.seq)
 		if err != nil {
-			return api.SuggestedPage{}, storeError(err, errFileUnknown())
+			return api.SuggestedPage{}, apierr.Store(err, apierr.FileUnknown())
 		}
 		out.Groups = append(out.Groups, api.SuggestedSequence{Sequence: seq, Folder: l.folder, Sure: sureOf(l.seq)})
 	}
@@ -64,7 +66,7 @@ func (s *SequenceService) SuggestedCount() (int, error) {
 
 // listedSequences reads every suggestion, the surest first, with the path
 // of its first step's folder.
-func (k *Core) listedSequences(ctx context.Context) ([]listedSequence, error) {
+func (k *Sequencing) listedSequences(ctx context.Context) ([]listedSequence, error) {
 	seqs, err := k.Lib.SuggestedSequences(ctx)
 	if err != nil {
 		return nil, err
@@ -73,7 +75,7 @@ func (k *Core) listedSequences(ctx context.Context) ([]listedSequence, error) {
 	if err != nil {
 		return nil, err
 	}
-	byID := keyed(files, func(f c.File) c.FileID { return f.ID })
+	byID := conv.Keyed(files, func(f c.File) c.FileID { return f.ID })
 	where := k.NewPlaces(ctx)
 	return conv.Map(seqs, func(s c.Sequence) listedSequence {
 		return listedSequence{seq: s, folder: k.PathOf(ctx, where, byID[s.Steps[0].File].Dir)}
@@ -110,9 +112,9 @@ func sortSequences(list []listedSequence, q api.SequenceQuery) {
 	by := func(a, b listedSequence) int {
 		switch q.Sort {
 		case api.SequenceSortName:
-			return compareNames(a.seq.Name, b.seq.Name)
+			return base.CompareNames(a.seq.Name, b.seq.Name)
 		case api.SequenceSortFolder:
-			return compareNames(a.folder, b.folder)
+			return base.CompareNames(a.folder, b.folder)
 		case api.SequenceSortSteps:
 			return cmp.Compare(len(a.seq.Steps), len(b.seq.Steps))
 		case api.SequenceSortSure:
@@ -128,7 +130,7 @@ func sortSequences(list []listedSequence, q api.SequenceQuery) {
 		if q.Desc {
 			d = -d
 		}
-		return cmp.Or(d, compareNames(a.seq.Name, b.seq.Name))
+		return cmp.Or(d, base.CompareNames(a.seq.Name, b.seq.Name))
 	})
 }
 
@@ -142,6 +144,6 @@ func foldersOf(list []listedSequence) []api.SequenceFolder {
 	for path, count := range n {
 		out = append(out, api.SequenceFolder{Path: path, Count: count})
 	}
-	slices.SortFunc(out, func(a, b api.SequenceFolder) int { return compareNames(a.Path, b.Path) })
+	slices.SortFunc(out, func(a, b api.SequenceFolder) int { return base.CompareNames(a.Path, b.Path) })
 	return out
 }

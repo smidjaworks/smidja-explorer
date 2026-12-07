@@ -1,4 +1,4 @@
-package app
+package sequencing
 
 import (
 	"cmp"
@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
 	"reflib/internal/conv"
 	"reflib/internal/sequences"
 
@@ -18,11 +20,11 @@ import (
 // SequenceService is the sequences as the UI calls them (ADR 0061, board
 // 117). Every change is one step of undo, and sends sequences.changed
 // with the files whose step changed.
-type SequenceService struct{ core *Core }
+type SequenceService struct{ core *Sequencing }
 
 var _ api.SequenceAPI = (*SequenceService)(nil)
 
-func NewSequenceService(core *Core) *SequenceService { return &SequenceService{core: core} }
+func NewSequenceService(core *Sequencing) *SequenceService { return &SequenceService{core: core} }
 
 // Of is the sequence a file is a step of, with its steps' rows; nil for
 // none, and for a maybe.
@@ -30,7 +32,7 @@ func (s *SequenceService) Of(file int64) (*api.Sequence, error) {
 	ctx := context.Background()
 	seq, ok, err := s.core.Lib.SequenceOf(ctx, c.FileID(file))
 	if err != nil || !ok || (seq.Maybe && seq.State == c.SequenceSuggested) {
-		return nil, storeError(err, errFileUnknown()) // a maybe shows only in the Sequences tab (board 126)
+		return nil, apierr.Store(err, apierr.FileUnknown()) // a maybe shows only in the Sequences tab (board 126)
 	}
 	out, err := s.core.sequenceOut(ctx, seq)
 	return &out, err
@@ -60,11 +62,11 @@ func (s *SequenceService) Pickable(id int64) ([]api.FileRow, error) {
 	}
 	first, err := s.core.Lib.Files(ctx, []c.FileID{seq.Steps[0].File})
 	if err != nil || len(first) == 0 {
-		return nil, storeError(err, errSequenceUnknown())
+		return nil, apierr.Store(err, apierr.SequenceUnknown())
 	}
 	in, err := s.core.Lib.SequenceInputs(ctx, first[0].Dir)
 	if err != nil {
-		return nil, storeError(err, errFileUnknown())
+		return nil, apierr.Store(err, apierr.FileUnknown())
 	}
 	in = slices.DeleteFunc(in, func(p c.SequenceInput) bool {
 		return slices.ContainsFunc(seq.Steps, func(st c.SequenceStep) bool { return st.File == p.ID })
@@ -77,7 +79,7 @@ func (s *SequenceService) Pickable(id int64) ([]api.FileRow, error) {
 }
 
 // sequenceOut is a sequence as the UI gets it.
-func (k *Core) sequenceOut(ctx context.Context, seq c.Sequence) (api.Sequence, error) {
+func (k *Sequencing) sequenceOut(ctx context.Context, seq c.Sequence) (api.Sequence, error) {
 	rows, err := k.Rows(ctx, conv.Map(seq.Steps, func(st c.SequenceStep) c.FileID { return st.File }))
 	if err != nil {
 		return api.Sequence{}, err
@@ -108,11 +110,11 @@ func (s *SequenceService) Make(files []int64) (api.SequenceMade, error) {
 	ids := conv.Typed[c.FileID](files)
 	rows, err := s.core.Lib.Files(ctx, ids)
 	if err != nil {
-		return api.SequenceMade{}, storeError(err, errFileUnknown())
+		return api.SequenceMade{}, apierr.Store(err, apierr.FileUnknown())
 	}
 	marks, err := s.core.Lib.SequenceMarks(ctx, ids)
 	if err != nil {
-		return api.SequenceMade{}, storeError(err, errFileUnknown())
+		return api.SequenceMade{}, apierr.Store(err, apierr.FileUnknown())
 	}
 	names := map[c.FileID]string{}
 	for _, f := range rows {
@@ -123,12 +125,12 @@ func (s *SequenceService) Make(files []int64) (api.SequenceMade, error) {
 		return c.SequenceStep{File: id, Role: tok.Role}
 	})
 	name := madeName(conv.Map(ids, func(id c.FileID) string { return names[id] }))
-	info := stepOf("sequence.make", len(files), "name", name)
+	info := base.StepOf("sequence.make", len(files), "name", name)
 	if len(marks) > 0 {
-		info = stepOf("sequence.make_moved", len(files), "name", name, "moved", strconv.Itoa(len(marks)))
+		info = base.StepOf("sequence.make_moved", len(files), "name", name, "moved", strconv.Itoa(len(marks)))
 	}
 	plan := labelPlan{source: c.LabelMakeSequence, same: true, pairs: allPairs(ids), together: togetherIn(ids, marks)}
-	made, err := asStep(ctx, s.core, info, func(step c.StepID) (c.SequenceID, error) {
+	made, err := base.AsStep(ctx, s.core.Base, info, func(step c.StepID) (c.SequenceID, error) {
 		made, err := s.core.Lib.MakeSequence(ctx, step, c.Sequence{Name: name, State: c.SequenceConfirmed, FoundBy: c.FoundByOwner, Steps: steps})
 		if err == nil {
 			s.core.recordLabels(ctx, step, plan)
@@ -200,7 +202,7 @@ func (s *SequenceService) Add(id int64, files []int64) error {
 	var plan labelPlan
 	return s.edit(id, "sequence.add", len(files), func(steps []c.SequenceStep) ([]c.SequenceStep, error) {
 		var added []c.FileID
-		had := stepFiles(steps)
+		had := StepFiles(steps)
 		for _, f := range conv.Typed[c.FileID](files) {
 			if !slices.ContainsFunc(steps, func(st c.SequenceStep) bool { return st.File == f }) {
 				steps = append(steps, c.SequenceStep{File: f})
@@ -217,7 +219,7 @@ func (s *SequenceService) Move(id, file int64, to int) error {
 	return s.edit(id, "sequence.move", 1, func(steps []c.SequenceStep) ([]c.SequenceStep, error) {
 		at := stepAt(steps, file)
 		if at < 0 {
-			return nil, errSequenceUnknown()
+			return nil, apierr.SequenceUnknown()
 		}
 		st := steps[at]
 		steps = slices.Delete(steps, at, at+1)
@@ -231,7 +233,7 @@ func (s *SequenceService) SetRole(id, file int64, role string) error {
 	return s.edit(id, "sequence.role", 1, func(steps []c.SequenceStep) ([]c.SequenceStep, error) {
 		at := stepAt(steps, file)
 		if at < 0 {
-			return nil, errSequenceUnknown()
+			return nil, apierr.SequenceUnknown()
 		}
 		steps[at].Role = c.StepRole(role)
 		return steps, nil
@@ -255,8 +257,8 @@ func (s *SequenceService) edit(id int64, action string, files int, change func([
 	if err != nil {
 		return err
 	}
-	info := stepOf(action, files, append([]string{"name", seq.Name}, pairs...)...)
-	_, err = asStep(ctx, s.core, info, func(step c.StepID) (struct{}, error) {
+	info := base.StepOf(action, files, append([]string{"name", seq.Name}, pairs...)...)
+	_, err = base.AsStep(ctx, s.core.Base, info, func(step c.StepID) (struct{}, error) {
 		err := s.core.Lib.SetSequenceSteps(ctx, step, seq.ID, steps)
 		if err == nil && plan != nil {
 			s.core.recordLabels(ctx, step, *plan)
@@ -266,7 +268,7 @@ func (s *SequenceService) edit(id int64, action string, files int, change func([
 	if err != nil {
 		return sequenceError(err)
 	}
-	s.core.sequencesChanged(slices.Concat(stepFiles(seq.Steps), stepFiles(steps)), nil)
+	s.core.sequencesChanged(slices.Concat(StepFiles(seq.Steps), StepFiles(steps)), nil)
 	return nil
 }
 
@@ -284,7 +286,7 @@ func (s *SequenceService) Confirm(id int64) error {
 	return s.answer(id, "sequence.confirm", func(ctx context.Context, step c.StepID) error {
 		return s.core.Lib.ConfirmSequence(ctx, step, c.SequenceID(id))
 	}, func(seq c.Sequence) labelPlan {
-		files := stepFiles(seq.Steps)
+		files := StepFiles(seq.Steps)
 		return labelPlan{source: c.LabelConfirm, same: true, pairs: allPairs(files), together: conv.Set(allPairs(files))}
 	})
 }
@@ -294,7 +296,7 @@ func (s *SequenceService) NotSequence(id int64) error {
 	return s.answer(id, "sequence.not_sequence", func(ctx context.Context, step c.StepID) error {
 		return s.core.Lib.RejectSequence(ctx, step, c.SequenceID(id))
 	}, func(seq c.Sequence) labelPlan {
-		return labelPlan{source: c.LabelNotSequence, pairs: allPairs(stepFiles(seq.Steps))}
+		return labelPlan{source: c.LabelNotSequence, pairs: allPairs(StepFiles(seq.Steps))}
 	})
 }
 
@@ -304,7 +306,7 @@ func (s *SequenceService) NotStep(id, file int64) error {
 	return s.answer(id, "sequence.not_step", func(ctx context.Context, step c.StepID) error {
 		return s.core.Lib.NotStep(ctx, step, c.SequenceID(id), c.FileID(file))
 	}, func(seq c.Sequence) labelPlan {
-		return labelPlan{source: c.LabelNotStep, pairs: pairsWith([]c.FileID{c.FileID(file)}, stepFiles(seq.Steps))}
+		return labelPlan{source: c.LabelNotStep, pairs: pairsWith([]c.FileID{c.FileID(file)}, StepFiles(seq.Steps))}
 	}, "file", strconv.FormatInt(file, 10))
 }
 
@@ -317,8 +319,8 @@ func (s *SequenceService) answer(id int64, action string, do func(ctx context.Co
 	if err != nil {
 		return sequenceError(err)
 	}
-	info := stepOf(action, len(seq.Steps), append([]string{"name", seq.Name}, pairs...)...)
-	_, err = asStep(ctx, s.core, info, func(step c.StepID) (struct{}, error) {
+	info := base.StepOf(action, len(seq.Steps), append([]string{"name", seq.Name}, pairs...)...)
+	_, err = base.AsStep(ctx, s.core.Base, info, func(step c.StepID) (struct{}, error) {
 		err := do(ctx, step)
 		if err == nil && plan != nil {
 			s.core.recordLabels(ctx, step, plan(seq))
@@ -328,18 +330,18 @@ func (s *SequenceService) answer(id int64, action string, do func(ctx context.Co
 	if err != nil {
 		return sequenceError(err)
 	}
-	s.core.sequencesChanged(stepFiles(seq.Steps), nil)
+	s.core.sequencesChanged(StepFiles(seq.Steps), nil)
 	return nil
 }
 
-// stepFiles are the files of the steps.
-func stepFiles(steps []c.SequenceStep) []c.FileID {
+// StepFiles are the files of the steps.
+func StepFiles(steps []c.SequenceStep) []c.FileID {
 	return conv.Map(steps, func(st c.SequenceStep) c.FileID { return st.File })
 }
 
 // sequencesChanged sends sequences.changed for the files, and for the
 // other steps of the sequences they were in (marks).
-func (k *Core) sequencesChanged(files []c.FileID, marks map[c.FileID]c.SequenceMark) {
+func (k *Sequencing) sequencesChanged(files []c.FileID, marks map[c.FileID]c.SequenceMark) {
 	if len(marks) > 0 {
 		k.SequencesChanged.Reset() // the sequences they left changed too
 		return
@@ -350,11 +352,7 @@ func (k *Core) sequencesChanged(files []c.FileID, marks map[c.FileID]c.SequenceM
 // sequenceError is a store's error of the sequences as the UI gets it.
 func sequenceError(err error) error {
 	if errors.Is(err, c.ErrBadSequence) {
-		return fail(api.APIInvalid, api.ReasonSequenceBad, "A sequence is 2 to 50 pictures with a name", nil)
+		return apierr.New(api.APIInvalid, api.ReasonSequenceBad, "A sequence is 2 to 50 pictures with a name", nil)
 	}
-	return storeError(err, errSequenceUnknown())
-}
-
-func errSequenceUnknown() error {
-	return fail(api.APINotFound, api.ReasonSequenceUnknown, "This sequence is no longer there", nil)
+	return apierr.Store(err, apierr.SequenceUnknown())
 }
