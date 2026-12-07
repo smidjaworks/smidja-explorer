@@ -182,7 +182,7 @@ func TestCheckServerListsTheOwnersModels(t *testing.T) {
 	t.Cleanup(hs.Close)
 	core, _, _ := newCore(t)
 	core.Servers = NewModelServers(core.Lib)
-	svc := NewServerService(core)
+	svc := patientServerService(core)
 	st, err := svc.SetServer(hs.URL + "/v1")
 	must(t, err)
 	if st.Kind != api.ServerOwn {
@@ -201,12 +201,51 @@ func TestCheckServerListsTheOwnersModels(t *testing.T) {
 
 var _ c.ModelServer = (*fakeModelServer)(nil)
 
+// patientServerService is the service with a check that waits as long as
+// the test may run: a loopback answer on a busy machine can take longer
+// than the owner's five seconds (a run of the whole suite under load once
+// timed out both checks of TestTheOwnersKeyIsKeptAndSent).
+func patientServerService(core *Core) *ServerService {
+	svc := NewServerService(core)
+	svc.limit = time.Hour // t.Context() ends it first
+	return svc
+}
+
+// A check of a server that does not answer in time says no answer, and
+// ends at the limit, not at the server's answer.
+func TestACheckThatRunsOutOfTimeSaysNoAnswer(t *testing.T) {
+	release := make(chan struct{})
+	hs := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select { // answers only after the check gave up
+		case <-r.Context().Done():
+		case <-release:
+		}
+	}))
+	t.Cleanup(hs.Close)
+	t.Cleanup(func() { close(release) })
+	core, _, _ := newCore(t)
+	core.Servers = NewModelServers(core.Lib)
+	svc := NewServerService(core)
+	svc.limit = 50 * time.Millisecond
+	_, err := svc.SetServer(hs.URL + "/v1")
+	must(t, err)
+	st, _ := svc.CheckServer(t.Context())
+	if st.Reason != api.ReasonNoAnswer || len(st.Listed) != 0 {
+		t.Errorf("a server too slow: %q %v", st.Reason, st.Listed)
+	}
+}
+
 // The owner's server's API key is kept in the settings, carried by its
 // requests, and never sent back: the block says only that one is set.
+// The check waits as long as the test may run, so a busy machine cannot
+// turn either answer into a time-out; the server counts the requests it
+// refused, so "no answer" without the key is its refusal, not a time-out.
 func TestTheOwnersKeyIsKeptAndSent(t *testing.T) {
 	const key = "owner-key"
+	var refused atomic.Int32
 	hs := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer "+key {
+			refused.Add(1)
 			http.Error(w, "no key", http.StatusUnauthorized)
 			return
 		}
@@ -215,11 +254,11 @@ func TestTheOwnersKeyIsKeptAndSent(t *testing.T) {
 	t.Cleanup(hs.Close)
 	core, _, _ := newCore(t)
 	core.Servers = NewModelServers(core.Lib)
-	svc := NewServerService(core)
+	svc := patientServerService(core)
 	_, err := svc.SetServer(hs.URL + "/v1")
 	must(t, err)
-	if st, _ := svc.CheckServer(t.Context()); st.Reason != api.ReasonNoAnswer || st.KeySet {
-		t.Errorf("without the key: %q, key set %v", st.Reason, st.KeySet)
+	if st, _ := svc.CheckServer(t.Context()); st.Reason != api.ReasonNoAnswer || st.KeySet || refused.Load() != 1 {
+		t.Errorf("without the key: %q, key set %v, refused %d", st.Reason, st.KeySet, refused.Load())
 	}
 	st, err := svc.SetServerKey(" " + key + " ")
 	must(t, err)
