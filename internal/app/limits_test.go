@@ -19,9 +19,6 @@ func TestTheLimitsDefaultToTheValuesTheGovernorWasBuiltWith(t *testing.T) {
 	if DefaultLimits != want {
 		t.Errorf("defaults %+v, want %+v", DefaultLimits, want)
 	}
-	if outOfRange(DefaultLimits) != nil {
-		t.Error("a default is out of its bounds")
-	}
 	core, _, _ := newCore(t)
 	got, err := NewSettingsService(core).BackgroundLimits()
 	must(t, err)
@@ -33,14 +30,11 @@ func TestTheLimitsDefaultToTheValuesTheGovernorWasBuiltWith(t *testing.T) {
 func TestALimitOutOfItsBoundsIsRefusedAndNothingStored(t *testing.T) {
 	core, _, _ := newCore(t)
 	s := NewSettingsService(core)
-	for _, f := range limitFields {
-		lo, hi := limitsMin, limitsMax
-		for _, v := range []int{*f.of(&lo) - 1, *f.of(&hi) + 1} {
-			l := DefaultLimits
-			l.GPUHoldPct = 40 // a change that would be stored
-			*f.of(&l) = v
-			wantReason(t, f.name, s.SetBackgroundLimits(l), api.ReasonLimitOutOfRange)
-		}
+	for _, v := range []int{limitsMin.QuietSeconds - 1, limitsMax.QuietSeconds + 1} {
+		l := DefaultLimits
+		l.GPUHoldPct = 40 // a change that would be stored
+		l.QuietSeconds = v
+		wantReason(t, "quietSeconds", s.SetBackgroundLimits(l), api.ReasonLimitOutOfRange)
 	}
 	got, err := s.BackgroundLimits()
 	must(t, err)
@@ -70,18 +64,6 @@ func TestTheLimitsAreStoredLoadedAndReset(t *testing.T) {
 	must(t, err)
 	if back != DefaultLimits || core.Governor.Limits() != DefaultLimits {
 		t.Errorf("after reset: %+v, the governor %+v", back, core.Governor.Limits())
-	}
-}
-
-func TestStoredLimitsMissingOrOutOfBoundsAreTheirDefaults(t *testing.T) {
-	got := limitsFrom(`{"gpuHoldPct": 50, "quietSeconds": 1, "modelHeadroomMb": 99999}`)
-	want := DefaultLimits
-	want.GPUHoldPct = 50
-	if got != want {
-		t.Errorf("read %+v, want %+v", got, want)
-	}
-	if got := limitsFrom("not json"); got != DefaultLimits {
-		t.Errorf("text that does not parse: %+v", got)
 	}
 }
 

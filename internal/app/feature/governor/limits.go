@@ -1,4 +1,4 @@
-package app
+package governor
 
 import (
 	"context"
@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 
 	c "reflib/internal/contracts"
 )
@@ -20,19 +21,19 @@ type limits api.BackgroundLimits
 
 // DefaultLimits are the limits until the owner changes them.
 var DefaultLimits = api.BackgroundLimits{
-	QuietSeconds: int(governorQuiet / time.Second), GPUHoldPct: gpuHoldPct, GPUHoldEncPct: gpuHoldEncPct,
-	GPUQuietPct: gpuQuietPct, GPUWindowSeconds: int(gpuWindow / time.Second),
-	RunNowMinutes: int(runNowAtMost / time.Minute), ModelHeadroomMB: modelHeadroomMB,
+	QuietSeconds: int(Quiet / time.Second), GPUHoldPct: gpuHoldPct, GPUHoldEncPct: gpuHoldEncPct,
+	GPUQuietPct: gpuQuietPct, GPUWindowSeconds: int(GPUWindow / time.Second),
+	RunNowMinutes: int(RunNowAtMost / time.Minute), ModelHeadroomMB: modelHeadroomMB,
 }
 
-// limitsMin and limitsMax bound each limit. The window takes at least two
+// LimitsMin and LimitsMax bound each limit. The window takes at least two
 // looks of the governor.
 var (
-	limitsMin = api.BackgroundLimits{
+	LimitsMin = api.BackgroundLimits{
 		QuietSeconds: 10, GPUHoldPct: 1, GPUHoldEncPct: 1, GPUQuietPct: 0,
-		GPUWindowSeconds: 2 * int(governorEvery/time.Second), RunNowMinutes: 5, ModelHeadroomMB: 0,
+		GPUWindowSeconds: 2 * int(Every/time.Second), RunNowMinutes: 5, ModelHeadroomMB: 0,
 	}
-	limitsMax = api.BackgroundLimits{
+	LimitsMax = api.BackgroundLimits{
 		QuietSeconds: 30 * 60, GPUHoldPct: 100, GPUHoldEncPct: 100, GPUQuietPct: 100,
 		GPUWindowSeconds: 120, RunNowMinutes: 24 * 60, ModelHeadroomMB: 16384,
 	}
@@ -54,12 +55,12 @@ var limitFields = []limitField{
 	{"modelHeadroomMb", func(l *api.BackgroundLimits) *int { return &l.ModelHeadroomMB }},
 }
 
-// keyLimits is the key of the limits.
-const keyLimits = "backgroundLimits"
+// KeyLimits is the key of the limits.
+const KeyLimits = "backgroundLimits"
 
 // outOfRange is the first limit outside its bounds, or nil.
 func outOfRange(l api.BackgroundLimits) *limitField {
-	lo, hi := limitsMin, limitsMax
+	lo, hi := LimitsMin, LimitsMax
 	for i, f := range limitFields {
 		if v := *f.of(&l); v < *f.of(&lo) || v > *f.of(&hi) {
 			return &limitFields[i]
@@ -68,14 +69,14 @@ func outOfRange(l api.BackgroundLimits) *limitField {
 	return nil
 }
 
-// checkLimits refuses limits with one outside its bounds.
-func checkLimits(l api.BackgroundLimits) error {
+// CheckLimits refuses limits with one outside its bounds.
+func CheckLimits(l api.BackgroundLimits) error {
 	f := outOfRange(l)
 	if f == nil {
 		return nil
 	}
-	lo, hi := limitsMin, limitsMax
-	return fail(api.APIInvalid, api.ReasonLimitOutOfRange, "The limit "+f.name+" is out of its range", map[string]string{
+	lo, hi := LimitsMin, LimitsMax
+	return apierr.New(api.APIInvalid, api.ReasonLimitOutOfRange, "The limit "+f.name+" is out of its range", map[string]string{
 		"limit": f.name, "min": strconv.Itoa(*f.of(&lo)), "max": strconv.Itoa(*f.of(&hi)),
 	})
 }
@@ -95,9 +96,9 @@ func limitsFrom(text string) api.BackgroundLimits {
 	return l
 }
 
-// storedLimits are the stored limits, or the defaults when none are stored.
-func storedLimits(ctx context.Context, store c.SettingsStore) (api.BackgroundLimits, error) {
-	text, ok, err := store.Setting(ctx, keyLimits)
+// StoredLimits are the stored limits, or the defaults when none are stored.
+func StoredLimits(ctx context.Context, store c.SettingsStore) (api.BackgroundLimits, error) {
+	text, ok, err := store.Setting(ctx, KeyLimits)
 	if err != nil || !ok {
 		return DefaultLimits, err
 	}

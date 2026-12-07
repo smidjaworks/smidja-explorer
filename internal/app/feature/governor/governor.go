@@ -1,4 +1,4 @@
-package app
+package governor
 
 import (
 	"context"
@@ -8,32 +8,34 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/job"
+
 	c "reflib/internal/contracts"
 )
 
 // The governor's timing: how often it looks, and by default how long a
 // full-screen program must be gone before the work resumes, so a game's
-// loading screens do not start it again. All but governorEvery are the
+// loading screens do not start it again. All but Every are the
 // defaults of limits the owner may change (DefaultLimits).
 const (
-	governorEvery = 2 * time.Second
-	governorQuiet = 2 * time.Minute
-	// runNowAtMost is the longest "Run now" lasts (ADR 0047 §12).
-	runNowAtMost = 2 * time.Hour
+	Every = 2 * time.Second
+	Quiet = 2 * time.Minute
+	// RunNowAtMost is the longest "Run now" lasts (ADR 0047 §12).
+	RunNowAtMost = 2 * time.Hour
 	// modelHeadroomMB is the card's memory a model leaves free when it loads.
 	modelHeadroomMB = 1024
 )
 
 // The reasons heavy work is held for in phase 4, as
 // api.BackgroundState.Reason names them; a listed program is
-// reasonProgram followed by its name.
+// ReasonProgram followed by its name.
 const (
-	reasonGPU         = api.ReasonGPUBusy   // other programs use the card
-	reasonHours       = api.ReasonSchedule  // outside the set hours
-	reasonManual      = api.ReasonManual    // "Only when I say", and the owner has not said
-	reasonProgram     = api.ReasonProgram   // a program of the list runs
-	reasonGPUCheck    = api.ReasonGPUCheck  // a short hold to read the whole card while the worker is idle
-	reasonModelMemory = api.ReasonGPUMemory // the card has too little memory free for the model
+	ReasonGPU         = api.ReasonGPUBusy   // other programs use the card
+	ReasonHours       = api.ReasonSchedule  // outside the set hours
+	ReasonManual      = api.ReasonManual    // "Only when I say", and the owner has not said
+	ReasonProgram     = api.ReasonProgram   // a program of the list runs
+	ReasonGPUCheck    = api.ReasonGPUCheck  // a short hold to read the whole card while the worker is idle
+	ReasonModelMemory = api.ReasonGPUMemory // the card has too little memory free for the model
 )
 
 // Governor decides, per class of work, whether background work may run
@@ -88,9 +90,9 @@ type Governor struct {
 	inForce    inForce  // the owner's override in force at the last decision
 	overrides  []func() // told when the override in force changes
 
-	// periodic is the looking: at the machine at once, then every
+	// Periodic is the looking: at the machine at once, then every
 	// governorEvery until Stop.
-	periodic
+	job.Periodic
 }
 
 var _ c.Governor = (*Governor)(nil)
@@ -109,7 +111,7 @@ func NewGovernor(plat c.Platform, own func() []int, hold func(reason string)) *G
 		pauses: DefaultPauses, rules: DefaultBackgroundRules, limits: limits(DefaultLimits),
 		card: c.GPUUsage{MemFreeMB: -1},
 	}
-	g.periodic = newPeriodic(jobGovernor, 0, governorEvery, func(context.Context) { g.Look(g.Clock()) })
+	g.Periodic = job.NewPeriodic(job.KindGovernor, 0, Every, func(context.Context) { g.Look(g.Clock()) })
 	return g
 }
 
@@ -333,7 +335,7 @@ func (g *Governor) pastAt(now time.Time, in inForce) string {
 	if in.override != api.OverrideRunNow {
 		return ""
 	}
-	if own := g.ownHeavyReason(now); own != reasonGPUCheck {
+	if own := g.ownHeavyReason(now); own != ReasonGPUCheck {
 		return own
 	}
 	return ""
@@ -395,7 +397,7 @@ func (g *Governor) CanLoad(needMB int) (bool, string) {
 	if g.card.MemFreeMB < 0 || g.card.MemFreeMB >= needMB+headroom {
 		return true, ""
 	}
-	return false, reasonModelMemory
+	return false, ReasonModelMemory
 }
 
 // reading is one look at the machine.
@@ -540,15 +542,15 @@ func (g *Governor) ownHeavyReason(now time.Time) string {
 	rules := g.Rules()
 	switch {
 	case rules.Mode == ModeManual:
-		return reasonManual
+		return ReasonManual
 	case g.sig.program != "":
-		return reasonProgram + g.sig.program
+		return ReasonProgram + g.sig.program
 	case g.sig.gpuBusy && g.Switches().GPU:
-		return reasonGPU
+		return ReasonGPU
 	case rules.Mode == ModeScheduled && !rules.inHours(now):
-		return reasonHours
+		return ReasonHours
 	case g.sig.checking:
-		return reasonGPUCheck
+		return ReasonGPUCheck
 	}
 	return ""
 }
@@ -581,7 +583,7 @@ func (g *Governor) announce(changes []change) {
 // freesCard says whether a change of the heavy work's hold frees the card:
 // from running, or from the short check, to a real hold.
 func freesCard(from, to string) bool {
-	return to != "" && to != reasonGPUCheck && (from == "" || from == reasonGPUCheck)
+	return to != "" && to != ReasonGPUCheck && (from == "" || from == ReasonGPUCheck)
 }
 
 func className(class c.WorkClass) string {

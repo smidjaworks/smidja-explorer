@@ -1,6 +1,9 @@
 package app
 
-import "reflib/internal/app/apptest"
+import (
+	"reflib/internal/app/apptest"
+	"reflib/internal/app/feature/governor"
+)
 
 // The shared test helpers as the tests of this package have always called
 // them (ADR 0069 step 5): a test file drops them when it moves to its
@@ -18,4 +21,22 @@ var (
 	exists     = apptest.Exists
 	free       = apptest.Free
 	eventually = apptest.Eventually
+)
+
+// The governor's times and reasons, as the tests of the work it holds name
+// them (ADR 0069 step 11).
+const (
+	governorEvery     = governor.Every
+	governorQuiet     = governor.Quiet
+	runNowAtMost      = governor.RunNowAtMost
+	gpuWindow         = governor.GPUWindow
+	gpuCheckEvery     = governor.GPUCheckEvery
+	gpuCheckFor       = governor.GPUCheckFor
+	ownEvery          = governor.OwnEvery
+	reasonGPU         = governor.ReasonGPU
+	reasonGPUCheck    = governor.ReasonGPUCheck
+	reasonHours       = governor.ReasonHours
+	reasonManual      = governor.ReasonManual
+	reasonModelMemory = governor.ReasonModelMemory
+	reasonProgram     = governor.ReasonProgram
 )

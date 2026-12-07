@@ -1,4 +1,4 @@
-package app
+package governor
 
 import (
 	"slices"
@@ -12,12 +12,12 @@ import (
 // measured on the owner's machine only when the owner asks (ADR 0039).
 // The first four are the defaults of limits the owner may change.
 const (
-	gpuWindow     = 10 * time.Second // others' use is averaged over this
+	GPUWindow     = 10 * time.Second // others' use is averaged over this
 	gpuHoldPct    = 15               // their mean use that holds heavy work
 	gpuHoldEncPct = 10               // their mean encoder use that holds it
 	gpuQuietPct   = 5                // under this for the quiet limit, it resumes
-	gpuCheckEvery = 2 * time.Minute  // a card read only as a whole is read idle this often
-	gpuCheckFor   = 10 * time.Second // for this long
+	GPUCheckEvery = 2 * time.Minute  // a card read only as a whole is read idle this often
+	GPUCheckFor   = 10 * time.Second // for this long
 )
 
 // gpuSample is one reading of others' use.
@@ -78,11 +78,11 @@ func (w *gpuWatch) whole(busy bool, now time.Time) (checking, wait bool) {
 		return false, false
 	}
 	if w.nextCheck.IsZero() {
-		w.nextCheck = now.Add(gpuCheckEvery)
+		w.nextCheck = now.Add(GPUCheckEvery)
 	}
 	if !now.Before(w.nextCheck) {
-		w.checkEnd = now.Add(gpuCheckFor)
-		w.nextCheck = now.Add(gpuCheckEvery)
+		w.checkEnd = now.Add(GPUCheckFor)
+		w.nextCheck = now.Add(GPUCheckEvery)
 	}
 	return now.Before(w.checkEnd), true
 }
@@ -126,12 +126,12 @@ func (w *gpuWatch) mean(now time.Time, window time.Duration) (pct, enc float64, 
 		enc += float64(s.enc)
 	}
 	n := float64(len(w.samples))
-	return pct / n, enc / n, now.Sub(w.samples[0].at) >= window-governorEvery
+	return pct / n, enc / n, now.Sub(w.samples[0].at) >= window-Every
 }
 
-// ownEvery is how often the app's own processes are looked up again: the
+// OwnEvery is how often the app's own processes are looked up again: the
 // web view starts and ends its processes as it likes.
-const ownEvery = time.Minute
+const OwnEvery = time.Minute
 
 // OwnProcesses are the app's processes, left out of what the governor
 // measures: the app, the worker, and every process they started, the
@@ -172,7 +172,7 @@ func (o *OwnProcesses) PIDs() []int {
 func (o *OwnProcesses) descendants() []int {
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	if now := o.Clock(); o.at.IsZero() || now.Sub(o.at) >= ownEvery {
+	if now := o.Clock(); o.at.IsZero() || now.Sub(o.at) >= OwnEvery {
 		o.at = now
 		if kids, err := o.plat.ChildProcesses(o.self); err == nil {
 			o.children = kids
