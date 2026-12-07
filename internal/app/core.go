@@ -9,6 +9,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/base"
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/app/feature/duplicates"
 	"reflib/internal/app/feature/exchanges"
@@ -53,7 +54,7 @@ type Core struct {
 
 	// Browser is the browse of the library (ADR 0069 step 25); its
 	// fields and methods read as the core's.
-	*Browser
+	*browse.Browser
 
 	// Clip puts text on the clipboard and reports whether it worked. main.go
 	// passes the one of the window system; nil means there is no clipboard.
@@ -209,8 +210,8 @@ func (k *Core) UseIntegrity(g *datafolder.Integrity) {
 // UseSweeps has the runner run the clearing out of the records of files
 // deleted and of folders long not opened.
 func (k *Core) UseSweeps() {
-	k.Runner.Add(NewPruner(k.Browser))
-	k.Runner.Add(NewPurger(k.Browser))
+	k.Runner.Add(browse.NewPruner(k.Browser))
+	k.Runner.Add(browse.NewPurger(k.Browser))
 }
 
 // UseVectorRepair has the runner run the repair of vectors.db, and of

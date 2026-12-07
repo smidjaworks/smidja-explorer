@@ -1,10 +1,11 @@
-package app
+package browse
 
 import (
 	"context"
 	"path/filepath"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
@@ -13,7 +14,7 @@ import (
 // FilePath is where a file the UI names is on disk.
 func (k *Browser) FilePath(ctx context.Context, id int64) (string, error) {
 	path, err := k.Lib.Path(ctx, c.FileID(id))
-	return path, storeError(err, errFileUnknown())
+	return path, apierr.Store(err, apierr.FileUnknown())
 }
 
 // dirNode is one folder as the UI gets it.

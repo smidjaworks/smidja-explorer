@@ -1,4 +1,4 @@
-package app
+package browse
 
 import (
 	"context"
@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/job"
+	"reflib/internal/app/setting"
 )
 
 // Pruning of visited folders (ADR 0020, amended 2026-11-25): the rows of a
@@ -49,7 +51,7 @@ type tabRecord struct {
 // tabFolders are the folders open in the tabs, as the UI last saved them.
 // A record that cannot be read gives none.
 func (k *Browser) tabFolders(ctx context.Context) []string {
-	saved, err := readSetting[string](ctx, k.Lib, KeyTabs)
+	saved, err := setting.Read[string](ctx, k.Lib, KeyTabs)
 	if err != nil || saved == "" {
 		return nil
 	}
@@ -74,23 +76,23 @@ type Pruner struct {
 	core *Browser
 	// periodic is the schedule, with first and every: a pass under way
 	// stops between two parts.
-	periodic
+	job.Periodic
 }
 
 func NewPruner(core *Browser) *Pruner {
 	p := &Pruner{core: core}
-	p.periodic = newPeriodic(api.JobPrune, pruneFirst, pruneEvery, p.run)
+	p.Periodic = job.NewPeriodic(api.JobPrune, pruneFirst, pruneEvery, p.run)
 	return p
 }
 
 // Start begins the schedule, once, and says when the first pass is.
 func (p *Pruner) Start() {
-	nextIn(p.line(), p.First)
-	p.periodic.Start()
+	job.NextIn(p.line(), p.First)
+	p.Periodic.Start()
 }
 
 // line is the line of the clearing out of deleted files' records.
-func (p *Pruner) line() *JobLine { return p.core.Jobs.Line(api.JobPrune, "") }
+func (p *Pruner) line() *job.JobLine { return p.core.Jobs.Line(api.JobPrune, "") }
 
 // run prunes once and says what went.
 func (p *Pruner) run(ctx context.Context) {
@@ -98,7 +100,7 @@ func (p *Pruner) run(ctx context.Context) {
 	n, err := p.core.Prune(ctx, time.Now())
 	p.line().Add(n)
 	p.line().End(err)
-	nextIn(p.line(), p.Every)
+	job.NextIn(p.line(), p.Every)
 	switch {
 	case ctx.Err() != nil:
 		log.Printf("prune: stopped after %d files", n)

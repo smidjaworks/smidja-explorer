@@ -62,10 +62,6 @@ func TestShowTheFileLogSelectsTheNewestFile(t *testing.T) {
 }
 
 func TestAChangeTheFileLogRefusedSaysSo(t *testing.T) {
-	err := renameError(c.ErrAuditUnwritten, "a.png")
-	if reason(err) != api.ReasonAuditUnwritten {
-		t.Errorf("rename: %v", err)
-	}
 	if reason(trashError(c.ErrAuditUnwritten)) != api.ReasonAuditUnwritten {
 		t.Error("trash")
 	}

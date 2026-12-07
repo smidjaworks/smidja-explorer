@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/conv"
 	"reflib/internal/sqlitedb"
 
@@ -130,7 +131,7 @@ func TestUndoRefusesAStepChangedSince(t *testing.T) {
 func TestUndoARenameAndANewFolder(t *testing.T) {
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
-	ops, undo := NewFileOpsService(core.Browser), newUndo(core)
+	ops, undo := browse.NewFileOpsService(core.Browser), newUndo(core)
 	a := o.rows[0]
 	if _, err := ops.Rename(a.ID, "z.png"); err != nil {
 		t.Fatal(err)
@@ -143,7 +144,7 @@ func TestUndoARenameAndANewFolder(t *testing.T) {
 		t.Error("the new folder is still there")
 	}
 	mustTurn(t, undo.Undo, api.StepUndone)
-	if _, path, err := core.fileAndPath(tctx, c.FileID(a.ID)); err != nil || path != filepath.Join(root, "a.png") {
+	if _, path, err := fileAndPath(core, c.FileID(a.ID)); err != nil || path != filepath.Join(root, "a.png") {
 		t.Errorf("after the undo of the rename the row is at %s, %v", path, err)
 	}
 	mustTurn(t, undo.Redo, api.StepDone)
@@ -159,7 +160,7 @@ func TestUndoARenameAndANewFolder(t *testing.T) {
 func TestUndoLeavesAFileWhoseNameWasTaken(t *testing.T) {
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
-	if _, err := NewFileOpsService(core.Browser).Rename(o.rows[0].ID, "z.png"); err != nil {
+	if _, err := browse.NewFileOpsService(core.Browser).Rename(o.rows[0].ID, "z.png"); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(root, "a.png"), []byte("new"), 0o644); err != nil {
@@ -252,7 +253,7 @@ func TestAViewAndACollectionAreSteps(t *testing.T) {
 	ev := &events{}
 	core.UseEvents(ev.Add)
 	t.Cleanup(core.TagsChanged.Close)
-	cols, views, undo := NewCollectionService(core.Browser), NewViewService(core.Browser), newUndo(core)
+	cols, views, undo := browse.NewCollectionService(core.Browser), browse.NewViewService(core.Browser), newUndo(core)
 	in, err := cols.ToggleFavourites([]int64{o.rows[0].ID})
 	if err != nil || !in {
 		t.Fatalf("favourite: %v, %v", in, err)

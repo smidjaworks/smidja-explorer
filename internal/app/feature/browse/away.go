@@ -1,10 +1,13 @@
-package app
+package browse
 
 import (
 	"context"
 	"slices"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
+	"reflib/internal/app/event"
 
 	c "reflib/internal/contracts"
 )
@@ -18,8 +21,8 @@ import (
 
 // UseListing sends listing.progress while a long listing of one folder is
 // written, so the grid can count while the folder is first read (board 8).
-func (k *Browser) UseListing(emit Emit) {
-	var revs sequence
+func (k *Browser) UseListing(emit event.Emit) {
+	var revs event.Sequence
 	k.Scan.Listed = func(path string, files int) {
 		revs.Send(emit, api.EvListingProgress, func(rev api.Rev) (any, bool) {
 			st := api.ListingStatus{Rev: rev, Path: path, Files: files}
@@ -34,7 +37,7 @@ func (k *Browser) UseListing(emit Emit) {
 // awayRoot says why the library folder that holds path cannot be reached;
 // empty when path is in none, or its library folder can be reached.
 func (k *Browser) awayRoot(ctx context.Context, path string) string {
-	return awayIn(ctx, k.Lib, k.Files, path)
+	return base.AwayIn(ctx, k.Lib, k.Files, path)
 }
 
 // marked returns nodes with why each cannot be reached.
@@ -65,19 +68,19 @@ func (k *Browser) awayLocation(ctx context.Context, path string) (loc api.Locati
 	}
 	d, err := k.Lib.DirByPath(ctx, path) // as stored: its missing mark stays, and no row is made
 	if err != nil {
-		return api.Location{}, true, storeError(err, errFolderUnknown())
+		return api.Location{}, true, apierr.Store(err, apierr.FolderUnknown())
 	}
 	kids, _, err := k.awayChildren(ctx, d)
 	if err != nil {
-		return api.Location{}, true, storeError(err, errFolderUnknown())
+		return api.Location{}, true, apierr.Store(err, apierr.FolderUnknown())
 	}
 	node, err := k.dirNode(ctx, d)
 	if err != nil {
-		return api.Location{}, true, storeError(err, errFolderUnknown())
+		return api.Location{}, true, apierr.Store(err, apierr.FolderUnknown())
 	}
 	crumbs, err := k.dirNodes(ctx, k.ancestors(ctx, d))
 	if err != nil {
-		return api.Location{}, true, storeError(err, errFolderUnknown())
+		return api.Location{}, true, apierr.Store(err, apierr.FolderUnknown())
 	}
 	return api.Location{
 		Dir:    marked([]api.DirNode{node}, why)[0],
@@ -93,7 +96,7 @@ func (k *Browser) awayLocation(ctx context.Context, path string) (loc api.Locati
 func (k *Browser) libraryRoots(ctx context.Context, dirs []c.Dir) ([]api.DirNode, error) {
 	nodes, err := k.dirNodes(ctx, dirs)
 	for i := range nodes {
-		nodes[i].Unreachable = reach(ctx, k.Files, nodes[i].Path)
+		nodes[i].Unreachable = base.Reach(ctx, k.Files, nodes[i].Path)
 	}
 	return nodes, err
 }

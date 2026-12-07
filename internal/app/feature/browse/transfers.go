@@ -1,4 +1,4 @@
-package app
+package browse
 
 import (
 	"context"
@@ -13,6 +13,10 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
+	"reflib/internal/app/event"
+	"reflib/internal/app/setting"
 	"reflib/internal/conv"
 	"reflib/internal/index"
 	"reflib/internal/transfer"
@@ -26,8 +30,8 @@ import (
 
 // UseTransfers starts the engine that copies and moves. emit sends
 // transfer.progress; nil sends nothing.
-func (k *Browser) UseTransfers(emit Emit) {
-	var revs sequence
+func (k *Browser) UseTransfers(emit event.Emit) {
+	var revs event.Sequence
 	k.Transfers = transfer.New(k.Files, k.Run, &follower{k: k}, func(s transfer.State) {
 		k.transferLine(s)
 		revs.Send(emit, api.EvTransfer, func(rev api.Rev) (any, bool) {
@@ -43,7 +47,7 @@ func (k *Browser) transferOut(ctx context.Context, s transfer.State) api.Transfe
 	t := api.Transfer{
 		ID: s.ID, Op: string(s.Op), DestName: filepath.Base(s.Dest), Phase: string(s.Phase),
 		Files: s.Files, FilesDone: s.FilesDone, Bytes: s.Bytes, BytesDone: s.BytesDone,
-		Done: s.Done, Skipped: s.Skipped, ClashesLeft: s.ClashesLeft, StartedMs: ms(s.Started),
+		Done: s.Done, Skipped: s.Skipped, ClashesLeft: s.ClashesLeft, StartedMs: base.Ms(s.Started),
 		Undoing: s.Undoing, Failed: make([]api.TransferFailure, 0, len(s.Failed)),
 		Kind: s.Kind, Renamed: s.Renamed, Held: s.Held,
 	}
@@ -62,8 +66,8 @@ func (k *Browser) transferOut(ctx context.Context, s transfer.State) api.Transfe
 	}
 	if cl := s.Clash; cl != nil {
 		t.Clash = &api.TransferClash{
-			Seq: cl.Seq, Name: cl.Name, DirName: cl.Dir, HereSize: cl.Here.Size, HereMs: ms(cl.Here.Mod),
-			ArrivingSize: cl.Arriving.Size, ArrivingMs: ms(cl.Arriving.Mod), KeepName: cl.KeepName,
+			Seq: cl.Seq, Name: cl.Name, DirName: cl.Dir, HereSize: cl.Here.Size, HereMs: base.Ms(cl.Here.Mod),
+			ArrivingSize: cl.Arriving.Size, ArrivingMs: base.Ms(cl.Arriving.Mod), KeepName: cl.KeepName,
 		}
 		t.MayReplace = mayReplace(ctx, k.Lib)
 	}
@@ -71,7 +75,7 @@ func (k *Browser) transferOut(ctx context.Context, s transfer.State) api.Transfe
 }
 
 func mayReplace(ctx context.Context, lib c.SettingsStore) bool {
-	on, err := readSetting[bool](ctx, lib, keyAllowDelete)
+	on, err := setting.Read[bool](ctx, lib, base.KeyAllowDelete)
 	return err == nil && on
 }
 
@@ -135,7 +139,7 @@ func (f *follower) MayReplace(ctx context.Context) bool { return mayReplace(ctx,
 // old one's tags, note or thumbnails.
 func (f *follower) Replace(ctx context.Context, path string) error {
 	if !f.MayReplace(ctx) {
-		return errDeleteOff()
+		return base.ErrDeleteOff()
 	}
 	id, err := f.rowAt(ctx, path)
 	if err != nil {
@@ -201,7 +205,7 @@ func (f *follower) Finished(ctx context.Context, r transfer.Request, done []tran
 		return
 	}
 	at := time.Now()
-	info := stepOf(stepAction(r), 0, "dest", filepath.Base(r.Dest), "count", strconv.Itoa(len(r.Sources)))
+	info := base.StepOf(stepAction(r), 0, "dest", filepath.Base(r.Dest), "count", strconv.Itoa(len(r.Sources)))
 	if len(r.To) > 0 && r.To[0] != "" {
 		info.Args["name"] = filepath.Base(r.To[0]) // a browser's picture: not its scratch file's name
 	} else if len(r.Sources) > 0 {
@@ -379,7 +383,7 @@ func (s *FileOpsService) Transfers() ([]api.Transfer, error) {
 func (s *FileOpsService) AnswerClash(id int64, clash int, choice string, all bool) error {
 	err := s.core.Transfers.Answer(context.Background(), id, clash, transfer.Choice(choice), all)
 	if errors.Is(err, transfer.ErrBadChoice) {
-		return errBadChoice(choice)
+		return apierr.BadChoice(choice)
 	}
 	return TransferError(err)
 }
@@ -399,17 +403,17 @@ func TransferError(err error) error {
 	case err == nil:
 		return nil
 	case errors.Is(err, transfer.ErrReplaceOff):
-		return errDeleteOff()
+		return base.ErrDeleteOff()
 	case errors.Is(err, transfer.ErrUnknown):
-		return fail(api.APINotFound, api.ReasonTransferUnknown, "This copy or move is no longer known", nil)
+		return apierr.New(api.APINotFound, api.ReasonTransferUnknown, "This copy or move is no longer known", nil)
 	case errors.Is(err, transfer.ErrNotAsking):
-		return fail(api.APIInvalid, api.ReasonNotAsking, "That question was answered already", nil)
+		return apierr.New(api.APIInvalid, api.ReasonNotAsking, "That question was answered already", nil)
 	}
 	return errNothingToMove()
 }
 
 func errNothingToMove() error {
-	return fail(api.APIInvalid, api.ReasonNothingToMove, "There is nothing to copy or move", nil)
+	return apierr.New(api.APIInvalid, api.ReasonNothingToMove, "There is nothing to copy or move", nil)
 }
 
 // DropTarget is where files dragged in from Explorer were dropped, as the
@@ -464,10 +468,10 @@ func (k *Browser) DropDest(ctx context.Context, at DropTarget) (string, error) {
 		return d.Path, err
 	}
 	if at.Path == "" || !filepath.IsAbs(at.Path) {
-		return "", errFolderUnknown()
+		return "", apierr.FolderUnknown()
 	}
 	if e, err := k.Files.Stat(ctx, at.Path); err != nil || (!e.Dir && !e.Link) {
-		return "", diskError(at.Path, fs.ErrNotExist)
+		return "", apierr.Disk(at.Path, fs.ErrNotExist)
 	}
 	return c.CleanDirPath(at.Path), nil
 }

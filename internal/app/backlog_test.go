@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
@@ -175,7 +176,7 @@ func TestAWorkerThatGoesAwayFailsNoJob(t *testing.T) {
 func TestTheRouteProbesAFileItDrawsFirst(t *testing.T) {
 	ctx := tctx
 	bt := newBacklogTest(t)
-	if _, err := NewNavService(bt.core.Browser).Open(ctx, bt.root); err != nil {
+	if _, err := browse.NewNavService(bt.core.Browser).Open(ctx, bt.root); err != nil {
 		t.Fatal(err)
 	}
 	a := bt.files(t)["a.png"]

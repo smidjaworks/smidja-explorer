@@ -9,7 +9,7 @@ import type {
   SourceFit as SourceFitDTO,
 } from "../../bindings/reflib/internal/api/models";
 import * as LibraryService from "../../bindings/reflib/internal/app/libraryservice";
-import * as NavService from "../../bindings/reflib/internal/app/navservice";
+import * as NavService from "../../bindings/reflib/internal/app/feature/browse/navservice";
 import { fitSourceOf, inFolder, noFilter, searchState } from "./internal";
 import type { SearchState, SourceFit } from "./search";
 

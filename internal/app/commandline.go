@@ -9,6 +9,7 @@ import (
 	"slices"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/capabilities"
 	"reflib/internal/conv"
 	"reflib/internal/instance"
@@ -144,9 +145,9 @@ func (cl *CommandLine) orderOf(ctx context.Context, d c.Dir, key string) ([]api.
 		return listOrder(key)
 	}
 	if len(d.Order) > 0 {
-		return OrderOut(d.Order), nil
+		return browse.OrderOut(d.Order), nil
 	}
-	return readOffered(ctx, cl.a.k.Lib, keyDefaultOrder, isOrder, OrderOut(c.DefaultOrder))
+	return readOffered(ctx, cl.a.k.Lib, keyDefaultOrder, isOrder, browse.OrderOut(c.DefaultOrder))
 }
 
 // listOrder is the order of a key rl names: names and kinds A to Z,

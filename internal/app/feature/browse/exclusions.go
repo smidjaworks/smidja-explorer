@@ -1,9 +1,11 @@
-package app
+package browse
 
 import (
 	"context"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/setting"
 	"reflib/internal/index"
 
 	c "reflib/internal/contracts"
@@ -21,11 +23,11 @@ const (
 
 // Rules reads the stored Rules.
 func (k *Browser) Rules(ctx context.Context) (index.Rules, error) {
-	dirs, err := readSetting[[]string](ctx, k.Lib, keyExcludedDirs)
+	dirs, err := setting.Read[[]string](ctx, k.Lib, keyExcludedDirs)
 	if err != nil {
 		return index.Rules{}, err
 	}
-	patterns, err := readSetting[[]string](ctx, k.Lib, keyExcludePatterns)
+	patterns, err := setting.Read[[]string](ctx, k.Lib, keyExcludePatterns)
 	return index.Rules{Dirs: append([]string{}, dirs...), Patterns: append([]string{}, patterns...)}, err
 }
 
@@ -55,7 +57,7 @@ func (k *Browser) LoadRules(ctx context.Context) error {
 func (k *Browser) InLibrary(ctx context.Context, path string) error {
 	marked, err := k.Lib.LibraryDirs(ctx)
 	if err != nil {
-		return storeError(err, errFolderUnknown())
+		return apierr.Store(err, apierr.FolderUnknown())
 	}
 	for _, m := range marked {
 		if c.PathKey(m.Path) == c.PathKey(path) {
@@ -65,9 +67,9 @@ func (k *Browser) InLibrary(ctx context.Context, path string) error {
 			return nil
 		}
 	}
-	return errNotInLibrary(path)
+	return apierr.NotInLibrary(path)
 }
 
 func errIsLibraryRoot(path string) error {
-	return fail(api.APIInvalid, api.ReasonIsLibraryRoot, path+" is a library folder; remove it instead", map[string]string{api.ValuePath: path})
+	return apierr.New(api.APIInvalid, api.ReasonIsLibraryRoot, path+" is a library folder; remove it instead", map[string]string{api.ValuePath: path})
 }

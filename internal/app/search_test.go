@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/conv"
 	"reflib/internal/library/memlib"
 	"reflib/internal/library/sqlitelib"
@@ -202,41 +203,6 @@ func TestASentenceMatchesTheDescriptionsSentenceThatFitsIt(t *testing.T) {
 	}
 }
 
-func TestTheIndexerMakesTheIndexAgainForANewVersion(t *testing.T) {
-	lib := memlib.New()
-	r := newSearchRig(t, lib)
-	ids := r.put(t, "lib", "a.png", "b.png")
-	must(t, lib.SetLibrary(ctx, r.dirs["lib"], true))
-	must(t, lib.SetNote(ctx, 0, ids[0], "unicorn"))
-	r.index(t)
-	must(t, lib.PutSetting(ctx, settingIndexed, `"0:an older index"`))
-
-	var events []api.SearchIndex
-	x := NewSearchIndexer(lib)
-	x.Emit = func(name string, data any) {
-		if s, ok := data.(api.SearchIndex); ok && name == api.EvSearchIndex {
-			events = append(events, s)
-		}
-	}
-	must(t, x.ensureVersion(ctx))
-	cover, err := lib.SearchCoverage(ctx)
-	must(t, err)
-	if cover.Indexed != 0 || cover.Files != 2 {
-		t.Fatalf("after a new version: %+v", cover)
-	}
-	must(t, x.pass(ctx))
-	got, _ := r.find(t, api.Filter{Text: "unicorn", Scope: api.ScopeLibrary})
-	sameIDs(t, "found again", got, ids[:1])
-	if n := len(events); n == 0 || events[n-1].Indexed != 2 || events[n-1].Files != 2 {
-		t.Errorf("search.index events %+v", events)
-	}
-	raw, _, _ := lib.Setting(ctx, settingIndexed)
-	var stored string
-	if json.Unmarshal([]byte(raw), &stored) != nil || stored != search.Version {
-		t.Errorf("stored version %q", raw)
-	}
-}
-
 func TestTheIndexerRunsAndStops(t *testing.T) {
 	lib := memlib.New()
 	r := newSearchRig(t, lib)
@@ -245,7 +211,7 @@ func TestTheIndexerRunsAndStops(t *testing.T) {
 	must(t, lib.SetNote(ctx, 0, ids[0], "unicorn"))
 	var held atomic.Bool
 	held.Store(true)
-	x := NewSearchIndexer(lib)
+	x := browse.NewSearchIndexer(lib)
 	r.core.UseSearchIndex(x)
 	x.Held = held.Load
 	x.Start()
@@ -378,7 +344,7 @@ func TestPhase3SearchFindsTheSyntheticFilesAgain(t *testing.T) {
 	t.Cleanup(func() { _ = lib.Close() })
 	r := newSearchRig(t, lib)
 	s := fillSynthetic(t, r)
-	x := NewSearchIndexer(lib)
+	x := browse.NewSearchIndexer(lib)
 	r.core.UseSearchIndex(x)
 	start := time.Now()
 	x.Start()
@@ -415,15 +381,5 @@ func waitIndexed(t *testing.T, r *searchRig, n int) {
 			t.Fatalf("the index covers %d of %d files", status.Indexed, status.Files)
 		}
 		time.Sleep(20 * time.Millisecond)
-	}
-}
-
-// A leading "Best match" or "Your order" reaches the store as itself.
-func TestSearchOrderKeepsTheLeadingKey(t *testing.T) {
-	for _, key := range []string{api.SortMatch, api.SortPosition} {
-		got := searchOrderIn([]api.SortBy{{Key: key, Ascending: true}, {Key: "name", Ascending: true}})
-		if len(got) == 0 || string(got[0].Key) != key {
-			t.Errorf("%s: order sent %v", key, got)
-		}
 	}
 }

@@ -21,7 +21,7 @@ Diagram: [the life of a file's row](../diagrams/lifecycle.svg).
 - Deleting is off until switched on in the settings, is only ever a move to the recycle bin, fails when the bin cannot take the file, and applies only to files ([0033](0033-deleting-is-an-option-with-guards.md)).
 - "Removed for good" deletes the row, its evidence, tags and thumbnail. The scheduled backup (phase 8) will hold it until rotated out.
 - The 30 days are fixed; a setting can follow if asked for. The delete question does not name them.
-- **The purge** runs a few minutes after the start and then daily (`internal/app/purge.go`): rows marked deleted more than 30 days before go, with their thumbnails. The deletion in the app is what counts: a deleted row also marked missing (its folder went since) goes all the same, and file identity never gives a deleted row to a new file ([0043](0043-sources-batches-and-file-identity.md)). A row that is only missing is never purged.
+- **The purge** runs a few minutes after the start and then daily (`internal/app/feature/browse/purge.go`): rows marked deleted more than 30 days before go, with their thumbnails. The deletion in the app is what counts: a deleted row also marked missing (its folder went since) goes all the same, and file identity never gives a deleted row to a new file ([0043](0043-sources-batches-and-file-identity.md)). A row that is only missing is never purged.
 - An unreachable library folder (an unplugged drive) marks nothing missing until it can be read again.
 - The toast after a delete names the recycle bin and offers Undo ([0046](0046-phase-3b-views-undo-export-and-update-path.md)).
 - Files in visited folders that are not library folders hold no tags or notes; their rows are simply dropped.

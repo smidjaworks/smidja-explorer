@@ -3,7 +3,7 @@
 
 import { PinsChanged as PinsChangedEvent } from "../../bindings/events";
 import type { Pin, PinList } from "../../bindings/reflib/internal/api/models";
-import * as PinService from "../../bindings/reflib/internal/app/pinservice";
+import * as PinService from "../../bindings/reflib/internal/app/feature/browse/pinservice";
 import { on } from "./internal";
 
 /** One pin of the sidebar: a folder or a file, with the owner's name, icon and tint. */

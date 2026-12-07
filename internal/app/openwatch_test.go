@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 
 	c "reflib/internal/contracts"
 )
@@ -18,7 +19,7 @@ func TestTheOpenFolderIsWatchedWhileItIsOpen(t *testing.T) {
 	ev := &events{}
 	core.Scans.Emit = ev.Add
 	t.Cleanup(core.Open.Stop)
-	nav := NewNavService(core.Browser)
+	nav := browse.NewNavService(core.Browser)
 
 	loc, err := nav.Open(ctx, root)
 	if err != nil {
@@ -58,7 +59,7 @@ func TestALibraryFolderIsNotWatchedTwice(t *testing.T) {
 	core, plat, root := newCore(t)
 	t.Cleanup(core.Scans.Stop)
 	t.Cleanup(core.Open.Stop)
-	nav := NewNavService(core.Browser)
+	nav := browse.NewNavService(core.Browser)
 	sub := filepath.Join(root, "sub")
 	if _, err := nav.Open(ctx, sub); err != nil {
 		t.Fatal(err)
@@ -80,14 +81,14 @@ func TestALibraryFolderIsNotWatchedTwice(t *testing.T) {
 
 func TestOpenWatchStops(t *testing.T) {
 	core, plat, root := newCore(t)
-	if _, err := NewNavService(core.Browser).Open(tctx, root); err != nil {
+	if _, err := browse.NewNavService(core.Browser).Open(tctx, root); err != nil {
 		t.Fatal(err)
 	}
 	core.Open.Stop()
 	if on, _ := plat.Watching(root); on {
 		t.Errorf("still watched after Stop")
 	}
-	if _, err := NewNavService(core.Browser).Open(tctx, root); err != nil {
+	if _, err := browse.NewNavService(core.Browser).Open(tctx, root); err != nil {
 		t.Fatal(err)
 	}
 	if on, _ := plat.Watching(root); on {
@@ -99,7 +100,7 @@ func TestAnOpenFolderThatGoesAwayIsLetGo(t *testing.T) {
 	core, plat, root := newCore(t)
 	core.Scans.Settle = 10 * time.Millisecond
 	t.Cleanup(core.Open.Stop)
-	if _, err := NewNavService(core.Browser).Open(tctx, root); err != nil {
+	if _, err := browse.NewNavService(core.Browser).Open(tctx, root); err != nil {
 		t.Fatal(err)
 	}
 	plat.Change(root, c.FolderChange{Dir: root, Lost: true, Ended: true})
@@ -115,7 +116,7 @@ func TestARenamedOpenFolderShowsItsNewName(t *testing.T) {
 	ev := &events{}
 	core.Scans.Emit = ev.Add
 	t.Cleanup(core.Open.Stop)
-	nav := NewNavService(core.Browser)
+	nav := browse.NewNavService(core.Browser)
 	top, err := nav.Open(ctx, root)
 	if err != nil {
 		t.Fatal(err)

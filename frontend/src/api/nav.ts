@@ -3,7 +3,7 @@
 
 import { ListingProgress as ListingEvent, WalkProgress as WalkEvent } from "../../bindings/events";
 import type { DirNode, ListingStatus, Location, Roots, WalkStatus } from "../../bindings/reflib/internal/api/models";
-import * as NavService from "../../bindings/reflib/internal/app/navservice";
+import * as NavService from "../../bindings/reflib/internal/app/feature/browse/navservice";
 import type { Stoppable } from "./core";
 import { on } from "./internal";
 

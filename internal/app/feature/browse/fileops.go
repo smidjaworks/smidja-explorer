@@ -1,4 +1,4 @@
-package app
+package browse
 
 import (
 	"context"
@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
 	"reflib/internal/index"
 	"reflib/internal/transfer"
 
@@ -62,10 +64,10 @@ func (s *FileOpsService) NewFolder(parent int64, name string) (api.DirNode, erro
 	}
 	made, err := s.core.Lib.EnsureDir(ctx, path)
 	if err != nil {
-		return api.DirNode{}, storeError(err, errFolderUnknown())
+		return api.DirNode{}, apierr.Store(err, apierr.FolderUnknown())
 	}
 	log.Printf("new folder: %s", path)
-	s.core.FileStep(ctx, stepOf("file.newFolder", 0, "name", filepath.Base(path)),
+	s.core.FileStep(ctx, base.StepOf("file.newFolder", 0, "name", filepath.Base(path)),
 		[]c.PathChange{{Kind: c.PathDir, ID: int64(made.ID), After: path, At: time.Now()}})
 	return s.core.dirNode(ctx, made)
 }
@@ -102,7 +104,7 @@ func (s *FileOpsService) Rename(file int64, name string) (api.FileRow, error) {
 	}
 	to := filepath.Join(filepath.Dir(path), name)
 	size, modified := s.core.statOf(ctx, to)
-	s.core.FileStep(ctx, stepOf("file.rename", 1, "name", f.Name, "newName", name), []c.PathChange{
+	s.core.FileStep(ctx, base.StepOf("file.rename", 1, "name", f.Name, "newName", name), []c.PathChange{
 		{Kind: c.PathFile, ID: int64(f.ID), Before: path, After: to, Size: size, Modified: modified, At: at},
 	})
 	f, _, err = s.core.fileAndPath(ctx, f.ID)
@@ -176,7 +178,7 @@ func (s *FileOpsService) RenameDir(dir int64, name string) (api.DirNode, error) 
 	case err != nil:
 		return api.DirNode{}, err
 	case d.Parent == 0:
-		return api.DirNode{}, fail(api.APIInvalid, api.ReasonDriveName, "A drive is not renamed here", nil)
+		return api.DirNode{}, apierr.New(api.APIInvalid, api.ReasonDriveName, "A drive is not renamed here", nil)
 	case name == d.Name:
 		return s.core.dirNode(ctx, d)
 	}
@@ -187,7 +189,7 @@ func (s *FileOpsService) RenameDir(dir int64, name string) (api.DirNode, error) 
 	if err := s.core.renameDir(ctx, d, name); err != nil {
 		return api.DirNode{}, err
 	}
-	s.core.FileStep(ctx, stepOf("file.rename", 0, "name", d.Name, "newName", name), []c.PathChange{
+	s.core.FileStep(ctx, base.StepOf("file.rename", 0, "name", d.Name, "newName", name), []c.PathChange{
 		{Kind: c.PathDir, ID: int64(d.ID), Before: d.Path, After: filepath.Join(filepath.Dir(d.Path), name), At: at},
 	})
 	if d, err = s.core.Dir(ctx, int64(d.ID)); err != nil {
@@ -276,7 +278,7 @@ func (k *Browser) notRecorded(ctx context.Context, dir, name string, err error) 
 	if _, scanErr := k.Scan.ScanDir(ctx, dir); scanErr != nil {
 		log.Printf("rename: listing %s again: %v", dir, scanErr)
 	}
-	return fail(api.APIFileSystem, api.ReasonRenameFailed, "Renamed, but the library did not follow",
+	return apierr.New(api.APIFileSystem, api.ReasonRenameFailed, "Renamed, but the library did not follow",
 		map[string]string{api.ValueName: name, api.ValueDetail: err.Error()})
 }
 
@@ -286,7 +288,7 @@ func (k *Browser) NameError(name string) error {
 	if check.Problem == "" {
 		return nil
 	}
-	return fail(api.APIInvalid, nameReason(check.Problem), "This name is not allowed",
+	return apierr.New(api.APIInvalid, nameReason(check.Problem), "This name is not allowed",
 		map[string]string{api.ValueName: name, "chars": check.Chars})
 }
 
@@ -312,16 +314,16 @@ func renameError(err error, name string) error {
 	values := map[string]string{api.ValueName: name}
 	switch {
 	case errors.Is(err, c.ErrAuditUnwritten):
-		return errAuditUnwritten()
+		return apierr.AuditUnwritten()
 	case errors.Is(err, c.ErrNameTaken), errors.Is(err, fs.ErrExist):
-		return errNameTaken(name)
+		return apierr.NameTaken(name)
 	case errors.Is(err, c.ErrInUse):
-		return fail(api.APIFileSystem, api.ReasonInUse, "Another program has it open", values)
+		return apierr.New(api.APIFileSystem, api.ReasonInUse, "Another program has it open", values)
 	case errors.Is(err, c.ErrDenied), errors.Is(err, fs.ErrPermission):
-		return fail(api.APIFileSystem, api.ReasonRenameDenied, "The system does not allow this change", values)
+		return apierr.New(api.APIFileSystem, api.ReasonRenameDenied, "The system does not allow this change", values)
 	}
 	values["detail"] = err.Error()
-	return fail(api.APIFileSystem, api.ReasonRenameFailed, "The rename failed", values)
+	return apierr.New(api.APIFileSystem, api.ReasonRenameFailed, "The rename failed", values)
 }
 
 // exists reports whether there is anything at path.

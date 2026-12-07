@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 )
 
 // A picture dragged from a web browser onto a folder (board 136): saved
@@ -36,7 +37,7 @@ type webRig struct {
 	*transferRig
 	wait  func(id int64, phase string) api.Transfer
 	kept  *webKept
-	at    DropTarget
+	at    browse.DropTarget
 	dir   string
 	asked atomic.Int32 // requests the test server had
 }
@@ -48,7 +49,7 @@ func newWebRig(t *testing.T) *webRig {
 	w := &webRig{transferRig: r, wait: wait, kept: &webKept{}}
 	r.core.UseEvents(w.kept.emit)
 	sub := r.dir(t, filepath.Join(r.root, "sub"))
-	w.at, w.dir = DropTarget{Dir: strconv.FormatInt(sub.ID, 10)}, sub.Path
+	w.at, w.dir = browse.DropTarget{Dir: strconv.FormatInt(sub.ID, 10)}, sub.Path
 	return w
 }
 

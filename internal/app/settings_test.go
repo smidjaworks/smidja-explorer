@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/platform"
 	"reflib/internal/platform/platformtest"
 )
@@ -38,7 +39,7 @@ func TestTheSwitchForHiddenFilesShowsThemAndHidesThemAgain(t *testing.T) {
 			t.Skipf("cannot hide files here: %v", err)
 		}
 	}
-	nav, lib, set := NewNavService(core.Browser), NewLibraryService(core), NewSettingsService(core)
+	nav, lib, set := browse.NewNavService(core.Browser), NewLibraryService(core), NewSettingsService(core)
 	look := func() (dirs, files int) {
 		t.Helper()
 		loc, err := nav.Open(ctx, root)

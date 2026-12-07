@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/exchanges"
 	"reflib/internal/app/feature/folderimport"
 	"reflib/internal/app/feature/thumbwork"
@@ -33,7 +34,7 @@ func (k *Core) useImporting() {
 	}
 	f.ListUnwritten = exchanges.ListUnwritten
 	f.HashFile = thumbwork.HashFile
-	f.Cancel = func(id int64) error { return TransferError(k.Transfers.Cancel(id)) }
+	f.Cancel = func(id int64) error { return browse.TransferError(k.Transfers.Cancel(id)) }
 	f.LabelLater = func(ids []c.FileID, label string) {
 		if k.Origins.Sources != nil {
 			k.Origins.Sources.LabelLater(ids, label)

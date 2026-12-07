@@ -1,4 +1,4 @@
-package app
+package browse
 
 import (
 	"context"
@@ -6,12 +6,13 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/library/memlib"
 )
 
 // revsOf are the revisions of the events of one name, in the order they
 // were sent.
-func revsOf(t *testing.T, ev *events, name string) []int64 {
+func revsOf(t *testing.T, ev *apptest.Events, name string) []int64 {
 	t.Helper()
 	all := ev.All(name)
 	out := make([]int64, 0, len(all))
@@ -44,7 +45,7 @@ func inOrder(t *testing.T, name string, revs []int64) {
 // revisions, and Status says the revision of the last one.
 func TestSearchIndexEventsLeaveInTheOrderOfTheirRevisions(t *testing.T) {
 	x := NewSearchIndexer(memlib.New())
-	ev := &events{}
+	ev := &apptest.Events{}
 	x.Emit = ev.Add
 	var wg sync.WaitGroup
 	for range 20 {

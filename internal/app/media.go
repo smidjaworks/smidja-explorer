@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/search"
 
 	c "reflib/internal/contracts"
@@ -53,7 +54,7 @@ func (s *TagService) MediaInView(f api.Filter) ([]api.MediumInView, error) {
 
 // mediumGroups is each group with its tags at 0, and the sets to count in
 // the same order: a group, then each of its tags.
-func mediumGroups(named TagKeys) ([]api.MediumInView, [][]c.TagID) {
+func mediumGroups(named browse.TagKeys) ([]api.MediumInView, [][]c.TagID) {
 	out := make([]api.MediumInView, 0, len(search.MediumGroups))
 	var sets [][]c.TagID
 	for _, g := range search.MediumGroups {

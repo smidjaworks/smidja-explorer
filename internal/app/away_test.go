@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
@@ -15,7 +16,7 @@ import (
 func TestALibraryFolderAwayIsShownFromWhatIsStored(t *testing.T) {
 	ctx := tctx
 	core, _, root := newCore(t)
-	set, nav, lib := NewSettingsService(core), NewNavService(core.Browser), NewLibraryService(core)
+	set, nav, lib := NewSettingsService(core), browse.NewNavService(core.Browser), NewLibraryService(core)
 	if err := set.AddLibraryDir(root); err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +86,7 @@ func TestReachNamesTheDriveThatIsAway(t *testing.T) {
 func TestOnlyAFolderOutsideTheLibraryMayBeAdded(t *testing.T) {
 	ctx := tctx
 	core, plat, root := newCore(t)
-	nav, set := NewNavService(core.Browser), NewSettingsService(core)
+	nav, set := browse.NewNavService(core.Browser), NewSettingsService(core)
 	if loc, err := nav.Open(ctx, root); err != nil || !loc.MayAdd {
 		t.Errorf("a folder outside the library: %+v, %v", loc, err)
 	}
@@ -120,7 +121,7 @@ func TestOnlyAFolderOutsideTheLibraryMayBeAdded(t *testing.T) {
 func TestARowSaysItsThumbnailFailed(t *testing.T) {
 	ctx := tctx
 	core, _, root := newCore(t)
-	nav, lib := NewNavService(core.Browser), NewLibraryService(core)
+	nav, lib := browse.NewNavService(core.Browser), NewLibraryService(core)
 	loc, err := nav.Open(ctx, root)
 	if err != nil {
 		t.Fatal(err)
@@ -173,7 +174,7 @@ func TestUseListingSendsTheCount(t *testing.T) {
 func TestStoredShowsWhatAListingWroteSoFar(t *testing.T) {
 	ctx := tctx
 	core, _, root := newCore(t)
-	nav := NewNavService(core.Browser)
+	nav := browse.NewNavService(core.Browser)
 	d, err := core.Lib.EnsureDir(ctx, root)
 	if err != nil {
 		t.Fatal(err)

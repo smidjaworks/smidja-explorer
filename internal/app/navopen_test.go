@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/library/memlib"
 
 	c "reflib/internal/contracts"
@@ -51,7 +52,7 @@ func busied(core *Core) (*listCount, *busyLib) {
 
 // openWithin opens a folder by its path, failing when it takes longer than a
 // second: the busy library would hold a write in the request for ever.
-func openWithin(t *testing.T, nav *NavService, path string) int64 {
+func openWithin(t *testing.T, nav *browse.NavService, path string) int64 {
 	t.Helper()
 	type opened struct {
 		dir int64
@@ -76,12 +77,12 @@ func openWithin(t *testing.T, nav *NavService, path string) int64 {
 
 func TestALibraryFolderOpensByPathFromItsRows(t *testing.T) {
 	core, _, root := newCore(t)
-	nav := NewNavService(core.Browser)
+	nav := browse.NewNavService(core.Browser)
 	mem, ok := core.Lib.(*memlib.Library)
 	if !ok {
 		t.Fatal("the test core has no memlib")
 	}
-	earlier := time.Now().Add(-2 * checkAfter)
+	earlier := time.Now().Add(-time.Hour)             // longer ago than the browse checks a folder after (a minute)
 	mem.SetClock(func() time.Time { return earlier }) // listed a while ago: opening checks it in the background
 	if _, err := nav.Open(tctx, root); err != nil {
 		t.Fatal(err)
@@ -107,7 +108,7 @@ func TestALibraryFolderOpensByPathFromItsRows(t *testing.T) {
 
 func TestAFolderNotStoredIsListedOnOpeningByPath(t *testing.T) {
 	core, _, root := newCore(t)
-	nav := NewNavService(core.Browser)
+	nav := browse.NewNavService(core.Browser)
 	files, lib := busied(core)
 	close(lib.free)
 	if err := os.WriteFile(filepath.Join(root, "new.png"), []byte("n"), 0o644); err != nil {

@@ -7,12 +7,13 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 )
 
 // pinRig is the ops rig with the pin service and the events it sent.
 type pinRig struct {
 	*opsRig
-	pins *PinService
+	pins *browse.PinService
 
 	mu     sync.Mutex
 	events int
@@ -21,7 +22,7 @@ type pinRig struct {
 func newPinRig(t *testing.T) *pinRig {
 	t.Helper()
 	r := &pinRig{opsRig: newOpsRig(t)}
-	r.pins = NewPinService(r.core.Browser)
+	r.pins = browse.NewPinService(r.core.Browser)
 	r.core.UseEvents(func(name string, _ any) {
 		if name == api.EvPinsChanged {
 			r.mu.Lock()
@@ -157,7 +158,7 @@ func TestDroppedFromExplorerOntoThePins(t *testing.T) {
 		t.Fatal(err)
 	}
 	paths := []string{r.path("outside/o.png"), r.path("B"), "relative"}
-	if _, err := r.core.Dropped(tctx, paths, DropTarget{Pin: "0"}); err != nil {
+	if _, err := r.core.Dropped(tctx, paths, browse.DropTarget{Pin: "0"}); err != nil {
 		t.Fatal(err)
 	}
 	got := r.list(t).Pins

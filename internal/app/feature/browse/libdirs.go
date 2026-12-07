@@ -1,4 +1,4 @@
-package app
+package browse
 
 import (
 	"context"
@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 
 	c "reflib/internal/contracts"
 )
@@ -21,7 +22,7 @@ func (k *Browser) mayBeLibrary(ctx context.Context, path string) error {
 		err = fs.ErrNotExist
 	}
 	if err != nil {
-		return diskError(path, err)
+		return apierr.Disk(path, err)
 	}
 	switch kind, err := k.Plat.DriveKind(path); {
 	case err != nil:
@@ -45,7 +46,7 @@ func (k *Browser) mayBeLibrary(ctx context.Context, path string) error {
 // in by it.
 func (k *Browser) AddLibrary(ctx context.Context, path string) error {
 	if !filepath.IsAbs(path) {
-		return errPathNotFull()
+		return apierr.PathNotFull()
 	}
 	path = c.CleanDirPath(path)
 	if err := k.mayBeLibrary(ctx, path); err != nil {
@@ -53,7 +54,7 @@ func (k *Browser) AddLibrary(ctx context.Context, path string) error {
 	}
 	marked, err := k.Lib.LibraryDirs(ctx)
 	if err != nil {
-		return storeError(err, errFolderUnknown())
+		return apierr.Store(err, apierr.FolderUnknown())
 	}
 	for _, m := range marked {
 		if c.PathKey(m.Path) == c.PathKey(path) {
@@ -68,7 +69,7 @@ func (k *Browser) AddLibrary(ctx context.Context, path string) error {
 		err = k.Lib.SetLibrary(ctx, d.ID, true)
 	}
 	if err != nil {
-		return storeError(err, errFolderUnknown())
+		return apierr.Store(err, apierr.FolderUnknown())
 	}
 	if err := k.unmark(ctx, marked, func(m c.Dir) bool { return c.Within(m.Path, path) }); err != nil {
 		return err
@@ -84,7 +85,7 @@ func (k *Browser) AddLibrary(ctx context.Context, path string) error {
 func (k *Browser) RemoveLibrary(ctx context.Context, path string) error {
 	marked, err := k.Lib.LibraryDirs(ctx)
 	if err != nil {
-		return storeError(err, errFolderUnknown())
+		return apierr.Store(err, apierr.FolderUnknown())
 	}
 	return k.unmark(ctx, marked, func(m c.Dir) bool { return c.PathKey(m.Path) == c.PathKey(path) })
 }
@@ -96,10 +97,10 @@ func (k *Browser) unmark(ctx context.Context, marked []c.Dir, chosen func(c.Dir)
 			continue
 		}
 		if err := k.Lib.SetLibrary(ctx, m.ID, false); err != nil {
-			return storeError(err, errFolderUnknown())
+			return apierr.Store(err, apierr.FolderUnknown())
 		}
 		if err := k.Lib.VisitDir(ctx, m.ID, true); err != nil {
-			return storeError(err, errFolderUnknown())
+			return apierr.Store(err, apierr.FolderUnknown())
 		}
 		k.Scans.Drop(m.Path)
 	}
@@ -129,20 +130,20 @@ func (k *Browser) LibraryDirs(ctx context.Context) ([]api.LibraryDir, error) {
 }
 
 func errNotLocalDrive() error {
-	return fail(api.APIInvalid, api.ReasonNotLocalDrive, "Library folders must be on a drive inside this computer", nil)
+	return apierr.New(api.APIInvalid, api.ReasonNotLocalDrive, "Library folders must be on a drive inside this computer", nil)
 }
 
 // errOtherDrive is the refusal of a folder on a network or removable drive.
 func errOtherDrive(reason, path string) error {
-	return fail(api.APIInvalid, reason, "Library folders must be on a drive inside this computer: "+path, map[string]string{api.ValuePath: path})
+	return apierr.New(api.APIInvalid, reason, "Library folders must be on a drive inside this computer: "+path, map[string]string{api.ValuePath: path})
 }
 
 func errDataFolder(path string) error {
-	return fail(api.APIInvalid, api.ReasonLibraryInData,
+	return apierr.New(api.APIInvalid, api.ReasonLibraryInData,
 		"The app keeps its own data here, so it cannot be a library folder: "+path, map[string]string{api.ValuePath: path})
 }
 
 func errAlreadyLibrary(path, library string) error {
-	return fail(api.APIInvalid, api.ReasonAlreadyLibrary,
+	return apierr.New(api.APIInvalid, api.ReasonAlreadyLibrary,
 		path+" is already in the library, inside "+library, map[string]string{api.ValuePath: path, "library": library})
 }

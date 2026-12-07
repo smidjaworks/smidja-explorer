@@ -1,4 +1,4 @@
-package app
+package browse
 
 import (
 	"context"
@@ -10,6 +10,10 @@ import (
 	"sync"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
+	"reflib/internal/app/event"
+	"reflib/internal/app/setting"
 	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
@@ -42,8 +46,8 @@ var pinTints = []string{api.TintInk, api.TintCool, api.TintWarm}
 // pinEvents sends pins.changed. last is the pins' paths when it was last
 // sent for a move, so a move that changed none sends nothing.
 type pinEvents struct {
-	emit Emit
-	revs sequence
+	emit event.Emit
+	revs event.Sequence
 
 	mu   sync.Mutex
 	last []string
@@ -77,11 +81,11 @@ func (s *PinService) Pins(ctx context.Context) (api.PinList, error) {
 	ctx = s.core.Browsing(ctx)
 	pins, err := s.core.Lib.Pins(ctx)
 	if err != nil {
-		return api.PinList{}, storeError(err, errNotBuilt())
+		return api.PinList{}, apierr.Store(err, apierr.NotBuilt())
 	}
-	used, err := readSetting[bool](ctx, s.core.Lib, keyPinsUsed)
+	used, err := setting.Read[bool](ctx, s.core.Lib, keyPinsUsed)
 	if err != nil {
-		return api.PinList{}, storeError(err, errNotBuilt())
+		return api.PinList{}, apierr.Store(err, apierr.NotBuilt())
 	}
 	return api.PinList{Rev: s.core.pins.revs.Last(), Pins: conv.Map(pins, func(p c.Pin) api.Pin { return s.core.pinOut(ctx, p) }), Used: used || len(pins) > 0}, nil
 }
@@ -121,7 +125,7 @@ func (s *PinService) Rename(pin int64, label string) error {
 
 func (s *PinService) SetIcon(pin int64, icon, tint string) error {
 	if !slices.Contains(pinIcons, icon) || !slices.Contains(pinTints, tint) {
-		return fail(api.APIInvalid, api.ReasonPinIcon, "A pin does not take this icon or colour",
+		return apierr.New(api.APIInvalid, api.ReasonPinIcon, "A pin does not take this icon or colour",
 			map[string]string{"icon": icon, "tint": tint})
 	}
 	return s.core.updatePin(pin, func(p *c.Pin) error {
@@ -152,14 +156,14 @@ func (s *PinService) LookAgain(pin int64) (api.Pin, error) {
 func (s *PinService) PointAt(pin int64, path string) (api.Pin, error) {
 	ctx := s.core.Browse()
 	if !filepath.IsAbs(path) {
-		return api.Pin{}, fail(api.APIInvalid, api.ReasonPathNotFull, "The path is not a full path", nil)
+		return api.Pin{}, apierr.New(api.APIInvalid, api.ReasonPathNotFull, "The path is not a full path", nil)
 	}
 	if e, err := s.core.Files.Stat(ctx, path); err != nil || (!e.Dir && !e.Link) {
-		return api.Pin{}, diskError(path, fs.ErrNotExist)
+		return api.Pin{}, apierr.Disk(path, fs.ErrNotExist)
 	}
 	d, err := s.core.Lib.EnsureDir(ctx, path)
 	if err != nil {
-		return api.Pin{}, storeError(err, errFolderUnknown())
+		return api.Pin{}, apierr.Store(err, apierr.FolderUnknown())
 	}
 	err = s.core.updatePin(pin, func(p *c.Pin) error {
 		p.Kind, p.Path = c.PinDir, d.Path
@@ -172,14 +176,14 @@ func (s *PinService) PointAt(pin int64, path string) (api.Pin, error) {
 }
 
 func errPinUnknown() error {
-	return fail(api.APINotFound, api.ReasonPinUnknown, "This pin is no longer there", nil)
+	return apierr.New(api.APINotFound, api.ReasonPinUnknown, "This pin is no longer there", nil)
 }
 
 // pinOut is a pin as the sidebar draws it.
 func (k *Browser) pinOut(ctx context.Context, p c.Pin) api.Pin {
 	return api.Pin{
 		ID: int64(p.ID), Kind: string(p.Kind), Dir: int64(p.Dir), File: int64(p.File), Path: p.Path,
-		Name: pinName(p), Label: p.Label, Icon: p.Icon, Tint: p.Tint, Away: reach(ctx, k.Files, p.Path),
+		Name: pinName(p), Label: p.Label, Icon: p.Icon, Tint: p.Tint, Away: base.Reach(ctx, k.Files, p.Path),
 	}
 }
 
@@ -196,7 +200,7 @@ func pinName(p c.Pin) string {
 func (k *Browser) pin(ctx context.Context, p c.Pin, at int) (api.Pin, error) {
 	pins, err := k.Lib.Pins(ctx)
 	if err != nil {
-		return api.Pin{}, storeError(err, errNotBuilt())
+		return api.Pin{}, apierr.Store(err, apierr.NotBuilt())
 	}
 	if had := slices.IndexFunc(pins, func(q c.Pin) bool { return samePin(q, p) }); had >= 0 {
 		return k.pinOut(ctx, pins[had]), nil
@@ -207,7 +211,7 @@ func (k *Browser) pin(ctx context.Context, p c.Pin, at int) (api.Pin, error) {
 	}
 	stored, err := k.Lib.AddPin(ctx, p, at)
 	if err != nil {
-		return api.Pin{}, storeError(err, errNotBuilt())
+		return api.Pin{}, apierr.Store(err, apierr.NotBuilt())
 	}
 	if err := k.Put(ctx, keyPinsUsed, true); err != nil {
 		return api.Pin{}, err
@@ -233,12 +237,12 @@ func samePin(a, b c.Pin) bool {
 func (k *Browser) pinPath(ctx context.Context, path string, at int) error {
 	e, err := k.Files.Stat(ctx, path)
 	if err != nil {
-		return diskError(path, err)
+		return apierr.Disk(path, err)
 	}
 	if e.Dir || e.Link {
 		d, err := k.Lib.EnsureDir(ctx, path)
 		if err != nil {
-			return storeError(err, errFolderUnknown())
+			return apierr.Store(err, apierr.FolderUnknown())
 		}
 		_, err = k.pin(ctx, c.Pin{Kind: c.PinDir, Dir: d.ID, Path: d.Path}, at)
 		return err
@@ -254,7 +258,7 @@ func (k *Browser) pinPath(ctx context.Context, path string, at int) error {
 // storeTarget gives a pin's target a row when it is on disk: a folder its
 // own, a file the rows of its folder's listing.
 func (k *Browser) storeTarget(ctx context.Context, p c.Pin) error {
-	if reach(ctx, k.Files, p.Path) != "" {
+	if base.Reach(ctx, k.Files, p.Path) != "" {
 		return nil
 	}
 	var err error
@@ -263,7 +267,7 @@ func (k *Browser) storeTarget(ctx context.Context, p c.Pin) error {
 	} else {
 		_, err = k.Scan.ScanDir(ctx, filepath.Dir(p.Path))
 	}
-	return storeError(err, errFolderUnknown())
+	return apierr.Store(err, apierr.FolderUnknown())
 }
 
 // updatePin changes one pin with change and stores it; the store links it
@@ -284,7 +288,7 @@ func (k *Browser) updatePin(id int64, change func(p *c.Pin) error) error {
 func (k *Browser) storedPin(ctx context.Context, id int64) (c.Pin, error) {
 	pins, err := k.Lib.Pins(ctx)
 	if err != nil {
-		return c.Pin{}, storeError(err, errNotBuilt())
+		return c.Pin{}, apierr.Store(err, apierr.NotBuilt())
 	}
 	at := slices.IndexFunc(pins, func(p c.Pin) bool { return int64(p.ID) == id })
 	if at < 0 {
@@ -303,7 +307,7 @@ func (k *Browser) pinByID(ctx context.Context, id int64) (api.Pin, error) {
 // stored, the UI's error when not.
 func (k *Browser) changePins(err error) error {
 	if err != nil {
-		return storeError(err, errPinUnknown())
+		return apierr.Store(err, errPinUnknown())
 	}
 	k.pins.send()
 	return nil

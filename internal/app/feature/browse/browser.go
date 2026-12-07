@@ -1,4 +1,4 @@
-package app
+package browse
 
 import (
 	"context"
@@ -6,6 +6,8 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/base"
+	"reflib/internal/app/event"
+	"reflib/internal/app/scans"
 	"reflib/internal/transfer"
 
 	c "reflib/internal/contracts"
@@ -26,7 +28,7 @@ type Browser struct {
 	AppFiles atomic.Bool
 	FoldSeq  atomic.Bool
 	// Open watches the open folder when it is not in the library.
-	Open *OpenWatch
+	Open *scans.OpenWatch
 	// Walks walks folders outside the library for their expanded view.
 	Walks *Walks
 	// Index keeps the search index in step, in the background. nil means
@@ -67,10 +69,10 @@ type Browser struct {
 // and walks with.
 func NewBrowser(b *base.Base) *Browser {
 	k := &Browser{Base: b}
-	k.Open = newOpenWatch(b.Files, b.Scan, b.Scans)
+	k.Open = scans.NewOpenWatch(b.Files, b.Scan, b.Scans)
 	k.Walks = newWalks(b.Scan, k.walkSkips, b.Run)
 	return k
 }
 
 // UsePins sends pins.changed with emit.
-func (k *Browser) UsePins(emit Emit) { k.pins.emit = emit }
+func (k *Browser) UsePins(emit event.Emit) { k.pins.emit = emit }

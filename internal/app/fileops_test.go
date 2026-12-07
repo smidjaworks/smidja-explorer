@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 
 	c "reflib/internal/contracts"
 )
@@ -13,7 +14,7 @@ import (
 func TestCheckName(t *testing.T) {
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
-	ops := NewFileOpsService(core.Browser)
+	ops := browse.NewFileOpsService(core.Browser)
 	cases := []struct{ name, current, problem, chars string }{
 		{"pose.png", "a.png", "", ""},
 		{"A.PNG", "a.png", "", ""},                  // a change of case alone
@@ -42,11 +43,11 @@ func TestRenameKeepsTheRowAndItsNote(t *testing.T) {
 	if err := o.lib.SetNote(a.ID, "keep"); err != nil {
 		t.Fatal(err)
 	}
-	row, err := NewFileOpsService(core.Browser).Rename(a.ID, "pose.jpg")
+	row, err := browse.NewFileOpsService(core.Browser).Rename(a.ID, "pose.jpg")
 	if err != nil || row.ID != a.ID || row.Name != "pose.jpg" || row.Kind != "image" {
 		t.Fatalf("rename: %+v, %v", row, err)
 	}
-	if f, _, err := core.fileAndPath(tctx, c.FileID(a.ID)); err != nil || f.Note != "keep" {
+	if f, _, err := fileAndPath(core, c.FileID(a.ID)); err != nil || f.Note != "keep" {
 		t.Errorf("the note: %+v, %v", f, err)
 	}
 	if !exists(filepath.Join(root, "pose.jpg")) || exists(filepath.Join(root, "a.png")) {
@@ -65,7 +66,7 @@ func TestRenameKeepsTheRowAndItsNote(t *testing.T) {
 func TestRenameNeverReplaces(t *testing.T) {
 	core, plat, root := newCore(t)
 	o := openRoot(t, core, root)
-	ops := NewFileOpsService(core.Browser)
+	ops := browse.NewFileOpsService(core.Browser)
 	_, err := ops.Rename(o.rows[0].ID, "B.tif")
 	if reason(err) != api.ReasonNameTaken || code(err) != api.APIInvalid {
 		t.Errorf("onto a taken name: %v", err)
@@ -89,7 +90,7 @@ func TestRenameNeverReplaces(t *testing.T) {
 func TestNewFolderTakesAFreeName(t *testing.T) {
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
-	ops := NewFileOpsService(core.Browser)
+	ops := browse.NewFileOpsService(core.Browser)
 	first, err := ops.NewFolder(o.loc.Dir.ID, "New folder")
 	if err != nil || first.Name != "New folder" || first.Parent != o.loc.Dir.ID {
 		t.Fatalf("first: %+v, %v", first, err)
@@ -109,7 +110,7 @@ func TestNewFolderTakesAFreeName(t *testing.T) {
 func TestRenameDirMovesWhatIsBelow(t *testing.T) {
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
-	ops := NewFileOpsService(core.Browser)
+	ops := browse.NewFileOpsService(core.Browser)
 	sub := o.loc.Dirs[0]
 	inside, err := o.nav.OpenDir(tctx, sub.ID)
 	if err != nil {
@@ -143,7 +144,7 @@ func TestRenameDirStartsTheLibraryAgain(t *testing.T) {
 	if err := core.Lib.SetLibrary(ctx, c.DirID(sub.ID), true); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := NewFileOpsService(core.Browser).RenameDir(sub.ID, "Kept"); err != nil {
+	if _, err := browse.NewFileOpsService(core.Browser).RenameDir(sub.ID, "Kept"); err != nil {
 		t.Fatal(err)
 	}
 	core.Scans.Wait()
@@ -151,4 +152,14 @@ func TestRenameDirStartsTheLibraryAgain(t *testing.T) {
 		t.Errorf("the library folder under its new name was not walked: %+v", st)
 	}
 	core.Scans.Stop()
+}
+
+// fileAndPath is a file's row and where it is, as the browse reads them.
+func fileAndPath(k *Core, id c.FileID) (c.File, string, error) {
+	f, err := k.File(tctx, id)
+	if err != nil {
+		return c.File{}, "", err
+	}
+	path, err := k.FilePath(tctx, int64(id))
+	return f, path, err
 }

@@ -1,4 +1,4 @@
-package app
+package browse
 
 import (
 	"context"
@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/job"
 
 	c "reflib/internal/contracts"
 )
@@ -48,12 +49,12 @@ type Purger struct {
 	core *Browser
 	now  func() time.Time // the clock; tests replace it
 	// periodic is the schedule.
-	periodic
+	job.Periodic
 }
 
 func NewPurger(core *Browser) *Purger {
 	p := &Purger{core: core, now: time.Now}
-	p.periodic = newPeriodic(jobPurge, purgeFirst, purgeEvery, p.run)
+	p.Periodic = job.NewPeriodic(job.KindPurge, purgeFirst, purgeEvery, p.run)
 	return p
 }
 

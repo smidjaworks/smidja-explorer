@@ -3,7 +3,7 @@
 
 import { CopyupProgress as CopyUpEvent } from "../../bindings/events";
 import type { CopyUpPlan, LookProgress } from "../../bindings/reflib/internal/api/models";
-import * as FileOpsService from "../../bindings/reflib/internal/app/fileopsservice";
+import * as FileOpsService from "../../bindings/reflib/internal/app/feature/browse/fileopsservice";
 import { on } from "./internal";
 
 export type { CopyUpPlan, LookProgress };

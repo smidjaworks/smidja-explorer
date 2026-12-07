@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 )
 
 // dropsKept keeps the folderimport.dropped events a core sends.
@@ -35,7 +36,7 @@ func TestAFolderDroppedOnALibraryFolderOpensTheImport(t *testing.T) {
 	kept := &dropsKept{}
 	r.core.UseEvents(kept.emit)
 	sub := r.dir(t, filepath.Join(r.root, "sub"))
-	id, err := r.core.Dropped(tctx, []string{r.from}, DropTarget{Dir: strconv.FormatInt(sub.ID, 10)})
+	id, err := r.core.Dropped(tctx, []string{r.from}, browse.DropTarget{Dir: strconv.FormatInt(sub.ID, 10)})
 	if err != nil || id != 0 {
 		t.Fatalf("the drop: %d, %v", id, err)
 	}
@@ -52,16 +53,16 @@ func TestWhatADropOnALibraryFolderStillCopies(t *testing.T) {
 	kept := &dropsKept{}
 	r.core.UseEvents(kept.emit)
 	sub := r.dir(t, filepath.Join(r.root, "sub"))
-	at := DropTarget{Dir: strconv.FormatInt(sub.ID, 10)}
+	at := browse.DropTarget{Dir: strconv.FormatInt(sub.ID, 10)}
 	file := filepath.Join(r.from, "top.png")
 	for name, drop := range map[string]struct {
 		paths []string
-		at    DropTarget
+		at    browse.DropTarget
 	}{
 		"a file":            {[]string{file}, at},
 		"a folder and more": {[]string{r.from, file}, at},
-		"with Shift":        {[]string{filepath.Join(r.from, "ixy")}, DropTarget{Dir: at.Dir, Move: true}},
-		"a library folder":  {[]string{sub.Path}, DropTarget{Path: r.root}},
+		"with Shift":        {[]string{filepath.Join(r.from, "ixy")}, browse.DropTarget{Dir: at.Dir, Move: true}},
+		"a library folder":  {[]string{sub.Path}, browse.DropTarget{Path: r.root}},
 	} {
 		if _, err := r.core.Dropped(tctx, drop.paths, drop.at); err != nil {
 			t.Errorf("%s: %v", name, err)
@@ -79,7 +80,7 @@ func TestAFolderDroppedOutsideTheLibraryIsCopied(t *testing.T) {
 	sub := r.dir(t, filepath.Join(r.root, "sub"))
 	from := filepath.Join(t.TempDir(), "gallery")
 	putFiles(t, from, map[string]string{"1.png": "one"})
-	id, err := r.core.Dropped(tctx, []string{from}, DropTarget{Dir: strconv.FormatInt(sub.ID, 10)})
+	id, err := r.core.Dropped(tctx, []string{from}, browse.DropTarget{Dir: strconv.FormatInt(sub.ID, 10)})
 	if err != nil {
 		t.Fatal(err)
 	}

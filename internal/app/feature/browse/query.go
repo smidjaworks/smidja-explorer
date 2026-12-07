@@ -1,9 +1,10 @@
-package app
+package browse
 
 import (
 	"context"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
 	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
@@ -24,7 +25,7 @@ func (k *Browser) Listed(ctx context.Context, q c.Query) (api.QueryResult, error
 func datedOut(dated []c.DatedFile) (ids, times []int64) {
 	ids, times = make([]int64, len(dated)), make([]int64, len(dated))
 	for i, d := range dated {
-		ids[i], times[i] = int64(d.ID), ms(d.At)
+		ids[i], times[i] = int64(d.ID), base.Ms(d.At)
 	}
 	return ids, times
 }

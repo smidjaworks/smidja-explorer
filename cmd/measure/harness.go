@@ -15,6 +15,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app"
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform"
@@ -36,7 +37,7 @@ type harness struct {
 	host    *app.WorkerHost
 	core    *app.Core
 	backlog *thumbwork.Backlog
-	nav     *app.NavService
+	nav     *browse.NavService
 	files   *app.LibraryService
 	routes  http.Handler
 
@@ -71,7 +72,7 @@ func open(ctx context.Context, dir string, plat c.Platform, logs io.Writer) (*ha
 		log.Print("the thumbnail settings: ", err)
 	}
 	h.core = core
-	h.nav, h.files = app.NewNavService(core.Browser), app.NewLibraryService(core)
+	h.nav, h.files = browse.NewNavService(core.Browser), app.NewLibraryService(core)
 	h.routes = core.Routes(http.NotFoundHandler())
 	return h, nil
 }

@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/conv"
 	"reflib/internal/index"
 	"reflib/internal/search"
@@ -24,7 +25,7 @@ import (
 
 // useBrowser makes the browse over the base.
 func (k *Core) useBrowser() {
-	b := NewBrowser(k.Base)
+	b := browse.NewBrowser(k.Base)
 	b.ForgetStored = func(ctx context.Context, files []c.FileID) { k.DropStored(ctx, files) }
 	b.ImportHeld = func() string { return k.Exchanges.HeldReason() }
 	b.ImportsDrop = func(ctx context.Context, sources []string, dest string) bool {

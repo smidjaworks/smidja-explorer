@@ -13,6 +13,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/exchanges"
 
 	"reflib/internal/api"
@@ -463,7 +464,7 @@ func (sh *shell) useLifetime(core *app.Core) {
 func (sh *shell) useBackground(plat contracts.Platform, core *app.Core, backlog *thumbwork.Backlog) *app.Governor {
 	core.UseSources(origins.NewSources(core.Lib, sh.gw.files, sh.gw.run))
 	core.UseMerge(app.NewMerge(core.Lib))
-	core.UseSearchIndex(app.NewSearchIndexer(core.Lib))
+	core.UseSearchIndex(browse.NewSearchIndexer(core.Lib))
 	core.UsePalettes(palettes.NewPalettes(core.Lib, sh.thumbs, thumbwork.ProbedExts()))
 	core.UseAnimationSweep(sh.host)
 	if err := core.LoadThumbSettings(context.Background()); err != nil {
@@ -514,17 +515,17 @@ func (sh *shell) newHost(plat contracts.Platform) *app.WorkerHost {
 func services(svc *app.AppService, core *app.Core) []application.Service {
 	return []application.Service{
 		application.NewService(svc),
-		application.NewService(app.NewNavService(core.Browser)),
+		application.NewService(browse.NewNavService(core.Browser)),
 		application.NewService(app.NewLibraryService(core)),
 		application.NewService(app.NewTagService(core)),
 		application.NewService(app.NewSettingsService(core)),
 		application.NewService(app.NewJobService(core)),
-		application.NewService(app.NewFileOpsService(core.Browser)),
-		application.NewService(app.NewPinService(core.Browser)),
+		application.NewService(browse.NewFileOpsService(core.Browser)),
+		application.NewService(browse.NewPinService(core.Browser)),
 		application.NewService(origins.NewSourceService(core.Origins)),
 		application.NewService(app.NewReviewService(core)),
-		application.NewService(app.NewViewService(core.Browser)),
-		application.NewService(app.NewCollectionService(core.Browser)),
+		application.NewService(browse.NewViewService(core.Browser)),
+		application.NewService(browse.NewCollectionService(core.Browser)),
 		application.NewService(undo.NewUndoService(core.Undoing)),
 		application.NewService(exchanges.NewExportService(core.Exchanges)),
 		application.NewService(lookalikes.NewLookalikeService(core.Lookalikes)),

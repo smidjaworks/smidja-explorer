@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/palettes"
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/app/feature/undo"
@@ -18,7 +19,7 @@ import (
 // The keys of the settings that are stored so far.
 const (
 	keyFetchDropped = "fetchDropped"
-	keyTabs         = KeyTabs
+	keyTabs         = browse.KeyTabs
 	keyPanel        = "panel"
 	keyFolded       = "folded"
 	keySidebarOrder = "sidebarOrder"
@@ -104,11 +105,11 @@ func (k *Core) lookOut(ctx context.Context, s *api.Settings) error {
 	if s.Theme, err = readOffered(ctx, k.Lib, keyTheme, isTheme, themes[0]); err != nil {
 		return err
 	}
-	order, err := readOffered(ctx, k.Lib, keyDefaultOrder, isOrder, OrderOut(c.DefaultOrder))
+	order, err := readOffered(ctx, k.Lib, keyDefaultOrder, isOrder, browse.OrderOut(c.DefaultOrder))
 	if err != nil {
 		return err
 	}
-	s.DefaultOrder = OrderOut(OrderIn(order))
+	s.DefaultOrder = browse.OrderOut(browse.OrderIn(order))
 	return nil
 }
 
@@ -179,7 +180,7 @@ func namesOf(names []string) []string {
 
 // isOrder says whether an order names a key the app sorts by. Without one,
 // the default order is added, newest first.
-func isOrder(o []api.SortBy) bool { return len(OrderIn(o)) > 0 }
+func isOrder(o []api.SortBy) bool { return len(browse.OrderIn(o)) > 0 }
 
 // libraryDirsIn adds the library folders to the settings.
 func (k *Core) libraryDirsIn(ctx context.Context, s api.Settings) (api.Settings, error) {
@@ -238,7 +239,7 @@ func (s *SettingsService) Set(next api.Settings) error {
 		func() error { return k.PutCloseAction(ctx, next.CloseAction) },
 		func() error { return k.putTagDisplay(ctx, display) },
 		func() error { return k.Put(ctx, keySidebarFill, fillOf(next.SidebarTagsFill)) },
-		func() error { return k.Put(ctx, keyDefaultOrder, OrderOut(OrderIn(next.DefaultOrder))) },
+		func() error { return k.Put(ctx, keyDefaultOrder, browse.OrderOut(browse.OrderIn(next.DefaultOrder))) },
 	)
 }
 
