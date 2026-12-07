@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflib/internal/models/fetch"
 	"strings"
 	"sync"
 	"testing"
@@ -129,7 +130,7 @@ func (s toServer) RoundTrip(r *http.Request) (*http.Response, error) {
 func updatingManager(t *testing.T, srv *catalogueServer, dataDir string) (*Manager, *time.Time) {
 	t.Helper()
 	m, plat, _ := newTestManager(t)
-	m.http = &http.Client{Transport: toServer{base: ExternalClient(plat).Transport, srv: srv}}
+	m.http = &http.Client{Transport: toServer{base: fetch.ExternalClient(plat).Transport, srv: srv}}
 	now := time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
 	m.clock = func() time.Time { return now }
 	if err := m.SetCatalogueAddress(context.Background(), testAddress); err != nil {
@@ -152,7 +153,7 @@ func TestUpdatesAreOffWithNoAddress(t *testing.T) {
 	proxy := newCatalogueServer(t, nil)
 	m, plat, _ := newTestManager(t)
 	plat.ProxyAddr = proxy.URL
-	m.http = ExternalClient(plat)
+	m.http = fetch.ExternalClient(plat)
 	if CatalogueURL != "" {
 		t.Fatalf("the app's address is %q; it stays empty until the repository is published", CatalogueURL)
 	}
@@ -200,7 +201,7 @@ func TestACheckFetchesKeepsAndWorksOffline(t *testing.T) {
 	if _, ok := m.Catalogue().Entry("joytag-v2"); !ok || len(events) == 0 || events[0] != api.EvModelsChanged {
 		t.Fatalf("the new model is not offered, or no event: %v", events)
 	}
-	if srv.agents[0] != UserAgent || len(srv.extra) > 0 {
+	if srv.agents[0] != fetch.UserAgent || len(srv.extra) > 0 {
 		t.Fatalf("the request says more than it should: %q %v", srv.agents, srv.extra)
 	}
 	if _, err := os.Stat(filepath.Join(dir, cacheName)); err != nil {
@@ -410,7 +411,7 @@ func TestTheFetchGoesThroughTheProxy(t *testing.T) {
 	t.Cleanup(proxy.Close)
 	m, plat, _ := newTestManager(t)
 	plat.ProxyAddr = proxy.URL
-	m.http = ExternalClient(plat)
+	m.http = fetch.ExternalClient(plat)
 	if err := m.SetCatalogueAddress(context.Background(), "https://catalogue.example/catalogue.json"); err != nil {
 		t.Fatal(err)
 	}

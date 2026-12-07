@@ -1,4 +1,4 @@
-package models
+package fetch
 
 import (
 	"context"
@@ -23,7 +23,7 @@ import (
 // is removed, and the file is fetched once more from nothing; a second
 // wrong hash fails the download.
 
-// HashError is a file whose bytes are not the catalogue's. inTheWay, its
+// HashError is a file whose bytes are not the catalogue's. InTheWay, its
 // full path, is set when the file was already there, at its final name,
 // before the download: not ours to replace.
 type HashError struct {
@@ -103,7 +103,7 @@ func (d *Fetcher) FetchPart(ctx context.Context, f File, path string) (*PartFile
 // Whole says whether path is the file already. One with other bytes is
 // not ours to replace.
 func Whole(f File, path string) (bool, error) {
-	if _, err := os.Stat(path); err != nil {
+	if !exists(path) {
 		return false, nil
 	}
 	sum, size, err := HashFile(path)
@@ -350,4 +350,10 @@ func outcomeOf(ctx context.Context, err error) Outcome {
 		return OutcomeBadReply
 	}
 	return OutcomeUnreachable
+}
+
+// exists says something is at path.
+func exists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
 }

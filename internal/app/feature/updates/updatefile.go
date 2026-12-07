@@ -13,7 +13,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/base"
 	"reflib/internal/datafiles"
-	"reflib/internal/models"
+	"reflib/internal/models/fetch"
 	"reflib/internal/platform/program"
 	"reflib/internal/uninstall"
 )
@@ -61,7 +61,7 @@ func updateFilePath(dataDir, name string) string {
 
 // partSize is how many bytes a download of path has in its part.
 func partSize(path string) int64 {
-	if info, err := os.Stat(models.PartName(path)); err == nil {
+	if info, err := os.Stat(fetch.PartName(path)); err == nil {
 		return info.Size()
 	}
 	return 0
@@ -69,7 +69,7 @@ func partSize(path string) int64 {
 
 // dropUpdatePart throws away a download of path, whole or in part.
 func dropUpdatePart(path string) {
-	for _, p := range []string{path, models.PartName(path)} {
+	for _, p := range []string{path, fetch.PartName(path)} {
 		if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
 			log.Printf("updates: removing %s: %v", p, err)
 		}

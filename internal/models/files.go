@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"reflib/internal/models/fetch"
 	"slices"
 	"strings"
 
@@ -33,7 +34,7 @@ func ours(f ownFile) bool {
 	if f.sha256 == "" {
 		return true
 	}
-	sum, _, err := HashFile(f.path)
+	sum, _, err := fetch.HashFile(f.path)
 	return err == nil && sum == f.sha256
 }
 

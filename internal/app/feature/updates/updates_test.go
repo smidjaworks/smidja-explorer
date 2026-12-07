@@ -21,7 +21,7 @@ import (
 	"reflib/internal/app/job"
 	"reflib/internal/conv"
 	"reflib/internal/library/memlib"
-	"reflib/internal/models"
+	"reflib/internal/models/fetch"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/update"
 
@@ -333,7 +333,7 @@ func TestAnInstallerWithOtherBytesFailsItsCheckAndIsThrownAway(t *testing.T) {
 		t.Fatalf("download = %+v", st.Download)
 	}
 	path := updateFilePath(k.DataDir, testInstaller)
-	for _, p := range []string{path, models.PartName(path)} {
+	for _, p := range []string{path, fetch.PartName(path)} {
 		if _, err := os.Stat(p); err == nil {
 			t.Fatalf("%s was kept", p)
 		}

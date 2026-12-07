@@ -1,4 +1,4 @@
-package models
+package fetch
 
 import (
 	"errors"
@@ -16,6 +16,9 @@ type PartFile struct {
 	path string // the name it gets when whole
 	f    *os.File
 }
+
+// PartSuffix ends a part's name: the file's name with it added.
+const PartSuffix = ".part"
 
 // errPartExists says a file has the name already: a part never replaces one.
 var errPartExists = errors.New("a file has this name already")

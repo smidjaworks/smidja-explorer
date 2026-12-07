@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflib/internal/models/fetch"
 	"slices"
 	"strings"
 	"sync"
@@ -366,13 +367,13 @@ func TestTheStateListsTheCatalogueWithWhatIsInstalled(t *testing.T) {
 
 func TestTheSentListNamesWhatADownloadGot(t *testing.T) {
 	cases := []struct {
-		got  Outcome
+		got  fetch.Outcome
 		want string
 	}{
-		{OutcomeFile, "model.onnx"},
-		{OutcomeStopped, api.SentStopped},
-		{OutcomeBadReply, api.UpdateBadReply},
-		{OutcomeUnreachable, api.UpdateUnreachable},
+		{fetch.OutcomeFile, "model.onnx"},
+		{fetch.OutcomeStopped, api.SentStopped},
+		{fetch.OutcomeBadReply, api.UpdateBadReply},
+		{fetch.OutcomeUnreachable, api.UpdateUnreachable},
 	}
 	for _, tc := range cases {
 		if got := sentGot("model.onnx", tc.got); got != tc.want {

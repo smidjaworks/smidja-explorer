@@ -8,6 +8,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"reflib/internal/models/fetch"
 	"slices"
 	"strings"
 	"sync"
@@ -196,7 +197,7 @@ func (m *Manager) finish(ctx context.Context, id string, e CatalogueEntry, dir s
 // app's end, failed for a hash that stays wrong, or paused with the reason
 // to resume later (a full drive, the network).
 func (m *Manager) stopWith(ctx context.Context, id string, e CatalogueEntry, dir string, err error) {
-	var bad *HashError
+	var bad *fetch.HashError
 	switch {
 	case errors.Is(err, context.Canceled):
 		// Pause stores paused itself; the app's end keeps downloading, to
@@ -243,7 +244,7 @@ func (m *Manager) fetchAll(ctx context.Context, id string, e CatalogueEntry, dir
 	prog := m.newProgress(ctx, id, e.Size())
 	defer prog.flush()
 	for _, f := range e.Files {
-		d := &Fetcher{Client: m.http, Progress: func(n int64) { prog.at(n) }, StallTimer: m.stallTimer, Sent: m.sentDownload}
+		d := &fetch.Fetcher{Client: m.http, Progress: func(n int64) { prog.at(n) }, StallTimer: m.stallTimer, Sent: m.sentDownload}
 		var err error
 		switch {
 		case len(f.Extract) > 0:
@@ -251,7 +252,7 @@ func (m *Manager) fetchAll(ctx context.Context, id string, e CatalogueEntry, dir
 		case e.Kind == KindRuntime:
 			err = fetchCopied(ctx, d, f, dir)
 		default:
-			err = d.Fetch(ctx, f, filepath.Join(dir, filepath.FromSlash(f.Name)))
+			err = d.Fetch(ctx, fetchable(f), filepath.Join(dir, filepath.FromSlash(f.Name)))
 		}
 		if err != nil {
 			return err
@@ -312,7 +313,7 @@ func remaining(e CatalogueEntry, dir string) int64 {
 }
 
 func partSize(path string) int64 {
-	info, err := os.Stat(path + PartSuffix)
+	info, err := os.Stat(fetch.PartName(path))
 	if err != nil {
 		return 0
 	}
@@ -417,4 +418,9 @@ func recheckable(row c.InstalledModel, server bool) bool {
 		return true
 	}
 	return false
+}
+
+// fetchable is a catalogue's file as the downloader takes it.
+func fetchable(f File) fetch.File {
+	return fetch.File{Name: f.Name, URL: f.URL, Size: f.Size, SHA256: f.SHA256}
 }

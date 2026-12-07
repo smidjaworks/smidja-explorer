@@ -1,4 +1,4 @@
-package models
+package fetch
 
 import (
 	"context"
@@ -9,6 +9,16 @@ import (
 // The downloader lent to the app's own update (ADR 0058, board 120): the
 // same part file, resumed with an HTTP range, checked by size and SHA-256
 // and named only when whole, as a model's file.
+
+// File is one download: its name, for the errors and the sent list, its
+// address, and the size and SHA-256 it must have. A model's file is a
+// models.File, made one of these by the manager.
+type File struct {
+	Name   string
+	URL    string
+	Size   int64
+	SHA256 string
+}
 
 // FetchFile makes path the file f, resuming the part a download left, and
 // tells progress the bytes so far. A cancelled ctx keeps the part for the

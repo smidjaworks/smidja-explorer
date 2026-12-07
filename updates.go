@@ -9,7 +9,7 @@ import (
 	"reflib/internal/app"
 	"reflib/internal/app/feature/updates"
 	"reflib/internal/contracts"
-	"reflib/internal/models"
+	"reflib/internal/models/fetch"
 	"reflib/internal/update"
 )
 
@@ -23,7 +23,7 @@ func (sh *shell) useUpdates(plat contracts.Platform, core *app.Core) {
 		cfg.Portable = !updates.InstalledCopy(filepath.Dir(exe))
 	}
 	if address, key, ok := update.Built(); ok {
-		client := update.Named(models.ExternalClient(plat))
+		client := update.Named(fetch.ExternalClient(plat))
 		cfg.Source = &update.GitHub{Client: client, Address: address}
 		cfg.Key, cfg.Address, cfg.Client = key, address, client
 	}

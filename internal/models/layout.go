@@ -74,7 +74,7 @@ var OwnFolders = []string{modelsDir, runtimeDir, llamaDir}
 
 // WriteProbe is the part file the write test leaves when it cannot take
 // it out.
-const WriteProbe = writeProbe + PartSuffix
+const WriteProbe = writeProbe + partSuffix
 
 // modelDir and packDir are where a model's and a pack's files go.
 func modelDir(root, id string) string { return filepath.Join(root, modelsDir, id) }
@@ -195,5 +195,5 @@ func handDir(root string, e CatalogueEntry) string {
 	return entryDir(root, e)
 }
 
-// PartSuffix ends the temporary names.
-const PartSuffix = ".part"
+// partSuffix ends the temporary names.
+const partSuffix = ".part"

@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"reflib/internal/models/fetch"
 	"strconv"
 	"strings"
 	"time"
@@ -250,7 +251,7 @@ func (m *Manager) fetchCatalogue(ctx context.Context, addr string) (body []byte,
 	if err != nil {
 		return nil, api.ReasonCatalogueAddress, err.Error()
 	}
-	req.Header.Set("User-Agent", UserAgent)
+	req.Header.Set("User-Agent", fetch.UserAgent)
 	resp, err := m.http.Do(req)
 	if err != nil {
 		m.tellSent(api.SentCatalogue, addr, "", api.UpdateUnreachable)
