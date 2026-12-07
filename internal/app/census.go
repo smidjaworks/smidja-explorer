@@ -320,4 +320,3 @@ func known(v *merge.Vocabulary, key string) bool {
 	_, ok := v.Lookup(key, "")
 	return ok || v.Ignored(key)
 }
-
