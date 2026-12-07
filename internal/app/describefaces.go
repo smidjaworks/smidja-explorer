@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/conv"
 	"reflib/internal/faces"
 	"reflib/internal/models"
@@ -322,7 +323,7 @@ func (d *Describe) faceRows(ctx context.Context, info c.ModelInfo, f batchFile, 
 		if err := d.vectors.PutVector(ctx, info.ID, file, a.ref, a.vector); err != nil {
 			return nil, err
 		}
-		rows = append(rows, VectorMarker(file, a.ref, info.ID, at))
+		rows = append(rows, thumbwork.VectorMarker(file, a.ref, info.ID, at))
 	}
 	return append(rows, c.Evidence{
 		File: file, View: c.ViewRef{Kind: c.ViewImage}, Producer: info.Producer, Model: info.ID,
@@ -350,7 +351,7 @@ func (d *Describe) foundRows(ctx context.Context, info c.ModelInfo, file c.FileI
 			return nil, err
 		}
 	}
-	return []c.Evidence{LookMarker(file, info.ID, len(found.Faces), at)}, nil
+	return []c.Evidence{thumbwork.LookMarker(file, info.ID, len(found.Faces), at)}, nil
 }
 
 // facesWritten tells of the files whose faces were found or read, and has

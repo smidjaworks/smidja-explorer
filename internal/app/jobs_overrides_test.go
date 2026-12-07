@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/memlib"
 
 	c "reflib/internal/contracts"
@@ -130,7 +131,7 @@ func TestOverridesWithoutAGovernor(t *testing.T) {
 
 func TestTheBacklogsStateCarriesTheHeavyHold(t *testing.T) {
 	gt := newGovTest(t)
-	b := NewBacklog(memlib.New(), nil, func() bool { return true }, aRun())
+	b := thumbwork.NewBacklog(memlib.New(), nil, func() bool { return true }, aRun())
 	b.Heavy = gt.g.Fill
 	gt.use(gamePID, 50, 0)
 	gt.wait(gpuWindow + governorEvery)

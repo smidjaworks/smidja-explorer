@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"reflib/internal/app/feature/datafolder"
-
 	"reflib/internal/api"
+	"reflib/internal/app/feature/datafolder"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/sqlitedb"
 	"reflib/internal/thumbs"
 	"reflib/internal/vectors"
@@ -56,7 +56,7 @@ func storageCore(t *testing.T) (*Core, *atomic.Int32) {
 	})
 	core.ModelsDir = func() string { return models }
 	store := thumbs.NewMemory()
-	core.Thumbs = NewThumbs(store, nil, nil, core.Files)
+	core.Thumbs = thumbwork.NewThumbs(store, nil, nil, core.Files)
 	for _, put := range []struct {
 		size c.ThumbSize
 		n    int
@@ -75,7 +75,7 @@ func storageCore(t *testing.T) (*Core, *atomic.Int32) {
 			t.Fatal(err)
 		}
 	}
-	core.Cleanup = NewCleanup(core.Lib, store, nil)
+	core.Cleanup = thumbwork.NewCleanup(core.Lib, store, nil)
 	core.Cleanup.UseVectors(vecs, func(context.Context) ([]string, error) { return []string{"held"}, nil })
 	if err := NewSettingsService(core).AddLibraryDir(root); err != nil {
 		t.Fatal(err)

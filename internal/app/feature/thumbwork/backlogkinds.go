@@ -1,4 +1,4 @@
-package app
+package thumbwork
 
 import (
 	"log"
@@ -6,6 +6,8 @@ import (
 	"slices"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/job"
 )
 
 // The owner's pause of one kind of background work (ADR 0021): the
@@ -14,13 +16,13 @@ import (
 
 // errNotPausable refuses a kind without a pause of its own.
 func errNotPausable(kind string) error {
-	return fail(api.APIInvalid, api.ReasonKindNotPausable, "This kind of work has no pause of its own",
+	return apierr.New(api.APIInvalid, api.ReasonKindNotPausable, "This kind of work has no pause of its own",
 		map[string]string{api.ValueKind: kind})
 }
 
 // CheckKind refuses a kind that is neither "" (all) nor pausable.
 func CheckKind(kind string) error {
-	if kind == "" || slices.Contains(pausableKinds, kind) {
+	if kind == "" || slices.Contains(job.PausableKinds, kind) {
 		return nil
 	}
 	return errNotPausable(kind)
@@ -75,7 +77,7 @@ func (b *Backlog) ResumeKind(kind string) {
 	all := b.paused
 	if all {
 		b.paused = false
-		for _, k := range pausableKinds {
+		for _, k := range job.PausableKinds {
 			if k != kind {
 				b.setKindLocked(k)
 			}

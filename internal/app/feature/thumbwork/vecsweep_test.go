@@ -1,4 +1,4 @@
-package app
+package thumbwork
 
 import (
 	"context"
@@ -6,7 +6,6 @@ import (
 	"slices"
 	"testing"
 
-	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
 	"reflib/internal/vectors"
 	"reflib/internal/vectors/sqlitevec"
@@ -92,20 +91,6 @@ func TestTheSweepCompactsVectorsDB(t *testing.T) {
 	}
 	if n, _ := store.CountVectors(ctx, "new"); n != 3 {
 		t.Errorf("the kept model has %d vectors; want 3", n)
-	}
-}
-
-func TestDroppedFilesLoseTheirVectors(t *testing.T) {
-	ctx := tctx
-	lib, ids := sweepLib(t)
-	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
-	core.Vectors = vectors.NewMemory()
-	putVectors(t, core.Vectors, "m", ids...)
-	if _, err := NewLibraryService(core).RemoveMissing([]int64{int64(ids[1])}); err != nil {
-		t.Fatal(err)
-	}
-	if got, _ := core.Vectors.FileIDs(ctx, 0, -1); !slices.Equal(got, []c.FileID{ids[0], ids[2]}) {
-		t.Errorf("vectors left: %v; want %v", got, []c.FileID{ids[0], ids[2]})
 	}
 }
 

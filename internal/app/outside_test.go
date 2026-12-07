@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/memlib"
 	"reflib/internal/models/modeltest"
 	"reflib/internal/platform/platformtest"
@@ -54,7 +55,7 @@ func newOutsideRig(t *testing.T) *outsideRig {
 	r.fillLibrary(t, lib)
 	r.useModel(t)
 	r.maker = &fakeMaker{}
-	r.core.Thumbs = NewThumbs(thumbs.NewMemory(), r.maker, lib, r.plat)
+	r.core.Thumbs = thumbwork.NewThumbs(thumbs.NewMemory(), r.maker, lib, r.plat)
 	r.core.Pick = func(string) (string, error) { return r.picked, nil }
 	r.core.UseOutside(func(name string, data any) {
 		if d, ok := data.(api.OutsideDrop); ok && name == api.EvOutsideImage {
@@ -167,8 +168,8 @@ func TestAPastedImageIsReadSearchedAndNothingOfItKept(t *testing.T) {
 	if after != before || len(all) != 5 {
 		t.Errorf("nothing may be stored: %d vectors before, %d after; %d files", before, after, len(all))
 	}
-	if r.maker.calls.Load() != 1 {
-		t.Errorf("the worker made %d pictures, want 1: read once", r.maker.calls.Load())
+	if r.maker.Calls.Load() != 1 {
+		t.Errorf("the worker made %d pictures, want 1: read once", r.maker.Calls.Load())
 	}
 }
 
@@ -251,7 +252,7 @@ func TestAnImageThatCannotBeReadKeepsNothing(t *testing.T) {
 	r.plat.Clipboard = []byte("not a picture")
 	img, err := r.svc.PasteImage()
 	must(t, err)
-	r.maker.err = &c.WorkerError{Code: c.ErrDecodeFailed, Message: "no"}
+	r.maker.Err = &c.WorkerError{Code: c.ErrDecodeFailed, Message: "no"}
 	if _, err := r.svc.ReadOutside(img.ID); reason(err) != api.ReasonCannotRead {
 		t.Errorf("a pasted image the worker cannot decode: %v", err)
 	}

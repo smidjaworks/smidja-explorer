@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
@@ -21,9 +22,9 @@ import (
 func startedOn(t *testing.T, lib c.Library) *Core {
 	t.Helper()
 	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
-	core.Thumbs = NewThumbs(thumbs.NewMemory(), &fakeMaker{}, lib, core.Files)
+	core.Thumbs = thumbwork.NewThumbs(thumbs.NewMemory(), &fakeMaker{}, lib, core.Files)
 	core.Governor = NewGovernor(platformtest.NewFake(), nil, nil)
-	backlog := NewBacklog(lib, core.Thumbs, func() bool { return true }, aRun())
+	backlog := thumbwork.NewBacklog(lib, core.Thumbs, func() bool { return true }, aRun())
 	backlog.Heavy = core.Governor.Fill
 	core.UseBacklog(backlog)
 	must(t, core.LoadPauses(tctx))
@@ -104,7 +105,7 @@ func TestOnlyWhenISayInSettingsIsTheModelsPause(t *testing.T) {
 
 func TestAModelsPauseKeptByAnEarlierVersionBecomesTheMode(t *testing.T) {
 	lib := memlib.New()
-	must(t, writeSetting(tctx, lib, keyOwnerPause, OwnerPause{Kinds: []string{api.JobDescribe, api.JobHash}}))
+	must(t, writeSetting(tctx, lib, "background.ownerPause", thumbwork.OwnerPause{Kinds: []string{api.JobDescribe, api.JobHash}}))
 	core := startedOn(t, lib)
 	if r, _ := storedBackgroundRules(tctx, lib); r.Mode != ModeManual || r.Before != ModeAuto {
 		t.Errorf("rules after the start: %+v, want Only when I say after Automatic", r)
@@ -129,7 +130,7 @@ func TestTheTraysPauseIsKept(t *testing.T) {
 
 func TestAPauseOfAnUnknownKindIsNotRestored(t *testing.T) {
 	lib := memlib.New()
-	must(t, writeSetting(tctx, lib, keyOwnerPause, OwnerPause{Kinds: []string{"gone", api.JobHash}}))
+	must(t, writeSetting(tctx, lib, "background.ownerPause", thumbwork.OwnerPause{Kinds: []string{"gone", api.JobHash}}))
 	if got := startedOn(t, lib).Backlog.PausedKinds(); !slices.Equal(got, []string{api.JobHash}) {
 		t.Errorf("restored %v", got)
 	}

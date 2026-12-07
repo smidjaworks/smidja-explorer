@@ -1,4 +1,4 @@
-package app
+package thumbwork
 
 import (
 	"context"
@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
+	"reflib/internal/app/job"
 
 	c "reflib/internal/contracts"
 )
@@ -68,13 +70,13 @@ type Hasher struct {
 	// at is where the sweep of the library's files is: past the last one
 	// a pass hashed or could not read. Only the loop reads and sets it.
 	at c.HashCursor
-	jobParts
-	jobLoop
+	job.Parts
+	job.Loop
 }
 
 func NewHasher(lib hasherStores, files c.Files, run *c.Run) *Hasher {
 	h := &Hasher{lib: lib, files: files, appRun: run, limit: PreHashLimit}
-	h.jobLoop = newLoop(api.JobHash, h.loop)
+	h.Loop = job.NewLoop(api.JobHash, h.loop)
 	return h
 }
 
@@ -99,7 +101,7 @@ func ProbedExts() []string {
 // Start hashes what the library lacks, then waits for more.
 func (h *Hasher) Start() {
 	h.Kick()
-	h.jobLoop.Start()
+	h.Loop.Start()
 }
 
 func (h *Hasher) loop(ctx context.Context) {
@@ -171,7 +173,7 @@ func (r *hashRun) report() {
 // to end: stopped, kicked, or failed.
 func (h *Hasher) hashAll(ctx context.Context, run *hashRun, files []c.File, sweep bool) (bool, error) {
 	for _, f := range files {
-		if !turn(ctx, h.Held) {
+		if !job.Turn(ctx, h.Held) {
 			return false, ctx.Err()
 		}
 		if h.Kicked() {
@@ -204,10 +206,10 @@ func (h *Hasher) one(ctx context.Context, f c.File) error {
 	if err != nil {
 		return err
 	}
-	if awayIn(ctx, h.lib, h.files, path) != "" {
+	if base.AwayIn(ctx, h.lib, h.files, path) != "" {
 		return errUnread
 	}
-	sum, err := HashFile(ctx, h.files, path, f.Size, h.held, func(ctx context.Context) bool { return turn(ctx, h.Held) })
+	sum, err := HashFile(ctx, h.files, path, f.Size, h.held, func(ctx context.Context) bool { return job.Turn(ctx, h.Held) })
 	if err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()

@@ -8,21 +8,20 @@ import (
 	"sync/atomic"
 	"time"
 
-	"reflib/internal/app/feature/sequencing"
-	"reflib/internal/app/feature/undo"
-
-	"reflib/internal/app/feature/datafolder"
-
 	"reflib/internal/api"
 	"reflib/internal/app/base"
+	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/app/feature/origins"
+	"reflib/internal/app/feature/sequencing"
+	"reflib/internal/app/feature/thumbwork"
+	"reflib/internal/app/feature/undo"
 	"reflib/internal/app/feature/updates"
-	appwindow "reflib/internal/app/feature/window"
 	"reflib/internal/conv"
 	"reflib/internal/index"
 	"reflib/internal/meaning"
 	"reflib/internal/vectors"
+	appwindow "reflib/internal/app/feature/window"
 
 	c "reflib/internal/contracts"
 )
@@ -48,7 +47,7 @@ type Core struct {
 	*undo.Undoing
 	// Thumbwork is the thumbnails, their backlog and the work beside it
 	// (ADR 0069 step 24); its fields and methods read as the core's.
-	*Thumbwork
+	*thumbwork.Thumbwork
 
 	// appFiles says the browse lists the app's own metadata files
 	// (settings' ShowAppFiles).
@@ -221,7 +220,7 @@ func (k *Core) UseSweeps() {
 // UseVectorRepair has the runner run the repair of vectors.db, and of
 // textvectors.db when there is one (nil for none), at the start (ADR
 // 0047 §17).
-func (k *Core) UseVectorRepair(vectors, texts *VectorRepair) {
+func (k *Core) UseVectorRepair(vectors, texts *thumbwork.VectorRepair) {
 	k.Runner.Add(vectors)
 	if texts != nil {
 		k.Runner.Add(texts.ForTexts())
@@ -245,7 +244,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 	k.useData()
 	k.Sequencing = sequencing.NewSequencing(k.Base)
 	k.useUndo()
-	k.Thumbwork = NewThumbwork(k.Base)
+	k.Thumbwork = thumbwork.NewThumbwork(k.Base)
 	k.ModelsPause = k.PauseModels
 	k.Origins = origins.NewOrigins(k.Base)
 	k.Origins.ClaimSettled = k.claimSettled
@@ -293,7 +292,7 @@ func (k *Core) UseEvents(emit Emit) {
 }
 
 // UseBacklog hands the backlog what the scans find and the emitter.
-func (k *Core) UseBacklog(b *Backlog) {
+func (k *Core) UseBacklog(b *thumbwork.Backlog) {
 	k.Backlog = b
 	k.Runner.Add(b)
 	b.Emit = k.Send

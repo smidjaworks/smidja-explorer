@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
@@ -21,7 +22,7 @@ func TestPruningDropsOnlyFoldersOutsideTheLibraryLeftAlone(t *testing.T) {
 	lib.SetClock(func() time.Time { return now })
 	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
 	store := thumbs.NewMemory()
-	core.Thumbs = NewThumbs(store, &fakeMaker{}, lib, core.Files)
+	core.Thumbs = thumbwork.NewThumbs(store, &fakeMaker{}, lib, core.Files)
 
 	root := t.TempDir()
 	at := func(name string) string { return filepath.Join(root, name) }

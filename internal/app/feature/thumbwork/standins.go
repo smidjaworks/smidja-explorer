@@ -1,4 +1,4 @@
-package app
+package thumbwork
 
 import (
 	"context"
@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"reflib/internal/app/base"
 	"reflib/internal/standin"
 
 	c "reflib/internal/contracts"
@@ -74,7 +75,7 @@ var errStandInsClosed = errors.New("the stand-ins are closed")
 // originals through files.
 func NewStandIns(dataDir string, files c.Files) *StandIns {
 	return &StandIns{
-		dir: filepath.Join(dataDir, standInsFolder), files: files,
+		dir: filepath.Join(dataDir, base.StandInsFolder), files: files,
 		keep: standInKeep, cap: standInCap, made: map[string]*standInEntry{},
 	}
 }
@@ -184,7 +185,7 @@ func (s *StandIns) make(ctx context.Context, key string, e *standInEntry, a stan
 	pic, err := standin.Extract(ctx, a, readerAt(r), size)
 	var path string
 	if err == nil {
-		path, err = writeStandIn(s.dir, key+pictureExt(pic.Data), pic.Data)
+		path, err = base.WriteStandIn(s.dir, key+pictureExt(pic.Data), pic.Data)
 	}
 	s.mu.Lock()
 	if err != nil {
@@ -231,7 +232,7 @@ func (s *StandIns) sweep() {
 	}
 	s.mu.Unlock()
 	for _, p := range drop {
-		dropStandIn(p)
+		base.DropStandIn(p)
 	}
 }
 
@@ -271,7 +272,7 @@ func (s *StandIns) Close() {
 	clear(s.made)
 	s.bytes = 0
 	s.mu.Unlock()
-	dropStandIns(s.dir)
+	base.DropStandIns(s.dir)
 }
 
 // AdapterName is the name of the stand-in adapter that reads a file of

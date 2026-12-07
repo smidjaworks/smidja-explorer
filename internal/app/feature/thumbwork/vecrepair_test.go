@@ -1,4 +1,4 @@
-package app
+package thumbwork
 
 import (
 	"context"
@@ -6,8 +6,10 @@ import (
 	"testing"
 	"time"
 
-	c "reflib/internal/contracts"
+	"reflib/internal/library/memlib"
 	"reflib/internal/vectors"
+
+	c "reflib/internal/contracts"
 )
 
 // fakeMarkers is the marker rows of library.db, by model and file.
@@ -79,15 +81,6 @@ func (f *fakeMarkers) PutEvidence(_ context.Context, rows []c.Evidence) error {
 func (f *fakeMarkers) mark(model string, files ...c.FileID) {
 	for _, file := range files {
 		_ = f.PutEvidence(tctx, []c.Evidence{EmbeddingMarker(file, c.ViewRef{Kind: c.ViewImage}, model, time.Time{})})
-	}
-}
-
-func putVectors(t *testing.T, s c.VectorStore, model string, files ...c.FileID) {
-	t.Helper()
-	for _, f := range files {
-		if err := s.PutVector(tctx, model, f, c.ViewRef{Kind: c.ViewImage}, []float32{1, 0}); err != nil {
-			t.Fatal(err)
-		}
 	}
 }
 
@@ -221,10 +214,10 @@ func TestEachFileOfVectorsRepairsItsOwnModels(t *testing.T) {
 }
 
 func TestTheTextModelIsKnownByItsRole(t *testing.T) {
-	core, _, _ := newCore(t)
-	must(t, core.Lib.PutModel(tctx, c.InstalledModel{ID: "t", Role: c.RoleEmbedderText, State: c.ModelReady, Manifest: []byte(`{}`)}))
-	must(t, core.Lib.PutModel(tctx, c.InstalledModel{ID: "i", Role: c.RoleEmbedderImage, State: c.ModelReady, Manifest: []byte(`{}`)}))
-	is := TextModel(core.Lib)
+	lib := memlib.New()
+	must(t, lib.PutModel(tctx, c.InstalledModel{ID: "t", Role: c.RoleEmbedderText, State: c.ModelReady, Manifest: []byte(`{}`)}))
+	must(t, lib.PutModel(tctx, c.InstalledModel{ID: "i", Role: c.RoleEmbedderImage, State: c.ModelReady, Manifest: []byte(`{}`)}))
+	is := TextModel(lib)
 	if !is(tctx, "t") || is(tctx, "i") || is(tctx, "gone") {
 		t.Error("the text model is not told apart")
 	}

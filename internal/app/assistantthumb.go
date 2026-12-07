@@ -9,7 +9,7 @@ import (
 
 	"golang.org/x/image/draw"
 	"golang.org/x/image/webp"
-
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/mcp"
 
 	c "reflib/internal/contracts"
@@ -62,7 +62,7 @@ func (a *Assistant) storedThumb(ctx context.Context, id c.FileID) ([]byte, error
 	switch {
 	case len(data) > 0:
 		return data, nil
-	case errors.Is(err, ErrNoThumb):
+	case errors.Is(err, thumbwork.ErrNoThumb):
 		return nil, mcp.Fail(mcp.CodeUnavailable, "no thumbnail can be made of this file")
 	}
 	return nil, mcp.Fail(mcp.CodeUnavailable, "the thumbnail is not ready; try again")

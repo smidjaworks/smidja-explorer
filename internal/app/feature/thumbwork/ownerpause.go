@@ -1,4 +1,4 @@
-package app
+package thumbwork
 
 import (
 	"context"
@@ -6,6 +6,8 @@ import (
 	"slices"
 
 	"reflib/internal/api"
+	"reflib/internal/app/job"
+	"reflib/internal/app/setting"
 )
 
 // The owner's pause kept across a restart (ADR 0021): the pause of all
@@ -36,7 +38,7 @@ func (b *Backlog) RestorePause(p OwnerPause) {
 	b.paused = p.All
 	b.kinds = nil
 	for _, k := range p.Kinds {
-		if slices.Contains(pausableKinds, k) {
+		if slices.Contains(job.PausableKinds, k) {
 			b.setKindLocked(k)
 		}
 	}
@@ -53,7 +55,7 @@ func (b *Backlog) kept() {
 
 // KeepPause stores the owner's pause.
 func (k *Thumbwork) KeepPause(p OwnerPause) {
-	if err := writeSetting(context.Background(), k.Lib, keyOwnerPause, p); err != nil {
+	if err := setting.Write(context.Background(), k.Lib, keyOwnerPause, p); err != nil {
 		log.Printf("backlog: keeping the owner's pause: %v", err)
 	}
 }
@@ -63,7 +65,7 @@ func (k *Thumbwork) LoadOwnerPause(ctx context.Context) error {
 	if k.Backlog == nil {
 		return nil
 	}
-	p, err := readSetting[OwnerPause](ctx, k.Lib, keyOwnerPause)
+	p, err := setting.Read[OwnerPause](ctx, k.Lib, keyOwnerPause)
 	if err != nil {
 		return err
 	}

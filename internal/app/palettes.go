@@ -7,8 +7,8 @@ import (
 	"log"
 
 	"golang.org/x/image/webp"
-
 	"reflib/internal/api"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/palette"
 
 	c "reflib/internal/contracts"
@@ -35,7 +35,7 @@ type Palettes struct {
 }
 
 func NewPalettes(lib c.PaletteStore, thumbs c.ThumbStore) *Palettes {
-	p := &Palettes{lib: lib, thumbs: thumbs, exts: ProbedExts()}
+	p := &Palettes{lib: lib, thumbs: thumbs, exts: thumbwork.ProbedExts()}
 	p.jobLoop = newLoop(api.JobPalette, p.loop)
 	return p
 }

@@ -1,4 +1,4 @@
-package app
+package thumbwork
 
 import (
 	"context"
@@ -7,6 +7,8 @@ import (
 	"strconv"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/setting"
 
 	c "reflib/internal/contracts"
 )
@@ -58,7 +60,7 @@ func thumbSettingsIn(next api.Settings, now ThumbSettings) (ThumbSettings, error
 // storedThumbSettings are the stored settings, or the defaults when none
 // are stored or what is stored is not offered.
 func storedThumbSettings(ctx context.Context, store c.SettingsStore) (ThumbSettings, error) {
-	return readOffered(ctx, store, keyThumbSettings, ThumbSettings.valid, DefaultThumbSettings)
+	return setting.ReadOffered(ctx, store, keyThumbSettings, ThumbSettings.valid, DefaultThumbSettings)
 }
 
 // LoadThumbSettings hands the stored settings to the thumbnails, and tells
@@ -70,7 +72,7 @@ func (k *Thumbwork) LoadThumbSettings(ctx context.Context) error {
 		return err
 	}
 	k.Thumbs.SetSettings(s)
-	refill, err := readSetting[bool](ctx, k.Lib, keyThumbRefill)
+	refill, err := setting.Read[bool](ctx, k.Lib, keyThumbRefill)
 	if err != nil || k.Backlog == nil {
 		return err
 	}
@@ -117,7 +119,7 @@ func (k *Thumbwork) startRefill(ctx context.Context) error {
 	}
 	marked, err := k.Lib.LibraryDirs(ctx)
 	if err != nil {
-		return storeError(err, errNotBuilt())
+		return apierr.Store(err, apierr.NotBuilt())
 	}
 	k.Life.Go(func(ctx context.Context) {
 		if err := k.Backlog.Refill(ctx, marked); err != nil && ctx.Err() == nil {
@@ -129,13 +131,13 @@ func (k *Thumbwork) startRefill(ctx context.Context) error {
 
 // RefillDone forgets a refill once the backlog has made it.
 func (k *Thumbwork) RefillDone() {
-	if err := writeSetting(context.Background(), k.Lib, keyThumbRefill, false); err != nil {
+	if err := setting.Write(context.Background(), k.Lib, keyThumbRefill, false); err != nil {
 		log.Printf("refill of the thumbnails: %v", err)
 	}
 	log.Printf("thumbnails: the refill is done")
 }
 
 func errThumbSetting(s ThumbSettings) error {
-	return fail(api.APIInvalid, api.ReasonThumbSetting, "The settings do not offer this thumbnail size or quality",
+	return apierr.New(api.APIInvalid, api.ReasonThumbSetting, "The settings do not offer this thumbnail size or quality",
 		map[string]string{"size": strconv.Itoa(s.Size), "quality": strconv.Itoa(s.Quality)})
 }

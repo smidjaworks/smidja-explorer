@@ -1,4 +1,4 @@
-package app
+package thumbwork
 
 import (
 	"context"
@@ -6,6 +6,8 @@ import (
 	"strconv"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/setting"
 
 	c "reflib/internal/contracts"
 )
@@ -26,7 +28,7 @@ func isTileSize(px int) bool { return slices.Contains(TileSizes, px) }
 // StoredTileSize is the size kept between starts, or the default when none
 // is stored or what is stored is not offered.
 func StoredTileSize(ctx context.Context, store c.SettingsStore) (int, error) {
-	return readOffered(ctx, store, keyTileSize, isTileSize, DefaultTileSize)
+	return setting.ReadOffered(ctx, store, keyTileSize, isTileSize, DefaultTileSize)
 }
 
 // SaveTileSize stores the one size of the tiles; a size the grids do not
@@ -39,6 +41,6 @@ func (k *Thumbwork) SaveTileSize(ctx context.Context, px int) error {
 }
 
 func errTileSize(px int) error {
-	return fail(api.APIInvalid, api.ReasonTileSize, "The grids do not offer this tile size",
+	return apierr.New(api.APIInvalid, api.ReasonTileSize, "The grids do not offer this tile size",
 		map[string]string{"size": strconv.Itoa(px)})
 }

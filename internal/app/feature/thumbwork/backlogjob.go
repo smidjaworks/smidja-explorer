@@ -1,4 +1,4 @@
-package app
+package thumbwork
 
 import (
 	"context"
@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
+	"reflib/internal/app/job"
 	"reflib/internal/worker"
 
 	c "reflib/internal/contracts"
@@ -22,7 +24,7 @@ func (b *Backlog) one(ctx context.Context, j c.Job) error {
 	case err == nil:
 		err = b.lib.Complete(ctx, j.ID)
 	case errors.Is(err, errAway):
-		err = b.lib.Postpone(ctx, j.ID, time.Now().Add(backlogRetry), c.JobErrAway)
+		err = b.lib.Postpone(ctx, j.ID, time.Now().Add(job.Retry), c.JobErrAway)
 	case errors.Is(err, ErrNoThumb):
 		b.problem(ctx, j.File, failReason(err))
 		b.Line.Failed(1)
@@ -38,8 +40,8 @@ func (b *Backlog) one(ctx context.Context, j c.Job) error {
 		return errStopped
 	default:
 		log.Printf("thumbnail of file %d: %v", j.File, err)
-		b.problem(ctx, j.File, retryReason(err))
-		err = b.lib.Retry(ctx, j.ID, time.Now().Add(backlogRetry), retryReason(err))
+		b.problem(ctx, j.File, job.RetryReason(err))
+		err = b.lib.Retry(ctx, j.ID, time.Now().Add(job.Retry), job.RetryReason(err))
 	}
 	if b.stop(err) {
 		return errStopped
@@ -66,12 +68,12 @@ func (b *Backlog) fill(ctx context.Context, id c.FileID) error {
 	if err != nil {
 		return err
 	}
-	if awayIn(ctx, b.lib, b.thumbs.Files, path) != "" {
+	if base.AwayIn(ctx, b.lib, b.thumbs.Files, path) != "" {
 		return errAway
 	}
-	b.Work.Took(workTask{Lane: api.LaneThumbnail, Kind: string(c.JobThumbnail)}, []api.LaneFile{laneFile(f, path)})
+	b.Work.Took(job.WorkTask{Lane: api.LaneThumbnail, Kind: string(c.JobThumbnail)}, []api.LaneFile{job.LaneFile(f, path)})
 	err = b.thumbs.Fill(ctx, f, path)
-	if errors.Is(err, ErrNoThumb) && awayIn(ctx, b.lib, b.thumbs.Files, path) != "" {
+	if errors.Is(err, ErrNoThumb) && base.AwayIn(ctx, b.lib, b.thumbs.Files, path) != "" {
 		return errAway // its drive went while the worker read it
 	}
 	return err
@@ -84,16 +86,16 @@ func (b *Backlog) gave(ctx context.Context, file c.FileID, err error) {
 	lane, files := api.LaneThumbnail, []c.FileID{file}
 	switch {
 	case err == nil:
-		b.Work.Gave(lane, file, done(0, 0))
+		b.Work.Gave(lane, file, job.Finished(0, 0))
 	case errors.Is(err, errAway) || ctx.Err() != nil:
 		b.Work.Dropped(lane, files)
 	case errors.Is(err, ErrNoThumb):
-		b.Work.Gave(lane, file, failedFor(failReason(err)))
+		b.Work.Gave(lane, file, job.FailedFor(failReason(err)))
 	default:
 		if errors.Is(err, worker.ErrStopped) || errors.Is(err, worker.ErrHung) {
 			b.Work.Lost(lane, files)
 		}
-		b.Work.Gave(lane, file, failedFor(retryReason(err)))
+		b.Work.Gave(lane, file, job.FailedFor(job.RetryReason(err)))
 	}
 }
 
@@ -130,7 +132,7 @@ func failReason(err error) string {
 func (b *Backlog) hung(j c.Job) {
 	log.Printf("thumbnail of file %d: the worker took too long and was stopped", j.File)
 	b.problem(context.Background(), j.File, c.JobErrTimeout)
-	if err := b.lib.Retry(context.Background(), j.ID, time.Now().Add(backlogRetry), c.JobErrTimeout); err != nil {
+	if err := b.lib.Retry(context.Background(), j.ID, time.Now().Add(job.Retry), c.JobErrTimeout); err != nil {
 		log.Printf("backlog: job %d: %v", j.ID, err)
 	}
 }

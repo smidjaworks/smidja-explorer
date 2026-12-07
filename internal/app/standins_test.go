@@ -6,18 +6,15 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
-	"image"
-	"image/jpeg"
 	"os"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"reflib/internal/api"
-	"reflib/internal/index"
+	"reflib/internal/app/apptest"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/standin"
@@ -25,39 +22,6 @@ import (
 
 	c "reflib/internal/contracts"
 )
-
-// rawFile is a tiny TIFF-based raw file: IFD0 names a 40x30 JPEG preview,
-// the orientation and the camera's make.
-func rawFile(t *testing.T, orient uint16) []byte {
-	t.Helper()
-	var pic bytes.Buffer
-	if err := jpeg.Encode(&pic, image.NewGray(image.Rect(0, 0, 40, 30)), nil); err != nil {
-		t.Fatal(err)
-	}
-	le := binary.LittleEndian
-	b := []byte{'I', 'I', 42, 0, 0, 0, 0, 0}
-	const maker = "NIKON CORPORATION\x00"
-	makerAt := uint32(len(b))
-	b = append(b, maker...)
-	jpegAt := uint32(len(b))
-	b = append(b, pic.Bytes()...)
-	if len(b)%2 == 1 {
-		b = append(b, 0)
-	}
-	le.PutUint32(b[4:], uint32(len(b)))
-	b = le.AppendUint16(b, 4)
-	entry := func(tag, typ uint16, n, v uint32) {
-		b = le.AppendUint16(b, tag)
-		b = le.AppendUint16(b, typ)
-		b = le.AppendUint32(b, n)
-		b = le.AppendUint32(b, v)
-	}
-	entry(0x010F, 2, uint32(len(maker)), makerAt)
-	entry(0x0112, 3, 1, uint32(orient))
-	entry(0x0201, 4, 1, jpegAt)
-	entry(0x0202, 4, 1, uint32(pic.Len()))
-	return le.AppendUint32(b, 0)
-}
 
 // bareRaw is a TIFF-based raw file of its format with no JPEG in it: only
 // its camera's make (board 81's "No embedded preview").
@@ -80,7 +44,7 @@ func bareRaw() []byte {
 // shot.nef.
 func standInCore(t *testing.T) (*Core, *fakeMaker, []api.FileRow, []byte) {
 	t.Helper()
-	root, raw := t.TempDir(), rawFile(t, 6)
+	root, raw := t.TempDir(), apptest.RawFile(t, 6)
 	for name, body := range map[string][]byte{"shot.nef": raw, "broken.nef": bareRaw(), "a.png": []byte("png")} {
 		if err := os.WriteFile(filepath.Join(root, name), body, 0o644); err != nil {
 			t.Fatal(err)
@@ -90,8 +54,8 @@ func standInCore(t *testing.T) (*Core, *fakeMaker, []api.FileRow, []byte) {
 	core := NewCore(memlib.New(), plat, plat, aRun())
 	core.DataDir = t.TempDir()
 	maker := &fakeMaker{}
-	core.Thumbs = NewThumbs(thumbs.NewMemory(), maker, core.Lib, core.Files)
-	core.Thumbs.StandIns = NewStandIns(core.DataDir, core.Files)
+	core.Thumbs = thumbwork.NewThumbs(thumbs.NewMemory(), maker, core.Lib, core.Files)
+	core.Thumbs.StandIns = thumbwork.NewStandIns(core.DataDir, core.Files)
 	t.Cleanup(core.Thumbs.StandIns.Close)
 	loc, err := NewNavService(core).Open(tctx, root)
 	if err != nil {
@@ -116,7 +80,7 @@ func TestARawsThumbnailIsMadeFromItsStandIn(t *testing.T) {
 	if got := fetch(core.Routes(nil), thumbURL(shot, shot.ThumbV)); got.Code != 200 {
 		t.Fatalf("thumb: %d %s", got.Code, got.Body)
 	}
-	p, _ := maker.last.Load().(c.ThumbnailParams)
+	p, _ := maker.Last.Load().(c.ThumbnailParams)
 	if filepath.Dir(p.Path) != filepath.Join(core.DataDir, standInsFolder) || !p.Probe {
 		t.Fatalf("the worker was asked for %+v, want the stand-in in the data folder with the probe", p)
 	}
@@ -159,8 +123,8 @@ func TestARawWithoutAPreviewIsNoPreview(t *testing.T) {
 	core, maker, rows, _ := standInCore(t)
 	broken := rows[1]
 	got := fetch(core.Routes(nil), thumbURL(broken, broken.ThumbV))
-	if got.Code != 415 || maker.calls.Load() != 0 {
-		t.Errorf("got %d after %d worker calls, want 415 without asking the worker", got.Code, maker.calls.Load())
+	if got.Code != 415 || maker.Calls.Load() != 0 {
+		t.Errorf("got %d after %d worker calls, want 415 without asking the worker", got.Code, maker.Calls.Load())
 	}
 	dir := t.TempDir()
 	junk := filepath.Join(dir, "junk.nef")
@@ -188,7 +152,7 @@ func TestTheJobOfARawWithoutAPreviewFailsAsNoPreview(t *testing.T) {
 	bt := newBacklogTest(t)
 	must(t, os.WriteFile(filepath.Join(bt.root, "bare.nef"), bareRaw(), 0o644))
 	must(t, os.WriteFile(filepath.Join(bt.root, "junk.nef"), []byte("not a raw"), 0o644))
-	bt.core.Thumbs.StandIns = NewStandIns(t.TempDir(), bt.core.Files)
+	bt.core.Thumbs.StandIns = thumbwork.NewStandIns(t.TempDir(), bt.core.Files)
 	t.Cleanup(bt.core.Thumbs.StandIns.Close)
 	bt.addLibrary(t)
 	files := bt.files(t)
@@ -197,7 +161,7 @@ func TestTheJobOfARawWithoutAPreviewFailsAsNoPreview(t *testing.T) {
 	for range 2 {
 		err := bt.core.Thumbs.Fill(tctx, files["bare.nef"], filepath.Join(bt.root, "bare.nef"))
 		var w *c.WorkerError
-		if !errors.Is(err, ErrNoThumb) || !errors.As(err, &w) || w.Code != c.ErrNoPreview {
+		if !errors.Is(err, thumbwork.ErrNoThumb) || !errors.As(err, &w) || w.Code != c.ErrNoPreview {
 			t.Fatalf("the grid's fill: %v, want no_preview", err)
 		}
 	}
@@ -233,7 +197,7 @@ func TestTheViewersPreviewIsMadeFromTheStandIn(t *testing.T) {
 	if got.Code != 200 {
 		t.Fatalf("preview: %d %s", got.Code, got.Body)
 	}
-	if p, _ := maker.last.Load().(c.ThumbnailParams); !strings.HasSuffix(p.Path, ".jpg") || p.Format != "jpeg" {
+	if p, _ := maker.Last.Load().(c.ThumbnailParams); !strings.HasSuffix(p.Path, ".jpg") || p.Format != "jpeg" {
 		t.Errorf("the worker was asked for %+v", p)
 	}
 }
@@ -247,68 +211,13 @@ func TestTheExtractorHandsOverTheStandIn(t *testing.T) {
 	x := imageExtractor{files: core.Files, standIns: core.HeldStandIns()}
 	got, err := x.Extract(tctx, path, f)
 	must(t, err)
-	if len(got.Views) != 1 || filepath.Dir(got.Views[0].ImagePath) != core.Thumbs.StandIns.dir || got.Release == nil {
+	if len(got.Views) != 1 || filepath.Dir(got.Views[0].ImagePath) != filepath.Join(core.DataDir, standInsFolder) || got.Release == nil {
 		t.Fatalf("extracted %+v", got)
 	}
 	got.Done()
 	plain, err := x.Extract(tctx, filepath.Join(filepath.Dir(path), "a.png"), f)
 	if err != nil || plain.Views[0].ImagePath == "" || plain.Release != nil {
 		t.Errorf("a file the worker reads is handed over itself: %+v, %v", plain, err)
-	}
-}
-
-func TestStandInsGoAfterTheirLastUse(t *testing.T) {
-	core, _, rows, _ := standInCore(t)
-	s := core.Thumbs.StandIns
-	s.keep = 10 * time.Millisecond
-	id := c.FileID(rows[2].ID)
-	path, err := core.Lib.Path(tctx, id)
-	must(t, err)
-	first, done, err := s.Take(tctx, id, path)
-	must(t, err)
-	again, doneAgain, err := s.Take(tctx, id, path)
-	must(t, err)
-	if again.Path != first.Path {
-		t.Errorf("a second taker made another stand-in: %s, %s", again.Path, first.Path)
-	}
-	done()
-	time.Sleep(3 * s.keep)
-	s.sweep()
-	if _, err := os.Stat(first.Path); err != nil {
-		t.Fatalf("a stand-in in use was removed: %v", err)
-	}
-	doneAgain()
-	deadline := time.Now().Add(5 * time.Second)
-	for time.Now().Before(deadline) {
-		if _, err := os.Stat(first.Path); errors.Is(err, os.ErrNotExist) {
-			return
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
-	t.Error("an unused stand-in was kept past its time")
-}
-
-func TestStandInsOverTheCapGoOldestFirst(t *testing.T) {
-	core, _, rows, _ := standInCore(t)
-	s := core.Thumbs.StandIns
-	s.cap = 1
-	id := c.FileID(rows[2].ID)
-	path, err := core.Lib.Path(tctx, id)
-	must(t, err)
-	in, done, err := s.Take(tctx, id, path)
-	must(t, err)
-	done()
-	s.sweep()
-	if _, err := os.Stat(in.Path); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("an unused stand-in over the cap was kept: %v", err)
-	}
-}
-
-func TestTheAdaptersExtensionsAreImagesWithThumbnails(t *testing.T) {
-	for _, ext := range []string{"nef", "cr3", "raf", "dng"} {
-		if !slices.Contains(ProbedExts(), ext) || index.KindOf("x."+strings.ToUpper(ext)) != c.KindImage {
-			t.Errorf(".%s is not read as an image with a thumbnail", ext)
-		}
 	}
 }
 
@@ -339,7 +248,7 @@ func TestTheSweepReadsAnAdaptersFilesAgainOnce(t *testing.T) {
 		t.Errorf("its failed thumbnail stayed failed: %+v", jobs[0])
 	}
 	version := strconv.Itoa(standin.Raw{}.Version())
-	if v, ok, _ := lib.Setting(tctx, settingSwept+"nef"); !ok || v != version {
+	if v, ok, _ := lib.Setting(tctx, "standins.swept.nef"); !ok || v != version {
 		t.Errorf("the sweep was not recorded: %q, want %s", v, version)
 	}
 
@@ -355,7 +264,7 @@ func TestTheSweepReadsAnAdaptersFilesAgainOnce(t *testing.T) {
 
 	// A newer adapter (the raw's version 2 reads its EXIF) reads the files
 	// again, keeping what the models said.
-	must(t, lib.PutSetting(tctx, settingSwept+"nef", "1"))
+	must(t, lib.PutSetting(tctx, "standins.swept.nef", "1"))
 	must(t, core.SweepStandIns(tctx))
 	if f, _ := core.File(tctx, raw); f.Probed {
 		t.Error("a newer adapter did not read the raw again")

@@ -1,44 +1,14 @@
 package app
 
 import (
-	"errors"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"reflib/internal/api"
+	"reflib/internal/app/feature/thumbwork"
 
 	c "reflib/internal/contracts"
 )
-
-func TestTheThumbnailSettingsAreChecked(t *testing.T) {
-	now := DefaultThumbSettings
-	cases := []struct {
-		size, quality int
-		want          ThumbSettings
-		ok            bool
-	}{
-		{0, 0, now, true}, // a DTO that does not name them keeps them
-		{512, 0, ThumbSettings{512, now.Quality}, true},        // one changed, the other kept
-		{256, 90, ThumbSettings{256, 90}, true},                // both offered
-		{500, 80, now, false},                                  // a size not offered
-		{384, 100, now, false},                                 // a quality not offered
-		{-1, -1, now, false},                                   // nonsense
-		{384, 80, ThumbSettings{384, 80}, true},                // what is in use
-		{0, 70, ThumbSettings{now.Size, 70}, true},             // the quality alone
-		{1 << 20, 80, now, false},                              // far too large
-		{512, 1, now, false},                                   // far too low
-		{256, 70, ThumbSettings{Size: 256, Quality: 70}, true}, // the smallest
-	}
-	for _, tc := range cases {
-		got, err := thumbSettingsIn(api.Settings{ThumbSize: tc.size, ThumbQuality: tc.quality}, now)
-		var apiErr *api.APIError
-		refused := errors.As(err, &apiErr) && apiErr.Reason == api.ReasonThumbSetting
-		if got != tc.want || refused == tc.ok || (err != nil && !refused) {
-			t.Errorf("%d px, quality %d: %+v, %v; want %+v, ok %v", tc.size, tc.quality, got, err, tc.want, tc.ok)
-		}
-	}
-}
 
 func TestAThumbnailSettingNotOfferedChangesNothing(t *testing.T) {
 	core, _, _ := thumbCoreOf(t)
@@ -53,7 +23,7 @@ func TestAThumbnailSettingNotOfferedChangesNothing(t *testing.T) {
 		t.Fatal("300 px was taken")
 	}
 	after, _ := svc.get()
-	if after.ThumbSize != DefaultThumbSettings.Size || after.AllowDelete {
+	if after.ThumbSize != thumbwork.DefaultThumbSettings.Size || after.AllowDelete {
 		t.Errorf("after a refused call: %d px, deleting %v; nothing was to change", after.ThumbSize, after.AllowDelete)
 	}
 }
@@ -78,26 +48,6 @@ func TestTheVersionFollowsTheSettings(t *testing.T) {
 	}
 	if again, _ := svc.get(); again.ThumbSize != 512 || again.ThumbQuality != 90 {
 		t.Errorf("read back: %d px, quality %d", again.ThumbSize, again.ThumbQuality)
-	}
-}
-
-func TestStoredThumbnailSettingsAreLoadedAtStart(t *testing.T) {
-	core, _, _ := thumbCoreOf(t)
-	ctx := tctx
-	if err := writeSetting(ctx, core.Lib, keyThumbSettings, ThumbSettings{Size: 256, Quality: 70}); err != nil {
-		t.Fatal(err)
-	}
-	if err := core.LoadThumbSettings(ctx); err != nil {
-		t.Fatal(err)
-	}
-	if got := core.Thumbs.Settings(); got != (ThumbSettings{256, 70}) {
-		t.Errorf("loaded %+v", got)
-	}
-	if err := writeSetting(ctx, core.Lib, keyThumbSettings, ThumbSettings{Size: 999, Quality: 70}); err != nil {
-		t.Fatal(err)
-	}
-	if err := core.LoadThumbSettings(ctx); err != nil || core.Thumbs.Settings() != DefaultThumbSettings {
-		t.Errorf("a stored value not offered: %+v, %v; want the defaults", core.Thumbs.Settings(), err)
 	}
 }
 
@@ -143,7 +93,7 @@ func TestARefillIsQueuedAtTheLowestPriority(t *testing.T) {
 	if st, _ := bt.b.Status(tctx); !st.Refill {
 		t.Errorf("the status does not say a refill runs: %+v", st)
 	}
-	if on, _ := readSetting[bool](tctx, bt.lib, keyThumbRefill); !on {
+	if on, _ := readSetting[bool](tctx, bt.lib, "thumbRefill"); !on {
 		t.Error("the refill was not recorded for a restart")
 	}
 }
@@ -179,7 +129,7 @@ func TestTheRefillRemakesEverySizeAFileHad(t *testing.T) {
 	}
 	// The board's read of the queue may be the one that ended it, a moment later.
 	eventually(t, "the refill is no longer recorded once it ended", func() bool {
-		on, _ := readSetting[bool](ctx, bt.lib, keyThumbRefill)
+		on, _ := readSetting[bool](ctx, bt.lib, "thumbRefill")
 		return !on
 	})
 }
@@ -189,9 +139,9 @@ func TestSettingsThatDidNotChangeQueueNoRefill(t *testing.T) {
 	bt.addLibrary(t)
 	bt.start(t)
 	eventually(t, "the first backlog is done", func() bool { return bt.idle(t) })
-	calls := bt.maker.calls.Load()
-	bt.changeSettings(t, DefaultThumbSettings.Size, DefaultThumbSettings.Quality)
-	if n := bt.counts(t); n.Pending != 0 || bt.maker.calls.Load() != calls {
+	calls := bt.maker.Calls.Load()
+	bt.changeSettings(t, thumbwork.DefaultThumbSettings.Size, thumbwork.DefaultThumbSettings.Quality)
+	if n := bt.counts(t); n.Pending != 0 || bt.maker.Calls.Load() != calls {
 		t.Errorf("the same settings queued work: %+v", n)
 	}
 }
