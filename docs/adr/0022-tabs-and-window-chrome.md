@@ -53,6 +53,20 @@ Edges resize; a maximised window fills the work area. The buttons are 46 by 36 p
 
 A web view hosted by composition takes no drop of its own: the system hands a drag from Explorer to the window, and Wails registers no drop target for it, so Explorer would show "no drop" over the whole window. The window registers its own (`contracts.Desktop`'s `TakeFileDrops`, on Windows `internal/platform/windows/filedrop_windows.go`; the shell's `filedrop.go`): it reads the paths the drag carries and sends each step to the page (`window.filedrag`), which turns it into the drag events it would have had on the element under the pointer (`frontend/src/filedrag.ts`). Every drop target then says what a drop would do as for any drag, the page tells Go whether the place takes the files (`FileDragTaken`, for the pointer's "no drop"), and on the drop Wails names the place and reports it as a drop it saw.
 
+### A drag inside the page never uses the system's drag
+
+For the same reason a drag the browser starts inside the page goes nowhere: Chromium hands it to Windows (OLE), the window's target takes only files, and nothing hands it back to the web view, so the page sees the start and the end and nothing between ([drag.md](../structure-analysis/drag.md)). So no element starts the browser's own drag (`style.css`: `-webkit-user-drag: none` on drag sources, pictures and links; `touch-action: none` on sources), and the page drags by the pointer itself (`frontend/src/pagedrag.ts`):
+
+- A press on a drag source (`draggable="true"`) that moves 4 pixels starts it. The source is asked what it carries by a `dragstart` with a fresh `DataTransfer`, read by its own handler as for any drag; then `dragenter`, `dragover`, `dragleave` and `drop` go to the element under the pointer and `dragend` to the source, through the same dispatch as Explorer's files (`dragevents.ts`). No source or drop target knows the difference.
+- Every event carries the live Ctrl and Shift; pressing or letting go of one sends `dragover` again, so copy or move follows the keys.
+- Escape cancels the drag and is stopped before every other key handler, so it does not also close the viewer or a tab; other keys wait until the drag ends. The release after a drag clicks nothing.
+- The drag ends without a drop on `pointercancel`, `lostpointercapture`, the window's `blur`, or a move with no button held.
+- A list scrolls while the pointer is within 32 pixels of its edge; the cursor says what a drop would do; the label by the pointer is the design system's DragHint, as the targets set it.
+
+Files dragged in from Explorer keep their relay through Go above; dragging out of the app to Explorer stays impossible.
+
+Rejected: forwarding the window's drags to the web view (`ICoreWebView2CompositionController3`'s `DragEnter`, `DragOver`, `Drop`), drag.md's option A. Wails keeps the composition controller unexported in an internal package, so it needs a patched Wails carried until upstream takes it. Turning composition hosting off breaks the caption, the snap layouts and the edges.
+
 ## Consequences
 
 - The viewer, selection and keyboard map act on the active tab; dragging a file between tabs is cut and paste.
