@@ -17,6 +17,7 @@ import (
 	"reflib/internal/suite"
 	"reflib/internal/thumbs"
 	"reflib/internal/vectors"
+	"reflib/internal/app/feature/updates"
 )
 
 // The conformance suite of the background jobs: what the runner counts on
@@ -60,7 +61,7 @@ func everyJobCore(t *testing.T) *Core {
 	k.UseLookalikes(NewLookalikes(k))
 	k.UseSequences(NewSequences(k, sequences.Rules{}))
 	k.UseIntegrity(NewIntegrity(filepath.Join(dir, "library.db"), OpenSessions(dir)))
-	if err := k.UseUpdates(tctx, UpdatesConfig{Version: "0.1.0", Quit: func() {}}); err != nil {
+	if err := k.UseUpdates(tctx, updates.UpdatesConfig{Version: "0.1.0", Quit: func() {}}); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(k.Runner.StopAll)

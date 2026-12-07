@@ -1,4 +1,4 @@
-package app
+package updates
 
 import (
 	"context"
@@ -17,6 +17,8 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
+	"reflib/internal/app/job"
 	"reflib/internal/conv"
 	"reflib/internal/library/memlib"
 	"reflib/internal/models"
@@ -103,7 +105,7 @@ type updatesRig struct {
 	Updates *Updates
 	DataDir string
 	Plat    c.Platform
-	Jobs    *JobBoard
+	Jobs    *job.JobBoard
 }
 
 // updatesCore is the updates from the fake server at version 0.1.0, made
@@ -111,7 +113,7 @@ type updatesRig struct {
 func updatesCore(t *testing.T, r *releaseServer, change func(cfg *UpdatesConfig)) (*updatesRig, *[]string) {
 	t.Helper()
 	lib, plat := memlib.New(), platformtest.NewFake()
-	k := &updatesRig{DataDir: t.TempDir(), Plat: plat, Jobs: NewJobBoard(lib)}
+	k := &updatesRig{DataDir: t.TempDir(), Plat: plat, Jobs: job.NewJobBoard(lib)}
 	var busy []string
 	cfg := UpdatesConfig{Version: "0.1.0", Quit: func() {}}
 	if r != nil {
@@ -121,7 +123,7 @@ func updatesCore(t *testing.T, r *releaseServer, change func(cfg *UpdatesConfig)
 	if change != nil {
 		change(&cfg)
 	}
-	cfg.Board, cfg.Store, cfg.Plat, cfg.DataDir, cfg.Sent = k.Jobs, lib, plat, k.DataDir, NewSentList(lib, nil)
+	cfg.Board, cfg.Store, cfg.Plat, cfg.DataDir, cfg.Sent = k.Jobs, lib, plat, k.DataDir, base.NewSentList(lib, nil)
 	cfg.Busy = func() []string { return busy }
 	k.Updates = NewUpdates(cfg)
 	if err := k.Updates.Load(context.Background()); err != nil {
@@ -442,11 +444,11 @@ func TestTheInstallersResultSaysWhyAnUpdateDidNotGoIn(t *testing.T) {
 }
 
 func TestAnInstallWaitsForACopyOfTheLibraryAndMetadataFiles(t *testing.T) {
-	k, _, _ := newCore(t)
+	k, _ := updatesCore(t, nil, nil)
 	for _, kind := range []string{api.JobCopy, api.JobMetadata} {
 		line := k.Jobs.Line(kind, "")
 		line.Start(0)
-		if got := k.Jobs.Running(updateHoldKinds...); len(got) != 1 || got[0] != kind {
+		if got := k.Jobs.Running(UpdateHoldKinds...); len(got) != 1 || got[0] != kind {
 			t.Fatalf("while a %s runs: holds %v", kind, got)
 		}
 		line.End(nil)

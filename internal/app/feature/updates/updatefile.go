@@ -1,4 +1,4 @@
-package app
+package updates
 
 import (
 	"crypto/sha256"
@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
 	"reflib/internal/datafiles"
 	"reflib/internal/models"
 	"reflib/internal/platform/program"
@@ -106,7 +107,7 @@ func writePending(dataDir string, p pendingUpdate) error {
 	if err != nil {
 		return err
 	}
-	return writeReplace(dataDir, filepath.Join(dataDir, updatePendingName), data)
+	return base.WriteReplace(dataDir, filepath.Join(dataDir, updatePendingName), data)
 }
 
 // checkInstaller hashes the installer again right before it runs: the

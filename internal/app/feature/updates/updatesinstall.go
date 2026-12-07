@@ -1,10 +1,11 @@
-package app
+package updates
 
 import (
 	"context"
 	"log"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 )
 
 // The install of a ready update (board 120, 7, 8, D10, D11): the second
@@ -16,14 +17,14 @@ import (
 // InstallerArgs are what the installer is run with: silent, as an update.
 var InstallerArgs = []string{"/S", "/UPDATE"}
 
-// updateHoldKinds are the kinds of work an install waits for (rule 7): an
+// UpdateHoldKinds are the kinds of work an install waits for (rule 7): an
 // export, an import, a copy or move, metadata files being written, a
 // copy of the library.
-var updateHoldKinds = []string{api.JobExport, api.JobImport, api.JobTransfer, api.JobMetadata, api.JobCopy}
+var UpdateHoldKinds = []string{api.JobExport, api.JobImport, api.JobTransfer, api.JobMetadata, api.JobCopy}
 
 // errUpdateHeld refuses Restart and install while work runs it waits for.
 func errUpdateHeld(kind string) error {
-	return fail(api.APIBusy, api.ReasonUpdateHeld, "The update waits for running work to end", map[string]string{"kind": kind})
+	return apierr.New(api.APIBusy, api.ReasonUpdateHeld, "The update waits for running work to end", map[string]string{"kind": kind})
 }
 
 // Install is Restart and install: the app quits and the installer runs.

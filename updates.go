@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"reflib/internal/app"
+	"reflib/internal/app/feature/updates"
 	"reflib/internal/contracts"
 	"reflib/internal/models"
 	"reflib/internal/update"
@@ -17,9 +18,9 @@ import (
 // names none; the installer's place beside the app says whether this copy
 // is installed or portable.
 func (sh *shell) useUpdates(plat contracts.Platform, core *app.Core) {
-	cfg := app.UpdatesConfig{Version: version, Quit: sh.quit, Emit: sh.emit, Portable: true}
+	cfg := updates.UpdatesConfig{Version: version, Quit: sh.quit, Emit: sh.emit, Portable: true}
 	if exe, err := os.Executable(); err == nil {
-		cfg.Portable = !app.InstalledCopy(filepath.Dir(exe))
+		cfg.Portable = !updates.InstalledCopy(filepath.Dir(exe))
 	}
 	if address, key, ok := update.Built(); ok {
 		client := update.Named(models.ExternalClient(plat))

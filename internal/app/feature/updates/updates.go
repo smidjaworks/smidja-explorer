@@ -1,4 +1,4 @@
-package app
+package updates
 
 import (
 	"context"
@@ -10,6 +10,11 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
+	"reflib/internal/app/event"
+	"reflib/internal/app/job"
+	"reflib/internal/app/setting"
 	"reflib/internal/update"
 
 	c "reflib/internal/contracts"
@@ -26,9 +31,9 @@ type Updates struct {
 	cfg UpdatesConfig
 	// work runs the download and the daily check; Close waits for them, so
 	// neither writes to the library once it closes.
-	work group
+	work job.Group
 	// revs numbers the statuses sent, so the UI drops an older one.
-	revs sequence
+	revs event.Sequence
 
 	mu       sync.Mutex
 	st       api.UpdateStatus
@@ -59,14 +64,14 @@ type UpdatesConfig struct {
 	// Client downloads the installer, through the system's proxy.
 	Client *http.Client
 	// Board has the Queue's line of a download.
-	Board *JobBoard
+	Board *job.JobBoard
 	// Busy are the kinds of running work an install waits for.
 	Busy func() []string
 	// Quit ends the app as the tray's Quit does.
 	Quit func()
-	Emit Emit
+	Emit event.Emit
 	// Sent is the core's sent list; NewUpdates makes one over Store when nil.
-	Sent *SentList
+	Sent *base.SentList
 	Now  func() time.Time
 	// Every is how long the daily check waits; a day when zero.
 	Every time.Duration
@@ -97,7 +102,7 @@ func NewUpdates(cfg UpdatesConfig) *Updates {
 		cfg.Every = updateEvery
 	}
 	if cfg.Sent == nil {
-		cfg.Sent = NewSentList(cfg.Store, cfg.Now)
+		cfg.Sent = base.NewSentList(cfg.Store, cfg.Now)
 	}
 	u := &Updates{cfg: cfg}
 	u.st = api.UpdateStatus{
@@ -108,12 +113,12 @@ func NewUpdates(cfg UpdatesConfig) *Updates {
 
 // errUpdatesOff refuses a call while the build names no address.
 func errUpdatesOff() error {
-	return fail(api.APIUnavailable, api.ReasonUpdatesOff, "Updates are off in this build", nil)
+	return apierr.New(api.APIUnavailable, api.ReasonUpdatesOff, "Updates are off in this build", nil)
 }
 
 // errNoUpdate refuses a call that needs a found release or a ready file.
 func errNoUpdate() error {
-	return fail(api.APIInvalid, "", "There is no update to do this with", nil)
+	return apierr.New(api.APIInvalid, "", "There is no update to do this with", nil)
 }
 
 // Load reads the settings and how the last install went, and throws away
@@ -122,13 +127,13 @@ func (u *Updates) Load(ctx context.Context) error {
 	if u == nil {
 		return nil
 	}
-	every, err := readSettingOr(ctx, u.cfg.Store, keyUpdateEvery, api.UpdateWhenAsked)
+	every, err := setting.ReadOr(ctx, u.cfg.Store, keyUpdateEvery, api.UpdateWhenAsked)
 	if err != nil {
 		return err
 	}
-	skipped, _ := readSetting[string](ctx, u.cfg.Store, keyUpdateSkipped)
-	checked, _ := readSetting[int64](ctx, u.cfg.Store, keyUpdateChecked)
-	tried, _ := readSetting[int64](ctx, u.cfg.Store, keyUpdateTried)
+	skipped, _ := setting.Read[string](ctx, u.cfg.Store, keyUpdateSkipped)
+	checked, _ := setting.Read[int64](ctx, u.cfg.Store, keyUpdateChecked)
+	tried, _ := setting.Read[int64](ctx, u.cfg.Store, keyUpdateTried)
 	outcome := readOutcome(u.cfg.DataDir, u.cfg.Version)
 	clearUpdateFiles(u.cfg.DataDir)
 	u.mu.Lock()
@@ -140,7 +145,7 @@ func (u *Updates) Load(ctx context.Context) error {
 	if tried > 0 {
 		u.tried = time.UnixMilli(tried)
 	}
-	if found, _ := readSetting[update.Release](ctx, u.cfg.Store, keyUpdateFound); update.Newer(found.Version, u.cfg.Version) {
+	if found, _ := setting.Read[update.Release](ctx, u.cfg.Store, keyUpdateFound); update.Newer(found.Version, u.cfg.Version) {
 		u.found(found, true) // the last check's find, until the next check
 	}
 	return nil
@@ -209,7 +214,7 @@ func (u *Updates) checked(ctx context.Context, rel update.Release, err error, as
 		log.Printf("updates: the check: %v", err)
 	}
 	u.recordSent(api.SentUpdateCheck, u.cfg.Address, got)
-	_ = writeSetting(ctx, u.cfg.Store, keyUpdateTried, now.UnixMilli())
+	_ = setting.Write(ctx, u.cfg.Store, keyUpdateTried, now.UnixMilli())
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	u.st.Checking = false
@@ -222,13 +227,13 @@ func (u *Updates) checked(ctx context.Context, rel update.Release, err error, as
 		return
 	}
 	u.st.CheckedMs = now.UnixMilli()
-	_ = writeSetting(ctx, u.cfg.Store, keyUpdateChecked, u.st.CheckedMs)
+	_ = setting.Write(ctx, u.cfg.Store, keyUpdateChecked, u.st.CheckedMs)
 	newer := err == nil && update.Newer(rel.Version, u.cfg.Version)
 	u.found(rel, newer)
 	if !newer {
 		rel = update.Release{}
 	}
-	_ = writeSetting(ctx, u.cfg.Store, keyUpdateFound, rel)
+	_ = setting.Write(ctx, u.cfg.Store, keyUpdateFound, rel)
 }
 
 // found keeps a newer release, or forgets the one kept when there is

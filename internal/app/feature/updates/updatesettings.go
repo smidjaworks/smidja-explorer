@@ -1,4 +1,4 @@
-package app
+package updates
 
 import (
 	"context"
@@ -6,6 +6,9 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/job"
+	"reflib/internal/app/setting"
 )
 
 // The owner's choices of the updates (board 120): Look for updates, the
@@ -18,9 +21,9 @@ func (u *Updates) SetEvery(ctx context.Context, every string) error {
 		return errUpdatesOff()
 	}
 	if every != api.UpdateWhenAsked && every != api.UpdateDaily {
-		return fail(api.APIInvalid, "", "Look for updates is "+api.UpdateWhenAsked+" or "+api.UpdateDaily, nil)
+		return apierr.New(api.APIInvalid, "", "Look for updates is "+api.UpdateWhenAsked+" or "+api.UpdateDaily, nil)
 	}
-	if err := writeSetting(ctx, u.cfg.Store, keyUpdateEvery, every); err != nil {
+	if err := setting.Write(ctx, u.cfg.Store, keyUpdateEvery, every); err != nil {
 		return err
 	}
 	u.mu.Lock()
@@ -55,7 +58,7 @@ func (u *Updates) Unskip(ctx context.Context) error {
 }
 
 func (u *Updates) skip(ctx context.Context, version string) error {
-	if err := writeSetting(ctx, u.cfg.Store, keyUpdateSkipped, version); err != nil {
+	if err := setting.Write(ctx, u.cfg.Store, keyUpdateSkipped, version); err != nil {
 		return err
 	}
 	u.mu.Lock()
@@ -69,9 +72,13 @@ func (u *Updates) skip(ctx context.Context, version string) error {
 // set again after each check and the download the owner starts, so they
 // stand behind this instead of a loop; and Updates.Stop is the owner's
 // stop of a download, so the job's stop is Close. nil updates do nothing.
+// Job is the updates' job of the runner: the daily look while the
+// setting says so, closed at the app's end.
+func (u *Updates) Job() job.Job { return updatesJob{u} }
+
 type updatesJob struct{ u *Updates }
 
-func (updatesJob) Kind() string { return jobUpdateLook }
+func (updatesJob) Kind() string { return job.KindUpdateLook }
 
 // Start schedules the daily check while the setting says so.
 func (j updatesJob) Start() { j.u.Start() }

@@ -11,6 +11,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/base"
+	"reflib/internal/app/feature/updates"
 	"reflib/internal/conv"
 	"reflib/internal/index"
 	"reflib/internal/meaning"
@@ -119,7 +120,7 @@ type Core struct {
 	Comparison *Comparison
 	// Updates finds and installs a newer release of the app (ADR 0058);
 	// nil, or one without a source, is off: set it with UseUpdates.
-	Updates *Updates
+	Updates *updates.Updates
 	// Classifier fits the tags' rules and scores the vectors (ADR 0044);
 	// nil means none: set it with UseClassifier.
 	Classifier *Classifier

@@ -55,7 +55,7 @@ func appDataNames(lib string) []string {
 		filepath.Join(logs, LogName), filepath.Join(logs, OldLogName), filepath.Join(logs, CrashName),
 		filepath.Join(logs, CallLogName), filepath.Join(logs, "mcp.3.jsonl"), filepath.Join(logs, audit.FileName),
 		filepath.Join(standInsFolder, "812-1a2b-kx3e9f0-psd2"+standInJPEG),
-		updatePendingName, installerResultName, filepath.Join(updateDirName, "reflib-0.2.0-amd64-installer.exe.part"),
+		datafiles.UpdatePending, uninstall.ResultName, filepath.Join(datafiles.UpdatesFolder, "reflib-0.2.0-amd64-installer.exe.part"),
 		filepath.Join(datafiles.WebViewFolder, "EBWebView", "Local State"),
 	}
 	for _, kind := range dbcopy.Kinds {

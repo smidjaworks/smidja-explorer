@@ -1,4 +1,4 @@
-package app
+package updates
 
 import (
 	"context"
@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/job"
 	"reflib/internal/models"
 	"reflib/internal/update"
 )
@@ -78,7 +79,7 @@ func (u *Updates) Download() error {
 }
 
 // line is the Queue's line of the release's download.
-func (u *Updates) line(rel update.Release) *JobLine {
+func (u *Updates) line(rel update.Release) *job.JobLine {
 	if u.cfg.Board == nil {
 		return nil
 	}
