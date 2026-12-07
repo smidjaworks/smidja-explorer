@@ -1,4 +1,4 @@
-import type { JSX } from "preact";
+import type { ComponentChildren, CSSProperties, JSX } from "preact";
 import { cx, has } from "./cx";
 
 /** Where a picture goes inside a cut-out's frame: its size and its offset from the frame's top left, in px. */
@@ -22,8 +22,14 @@ export interface FaceCutoutProps {
   waiting?: boolean;
   /** A flat colour in place of a picture, for a mock-up. */
   tone?: string;
-  /** Ticked in a grid of faces (board 151): the 3px accent edge, and `aria-pressed` on the button. Left out where faces are not selected. */
+  /** Selected in a grid that selects: the 3px accent edge, and `aria-pressed` on the button. Left out where faces are not selected; a grid that ticks (board 163) uses `children`. */
   selected?: boolean;
+  /** Only suggested, not yet the owner's (board 163): a dashed edge inside the frame, as GridTile's `suggested`. */
+  suggested?: boolean;
+  /** In a grid of faces: a short word at the bottom left, as GridTile's badge: the match's score of a suggested face. */
+  badge?: string;
+  /** In a grid of faces: one control at the top left over the face, as GridTile's overlay: Review's tick. Its presses stay in it. */
+  children?: ComponentChildren;
   /** For a still board: drawn with the ring, the face the keys are on. */
   focused?: boolean;
   /** Makes it a button: opens the face's picture or its menu; in a grid of faces the screen reads Ctrl and Shift from the event. */
@@ -41,19 +47,42 @@ function picture(src: string, place: CutoutPlace | undefined): JSX.Element {
   return <img src={src} alt="" draggable={false} style={style} />;
 }
 
+/** What the frame's classes are made of. */
+interface Looks {
+  shape: "square" | "round";
+  waiting: boolean;
+  suggested: boolean;
+  selected: boolean | undefined;
+  focused: boolean;
+}
+
 /** The frame's classes for its shape and state. */
-function classesOf(
-  shape: "square" | "round",
-  waiting: boolean,
-  selected: boolean | undefined,
-  focused: boolean,
-): string {
+function classesOf({ shape, waiting, suggested, selected, focused }: Looks): string {
   return cx(
     "ap-cutout",
     shape === "round" && "ap-cutout--round",
     waiting && "ap-cutout--waiting",
+    suggested && "ap-cutout--suggested",
     selected === true && "is-selected",
     focused && "is-focused",
+  );
+}
+
+/** A press inside the tick stays there: the face's button under it does not hear it. */
+const stay = (e: Event): void => e.stopPropagation();
+
+/** The cut-out with its tick over it and its badge, in a positioned box of its size: the tick is never inside the button. */
+function tiled(cut: JSX.Element, children: ComponentChildren, badge: string | undefined): JSX.Element {
+  return (
+    <span class="ap-cutout-tile">
+      {cut}
+      {children == null ? null : (
+        <span class="ap-cutout__over" onClick={stay} onDblClick={stay}>
+          {children}
+        </span>
+      )}
+      {has(badge) ? <span class="ap-cutout__badge">{badge}</span> : null}
+    </span>
   );
 }
 
@@ -66,13 +95,32 @@ export function FaceCutout({
   waiting = false,
   tone,
   selected,
+  suggested = false,
+  badge,
+  children,
   focused = false,
   onClick,
   "aria-label": ariaLabel,
 }: FaceCutoutProps): JSX.Element {
-  const classes = classesOf(shape, waiting, selected, focused);
+  const classes = classesOf({ shape, waiting, suggested, selected, focused });
   const style = { width: px(size), height: px(size), ...(has(tone) ? { background: tone } : {}) };
   const inside = has(src) && !waiting ? picture(src, place) : null;
+  const cut = frame({ classes, style, inside, selected, onClick, ariaLabel });
+  return children != null || has(badge) ? tiled(cut, children, badge) : cut;
+}
+
+/** What the frame is drawn from. */
+interface FrameParts {
+  classes: string;
+  style: CSSProperties;
+  inside: JSX.Element | null;
+  selected: boolean | undefined;
+  onClick: ((event: MouseEvent) => void) | undefined;
+  ariaLabel: string | undefined;
+}
+
+/** The frame: a button with onClick, a picture with a name, else decoration. */
+function frame({ classes, style, inside, selected, onClick, ariaLabel }: FrameParts): JSX.Element {
   if (onClick) {
     return (
       <button

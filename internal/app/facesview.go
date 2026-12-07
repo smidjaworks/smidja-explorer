@@ -195,11 +195,19 @@ func (k *Core) facePeople(ctx context.Context, sets *faceSets, counted map[int64
 		return nil, tagError(err)
 	}
 	first := map[c.TagID]c.FaceRef{}
+	photos := map[c.TagID]map[c.FileID]bool{}
 	for _, ref := range sets.census.every() {
 		p, ok := sets.census.person[ref]
-		if had, has := first[p.Tag]; ok && (!has || p.Said && !sets.census.person[had].Said) {
+		if !ok {
+			continue
+		}
+		if had, has := first[p.Tag]; !has || p.Said && !sets.census.person[had].Said {
 			first[p.Tag] = ref
 		}
+		if photos[p.Tag] == nil {
+			photos[p.Tag] = map[c.FileID]bool{}
+		}
+		photos[p.Tag][ref.File] = true
 	}
 	shown, err := k.shownFaces(ctx, sets, slices.Collect(maps.Values(first)))
 	if err != nil {
@@ -207,7 +215,7 @@ func (k *Core) facePeople(ctx context.Context, sets *faceSets, counted map[int64
 	}
 	out := []api.FacePerson{}
 	for _, tag := range sets.census.tags {
-		p := api.FacePerson{Tag: int64(tag), Name: vocab[tag].Name}
+		p := api.FacePerson{Tag: int64(tag), Name: vocab[tag].Name, Photos: len(photos[tag])}
 		if n, ok := counted[int64(tag)]; ok {
 			p.Faces, p.Waiting = n.Faces, n.Waiting
 		}

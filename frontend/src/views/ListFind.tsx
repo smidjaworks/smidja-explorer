@@ -38,7 +38,7 @@ export interface FindFilter {
 }
 
 /** The tabs whose list has a find, each with its command `find` (Ctrl K). */
-export type ListFindScope = "dupes" | "review" | "sequences" | "tagManager";
+export type ListFindScope = "dupes" | "review" | "sequences" | "tagManager" | "faces";
 
 export interface ListFindProps {
   /** The tab the list is in: its `find` command puts the focus in the field. */

@@ -1,6 +1,7 @@
-// The UI's calls to Go for the Faces view (ADR 0070, board 151): the
-// heading and the list, a page of a set's faces, Name…, Not the same
-// person, and hiding a group of strangers and showing it again. Only the files of this folder talk to Go (ADR 0019).
+// The UI's calls to Go for the Faces view (ADR 0070, boards 151 and 163):
+// the heading and the list, a page of a set's faces, Name…, Not the same
+// person, the answers on many faces in one step, how many faces there are
+// now, and hiding a group of strangers and showing it again. Only the files of this folder talk to Go (ADR 0019).
 
 import { FacesChanged as FacesChangedEvent } from "../../bindings/events";
 import type {
@@ -21,7 +22,7 @@ export type FacesViewState = "off" | "no_model" | "looking" | "ready" | "stopped
 /** The kinds of a set: a person's faces, faces waiting for an answer, a group, a group the owner hid, read and in no group, too small or unclear, not read yet, or of a picture the model failed on. */
 export type FaceSetKind = "person" | "waiting" | "group" | "hidden" | "loose" | "small" | "unread" | "failed";
 
-/** One set of faces: a person by tag, those that wait (tag 0 for every person's), a group by its first face, or the others. */
+/** One set of faces: a person's confirmed faces by tag, those suggested for a person (tag 0 for every person's), a group by its first face, or the others. */
 export interface FaceSet {
   kind: FaceSetKind;
   tag: number;
@@ -78,6 +79,17 @@ export const hideFaces = (group: FaceRef): Promise<number> => FacesService.Hide(
 
 /** Show again: a hidden group comes back to the list; one step of undo. Returns how many faces. */
 export const showFaces = (group: FaceRef): Promise<number> => FacesService.Show(group);
+
+/** Confirm, Reject or Not <name>: yes or no for the faces and a person, in one step of undo. Returns how many faces. */
+export const answerFaces = (faces: readonly FaceRef[], tag: number, answer: "yes" | "no"): Promise<number> =>
+  FacesService.Answer([...faces], tag, answer);
+
+/** Take back your answer: the owner's answers for the faces and a person go, in one step of undo. Returns how many. */
+export const takeBackFaces = (faces: readonly FaceRef[], tag: number): Promise<number> =>
+  FacesService.TakeBack([...faces], tag);
+
+/** How many faces the view's sets hold now: what came since the list was read is this less its count. */
+export const facesFound = (): Promise<number> => FacesService.Found();
 
 /** Calls back when the faces' sets were made again. Returns the function that stops it. */
 export const onFacesChanged = (fn: () => void): (() => void) => on(FacesChangedEvent, () => fn());

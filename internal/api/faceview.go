@@ -78,11 +78,13 @@ type ShownFace struct {
 }
 
 // FacePerson is a person tag with Recognise by face on, in the view's
-// list: its faces, how many more wait, and one of its faces to show.
+// list: its confirmed faces and the photos they are in, how many more
+// wait, and one of its faces to show.
 type FacePerson struct {
 	Tag     int64      `json:"tag"`
 	Name    string     `json:"name"`
 	Faces   int        `json:"faces"`
+	Photos  int        `json:"photos"`
 	Waiting int        `json:"waiting"`
 	Face    *ShownFace `json:"face"`
 }

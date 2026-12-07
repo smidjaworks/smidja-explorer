@@ -99,6 +99,9 @@ func TestConfirmingSuggestedFacesIsOneStep(t *testing.T) {
 	if faces, waiting := v.annaCounts(t); faces != 8 || waiting != before-3 {
 		t.Errorf("after Confirm: %d confirmed, %d suggested", faces, waiting)
 	}
+	if got, err := v.svc.Overview(); err != nil || got.People[0].Photos != 8 {
+		t.Errorf("the photos of anna's confirmed faces: %+v, %v", got.People, err)
+	}
 	on, err := v.r.lib.TagsOf(tctx, v.one[5:])
 	must(t, err)
 	for _, f := range v.one[5:] {

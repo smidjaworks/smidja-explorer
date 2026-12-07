@@ -3,7 +3,7 @@
 // thumbnail, placed by the face's box. No picture of a face is made; where
 // Go gave no size of the picture, the thumbnail's own shape is used.
 
-import type { JSX } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import type { FaceBox, FileRow } from "../api";
 import { faceCrop } from "../facecrop";
 import { thumbUrl } from "../picture";
@@ -24,8 +24,14 @@ export interface FaceCutProps {
   /** Cut from the large thumbnail (default), or from the small one a tile already shows. */
   large?: boolean;
   onClick?: (event: MouseEvent) => void;
-  /** Ticked in a grid of faces (board 151); left out where faces are not selected. */
+  /** Selected in a grid that selects; left out where faces are not selected. */
   selected?: boolean;
+  /** Only suggested, not yet the owner's (board 163): dashed inside. */
+  suggested?: boolean;
+  /** The match's score of a suggested face, formatted. */
+  badge?: string;
+  /** Review's tick over the face (board 163). */
+  children?: ComponentChildren;
   "aria-label"?: string;
 }
 
@@ -39,6 +45,9 @@ export function FaceCut({
   shape = "square",
   large = true,
   selected,
+  suggested = false,
+  badge,
+  children,
   onClick,
   "aria-label": ariaLabel,
 }: FaceCutProps): JSX.Element {
@@ -53,6 +62,10 @@ export function FaceCut({
       {...(onClick ? { onClick } : {})}
       {...(selected === undefined ? {} : { selected })}
       {...(ariaLabel === undefined ? {} : { "aria-label": ariaLabel })}
-    />
+      {...(badge === undefined ? {} : { badge })}
+      suggested={suggested}
+    >
+      {children}
+    </FaceCutout>
   );
 }
