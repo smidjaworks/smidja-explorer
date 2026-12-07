@@ -29,13 +29,6 @@ func aWebP(t *testing.T) []byte {
 	return b
 }
 
-// webpMaker makes every thumbnail of the WebP image.
-type webpMaker struct{ data []byte }
-
-func (m webpMaker) Thumbnail(_ context.Context, p c.ThumbnailParams) (c.ThumbnailResult, error) {
-	return c.ThumbnailResult{Width: 4, Height: 3, Data: m.data}, nil
-}
-
 // paletteLib is the palettes over a base on a library folder, with the
 // thumbnails' store and no background running.
 type paletteLib struct {

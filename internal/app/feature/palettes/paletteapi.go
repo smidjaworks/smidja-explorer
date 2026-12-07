@@ -135,7 +135,7 @@ func closeness(distance int) string {
 // without one of it are all of them.
 func (s *PaletteService) Coverage() (api.PaletteCoverage, error) {
 	ctx := context.Background()
-		images, err := s.b.Lib.CountUnpaletted(ctx, 0, s.exts)
+	images, err := s.b.Lib.CountUnpaletted(ctx, 0, s.exts)
 	if err != nil {
 		return api.PaletteCoverage{}, apierr.Store(err, apierr.FileUnknown())
 	}

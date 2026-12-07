@@ -106,4 +106,3 @@ func TestAThumbnailMadeGetsItsPalette(t *testing.T) {
 		t.Errorf("the large thumbnail changed the palette: %+v", again)
 	}
 }
-
