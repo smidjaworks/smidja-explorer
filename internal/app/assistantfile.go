@@ -125,7 +125,7 @@ func (a *Assistant) descriptionOf(ctx context.Context, id c.FileID) (*mcp.Descri
 
 // paletteOf is a file's palette, the largest share first.
 func (a *Assistant) paletteOf(id c.FileID) ([]mcp.Swatch, error) {
-	p, err := (&PaletteService{core: a.k}).Palette(int64(id))
+	p, err := NewPaletteService(a.k.Base, nil).Palette(int64(id))
 	if err != nil {
 		return nil, err
 	}

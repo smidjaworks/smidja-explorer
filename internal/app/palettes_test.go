@@ -50,7 +50,7 @@ func newPaletteLib(t *testing.T) *paletteLib {
 	p := &paletteLib{dir: filepath.Join(t.TempDir(), "lib"), store: thumbs.NewMemory(), thumbs: aWebP(t)}
 	p.core = NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
 	p.core.Thumbs = thumbwork.NewThumbs(p.store, webpMaker{p.thumbs}, p.core.Lib, p.core.Files)
-	p.pals = NewPalettes(p.core.Lib, p.store)
+	p.pals = NewPalettes(p.core.Lib, p.store, thumbwork.ProbedExts())
 	p.core.UsePalettes(p.pals)
 	p.pals.Held = func() bool { return p.held }
 	d, err := p.core.Lib.EnsureDir(tctx, p.dir)
@@ -168,7 +168,7 @@ func TestThePaletteJobWaitsWhileHeld(t *testing.T) {
 
 func TestThePaletteServiceSaysAFilesPaletteAndThoseLikeIt(t *testing.T) {
 	p := newPaletteLib(t)
-	s := NewPaletteService(p.core)
+	s := NewPaletteService(p.core.Base, p.pals.Exts())
 	red, _ := palette.FromHex("#ff0000")
 	white, _ := palette.FromHex("#ffffff")
 	asked, like, none := p.image(t, "a.png"), p.image(t, "b.png"), p.image(t, "c.png")
@@ -199,7 +199,7 @@ func TestThePaletteServiceSaysAFilesPaletteAndThoseLikeIt(t *testing.T) {
 
 func TestTheRowsOfAColourSearchComeWithTheirPalettes(t *testing.T) {
 	p := newPaletteLib(t)
-	s := NewPaletteService(p.core)
+	s := NewPaletteService(p.core.Base, p.pals.Exts())
 	red, _ := palette.FromHex("#ff0000")
 	white, _ := palette.FromHex("#ffffff")
 	a, b := p.image(t, "a.png"), p.image(t, "b.png")

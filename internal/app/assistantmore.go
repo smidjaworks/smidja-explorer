@@ -96,7 +96,7 @@ func (a *Assistant) byLook(ctx context.Context, s *assistantScope, id c.FileID, 
 
 // byPalette is the files whose palette is nearest the file's.
 func (a *Assistant) byPalette(ctx context.Context, s *assistantScope, id c.FileID, limit int) ([]c.FileID, map[c.FileID]float64, error) {
-	p, made, err := a.k.paletteOf(ctx, id)
+	p, made, err := PaletteOf(ctx, a.k.Base, id)
 	if err != nil {
 		return nil, nil, err
 	}
