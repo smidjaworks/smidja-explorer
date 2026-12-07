@@ -28,7 +28,7 @@ func (k *Core) useUndo() {
 	k.RenameAt = k.renameAt
 	k.Turns = undo.Turns{
 		Steps: map[string]undo.StepTurn{duplicates.StepRemove: k.turnRemoval, duplicates.StepKeepOnly: k.turnRemoval},
-		Files: map[string]undo.FileTurn{stepMetadata: k.turnMetadata},
+		Files: map[string]undo.FileTurn{stepMetadata: k.Metafiles.turnMetadata},
 		Rows: map[string]undo.RowsTurn{
 			stepRoleRule: func(ctx context.Context, st c.Step, _ bool) { k.roleRuleTurned(ctx, st) },
 			stepSplit:    k.splitTurned,

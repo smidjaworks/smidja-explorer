@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"path/filepath"
 
 	"reflib/internal/app/base"
@@ -168,7 +169,7 @@ func descriptionFact(own, made []c.Evidence, want factsWant, model string) *fact
 // placesOfFiles are the places of the files in the confirmed sequences
 // they are steps of.
 func (k *Core) placesOfFiles(ctx context.Context, ids []c.FileID) (map[c.FileID]facts.Place, error) {
-	seqs, err := k.metaSequences(ctx, ids)
+	seqs, err := k.Metafiles.ConfirmedSequences(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -196,4 +197,11 @@ func (k *Core) placesOf(ctx context.Context, seqs []c.Sequence) (map[c.FileID]fa
 		}
 	}
 	return out, nil
+}
+
+// captionText is the text of a caption row; empty when it does not read.
+func captionText(e c.Evidence) string {
+	var cp c.Caption
+	_ = json.Unmarshal(e.Payload, &cp)
+	return cp.Text
 }

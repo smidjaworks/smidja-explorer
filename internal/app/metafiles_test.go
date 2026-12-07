@@ -52,9 +52,9 @@ var every = api.MetadataChoices{
 // write writes the files for the scope, as the job does, and says what it did.
 func (r *metaRig) write(t *testing.T, scope api.MetadataScope, ch api.MetadataChoices) api.MetadataResult {
 	t.Helper()
-	tg, err := r.core.metaTargets(tctx, scope)
+	tg, err := r.core.Metafiles.metaTargets(tctx, scope)
 	must(t, err)
-	must(t, r.core.runMetadata(c.WithActor(tctx, c.Actor{By: c.ByMetadata, Action: "a1-1"}), tg, ch))
+	must(t, r.core.Metafiles.runMetadata(c.WithActor(tctx, c.Actor{By: c.ByMetadata, Action: "a1-1"}), tg, ch))
 	res := r.core.Exchanges.Now().Metadata
 	if res == nil {
 		t.Fatal("no result")
@@ -65,7 +65,7 @@ func (r *metaRig) write(t *testing.T, scope api.MetadataScope, ch api.MetadataCh
 // plan is the dialog's counts for the scope.
 func (r *metaRig) plan(t *testing.T, scope api.MetadataScope) api.MetadataPlan {
 	t.Helper()
-	p, err := NewMetadataService(r.core).Plan(scope)
+	p, err := NewMetadataService(r.core.Metafiles).Plan(scope)
 	must(t, err)
 	return p
 }
@@ -220,7 +220,7 @@ func TestARefusedWriteIsReadOnly(t *testing.T) {
 // Nothing ticked, or no picture, is refused before anything runs.
 func TestMetadataFilesNeedSomethingToWrite(t *testing.T) {
 	r := newMetaRig(t)
-	svc := NewMetadataService(r.core)
+	svc := NewMetadataService(r.core.Metafiles)
 	wantReason(t, "nothing ticked", svc.Write(api.MetadataScope{Dir: int64(r.sub0)}, api.MetadataChoices{Tags: true}), api.ReasonMetadataNothing)
 	wantReason(t, "no picture", svc.Write(api.MetadataScope{Files: []int64{999999}}, every), api.ReasonMetadataNothing)
 }
@@ -279,13 +279,13 @@ func TestTwoSequencesOfOneNameGetAFileEach(t *testing.T) {
 		must(t, err)
 		seqs = append(seqs, s)
 	}
-	paths, err := r.core.sequencePaths(tctx, seqs)
+	paths, err := r.core.Metafiles.sequencePaths(tctx, seqs)
 	must(t, err)
 	if len(paths) != 2 || paths[0] == paths[1] || filepath.Base(paths[1]) != sequenceFileApart(seqs[1]) {
 		t.Fatalf("paths %v", paths)
 	}
 	for i, p := range paths {
-		s, ok, err := r.core.sequenceAt(tctx, p)
+		s, ok, err := r.core.Metafiles.sequenceAt(tctx, p)
 		must(t, err)
 		if !ok || s.ID != seqs[i].ID {
 			t.Errorf("%s leads to %+v", p, s)

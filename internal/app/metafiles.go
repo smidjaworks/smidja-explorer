@@ -6,7 +6,9 @@ import (
 	"slices"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
 	"reflib/internal/conv"
+	"reflib/internal/facts"
 
 	c "reflib/internal/contracts"
 )
@@ -19,28 +21,56 @@ import (
 // to (§5.4). Anything else there is skipped; nothing of the owner's is
 // replaced, and the pictures are never written.
 
+// Metafiles is the writing of the metadata files over the base. What it
+// needs of the export and the import, the facts and the sequences'
+// places is handed to it by the assembly, each read at the time of the
+// call.
+type Metafiles struct {
+	*base.Base
+	// StartExchange runs a writing in the run slot the export and the
+	// import share, unless one of them runs (the exchanges').
+	StartExchange func(asked context.Context, kind, path string, run func(ctx context.Context) error) error
+	// SetExchange changes the state of the run, sent at once when now is
+	// true (the exchanges').
+	SetExchange func(now bool, change func(x *api.Exchange))
+	// ExchangeTurn waits between two chunks while the work is held; false
+	// once ctx ends (the exchanges').
+	ExchangeTurn func(ctx context.Context) bool
+	// AddFacts reads into the facts the parts the choices tick: the tags'
+	// names, the descriptions and the places in the sequences, given
+	// (the facts').
+	AddFacts func(ctx context.Context, fs []facts.File, choices api.MetadataChoices, places map[c.FileID]facts.Place) error
+	// PlacesOf are each step's place in the sequences, by file (the
+	// facts').
+	PlacesOf func(ctx context.Context, seqs []c.Sequence) (map[c.FileID]facts.Place, error)
+}
+
+// NewMetafiles is the writing of the metadata files over the base; the
+// assembly hands it the rest.
+func NewMetafiles(b *base.Base) *Metafiles { return &Metafiles{Base: b} }
+
 // MetadataService is api.MetadataAPI. Every exported method is callable
 // from the UI; the writing's progress and Stop are the ExportService's
 // Exchange and StopExchange.
 type MetadataService struct {
-	core *Core
+	m *Metafiles
 }
 
 var _ api.MetadataAPI = (*MetadataService)(nil)
 
-func NewMetadataService(core *Core) *MetadataService { return &MetadataService{core: core} }
+func NewMetadataService(m *Metafiles) *MetadataService { return &MetadataService{m: m} }
 
 func (s *MetadataService) Plan(scope api.MetadataScope) (api.MetadataPlan, error) {
-	ctx := s.core.Browse()
-	t, err := s.core.metaTargets(ctx, scope)
+	ctx := s.m.Browse()
+	t, err := s.m.metaTargets(ctx, scope)
 	if err != nil {
 		return api.MetadataPlan{}, err
 	}
-	return s.core.metaPlan(ctx, t)
+	return s.m.metaPlan(ctx, t)
 }
 
 func (s *MetadataService) Write(scope api.MetadataScope, choices api.MetadataChoices) error {
-	return s.core.startMetadata(scope, choices)
+	return s.m.startMetadata(scope, choices)
 }
 
 // metaTargets are what a writing is for: the pictures, by ID in the order
@@ -53,7 +83,7 @@ type metaTargets struct {
 }
 
 // metaTargets reads the scope's pictures and sequences.
-func (k *Core) metaTargets(ctx context.Context, scope api.MetadataScope) (metaTargets, error) {
+func (k *Metafiles) metaTargets(ctx context.Context, scope api.MetadataScope) (metaTargets, error) {
 	var t metaTargets
 	var err error
 	switch {
@@ -71,13 +101,13 @@ func (k *Core) metaTargets(ctx context.Context, scope api.MetadataScope) (metaTa
 		return t, storeError(err, errFileUnknown())
 	}
 	if scope.Sequence == 0 {
-		t.seqs, err = k.metaSequences(ctx, t.pictures)
+		t.seqs, err = k.ConfirmedSequences(ctx, t.pictures)
 	}
 	return t, storeError(err, errFileUnknown())
 }
 
 // metaOfSequence is a confirmed sequence and its confirmed steps.
-func (k *Core) metaOfSequence(ctx context.Context, id c.SequenceID) (metaTargets, error) {
+func (k *Metafiles) metaOfSequence(ctx context.Context, id c.SequenceID) (metaTargets, error) {
 	seq, err := k.Lib.Sequence(ctx, id)
 	if err != nil {
 		return metaTargets{}, storeError(err, errSequenceUnknown())
@@ -96,7 +126,7 @@ func confirmedSteps(steps []c.SequenceStep) []c.SequenceStep {
 }
 
 // picturesOf are the images among the files, not deleted.
-func (k *Core) picturesOf(ctx context.Context, ids []c.FileID) ([]c.FileID, error) {
+func (k *Metafiles) picturesOf(ctx context.Context, ids []c.FileID) ([]c.FileID, error) {
 	rows, err := k.Lib.Files(ctx, ids)
 	if err != nil {
 		return nil, err
@@ -110,9 +140,9 @@ func (k *Core) picturesOf(ctx context.Context, ids []c.FileID) ([]c.FileID, erro
 	return out, nil
 }
 
-// metaSequences are the confirmed sequences with a step among the
+// ConfirmedSequences are the confirmed sequences with a step among the
 // pictures, each with its confirmed steps, by ID.
-func (k *Core) metaSequences(ctx context.Context, pictures []c.FileID) ([]c.Sequence, error) {
+func (k *Metafiles) ConfirmedSequences(ctx context.Context, pictures []c.FileID) ([]c.Sequence, error) {
 	marks, err := k.Lib.SequenceMarks(ctx, pictures)
 	if err != nil {
 		return nil, err
@@ -144,7 +174,7 @@ func errMetadataNothing() error {
 }
 
 // metaPlan counts what writing the files would meet.
-func (k *Core) metaPlan(ctx context.Context, t metaTargets) (api.MetadataPlan, error) {
+func (k *Metafiles) metaPlan(ctx context.Context, t metaTargets) (api.MetadataPlan, error) {
 	plan := api.MetadataPlan{
 		Pictures: len(t.pictures), SequenceName: t.name, Sequences: len(t.seqs), DeleteAllowed: k.DeleteAllowed(ctx),
 	}
@@ -190,7 +220,7 @@ func countPictures(ctx context.Context, look *metaLook, pics []metaPicture, kind
 }
 
 // planSequences counts what the sequences' files would meet.
-func (k *Core) planSequences(ctx context.Context, look *metaLook, seqs []c.Sequence, into *api.MetadataCounts) error {
+func (k *Metafiles) planSequences(ctx context.Context, look *metaLook, seqs []c.Sequence, into *api.MetadataCounts) error {
 	paths, err := k.sequencePaths(ctx, seqs)
 	if err != nil {
 		return err

@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"encoding/json"
 	"time"
 
 	"reflib/internal/api"
@@ -31,8 +30,8 @@ type metaContent struct {
 }
 
 // newMetaContent reads what every chunk shares.
-func (k *Core) newMetaContent(ctx context.Context, choices api.MetadataChoices, t metaTargets) (*metaContent, error) {
-	places, err := k.placesOf(ctx, t.seqs)
+func (k *Metafiles) newMetaContent(ctx context.Context, choices api.MetadataChoices, t metaTargets) (*metaContent, error) {
+	places, err := k.PlacesOf(ctx, t.seqs)
 	if err != nil {
 		return nil, err
 	}
@@ -44,22 +43,14 @@ func (m *metaContent) head(format string, version int) exchange.Head {
 	return exchange.Head{Format: format, Version: version, App: m.app, WrittenAt: m.at.UnixMilli()}
 }
 
-// want are the parts of the facts the ticks ask for.
-func (m *metaContent) want() factsWant {
-	return factsWant{
-		names: m.choices.Tags, description: m.choices.Description,
-		modelDescription: m.choices.ModelDescription, sequence: m.choices.Sequence,
-	}
-}
-
 // readChunk builds the facts of a chunk's pictures, keeping only what is
 // ticked.
-func (m *metaContent) readChunk(ctx context.Context, k *Core, pics []metaPicture) error {
+func (m *metaContent) readChunk(ctx context.Context, k *Metafiles, pics []metaPicture) error {
 	fs := make([]facts.File, len(pics))
 	for i, p := range pics {
 		fs[i] = metaFacts(p)
 	}
-	if err := k.addFacts(ctx, fs, m.want(), m.places); err != nil {
+	if err := k.AddFacts(ctx, fs, m.choices, m.places); err != nil {
 		return err
 	}
 	m.facts = make(map[c.FileID]facts.File, len(fs))
@@ -87,13 +78,6 @@ func (m *metaContent) ticked(f facts.File) facts.File {
 		f.Sequence = nil
 	}
 	return f
-}
-
-// captionText is the text of a caption row; empty when it does not read.
-func captionText(e c.Evidence) string {
-	var cp c.Caption
-	_ = json.Unmarshal(e.Payload, &cp)
-	return cp.Text
 }
 
 // sidecarOf is a picture's JSON sidecar.
