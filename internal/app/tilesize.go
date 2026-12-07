@@ -23,21 +23,19 @@ const (
 // isTileSize says whether the grids offer a size.
 func isTileSize(px int) bool { return slices.Contains(TileSizes, px) }
 
-// storedTileSize is the size kept between starts, or the default when none
+// StoredTileSize is the size kept between starts, or the default when none
 // is stored or what is stored is not offered.
-func storedTileSize(ctx context.Context, store c.SettingsStore) (int, error) {
+func StoredTileSize(ctx context.Context, store c.SettingsStore) (int, error) {
 	return readOffered(ctx, store, keyTileSize, isTileSize, DefaultTileSize)
 }
 
-// SaveTileSize stores the one size of the tiles, which comes back in
-// Settings.TileSize. It has a call of its own like the folds, since the
-// slider and Ctrl+ and Ctrl- change it often; a size the grids do not offer
-// is refused.
-func (s *SettingsService) SaveTileSize(px int) error {
+// SaveTileSize stores the one size of the tiles; a size the grids do not
+// offer is refused.
+func (k *Thumbwork) SaveTileSize(ctx context.Context, px int) error {
 	if !isTileSize(px) {
 		return errTileSize(px)
 	}
-	return s.core.Put(context.Background(), keyTileSize, px)
+	return k.Put(ctx, keyTileSize, px)
 }
 
 func errTileSize(px int) error {

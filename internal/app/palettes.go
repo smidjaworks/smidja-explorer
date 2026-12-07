@@ -35,7 +35,7 @@ type Palettes struct {
 }
 
 func NewPalettes(lib c.PaletteStore, thumbs c.ThumbStore) *Palettes {
-	p := &Palettes{lib: lib, thumbs: thumbs, exts: probedExts()}
+	p := &Palettes{lib: lib, thumbs: thumbs, exts: ProbedExts()}
 	p.jobLoop = newLoop(api.JobPalette, p.loop)
 	return p
 }

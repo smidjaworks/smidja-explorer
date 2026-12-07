@@ -170,7 +170,7 @@ func (k *Core) replaced(ctx context.Context, id c.FileID) error {
 	if err := k.Lib.SetFileAside(ctx, id); err != nil {
 		return err
 	}
-	k.dropStored(ctx, []c.FileID{id})
+	k.DropStored(ctx, []c.FileID{id})
 	return nil
 }
 

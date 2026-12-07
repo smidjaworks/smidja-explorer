@@ -43,9 +43,9 @@ type CleanupRun struct {
 	Bytes int64     `json:"bytes"` // the room they took in thumbs.db
 }
 
-// dropStored deletes the thumbnails, previews and vectors of files whose
+// DropStored deletes the thumbnails, previews and vectors of files whose
 // rows were just dropped from library.db.
-func (k *Core) dropStored(ctx context.Context, files []c.FileID) {
+func (k *Thumbwork) DropStored(ctx context.Context, files []c.FileID) {
 	k.dropThumbs(ctx, files)
 	k.dropVectors(ctx, files)
 }
@@ -53,7 +53,7 @@ func (k *Core) dropStored(ctx context.Context, files []c.FileID) {
 // dropThumbs deletes the thumbnails and previews of files whose rows were
 // just dropped from library.db. A failure is only logged: the sweep finds
 // what is left.
-func (k *Core) dropThumbs(ctx context.Context, files []c.FileID) {
+func (k *Thumbwork) dropThumbs(ctx context.Context, files []c.FileID) {
 	if k.Thumbs == nil || len(files) == 0 {
 		return
 	}

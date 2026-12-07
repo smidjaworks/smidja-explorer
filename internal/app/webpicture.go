@@ -49,8 +49,8 @@ const (
 
 // webTypes are the pictures a browser's drop is saved as.
 var webTypes = []webType{
-	{startsWith("\x89PNG\r\n\x1a\n"), []string{standInPNG}},
-	{startsWith("\xFF\xD8\xFF"), []string{standInJPEG, extJPEG, extJFIF, extJPE}},
+	{startsWith("\x89PNG\r\n\x1a\n"), []string{StandInPNG}},
+	{startsWith("\xFF\xD8\xFF"), []string{StandInJPEG, extJPEG, extJFIF, extJPE}},
 	{startsWith("GIF87a", "GIF89a"), []string{extGIF}},
 	{func(b []byte) bool { return len(b) >= 12 && string(b[:4]) == "RIFF" && string(b[8:12]) == "WEBP" }, []string{extWEBP}},
 	{func(b []byte) bool { return len(b) > 26 && startsWith("BM")(b) }, []string{".bmp"}},

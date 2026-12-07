@@ -270,7 +270,8 @@ func TestCleanUpNowRunsAndRecordsTheRun(t *testing.T) {
 			ended <- st
 		}
 	}
-	core := &Core{Base: &base.Base{Lib: lib}, Cleanup: u}
+	b := &base.Base{Lib: lib}
+	core := &Core{Base: b, Thumbwork: &Thumbwork{Base: b, Cleanup: u}}
 	svc := NewSettingsService(core)
 	if err := svc.CleanUpThumbs(); err != nil {
 		t.Fatal(err)

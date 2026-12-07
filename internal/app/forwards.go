@@ -283,6 +283,8 @@ const keyAllowDelete = base.KeyAllowDelete
 var (
 	ms               = base.Ms
 	logError         = base.LogError
+	reach            = base.Reach
+	awayIn           = base.AwayIn
 	compareNames     = base.CompareNames
 	rowFiles         = base.RowFiles
 	companionChanges = base.CompanionChanges
