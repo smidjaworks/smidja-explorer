@@ -73,7 +73,7 @@ func TestSourceServiceBatchList(t *testing.T) {
 	_, err = k.Lib.CreateBatch(ctx, c.Batch{Dir: d.ID, StartedAt: started.Add(time.Hour)}, files[1:])
 	must(t, err)
 
-	svc := NewSourceService(k)
+	svc := NewSourceService(k.Origins)
 	sum, err := svc.BatchSummary(api.BatchListQuery{Find: "PIX"})
 	must(t, err)
 	month := time.Date(2025, 3, 1, 0, 0, 0, 0, time.Local).UnixMilli()

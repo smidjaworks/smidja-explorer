@@ -323,8 +323,8 @@ func (x *folderImports) finished(ctx context.Context, k *Core, done []transfer.D
 	r := run.result(done)
 	run.mu.Unlock()
 	k.destOf(ctx, run, &r)
-	if k.Sources != nil && run.label != "" {
-		k.Sources.LabelLater(ids, run.label)
+	if k.Origins.Sources != nil && run.label != "" {
+		k.Origins.Sources.LabelLater(ids, run.label)
 	}
 	x.set(true, func(f *api.FolderImport) {
 		if f.Phase == api.FolderImportCopying {

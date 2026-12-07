@@ -143,7 +143,7 @@ func TestSourcesDoneWhen(t *testing.T) {
 	src.Found(nil)
 	must(t, src.pass(ctx))
 
-	svc := NewSourceService(k)
+	svc := NewSourceService(k.Origins)
 	for _, f := range files {
 		got, err := svc.FileSource(int64(ids[f.name]))
 		must(t, err)
@@ -236,7 +236,7 @@ func TestSourcesGroupNewFilesAroundThem(t *testing.T) {
 	ctx := tctx
 	src.Found(nil)
 	must(t, src.pass(ctx))
-	svc := NewSourceService(k)
+	svc := NewSourceService(k.Origins)
 	tw, err := svc.FileSource(int64(ids["t1.jpg"]))
 	must(t, err)
 	must(t, svc.SetBatchLabel(tw.Batch.ID, "  someone's thread "))
@@ -291,7 +291,7 @@ func TestProbedNameWithMD5IsReadAgain(t *testing.T) {
 	rows, err := k.Lib.Files(ctx, all)
 	must(t, err)
 	for _, f := range rows {
-		k.probed(ctx, f.ID)
+		k.Origins.Probed(ctx, f.ID)
 	}
 	unread, err := k.Lib.SourcesUnread(ctx, sources.Version(), all)
 	must(t, err)
@@ -373,7 +373,7 @@ func TestSourcesSayWhatFoundTheSite(t *testing.T) {
 	must(t, src.pass(tctx))
 	eventually(t, "sources.changed after a pass", func() bool { return ev.Count(api.EvSourcesChanged) == 1 })
 
-	svc := NewSourceService(k)
+	svc := NewSourceService(k.Origins)
 	want := map[string][]string{
 		"a.png":            {api.FoundOrigin},
 		"123456789_p0.png": {api.FoundFilename},
@@ -407,7 +407,7 @@ func TestFileSourceOfAFolderOutsideTheLibrary(t *testing.T) {
 	ctx := tctx
 	src.Found(nil)
 	must(t, src.pass(ctx))
-	svc := NewSourceService(k)
+	svc := NewSourceService(k.Origins)
 	id := int64(ids["a.png"])
 	if got, err := svc.FileSource(id); err != nil || !got.Read || got.Batch == nil {
 		t.Fatalf("in the library: %+v, %v", got, err)
@@ -453,7 +453,7 @@ func TestSourcesReadTextWithNulCharacters(t *testing.T) {
 	k.UseSources(src)
 	src.Found(nil)
 	must(t, src.pass(ctx))
-	svc := NewSourceService(k)
+	svc := NewSourceService(k.Origins)
 	for name, id := range ids {
 		got, err := svc.FileSource(int64(id))
 		must(t, err)
@@ -485,7 +485,7 @@ func TestSourcesSkipTheAppsOwnMetadataFiles(t *testing.T) {
 	k.UseSources(src)
 	src.Found(nil)
 	must(t, src.pass(tctx))
-	svc := NewSourceService(k)
+	svc := NewSourceService(k.Origins)
 	for name, want := range map[string]string{"x.reflib.png": "", "y.png": "pixiv"} {
 		got, err := svc.FileSource(int64(ids[name]))
 		must(t, err)
@@ -528,7 +528,7 @@ func TestSourcesOneFailedFileDoesNotStopThePass(t *testing.T) {
 	if !slices.Equal(unread, []c.FileID{ids["b.png"]}) {
 		t.Errorf("unread %v, want only b.png", unread)
 	}
-	got, err := NewSourceService(k).FileSource(int64(ids["a.png"]))
+	got, err := NewSourceService(k.Origins).FileSource(int64(ids["a.png"]))
 	must(t, err)
 	if got.Batch == nil {
 		t.Error("the pass did not group the files it read")

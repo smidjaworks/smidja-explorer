@@ -1,0 +1,29 @@
+package app
+
+import (
+	"context"
+
+	"reflib/internal/app/base"
+
+	c "reflib/internal/contracts"
+)
+
+// Origins is where the library's files came from (ADR 0043): the reading
+// of their sources in the background (Sources), the sites and the batches
+// (SourceService), and the files missing from their folders with the
+// match that gives a file moved outside the app its row again (ADR 0024).
+type Origins struct {
+	*base.Base
+	// Sources reads the sources in the background; nil until the assembly
+	// sets it (UseSources).
+	Sources *Sources
+	// ClaimSettled has the describe jobs of files whose new-file claim
+	// settled given at once (the roles', ADR 0047 §17); nil gives none.
+	ClaimSettled func(ctx context.Context, files ...c.FileID)
+	// DropStored drops the thumbnails and vectors of the files removed
+	// from the library (the clean-up's); nil drops nothing.
+	DropStored func(ctx context.Context, ids []c.FileID)
+}
+
+// NewOrigins is the origins over the base; the assembly hands it the rest.
+func NewOrigins(b *base.Base) *Origins { return &Origins{Base: b} }

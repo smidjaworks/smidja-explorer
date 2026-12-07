@@ -51,7 +51,7 @@ func TestEveryJobIsToldWhateverOrderItWasSetUpIn(t *testing.T) {
 			if !woken(h.Wake) || !woken(x.Wake) || !woken(s.Wake) {
 				t.Errorf("a walk woke the hasher %v, the index %v, the sources %v", len(h.Wake), len(x.Wake), len(s.Wake))
 			}
-			s.changed.Call(struct{}{})
+			s.Changed.Call(struct{}{})
 			if !woken(m.Wake) {
 				t.Error("a pass of the sources did not wake the merge")
 			}

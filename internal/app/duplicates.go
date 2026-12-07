@@ -111,7 +111,7 @@ func (s *LibraryService) readPage(ctx context.Context, page []dupes.Group) (*pag
 		rows:  keyed(rows, func(r api.FileRow) c.FileID { return c.FileID(r.ID) }),
 		files: keyed(files, func(f c.File) c.FileID { return f.ID }),
 		sites: sites,
-		where: s.core.newPlaces(ctx),
+		where: s.core.NewPlaces(ctx),
 	}, nil
 }
 
@@ -142,7 +142,7 @@ func (k *Core) duplicateGroup(ctx context.Context, g dupes.Group, read *pageRead
 // row: its folder, its note, its site and its pairs.
 func (k *Core) duplicateCopy(ctx context.Context, g dupes.Group, f c.File, read *pageRead) api.DuplicateCopy {
 	out := api.DuplicateCopy{
-		ID: int64(f.ID), Place: placeOf(k.pathOf(ctx, read.where, f.Dir), read.where.roots), Note: f.Note,
+		ID: int64(f.ID), Place: placeOf(k.PathOf(ctx, read.where, f.Dir), read.where.Roots), Note: f.Note,
 		Pairs: pairsOf(g, f.ID), Kept: g.KeptCopy(f.ID),
 	}
 	if site, ok := read.sites[f.ID]; ok {
@@ -345,8 +345,8 @@ func errTooFewFiles() error {
 func (k *Core) folded(ctx context.Context, kept c.FileID) {
 	k.TagsChanged.Add(int64(kept))
 	k.SourcesChanged.Reset()
-	if k.Sources != nil {
-		k.Sources.Reread(ctx, []c.FileID{kept})
+	if k.Origins.Sources != nil {
+		k.Origins.Sources.Reread(ctx, []c.FileID{kept})
 	}
 }
 

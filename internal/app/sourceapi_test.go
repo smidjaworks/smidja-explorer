@@ -39,7 +39,7 @@ func TestSourceServiceBatchByID(t *testing.T) {
 	id, err := k.Lib.CreateBatch(ctx, c.Batch{Site: "pixiv", Dir: sub.ID}, files)
 	must(t, err)
 
-	svc := NewSourceService(k)
+	svc := NewSourceService(k.Origins)
 	b, err := svc.Batch(int64(id))
 	must(t, err)
 	if b.ID != int64(id) || b.Files != 1 || b.DirPath != armor || b.Place != filepath.Join("Refs", "Armor") || b.SiteName != "Pixiv" {
@@ -74,7 +74,7 @@ func TestPlaceOf(t *testing.T) {
 // else before the platform sees it.
 func TestSourceServiceOpenURL(t *testing.T) {
 	fake := platformtest.NewFake()
-	svc := NewSourceService(NewCore(memlib.New(), fake, fake, aRun()))
+	svc := NewSourceService(NewCore(memlib.New(), fake, fake, aRun()).Origins)
 	must(t, svc.OpenURL("https://www.pixiv.net/artworks/128450000"))
 	for _, bad := range []string{"file:///C:/Windows/notepad.exe", `C:\Windows\notepad.exe`, "javascript:alert(1)", ""} {
 		wantReason(t, bad, svc.OpenURL(bad), api.ReasonURLRefused)

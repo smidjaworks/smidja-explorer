@@ -510,7 +510,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewJobService(core)),
 		application.NewService(app.NewFileOpsService(core)),
 		application.NewService(app.NewPinService(core)),
-		application.NewService(app.NewSourceService(core)),
+		application.NewService(app.NewSourceService(core.Origins)),
 		application.NewService(app.NewReviewService(core)),
 		application.NewService(app.NewViewService(core)),
 		application.NewService(app.NewCollectionService(core)),

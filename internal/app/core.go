@@ -89,9 +89,10 @@ type Core struct {
 	// Backlog makes the thumbnails of the library folders in the background.
 	// nil means there is none: set it with UseBacklog.
 	Backlog *Backlog
-	// Sources reads where the library's files came from, in the
-	// background. nil means it is not read: set it with UseSources.
-	Sources *Sources
+	// Origins is where the library's files came from: the sources read in
+	// the background (Origins.Sources, nil until UseSources), the sites
+	// and batches, the missing files.
+	Origins *Origins
 	// Merge merges the evidence of the library's files into suggestions and
 	// review items, in the background. nil means it does not run: set it
 	// with UseMerge.
@@ -277,6 +278,9 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 		Work: NewWorkLog(lib),
 	}
 	k.Window = &appwindow.Window{Base: k.Base}
+	k.Origins = NewOrigins(k.Base)
+	k.Origins.ClaimSettled = k.claimSettled
+	k.Origins.DropStored = k.dropStored
 	k.ExportFolder = k.exportFolder
 	k.ThumbVersion = func(f c.File) string { return k.Thumbs.Version(f) }
 	k.Counts.Hidden = k.ShowsHidden
@@ -315,7 +319,7 @@ func (k *Core) UseEvents(emit Emit) {
 		k.Thumbs.Stored = func(id c.FileID) { k.ThumbsReady.Add(int64(id)) }
 	}
 	if k.Thumbs != nil {
-		k.Thumbs.Probed = k.probed
+		k.Thumbs.Probed = k.Origins.Probed
 	}
 }
 

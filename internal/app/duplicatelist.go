@@ -110,8 +110,8 @@ func (k *Core) filterListed(ctx context.Context, list []listedGroup, q api.Dupli
 	if q.Folder == "" {
 		return list
 	}
-	where := k.newPlaces(ctx)
-	inside := func(dir c.DirID) bool { return c.Within(k.pathOf(ctx, where, dir), q.Folder) }
+	where := k.NewPlaces(ctx)
+	inside := func(dir c.DirID) bool { return c.Within(k.PathOf(ctx, where, dir), q.Folder) }
 	return slices.DeleteFunc(list, func(l listedGroup) bool { return !slices.ContainsFunc(l.dirs, inside) })
 }
 
