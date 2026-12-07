@@ -1,10 +1,11 @@
-package app
+package palettes
 
 import (
 	"context"
 
 	"reflib/internal/api"
-	"reflib/internal/app/feature/thumbwork"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
 	"reflib/internal/conv"
 	"reflib/internal/palette"
 	"reflib/internal/search"
@@ -13,15 +14,22 @@ import (
 )
 
 // PaletteService is the colour palettes as the UI calls them (ADR 0057).
-type PaletteService struct{ core *Core }
+type PaletteService struct {
+	b    *base.Base
+	exts []string // the extensions whose images get a palette
+}
 
 var _ api.PaletteAPI = (*PaletteService)(nil)
 
-func NewPaletteService(core *Core) *PaletteService { return &PaletteService{core: core} }
+// NewPaletteService is the palettes of the base's library, of the images
+// of exts.
+func NewPaletteService(b *base.Base, exts []string) *PaletteService {
+	return &PaletteService{b: b, exts: exts}
+}
 
 // Palette is the file's palette, with each colour as a hex code.
 func (s *PaletteService) Palette(file int64) (api.FilePalette, error) {
-	p, made, err := s.core.paletteOf(context.Background(), c.FileID(file))
+	p, made, err := PaletteOf(context.Background(), s.b, c.FileID(file))
 	if err != nil {
 		return api.FilePalette{}, err
 	}
@@ -45,9 +53,9 @@ func filePalette(file c.FileID, p c.Palette, made bool, colours []c.ColourTerm) 
 // the colours the text searches marked.
 func (s *PaletteService) Palettes(files []int64, text string) ([]api.FilePalette, error) {
 	ids := conv.Typed[c.FileID](files)
-	got, err := s.core.Lib.Palettes(context.Background(), ids)
+	got, err := s.b.Lib.Palettes(context.Background(), ids)
 	if err != nil {
-		return nil, storeError(err, errFileUnknown())
+		return nil, apierr.Store(err, apierr.FileUnknown())
 	}
 	colours := search.Parse(text).Colours
 	return conv.Map(ids, func(id c.FileID) api.FilePalette {
@@ -56,18 +64,18 @@ func (s *PaletteService) Palettes(files []int64, text string) ([]api.FilePalette
 	}), nil
 }
 
-// paletteOf is a known file's palette; made is false when it has none.
-func (k *Core) paletteOf(ctx context.Context, file c.FileID) (p c.Palette, made bool, err error) {
+// PaletteOf is a known file's palette; made is false when it has none.
+func PaletteOf(ctx context.Context, k *base.Base, file c.FileID) (p c.Palette, made bool, err error) {
 	files, err := k.Lib.Files(ctx, []c.FileID{file})
 	if err != nil {
-		return c.Palette{}, false, storeError(err, errFileUnknown())
+		return c.Palette{}, false, apierr.Store(err, apierr.FileUnknown())
 	}
 	if len(files) == 0 {
-		return c.Palette{}, false, errFileUnknown()
+		return c.Palette{}, false, apierr.FileUnknown()
 	}
 	got, err := k.Lib.Palettes(ctx, []c.FileID{file})
 	if err != nil {
-		return c.Palette{}, false, storeError(err, errFileUnknown())
+		return c.Palette{}, false, apierr.Store(err, apierr.FileUnknown())
 	}
 	p, made = got[file]
 	return p, made, nil
@@ -78,15 +86,15 @@ func (k *Core) paletteOf(ctx context.Context, file c.FileID) (p c.Palette, made 
 func (s *PaletteService) PaletteLike(ctx context.Context, q api.PaletteQuery) (api.PaletteResult, error) {
 	asked := c.FileID(q.File)
 	empty := api.PaletteResult{Files: []api.FileRow{}, Distance: []int{}, Closeness: []string{}, Palettes: []api.FilePalette{}}
-	p, made, err := s.core.paletteOf(ctx, asked)
+	p, made, err := PaletteOf(ctx, s.b, asked)
 	if err != nil || !made {
 		empty.Made = made
 		return empty, err
 	}
-	limit := scopedLimit(q.ScopeQuery)
-	hits, err := s.core.Lib.PalettesLike(ctx, p, s.core.ScopeQuery(q.ScopeQuery), limit+1)
+	limit := base.ScopedLimit(q.ScopeQuery)
+	hits, err := s.b.Lib.PalettesLike(ctx, p, s.b.ScopeQuery(q.ScopeQuery), limit+1)
 	if err != nil {
-		return api.PaletteResult{}, storeError(err, errFolderUnknown())
+		return api.PaletteResult{}, apierr.Store(err, apierr.FolderUnknown())
 	}
 	distance := map[c.FileID]int{}
 	ids := []c.FileID{}
@@ -96,7 +104,7 @@ func (s *PaletteService) PaletteLike(ctx context.Context, q api.PaletteQuery) (a
 			distance[h.File] = h.Distance
 		}
 	}
-	rows, near, err := rowsWith(ctx, s.core, ids, distance)
+	rows, near, err := base.RowsWith(ctx, s.b, ids, distance)
 	if err != nil {
 		return api.PaletteResult{}, err
 	}
@@ -127,14 +135,13 @@ func closeness(distance int) string {
 // without one of it are all of them.
 func (s *PaletteService) Coverage() (api.PaletteCoverage, error) {
 	ctx := context.Background()
-	exts := thumbwork.ProbedExts()
-	images, err := s.core.Lib.CountUnpaletted(ctx, 0, exts)
+	images, err := s.b.Lib.CountUnpaletted(ctx, 0, s.exts)
 	if err != nil {
-		return api.PaletteCoverage{}, storeError(err, errFileUnknown())
+		return api.PaletteCoverage{}, apierr.Store(err, apierr.FileUnknown())
 	}
-	left, err := s.core.Lib.CountUnpaletted(ctx, palette.Version, exts)
+	left, err := s.b.Lib.CountUnpaletted(ctx, palette.Version, s.exts)
 	if err != nil {
-		return api.PaletteCoverage{}, storeError(err, errFileUnknown())
+		return api.PaletteCoverage{}, apierr.Store(err, apierr.FileUnknown())
 	}
 	return api.PaletteCoverage{Images: images, Read: images - left}, nil
 }

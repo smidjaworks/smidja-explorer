@@ -13,6 +13,7 @@ import (
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/app/feature/origins"
+	"reflib/internal/app/feature/palettes"
 	"reflib/internal/app/feature/sequencing"
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/app/feature/updates"
@@ -53,7 +54,7 @@ func everyJobCore(t *testing.T) *Core {
 	k.UseGovernor(NewGovernor(platformtest.NewFake(), func() []int { return nil }, k.Backlog.Hold))
 	k.UseSources(origins.NewSources(r.lib, k.Files, aRun()))
 	k.UseSearchIndex(NewSearchIndexer(r.lib))
-	k.UsePalettes(NewPalettes(r.lib, store))
+	k.UsePalettes(palettes.NewPalettes(r.lib, store, thumbwork.ProbedExts()))
 	k.UseAnimationSweep(stillHeaders{})
 	k.UseHasher(thumbwork.NewHasher(r.lib, k.Files, aRun()))
 	k.UseCleanup(thumbwork.NewCleanup(r.lib, store, k.Backlog.HeldFor(api.JobCleanup)))
