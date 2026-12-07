@@ -1,6 +1,7 @@
 package app
 
 import (
+	"reflib/internal/app/feature/exchanges"
 	"reflib/internal/api"
 	"reflib/internal/app/feature/thumbwork"
 )
@@ -12,7 +13,7 @@ import (
 
 // useExchanges makes the export and the import over the base.
 func (k *Core) useExchanges() {
-	x := NewExchanges(k.Base)
+	x := exchanges.NewExchanges(k.Base)
 	k.Exchanges = x
 	k.ExportFolder = x.DefaultFolder
 	x.HashLimit = thumbwork.PreHashLimit

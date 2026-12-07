@@ -1,6 +1,7 @@
 package app
 
 import (
+	"reflib/internal/app/feature/exchanges"
 	"bufio"
 	"context"
 	"fmt"
@@ -175,14 +176,14 @@ func (s *FolderImportService) SaveSkipped(title, name string) (string, error) {
 	}
 	out, err := k.Files.CreateNew(s.core.Owner(c.BySaveList), path)
 	if err != nil {
-		return "", ListUnwritten(path, err)
+		return "", exchanges.ListUnwritten(path, err)
 	}
 	if err := writeSkipped(out, run.plan, same); err != nil {
 		out.Abandon()
-		return "", ListUnwritten(path, err)
+		return "", exchanges.ListUnwritten(path, err)
 	}
 	if err := out.Commit(); err != nil {
-		return "", ListUnwritten(path, err)
+		return "", exchanges.ListUnwritten(path, err)
 	}
 	return path, nil
 }

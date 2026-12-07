@@ -1,6 +1,7 @@
 package main
 
 import (
+	"reflib/internal/app/feature/exchanges"
 	"context"
 	"io"
 	"log"
@@ -522,7 +523,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewViewService(core)),
 		application.NewService(app.NewCollectionService(core)),
 		application.NewService(undo.NewUndoService(core.Undoing)),
-		application.NewService(app.NewExportService(core.Exchanges)),
+		application.NewService(exchanges.NewExportService(core.Exchanges)),
 		application.NewService(lookalikes.NewLookalikeService(core.Lookalikes)),
 		application.NewService(app.NewFacesService(core)),
 		application.NewService(app.NewRoleService(core)),

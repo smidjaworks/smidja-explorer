@@ -1,4 +1,4 @@
-package app
+package exchanges
 
 import (
 	"context"
@@ -94,7 +94,7 @@ func exportedRig(t *testing.T) (*exportRig, *platformtest.FakeFiles, string) {
 func TestTheExportIsWrittenThroughCreateNew(t *testing.T) {
 	r, files, out := exportedRig(t)
 	path := filepath.Join(out, "export.jsonl")
-	must(t, r.core.Exchanges.runExport(tctx, exportJob{path: path}))
+	must(t, r.core.runExport(tctx, exportJob{path: path}))
 	body := readFake(t, files, path)
 	if !strings.HasPrefix(body, `{"type":"header"`) && !strings.Contains(strings.SplitN(body, "\n", 2)[0], `"format"`) {
 		t.Errorf("the export's first line: %.80q", body)
@@ -102,7 +102,7 @@ func TestTheExportIsWrittenThroughCreateNew(t *testing.T) {
 	if got := fakeNames(t, files, out); len(got) != 1 || got[0] != "export.jsonl" {
 		t.Errorf("the folder holds %v", got)
 	}
-	if x := r.core.Exchanges.Now(); x.Export == nil || x.Export.Bytes != int64(len(body)) {
+	if x := r.core.Now(); x.Export == nil || x.Export.Bytes != int64(len(body)) {
 		t.Errorf("the result: %+v, want %d bytes", x.Export, len(body))
 	}
 }
@@ -111,7 +111,7 @@ func TestTheExportRefusesAFileThere(t *testing.T) {
 	r, files, out := exportedRig(t)
 	path := filepath.Join(out, "export.jsonl")
 	putFile(t, files, path, "mine")
-	wantNameTaken(t, r.core.Exchanges.runExport(tctx, exportJob{path: path}))
+	wantNameTaken(t, r.core.runExport(tctx, exportJob{path: path}))
 	if body := readFake(t, files, path); body != "mine" {
 		t.Errorf("the owner's file holds %q", body)
 	}
@@ -123,7 +123,7 @@ func TestTheExportRefusesAFileThere(t *testing.T) {
 func TestAFailedExportLeavesNothing(t *testing.T) {
 	r, files, out := exportedRig(t)
 	r.core.Files = failingFiles{files}
-	if err := r.core.Exchanges.runExport(tctx, exportJob{path: filepath.Join(out, "export.jsonl")}); err == nil {
+	if err := r.core.runExport(tctx, exportJob{path: filepath.Join(out, "export.jsonl")}); err == nil {
 		t.Fatal("an export that could not be written ended well")
 	}
 	if got := fakeNames(t, files, out); len(got) != 0 {
@@ -154,7 +154,7 @@ func unmatchedRig(t *testing.T) (*exportRig, *platformtest.FakeFiles, string) {
 	a := newExportRig(t, rootA)
 	a.work(t, rels)
 	export := filepath.Join(base, "export.jsonl")
-	must(t, a.core.Exchanges.runExport(tctx, exportJob{path: export}))
+	must(t, a.core.runExport(tctx, exportJob{path: export}))
 	copyTree(t, rootA, rootB, rels, map[string]bool{rels[0]: true})
 	b := newExportRig(t, rootB)
 	b.importInto(t, export)
@@ -168,7 +168,7 @@ func unmatchedRig(t *testing.T) (*exportRig, *platformtest.FakeFiles, string) {
 func TestTheListIsSavedThroughCreateNew(t *testing.T) {
 	r, files, out := unmatchedRig(t)
 	path := filepath.Join(out, "unmatched.txt")
-	must(t, r.core.Exchanges.saveUnmatched(tctx, path))
+	must(t, r.core.saveUnmatched(tctx, path))
 	if body := readFake(t, files, path); !strings.Contains(body, "file_000.jpg") || !strings.HasSuffix(body, "\r\n") {
 		t.Errorf("the list: %q", body)
 	}
@@ -181,7 +181,7 @@ func TestSavingTheListRefusesAFileThere(t *testing.T) {
 	r, files, out := unmatchedRig(t)
 	path := filepath.Join(out, "unmatched.txt")
 	putFile(t, files, path, "mine")
-	wantNameTaken(t, r.core.Exchanges.saveUnmatched(tctx, path))
+	wantNameTaken(t, r.core.saveUnmatched(tctx, path))
 	if body := readFake(t, files, path); body != "mine" {
 		t.Errorf("the owner's file holds %q", body)
 	}
@@ -193,7 +193,7 @@ func TestSavingTheListRefusesAFileThere(t *testing.T) {
 func TestAListThatFailsLeavesNothing(t *testing.T) {
 	r, files, out := unmatchedRig(t)
 	r.core.Files = failingFiles{files}
-	if err := r.core.Exchanges.saveUnmatched(tctx, filepath.Join(out, "unmatched.txt")); err == nil {
+	if err := r.core.saveUnmatched(tctx, filepath.Join(out, "unmatched.txt")); err == nil {
 		t.Fatal("a list that could not be written was saved")
 	}
 	if got := fakeNames(t, files, out); len(got) != 0 {
@@ -208,7 +208,7 @@ func TestAListThatFailsLeavesNothing(t *testing.T) {
 // when the export ends.
 func TestTheExportsScratchGoes(t *testing.T) {
 	r, _, out := exportedRig(t)
-	must(t, r.core.Exchanges.runExport(tctx, exportJob{path: filepath.Join(out, "export.jsonl")}))
+	must(t, r.core.runExport(tctx, exportJob{path: filepath.Join(out, "export.jsonl")}))
 	left, err := filepath.Glob(filepath.Join(r.core.DataDir, "export-*"))
 	must(t, err)
 	if len(left) != 0 {

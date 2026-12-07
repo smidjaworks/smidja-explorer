@@ -1,6 +1,7 @@
 package app
 
 import (
+	"reflib/internal/app/feature/exchanges"
 	"cmp"
 	"context"
 	"maps"
@@ -104,7 +105,7 @@ func (k *Core) waitLibraryHashes(ctx context.Context, library string) error {
 	if err != nil {
 		return storeError(err, errFolderUnknown())
 	}
-	listed := func() bool { return k.Scans == nil || ScanEnded(k.Scans.Status(library).State) }
+	listed := func() bool { return k.Scans == nil || exchanges.ScanEnded(k.Scans.Status(library).State) }
 	show := func(n c.HashCount) {
 		k.folderImport.set(false, func(f *api.FolderImport) {
 			f.Phase, f.Hashed, f.ToHash = api.FolderImportWaiting, n.Hashed, n.Files
@@ -123,8 +124,8 @@ func (k *Core) matchLibrary(ctx context.Context, p *importPlan) error {
 		}
 	}
 	there := map[string]c.FileAt{}
-	for start := 0; start < len(keys); start += ImportChunk {
-		got, err := k.Lib.FilesByContent(ctx, keys[start:min(start+ImportChunk, len(keys))])
+	for start := 0; start < len(keys); start += exchanges.ImportChunk {
+		got, err := k.Lib.FilesByContent(ctx, keys[start:min(start+exchanges.ImportChunk, len(keys))])
 		if err != nil {
 			return storeError(err, errFolderUnknown())
 		}

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"reflib/internal/app/feature/exchanges"
 	"context"
 	"log"
 	"net/http"
@@ -93,7 +94,7 @@ type Core struct {
 
 	// Exchanges is the export and the import (ADR 0046 §4, §5); UseEvents
 	// gives it the emitter.
-	Exchanges *Exchanges
+	Exchanges *exchanges.Exchanges
 	// Duplicates is the duplicate groups and the answers of their copies
 	// (ADR 0043).
 	Duplicates *duplicates.Duplicates
@@ -288,7 +289,7 @@ func (k *Core) UseEvents(emit Emit) {
 	k.UseEmit(emit)
 	k.Exchanges.UseEvents(emit)
 	k.look.emit = emit
-	k.folderImport.state.Use(api.EvFolderImport, emit, Every)
+	k.folderImport.state.Use(api.EvFolderImport, emit, exchanges.Every)
 	k.Jobs.UseEmit(emit)
 	k.Work.UseEmit(emit)
 	if k.Thumbs != nil && k.ThumbsReady != nil {
