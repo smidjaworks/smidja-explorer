@@ -25,14 +25,11 @@ import (
 
 // Of apierr: the errors the UI gets.
 var (
-	fail              = apierr.New
-	withDetail        = apierr.WithDetail
-	storeError        = apierr.Store
-	diskError         = apierr.Disk
-	fileFault         = apierr.FileFault
-	errAuditUnwritten = apierr.AuditUnwritten
+	fail       = apierr.New
+	withDetail = apierr.WithDetail
+	storeError = apierr.Store
+	fileFault  = apierr.FileFault
 
-	errNameTaken        = apierr.NameTaken
 	errFolderUnknown    = apierr.FolderUnknown
 	errTagUnknown       = apierr.TagUnknown
 	errTagNameEmpty     = apierr.TagNameEmpty
@@ -49,7 +46,7 @@ var (
 	errEmbedderNotInUse = apierr.EmbedderNotInUse
 	errNoFaceModels     = apierr.NoFaceModels
 	errStepUnknown      = apierr.StepUnknown
-	errBadChoice        = apierr.BadChoice
+	errNotInLibrary     = apierr.NotInLibrary
 )
 
 // Of event: the ways an event is sent. The shell and the tools make a
@@ -126,7 +123,6 @@ type (
 
 	group    = job.Group
 	jobLoop  = job.Loop
-	periodic = job.Periodic
 	jobParts = job.Parts
 	// WorkLog is the files in hand and the files processed (board 95).
 	WorkLog         = job.WorkLog
@@ -159,7 +155,6 @@ const (
 	jobCounts     = job.KindCounts
 	jobGovernor   = job.KindGovernor
 	jobOwnerRuns  = job.KindOwnerRuns
-	jobPurge      = job.KindPurge
 	jobTextFix    = job.KindTextFix
 	jobUpdateLook = job.KindUpdateLook
 	jobVectorFix  = job.KindVectorFix
@@ -172,14 +167,12 @@ var (
 	NewProblems = job.NewProblems
 
 	newLoop       = job.NewLoop
-	newPeriodic   = job.NewPeriodic
 	newJobRunner  = job.NewJobRunner
 	newOwnerRuns  = job.NewOwnerRuns
 	heavyHeld     = job.HeavyHeld
 	turn          = job.Turn
 	sleep         = job.Sleep
 	embedderBusy  = job.EmbedderBusy
-	nextIn        = job.NextIn
 	retryReason   = job.RetryReason
 	pausableKinds = job.PausableKinds
 )
@@ -201,16 +194,10 @@ var (
 type (
 	// Scans walks the library folders and watches them.
 	Scans = scans.Scans
-	// OpenWatch watches the open folder outside the library.
-	OpenWatch = scans.OpenWatch
 )
 
-var (
-	// NewScans makes the walks and the watches on scan and watcher.
-	NewScans = scans.NewScans
-
-	newOpenWatch = scans.NewOpenWatch
-)
+// NewScans makes the walks and the watches on scan and watcher.
+var NewScans = scans.NewScans
 
 const scanEvery = scans.ScanEvery
 
@@ -256,7 +243,6 @@ var DropStaleScratch = base.DropStaleScratch
 
 var (
 	stepOf       = base.StepOf
-	sameActor    = base.SameActor
 	writeReplace = base.WriteReplace
 )
 

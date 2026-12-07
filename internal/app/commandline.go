@@ -9,6 +9,7 @@ import (
 	"slices"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/capabilities"
 	"reflib/internal/conv"
 	"reflib/internal/instance"
@@ -103,11 +104,11 @@ func (cl *CommandLine) list(ctx context.Context, req instance.Request) (shape.Li
 	if err != nil {
 		return shape.Listing{}, err
 	}
-	q, _, _, err := cl.a.k.filterQuery(ctx, api.Filter{Dirs: []int64{int64(d.ID)}, Recursive: req.Below, Order: order})
+	q, _, _, err := cl.a.k.FilterQuery(ctx, api.Filter{Dirs: []int64{int64(d.ID)}, Recursive: req.Below, Order: order})
 	if err != nil {
 		return shape.Listing{}, err
 	}
-	res, err := cl.a.k.listed(ctx, q)
+	res, err := cl.a.k.Listed(ctx, q)
 	if err != nil {
 		return shape.Listing{}, err
 	}
@@ -124,7 +125,7 @@ func (cl *CommandLine) list(ctx context.Context, req instance.Request) (shape.Li
 // subfolders are the folders in the library the browser shows in a
 // folder, in its order.
 func (cl *CommandLine) subfolders(ctx context.Context, s *assistantScope, d c.Dir) ([]shape.Folder, error) {
-	kids, err := cl.a.k.shownChildren(ctx, d.ID)
+	kids, err := cl.a.k.ShownChildren(ctx, d.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -144,9 +145,9 @@ func (cl *CommandLine) orderOf(ctx context.Context, d c.Dir, key string) ([]api.
 		return listOrder(key)
 	}
 	if len(d.Order) > 0 {
-		return orderOut(d.Order), nil
+		return browse.OrderOut(d.Order), nil
 	}
-	return readOffered(ctx, cl.a.k.Lib, keyDefaultOrder, isOrder, orderOut(c.DefaultOrder))
+	return readOffered(ctx, cl.a.k.Lib, keyDefaultOrder, isOrder, browse.OrderOut(c.DefaultOrder))
 }
 
 // listOrder is the order of a key rl names: names and kinds A to Z,

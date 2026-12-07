@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/palettes"
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/app/feature/undo"
@@ -18,7 +19,7 @@ import (
 // The keys of the settings that are stored so far.
 const (
 	keyFetchDropped = "fetchDropped"
-	keyTabs         = "tabs"
+	keyTabs         = browse.KeyTabs
 	keyPanel        = "panel"
 	keyFolded       = "folded"
 	keySidebarOrder = "sidebarOrder"
@@ -104,18 +105,18 @@ func (k *Core) lookOut(ctx context.Context, s *api.Settings) error {
 	if s.Theme, err = readOffered(ctx, k.Lib, keyTheme, isTheme, themes[0]); err != nil {
 		return err
 	}
-	order, err := readOffered(ctx, k.Lib, keyDefaultOrder, isOrder, orderOut(c.DefaultOrder))
+	order, err := readOffered(ctx, k.Lib, keyDefaultOrder, isOrder, browse.OrderOut(c.DefaultOrder))
 	if err != nil {
 		return err
 	}
-	s.DefaultOrder = orderOut(orderIn(order))
+	s.DefaultOrder = browse.OrderOut(browse.OrderIn(order))
 	return nil
 }
 
 // scanRulesOut adds what the scans leave out, the thumbnails' settings and how
 // often they are cleaned up.
 func (k *Core) scanRulesOut(ctx context.Context, s *api.Settings) error {
-	r, err := k.rules(ctx)
+	r, err := k.Rules(ctx)
 	if err != nil {
 		return err
 	}
@@ -179,7 +180,7 @@ func namesOf(names []string) []string {
 
 // isOrder says whether an order names a key the app sorts by. Without one,
 // the default order is added, newest first.
-func isOrder(o []api.SortBy) bool { return len(orderIn(o)) > 0 }
+func isOrder(o []api.SortBy) bool { return len(browse.OrderIn(o)) > 0 }
 
 // libraryDirsIn adds the library folders to the settings.
 func (k *Core) libraryDirsIn(ctx context.Context, s api.Settings) (api.Settings, error) {
@@ -238,7 +239,7 @@ func (s *SettingsService) Set(next api.Settings) error {
 		func() error { return k.PutCloseAction(ctx, next.CloseAction) },
 		func() error { return k.putTagDisplay(ctx, display) },
 		func() error { return k.Put(ctx, keySidebarFill, fillOf(next.SidebarTagsFill)) },
-		func() error { return k.Put(ctx, keyDefaultOrder, orderOut(orderIn(next.DefaultOrder))) },
+		func() error { return k.Put(ctx, keyDefaultOrder, browse.OrderOut(browse.OrderIn(next.DefaultOrder))) },
 	)
 }
 
@@ -256,14 +257,14 @@ func (k *Core) loadShowHidden(ctx context.Context) error {
 func (k *Core) loadShowAppFiles(ctx context.Context) error {
 	on, err := readSetting[bool](ctx, k.Lib, keyShowAppFiles)
 	if err == nil {
-		k.appFiles.Store(on)
+		k.AppFiles.Store(on)
 	}
 	if err != nil {
 		return err
 	}
 	fold, err := readSetting[bool](ctx, k.Lib, keyFoldSeq)
 	if err == nil {
-		k.foldSeq.Store(fold)
+		k.FoldSeq.Store(fold)
 	}
 	return err
 }
@@ -274,7 +275,7 @@ func (k *Core) putFoldSequences(ctx context.Context, on bool) error {
 	if err := k.Put(ctx, keyFoldSeq, on); err != nil {
 		return err
 	}
-	k.foldSeq.Store(on)
+	k.FoldSeq.Store(on)
 	return nil
 }
 
@@ -283,7 +284,7 @@ func (k *Core) putShowAppFiles(ctx context.Context, on bool) error {
 	if err := k.Put(ctx, keyShowAppFiles, on); err != nil {
 		return err
 	}
-	k.appFiles.Store(on)
+	k.AppFiles.Store(on)
 	return nil
 }
 
@@ -455,7 +456,7 @@ func (s *SettingsService) PickFolder(title string) (string, error) {
 }
 
 func (s *SettingsService) LibraryDirs() ([]api.LibraryDir, error) {
-	dirs, err := s.core.libraryDirs(context.Background())
+	dirs, err := s.core.LibraryDirs(context.Background())
 	if err != nil {
 		return nil, storeError(err, errFolderUnknown())
 	}
@@ -463,11 +464,11 @@ func (s *SettingsService) LibraryDirs() ([]api.LibraryDir, error) {
 }
 
 func (s *SettingsService) AddLibraryDir(path string) error {
-	return s.core.addLibrary(s.core.Browse(), path)
+	return s.core.AddLibrary(s.core.Browse(), path)
 }
 
 func (s *SettingsService) RemoveLibraryDir(path string) error {
-	return s.core.removeLibrary(context.Background(), path)
+	return s.core.RemoveLibrary(context.Background(), path)
 }
 
 // SetStartWithWindows has the app start with Windows, in the tray, or not.

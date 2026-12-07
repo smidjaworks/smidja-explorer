@@ -111,3 +111,10 @@ func metadataField(f metadata.Field) api.MetadataField {
 		Lat:      f.Lat, Lon: f.Lon,
 	}
 }
+
+func orEmpty(in []string) []string {
+	if in == nil {
+		return []string{}
+	}
+	return in
+}

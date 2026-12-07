@@ -10,7 +10,7 @@ import type {
   TransferClash,
   TransferFailure,
 } from "../../bindings/reflib/internal/api/models";
-import * as FileOpsService from "../../bindings/reflib/internal/app/fileopsservice";
+import * as FileOpsService from "../../bindings/reflib/internal/app/feature/browse/fileopsservice";
 import { on } from "./internal";
 
 /** A rename the owner can fix by typing: the reason is one of these, as the name check gives it. */

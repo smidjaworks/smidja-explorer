@@ -136,7 +136,7 @@ func lastCopy(dir string, files []api.AboutFile) int64 {
 // aboutLibrary counts the library folders, their files, the missing files
 // and the background jobs.
 func (k *Core) aboutLibrary(ctx context.Context) (api.AboutLibrary, error) {
-	dirs, err := k.libraryDirs(ctx)
+	dirs, err := k.LibraryDirs(ctx)
 	if err != nil {
 		return api.AboutLibrary{}, storeError(err, errNotBuilt())
 	}

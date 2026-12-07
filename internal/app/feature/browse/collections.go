@@ -1,11 +1,14 @@
-package app
+package browse
 
 import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
 	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
@@ -15,12 +18,12 @@ import (
 // collections (ADR 0046 §2, board 41). Every change is one step of undo and
 // sends collections.changed.
 type CollectionService struct {
-	core *Core
+	core *Browser
 }
 
 var _ api.CollectionAPI = (*CollectionService)(nil)
 
-func NewCollectionService(core *Core) *CollectionService { return &CollectionService{core: core} }
+func NewCollectionService(core *Browser) *CollectionService { return &CollectionService{core: core} }
 
 func (s *CollectionService) Collections() ([]api.Collection, error) {
 	all, err := s.core.Lib.Collections(context.Background())
@@ -31,12 +34,12 @@ func (s *CollectionService) Collections() ([]api.Collection, error) {
 }
 
 func (s *CollectionService) Create(name string, files []int64) (api.Collection, error) {
-	name = tagName(name)
+	name = spaced(name)
 	if name == "" {
 		return api.Collection{}, errCollectionNameless()
 	}
 	ctx := context.Background()
-	made, err := asStep(ctx, s.core, stepOf("collection.create", len(files), "name", name), func(step c.StepID) (c.Collection, error) {
+	made, err := base.AsStep(ctx, s.core.Base, base.StepOf("collection.create", len(files), "name", name), func(step c.StepID) (c.Collection, error) {
 		made, err := s.core.Lib.CreateCollection(ctx, step, name)
 		if err != nil {
 			return made, s.nameError(err, name)
@@ -49,7 +52,7 @@ func (s *CollectionService) Create(name string, files []int64) (api.Collection, 
 }
 
 func (s *CollectionService) Rename(id int64, name string) error {
-	name = tagName(name)
+	name = spaced(name)
 	if name == "" {
 		return errCollectionNameless()
 	}
@@ -134,7 +137,7 @@ func (s *CollectionService) ToggleFavourites(files []int64) (bool, error) {
 // then says the collections changed.
 func (s *CollectionService) change(id int64, action string, files int, do func(ctx context.Context, step c.StepID) error, pairs ...string) error {
 	ctx := context.Background()
-	info := stepOf(action, files, pairs...)
+	info := base.StepOf(action, files, pairs...)
 	if named, err := s.core.collection(ctx, c.CollectionID(id)); err == nil {
 		info.Args["name"], info.Args["builtin"] = named.Name, named.Builtin
 	}
@@ -146,13 +149,13 @@ func (s *CollectionService) change(id int64, action string, files int, do func(c
 // nameError is a store error of naming a collection.
 func (s *CollectionService) nameError(err error, name string) error {
 	if errors.Is(err, c.ErrNameTaken) {
-		return fail(api.APIInvalid, api.ReasonCollectionTaken, "Another collection is called "+name, map[string]string{api.ValueName: name})
+		return apierr.New(api.APIInvalid, api.ReasonCollectionTaken, "Another collection is called "+name, map[string]string{api.ValueName: name})
 	}
 	return collectionError(err)
 }
 
 // collection is one collection by ID.
-func (k *Core) collection(ctx context.Context, id c.CollectionID) (c.Collection, error) {
+func (k *Browser) collection(ctx context.Context, id c.CollectionID) (c.Collection, error) {
 	all, err := k.Lib.Collections(ctx)
 	if err != nil {
 		return c.Collection{}, collectionError(err)
@@ -166,7 +169,7 @@ func (k *Core) collection(ctx context.Context, id c.CollectionID) (c.Collection,
 }
 
 // favourites is the built-in collection.
-func (k *Core) favourites(ctx context.Context) (c.Collection, error) {
+func (k *Browser) favourites(ctx context.Context) (c.Collection, error) {
 	all, err := k.Lib.Collections(ctx)
 	if err != nil {
 		return c.Collection{}, collectionError(err)
@@ -178,6 +181,10 @@ func (k *Core) favourites(ctx context.Context) (c.Collection, error) {
 	}
 	return c.Collection{}, errCollectionUnknown()
 }
+
+// spaced is a name the owner typed, its words joined by single spaces, as
+// a tag's name is.
+func spaced(name string) string { return strings.Join(strings.Fields(name), " ") }
 
 // collectionOut is a collection as the sidebar draws it.
 func collectionOut(col c.Collection) api.Collection {
@@ -195,15 +202,15 @@ func listOut[T, D any](in []T, out func(T) D) []D {
 // collectionError is a store error of a call about a collection.
 func collectionError(err error) error {
 	if errors.Is(err, c.ErrBuiltin) {
-		return fail(api.APIInvalid, api.ReasonCollectionBuiltin, "Favourites cannot be renamed, moved or deleted", nil)
+		return apierr.New(api.APIInvalid, api.ReasonCollectionBuiltin, "Favourites cannot be renamed, moved or deleted", nil)
 	}
-	return storeError(err, errCollectionUnknown())
+	return apierr.Store(err, errCollectionUnknown())
 }
 
 func errCollectionUnknown() error {
-	return fail(api.APINotFound, api.ReasonCollectionUnknown, "This collection is no longer there", nil)
+	return apierr.New(api.APINotFound, api.ReasonCollectionUnknown, "This collection is no longer there", nil)
 }
 
 func errCollectionNameless() error {
-	return fail(api.APIInvalid, api.ReasonCollectionNameless, "A collection needs a name", nil)
+	return apierr.New(api.APIInvalid, api.ReasonCollectionNameless, "A collection needs a name", nil)
 }

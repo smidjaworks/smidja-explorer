@@ -11,8 +11,8 @@ import type {
   SavedQuery as SavedQueryDTO,
   View as ViewDTO,
 } from "../../bindings/reflib/internal/api/models";
-import * as CollectionService from "../../bindings/reflib/internal/app/collectionservice";
-import * as ViewService from "../../bindings/reflib/internal/app/viewservice";
+import * as CollectionService from "../../bindings/reflib/internal/app/feature/browse/collectionservice";
+import * as ViewService from "../../bindings/reflib/internal/app/feature/browse/viewservice";
 import { on } from "./internal";
 
 // Every change is one step of undo; Go sends views.changed or

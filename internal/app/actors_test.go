@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/smallfile"
 
 	c "reflib/internal/contracts"
@@ -29,7 +30,7 @@ func TestARenameAndItsUndoNameTheirActors(t *testing.T) {
 		return nil
 	}
 	o := openRoot(t, core, root)
-	if _, err := NewFileOpsService(core).Rename(o.rows[0].ID, "pose.jpg"); err != nil {
+	if _, err := browse.NewFileOpsService(core.Browser).Rename(o.rows[0].ID, "pose.jpg"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := newUndo(core).Undo(); err != nil {

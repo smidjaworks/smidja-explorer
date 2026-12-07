@@ -32,14 +32,14 @@ func NewLibraryService(core *Core) *LibraryService { return &LibraryService{core
 // result; a tag, batch or kind it names that the library lacks finds nothing.
 // A sentence orders the best files that fit it (ADR 0059), with their fit.
 func (s *LibraryService) Query(ctx context.Context, f api.Filter) (api.QueryResult, error) {
-	q, state, found, err := s.core.filterQuery(ctx, f)
+	q, state, found, err := s.core.FilterQuery(ctx, f)
 	res := api.QueryResult{IDs: []int64{}, Times: []int64{}}
 	switch sentence := outside.SentenceOf(f); {
 	case err != nil || !found:
 	case sentence != "":
 		res, err = s.core.Sentences.ListedLike(ctx, q, sentence, &state.Sentence)
 	default:
-		res, err = s.core.listed(ctx, q)
+		res, err = s.core.Listed(ctx, q)
 	}
 	if err == nil && found {
 		err = s.core.Sentences.SizeCounts(ctx, q, len(res.IDs), &state.Size)
@@ -53,65 +53,6 @@ func (s *LibraryService) Query(ctx context.Context, f api.Filter) (api.QueryResu
 	res.Search = state
 	res.Token = s.token.Add(1)
 	return res, nil
-}
-
-// listed is the files a query matches, with their dates when its first key is one.
-func (k *Core) listed(ctx context.Context, q c.Query) (api.QueryResult, error) {
-	if q.DateKey() == "" {
-		found, err := k.Lib.QueryIDs(ctx, q)
-		return api.QueryResult{IDs: conv.Plain(found)}, err
-	}
-	dated, err := k.Lib.QueryDated(ctx, q)
-	ids, times := datedOut(dated)
-	return api.QueryResult{IDs: ids, Times: times}, err
-}
-
-// datedOut is the files of a listing and their dates, apart, as the UI gets them.
-func datedOut(dated []c.DatedFile) (ids, times []int64) {
-	ids, times = make([]int64, len(dated)), make([]int64, len(dated))
-	for i, d := range dated {
-		ids[i], times[i] = int64(d.ID), ms(d.At)
-	}
-	return ids, times
-}
-
-// toQuery is Filter with the core's types, showing hidden files when the
-// settings say so. The expanded view is of a library folder, so it leaves
-// out the excluded folders below it, as the library does.
-func (k *Core) toQuery(f api.Filter) c.Query {
-	return c.Query{
-		ShowHidden:    k.ShowsHidden(),
-		AppFiles:      k.appFiles.Load(),
-		FoldSequences: k.foldSeq.Load() && f.Collection == 0,
-		Missing:       f.Missing,
-		Text:          f.Text,
-		Semantic:      f.Semantic,
-		Dirs:          conv.Typed[c.DirID](f.Dirs),
-		Recursive:     f.Recursive,
-		InLibrary:     f.Recursive,
-		AllTags:       conv.Typed[c.TagID](f.AllTags),
-		AnyTags:       conv.Typed[c.TagID](f.AnyTags),
-		NoTags:        conv.Typed[c.TagID](f.NoTags),
-		TagStates:     names[c.TagState](f.TagStates),
-		SuggestedTags: conv.Typed[c.TagID](f.SuggestedTags),
-		NeedsReview:   f.NeedsReview,
-		Kinds:         names[c.MediaKind](f.Kinds),
-		Site:          f.Site,
-		Batch:         c.BatchID(f.Batch),
-		Collection:    c.CollectionID(f.Collection),
-		SimilarTo:     c.FileID(f.SimilarTo),
-		Order:         searchOrderIn(f.Order),
-	}
-}
-
-// searchOrderIn is orderIn that keeps a leading "Best match" or "Your
-// order", which only a query may have: a folder's order and the default
-// never do.
-func searchOrderIn(in []api.SortBy) []c.SortBy {
-	if len(in) > 0 && (in[0].Key == api.SortMatch || in[0].Key == api.SortPosition) {
-		return append([]c.SortBy{{Key: c.SortKey(in[0].Key), Ascending: in[0].Ascending}}, orderIn(in[1:])...)
-	}
-	return orderIn(in)
 }
 
 // Rows returns rows in the order of ids. An unknown ID is skipped.
@@ -193,7 +134,7 @@ func (s *LibraryService) SetNote(id int64, note string) error {
 		return storeError(s.core.Lib.SetNote(ctx, step, c.FileID(id), note), errFileUnknown())
 	})
 	if err == nil {
-		s.core.indexChanged()
+		s.core.IndexChanged()
 	}
 	return err
 }
@@ -203,7 +144,7 @@ func (s *LibraryService) SetTurn(id int64, turn int) error {
 }
 
 func (s *LibraryService) Reveal(id int64) error {
-	path, err := s.core.filePath(context.Background(), id)
+	path, err := s.core.FilePath(context.Background(), id)
 	if err != nil {
 		return err
 	}
@@ -215,7 +156,7 @@ func (s *LibraryService) Reveal(id int64) error {
 
 // OpenExternal opens a file with the program the system has for its type.
 func (s *LibraryService) OpenExternal(id int64) error {
-	path, err := s.core.filePath(context.Background(), id)
+	path, err := s.core.FilePath(context.Background(), id)
 	if err != nil {
 		return err
 	}
@@ -236,7 +177,7 @@ func openError(err error) error {
 
 // CopyPaths puts the paths on the clipboard, one per line, folders first.
 func (s *LibraryService) CopyPaths(files, dirs []int64) error {
-	paths, err := s.core.paths(context.Background(), conv.Typed[c.FileID](files), conv.Typed[c.DirID](dirs))
+	paths, err := s.core.Paths(context.Background(), conv.Typed[c.FileID](files), conv.Typed[c.DirID](dirs))
 	if err != nil {
 		return storeError(err, errFileUnknown())
 	}

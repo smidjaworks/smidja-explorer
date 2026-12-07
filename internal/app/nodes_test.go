@@ -8,6 +8,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
 
@@ -55,7 +56,7 @@ func TestAFolderViewReadsItsSubfoldersAtOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	lib.childDirs.Store(0)
-	loc, err := NewNavService(core).Open(ctx, root)
+	loc, err := browse.NewNavService(core.Browser).Open(ctx, root)
 	if err != nil {
 		t.Fatal(err)
 	}

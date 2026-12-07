@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
@@ -70,13 +71,13 @@ func TestPruningDropsOnlyFoldersOutsideTheLibraryLeftAlone(t *testing.T) {
 
 func TestThePrunerRunsAfterTheStartAndStops(t *testing.T) {
 	core := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
-	p := NewPruner(core)
+	p := browse.NewPruner(core.Browser)
 	p.First, p.Every = time.Millisecond, time.Hour
 	p.Start()
 	time.Sleep(20 * time.Millisecond)
 	p.Stop()
 
-	never := NewPruner(core)
+	never := browse.NewPruner(core.Browser)
 	never.Stop() // without a start it does not wait
 	never.Start()
 }
@@ -91,7 +92,7 @@ func TestListingAFolderAgainIsNoVisitOfItsSubfolders(t *testing.T) {
 	t0 := time.Now()
 	now := t0
 	lib.SetClock(func() time.Time { return now })
-	nav := NewNavService(core)
+	nav := browse.NewNavService(core.Browser)
 	if _, err := nav.Open(ctx, root); err != nil {
 		t.Fatal(err)
 	}

@@ -4,20 +4,18 @@ import (
 	"context"
 	"log"
 	"net/http"
-	"path/filepath"
 	"sync/atomic"
 	"time"
 
-	"reflib/internal/app/feature/metafiles"
-
-	"reflib/internal/app/feature/exchanges"
-
 	"reflib/internal/api"
 	"reflib/internal/app/base"
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/app/feature/duplicates"
+	"reflib/internal/app/feature/exchanges"
 	"reflib/internal/app/feature/folderimport"
 	"reflib/internal/app/feature/lookalikes"
+	"reflib/internal/app/feature/metafiles"
 	"reflib/internal/app/feature/origins"
 	"reflib/internal/app/feature/outside"
 	"reflib/internal/app/feature/palettes"
@@ -26,7 +24,6 @@ import (
 	"reflib/internal/app/feature/undo"
 	"reflib/internal/app/feature/updates"
 	appwindow "reflib/internal/app/feature/window"
-	"reflib/internal/conv"
 	"reflib/internal/index"
 	"reflib/internal/vectors"
 
@@ -56,12 +53,10 @@ type Core struct {
 	// (ADR 0069 step 24); its fields and methods read as the core's.
 	*thumbwork.Thumbwork
 
-	// appFiles says the browse lists the app's own metadata files
-	// (settings' ShowAppFiles).
-	appFiles atomic.Bool
-	// foldSeq says the browse shows a confirmed sequence as its first step
-	// (settings' FoldSequences).
-	foldSeq atomic.Bool
+	// Browser is the browse of the library (ADR 0069 step 25); its
+	// fields and methods read as the core's.
+	*browse.Browser
+
 	// Clip puts text on the clipboard and reports whether it worked. main.go
 	// passes the one of the window system; nil means there is no clipboard.
 	Clip func(text string) bool
@@ -75,10 +70,6 @@ type Core struct {
 	// Lookalikes builds and keeps the look-alike groups (ADR 0047 §7).
 	// nil means there are none.
 	Lookalikes *lookalikes.Lookalikes
-	// Open watches the open folder when it is not in the library.
-	Open *OpenWatch
-	// Walks walks folders outside the library for their expanded view.
-	Walks *Walks
 	// RestartWorker starts the worker again after it gave up. main.go sets
 	// it; nil means there is no worker to start.
 	RestartWorker func()
@@ -113,9 +104,6 @@ type Core struct {
 	// review items, in the background. nil means it does not run: set it
 	// with UseMerge.
 	Merge *Merge
-	// Index keeps the search index in step, in the background. nil means
-	// it is not kept: set it with UseSearchIndex.
-	Index *SearchIndexer
 	// Palettes makes the images' colour palettes (ADR 0057). nil means
 	// none are made: set it with UsePalettes.
 	Palettes *palettes.Palettes
@@ -172,7 +160,6 @@ type Core struct {
 	// 0028); main.go sets its fields.
 	Assistants Assistants
 
-	pins pinEvents // pins.changed; UseEvents gives it the emitter
 	// Importing is the import from a folder that runs or ran last, and
 	// the look through a folder before a copy from its subfolders.
 	Importing *folderimport.Importing
@@ -227,8 +214,8 @@ func (k *Core) UseIntegrity(g *datafolder.Integrity) {
 // UseSweeps has the runner run the clearing out of the records of files
 // deleted and of folders long not opened.
 func (k *Core) UseSweeps() {
-	k.Runner.Add(NewPruner(k))
-	k.Runner.Add(NewPurger(k))
+	k.Runner.Add(browse.NewPruner(k.Browser))
+	k.Runner.Add(browse.NewPurger(k.Browser))
 }
 
 // UseVectorRepair has the runner run the repair of vectors.db, and of
@@ -251,10 +238,11 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 			Lib: lib, Plat: plat, Files: files, Run: run, Scan: scan, Scans: scans,
 			Problems: problems, Jobs: NewJobBoard(lib), Counts: NewCounts(lib), Sent: NewSentList(lib, nil),
 		},
-		Open: newOpenWatch(files, scan, scans), About: About{Started: time.Now()},
-		Work: NewWorkLog(lib),
+		About: About{Started: time.Now()},
+		Work:  NewWorkLog(lib),
 	}
 	k.Window = &appwindow.Window{Base: k.Base}
+	k.useBrowser()
 	k.useDuplicates() // before the data folder, which is handed its groups
 	k.useData()
 	k.Sequencing = sequencing.NewSequencing(k.Base)
@@ -274,7 +262,6 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 	k.Runner.Add(k.Counts)
 	k.Runner.Add(newOwnerRuns(jobOwnerRuns, &k.Life, nil))
 	scans.Line = k.Jobs.Line(api.JobScan, "")
-	k.Walks = newWalks(scan, k.walkSkips, run)
 	scan.Seen = k.Saw
 	return k
 }
@@ -291,7 +278,7 @@ func (k *Core) UseEvents(emit Emit) {
 	k.SourcesChanged = NewIDHub(api.EvSourcesChanged, emit)
 	k.Described = NewIDHub(api.EvDescriptions, emit)
 	k.SequencesChanged = NewIDHub(api.EvSequencesChanged, emit)
-	k.pins.emit = emit
+	k.UsePins(emit)
 	k.Counts.Emit = emit
 	k.Undo = changeEvent{Name: api.EvUndoChanged, Emit: emit}
 	k.Views = changeEvent{Name: api.EvViewsChanged, Emit: emit}
@@ -328,178 +315,4 @@ func (k *Core) UseBacklog(b *thumbwork.Backlog) {
 			log.Printf("backlog of %s: %v", root, err)
 		}
 	})
-}
-
-// filePath is where a file the UI names is on disk.
-func (k *Core) filePath(ctx context.Context, id int64) (string, error) {
-	path, err := k.Lib.Path(ctx, c.FileID(id))
-	return path, storeError(err, errFileUnknown())
-}
-
-// dirNode is one folder as the UI gets it.
-func (k *Core) dirNode(ctx context.Context, d c.Dir) (api.DirNode, error) {
-	nodes, err := k.dirNodes(ctx, []c.Dir{d})
-	if err != nil {
-		return api.DirNode{}, err
-	}
-	return nodes[0], nil
-}
-
-// listedIDs are the IDs of the folders listed at least once.
-func listedIDs(dirs []c.Dir) []c.DirID {
-	listed := []c.DirID{}
-	for _, d := range dirs {
-		if !d.ListedAt.IsZero() {
-			listed = append(listed, d.ID)
-		}
-	}
-	return listed
-}
-
-// dirNodes are folders as the UI gets them. Which of them have subfolders
-// is one read for all of them, and the kind of drive is asked once per
-// drive.
-func (k *Core) dirNodes(ctx context.Context, dirs []c.Dir) ([]api.DirNode, error) {
-	listed := listedIDs(dirs)
-	kids, err := k.Lib.HasChildren(ctx, listed, k.ShowsHidden())
-	if err != nil {
-		return nil, err
-	}
-	fixed := map[string]bool{}
-	return conv.Map(dirs, func(d c.Dir) api.DirNode {
-			return api.DirNode{
-				ID:           int64(d.ID),
-				Parent:       int64(d.Parent),
-				Name:         d.Name,
-				Path:         d.Path,
-				Library:      d.Library,
-				Excluded:     d.Excluded != "",
-				Denied:       d.Denied,
-				CanBeLibrary: k.onFixedDrive(fixed, d.Path),
-				HasChildren:  d.ListedAt.IsZero() || kids[d.ID],
-			}
-		}),
-
-		nil
-}
-
-// onFixedDrive says whether path is on a fixed drive, asking the platform
-// once per drive; seen keeps the answers of one batch.
-func (k *Core) onFixedDrive(seen map[string]bool, path string) bool {
-	vol := filepath.VolumeName(path)
-	if vol == "" {
-		vol = path // no drive in the path: asked for each
-	}
-	fixed, ok := seen[vol]
-	if !ok {
-		kind, err := k.Plat.DriveKind(path)
-		fixed = err == nil && kind == "fixed"
-		seen[vol] = fixed
-	}
-	return fixed
-}
-
-// shown reports whether the UI shows a folder: it is on disk, and it is not
-// hidden unless the settings show hidden files.
-func (k *Core) shown(d c.Dir) bool {
-	return !d.Missing && (!d.Hidden || k.ShowsHidden())
-}
-
-// childDirs returns the subfolders the UI shows: those on disk, without the
-// hidden ones unless the settings show them.
-func (k *Core) childDirs(ctx context.Context, parent c.DirID) ([]api.DirNode, error) {
-	kids, err := k.shownChildren(ctx, parent)
-	if err != nil {
-		return nil, err
-	}
-	return k.dirNodes(ctx, kids)
-}
-
-// shownChildren are the subfolders the UI shows, as the store has them.
-func (k *Core) shownChildren(ctx context.Context, parent c.DirID) ([]c.Dir, error) {
-	kids, err := k.Lib.ChildDirs(ctx, parent)
-	if err != nil {
-		return nil, err
-	}
-	shown := kids[:0:0]
-	for _, d := range kids {
-		if k.shown(d) {
-			shown = append(shown, d)
-		}
-	}
-	return shown, nil
-}
-
-// folderTiles are the subfolders as tiles: each with the number of files
-// directly in it, counted in one read for all of them. A folder never
-// listed has no count, since the store does not know what it holds.
-func (k *Core) folderTiles(ctx context.Context, parent c.DirID) ([]api.DirNode, error) {
-	kids, err := k.shownChildren(ctx, parent)
-	if err != nil {
-		return nil, err
-	}
-	listed := listedIDs(kids)
-	counts, err := k.Lib.FileCounts(ctx, listed, k.ShowsHidden())
-	if err != nil {
-		return nil, err
-	}
-	nodes, err := k.dirNodes(ctx, kids)
-	if err != nil {
-		return nil, err
-	}
-	for i, d := range kids {
-		nodes[i].Counted = !d.ListedAt.IsZero()
-		nodes[i].Files = counts[d.ID]
-	}
-	return nodes, nil
-}
-
-// paths returns the full paths of folders, then of files, in the order
-// given. An ID the library does not know is left out. The folder of a file
-// is looked up once per folder, so a whole folder of files costs two reads.
-func (k *Core) paths(ctx context.Context, files []c.FileID, dirs []c.DirID) ([]string, error) {
-	out := make([]string, 0, len(files)+len(dirs))
-	known := map[c.DirID]string{}
-	dirPath := func(id c.DirID) (string, bool) {
-		if p, ok := known[id]; ok {
-			return p, p != ""
-		}
-		d, err := k.Lib.Dir(ctx, id)
-		if err != nil {
-			known[id] = ""
-			return "", false
-		}
-		known[id] = d.Path
-		return d.Path, true
-	}
-	for _, id := range dirs {
-		if p, ok := dirPath(id); ok {
-			out = append(out, p)
-		}
-	}
-	rows, err := k.Lib.Files(ctx, files)
-	if err != nil {
-		return nil, err
-	}
-	for _, f := range rows {
-		if p, ok := dirPath(f.Dir); ok {
-			out = append(out, filepath.Join(p, f.Name))
-		}
-	}
-	return out, nil
-}
-
-// ancestors returns the folders from the drive root down to d, d included.
-// A parent that is no longer known ends the chain early.
-func (k *Core) ancestors(ctx context.Context, d c.Dir) []c.Dir {
-	chain := []c.Dir{d}
-	for at := d; at.Parent != 0; {
-		up, err := k.Lib.Dir(ctx, at.Parent)
-		if err != nil {
-			break
-		}
-		chain = append([]c.Dir{up}, chain...)
-		at = up
-	}
-	return chain
 }

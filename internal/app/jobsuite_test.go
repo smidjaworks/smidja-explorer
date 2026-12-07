@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/app/feature/origins"
@@ -53,7 +54,7 @@ func everyJobCore(t *testing.T) *Core {
 	k.UseBacklog(thumbwork.NewBacklog(r.lib, k.Thumbs, func() bool { return true }, aRun()))
 	k.UseGovernor(NewGovernor(platformtest.NewFake(), func() []int { return nil }, k.Backlog.Hold))
 	k.UseSources(origins.NewSources(r.lib, k.Files, aRun()))
-	k.UseSearchIndex(NewSearchIndexer(r.lib))
+	k.UseSearchIndex(browse.NewSearchIndexer(r.lib))
 	k.UsePalettes(palettes.NewPalettes(r.lib, store, thumbwork.ProbedExts()))
 	k.UseAnimationSweep(stillHeaders{})
 	k.UseHasher(thumbwork.NewHasher(r.lib, k.Files, aRun()))

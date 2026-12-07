@@ -141,7 +141,7 @@ func (s *TagService) Counts(files []int64) ([]api.TagCount, error) {
 // then the most files first.
 func (s *TagService) InView(f api.Filter) ([]api.TagInView, error) {
 	ctx := context.Background()
-	q, _, found, err := s.core.filterQuery(ctx, f)
+	q, _, found, err := s.core.FilterQuery(ctx, f)
 	if err != nil || !found {
 		return []api.TagInView{}, storeError(err, errFolderUnknown())
 	}

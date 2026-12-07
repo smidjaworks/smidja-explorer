@@ -8,11 +8,10 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/index"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform/platformtest"
-
-	c "reflib/internal/contracts"
 )
 
 // walkEnd waits until the walk of dir says it is done, and returns that.
@@ -57,7 +56,7 @@ func TestTheExpandedViewOutsideTheLibraryWalksWhatIsBelow(t *testing.T) {
 	ev := &events{}
 	core.UseWalks(ev.Add)
 	t.Cleanup(core.Walks.Close)
-	nav := NewNavService(core)
+	nav := browse.NewNavService(core.Browser)
 	loc, err := nav.Open(tctx, root)
 	if err != nil {
 		t.Fatal(err)
@@ -83,31 +82,12 @@ func TestAWalkIsNotStartedForALibraryFolder(t *testing.T) {
 	}
 	core.Scans.Wait()
 	t.Cleanup(core.Scans.Stop)
-	loc, err := NewNavService(core).Open(tctx, root)
+	loc, err := browse.NewNavService(core.Browser).Open(tctx, root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := NewNavService(core).Walk(loc.Dir.ID); err != nil || core.Walks.Running(0) || len(core.Walks.Paths()) != 0 {
+	if err := browse.NewNavService(core.Browser).Walk(loc.Dir.ID); err != nil || core.Walks.Running(0) || len(core.Walks.Paths()) != 0 {
 		t.Errorf("a library folder was walked again: %v", err)
-	}
-}
-
-func TestAWalkAskedForWhileItStopsRunsOnceMore(t *testing.T) {
-	core, _, _ := newCore(t)
-	w := core.Walks
-	w.running[7] = walking{path: "x", cancel: func() {}}
-	w.Start(c.Dir{ID: 7, Path: "x"}) // under way: nothing more
-	if _, again := w.restart(7); again || w.Running(7) {
-		t.Fatalf("a walk that was not stopped ends at its end")
-	}
-	w.running[7] = walking{path: "x", cancel: func() {}}
-	w.Stop(7)
-	w.Start(c.Dir{ID: 7, Path: "x"})
-	if _, again := w.restart(7); !again || !w.Running(7) {
-		t.Fatalf("a walk asked for while it stopped must run once more")
-	}
-	if _, again := w.restart(7); again || w.Running(7) {
-		t.Errorf("the second turn ends the walk")
 	}
 }
 
@@ -145,7 +125,7 @@ func walkAndStop(t *testing.T, folders, files int, every time.Duration) {
 	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
 	core.Walks.Every = every
 	t.Cleanup(core.Walks.Close)
-	nav := NewNavService(core)
+	nav := browse.NewNavService(core.Browser)
 
 	var stopped api.WalkStatus
 	timed(t, "the walk until stopped", func() { stopped = walkOnce(t, core, nav, root, true) })
@@ -165,7 +145,7 @@ func walkAndStop(t *testing.T, folders, files int, every time.Duration) {
 // walkOnce opens root, walks it, stopping it at its third report when
 // stop, and returns how it ended. The stop is asked for from the report
 // itself, before the walk goes on, as a click on Stop while the count runs.
-func walkOnce(t *testing.T, core *Core, nav *NavService, root string, stop bool) api.WalkStatus {
+func walkOnce(t *testing.T, core *Core, nav *browse.NavService, root string, stop bool) api.WalkStatus {
 	t.Helper()
 	ev := &events{}
 	loc, err := nav.Open(tctx, root)

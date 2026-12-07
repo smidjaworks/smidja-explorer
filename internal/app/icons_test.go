@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 )
 
 func TestIconRoute(t *testing.T) {
@@ -19,7 +20,7 @@ func TestIconRoute(t *testing.T) {
 	if err := os.WriteFile(tool, []byte("MZ"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	loc, _ := NewNavService(core).Open(ctx, root)
+	loc, _ := browse.NewNavService(core.Browser).Open(ctx, root)
 	res, _ := NewLibraryService(core).Query(ctx, api.Filter{Dirs: []int64{loc.Dir.ID}, Order: []api.SortBy{{Key: "name", Ascending: true}}})
 	ids := map[string]string{} // by name
 	rows, _ := NewLibraryService(core).Rows(res.IDs)
@@ -88,7 +89,7 @@ func TestAFileWithItsOwnIconIsAskedAgainOnceChanged(t *testing.T) {
 	if err := os.WriteFile(tool, []byte("MZ"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	loc, _ := NewNavService(core).Open(ctx, root)
+	loc, _ := browse.NewNavService(core.Browser).Open(ctx, root)
 	res, _ := NewLibraryService(core).Query(ctx, api.Filter{Dirs: []int64{loc.Dir.ID}, Order: []api.SortBy{{Key: "name", Ascending: true}}})
 	rows, _ := NewLibraryService(core).Rows(res.IDs)
 	id := ""

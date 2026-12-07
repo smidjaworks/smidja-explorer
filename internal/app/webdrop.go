@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/datafiles"
 	"reflib/internal/transfer"
 
@@ -55,7 +56,7 @@ func refuseWeb(reason string, values map[string]string) error {
 // DroppedWeb saves a picture dragged from a browser into the folder it
 // was dropped on, by a copy of the transfer: the transfer's ID. A refusal
 // is told to the page (api.EvWebPicture) as well as returned.
-func (k *Core) DroppedWeb(ctx context.Context, p WebPicture, at DropTarget) (int64, error) {
+func (k *Core) DroppedWeb(ctx context.Context, p WebPicture, at browse.DropTarget) (int64, error) {
 	ctx = k.Run.Acting(ctx, c.ByDrop, "")
 	id, err := k.droppedWeb(ctx, p, at)
 	var refused *webRefusal
@@ -69,8 +70,8 @@ func (k *Core) DroppedWeb(ctx context.Context, p WebPicture, at DropTarget) (int
 	return id, err
 }
 
-func (k *Core) droppedWeb(ctx context.Context, p WebPicture, at DropTarget) (int64, error) {
-	dest, err := k.dropDest(ctx, at)
+func (k *Core) droppedWeb(ctx context.Context, p WebPicture, at browse.DropTarget) (int64, error) {
+	dest, err := k.DropDest(ctx, at)
 	if err != nil {
 		return 0, err
 	}

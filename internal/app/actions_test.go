@@ -8,13 +8,14 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 
 	c "reflib/internal/contracts"
 )
 
 // opened is a folder with its files listed by name, and the services over it.
 type opened struct {
-	nav  *NavService
+	nav  *browse.NavService
 	lib  *LibraryService
 	loc  api.Location
 	rows []api.FileRow
@@ -23,7 +24,7 @@ type opened struct {
 func openRoot(t *testing.T, core *Core, root string) opened {
 	t.Helper()
 	ctx := tctx
-	o := opened{nav: NewNavService(core), lib: NewLibraryService(core)}
+	o := opened{nav: browse.NewNavService(core.Browser), lib: NewLibraryService(core)}
 	var err error
 	if o.loc, err = o.nav.Open(ctx, root); err != nil {
 		t.Fatal(err)

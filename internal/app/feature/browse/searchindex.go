@@ -1,4 +1,4 @@
-package app
+package browse
 
 import (
 	"context"
@@ -6,6 +6,9 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/event"
+	"reflib/internal/app/job"
+	"reflib/internal/app/setting"
 	"reflib/internal/search"
 
 	c "reflib/internal/contracts"
@@ -43,19 +46,19 @@ type searchIndexStores interface {
 type SearchIndexer struct {
 	lib searchIndexStores
 	// Emit sends search.index; nil sends nothing. Set it before Start.
-	Emit Emit
+	Emit event.Emit
 
-	jobParts
-	jobLoop
+	job.Parts
+	job.Loop
 
-	revs     sequence // of search.index
-	reported throttle
+	revs     event.Sequence // of search.index
+	reported event.Throttle
 	remade   bool // the index is made again for a new search.Version; only the loop reads it
 }
 
 func NewSearchIndexer(lib searchIndexStores) *SearchIndexer {
-	x := &SearchIndexer{lib: lib, reported: throttle{Every: indexReport}}
-	x.jobLoop = newLoop(api.JobSearch, x.loop)
+	x := &SearchIndexer{lib: lib, reported: event.Throttle{Every: indexReport}}
+	x.Loop = job.NewLoop(api.JobSearch, x.loop)
 	return x
 }
 
@@ -65,13 +68,13 @@ func (x *SearchIndexer) loop(ctx context.Context) {
 	if err := x.ensureVersion(ctx); err != nil && ctx.Err() == nil {
 		log.Printf("search index: %v", err)
 	}
-	x.Polls(ctx, "search index", x.Line, indexPoll, backlogRetry, x.pass)
+	x.Polls(ctx, "search index", x.Line, indexPoll, job.Retry, x.pass)
 }
 
 // ensureVersion empties the index and marks every file when the index was
 // made with another search.Version, or never.
 func (x *SearchIndexer) ensureVersion(ctx context.Context) error {
-	if same, err := storedVersionIs(ctx, x.lib, settingIndexed, search.Version); err != nil || same {
+	if same, err := setting.VersionIs(ctx, x.lib, settingIndexed, search.Version); err != nil || same {
 		return err
 	}
 	if err := x.lib.ResetSearch(ctx); err != nil {
@@ -79,14 +82,14 @@ func (x *SearchIndexer) ensureVersion(ctx context.Context) error {
 	}
 	log.Printf("search index: made again for version %s", search.Version)
 	x.remade = true
-	return writeSetting(ctx, x.lib, settingIndexed, search.Version)
+	return setting.Write(ctx, x.lib, settingIndexed, search.Version)
 }
 
 // pass writes chunks until nothing is due, waiting while the work is
 // held, and says how far it is.
 func (x *SearchIndexer) pass(ctx context.Context) error {
 	wrote := false
-	for turn(ctx, x.Held) {
+	for job.Turn(ctx, x.Held) {
 		n, err := search.IndexChunk(ctx, x.lib, indexChunk)
 		if err != nil {
 			return err
@@ -156,16 +159,16 @@ func (x *SearchIndexer) status(ctx context.Context, rev api.Rev) (api.SearchInde
 // UseSearchIndex has the search index kept in the background: held with
 // the backlog, kicked by what the scans find, saying search.index as it
 // goes.
-func (k *Core) UseSearchIndex(x *SearchIndexer) {
+func (k *Browser) UseSearchIndex(x *SearchIndexer) {
 	k.Index = x
 	x.Emit = k.Send
 	k.Runner.Add(x)
 	k.Scans.OnFound(func(context.Context, string, []c.DirID) { x.Kick() })
 }
 
-// indexChanged wakes the indexer after a write of indexed text the owner
+// IndexChanged wakes the indexer after a write of indexed text the owner
 // made: the store marked the file, and the owner expects to find it soon.
-func (k *Core) indexChanged() {
+func (k *Browser) IndexChanged() {
 	if k.Index != nil {
 		k.Index.Kick()
 	}

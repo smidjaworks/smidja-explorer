@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
@@ -21,7 +22,7 @@ import (
 type transferRig struct {
 	core *Core
 	plat *platformtest.Fake
-	ops  *FileOpsService
+	ops  *browse.FileOpsService
 	root string
 	o    opened
 	mu   sync.Mutex
@@ -31,7 +32,7 @@ type transferRig struct {
 func newTransferRig(t *testing.T) (*transferRig, func(id int64, phase string) api.Transfer) {
 	t.Helper()
 	core, plat, root := newCore(t)
-	r := &transferRig{core: core, plat: plat, ops: NewFileOpsService(core), root: root}
+	r := &transferRig{core: core, plat: plat, ops: browse.NewFileOpsService(core.Browser), root: root}
 	core.UseTransfers(func(name string, data any) {
 		if tr, ok := data.(api.Transfer); ok && name == api.EvTransfer {
 			r.mu.Lock()
@@ -101,7 +102,7 @@ func TestMoveKeepsTheRowAndItsNote(t *testing.T) {
 	if tr.Done != 1 || tr.Dest != sub.ID || tr.DestName != "sub" || tr.Op != "move" {
 		t.Fatalf("the transfer: %+v", tr)
 	}
-	f, path, err := r.core.fileAndPath(tctx, c.FileID(a.ID))
+	f, path, err := fileAndPath(r.core, c.FileID(a.ID))
 	if err != nil || f.Note != "keep" || path != filepath.Join(r.root, "sub", "a.png") {
 		t.Errorf("the moved row: %+v at %s, %v", f, path, err)
 	}
@@ -200,7 +201,7 @@ func TestDropFromExplorerCopiesAndShiftMoves(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx := tctx
-	id, err := r.core.Dropped(ctx, []string{in}, DropTarget{Dir: strconv.FormatInt(sub.ID, 10)})
+	id, err := r.core.Dropped(ctx, []string{in}, browse.DropTarget{Dir: strconv.FormatInt(sub.ID, 10)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -211,7 +212,7 @@ func TestDropFromExplorerCopiesAndShiftMoves(t *testing.T) {
 	if err := os.WriteFile(other, []byte("png"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	id, err = r.core.Dropped(ctx, []string{other}, DropTarget{Path: sub.Path, Move: true})
+	id, err = r.core.Dropped(ctx, []string{other}, browse.DropTarget{Path: sub.Path, Move: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -223,7 +224,7 @@ func TestDropFromExplorerCopiesAndShiftMoves(t *testing.T) {
 func TestDropOnNoFolderIsRefused(t *testing.T) {
 	r, _ := newTransferRig(t)
 	ctx := tctx
-	for name, at := range map[string]DropTarget{
+	for name, at := range map[string]browse.DropTarget{
 		"no target":     {},
 		"relative path": {Path: "sub"},
 		"gone":          {Path: filepath.Join(r.root, "gone")},
@@ -233,7 +234,7 @@ func TestDropOnNoFolderIsRefused(t *testing.T) {
 			t.Errorf("%s: the drop was taken", name)
 		}
 	}
-	if _, err := r.core.Dropped(ctx, []string{"relative.png"}, DropTarget{Path: r.root}); err == nil {
+	if _, err := r.core.Dropped(ctx, []string{"relative.png"}, browse.DropTarget{Path: r.root}); err == nil {
 		t.Error("a relative source was taken")
 	}
 }
@@ -273,7 +274,7 @@ func TestReplaceDoesNotReviveTheReplacedRow(t *testing.T) {
 	if err != nil || rows["a.png"] == 0 || rows["a.png"] == old {
 		t.Fatalf("the arriving file's row: %v (the replaced one %d), %v", rows, old, err)
 	}
-	f, _, err := r.core.fileAndPath(ctx, rows["a.png"])
+	f, _, err := fileAndPath(r.core, rows["a.png"])
 	if err != nil || f.Note != "" {
 		t.Errorf("the arriving file: %+v, %v", f, err)
 	}

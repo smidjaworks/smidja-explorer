@@ -161,7 +161,7 @@ func stored(t *testing.T, core *Core, root string) []string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	paths, err := core.paths(ctx, ids, nil)
+	paths, err := core.Paths(ctx, ids, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

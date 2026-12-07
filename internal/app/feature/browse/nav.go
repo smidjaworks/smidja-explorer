@@ -1,4 +1,4 @@
-package app
+package browse
 
 import (
 	"context"
@@ -7,17 +7,19 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
 	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
 
 // NavService is api.NavAPI: the folder tree and the address bar.
-type NavService struct{ core *Core }
+type NavService struct{ core *Browser }
 
 var _ api.NavAPI = (*NavService)(nil)
 
-func NewNavService(core *Core) *NavService { return &NavService{core} }
+func NewNavService(core *Browser) *NavService { return &NavService{core} }
 
 // Roots lists the library folders, the standard folders and the drives.
 func (s *NavService) Roots() (api.Roots, error) {
@@ -25,14 +27,14 @@ func (s *NavService) Roots() (api.Roots, error) {
 	roots := api.Roots{Library: []api.DirNode{}, Known: []api.DirNode{}, Drives: []api.DirNode{}}
 	marked, err := s.core.Lib.LibraryDirs(ctx)
 	if err != nil {
-		return roots, storeError(err, errFolderUnknown())
+		return roots, apierr.Store(err, apierr.FolderUnknown())
 	}
 	if roots.Library, err = s.core.libraryRoots(ctx, marked); err != nil {
-		return roots, storeError(err, errFolderUnknown())
+		return roots, apierr.Store(err, apierr.FolderUnknown())
 	}
 	places, err := s.core.Plat.Places()
 	if err != nil {
-		return roots, withDetail(api.APIInternal, api.ReasonDrivesFailed, "Could not list the drives", err)
+		return roots, apierr.WithDetail(api.APIInternal, api.ReasonDrivesFailed, "Could not list the drives", err)
 	}
 	for _, p := range places {
 		d, err := s.core.Lib.EnsureDir(ctx, p.Path)
@@ -41,7 +43,7 @@ func (s *NavService) Roots() (api.Roots, error) {
 		}
 		n, err := s.core.dirNode(ctx, d) // one place at a time: each may be a drive of its own
 		if err != nil {
-			return roots, storeError(err, errFolderUnknown())
+			return roots, apierr.Store(err, apierr.FolderUnknown())
 		}
 		n.Name = p.Name
 		if p.Kind == "drive" {
@@ -63,7 +65,7 @@ func (s *NavService) Children(ctx context.Context, dir int64) ([]api.DirNode, er
 		if kids, away, err := s.core.awayChildren(ctx, d); away {
 			return kids, err
 		}
-		return nil, diskError(d.Path, err)
+		return nil, apierr.Disk(d.Path, err)
 	}
 	return s.core.childDirs(ctx, d.ID)
 }
@@ -72,7 +74,7 @@ func (s *NavService) Children(ctx context.Context, dir int64) ([]api.DirNode, er
 func (s *NavService) Open(ctx context.Context, path string) (api.Location, error) {
 	ctx = s.core.Browsing(ctx)
 	if !filepath.IsAbs(path) {
-		return api.Location{}, errPathNotFull()
+		return api.Location{}, apierr.PathNotFull()
 	}
 	return s.open(ctx, c.CleanDirPath(path))
 }
@@ -89,7 +91,7 @@ func (s *NavService) OpenDir(ctx context.Context, dir int64) (api.Location, erro
 // openRow opens a folder that has a row: from the row when the library
 // keeps it current and it can be reached, else from a listing of the disk.
 func (s *NavService) openRow(ctx context.Context, d c.Dir) (api.Location, error) {
-	if keptCurrent(d) && reach(ctx, s.core.Files, d.Path) == "" {
+	if keptCurrent(d) && base.Reach(ctx, s.core.Files, d.Path) == "" {
 		return s.openStored(ctx, d)
 	}
 	return s.list(ctx, d.Path)
@@ -118,7 +120,7 @@ func (s *NavService) openStored(ctx context.Context, d c.Dir) (api.Location, err
 	s.core.Open.Follow(d)
 	asked := ctx
 	s.core.Life.Go(func(ctx context.Context) {
-		ctx = sameActor(ctx, asked)
+		ctx = base.SameActor(ctx, asked)
 		if err := s.core.Lib.VisitDir(ctx, d.ID, false); err != nil && ctx.Err() == nil {
 			log.Printf("visit of %s: %v", d.Path, err)
 		}
@@ -157,7 +159,7 @@ func (s *NavService) list(ctx context.Context, path string) (api.Location, error
 		if loc, away, err := s.core.awayLocation(ctx, path); away {
 			return loc, err
 		}
-		return api.Location{}, diskError(path, err)
+		return api.Location{}, apierr.Disk(path, err)
 	}
 	if err := s.core.Lib.VisitDir(ctx, d.ID, false); err != nil {
 		log.Printf("visit of %s: %v", path, err) // the folder opens all the same
@@ -183,17 +185,17 @@ func (s *NavService) locate(ctx context.Context, d c.Dir) (api.Location, error) 
 	}
 	node, err := s.core.dirNode(ctx, d) // on its own: the folder may be a drive of its own
 	if err != nil {
-		return api.Location{}, storeError(err, errFolderUnknown())
+		return api.Location{}, apierr.Store(err, apierr.FolderUnknown())
 	}
 	crumbs, err := s.core.dirNodes(ctx, s.core.ancestors(ctx, d))
 	if err != nil {
-		return api.Location{}, storeError(err, errFolderUnknown())
+		return api.Location{}, apierr.Store(err, apierr.FolderUnknown())
 	}
 	return api.Location{
 		Dir:    node,
 		Dirs:   kids,
 		Crumbs: crumbs,
-		Order:  orderOut(d.Order),
+		Order:  OrderOut(d.Order),
 		Shows:  d.Shows,
 		MayAdd: s.core.mayAdd(ctx, d, node),
 	}, nil
@@ -201,12 +203,12 @@ func (s *NavService) locate(ctx context.Context, d c.Dir) (api.Location, error) 
 
 // SetOrder stores the order the owner picked in a folder (ADR 0035).
 func (s *NavService) SetOrder(dir int64, order []api.SortBy) error {
-	return storeError(s.core.Lib.SetDirOrder(context.Background(), c.DirID(dir), orderIn(order)), errFolderUnknown())
+	return apierr.Store(s.core.Lib.SetDirOrder(context.Background(), c.DirID(dir), OrderIn(order)), apierr.FolderUnknown())
 }
 
 // SetShows stores the kind filter picked in a folder (ADR 0020).
 func (s *NavService) SetShows(dir int64, shows string) error {
-	return storeError(s.core.Lib.SetDirShows(context.Background(), c.DirID(dir), shows), errFolderUnknown())
+	return apierr.Store(s.core.Lib.SetDirShows(context.Background(), c.DirID(dir), shows), apierr.FolderUnknown())
 }
 
 // Reveal shows a folder in the file manager.
@@ -216,20 +218,20 @@ func (s *NavService) Reveal(dir int64) error {
 		return err
 	}
 	if err := s.core.Files.Reveal(s.core.Owner(c.ByOpen), d.Path); err != nil {
-		return withDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the folder", err)
+		return apierr.WithDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the folder", err)
 	}
 	return nil
 }
 
-// orderIn is an order from the UI, with what an order may not hold left out.
-func orderIn(in []api.SortBy) []c.SortBy {
+// OrderIn is an order from the UI, with what an order may not hold left out.
+func OrderIn(in []api.SortBy) []c.SortBy {
 	return c.CleanOrder(conv.Map(in, func(b api.SortBy) c.SortBy {
 		return c.SortBy{Key: c.SortKey(b.Key), Ascending: b.Ascending}
 	}))
 }
 
-// orderOut is an order for the UI; never nil, so it arrives as a list.
-func orderOut(in []c.SortBy) []api.SortBy {
+// OrderOut is an order for the UI; never nil, so it arrives as a list.
+func OrderOut(in []c.SortBy) []api.SortBy {
 	out := conv.Map(in, func(b c.SortBy) api.SortBy { return api.SortBy{Key: string(b.Key), Ascending: b.Ascending} })
 	if out == nil {
 		return []api.SortBy{}

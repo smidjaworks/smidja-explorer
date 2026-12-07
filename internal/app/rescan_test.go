@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/index"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform/platformtest"
@@ -164,7 +165,7 @@ func rescanFindsNothing(t *testing.T, core *Core, root, after string) {
 type opsRig struct {
 	core *Core
 	plat *platformtest.Fake
-	ops  *FileOpsService
+	ops  *browse.FileOpsService
 	lib  *LibraryService
 	root string
 }
@@ -182,7 +183,7 @@ func newOpsRig(t *testing.T) *opsRig {
 	core := NewCore(lib, plat, plat, aRun())
 	core.UseTransfers(nil)
 	t.Cleanup(core.Transfers.Close)
-	r := &opsRig{core: core, plat: plat, ops: NewFileOpsService(core), lib: NewLibraryService(core), root: t.TempDir()}
+	r := &opsRig{core: core, plat: plat, ops: browse.NewFileOpsService(core.Browser), lib: NewLibraryService(core), root: t.TempDir()}
 	for _, name := range []string{
 		"A/a.png", "A/b.png", "A/c.jpg", "A/notes.txt", "A/sub/s1.png", "A/sub/s2.png",
 		"A/tree/t1.png", "A/tree/deep/t2.png", "A/tree/deep/deeper/t3.png",

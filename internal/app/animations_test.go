@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/thumbs"
 
@@ -28,7 +29,7 @@ func animCore(t *testing.T) (core *Core, maker *fakeMaker, animated, still api.F
 	}
 	maker = &fakeMaker{}
 	core.Thumbs = thumbwork.NewThumbs(thumbs.NewMemory(), maker, core.Lib, core.Files)
-	loc, err := NewNavService(core).Open(tctx, root)
+	loc, err := browse.NewNavService(core.Browser).Open(tctx, root)
 	if err != nil {
 		t.Fatal(err)
 	}

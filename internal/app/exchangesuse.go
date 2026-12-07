@@ -25,7 +25,7 @@ func (k *Core) useExchanges() {
 		}
 		return k.Integrity.TakeImport()
 	}
-	x.AddLibrary = k.addLibrary
+	x.AddLibrary = k.AddLibrary
 	x.VocabularyChanged = func() {
 		if k.Merge != nil {
 			k.Merge.VocabularyChanged()

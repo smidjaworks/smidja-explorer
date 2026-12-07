@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/capabilities"
 	"reflib/internal/conv"
 	"reflib/internal/instance"
@@ -52,7 +53,7 @@ func TestLsBelowMatchesWhatTheBrowserShows(t *testing.T) {
 	cl := NewCommandLine(r.k)
 	l := runCmd[shape.Listing](t, cl, instance.Request{Command: instance.CmdList, Path: r.root, Below: true})
 	lib := NewLibraryService(r.k)
-	res, err := lib.Query(tctx, api.Filter{Dirs: []int64{int64(r.dirID(t, r.root))}, Recursive: true, Order: orderOut(c.DefaultOrder)})
+	res, err := lib.Query(tctx, api.Filter{Dirs: []int64{int64(r.dirID(t, r.root))}, Recursive: true, Order: browse.OrderOut(c.DefaultOrder)})
 	must(t, err)
 	rows, err := lib.Rows(res.IDs)
 	must(t, err)

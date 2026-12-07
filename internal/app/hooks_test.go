@@ -3,6 +3,7 @@ package app
 import (
 	"testing"
 
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/origins"
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/memlib"
@@ -34,7 +35,7 @@ func TestEveryJobIsToldWhateverOrderItWasSetUpIn(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			lib := memlib.New()
 			k := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
-			h, x := thumbwork.NewHasher(lib, k.Files, aRun()), NewSearchIndexer(lib)
+			h, x := thumbwork.NewHasher(lib, k.Files, aRun()), browse.NewSearchIndexer(lib)
 			s, m := origins.NewSources(lib, k.Files, aRun()), NewMerge(lib)
 			use := map[string]func(){
 				"backlog": func() {

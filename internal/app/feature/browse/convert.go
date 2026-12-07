@@ -1,4 +1,4 @@
-package app
+package browse
 
 // The UI speaks in plain int64 and string; the core uses named types
 // (FileID, TagID, MediaKind, ...). These helpers, with internal/conv, do every

@@ -3,6 +3,7 @@ package app
 import (
 	"testing"
 
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
@@ -17,7 +18,7 @@ func TestAJobWiredBeforeTheEventsStillSendsThem(t *testing.T) {
 	lib := memlib.New()
 	k := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
 	u := thumbwork.NewCleanup(lib, thumbs.NewMemory(), nil)
-	x := NewSearchIndexer(lib)
+	x := browse.NewSearchIndexer(lib)
 	k.UseCleanup(u)
 	k.UseSearchIndex(x)
 	ev := &events{}

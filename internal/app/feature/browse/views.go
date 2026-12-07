@@ -1,4 +1,4 @@
-package app
+package browse
 
 import (
 	"context"
@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
 
 	c "reflib/internal/contracts"
 )
@@ -13,12 +15,12 @@ import (
 // ViewService is api.ViewAPI: the saved views (ADR 0046 §1, board 40).
 // Every change is one step of undo and sends views.changed.
 type ViewService struct {
-	core *Core
+	core *Browser
 }
 
 var _ api.ViewAPI = (*ViewService)(nil)
 
-func NewViewService(core *Core) *ViewService { return &ViewService{core: core} }
+func NewViewService(core *Browser) *ViewService { return &ViewService{core: core} }
 
 func (s *ViewService) Views() ([]api.View, error) {
 	ctx := s.core.Browse()
@@ -35,7 +37,7 @@ func (s *ViewService) Save(v api.ViewInput) (api.View, error) {
 	if err != nil {
 		return api.View{}, err
 	}
-	saved, err := asStep(ctx, s.core, stepOf("view.save", 0, "name", in.Name), func(step c.StepID) (c.SavedView, error) {
+	saved, err := base.AsStep(ctx, s.core.Base, base.StepOf("view.save", 0, "name", in.Name), func(step c.StepID) (c.SavedView, error) {
 		saved, err := s.core.Lib.SaveView(ctx, step, in)
 		return saved, viewNameError(err, in.Name)
 	})
@@ -72,7 +74,7 @@ func (s *ViewService) Delete(id int64) error {
 // change runs one change of a view as a step whose label names it, then
 // says the views changed.
 func (s *ViewService) change(ctx context.Context, id int64, action string, do func(step c.StepID) error, pairs ...string) error {
-	info := stepOf(action, 0, pairs...)
+	info := base.StepOf(action, 0, pairs...)
 	if views, err := s.core.Lib.Views(ctx); err == nil {
 		for _, v := range views {
 			if v.ID == c.ViewID(id) {
@@ -87,10 +89,10 @@ func (s *ViewService) change(ctx context.Context, id int64, action string, do fu
 
 // viewIn is a view from the UI, checked: a name, a known scope, and for a
 // folder scope a folder inside the library.
-func (k *Core) viewIn(ctx context.Context, v api.ViewInput) (c.SavedView, error) {
-	name := tagName(v.Name)
+func (k *Browser) viewIn(ctx context.Context, v api.ViewInput) (c.SavedView, error) {
+	name := spaced(v.Name)
 	if name == "" {
-		return c.SavedView{}, fail(api.APIInvalid, api.ReasonViewNameless, "A view needs a name", nil)
+		return c.SavedView{}, apierr.New(api.APIInvalid, api.ReasonViewNameless, "A view needs a name", nil)
 	}
 	q := v.Query
 	out := c.SavedView{Name: name, Query: c.SavedQuery{
@@ -110,35 +112,35 @@ func (k *Core) viewIn(ctx context.Context, v api.ViewInput) (c.SavedView, error)
 		out.Dir, out.Path = d.ID, d.Path
 		return out, k.libraryFolder(ctx, d.Path)
 	}
-	return out, fail(api.APIInvalid, api.ReasonViewScope, "A view needs a scope, and a folder for a folder scope", map[string]string{"scope": q.Scope})
+	return out, apierr.New(api.APIInvalid, api.ReasonViewScope, "A view needs a scope, and a folder for a folder scope", map[string]string{"scope": q.Scope})
 }
 
 // libraryFolder refuses a folder that is not a library folder or inside one.
-func (k *Core) libraryFolder(ctx context.Context, path string) error {
+func (k *Browser) libraryFolder(ctx context.Context, path string) error {
 	roots, err := k.Lib.LibraryDirs(ctx)
 	if err != nil {
-		return storeError(err, errFolderUnknown())
+		return apierr.Store(err, apierr.FolderUnknown())
 	}
 	for _, r := range roots {
 		if c.Within(path, r.Path) {
 			return nil
 		}
 	}
-	return fail(api.APIInvalid, api.ReasonViewNotLibrary, path+" is not in the library", map[string]string{api.ValuePath: path})
+	return apierr.New(api.APIInvalid, api.ReasonViewNotLibrary, path+" is not in the library", map[string]string{api.ValuePath: path})
 }
 
 // viewOut is a view as the sidebar draws it.
-func (k *Core) viewOut(ctx context.Context, v c.SavedView) api.View {
+func (k *Browser) viewOut(ctx context.Context, v c.SavedView) api.View {
 	q := v.Query
 	kinds := q.Kinds
 	if kinds == nil {
 		kinds = []string{}
 	}
 	out := api.View{ID: int64(v.ID), Name: v.Name, Dir: int64(v.Dir), Path: v.Path, Query: api.SavedQuery{
-		Text: q.Text, Scope: q.Scope, Kinds: kinds, Order: orderOut(q.Order), View: q.Mode, Size: q.Size,
+		Text: q.Text, Scope: q.Scope, Kinds: kinds, Order: OrderOut(q.Order), View: q.Mode, Size: q.Size,
 	}}
 	if v.Path != "" {
-		out.Away = reach(ctx, k.Files, v.Path)
+		out.Away = base.Reach(ctx, k.Files, v.Path)
 	}
 	return out
 }
@@ -146,12 +148,12 @@ func (k *Core) viewOut(ctx context.Context, v c.SavedView) api.View {
 // viewNameError is a store error of naming a view.
 func viewNameError(err error, name string) error {
 	if errors.Is(err, c.ErrNameTaken) {
-		return fail(api.APIInvalid, api.ReasonViewTaken, "Another view is called "+name, map[string]string{api.ValueName: name})
+		return apierr.New(api.APIInvalid, api.ReasonViewTaken, "Another view is called "+name, map[string]string{api.ValueName: name})
 	}
 	return viewError(err)
 }
 
 // viewError is a store error of a call about a view.
 func viewError(err error) error {
-	return storeError(err, fail(api.APINotFound, api.ReasonViewUnknown, "This view is no longer there", nil))
+	return apierr.Store(err, apierr.New(api.APINotFound, api.ReasonViewUnknown, "This view is no longer there", nil))
 }

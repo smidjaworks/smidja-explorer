@@ -1,10 +1,13 @@
-package app
+package browse
 
 import (
 	"context"
 	"slices"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
+	"reflib/internal/app/event"
 
 	c "reflib/internal/contracts"
 )
@@ -18,8 +21,8 @@ import (
 
 // UseListing sends listing.progress while a long listing of one folder is
 // written, so the grid can count while the folder is first read (board 8).
-func (k *Core) UseListing(emit Emit) {
-	var revs sequence
+func (k *Browser) UseListing(emit event.Emit) {
+	var revs event.Sequence
 	k.Scan.Listed = func(path string, files int) {
 		revs.Send(emit, api.EvListingProgress, func(rev api.Rev) (any, bool) {
 			st := api.ListingStatus{Rev: rev, Path: path, Files: files}
@@ -33,8 +36,8 @@ func (k *Core) UseListing(emit Emit) {
 
 // awayRoot says why the library folder that holds path cannot be reached;
 // empty when path is in none, or its library folder can be reached.
-func (k *Core) awayRoot(ctx context.Context, path string) string {
-	return awayIn(ctx, k.Lib, k.Files, path)
+func (k *Browser) awayRoot(ctx context.Context, path string) string {
+	return base.AwayIn(ctx, k.Lib, k.Files, path)
 }
 
 // marked returns nodes with why each cannot be reached.
@@ -47,7 +50,7 @@ func marked(nodes []api.DirNode, why string) []api.DirNode {
 
 // awayChildren are the stored subfolders of a folder in a library folder
 // that cannot be reached; ok is false for any other folder.
-func (k *Core) awayChildren(ctx context.Context, d c.Dir) (nodes []api.DirNode, ok bool, err error) {
+func (k *Browser) awayChildren(ctx context.Context, d c.Dir) (nodes []api.DirNode, ok bool, err error) {
 	why := k.awayRoot(ctx, d.Path)
 	if why == "" {
 		return nil, false, nil
@@ -58,42 +61,42 @@ func (k *Core) awayChildren(ctx context.Context, d c.Dir) (nodes []api.DirNode, 
 
 // awayLocation is a folder in a library folder that cannot be reached, as
 // stored; ok is false for any other folder.
-func (k *Core) awayLocation(ctx context.Context, path string) (loc api.Location, ok bool, err error) {
+func (k *Browser) awayLocation(ctx context.Context, path string) (loc api.Location, ok bool, err error) {
 	why := k.awayRoot(ctx, path)
 	if why == "" {
 		return api.Location{}, false, nil
 	}
 	d, err := k.Lib.DirByPath(ctx, path) // as stored: its missing mark stays, and no row is made
 	if err != nil {
-		return api.Location{}, true, storeError(err, errFolderUnknown())
+		return api.Location{}, true, apierr.Store(err, apierr.FolderUnknown())
 	}
 	kids, _, err := k.awayChildren(ctx, d)
 	if err != nil {
-		return api.Location{}, true, storeError(err, errFolderUnknown())
+		return api.Location{}, true, apierr.Store(err, apierr.FolderUnknown())
 	}
 	node, err := k.dirNode(ctx, d)
 	if err != nil {
-		return api.Location{}, true, storeError(err, errFolderUnknown())
+		return api.Location{}, true, apierr.Store(err, apierr.FolderUnknown())
 	}
 	crumbs, err := k.dirNodes(ctx, k.ancestors(ctx, d))
 	if err != nil {
-		return api.Location{}, true, storeError(err, errFolderUnknown())
+		return api.Location{}, true, apierr.Store(err, apierr.FolderUnknown())
 	}
 	return api.Location{
 		Dir:    marked([]api.DirNode{node}, why)[0],
 		Dirs:   kids,
 		Crumbs: crumbs,
-		Order:  orderOut(d.Order),
+		Order:  OrderOut(d.Order),
 		Shows:  d.Shows,
 	}, true, nil
 }
 
 // libraryRoots are the nodes of the library folders, each marked when it
 // cannot be reached.
-func (k *Core) libraryRoots(ctx context.Context, dirs []c.Dir) ([]api.DirNode, error) {
+func (k *Browser) libraryRoots(ctx context.Context, dirs []c.Dir) ([]api.DirNode, error) {
 	nodes, err := k.dirNodes(ctx, dirs)
 	for i := range nodes {
-		nodes[i].Unreachable = reach(ctx, k.Files, nodes[i].Path)
+		nodes[i].Unreachable = base.Reach(ctx, k.Files, nodes[i].Path)
 	}
 	return nodes, err
 }
@@ -101,7 +104,7 @@ func (k *Core) libraryRoots(ctx context.Context, dirs []c.Dir) ([]api.DirNode, e
 // mayAdd reports whether a folder may be added to the library from the
 // banner: outside every library folder, on a fixed drive, clear of the data
 // folder (ADR 0025).
-func (k *Core) mayAdd(ctx context.Context, d c.Dir, node api.DirNode) bool {
+func (k *Browser) mayAdd(ctx context.Context, d c.Dir, node api.DirNode) bool {
 	if d.Library || !node.CanBeLibrary {
 		return false
 	}

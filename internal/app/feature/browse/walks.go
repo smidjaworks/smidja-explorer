@@ -1,4 +1,4 @@
-package app
+package browse
 
 import (
 	"context"
@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/event"
+	"reflib/internal/app/scans"
 	"reflib/internal/index"
 
 	c "reflib/internal/contracts"
@@ -25,11 +27,11 @@ type Walks struct {
 	appRun *c.Run
 	skip   func(context.Context, c.Dir) bool // the folders a walk does not go into
 	// Emit sends walk.progress. nil sends nothing.
-	Emit Emit
+	Emit event.Emit
 	// Every is the shortest time between two progress events of one walk.
 	Every time.Duration
 
-	revs    sequence // of walk.progress
+	revs    event.Sequence // of walk.progress
 	mu      sync.Mutex
 	running map[c.DirID]walking
 	stopped bool
@@ -45,7 +47,7 @@ type walking struct {
 }
 
 func newWalks(scan *index.Scanner, skip func(context.Context, c.Dir) bool, run *c.Run) *Walks {
-	return &Walks{scan: scan, skip: skip, appRun: run, Every: scanEvery, running: map[c.DirID]walking{}}
+	return &Walks{scan: scan, skip: skip, appRun: run, Every: scans.ScanEvery, running: map[c.DirID]walking{}}
 }
 
 // Start walks a folder in the background. A folder already being walked
@@ -145,7 +147,7 @@ func (w *Walks) restart(id c.DirID) (context.Context, bool) {
 func (w *Walks) walkOnce(ctx context.Context, d c.Dir) index.Progress {
 	ctx = w.appRun.Acting(ctx, c.ByBrowse, "")
 	skip := func(d c.Dir) bool { return w.skip(ctx, d) }
-	sent := throttle{Every: w.Every}
+	sent := event.Throttle{Every: w.Every}
 	report := func(p index.Progress) {
 		if sent.Due(false) {
 			w.send(d.ID, p, false)
@@ -173,7 +175,7 @@ func (w *Walks) send(dir c.DirID, p index.Progress, done bool) {
 // walkSkips names the folders an on-demand walk does not go into: a
 // library folder, whose own walk and watch keep it stored; the data
 // folder; and a folder the exclusions name (ADR 0025).
-func (k *Core) walkSkips(ctx context.Context, d c.Dir) bool {
+func (k *Browser) walkSkips(ctx context.Context, d c.Dir) bool {
 	if d.Library {
 		return true
 	}
@@ -184,7 +186,7 @@ func (k *Core) walkSkips(ctx context.Context, d c.Dir) bool {
 }
 
 // UseWalks sends the walks' progress with emit.
-func (k *Core) UseWalks(emit Emit) { k.Walks.Emit = emit }
+func (k *Browser) UseWalks(emit event.Emit) { k.Walks.Emit = emit }
 
 // Walk starts the walk behind the expanded view of a folder outside the
 // library. A library folder needs none, and is left alone.

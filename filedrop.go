@@ -8,6 +8,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app"
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/contracts"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -156,7 +157,7 @@ func (sh *shell) dropped(e *application.WindowEvent) {
 		sh.tagWith(files, tag, medium)
 		return
 	}
-	at := app.DropTarget{
+	at := browse.DropTarget{
 		Dir:  target.Attributes["data-drop-dir"],
 		Path: target.Attributes["data-drop-path"],
 		Move: target.Attributes["data-drop-move"] == "1",
@@ -171,7 +172,7 @@ func (sh *shell) dropped(e *application.WindowEvent) {
 // dropped on (board 136): only a folder or a folder's tab takes it, as a
 // copy. It may be fetched first, so it runs on its own.
 func (sh *shell) saveWeb(picture app.WebPicture, attrs map[string]string) {
-	at := app.DropTarget{Dir: attrs["data-drop-dir"], Path: attrs["data-drop-path"]}
+	at := browse.DropTarget{Dir: attrs["data-drop-dir"], Path: attrs["data-drop-path"]}
 	if at.Dir == "" && at.Path == "" {
 		return
 	}
