@@ -236,7 +236,7 @@ func (k *Core) tagCopies(ctx context.Context, dir string, copies []c.ImportTaggi
 	if !listed {
 		log.Printf("import: listing %s: %v", dir, err)
 	}
-	rows, err := k.rowsIn(ctx, dir)
+	rows, err := k.RowsIn(ctx, dir)
 	if err != nil {
 		log.Printf("import: the rows of %s: %v", dir, err)
 		return nil

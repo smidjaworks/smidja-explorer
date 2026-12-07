@@ -45,7 +45,7 @@ func TestShowTheFileLogSelectsTheNewestFile(t *testing.T) {
 	core.DataDir = t.TempDir()
 	logs := datafolder.LogDir(core.DataDir)
 	core.UseFileLog(audit.NewLog(logs), nil, nil)
-	svc := NewFileLogService(core)
+	svc := NewFileLogService(core.Undoing)
 	must(t, svc.Reveal())
 	must(t, os.MkdirAll(logs, 0o755))
 	must(t, svc.Reveal())
@@ -79,7 +79,7 @@ func TestTheFileLogsEntriesAndADaysSummary(t *testing.T) {
 	logs := t.TempDir()
 	lg := audit.NewLog(logs)
 	core.UseFileLog(lg, nil, nil)
-	svc := NewFileLogService(core)
+	svc := NewFileLogService(core.Undoing)
 	if page, err := svc.Entries(api.FileLogQuery{}); err != nil || len(page.Entries) != 0 || page.Next != 0 {
 		t.Fatalf("no log yet: %+v, %v", page, err)
 	}
@@ -130,7 +130,7 @@ func TestTheFileLogsSummaryOfARangeOfDaysReadsTheOlderFiles(t *testing.T) {
 	core, _, _ := newCore(t)
 	logs := t.TempDir()
 	core.UseFileLog(audit.NewLog(logs), nil, nil)
-	svc := NewFileLogService(core)
+	svc := NewFileLogService(core.Undoing)
 	today, _ := dayOf(time.Now())
 	twoAgo, threeAgo := today.AddDate(0, 0, -2), today.AddDate(0, 0, -3)
 	older := mkdirLines(threeAgo.Add(20*time.Hour), 1, 3) + mkdirLines(twoAgo.Add(time.Hour), 7, 2)
@@ -178,7 +178,7 @@ func TestShowTheFileOfAnEntry(t *testing.T) {
 	core, plat, root := newCore(t)
 	logs := t.TempDir()
 	core.UseFileLog(audit.NewLog(logs), nil, nil)
-	svc := NewFileLogService(core)
+	svc := NewFileLogService(core.Undoing)
 	at := func(name string) string { return filepath.Join(root, name) }
 	line := func(seq int, phase, op, fields, result string) string {
 		s := fmt.Sprintf(`{"t":1,"seq":%d,"phase":%q,"op":%q,%s,"by":"ui.rename","action":"a%d"`, seq, phase, op, fields, seq)
@@ -219,7 +219,7 @@ func TestAnUnfinishedChangeOfThisRunStillRuns(t *testing.T) {
 			told = append(told, r)
 		}
 	})
-	svc := NewFileLogService(core)
+	svc := NewFileLogService(core.Undoing)
 	now := core.Run.NewAction()
 	text := fmt.Sprintf(`{"t":1,"seq":1,"phase":"begin","op":"mkdir","path":"x","by":"ui.new-folder","action":"a1-1"}
 {"t":2,"seq":2,"phase":"begin","op":"mkdir","path":"y","by":"ui.new-folder","action":%q}
@@ -248,7 +248,7 @@ func TestAnUnfinishedChangeOfAnEarlierRunIsNotRunning(t *testing.T) {
 {"t":2,"seq":2,"phase":"begin","op":"mkdir","path":"y","by":"ui.new-folder","action":%q}
 `, before, now)
 	must(t, os.WriteFile(filepath.Join(logs, audit.FileName), []byte(text), 0o644))
-	page, err := NewFileLogService(core).Entries(api.FileLogQuery{Kind: api.FileLogChange, Result: []string{api.FileLogUnfinished}})
+	page, err := NewFileLogService(core.Undoing).Entries(api.FileLogQuery{Kind: api.FileLogChange, Result: []string{api.FileLogUnfinished}})
 	must(t, err)
 	if len(page.Entries) != 2 {
 		t.Fatalf("the unfinished changes: %+v", page.Entries)

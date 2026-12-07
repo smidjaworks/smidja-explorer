@@ -225,7 +225,7 @@ func (s *SettingsService) Set(next api.Settings) error {
 		func() error { return k.putPauses(ctx, next) },
 		func() error { return k.PutBackgroundRules(ctx, rulesIn(next)) },
 		func() error { return k.Put(ctx, keyAllowDelete, next.AllowDelete) },
-		func() error { return k.putFileLog(ctx, next.FileLog) },
+		func() error { return k.PutFileLog(ctx, next.FileLog) },
 		func() error { return k.Put(ctx, keyTheme, themeOf(next.Theme)) },
 		func() error { return k.Put(ctx, keyDateGroups, next.DateGroups) },
 		func() error { return k.Put(ctx, keyPlayAnims, next.PlayAnimations) },

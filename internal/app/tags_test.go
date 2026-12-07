@@ -106,7 +106,7 @@ func TestTheAnsweredFilesAreCountedByTagType(t *testing.T) {
 func TestSeveralTagsAreAddedAsOneStepOfUndo(t *testing.T) {
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
-	tags, undo := NewTagService(core), NewUndoService(core)
+	tags, undo := NewTagService(core), NewUndoService(core.Undoing)
 	a, b, other := o.rows[0].ID, o.rows[1].ID, o.rows[2].ID
 	red, _ := tags.AddNew([]int64{other}, "red")
 	blue, _ := tags.AddNew([]int64{other}, "blue")
@@ -188,7 +188,7 @@ func TestATagSaysWhichFilesItIsFor(t *testing.T) {
 	if got := media(); got != "image" {
 		t.Errorf("set to images: %q", got)
 	}
-	undo := NewUndoService(core)
+	undo := NewUndoService(core.Undoing)
 	mustTurn(t, undo.Undo, api.StepUndone)
 	if got := media(); got != "any" {
 		t.Errorf("undone: %q, want any", got)

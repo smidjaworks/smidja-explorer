@@ -215,6 +215,23 @@ func (k *Core) renameDir(ctx context.Context, d c.Dir, name string) error {
 	return nil
 }
 
+// renameAt renames the file or folder of a path's row, which must be at
+// from.
+func (k *Core) renameAt(ctx context.Context, p c.PathChange, from, name string) error {
+	if p.Kind == c.PathDir {
+		d, err := k.Dir(ctx, p.ID)
+		if err != nil || c.PathKey(d.Path) != c.PathKey(from) {
+			return errors.Join(err, errors.New("the folder's row is elsewhere"))
+		}
+		return k.renameDir(ctx, d, name)
+	}
+	f, path, err := k.fileAndPath(ctx, c.FileID(p.ID))
+	if err != nil || c.PathKey(path) != c.PathKey(from) {
+		return errors.Join(err, errors.New("the file's row is elsewhere"))
+	}
+	return k.renameFile(ctx, f, path, name)
+}
+
 // fileAndPath is a file's row and where it is.
 func (k *Core) fileAndPath(ctx context.Context, id c.FileID) (c.File, string, error) {
 	f, err := k.File(ctx, id)

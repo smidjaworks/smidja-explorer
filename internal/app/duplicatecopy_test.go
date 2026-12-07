@@ -90,7 +90,7 @@ func TestUndoAMovedCopyBringsBackItsNote(t *testing.T) {
 	if kept, gone := notes(); kept != "a note" || gone != "" {
 		t.Fatalf("folded: %q, %q", kept, gone)
 	}
-	undo := NewUndoService(d.core)
+	undo := NewUndoService(d.core.Undoing)
 	mustTurn(t, undo.Undo, api.StepUndone)
 	if kept, back := notes(); kept != "" || back != "a note" || free(filepath.Join(d.root, "copy.png")) {
 		t.Errorf("undone: %q, %q", kept, back)
@@ -144,7 +144,7 @@ func TestKeepSeveralCopiesIsOneStep(t *testing.T) {
 			t.Errorf("%s kept: %+v, %v", name, cp, ok)
 		}
 	}
-	mustTurn(t, NewUndoService(d.core).Undo, api.StepUndone)
+	mustTurn(t, NewUndoService(d.core.Undoing).Undo, api.StepUndone)
 	for _, name := range []string{"copy.png", "refused.png"} {
 		if cp, _ := copyIn(t, d, name); cp.Kept {
 			t.Errorf("%s still kept after one undo", name)
@@ -169,7 +169,7 @@ func TestNotDuplicatesOnSeveralCopies(t *testing.T) {
 	if _, ok := copyIn(t, d, "chain-b.jpg"); ok {
 		t.Error("the group is still offered")
 	}
-	mustTurn(t, NewUndoService(d.core).Undo, api.StepUndone)
+	mustTurn(t, NewUndoService(d.core.Undoing).Undo, api.StepUndone)
 	if b, _ := copyIn(t, d, "chain-b.jpg"); len(b.Pairs) != 2 {
 		t.Errorf("after one undo: %+v", b)
 	}
@@ -192,7 +192,7 @@ func TestKeepOnlyThesePicked(t *testing.T) {
 	if !free(filepath.Join(d.root, "changed.png")) || free(filepath.Join(d.root, "refused.png")) {
 		t.Error("only the copy not picked nor kept goes")
 	}
-	mustTurn(t, NewUndoService(d.core).Undo, api.StepUndone)
+	mustTurn(t, NewUndoService(d.core.Undoing).Undo, api.StepUndone)
 	if free(filepath.Join(d.root, "changed.png")) {
 		t.Error("the copy is not back after one undo")
 	}

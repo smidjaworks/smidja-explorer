@@ -177,3 +177,12 @@ func (k *Base) DeleteAllowed(ctx context.Context) bool {
 	on, err := setting.Read[bool](ctx, k.Lib, KeyAllowDelete)
 	return err == nil && on
 }
+
+// DoomedAt is the file at path, with its row when it has one.
+func (k *Base) DoomedAt(ctx context.Context, path string) Doomed {
+	rows, err := k.RowsIn(ctx, filepath.Dir(path))
+	if err != nil {
+		log.Printf("undo: the rows of %s: %v", filepath.Dir(path), err)
+	}
+	return Doomed{ID: rows[c.NameKey(filepath.Base(path))], Path: path}
+}

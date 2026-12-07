@@ -144,7 +144,7 @@ func TestNamingAGroupMakesAPersonAndTheGroupLeaves(t *testing.T) {
 			t.Errorf("the answers of %d: %+v", f, said)
 		}
 	}
-	if _, err := NewUndoService(v.r.core).Undo(); err != nil {
+	if _, err := NewUndoService(v.r.core.Undoing).Undo(); err != nil {
 		t.Fatal(err)
 	}
 	must(t, v.r.core.FaceGroups.Refresh(tctx))

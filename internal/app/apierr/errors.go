@@ -201,3 +201,8 @@ func NotEmbedded() error {
 func SequenceUnknown() error {
 	return New(api.APINotFound, api.ReasonSequenceUnknown, "This sequence is no longer there", nil)
 }
+
+// StepUnknown refuses a step that is no longer in the history.
+func StepUnknown() error {
+	return New(api.APINotFound, api.ReasonStepUnknown, "This step is no longer in the history", nil)
+}

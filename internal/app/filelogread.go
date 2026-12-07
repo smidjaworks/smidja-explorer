@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
 	"reflib/internal/audit"
 	"reflib/internal/conv"
 
@@ -15,7 +17,7 @@ import (
 // 0050 §5). The log's own files are read, not the owner's: not recorded.
 func (s *FileLogService) Entries(q api.FileLogQuery) (api.FileLogPage, error) {
 	if s.core.fileLog == nil {
-		return api.FileLogPage{}, errNotBuilt()
+		return api.FileLogPage{}, apierr.NotBuilt()
 	}
 	page, err := s.core.fileLog.log.Entries(audit.Query{
 		Before: q.Before, Limit: q.Limit, Kind: q.Kind, Op: q.Op, Result: q.Result, By: q.By, Job: q.Job,
@@ -31,14 +33,14 @@ func (s *FileLogService) Entries(q api.FileLogQuery) (api.FileLogPage, error) {
 // from to the one that holds to, both included, in one pass over the log.
 func (s *FileLogService) Summary(from, to int64) (api.FileLogSummary, error) {
 	if s.core.fileLog == nil {
-		return api.FileLogSummary{}, errNotBuilt()
+		return api.FileLogSummary{}, apierr.NotBuilt()
 	}
 	start, end := daysOf(from, to)
 	sum, err := s.core.fileLog.log.Summary(start, end, s.reading())
 	if err != nil {
 		return api.FileLogSummary{}, s.unread(err)
 	}
-	return api.FileLogSummary{From: ms(start), To: ms(end), Ops: sum.Ops, Results: sum.Results}, nil
+	return api.FileLogSummary{From: base.Ms(start), To: base.Ms(end), Ops: sum.Ops, Results: sum.Results}, nil
 }
 
 // reading sends filelog.reading after each log file a read back reads,
@@ -58,14 +60,14 @@ func (s *FileLogService) reading() func(read int) {
 // (board 62): revealed picks which path.
 func (s *FileLogService) RevealEntry(seq int64) error {
 	if s.core.fileLog == nil {
-		return errNotBuilt()
+		return apierr.NotBuilt()
 	}
 	page, err := s.core.fileLog.log.Entries(audit.Query{Before: seq + 1, Limit: 1})
 	if err != nil {
 		return s.unread(err)
 	}
 	if len(page.Entries) == 0 || page.Entries[0].Seq != seq {
-		return fail(api.APINotFound, api.ReasonEntryGone, "The entry is no longer in the file log", nil)
+		return apierr.New(api.APINotFound, api.ReasonEntryGone, "The entry is no longer in the file log", nil)
 	}
 	ctx := s.core.Owner(c.ByOpen)
 	path := revealed(page.Entries[0])
@@ -73,7 +75,7 @@ func (s *FileLogService) RevealEntry(seq int64) error {
 		path = filepath.Dir(path) // gone since: the folder it was in
 	}
 	if err := s.core.Files.Reveal(ctx, path); err != nil {
-		return withDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the file", err)
+		return apierr.WithDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the file", err)
 	}
 	return nil
 }
@@ -100,7 +102,7 @@ func revealed(e audit.Entry) string {
 // unread is the error of a log file that could not be read.
 func (s *FileLogService) unread(err error) error {
 	path := s.core.fileLog.log.Info().Path
-	return fail(api.APIFileSystem, api.ReasonReadFailed, "Could not read the file log: "+err.Error(),
+	return apierr.New(api.APIFileSystem, api.ReasonReadFailed, "Could not read the file log: "+err.Error(),
 		map[string]string{api.ValuePath: path, api.ValueDetail: err.Error()})
 }
 

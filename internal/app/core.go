@@ -42,10 +42,10 @@ type Core struct {
 	// Sequencing is the sequences of a folder's pictures (ADR 0069 step
 	// 16); its fields and methods read as the core's.
 	*sequencing.Sequencing
+	// Undoing is the undo and the file log (ADR 0069 step 18); its fields
+	// and methods read as the core's.
+	*Undoing
 
-	// fileLog is the file log's row in the settings (UseFileLog); nil in
-	// tests that do not need it.
-	fileLog *fileLog
 	// appFiles says the browse lists the app's own metadata files
 	// (settings' ShowAppFiles).
 	appFiles atomic.Bool
@@ -251,6 +251,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 	k.Window = &appwindow.Window{Base: k.Base}
 	k.useData()
 	k.Sequencing = sequencing.NewSequencing(k.Base)
+	k.useUndo()
 	k.Origins = origins.NewOrigins(k.Base)
 	k.Origins.ClaimSettled = k.claimSettled
 	k.Origins.DropStored = k.dropStored

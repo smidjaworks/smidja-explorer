@@ -50,6 +50,7 @@ var (
 	errNotEmbedded      = apierr.NotEmbedded
 	errNoFaceModels     = apierr.NoFaceModels
 	errSequenceUnknown  = apierr.SequenceUnknown
+	errStepUnknown      = apierr.StepUnknown
 )
 
 // Of event: the ways an event is sent. The shell and the tools make a
@@ -283,6 +284,7 @@ type doomed = base.Doomed
 
 var (
 	ms               = base.Ms
+	logError         = base.LogError
 	compareNames     = base.CompareNames
 	rowFiles         = base.RowFiles
 	companionChanges = base.CompanionChanges
