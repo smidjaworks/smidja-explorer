@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One word, one meaning: look alike, a new tab, alike names, check and import</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Review 2026-12-04, E31, what is left (Part 2, The product as a whole, finding 6): "Look alike" on near duplicates, "Open as a view", "Possible duplicates" of tags, and the meanings of check and import. Added, Show in Explorer, With subfolders and Select were done in fix/review-bugs. On this page because most of it is Duplicates' and Look-alikes'; the tag manager's and Settings' parts are drawn here too. Texts only: no layout changes, no new component -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-07, for the owner's answer: the review of 2026-12-04, E31's last part. Q1 to Q5 below, each with what is recommended" style="display: flex">Suggested</x-import></div>
+
+<div style="flex: 1 1 1900px; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Duplicates: the note of near copies (Q1)</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="The same file" count="12" style="display: block">Identical bytes</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="The same picture" count="41" style="display: block">Resized or recompressed</x-import>
+<span style="color: var(--mute)">Was Look alike, the name of another feature: Look-alikes are different pictures alike in content. The new note is the words Look-alikes' own comparison already uses for duplicates (lookalikes.vs.finds.duplicates).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Look-alikes: a group's button (Q2)</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="9 pictures alike" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm">Open in a new tab</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Not alike</x-import>
+</div>
+<span style="color: var(--mute)">Was Open as a view; a view is Grid, Cards, List or Details, or a saved view, and the button opens neither: it opens the group in a tab of its own, as Open in a new tab does in every menu.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. The tag manager: names that may be one tag (Q3)</span>
+<div style="display: flex; flex-direction: column; gap: 1px">
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="Alike names" count="14" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="Other names to look at" count="3" style="display: block"></x-import>
+</div>
+<span style="color: var(--mute)">Was Possible duplicates: tags are never duplicates in Duplicates' sense; the list is of names alike once folded, one edit apart, an alias that is another tag's name, or one name in two kinds. Other names to check becomes Other names to look at (section 5).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Settings › Data: the two imports (Q4)</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Add from an export" style="display: block">Adds what the file holds to this library. Nothing here is removed or overwritten.</x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Add from an export…</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Import a folder, with tags" style="display: block"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Import a folder, with tags…</x-import></div>
+<span style="color: var(--mute)">Import keeps one meaning, copying a folder's files in (the sidebar, the empty folder, a drop, Settings). The export's is Add from an export, as its own text says; a tag it made says Added from an export.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Check: the app verifying something; you are asked to look (Q5)</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Every check" columns="{{cCols}}" rows="{{checks}}" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Every text that changes, English and Czech</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The texts" columns="{{tCols}}" rows="{{texts}}" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2000}}'>
+class Component extends DCLogic {
+renderVals() {
+const cCols = [
+  { key: 'where', label: 'Where', width: 'minmax(0, 1fr)' },
+  { key: 'text', label: 'Text', width: 'minmax(0, 1fr)' },
+  { key: 'who', label: 'Who does it', width: 'minmax(0, 0.8fr)' },
+  { key: 'then', label: 'Proposed', width: 'minmax(0, 1fr)' },
+];
+const keep = { text: 'Kept', tone: 'ok' };
+const c = (key, where, text, who, then) => ({ key, cells: [where, text, who, then] });
+const checks = [
+  c('about', 'About and diagnostics', 'Check the library · Quick check · Full check', 'The app', keep),
+  c('copies', 'Settings › Data, the copies', 'Made only when the file passes its quick check', 'The app', keep),
+  c('models', 'Settings › Models', 'Check for new models · Checking the files in place', 'The app', keep),
+  c('updates', 'About, Updates', 'Check for updates', 'The app', keep),
+  c('queue', 'The Queue', 'Checking tags', 'The app', keep),
+  c('modelsoff', 'Settings › Models, the GPU pack that cannot run', 'Check again', 'The app', keep),
+  c('review', 'Review, a kind of item', 'Check again', 'You', 'Look again'),
+  c('tagman', 'The tag manager', 'Other names to check', 'You', 'Other names to look at'),
+];
+const tCols = [
+  { key: 'key', label: 'Key', width: 'minmax(0, 0.9fr)', mono: true },
+  { key: 'en', label: 'English today', width: 'minmax(0, 0.9fr)' },
+  { key: 'enNew', label: 'Proposed', width: 'minmax(0, 0.9fr)' },
+  { key: 'cs', label: 'Czech today', width: 'minmax(0, 0.9fr)' },
+  { key: 'csNew', label: 'Czech proposed', width: 'minmax(0, 0.9fr)' },
+];
+const r = (key, en, enNew, cs, csNew) => ({ key, cells: [key, en, enNew, cs, csNew] });
+const texts = [
+  r('dupes.near.note', 'Look alike', 'Resized or recompressed', 'Vypadají stejně', 'Zmenšené nebo znovu zkomprimované'),
+  r('lookalikes.openAsView', 'Open as a view', 'Open in a new tab', 'Otevřít jako zobrazení', 'Otevřít na nové kartě'),
+  r('tagman.dupes', 'Possible duplicates', 'Alike names', 'Možné duplikáty', 'Podobné názvy'),
+  r('tagman.checks', 'Other names to check', 'Other names to look at', 'Jiné názvy ke kontrole', 'Jiné názvy k prohlédnutí'),
+  r('review.kind.recheck', 'Check again {count}', 'Look again {count}', 'Znovu zkontrolovat {count}', 'Podívat se znovu {count}'),
+  r('exchange.settings.import.title', 'Import an export', 'Add from an export', 'Import exportu', 'Přidat z exportu'),
+  r('exchange.pickExport', 'Import an export', 'Add from an export', 'Importovat export', 'Přidat z exportu'),
+  r('startup.damaged.choice.import', 'Import an export', 'Add from an export', 'Importovat export', 'Přidat z exportu'),
+  r('tags.origin.import', 'Imported', 'Added from an export', 'Importováno', 'Přidáno z exportu'),
+];
+const rules = [
+  { n: '1', text: 'One word, one meaning across the app: duplicates are copies of one file or picture; look-alikes are different pictures alike; a view is how a list is drawn; a tab is where something opens; import copies files in; check is the app verifying.' },
+  { n: '2', text: 'Texts only: the keys keep their names where the meaning holds; tagman.dupes and the settings.library.* keys of the tags with a description (Settings › Background work) are renamed in code, tagman.alike and settings.tagMatch.*, with nothing on screen moving.' },
+  { n: '3', text: 'The guide\'s articles in English and Czech, the key help and the boards that show these texts take the new words in the same change: Duplicates 12, 51, 107; Look-alikes 11, 64, 112; the tag manager 38, 49, 50, 74, 111; Review 4, 109, 152; the export 43, 116, 122, 44; the components 68, 100. The earlier versions (5, 54) stay as drawn.' },
+  { n: '4', text: 'The Czech follows the glossary (cs-glossary.md): kontrola stays Review\'s name, so Review\'s own verb becomes podívat se, which kontrola does not repeat.' },
+];
+const decide = [
+  { n: 'Q1', text: 'Near copies: Resized or recompressed?', rec: 'yes: it says what the copies are and frees Look alike for Look-alikes alone.' },
+  { n: 'Q2', text: 'Open as a view: Open in a new tab?', rec: 'yes, the words every menu uses for a tab; "Open in a tab" (the review\'s) would be a second form of one action.' },
+  { n: 'Q3', text: 'Possible duplicates of tags: Alike names, or Possible same tags?', rec: 'Alike names: it is what is listed, and it is short in both languages.' },
+  { n: 'Q4', text: 'Which import is renamed: the folder\'s or the export\'s?', rec: 'the export\'s, to Add from an export: Import a folder, with tags is the owner\'s own words, kept findable (2026-12-03), and the export\'s text already says it adds.' },
+  { n: 'Q5', text: 'Check: keep it for the app verifying, and say look where the owner is asked?', rec: 'yes: Look again in Review and Other names to look at in the tag manager; the five checks the app makes keep their word.' },
+];
+return { yes: true, cCols, checks, tCols, texts, rules, decide };
+}
+}
+</script>
+</body>
+</html>
