@@ -123,6 +123,37 @@ func TestImportFromAFolderCopiesTagsAndSkips(t *testing.T) {
 	keptWithItsStep(t, r, steps[0].ID)
 }
 
+// An import whose every file is already in the library folder copies
+// nothing, names its places and the tags it made in the result, and its
+// skipped files can still be given its tags.
+func TestAnImportOfFilesAllThereCanTagThem(t *testing.T) {
+	r := newImportRig(t)
+	from := filepath.Join(t.TempDir(), "again")
+	putFiles(t, from, map[string]string{"1.png": "png-bytes"}) // a.png of the library has it
+	must(t, r.svc.Plan(api.FolderImportOptions{From: from, Into: r.root, Tags: []string{"reference"}}))
+	plan := r.phase(t, api.FolderImportReady).Plan
+	if plan.Files != 1 || len(plan.Same) != 1 {
+		t.Fatalf("plan: %+v", plan)
+	}
+	id, err := r.svc.Start(plan.ID, false, nil, "")
+	must(t, err)
+	if id != 0 {
+		t.Errorf("a copy started: %d", id)
+	}
+	res := r.phase(t, api.FolderImportDone).Result
+	if res.Copied != 0 || res.Skipped != 1 || len(res.NewTags) != 1 || res.From != from || res.DestPath == "" || res.Library == "" {
+		t.Errorf("result: %+v", res)
+	}
+	must(t, r.svc.TagSkipped())
+	a := r.o.rows[0] // a.png
+	if tags, _ := r.core.Lib.TagsOf(tctx, []c.FileID{c.FileID(a.ID)}); len(tags[c.FileID(a.ID)]) != 1 {
+		t.Errorf("the skipped file's tags: %v", tags)
+	}
+	if now, _ := r.svc.State(); now.Result == nil || !now.Result.TaggedSkipped {
+		t.Errorf("not shown as tagged: %+v", now.Result)
+	}
+}
+
 // keptWithItsStep checks the import's result is kept with its step, with
 // "Add the tags to these too" in it, and that a step of no import has none.
 func keptWithItsStep(t *testing.T, r *importRig, step c.StepID) {

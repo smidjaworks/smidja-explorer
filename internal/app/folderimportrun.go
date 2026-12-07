@@ -56,16 +56,14 @@ func (s *FolderImportService) Start(plan int64, importSame bool, answers []api.F
 	}
 	run.label = batchLabel
 	req := k.importRequest(ctx, p, importSame)
-	if len(req.Sources) == 0 {
-		x.set(true, func(f *api.FolderImport) {
-			f.Phase, f.Result = api.FolderImportDone, &api.FolderImportResult{Skipped: len(p.files), NewTags: []string{}}
-		})
-		return 0, nil
-	}
 	run.planned = len(req.Sources)
 	x.mu.Lock()
 	x.run, x.step = run, 0
 	x.mu.Unlock()
+	if len(req.Sources) == 0 {
+		x.nothingToCopy(ctx, k, run)
+		return 0, nil
+	}
 	// Copying before the copy starts: a tiny copy may end before Start
 	// returns, and finished records a result only while copying.
 	x.set(true, func(f *api.FolderImport) { f.Phase = api.FolderImportCopying })
@@ -324,9 +322,7 @@ func (x *folderImports) finished(ctx context.Context, k *Core, done []transfer.D
 	ids := append([]c.FileID(nil), run.ids...)
 	r := run.result(done)
 	run.mu.Unlock()
-	if d, err := k.Lib.DirByPath(ctx, run.plan.Dest); err == nil {
-		r.Dest = int64(d.ID)
-	}
+	k.destOf(ctx, run, &r)
 	if k.Sources != nil && run.label != "" {
 		k.Sources.LabelLater(ids, run.label)
 	}
@@ -336,6 +332,24 @@ func (x *folderImports) finished(ctx context.Context, k *Core, done []transfer.D
 		}
 	})
 	return &r
+}
+
+// nothingToCopy shows the result of an import whose every file is already
+// in the library folder. The run stays, so "Add the tags to these too"
+// can tag the files it skipped.
+func (x *folderImports) nothingToCopy(ctx context.Context, k *Core, run *folderRun) {
+	run.mu.Lock()
+	r := run.result(nil)
+	run.mu.Unlock()
+	k.destOf(ctx, run, &r)
+	x.set(true, func(f *api.FolderImport) { f.Phase, f.Result = api.FolderImportDone, &r })
+}
+
+// destOf names in r the folder the import copies into, when it is listed.
+func (k *Core) destOf(ctx context.Context, run *folderRun, r *api.FolderImportResult) {
+	if d, err := k.Lib.DirByPath(ctx, run.plan.Dest); err == nil {
+		r.Dest = int64(d.ID)
+	}
 }
 
 // result is what the copy did; the lock is held.
