@@ -121,6 +121,10 @@ type (
 	periodic               = job.Periodic
 	jobParts               = job.Parts
 	ownerRuns              = job.OwnerRuns
+	// WorkLog is the files in hand and the files processed (board 95).
+	WorkLog  = job.WorkLog
+	workTask = job.WorkTask
+	workOut  = job.WorkOut
 	runStart[T any]        = job.RunStart[T]
 	runState[T any, P interface {
 		*T
@@ -173,4 +177,11 @@ var (
 	checked       = job.Checked
 	retryReason   = job.RetryReason
 	pausableKinds = job.PausableKinds
+
+	// NewWorkLog makes the work log; lib names the files handed by ID.
+	NewWorkLog = job.NewWorkLog
+	done       = job.Finished
+	failedFor  = job.FailedFor
+	laneFile   = job.LaneFile
+	queueRoles = job.QueueRoles
 )

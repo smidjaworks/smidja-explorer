@@ -64,13 +64,6 @@ func (d *Describe) Lines(ctx context.Context) ([]api.JobStatus, error) {
 	return append(out, tasks...), err
 }
 
-// queueRoles are the roles the Queue has a card for, model or not, in the
-// order of the roles (board 94, rule 4).
-var queueRoles = []c.ModelRole{
-	c.RoleEmbedderImage, c.RoleTaggerImage, c.RoleTaggerImagePhoto, c.RoleCaptionerImage, c.RoleEmbedderText,
-	c.RoleDetectorFace, c.RoleRecogniserFace,
-}
-
 // unusedLines are an idle line for each role no model holds: "Not in use",
 // so the Queue's cards never come and go with a setting.
 func unusedLines(held []models.Role) []api.JobStatus {

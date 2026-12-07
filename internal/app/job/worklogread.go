@@ -1,14 +1,14 @@
-package app
+package job
 
 import (
 	"cmp"
-	"context"
-	"log"
 	"slices"
 	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/models"
+
+	c "reflib/internal/contracts"
 )
 
 // What the Queue reads of the work log (board 95): the lanes with what
@@ -29,7 +29,7 @@ func (w *WorkLog) Now() api.WorkNow {
 	defer w.mu.Unlock()
 	now := w.now().UnixMilli()
 	out := []api.Lane{w.laneOf(api.Lane{Key: api.LaneThumbnail, Where: api.WhereWorker}, now)}
-	for _, name := range queueRoles {
+	for _, name := range QueueRoles {
 		lane := api.Lane{Key: string(name), Role: string(name)}
 		if at := slices.IndexFunc(roles, func(r models.Role) bool { return r.Name == name }); at >= 0 {
 			lane.Key, lane.Model, lane.Where = roles[at].Info().ID, roles[at].Info().ID, whereOf(roles[at])
@@ -183,44 +183,9 @@ func (w *WorkLog) fire() {
 	})
 }
 
-// WorkService is api.WorkAPI.
-type WorkService struct{ core *Core }
-
-var _ api.WorkAPI = (*WorkService)(nil)
-
-func NewWorkService(core *Core) *WorkService { return &WorkService{core: core} }
-
-// Now is every lane with what it has in hand.
-func (s *WorkService) Now() (api.WorkNow, error) { return s.core.Work.Now(), nil }
-
-// Done is a page of Processed files.
-func (s *WorkService) Done(_ context.Context, q api.WorkQuery, offset, limit int) (api.WorkPage, error) {
-	return s.core.Work.Done(q, offset, limit), nil
-}
-
-// Watch has work.now sent while the Queue is shown.
-func (s *WorkService) Watch(on bool) error {
-	s.core.Work.Watch(on)
-	return nil
-}
-
-// TryAgain puts the file's work back in its model's line.
-func (s *WorkService) TryAgain(file int64, kind, model string) error {
-	return s.Retry([]api.WorkAgain{{File: file, Kind: kind, Model: model}})
-}
-
-// Retry puts the work of every file picked back in its line (board 108);
-// the first that cannot be is said, after the others went.
-func (s *WorkService) Retry(files []api.WorkAgain) error {
-	var first error
-	for _, f := range files {
-		if err := s.core.workAgain(context.Background(), f.File, f.Kind, f.Model); err != nil {
-			log.Printf("work: try %d again: %v", f.File, err)
-			first = cmp.Or(first, err)
-		}
-	}
-	if first != nil {
-		return storeError(first, errNotBuilt())
-	}
-	return nil
+// QueueRoles are the roles the Queue has a card for, model or not, in the
+// order of the roles (board 94, rule 4).
+var QueueRoles = []c.ModelRole{
+	c.RoleEmbedderImage, c.RoleTaggerImage, c.RoleTaggerImagePhoto, c.RoleCaptionerImage, c.RoleEmbedderText,
+	c.RoleDetectorFace, c.RoleRecogniserFace,
 }
