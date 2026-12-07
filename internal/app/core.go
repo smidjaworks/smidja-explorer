@@ -12,6 +12,7 @@ import (
 	"reflib/internal/app/base"
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/app/feature/duplicates"
+	"reflib/internal/app/feature/folderimport"
 	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/app/feature/origins"
 	"reflib/internal/app/feature/outside"
@@ -165,7 +166,7 @@ type Core struct {
 	exch exchanges // the export or import that runs or ran last; UseEvents gives it the emitter
 	// Importing is the import from a folder that runs or ran last, and
 	// the look through a folder before a copy from its subfolders.
-	Importing *Importing
+	Importing *folderimport.Importing
 }
 
 // Stop cancels the core's own background work and waits for it: the

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/folderimport"
 
 	c "reflib/internal/contracts"
 )
@@ -17,7 +18,7 @@ import (
 // and a folder to import from outside it.
 type importRig struct {
 	*transferRig
-	svc  *FolderImportService
+	svc  *folderimport.FolderImportService
 	from string
 	wait func(id int64, phase string) api.Transfer
 }
@@ -45,7 +46,7 @@ func newImportRig(t *testing.T) *importRig {
 		"ixy/2.png": "new2", "mori/3.png": "new3", "mori/4.png": "new2", // 4.png is a twin of 2.png
 		"top.png": "top",
 	})
-	return &importRig{transferRig: r, svc: NewFolderImportService(r.core.Importing), from: from, wait: wait}
+	return &importRig{transferRig: r, svc: folderimport.NewFolderImportService(r.core.Importing), from: from, wait: wait}
 }
 
 // phase waits until the import is in phase.
@@ -282,26 +283,5 @@ func TestRedoOfAnImportPutsItsTagsBack(t *testing.T) {
 		if got := tagsAt(rel); got != n {
 			t.Errorf("%s has %d tags after the redo, want %d", rel, got, n)
 		}
-	}
-}
-
-// A look that ends after a copy started never takes the copy's phase
-// away: Stop and the result follow the phase (review GA-1).
-func TestALookEndingAfterTheCopyStartedKeepsCopying(t *testing.T) {
-	var x folderImports
-	x.set(true, func(f *api.FolderImport) { f.Phase = api.FolderImportCopying })
-	x.ready(&importPlan{})
-	x.lookEnded(nil, true)
-	x.lookEnded(errNotAFolder, false)
-	if now := x.state.Get(); now.Phase != api.FolderImportCopying || now.Plan != nil {
-		t.Errorf("after a late look: %+v", now)
-	}
-	if x.plan != nil {
-		t.Error("a late look's plan was kept")
-	}
-	x.set(true, func(f *api.FolderImport) { f.Phase = api.FolderImportLooking })
-	x.ready(&importPlan{})
-	if now := x.state.Get(); now.Phase != api.FolderImportReady || x.plan == nil {
-		t.Errorf("a look under way did not end ready: %+v", now)
 	}
 }

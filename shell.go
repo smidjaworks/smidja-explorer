@@ -16,6 +16,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app"
 	"reflib/internal/app/feature/datafolder"
+	"reflib/internal/app/feature/folderimport"
 	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/app/feature/origins"
 	"reflib/internal/app/feature/outside"
@@ -528,7 +529,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewFacesService(core)),
 		application.NewService(app.NewRoleService(core)),
 		application.NewService(undo.NewFileLogService(core.Undoing)),
-		application.NewService(app.NewFolderImportService(core.Importing)),
+		application.NewService(folderimport.NewFolderImportService(core.Importing)),
 		application.NewService(datafolder.NewStorageService(core.Data)),
 		application.NewService(outside.NewOutsideService(core.Outside)),
 		application.NewService(palettes.NewPaletteService(core.Base, thumbwork.ProbedExts())),

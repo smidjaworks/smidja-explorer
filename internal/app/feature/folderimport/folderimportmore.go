@@ -1,4 +1,4 @@
-package app
+package folderimport
 
 import (
 	"bufio"

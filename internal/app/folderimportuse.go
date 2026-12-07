@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/folderimport"
 	"reflib/internal/app/feature/thumbwork"
 
 	c "reflib/internal/contracts"
@@ -17,10 +18,10 @@ import (
 
 // useImporting makes the import from a folder over the base.
 func (k *Core) useImporting() {
-	f := NewImporting(k.Base)
-	f.Lookup = func(ctx context.Context) (Vocab, error) {
+	f := folderimport.NewImporting(k.Base)
+	f.Lookup = func(ctx context.Context) (folderimport.Vocab, error) {
 		l, err := k.tagVocab().lookup(ctx)
-		return Vocab{Tags: l.tags, Match: l.match, Name: tagName}, err
+		return folderimport.Vocab{Tags: l.tags, Match: l.match, Name: tagName}, err
 	}
 	f.NewTag = func(kind, name string) (c.Tag, error) { return k.tagVocab().newTag(kind, name) }
 	f.VocabularyChanged = func(err error, tag c.TagID, keys ...string) error {
