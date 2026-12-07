@@ -1,4 +1,4 @@
-package app
+package metafiles
 
 import (
 	"context"
@@ -30,7 +30,7 @@ type metaContent struct {
 }
 
 // newMetaContent reads what every chunk shares.
-func (k *Metafiles) newMetaContent(ctx context.Context, choices api.MetadataChoices, t metaTargets) (*metaContent, error) {
+func (k *Metafiles) newMetaContent(ctx context.Context, choices api.MetadataChoices, t Targets) (*metaContent, error) {
 	places, err := k.PlacesOf(ctx, t.seqs)
 	if err != nil {
 		return nil, err

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"reflib/internal/app/feature/metafiles"
 	"context"
 	"log"
 	"net/http"
@@ -99,7 +100,7 @@ type Core struct {
 	Exchanges *exchanges.Exchanges
 	// Metafiles is the writing of the metadata files beside the pictures
 	// (ADR 0061 §5), in the exchanges' run slot.
-	Metafiles *Metafiles
+	Metafiles *metafiles.Metafiles
 	// Duplicates is the duplicate groups and the answers of their copies
 	// (ADR 0043).
 	Duplicates *duplicates.Duplicates

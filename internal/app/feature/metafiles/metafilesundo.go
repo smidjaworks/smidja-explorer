@@ -1,4 +1,4 @@
-package app
+package metafiles
 
 import (
 	"context"
@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 	"reflib/internal/app/base"
 	"reflib/internal/conv"
 
@@ -25,8 +26,8 @@ import (
 // it again writes the files again from the library as it is then, with
 // what the step says went in them.
 
-// turnMetadata undoes a writing (back) or does it again.
-func (k *Metafiles) turnMetadata(ctx context.Context, st c.Step, paths []c.PathChange, back bool) (api.UndoResult, error) {
+// TurnMetadata undoes a writing (back) or does it again.
+func (k *Metafiles) TurnMetadata(ctx context.Context, st c.Step, paths []c.PathChange, back bool) (api.UndoResult, error) {
 	if back {
 		return k.unwriteMeta(ctx, paths)
 	}
@@ -49,7 +50,7 @@ func (k *Metafiles) unwriteMeta(ctx context.Context, paths []c.PathChange) (api.
 	}
 	recs, err := k.Lib.WrittenFiles(ctx, conv.Map(paths, func(p c.PathChange) string { return p.After }))
 	if err != nil {
-		return api.UndoResult{}, storeError(err, errStepUnknown())
+		return api.UndoResult{}, apierr.Store(err, apierr.StepUnknown())
 	}
 	var r api.UndoResult
 	if err := k.putBackOwn(ctx, &r, again, recs); err != nil {
@@ -109,7 +110,7 @@ func (k *Metafiles) putBackOwn(ctx context.Context, r *api.UndoResult, again []c
 		back = append(back, k.rewritten(ctx, rec, p.After, rec.Before))
 		r.Done++
 	}
-	return storeError(k.Lib.RecordWritten(ctx, back), errStepUnknown())
+	return apierr.Store(k.Lib.RecordWritten(ctx, back), apierr.StepUnknown())
 }
 
 // ownError is why a file of the app's own was not written again; empty
@@ -160,7 +161,7 @@ func (k *Metafiles) binMade(ctx context.Context, r *api.UndoResult, made []c.Pat
 		log.Printf("undo: forgetting %d metadata files: %v", len(gone), ferr)
 	}
 	if err != nil {
-		return trashError(err)
+		return base.TrashError(err)
 	}
 	return nil
 }
@@ -171,7 +172,7 @@ func (k *Metafiles) binMade(ctx context.Context, r *api.UndoResult, made []c.Pat
 func (k *Metafiles) rewriteMeta(ctx context.Context, st c.Step, paths []c.PathChange) (api.UndoResult, error) {
 	t, seqFiles, left, err := k.metaTargetsOf(ctx, paths)
 	if err != nil {
-		return api.UndoResult{}, storeError(err, errStepUnknown())
+		return api.UndoResult{}, apierr.Store(err, apierr.StepUnknown())
 	}
 	choices := choicesOf(st.Args[metaChoicesArg])
 	sidecars, xmps := writtenKinds(paths)
@@ -179,7 +180,7 @@ func (k *Metafiles) rewriteMeta(ctx context.Context, st c.Step, paths []c.PathCh
 	choices.SequenceFiles, choices.Again = len(seqFiles) > 0, true
 	run, err := k.newMetaRun(ctx, t, choices)
 	if err != nil {
-		return api.UndoResult{}, storeError(err, errStepUnknown())
+		return api.UndoResult{}, apierr.Store(err, apierr.StepUnknown())
 	}
 	if err := run.writePictures(ctx, t.pictures, t.seqs); err != nil {
 		return api.UndoResult{}, err
@@ -203,8 +204,8 @@ func (k *Metafiles) rewriteMeta(ctx context.Context, st c.Step, paths []c.PathCh
 // metaTargetsOf finds what the step's files were written for: the
 // pictures of the sidecars and the sequences of the sequences' files; the
 // paths whose picture or sequence is gone are left.
-func (k *Metafiles) metaTargetsOf(ctx context.Context, paths []c.PathChange) (metaTargets, []c.Sequence, []string, error) {
-	var t metaTargets
+func (k *Metafiles) metaTargetsOf(ctx context.Context, paths []c.PathChange) (Targets, []c.Sequence, []string, error) {
+	var t Targets
 	var seqFiles []c.Sequence
 	var pictures, companions, left []string
 	for _, p := range paths {

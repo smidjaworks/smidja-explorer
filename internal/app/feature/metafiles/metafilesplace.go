@@ -1,10 +1,12 @@
-package app
+package metafiles
 
 import (
 	"context"
 	"log"
 	"path/filepath"
 	"strings"
+
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -85,7 +87,7 @@ func (k *Metafiles) metaPictures(ctx context.Context, ids []c.FileID) ([]metaPic
 	if err != nil {
 		return nil, err
 	}
-	byID := keyed(rows, func(f c.File) c.FileID { return f.ID })
+	byID := conv.Keyed(rows, func(f c.File) c.FileID { return f.ID })
 	out := make([]metaPicture, 0, len(exported))
 	for _, e := range exported {
 		f, ok := byID[e.ID]

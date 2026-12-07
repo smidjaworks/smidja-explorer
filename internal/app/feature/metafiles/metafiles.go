@@ -1,4 +1,4 @@
-package app
+package metafiles
 
 import (
 	"context"
@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 	"reflib/internal/app/base"
 	"reflib/internal/conv"
 	"reflib/internal/facts"
@@ -62,7 +63,7 @@ func NewMetadataService(m *Metafiles) *MetadataService { return &MetadataService
 
 func (s *MetadataService) Plan(scope api.MetadataScope) (api.MetadataPlan, error) {
 	ctx := s.m.Browse()
-	t, err := s.m.metaTargets(ctx, scope)
+	t, err := s.m.TargetsOf(ctx, scope)
 	if err != nil {
 		return api.MetadataPlan{}, err
 	}
@@ -73,18 +74,18 @@ func (s *MetadataService) Write(scope api.MetadataScope, choices api.MetadataCho
 	return s.m.startMetadata(scope, choices)
 }
 
-// metaTargets are what a writing is for: the pictures, by ID in the order
+// Targets are what a writing is for: the pictures, by ID in the order
 // of their paths once read, and the confirmed sequences with a step among
 // them, each with its confirmed steps only.
-type metaTargets struct {
+type Targets struct {
 	pictures []c.FileID
 	seqs     []c.Sequence
 	name     string // the sequence of a sequence's scope
 }
 
-// metaTargets reads the scope's pictures and sequences.
-func (k *Metafiles) metaTargets(ctx context.Context, scope api.MetadataScope) (metaTargets, error) {
-	var t metaTargets
+// TargetsOf reads the scope's pictures and sequences.
+func (k *Metafiles) TargetsOf(ctx context.Context, scope api.MetadataScope) (Targets, error) {
+	var t Targets
 	var err error
 	switch {
 	case scope.Sequence != 0:
@@ -98,26 +99,26 @@ func (k *Metafiles) metaTargets(ctx context.Context, scope api.MetadataScope) (m
 		t.pictures, err = k.picturesOf(ctx, conv.Typed[c.FileID](scope.Files))
 	}
 	if err != nil {
-		return t, storeError(err, errFileUnknown())
+		return t, apierr.Store(err, apierr.FileUnknown())
 	}
 	if scope.Sequence == 0 {
 		t.seqs, err = k.ConfirmedSequences(ctx, t.pictures)
 	}
-	return t, storeError(err, errFileUnknown())
+	return t, apierr.Store(err, apierr.FileUnknown())
 }
 
 // metaOfSequence is a confirmed sequence and its confirmed steps.
-func (k *Metafiles) metaOfSequence(ctx context.Context, id c.SequenceID) (metaTargets, error) {
+func (k *Metafiles) metaOfSequence(ctx context.Context, id c.SequenceID) (Targets, error) {
 	seq, err := k.Lib.Sequence(ctx, id)
 	if err != nil {
-		return metaTargets{}, storeError(err, errSequenceUnknown())
+		return Targets{}, apierr.Store(err, apierr.SequenceUnknown())
 	}
 	seq.Steps = confirmedSteps(seq.Steps)
 	if seq.State != c.SequenceConfirmed || len(seq.Steps) < 2 {
-		return metaTargets{}, errMetadataNothing()
+		return Targets{}, errMetadataNothing()
 	}
 	files := conv.Map(seq.Steps, func(s c.SequenceStep) c.FileID { return s.File })
-	return metaTargets{pictures: files, seqs: []c.Sequence{seq}, name: seq.Name}, nil
+	return Targets{pictures: files, seqs: []c.Sequence{seq}, name: seq.Name}, nil
 }
 
 // confirmedSteps are the steps not only offered.
@@ -170,11 +171,11 @@ func (k *Metafiles) ConfirmedSequences(ctx context.Context, pictures []c.FileID)
 
 // errMetadataNothing says there is nothing to write metadata files for.
 func errMetadataNothing() error {
-	return fail(api.APIInvalid, api.ReasonMetadataNothing, "There is nothing to write metadata files for", nil)
+	return apierr.New(api.APIInvalid, api.ReasonMetadataNothing, "There is nothing to write metadata files for", nil)
 }
 
 // metaPlan counts what writing the files would meet.
-func (k *Metafiles) metaPlan(ctx context.Context, t metaTargets) (api.MetadataPlan, error) {
+func (k *Metafiles) metaPlan(ctx context.Context, t Targets) (api.MetadataPlan, error) {
 	plan := api.MetadataPlan{
 		Pictures: len(t.pictures), SequenceName: t.name, Sequences: len(t.seqs), DeleteAllowed: k.DeleteAllowed(ctx),
 	}

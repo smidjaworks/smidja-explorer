@@ -1,6 +1,7 @@
 package app
 
 import (
+	"reflib/internal/app/feature/metafiles"
 	"context"
 
 	"reflib/internal/api"
@@ -15,7 +16,7 @@ import (
 
 // useMetafiles makes the writing of the metadata files over the base.
 func (k *Core) useMetafiles() {
-	m := NewMetafiles(k.Base)
+	m := metafiles.NewMetafiles(k.Base)
 	m.StartExchange = func(asked context.Context, kind, path string, run func(ctx context.Context) error) error {
 		return k.Exchanges.Start(asked, kind, path, run)
 	}

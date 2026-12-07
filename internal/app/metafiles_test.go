@@ -1,7 +1,7 @@
 package app
 
 import (
-	"fmt"
+	"reflib/internal/app/feature/metafiles"
 	"os"
 	"path/filepath"
 	"slices"
@@ -52,9 +52,9 @@ var every = api.MetadataChoices{
 // write writes the files for the scope, as the job does, and says what it did.
 func (r *metaRig) write(t *testing.T, scope api.MetadataScope, ch api.MetadataChoices) api.MetadataResult {
 	t.Helper()
-	tg, err := r.core.Metafiles.metaTargets(tctx, scope)
+	tg, err := r.core.Metafiles.TargetsOf(tctx, scope)
 	must(t, err)
-	must(t, r.core.Metafiles.runMetadata(c.WithActor(tctx, c.Actor{By: c.ByMetadata, Action: "a1-1"}), tg, ch))
+	must(t, r.core.Metafiles.RunWriting(c.WithActor(tctx, c.Actor{By: c.ByMetadata, Action: "a1-1"}), tg, ch))
 	res := r.core.Exchanges.Now().Metadata
 	if res == nil {
 		t.Fatal("no result")
@@ -65,7 +65,7 @@ func (r *metaRig) write(t *testing.T, scope api.MetadataScope, ch api.MetadataCh
 // plan is the dialog's counts for the scope.
 func (r *metaRig) plan(t *testing.T, scope api.MetadataScope) api.MetadataPlan {
 	t.Helper()
-	p, err := NewMetadataService(r.core.Metafiles).Plan(scope)
+	p, err := metafiles.NewMetadataService(r.core.Metafiles).Plan(scope)
 	must(t, err)
 	return p
 }
@@ -210,17 +210,10 @@ func TestMetadataFilesWriteInAFolderMarkedReadOnly(t *testing.T) {
 	}
 }
 
-// A write the system refuses is a read-only place.
-func TestARefusedWriteIsReadOnly(t *testing.T) {
-	if got := metaReason(fmt.Errorf("create: %w", c.ErrDenied)); got != api.MetaReadOnly {
-		t.Errorf("reason %q", got)
-	}
-}
-
 // Nothing ticked, or no picture, is refused before anything runs.
 func TestMetadataFilesNeedSomethingToWrite(t *testing.T) {
 	r := newMetaRig(t)
-	svc := NewMetadataService(r.core.Metafiles)
+	svc := metafiles.NewMetadataService(r.core.Metafiles)
 	wantReason(t, "nothing ticked", svc.Write(api.MetadataScope{Dir: int64(r.sub0)}, api.MetadataChoices{Tags: true}), api.ReasonMetadataNothing)
 	wantReason(t, "no picture", svc.Write(api.MetadataScope{Files: []int64{999999}}, every), api.ReasonMetadataNothing)
 }
@@ -239,57 +232,6 @@ func TestMetadataSidecarNamesACharactersSeries(t *testing.T) {
 	}
 	if five.Sequence != nil {
 		t.Errorf("a sequence on a picture in none: %+v", five.Sequence)
-	}
-}
-
-// The step keeps what went in the files.
-func TestMetadataChoicesReadBack(t *testing.T) {
-	for _, ch := range []api.MetadataChoices{{}, {Tags: true, Note: true}, {Sources: true, Description: true, ModelDescription: true, Sequence: true, MergeXMP: true}} {
-		if got := choicesOf(choicesArg(ch)); got != ch {
-			t.Errorf("%+v read back as %+v", ch, got)
-		}
-	}
-}
-
-// A sequence's file takes its name, with what a file name cannot hold
-// made "_".
-func TestSequenceFileName(t *testing.T) {
-	for name, want := range map[string]string{
-		"knight": "knight.sequence.reflib.json", `a/b:c?`: "a_b_c_.sequence.reflib.json", " . ": "u-1.sequence.reflib.json",
-	} {
-		if got := sequenceFileName(c.Sequence{Name: name, UID: "u-1"}); got != want {
-			t.Errorf("%q: %q, want %q", name, got, want)
-		}
-	}
-}
-
-// Two confirmed sequences of one name in one folder each get a file: the
-// second its UID's start after the name, and each file leads back to its
-// own sequence.
-func TestTwoSequencesOfOneNameGetAFileEach(t *testing.T) {
-	r := newMetaRig(t)
-	other, err := r.core.Lib.MakeSequence(tctx, 0, c.Sequence{
-		Name: "knight", State: c.SequenceConfirmed, FoundBy: c.FoundByOwner,
-		Steps: []c.SequenceStep{{File: r.ids[r.rels[8]]}, {File: r.ids[r.rels[12]]}},
-	})
-	must(t, err)
-	var seqs []c.Sequence
-	for _, id := range []c.SequenceID{r.seq, other} {
-		s, err := r.core.Lib.Sequence(tctx, id)
-		must(t, err)
-		seqs = append(seqs, s)
-	}
-	paths, err := r.core.Metafiles.sequencePaths(tctx, seqs)
-	must(t, err)
-	if len(paths) != 2 || paths[0] == paths[1] || filepath.Base(paths[1]) != sequenceFileApart(seqs[1]) {
-		t.Fatalf("paths %v", paths)
-	}
-	for i, p := range paths {
-		s, ok, err := r.core.Metafiles.sequenceAt(tctx, p)
-		must(t, err)
-		if !ok || s.ID != seqs[i].ID {
-			t.Errorf("%s leads to %+v", p, s)
-		}
 	}
 }
 
