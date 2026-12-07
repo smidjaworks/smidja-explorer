@@ -134,7 +134,7 @@ func (k *Core) readMD5s(ctx context.Context, files []found, which []int, turn fu
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if sum, err := hashFile(ctx, k.Files, files[i].path, files[i].size, held, turn); err == nil {
+		if sum, err := HashFile(ctx, k.Files, files[i].path, files[i].size, held, turn); err == nil {
 			files[i].md5 = sum
 		}
 		done(n + 1)

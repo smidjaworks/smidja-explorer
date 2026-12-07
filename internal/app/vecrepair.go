@@ -268,10 +268,10 @@ func (w *walker) flush(ctx context.Context) error {
 	var rows []c.Evidence
 	for _, file := range files {
 		for _, v := range views[file] {
-			rows = append(rows, vectorMarker(file, v.View, w.model, at))
+			rows = append(rows, VectorMarker(file, v.View, w.model, at))
 		}
 		if n, ok := looks[file]; ok {
-			rows = append(rows, lookMarker(file, w.model, n, at))
+			rows = append(rows, LookMarker(file, w.model, n, at))
 		}
 	}
 	w.marked += len(rows)
@@ -304,31 +304,22 @@ func (w *walker) known(ctx context.Context) ([]c.FileID, error) {
 // vectors.db.
 var markerPayload = json.RawMessage(`{}`)
 
-// embeddingMarker is the marker row of one embedded view.
-func embeddingMarker(file c.FileID, view c.ViewRef, model string, at time.Time) c.Evidence {
+// EmbeddingMarker is the marker row of one embedded view.
+func EmbeddingMarker(file c.FileID, view c.ViewRef, model string, at time.Time) c.Evidence {
 	return c.Evidence{
 		File: file, View: view, Producer: c.ProducerEmbedder, Model: model,
 		Kind: c.EvidenceEmbedding, Payload: markerPayload, CreatedAt: at,
 	}
 }
 
-// vectorMarker is the marker row of a stored vector: an embedder's of a
+// VectorMarker is the marker row of a stored vector: an embedder's of a
 // picture's view, a recogniser's of a face.
-func vectorMarker(file c.FileID, view c.ViewRef, model string, at time.Time) c.Evidence {
-	row := embeddingMarker(file, view, model, at)
+func VectorMarker(file c.FileID, view c.ViewRef, model string, at time.Time) c.Evidence {
+	row := EmbeddingMarker(file, view, model, at)
 	if view.Kind == c.ViewFace {
 		row.Producer = c.ProducerFaceRecogniser
 	}
 	return row
-}
-
-// lookMarker is the marker row of a picture a detector looked at, with
-// the count of the faces it found (ADR 0065 §5).
-func lookMarker(file c.FileID, model string, faces int, at time.Time) c.Evidence {
-	return c.Evidence{
-		File: file, View: c.ViewRef{Kind: c.ViewImage}, Producer: c.ProducerFaceDetector, Model: model,
-		Kind: c.EvidenceEmbedding, Payload: mustJSON(facesMark{Faces: faces}), CreatedAt: at,
-	}
 }
 
 // idCursor reads a list of file IDs in order, a page at a time.
@@ -367,5 +358,17 @@ func TextModel(lib c.ModelStore) func(ctx context.Context, model string) bool {
 	return func(ctx context.Context, model string) bool {
 		m, err := lib.Model(ctx, model)
 		return err == nil && m.Role == c.RoleEmbedderText
+	}
+}
+
+// LookMarker is the marker row of a picture a detector looked at, with
+// the count of the faces it found (ADR 0065 §5).
+func LookMarker(file c.FileID, model string, faces int, at time.Time) c.Evidence {
+	payload, _ := json.Marshal(struct {
+		Faces int `json:"faces"`
+	}{faces}) // the describe's facesMark
+	return c.Evidence{
+		File: file, View: c.ViewRef{Kind: c.ViewImage}, Producer: c.ProducerFaceDetector, Model: model,
+		Kind: c.EvidenceEmbedding, Payload: payload, CreatedAt: at,
 	}
 }

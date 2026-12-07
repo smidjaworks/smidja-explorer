@@ -57,7 +57,7 @@ func appDataNames(lib string) []string {
 		strings.Replace(scratchPattern, "*", "1", 1), strings.Replace(pastedPattern, "*", "2", 1),
 		filepath.Join(logs, datafolder.LogName), filepath.Join(logs, datafolder.OldLogName), filepath.Join(logs, datafolder.CrashName),
 		filepath.Join(logs, datafolder.CallLogName), filepath.Join(logs, "mcp.3.jsonl"), filepath.Join(logs, audit.FileName),
-		filepath.Join(standInsFolder, "812-1a2b-kx3e9f0-psd2"+standInJPEG),
+		filepath.Join(standInsFolder, "812-1a2b-kx3e9f0-psd2"+StandInJPEG),
 		datafiles.UpdatePending, uninstall.ResultName, filepath.Join(datafiles.UpdatesFolder, "reflib-0.2.0-amd64-installer.exe.part"),
 		filepath.Join(datafiles.WebViewFolder, "EBWebView", "Local State"),
 	}

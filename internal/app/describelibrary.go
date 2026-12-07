@@ -248,7 +248,7 @@ func (s *DescribeService) Library() (api.DescribeLibrary, error) {
 		out.Reason = api.ReasonNoDescriptionModel
 		return out, nil
 	}
-	got, err := k.Lib.CountDescriptions(context.Background(), model, probedExts())
+	got, err := k.Lib.CountDescriptions(context.Background(), model, ProbedExts())
 	if err != nil {
 		return out, storeError(err, errNotBuilt())
 	}

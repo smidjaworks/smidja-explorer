@@ -51,15 +51,15 @@ func (b *Backlog) kept() {
 	}
 }
 
-// keepPause stores the owner's pause.
-func (k *Core) keepPause(p OwnerPause) {
+// KeepPause stores the owner's pause.
+func (k *Thumbwork) KeepPause(p OwnerPause) {
 	if err := writeSetting(context.Background(), k.Lib, keyOwnerPause, p); err != nil {
 		log.Printf("backlog: keeping the owner's pause: %v", err)
 	}
 }
 
-// loadOwnerPause gives the backlog the pause kept from the last run.
-func (k *Core) loadOwnerPause(ctx context.Context) error {
+// LoadOwnerPause gives the backlog the pause kept from the last run.
+func (k *Thumbwork) LoadOwnerPause(ctx context.Context) error {
 	if k.Backlog == nil {
 		return nil
 	}
@@ -72,10 +72,10 @@ func (k *Core) loadOwnerPause(ctx context.Context) error {
 	}
 	if slices.Contains(p.Kinds, api.JobDescribe) { // kept by an earlier version: the models' pause is the mode now
 		p.Kinds = slices.DeleteFunc(slices.Clone(p.Kinds), func(k string) bool { return k == api.JobDescribe })
-		if err := k.PauseModels(ctx, true); err != nil {
+		if err := k.ModelsPause(ctx, true); err != nil {
 			return err
 		}
-		k.keepPause(p)
+		k.KeepPause(p)
 	}
 	k.Backlog.RestorePause(p)
 	return nil

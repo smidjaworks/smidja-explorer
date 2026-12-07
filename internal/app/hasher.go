@@ -30,13 +30,13 @@ import (
 // and at Stop: a file of many gigabytes stops within a chunk.
 const hashChunk = 4 << 20
 
-// preHashLimit is the largest library file hashed ahead of a move. A
+// PreHashLimit is the largest library file hashed ahead of a move. A
 // larger one is hashed only on demand: when it is new and a missing file
 // with an MD5 has its size. The trade-off (ADR 0043): a file over 1 GiB
 // moved outside the app before it was ever hashed shows as one missing
 // file and one new one, and exact duplicates leave it out unless it was
 // hashed.
-const preHashLimit = 1 << 30
+const PreHashLimit = 1 << 30
 
 // errUnread says a file could not be read now: it is away, locked, or
 // changed since its listing. A later pass reads it again.
@@ -55,9 +55,9 @@ type Hasher struct {
 	files c.Files // the files are read through it (ADR 0050)
 	// appRun names the action of each pass in the file log.
 	appRun *c.Run
-	// probed says the worker's probe reads files, so the hasher leaves it
+	// Probing says the worker's probe reads files, so the hasher leaves it
 	// the extensions it reads; nil says it does not.
-	probed func() bool
+	Probing func() bool
 	// limit is the largest library file hashed ahead of a move:
 	// preHashLimit, smaller in tests.
 	limit int64
@@ -73,34 +73,22 @@ type Hasher struct {
 }
 
 func NewHasher(lib hasherStores, files c.Files, run *c.Run) *Hasher {
-	h := &Hasher{lib: lib, files: files, appRun: run, limit: preHashLimit}
+	h := &Hasher{lib: lib, files: files, appRun: run, limit: PreHashLimit}
 	h.jobLoop = newLoop(api.JobHash, h.loop)
 	return h
 }
 
-// UseHasher has the files the probe never reads hashed in the background:
-// held with the backlog, kicked by what the scans find, and each file
-// hashed handled as one the worker read first (probed): matched against
-// the missing ones, its sources read again when its name carries an MD5.
-// Its hold is the backlog's, made before or after.
-func (k *Core) UseHasher(h *Hasher) {
-	h.probed = func() bool { return k.Thumbs != nil } // as it is at each pass: made before or after
-	k.Runner.Add(h)
-	h.Hashed = k.Origins.Probed
-	k.Scans.OnFound(func(context.Context, string, []c.DirID) { h.Kick() })
-}
-
 // skip are the extensions the hasher leaves to the worker's probe.
 func (h *Hasher) skip() []string {
-	if h.probed != nil && h.probed() {
-		return probedExts()
+	if h.Probing != nil && h.Probing() {
+		return ProbedExts()
 	}
 	return nil
 }
 
-// probedExts are the extensions the worker's probe reads, as FileExt
+// ProbedExts are the extensions the worker's probe reads, as FileExt
 // gives them.
-func probedExts() []string {
+func ProbedExts() []string {
 	exts := slices.Sorted(maps.Keys(thumbFormats))
 	for i, e := range exts {
 		exts[i] = strings.TrimPrefix(e, ".")
@@ -219,7 +207,7 @@ func (h *Hasher) one(ctx context.Context, f c.File) error {
 	if awayIn(ctx, h.lib, h.files, path) != "" {
 		return errUnread
 	}
-	sum, err := hashFile(ctx, h.files, path, f.Size, h.held, func(ctx context.Context) bool { return turn(ctx, h.Held) })
+	sum, err := HashFile(ctx, h.files, path, f.Size, h.held, func(ctx context.Context) bool { return turn(ctx, h.Held) })
 	if err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()
@@ -239,13 +227,13 @@ func (h *Hasher) one(ctx context.Context, f c.File) error {
 // held says whether the background work is held now.
 func (h *Hasher) held() bool { return h.Held != nil && h.Held() }
 
-// hashFile reads the file at path, only reading, and returns its MD5 in
+// HashFile reads the file at path, only reading, and returns its MD5 in
 // hex. Before each chunk it waits for turn, and it gives up when turn
 // says to stop or the file's size is not size, the one its listing saw.
 // While held says the work is held it keeps the file closed, so the owner
 // can move or delete it meanwhile; it then opens it again where it was,
 // and gives up when the size or the modification time changed.
-func hashFile(ctx context.Context, files c.Files, path string, size int64, held func() bool, turn func(context.Context) bool) (string, error) {
+func HashFile(ctx context.Context, files c.Files, path string, size int64, held func() bool, turn func(context.Context) bool) (string, error) {
 	r := &hashReader{ctx: ctx, files: files, path: path, size: size}
 	defer r.close()
 	sum := md5.New()

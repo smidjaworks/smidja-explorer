@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"path/filepath"
 	"slices"
 
 	"reflib/internal/api"
@@ -32,36 +31,10 @@ func (k *Core) UseListing(emit Emit) {
 	}
 }
 
-// reach says why a folder cannot be reached, an api.Unreachable constant;
-// empty when it can.
-func reach(ctx context.Context, files c.Files, path string) string {
-	if _, err := files.Stat(ctx, path); err == nil {
-		return ""
-	}
-	if _, err := files.Stat(ctx, filepath.VolumeName(path)+string(filepath.Separator)); err != nil {
-		return api.UnreachableDrive
-	}
-	return api.UnreachableFolder
-}
-
 // awayRoot says why the library folder that holds path cannot be reached;
 // empty when path is in none, or its library folder can be reached.
 func (k *Core) awayRoot(ctx context.Context, path string) string {
 	return awayIn(ctx, k.Lib, k.Files, path)
-}
-
-// awayIn is awayRoot over a store.
-func awayIn(ctx context.Context, lib c.FileLookup, files c.Files, path string) string {
-	marked, err := lib.LibraryDirs(ctx)
-	if err != nil {
-		return ""
-	}
-	for _, m := range marked {
-		if c.Within(path, m.Path) {
-			return reach(ctx, files, m.Path)
-		}
-	}
-	return ""
 }
 
 // marked returns nodes with why each cannot be reached.

@@ -38,17 +38,17 @@ const (
 	cleanupLookEvery = 3 * time.Hour
 )
 
-// cleanupEveryIn is the interval the UI asks for: "" keeps the stored one,
+// CleanupEveryIn is the interval the UI asks for: "" keeps the stored one,
 // anything the setting does not offer is refused.
-func cleanupEveryIn(asked string) (string, error) {
+func CleanupEveryIn(asked string) (string, error) {
 	if asked != "" && !slices.Contains(CleanupIntervals, asked) {
 		return "", errCleanupSetting(asked)
 	}
 	return asked, nil
 }
 
-// storedCleanupEvery is the stored interval, or every week.
-func storedCleanupEvery(ctx context.Context, store c.SettingsStore) (string, error) {
+// StoredCleanupEvery is the stored interval, or every week.
+func StoredCleanupEvery(ctx context.Context, store c.SettingsStore) (string, error) {
 	offered := func(v string) bool { return slices.Contains(CleanupIntervals, v) }
 	return readOffered(ctx, store, keyCleanupEvery, offered, api.CleanupWeek)
 }
@@ -84,14 +84,6 @@ type Cleanup struct {
 	revs    sequence // of thumbs.cleanup
 	mu      sync.Mutex
 	running bool
-}
-
-// UseCleanup hands the core the clean-up and the emitter.
-func (k *Core) UseCleanup(u *Cleanup) {
-	k.Cleanup = u
-	u.Emit = k.Send
-	u.Line = k.Jobs.Line(api.JobCleanup, "")
-	k.Runner.Add(u)
 }
 
 // NewCleanup sweeps store against lib. held says whether background work is
@@ -130,7 +122,7 @@ func (u *Cleanup) look(ctx context.Context) {
 
 // due says whether the last run is older than the interval.
 func (u *Cleanup) due(ctx context.Context) (bool, error) {
-	every, err := storedCleanupEvery(ctx, u.lib)
+	every, err := StoredCleanupEvery(ctx, u.lib)
 	if err != nil {
 		return false, err
 	}
@@ -207,36 +199,34 @@ func (u *Cleanup) status(ctx context.Context, rev api.Rev) (api.ThumbCleanup, er
 	return st, err
 }
 
-// putCleanupEvery stores the interval; "" keeps the stored one. A shorter
+// PutCleanupEvery stores the interval; "" keeps the stored one. A shorter
 // interval takes effect at the next look.
-func (k *Core) putCleanupEvery(ctx context.Context, every string) error {
+func (k *Thumbwork) PutCleanupEvery(ctx context.Context, every string) error {
 	if every == "" {
 		return nil
 	}
 	return k.Put(ctx, keyCleanupEvery, every)
 }
 
-// ThumbCleanup is the clean-up of thumbs.db: whether it runs and what the
-// last run did.
-func (s *SettingsService) ThumbCleanup() (api.ThumbCleanup, error) {
-	if s.core.Cleanup == nil {
-		return api.ThumbCleanup{}, nil
-	}
-	st, err := s.core.Cleanup.Status(context.Background())
-	return st, storeError(err, errNotBuilt())
-}
-
-// CleanUpThumbs runs the clean-up now, in the background; thumbs.cleanup
-// says when it starts and ends.
-func (s *SettingsService) CleanUpThumbs() error {
-	if s.core.Cleanup == nil {
-		return errNotBuilt()
-	}
-	s.core.Cleanup.RunNow()
-	return nil
-}
-
 func errCleanupSetting(every string) error {
 	return fail(api.APIInvalid, api.ReasonCleanupSetting, "The settings do not offer this interval for the thumbnail clean-up",
 		map[string]string{"every": every})
+}
+
+// cleanupNext says when the clean-up is next due, from its interval and
+// its last run.
+func (u *Cleanup) cleanupNext(ctx context.Context) {
+	every, err := StoredCleanupEvery(ctx, u.lib)
+	if err != nil {
+		return
+	}
+	last, err := readSetting[CleanupRun](ctx, u.lib, keyCleanupLast)
+	if err != nil {
+		return
+	}
+	next := int64(0)
+	if !last.At.IsZero() {
+		next = last.At.Add(cleanupEvery[every]).UnixMilli()
+	}
+	u.Line.Set(func(st *api.JobStatus) { st.NextMs = next })
 }

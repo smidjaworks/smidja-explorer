@@ -397,3 +397,13 @@ func (d *Describe) ServerAgain() {
 	d.Jobs.Changed()
 	d.Kick()
 }
+
+// extractor is the describe jobs' extractor when it is the images' own,
+// to give it the stand-ins; a test's fake is left as it is.
+func (d *Describe) extractor() (imageExtractor, bool) {
+	if d == nil {
+		return imageExtractor{}, false
+	}
+	x, ok := d.extract.(imageExtractor)
+	return x, ok
+}

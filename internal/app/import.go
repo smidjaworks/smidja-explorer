@@ -139,7 +139,7 @@ func (k *Core) waitHashed(ctx context.Context, dirs []c.DirID, listed func() boo
 		if !turn(ctx) {
 			return ctx.Err()
 		}
-		n, err := k.Lib.HashCounts(ctx, dirs, preHashLimit)
+		n, err := k.Lib.HashCounts(ctx, dirs, PreHashLimit)
 		if err != nil {
 			return err
 		}
