@@ -11,11 +11,11 @@ import (
 // The faces of groups of strangers the owner hid (ADR 0070 §4): kept by
 // their pictures and boxes, once, taken back by the same face, with undo.
 var faceHiddenTests = map[string]func(*testing.T, Store){
-	"FacesHiddenAreKeptOnce":         testFacesHiddenAreKeptOnce,
-	"FacesHiddenRefuseWhatIsNoFace":  testFacesHiddenRefuseWhatIsNoFace,
-	"FacesHiddenAreTakenBackByFace":  testFacesHiddenAreTakenBackByFace,
-	"FacesHiddenFollowTheirFiles":    testFacesHiddenFollowTheirFiles,
-	"FacesHiddenAreStepsOfUndo":      testFacesHiddenAreStepsOfUndo,
+	"FacesHiddenAreKeptOnce":        testFacesHiddenAreKeptOnce,
+	"FacesHiddenRefuseWhatIsNoFace": testFacesHiddenRefuseWhatIsNoFace,
+	"FacesHiddenAreTakenBackByFace": testFacesHiddenAreTakenBackByFace,
+	"FacesHiddenFollowTheirFiles":   testFacesHiddenFollowTheirFiles,
+	"FacesHiddenAreStepsOfUndo":     testFacesHiddenAreStepsOfUndo,
 }
 
 func hiddenOf(t *testing.T, l Store) []c.FaceSpot {

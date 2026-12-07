@@ -146,11 +146,11 @@ describe("the Faces tab", () => {
     await screen.findByRole("heading", { name: "These 4 faces look like one person" });
     fireEvent.click(screen.getByRole("button", { name: "More for this group" }));
     const menu = await screen.findByRole("menu");
-    expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent)).toEqual([
-      expect.stringContaining("Name…"),
-      expect.stringContaining("Open the photos"),
-      "Hide these faces",
-    ]);
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((m) => m.textContent),
+    ).toEqual([expect.stringContaining("Name…"), expect.stringContaining("Open the photos"), "Hide these faces"]);
     fireEvent.click(within(menu).getByRole("menuitem", { name: /Hide these faces/ }));
     await vi.waitFor(() => expect(fake.faces.hidden).toEqual([{ file: 10, face: 1 }]));
     fireEvent.click(await screen.findByRole("button", { name: /^Mira Hoshi/ }));
