@@ -2,6 +2,7 @@ The one way to show a state: a coloured dot (or an icon) and a word, for a job, 
 
 - An 8px dot in `ok`, `warn`, `danger` or `mute`, followed by the word in `text` colour; an icon may take the dot's place, in the same colour.
 - One or two words: `Up to date`, `Paused`, `Failed`, `Waiting`. A `detail` in `mute` may say why; one small plain button may follow.
+- The state and its detail wrap only between words, never inside one, even where the box around them breaks anywhere (a Facts value): a word breaks only when it alone is wider than the space.
 - `shape: 'pill'` is the window's one summary of the background work, at the right of the tab strip, with at most one button.
 - Round A: a Badge never shows a state; raw coloured words (`color: var(--ok)`) in a view become a Status. Round 4c: the old name StatusPill is removed; the pill is `shape: 'pill'`.
 
