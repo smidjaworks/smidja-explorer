@@ -1,4 +1,4 @@
-package app
+package base
 
 import (
 	"io"
@@ -35,32 +35,32 @@ import (
 
 // The names of the scratch files: an export's, a pasted image's.
 const (
-	scratchPattern = datafiles.ExportPattern
-	pastedPattern  = datafiles.PastedPattern
+	ScratchPattern = datafiles.ExportPattern
+	PastedPattern  = datafiles.PastedPattern
 )
 
-// scratchDir is where the scratch files go: the data folder, or the
+// ScratchDir is where the scratch files go: the data folder, or the
 // system's temporary folder when there is none.
-func (k *Core) scratchDir() string {
+func (k *Base) ScratchDir() string {
 	if k.DataDir == "" {
 		return os.TempDir()
 	}
 	return k.DataDir
 }
 
-// newScratch makes the scratch of one export.
-func (k *Core) newScratch() (*os.File, error) {
-	return os.CreateTemp(k.scratchDir(), scratchPattern)
+// NewScratch makes the scratch of one export.
+func (k *Base) NewScratch() (*os.File, error) {
+	return os.CreateTemp(k.ScratchDir(), ScratchPattern)
 }
 
-// dropScratch closes and removes a scratch from newScratch.
-func dropScratch(f *os.File) {
+// DropScratch closes and removes a scratch from newScratch.
+func DropScratch(f *os.File) {
 	_ = f.Close()
 	_ = os.Remove(f.Name())
 }
 
-// copyScratch appends what a scratch holds, from its start, to w.
-func copyScratch(w io.Writer, f *os.File) error {
+// CopyScratch appends what a scratch holds, from its start, to w.
+func CopyScratch(w io.Writer, f *os.File) error {
 	if _, err := f.Seek(0, io.SeekStart); err != nil {
 		return err
 	}
@@ -68,11 +68,11 @@ func copyScratch(w io.Writer, f *os.File) error {
 	return err
 }
 
-// writeScratch writes bytes to a new scratch file of its own, named by
+// WriteScratch writes bytes to a new scratch file of its own, named by
 // pattern, and returns its path: a pasted image for the worker, a picture
 // from a browser for the transfer.
-func (k *Core) writeScratch(pattern string, data []byte) (string, error) {
-	f, err := os.CreateTemp(k.scratchDir(), pattern)
+func (k *Base) WriteScratch(pattern string, data []byte) (string, error) {
+	f, err := os.CreateTemp(k.ScratchDir(), pattern)
 	if err != nil {
 		return "", err
 	}
@@ -81,28 +81,28 @@ func (k *Core) writeScratch(pattern string, data []byte) (string, error) {
 		err = cerr
 	}
 	if err != nil {
-		dropScratchFile(f.Name())
+		DropScratchFile(f.Name())
 		return "", err
 	}
 	return f.Name(), nil
 }
 
-// dropScratchFile removes a scratch file of writeScratch; one already
+// DropScratchFile removes a scratch file of writeScratch; one already
 // gone is no matter.
-func dropScratchFile(path string) {
+func DropScratchFile(path string) {
 	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 		log.Printf("a scratch file in the data folder: %v", err)
 	}
 }
 
-// standInsFolder is the data folder's folder of stand-ins (ADR 0056): the
+// StandInsFolder is the data folder's folder of stand-ins (ADR 0056): the
 // pictures adapters made of files the worker does not decode, for the
 // worker to read.
-const standInsFolder = datafiles.StandInsFolder
+const StandInsFolder = datafiles.StandInsFolder
 
-// writeStandIn writes a stand-in's bytes to a new file name in dir, made
+// WriteStandIn writes a stand-in's bytes to a new file name in dir, made
 // when missing, and returns its path.
-func writeStandIn(dir, name string, data []byte) (string, error) {
+func WriteStandIn(dir, name string, data []byte) (string, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err
 	}
@@ -116,33 +116,33 @@ func writeStandIn(dir, name string, data []byte) (string, error) {
 		err = cerr
 	}
 	if err != nil {
-		dropStandIn(path)
+		DropStandIn(path)
 		return "", err
 	}
 	return path, nil
 }
 
-// dropStandIn removes a stand-in's file.
-func dropStandIn(path string) {
+// DropStandIn removes a stand-in's file.
+func DropStandIn(path string) {
 	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 		log.Printf("stand-ins: %v", err)
 	}
 }
 
-// dropStandIns removes every stand-in in dir: at shutdown, and at the
+// DropStandIns removes every stand-in in dir: at shutdown, and at the
 // start for those an app that ended early left. A file the app did not
 // name is not a stand-in: it stays, and the log says so.
-func dropStandIns(dir string) {
+func DropStandIns(dir string) {
 	left, err := filepath.Glob(filepath.Join(dir, "*"))
 	if err != nil {
 		return
 	}
 	for _, p := range left {
-		if datafiles.In(standInsFolder, filepath.Base(p)) != datafiles.StandIn {
+		if datafiles.In(StandInsFolder, filepath.Base(p)) != datafiles.StandIn {
 			log.Printf("stand-ins: %s is not the app's; it stays", p)
 			continue
 		}
-		dropStandIn(p)
+		DropStandIn(p)
 	}
 }
 
@@ -150,10 +150,10 @@ func dropStandIns(dir string) {
 // in the data folder: an export's, a pasted image's, the stand-ins. Nothing
 // uses one yet when it is called, at the start.
 func DropStaleScratch(dataDir string) {
-	dropStale(dataDir, scratchPattern, "an export's scratch")
-	dropStale(dataDir, pastedPattern, "a pasted image's file")
+	dropStale(dataDir, ScratchPattern, "an export's scratch")
+	dropStale(dataDir, PastedPattern, "a pasted image's file")
 	if dataDir != "" {
-		dropStandIns(filepath.Join(dataDir, standInsFolder))
+		DropStandIns(filepath.Join(dataDir, StandInsFolder))
 	}
 }
 
@@ -179,12 +179,12 @@ func dropStale(dataDir, pattern, what string) {
 	}
 }
 
-// webCopied removes the scratch files of a transfer of a picture from a
+// WebCopied removes the scratch files of a transfer of a picture from a
 // browser once it has ended, copied or not.
-func (k *Core) webCopied(r transfer.Request) {
+func (k *Base) WebCopied(r transfer.Request) {
 	for _, p := range r.Sources {
-		if filepath.Dir(p) == filepath.Clean(k.scratchDir()) && datafiles.ScratchFile(filepath.Base(p)) {
-			dropScratchFile(p)
+		if filepath.Dir(p) == filepath.Clean(k.ScratchDir()) && datafiles.ScratchFile(filepath.Base(p)) {
+			DropScratchFile(p)
 		}
 	}
 }

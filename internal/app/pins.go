@@ -74,7 +74,7 @@ var _ api.PinAPI = (*PinService)(nil)
 func NewPinService(core *Core) *PinService { return &PinService{core: core} }
 
 func (s *PinService) Pins(ctx context.Context) (api.PinList, error) {
-	ctx = s.core.browsing(ctx)
+	ctx = s.core.Browsing(ctx)
 	pins, err := s.core.Lib.Pins(ctx)
 	if err != nil {
 		return api.PinList{}, storeError(err, errNotBuilt())
@@ -87,7 +87,7 @@ func (s *PinService) Pins(ctx context.Context) (api.PinList, error) {
 }
 
 func (s *PinService) PinDir(dir int64, at int) (api.Pin, error) {
-	ctx := s.core.browse()
+	ctx := s.core.Browse()
 	d, err := s.core.dir(ctx, dir)
 	if err != nil {
 		return api.Pin{}, err
@@ -96,7 +96,7 @@ func (s *PinService) PinDir(dir int64, at int) (api.Pin, error) {
 }
 
 func (s *PinService) PinFile(file int64, at int) (api.Pin, error) {
-	ctx := s.core.browse()
+	ctx := s.core.Browse()
 	path, err := s.core.filePath(ctx, file)
 	if err != nil {
 		return api.Pin{}, err
@@ -140,17 +140,17 @@ func (s *PinService) LookAgain(pin int64) (api.Pin, error) {
 	var out c.Pin
 	err := s.core.updatePin(pin, func(p *c.Pin) error {
 		out = *p
-		return s.core.storeTarget(s.core.browse(), *p)
+		return s.core.storeTarget(s.core.Browse(), *p)
 	})
 	if err != nil {
 		return api.Pin{}, err
 	}
-	return s.core.pinByID(s.core.browse(), int64(out.ID))
+	return s.core.pinByID(s.core.Browse(), int64(out.ID))
 }
 
 // PointAt refuses a path that is not a folder on disk.
 func (s *PinService) PointAt(pin int64, path string) (api.Pin, error) {
-	ctx := s.core.browse()
+	ctx := s.core.Browse()
 	if !filepath.IsAbs(path) {
 		return api.Pin{}, fail(api.APIInvalid, api.ReasonPathNotFull, "The path is not a full path", nil)
 	}
@@ -269,7 +269,7 @@ func (k *Core) storeTarget(ctx context.Context, p c.Pin) error {
 // updatePin changes one pin with change and stores it; the store links it
 // again when its path changed or it had no row.
 func (k *Core) updatePin(id int64, change func(p *c.Pin) error) error {
-	ctx := k.browse()
+	ctx := k.Browse()
 	p, err := k.storedPin(ctx, id)
 	if err != nil {
 		return err

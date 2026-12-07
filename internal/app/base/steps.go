@@ -1,0 +1,90 @@
+package base
+
+import (
+	"context"
+	"log"
+
+	"reflib/internal/app/apierr"
+	"reflib/internal/mcp"
+
+	c "reflib/internal/contracts"
+)
+
+// Steps of undo (ADR 0046 §3): every action of the owner's that changes the
+// library or the disk is one step. A service makes the step with its
+// action code and the names its label needs, and hands its ID to each
+// store call of the action; the store writes the rows before and after in
+// the change's transaction.
+
+// StepOf is a step's info: its action, how many files it touches, and the
+// names and values of its label, in pairs.
+func StepOf(action string, files int, pairs ...string) c.StepInfo {
+	args := make(map[string]string, len(pairs)/2)
+	for i := 0; i+1 < len(pairs); i += 2 {
+		args[pairs[i]] = pairs[i+1]
+	}
+	return c.StepInfo{Action: action, Args: args, Files: files}
+}
+
+// AsStep makes a step and runs do with it. A step that do wrote nothing
+// with is not listed, and the next step drops it.
+func AsStep[T any](ctx context.Context, k *Base, info c.StepInfo, do func(step c.StepID) (T, error)) (T, error) {
+	step, err := k.Lib.NewStep(ctx, byWhom(ctx, info))
+	if err != nil {
+		var none T
+		return none, apierr.Store(err, apierr.NotBuilt())
+	}
+	v, err := do(step)
+	k.Undo.Send()
+	return v, err
+}
+
+// The arguments of a step an assistant made (ADR 0028, board 106): by
+// names MCP, client the program, and the history words it "{client}
+// added …".
+const (
+	StepBy       = "by"
+	StepByMCP    = "mcp"
+	StepByClient = "client"
+)
+
+// byWhom is a step's info naming the assistant ctx carries, if any.
+func byWhom(ctx context.Context, info c.StepInfo) c.StepInfo {
+	client := mcp.ClientOf(ctx)
+	if client == "" {
+		return info
+	}
+	if info.Args == nil {
+		info.Args = map[string]string{}
+	}
+	info.Args[StepBy], info.Args[StepByClient] = StepByMCP, client
+	return info
+}
+
+// InStep is AsStep for an action that returns only an error.
+func (k *Base) InStep(ctx context.Context, info c.StepInfo, do func(step c.StepID) error) error {
+	_, err := AsStep(ctx, k, info, func(step c.StepID) (struct{}, error) { return struct{}{}, do(step) })
+	return err
+}
+
+// FileStep records a file operation the app made on disk as one step: the
+// paths it changed. The operation is done, so a failure here only loses the
+// step, and is logged.
+func (k *Base) FileStep(ctx context.Context, info c.StepInfo, changes []c.PathChange) c.StepID {
+	if len(changes) == 0 {
+		return 0
+	}
+	ctx = context.WithoutCancel(ctx)
+	step, err := k.Lib.NewStep(ctx, info)
+	if err == nil {
+		err = k.Lib.AddPaths(ctx, step, changes)
+	}
+	if err != nil {
+		log.Printf("undo: the step of %s was not kept: %v", info.Action, err)
+		step = 0
+	} else {
+		k.MarkStep(ctx, step)
+	}
+	k.Undo.Send()
+	return step
+}

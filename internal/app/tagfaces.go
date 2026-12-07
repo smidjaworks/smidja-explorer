@@ -25,7 +25,7 @@ func (s *TagService) SetByFace(tag int64, on bool) error {
 	if t.ByFace == on {
 		return nil
 	}
-	err = s.core.inStep(ctx, s.core.tagStep(ctx, "tag.by_face", 0, tagArg{api.ValueTag, t.ID}), func(step c.StepID) error {
+	err = s.core.InStep(ctx, s.core.tagStep(ctx, "tag.by_face", 0, tagArg{api.ValueTag, t.ID}), func(step c.StepID) error {
 		return faceError(s.core.Lib.SetTagByFace(ctx, step, t.ID, on), t)
 	})
 	if err == nil {
@@ -74,7 +74,7 @@ func (s *TagService) SetFace(file, tag int64, box api.FaceBox, answer string) er
 	}
 	yes := face.Answer == c.FaceYes
 	info := s.core.tagStep(ctx, "face."+answer, 1, tagArg{api.ValueTag, t.ID})
-	err = s.core.inStep(ctx, info, func(step c.StepID) error {
+	err = s.core.InStep(ctx, info, func(step c.StepID) error {
 		if yes {
 			confirm := []c.TagDecision{{Tag: t.ID, State: c.TagConfirmed}}
 			if err := faceError(s.core.Lib.SettleTags(ctx, step, []c.FileID{face.File}, confirm), t); err != nil {
@@ -118,7 +118,7 @@ func (s *TagService) ClearFace(file, tag int64, box api.FaceBox) error {
 	if err != nil {
 		return err
 	}
-	err = s.core.inStep(ctx, s.core.tagStep(ctx, "face.clear", 1, tagArg{api.ValueTag, t.ID}), func(step c.StepID) error {
+	err = s.core.InStep(ctx, s.core.tagStep(ctx, "face.clear", 1, tagArg{api.ValueTag, t.ID}), func(step c.StepID) error {
 		return faceError(s.core.Lib.ClearTagFace(ctx, step, c.FileID(file), t.ID, c.FaceBox(box)), t)
 	})
 	if err == nil {

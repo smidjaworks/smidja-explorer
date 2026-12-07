@@ -47,6 +47,10 @@ type Base struct {
 	// starting in the dialog's folder. An empty answer means cancelled; nil
 	// means there is no dialog.
 	PickFile func(d FileDialog) (string, error)
+	// ExportFolder is the folder of the last export made, where an export's
+	// file dialog starts before one ended anywhere; "" for none. The
+	// assembly sets it; nil starts it in Documents.
+	ExportFolder func() string
 	// StepLine writes the file log's line that closes an action with its
 	// undo step (ADR 0050 §3). main.go sets it; nil writes none.
 	StepLine func(ctx context.Context, step int64) error

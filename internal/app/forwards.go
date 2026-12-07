@@ -232,3 +232,42 @@ var (
 
 // FileDialog is one question to the system's file dialog.
 type FileDialog = base.FileDialog
+
+// The steps of undo, the actors, the file dialog, the scratch files and
+// the data folder's small files (ADR 0069 step 8).
+
+// The arguments of a step an assistant made (ADR 0028, board 106).
+const (
+	StepBy       = base.StepBy
+	StepByMCP    = base.StepByMCP
+	StepByClient = base.StepByClient
+)
+
+const (
+	dialogList     = base.DialogList
+	dialogExport   = base.DialogExport
+	dialogImage    = base.DialogImage
+	imagePattern   = base.ImagePattern
+	scratchPattern = base.ScratchPattern
+	pastedPattern  = base.PastedPattern
+	standInsFolder = base.StandInsFolder
+)
+
+// DropStaleScratch removes the scratch files an app that ended early left.
+var DropStaleScratch = base.DropStaleScratch
+
+var (
+	stepOf          = base.StepOf
+	sameActor       = base.SameActor
+	copyScratch     = base.CopyScratch
+	dropScratch     = base.DropScratch
+	dropScratchFile = base.DropScratchFile
+	writeStandIn    = base.WriteStandIn
+	dropStandIn     = base.DropStandIn
+	dropStandIns    = base.DropStandIns
+	writeReplace    = base.WriteReplace
+)
+
+func asStep[T any](ctx context.Context, k *Core, info c.StepInfo, do func(step c.StepID) (T, error)) (T, error) {
+	return base.AsStep(ctx, k.Base, info, do)
+}

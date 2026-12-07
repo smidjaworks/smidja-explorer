@@ -109,7 +109,7 @@ func (s *TagService) KeepAlias(tag int64, alias string) error {
 	}
 	info := s.core.tagStep(ctx, "tag.keepAlias", 0, tagArg{api.ValueTag, c.TagID(tag)})
 	info.Args["alias"] = text
-	err = s.core.inStep(ctx, info, func(step c.StepID) error {
+	err = s.core.InStep(ctx, info, func(step c.StepID) error {
 		return s.vocabularyChanged(s.core.Lib.CheckAlias(ctx, step, text), c.TagID(tag), text)
 	})
 	if err != nil {

@@ -97,7 +97,7 @@ func (s *TagService) RenameKeeping(tag int64, name string) error {
 	ctx := context.Background()
 	info := s.core.tagStep(ctx, "tag.renameKeep", 0, tagArg{api.ValueTag, was.ID})
 	info.Args["name"] = name
-	return s.core.inStep(ctx, info, func(step c.StepID) error {
+	return s.core.InStep(ctx, info, func(step c.StepID) error {
 		if err := s.change(step, tag, func(t *c.Tag) error { t.Name = name; return nil }); err != nil {
 			return err
 		}

@@ -376,7 +376,7 @@ func (s *LookalikeService) TakeOutOfGroup(id int64, files []int64) error {
 // dismiss stores the answer as one step of undo and makes the groups
 // again, so the next list heeds it.
 func (s *LookalikeService) dismiss(ctx context.Context, info c.StepInfo, anchor c.FileID, files []c.FileID) error {
-	err := s.core.inStep(ctx, info, func(step c.StepID) error {
+	err := s.core.InStep(ctx, info, func(step c.StepID) error {
 		return storeError(s.core.Lib.DismissLookalikes(ctx, step, anchor, files), errFileUnknown())
 	})
 	if err != nil || s.core.Lookalikes == nil {

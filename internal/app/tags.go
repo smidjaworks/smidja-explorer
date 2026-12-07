@@ -180,7 +180,7 @@ func inViewList(uses map[c.TagID]c.TagUse, vocab map[c.TagID]c.Tag) []api.TagInV
 // SetDescription stores what an image with the tag shows. Blanks around it go.
 func (s *TagService) SetDescription(tag int64, text string) error {
 	ctx := context.Background()
-	err := s.core.inStep(ctx, s.core.tagStep(ctx, "tag.description", 0, tagArg{api.ValueTag, c.TagID(tag)}), func(step c.StepID) error {
+	err := s.core.InStep(ctx, s.core.tagStep(ctx, "tag.description", 0, tagArg{api.ValueTag, c.TagID(tag)}), func(step c.StepID) error {
 		return tagError(s.core.Lib.SetTagDescription(ctx, step, c.TagID(tag), strings.TrimSpace(text)))
 	})
 	if err != nil {
@@ -226,7 +226,7 @@ func (s *TagService) SetMedia(tag int64, media string) error {
 	if from.Media.Or() == to {
 		return nil
 	}
-	err = s.core.inStep(ctx, s.core.tagStep(ctx, "tag.media", 0, tagArg{api.ValueTag, c.TagID(tag)}), func(step c.StepID) error {
+	err = s.core.InStep(ctx, s.core.tagStep(ctx, "tag.media", 0, tagArg{api.ValueTag, c.TagID(tag)}), func(step c.StepID) error {
 		return tagError(s.core.Lib.SetTagMedia(ctx, step, c.TagID(tag), to))
 	})
 	if err != nil {
@@ -259,7 +259,7 @@ func (s *TagService) Add(files []int64, tag int64) error {
 
 // addTag is Add, by whoever ctx names: the owner, or an assistant (ADR 0028).
 func (k *Core) addTag(ctx context.Context, files []int64, tag int64) error {
-	return k.inStep(ctx, k.tagStep(ctx, "tags.add", len(files), tagArg{api.ValueTag, c.TagID(tag)}), func(step c.StepID) error {
+	return k.InStep(ctx, k.tagStep(ctx, "tags.add", len(files), tagArg{api.ValueTag, c.TagID(tag)}), func(step c.StepID) error {
 		return k.addIn(ctx, step, files, c.TagID(tag))
 	})
 }
@@ -286,7 +286,7 @@ func (k *Core) addTags(ctx context.Context, files []int64, tags []int64) error {
 	// The label names the first two tags; the toast of two names both (board 64).
 	info := k.tagStep(ctx, "tags.addMany", len(files), tagArg{api.ValueTag, c.TagID(tags[0])}, tagArg{"second", c.TagID(tags[1])})
 	info.Args["tags"] = strconv.Itoa(len(tags))
-	return k.inStep(ctx, info, func(step c.StepID) error {
+	return k.InStep(ctx, info, func(step c.StepID) error {
 		for _, tag := range tags {
 			if err := k.addIn(ctx, step, files, c.TagID(tag)); err != nil {
 				return err
@@ -418,7 +418,7 @@ func (k *Core) takeOff(ctx context.Context, files []int64, tags []int64) error {
 		info = k.tagStep(ctx, "tags.offMany", len(files), tagArg{api.ValueTag, c.TagID(tags[0])}, tagArg{"second", c.TagID(tags[1])})
 		info.Args["tags"] = strconv.Itoa(len(tags))
 	}
-	return k.inStep(ctx, info, func(step c.StepID) error {
+	return k.InStep(ctx, info, func(step c.StepID) error {
 		for _, tag := range tags {
 			if err := k.Lib.TakeOff(ctx, step, conv.Typed[c.FileID](files), c.TagID(tag)); err != nil {
 				return tagError(err)

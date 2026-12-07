@@ -10,7 +10,7 @@ import c "reflib/internal/contracts"
 // backlog starts with Start.
 func (k *Core) StartThumbWork(store c.ThumbStore, host *WorkerHost, files c.Files, emit Emit) *Backlog {
 	k.Thumbs = NewThumbs(store, host, k.Lib, files)
-	k.Thumbs.StandIns = NewStandIns(k.scratchDir(), files)
+	k.Thumbs.StandIns = NewStandIns(k.ScratchDir(), files)
 	if k.Palettes != nil { // made first: UsePalettes hands them on when made after
 		k.Thumbs.Coloured = k.Palettes.Made
 	}

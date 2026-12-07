@@ -137,9 +137,9 @@ func (s *FolderImportService) TagSkipped() error {
 			byTag[tag] = append(byTag[tag], c.FileID(f.ThereID))
 		}
 	}
-	ctx := s.core.owner(c.ByImport)
+	ctx := s.core.Owner(c.ByImport)
 	info := stepOf("import.tagSkipped", len(same), "from", run.plan.FromName, "count", strconv.Itoa(len(same)))
-	err = k.inStep(ctx, info, func(step c.StepID) error {
+	err = k.InStep(ctx, info, func(step c.StepID) error {
 		for tag, ids := range byTag {
 			if err := k.Lib.SetState(ctx, step, ids, tag, c.TagConfirmed); err != nil {
 				return tagError(err)
@@ -169,11 +169,11 @@ func (s *FolderImportService) SaveSkipped(title, name string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	path, err := k.pickFile(FileDialog{Title: title, Save: true, Name: name}, dialogList)
+	path, err := k.ChooseFile(FileDialog{Title: title, Save: true, Name: name}, dialogList)
 	if err != nil || path == "" {
 		return "", err
 	}
-	out, err := k.Files.CreateNew(s.core.owner(c.BySaveList), path)
+	out, err := k.Files.CreateNew(s.core.Owner(c.BySaveList), path)
 	if err != nil {
 		return "", listUnwritten(path, err)
 	}

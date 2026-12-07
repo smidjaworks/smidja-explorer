@@ -25,7 +25,7 @@ const stepDupesKeepOnly = "duplicates.keep_only"
 // was not. Copies kept before stay. The answers, the moves and the folds
 // are one step of undo. Refused while deleting is off.
 func (s *LibraryService) KeepOnlyCopies(mark int64, keep []int64) (api.RemoveDuplicatesResult, error) {
-	ctx := s.core.owner(c.ByDelete)
+	ctx := s.core.Owner(c.ByDelete)
 	if !s.core.deleteAllowed(ctx) {
 		return api.RemoveDuplicatesResult{}, errDeleteOff()
 	}

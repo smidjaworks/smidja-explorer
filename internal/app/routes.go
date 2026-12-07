@@ -92,7 +92,7 @@ func (k *Core) serveThumb(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Get("s") == string(c.ThumbLarge) {
 		size = c.ThumbLarge
 	}
-	data, err := k.Thumbs.Get(k.browsing(r.Context()), f, path, size)
+	data, err := k.Thumbs.Get(k.Browsing(r.Context()), f, path, size)
 	switch {
 	case len(data) > 0: // made and stored; only the probe made with it may have failed
 	case errors.Is(err, errNoThumb):
@@ -147,7 +147,7 @@ func (k *Core) serveMade(w http.ResponseWriter, r *http.Request, prefix, mime st
 		http.NotFound(w, r)
 		return
 	}
-	data, err := picture(k.browsing(r.Context()), f, path)
+	data, err := picture(k.Browsing(r.Context()), f, path)
 	switch {
 	case errors.Is(err, errNoThumb):
 		http.Error(w, "no such picture can be made of this file", http.StatusUnsupportedMediaType)

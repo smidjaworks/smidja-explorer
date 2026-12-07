@@ -1,34 +1,37 @@
-package app
+package base
 
 import (
 	"context"
 	"log"
 	"os"
 	"path/filepath"
+
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/setting"
 )
 
 // The kinds of file dialog, each starting where the last one of its kind
 // ended.
 const (
-	dialogList   = "list"   // a list saved as text: the files left unmatched or skipped
-	dialogExport = "export" // an export to open
-	dialogImage  = "image"  // an image to search with (board 72)
+	DialogList   = "list"   // a list saved as text: the files left unmatched or skipped
+	DialogExport = "export" // an export to open
+	DialogImage  = "image"  // an image to search with (board 72)
 )
 
-// imagePattern is the filter of an image to search with: the images the
+// ImagePattern is the filter of an image to search with: the images the
 // worker reads.
-const imagePattern = "*.jpg;*.jpeg;*.jpe;*.jfif;*.png;*.gif;*.webp;*.bmp;*.avif;*.heic;*.heif;*.tif;*.tiff;*.jxl"
+const ImagePattern = "*.jpg;*.jpeg;*.jpe;*.jfif;*.png;*.gif;*.webp;*.bmp;*.avif;*.heic;*.heif;*.tif;*.tiff;*.jxl"
 
 // keyDialogFolders is the setting with the last folder of each kind of
 // file dialog, by kind.
 const keyDialogFolders = "dialogFolders"
 
-// pickFile asks with the system's dialog, starting in the last folder of
+// ChooseFile asks with the system's dialog, starting in the last folder of
 // its kind, and remembers the folder of the answer; a failure is logged
 // and taken as cancelled.
-func (k *Core) pickFile(d FileDialog, kind string) (string, error) {
+func (k *Base) ChooseFile(d FileDialog, kind string) (string, error) {
 	if k.PickFile == nil {
-		return "", errNotBuilt()
+		return "", apierr.NotBuilt()
 	}
 	ctx := context.Background()
 	d.Dir = k.dialogFolder(ctx, kind)
@@ -46,28 +49,28 @@ func (k *Core) pickFile(d FileDialog, kind string) (string, error) {
 // dialogFolder is where a file dialog of the kind starts: the folder the
 // last one ended in while it is there, else, for an export, the folder of
 // the last export made, else Documents, else the home folder.
-func (k *Core) dialogFolder(ctx context.Context, kind string) string {
+func (k *Base) dialogFolder(ctx context.Context, kind string) string {
 	if k.Lib != nil {
-		folders, err := readSetting[map[string]string](ctx, k.Lib, keyDialogFolders)
+		folders, err := setting.Read[map[string]string](ctx, k.Lib, keyDialogFolders)
 		if dir := folders[kind]; err == nil && dir != "" && k.isFolder(ctx, dir) {
 			return dir
 		}
 	}
-	if kind == dialogExport {
-		return k.exportFolder()
+	if kind == DialogExport && k.ExportFolder != nil {
+		return k.ExportFolder()
 	}
-	return k.documentsFolder()
+	return k.DocumentsFolder()
 }
 
 // isFolder says whether path is a folder there now, read as browsing.
-func (k *Core) isFolder(ctx context.Context, path string) bool {
-	e, err := k.Files.Stat(k.browsing(ctx), path)
+func (k *Base) isFolder(ctx context.Context, path string) bool {
+	e, err := k.Files.Stat(k.Browsing(ctx), path)
 	return err == nil && (e.Dir || e.Link)
 }
 
-// documentsFolder is the user's Documents, or the home folder where the
+// DocumentsFolder is the user's Documents, or the home folder where the
 // system names none.
-func (k *Core) documentsFolder() string {
+func (k *Base) DocumentsFolder() string {
 	if places, err := k.Plat.Places(); err == nil {
 		for _, p := range places {
 			if p.Kind == "known" && p.Name == "Documents" {
@@ -81,11 +84,11 @@ func (k *Core) documentsFolder() string {
 
 // rememberDialogFolder records the folder a dialog of the kind ended in; a
 // failed write is logged, as the next dialog then starts in Documents.
-func (k *Core) rememberDialogFolder(ctx context.Context, kind, dir string) {
+func (k *Base) rememberDialogFolder(ctx context.Context, kind, dir string) {
 	if k.Lib == nil {
 		return
 	}
-	folders, err := readSetting[map[string]string](ctx, k.Lib, keyDialogFolders)
+	folders, err := setting.Read[map[string]string](ctx, k.Lib, keyDialogFolders)
 	if err != nil {
 		log.Printf("file dialog: read the last folders: %v", err)
 		return
@@ -94,7 +97,7 @@ func (k *Core) rememberDialogFolder(ctx context.Context, kind, dir string) {
 		folders = map[string]string{}
 	}
 	folders[kind] = dir
-	if err := writeSetting(ctx, k.Lib, keyDialogFolders, folders); err != nil {
+	if err := setting.Write(ctx, k.Lib, keyDialogFolders, folders); err != nil {
 		log.Printf("file dialog: remember the folder: %v", err)
 	}
 }

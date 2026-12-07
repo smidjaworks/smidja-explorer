@@ -29,7 +29,7 @@ type doomed struct {
 // no longer what the library listed (gone, changed, not a plain file) is
 // skipped, not deleted.
 func (s *LibraryService) Delete(fileIDs []int64) (api.DeleteResult, error) {
-	ctx := s.core.owner(c.ByDelete)
+	ctx := s.core.Owner(c.ByDelete)
 	none := api.DeleteResult{Recycled: []int64{}}
 	if !s.core.deleteAllowed(ctx) {
 		return none, errDeleteOff()
@@ -161,7 +161,7 @@ func (k *Core) deleteStep(ctx context.Context, files []c.File, ready []doomed, m
 	if len(changes) > 0 {
 		info.Args["name"] = filepath.Base(changes[0].Before)
 	}
-	k.fileStep(ctx, info, append(changes, companions...))
+	k.FileStep(ctx, info, append(changes, companions...))
 }
 
 func (k *Core) gone(ctx context.Context, path string) bool {

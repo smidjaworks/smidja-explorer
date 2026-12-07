@@ -1,4 +1,4 @@
-package app
+package base
 
 import (
 	"context"
@@ -12,30 +12,30 @@ import (
 // job starts one per pass. The fakes refuse a call that names none, so a
 // test finds the caller that forgot.
 
-// owner is the context of an owner's action from the UI: a new action by
+// Owner is the context of an owner's action from the UI: a new action by
 // by.
-func (k *Core) owner(by string) context.Context { return k.Run.Acting(context.Background(), by, "") }
+func (k *Base) Owner(by string) context.Context { return k.Run.Acting(context.Background(), by, "") }
 
-// browse is the context of what a screen reads: a new action of its own.
-func (k *Core) browse() context.Context { return k.owner(c.ByBrowse) }
+// Browse is the context of what a screen reads: a new action of its own.
+func (k *Base) Browse() context.Context { return k.Owner(c.ByBrowse) }
 
-// browsing is ctx, from the UI, naming a new action of a screen's reads.
-func (k *Core) browsing(ctx context.Context) context.Context {
+// Browsing is ctx, from the UI, naming a new action of a screen's reads.
+func (k *Base) Browsing(ctx context.Context) context.Context {
 	return k.Run.Acting(ctx, c.ByBrowse, "")
 }
 
-// sameActor is ctx naming the actor from names, for work that runs on a
+// SameActor is ctx naming the actor from names, for work that runs on a
 // context of its own (the core's life) on behalf of one action.
-func sameActor(ctx, from context.Context) context.Context {
+func SameActor(ctx, from context.Context) context.Context {
 	if a, ok := c.ActorOf(from); ok {
 		return c.WithActor(ctx, a)
 	}
 	return ctx
 }
 
-// markStep writes the file log's line that closes the action ctx names
+// MarkStep writes the file log's line that closes the action ctx names
 // with the undo step it was stored as, or turned (ADR 0050 §3).
-func (k *Core) markStep(ctx context.Context, step c.StepID) {
+func (k *Base) MarkStep(ctx context.Context, step c.StepID) {
 	if k.StepLine == nil {
 		return
 	}

@@ -67,7 +67,7 @@ func (s *FolderImportService) Plan(opts api.FolderImportOptions) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	k := s.core
-	ctx := s.core.owner(c.ByImport)
+	ctx := s.core.Owner(c.ByImport)
 	opts.From, opts.Into = c.CleanDirPath(opts.From), c.CleanDirPath(opts.Into)
 	library, err := k.importPlaces(ctx, opts)
 	if err != nil {

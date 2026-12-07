@@ -88,7 +88,7 @@ func (k *Core) serveIcon(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	ctx := k.browsing(r.Context())
+	ctx := k.Browsing(r.Context())
 	data, err := k.icons.get(k.iconKey(ctx, name, own, size), func() ([]byte, error) { return k.Files.Icon(ctx, name, size) })
 	switch {
 	case errors.Is(err, c.ErrNoIcons):

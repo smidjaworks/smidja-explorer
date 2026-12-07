@@ -22,7 +22,7 @@ func (s *TagService) SetLinks(tag int64, links []api.TagLink) error {
 	if _, ok := c.CleanTagLinks(given); !ok {
 		return errTagLinkRefused(firstRefused(given))
 	}
-	return s.core.inStep(ctx, s.core.tagStep(ctx, "tag.links", 0, tagArg{api.ValueTag, c.TagID(tag)}), func(step c.StepID) error {
+	return s.core.InStep(ctx, s.core.tagStep(ctx, "tag.links", 0, tagArg{api.ValueTag, c.TagID(tag)}), func(step c.StepID) error {
 		return tagError(s.core.Lib.SetTagLinks(ctx, step, c.TagID(tag), given))
 	})
 }
