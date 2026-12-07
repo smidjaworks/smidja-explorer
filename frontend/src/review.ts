@@ -33,7 +33,7 @@ import { isKind, kindRank } from "./kinds";
 import { listState, type ListState } from "./listview";
 import { pagedGroups } from "./pagedgroups";
 import * as own from "./reviewcounts";
-import { screen, type ReviewOn } from "./tabs";
+import { closeReview, screen, type ReviewOn } from "./tabs";
 import { live } from "./live";
 
 /** How many groups are read first, and how many "Show more" adds. */
@@ -98,6 +98,8 @@ let shown = false; // the tab is on screen
 let stale = false;
 /** The file the cursor goes to once the group asked for is read ("Review this file", board 39). */
 let seekFile: number | undefined;
+/** The tab was opened on one group from another screen (a tag's suggestions, Review this file): with nothing left of its kind, it goes back there. */
+let aimedOne = false;
 
 /** How many items of a kind wait. */
 export function countOf(k: api.ReviewKind, c: api.ReviewCounts = counts.value): number {
@@ -137,7 +139,7 @@ export const nameReadOf = (key: string): Promise<api.NameRead> => api.nameRead(k
 
 /** Whether a group's files each have a tick: a tag's do, a conflict's and a new name's do not. */
 export const ticksFiles = (g: api.ReviewGroup): boolean =>
-  g.kind === "suggested" || g.kind === "unsure" || g.kind === "recheck";
+  g.kind === "suggested" || g.kind === "unsure" || g.kind === "recheck" || g.kind === "conflict";
 
 /** The file under the cursor. */
 export const cursorFile = (): number | undefined => files.value?.[cursor.value]?.file;
@@ -229,6 +231,23 @@ export const loadFailed = paged.failed;
 export async function load(): Promise<void> {
   await paged.load();
   await loadFiles();
+}
+
+/**
+ * After an answer: the groups and the counts are read again, and when the
+ * kind shown has nothing left (and no find or filter hides what is left),
+ * the tab goes back to the screen it was opened from on one group, else on
+ * to the first kind that has something (#6).
+ */
+export async function afterAnswer(): Promise<void> {
+  await Promise.all([load(), recount()]);
+  if ((groups.value?.length ?? 0) > 0 || narrowed() || countOf(kind.value) > 0) return;
+  if (aimedOne) {
+    closeReview();
+    return;
+  }
+  const next = kindToOpen(kind.value, counts.value);
+  if (next !== kind.value) await setKind(next);
 }
 
 /** Shows PAGE more groups: the groups are read from their start, so a list that moved since is neither skipped nor read twice. */
@@ -373,6 +392,7 @@ export async function open(): Promise<void> {
 /** The tab was closed or left. */
 export function hide(): void {
   shown = false;
+  aimedOne = false;
   forgetArrivals(false);
 }
 
@@ -708,6 +728,7 @@ async function readSites(): Promise<void> {
 
 /** Points the review at what its tab is opened on: a tag's suggestions, one group, or the new names that came with a site. */
 function pointAt(on: ReviewOn): void {
+  aimedOne = "tag" in on || ("key" in on && on.key !== "");
   if ("tag" in on) openOn("suggested", tagKey(on.tag));
   else if ("siteNames" in on) openOn("unresolved", "", true);
   else openOn(on.kind, on.key, false, on.file);

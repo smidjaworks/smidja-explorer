@@ -88,7 +88,7 @@ func (s *Sequences) Start() {
 }
 
 func (s *Sequences) loop(ctx context.Context) {
-	s.passes(ctx, "sequences", s.Line, s.Held, s.pass, s.Kick)
+	s.Passes(ctx, "sequences", s.Line, s.Held, s.pass, s.Kick)
 }
 
 // Due has the folders looked at again; nil, as a walk of a whole library

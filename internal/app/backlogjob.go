@@ -69,7 +69,7 @@ func (b *Backlog) fill(ctx context.Context, id c.FileID) error {
 	if awayIn(ctx, b.lib, b.thumbs.Files, path) != "" {
 		return errAway
 	}
-	b.Work.Took(workTask{lane: api.LaneThumbnail, kind: string(c.JobThumbnail)}, []api.LaneFile{laneFile(f, path)})
+	b.Work.Took(workTask{Lane: api.LaneThumbnail, Kind: string(c.JobThumbnail)}, []api.LaneFile{laneFile(f, path)})
 	err = b.thumbs.Fill(ctx, f, path)
 	if errors.Is(err, errNoThumb) && awayIn(ctx, b.lib, b.thumbs.Files, path) != "" {
 		return errAway // its drive went while the worker read it
@@ -122,23 +122,6 @@ func failReason(err error) string {
 		return w.Code
 	}
 	return c.ErrDecodeFailed
-}
-
-// retryReason is the code a job keeps for a failure that may pass; the log
-// has the error itself. A model's file that stopped the worker, even when
-// sent again alone (models.runBatch), keeps the crash or the deadline as
-// its reason, as a thumbnail's does.
-func retryReason(err error) string {
-	var w *c.WorkerError
-	switch {
-	case errors.As(err, &w):
-		return w.Code
-	case errors.Is(err, worker.ErrHung):
-		return c.JobErrTimeout
-	case errors.Is(err, worker.ErrStopped):
-		return c.JobErrCrashed
-	}
-	return c.JobErrOther
 }
 
 // hung counts an attempt on the job the worker was killed for, as taking

@@ -30,13 +30,13 @@ func errExchangeBusy() error {
 // startExchange runs a job of the kind on the core's background work,
 // unless one runs. run reports what it did through the state it is given.
 func (k *Core) startExchange(asked context.Context, kind, path string, run func(ctx context.Context) error) error {
-	started := k.exch.state.start(context.WithoutCancel(asked), &k.life, runStart[api.Exchange]{ // the actor of the action that asked
-		reset: func(now *api.Exchange) {
+	started := k.exch.state.Start(context.WithoutCancel(asked), &k.life, runStart[api.Exchange]{ // the actor of the action that asked
+		Reset: func(now *api.Exchange) {
 			*now = api.Exchange{ID: now.ID + 1, Kind: kind, Path: path, StartedMs: time.Now().UnixMilli()}
 		},
-		begun: func(now api.Exchange) { k.exchangeLine(now, true) },
-		work:  run,
-		ended: k.endExchange,
+		Begun: func(now api.Exchange) { k.exchangeLine(now, true) },
+		Work:  run,
+		Ended: k.endExchange,
 	})
 	if !started {
 		return errExchangeBusy()
@@ -59,7 +59,7 @@ func (k *Core) endExchange(err error, stopped bool) {
 			now.State = api.ExchangeDone
 		}
 	})
-	x.state.run.end()
+	x.state.Run.End()
 	k.exchangeEnded(ended)
 	x.state.Send(true)
 }
@@ -68,7 +68,7 @@ func (k *Core) endExchange(err error, stopped bool) {
 // every exchangeEvery unless now.
 func (k *Core) setExchange(now bool, change func(x *api.Exchange)) {
 	x := k.exch.state.Update(change)
-	k.exchangeLine(x, k.exch.state.run.running())
+	k.exchangeLine(x, k.exch.state.Run.Running())
 	k.exch.state.Send(now)
 }
 
@@ -76,7 +76,7 @@ func (k *Core) setExchange(now bool, change func(x *api.Exchange)) {
 func (k *Core) exchangeNow() api.Exchange { return k.exch.state.Snapshot() }
 
 // stopExchange stops the job that runs, between two chunks.
-func (k *Core) stopExchange() { k.exch.state.run.stop() }
+func (k *Core) stopExchange() { k.exch.state.Run.Stop() }
 
 // heldReason is why background work is held, or "" while it runs. An
 // export of a damaged library is not held: it is the owner's way to save

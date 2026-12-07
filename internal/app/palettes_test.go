@@ -117,7 +117,7 @@ func TestAThumbnailMadeWhileHeldWaitsForTheJob(t *testing.T) {
 	if _, ok := p.palette(t, id); ok {
 		t.Fatal("a palette was made while the work was held")
 	}
-	if !woken(p.pals.wake) {
+	if !woken(p.pals.Wake) {
 		t.Error("the job was not woken")
 	}
 }

@@ -1,4 +1,4 @@
-package app
+package job
 
 import (
 	"context"
@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/event"
+	"reflib/internal/conv"
 	"reflib/internal/models"
 
 	c "reflib/internal/contracts"
@@ -34,30 +36,30 @@ type WorkLog struct {
 	// Roles are the models in their roles now; nil has none.
 	Roles func() []models.Role
 
-	revs sequence // of work.now
+	revs event.Sequence // of work.now
 
 	mu      sync.Mutex
 	lanes   map[string]*workLane
-	seq     int64 // the last row's ID
-	ended   int   // rows since the last work.now
-	emit    Emit  // nil sends nothing
-	watched bool  // the Queue is shown
+	seq     int64      // the last row's ID
+	ended   int        // rows since the last work.now
+	emit    event.Emit // nil sends nothing
+	watched bool       // the Queue is shown
 	timer   *time.Timer
 	sentAt  time.Time
 	now     func() time.Time // the clock; tests replace it
 }
 
-// workTask is what a lane was handed files for: the lane (LaneThumbnail
+// WorkTask is what a lane was handed files for: the lane (LaneThumbnail
 // or the model's ID), the kind of work, the model's role and the model,
 // and what asked for it (empty for the backlog).
-type workTask struct {
-	lane, kind, role, model string
-	asked                   api.JobNow
+type WorkTask struct {
+	Lane, Kind, Role, Model string
+	Asked                   api.JobNow
 }
 
 // workLane is one process as the log keeps it.
 type workLane struct {
-	task workTask
+	task WorkTask
 	hand []inHand // in hand, in the order handed
 	last api.LaneFile
 	lost []api.LaneFile
@@ -79,7 +81,7 @@ func NewWorkLog(lib c.FileLookup) *WorkLog {
 }
 
 // UseEmit has the log send work.now through emit while watched.
-func (w *WorkLog) UseEmit(emit Emit) {
+func (w *WorkLog) UseEmit(emit event.Emit) {
 	if w != nil {
 		w.mu.Lock()
 		w.emit = emit
@@ -100,12 +102,12 @@ func (w *WorkLog) laneLocked(key string) *workLane {
 
 // Took says the lane's process was handed files for the task, in a batch
 // of their number (one at a time for the thumbnails).
-func (w *WorkLog) Took(t workTask, files []api.LaneFile) {
+func (w *WorkLog) Took(t WorkTask, files []api.LaneFile) {
 	if w == nil || len(files) == 0 {
 		return
 	}
 	w.mu.Lock()
-	l := w.laneLocked(t.lane)
+	l := w.laneLocked(t.Lane)
 	sent := w.now().UnixMilli()
 	l.task, l.lost = t, nil
 	for _, f := range files {
@@ -118,7 +120,7 @@ func (w *WorkLog) Took(t workTask, files []api.LaneFile) {
 
 // TookIDs is Took for files known by ID: their names and folders are read
 // from the library. A file it cannot read is handed with its ID alone.
-func (w *WorkLog) TookIDs(ctx context.Context, t workTask, ids []c.FileID) {
+func (w *WorkLog) TookIDs(ctx context.Context, t WorkTask, ids []c.FileID) {
 	if w == nil || len(ids) == 0 {
 		return
 	}
@@ -130,7 +132,7 @@ func (w *WorkLog) filesOf(ctx context.Context, ids []c.FileID) []api.LaneFile {
 	rows, err := w.lib.Files(ctx, ids)
 	byID := map[c.FileID]c.File{}
 	if err == nil {
-		byID = keyed(rows, func(f c.File) c.FileID { return f.ID })
+		byID = conv.Keyed(rows, func(f c.File) c.FileID { return f.ID })
 	}
 	out := make([]api.LaneFile, 0, len(ids))
 	for _, id := range ids {
@@ -140,13 +142,13 @@ func (w *WorkLog) filesOf(ctx context.Context, ids []c.FileID) []api.LaneFile {
 			continue
 		}
 		path, _ := w.lib.Path(ctx, id)
-		out = append(out, laneFile(f, path))
+		out = append(out, LaneFile(f, path))
 	}
 	return out
 }
 
-// laneFile is a file of the library at its path.
-func laneFile(f c.File, path string) api.LaneFile {
+// LaneFile is a file of the library at its path.
+func LaneFile(f c.File, path string) api.LaneFile {
 	out := api.LaneFile{File: int64(f.ID), Name: f.Name, Dir: int64(f.Dir)}
 	if path != "" {
 		out.DirPath = filepath.Dir(path)
@@ -174,22 +176,22 @@ func (l *workLane) find(file c.FileID) int {
 	return slices.IndexFunc(l.hand, func(h inHand) bool { return h.f.File == int64(file) })
 }
 
-// workOut is what came of a file: an api.WorkDone result, the failure's
+// WorkOut is what came of a file: an api.WorkDone result, the failure's
 // code, and the counts of the kinds that count.
-type workOut struct {
+type WorkOut struct {
 	result, code string
 	count, of    int
 }
 
-// done is a file done, with what it counted.
-func done(count, of int) workOut { return workOut{result: api.WorkDoneOK, count: count, of: of} }
+// Finished is a file done, with what it counted.
+func Finished(count, of int) WorkOut { return WorkOut{result: api.WorkDoneOK, count: count, of: of} }
 
-// failedFor is a file that failed with the code.
-func failedFor(code string) workOut { return workOut{result: api.WorkFailed, code: code} }
+// FailedFor is a file that failed with the code.
+func FailedFor(code string) WorkOut { return WorkOut{result: api.WorkFailed, code: code} }
 
 // Gave says what came of a file in hand: it leaves the hand and goes to
 // the lane's ring. A file not in hand is not kept.
-func (w *WorkLog) Gave(key string, file c.FileID, out workOut) {
+func (w *WorkLog) Gave(key string, file c.FileID, out WorkOut) {
 	if w == nil {
 		return
 	}
@@ -203,7 +205,7 @@ func (w *WorkLog) Gave(key string, file c.FileID, out workOut) {
 
 // gaveLocked moves the file from the hand to the ring; false when it was
 // not in hand. The caller holds the lock.
-func (w *WorkLog) gaveLocked(key string, file c.FileID, out workOut) bool {
+func (w *WorkLog) gaveLocked(key string, file c.FileID, out WorkOut) bool {
 	l, ok := w.lanes[key]
 	if !ok {
 		return false
@@ -228,7 +230,7 @@ func (w *WorkLog) gaveLocked(key string, file c.FileID, out workOut) bool {
 
 // row is a file finished as Processed files lists it: its own time when
 // its answer came alone, else the batch's time shared out.
-func (w *WorkLog) row(t workTask, h inHand, out workOut) api.WorkDone {
+func (w *WorkLog) row(t WorkTask, h inHand, out WorkOut) api.WorkDone {
 	end := w.now()
 	took, batch := end.UnixMilli()-h.f.SentMs, 0
 	switch {
@@ -239,7 +241,7 @@ func (w *WorkLog) row(t workTask, h inHand, out workOut) api.WorkDone {
 	}
 	return api.WorkDone{
 		ID: w.seq, File: h.f.File, Name: h.f.Name, Dir: h.f.Dir, DirPath: h.f.DirPath,
-		Lane: t.lane, Kind: t.kind, Role: t.role, Model: t.model, SentMs: h.f.SentMs, EndMs: end.UnixMilli(), TookMs: max(took, 0), Batch: batch,
+		Lane: t.Lane, Kind: t.Kind, Role: t.Role, Model: t.Model, SentMs: h.f.SentMs, EndMs: end.UnixMilli(), TookMs: max(took, 0), Batch: batch,
 		Result: out.result, Code: out.code, Count: out.count, Of: out.of,
 	}
 }

@@ -164,20 +164,6 @@ func (s *UpdatesService) Unskip() error          { return s.core.Updates.Unskip(
 func (s *UpdatesService) OpenReleasePage() error { return s.core.Updates.OpenReleasePage() }
 func (s *UpdatesService) Seen() error            { return s.core.Updates.Seen() }
 
-// Running are the kinds among kinds with a line at work now.
-func (b *JobBoard) Running(kinds ...string) []string {
-	out := []string{}
-	for _, kind := range kinds {
-		for _, l := range b.ofKind(kind) {
-			if l.Running() {
-				out = append(out, kind)
-				break
-			}
-		}
-	}
-	return out
-}
-
 // UseUpdates makes the core's updates from cfg, with the Queue's board and
 // the work an install waits for, and reads their settings.
 func (k *Core) UseUpdates(ctx context.Context, cfg UpdatesConfig) error {

@@ -65,7 +65,7 @@ func (x *SearchIndexer) loop(ctx context.Context) {
 	if err := x.ensureVersion(ctx); err != nil && ctx.Err() == nil {
 		log.Printf("search index: %v", err)
 	}
-	x.polls(ctx, "search index", x.Line, indexPoll, backlogRetry, x.pass)
+	x.Polls(ctx, "search index", x.Line, indexPoll, backlogRetry, x.pass)
 }
 
 // ensureVersion empties the index and marks every file when the index was

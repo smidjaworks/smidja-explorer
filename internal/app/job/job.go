@@ -1,4 +1,4 @@
-package app
+package job
 
 // Job is a piece of background work the app runs from its start to its
 // end: the runner (JobRunner) starts it, kicks it and stops it by its
@@ -25,39 +25,45 @@ type halter interface{ Halt() }
 
 // The kinds of the jobs that have no line of the Queue.
 const (
-	jobCounts     = "counts"             // the held counts (ADR 0051)
-	jobGovernor   = "governor"           // the looks at the machine
-	jobPurge      = "purge"              // the deleted files' records
-	jobOwnerRuns  = "runs"               // what the owner starts on the core: an export, an import, a refill
-	jobVectorFix  = "repair.vectors"     // the repair of vectors.db
-	jobTextFix    = "repair.textvectors" // the repair of textvectors.db
-	jobUpdateLook = "updates"            // the daily look for a newer release
-	jobAnimSweep  = "sweep.animations"   // the headers of the animations read before the probe told their length (ADR 0068)
+	KindCounts     = "counts"             // the held counts (ADR 0051)
+	KindGovernor   = "governor"           // the looks at the machine
+	KindPurge      = "purge"              // the deleted files' records
+	KindOwnerRuns  = "runs"               // what the owner starts on the core: an export, an import, a refill
+	KindVectorFix  = "repair.vectors"     // the repair of vectors.db
+	KindTextFix    = "repair.textvectors" // the repair of textvectors.db
+	KindUpdateLook = "updates"            // the daily look for a newer release
+	KindAnimSweep  = "sweep.animations"   // the headers of the animations read before the probe told their length (ADR 0068)
 )
 
-// ownerRuns is the Job of work the owner starts, one run at a time, on a
+// OwnerRuns is the Job of work the owner starts, one run at a time, on a
 // life of its own: an export or import and the refills on the core's,
 // the comparison of the taggers on its own. Nothing starts with the app
 // and a kick finds nothing to do; the app's end stops the run under way.
-type ownerRuns struct {
+type OwnerRuns struct {
 	kind string
-	life *group
+	life *Group
 	// parts are the job's hold and line, when the runner gives them.
-	parts *jobParts
+	parts *Parts
 }
 
-func (o ownerRuns) Kind() string { return o.kind }
+// NewOwnerRuns is the job of the owner's runs of a kind on life; parts are
+// the hold and the line the runner gives it, nil for none.
+func NewOwnerRuns(kind string, life *Group, parts *Parts) OwnerRuns {
+	return OwnerRuns{kind: kind, life: life, parts: parts}
+}
+
+func (o OwnerRuns) Kind() string { return o.kind }
 
 // Start does nothing: the owner starts each run.
-func (ownerRuns) Start() {}
+func (OwnerRuns) Start() {}
 
 // Kick does nothing: a run looks for no work.
-func (ownerRuns) Kick() {}
+func (OwnerRuns) Kick() {}
 
 // Stop ends the run under way and waits for it; nothing runs after.
-func (o ownerRuns) Stop() { o.life.Stop() }
+func (o OwnerRuns) Stop() { o.life.Stop() }
 
 // Halt ends the run under way without waiting; Stop waits.
-func (o ownerRuns) Halt() { o.life.Halt() }
+func (o OwnerRuns) Halt() { o.life.Halt() }
 
-func (o ownerRuns) wiring() *jobParts { return o.parts }
+func (o OwnerRuns) wiring() *Parts { return o.parts }

@@ -1,7 +1,8 @@
-package app
+package job
 
 import (
 	"context"
+	"errors"
 	"log"
 	"maps"
 	"slices"
@@ -9,6 +10,9 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/event"
+	"reflib/internal/app/setting"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -67,12 +71,12 @@ type JobBoard struct {
 	// Every is the shortest time between two jobs.progress events.
 	Every time.Duration
 
-	revs   sequence   // of jobs.progress
-	saving sync.Mutex // one write of keyJobsLast at a time
+	revs   event.Sequence // of jobs.progress
+	saving sync.Mutex     // one write of keyJobsLast at a time
 
 	mu sync.Mutex
 	// emit sends jobs.progress and jobs.activity; nil sends nothing.
-	emit Emit
+	emit event.Emit
 	// state is what holds the background work: the owner's pause, the
 	// governor. nil holds nothing.
 	state    func() api.BackgroundState
@@ -82,8 +86,8 @@ type JobBoard struct {
 	last     map[string]int64 // keyJobsLast
 	since    map[string]since // by line key: the state each line was last read in, and since when
 	now      func() time.Time // the clock; tests replace it
-	settle   settleTimes      // how lines settle (jobsettle.go)
-	join     time.Duration    // how close the passes of a line Recent activity joins end; tests set 0
+	settle   SettleTimes      // how lines settle (jobsettle.go)
+	Join     time.Duration    // how close the passes of a line Recent activity joins end; tests set 0
 	sentAt   time.Time        // the last jobs.progress
 	timer    *time.Timer      // the next jobs.progress, while one waits
 	closed   bool
@@ -94,7 +98,7 @@ type JobBoard struct {
 func NewJobBoard(store c.SettingsStore) *JobBoard {
 	b := &JobBoard{
 		store: store, Every: jobsEvery, byKey: map[string]*JobLine{}, last: map[string]int64{},
-		since: map[string]since{}, now: time.Now, settle: lineSettle, join: joinWithin,
+		since: map[string]since{}, now: time.Now, settle: LineSettle, Join: joinWithin,
 	}
 	for _, kind := range boardKinds {
 		if kind != api.JobDescribe && !startedElsewhere[kind] {
@@ -136,7 +140,7 @@ func (b *JobBoard) Load(ctx context.Context) error {
 	if b == nil {
 		return nil
 	}
-	last, err := readSettingOr(ctx, b.store, keyJobsLast, map[string]int64{})
+	last, err := setting.ReadOr(ctx, b.store, keyJobsLast, map[string]int64{})
 	if last == nil {
 		last = map[string]int64{}
 	}
@@ -162,7 +166,7 @@ func (b *JobBoard) Close() {
 
 // UseEmit has the board send jobs.progress and jobs.activity through
 // emit; nil sends nothing.
-func (b *JobBoard) UseEmit(emit Emit) {
+func (b *JobBoard) UseEmit(emit event.Emit) {
 	if b == nil {
 		return
 	}
@@ -183,7 +187,7 @@ func (b *JobBoard) UseState(state func() api.BackgroundState) {
 }
 
 // emitter is what sends the board's events, nil for nothing.
-func (b *JobBoard) emitter() Emit {
+func (b *JobBoard) emitter() event.Emit {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return b.emit
@@ -267,7 +271,7 @@ func (b *JobBoard) linesOf(ctx context.Context, kind string) ([]api.JobStatus, e
 		return b.Models(ctx)
 	}
 	var out []api.JobStatus
-	for _, l := range b.ofKind(kind) {
+	for _, l := range b.OfKind(kind) {
 		st, err := l.read(ctx)
 		if err != nil {
 			return nil, err
@@ -279,8 +283,8 @@ func (b *JobBoard) linesOf(ctx context.Context, kind string) ([]api.JobStatus, e
 	return out, nil
 }
 
-// ofKind are the lines of a kind, in the order they were made.
-func (b *JobBoard) ofKind(kind string) []*JobLine {
+// OfKind are the lines of a kind, in the order they were made.
+func (b *JobBoard) OfKind(kind string) []*JobLine {
 	if b == nil {
 		return nil
 	}
@@ -298,7 +302,7 @@ func (b *JobBoard) ofKind(kind string) []*JobLine {
 // overlay adds to each line when it last finished, the wait for image
 // similarity, what holds it, and since when it is in that state.
 func (b *JobBoard) overlay(lines []api.JobStatus, bg api.BackgroundState) {
-	busy := embedderBusy(lines)
+	busy := EmbedderBusy(lines)
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	now, next := b.now().UnixMilli(), make(map[string]since, len(lines))
@@ -307,7 +311,7 @@ func (b *JobBoard) overlay(lines []api.JobStatus, bg api.BackgroundState) {
 		key := jobKey(st.Kind, st.Model)
 		st.LastMs = b.last[key]
 		st.Paused = bg.Light == api.BackgroundPaused || slices.Contains(bg.PausedKinds, pauseKindOf(st.Kind))
-		st.Pausable = slices.Contains(pausableKinds, pauseKindOf(st.Kind))
+		st.Pausable = slices.Contains(PausableKinds, pauseKindOf(st.Kind))
 		if busy && waitsForEmbedder[st.Kind] && st.State != api.JobWorking {
 			st.State, st.Reason = api.JobWaiting, api.JobWaitsFor+api.JobDescribe
 		}
@@ -317,8 +321,8 @@ func (b *JobBoard) overlay(lines []api.JobStatus, bg api.BackgroundState) {
 	b.since = next
 }
 
-// embedderBusy says image similarity has files to read.
-func embedderBusy(lines []api.JobStatus) bool {
+// EmbedderBusy says image similarity has files to read.
+func EmbedderBusy(lines []api.JobStatus) bool {
 	for _, st := range lines {
 		if st.Kind == api.JobDescribe && st.Role == string(c.RoleEmbedderImage) && st.Pending+st.Running > 0 {
 			return true
@@ -423,7 +427,7 @@ func (b *JobBoard) Activity(limit int) []api.Activity {
 	if b == nil {
 		return []api.Activity{}
 	}
-	limit = pageLimit(limit, api.ActivityKept, api.ActivityKept)
+	limit = conv.Limit(limit, api.ActivityKept, api.ActivityKept)
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	out := make([]api.Activity, 0, min(limit, len(b.activity)))
@@ -475,7 +479,7 @@ func (b *JobBoard) keep(a api.Activity) api.Activity {
 func (b *JobBoard) joinsAt(a api.Activity) int {
 	at := slices.IndexFunc(b.activity, func(o api.Activity) bool { return o.Kind == a.Kind && o.Model == a.Model })
 	if at < 0 || a.Result != api.ActivityDone || b.activity[at].Result != api.ActivityDone ||
-		a.EndMs-b.activity[at].EndMs >= b.join.Milliseconds() {
+		a.EndMs-b.activity[at].EndMs >= b.Join.Milliseconds() {
 		return -1
 	}
 	return at
@@ -505,7 +509,7 @@ func (b *JobBoard) persist() {
 	b.mu.Lock()
 	last := maps.Clone(b.last)
 	b.mu.Unlock()
-	if err := writeSetting(context.Background(), b.store, keyJobsLast, last); err != nil {
+	if err := setting.Write(context.Background(), b.store, keyJobsLast, last); err != nil {
 		log.Printf("jobs: keep the last finish: %v", err)
 	}
 }
@@ -525,3 +529,50 @@ func suffix(lead, s string) string {
 	}
 	return lead + s
 }
+
+// Note follows the events the board has no job for: a model's download,
+// from models.changed. It hands every event on to emit.
+func (b *JobBoard) Note(emit event.Emit) event.Emit {
+	return func(name string, data any) {
+		if ev, ok := data.(api.ModelsChanged); ok && name == api.EvModelsChanged && ev.ID != "" {
+			b.download(ev)
+		}
+		emit(name, data)
+	}
+}
+
+// download follows one model's download: it works while the model
+// downloads, with bytes done of its size, and ends when it stops.
+func (b *JobBoard) download(ev api.ModelsChanged) {
+	l := b.Line(api.JobDownload, ev.ID)
+	switch {
+	case ev.State == string(c.ModelDownloading):
+		l.Start(0)
+		l.Progress(int(ev.Done), int(ev.Total))
+	case !l.Running():
+	case ev.State == string(c.ModelFailed):
+		l.End(errDownloadFailed)
+	case ev.State == string(c.ModelPaused):
+		l.Stop("")
+	default:
+		l.End(nil)
+	}
+}
+
+// Running are the kinds among kinds with a line at work now.
+func (b *JobBoard) Running(kinds ...string) []string {
+	out := []string{}
+	for _, kind := range kinds {
+		for _, l := range b.OfKind(kind) {
+			if l.Running() {
+				out = append(out, kind)
+				break
+			}
+		}
+	}
+	return out
+}
+
+// errDownloadFailed ends a model's download line as failed; the model's
+// own screen says why.
+var errDownloadFailed = errors.New("the download failed")

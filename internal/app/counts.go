@@ -197,7 +197,7 @@ func (k *Counts) loop(ctx context.Context) {
 		select {
 		case <-ctx.Done():
 			return
-		case <-k.wake:
+		case <-k.Wake:
 		case <-k.timer():
 		}
 		k.tick(ctx)

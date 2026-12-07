@@ -20,6 +20,8 @@ export const review = table({
   open: { label: "review.keys.open", keys: ["Enter"] },
   similar: { label: "action.findSimilar", keys: ["shift+s"] },
   find: { label: "command.list.find", keys: ["ctrl+k"] },
+  pickFirst: { label: "command.review.pickFirst", keys: ["1"] }, // a conflict's first candidate (board 152)
+  pickSecond: { label: "command.review.pickSecond", keys: ["2"] },
 });
 
 /** Images for a tag (board 27), as Review's files (board 113, D5, board 134): tick the file under the cursor, tick every file, confirm or reject, open it, find similar. */

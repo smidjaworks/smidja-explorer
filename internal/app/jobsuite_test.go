@@ -5,10 +5,12 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"testing"
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/job"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/sequences"
@@ -87,13 +89,13 @@ func TestTheSuitesCoreMakesEveryJobOfThePlan(t *testing.T) {
 
 // Every job of the plan passes the suite.
 func TestEveryJobConforms(t *testing.T) {
-	for _, place := range jobStarts {
-		t.Run(place.kind, func(t *testing.T) {
+	for _, kind := range job.Kinds() {
+		t.Run(kind, func(t *testing.T) {
 			suite.Run(t, func(t *testing.T) jobUnderTest {
 				k := everyJobCore(t)
-				j, ok := k.Runner.Job(place.kind)
+				j, ok := k.Runner.Job(kind)
 				if !ok {
-					t.Fatalf("no job is registered as %s", place.kind)
+					t.Fatalf("no job is registered as %s", kind)
 				}
 				return jobUnderTest{core: k, job: j}
 			}, jobTests)
@@ -122,7 +124,7 @@ func jobDoes(t *testing.T, what string, f func()) {
 // jobTests are what every Job does.
 var jobTests = suite.Tests[jobUnderTest]{
 	"its kind is the one it registered under": func(t *testing.T, s jobUnderTest) {
-		if _, ok := planOf(s.job.Kind()); !ok {
+		if !slices.Contains(job.Kinds(), s.job.Kind()) {
 			t.Errorf("the kind %q is not in the plan", s.job.Kind())
 		}
 		if j, _ := s.core.Runner.Job(s.job.Kind()); j != s.job {
@@ -166,7 +168,7 @@ var jobTests = suite.Tests[jobUnderTest]{
 	},
 	"a halt ends it without waiting, and the stop waits": func(t *testing.T, s jobUnderTest) {
 		jobDoes(t, "the start", s.job.Start)
-		if h, ok := s.job.(halter); ok {
+		if h, ok := s.job.(interface{ Halt() }); ok {
 			jobDoes(t, "the halt", h.Halt)
 		}
 		jobDoes(t, "the stop", s.job.Stop)

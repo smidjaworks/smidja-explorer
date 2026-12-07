@@ -12,15 +12,6 @@ import (
 // backlog keeps the kinds paused one by one beside the pause of all work.
 // Each job asks HeldFor its kind.
 
-// pausableKinds are the kinds with a pause of their own: those that wait
-// on the backlog's hold. Scans, the library check and the pruning are not
-// held by a pause; the work started elsewhere has its own controls.
-var pausableKinds = []string{
-	api.JobThumbnail, api.JobSources, api.JobHash, api.JobPalette, api.JobDescribe, api.JobClassify,
-	api.JobCaptionMatch, api.JobMerge, api.JobCensus, api.JobLookalike, api.JobSequences, api.JobSearch, api.JobCleanup, api.JobCopy,
-	api.JobCompare,
-}
-
 // errNotPausable refuses a kind without a pause of its own.
 func errNotPausable(kind string) error {
 	return fail(api.APIInvalid, api.ReasonKindNotPausable, "This kind of work has no pause of its own",

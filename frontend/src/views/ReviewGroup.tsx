@@ -166,9 +166,35 @@ const recheckBody = (group: Group): string =>
 const untickedText = (group: Group, count: number): string =>
   t(group.kind === "unsure" ? "review.unticked.unsure" : "review.unticked.suggested", { count });
 
-/** The candidates of a conflict, what each was found from on the file under the cursor, and the one answer. */
+/** A candidate's button: the whole group's answer, or the ticked files' with their count (board 152). */
+const pickLabel = (tag: number, count: number): string =>
+  count > 0
+    ? t("review.conflict.pickTicked", { name: tagName(tag), count })
+    : t("review.conflict.pick", { name: tagName(tag) });
+
+/** The box that ticks every file of a conflict, and how many stay open while some are ticked (board 152). */
+function ConflictTicks(): JSX.Element {
+  const ids = review.fileIds();
+  const count = review.tickedFiles().length;
+  const unticked = ids.length - count;
+  return (
+    <div class="review__ticks">
+      <Checkbox
+        label={t("review.all", { count: ids.length })}
+        checked={allState(review.ticked.value, ids)}
+        onChange={review.tickAll}
+      />
+      {count > 0 && unticked > 0 ? (
+        <span class="hint">{t("review.unticked.conflict", { count: unticked })}</span>
+      ) : null}
+    </div>
+  );
+}
+
+/** The candidates of a conflict, what each was found from on the file under the cursor, and the answer: for the ticked files, else for the whole group (board 152). */
 function Conflict({ group }: ReviewGroupProps): JSX.Element {
   const entry = review.fileReview.value?.entries.find((e) => e.key === group.key);
+  const count = review.tickedFiles().length;
   const head = [kindName(group.type), t("review.conflict.found"), t("review.conflict.sure")];
   return (
     <div class="review__conflict">
@@ -187,14 +213,15 @@ function Conflict({ group }: ReviewGroupProps): JSX.Element {
           );
         })}
       </div>
+      <ConflictTicks />
       <div class="review__actions">
         {group.tags.map((tag) => (
           <Button key={tag} size="sm" onClick={() => void answers.pick(tag, tagName(tag))}>
-            {t("review.conflict.pick", { name: tagName(tag) })}
+            {pickLabel(tag, count)}
           </Button>
         ))}
         <Button size="sm" variant="quiet" onClick={() => void answers.pick(0, review.groupName(group))}>
-          {t("review.conflict.neither")}
+          {count > 0 ? t("review.conflict.neitherTicked", { count }) : t("review.conflict.neither")}
         </Button>
         <Button size="sm" variant="plain" onClick={() => void review.step(1)}>
           {t("review.later")}
@@ -325,8 +352,10 @@ const tickHints = (): KeyHint[] => [
 function ReviewKeys({ group }: ReviewGroupProps): JSX.Element {
   const tags = group.kind === "suggested" || group.kind === "unsure";
   const recheck = group.kind === "recheck";
+  const conflict = group.kind === "conflict";
   const items: KeyHint[] = [
-    ...(tags || recheck ? tickHints() : []),
+    ...(tags || recheck || conflict ? tickHints() : []),
+    ...(conflict ? [{ keys: [...key("pickFirst"), ...key("pickSecond")], text: t("review.keys.pick") }] : []),
     ...(tags ? [{ keys: key("confirm"), text: t("review.keys.confirm") }] : []),
     ...(tags ? [{ keys: key("reject"), text: t("review.keys.reject") }] : []),
     {

@@ -97,7 +97,7 @@ type Core struct {
 	// line, and the board sends them with jobs.progress.
 	Jobs *JobBoard
 	// Runner is the one handler of the background jobs: each registers
-	// with it, and it starts, kicks and stops them (jobrunner.go).
+	// with it, and it starts, kicks and stops them (job/jobrunner.go).
 	Runner *JobRunner
 	// embedded is told the files an embedder wrote vectors for, and
 	// textsRead those the text model wrote description vectors for, by the
@@ -276,14 +276,17 @@ func (k *Core) changeFolder(change func(f *DataFolder) error) error {
 // stage, which the app's end stops in its place.
 func (k *Core) Stop() { k.Runner.Stop(StopCore, nil) }
 
-// holds are the backlog and the governor that hold the jobs now, nil for
-// none: the runner asks at each look, so neither has to be made first.
-func (k *Core) holds() (*Backlog, c.Governor) {
-	var g c.Governor // nil, not a nil *Governor, when there is none
+// holds are the backlog's hold of a kind and the governor that hold the
+// jobs now, nil for none: the runner asks at each look, so neither has to
+// be made first.
+func (k *Core) holds() (heldFor func(kind string) func() bool, governor c.Governor) {
 	if k.Governor != nil {
-		g = k.Governor
+		governor = k.Governor // nil, not a nil *Governor, when there is none
 	}
-	return k.Backlog, g
+	if k.Backlog != nil {
+		heldFor = k.Backlog.HeldFor
+	}
+	return heldFor, governor
 }
 
 // UseGovernor hands the core the governor, which holds the background
@@ -344,7 +347,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 	k.Counts.hidden = k.showsHidden
 	k.Runner = newJobRunner(k.Jobs, k.holds)
 	k.Runner.Add(k.Counts)
-	k.Runner.Add(ownerRuns{kind: jobOwnerRuns, life: &k.life})
+	k.Runner.Add(newOwnerRuns(jobOwnerRuns, &k.life, nil))
 	scans.Line = k.Jobs.Line(api.JobScan, "")
 	k.Walks = newWalks(scan, k.walkSkips, run)
 	return k

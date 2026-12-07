@@ -1,6 +1,8 @@
-package app
+package job
 
-import "reflib/internal/api"
+import (
+	"reflib/internal/api"
+)
 
 // The plan of the background jobs: every job the app runs, the order they
 // start in and the order they stop in. The two orders are not each
@@ -37,16 +39,16 @@ type jobStart struct {
 
 // jobStarts are the jobs in the order they start.
 var jobStarts = []jobStart{
-	{kind: jobCounts}, // every count once, in the background (ADR 0051)
+	{kind: KindCounts}, // every count once, in the background (ADR 0051)
 	{kind: api.JobCheck},
-	{kind: jobGovernor, inTurn: true}, // it holds the others until its stop
+	{kind: KindGovernor, inTurn: true}, // it holds the others until its stop
 	{kind: api.JobPrune},
 	{kind: api.JobHash},
 	{kind: api.JobPalette},
 	{kind: api.JobSequences},
-	{kind: jobPurge},
+	{kind: KindPurge},
 	{kind: api.JobThumbnail},
-	{kind: jobAnimSweep}, // once, then nothing
+	{kind: KindAnimSweep}, // once, then nothing
 	{kind: api.JobSources},
 	{kind: api.JobMerge},
 	{kind: api.JobCensus},
@@ -54,13 +56,13 @@ var jobStarts = []jobStart{
 	{kind: api.JobClassify, heavy: true},
 	{kind: api.JobCaptionMatch, heavy: true},
 	{kind: api.JobLookalike, heavy: true},
-	{kind: jobVectorFix},
-	{kind: jobTextFix},
+	{kind: KindVectorFix},
+	{kind: KindTextFix},
 	{kind: api.JobSearch},
-	{kind: jobUpdateLook}, // the daily check, while the setting says so
+	{kind: KindUpdateLook}, // the daily check, while the setting says so
 	// Started by the owner alone: nothing starts with the app. An export
 	// or import on the core works until its stop, as before the runner.
-	{kind: jobOwnerRuns, inTurn: true},
+	{kind: KindOwnerRuns, inTurn: true},
 	{kind: api.JobCompare}, // the governor is read apart, for its reason
 	// Once the first screen is ready.
 	{kind: api.JobCleanup, shown: true},
@@ -101,8 +103,8 @@ const (
 
 // jobStops are the jobs of each stage in the order they stop.
 var jobStops = [stopStages][]string{
-	StopFirst:    {jobUpdateLook},
-	StopGovernor: {jobGovernor},
+	StopFirst:    {KindUpdateLook},
+	StopGovernor: {KindGovernor},
 	StopReaders: {
 		api.JobSources,      // between two files; it needs only the library
 		api.JobMerge,        // between two chunks; before the indexer: it changes indexed tags
@@ -115,19 +117,28 @@ var jobStops = [stopStages][]string{
 		api.JobPalette,      // between two files, before thumbs.db closes
 		api.JobSearch,       // between two chunks; it needs only the library
 	},
-	StopSweeps: {api.JobPrune, jobPurge},
-	StopCore:   {jobCounts, jobOwnerRuns},
+	StopSweeps: {api.JobPrune, KindPurge},
+	StopCore:   {KindCounts, KindOwnerRuns},
 	StopModelWork: {
 		api.JobDescribe,  // its batch dropped, before the worker, llama-server and vectors.db
 		api.JobCompare,   // its batch dropped, before the worker
-		jobAnimSweep,     // between two files, before the worker
+		KindAnimSweep,    // between two files, before the worker
 		api.JobThumbnail, // before the worker, so the jobs with it end well
 		api.JobCleanup,
-		api.JobCopy,  // a copy under way, before the library closes
-		jobVectorFix, // between two pages, before vectors.db closes
-		jobTextFix,   // the same for textvectors.db
+		api.JobCopy,   // a copy under way, before the library closes
+		KindVectorFix, // between two pages, before vectors.db closes
+		KindTextFix,   // the same for textvectors.db
 	},
 	StopLast: {api.JobCheck},
+}
+
+// Kinds are the kinds of the plan, in the order they start.
+func Kinds() []string {
+	out := make([]string, len(jobStarts))
+	for i, p := range jobStarts {
+		out[i] = p.kind
+	}
+	return out
 }
 
 // planOf is a kind's place at the start; ok is false for a kind the plan

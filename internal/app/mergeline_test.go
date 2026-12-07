@@ -32,7 +32,7 @@ func suggestedIn(t *testing.T, r *mergeRig) int {
 // again over the same evidence adds none.
 func TestAMergePassCountsItsNewSuggestions(t *testing.T) {
 	r := newMergeRig(t)
-	r.core.Jobs.join = 0 // each pass a row of its own
+	r.core.Jobs.Join = 0 // each pass a row of its own
 	r.run(t)
 	r.merge.Line.End(nil)
 	want := suggestedIn(t, r)
@@ -67,13 +67,13 @@ func TestTheMergeSaysWhatItUpdates(t *testing.T) {
 	}
 	r.merge.updating(tctx, inputs)
 	want := api.JobNow{Code: api.NowFromModel, Path: dir.Path, Model: "pixai-tagger-v0.9"}
-	if got := r.merge.Line.snapshot().Now; got != want {
+	if got := r.merge.Line.Snapshot().Now; got != want {
 		t.Errorf("from a tagger: %+v, want %+v", got, want)
 	}
 	inputs[0].Evidence[0].CreatedAt = at.Add(time.Hour) // the sidecar is newer
 	r.merge.updating(tctx, inputs)
 	want = api.JobNow{Code: api.NowFolder, Path: dir.Path}
-	if got := r.merge.Line.snapshot().Now; got != want {
+	if got := r.merge.Line.Snapshot().Now; got != want {
 		t.Errorf("from a sidecar: %+v, want %+v", got, want)
 	}
 }

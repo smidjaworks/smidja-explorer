@@ -1,4 +1,4 @@
-package app
+package job
 
 import (
 	"context"
@@ -9,15 +9,15 @@ import (
 // Kicks while the loop works are one: the wait after takes one, and the
 // one after that waits for the time.
 func TestALoopsKicksCoalesce(t *testing.T) {
-	l := newLoop("", nil)
+	l := NewLoop("", nil)
 	l.Kick()
 	l.Kick()
 	l.Kick()
 	ctx := context.Background()
-	if got := l.await(ctx, time.Hour); got != wokeKick {
+	if got := l.Await(ctx, time.Hour); got != WokeKick {
 		t.Fatalf("the first wait woke by %v, want a kick", got)
 	}
-	if got := l.await(ctx, time.Millisecond); got != wokeTime {
+	if got := l.Await(ctx, time.Millisecond); got != WokeTime {
 		t.Errorf("the second wait woke by %v, want the time", got)
 	}
 }
@@ -25,37 +25,37 @@ func TestALoopsKicksCoalesce(t *testing.T) {
 // A wait returns on a kick, on the time, and false once ctx ends; a wait
 // without a time waits for a kick alone.
 func TestALoopsWaitEnds(t *testing.T) {
-	l := newLoop("", nil)
+	l := NewLoop("", nil)
 	ctx, cancel := context.WithCancel(context.Background())
 	go func() {
 		time.Sleep(10 * time.Millisecond)
 		l.Kick()
 	}()
-	if !l.wait(ctx, 0) {
+	if !l.Wait(ctx, 0) {
 		t.Fatal("a wait for a kick ended as stopped")
 	}
-	if l.kicked() {
+	if l.Kicked() {
 		t.Error("a kick waits after the wait took it")
 	}
 	l.Kick()
 	for range 2 {
-		if !l.kicked() {
+		if !l.Kicked() {
 			t.Error("kicked took the kick it saw")
 		}
 	}
 	cancel()
-	<-l.wake
-	if l.wait(ctx, time.Hour) {
+	<-l.Wake
+	if l.Wait(ctx, time.Hour) {
 		t.Error("a wait after the end said true")
 	}
 }
 
 // Stop ends the loop's context and waits for it; nothing starts after.
 func TestALoopsStopEndsIt(t *testing.T) {
-	l := newLoop("", nil)
+	l := NewLoop("", nil)
 	ended := make(chan struct{})
 	l.start(func(ctx context.Context) {
-		for l.wait(ctx, 0) {
+		for l.Wait(ctx, 0) {
 		}
 		close(ended)
 	})
@@ -79,9 +79,9 @@ func TestALoopsStopEndsIt(t *testing.T) {
 // ran).
 func TestHaltedLoopsWindDownTogether(t *testing.T) {
 	const loops, unwind = 5, 200 * time.Millisecond
-	all := make([]jobLoop, loops)
+	all := make([]Loop, loops)
 	for i := range all {
-		all[i] = newLoop("", nil)
+		all[i] = NewLoop("", nil)
 		all[i].start(func(ctx context.Context) {
 			<-ctx.Done()
 			time.Sleep(unwind) // the batch it was on, put back

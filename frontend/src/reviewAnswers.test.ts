@@ -109,12 +109,63 @@ describe("conflicts", () => {
     expect(api.pickTag).toHaveBeenCalledWith([1, 2, 3], "40,41", 41);
   });
 
+  it("answers only the ticked files when any is ticked, and the rest stay open (board 152)", async () => {
+    const { review, answers, api, notice } = await started();
+    await review.setKind("conflict");
+    expect(review.tickedFiles()).toEqual([]); // nothing ticked at first
+    review.toggleTick(1);
+    review.toggleTick(3);
+    await answers.pick(41, "beta");
+    expect(api.pickTag).toHaveBeenCalledWith([1, 3], "40,41", 41);
+    expect(notice.notice.value).toEqual({ kind: "confirmedTag", name: "beta", count: 2, left: 1 });
+    expect(review.kind.value).toBe("conflict");
+    expect(review.fileIds()).toEqual([2]);
+    expect(review.tickedFiles()).toEqual([]);
+  });
+
+  it("answers the first or the second candidate with 1 and 2", async () => {
+    const { review, answers, api } = await started();
+    await review.setKind("conflict");
+    await answers.pickNth(1);
+    expect(api.pickTag).toHaveBeenCalledWith([1, 2, 3], "40,41", 41);
+  });
+
   it("says Neither rejected them", async () => {
     const { review, answers, api, notice } = await started();
     await review.setKind("conflict");
     await answers.pick(0, "alpha or beta");
     expect(api.pickTag).toHaveBeenCalledWith([1, 2, 3], "40,41", 0);
     expect(notice.notice.value).toEqual({ kind: "rejectedTag", name: "alpha or beta", count: 3 });
+  });
+});
+
+describe("after the last group of a kind (#6)", () => {
+  it("goes on to the first kind that has something", async () => {
+    const { review, answers } = await started();
+    await review.setKind("conflict");
+    await answers.pick(0, "alpha or beta");
+    expect(review.kind.value).toBe("suggested");
+    expect(review.groups.value?.map((g) => g.key)).toEqual(["30"]);
+  });
+
+  it("goes back to the screen it was opened from on one group", async () => {
+    const { review, answers, s } = await started();
+    const tabs = await import("./tabs");
+    tabs.start(null);
+    await vi.waitFor(() => expect(s.ids.value.length).toBeGreaterThan(0));
+    const folder = tabs.active.value;
+    tabs.reviewGroup("conflict", "40,41");
+    await vi.waitFor(() => expect(review.current()?.key).toBe("40,41"));
+    await answers.pick(41, "beta");
+    expect(tabs.active.value).toBe(folder);
+  });
+
+  it("stays on a kind with something left", async () => {
+    const { review, answers } = await started(5);
+    review.toggleTick(1001);
+    await answers.onTicked("confirm");
+    expect(review.kind.value).toBe("suggested");
+    expect(review.fileIds()).toEqual([1001]);
   });
 });
 

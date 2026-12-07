@@ -1,4 +1,4 @@
-package app
+package job
 
 import (
 	"context"
@@ -8,17 +8,17 @@ import (
 // A run begins once: a second begin is refused until the first ends, and
 // the end ends its context.
 func TestAOneRunRefusesASecondStart(t *testing.T) {
-	var r oneRun
+	var r OneRun
 	ctx, ok := r.begin(context.Background())
-	if !ok || !r.running() {
+	if !ok || !r.Running() {
 		t.Fatal("the first run did not begin")
 	}
 	if _, again := r.begin(context.Background()); again {
 		t.Fatal("a second run began while the first ran")
 	}
-	r.end()
-	if r.running() || ctx.Err() == nil {
-		t.Errorf("after the end: running %v, its context %v", r.running(), ctx.Err())
+	r.End()
+	if r.Running() || ctx.Err() == nil {
+		t.Errorf("after the end: running %v, its context %v", r.Running(), ctx.Err())
 	}
 	if _, ok := r.begin(context.Background()); !ok {
 		t.Error("a run after the end was refused")
@@ -28,13 +28,13 @@ func TestAOneRunRefusesASecondStart(t *testing.T) {
 // A run on a group ends when the group stops, and nothing runs on a
 // stopped group.
 func TestAOneRunEndsWithItsGroup(t *testing.T) {
-	var life group
-	var r oneRun
+	var life Group
+	var r OneRun
 	ctx, _ := r.begin(context.Background())
 	ended := make(chan struct{})
 	if !r.in(ctx, &life, func(ctx context.Context) {
 		<-ctx.Done()
-		r.end()
+		r.End()
 		close(ended)
 	}) {
 		t.Fatal("the run did not start")

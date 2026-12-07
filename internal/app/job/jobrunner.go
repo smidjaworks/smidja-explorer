@@ -1,4 +1,4 @@
-package app
+package job
 
 import (
 	"fmt"
@@ -16,22 +16,28 @@ import (
 // not usable; call newJobRunner.
 type JobRunner struct {
 	board *JobBoard
-	// holds are the backlog and the governor as they are when a job asks
-	// whether it is held: either may be set after the job registered.
-	holds func() (*Backlog, c.Governor)
+	// holds are the backlog's hold of a kind and the governor as they are
+	// when a job asks whether it is held: either may be set after the job
+	// registered.
+	holds Holds
 
 	mu   sync.Mutex
 	jobs map[string]Job
 }
 
-// newJobRunner makes the runner of the jobs whose lines are on board;
-// holds gives the backlog and the governor that hold them, nil for none.
-func newJobRunner(board *JobBoard, holds func() (*Backlog, c.Governor)) *JobRunner {
+// NewJobRunner makes the runner of the jobs whose lines are on board;
+// holds gives the backlog's hold of a kind and the governor that hold
+// them, nil for none.
+func NewJobRunner(board *JobBoard, holds Holds) *JobRunner {
 	return &JobRunner{board: board, holds: holds, jobs: map[string]Job{}}
 }
 
+// Holds gives what holds the jobs now: heldFor, the backlog's hold of a
+// kind (nil when there is no backlog), and the governor (nil for none).
+type Holds func() (heldFor func(kind string) func() bool, governor c.Governor)
+
 // wired is a job that takes its hold and its line from the runner.
-type wired interface{ wiring() *jobParts }
+type wired interface{ wiring() *Parts }
 
 // Add registers a job under its kind and gives it its hold and its line,
 // if it takes them. It panics on a kind the plan does not know and on a
@@ -67,12 +73,12 @@ func (r *JobRunner) Add(j Job) {
 func (r *JobRunner) Hold(kind string, heavy bool, before func() bool) func() bool {
 	return func() bool {
 		held := before
-		backlog, governor := r.holds()
-		if backlog != nil {
-			held = backlog.HeldFor(kind)
+		heldFor, governor := r.holds()
+		if heldFor != nil {
+			held = heldFor(kind)
 		}
 		if heavy {
-			return heavyHeld(held, governor) != ""
+			return HeavyHeld(held, governor) != ""
 		}
 		return held != nil && held()
 	}

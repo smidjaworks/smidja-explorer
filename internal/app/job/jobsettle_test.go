@@ -1,4 +1,4 @@
-package app
+package job
 
 import (
 	"testing"
@@ -12,7 +12,7 @@ import (
 // clock the test moves.
 func settledBoard() (*JobBoard, *time.Time) {
 	b := NewJobBoard(memlib.New())
-	b.settle = settleTimes{in: 2 * time.Second, out: 5 * time.Second}
+	b.settle = SettleTimes{in: 2 * time.Second, out: 5 * time.Second}
 	clock := time.Unix(1_800_000_000, 0)
 	b.now = func() time.Time { return clock }
 	return b, &clock

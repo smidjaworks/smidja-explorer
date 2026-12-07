@@ -13,7 +13,8 @@ import * as review from "./review";
 import * as problem from "./problem";
 import { kindOf } from "./kinds";
 import { pairOffer } from "./newname";
-import { normal, readVocabulary, vocabulary } from "./tagging";
+import { shownTagName } from "./shipped";
+import { normal, readVocabulary, tagById, vocabulary } from "./tagging";
 
 /** An answer on files: confirm or reject a tag, or pick one of a conflict's candidates (0: Neither). */
 export interface Answer {
@@ -27,6 +28,8 @@ export interface Answer {
   key: string;
   /** What the group is called, for the toast. */
   name: string;
+  /** The files of the group left open after it, when it answers only some (a conflict's ticked files, board 152). */
+  left?: number;
 }
 
 /** What an answer takes off the counts: so many of a kind and, of new names, so many that came with a site. */
@@ -41,7 +44,7 @@ async function settle(call: () => Promise<number>, lowers: Lowers): Promise<bool
   const done = await problem.attempt(async () => {
     review.answered(await call(), lowers.kind, lowers.by, lowers.fromSites ?? 0);
   });
-  await Promise.all([review.load(), review.recount()]);
+  await review.afterAnswer();
   return done;
 }
 
@@ -57,7 +60,8 @@ const confirms = (a: Answer): boolean => a.act === "confirm" || (a.act === "pick
 /** Sends one answer, then the toast. */
 async function send(a: Answer): Promise<void> {
   if (!(await settle(() => callOf(a), { kind: a.kind, by: a.files.length }))) return;
-  say({ kind: confirms(a) ? "confirmedTag" : "rejectedTag", name: a.name, count: a.files.length });
+  const kind = confirms(a) ? "confirmedTag" : "rejectedTag";
+  say({ kind, name: a.name, count: a.files.length, ...(a.left ? { left: a.left } : {}) });
 }
 
 /** Sends an answer at once, however many files; the toast has Undo. */
@@ -80,12 +84,29 @@ export function onTicked(act: "confirm" | "reject"): Promise<void> {
   return answer({ act, kind: g.kind, files, tag: g.tags[0] ?? 0, key: g.key, name: review.groupName(g) });
 }
 
-/** Answers the conflict shown for every file of its group: the tag picked, or 0 for Neither. */
+/** Answers the conflict shown: the tag picked, or 0 for Neither; for its ticked files when any is ticked, else for every file of the group (board 152). */
 export function pick(tag: number, name: string): Promise<void> {
   const g = review.current();
   if (!g || g.kind !== "conflict") return Promise.resolve();
-  return answer({ act: "pick", kind: "conflict", files: review.fileIds(), tag, key: g.key, name });
+  const all = review.fileIds();
+  const ticked = review.tickedFiles();
+  const files = ticked.length > 0 ? ticked : all;
+  const left = all.length - files.length;
+  return answer({ act: "pick", kind: "conflict", files, tag, key: g.key, name, ...(left > 0 ? { left } : {}) });
 }
+
+/** Answers the conflict shown with its first candidate (1) or its second (2), as its buttons do. */
+export function pickNth(at: number): Promise<void> {
+  const g = review.current();
+  const tag = g?.kind === "conflict" ? g.tags[at] : undefined;
+  return tag === undefined ? Promise.resolve() : pick(tag, candidateName(tag));
+}
+
+/** A candidate's name, as the conflict's buttons say it. */
+const candidateName = (tag: number): string => {
+  const found = tagById(tag);
+  return found ? shownTagName(found) : "";
+};
 
 /** The tags suggested on a file, leaving Not sure items out. */
 export const suggestedTags = (entries: readonly api.ReviewEntry[]): number[] =>

@@ -69,7 +69,7 @@ func (d *Describe) batch(ctx context.Context, b modelBatch) error {
 	line.Doing("", "", 0)
 	d.busy.Add(-1)
 	if err != nil {
-		d.batchLost(ctx, task.lane, ids, err)
+		d.batchLost(ctx, task.Lane, ids, err)
 		d.batchFailed(ctx, b.role, files, err)
 		return nil
 	}

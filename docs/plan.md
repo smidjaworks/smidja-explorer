@@ -27,8 +27,8 @@ The structure work of 2026-12-05 (ADR 0069 steps 4 to 25, `internal/models` divi
 
 Ordered in [structure-plan.md](structure-plan.md) block 7; each board is agreed before its code.
 
-- Bugs: no drag inside the window works (#12, a pointer-event drag in the UI); Tools and the progress level on the tabs' middle line (#11); the tags chosen in Import from a folder put on files all already there, which "Nothing to import" offers no way to do (#7, the rest: a board first); Review empty after the last conflict (#6).
-- Boards, drawn and waiting for the owner's answer: conflicts answered per picture (#3, board 152); Descriptions among the tools beside Review (#8, #13, board 153); the grid's gap, Comfortable and Compact (#1, board 154); changes made outside the app in the file log (#10, board 155); a face declined or drawn by hand (#9, board 156).
+- Bugs: no drag inside the window works (#12, a pointer-event drag in the UI); Tools and the progress level on the tabs' middle line (#11); the tags chosen in Import from a folder put on files all already there, which "Nothing to import" offers no way to do (#7, the rest: a board first).
+- Boards, drawn and waiting for the owner's answer: Descriptions among the tools beside Review (#8, #13, board 153); the grid's gap, Comfortable and Compact (#1, board 154); changes made outside the app in the file log (#10, board 155); a face declined or drawn by hand (#9, board 156).
 - To talk about first: a search by faces only (#4); NSFW pictures found and hidden on request (#5).
 
 ### Browse, Queue and selection
@@ -62,7 +62,7 @@ Ordered in [structure-plan.md](structure-plan.md) block 7; each board is agreed 
 - **Open, the second half**:
   - `library.db`: the table `face_apart` (two pictures, two boxes, one way round) with undo, and its store methods (`SetFacesApart`, `ClearFacesApart`, `FacesApart`) in SQLite, `memlib` and `libtest`, with their rows in `libtest/changes.go`.
   - `vectors.db`: the faces' neighbour lists and the groups under the recogniser (`PutFaceNeighbours`, `EachFaceNeighbours`, `ReplaceFaceGroups`, `FaceGroups`, `FaceGroupOf`), in SQLite, memory and `vectest`; removed with the recogniser's vectors and with a picture's faces put again.
-  - The job (`internal/app`, a row in `jobplan.go` after Reading faces): the stored lists brought up to date at the start, new faces a minute after the recogniser's last write, the groups replaced in one write; an answer regroups at once. It needs from the match which faces are a tag's examples (`FaceMatch.picked`, `facetaken.go`) and which are suggested (the `face_match` evidence's boxes).
+  - The job (`internal/app`, a row in `internal/app/job/jobplan.go` after Reading faces): the stored lists brought up to date at the start, new faces a minute after the recogniser's last write, the groups replaced in one write; an answer regroups at once. It needs from the match which faces are a tag's examples (`FaceMatch.picked`, `facetaken.go`) and which are suggested (the `face_match` evidence's boxes).
   - The calls: the view's counts and list, a page of a set's faces, Name… on a group (This is… for each face, one step of undo), Not the same person.
   - The tab (`frontend/src/ui/FaceCutout.tsx` gains `selected` first), the Tools menu's row, the sidebar's Faces to name, Show all faces in the tag's panel, All faces in the viewer's part.
   - The guide: an article on the Faces view, English and Czech, and a paragraph in Recognising by face; boards 146 (D8) and 147 (Q1) reworded.

@@ -354,8 +354,8 @@ func TestPauseKeepsThePartAndStopThrowsItAway(t *testing.T) {
 	if partSize(path) == 0 {
 		t.Fatal("the part was not kept")
 	}
-	if lines, _ := k.Jobs.linesOf(context.Background(), api.JobUpdate); len(lines) != 1 || lines[0].State != api.JobPaused {
-		t.Fatalf("the Queue's line = %+v", lines)
+	if lines, _ := k.Jobs.Status(context.Background()); !onePausedLine(lines, api.JobUpdate) {
+		t.Fatalf("the Queue's lines = %+v", lines)
 	}
 	if err := u.Stop(); err != nil {
 		t.Fatal(err)

@@ -55,7 +55,7 @@ func (d *Describe) matchBatch(ctx context.Context, b modelBatch) error {
 	res, err := b.role.Matcher.Match(asking, inputs)
 	d.busy.Add(-1)
 	if err != nil {
-		d.batchLost(ctx, task.lane, ids, err)
+		d.batchLost(ctx, task.Lane, ids, err)
 		d.batchFailed(ctx, b.role, asked, err)
 		return nil
 	}
@@ -63,7 +63,7 @@ func (d *Describe) matchBatch(ctx context.Context, b modelBatch) error {
 	for _, in := range inputs {
 		tags[in.File] += len(in.Tags)
 	}
-	gaveResults(d.Work, task.lane, res, func(r c.MatchResult) (c.FileID, workOut, error) {
+	gaveResults(d.Work, task.Lane, res, func(r c.MatchResult) (c.FileID, workOut, error) {
 		return r.File, matchOut(r, tags[r.File]), r.Err
 	})
 	d.pace.note(c.JobMatch, time.Since(start), len(asked))

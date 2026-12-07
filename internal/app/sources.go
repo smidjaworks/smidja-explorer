@@ -184,7 +184,7 @@ func (s *Sources) work() (whole bool, dirs []c.DirID, files []c.FileID) {
 // loop reads after each kick; after a failure it looks at everything
 // again after a while, held or not.
 func (s *Sources) loop(ctx context.Context) {
-	s.passes(ctx, "sources", s.Line, nil, s.pass, func() { s.Found(nil) })
+	s.Passes(ctx, "sources", s.Line, nil, s.pass, func() { s.Found(nil) })
 }
 
 // pass reads every file not read with this version among those to look

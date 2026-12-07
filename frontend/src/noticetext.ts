@@ -7,7 +7,7 @@
 import type { MetadataResult, Step, UndoLeft } from "./api";
 import type { Block } from "./findsimilar";
 import type { MessageKey, MessageValues } from "./i18n";
-import type { CopiedUp, Counted, Notice, WebRefused } from "./notice";
+import type { CopiedUp, Counted, Notice, Reviewed, WebRefused } from "./notice";
 
 /** A value written in the reader's language when its sentence is: a date, a time of day, a share, or another sentence, as it stands or set inside after a colon. */
 export type Written =
@@ -254,12 +254,18 @@ function copiedUpSentence(told: CopiedUp): Sentence {
   return say("toast.copiedUp", { ...values, folders: told.subfolders });
 }
 
+/** A tag confirmed or rejected; of a conflict answered for some of its files, the files it is now, and how many stay (board 152). */
+function reviewedSentence(told: Reviewed): Sentence {
+  const values = { name: told.name, count: told.count };
+  if (told.left === undefined)
+    return say(told.kind === "confirmedTag" ? "toast.confirmedTag" : "toast.rejectedTag", values);
+  const answered = say(told.kind === "confirmedTag" ? "toast.conflictPicked" : "toast.conflictNeither", values);
+  return say("toast.conflictLeft", { answered: within(answered), count: told.left });
+}
+
 /** What a toast of work on files says. */
 function fileSentence(told: FileWork): Sentence {
-  if (told.kind === "confirmedTag" || told.kind === "rejectedTag") {
-    const key = told.kind === "confirmedTag" ? "toast.confirmedTag" : "toast.rejectedTag";
-    return say(key, { name: told.name, count: told.count });
-  }
+  if (told.kind === "confirmedTag" || told.kind === "rejectedTag") return reviewedSentence(told);
   if (told.kind === "copiedTo" || told.kind === "movedTo") {
     return say(told.kind === "copiedTo" ? "toast.copiedTo" : "toast.movedTo", { count: told.count, dest: told.dest });
   }
