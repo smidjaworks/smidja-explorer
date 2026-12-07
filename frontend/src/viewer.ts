@@ -629,9 +629,16 @@ export async function showFile(id: number): Promise<void> {
   openInItsFolder(id);
 }
 
-// The viewer belongs to the tab it was opened in: it closes before another tab is shown.
-tabs.over(() => {
-  if (isOpen()) close();
+// The viewer belongs to the tab it was opened in: it closes before another
+// tab is shown, and opens again on the same file when the tab comes back.
+tabs.over({
+  close: () => {
+    if (isOpen()) close();
+  },
+  kept: () => (isOpen() && list.value === browserList ? file() : undefined),
+  restore: (id) => {
+    if (s.ids.value.includes(id)) open(id);
+  },
 });
 
 // Kept up to date with Go (live.ts).
