@@ -246,7 +246,9 @@ func turnDeletes(k *Core, ctx context.Context, paths []c.PathChange, back bool) 
 			leave(&r, p.Before, why)
 			continue
 		}
-		r.Done++
+		if p.ID != 0 {
+			r.Done++ // a companion (ID 0) comes back with its picture, uncounted
+		}
 		dirs[c.PathKey(filepath.Dir(p.Before))] = filepath.Dir(p.Before)
 	}
 	for _, dir := range dirs {
@@ -275,6 +277,7 @@ func (k *Core) deleteAgain(ctx context.Context, paths []c.PathChange) (api.UndoR
 	if !k.deleteAllowed(ctx) {
 		return api.UndoResult{Reason: api.UndoDeleteOff}, nil
 	}
+	paths = slices.DeleteFunc(slices.Clone(paths), func(p c.PathChange) bool { return p.ID == 0 }) // companions go with their pictures
 	files, err := k.Lib.Files(ctx, conv.Map(paths, func(p c.PathChange) c.FileID { return c.FileID(p.ID) }))
 	if err != nil {
 		return api.UndoResult{}, storeError(err, errFileUnknown())

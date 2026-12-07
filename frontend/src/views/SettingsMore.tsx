@@ -14,6 +14,7 @@ import { GpuPart } from "./BackgroundGpu";
 import { LimitsPart } from "./LimitsSettings";
 import { DescribeLibrary } from "./DescribeLibrary";
 import { LibraryChecks } from "./LibraryChecks";
+import { SequenceSettings } from "./SequenceSettings";
 import { KeyGroups, KeySearch } from "./KeysHelp";
 
 /** The switches that pause the background work, when it goes on again, and the app in the tray. */
@@ -36,6 +37,7 @@ export function BackgroundSection(): JSX.Element {
       <p class="hint">{t("settings.background.resume")}</p>
       <DescribeLibrary />
       <LibraryChecks />
+      <SequenceSettings />
       <div class="settings__row settings__row--plain">
         <span class="settings__label">{t("settings.background.close")}</span>
         <SegmentedControl

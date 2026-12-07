@@ -140,6 +140,11 @@ export async function setShowAppFiles(on: boolean): Promise<void> {
   await updateSettings({ showAppFiles: on }, () => s.reloadShown());
 }
 
+/** Stores whether a confirmed sequence shows as one tile (board 128) and reads the folder again, which leaves out or brings back the later steps. */
+export async function setFoldShown(on: boolean): Promise<void> {
+  await updateSettings({ foldSequences: on }, () => s.reloadShown());
+}
+
 /** Stores the switch. It shows the new state only once the Go side has it. */
 export async function setAllowDelete(on: boolean): Promise<void> {
   await updateSettings({ allowDelete: on });

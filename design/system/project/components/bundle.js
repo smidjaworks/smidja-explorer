@@ -593,7 +593,7 @@
     if (p.tone && !flat) style.background = p.tone;
     // The owner's turn (ADR 0042): the thumbnail drawn turned; a quarter turn fits the picture to the box.
     var turn = [90, 180, 270].indexOf(Number(p.turn)) >= 0 ? Number(p.turn) : 0;
-    return h('div', Object.assign({ className: cx('ap-tile', 'ap-tile--' + state, p.suggested && 'ap-tile--suggested', kind && 'ap-tile--kind', turn && 'ap-tile--turn', turn % 180 && 'ap-tile--side', p.className), style: turn ? { '--tile-turn': turn + 'deg' } : undefined, title: p.title, onDoubleClick: p.onDblClick }, anim.own),
+    return h('div', Object.assign({ className: cx('ap-tile', 'ap-tile--' + state, p.suggested && 'ap-tile--suggested', p.stack && 'ap-tile--stack', kind && 'ap-tile--kind', turn && 'ap-tile--turn', turn % 180 && 'ap-tile--side', p.className), style: turn ? { '--tile-turn': turn + 'deg' } : undefined, title: p.title, onDoubleClick: p.onDblClick }, anim.own),
       h('div', { className: 'ap-tile__img', style: style },
         p.src && !flat ? h('img', { src: p.src, alt: p.alt || '', ref: shown, onLoad: loaded, onError: p.onPictureError }) : null,
         anim.plays ? h('img', { className: 'ap-tile__anim', src: p.animation, alt: '', ref: shown, onLoad: loaded, onError: p.onAnimationError }) : null,
@@ -603,6 +603,8 @@
         state !== 'error' && has(p.icon) ? h('img', { className: 'ap-tile__icon', src: p.icon, alt: '', onError: p.onIconError }) : null,
         state !== 'error' && has(p.kind) ? h('span', { className: 'ap-mono' }, p.kind) : null,
         p.badge ? h('span', { className: 'ap-tile__badge' }, p.badge) : null,
+        // A folded group (board 128): its count at the top left, a press of its own; the stack's edges come from the class.
+        p.stack ? h('span', { className: 'ap-tile__stack', onMouseDown: function (e) { e.stopPropagation(); }, onClick: function (e) { e.stopPropagation(); }, onDoubleClick: function (e) { e.stopPropagation(); } }, p.stack) : null,
         has(p.medium) && !flat ? h('span', { className: 'ap-tile__medium' }, h(MediumBadge, { state: p.mediumState, stateLabel: p.mediumStateLabel, title: p.mediumTitle }, p.medium)) : null,
         p.corner || p.action ? h('span', {
           className: cx('ap-tile__corner', p.cornerShown && 'is-shown'),
@@ -1386,6 +1388,7 @@
   // A face cut out of a picture: the picture's own thumbnail behind a small frame, placed (place: its size and offset
   // in px) so that the face fills it; without a place the picture covers the frame. Round in place of an icon; dashed
   // and empty while its picture waits for an answer. A button with onClick; without a name, decoration.
+  // selected: ticked in a grid of faces (the Faces view, board 151), a tile's accent edge; focused: the keys' place, for a still board.
   function cutPx(v) { return +(Number(v) || 0).toFixed(2) + 'px'; }
   function FaceCutout(p) {
     var size = Number(p.size) > 0 ? Number(p.size) : 40;
@@ -1397,9 +1400,9 @@
       : h('img', { className: 'ap-cutout__cover', src: p.src, alt: '', draggable: false })) : null;
     var named = has(p['aria-label']);
     return h(p.onClick ? 'button' : 'span', Object.assign({
-      className: cx('ap-cutout', p.shape === 'round' && 'ap-cutout--round', p.waiting && 'ap-cutout--waiting', p.className),
+      className: cx('ap-cutout', p.shape === 'round' && 'ap-cutout--round', p.waiting && 'ap-cutout--waiting', p.selected && 'is-selected', p.focused && 'is-focused', p.className),
       style: style
-    }, p.onClick ? { type: 'button', onClick: p.onClick, 'aria-label': p['aria-label'] }
+    }, p.onClick ? { type: 'button', onClick: p.onClick, 'aria-label': p['aria-label'], 'aria-pressed': p.selected == null ? undefined : !!p.selected }
       : (named ? { role: 'img', 'aria-label': p['aria-label'] } : { 'aria-hidden': true })), img);
   }
 

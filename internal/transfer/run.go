@@ -135,6 +135,7 @@ func (e *Engine) file(ctx context.Context, j *job, st step) {
 	if j.Op == Move {
 		e.followMove(ctx, st.from, to)
 	}
+	e.carry(ctx, j, st, to)
 	e.lib.Arrived(ctx, j.Request, d)
 	renamed := filepath.Base(to) != filepath.Base(st.to)
 	e.update(j, func(s *State) {

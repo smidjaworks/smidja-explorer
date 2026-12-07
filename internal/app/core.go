@@ -43,6 +43,9 @@ type Core struct {
 	// appFiles says the browse lists the app's own metadata files
 	// (settings' ShowAppFiles).
 	appFiles atomic.Bool
+	// foldSeq says the browse shows a confirmed sequence as its first step
+	// (settings' FoldSequences).
+	foldSeq atomic.Bool
 	// Clip puts text on the clipboard and reports whether it worked. main.go
 	// passes the one of the window system; nil means there is no clipboard.
 	Clip func(text string) bool

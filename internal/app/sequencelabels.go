@@ -83,6 +83,10 @@ func (k *Core) recordLabels(ctx context.Context, step c.StepID, plan labelPlan) 
 	}
 	if err != nil {
 		log.Printf("sequences: the %d labelled pairs of %s were not kept: %v", len(plan.pairs), plan.source, err)
+		return
+	}
+	if k.Sequences != nil {
+		k.Sequences.labelled()
 	}
 }
 
@@ -122,11 +126,7 @@ func (k *Core) labelsOf(ctx context.Context, plan labelPlan) ([]c.SequenceLabel,
 // sequenceRules is the rules finder the job runs, else the rules by default.
 func (k *Core) sequenceRules() sequences.Rules {
 	if k.Sequences != nil {
-		for _, f := range k.Sequences.finders {
-			if r, ok := f.(sequences.Rules); ok {
-				return r
-			}
-		}
+		return k.Sequences.rules()
 	}
 	return sequences.Rules{}
 }

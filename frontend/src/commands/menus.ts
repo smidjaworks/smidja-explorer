@@ -22,6 +22,7 @@ export const folder = table({
   copyUp: { label: "copyUp.menu" },
   describeDir: { label: "describeAsk.menu.dir" },
   metadataDir: { label: "metafiles.menu" },
+  lookSequences: { label: "sequences.look.menu" }, // board 126
 });
 
 /** The first lines of every picture's menu (board 71), on the files of the screen it is opened on: Open, Find similar, Like this palette (board 80), Show in Explorer. The key beside one is the screen's own for the same (views/pictureLines.ts); Shift+S here is the import result's, which is no scope. */

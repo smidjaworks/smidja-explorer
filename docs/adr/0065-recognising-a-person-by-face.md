@@ -16,7 +16,7 @@ Most of the library is drawn. Models that find and compare faces are trained on 
 
 - **Only on tags the owner chooses.** A tag has a switch, Recognise by face, off at first, offered on the person kind only.
 - **Nothing is looked for until a tag asks.** While no tag has the switch on, no face is found and no face is compared.
-- **No one is recognised that the owner did not name.** Faces are never grouped into unknown people, and nothing asks who a face is.
+- **No one is recognised that the owner did not name.** The app never says who a face is. The faces no one is named for are shown in groups of faces that look alike, without a name until the owner gives one ([0070](0070-the-faces-view-and-groups-of-unnamed-faces.md)).
 - **Nothing leaves the computer** ([0016](0016-privacy-local-and-remote-producers.md), [0032](0032-no-reverse-lookup.md)). The boxes and the faces' vectors are not in the export, the metadata files, the MCP tools or `rl`. A suggestion's list of producers says `face_match`, as it says `classifier`, and no more.
 
 ### 2. Two purposes, two models, chosen as the others are
@@ -176,7 +176,7 @@ Before this calibration the rules were Platt-scaled against the library's other 
 - **OpenCV for the detector.** It would bring the reading of YuNet's outputs ready-made, and a large native dependency with it. The models are plain ONNX files the worker already runs; the reading is a small, tested piece of Go.
 - **InsightFace's models.** The most accurate, and not licensed for anything but non-commercial research.
 - **A model that first says whether a person is shown.** Costs more than the detector and loses what it gets wrong; section 3.
-- **Grouping every face and asking who each group is.** Finds people the owner did not ask about; against section 1.
+- **Asking who each group of faces is.** The groups of [0070](0070-the-faces-view-and-groups-of-unnamed-faces.md) are shown for the owner to name or leave; nothing asks, and no group is given a name by the app.
 - **Reading the boxes in the worker.** Each detector family reads differently; that is a model's particular, which belongs to its entry and to Go.
 - **A setting for the whole library in place of a switch on the tag.** The owner wants it on chosen tags only.
 

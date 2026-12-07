@@ -533,3 +533,33 @@ func TestRoleRulesAndLookalikeAnswersSurviveTheExport(t *testing.T) {
 		t.Errorf("answers after the undo: %+v", pairs)
 	}
 }
+
+func TestConfirmedSequencesSurviveTheExport(t *testing.T) {
+	ctx := tctx
+	base := t.TempDir()
+	rootA, rootB := filepath.Join(base, "a", "Refs"), filepath.Join(base, "b", "Refs 2")
+	rels := writeFiles(t, rootA, 6)
+	a := newExportRig(t, rootA)
+	idsA := a.ids(t)
+	steps := []c.SequenceStep{{File: idsA[rels[2]], Role: c.RoleSketch}, {File: idsA[rels[0]]}, {File: idsA[rels[4]], Role: c.RoleFinal}}
+	_, err := a.core.Lib.MakeSequence(ctx, 0, c.Sequence{UID: "uid-knight", Name: "knight", State: c.SequenceConfirmed, FoundBy: c.FoundByOwner, Steps: steps})
+	must(t, err)
+	out := filepath.Join(base, "out", "export.jsonl")
+	must(t, os.MkdirAll(filepath.Dir(out), 0o755))
+	must(t, a.core.runExport(ctx, exportJob{path: out}))
+
+	copyTree(t, rootA, rootB, rels, nil)
+	b := newExportRig(t, rootB)
+	b.importInto(t, out)
+	idsB := b.ids(t)
+	got, ok, err := b.core.Lib.SequenceOf(ctx, idsB[rels[0]])
+	must(t, err)
+	want := []c.SequenceStep{{File: idsB[rels[2]], Role: c.RoleSketch}, {File: idsB[rels[0]]}, {File: idsB[rels[4]], Role: c.RoleFinal}}
+	if !ok || got.Name != "knight" || got.UID != "uid-knight" || got.State != c.SequenceConfirmed || !reflect.DeepEqual(got.Steps, want) {
+		t.Fatalf("imported %+v (%v); want the knight in its order with its roles", got, ok)
+	}
+	b.importInto(t, out) // a second import leaves the sequence the library holds
+	if all, _ := b.core.Lib.ConfirmedSequences(ctx); len(all) != 1 {
+		t.Errorf("after a second import: %+v", all)
+	}
+}

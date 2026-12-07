@@ -13,6 +13,7 @@
 
 import * as api from "./api";
 import * as drag from "./dragging";
+import { elementAt, fireDrag } from "./dragevents";
 import { say } from "./notice";
 import * as tagdrop from "./tagdrop";
 import { live } from "./live";
@@ -38,20 +39,12 @@ function pagePoint(d: api.FileDragStep): { x: number; y: number } {
   return { x: d.x / ratio, y: d.y / ratio };
 }
 
-/** The element a drag event goes to at a point: above a disabled control, which takes no events. */
-function elementAt(x: number, y: number): Element | null {
-  const el = document.elementFromPoint(x, y);
-  return el?.closest(":disabled")?.parentElement ?? el;
-}
-
 /** Sends a drag event of the files to an element, as the browser would; the event, to read what the page did with it. */
 function fire(type: string, to: Element, init: DragEventInit, files: readonly File[]): DragEvent {
   const data = new DataTransfer();
   data.effectAllowed = "copyMove";
   for (const f of files) data.items.add(f);
-  const event = new DragEvent(type, { bubbles: true, cancelable: true, composed: true, ...init, dataTransfer: data });
-  to.dispatchEvent(event);
-  return event;
+  return fireDrag(type, to, init, data);
 }
 
 /** Tells Go when whether the place takes the files changes. */

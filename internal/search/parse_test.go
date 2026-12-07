@@ -145,3 +145,25 @@ func TestParseColours(t *testing.T) {
 		t.Error("a colour that is not one is not nothing: the search finds nothing")
 	}
 }
+
+func TestParseSequences(t *testing.T) {
+	cases := []struct {
+		in   string
+		want []c.SequenceTerm
+	}{
+		{"sequence:any", []c.SequenceTerm{{}}},
+		{"Sequence:Suggested", []c.SequenceTerm{{State: c.SequenceSuggested}}},
+		{"-sequence:confirmed", []c.SequenceTerm{{State: c.SequenceConfirmed, Negated: true}}},
+		{`sequence:"knight armour"`, []c.SequenceTerm{{Name: "knight armour"}}},
+		{`sequence:"any"`, []c.SequenceTerm{{Name: "any"}}},
+		{"sequence:", nil},
+	}
+	for _, tc := range cases {
+		if got := Parse(tc.in).Sequences; !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("%q: %+v; want %+v", tc.in, got, tc.want)
+		}
+	}
+	if Parse("sequence:any").Empty() {
+		t.Error("a sequence: term is empty")
+	}
+}

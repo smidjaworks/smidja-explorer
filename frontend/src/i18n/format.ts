@@ -199,6 +199,14 @@ export function durationIn(ms: number, kind: DurationKind, words: DurationWords)
 /** A share from 0 to 1 as a whole percentage. */
 export const percentIn = (locale: string, share: number): string => percents(locale).format(share);
 
+const points = cached(
+  (locale) =>
+    new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero" }),
+);
+
+/** A weight or a part of a sum, to one place, with its sign: "+2.5", "−1.0", "0.0" (board 127). */
+export const pointsIn = (locale: string, value: number): string => points(locale).format(value);
+
 const coordinates = cached(
   (locale) => new Intl.NumberFormat(locale, { minimumFractionDigits: 4, maximumFractionDigits: 4, useGrouping: false }),
 );

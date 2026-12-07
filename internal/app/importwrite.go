@@ -96,7 +96,10 @@ func (k *Core) writeImport(ctx context.Context, run *importRun) error {
 	if err := k.settleAnswers(ctx, w); err != nil {
 		return err
 	}
-	return k.settleNotAlike(ctx, w)
+	if err := k.settleNotAlike(ctx, w); err != nil {
+		return err
+	}
+	return k.settleSequences(ctx, w)
 }
 
 // countMissed counts a line not matched.
@@ -356,4 +359,47 @@ func (k *Core) settleNotAlike(ctx context.Context, w *importWriter) error {
 // restName is the name of the file of the lines an import did not match.
 func restName(at time.Time) string {
 	return fmt.Sprintf("import-%s-unmatched.jsonl", at.Format("20060102-150405"))
+}
+
+// settleSequences makes each confirmed sequence of the export whose steps
+// were matched, two or more, confirmed here (ADR 0061 §3); one with a step
+// in a sequence the owner confirmed here is left, as what the library
+// holds wins.
+func (k *Core) settleSequences(ctx context.Context, w *importWriter) error {
+	for _, line := range w.run.vocab.sequences {
+		steps := importedSteps(line, w.keyHere)
+		if len(steps) < 2 || line.Name == "" {
+			continue
+		}
+		marks, err := k.Lib.SequenceMarks(ctx, stepFiles(steps))
+		if err != nil {
+			return err
+		}
+		if slices.ContainsFunc(steps, func(st c.SequenceStep) bool { return marks[st.File].State == c.SequenceConfirmed }) {
+			continue
+		}
+		seq := c.Sequence{UID: line.UID, Name: line.Name, State: c.SequenceConfirmed, FoundBy: c.FoundByOwner, Steps: steps}
+		if _, err := k.Lib.MakeSequence(ctx, w.step, seq); err != nil {
+			log.Printf("import: the sequence %q is not made: %v", line.Name, err)
+		}
+	}
+	return nil
+}
+
+// importedSteps are the steps of a sequence line matched here, in order,
+// each file once and with a role of the list.
+func importedSteps(line exchange.Sequence, here map[string]c.FileID) []c.SequenceStep {
+	var out []c.SequenceStep
+	for _, st := range line.Steps {
+		id, ok := here[lineKey(st.Root, st.Path)]
+		role := c.StepRole(st.Role)
+		if !ok || slices.ContainsFunc(out, func(s c.SequenceStep) bool { return s.File == id }) {
+			continue
+		}
+		if !slices.Contains(c.StepRoles, role) {
+			role = c.RoleNone
+		}
+		out = append(out, c.SequenceStep{File: id, Role: role})
+	}
+	return out
 }

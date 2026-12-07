@@ -87,6 +87,19 @@ describe("import from a folder", () => {
     expect(fi.choices.value).toBeNull();
   });
 
+  it("takes a tag typed but not yet added with Enter when it looks", async () => {
+    fake.pick("E:\\Downloads\\gallery-dl");
+    draw();
+    await fi.begin("D:\\Refs\\Artists", "pick");
+    fireEvent.input(screen.getByRole("textbox", { name: "Tags for every file" }), { target: { value: " reference " } });
+    fireEvent.click(button("Look through the folder"));
+    await vi.waitFor(() =>
+      expect(api.planFolderImport).toHaveBeenCalledWith(expect.objectContaining({ tags: ["reference"] })),
+    );
+    await fi.begin("D:\\Refs\\Artists", "pick");
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Tags for every file" }).value).toBe("");
+  });
+
   it("says why Into was refused, and keeps the dialog", async () => {
     fake.pick("E:\\Downloads\\gallery-dl");
     fake.fileWork.planRefusal = "import_into_outside";

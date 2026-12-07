@@ -47,7 +47,7 @@ func (s *SequenceService) Suggested(ctx context.Context, q api.SequenceQuery, of
 		if err != nil {
 			return api.SuggestedPage{}, storeError(err, errFileUnknown())
 		}
-		out.Groups = append(out.Groups, api.SuggestedSequence{Sequence: seq, Folder: l.folder, Sure: sureOf(l.seq.Confidence)})
+		out.Groups = append(out.Groups, api.SuggestedSequence{Sequence: seq, Folder: l.folder, Sure: sureOf(l.seq)})
 	}
 	return out, nil
 }
@@ -80,9 +80,13 @@ func (k *Core) listedSequences(ctx context.Context) ([]listedSequence, error) {
 	}), nil
 }
 
-// sureOf is how sure a confidence is, in a word.
-func sureOf(confidence float64) string {
-	if confidence >= c.SequenceAlmostSureAt {
+// sureOf is how sure a suggestion is, in a word: a maybe of a look the
+// owner asked for (board 126), else by its confidence.
+func sureOf(s c.Sequence) string {
+	switch {
+	case s.Maybe:
+		return api.SureMaybe
+	case s.Confidence >= c.SequenceAlmostSureAt:
 		return api.SureAlmost
 	}
 	return api.SureLikely

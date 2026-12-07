@@ -28,6 +28,52 @@ type metaPicture struct {
 // sidecar is the path of the picture's sidecar: picture.png.reflib.json.
 func (p metaPicture) sidecar() string { return p.path + c.AppMetaSuffix }
 
+// metaID is what a metadata file describes, by which the app knows a file
+// it wrote wherever it has gone with its picture (ADR 0061 §5.4): its kind
+// and its picture, or, for a sequence's file, the sequence's UID.
+type metaID struct {
+	kind c.WrittenKind
+	file c.FileID
+	seq  string
+}
+
+// idOf is a record's identity.
+func idOf(rec c.WrittenFile) metaID {
+	if rec.Kind == c.WrittenSequence {
+		return metaID{kind: rec.Kind, seq: rec.Sequence}
+	}
+	return metaID{kind: rec.Kind, file: rec.File}
+}
+
+// record is a record of the identity, at path.
+func (id metaID) record(path string) c.WrittenFile {
+	return c.WrittenFile{Kind: id.kind, File: id.file, Sequence: id.seq, Path: path}
+}
+
+// metaTarget is one metadata file to write: what it describes, where it
+// goes, and whether what it describes is on disk.
+type metaTarget struct {
+	id      metaID
+	path    string
+	missing bool
+}
+
+// target is the picture's file of a kind: the JSON sidecar, or with
+// c.WrittenXMP the XMP file, picture.png.xmp.
+func (p metaPicture) target(kind c.WrittenKind) metaTarget {
+	path := p.sidecar()
+	if kind == c.WrittenXMP {
+		path = p.path + c.XMPSuffix
+	}
+	return metaTarget{id: metaID{kind: kind, file: p.id}, path: path, missing: p.missing}
+}
+
+// sequenceTarget is a sequence's file at path; missing when its first step
+// is not on disk.
+func sequenceTarget(s c.Sequence, path string, missing bool) metaTarget {
+	return metaTarget{id: metaID{kind: c.WrittenSequence, seq: s.UID}, path: path, missing: missing || path == ""}
+}
+
 // metaPictures reads the pictures, in the order of their paths; a file
 // the library no longer has is left out.
 func (k *Core) metaPictures(ctx context.Context, ids []c.FileID) ([]metaPicture, error) {
@@ -79,18 +125,36 @@ type metaDir struct {
 type metaLook struct {
 	k       *Core
 	dirs    map[string]*metaDir
-	written map[string]c.WrittenFile
+	written map[metaID]c.WrittenFile
 }
 
 func newMetaLook(k *Core) *metaLook {
-	return &metaLook{k: k, dirs: map[string]*metaDir{}, written: map[string]c.WrittenFile{}}
+	return &metaLook{k: k, dirs: map[string]*metaDir{}, written: map[metaID]c.WrittenFile{}}
 }
 
-// records reads the app's records of the paths.
-func (l *metaLook) records(ctx context.Context, paths []string) error {
-	got, err := l.k.Lib.WrittenFiles(ctx, paths)
-	for key, rec := range got {
-		l.written[key] = rec
+// records reads the app's records of the targets, by what they describe.
+func (l *metaLook) records(ctx context.Context, targets []metaTarget) error {
+	files := map[c.WrittenKind][]c.FileID{}
+	var seqs []string
+	for _, t := range targets {
+		if t.id.kind == c.WrittenSequence {
+			seqs = append(seqs, t.id.seq)
+		} else {
+			files[t.id.kind] = append(files[t.id.kind], t.id.file)
+		}
+	}
+	for kind, ids := range files {
+		got, err := l.k.Lib.WrittenOf(ctx, kind, ids)
+		if err != nil {
+			return err
+		}
+		for _, rec := range got {
+			l.written[idOf(rec)] = rec
+		}
+	}
+	got, err := l.k.Lib.WrittenSequencesOf(ctx, seqs)
+	for _, rec := range got {
+		l.written[idOf(rec)] = rec
 	}
 	return err
 }
@@ -119,14 +183,16 @@ func (l *metaLook) dir(ctx context.Context, path string) *metaDir {
 	return d
 }
 
-// place says what is at the path; missing says the picture is not on disk.
-func (l *metaLook) place(ctx context.Context, path string, missing bool) metaPlace {
-	if missing || path == "" {
+// place says what is at the target's path: the app's own file is the one
+// its record of what the target describes says, unchanged since, wherever
+// it was written.
+func (l *metaLook) place(ctx context.Context, t metaTarget) metaPlace {
+	if t.missing || t.path == "" {
 		return metaPlace{state: metaMissing}
 	}
-	d := l.dir(ctx, filepath.Dir(path))
-	e, there := d.entries[c.NameKey(filepath.Base(path))]
-	rec, ours := l.written[c.PathKey(path)]
+	d := l.dir(ctx, filepath.Dir(t.path))
+	e, there := d.entries[c.NameKey(filepath.Base(t.path))]
+	rec, ours := l.written[t.id]
 	switch {
 	case d.readOnly:
 		return metaPlace{state: metaReadOnly}
@@ -142,7 +208,7 @@ func (l *metaLook) place(ctx context.Context, path string, missing bool) metaPla
 
 // noted keeps what is at a path now the app has written it.
 func (l *metaLook) noted(rec c.WrittenFile, e c.Entry) {
-	l.written[c.PathKey(rec.Path)] = rec
+	l.written[idOf(rec)] = rec
 	l.dir(context.Background(), filepath.Dir(rec.Path)).entries[c.NameKey(e.Name)] = e
 }
 

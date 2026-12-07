@@ -22,6 +22,10 @@ var sequenceTests = map[string]func(*testing.T, Store){
 	"FoundSequencesNameTheirFinders":       testFoundSequencesNameTheirFinders,
 	"FoldersAreDueForOtherFinders":         testFoldersAreDueForOtherFinders,
 	"SuggestedSequencesAreTheSurestFirst":  testSuggestedSequencesAreTheSurestFirst,
+	"MaybeSequencesAreKeptAndMarked":       testMaybeSequencesAreKeptAndMarked,
+	"SequencesAreSearched":                 testSequencesAreSearched,
+	"ConfirmedSequencesAreListed":          testConfirmedSequencesAreListed,
+	"ConfirmedSequencesFoldIntoTheirFirst": testConfirmedSequencesFoldIntoTheirFirst,
 }
 
 // steps are the files as steps without roles.
@@ -389,4 +393,84 @@ func testSuggestedSequencesAreTheSurestFirst(t *testing.T, l Store) {
 	if len(again) != 2 || again[0].Name != "likely" || again[0].Confidence != 0.97 {
 		t.Errorf("found again surer: %+v; want it first", again)
 	}
+}
+
+func testMaybeSequencesAreKeptAndMarked(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	must(t, l.SaveFoundSequences(ctx, nil, []c.Sequence{{Name: "maybe", FoundBy: "name", Confidence: 0.6, Maybe: true, Steps: steps(a, b, cc)}}))
+	s, ok := seqOf(t, l, a)
+	if !ok || !s.Maybe || s.Confidence != 0.6 {
+		t.Fatalf("saved a maybe: %+v (%v); want it kept as one", s, ok)
+	}
+	marks, err := l.SequenceMarks(ctx, []c.FileID{a, b})
+	must(t, err)
+	if !marks[a].Maybe || !marks[b].Maybe {
+		t.Errorf("marks %+v; want them maybe", marks)
+	}
+	must(t, l.SaveFoundSequences(ctx, nil, []c.Sequence{{ID: s.ID, FoundBy: "name,likeness", Confidence: 0.9}}))
+	if again, _ := seqOf(t, l, a); again.Maybe || again.Confidence != 0.9 {
+		t.Errorf("found sure in the background: %+v; want no longer a maybe", again)
+	}
+	must(t, l.ConfirmSequence(ctx, 0, s.ID))
+	if marks, _ := l.SequenceMarks(ctx, []c.FileID{a}); marks[a].Maybe {
+		t.Errorf("a confirmed sequence marked maybe: %+v", marks[a])
+	}
+}
+
+func testSequencesAreSearched(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	d := scanOne(t, l, "/lib/b", "d.png", 5, "")
+	e := scanOne(t, l, "/lib/b", "e.png", 6, "")
+	f := scanOne(t, l, "/lib/b", "f.png", 7, "")
+	g := scanOne(t, l, "/lib/b", "g.png", 8, "")
+	makeSeq(t, l, "Knight", steps(a, b))
+	must(t, l.SaveFoundSequences(ctx, nil, []c.Sequence{
+		{Name: "tree", FoundBy: "name", Confidence: 0.8, Steps: steps(d, e)},
+		{Name: "maybe", FoundBy: "name", Confidence: 0.6, Maybe: true, Steps: steps(f, g)},
+	}))
+	order := []c.SortBy{{Key: c.SortName, Ascending: true}}
+	cases := []struct {
+		name  string
+		terms []c.SequenceTerm
+		want  []c.FileID
+	}{
+		{"any", []c.SequenceTerm{{}}, []c.FileID{a, b, d, e}},
+		{"confirmed", []c.SequenceTerm{{State: c.SequenceConfirmed}}, []c.FileID{a, b}},
+		{"suggested", []c.SequenceTerm{{State: c.SequenceSuggested}}, []c.FileID{d, e}},
+		{"by name in any case", []c.SequenceTerm{{Name: "knight"}}, []c.FileID{a, b}},
+		{"not in one", []c.SequenceTerm{{Negated: true}}, []c.FileID{cc, f, g}},
+		{"a name not there", []c.SequenceTerm{{Name: "dragon"}}, nil},
+	}
+	for _, tc := range cases {
+		same(t, tc.name, query(t, l, c.Query{Sequences: tc.terms, Order: order}), tc.want)
+	}
+}
+
+func testConfirmedSequencesAreListed(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	d := scanOne(t, l, "/lib/b", "d.png", 5, "")
+	e := scanOne(t, l, "/lib/b", "e.png", 6, "")
+	mine := makeSeq(t, l, "mine", steps(a, b))
+	gone := makeSeq(t, l, "gone", steps(cc, d))
+	must(t, l.SaveFoundSequences(ctx, nil, []c.Sequence{{Name: "found", FoundBy: "name", Confidence: 0.8, Steps: steps(e, scanOne(t, l, "/lib/b", "f.png", 7, ""))}}))
+	must(t, l.MarkMissing(ctx, []c.FileID{d}))
+	got, err := l.ConfirmedSequences(ctx)
+	must(t, err)
+	if len(got) != 1 || got[0].ID != mine || !reflect.DeepEqual(seqFiles(got[0]), []c.FileID{a, b}) {
+		t.Errorf("confirmed %+v; want only %d, not %d with a step off disk or the suggestion", got, mine, gone)
+	}
+}
+
+func testConfirmedSequencesFoldIntoTheirFirst(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	d := scanOne(t, l, "/lib/b", "d.png", 5, "")
+	e := scanOne(t, l, "/lib/b", "e.png", 6, "")
+	f := scanOne(t, l, "/lib/b", "f.png", 7, "")
+	makeSeq(t, l, "knight", steps(b, a, cc))
+	must(t, l.SaveFoundSequences(ctx, nil, []c.Sequence{{Name: "tree", FoundBy: "name", Confidence: 0.8, Steps: steps(d, e)}}))
+	order := []c.SortBy{{Key: c.SortName, Ascending: true}}
+	same(t, "folded", query(t, l, c.Query{FoldSequences: true, Order: order}), []c.FileID{b, d, e, f})
+	must(t, l.MarkMissing(ctx, []c.FileID{b}))
+	same(t, "the first step off disk", query(t, l, c.Query{FoldSequences: true, Order: order}), []c.FileID{a, d, e, f})
+	same(t, "not folded", query(t, l, c.Query{Order: order}), []c.FileID{a, cc, d, e, f})
 }

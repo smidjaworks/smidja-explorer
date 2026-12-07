@@ -70,6 +70,12 @@ export interface GridTileProps {
   /** Only suggested, not yet the owner's: a sequence's offered step (board 117), drawn with a dashed edge inside the picture. */
   suggested?: boolean;
   /**
+   * A group folded into this one tile, such as a confirmed sequence (board 128): the tile is drawn as a stack, two
+   * sheets' edges behind the picture at its top right, and this control sits at its top left, the smallest Button
+   * with the group's count that opens it. Its presses stay in it, as the corner's do.
+   */
+  stack?: ComponentChildren;
+  /**
    * The owner's turn of the picture (ADR 0042), in degrees clockwise: the thumbnail is drawn turned, a quarter turn
    * fitted to the tile's box; the thumbnail itself is not made again.
    */
@@ -187,6 +193,19 @@ function shownAtOnce(img: HTMLImageElement | null): void {
   if (img?.complete && img.naturalWidth > 0) img.setAttribute("data-loaded", "");
 }
 
+export interface TileStackProps {
+  children: ComponentChildren;
+}
+
+/** The control of a folded group at the top left of a tile; its presses stay in it. */
+function TileStack({ children }: TileStackProps): JSX.Element {
+  return (
+    <span class="ap-tile__stack" onMouseDown={keep} onClick={keep} onDblClick={keep} onKeyDown={keepPress}>
+      {children}
+    </span>
+  );
+}
+
 export interface TileAnimationProps {
   src: string;
   onError: GridTileProps["onAnimationError"];
@@ -235,6 +254,7 @@ function Picture({
   mediumState,
   mediumStateLabel,
   mediumTitle,
+  stack,
   animation,
   onAnimationError,
   plays,
@@ -258,6 +278,7 @@ function Picture({
       {flat ? null : children}
       <TileStandIn state={state} reason={reason} kind={kind} icon={icon} onIconError={onIconError} />
       {badge ? <span class="ap-tile__badge">{badge}</span> : null}
+      {stack ? <TileStack>{stack}</TileStack> : null}
       {flat ? null : (
         <TileMedium medium={medium} state={mediumState} stateLabel={mediumStateLabel} title={mediumTitle} />
       )}
@@ -278,7 +299,7 @@ function turnOf(turn: GridTileProps["turn"]): { classes: string; style: CSSPrope
 
 /** One image or file in the grid. */
 export function GridTile(props: GridTileProps): JSX.Element {
-  const { state = "default", suggested = false, kind, icon, name, label, title, onDblClick, turn } = props;
+  const { state = "default", suggested = false, kind, icon, name, label, title, onDblClick, turn, stack } = props;
   const turned = turnOf(turn);
   const still = isFlat(state, isKind(kind, icon)) || state === "gone";
   const anim = useTilePlays(still ? undefined : props.animation, props.playing ?? false);
@@ -288,6 +309,7 @@ export function GridTile(props: GridTileProps): JSX.Element {
         "ap-tile",
         `ap-tile--${state}`,
         suggested && "ap-tile--suggested",
+        stack ? "ap-tile--stack" : false,
         isKind(kind, icon) && "ap-tile--kind",
         turned.classes,
       )}

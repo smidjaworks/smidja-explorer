@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Look for sequences here, and Maybe</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Round 2 of sequences (ADR 0061 §2): the owner asks a folder to be looked at harder; what is found below sure is suggested as Maybe, only in the Sequences tab. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The owner asked to go with the recommendations (2026-12-04): the decisions below, decided by recommendation; built on feat/sequences-round2" style="display: flex">Agreed by recommendation</x-import></div>
+
+<!-- The screen: the folder's menu, then the toast, then the Sequences tab with a Maybe -->
+<div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch">
+<div style="flex: 0 1 420px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A library folder's menu, in the tree or on the grid's ground</span>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{folderMenu}}" aria-label="Armor" style="display: block; width: 100%"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Show them">3 sequences suggested in this folder, 2 of them as Maybe</x-import></div>
+<span style="color: var(--mute)">"Look for sequences here" sits with the folder's own work, after Describe this folder… and before Write metadata files…; only on a library folder not left out. It looks at once, the window waiting no longer than a folder's look takes, and the toast says what it found; Show them opens the Sequences tab.</span>
+</div>
+<div style="flex: 999 1 900px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px"><x-import component-from-global-scope="AtelierPaper.Tabs" items="Armor,Sequences" default-value="Sequences"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Suggested sequences" columns="{{cols}}" rows="{{rows}}" chosen="gauntlet" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="This might be a sequence: gauntlet" action="Rename" style="display: block">3 pictures that might be the steps of one drawing: found only when you asked to look harder.</x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{facts}}"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<span style="flex: 1 1 300px; color: var(--mute)">Confirm keeps the 3 pictures as one sequence. Not a sequence: they are not suggested together again.</span>
+<x-import component-from-global-scope="AtelierPaper.Button">Why this?</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" icon="film">Open as film</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button">Not a sequence</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Confirm sequence</x-import>
+</div>
+</div>
+<span style="flex: 1 1 100%; font-size: 12px; color: var(--mute); padding: 0 4px">A Maybe is listed with the others in the Sequences tab, "Maybe" in How sure, last when the surest are first; its heading says it was found only on asking. Everywhere else it is not there: not on the tiles, not in the viewer's strip, not in the film opened by default, not in search. Its answers are the others': Confirm, Not a sequence, Not a step of this, each recorded as a labelled pair.</span>
+</div>
+
+<!-- States and rules -->
+<div style="flex: 1 1 2900px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Nothing found</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">No sequence found in this folder, even looking harder</x-import></div>
+<span style="color: var(--mute)">No Show them: there is nothing to show. The folder's suggestions from before stay as they were.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Kept by the background</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{sure}}"></x-import>
+<span style="color: var(--mute)">The background never suggests below Sure, and never drops a Maybe it does not find: it stays until answered, or until a sure suggestion takes one of its pictures, which takes its place.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Czech, the longest</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Zobrazit">V této složce jsou navrženy 3 sekvence, z toho 2 jako Možná</x-import></div>
+<span style="color: var(--mute)">The toast wraps to two lines; How sure's 12ch column fits Možná.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Where it is not</span>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{notThere}}" aria-label="Downloads" style="display: block; width: 100%"></x-import>
+<span style="color: var(--mute)">A folder outside the library, or one left out, has no such line: the finder only looks at library folders.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<sc-for list="{{goSide}}" as="r" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation (the owner, 2026-12-04: "go with your recommendations")</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Decided:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2000}}'>
+class Component extends DCLogic {
+renderVals() {
+
+const folderMenu = [
+ {
+  "label": "Open"
+ },
+ {
+  "label": "Open in a new tab"
+ },
+ "-",
+ {
+  "label": "Import a folder here, with tags…",
+  "hint": "Ctrl I"
+ },
+ {
+  "label": "Copy files from subfolders here…"
+ },
+ {
+  "label": "Describe this folder…"
+ },
+ {
+  "label": "Look for sequences here",
+  "active": true
+ },
+ {
+  "label": "Write metadata files…"
+ }
+];
+const notThere = [
+ {
+  "label": "Open"
+ },
+ {
+  "label": "Copy files from subfolders here…"
+ },
+ {
+  "label": "Write metadata files…"
+ }
+];
+const cols = [
+ {
+  "key": "name",
+  "label": "Name",
+  "width": "minmax(0, 1fr)",
+  "sortable": true
+ },
+ {
+  "key": "folder",
+  "label": "Folder",
+  "width": "minmax(0, 1fr)",
+  "mono": true,
+  "sortable": true
+ },
+ {
+  "key": "steps",
+  "label": "Steps",
+  "width": "8ch",
+  "align": "end",
+  "mono": true,
+  "sortable": true
+ },
+ {
+  "key": "sure",
+  "label": "How sure",
+  "width": "12ch",
+  "sortable": true
+ }
+];
+const rows = [
+ {
+  "key": "knight",
+  "cells": [
+   "knight",
+   "Armor",
+   "4",
+   "Almost sure"
+  ]
+ },
+ {
+  "key": "helmet",
+  "cells": [
+   "helmet",
+   "Armor",
+   "3",
+   "Likely"
+  ]
+ },
+ {
+  "key": "gauntlet",
+  "cells": [
+   "gauntlet",
+   "Armor",
+   "3",
+   "Maybe"
+  ]
+ },
+ {
+  "key": "greaves",
+  "cells": [
+   "greaves",
+   "Armor",
+   "2",
+   "Maybe"
+  ]
+ }
+];
+const facts = [
+ {
+  "label": "Folder",
+  "value": "D:\\Refs\\Armor",
+  "mono": true
+ },
+ {
+  "label": "Found by",
+  "value": "the likeness"
+ },
+ {
+  "label": "How sure",
+  "value": "Maybe"
+ }
+];
+const sure = [
+ {
+  "label": "Almost sure",
+  "value": "0.9 or more"
+ },
+ {
+  "label": "Likely",
+  "value": "Sure (0.75) to 0.9"
+ },
+ {
+  "label": "Maybe",
+  "value": "Candidate (0.5) to Sure, only on asking"
+ }
+];
+const goSide = [
+ {
+  "n": "1",
+  "text": "Rules.Looser: the table with Sure set to its Candidate; SequenceAPI.LookHere(dir) runs one folder with it, at once, under the job's lock, and says how many are suggested and how many as Maybe."
+ },
+ {
+  "n": "2",
+  "text": "sequences.maybe, a migration (20261231000010): a chain found below the table's Sure is saved with maybe set; the undo triggers carry it."
+ },
+ {
+  "n": "3",
+  "text": "The background's plan keeps a Maybe it does not find, unless a chain it found takes one of its files; a Maybe found again at Sure loses the mark."
+ },
+ {
+  "n": "4",
+  "text": "Of (the viewer), the tiles' marks and search leave a Maybe out; Suggested lists it with the code \"maybe\"."
+ }
+];
+const decide = [
+ {
+  "n": "D1",
+  "text": "Where does the line go?",
+  "rec": "the folder's menu, with the folder's other work (Describe this folder…), on a library folder not left out; not the toolbar."
+ },
+ {
+  "n": "D2",
+  "text": "A Maybe outside the Sequences tab?",
+  "rec": "no: not on the tiles, the strip, the film by default or search. The owner asked to see them; the tab is where answers are given."
+ },
+ {
+  "n": "D3",
+  "text": "Does the background drop a Maybe it does not find?",
+  "rec": "no: it is kept until answered, or replaced by a sure suggestion that takes a picture of it."
+ },
+ {
+  "n": "D4",
+  "text": "How sure, for a Maybe?",
+  "rec": "a third word, Maybe, sorted after Likely; the number is still never shown."
+ }
+];
+return { yes: true, folderMenu, notThere, cols, rows, facts, sure, goSide, decide };
+}
+}
+</script>
+</body>
+</html>

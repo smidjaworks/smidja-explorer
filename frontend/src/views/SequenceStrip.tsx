@@ -139,6 +139,8 @@ function Film({ sequence, id }: FilmProps): JSX.Element {
           level={4}
           title={t(suggested ? "sequence.film.title" : "sequence.strip.title", { name: sequence.name })}
           note={t("sequence.film.note")}
+          action={t("sequences.rename.action")}
+          onAction={() => seq.askRename(sequence.id, sequence.name)}
         />
         <FilmAnswers sequence={sequence} id={id} />
       </div>

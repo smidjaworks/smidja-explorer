@@ -1,0 +1,70 @@
+<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>
+<x:xmpmeta xmlns:x="adobe:ns:meta/">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:lr="http://ns.adobe.com/lightroom/1.0/" xmlns:reflib="http://reflib.invalid/ns/1.0/">
+   <dc:subject>
+    <rdf:Bag>
+     <rdf:li>rim light</rdf:li>
+     <rdf:li>Shen He</rdf:li>
+    </rdf:Bag>
+   </dc:subject>
+   <lr:hierarchicalSubject>
+    <rdf:Bag>
+     <rdf:li>General|rim light</rdf:li>
+     <rdf:li>Character|Shen He</rdf:li>
+    </rdf:Bag>
+   </lr:hierarchicalSubject>
+   <dc:description>
+    <rdf:Alt>
+     <rdf:li xml:lang="x-default">A knight lit from behind at dusk.</rdf:li>
+    </rdf:Alt>
+   </dc:description>
+   <dc:source>https://www.pixiv.net/artworks/123</dc:source>
+   <dc:relation>
+    <rdf:Bag>
+     <rdf:li>knight_01.png</rdf:li>
+     <rdf:li>knight_02.png</rdf:li>
+     <rdf:li>knight_04.png</rdf:li>
+     <rdf:li>knight_05.png</rdf:li>
+    </rdf:Bag>
+   </dc:relation>
+   <reflib:descriptionBy>owner</reflib:descriptionBy>
+   <reflib:note>Fold direction for the back panel.</reflib:note>
+   <reflib:sequence>5f0c2c1e-0000-4000-8000-000000000001</reflib:sequence>
+   <reflib:sequenceName>knight</reflib:sequenceName>
+   <reflib:step>3</reflib:step>
+   <reflib:steps>5</reflib:steps>
+   <reflib:role>shading</reflib:role>
+   <reflib:addedSubject>
+    <rdf:Bag>
+     <rdf:li>rim light</rdf:li>
+     <rdf:li>Shen He</rdf:li>
+    </rdf:Bag>
+   </reflib:addedSubject>
+   <reflib:addedHierarchicalSubject>
+    <rdf:Bag>
+     <rdf:li>General|rim light</rdf:li>
+     <rdf:li>Character|Shen He</rdf:li>
+    </rdf:Bag>
+   </reflib:addedHierarchicalSubject>
+   <reflib:addedRelation>
+    <rdf:Bag>
+     <rdf:li>knight_01.png</rdf:li>
+     <rdf:li>knight_02.png</rdf:li>
+     <rdf:li>knight_04.png</rdf:li>
+     <rdf:li>knight_05.png</rdf:li>
+    </rdf:Bag>
+   </reflib:addedRelation>
+   <reflib:owned>
+    <rdf:Bag>
+     <rdf:li>dc:subject</rdf:li>
+     <rdf:li>lr:hierarchicalSubject</rdf:li>
+     <rdf:li>dc:description</rdf:li>
+     <rdf:li>dc:source</rdf:li>
+     <rdf:li>dc:relation</rdf:li>
+    </rdf:Bag>
+   </reflib:owned>
+  </rdf:Description>
+ </rdf:RDF>
+</x:xmpmeta>
+<?xpacket end="w"?>

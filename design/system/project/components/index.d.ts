@@ -45,7 +45,7 @@ export interface ButtonProps {
 export declare function Button(props: ButtonProps): JSX.Element;
 
 export interface SegmentedControlProps {
-  /** Two to four choices. A comma-separated string also works. A choice that cannot be made now is disabled, greyed, with why in its title (Meaning without the text model, board 96). */
+  /** Two to four choices. A comma-separated string also works. title is a choice's tooltip: its key where it has one (View: Grid (Ctrl 1), board 157), or for a choice that cannot be made now, disabled and greyed, why (Meaning without the text model, board 96). */
   options?: string[] | {value, label, disabled?, title?}[];
   /** Chosen value. Leave out to let it keep its own state. */
   value?: string;
@@ -309,6 +309,8 @@ export interface GridTileProps {
   action?: ReactNode;
   /** Only suggested, not yet the owner's: a sequence's offered step (board 117). A 1px dashed mute edge inside the picture, as a suggested Chip or MediumBadge is dashed. */
   suggested?: boolean;
+  /** A group folded into this tile (board 128): the tile drawn as a stack, and this control at its top left, the smallest Button with the count that opens the group. Its presses stay in it. */
+  stack?: ReactNode;
   /** The owner's turn of the picture (ADR 0042), in degrees clockwise: the thumbnail is drawn turned, a quarter turn fitted to the tile's box; the thumbnail itself is not made again. */
   turn?: 0 | 90 | 180 | 270;
   /** For an animated file (ADR 0068, board 150): the animated preview. It is fetched and drawn over the still only while the tile plays: 300 ms after the pointer came over it, or by playing. One tile plays at a time, the one under the pointer first; leaving it brings the still back. Leave it out to keep the tile still, as with reduced motion or the setting off; the badge says the file is animated either way. */
@@ -1285,7 +1287,7 @@ export interface FaceCutoutProps {
   src?: string;
   /** Where the picture goes in the frame, in px, so that the face fills it: the picture's size and its offset from the frame's top left. The screen works it out from the face's box. Without one the picture covers the frame. */
   place?: {width, height, left, top};
-  /** The frame's side in px: 20 in a row of a list, 40 in a row of faces, 56 among a tag's faces, 72 beside Why. Default 40. */
+  /** The frame's side in px: 20 in a row of a list, 40 in a row of faces, 56 among a tag's faces, 72 beside Why, 96 in the grid of the Faces view. Default 40. */
   size?: number;
   /** round where the face stands for a person in place of an icon: a tag's row. Default square. */
   shape?: 'square' | 'round';
@@ -1293,8 +1295,12 @@ export interface FaceCutoutProps {
   waiting?: boolean;
   /** A flat colour in place of a picture, for a mockup. */
   tone?: string;
-  /** Makes it a button: opens the face's picture, or its menu. */
-  onClick?: () => void;
+  /** Ticked in a grid of faces (the Faces view, board 151): the 3px accent edge of a selected GridTile, and aria-pressed on the button. Leave out where faces are not selected. */
+  selected?: boolean;
+  /** For a still board: drawn with the ring, the face the keys are on. */
+  focused?: boolean;
+  /** Makes it a button: opens the face's picture, or its menu; in a grid of faces the screen reads Ctrl and Shift from the event to select. */
+  onClick?: (event) => void;
   /** Names it: The matched face, A face used, 3 of 9. Without a name it is decoration beside words that say who it is. */
   'aria-label'?: string;
 }

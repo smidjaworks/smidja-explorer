@@ -32,6 +32,10 @@ type step struct {
 	asked   bool     // the name was taken when planned: counted as a clash
 	auto    bool     // a copy into its own folder: a free name without asking
 	emptied []string // stepTidy: the folders, deepest first
+	// companions are the files that describe the file and go with it
+	// (c.Companions): its sidecar and its XMP file, found beside it.
+	companions []string
+	top        bool // a file the request names itself, not one of a folder walked
 }
 
 // plan is the work of a request, with what is known before it starts.
@@ -60,6 +64,7 @@ func makePlan(lk look, r Request) plan {
 	for i, src := range r.Sources {
 		p.add(r.Op, filepath.Clean(src), target(r, i))
 	}
+	p.attachCompanions()
 	return p
 }
 
@@ -88,7 +93,7 @@ func (p *plan) add(op Op, src, to string) {
 	case e.Dir:
 		p.addDir(op, src, to, home)
 	case !e.Link:
-		p.addFile(step{kind: stepFile, from: src, to: to, size: e.Size, mod: e.Changed, auto: home})
+		p.addFile(step{kind: stepFile, from: src, to: to, size: e.Size, mod: e.Changed, auto: home, top: true})
 	default:
 		p.failed = append(p.failed, Failure{Path: src, To: to, Code: CodeFailed})
 	}
