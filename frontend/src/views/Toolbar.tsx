@@ -21,6 +21,7 @@ import * as pins from "../pins";
 import { inLibrary } from "../searchfield";
 import * as src from "../sources";
 import * as seq from "../sequences";
+import * as settings from "../settings";
 import * as s from "../state";
 import * as viewmode from "../viewmode";
 import * as sorting from "../sorting";
@@ -62,6 +63,7 @@ export function Toolbar(): JSX.Element {
         <View />
         <TileSize />
         <SuggestedSequences />
+        <FoldSequences />
         {listsCollection(filtering.filter.value) ? null : (
           <Button icon="plus" onClick={() => run("newFolder")}>
             {labelOf("browser", "newFolder")}
@@ -341,6 +343,17 @@ function SuggestedSequences(): JSX.Element | null {
       label={t("toolbar.suggestedSequences")}
       checked={seq.suggestedShown()}
       onChange={(on) => void seq.setSuggestedShown(on)}
+    />
+  );
+}
+
+/** The switch that folds each confirmed sequence into its first step (board 128, D10): off at first; in every view, as the later steps are left out of each. */
+function FoldSequences(): JSX.Element {
+  return (
+    <Switch
+      label={t("toolbar.foldSequences")}
+      checked={seq.foldShown()}
+      onChange={(on) => void settings.setFoldShown(on)}
     />
   );
 }

@@ -79,7 +79,40 @@ func (sh *shell) fileDrag() contracts.FileDrag {
 			tell(dragStep(api.DragDrop, paths, nil, at))
 		},
 		Taken: func() bool { return sh.core != nil && sh.core.DragTaken.Load() },
+		EnterWeb: func(name, address string, at contracts.DragPoint) {
+			sh.webEntered(tell, app.WebName(name, address), at)
+		},
+		DropWeb: func(p contracts.WebPicture, at contracts.DragPoint) { sh.webDropped(tell, p, at) },
 	}
+}
+
+// webEntered tells the page of a picture from a web browser over the
+// window (board 136): one file of the name it would be saved under, an
+// image, with no path.
+func (sh *shell) webEntered(tell func(api.FileDrag), name string, at contracts.DragPoint) {
+	sh.dragTaken(false)
+	sh.webDrop.Store(nil)
+	s := dragStep(api.DragEnter, []string{webShown(name)}, []string{"image/*"}, at)
+	s.Web = true
+	tell(s)
+}
+
+// webDropped keeps the picture let go, then tells the page, which names
+// the folder under the pointer through Wails' drop (dropped).
+func (sh *shell) webDropped(tell func(api.FileDrag), p contracts.WebPicture, at contracts.DragPoint) {
+	sh.webDrop.Store(&p)
+	s := dragStep(api.DragDrop, []string{webShown(app.WebName(p.Name, p.URL))}, nil, at)
+	s.Web = true
+	tell(s)
+}
+
+// webShown is the name the page is given for a browser's picture: the
+// browser's, else a stand-in, never empty, so Wails' drop carries one.
+func webShown(name string) string {
+	if name == "" {
+		return "picture"
+	}
+	return name
 }
 
 // dragTaken keeps whether the place under the pointer takes the files.
@@ -107,7 +140,12 @@ func dragStep(phase string, paths, types []string, at contracts.DragPoint) api.F
 func (sh *shell) dropped(e *application.WindowEvent) {
 	files := e.Context().DroppedFiles()
 	target := e.Context().DropTargetDetails()
+	web := sh.webDrop.Swap(nil)
 	if target == nil || len(files) == 0 || sh.core == nil {
+		return
+	}
+	if web != nil {
+		sh.saveWeb(*web, target.Attributes)
 		return
 	}
 	if target.Attributes["data-drop-similar"] == "1" {
@@ -127,6 +165,21 @@ func (sh *shell) dropped(e *application.WindowEvent) {
 	if _, err := sh.core.Dropped(context.Background(), files, at); err != nil {
 		log.Printf("drop: %v", err)
 	}
+}
+
+// saveWeb saves a picture from a web browser into the folder it was
+// dropped on (board 136): only a folder or a folder's tab takes it, as a
+// copy. It may be fetched first, so it runs on its own.
+func (sh *shell) saveWeb(picture app.WebPicture, attrs map[string]string) {
+	at := app.DropTarget{Dir: attrs["data-drop-dir"], Path: attrs["data-drop-path"]}
+	if at.Dir == "" && at.Path == "" {
+		return
+	}
+	go func() {
+		if _, err := sh.core.DroppedWeb(context.Background(), picture, at); err != nil {
+			log.Printf("drop of a picture from a browser: %v", err)
+		}
+	}()
 }
 
 // droppedOnTag is the tag a drop target names with data-drop-tag, and

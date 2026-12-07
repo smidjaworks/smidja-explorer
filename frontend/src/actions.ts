@@ -464,6 +464,8 @@ handle("browser", {
     enabled: canMakeSequence,
     label: () => t("action.makeSequenceOf", { count: selectedFiles().length }),
   },
+  addToSequence: { run: () => sequences.askAdd(selectedFiles()), enabled: () => selectedFiles().length > 0 },
+  explainSequence: { run: () => sequences.explain(selectedFiles()), enabled: canMakeSequence },
   suggest: { run: () => void suggesting.suggestTags(selectedFiles()), enabled: suggesting.offered },
   describe: { run: () => void describing.describeNow(selectedFiles()), enabled: describing.inUse },
   metadataFiles: () => meta.openFiles(selectedFiles()),

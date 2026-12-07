@@ -44,12 +44,12 @@ function Overlay({ id, index, onHold }: OverlayProps): JSX.Element {
         <span class="viewer__overlay-count">{positionText(index)}</span>
         <Button variant="plain" icon="chevron-right" iconOnly aria-label={t("viewer.next")} onClick={() => v.step(1)} />
         <span class="viewer__rule" />
-        <Tool icon="zoom-out" label={t("viewer.zoom.out")} command="zoomOut" />
+        <Tool icon="zoom-out" command="zoomOut" />
         <span class="viewer__overlay-count">{zoomText()}</span>
-        <Tool icon="zoom-in" label={t("viewer.zoom.in")} command="zoomIn" />
+        <Tool icon="zoom-in" command="zoomIn" />
         <span class="viewer__rule" />
-        <Tool icon="rotate-right" label={t("viewer.turnRight")} command="turnRight" />
-        <Tool icon="flip-horizontal" label={t("viewer.flipX")} command="flipX" />
+        <Tool icon="rotate-right" command="turnRight" />
+        <Tool icon="flip-horizontal" command="flipX" />
         <span class="viewer__rule" />
         <Tool icon="exit-full-screen" label={t("viewer.leaveFullScreen")} command="back" />
       </div>

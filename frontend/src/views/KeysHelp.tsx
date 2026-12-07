@@ -4,10 +4,11 @@
 
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
+import { handle, run } from "../commands";
 import { keysText } from "../commandtext";
 import { t } from "../i18n";
 import * as help from "../keyhelp";
-import { isTyping } from "../keymap";
+import { commandFor, isTyping } from "../keymap";
 import { Badge, Dialog, Field, Heading, useWindowKey } from "../ui";
 import { questionAsked } from "./takesKeys";
 
@@ -24,12 +25,14 @@ export const keysOf = (row: help.HelpRow): string => (row.text === undefined ? k
 /** What a row does and its key, as the search reads them. */
 const texts = (row: help.Row): readonly string[] => [t(`help.${row.id}`), keysOf(row)];
 
+handle("keysHelp", { toggle: help.toggle });
+
 /** ? opens or closes the help, unless the keys go into a text or a question is asked. */
 function onKey(event: KeyboardEvent): void {
-  if (event.defaultPrevented || event.key !== "?" || event.ctrlKey || event.altKey) return;
+  if (event.defaultPrevented || commandFor("keysHelp", event) !== "toggle") return;
   if (isTyping(event.target) || questionAsked()) return;
   event.preventDefault();
-  help.toggle();
+  run("keysHelp", "toggle");
 }
 
 /** The ? key, on every screen. */

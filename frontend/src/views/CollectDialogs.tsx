@@ -22,7 +22,7 @@ export interface NamedFieldProps {
 }
 
 /** The name field of a question: Enter confirms. */
-function NamedField({ label, value, refused, onChange, onEnter }: NamedFieldProps): JSX.Element {
+export function NamedField({ label, value, refused, onChange, onEnter }: NamedFieldProps): JSX.Element {
   const onKey = (event: KeyboardEvent): void => {
     if (event.key !== "Enter") return;
     event.preventDefault();

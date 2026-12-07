@@ -32,6 +32,7 @@ type importVocab struct {
 	views       []exchange.View
 	batches     []exchange.Batch
 	roleRules   []exchange.RoleRule
+	sequences   []exchange.Sequence
 
 	tagHere   map[int]c.TagID
 	batchHere map[int]c.BatchID
@@ -57,6 +58,8 @@ func (v *importVocab) keep(line exchange.Line) {
 		v.batches = append(v.batches, *line.Batch)
 	case line.RoleRule != nil:
 		v.roleRules = append(v.roleRules, *line.RoleRule)
+	case line.Sequence != nil:
+		v.sequences = append(v.sequences, *line.Sequence)
 	}
 }
 

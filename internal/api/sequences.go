@@ -95,6 +95,7 @@ const (
 const (
 	SureAlmost = "almost"
 	SureLikely = "likely"
+	SureMaybe  = "maybe" // found only by a look the owner asked for, below sure (board 126)
 )
 
 // SuggestedSequence is one row of the Sequences tab: the sequence with its
@@ -156,4 +157,133 @@ type SequenceAPI interface {
 	NotSequence(id int64) error
 	// NotStep answers "Not a step of this" for one step.
 	NotStep(id, file int64) error
+
+	// LookHere looks at a folder of the library again at the lower
+	// confidence of the table's Candidate ("Look for sequences here",
+	// board 126): what it finds below sure is suggested as Maybe. Not a
+	// step of undo; the answers are.
+	LookHere(dir int64) (SequenceLook, error)
+	// Explain says, for two or more files in their order, each clue the
+	// rules read between each picture and the next, its weight and its part
+	// of the sum ("Why isn't this a sequence?", board 127).
+	Explain(files []int64) (SequenceExplain, error)
+	// InFolder lists the sequences with a step in a file's folder, by name:
+	// what "Add to a sequence…" offers (board 128).
+	InFolder(file int64) ([]SequenceBrief, error)
+	// Learning says how the rules learn from the answers (board 128).
+	Learning() (SequenceLearning, error)
+	// SetLearning uses the table fitted on the answers (true) or goes back
+	// to the starting rules (false); every folder is looked at again.
+	SetLearning(use bool) error
+}
+
+// SequenceLook is what a look at one folder found: how many sequences
+// are suggested there now, and of them how many only as Maybe.
+type SequenceLook struct {
+	Suggested int `json:"suggested"`
+	Maybe     int `json:"maybe"`
+}
+
+// The kinds of clue of a pair (sequences.FeatureNames), in their order:
+// the UI names each.
+const (
+	CluePost       = "post"
+	ClueStem       = "stem"
+	ClueNumber     = "number"
+	ClueRole       = "role"
+	ClueNoName     = "noName"
+	ClueSameSize   = "sameSize"
+	ClueSameShape  = "sameShape"
+	ClueOtherShape = "otherShape"
+	ClueLikeness   = "likeness"
+	ClueUnlike     = "unlike"
+	ClueLayout     = "layout"
+	CluePalette    = "palette"
+	ClueBytes      = "bytes"
+	ClueBatch      = "batch"
+	ClueTime       = "time"
+)
+
+// SequenceClue is one clue of a pair: how much it was seen (0 to 1), its
+// weight in the table, and its part of the sum (the two multiplied).
+type SequenceClue struct {
+	Code   string  `json:"code"`
+	Value  float64 `json:"value"`
+	Weight float64 `json:"weight"`
+	Part   float64 `json:"part"`
+}
+
+// Why a pair is never one, whatever the clues.
+const (
+	NeverNone    = ""
+	NeverCopy    = "copy"    // one picture saved twice
+	NeverGeneric = "generic" // a name a program or a camera gives, and no post
+	NeverFolders = "folders" // in two folders: the rules look inside one
+)
+
+// SequencePair is what the rules read between two pictures: each clue,
+// the starting value (Bias), the sum, the confidence it gives, and
+// whether that reaches Sure. Never says why a pair is never one; the raw
+// values are those the clues were made from, -1 where not known.
+type SequencePair struct {
+	A          FileRow        `json:"a"`
+	B          FileRow        `json:"b"`
+	Clues      []SequenceClue `json:"clues"`
+	Bias       float64        `json:"bias"`
+	Total      float64        `json:"total"`
+	Confidence float64        `json:"confidence"`
+	Linked     bool           `json:"linked"`
+	Never      string         `json:"never"`
+	Cosine     float64        `json:"cosine"`
+	Layout     int            `json:"layout"`
+	Palette    int            `json:"palette"`
+	Gap        int            `json:"gap"`
+}
+
+// SequenceExplain is Explain's answer: each picture with the next, the
+// confidence a pair needs (Sure) and the lower one a look links at
+// (Candidate), and whether the table is fitted on the owner's answers.
+type SequenceExplain struct {
+	Pairs     []SequencePair `json:"pairs"`
+	Sure      float64        `json:"sure"`
+	Candidate float64        `json:"candidate"`
+	Fitted    bool           `json:"fitted"`
+}
+
+// SequenceBrief is a sequence by name, as a list to pick one shows it.
+type SequenceBrief struct {
+	ID    int64  `json:"id"`
+	Name  string `json:"name"`
+	State string `json:"state"`
+	Steps int    `json:"steps"`
+}
+
+// How the rules are chosen (SequenceLearning.Using).
+const (
+	UsingStarting = "starting" // the table set by hand
+	UsingAnswers  = "answers"  // the table fitted on the owner's answers
+)
+
+// The outcomes of the last fitting (sequences.FitOutcome); "" before any.
+const (
+	FitUsed      = "used"
+	FitTooFew    = "too_few"
+	FitNoSure    = "no_sure"
+	FitNotBetter = "not_better"
+)
+
+// SequenceLearning is the Settings line of the rules (board 128): how many
+// pairs the answers gave of each kind, how many of each a fitting needs,
+// when the table was last fitted (Unix ms, 0 for never) and with what
+// outcome, which table is used, and whether the owner lets the answers be
+// used (Use: false after "Go back to the starting rules").
+type SequenceLearning struct {
+	Yes      int    `json:"yes"`
+	No       int    `json:"no"`
+	Needed   int    `json:"needed"`
+	FittedAt int64  `json:"fittedAt"`
+	FittedOn int    `json:"fittedOn"` // the answers the last fitting read
+	Outcome  string `json:"outcome"`
+	Using    string `json:"using"`
+	Use      bool   `json:"use"`
 }

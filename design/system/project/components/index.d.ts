@@ -309,6 +309,8 @@ export interface GridTileProps {
   action?: ReactNode;
   /** Only suggested, not yet the owner's: a sequence's offered step (board 117). A 1px dashed mute edge inside the picture, as a suggested Chip or MediumBadge is dashed. */
   suggested?: boolean;
+  /** A group folded into this tile (board 128): the tile drawn as a stack, and this control at its top left, the smallest Button with the count that opens the group. Its presses stay in it. */
+  stack?: ReactNode;
   /** The owner's turn of the picture (ADR 0042), in degrees clockwise: the thumbnail is drawn turned, a quarter turn fitted to the tile's box; the thumbnail itself is not made again. */
   turn?: 0 | 90 | 180 | 270;
   /** For an animated file (ADR 0068, board 150): the animated preview. It is fetched and drawn over the still only while the tile plays: 300 ms after the pointer came over it, or by playing. One tile plays at a time, the one under the pointer first; leaving it brings the still back. Leave it out to keep the tile still, as with reduced motion or the setting off; the badge says the file is animated either way. */

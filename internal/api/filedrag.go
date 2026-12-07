@@ -36,6 +36,30 @@ type FileDrag struct {
 	Y     int  `json:"y"`
 	Shift bool `json:"shift"`
 	Ctrl  bool `json:"ctrl"`
+	// Web says the drag is a picture from a web browser (board 136): it
+	// has no path; Paths holds the one name it would be saved under ("" when
+	// the browser gives none), and only a folder takes it, as a copy.
+	Web bool `json:"web"`
+}
+
+// EvWebPicture says what became of a picture dragged from a web browser
+// and dropped on a folder (board 136). Payload: WebPictureDrop.
+const EvWebPicture = "window.webpicture"
+
+// Why a picture from a browser was not saved (WebPictureDrop.Reason).
+const (
+	ReasonWebNoPicture   = "web_no_picture"   // what was dragged holds no picture the app reads
+	ReasonWebFetchOff    = "web_fetch_off"    // only its address came, and fetching is off (Settings › Privacy)
+	ReasonWebFetchFailed = "web_fetch_failed" // values: host; the address did not give a picture
+	ReasonWebTooLarge    = "web_too_large"    // larger than the app takes
+	ReasonWebNotSaved    = "web_not_saved"    // it could not be written for the copy
+)
+
+// WebPictureDrop is a picture from a browser not saved, and why; one that
+// is saved goes on as a copy into the folder, with its transfer.
+type WebPictureDrop struct {
+	Reason string            `json:"reason"`
+	Values map[string]string `json:"values"`
 }
 
 // FileDragAPI is the part of AppAPI a drag from Explorer adds.

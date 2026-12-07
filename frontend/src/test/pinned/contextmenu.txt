@@ -17,6 +17,7 @@ on a file
   Tags	T
   Add to favourites	S
   Add to a collection	
+  Add to a sequence…
   Write metadata files…
   -
   Move to the recycle bin	Switched off in Settings	(off)
@@ -41,6 +42,8 @@ on two files
   Add to favourites	S
   Add to a collection	
   Make a sequence of 2
+  Add to a sequence…
+  Why isn't this a sequence?
   Write metadata files…
   -
   Move to the recycle bin	Switched off in Settings	(off)

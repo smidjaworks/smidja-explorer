@@ -10,7 +10,7 @@
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import * as act from "../actions";
-import * as api from "../api";
+import type * as api from "../api";
 import { handle, run, type CommandId } from "../commands";
 import { formatClock, formatTime, t } from "../i18n";
 import { thumbUrl } from "../picture";

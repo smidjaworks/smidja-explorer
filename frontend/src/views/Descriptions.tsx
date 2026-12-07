@@ -65,6 +65,7 @@ handle("descriptions", {
   previous: () => dv.choose(dv.cursor.value - 1),
   next: () => dv.choose(dv.cursor.value + 1),
   open: openChosen,
+  openTab: openChosen,
   rename: dv.startEdit,
 });
 

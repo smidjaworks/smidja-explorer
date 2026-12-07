@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Why isn't this a sequence?</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Round 2 of sequences (ADR 0061 §2): the owner asks why two or more pictures are or are not suggested as one; the table's clues, each with its part of the sum. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The owner asked to go with the recommendations (2026-12-04): the decisions below, decided by recommendation; built on feat/sequences-round2" style="display: flex">Agreed by recommendation</x-import></div>
+
+<!-- The screen: the question over the grid, opened from two pictures picked -->
+<div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start">
+<div style="flex: 0 1 420px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the pictures picked: the menu, and More in the selection bar</span>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{entryMenu}}" aria-label="2 files" style="display: block; width: 100%"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="2 of 48 selected" more-label="More" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Make a sequence of 2</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Add to a sequence…</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Why isn't this a sequence?</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<span style="color: var(--mute)">Two or more pictures, in the grid's order; each with the next. From a suggestion in the Sequences tab, "Why this?" asks it of its steps.</span>
+</div>
+<div style="flex: 999 1 900px; min-width: 0; display: flex; justify-content: center">
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Why these pictures are or are not a sequence" confirm="Close" width="820" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<span style="color: var(--mute)">Each clue seen between two pictures adds to a sum: how much it was seen times what it counts. The higher the sum, the surer they are steps of one drawing.</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="knight_lines.png and knight_flats.png" style="display: block"></x-import>
+<span>Not suggested as steps of one: 62% sure, and a suggestion needs 75%.</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The clues" columns="{{cols}}" rows="{{clues}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="knight_flats.png and tree.png" style="display: block"></x-import>
+<span>Never steps of one: a sequence is always in one folder, and these two are not.</span>
+<span style="color: var(--mute)">These are the starting rules. Clues not seen add nothing and are left out.</span>
+</div>
+</x-import>
+</div>
+</div>
+
+<!-- States and rules -->
+<div style="flex: 1 1 2900px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. A hard rule</span>
+<span>Never steps of one: the two are copies of one picture.</span><span>Never steps of one by the name alone: names such as "image" or "untitled" say nothing, and no post links the two.</span><span>Never steps of one: a sequence is always in one folder, and these two are not.</span>
+<span style="color: var(--mute)">When a hard rule decides, the table is left out: the clues do not matter.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Linked</span>
+<span>Steps of one drawing: 91% sure, and a suggestion needs 75%.</span>
+<span style="color: var(--mute)">The same table under it. A pair linked here may still not be suggested: a chain of two needs no more, but a step in another confirmed sequence stays where it is.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Reading</span>
+<x-import component-from-global-scope="AtelierPaper.Status">Reading the clues…</x-import>
+<span style="color: var(--mute)">While Go reads the pictures; a folder's look is a few milliseconds a pair.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Rules learned</span>
+<span style="color: var(--mute)">These rules were learned from your answers. Clues not seen add nothing and are left out.</span>
+<span style="color: var(--mute)">When the table fitted on the answers is used (board 128): its counts and its Sure are shown.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Czech, the longest</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Vodítka" columns="{{colsCs}}" rows="{{cluesCs}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">The clue column takes three parts of four; the numbers keep their mono columns.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<sc-for list="{{goSide}}" as="r" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation (the owner, 2026-12-04: "go with your recommendations")</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Decided:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2000}}'>
+class Component extends DCLogic {
+renderVals() {
+
+const entryMenu = [
+ {
+  "label": "Open"
+ },
+ "-",
+ {
+  "label": "Tags",
+  "hint": "T"
+ },
+ {
+  "label": "Add to favourites",
+  "hint": "S"
+ },
+ {
+  "label": "Add to a collection"
+ },
+ {
+  "label": "Make a sequence of 2"
+ },
+ {
+  "label": "Add to a sequence…"
+ },
+ {
+  "label": "Why isn't this a sequence?",
+  "active": true
+ },
+ {
+  "label": "Write metadata files…"
+ }
+];
+const cols = [
+ {
+  "key": "clue",
+  "label": "Clue",
+  "width": "minmax(0, 3fr)"
+ },
+ {
+  "key": "seen",
+  "label": "Seen",
+  "align": "end",
+  "mono": true
+ },
+ {
+  "key": "weight",
+  "label": "Counts",
+  "align": "end",
+  "mono": true
+ },
+ {
+  "key": "part",
+  "label": "Adds",
+  "align": "end",
+  "mono": true
+ }
+];
+const clues = [
+ {
+  "key": "stem",
+  "cells": [
+   "The same name but for a step word",
+   "100%",
+   "+2.5",
+   "+2.5"
+  ]
+ },
+ {
+  "key": "role",
+  "cells": [
+   "Step words in the names, such as sketch and lines",
+   "100%",
+   "+5.5",
+   "+5.5"
+  ]
+ },
+ {
+  "key": "sameSize",
+  "cells": [
+   "The same size in pixels",
+   "100%",
+   "+1.5",
+   "+1.5"
+  ]
+ },
+ {
+  "key": "unlike",
+  "cells": [
+   "They look unlike",
+   "60%",
+   "−4.0",
+   "−2.4"
+  ]
+ },
+ {
+  "key": "palette",
+  "cells": [
+   "The same colours",
+   "20%",
+   "+1.0",
+   "+0.2"
+  ]
+ },
+ {
+  "key": "start",
+  "muted": true,
+  "cells": [
+   "Starting point",
+   "",
+   "",
+   "−6.0"
+  ]
+ },
+ {
+  "key": "total",
+  "cells": [
+   "In all",
+   "",
+   "",
+   "+1.3"
+  ]
+ }
+];
+const colsCs = [
+ {
+  "key": "clue",
+  "label": "Vodítko",
+  "width": "minmax(0, 3fr)"
+ },
+ {
+  "key": "seen",
+  "label": "Vidět",
+  "align": "end",
+  "mono": true
+ },
+ {
+  "key": "weight",
+  "label": "Váha",
+  "align": "end",
+  "mono": true
+ },
+ {
+  "key": "part",
+  "label": "Přidá",
+  "align": "end",
+  "mono": true
+ }
+];
+const cluesCs = [
+ {
+  "key": "role",
+  "cells": [
+   "Slova kroků v názvech, jako skica a linie",
+   "100 %",
+   "+5,5",
+   "+5,5"
+  ]
+ },
+ {
+  "key": "noName",
+  "cells": [
+   "Názvy ani příspěvek je nespojují",
+   "0 %",
+   "−6,0",
+   "0,0"
+  ]
+ }
+];
+const goSide = [
+ {
+  "n": "1",
+  "text": "SequenceAPI.Explain(files): 2 to 50 pictures; each with the next, Rules.Explain reads the pair as by themselves (the PairRecord the labels record)."
+ },
+ {
+  "n": "2",
+  "text": "Each clue's code (sequences.FeatureNames), its value 0 to 1, its weight in the table in use and its part; the bias, the sum, the confidence and whether it reaches Sure; Never: copy, generic or folders."
+ },
+ {
+  "n": "3",
+  "text": "Sure and Candidate of the table in use, and whether it is the fitted one."
+ },
+ {
+  "n": "4",
+  "text": "Go sends codes and numbers; the words are the UI's (ADR 0030)."
+ }
+];
+const decide = [
+ {
+  "n": "D5",
+  "text": "Every clue, or only those seen?",
+  "rec": "only those seen, then the starting point and the sum; a line says the others add nothing. Fifteen rows of zeros hide the few that decide."
+ },
+ {
+  "n": "D6",
+  "text": "Numbers or words for the counts?",
+  "rec": "both: the clue in words, how much it was seen as a percentage, what it counts and adds as signed numbers to one place, so the sum can be followed by hand."
+ },
+ {
+  "n": "D7",
+  "text": "Pairs of every two, or each with the next?",
+  "rec": "each with the next, in the grid's order, as a sequence links them; a third picture adds one pair, not two."
+ },
+ {
+  "n": "D8",
+  "text": "Where else?",
+  "rec": "Why this? on a suggestion in the Sequences tab asks it of its steps."
+ }
+];
+return { yes: true, entryMenu, cols, clues, colsCs, cluesCs, goSide, decide };
+}
+}
+</script>
+</body>
+</html>

@@ -171,6 +171,7 @@ describe("the counts after an answer (ADR 0051 §4)", () => {
   it("lowers the count at once, while Go's held count is older, and takes Go's once it is as of the answer", async () => {
     const { review, answers, api, fake } = await started(5);
     review.listen();
+    (await import("./liveevents")).listenToTopics();
     await vi.waitFor(() => expect(review.counts.value.suggested).toBe(5));
     const before = await api.reviewCounts();
     api.reviewCounts.mockResolvedValue(before); // Go has not counted the answer yet

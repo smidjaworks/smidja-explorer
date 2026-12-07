@@ -37,7 +37,7 @@ function lineAt(event: DragEvent, count: number): number {
 /** A drag over the section: items of the app or files from Explorer show the drop line, and a folded section opens. A pin dragged within is the list's own. */
 function onOver(event: DragEvent, count: number): void {
   const ours = drag.carriedItems() !== null;
-  if (!ours && !(event.dataTransfer?.types.includes("Files") ?? false)) return;
+  if (!ours && (!(event.dataTransfer?.types.includes("Files") ?? false) || drag.fromWeb(event))) return;
   drag.takeOver(event, "copy");
   pins.dropLine.value = lineAt(event, count);
 }

@@ -108,6 +108,17 @@ func (r Rules) weights() Weights {
 	return r.Table
 }
 
+// InUse is the table the rules weigh with.
+func (r Rules) InUse() Weights { return r.weights() }
+
+// Looser is the rules linking at the table's Candidate, as a look the
+// owner asks for does ("Look for sequences here"); never the background.
+func (r Rules) Looser() Rules {
+	w := r.weights()
+	w.Sure = w.Candidate
+	return Rules{Table: w}
+}
+
 // Find finds the sequences among the pictures of one folder. not says
 // whether the owner answered that two pictures are not steps of one
 // piece of work; they are never put in one chain. A cancelled ctx stops

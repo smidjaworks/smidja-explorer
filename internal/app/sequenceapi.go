@@ -24,12 +24,13 @@ var _ api.SequenceAPI = (*SequenceService)(nil)
 
 func NewSequenceService(core *Core) *SequenceService { return &SequenceService{core: core} }
 
-// Of is the sequence a file is a step of, with its steps' rows; nil for none.
+// Of is the sequence a file is a step of, with its steps' rows; nil for
+// none, and for a maybe.
 func (s *SequenceService) Of(file int64) (*api.Sequence, error) {
 	ctx := context.Background()
 	seq, ok, err := s.core.Lib.SequenceOf(ctx, c.FileID(file))
-	if err != nil || !ok {
-		return nil, storeError(err, errFileUnknown())
+	if err != nil || !ok || (seq.Maybe && seq.State == c.SequenceSuggested) {
+		return nil, storeError(err, errFileUnknown()) // a maybe shows only in the Sequences tab (board 126)
 	}
 	out, err := s.core.sequenceOut(ctx, seq)
 	return &out, err
@@ -353,7 +354,7 @@ func (k *Core) withSequences(ctx context.Context, rows []api.FileRow) error {
 		return storeError(err, errFileUnknown())
 	}
 	for i := range rows {
-		if m, ok := marks[c.FileID(rows[i].ID)]; ok {
+		if m, ok := marks[c.FileID(rows[i].ID)]; ok && !m.Maybe { // a maybe shows only in the Sequences tab (board 126)
 			rows[i].Sequence = &api.SequenceMark{
 				ID: int64(m.Sequence), Name: m.Name, Step: m.Step, Steps: m.Steps, Role: string(m.Role),
 				State: string(m.State), Offered: m.Offered,

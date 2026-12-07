@@ -80,4 +80,4 @@ export const batchRows = (b: api.Batch): SourceRow[] =>
   b.label !== "" ? [{ label: t("viewer.batch.label"), value: b.label }] : [];
 
 // Kept up to date with Go (live.ts).
-live("filesource", { readAgain: changed });
+live("filesource", { readAgain: changed, onSources: changed });

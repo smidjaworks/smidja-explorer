@@ -299,10 +299,10 @@ describe("the keys of the tool tabs", () => {
   const shift = { shiftKey: true };
   const win = { metaKey: true };
 
-  it("Batches: Up, Down, Enter and F2 with whatever held; Ctrl+K finds, K alone does not", () => {
+  it("Batches: Up, Down, Enter and F2 with whatever held, Ctrl+Enter in a new tab; Ctrl+K finds, K alone does not", () => {
     expect(commandFor("batches", press("ArrowDown", { ctrlKey: true, shiftKey: true }))).toBe("next");
     expect(commandFor("batches", press("ArrowUp", alt))).toBe("previous");
-    expect(commandFor("batches", press("Enter", ctrl))).toBe("open");
+    expect(commandFor("batches", press("Enter", ctrl))).toBe("openTab");
     expect(commandFor("batches", press("F2", shift))).toBe("rename");
     expect(commandFor("batches", press("K", { ctrlKey: true, altKey: true }))).toBe("find");
     expect(commandFor("batches", press("k"))).toBeUndefined();
@@ -326,12 +326,12 @@ describe("the keys of the tool tabs", () => {
     expect(commandFor("tagManager", press("n"))).toBeUndefined();
   });
 
-  it("the duplicates: a key alone, or Shift+S; nothing with another key held or the Windows key", () => {
+  it("the duplicates: a key alone, an arrow with Shift or Ctrl, or Shift+S; nothing with another key held or the Windows key", () => {
     expect(commandFor("dupes", press("ArrowLeft"))).toBe("previousCopy");
     expect(commandFor("dupes", press("ArrowRight"))).toBe("nextCopy");
     expect(commandFor("dupes", press("ArrowUp"))).toBe("copyAbove");
-    expect(commandFor("dupes", press("ArrowDown", shift))).toBe("copyBelow");
-    expect(commandFor("dupes", press("ArrowLeft", ctrl))).toBe("previousCopy");
+    expect(commandFor("dupes", press("ArrowDown", shift))).toBe("copyBelow.stretch");
+    expect(commandFor("dupes", press("ArrowLeft", ctrl))).toBe("previousCopy.keys");
     expect(commandFor("dupes", press("a", ctrl))).toBe("pickAll");
     expect(commandFor("dupes", press(" ", ctrl))).toBe("togglePick");
     expect(commandFor("dupes", press(" "))).toBe("togglePick");

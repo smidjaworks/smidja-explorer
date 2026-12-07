@@ -21,6 +21,7 @@ type memSequence struct {
 	FoundBy    string
 	FoundWith  string // as sqlitelib stores it, contracts.FindersKey
 	Confidence float64
+	Maybe      bool
 	CreatedAt  int64 // Unix nanoseconds, as sqlitelib keeps them
 	ChangedAt  int64
 }
@@ -85,7 +86,7 @@ func (l *Library) readSeq(id c.SequenceID) (c.Sequence, bool) {
 	})
 	s := c.Sequence{
 		ID: id, UID: row.UID, Name: row.Name, State: row.State, FoundBy: row.FoundBy, FoundWith: c.ParseFinders(row.FoundWith),
-		Confidence: row.Confidence, CreatedAt: fromNanos(row.CreatedAt), ChangedAt: fromNanos(row.ChangedAt),
+		Confidence: row.Confidence, Maybe: row.Maybe, CreatedAt: fromNanos(row.CreatedAt), ChangedAt: fromNanos(row.ChangedAt),
 	}
 	for _, p := range steps {
 		s.Steps = append(s.Steps, c.SequenceStep{File: p.file, Role: p.step.Role, Offered: p.step.Offered})
@@ -229,6 +230,19 @@ func (l *Library) onDisk() map[c.SequenceID]int {
 		}
 	}
 	return n
+}
+
+func (l *Library) ConfirmedSequences(_ context.Context) ([]c.Sequence, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	n := l.onDisk()
+	out := []c.Sequence{}
+	for _, id := range slices.Sorted(maps.Keys(l.sequences)) {
+		if s, ok := l.readSeq(id); ok && n[id] >= 2 && s.State == c.SequenceConfirmed {
+			out = append(out, s)
+		}
+	}
+	return out, nil
 }
 
 func (l *Library) SuggestedSequences(_ context.Context) ([]c.Sequence, error) {
@@ -481,7 +495,7 @@ func (l *Library) saveFound(s c.Sequence) {
 	})
 	if s.ID != 0 {
 		if row, ok := l.sequences[s.ID]; ok && row.State == c.SequenceSuggested {
-			row.FoundBy, row.FoundWith, row.Confidence = s.FoundBy, c.FindersKey(s.FoundWith), s.Confidence
+			row.FoundBy, row.FoundWith, row.Confidence, row.Maybe = s.FoundBy, c.FindersKey(s.FoundWith), s.Confidence, s.Maybe
 			l.sequences[s.ID] = row
 		}
 		l.offerSteps(s.ID, free)
@@ -494,7 +508,7 @@ func (l *Library) saveFound(s c.Sequence) {
 	l.nextSeq++
 	l.sequences[l.nextSeq] = memSequence{
 		UID: c.NewSequenceUID(), Name: s.Name, State: c.SequenceSuggested, FoundBy: s.FoundBy,
-		FoundWith: c.FindersKey(s.FoundWith), Confidence: s.Confidence, CreatedAt: now, ChangedAt: now,
+		FoundWith: c.FindersKey(s.FoundWith), Confidence: s.Confidence, Maybe: s.Maybe, CreatedAt: now, ChangedAt: now,
 	}
 	for i, st := range free {
 		l.seqSteps[st.File] = memSeqStep{Seq: l.nextSeq, Position: i, Role: st.Role}

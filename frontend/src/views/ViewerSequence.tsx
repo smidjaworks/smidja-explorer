@@ -12,12 +12,14 @@
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import * as api from "../api";
+import { handle, run, type CommandId } from "../commands";
 import { formatList, t, textFor } from "../i18n";
 import * as meta from "../metadata";
 import * as mf from "../metafiles";
 import * as seq from "../sequences";
 import { Button, Disclosure, ReorderList, Status, pointOf, type MenuEntry, type Point, type ReorderItem } from "../ui";
 import * as v from "../viewer";
+import { commandItem } from "./commandLines";
 import { MenuAt } from "./MenuAt";
 
 export interface ViewerSequenceProps {
@@ -52,38 +54,45 @@ export function foundByText(sequence: api.Sequence): string {
   return t("sequence.foundBy", { signals: formatList(signals) });
 }
 
-/** What a step's menu runs. */
-type StepCommand = "open" | "earlier" | "later" | "notStep" | `role.${api.StepRole}`;
+/** What a step's menu runs: a command of the registry, or a role. */
+type StepCommand = CommandId<"sequenceStep"> | `role.${api.StepRole}`;
+
+/** Where the step of a file is in its sequence. */
+const placeOf = (file: number): number => seq.shown.value?.steps.findIndex((st) => st.row.id === file) ?? -1;
+
+handle("sequenceStep", {
+  open: (file) => v.showFileOf(file),
+  earlier: { run: (file) => void seq.moveBy(file, -1), enabled: (file) => placeOf(file) > 0 },
+  later: {
+    run: (file) => void seq.moveBy(file, 1),
+    enabled: (file) => placeOf(file) < (seq.shown.value?.steps.length ?? 0) - 1,
+  },
+  notStep: (file) => void seq.notStep(file),
+});
 
 const stepItems = (sequence: api.Sequence, file: number): MenuEntry<StepCommand>[] => {
-  const at = sequence.steps.findIndex((st) => st.row.id === file);
-  const role = seq.roleOf(sequence.steps[at]?.role ?? "");
+  const role = seq.roleOf(sequence.steps.find((st) => st.row.id === file)?.role ?? "");
   return [
-    { value: "open", label: t("sequence.menu.open") },
+    commandItem("sequenceStep", "open", {}, file),
     {
       label: t("sequence.menu.role"),
       items: api.STEP_ROLES.map((r) => ({ value: `role.${r}` as const, label: roleText(r), checked: r === role })),
     },
     "-",
-    { value: "earlier", label: t("sequence.menu.earlier"), hint: t("sequence.menu.earlierKey"), disabled: at <= 0 },
-    {
-      value: "later",
-      label: t("sequence.menu.later"),
-      hint: t("sequence.menu.laterKey"),
-      disabled: at >= sequence.steps.length - 1,
-    },
+    commandItem("sequenceStep", "earlier", {}, file),
+    commandItem("sequenceStep", "later", {}, file),
     "-",
-    { value: "notStep", label: t("sequence.menu.notStep"), danger: true },
+    commandItem("sequenceStep", "notStep", { danger: true }, file),
   ];
 };
 
+/** Whether a choice of a step's menu is one of its roles. */
+const isRole = (command: StepCommand): command is `role.${api.StepRole}` => command.startsWith("role.");
+
 /** Runs a choice of a step's menu. */
 function runStep(command: StepCommand, file: number): void {
-  if (command === "open") v.showFileOf(file);
-  else if (command === "earlier") void seq.moveBy(file, -1);
-  else if (command === "later") void seq.moveBy(file, 1);
-  else if (command === "notStep") void seq.notStep(file);
-  else void seq.setRole(file, seq.roleOf(command.slice("role.".length)));
+  if (isRole(command)) void seq.setRole(file, seq.roleOf(command.slice("role.".length)));
+  else run("sequenceStep", command, file);
 }
 
 /** The steps in their order, the one shown current, each with its menu. */

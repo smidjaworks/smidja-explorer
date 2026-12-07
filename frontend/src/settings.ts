@@ -140,9 +140,24 @@ export async function setShowAppFiles(on: boolean): Promise<void> {
   await updateSettings({ showAppFiles: on }, () => s.reloadShown());
 }
 
+/** Stores whether a confirmed sequence shows as one tile (board 128) and reads the folder again, which leaves out or brings back the later steps. */
+export async function setFoldShown(on: boolean): Promise<void> {
+  await updateSettings({ foldSequences: on }, () => s.reloadShown());
+}
+
 /** Stores the switch. It shows the new state only once the Go side has it. */
 export async function setAllowDelete(on: boolean): Promise<void> {
   await updateSettings({ allowDelete: on });
+}
+
+/** Whether a picture a web browser drags in as its address only is fetched (board 136). On until the owner turns it off. */
+export function fetchDropped(): boolean {
+  return boot.info.value?.settings?.fetchDropped ?? true;
+}
+
+/** Stores the switch for fetching a dragged picture's address. */
+export async function setFetchDropped(on: boolean): Promise<void> {
+  await updateSettings({ fetchDropped: on });
 }
 
 /** The thumbnail sizes and qualities the settings offer (board 7, ADR 0026). */

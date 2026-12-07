@@ -7,7 +7,7 @@
 import type { MetadataResult, Step, UndoLeft } from "./api";
 import type { Block } from "./findsimilar";
 import type { MessageKey, MessageValues } from "./i18n";
-import type { CopiedUp, Counted, Notice } from "./notice";
+import type { CopiedUp, Counted, Notice, WebRefused } from "./notice";
 
 /** A value written in the reader's language when its sentence is: a date, a time of day, a share, or another sentence, as it stands or set inside after a colon. */
 export type Written =
@@ -58,7 +58,7 @@ export type Act =
   | { id: "undoImport"; step: number }
   | { id: "showMetaFailures"; result: MetadataResult }
   | { id: "showSaved"; folder: string; dir: number }
-  | { id: "openSettings"; section: "files" | "about" }
+  | { id: "openSettings"; section: "files" | "about" | "privacy" }
   | { id: "showSuggested"; checked: boolean };
 
 /** The buttons that need nothing from the notice. */
@@ -73,7 +73,8 @@ export type PlainAct =
   | "openModels"
   | "showCheckFailures"
   | "whatsNew"
-  | "openLogFolder";
+  | "openLogFolder"
+  | "openSequences";
 
 /** A button of a toast: its label and what it does. */
 export interface Offered {
@@ -112,6 +113,7 @@ const FILE_WORK = [
   "rejectedTag",
   "copiedTo",
   "movedTo",
+  "webSaved",
   "copiedUp",
   "imported",
   "exported",
@@ -136,7 +138,14 @@ const isCounted = kindIn([
 ] as const);
 
 /** The toasts of what was put on the clipboard or saved, and of a picture not searched with. */
-const CLIP = ["imageSearch", "imageSaved", "colourCopied", "descriptionCopied", "addressesCopied"] as const;
+const CLIP = [
+  "imageSearch",
+  "imageSaved",
+  "webRefused",
+  "colourCopied",
+  "descriptionCopied",
+  "addressesCopied",
+] as const;
 type ClipTold = Extract<Told, { kind: (typeof CLIP)[number] }>;
 const isClip = kindIn(CLIP);
 
@@ -188,6 +197,13 @@ function lookalikesSentence(told: Extract<Told, { kind: "lookalikes" }>): Senten
   const files = within(say("lookalikes.toast.files", { count: told.files }));
   const values = { alike: percent(told.tau), groups, files };
   return say(told.tighter ? "lookalikes.toast.tighter" : "lookalikes.toast.looser", values);
+}
+
+/** A folder looked at for sequences: how many suggested, and how many of them only maybe (board 126). */
+function lookedSentence(told: Extract<Told, { kind: "sequencesLooked" }>): Sentence {
+  if (told.suggested === 0) return say("sequences.look.none");
+  if (told.maybe === 0) return say("sequences.look.found", { count: told.suggested });
+  return say("sequences.look.foundMaybe", { count: told.suggested, maybe: told.maybe });
 }
 
 /** Why an outside image was not searched with (board 72). */
@@ -247,6 +263,7 @@ function fileSentence(told: FileWork): Sentence {
   if (told.kind === "copiedTo" || told.kind === "movedTo") {
     return say(told.kind === "copiedTo" ? "toast.copiedTo" : "toast.movedTo", { count: told.count, dest: told.dest });
   }
+  if (told.kind === "webSaved") return say("toast.webSaved", { dest: told.dest });
   if (told.kind === "copiedUp") return copiedUpSentence(told);
   if (told.kind === "imported") return say("toast.imported", { count: told.count, dest: told.dest });
   if (told.kind === "exported") return say("exchange.exported", { count: told.files, name: told.name });
@@ -255,9 +272,26 @@ function fileSentence(told: FileWork): Sentence {
   return say("exchange.importUndone");
 }
 
-/** What a toast of the clipboard, a saved picture or a picture not searched with says. */
+/** The sentences of a browser's picture not saved (board 136) that take no value, by Go's reason. */
+type WebRefusalKey =
+  "toast.web.web_no_picture" | "toast.web.web_fetch_off" | "toast.web.web_too_large" | "toast.web.web_not_saved";
+const webRefusalKeys: ReadonlyMap<string, WebRefusalKey> = new Map<string, WebRefusalKey>([
+  ["web_no_picture", "toast.web.web_no_picture"],
+  ["web_fetch_off", "toast.web.web_fetch_off"],
+  ["web_too_large", "toast.web.web_too_large"],
+  ["web_not_saved", "toast.web.web_not_saved"],
+]);
+
+/** What a toast of a browser's picture not saved says: why, the host of a fetch that failed named. */
+function webRefusedSentence(told: WebRefused): Sentence {
+  if (told.reason === "web_fetch_failed") return say("toast.web.web_fetch_failed", { host: told.host });
+  return say(webRefusalKeys.get(told.reason) ?? "toast.web.web_not_saved");
+}
+
+/** What a toast of the clipboard, a saved picture, a picture not searched with or a browser's picture not saved says. */
 function clipSentence(told: ClipTold): Sentence {
   if (told.kind === "imageSearch") return say(refusalKeys[told.refusal]);
+  if (told.kind === "webRefused") return webRefusedSentence(told);
   if (told.kind === "imageSaved") return say("outside.saved", { name: told.name, folder: told.folder });
   if (told.kind === "colourCopied") return say("toast.colourCopied", { hex: told.hex });
   if (told.kind === "descriptionCopied") return say("toast.descriptionCopied");
@@ -304,6 +338,7 @@ function otherSentence(told: OtherTold): Said {
   if (told.kind === "renamed") return say("toast.renamed", { name: told.name });
   if (told.kind === "unignored") return say("toast.unignored", { name: told.name });
   if (told.kind === "lookalikes") return lookalikesSentence(told);
+  if (told.kind === "sequencesLooked") return lookedSentence(told);
   if (told.kind === "resumed") return say("toast.resumed", { name: told.name });
   if (told.kind === "runningNow") return say("toast.runningNow", { time: time(told.untilMs) });
   return say(told.made ? "toast.taggerMade" : "toast.taggerKept", { name: told.name });
@@ -364,13 +399,18 @@ function exchangeOffers(told: Told): Offered[] | null {
   return [{ label: say("exchange.undo"), act: { id: "undoImport", step: told.step } }];
 }
 
-/** The one button of the toasts that lead somewhere: Redo, Stop, the queue, the settings, the history; none for the others. */
+/** The one button of the toasts that lead somewhere: Redo, Stop, the queue, the settings, the history, the sequences found (board 126); none for the others. */
 function leadOffers(told: Told): Offered[] {
   if (told.kind === "undone") return [{ label: say("toast.redo"), act: { id: "redo" } }];
   if (told.kind === "runningNow") return [{ label: say("work.stop"), act: { id: "stopRunNow" } }];
   if (told.kind === "asked") return [{ label: say("toast.openQueue"), act: { id: "openQueue" } }];
+  if (told.kind === "sequencesLooked") {
+    return told.suggested > 0 ? [{ label: say("toast.showThem"), act: { id: "openSequences" } }] : [];
+  }
   if (told.kind === "deletingOff")
     return [{ label: say("toast.openSettings"), act: { id: "openSettings", section: "files" } }];
+  if (told.kind === "webRefused" && told.reason === "web_fetch_off")
+    return [{ label: say("toast.privacySettings"), act: { id: "openSettings", section: "privacy" } }];
   if (told.kind === "partly") return [{ label: say("toast.showThem"), act: { id: "openHistory" } }];
   if (told.kind === "refused" || told.kind === "restored") {
     return [{ label: say("toast.showHistory"), act: { id: "openHistory" } }];
@@ -382,7 +422,7 @@ function leadOffers(told: Told): Offered[] {
 export function offersOf(told: Told): readonly Offered[] {
   const own = groupOffers(told);
   if (own) return own;
-  if (told.kind === "copiedTo" || told.kind === "movedTo") {
+  if (told.kind === "copiedTo" || told.kind === "movedTo" || told.kind === "webSaved") {
     return [undoOffer(), { label: say("toast.show"), act: { id: "openFolder", dir: told.dir } }];
   }
   if (told.kind === "imported")
@@ -403,6 +443,7 @@ const failures: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>([
   "restoreDropped",
   "updateNotInstalled",
   "updateCheckFailed",
+  "webRefused",
 ]);
 
 /** Whether a toast says something failed: the checks with files that could not be read too (board 91, 5). */

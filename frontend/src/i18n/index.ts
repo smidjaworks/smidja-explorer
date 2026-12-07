@@ -25,6 +25,7 @@ import {
   monthYearIn,
   numberIn,
   percentIn,
+  pointsIn,
   shortDateTimeIn,
   sizeIn,
   timeIn,
@@ -126,6 +127,8 @@ export const formatDayMonth = (ms: number): string => dayMonthIn(language.value,
 /** A language by its BCP 47 tag, named in the active language: "angličtina (Spojené království)". */
 export const formatLanguageName = (tag: string): string => languageNameIn(language.value, tag);
 export const formatPercent = (share: number): string => percentIn(language.value, share);
+/** A weight or a part of a sum, to one place, with its sign (board 127). */
+export const formatPoints = (value: number): string => pointsIn(language.value, value);
 /** A sentence set inside another after a colon: its first letter as the language writes it there. */
 export const inside = (text: string): string => insideIn(language.value, text);
 // The file log's times (board 62).

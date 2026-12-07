@@ -16,9 +16,9 @@ export interface Renamed {
   name: string;
 }
 
-/** Files copied or moved into a folder: how many, and the folder, which Show opens. */
+/** Files copied or moved into a folder, or a picture from a web browser saved there (board 136): how many, and the folder, which Show opens. */
 export interface Transferred {
-  kind: "copiedTo" | "movedTo";
+  kind: "copiedTo" | "movedTo" | "webSaved";
   count: number;
   dest: string;
   dir: number;
@@ -164,6 +164,13 @@ export interface ModelsMoved {
   binned: boolean;
 }
 
+/** A folder looked at for sequences (board 126): how many it suggests, and how many of them as Maybe; Show them opens the Sequences tab. */
+export interface SequencesLooked {
+  kind: "sequencesLooked";
+  suggested: number;
+  maybe: number;
+}
+
 /** The look-alike groups made again by Tighter or Looser (board 11): the likeness now, how many groups and files. */
 export interface LookalikesMoved {
   kind: "lookalikes";
@@ -197,6 +204,13 @@ export interface RunningNow {
 export interface ImageRefused {
   kind: "imageSearch";
   refusal: "noCard" | "noModel" | "notImage" | "tooMany";
+}
+
+/** A picture dragged from a web browser not saved (board 136): Go's reason, and the host of a fetch that failed. */
+export interface WebRefused {
+  kind: "webRefused";
+  reason: string;
+  host: string;
 }
 
 /** An outside image saved to a folder (board 72): its name and the folder, which Show opens. */
@@ -291,6 +305,7 @@ export type Notice =
   | AddressesCopied
   | ImageRefused
   | ImageSaved
+  | WebRefused
   | SimilarOff
   | DeletingOff
   | Counted
@@ -318,6 +333,7 @@ export type Notice =
   | PhotoRuleSet
   | ModelsMoved
   | LookalikesMoved
+  | SequencesLooked
   | TaggerChosen
   | Resumed
   | RunningNow;
