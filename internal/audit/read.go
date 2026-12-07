@@ -51,6 +51,9 @@ const Unfinished = "unfinished"
 const (
 	KindChange = "change" // a begin line with its end line
 	KindRead   = "read"   // a read line, or a reads line of counts
+	// KindOutside is a change made outside the app that the app saw
+	// (ADR 0050 §8): one line, never refused, with how it was seen.
+	KindOutside = "outside"
 )
 
 // Entry is one change or one read of the file log.
@@ -77,6 +80,8 @@ type Entry struct {
 	Result string
 	Err    string
 	Ms     *int64
+	Was    int64  // an outside change of a file's size: the size before
+	Seen   string // an outside change: how the app saw it
 }
 
 // Page is a page of entries, newest first. Next is the Before of the page
@@ -88,9 +93,12 @@ type Page struct {
 
 // Summary counts the entries of a time: per op, the reads counted
 // included, and per result, the counted reads left out (they have none).
+// The changes seen outside the app are counted apart, per op, in Outside:
+// they are in neither of the others.
 type Summary struct {
 	Ops     map[string]int
 	Results map[string]int
+	Outside map[string]int
 }
 
 // Entries reads the entries q picks, newest first.
@@ -118,7 +126,7 @@ func (l *Log) Entries(q Query) (Page, error) {
 // Summary counts the entries begun from from to before to. progress, when
 // given, is told how many log files were read so far, after each one.
 func (l *Log) Summary(from, to time.Time, progress func(read int)) (Summary, error) {
-	s := Summary{Ops: map[string]int{}, Results: map[string]int{}}
+	s := Summary{Ops: map[string]int{}, Results: map[string]int{}, Outside: map[string]int{}}
 	err := l.walk(from, progress, func(e *Entry) bool {
 		if within(e.T, from, to) {
 			s.add(e)
@@ -130,6 +138,10 @@ func (l *Log) Summary(from, to time.Time, progress func(read int)) (Summary, err
 
 // add counts e.
 func (s *Summary) add(e *Entry) {
+	if e.Kind == KindOutside {
+		s.Outside[e.Op]++
+		return
+	}
 	if e.Op == opReads {
 		for op, n := range e.Counts {
 			s.Ops[op] += n

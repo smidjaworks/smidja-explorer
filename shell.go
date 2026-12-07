@@ -583,12 +583,13 @@ func (sh *shell) startTray() {
 	sh.tray.state.Start(status, sh.core.Background(), sh.host.State().State)
 }
 
-// useDataFolder gives the core the data folder, has undo write its step lines to the file log, and removes
+// useDataFolder gives the core the data folder, has undo write its step lines and the changes seen outside the app to the file log, and removes
 // the scratches an export left when the app ended in the middle of it, and a pasted image's file.
 func (sh *shell) useDataFolder(core *app.Core) {
 	core.DataDir = sh.dataDir
 	core.Folder = sh.folder
 	core.StepLine = sh.gw.log.Step
+	core.SeenOutside = sh.gw.log.Outside
 	core.UseFileLog(sh.gw.log, sh.gw.setReads, sh.emit)
 	app.DropStaleScratch(sh.dataDir)
 }

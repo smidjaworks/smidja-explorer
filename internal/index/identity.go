@@ -2,6 +2,7 @@ package index
 
 import (
 	"context"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -26,6 +27,9 @@ type Identity struct {
 type Matched struct {
 	Dir  c.DirID  // the folder the file is in
 	Kept c.FileID // the missing row the file took; 0 when it took none
+	// From and To are where the row taken was and where the file is now,
+	// full; empty when it took none.
+	From, To string
 	// Choices are the missing files the tie rules could not tell apart;
 	// the owner chooses among them. Empty unless the file was tied.
 	Choices []c.FileID
@@ -52,6 +56,9 @@ func (m Identity) Match(ctx context.Context, id c.FileID) (Matched, error) {
 	out := Matched{Dir: found.Dir}
 	if len(left) == 1 {
 		out.Kept = left[0].ID
+		if out.From, out.To, err = m.paths(ctx, left[0], found); err != nil {
+			return Matched{}, err
+		}
 		return out, m.Store.AttachFile(ctx, id, out.Kept)
 	}
 	for _, f := range left {
@@ -91,6 +98,19 @@ func (m Identity) narrow(ctx context.Context, found c.File, twins []c.File) ([]c
 		left = keepIfAny(left, rule(left))
 	}
 	return left, nil
+}
+
+// paths are the full paths of two files, before either moves.
+func (m Identity) paths(ctx context.Context, from, to c.File) (string, string, error) {
+	a, err := m.Store.Dir(ctx, from.Dir)
+	if err != nil {
+		return "", "", err
+	}
+	b, err := m.Store.Dir(ctx, to.Dir)
+	if err != nil {
+		return "", "", err
+	}
+	return filepath.Join(a.Path, from.Name), filepath.Join(b.Path, to.Name), nil
 }
 
 // folderNames are the names of the folders the files are in, by ID.

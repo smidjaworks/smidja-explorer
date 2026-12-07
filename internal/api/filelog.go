@@ -45,7 +45,8 @@ type FileLogQuery struct {
 	Before int64 `json:"before"`
 	// Limit is how many entries at most: 0 is 200, 1000 at most.
 	Limit int `json:"limit"`
-	// Kind picks the changes (FileLogChange) or the reads (FileLogRead).
+	// Kind picks the changes (FileLogChange), the reads (FileLogRead) or
+	// the changes seen made outside the app (FileLogOutside).
 	Kind string `json:"kind"`
 	// Op, Result and By pick the entries with any of the values given.
 	Op     []string `json:"op"`     // mkdir, rename, copy, move, trash, ... (ADR 0050 §3)
@@ -65,13 +66,14 @@ type FileLogQuery struct {
 const (
 	FileLogChange     = "change"     // a change: its begin line with its end line
 	FileLogRead       = "read"       // a read, or the counted reads of a minute
+	FileLogOutside    = "outside"    // a change made outside the app that it saw (ADR 0050 §8)
 	FileLogUnfinished = "unfinished" // a change with no end line: it runs, or the app stopped during it
 )
 
 // FileLogEntry is one change or read of the file log, its paths full.
 type FileLogEntry struct {
 	Seq     int64          `json:"seq"`     // of its begin line, or its one line
-	Kind    string         `json:"kind"`    // FileLogChange or FileLogRead
+	Kind    string         `json:"kind"`    // FileLogChange, FileLogRead or FileLogOutside
 	StartMs int64          `json:"startMs"` // Unix milliseconds it began
 	EndMs   int64          `json:"endMs"`   // Unix milliseconds it ended; 0 when unfinished or a read
 	Op      string         `json:"op"`
@@ -85,7 +87,7 @@ type FileLogEntry struct {
 	Action  string         `json:"action"`
 	Job     string         `json:"job"`
 	Step    int64          `json:"step"`   // the undo step of its action; 0 for none
-	Counts  map[string]int `json:"counts"` // counted reads: how many of each op
+	Counts  map[string]int `json:"counts"` // counted reads: how many of each op; a move seen outside: what its row kept (tags, notes, sources)
 	Bytes   int64          `json:"bytes"`  // counted reads: the bytes of the files opened
 	Result  string         `json:"result"` // ok, refused, failed, stopped, unfinished; empty for counted reads
 	Err     string         `json:"err"`    // the error's code (ADR 0050 §3)
@@ -93,6 +95,11 @@ type FileLogEntry struct {
 	// Running is true for an unfinished change of this run of the app: it
 	// still runs. Unfinished and false, the app stopped during it.
 	Running bool `json:"running"`
+	// Was is, for a change seen outside the app of a file's size, the
+	// size before; Seen how the app saw it: watch, start, again, listed
+	// or content. Both empty for the app's own entries.
+	Was  int64  `json:"was"`
+	Seen string `json:"seen"`
 }
 
 // EvFileLogReading tells how far the reading of the file log has gone
@@ -121,6 +128,9 @@ type FileLogSummary struct {
 	Ops  map[string]int `json:"ops"` // per op, each counted read included
 	// Results is per result; counted reads have none.
 	Results map[string]int `json:"results"`
+	// Outside is per op of the changes seen made outside the app, which
+	// Ops and Results leave out.
+	Outside map[string]int `json:"outside"`
 }
 
 // FileLogAPI is the file log: its row in the settings, and its entries.

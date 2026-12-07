@@ -287,6 +287,32 @@ func (l *Library) FileNames(ctx context.Context, dir c.DirID) ([]c.FileName, err
 	return conv.Map(rows, func(r fileNameRow) c.FileName { return c.FileName{ID: c.FileID(r.ID), Name: r.Name} }), nil
 }
 
+func (l *Library) ScanState(ctx context.Context, dir c.DirID) ([]c.ScanKnown, error) {
+	var rows []scanStateRow
+	err := l.db.NewSelect().Model(&rows).Column("f.id", "f.name", "f.size", "f.modified_at", "f.missing", "f.deleted_at").
+		Where("f.dir_id = ?", int64(dir)).Where("instr(f.name_key, ?) = 0", asideMark).Order("f.id").Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return conv.Map(rows, func(r scanStateRow) c.ScanKnown {
+		return c.ScanKnown{
+			ID: c.FileID(r.ID), Name: r.Name, Size: r.Size, ModifiedAt: fromNanos(r.ModifiedAt),
+			Missing: r.Missing, Deleted: r.DeletedAt != 0,
+		}
+	}), nil
+}
+
+// scanStateRow is the columns ScanState reads of a file.
+type scanStateRow struct {
+	bun.BaseModel `bun:"table:files,alias:f"`
+	ID            int64  `bun:"id"`
+	Name          string `bun:"name"`
+	Size          int64  `bun:"size"`
+	ModifiedAt    int64  `bun:"modified_at"`
+	Missing       bool   `bun:"missing"`
+	DeletedAt     int64  `bun:"deleted_at"`
+}
+
 // fileNameRow is the two columns FileNames reads of a file.
 type fileNameRow struct {
 	bun.BaseModel `bun:"table:files,alias:f"`

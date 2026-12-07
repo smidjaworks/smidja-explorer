@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync/atomic"
 
+	"reflib/internal/conv"
 	"reflib/internal/standin"
 
 	c "reflib/internal/contracts"
@@ -28,6 +29,10 @@ type Scanner struct {
 	// listChunk files, how many of its files are written so far. nil tells
 	// no one. Set it before the first listing.
 	Listed func(path string, files int)
+	// Seen is told the changes a listing of a library folder found that
+	// the app did not make (ADR 0050 §8): files that appeared, changed,
+	// went or came back. nil tells no one. Set it before the first listing.
+	Seen func(ctx context.Context, seen []c.Seen)
 
 	box        ruleBox     // what is left out of the library; see SetRules
 	showHidden atomic.Bool // walks go into hidden folders; see SetShowHidden
@@ -87,16 +92,19 @@ func (s *Scanner) store(ctx context.Context, path string, listing []c.Entry, tel
 	if err := ctx.Err(); err != nil {
 		return listed{}, err
 	}
-	known, err := s.Store.FileNames(ctx, dir.ID)
+	state, err := s.Store.ScanState(ctx, dir.ID)
 	if err != nil {
 		return listed{}, err
 	}
+	known := onDiskOf(state)
 	if err := s.upsert(ctx, path, files, tell); err != nil {
 		return listed{}, err
 	}
-	if err := s.markGone(ctx, dir.ID, known, files, onDisk); err != nil {
+	goneDirs, err := s.markGone(ctx, dir.ID, known, files, onDisk)
+	if err != nil {
 		return listed{}, err
 	}
+	s.tellSeen(ctx, dir, state, files, goneDirs)
 	return listed{dir: dir.ID, files: len(files), added: countAdded(known, files), subdirs: walk}, nil
 }
 
@@ -120,16 +128,17 @@ func countAdded(known []c.FileName, onDisk []c.ScanEntry) int {
 // store knows in the folder that the disk no longer has: the rows one
 // listing found gone went missing at the same time (ADR 0043). known is
 // the folder's files the store listed before the listing was written.
-func (s *Scanner) markGone(ctx context.Context, dir c.DirID, known []c.FileName, files []c.ScanEntry, onDisk map[string]bool) error {
+// It returns the subfolders it marked.
+func (s *Scanner) markGone(ctx context.Context, dir c.DirID, known []c.FileName, files []c.ScanEntry, onDisk map[string]bool) ([]c.Dir, error) {
 	dirs, err := s.goneDirs(ctx, dir, onDisk)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	gone := goneFiles(known, files)
 	if len(dirs) == 0 && len(gone) == 0 {
-		return nil
+		return nil, nil
 	}
-	return s.Store.MarkGone(ctx, dirs, gone)
+	return dirs, s.Store.MarkGone(ctx, conv.Map(dirs, func(d c.Dir) c.DirID { return d.ID }), gone)
 }
 
 // upsert writes a folder's files: at once, or for a long listing that
@@ -319,15 +328,15 @@ func sortListing(listing []c.Entry) (files []c.ScanEntry, subdirs []subfolder, o
 }
 
 // goneDirs are the subfolders the store knows that the disk no longer has.
-func (s *Scanner) goneDirs(ctx context.Context, dir c.DirID, onDisk map[string]bool) ([]c.DirID, error) {
+func (s *Scanner) goneDirs(ctx context.Context, dir c.DirID, onDisk map[string]bool) ([]c.Dir, error) {
 	known, err := s.Store.ChildDirs(ctx, dir)
 	if err != nil {
 		return nil, err
 	}
-	var gone []c.DirID
+	var gone []c.Dir
 	for _, d := range known {
 		if !d.Missing && !onDisk[c.NameKey(d.Name)] {
-			gone = append(gone, d.ID)
+			gone = append(gone, d)
 		}
 	}
 	return gone, nil

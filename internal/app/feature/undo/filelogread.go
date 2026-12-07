@@ -40,7 +40,7 @@ func (s *FileLogService) Summary(from, to int64) (api.FileLogSummary, error) {
 	if err != nil {
 		return api.FileLogSummary{}, s.unread(err)
 	}
-	return api.FileLogSummary{From: base.Ms(start), To: base.Ms(end), Ops: sum.Ops, Results: sum.Results}, nil
+	return api.FileLogSummary{From: base.Ms(start), To: base.Ms(end), Ops: sum.Ops, Results: sum.Results, Outside: sum.Outside}, nil
 }
 
 // reading sends filelog.reading after each log file a read back reads,
@@ -151,5 +151,6 @@ func (s *FileLogService) entry(e audit.Entry) api.FileLogEntry {
 		By: e.By, Action: e.Action, Job: e.Job, Step: e.Step, Counts: e.Counts, Bytes: e.Bytes,
 		Result: e.Result, Err: e.Err, TookMs: ms,
 		Running: e.Result == audit.Unfinished && s.core.Run.ThisRun(e.Action),
+		Was:     e.Was, Seen: e.Seen,
 	}
 }

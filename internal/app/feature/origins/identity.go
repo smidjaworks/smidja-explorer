@@ -28,6 +28,7 @@ func (k *Origins) matchNew(ctx context.Context, id c.FileID) {
 	}
 	if got.Kept != 0 {
 		k.movedHere(ctx, got.Kept)
+		k.sawMoved(ctx, got)
 	}
 	if len(got.Choices) == 0 {
 		k.claimSettled(ctx, cmp.Or(got.Kept, id))
@@ -35,6 +36,30 @@ func (k *Origins) matchNew(ctx context.Context, id c.FileID) {
 	if (got.Kept != 0 || len(got.Choices) > 0) && k.Scans != nil {
 		k.Scans.Changed([]c.DirID{got.Dir}, false)
 	}
+}
+
+// sawMoved has the file log record a file moved outside the app, known
+// by its content (ADR 0050 §8), with what its row kept: the tags
+// confirmed, the note and the sources.
+func (k *Origins) sawMoved(ctx context.Context, got index.Matched) {
+	seen := c.Seen{Op: c.SeenMoved, Path: got.To, From: got.From, Kept: map[string]int{}}
+	if files, err := k.Lib.Files(ctx, []c.FileID{got.Kept}); err == nil && len(files) == 1 {
+		seen.Size = files[0].Size
+		if files[0].Note != "" {
+			seen.Kept["notes"] = 1
+		}
+	}
+	if tags, err := k.Lib.Assignments(ctx, got.Kept); err == nil {
+		for _, a := range tags {
+			if a.State == c.TagConfirmed {
+				seen.Kept["tags"]++
+			}
+		}
+	}
+	if sources, err := k.Lib.SourcesOf(ctx, got.Kept); err == nil && len(sources) > 0 {
+		seen.Kept["sources"] = len(sources)
+	}
+	k.Saw(c.SeeingBy(ctx, c.SeenByContent), []c.Seen{seen})
 }
 
 // IdentityChoices are the files that came back matching several missing

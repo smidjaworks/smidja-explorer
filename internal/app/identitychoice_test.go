@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"path/filepath"
 	"testing"
@@ -116,11 +117,16 @@ func TestIdentityTakesTheFileMissingLast(t *testing.T) {
 	now = now.Add(time.Microsecond)
 	must(t, k.Lib.MarkMissing(ctx, []c.FileID{a}))
 	found := scanTwin(t, k, filepath.Join(root, "three", "pics"), "x.png")
+	var seen []c.Seen
+	k.SeenOutside = func(_ context.Context, s []c.Seen) { seen = append(seen, s...) }
 	k.Origins.Probed(ctx, found)
 	path, err := k.Lib.Path(ctx, a)
 	must(t, err)
 	if path != filepath.Join(root, "three", "pics", "x.png") {
 		t.Errorf("the row missing last is at %s", path)
+	}
+	if len(seen) != 1 || seen[0].Op != c.SeenMoved || seen[0].From != filepath.Join(root, "one", "pics", "x.png") || seen[0].Path != path {
+		t.Errorf("the file log is told %+v, want a move from one to three", seen)
 	}
 	if left, _ := lib.IdentityChoices(); len(left) != 0 {
 		t.Errorf("choices: %+v", left)
