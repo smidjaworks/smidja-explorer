@@ -99,7 +99,7 @@ func factIDs(fs []facts.File) []c.FileID {
 // addNames names each tag with its kind and series, and says how each
 // confirmed one was put on; a tag the vocabulary lacks is left out.
 func (k *Core) addNames(ctx context.Context, fs []facts.File) error {
-	vocab, err := k.vocabulary(ctx)
+	vocab, err := k.Vocabulary(ctx)
 	if err != nil {
 		return err
 	}

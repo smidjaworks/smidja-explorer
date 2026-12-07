@@ -327,9 +327,9 @@ func (k *Core) namesCounted() {
 	}
 }
 
-// mergeDue wakes the merge, if there is one: a write of evidence or an
+// MergeDue wakes the merge, if there is one: a write of evidence or an
 // answer marked files due.
-func (k *Core) mergeDue() {
+func (k *Core) MergeDue() {
 	if k.Merge != nil {
 		k.Merge.Kick()
 	}

@@ -69,7 +69,7 @@ func (s *SequenceService) Pickable(id int64) ([]api.FileRow, error) {
 	in = slices.DeleteFunc(in, func(p c.SequenceInput) bool {
 		return slices.ContainsFunc(seq.Steps, func(st c.SequenceStep) bool { return st.File == p.ID })
 	})
-	rows, err := s.core.rows(ctx, conv.Map(in, func(p c.SequenceInput) c.FileID { return p.ID }))
+	rows, err := s.core.Rows(ctx, conv.Map(in, func(p c.SequenceInput) c.FileID { return p.ID }))
 	slices.SortFunc(rows, func(a, b api.FileRow) int {
 		return cmp.Or(strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)), cmp.Compare(a.ID, b.ID))
 	})
@@ -78,7 +78,7 @@ func (s *SequenceService) Pickable(id int64) ([]api.FileRow, error) {
 
 // sequenceOut is a sequence as the UI gets it.
 func (k *Core) sequenceOut(ctx context.Context, seq c.Sequence) (api.Sequence, error) {
-	rows, err := k.rows(ctx, conv.Map(seq.Steps, func(st c.SequenceStep) c.FileID { return st.File }))
+	rows, err := k.Rows(ctx, conv.Map(seq.Steps, func(st c.SequenceStep) c.FileID { return st.File }))
 	if err != nil {
 		return api.Sequence{}, err
 	}

@@ -116,7 +116,7 @@ func (k *Core) libraryDirs(ctx context.Context) ([]api.LibraryDir, error) {
 	}
 	out := make([]api.LibraryDir, 0, len(marked))
 	for _, m := range marked {
-		ids, err := k.Lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{m.ID}, Recursive: true, InLibrary: true, ShowHidden: k.showsHidden()})
+		ids, err := k.Lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{m.ID}, Recursive: true, InLibrary: true, ShowHidden: k.ShowsHidden()})
 		if err != nil {
 			return nil, err
 		}

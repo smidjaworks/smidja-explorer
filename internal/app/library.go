@@ -78,7 +78,7 @@ func datedOut(dated []c.DatedFile) (ids, times []int64) {
 // out the excluded folders below it, as the library does.
 func (k *Core) toQuery(f api.Filter) c.Query {
 	return c.Query{
-		ShowHidden:    k.showsHidden(),
+		ShowHidden:    k.ShowsHidden(),
 		AppFiles:      k.appFiles.Load(),
 		FoldSequences: k.foldSeq.Load() && f.Collection == 0,
 		Missing:       f.Missing,
@@ -114,17 +114,17 @@ func searchOrderIn(in []api.SortBy) []c.SortBy {
 
 // Rows returns rows in the order of ids. An unknown ID is skipped.
 func (s *LibraryService) Rows(fileIDs []int64) ([]api.FileRow, error) {
-	return s.core.rows(context.Background(), conv.Typed[c.FileID](fileIDs))
+	return s.core.Rows(context.Background(), conv.Typed[c.FileID](fileIDs))
 }
 
-// rows are the rows of the files, in the order of ids. An unknown ID is
+// Rows are the rows of the files, in the order of ids. An unknown ID is
 // skipped.
-func (k *Core) rows(ctx context.Context, ids []c.FileID) ([]api.FileRow, error) {
+func (k *Core) Rows(ctx context.Context, ids []c.FileID) ([]api.FileRow, error) {
 	files, err := k.Lib.Files(ctx, ids)
 	if err != nil {
 		return nil, storeError(err, errFileUnknown())
 	}
-	rows := conv.Map(files, k.fileRow)
+	rows := conv.Map(files, k.FileRow)
 	if err := k.withFailures(ctx, rows); err != nil {
 		return nil, err
 	}
@@ -137,7 +137,7 @@ func (k *Core) rows(ctx context.Context, ids []c.FileID) ([]api.FileRow, error) 
 // rowsWith is rows with each row's value beside it, read from value by
 // its file; an unknown file is skipped with its value.
 func rowsWith[V any](ctx context.Context, k *Core, ids []c.FileID, value map[c.FileID]V) ([]api.FileRow, []V, error) {
-	rows, err := k.rows(ctx, ids)
+	rows, err := k.Rows(ctx, ids)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -182,13 +182,13 @@ func (k *Core) withTags(ctx context.Context, rows []api.FileRow) error {
 
 func (s *LibraryService) Detail(id int64) (api.FileDetail, error) {
 	ctx := context.Background()
-	f, err := s.core.file(ctx, c.FileID(id))
+	f, err := s.core.File(ctx, c.FileID(id))
 	if err != nil {
 		return api.FileDetail{}, err
 	}
 	path, _ := s.core.Lib.Path(ctx, f.ID)
 	d := api.FileDetail{
-		Row: s.core.fileRow(f), Path: path, Note: f.Note, MD5: f.MD5, Sources: []api.Source{}, Sent: []api.SentLine{},
+		Row: s.core.FileRow(f), Path: path, Note: f.Note, MD5: f.MD5, Sources: []api.Source{}, Sent: []api.SentLine{},
 		StandIn: api.StandIn{
 			Source: f.StandIn.Source, Width: f.StandIn.Width, Height: f.StandIn.Height, Adapter: adapterName(f.Name),
 		},
@@ -218,7 +218,7 @@ func (s *LibraryService) tagsOn(ctx context.Context, file c.FileID) ([]api.TagOn
 	if err != nil {
 		return nil, storeError(err, errFileUnknown())
 	}
-	byID, err := s.core.vocabulary(ctx)
+	byID, err := s.core.Vocabulary(ctx)
 	if err != nil {
 		return nil, storeError(err, errFileUnknown())
 	}

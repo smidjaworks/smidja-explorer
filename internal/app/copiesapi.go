@@ -91,10 +91,10 @@ func (s *SettingsService) SetLibraryCopies(next api.CopySettings) error {
 	if err != nil {
 		return err
 	}
-	if err := s.core.put(ctx, keyCopyEvery, next.Every); err != nil {
+	if err := s.core.Put(ctx, keyCopyEvery, next.Every); err != nil {
 		return err
 	}
-	if err := s.core.put(ctx, keyCopyKeep, next.Keep); err != nil {
+	if err := s.core.Put(ctx, keyCopyKeep, next.Keep); err != nil {
 		return err
 	}
 	if s.core.Copies != nil {

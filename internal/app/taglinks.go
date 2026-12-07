@@ -41,7 +41,7 @@ func firstRefused(links []c.TagLink) string {
 // HowSuggested says how the tag is suggested from the descriptions.
 func (s *TagService) HowSuggested(tag int64) (api.TagSuggestedBy, error) {
 	ctx := context.Background()
-	vocab, err := s.core.vocabulary(ctx)
+	vocab, err := s.core.Vocabulary(ctx)
 	if err != nil {
 		return api.TagSuggestedBy{}, tagError(err)
 	}

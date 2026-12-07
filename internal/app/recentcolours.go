@@ -41,5 +41,5 @@ func (s *SettingsService) SaveRecentColour(hex string) ([]string, error) {
 	if len(next) > api.RecentColoursKept {
 		next = next[:api.RecentColoursKept]
 	}
-	return next, s.core.put(ctx, keyRecentColours, next)
+	return next, s.core.Put(ctx, keyRecentColours, next)
 }

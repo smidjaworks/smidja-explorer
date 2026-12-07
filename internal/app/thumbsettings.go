@@ -98,7 +98,7 @@ func (k *Core) putThumbSettings(ctx context.Context, next api.Settings) error {
 	if err != nil || asked == now {
 		return err
 	}
-	if err := k.put(ctx, keyThumbSettings, asked); err != nil {
+	if err := k.Put(ctx, keyThumbSettings, asked); err != nil {
 		return err
 	}
 	k.Thumbs.SetSettings(asked)
@@ -112,7 +112,7 @@ func (k *Core) startRefill(ctx context.Context) error {
 	if k.Backlog == nil {
 		return nil
 	}
-	if err := k.put(ctx, keyThumbRefill, true); err != nil {
+	if err := k.Put(ctx, keyThumbRefill, true); err != nil {
 		return err
 	}
 	marked, err := k.Lib.LibraryDirs(ctx)

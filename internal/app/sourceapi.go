@@ -76,7 +76,7 @@ func (s *SourceService) SetBatchLabel(id int64, label string) error {
 
 func (s *SourceService) FileSource(id int64) (api.FileSource, error) {
 	ctx := context.Background()
-	f, err := s.core.file(ctx, c.FileID(id))
+	f, err := s.core.File(ctx, c.FileID(id))
 	if err != nil {
 		return api.FileSource{}, err
 	}

@@ -291,7 +291,7 @@ func (k *Core) splitRedone(ctx context.Context, st c.Step) error {
 	if !ok {
 		return nil
 	}
-	vocab, err := k.vocabulary(ctx)
+	vocab, err := k.Vocabulary(ctx)
 	if err != nil {
 		return err
 	}

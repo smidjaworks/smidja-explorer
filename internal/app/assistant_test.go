@@ -83,7 +83,7 @@ func (r *assistantRig) scan(t *testing.T, dir string, names ...string) {
 
 func (r *assistantRig) tag(t *testing.T, name string) c.TagID {
 	t.Helper()
-	vocab, err := r.k.vocabulary(tctx)
+	vocab, err := r.k.Vocabulary(tctx)
 	must(t, err)
 	for id, tag := range vocab {
 		if tag.Name == name {

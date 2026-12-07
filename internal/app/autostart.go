@@ -67,5 +67,5 @@ func (k *Core) putCloseAction(ctx context.Context, action string) error {
 	if !isCloseAction(action) {
 		action = closeActions[0]
 	}
-	return k.put(ctx, keyCloseAction, action)
+	return k.Put(ctx, keyCloseAction, action)
 }

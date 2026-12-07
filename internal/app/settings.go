@@ -46,9 +46,9 @@ func themeOf(v string) string {
 	return themes[0]
 }
 
-// put stores one setting the owner changed; a failed write is the error
+// Put stores one setting the owner changed; a failed write is the error
 // the UI gets.
-func (k *Core) put(ctx context.Context, key string, v any) error {
+func (k *Core) Put(ctx context.Context, key string, v any) error {
 	return storeError(writeSetting(ctx, k.Lib, key, v), errNotBuilt())
 }
 
@@ -231,18 +231,18 @@ func (s *SettingsService) Set(next api.Settings) error {
 		func() error { return k.putShowAppFiles(ctx, next.ShowAppFiles) },
 		func() error { return k.putPauses(ctx, next) },
 		func() error { return k.PutBackgroundRules(ctx, rulesIn(next)) },
-		func() error { return k.put(ctx, keyAllowDelete, next.AllowDelete) },
+		func() error { return k.Put(ctx, keyAllowDelete, next.AllowDelete) },
 		func() error { return k.putFileLog(ctx, next.FileLog) },
-		func() error { return k.put(ctx, keyTheme, themeOf(next.Theme)) },
-		func() error { return k.put(ctx, keyDateGroups, next.DateGroups) },
-		func() error { return k.put(ctx, keyPlayAnims, next.PlayAnimations) },
-		func() error { return k.put(ctx, keySuggestedSeq, next.SuggestedSequences) },
-		func() error { return k.put(ctx, keyFetchDropped, next.FetchDropped) },
+		func() error { return k.Put(ctx, keyTheme, themeOf(next.Theme)) },
+		func() error { return k.Put(ctx, keyDateGroups, next.DateGroups) },
+		func() error { return k.Put(ctx, keyPlayAnims, next.PlayAnimations) },
+		func() error { return k.Put(ctx, keySuggestedSeq, next.SuggestedSequences) },
+		func() error { return k.Put(ctx, keyFetchDropped, next.FetchDropped) },
 		func() error { return k.putFoldSequences(ctx, next.FoldSequences) },
 		func() error { return k.putCloseAction(ctx, next.CloseAction) },
 		func() error { return k.putTagDisplay(ctx, display) },
-		func() error { return k.put(ctx, keySidebarFill, fillOf(next.SidebarTagsFill)) },
-		func() error { return k.put(ctx, keyDefaultOrder, orderOut(orderIn(next.DefaultOrder))) },
+		func() error { return k.Put(ctx, keySidebarFill, fillOf(next.SidebarTagsFill)) },
+		func() error { return k.Put(ctx, keyDefaultOrder, orderOut(orderIn(next.DefaultOrder))) },
 	)
 }
 
@@ -275,7 +275,7 @@ func (k *Core) loadShowAppFiles(ctx context.Context) error {
 // putFoldSequences stores the switch that folds a confirmed sequence into
 // one tile, which the browse queries follow.
 func (k *Core) putFoldSequences(ctx context.Context, on bool) error {
-	if err := k.put(ctx, keyFoldSeq, on); err != nil {
+	if err := k.Put(ctx, keyFoldSeq, on); err != nil {
 		return err
 	}
 	k.foldSeq.Store(on)
@@ -284,7 +284,7 @@ func (k *Core) putFoldSequences(ctx context.Context, on bool) error {
 
 // putShowAppFiles stores the switch for the app's own metadata files.
 func (k *Core) putShowAppFiles(ctx context.Context, on bool) error {
-	if err := k.put(ctx, keyShowAppFiles, on); err != nil {
+	if err := k.Put(ctx, keyShowAppFiles, on); err != nil {
 		return err
 	}
 	k.appFiles.Store(on)
@@ -295,10 +295,10 @@ func (k *Core) putShowAppFiles(ctx context.Context, on bool) error {
 // scanner follows it and the library folders are walked again, so turning
 // it on lists what is in hidden folders.
 func (k *Core) putShowHidden(ctx context.Context, on bool) error {
-	if err := k.put(ctx, keyShowHidden, on); err != nil {
+	if err := k.Put(ctx, keyShowHidden, on); err != nil {
 		return err
 	}
-	if on == k.showsHidden() {
+	if on == k.ShowsHidden() {
 		return nil
 	}
 	k.Scan.SetShowHidden(on)
@@ -309,7 +309,7 @@ func (k *Core) putShowHidden(ctx context.Context, on bool) error {
 // of its own so that saving the tabs, which happens often, never writes an
 // older copy of the other settings.
 func (s *SettingsService) SaveTabs(tabs string) error {
-	return s.core.put(context.Background(), keyTabs, tabs)
+	return s.core.Put(context.Background(), keyTabs, tabs)
 }
 
 // keptPanel is the viewer's panel as the setting keeps it. A part open at
@@ -403,7 +403,7 @@ func foldOnce(ctx context.Context, store c.SettingsStore, kept keptPanel) (keptP
 // tabs, it has a call of its own, so it never writes an older copy of the
 // other settings.
 func (s *SettingsService) SavePanel(p api.Panel) error {
-	return s.core.put(context.Background(), keyPanel, keptOf(p))
+	return s.core.Put(context.Background(), keyPanel, keptOf(p))
 }
 
 // SaveFolded stores which headings of the sidebar are folded, with a call
@@ -412,20 +412,20 @@ func (s *SettingsService) SaveFolded(folded []string) error {
 	if folded == nil {
 		folded = []string{}
 	}
-	return s.core.put(context.Background(), keyFolded, folded)
+	return s.core.Put(context.Background(), keyFolded, folded)
 }
 
 // SaveSidebarOrder stores the sidebar's sections in the owner's order
 // (board 103), with a call of its own like the folds; a name given twice
 // is kept once.
 func (s *SettingsService) SaveSidebarOrder(order []string) error {
-	return s.core.put(context.Background(), keySidebarOrder, namesOf(order))
+	return s.core.Put(context.Background(), keySidebarOrder, namesOf(order))
 }
 
 // SaveSidebarHidden stores the sidebar's sections not drawn (board 103),
 // as SaveSidebarOrder stores their order.
 func (s *SettingsService) SaveSidebarHidden(hidden []string) error {
-	return s.core.put(context.Background(), keySidebarHide, namesOf(hidden))
+	return s.core.Put(context.Background(), keySidebarHide, namesOf(hidden))
 }
 
 // SaveList stores how one list is shown, with a call of its own like the
@@ -442,7 +442,7 @@ func (s *SettingsService) SaveList(name string, view api.ListView) error {
 		view.Filters = map[string]string{}
 	}
 	lists[name] = view
-	return s.core.put(ctx, keyLists, lists)
+	return s.core.Put(ctx, keyLists, lists)
 }
 
 // PickFolder opens the folder dialog of the system. Empty means cancelled.

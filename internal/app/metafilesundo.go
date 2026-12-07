@@ -43,7 +43,7 @@ func (k *Core) unwriteMeta(ctx context.Context, paths []c.PathChange) (api.UndoR
 			again = append(again, p)
 		}
 	}
-	if len(made) > 0 && !k.deleteAllowed(ctx) {
+	if len(made) > 0 && !k.DeleteAllowed(ctx) {
 		return api.UndoResult{Reason: api.UndoDeleteOff}, nil
 	}
 	recs, err := k.Lib.WrittenFiles(ctx, conv.Map(paths, func(p c.PathChange) string { return p.After }))
@@ -147,12 +147,12 @@ func (k *Core) binMade(ctx context.Context, r *api.UndoResult, made []c.PathChan
 		}
 		going = append(going, k.doomedAt(ctx, p.After))
 	}
-	moved, err := k.recycle(ctx, going)
+	moved, err := k.Recycle(ctx, going)
 	r.Done += len(moved)
 	var gone []string
 	for _, d := range going {
-		if k.gone(ctx, d.path) {
-			gone = append(gone, d.path)
+		if k.Gone(ctx, d.Path) {
+			gone = append(gone, d.Path)
 		}
 	}
 	if ferr := k.Lib.ForgetWritten(ctx, gone); ferr != nil {

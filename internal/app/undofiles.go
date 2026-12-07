@@ -150,7 +150,7 @@ func turnRenames(k *Core, ctx context.Context, paths []c.PathChange, back bool) 
 // from.
 func (k *Core) renameAt(ctx context.Context, p c.PathChange, from, name string) error {
 	if p.Kind == c.PathDir {
-		d, err := k.dir(ctx, p.ID)
+		d, err := k.Dir(ctx, p.ID)
 		if err != nil || c.PathKey(d.Path) != c.PathKey(from) {
 			return errors.Join(err, errors.New("the folder's row is elsewhere"))
 		}
@@ -274,7 +274,7 @@ func restoreError(err error) string {
 // deleteAgain sends the files of a delete undone to the recycle bin again,
 // with the checks of a delete.
 func (k *Core) deleteAgain(ctx context.Context, paths []c.PathChange) (api.UndoResult, error) {
-	if !k.deleteAllowed(ctx) {
+	if !k.DeleteAllowed(ctx) {
 		return api.UndoResult{Reason: api.UndoDeleteOff}, nil
 	}
 	paths = slices.DeleteFunc(slices.Clone(paths), func(p c.PathChange) bool { return p.ID == 0 }) // companions go with their pictures
@@ -282,7 +282,7 @@ func (k *Core) deleteAgain(ctx context.Context, paths []c.PathChange) (api.UndoR
 	if err != nil {
 		return api.UndoResult{}, storeError(err, errFileUnknown())
 	}
-	moved, err := k.recycle(ctx, k.unchanged(ctx, files))
+	moved, err := k.Recycle(ctx, k.Unchanged(ctx, files))
 	r := api.UndoResult{Done: len(moved)}
 	for _, p := range paths {
 		if !slices.Contains(moved, c.FileID(p.ID)) {
@@ -307,7 +307,7 @@ func turnCopy(k *Core, ctx context.Context, paths []c.PathChange, back bool) (ap
 	if !back {
 		return k.transferBack(ctx, transfer.Copy, paths, false, false)
 	}
-	if !k.deleteAllowed(ctx) {
+	if !k.DeleteAllowed(ctx) {
 		return api.UndoResult{Reason: api.UndoDeleteOff}, nil
 	}
 	var r api.UndoResult
@@ -322,7 +322,7 @@ func turnCopy(k *Core, ctx context.Context, paths []c.PathChange, back bool) (ap
 		}
 		doomed = append(doomed, k.doomedAt(ctx, p.After))
 	}
-	moved, err := k.recycle(ctx, doomed)
+	moved, err := k.Recycle(ctx, doomed)
 	r.Done = len(moved)
 	if err != nil {
 		return r, trashError(err)
@@ -337,7 +337,7 @@ func (k *Core) doomedAt(ctx context.Context, path string) doomed {
 	if err != nil {
 		log.Printf("undo: the rows of %s: %v", filepath.Dir(path), err)
 	}
-	return doomed{id: rows[c.NameKey(filepath.Base(path))], path: path}
+	return doomed{ID: rows[c.NameKey(filepath.Base(path))], Path: path}
 }
 
 // removeMade removes the folders a copy made, the deepest first, while they

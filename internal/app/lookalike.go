@@ -133,8 +133,8 @@ func (l *Lookalikes) waitSettled(ctx context.Context) bool {
 	}
 }
 
-// embedder is the active model of the image embedder's role; "" for none.
-func (k *Core) embedder(ctx context.Context) (string, error) {
+// Embedder is the active model of the image embedder's role; "" for none.
+func (k *Core) Embedder(ctx context.Context) (string, error) {
 	roles, err := k.Lib.Roles(ctx)
 	if err != nil {
 		return "", err
@@ -225,7 +225,7 @@ func (l *Lookalikes) regroupAt(ctx context.Context, tau float32) error {
 	if k.Vectors == nil || k.Held == nil {
 		return nil
 	}
-	model, err := k.embedder(ctx)
+	model, err := k.Embedder(ctx)
 	if err != nil || model == "" {
 		return err
 	}
@@ -308,7 +308,7 @@ func (l *Lookalikes) points(ctx context.Context) (string, *lookalike.Points, boo
 	if k.Vectors == nil || k.Held == nil {
 		return "", nil, false, nil
 	}
-	model, err := k.embedder(ctx)
+	model, err := k.Embedder(ctx)
 	if err != nil || model == "" {
 		return "", nil, false, err
 	}

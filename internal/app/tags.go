@@ -36,7 +36,7 @@ func (k *Core) tagVocab() *tagVocab { return &tagVocab{core: k} }
 
 // Tags lists every tag with its use and aliases, most used first, then by name.
 func (s *TagService) Tags() ([]api.Tag, error) {
-	return s.list(s.core.showsHidden(), nil)
+	return s.list(s.core.ShowsHidden(), nil)
 }
 
 // list is every tag with its aliases and its use over the files shown, or
@@ -202,7 +202,7 @@ func (k *Core) descriptionChanged(ctx context.Context, tag c.TagID) error {
 	if k.CaptionMatch != nil {
 		k.CaptionMatch.Kick() // the tag is read again and matched again (board 111)
 	}
-	k.mergeDue()
+	k.MergeDue()
 	return nil
 }
 
@@ -215,7 +215,7 @@ func (s *TagService) SetMedia(tag int64, media string) error {
 	if !to.Valid() {
 		return errTagMediaUnknown(media)
 	}
-	vocab, err := s.core.vocabulary(ctx)
+	vocab, err := s.core.Vocabulary(ctx)
 	if err != nil {
 		return tagError(err)
 	}
@@ -299,7 +299,7 @@ func (k *Core) addTags(ctx context.Context, files []int64, tags []int64) error {
 // knownTags is nil when the library has every tag, else the error of an
 // unknown one.
 func (k *Core) knownTags(ctx context.Context, tags []int64) error {
-	vocab, err := k.vocabulary(ctx)
+	vocab, err := k.Vocabulary(ctx)
 	if err != nil {
 		return tagError(err)
 	}
@@ -390,7 +390,7 @@ func (s *TagService) tag(id c.TagID) (api.Tag, error) {
 // count service holds follow the write a moment later (ADR 0051).
 func (s *TagService) counted(t api.Tag) (api.Tag, error) {
 	id := c.TagID(t.ID)
-	uses, err := s.core.Lib.CountTagsIn(context.Background(), c.Query{ShowHidden: s.core.showsHidden(), AllTags: []c.TagID{id}})
+	uses, err := s.core.Lib.CountTagsIn(context.Background(), c.Query{ShowHidden: s.core.ShowsHidden(), AllTags: []c.TagID{id}})
 	if err != nil {
 		return api.Tag{}, storeError(err, errTagUnknown())
 	}

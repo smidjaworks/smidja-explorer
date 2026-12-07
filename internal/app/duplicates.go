@@ -95,7 +95,7 @@ func (s *LibraryService) readPage(ctx context.Context, page []dupes.Group) (*pag
 	for _, g := range page {
 		all = append(all, g.Files...)
 	}
-	rows, err := s.core.rows(ctx, all)
+	rows, err := s.core.Rows(ctx, all)
 	if err != nil {
 		return nil, err
 	}
@@ -197,7 +197,7 @@ func (s *LibraryService) answer(fileIDs []int64, answer c.DuplicateAnswer) error
 // one step of undo.
 func (s *LibraryService) RemoveDuplicates(keep int64, remove []int64) (api.RemoveDuplicatesResult, error) {
 	ctx := s.core.Owner(c.ByDelete)
-	if !s.core.deleteAllowed(ctx) {
+	if !s.core.DeleteAllowed(ctx) {
 		return api.RemoveDuplicatesResult{}, errDeleteOff()
 	}
 	kept, err := s.core.onDisk(ctx, c.FileID(keep))
@@ -257,9 +257,9 @@ func (k *Core) duplicateGroupOf(ctx context.Context, id c.FileID) (dupes.Group, 
 	return g, nil
 }
 
-// deleteAllowed says whether the owner has switched deleting on; a setting
+// DeleteAllowed says whether the owner has switched deleting on; a setting
 // that cannot be read is off.
-func (k *Core) deleteAllowed(ctx context.Context) bool {
+func (k *Core) DeleteAllowed(ctx context.Context) bool {
 	on, err := readSetting[bool](ctx, k.Lib, keyAllowDelete)
 	return err == nil && on
 }
@@ -306,7 +306,7 @@ func (k *Core) removable(ctx context.Context, rm *removal, f c.File) string {
 		return api.ReasonFileUnknown
 	case f.ID == rm.kept.ID || !rm.group.Paired(rm.kept.ID, f.ID):
 		return api.ReasonNotDuplicate
-	case !k.deleteAllowed(ctx):
+	case !k.DeleteAllowed(ctx):
 		return api.ReasonDeleteOff
 	}
 	return ""
@@ -316,17 +316,17 @@ func (k *Core) removable(ctx context.Context, rm *removal, f c.File) string {
 // bin and keeps the change for undo; recycled is false, with why, when it
 // did not go.
 func (k *Core) recycleCopy(ctx context.Context, rm *removal, f c.File) (reason string, recycled bool) {
-	ready := k.unchanged(ctx, []c.File{f})
+	ready := k.Unchanged(ctx, []c.File{f})
 	if len(ready) == 0 {
 		return api.ReasonChangedOnDisk, false
 	}
-	moved, companions, err := k.recycleAll(ctx, ready)
+	moved, companions, err := k.RecycleAll(ctx, ready)
 	if len(moved) == 0 {
-		log.Printf("duplicates: the recycle bin refused %s: %v", ready[0].path, err)
+		log.Printf("duplicates: the recycle bin refused %s: %v", ready[0].Path, err)
 		return reasonOf(trashError(err)), false
 	}
 	rm.changes = append(rm.changes, c.PathChange{
-		Kind: c.PathFile, ID: int64(f.ID), Before: ready[0].path, Size: f.Size, Modified: f.ModifiedAt, At: rm.at,
+		Kind: c.PathFile, ID: int64(f.ID), Before: ready[0].Path, Size: f.Size, Modified: f.ModifiedAt, At: rm.at,
 	})
 	rm.changes = append(rm.changes, companionChanges(companions, rm.at)...)
 	return "", true

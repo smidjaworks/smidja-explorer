@@ -34,7 +34,7 @@ const maxFreeName = transfer.MaxFreeName
 
 func (s *FileOpsService) CheckName(dir int64, name, current string) (api.NameCheck, error) {
 	ctx := s.core.Browse()
-	d, err := s.core.dir(ctx, dir)
+	d, err := s.core.Dir(ctx, dir)
 	if err != nil {
 		return api.NameCheck{}, err
 	}
@@ -49,7 +49,7 @@ func (s *FileOpsService) CheckName(dir int64, name, current string) (api.NameChe
 
 func (s *FileOpsService) NewFolder(parent int64, name string) (api.DirNode, error) {
 	ctx := s.core.Owner(c.ByNewFolder)
-	d, err := s.core.dir(ctx, parent)
+	d, err := s.core.Dir(ctx, parent)
 	if err != nil {
 		return api.DirNode{}, err
 	}
@@ -91,7 +91,7 @@ func (s *FileOpsService) Rename(file int64, name string) (api.FileRow, error) {
 	ctx := s.core.Owner(c.ByRename)
 	f, path, err := s.core.fileAndPath(ctx, c.FileID(file))
 	if err != nil || name == f.Name {
-		return s.core.fileRow(f), err
+		return s.core.FileRow(f), err
 	}
 	if err := s.core.nameError(name); err != nil {
 		return api.FileRow{}, err
@@ -106,7 +106,7 @@ func (s *FileOpsService) Rename(file int64, name string) (api.FileRow, error) {
 		{Kind: c.PathFile, ID: int64(f.ID), Before: path, After: to, Size: size, Modified: modified, At: at},
 	})
 	f, _, err = s.core.fileAndPath(ctx, f.ID)
-	return s.core.fileRow(f), err
+	return s.core.FileRow(f), err
 }
 
 // renameFile gives the file at path another name, on disk and in its row.
@@ -171,7 +171,7 @@ func (k *Core) statOf(ctx context.Context, path string) (int64, time.Time) {
 
 func (s *FileOpsService) RenameDir(dir int64, name string) (api.DirNode, error) {
 	ctx := s.core.Owner(c.ByRename)
-	d, err := s.core.dir(ctx, dir)
+	d, err := s.core.Dir(ctx, dir)
 	switch {
 	case err != nil:
 		return api.DirNode{}, err
@@ -190,7 +190,7 @@ func (s *FileOpsService) RenameDir(dir int64, name string) (api.DirNode, error) 
 	s.core.FileStep(ctx, stepOf("file.rename", 0, "name", d.Name, "newName", name), []c.PathChange{
 		{Kind: c.PathDir, ID: int64(d.ID), Before: d.Path, After: filepath.Join(filepath.Dir(d.Path), name), At: at},
 	})
-	if d, err = s.core.dir(ctx, int64(d.ID)); err != nil {
+	if d, err = s.core.Dir(ctx, int64(d.ID)); err != nil {
 		return api.DirNode{}, err
 	}
 	return s.core.dirNode(ctx, d)
@@ -217,7 +217,7 @@ func (k *Core) renameDir(ctx context.Context, d c.Dir, name string) error {
 
 // fileAndPath is a file's row and where it is.
 func (k *Core) fileAndPath(ctx context.Context, id c.FileID) (c.File, string, error) {
-	f, err := k.file(ctx, id)
+	f, err := k.File(ctx, id)
 	if err != nil {
 		return c.File{}, "", err
 	}

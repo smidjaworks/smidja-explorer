@@ -88,7 +88,7 @@ func (s *PinService) Pins(ctx context.Context) (api.PinList, error) {
 
 func (s *PinService) PinDir(dir int64, at int) (api.Pin, error) {
 	ctx := s.core.Browse()
-	d, err := s.core.dir(ctx, dir)
+	d, err := s.core.Dir(ctx, dir)
 	if err != nil {
 		return api.Pin{}, err
 	}
@@ -209,7 +209,7 @@ func (k *Core) pin(ctx context.Context, p c.Pin, at int) (api.Pin, error) {
 	if err != nil {
 		return api.Pin{}, storeError(err, errNotBuilt())
 	}
-	if err := k.put(ctx, keyPinsUsed, true); err != nil {
+	if err := k.Put(ctx, keyPinsUsed, true); err != nil {
 		return api.Pin{}, err
 	}
 	k.pins.send()

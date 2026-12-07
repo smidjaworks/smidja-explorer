@@ -157,7 +157,7 @@ func TestThePictureOfTheHTMLIsFetchedWhenTheAddressIsAPage(t *testing.T) {
 func TestWithFetchingOffAnAddressAloneIsRefusedAndNothingAsked(t *testing.T) {
 	w := newWebRig(t)
 	address := w.serve(t, pngHead) + "/a.png"
-	must(t, w.core.put(tctx, keyFetchDropped, false))
+	must(t, w.core.Put(tctx, keyFetchDropped, false))
 	if _, err := w.core.DroppedWeb(tctx, WebPicture{URL: address}, w.at); err == nil {
 		t.Fatal("saved with fetching off")
 	}

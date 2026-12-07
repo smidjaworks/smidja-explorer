@@ -37,7 +37,7 @@ func (s *SettingsService) SaveTileSize(px int) error {
 	if !isTileSize(px) {
 		return errTileSize(px)
 	}
-	return s.core.put(context.Background(), keyTileSize, px)
+	return s.core.Put(context.Background(), keyTileSize, px)
 }
 
 func errTileSize(px int) error {

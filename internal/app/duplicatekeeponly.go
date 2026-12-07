@@ -26,7 +26,7 @@ const stepDupesKeepOnly = "duplicates.keep_only"
 // are one step of undo. Refused while deleting is off.
 func (s *LibraryService) KeepOnlyCopies(mark int64, keep []int64) (api.RemoveDuplicatesResult, error) {
 	ctx := s.core.Owner(c.ByDelete)
-	if !s.core.deleteAllowed(ctx) {
+	if !s.core.DeleteAllowed(ctx) {
 		return api.RemoveDuplicatesResult{}, errDeleteOff()
 	}
 	if !slices.Contains(keep, mark) {

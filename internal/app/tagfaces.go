@@ -36,7 +36,7 @@ func (s *TagService) SetByFace(tag int64, on bool) error {
 
 // knownTag is the tag of the ID, or that it is not known.
 func (k *Core) knownTag(ctx context.Context, tag int64) (c.Tag, error) {
-	vocab, err := k.vocabulary(ctx)
+	vocab, err := k.Vocabulary(ctx)
 	if err != nil {
 		return c.Tag{}, tagError(err)
 	}
@@ -91,7 +91,7 @@ func (s *TagService) SetFace(file, tag int64, box api.FaceBox, answer string) er
 		return nil
 	}
 	s.core.TagsChanged.Add(file)
-	s.core.mergeDue()
+	s.core.MergeDue()
 	return nil
 }
 

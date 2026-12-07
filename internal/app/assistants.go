@@ -103,7 +103,7 @@ func (k *Core) setAccess(ctx context.Context, change func(a *mcp.Access)) error 
 		return err
 	}
 	change(&a)
-	if err := k.put(ctx, keyAssistantAccess, a); err != nil {
+	if err := k.Put(ctx, keyAssistantAccess, a); err != nil {
 		return err
 	}
 	if a.Level != mcp.AccessOff {

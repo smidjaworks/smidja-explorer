@@ -21,7 +21,7 @@ type tagArg struct {
 // same after a rename.
 func (k *Core) tagStep(ctx context.Context, action string, files int, tags ...tagArg) c.StepInfo {
 	info := stepOf(action, files)
-	vocab, err := k.vocabulary(ctx)
+	vocab, err := k.Vocabulary(ctx)
 	if err != nil {
 		log.Printf("undo: the tags of a step's label: %v", err)
 	}

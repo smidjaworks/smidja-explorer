@@ -124,7 +124,7 @@ func TestARawsThumbnailIsMadeFromItsStandIn(t *testing.T) {
 		t.Errorf("the stand-in is kept a while after its use as a JPEG: %v", err)
 	}
 
-	f, err := core.file(tctx, c.FileID(shot.ID))
+	f, err := core.File(tctx, c.FileID(shot.ID))
 	must(t, err)
 	sum := md5.Sum(raw)
 	want := c.ProbeInfo{
@@ -240,7 +240,7 @@ func TestTheViewersPreviewIsMadeFromTheStandIn(t *testing.T) {
 
 func TestTheExtractorHandsOverTheStandIn(t *testing.T) {
 	core, _, rows, _ := standInCore(t)
-	f, err := core.file(tctx, c.FileID(rows[2].ID))
+	f, err := core.File(tctx, c.FileID(rows[2].ID))
 	must(t, err)
 	path, err := core.Lib.Path(tctx, f.ID)
 	must(t, err)
@@ -332,7 +332,7 @@ func TestTheSweepReadsAnAdaptersFilesAgainOnce(t *testing.T) {
 	if ev, _ := lib.EvidenceFor(tctx, raw); len(ev) != 0 {
 		t.Errorf("the evidence from before the adapter was kept: %+v", ev)
 	}
-	if f, _ := core.file(tctx, raw); f.Probed {
+	if f, _ := core.File(tctx, raw); f.Probed {
 		t.Error("the raw is not to be read again")
 	}
 	if jobs, _ := lib.Jobs(tctx); jobs[0].State != c.JobPending {
@@ -349,7 +349,7 @@ func TestTheSweepReadsAnAdaptersFilesAgainOnce(t *testing.T) {
 	if ev, _ := lib.EvidenceFor(tctx, raw); len(ev) != 1 {
 		t.Errorf("a second start dropped the evidence again: %+v", ev)
 	}
-	if f, _ := core.file(tctx, raw); !f.Probed {
+	if f, _ := core.File(tctx, raw); !f.Probed {
 		t.Error("a second start read the raw again")
 	}
 
@@ -357,7 +357,7 @@ func TestTheSweepReadsAnAdaptersFilesAgainOnce(t *testing.T) {
 	// again, keeping what the models said.
 	must(t, lib.PutSetting(tctx, settingSwept+"nef", "1"))
 	must(t, core.SweepStandIns(tctx))
-	if f, _ := core.file(tctx, raw); f.Probed {
+	if f, _ := core.File(tctx, raw); f.Probed {
 		t.Error("a newer adapter did not read the raw again")
 	}
 	if ev, _ := lib.EvidenceFor(tctx, raw); len(ev) != 1 {

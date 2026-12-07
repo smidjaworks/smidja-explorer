@@ -287,7 +287,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 		Work: NewWorkLog(lib), Sent: NewSentList(lib, nil),
 	}
 	k.ExportFolder = k.exportFolder
-	k.Counts.Hidden = k.showsHidden
+	k.Counts.Hidden = k.ShowsHidden
 	k.Runner = newJobRunner(k.Jobs, k.holds)
 	k.Runner.Add(k.Counts)
 	k.Runner.Add(newOwnerRuns(jobOwnerRuns, &k.Life, nil))
@@ -338,7 +338,7 @@ func (k *Core) UseBacklog(b *Backlog) {
 	b.Line.Fill(b.fillLine)
 	k.Jobs.UseState(b.Background)
 	b.Skip = func(name string) bool { return k.Scan.Rules().SkipsName(name) }
-	b.ShowHidden = k.showsHidden
+	b.ShowHidden = k.ShowsHidden
 	b.RefillDone = k.refillDone
 	b.Keep = k.keepPause
 	k.Scans.OnFound(func(ctx context.Context, root string, dirs []c.DirID) {
@@ -363,7 +363,7 @@ var shownByWebview = map[string]bool{
 	".webp": true, ".bmp": true, ".avif": true, ".svg": true, ".ico": true,
 }
 
-func (k *Core) fileRow(f c.File) api.FileRow {
+func (k *Core) FileRow(f c.File) api.FileRow {
 	return api.FileRow{
 		Tags:       []int64{},
 		Suggested:  []int64{},
@@ -392,16 +392,16 @@ func animMs(f c.File) int64 {
 	return f.DurationMs
 }
 
-// dir is the folder the UI names by its ID; one the library no longer
+// Dir is the folder the UI names by its ID; one the library no longer
 // knows is errFolderUnknown.
-func (k *Core) dir(ctx context.Context, id int64) (c.Dir, error) {
+func (k *Core) Dir(ctx context.Context, id int64) (c.Dir, error) {
 	d, err := k.Lib.Dir(ctx, c.DirID(id))
 	return d, storeError(err, errFolderUnknown())
 }
 
-// file is the row of a file the UI names; one the library no longer knows
+// File is the row of a file the UI names; one the library no longer knows
 // is errFileUnknown.
-func (k *Core) file(ctx context.Context, id c.FileID) (c.File, error) {
+func (k *Core) File(ctx context.Context, id c.FileID) (c.File, error) {
 	files, err := k.Lib.Files(ctx, []c.FileID{id})
 	if err == nil && len(files) == 0 {
 		err = c.ErrNoRow
@@ -443,7 +443,7 @@ func listedIDs(dirs []c.Dir) []c.DirID {
 // drive.
 func (k *Core) dirNodes(ctx context.Context, dirs []c.Dir) ([]api.DirNode, error) {
 	listed := listedIDs(dirs)
-	kids, err := k.Lib.HasChildren(ctx, listed, k.showsHidden())
+	kids, err := k.Lib.HasChildren(ctx, listed, k.ShowsHidden())
 	if err != nil {
 		return nil, err
 	}
@@ -484,11 +484,11 @@ func (k *Core) onFixedDrive(seen map[string]bool, path string) bool {
 // shown reports whether the UI shows a folder: it is on disk, and it is not
 // hidden unless the settings show hidden files.
 func (k *Core) shown(d c.Dir) bool {
-	return !d.Missing && (!d.Hidden || k.showsHidden())
+	return !d.Missing && (!d.Hidden || k.ShowsHidden())
 }
 
-// showsHidden reports whether the settings show hidden and system files.
-func (k *Core) showsHidden() bool { return k.Scan.ShowsHidden() }
+// ShowsHidden reports whether the settings show hidden and system files.
+func (k *Core) ShowsHidden() bool { return k.Scan.ShowsHidden() }
 
 // childDirs returns the subfolders the UI shows: those on disk, without the
 // hidden ones unless the settings show them.
@@ -524,7 +524,7 @@ func (k *Core) folderTiles(ctx context.Context, parent c.DirID) ([]api.DirNode, 
 		return nil, err
 	}
 	listed := listedIDs(kids)
-	counts, err := k.Lib.FileCounts(ctx, listed, k.showsHidden())
+	counts, err := k.Lib.FileCounts(ctx, listed, k.ShowsHidden())
 	if err != nil {
 		return nil, err
 	}

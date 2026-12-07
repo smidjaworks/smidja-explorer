@@ -115,7 +115,7 @@ func (k *Core) groupNames(ctx context.Context, kind c.ReviewKind) (groupNamer, e
 			return append([]string{tagkey.Fold(cmp.Or(g.Name, g.Key)), g.Key}, conv.Map(series(g.Key), tagkey.Fold)...)
 		}, nil
 	}
-	vocab, err := k.vocabulary(ctx)
+	vocab, err := k.Vocabulary(ctx)
 	if err != nil {
 		return nil, err
 	}

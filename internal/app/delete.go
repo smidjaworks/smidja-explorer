@@ -21,8 +21,8 @@ import (
 
 // doomed is a file about to be moved to the recycle bin.
 type doomed struct {
-	id   c.FileID
-	path string
+	ID   c.FileID
+	Path string
 }
 
 // Delete moves files to the recycle bin and hides their rows. A file that is
@@ -31,16 +31,16 @@ type doomed struct {
 func (s *LibraryService) Delete(fileIDs []int64) (api.DeleteResult, error) {
 	ctx := s.core.Owner(c.ByDelete)
 	none := api.DeleteResult{Recycled: []int64{}}
-	if !s.core.deleteAllowed(ctx) {
+	if !s.core.DeleteAllowed(ctx) {
 		return none, errDeleteOff()
 	}
 	files, err := s.core.Lib.Files(ctx, conv.Typed[c.FileID](fileIDs))
 	if err != nil {
 		return none, storeError(err, errFileUnknown())
 	}
-	ready := s.core.unchanged(ctx, files)
+	ready := s.core.Unchanged(ctx, files)
 	at := time.Now()
-	moved, companions, err := s.core.recycleAll(ctx, ready)
+	moved, companions, err := s.core.RecycleAll(ctx, ready)
 	s.core.deleteStep(ctx, files, ready, moved, companionChanges(companions, at), at)
 	res := api.DeleteResult{Recycled: conv.Plain(moved), Skipped: len(fileIDs) - len(ready)}
 	if err != nil {
@@ -49,9 +49,9 @@ func (s *LibraryService) Delete(fileIDs []int64) (api.DeleteResult, error) {
 	return res, nil
 }
 
-// unchanged returns the files that may be deleted: each is still on disk as
+// Unchanged returns the files that may be deleted: each is still on disk as
 // a plain file with the size and the changed time the library holds.
-func (k *Core) unchanged(ctx context.Context, files []c.File) []doomed {
+func (k *Core) Unchanged(ctx context.Context, files []c.File) []doomed {
 	out := make([]doomed, 0, len(files))
 	for _, f := range files {
 		path, err := k.Lib.Path(ctx, f.ID)
@@ -62,7 +62,7 @@ func (k *Core) unchanged(ctx context.Context, files []c.File) []doomed {
 			log.Printf("delete: skipped %s: %s", path, why)
 			continue
 		}
-		out = append(out, doomed{id: f.ID, path: path})
+		out = append(out, doomed{ID: f.ID, Path: path})
 	}
 	return out
 }
@@ -86,42 +86,42 @@ func (k *Core) differs(ctx context.Context, f c.File, path string) string {
 	return ""
 }
 
-// recycle hands the files to the system and marks the rows of the ones that
+// Recycle hands the files to the system and marks the rows of the ones that
 // went. When the system fails part of the way, what did go is still marked,
 // so the library keeps matching the disk. Each file's companions go with it
 // (recycleAll).
-func (k *Core) recycle(ctx context.Context, files []doomed) ([]c.FileID, error) {
-	moved, _, err := k.recycleAll(ctx, files)
+func (k *Core) Recycle(ctx context.Context, files []doomed) ([]c.FileID, error) {
+	moved, _, err := k.RecycleAll(ctx, files)
 	return moved, err
 }
 
-// recycleAll is recycle, the files' companions (their sidecars and XMP
+// RecycleAll is recycle, the files' companions (their sidecars and XMP
 // files, c.Companions) in the same call to the bin (ADR 0061 §5.4), and
 // says which companions went.
-func (k *Core) recycleAll(ctx context.Context, files []doomed) ([]c.FileID, []string, error) {
+func (k *Core) RecycleAll(ctx context.Context, files []doomed) ([]c.FileID, []string, error) {
 	if len(files) == 0 {
 		return []c.FileID{}, nil, nil
 	}
-	paths := conv.Map(files, func(d doomed) string { return d.path })
-	companions := k.companionsOf(ctx, paths)
+	paths := conv.Map(files, func(d doomed) string { return d.Path })
+	companions := k.CompanionsOf(ctx, paths)
 	trashErr := k.Files.Trash(ctx, append(slices.Clone(paths), companions...))
 	moved := make([]c.FileID, 0, len(files))
 	for _, d := range files {
-		if trashErr == nil || k.gone(ctx, d.path) {
-			moved = append(moved, d.id)
-			log.Printf("delete: moved to the recycle bin: %s", d.path)
+		if trashErr == nil || k.Gone(ctx, d.Path) {
+			moved = append(moved, d.ID)
+			log.Printf("delete: moved to the recycle bin: %s", d.Path)
 		}
 	}
-	went := slices.DeleteFunc(companions, func(p string) bool { return trashErr != nil && !k.gone(ctx, p) })
+	went := slices.DeleteFunc(companions, func(p string) bool { return trashErr != nil && !k.Gone(ctx, p) })
 	if err := k.Lib.MarkDeleted(ctx, moved, time.Now()); err != nil {
 		return moved, went, err
 	}
 	return moved, went, trashErr
 }
 
-// companionsOf are the companions on disk beside the files, as plain
+// CompanionsOf are the companions on disk beside the files, as plain
 // files, each once and none of the files themselves.
-func (k *Core) companionsOf(ctx context.Context, paths []string) []string {
+func (k *Core) CompanionsOf(ctx context.Context, paths []string) []string {
 	given := conv.Set(conv.Map(paths, c.PathKey))
 	var out []string
 	for _, p := range paths {
@@ -153,8 +153,8 @@ func (k *Core) deleteStep(ctx context.Context, files []c.File, ready []doomed, m
 	rows := keyed(files, func(f c.File) c.FileID { return f.ID })
 	var changes []c.PathChange
 	for _, d := range ready {
-		if f := rows[d.id]; slices.Contains(moved, d.id) {
-			changes = append(changes, c.PathChange{Kind: c.PathFile, ID: int64(d.id), Before: d.path, Size: f.Size, Modified: f.ModifiedAt, At: at})
+		if f := rows[d.ID]; slices.Contains(moved, d.ID) {
+			changes = append(changes, c.PathChange{Kind: c.PathFile, ID: int64(d.ID), Before: d.Path, Size: f.Size, Modified: f.ModifiedAt, At: at})
 		}
 	}
 	info := stepOf("file.delete", len(changes))
@@ -164,7 +164,7 @@ func (k *Core) deleteStep(ctx context.Context, files []c.File, ready []doomed, m
 	k.FileStep(ctx, info, append(changes, companions...))
 }
 
-func (k *Core) gone(ctx context.Context, path string) bool {
+func (k *Core) Gone(ctx context.Context, path string) bool {
 	_, err := k.Files.Stat(ctx, path)
 	return errors.Is(err, fs.ErrNotExist)
 }

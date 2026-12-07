@@ -120,7 +120,7 @@ func (k *Core) PutLimits(ctx context.Context, l api.BackgroundLimits) error {
 	if err := checkLimits(l); err != nil {
 		return err
 	}
-	if err := k.put(ctx, keyLimits, l); err != nil {
+	if err := k.Put(ctx, keyLimits, l); err != nil {
 		return err
 	}
 	if k.Governor != nil && k.Governor.SetLimits(l) {

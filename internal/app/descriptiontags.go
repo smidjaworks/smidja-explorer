@@ -32,7 +32,7 @@ func (s *DescriptionsService) LikeTags(sentence string) ([]api.TagLike, error) {
 	if err != nil {
 		return nil, tagMatchError(err, 0)
 	}
-	vocab, err := s.core.vocabulary(ctx)
+	vocab, err := s.core.Vocabulary(ctx)
 	if err != nil {
 		return nil, tagError(err)
 	}

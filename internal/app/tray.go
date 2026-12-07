@@ -268,5 +268,5 @@ func (k *Core) setTray(ctx context.Context, text api.TrayText) error {
 	if k.Tray != nil {
 		k.Tray.SetText(text)
 	}
-	return k.put(ctx, keyTrayText, text)
+	return k.Put(ctx, keyTrayText, text)
 }

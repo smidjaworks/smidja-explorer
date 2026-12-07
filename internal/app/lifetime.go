@@ -160,7 +160,7 @@ func (k *Core) takeRequests() []string {
 // answerClose takes the answer to the first close.
 func (k *Core) answerClose(ctx context.Context, keep, dontAsk bool) error {
 	if dontAsk {
-		if err := k.put(ctx, keyCloseAsked, true); err != nil {
+		if err := k.Put(ctx, keyCloseAsked, true); err != nil {
 			return err
 		}
 	}
@@ -168,7 +168,7 @@ func (k *Core) answerClose(ctx context.Context, keep, dontAsk bool) error {
 		k.Lifetime.hide()
 		return nil
 	}
-	if err := k.put(ctx, keyCloseAction, api.CloseQuits); err != nil {
+	if err := k.Put(ctx, keyCloseAction, api.CloseQuits); err != nil {
 		return err
 	}
 	k.RequestQuit()
