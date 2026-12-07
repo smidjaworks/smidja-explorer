@@ -5,6 +5,7 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { failure } from "./apiError";
+import { live } from "./live";
 import { say } from "./notice";
 
 /** The data folder; null until it is read. */
@@ -57,3 +58,6 @@ export async function hideKept(): Promise<void> {
 
 export const openKept = (): Promise<void> => api.openKeptCopy();
 export const open = (): Promise<void> => api.openDataFolder();
+
+// Kept up to date with Go (live.ts).
+live("datafolder", { early: () => void announce() }); // how a move of the data folder went

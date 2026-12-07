@@ -132,6 +132,8 @@ The order trap in the jobs (seven setters copy `k.emit` when a job is wired: `Us
 
 Key hints that are wrong today keep their binding and fix or drop the hint, as the command registry did: the toolbar's pin (Ctrl+D pins the selection when there is one) and Import… (Ctrl+I imports into the selected library folder); TagField's "T" in 8 of its 9 places, where T does not reach it (check whether the face naming field takes T from the viewer's tag field); the tile's heart "(S)" and Find similar "(Shift S)", which act on the selection; image search's "(Ctrl+V)", which pastes files after a cut or copy. These change what the owner sees (ui-gaps 2.3, 2.4, 2.5, 2.15, 2.20), as do the new hints of 2.6 (view), 2.7 (size), 2.8 and 2.12: the owner sees them as one list first (block 6), and 2.6 and 2.7 are drawn on a board first. Every new or changed key has its Czech (`_tools/keys.py`).
 
+The live registry is done on `refactor/live-topics`: `app.tsx` names no feature module; the early starts, Boot's settings and the fan-out of thumbnails, tags, counts and sources are parts of `live.ts`, the events listened to once in `liveevents.ts`.
+
 ## 3. ADR 0069 steps 7 to 9: `base`
 
 The turn of the move: after these a feature is written without `Core`. One after another, each its own merge.

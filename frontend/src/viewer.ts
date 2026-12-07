@@ -635,4 +635,4 @@ tabs.over(() => {
 });
 
 // Kept up to date with Go (live.ts).
-live("viewer", { readAgain: () => tagsChanged([], true) });
+live("viewer", { readAgain: () => tagsChanged([], true), onTags: tagsChanged });

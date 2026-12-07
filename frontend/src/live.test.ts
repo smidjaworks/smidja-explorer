@@ -42,6 +42,29 @@ describe("the list", () => {
     expect(ran).toEqual(["c again", "b again"]);
   });
 
+  it("starts early, hands Boot over and tells each topic to the parts that follow it, in order", async () => {
+    vi.resetModules();
+    const { live, startEarly, bootAll, tell } = await import("./live");
+    const ran: string[] = [];
+    live("b", { early: () => ran.push("b early"), onTags: (files, all) => ran.push(`b tags ${files.join()} ${all}`) });
+    live("a", {
+      booted: (boot) => ran.push(`a booted ${boot === null}`),
+      onCounts: (change) => ran.push(`a counts ${change.review}`),
+    });
+    live("c", {
+      early: () => ran.push("c early"),
+      onTags: () => ran.push("c tags"),
+      onSources: () => ran.push("c sources"),
+      after: ["b"],
+    });
+    startEarly();
+    bootAll(null);
+    tell("onTags", [1, 2], false);
+    tell("onSources");
+    tell("onThumbs", [], true);
+    expect(ran).toEqual(["b early", "c early", "a booted true", "b tags 1,2 false", "c tags", "c sources"]);
+  });
+
   it("ends when two parts name each other, and keeps the last to register a name", async () => {
     vi.resetModules();
     const { live, names, listenAll } = await import("./live");
@@ -94,5 +117,24 @@ describe("the parts of the app", () => {
     expect(before("sequences", "seqlist")).toBe(true);
     expect(before("undo", "photorules")).toBe(true);
     expect(before("describing", "descriptionsview")).toBe(true);
+  });
+});
+
+describe("the topics", () => {
+  it("are listened to by liveevents.ts alone", () => {
+    const subscribing = Object.entries(sources)
+      .filter(([, text]) => /\bapi\.on(ThumbsReady|TagsChanged|CountsChanged|SourcesChanged)\(/.test(text))
+      .map(([path]) => nameOf(path));
+    expect(subscribing).toEqual(["liveevents"]);
+  });
+
+  it("tell tagging first of tags changed, before the parts that read what it read", async () => {
+    vi.resetModules();
+    const { names, partOf } = await import("./live");
+    await import("./liveparts");
+    const onTags = names().filter((name) => partOf(name)?.onTags !== undefined);
+    expect(onTags[0]).toBe("tagging");
+    expect(onTags).toEqual(expect.arrayContaining(["duplicates", "filemodels", "viewer", "review", "savedviews"]));
+    expect(names().filter((name) => partOf(name)?.onThumbs !== undefined)[0]).toBe("rows");
   });
 });

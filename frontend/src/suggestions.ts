@@ -230,4 +230,10 @@ export function explain(tag: number): void {
 }
 
 // Kept up to date with Go (live.ts).
-live("suggestions", { readAgain: () => tagsChanged([], true) });
+live("suggestions", {
+  readAgain: () => tagsChanged([], true),
+  onTags: tagsChanged,
+  onCounts: (change) => {
+    if (change.review) countsChanged();
+  },
+});

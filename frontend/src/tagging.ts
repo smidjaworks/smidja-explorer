@@ -328,4 +328,15 @@ export async function takeOffAll(tag: number): Promise<void> {
 }
 
 // Kept up to date with Go (live.ts).
-live("tagging", { readAgain: () => void changedElsewhere([], true) });
+live("tagging", {
+  early: () => {
+    void readVocabulary();
+    start();
+  },
+  readAgain: () => void changedElsewhere([], true),
+  onTags: (files, all) => void changedElsewhere(files, all),
+  onCounts: (change) => {
+    if (change.tagUses) void readVocabulary();
+    if (change.inView) void readInView();
+  },
+});

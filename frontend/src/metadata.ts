@@ -212,4 +212,9 @@ export function copyAll(): void {
 }
 
 // Kept up to date with Go (live.ts).
-live("metadata", { readAgain: () => thumbsReady([], true) });
+live("metadata", {
+  early: () => void start(), // a file with a place is asked again whether it is a photo (board 149)
+  booted: startPanel,
+  readAgain: () => thumbsReady([], true),
+  onThumbs: thumbsReady,
+});
