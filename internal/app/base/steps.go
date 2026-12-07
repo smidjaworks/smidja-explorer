@@ -88,4 +88,3 @@ func (k *Base) FileStep(ctx context.Context, info c.StepInfo, changes []c.PathCh
 	k.Undo.Send()
 	return step
 }
-
