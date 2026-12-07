@@ -106,15 +106,3 @@ func lineIn(lines []api.JobStatus, kind string) (api.JobStatus, bool) {
 	}
 	return api.JobStatus{}, false
 }
-
-// onePausedLine says the lines have one line of the kind, and it is paused.
-func onePausedLine(lines []api.JobStatus, kind string) bool {
-	n := 0
-	for _, st := range lines {
-		if st.Kind == kind {
-			n++
-		}
-	}
-	st, _ := lineIn(lines, kind)
-	return n == 1 && st.State == api.JobPaused
-}

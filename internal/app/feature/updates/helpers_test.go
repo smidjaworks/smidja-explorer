@@ -5,10 +5,7 @@ import (
 	"reflib/internal/app/apptest"
 )
 
-var (
-	reason = apptest.Reason
-	code   = apptest.Code
-)
+var reason = apptest.Reason
 
 // onePausedLine says the lines have one line of the kind, and it is paused.
 func onePausedLine(lines []api.JobStatus, kind string) bool {

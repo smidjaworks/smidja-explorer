@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/updates"
 	"reflib/internal/app/job"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
@@ -17,7 +18,6 @@ import (
 	"reflib/internal/suite"
 	"reflib/internal/thumbs"
 	"reflib/internal/vectors"
-	"reflib/internal/app/feature/updates"
 )
 
 // The conformance suite of the background jobs: what the runner counts on
