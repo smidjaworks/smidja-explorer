@@ -63,6 +63,21 @@ describe("changing the folder", () => {
     expect(folder.left.value).toBeNull();
   });
 
+  it("says at once when the folder cannot take the models, and asks nothing (board 160)", async () => {
+    const { api, fake, folder } = await fresh();
+    fake.pick("D:\Refs\models");
+    fake.refuse("move_in_library");
+    await folder.choose("Choose");
+    expect(api.checkModelsMove).toHaveBeenCalledWith("D:\Refs\models");
+    expect(folder.cannot.value?.reason).toBe("move_in_library");
+    expect(folder.move.value).toBeNull();
+    expect(api.moveModelsFolder).not.toHaveBeenCalled();
+    fake.pick("E:\models");
+    await folder.choose("Choose");
+    expect(folder.cannot.value).toBeNull();
+    expect(folder.move.value?.to).toBe("E:\models");
+  });
+
   it("keeps why a move was refused, and moves nothing", async () => {
     const { fake, folder, notice } = await fresh();
     fake.pick("J:\\models");

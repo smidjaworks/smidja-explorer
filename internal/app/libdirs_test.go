@@ -104,6 +104,26 @@ func TestAddLibraryDirRefusals(t *testing.T) {
 	}
 }
 
+// A library folder never meets the models folder: the models folder
+// itself, one inside it and one above it are refused (board 160).
+func TestALibraryFolderMeetingTheModelsFolderIsRefused(t *testing.T) {
+	core, _, root := newCore(t)
+	set := NewSettingsService(core)
+	models := filepath.Join(root, "sub", "models")
+	if err := os.MkdirAll(filepath.Join(models, "below"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	core.ModelsDir = func() string { return models }
+	for _, path := range []string{models, filepath.Join(models, "below"), filepath.Join(root, "sub")} {
+		if got := reason(set.AddLibraryDir(path)); got != api.ReasonLibraryInModels {
+			t.Errorf("%s: refused with %q, want the models folder", path, got)
+		}
+	}
+	if dirs, _ := set.LibraryDirs(); len(dirs) != 0 {
+		t.Errorf("a refused folder was marked: %+v", dirs)
+	}
+}
+
 func TestLibraryFoldersInsideOneAnother(t *testing.T) {
 	core, _, root := newCore(t)
 	set := NewSettingsService(core)

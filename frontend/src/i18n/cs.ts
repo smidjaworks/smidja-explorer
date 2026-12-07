@@ -2886,6 +2886,17 @@ export const cs = defineLanguage({
   "settings.library.remove": "Odebrat",
   "settings.library.refused": "Tato složka nemůže být složkou knihovny",
   "settings.library.dismiss": "Zavřít",
+  "settings.overlap.title": "Složky se překrývají",
+  "settings.overlap.libraryHoldsModels":
+    "Složka knihovny {library} obsahuje složku modelů {models}. Vaše soubory v ní se zapisují do protokolu souborů; přesuňte složku modelů mimo knihovnu.",
+  "settings.overlap.libraryHoldsData":
+    "Složka knihovny {library} obsahuje datovou složku {data}. Přesuňte datovou složku mimo knihovnu.",
+  "settings.overlap.modelsHoldsLibrary":
+    "Složka modelů {models} obsahuje složku knihovny {library}. Vaše soubory v ní se zapisují do protokolu souborů; přesuňte složku modelů do složky, která žádnou složku knihovny neobsahuje.",
+  "settings.overlap.dataHoldsLibrary":
+    "Datová složka {data} obsahuje složku knihovny {library}. Přesuňte datovou složku do složky, která žádnou složku knihovny neobsahuje.",
+  "settings.overlap.moveModels": "Přesunout složku modelů",
+  "settings.overlap.moveData": "Přesunout datovou složku",
   "settings.library.scanning": {
     one: "Prohledávání: zatím {count} soubor",
     few: "Prohledávání: zatím {count} soubory",
@@ -3850,6 +3861,7 @@ export const cs = defineLanguage({
     "Cesta {path} je na vyměnitelné jednotce. Složky knihovny musí být na jednotce uvnitř tohoto počítače. Složku můžete i tak procházet.",
   "error.library_in_data":
     "Aplikace ukládá vlastní data do složky {path} nebo pod ni, proto nemůže být složkou knihovny.",
+  "error.library_in_models": "Aplikace ukládá modely do složky {path} nebo pod ni, proto nemůže být složkou knihovny.",
   "error.already_library": "Cesta {path} už je v knihovně: je uvnitř složky {library}.",
   "error.data_folder_not_saved": "Datovou složku nelze zaznamenat: {detail}",
   "error.move_same_folder": "Datová složka už je ve složce {path}.",
@@ -3857,6 +3869,9 @@ export const cs = defineLanguage({
   "error.move_has_library": "Složka {path} už obsahuje knihovnu. Vyberte prázdnou složku.",
   "error.move_no_space": "Na jednotce se složkou {path} není dost volného místa.",
   "error.move_not_empty": "Složka {path} není prázdná. Vyberte prázdnou složku, nebo v dialogu složek vytvořte novou.",
+  "error.move_in_library": "Složka {path} je uvnitř složky knihovny {library}. Vyberte složku mimo knihovnu.",
+  "error.move_holds_library":
+    "Složka {path} obsahuje složku knihovny {library}. Vyberte složku, která žádnou složku knihovny neobsahuje.",
   "error.not_in_library": "Cesta {path} není uvnitř složky knihovny, takže ji není z čeho vyloučit.",
   "error.is_library_root": "Složka {path} je složkou knihovny. Odeberte ji raději ze složek knihovny.",
   "error.pattern_has_path":
@@ -6041,6 +6056,7 @@ export const cs = defineLanguage({
   "models.move.moving.body":
     "Procházení i vše, co modely nepotřebuje, běží dál. Práce modelů počká, dokud to nebude hotové.",
   "models.move.refused": "Modely nebyly přesunuty.",
+  "models.move.cannot": "Modely tam nelze přesunout.",
   "models.move.left.title": "Staré kopie zůstaly ve složce {path}.",
   "models.move.left.body": {
     one: "{count} složka. Možnost „Povolit odstraňování souborů“ je vypnutá nebo složka obsahovala soubory, které nepatří k modelům, proto ji aplikace neodstranila. Až si budete jistí, smažte ji sami.",

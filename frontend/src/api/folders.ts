@@ -20,7 +20,13 @@ import {
   UndoChanged as UndoChangedEvent,
   ViewsChanged as ViewsChangedEvent,
 } from "../../bindings/events";
-import type { ExcludedDir, LibraryDir, ScanStatus, ThumbCleanup } from "../../bindings/reflib/internal/api/models";
+import type {
+  ExcludedDir,
+  FolderOverlap,
+  LibraryDir,
+  ScanStatus,
+  ThumbCleanup,
+} from "../../bindings/reflib/internal/api/models";
 import * as SettingsService from "../../bindings/reflib/internal/app/settingsservice";
 import { gapCheck } from "../revs";
 import { on } from "./internal";
@@ -33,6 +39,8 @@ export const pickFolder = (title: string): Promise<string> => SettingsService.Pi
 export const addLibraryDir = (path: string): Promise<void> => SettingsService.AddLibraryDir(path);
 /** Takes a folder out of the library. Nothing is deleted. */
 export const removeLibraryDir = (path: string): Promise<void> => SettingsService.RemoveLibraryDir(path);
+/** The library folders that overlap the data or the models folder, made before Go refused it (board 160). */
+export const folderOverlaps = (): Promise<FolderOverlap[]> => SettingsService.FolderOverlaps().then((o) => o ?? []);
 
 /** What is left out of the library: the folders chosen here or holding a .ignore file, and the names. */
 export interface Exclusions {

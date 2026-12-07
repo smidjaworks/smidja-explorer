@@ -303,9 +303,30 @@ type LibraryDir struct {
 	Scanned int    `json:"scanned"` // files found so far by the walk in progress
 }
 
+// FolderOverlap is a library folder that overlaps the data or the models
+// folder, made before such overlaps were refused (board 160): said on
+// Settings › Folders until it is gone; nothing is refused for it.
+type FolderOverlap struct {
+	Library string `json:"library"` // the library folder
+	Folder  string `json:"folder"`  // the data or the models folder
+	Which   string `json:"which"`   // an Overlap constant: which of the app's folders
+	// Inside says the app's folder is the library folder or lies below it;
+	// otherwise it holds the library folder.
+	Inside bool `json:"inside"`
+}
+
+// Which of the app's folders a FolderOverlap is.
+const (
+	OverlapData   = "data"
+	OverlapModels = "models"
+)
+
 type SettingsAPI interface {
 	// LibraryDirs lists the library folders.
 	LibraryDirs() ([]LibraryDir, error)
+	// FolderOverlaps lists the library folders that overlap the data or
+	// the models folder (board 160).
+	FolderOverlaps() ([]FolderOverlap, error)
 	// Set stores the settings; Tabs, Panel, Folded, SidebarOrder,
 	// SidebarHidden, Lists, SidebarTags, SidebarTagsOut, TileSize,
 	// GridSpacing, RecentColours and ItemOrders are left as they are, and

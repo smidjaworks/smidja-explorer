@@ -31,3 +31,29 @@ func TestWithinIsTheRootOrBelowIt(t *testing.T) {
 		}
 	}
 }
+
+func TestFoldersOverlapEitherWay(t *testing.T) {
+	p := filepath.FromSlash
+	cases := []struct {
+		name        string
+		path, other string
+		want        c.Overlap
+	}{
+		{"the same folder", "/refs", "/REFS", c.Inside},
+		{"inside the other", "/refs/models", "/refs", c.Inside},
+		{"holding the other", "/", "/refs", c.Holds},
+		{"beside it", "/refs-data", "/refs", c.Apart},
+	}
+	for _, tc := range cases {
+		if got := c.OverlapOf(p(tc.path), p(tc.other)); got != tc.want {
+			t.Errorf("%s: OverlapOf(%q, %q) = %v, want %v", tc.name, tc.path, tc.other, got, tc.want)
+		}
+	}
+	others := []string{p("/art"), p("/refs"), p("/refs/old")}
+	if got, how := c.FirstOverlap(p("/refs/models"), others); got != p("/refs") || how != c.Inside {
+		t.Errorf("the first overlap: %q, %v", got, how)
+	}
+	if got, how := c.FirstOverlap(p("/photos"), others); got != "" || how != c.Apart {
+		t.Errorf("no overlap: %q, %v", got, how)
+	}
+}

@@ -197,8 +197,8 @@ func (u *Updates) Check(ctx context.Context, asked bool) (api.UpdateStatus, erro
 	u.st.Checking = true
 	u.mu.Unlock()
 	u.changed()
-	rel, err := u.cfg.Source.Latest(ctx)
-	u.checked(ctx, rel, err, asked)
+	rel, answered, err := u.cfg.Source.Latest(ctx)
+	u.checked(ctx, rel, answered, err, asked)
 	u.changed()
 	u.schedule()
 	return u.Status(), nil
@@ -206,14 +206,14 @@ func (u *Updates) Check(ctx context.Context, asked bool) (api.UpdateStatus, erro
 
 // checked records what a check found, in the state, the settings and the
 // sent list.
-func (u *Updates) checked(ctx context.Context, rel update.Release, err error, asked bool) {
+func (u *Updates) checked(ctx context.Context, rel update.Release, answered string, err error, asked bool) {
 	now := u.cfg.Now()
 	got := rel.Version
 	if err != nil && !errors.Is(err, update.ErrNoRelease) {
 		got = failCode(err)
 		log.Printf("updates: the check: %v", err)
 	}
-	u.recordSent(api.SentUpdateCheck, u.cfg.Address, got)
+	u.recordSent(api.SentUpdateCheck, u.cfg.Address, answered, got)
 	_ = setting.Write(ctx, u.cfg.Store, keyUpdateTried, now.UnixMilli())
 	u.mu.Lock()
 	defer u.mu.Unlock()

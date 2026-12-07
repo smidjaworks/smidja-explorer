@@ -2455,6 +2455,17 @@ export const en = defineMessages({
   "settings.library.remove": "Remove",
   "settings.library.refused": "This folder cannot be a library folder",
   "settings.library.dismiss": "Close",
+  "settings.overlap.title": "Folders overlap",
+  "settings.overlap.libraryHoldsModels":
+    "The library folder {library} holds the models folder {models}. Your files there are kept in the file log; move the models folder out of the library.",
+  "settings.overlap.libraryHoldsData":
+    "The library folder {library} holds the data folder {data}. Move the data folder out of the library.",
+  "settings.overlap.modelsHoldsLibrary":
+    "The models folder {models} holds the library folder {library}. Your files there are kept in the file log; move the models folder to a folder that holds no library folder.",
+  "settings.overlap.dataHoldsLibrary":
+    "The data folder {data} holds the library folder {library}. Move the data folder to a folder that holds no library folder.",
+  "settings.overlap.moveModels": "Move the models folder",
+  "settings.overlap.moveData": "Move the data folder",
   "settings.library.scanning": { one: "Scanning: {count} file so far", other: "Scanning: {count} files so far" },
   "settings.library.waiting": "Waiting to be scanned",
   "settings.library.watching": "Watching",
@@ -3145,6 +3156,7 @@ export const en = defineMessages({
   "error.removable_drive":
     "{path} is on a removable drive. Library folders must be on a drive inside this computer. You can still browse the folder.",
   "error.library_in_data": "The app keeps its own data in or under {path}, so it cannot be a library folder.",
+  "error.library_in_models": "The models are kept in or under {path}, so it cannot be a library folder.",
   "error.already_library": "{path} is already in the library: it is inside {library}.",
   "error.data_folder_not_saved": "Could not record the data folder: {detail}",
   "error.move_same_folder": "The data folder is in {path} already.",
@@ -3152,6 +3164,9 @@ export const en = defineMessages({
   "error.move_has_library": "{path} already holds a library. Choose an empty folder.",
   "error.move_no_space": "There is not enough free space on the drive of {path}.",
   "error.move_not_empty": "{path} is not empty. Choose an empty folder, or make a new one in the folder dialog.",
+  "error.move_in_library": "{path} is inside the library folder {library}. Choose a folder outside the library.",
+  "error.move_holds_library":
+    "{path} holds the library folder {library}. Choose a folder that holds no library folder.",
   "error.not_in_library": "{path} is not inside a library folder, so there is nothing to exclude it from.",
   "error.is_library_root": "{path} is a library folder. Remove it from the library folders instead.",
   "error.pattern_has_path":
@@ -4916,6 +4931,7 @@ export const en = defineMessages({
   "models.move.moving.title": "Moving the models to {path}…",
   "models.move.moving.body": "Browsing and everything without models goes on. Model work waits until it is done.",
   "models.move.refused": "The models were not moved.",
+  "models.move.cannot": "The models cannot move there.",
   "models.move.left.title": "The old copies were left in {path}.",
   "models.move.left.body": {
     one: '{count} folder. "Allow deleting files" is off, or it held files that are not the models\', so the app did not remove it. Delete it yourself once you are sure.',

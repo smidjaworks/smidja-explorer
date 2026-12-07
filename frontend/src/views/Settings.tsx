@@ -33,6 +33,7 @@ import { LanguageSection } from "./SettingsLanguage";
 import { StorageSection } from "./SettingsStorage";
 import { Exclusions } from "./Exclusions";
 import { RefusedBanner } from "./RefusedBanner";
+import { FolderOverlaps } from "./FolderOverlaps";
 import { BackgroundSection, KeyboardSection } from "./SettingsMore";
 import { SidebarSettings } from "./SettingsSidebar";
 import { ViewerSettings } from "./SettingsViewer";
@@ -162,7 +163,7 @@ function Appearance(): JSX.Element {
   );
 }
 
-/** The library folders: the table, the button that adds one, why the last one was refused, and the switch for hidden files. */
+/** The library folders: the table, the button that adds one, why the last one was refused, the overlaps with the app's folders, and the switch for hidden files. */
 function Folders(): JSX.Element {
   const refused = lib.refused.value;
   return (
@@ -175,6 +176,7 @@ function Folders(): JSX.Element {
       </div>
       <p class="hint">{t("settings.library.hint")}</p>
       <RefusedBanner title={t("settings.library.refused")} error={refused} onDismiss={lib.dismiss} />
+      <FolderOverlaps />
       <FolderTable />
       <Checkbox
         label={t("settings.showHidden")}

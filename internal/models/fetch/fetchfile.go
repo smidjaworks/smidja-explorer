@@ -22,10 +22,14 @@ type File struct {
 
 // FetchFile makes path the file f, resuming the part a download left, and
 // tells progress the bytes so far. A cancelled ctx keeps the part for the
-// next call; a SHA-256 wrong twice abandons it (WrongHash).
-func FetchFile(ctx context.Context, client *http.Client, f File, path string, progress func(done int64)) error {
+// next call; a SHA-256 wrong twice abandons it (WrongHash). answered is
+// the address the last request's answer came from after redirects, for
+// the sent list; "" when nothing was asked.
+func FetchFile(ctx context.Context, client *http.Client, f File, path string, progress func(done int64)) (answered string, err error) {
 	d := &Fetcher{Client: client, Progress: progress}
-	return d.Fetch(ctx, f, path)
+	d.Sent = func(_, from, _ string, _ Outcome) { answered = from }
+	err = d.Fetch(ctx, f, path)
+	return answered, err
 }
 
 // WrongHash says a download's bytes were not the SHA-256 it was given,

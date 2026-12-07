@@ -85,7 +85,10 @@ type Manager struct {
 	// (board 131): what it was (api.SentCatalogue, api.SentModelDownload),
 	// the address asked, the one the answer came from after redirects, and
 	// what it got. nil tells none.
-	Sent         func(what, asked, answered, got string)
+	Sent func(what, asked, answered, got string)
+	// Libraries is the library folders' paths, which the models folder
+	// never meets (board 160); nil meets none.
+	Libraries    func(ctx context.Context) ([]string, error)
 	clock        func() time.Time
 	sameDrive    func(a, b string) bool // whether a rename moves a folder between a and b
 	saveEvery    time.Duration          // how often a download's progress is stored

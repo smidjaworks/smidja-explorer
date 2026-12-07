@@ -45,6 +45,12 @@ func (k *Core) useBrowser() {
 	b.ApplySentence = func(ctx context.Context, sentence string, st *api.SentenceState) {
 		k.Sentences.ApplySentence(ctx, sentence, st)
 	}
+	b.ModelsFolder = func() string {
+		if k.ModelsDir == nil {
+			return ""
+		}
+		return k.ModelsDir()
+	}
 	b.FacesReady = func() bool {
 		_, ok := k.faceModels()
 		return ok

@@ -18,14 +18,14 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1800px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- Review 2026-12-04, D28, what is left: refusing an overlap of the library folders with the data folder and the models folder (finding 9 of Safety, and finding 1's suggested fix). Board 131 D4 left it to this change. Today (internal/app/feature/browse/libdirs.go mayBeLibrary; feature/datafolder/movedata.go checkMoveTarget; internal/models/move.go moveTarget): a library folder in or above the data folder is refused; nothing else is. Refusals are shown as they are now: RefusedBanner, a warn Banner with a title and Close -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-07, for the owner's answer: the review of 2026-12-04, D28's last part. Q1 to Q4 below, each with what is recommended" style="display: flex">Suggested</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-07 with every recommendation (Q1 to Q4) and built 2026-12-07 on feat/folder-overlaps: the review of 2026-12-04, D28's last part" style="display: flex">Built</x-import></div>
 
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Which overlaps are refused, where</span>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Overlaps" columns="{{mCols}}" rows="{{matrix}}" wrap="{{yes}}" style="display: flex"></x-import>
-<span style="color: var(--mute)">In or above: the folder chosen is inside the other, or holds it. The same checks wherever such a folder is chosen: Settings › Folders, Settings › Data's Move, Settings › Models' Change and Choose a folder, the start-up window's choice of a data folder, and REFLIB_DATA at start, which is refused with the start-up window's error.</span>
+<span style="color: var(--mute)">In or above: the folder chosen is inside the other, or holds it. The same checks wherever such a folder is chosen: Settings › Folders, Settings › Data's Move, Settings › Models' Change and Choose a folder. A data folder chosen in the start-up window or by REFLIB_DATA brings its own library folders, kept in its library.db: an overlap there is one made before, said on Settings › Folders (section 5, Q2), not refused.</span>
 </div>
 
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
@@ -47,7 +47,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Settings › Models: Change, refused</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Models folder" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="The models cannot move there." action="Close" style="display: block">D:\ holds the library folder D:\Refs. Choose a folder that holds no library folder.</x-import>
-<span style="color: var(--mute)">Refused before Move the models to…? is asked; the models stay where they are.</span>
+<span style="color: var(--mute)">Refused before Move the models to…? is asked (ModelService.CheckMove), and by the move itself; the models stay where they are.</span>
 </div>
 </div>
 
@@ -55,7 +55,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. An overlap made before this change: said on Settings › Folders, nothing refused at start (Q2)</span>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="Folders overlap" action="Move the models folder" style="display: block">The library folder D:\Refs holds the models folder D:\Refs\models. Your files there are kept in the file log; move the models folder out of the library.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="Folders overlap" action="Move the data folder" style="display: block">The library folder D:\Art holds the data folder D:\Art\.reflib. Move the data folder out of the library.</x-import>
-<span style="color: var(--mute)">Above the list of library folders, one banner per overlap, until it is gone; the button opens the section that moves the folder (Models, Data), where its own question is asked. Meanwhile the file log decides by the innermost folder (board 131, section 4), so no file of the owner's goes unrecorded. The app starts and works as before.</span>
+<span style="color: var(--mute)">Above the list of library folders, one banner per overlap, until it is gone; an app's folder that holds a library folder reads the same way with the texts mh and dh; the button opens the section that moves the folder (Models, Data), where its own question is asked. Meanwhile the file log decides by the innermost folder (board 131, section 4), so no file of the owner's goes unrecorded. The app starts and works as before.</span>
 </div>
 </div>
 
@@ -92,7 +92,7 @@ const row = (key, chosen, other, today, now, code) => ({ key, cells: [chosen, ot
 const matrix = [
   row('ld', 'A library folder', 'The data folder', ok('Refused'), 'Refused, as now', 'library_in_data'),
   row('lm', 'A library folder', 'The models folder', warn('Allowed'), 'Refused', 'library_in_models'),
-  row('dl', 'The data folder (moved, or chosen at start)', 'A library folder', warn('Allowed'), 'Refused', 'move_in_library, move_holds_library'),
+  row('dl', 'The data folder (moved)', 'A library folder', warn('Allowed'), 'Refused', 'move_in_library, move_holds_library'),
   row('ml', 'The models folder (moved or chosen)', 'A library folder', warn('Allowed'), 'Refused', 'move_in_library, move_holds_library'),
   row('dm', 'The data folder and the models folder', 'Each other', 'Allowed', 'Allowed (Q3)', ''),
 ];
@@ -109,10 +109,12 @@ const texts = [
   t('title', 'Folders overlap', 'Složky se překrývají'),
   t('hm', 'The library folder {library} holds the models folder {models}. Your files there are kept in the file log; move the models folder out of the library.', 'Složka knihovny {library} obsahuje složku modelů {models}. Vaše soubory v ní se zapisují do protokolu souborů; přesuňte složku modelů mimo knihovnu.'),
   t('hd', 'The library folder {library} holds the data folder {data}. Move the data folder out of the library.', 'Složka knihovny {library} obsahuje datovou složku {data}. Přesuňte datovou složku mimo knihovnu.'),
+  t('mh', 'The models folder {models} holds the library folder {library}. Your files there are kept in the file log; move the models folder to a folder that holds no library folder.', 'Složka modelů {models} obsahuje složku knihovny {library}. Vaše soubory v ní se zapisují do protokolu souborů; přesuňte složku modelů do složky, která žádnou složku knihovny neobsahuje.'),
+  t('dh', 'The data folder {data} holds the library folder {library}. Move the data folder to a folder that holds no library folder.', 'Datová složka {data} obsahuje složku knihovny {library}. Přesuňte datovou složku do složky, která žádnou složku knihovny neobsahuje.'),
   t('mm', 'Move the models folder · Move the data folder', 'Přesunout složku modelů · Přesunout datovou složku'),
 ];
 const rules = [
-  { n: '1', text: 'One check in Go, by path (contracts.Within both ways, as mayBeLibrary does), used by the library folders, the data folder\'s move and first choice, and the models folder\'s move and first choice; never by the UI alone.' },
+  { n: '1', text: 'One check in Go, by path (contracts.Within both ways, as mayBeLibrary does), used by the library folders, the data folder\'s move, and the models folder\'s move and first choice (contracts.FirstOverlap; apierr.MoveMeetsLibrary for the two moves); never by the UI alone.' },
   { n: '2', text: 'Go sends the code with path and library as values; the UI writes the sentence (ADR 0030). The codes join internal/api/doc.go\'s list.' },
   { n: '3', text: 'An overlap made before is found at start and on every change of these folders, and read by Settings › Folders as a list; nothing is moved, refused or deleted for it.' },
   { n: '4', text: 'The file log keeps deciding by the innermost folder (board 131, D4): with this change it only meets the overlaps made before.' },

@@ -53,6 +53,10 @@ func (s *Service) Remove(id string) (api.ModelRemoval, error) { return s.m.Remov
 // Select puts a ready model in a role.
 func (s *Service) Select(role, id string) error { return s.m.Select(s.ctx(), c.ModelRole(role), id) }
 
+// CheckMove refuses a folder the models cannot move to, before the move is
+// asked about (board 160).
+func (s *Service) CheckMove(path string) error { return s.m.CheckMove(s.ctx(), path) }
+
 // MoveFolder makes path the models folder, taking the models along.
 func (s *Service) MoveFolder(path string) (api.ModelsMove, error) {
 	return s.m.MoveFolder(s.ctx(), path)

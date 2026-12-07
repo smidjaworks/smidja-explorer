@@ -11,7 +11,7 @@ Status: Accepted.
 ### Where a library folder may be
 
 - Only on a fixed local drive. A folder on a network share or removable drive is refused with the reason; it can still be browsed like any folder (thumbnails, no tags, no background work).
-- Refused when it is the data folder, inside it, or a parent of it.
+- Refused when it is the data folder, inside it, or a parent of it (`library_in_data`), and the same for the models folder (`library_in_models`). The data and models folders are refused the other way too: neither moves into a library folder or above one (`move_in_library`, `move_holds_library`). The three never overlap; one check of it, `contracts.FirstOverlap` (board 160). An overlap made before these refusals is said on Settings › Folders, one banner each with the way to the section that moves the folder; nothing is refused or moved for it at the start, and the file log decides by the innermost folder meanwhile ([0050](0050-one-gateway-for-file-operations.md) §6). The models folder inside the data folder, or the other way, stays allowed: both hold only the app's files, each removed by its own names.
 - Refused when it is inside a library folder: it is in the library already. Adding a folder that holds library folders takes them in: the marks below it are removed, so the list shows the one folder.
 - Removing a library folder deletes nothing, on disk or in the database; its rows stay as those of a visited folder.
 - On an absent fixed drive the folder is greyed out, its rows kept, no scan run.
