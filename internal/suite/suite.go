@@ -27,6 +27,9 @@ func Run[S any](t *testing.T, open func(t *testing.T) S, parts ...Tests[S]) {
 		}
 	}
 	for _, name := range slices.Sorted(maps.Keys(all)) {
-		t.Run(name, func(t *testing.T) { all[name](t, open(t)) })
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			all[name](t, open(t))
+		})
 	}
 }
