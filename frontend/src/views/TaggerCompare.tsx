@@ -87,7 +87,11 @@ export function ComparePage(): JSX.Element {
 function Refused(): JSX.Element | null {
   const err = compare.refused.value;
   if (err) return <RefusedBanner error={err} onDismiss={() => compare.ask(false)} />;
-  if (progress.value?.state === "failed") return <Banner tone="danger">{t("compare.failed")}</Banner>;
+  if (progress.value?.state === "failed") return (
+      <Banner tone="danger" action={t("action.openLogFolder")} onAction={() => void compare.openLog()}>
+        {t("compare.failed")}
+      </Banner>
+    );
   return null;
 }
 
