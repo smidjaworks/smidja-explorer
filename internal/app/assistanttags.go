@@ -78,7 +78,7 @@ func (a *Assistant) Tags(ctx context.Context, args mcp.ListTagsArgs) (mcp.TagPag
 		return cmp.Or(cmp.Compare(v.uses[y.ID].Confirmed, v.uses[x.ID].Confirmed), strings.Compare(strings.ToLower(x.Name), strings.ToLower(y.Name)))
 	})
 	offset, limit := a.page(args.Offset, args.Limit)
-	return mcp.TagPage{Total: len(picked), Offset: offset, Tags: conv.Map(window(picked, offset, limit), v.info)}, nil
+	return mcp.TagPage{Total: len(picked), Offset: offset, Tags: conv.Map(conv.Window(picked, offset, limit), v.info)}, nil
 }
 
 // picks says a tag is one list_tags asks for.

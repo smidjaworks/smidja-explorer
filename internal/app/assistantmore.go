@@ -139,7 +139,7 @@ func (a *Assistant) Suggestions(ctx context.Context, args mcp.SuggestionArgs) (m
 		return empty, err
 	}
 	offset, limit := a.page(args.Offset, args.Limit)
-	out, err := a.suggestionsOf(ctx, s, v, window(pairs, offset, limit))
+	out, err := a.suggestionsOf(ctx, s, v, conv.Window(pairs, offset, limit))
 	return mcp.SuggestionPage{Total: len(pairs), Offset: offset, Suggestions: out}, err
 }
 
