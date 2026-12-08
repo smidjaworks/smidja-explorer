@@ -27,14 +27,14 @@ Sources are read in the background, in library folders only. Until a file is rea
 
 ## Find the files of a site
 
-While a library folder is open, the sidebar lists **Sites**, each with how many files came from it. Press a site to show its files from the whole library. A chip above the grid says what the view is filtered by; press its × to see the folder again.
+While a library folder is open, the sidebar lists **Sites**, each with how many files came from it. Outside the library the section only says to open a library folder. Press a site to show its files from the whole library. A chip above the grid says what the view is filtered by; press its × to see the folder again.
 
 > **Tip**
 > In the search line, `site:` does the same and can be joined with words and tags.
 
 ## Batches and their labels
 
-Files that come into a library folder together, from one download or one copy, make a batch. **Batches** in the sidebar lists the newest ones; **All batches** opens the **Batches** tab with every one, which you can narrow by **Site** and **When**.
+Files that come into a library folder close together, from one download or one copy, make a batch; a pause of 10 minutes or more starts the next. **Batches** in the sidebar lists the newest ones; **All batches** opens the **Batches** tab with every one, which you can narrow by **Site** and **When**.
 
 To give a batch a name you will recognise:
 

@@ -353,7 +353,21 @@ type JobAPI interface {
 	// lines, their tries counted again from none, in one write (board 108).
 	// A file whose job of the kind failed no longer is left alone.
 	RetryFiles(files []RetryFile) error
+	// SetAside is "Don't try these again" (UX I2): the failed jobs of the
+	// kind, as Failures names it, whose reason is one of PermanentFailures
+	// are no longer counted as failed nor listed, and it says how many.
+	SetAside(kind string) (int, error)
+	// SetAsideCount is how many failed jobs of every kind are set aside.
+	SetAsideCount() (int, error)
+	// RetrySetAside brings every job set aside back and puts it in the
+	// queue, from nothing, and says how many.
+	RetrySetAside() (int, error)
 }
+
+// PermanentFailures are the reasons a job fails the same way however often
+// it is tried: the file cannot be read, its format is not one the worker
+// reads, or it carries no preview. The Queue offers to set them aside.
+var PermanentFailures = []string{"decode_failed", "unsupported", "no_preview"}
 
 // RetryFile is a failed file picked to try again: the file and its kind as
 // Failures names it ("thumbnail", "describe:<model>", ...).

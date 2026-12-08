@@ -76,6 +76,21 @@ describe("Viewer", () => {
     expect(screen.queryByText("Keys")).toBeNull();
   });
 
+  it("lists its keys from the command registry, the sequence's steps only on a step (UX C5)", async () => {
+    await opened();
+    const keys = screen.getByRole("list", { name: "Keys of the viewer" });
+    const texts = [...keys.querySelectorAll(".ap-keys__item")].map((li) => li.textContent ?? "");
+    for (const want of [
+      "NNavigator on, off",
+      "PFaces on the picture on, off",
+      "SAdd to favourites",
+      "DeleteMove to the recycle bin, or out of the collection shown",
+    ])
+      expect(texts.some((x) => x.replace(/\s/g, "") === want.replace(/\s/g, ""))).toBe(true);
+    expect(texts.some((x) => x.includes("ShiftS"))).toBe(true);
+    expect(texts.some((x) => /step/i.test(x))).toBe(false);
+  });
+
   it("draws the parts in the owner's order without the hidden ones; T shows a hidden Tags for this file only (board 102)", async () => {
     const { v } = await opened();
     const meta = await import("../metadata");

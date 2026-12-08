@@ -97,6 +97,14 @@ export const failuresOf = (kind: string, limit: number): Promise<JobFailure[]> =
   JobService.Failures(kind, limit).then((f) => f ?? []);
 /** Puts every failed job of the kind back in the queue. */
 export const retryFailedOf = (kind: string): Promise<void> => JobService.RetryFailed(kind);
+/** The reasons a job fails the same way however often it is tried (Go's api.PermanentFailures): the Queue offers to set them aside. */
+export const PERMANENT_FAILURES: readonly string[] = ["decode_failed", "unsupported", "no_preview"];
+/** "Don't try these again": the failed jobs of the kind with a permanent reason leave the failures and the pill's count; says how many. */
+export const setAsideFailed = (kind: string): Promise<number> => JobService.SetAside(kind);
+/** How many failed jobs of every kind are set aside. */
+export const setAsideCount = (): Promise<number> => JobService.SetAsideCount();
+/** Puts every job set aside back in the queue; says how many. */
+export const retrySetAside = (): Promise<number> => JobService.RetrySetAside();
 /** Puts the failed jobs of the files picked first in their lines, their tries from none (board 108). */
 export const retryFiles = (files: readonly RetryFile[]): Promise<void> => JobService.RetryFiles([...files]);
 /** The passes that ended in this run, newest first. */

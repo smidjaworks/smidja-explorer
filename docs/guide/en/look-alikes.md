@@ -24,13 +24,13 @@ Duplicates are copies of one picture. Look-alikes are different pictures that sh
 
 ## See why they look alike
 
-Above the files, three facts say how the group was made: **Made with**, the model; **How alike**, on average, to the named file; and **Joined at**, the bar the groups are made at. Under each picture a word says why it is there:
+Above the files, three facts say how the group was made: **Made with**, the model; **How alike**, on average, to the named file; and **Grouped from**, how alike files must be to be grouped. Under each picture a word says why it is there:
 
 ```props
 Names the group: The file most like the others
-Close to it: Each is among the other's 10 nearest
-Through others: Close to other files of the group, not to the named one
-From a split group: Kept when a larger group was split
+Close to it: Each is among the files most like the other
+Through others: Like other files of the group more than the named one
+From a larger group: Kept when a group too large or too mixed was broken up
 ```
 
 For the full answer about one file, right-click it and choose **Why it is here**, or press <kbd>I</kbd>. A tile that stands for several copies of one picture has **Show the copies** in its menu, which opens them in **Duplicates**.
@@ -40,7 +40,7 @@ For the full answer about one file, right-click it and choose **Why it is here**
 1. Press **Tighter** to keep only files more alike. Large groups split, and loose ones go.
 2. Press **Looser** to let less alike files join. Groups grow, and new ones appear.
 
-A toast says the new bar and how many groups and files there are now. The bar stays until you change it again.
+While the groups are made again both buttons wait, and a toast then says the new bar and how many groups and files there are now. The bar stays until you change it again. At the tightest or loosest bar the button greys out, and its tooltip says why.
 
 ## Take out what does not belong
 
@@ -54,7 +54,7 @@ The file the group is named by stays in it. If the whole group is wrong, press *
 
 ## Tag a whole group
 
-1. In **Tags for all 12**, type a tag and press <kbd>Enter</kbd>. Add as many as you like; each shows as a chip.
+1. In **Tags for all 12**, type a tag and press <kbd>Enter</kbd>. Add as many as you like; each shows as a chip, and a name that is not a tag yet is marked **New**: Tag all makes it.
 2. Press **Tag all**.
 
 Every file of the group gets the tags, as if you had added them one by one. **Already on some:** lists the tags some files of the group have; press one to take it into the field.

@@ -6,7 +6,7 @@ lead: Aplikace zjistí, odkud který obrázek v knihovně pochází, tedy web, p
 version: 0.1.0
 minutes: 3
 screens: [boards 36, 52]
-translatedFrom: 2ed622fc219f876746e81a15ec077cbc260c9e252fe732fc33d792efba286e98
+translatedFrom: 59e03c80e086995f17baaaf15d01ccd17988c44ec07892efdcc9b4f5bf6e9fef
 ---
 
 # Zdroje, weby a dávky
@@ -28,14 +28,14 @@ Zdroje se čtou na pozadí a jen ve složkách knihovny. Dokud soubor není pře
 
 ## Najděte soubory z jednoho webu
 
-Když je otevřená složka knihovny, uvádí postranní panel **Weby** a u každého, kolik souborů z něj pochází. Stisknutím webu zobrazíte jeho soubory z celé knihovny. Čip nad mřížkou říká, podle čeho je zobrazení filtrované; jeho × vás vrátí do složky.
+Když je otevřená složka knihovny, uvádí postranní panel **Weby** a u každého, kolik souborů z něj pochází. Mimo knihovnu sekce jen řekne, ať otevřete složku knihovny. Stisknutím webu zobrazíte jeho soubory z celé knihovny. Čip nad mřížkou říká, podle čeho je zobrazení filtrované; jeho × vás vrátí do složky.
 
 > **Tip**
 > Totéž udělá na řádku hledání `site:` a dá se kombinovat se slovy a štítky.
 
 ## Dávky a jejich popisky
 
-Soubory, které přijdou do složky knihovny spolu, z jednoho stahování nebo jednoho kopírování, tvoří dávku. **Dávky** v postranním panelu uvádějí ty nejnovější; **Všechny dávky** otevře kartu **Dávky** se všemi, kterou zúžíte podle **Web** a **Kdy**.
+Soubory, které přijdou do složky knihovny krátce po sobě, z jednoho stahování nebo jednoho kopírování, tvoří dávku; pauza 10 minut nebo delší začne další. **Dávky** v postranním panelu uvádějí ty nejnovější; **Všechny dávky** otevře kartu **Dávky** se všemi, kterou zúžíte podle **Web** a **Kdy**.
 
 Chcete-li dávce dát název, který poznáte:
 

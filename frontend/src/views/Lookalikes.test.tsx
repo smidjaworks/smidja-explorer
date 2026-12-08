@@ -63,10 +63,28 @@ describe("the tab", () => {
     await started([group(10, 4, 0.9), group(20, 3, 0.88)]);
     await open();
     expect(screen.getByText("2 groups · 7 files")).toBeTruthy();
-    expect(screen.getByText("Joined at 85% alike or more")).toBeTruthy();
+    expect(screen.getByText("Grouped when 85% alike or more")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Tighter" }));
-    await screen.findByText("Joined at 88% alike or more");
+    await screen.findByText("Grouped when 88% alike or more");
     await screen.findByText("Tighter: alike from 88%. 2 groups, 7 files");
+  });
+
+  it("waits while the groups are made again, and stops at the bounds with the reason", async () => {
+    const { fake, api } = await started([group(10, 4, 0.9)]);
+    fake.lookalikes.tau = 0.98;
+    await open();
+    const tighter = (): HTMLElement => screen.getByRole("button", { name: "Tighter" });
+    fireEvent.click(tighter());
+    fireEvent.click(tighter());
+    await screen.findByText("Grouped when 99% alike or more");
+    expect(api.lookalikesTighter).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() =>
+      expect(tighter().getAttribute("title")).toBe("Already the tightest: files are grouped when 99% alike or more."),
+    );
+    expect(tighter().getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(tighter());
+    expect(api.lookalikesTighter).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Looser" }).getAttribute("aria-disabled")).toBeNull();
   });
 
   it("lists the groups largest first, or most alike first, and shows the one chosen", async () => {
@@ -103,7 +121,9 @@ describe("the group", () => {
     fireEvent.input(field, { target: { value: "aemeath" } });
     fireEvent.click(await screen.findByRole("menuitem", { name: /New tag/ }));
     expect(screen.getByRole("button", { name: "Remove rim light from the field" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Remove aemeath from the field" })).toBeTruthy();
+    const newChip = screen.getByRole("button", { name: "Remove aemeath from the field" }).closest(".ap-chip");
+    expect(newChip?.textContent).toContain("New");
+    expect(newChip?.getAttribute("title")).toBe("Not a tag yet: Tag all makes it");
     expect(field.value).toBe("");
     fireEvent.keyDown(field, { key: "Backspace" });
     expect(screen.queryByRole("button", { name: "Remove aemeath from the field" })).toBeNull();
@@ -254,7 +274,7 @@ describe("why each file is here (board 64)", () => {
     expect(within(facts).getByText("90% to the named file, on average")).toBeTruthy();
     await within(facts).findByText("From 79% to 97%");
     expect(within(facts).getByText("85% alike or more")).toBeTruthy();
-    expect(within(facts).getByText("The bar Tighter and Looser set")).toBeTruthy();
+    expect(within(facts).getByText("Tighter and Looser set it")).toBeTruthy();
   });
 
   it("marks a split group in the list and under its heading", async () => {
@@ -262,8 +282,8 @@ describe("why each file is here (board 64)", () => {
     g.tau = 0.91;
     await started([g]);
     await open();
-    expect(await screen.findByText("4 files · 90% · split")).toBeTruthy();
-    expect(screen.getByText("Split from a larger group")).toBeTruthy();
+    expect(await screen.findByText("4 files · 90% · from a larger group")).toBeTruthy();
+    expect(screen.getByText("Taken from a larger group")).toBeTruthy();
     expect(screen.getByText("91% alike or more")).toBeTruthy();
   });
 
@@ -277,7 +297,7 @@ describe("why each file is here (board 64)", () => {
     );
     const tile = within(grid).getByText("look12.png").closest(".ap-tile");
     expect(tile?.getAttribute("title")).toBe(
-      "97% alike to the named file. Close to the named file: each is among the other's 10 nearest at 85% or more",
+      "97% alike to the named file. Close to the named file: each is among the files most like the other, 85% alike or more",
     );
     expect(screen.getByRole("heading", { name: /The files/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "Least alike first" }));
@@ -293,9 +313,9 @@ describe("why each file is here (board 64)", () => {
     fireEvent.click(await screen.findByRole("menuitem", { name: /Why it is here/ }));
     const pop = await screen.findByRole("dialog", { name: "Why it is in this group" });
     expect(within(pop).getByText("79%, under the group's 85%")).toBeTruthy();
-    const sentence = "Joined through others: it is close to other files of the group, not to look10.png itself.";
+    const sentence = "Close through others: it is like other files of the group more than look10.png itself.";
     expect(within(pop).getByText(sentence)).toBeTruthy();
-    expect(within(pop).getByText("M, joined at 85% or more")).toBeTruthy();
+    expect(within(pop).getByText("M, grouped when 85% alike or more")).toBeTruthy();
     fireEvent.click(within(pop).getByRole("button", { name: "Take out of this group" }));
     await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Why it is in this group" })).toBeNull());
     await screen.findByText("Took 1 file out of the group");

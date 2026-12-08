@@ -120,7 +120,10 @@ func (s *LookalikeService) LookalikeGroups(ctx context.Context, order string, of
 	if err != nil {
 		return api.LookalikePage{}, err
 	}
-	out := api.LookalikePage{Total: len(all), Tau: float64(tau)}
+	out := api.LookalikePage{
+		Total: len(all), Tau: float64(tau),
+		MinTau: float64(lookalike.MinTau), MaxTau: float64(lookalike.MaxTau),
+	}
 	for _, g := range all {
 		out.Files += g.Size
 	}

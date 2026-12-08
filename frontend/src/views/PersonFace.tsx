@@ -1,7 +1,7 @@
 // A person tag in a list (board 146, section 6): one of the faces the tag
 // is recognised by, round at an icon's size, in place of the kind's icon,
-// and the count of pictures that wait for it in Review, found by face,
-// which opens Review on them. The only markup written here is layout.
+// and the count of pictures that wait for it, found by face, which opens
+// the person in Faces (board 172). The only markup written here is layout.
 
 import type { JSX } from "preact";
 import type { UsedFace } from "../api";
@@ -45,7 +45,7 @@ export interface WaitingCountProps {
   count: number;
 }
 
-/** The count of pictures that wait for a person, found by face: a press that opens Review on them. */
+/** The count of pictures that wait for a person, found by face: a press that opens the person in Faces (board 172). */
 export function WaitingCount({ tag, count }: WaitingCountProps): JSX.Element {
   const label = t("tags.face.waiting", { count });
   return (

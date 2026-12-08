@@ -515,6 +515,7 @@ type jobRow struct {
 	NotBefore int64  `bun:"not_before"`
 	Suspect   bool   `bun:"suspect"`
 	LastError string `bun:"last_error"`
+	Aside     bool   `bun:"aside"`
 	// FileCreated is when the job's file was created, copied from files so
 	// that the take order has an index; Ensure sets it.
 	FileCreated int64 `bun:"file_created"`
@@ -535,6 +536,7 @@ func (r jobRow) job() c.Job {
 		NotBefore: fromNanos(r.NotBefore),
 		Suspect:   r.Suspect,
 		LastError: r.LastError,
+		Aside:     r.Aside,
 	}
 }
 

@@ -263,6 +263,35 @@ func (s *JobService) RetryFiles(files []api.RetryFile) error {
 	return nil
 }
 
+// SetAside sets aside the failed jobs of the kind whose reason is
+// permanent (api.PermanentFailures): the Queue's "Don't try these again".
+func (s *JobService) SetAside(kind string) (int, error) {
+	n, err := s.core.setAside(context.Background(), kind)
+	if err != nil {
+		return n, storeError(err, errNotBuilt())
+	}
+	log.Printf("jobs: %d failed %s jobs set aside by the owner", n, kind)
+	s.core.Jobs.Changed()
+	return n, nil
+}
+
+// SetAsideCount is how many failed jobs of every kind are set aside.
+func (s *JobService) SetAsideCount() (int, error) {
+	n, err := s.core.setAsideCount(context.Background())
+	return n, storeError(err, errNotBuilt())
+}
+
+// RetrySetAside brings every job set aside back and puts it in the queue.
+func (s *JobService) RetrySetAside() (int, error) {
+	n, err := s.core.retrySetAside(context.Background())
+	if err != nil {
+		return n, storeError(err, errNotBuilt())
+	}
+	log.Printf("jobs: %d jobs set aside put back by the owner", n)
+	s.core.jobsPutBack()
+	return n, nil
+}
+
 // jobsPutBack wakes the lines after failed jobs were put back.
 func (k *Core) jobsPutBack() {
 	if k.Backlog != nil {

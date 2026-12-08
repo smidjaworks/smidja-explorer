@@ -10,6 +10,10 @@ const (
 	DetailDiskFull = "disk_full" // the drive has not the room
 	DetailNetwork  = "network"   // the network failed
 	DetailFolder   = "folder"    // the models folder cannot be used
+	// DetailNeedsFiles is a model that ran on the owner's own server with
+	// none of its files here: that server is no longer set, and resuming
+	// downloads them (board 175).
+	DetailNeedsFiles = "needs_files"
 
 	// DetailInPlace is a download that takes every file got by hand:
 	// nothing is fetched.

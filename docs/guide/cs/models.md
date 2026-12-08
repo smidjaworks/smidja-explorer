@@ -6,7 +6,7 @@ lead: Modely, které hledají podobné obrázky, navrhují štítky, popisují o
 version: 0.1.0
 minutes: 5
 screens: [boards 45, 46, 84, 99]
-translatedFrom: 86c305896cd192702e2d537c8d5a2a21df0274ab3fb6a5b7c0cd2d7f2346ae91
+translatedFrom: 66a20ccedf242f4aed04e0bc26c04a94ad88dfb4fd305323d26155b356eeadfd
 ---
 
 # Modely a balíček GPU
@@ -69,6 +69,8 @@ Pokud už na tomto počítači provozujete server s rozhraním OpenAI API, můž
 3. Pokud server vyžaduje klíč, zadejte ho a stiskněte **Uložit klíč**.
 
 Když server odpoví, uvidíte **Odpovídá** a seznam jeho modelů. Aplikace váš server nikdy nespouští ani nezastavuje. Přijme jen adresu na tomto počítači.
+
+Dokud je nastaven váš vlastní server, popisovací ani textový model, který přidáte, nic nestahuje: váš server má vlastní kopii a aplikace model zkontroluje na něm. Pokud se později vrátíte k serveru aplikace, takový model se zastaví se stavem **Zastaveno: váš modelový server už není nastaven**; **Pokračovat** stáhne jeho soubory.
 
 ## Related
 

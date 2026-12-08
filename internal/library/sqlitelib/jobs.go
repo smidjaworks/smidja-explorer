@@ -2,6 +2,7 @@ package sqlitelib
 
 import (
 	"context"
+	"database/sql"
 	"slices"
 	"sort"
 	"time"
@@ -103,6 +104,7 @@ func ensureRows(ctx context.Context, tx bun.Tx, rows []jobRow, retryFailed bool)
 		Set("last_error = CASE WHEN j.state = ? THEN '' ELSE j.last_error END", c.JobFailed).
 		Set("not_before = CASE WHEN j.state = ? THEN 0 ELSE j.not_before END", c.JobFailed).
 		Set("suspect = CASE WHEN j.state = ? THEN 0 ELSE j.suspect END", c.JobFailed).
+		Set("aside = CASE WHEN j.state = ? THEN 0 ELSE j.aside END", c.JobFailed).
 		Where("j.state <> ? OR ?", c.JobFailed, retryFailed).
 		Exec(ctx)
 	return err
@@ -359,13 +361,21 @@ func (l *Library) CountJobs(ctx context.Context, kind c.JobKind) (c.JobCounts, e
 			out.Failed = r.N
 		}
 	}
+	if err != nil || out.Failed == 0 {
+		return out, err
+	}
+	// The failed are few: those set aside are counted apart, the index's count left as it is.
+	aside, err := l.db.NewSelect().Model((*jobRow)(nil)).
+		Where("j.state = ?", c.JobFailed).Where("j.kind = ?", kind).Where("j.aside").Count(ctx)
+	out.Aside = int(aside)
+	out.Failed -= out.Aside
 	return out, err
 }
 
 func (l *Library) FailedJobs(ctx context.Context, kind c.JobKind, limit int) ([]c.Job, error) {
 	var rows []jobRow
 	q := l.db.NewSelect().Model(&rows).Where("j.kind = ?", kind).Where("j.state = ?", c.JobFailed).
-		OrderExpr("j.id DESC")
+		Where("NOT j.aside").OrderExpr("j.id DESC")
 	if err := q.Apply(sqlitedb.Limit(limit)).Scan(ctx); err != nil {
 		return nil, err
 	}
@@ -401,7 +411,36 @@ func (l *Library) RetryFailed(ctx context.Context, kind c.JobKind) (int, error) 
 	res, err := l.db.NewUpdate().Model((*jobRow)(nil)).
 		Set("state = ?", c.JobPending).Set("attempts = 0").Set("last_error = ''").
 		Set("not_before = 0").Set("suspect = ?", false).
-		Where("kind = ?", kind).Where("state = ?", c.JobFailed).Exec(ctx)
+		Where("kind = ?", kind).Where("state = ?", c.JobFailed).Where("NOT aside").Exec(ctx)
+	if err != nil {
+		return 0, err
+	}
+	n, err := res.RowsAffected()
+	return int(n), err
+}
+
+func (l *Library) SetAsideFailed(ctx context.Context, kind c.JobKind, model string, codes []string) (int, error) {
+	if len(codes) == 0 {
+		return 0, nil
+	}
+	q := l.db.NewUpdate().Model((*jobRow)(nil)).Set("aside = ?", true).
+		Where("kind = ?", kind).Where("state = ?", c.JobFailed).Where("NOT aside").
+		Where("last_error IN (?)", bun.List(codes))
+	if model != "" {
+		q = q.Where("model = ?", model)
+	}
+	return affected(q.Exec(ctx))
+}
+
+func (l *Library) RetrySetAside(ctx context.Context, kind c.JobKind) (int, error) {
+	return affected(l.db.NewUpdate().Model((*jobRow)(nil)).
+		Set("state = ?", c.JobPending).Set("attempts = 0").Set("last_error = ''").
+		Set("not_before = 0").Set("suspect = ?", false).Set("aside = ?", false).
+		Where("kind = ?", kind).Where("state = ?", c.JobFailed).Where("aside").Exec(ctx))
+}
+
+// affected is how many rows an update changed.
+func affected(res sql.Result, err error) (int, error) {
 	if err != nil {
 		return 0, err
 	}

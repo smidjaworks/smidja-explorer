@@ -47,7 +47,7 @@ describe("the status bar", () => {
     const { fake } = await drawn();
     fake.lines(2, [{ kind: "thumbnail", state: "working", done: 380, total: 412, failed: 3 }]);
     expect(await bar().findByRole("button", { name: /Thumbnails and embedded metadata\s*380 of 412/ })).toBeTruthy();
-    expect(bar().getByRole("button", { name: /Worker/ })).toBeTruthy();
+    expect(bar().getByRole("button", { name: /Image engine/ })).toBeTruthy();
     expect(bar().getByRole("button", { name: /3 failed/ })).toBeTruthy();
     expect(bar().getByText(/files?$/)).toBeTruthy();
   });

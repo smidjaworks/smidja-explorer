@@ -36,7 +36,7 @@ next:
 					continue next
 				}
 				have.State, have.Attempts, have.LastError = c.JobPending, 0, ""
-				have.NotBefore, have.Suspect = time.Time{}, false
+				have.NotBefore, have.Suspect, have.Aside = time.Time{}, false, false
 			}
 			if want.Priority > have.Priority {
 				have.Priority = want.Priority
@@ -235,7 +235,11 @@ func (l *Library) CountJobs(_ context.Context, kind c.JobKind) (c.JobCounts, err
 		case c.JobRunning:
 			out.Running++
 		case c.JobFailed:
-			out.Failed++
+			if j.Aside {
+				out.Aside++
+			} else {
+				out.Failed++
+			}
 		}
 	}
 	return out, nil
@@ -246,7 +250,7 @@ func (l *Library) FailedJobs(_ context.Context, kind c.JobKind, limit int) ([]c.
 	defer l.mu.Unlock()
 	out := []c.Job{}
 	for _, j := range l.jobs {
-		if j.Kind == kind && j.State == c.JobFailed {
+		if j.Kind == kind && j.State == c.JobFailed && !j.Aside {
 			out = append(out, *j)
 		}
 	}
@@ -289,9 +293,37 @@ func (l *Library) RetryFailed(_ context.Context, kind c.JobKind) (int, error) {
 	defer l.mu.Unlock()
 	n := 0
 	for _, j := range l.jobs {
-		if j.Kind == kind && j.State == c.JobFailed {
+		if j.Kind == kind && j.State == c.JobFailed && !j.Aside {
 			j.State, j.Attempts, j.LastError = c.JobPending, 0, ""
 			j.NotBefore, j.Suspect = time.Time{}, false
+			n++
+		}
+	}
+	return n, nil
+}
+
+func (l *Library) SetAsideFailed(_ context.Context, kind c.JobKind, model string, codes []string) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	n := 0
+	for _, j := range l.jobs {
+		if j.Kind == kind && j.State == c.JobFailed && !j.Aside && (model == "" || j.Model == model) &&
+			slices.Contains(codes, j.LastError) {
+			j.Aside = true
+			n++
+		}
+	}
+	return n, nil
+}
+
+func (l *Library) RetrySetAside(_ context.Context, kind c.JobKind) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	n := 0
+	for _, j := range l.jobs {
+		if j.Kind == kind && j.State == c.JobFailed && j.Aside {
+			j.State, j.Attempts, j.LastError = c.JobPending, 0, ""
+			j.NotBefore, j.Suspect, j.Aside = time.Time{}, false, false
 			n++
 		}
 	}

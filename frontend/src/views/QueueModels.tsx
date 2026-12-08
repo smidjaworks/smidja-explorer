@@ -9,7 +9,7 @@ import type { JSX } from "preact";
 import * as bg from "../bgrules";
 import { formatList, formatNumber, formatPercent, formatTime, t } from "../i18n";
 import * as jobs from "../jobs";
-import { runNowMinutes } from "../limits";
+import { runNowMinutes, words as limitWords } from "../limits";
 import { nameOf } from "../modelnames";
 import * as resume from "../resumenow";
 import * as boot from "../boot";
@@ -112,15 +112,15 @@ function heldWhy(hold: jobs.HeavyHold, program: string): string {
   if (hold === "gpu_busy") {
     const r = bg.reading.value;
     return r?.readable && r.othersPct >= 0
-      ? t("work.text.gpu_busy", { percent: formatPercent(r.othersPct / 100) })
-      : t("work.text.gpu_busy.unread");
+      ? t("work.text.gpu_busy", { percent: formatPercent(r.othersPct / 100), ...limitWords() })
+      : t("work.text.gpu_busy.unread", limitWords());
   }
   if (hold === "program") return t("work.text.program", { name: program });
   if (hold === "schedule") {
     const r = bg.rules();
     return t("work.text.schedule", { from: hourText(r.from), to: hourText(r.to) });
   }
-  return t(`work.text.${hold}`);
+  return hold === "game" ? t("work.text.game", limitWords()) : t(`work.text.${hold}`);
 }
 
 /** The one primary button while work is held: Run now, which asks first on battery and before a full-screen program. */

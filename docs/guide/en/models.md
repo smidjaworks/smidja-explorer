@@ -69,6 +69,8 @@ If you already run a server with the OpenAI API on this computer, you can use it
 
 When the server answers, it says **Answers** and lists its models. The app never starts or stops your server. Only an address on this computer is accepted.
 
+While your own server is set, a description or text model you add downloads nothing: your server has its own copy, and the app checks the model there. If you later go back to the app's server, such a model stops with **Stopped: your model server is no longer set**; **Resume** downloads its files.
+
 ## Related
 
 - [Descriptions](descriptions.md)

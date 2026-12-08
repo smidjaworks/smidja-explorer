@@ -127,7 +127,7 @@ describe("ViewerDescription", () => {
       fake.descriptions.descriptions.set(260, { ...noDescription(), state: "failed", reason: "cut" });
     });
     expect(await part.findByText("Could not be described")).toBeTruthy();
-    expect(part.getByText("the answer was cut at the token limit")).toBeTruthy();
+    expect(part.getByText("the description ran too long and was cut off")).toBeTruthy();
     fireEvent.click(part.getByRole("button", { name: "Try again" }));
     await vi.waitFor(() => expect(api.describeNow).toHaveBeenCalledWith([260], false));
   });

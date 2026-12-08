@@ -43,7 +43,7 @@ A pause by you stays until you resume; **For an hour** ends by itself. The pill 
 
 Work that is held waits by itself and goes on by itself. The summary and the pill say why:
 
-- **a full-screen program is in front**: a game or a film. Work goes on 2 minutes after it closes.
+- **a full-screen program is in front**: a game or a film. Work goes on a while after it closes: 2 minutes, unless you change **Quiet period, seconds** in **Settings** › **Background work** › **Limits**.
 - **the computer is on battery**: work goes on when the power is back.
 - **another program is using the graphics card**, or a program on your list is running: only the models wait.
 - **outside the set hours, until 08:00**: the models work only at the hours you set.
@@ -57,7 +57,9 @@ What holds the work is set in **Settings** › **Background work**: **Pause whil
 When a file cannot be read, it is listed under **Could not be processed**, with its folder, the step that failed, the reason and how many tries. A damaged or unsupported file is listed at once; any other is tried three times first. A file whose drive cannot be reached is tried again when it is back.
 
 1. Pick the files to try again: a click picks one, <kbd>Ctrl</kbd> or <kbd>Shift</kbd> and a click pick several.
-2. Press **Try these 3 again** in the bar, or **Try all again** above the list.
+2. Press **Try these 3 again** in the bar, or the same button above the list for every file of the step shown.
+
+A damaged or unsupported file fails the same way each time. **Don't try these again** above the list sets such files aside: they leave the list, and the pill no longer counts them as failed. A line under the list says how many are set aside; **Try them again** puts them back in the queue.
 
 A double click, or <kbd>Enter</kbd>, opens the file. **Show in the browser** shows the files picked in a tab of their own.
 

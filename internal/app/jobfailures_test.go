@@ -134,3 +134,33 @@ func TestRetryFilesPutsBackOnlyThePickedFailuresFirst(t *testing.T) {
 		t.Errorf("put back %d jobs, want 2", len(pending))
 	}
 }
+
+func TestPermanentFailuresAreSetAsideAndPutBack(t *testing.T) {
+	t.Parallel()
+	bt := newBacklogTest(t)
+	bt.addLibrary(t)
+	files := bt.files(t)
+	a := files["a.png"]
+	settled(t, bt, a)
+	failEvery(t, bt, []c.Job{{File: a.ID, Kind: c.JobDescribe, Producer: c.ProducerTagger, Model: "pixai"}})
+	jobs := NewJobService(bt.core)
+	n, err := jobs.SetAside("")
+	if err != nil || n != 3 {
+		t.Fatalf("set aside %d, %v; want the 3 thumbnails, failed to decode", n, err)
+	}
+	if got, _ := jobs.Failures("all", 50); len(got) != 1 || got[0].Kind != "describe:pixai" {
+		t.Errorf("listed after the thumbnails were set aside: %+v", got)
+	}
+	if aside, _ := jobs.SetAsideCount(); aside != 3 {
+		t.Errorf("set aside count %d, want 3", aside)
+	}
+	if n, _ := jobs.SetAside("describe:siglip"); n != 0 {
+		t.Errorf("another model's set aside %d", n)
+	}
+	if n, err := jobs.RetrySetAside(); err != nil || n != 3 {
+		t.Errorf("put back %d, %v", n, err)
+	}
+	if aside, _ := jobs.SetAsideCount(); aside != 0 {
+		t.Errorf("set aside after putting back: %d", aside)
+	}
+}

@@ -202,6 +202,10 @@ describe("changes", () => {
     expect(fresh.display().artist.sidebar).toBe("off");
     await fresh.resetDefaults();
     expect(fresh.isDefault(fresh.display())).toBe(true);
+    expect((await import("./notice")).notice.value).toEqual({ kind: "defaultsBack", what: "tagDisplay" });
+    await fresh.putBack(); // the toast's Put back (UX I5)
+    expect(fresh.display().artist.sidebar).toBe("off");
+    expect(fresh.display().general.tiles).toBe("suggested");
   });
 
   it("choose tags to show first with their own call, in order, and move one", async () => {

@@ -1,9 +1,11 @@
 package modelmanager
 
 import (
+	"context"
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/models"
 
 	c "reflib/internal/contracts"
 )
@@ -35,4 +37,38 @@ func TestTheOwnersServerTakesAServedModelWithoutACard(t *testing.T) {
 	if err := m.featuresFor(worker); reasonOf(err) != api.ReasonModelFeaturesOff {
 		t.Errorf("a model the worker runs, with the owner's server: %v", err)
 	}
+}
+
+// A model the owner's own server runs is installed without its files: it
+// is checked there and is ready (board 175). With that server unset it
+// waits for its files; set again, it is checked there and ready again.
+func TestAModelOnTheOwnersServerNeedsNoFiles(t *testing.T) {
+	t.Parallel()
+	m, _, lib := newTestManager(t)
+	ctx := context.Background()
+	e := serverTestEntry(t, "test-text-embedder-v1")
+	for i := range e.Licences {
+		e.Licences[i].Embedded = "" // the test entry's hash is not the app's text's
+	}
+	servedRow(t, lib, e)
+	must(t, lib.SetModelState(ctx, e.ID, c.ModelQueued, ""))
+	_, own := fakeServer(t)
+	on := true
+	m.OwnServer = func() bool { return on }
+	m.ServerFor = func(models.CatalogueEntry, string) (c.ModelServer, string) {
+		return stoppedAfter{own, &stopCount{}}, ""
+	}
+	must(t, m.install(ctx, e.ID))
+	dir := models.EntryDir(m.rootPath(ctx), e)
+	if row, _ := lib.Model(ctx, e.ID); row.State != c.ModelReady || remaining(e, dir) == 0 {
+		t.Fatalf("on the owner's server: %s %s, %d bytes still to come", row.State, row.StateDetail, remaining(e, dir))
+	}
+	on = false
+	m.ServerChanged(ctx)
+	if row, _ := lib.Model(ctx, e.ID); row.State != c.ModelPaused || row.StateDetail != models.DetailNeedsFiles {
+		t.Fatalf("with the owner's server unset: %s %s", row.State, row.StateDetail)
+	}
+	on = true
+	m.ServerChanged(ctx)
+	waitFor(t, m, func() bool { row, _ := lib.Model(ctx, e.ID); return row.State == c.ModelReady })
 }

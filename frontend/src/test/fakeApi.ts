@@ -1495,6 +1495,8 @@ function fakeEvents() {
   const passes = listeners<[Activity]>();
   let ended: Activity[] = [];
   let failed: JobFailure[] = [];
+  /** The failures set aside by Don't try these again. */
+  let aside: JobFailure[] = [];
   let rev = 0;
   let workerRev = 1;
   const workerState = (state: string): void => {
@@ -1584,6 +1586,22 @@ function fakeEvents() {
     ),
     retryFailedOf: vi.fn(async (kind: string) => {
       failed = failed.filter((f) => !(kind === "all" || f.kind === (kind === "" ? "thumbnail" : kind)));
+    }),
+    /** Don't try these again: the permanent failures of the kind leave the list and are counted apart. */
+    setAsideFailed: vi.fn(async (kind: string): Promise<number> => {
+      const of = (f: JobFailure): boolean =>
+        (kind === "all" || f.kind === (kind === "" ? "thumbnail" : kind)) &&
+        ["decode_failed", "unsupported", "no_preview"].includes(f.code);
+      const gone = failed.filter(of);
+      aside = [...aside, ...gone];
+      failed = failed.filter((f) => !of(f));
+      return gone.length;
+    }),
+    setAsideCount: vi.fn(async (): Promise<number> => aside.length),
+    retrySetAside: vi.fn(async (): Promise<number> => {
+      const n = aside.length;
+      aside = [];
+      return n;
     }),
     /** The failures picked leave the list (board 108). */
     retryFiles: vi.fn(async (files: readonly RetryFile[]) => {

@@ -64,7 +64,7 @@ Past tense: `byl přesunut` / `byly přesunuty` / `bylo přesunuto` / `bylo pře
 | held, hold                     | pozastaveno, pozastavit                | why work waits                                                                                                             |
 | stopped, stop                  | zastaveno, zastavit                    |                                                                                                                            |
 | pause, resume                  | pozastavit, pokračovat                 |                                                                                                                            |
-| worker                         | pracovní proces                        |                                                                                                                            |
+| worker (image engine)          | obrazový modul                         | the About screen keeps "pracovní proces", its technical name                                                               |
 | model, image model, text model | model, obrazový model, textový model   |                                                                                                                            |
 | GPU pack                       | balíček GPU                            |                                                                                                                            |
 | server, model server           | server, modelový server                |                                                                                                                            |

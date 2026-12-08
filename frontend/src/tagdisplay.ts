@@ -16,6 +16,7 @@ import { KINDS, kindOf, kindOrder } from "./kinds";
 import { updateSettings } from "./settings";
 import * as problem from "./problem";
 import * as boot from "./boot";
+import { say } from "./notice";
 
 /** Whether a kind's tags are among the most used of "Tags in this view": "all" yes, "off" no. */
 export type SidebarShow = "all" | "off";
@@ -96,9 +97,22 @@ export async function setKind(kind: api.TagKind, change: Partial<KindShow>): Pro
   await updateSettings({ tagDisplay: { ...now, [kind]: { ...now[kind], ...change } } });
 }
 
-/** "Back to the defaults": every kind as until the owner changed it. */
+/** Where the tags showed before the last "Back to the defaults", which the toast's Put back restores; null when there is none. */
+let beforeReset: Display | null = null;
+
+/** "Back to the defaults": every kind as until the owner changed it; a toast offers Put back (UX I5). */
 export async function resetDefaults(): Promise<void> {
-  await updateSettings({ tagDisplay: displayOf(null) });
+  const was = display();
+  if (!(await updateSettings({ tagDisplay: displayOf(null) }))) return;
+  beforeReset = was;
+  say({ kind: "defaultsBack", what: "tagDisplay" });
+}
+
+/** The toast's Put back: every kind as it was before "Back to the defaults". */
+export async function putBack(): Promise<void> {
+  const was = beforeReset;
+  if (!was) return;
+  if (await updateSettings({ tagDisplay: was })) beforeReset = null;
 }
 
 /** Whether a kind's tags are among the most used of "Tags in this view"; the medium never is, having its own section. */

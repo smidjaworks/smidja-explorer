@@ -10,7 +10,7 @@ import * as api from "../api";
 import * as bg from "../bgrules";
 import { formatNumber, formatPercent, t } from "../i18n";
 import * as jobs from "../jobs";
-import { runNowMinutes } from "../limits";
+import { runNowMinutes, words as limitWords } from "../limits";
 import {
   Button,
   Card,
@@ -39,7 +39,7 @@ export function GpuPart(): JSX.Element {
       <Programs programs={rules.programs} />
       <Mode rules={rules} />
       <RunNow />
-      <p class="hint">{t("bg.gpu.note")}</p>
+      <p class="hint">{t("bg.gpu.note", limitWords())}</p>
     </>
   );
 }
@@ -74,7 +74,7 @@ function Reading(): JSX.Element {
           })}
         />
       ) : null}
-      <span class="hint">{t(`bg.gpu.source.${sourceOf(r)}`)}</span>
+      <span class="hint">{t(`bg.gpu.source.${sourceOf(r)}`, limitWords())}</span>
     </Card>
   );
 }

@@ -32,6 +32,8 @@ Each copy is a card with its picture, its folder, size, since when it is on this
 
 The copies moved stay in the group as **In the recycle bin** until you choose another group.
 
+With **The same file** shown, **Keep the suggested copy in all 12 exact groups…** does this for every exact group at once, after one question with the totals. A toast says how many copies moved and from how many groups, and how many stayed where they were because the recycle bin refused them or they changed on disk. **Undo** in it brings them all back.
+
 ## Choose another copy, or answer one at a time
 
 To keep another copy, press **Keep this one instead** on its card. It is then **The one kept · your choice**, and the tags of the others go to it.

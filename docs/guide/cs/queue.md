@@ -6,7 +6,7 @@ lead: Aplikace na pozadí vytváří náhledy, čte zdroje a spouští modely a 
 version: 0.1.0
 minutes: 5
 screens: [boards 61, 94, 95, 108]
-translatedFrom: f88c55614063c41e90940f31d57b4d8bc139d49bcd385f2c0ad760a542a48758
+translatedFrom: ecbbcaf8422952e7edfaa563d3501332ea39ebec76e1414b55df4d18e3b2cfbe
 ---
 
 # Práce na pozadí a fronta
@@ -44,7 +44,7 @@ Vaše pozastavení platí, dokud nebudete pokračovat; **Na hodinu** skončí sa
 
 Pozastavená práce čeká sama a sama také pokračuje. Souhrn a ukazatel práce říkají proč:
 
-- **v popředí je program na celou obrazovku**: hra nebo film. Práce pokračuje 2 minuty po jeho zavření.
+- **v popředí je program na celou obrazovku**: hra nebo film. Práce pokračuje chvíli po jeho zavření: 2 minuty, pokud nezměníte **Doba klidu, sekundy** v **Nastavení** › **Práce na pozadí** › **Limity**.
 - **počítač běží na baterii**: práce pokračuje, až se obnoví napájení.
 - **grafickou kartu používá jiný program**, nebo běží program z vašeho seznamu: čekají jen modely.
 - **mimo nastavené hodiny, do 08:00**: modely pracují jen v hodinách, které nastavíte.
@@ -58,7 +58,9 @@ Co práci pozastavuje, nastavíte v **Nastavení** › **Práce na pozadí**: **
 Když soubor nejde přečíst, objeví se pod **Nelze zpracovat** se složkou, krokem, který selhal, důvodem a počtem pokusů. Poškozený nebo nepodporovaný soubor se vypíše hned; každý jiný se nejdřív třikrát zkusí znovu. Soubor, jehož disk není dostupný, se zkusí znovu, až bude disk zpět.
 
 1. Vyberte soubory, které chcete zkusit znovu: kliknutí vybere jeden, <kbd>Ctrl</kbd> nebo <kbd>Shift</kbd> a kliknutí jich vybere několik.
-2. Na liště stiskněte **Zkusit znovu: 3**, nebo nad seznamem **Zkusit vše znovu**.
+2. Na liště stiskněte **Zkusit znovu: 3**, nebo stejné tlačítko nad seznamem, například **Zkusit tyto 3 znovu**, pro všechny soubory zobrazeného kroku.
+
+Poškozený nebo nepodporovaný soubor selže pokaždé stejně. **Tyto už nezkoušet** nad seznamem takové soubory odloží: zmizí ze seznamu a ukazatel práce je už nepočítá jako selhané. Řádek pod seznamem říká, kolik jich je odloženo; **Zkusit je znovu** je vrátí do fronty.
 
 Dvojklik nebo <kbd>Enter</kbd> soubor otevře. **Zobrazit při procházení** ukáže vybrané soubory na vlastní kartě.
 
