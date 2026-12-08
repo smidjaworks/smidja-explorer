@@ -288,8 +288,8 @@ Function findOld
     ${EndIf}
 FunctionEnd
 
-## moveFromOld, over a version before the app's name, takes its program,
-## its shortcuts, its start with Windows and its uninstall entry over to
+## moveFromOld, over a version before the app's name, takes its program
+## (and its licence text, named after it), its shortcuts, its start with Windows and its uninstall entry over to
 ## the new name, as they were chosen; the WebView2 data it kept by its
 ## program's name goes (ADR 0064).
 Function moveFromOld
@@ -297,6 +297,7 @@ Function moveFromOld
         Return
     ${EndIf}
     Delete "$INSTDIR\${OLD_EXECUTABLE}"
+    Delete "$INSTDIR\licensespp-Reference-library.txt"
     Delete "$SMPROGRAMS\${OLD_PRODUCTNAME}.lnk"
     ${If} ${FileExists} "$DESKTOP\${OLD_PRODUCTNAME}.lnk"
         Delete "$DESKTOP\${OLD_PRODUCTNAME}.lnk"
