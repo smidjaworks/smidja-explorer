@@ -2,7 +2,9 @@
 // maximise and close, through the system so that it also shows the snap
 // layouts. A refusal shows as the window's problem. The window's width and
 // whether it is maximised, which the title bar reads: below 1,000 px the
-// name goes, and a maximised window's button reads Restore.
+// name goes, and a maximised window's button is Restore, two boxes. Every
+// maximise and restore, by the button, a double click on the caption or
+// Windows' snap, resizes the window, and each resize reads the state again.
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
@@ -11,8 +13,12 @@ import * as problem from "./problem";
 /** Minimises the window. */
 export const minimise = (): Promise<boolean> => problem.attempt(() => api.minimiseWindow());
 
-/** Maximises the window, or gives it back its size. */
-export const toggleMaximise = (): Promise<boolean> => problem.attempt(() => api.toggleMaximiseWindow());
+/** Maximises the window, or gives it back its size, then reads its state again so the button follows at once. */
+export async function toggleMaximise(): Promise<boolean> {
+  const done = await problem.attempt(() => api.toggleMaximiseWindow());
+  await read();
+  return done;
+}
 
 /** Closes the window: Go decides whether the app goes to the tray or asks first. */
 export const close = (): Promise<boolean> => problem.attempt(() => api.closeWindow());

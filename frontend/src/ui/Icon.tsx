@@ -159,6 +159,8 @@ const ICONS = {
   // The window's own caption buttons (board 101): a line and a box, as Windows draws them.
   minimise: [["path", { d: "M3 8h10" }]],
   maximise: [["path", { d: "M3.5 3.5h9v9h-9z" }]],
+  // A maximised window's Restore (board 180): two boxes, as Windows draws them.
+  restore: [["path", { d: "M3.5 5.5h7v7h-7z" }], ["path", { d: "M5.5 5.5v-2h7v7h-2" }]],
   // A row's or a group's More (board 151, section 13): three lines.
   menu: [["path", { d: "M2.5 4.5h11M2.5 8h11M2.5 11.5h11" }]],
   // A picture's size (board 114): a portrait frame and a landscape frame, overlapping.
