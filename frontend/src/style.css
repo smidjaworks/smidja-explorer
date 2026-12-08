@@ -2077,6 +2077,16 @@ textarea {
   gap: var(--space-3);
 }
 
+/* A copy's facts in a narrow card: a value with too little room beside its name goes under it, never one letter a line. */
+.dupes__cards .ap-props__row {
+  flex-wrap: wrap;
+  row-gap: var(--space-half);
+}
+
+.dupes__cards .ap-props dd {
+  flex: 1 1 calc(var(--tile) * 2 / 3);
+}
+
 /* A copy: its Card, focusable as one with the inset ring at the card's edge; the actions at the foot. */
 /* A file as a card (board 115): the Card as tall as its row (set by the view), the gap under it left;
    a picked card is ringed whole, outside its edge, as Duplicates' picked copies (board 107). */
@@ -3087,9 +3097,10 @@ textarea {
   gap: var(--space-2);
 }
 
+/* The find never narrower than its example text needs (Czech's "Najít sekvenci nebo složku"): the filters wrap under it first. */
 .list-find__field {
   flex: 1 1 var(--column-xs);
-  min-width: 0;
+  min-width: min(100%, var(--column-sm));
 }
 
 .dupes__list > .list-find,

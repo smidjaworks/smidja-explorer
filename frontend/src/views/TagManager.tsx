@@ -311,12 +311,14 @@ const tagRow = (tag: Tag, scored: boolean): TableRow => ({
 /**
  * The table's columns (board 68): tag, kind, applies to, other names (no sort),
  * files and suggested at the right, and how it is scored. Suggested is sized in
- * the type's units, so its header and its sort arrow fit.
+ * the type's units, so its header and its sort arrow fit. The tag's name takes
+ * twice the room of the other names and never less than a short name, so the
+ * other columns do not cut it short in a narrow list.
  */
 function tagColumns(scored: boolean): TableColumn<TagColumn>[] {
   const count = { align: "end", mono: true, sortable: true, first: "descending" } as const;
   return [
-    { key: "name", label: t("tagman.head.tag"), width: "minmax(0, 1fr)", sortable: true },
+    { key: "name", label: t("tagman.head.tag"), width: "minmax(16ch, 2fr)", sortable: true },
     { key: "kind", label: t("tagman.head.kind"), width: "90px", sortable: true },
     { key: "media", label: t("tags.media.label"), width: "80px", sortable: true },
     { key: "aliases", label: t("tagman.head.aliases"), width: "minmax(0, 1fr)" },
