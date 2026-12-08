@@ -38,7 +38,7 @@ body{margin:0}
 
 <div style="flex: 1 1 640px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Medium: photo or illustration?" style="display: block">On 12 files the sources disagree</x-import>
-<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{cHead}}" columns="{{ccols}}"></x-import><sc-for list="{{cands}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{ccols}}"></x-import></sc-for></div>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="What each candidate was found from" columns="{{ccols}}" rows="{{cands}}" style="display: flex"></x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm">It is photo: 3 ticked</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm">It is illustration: 3 ticked</x-import>
@@ -103,11 +103,10 @@ const groups = [
   { key: 'medium2', cells: ['Medium: 3D or illustration?', '4'] },
   { key: 'medium3', cells: ['Medium: photo or screenshot?', '2'] },
 ];
-const ccols = 'minmax(0, 1fr) minmax(0, 1.4fr) 72px';
-const cHead = ['Medium', 'Found from', 'How sure'];
+const ccols = [{ key: 'tag', label: 'Medium', width: 'minmax(0, 1fr)' }, { key: 'found', label: 'Found from', width: 'minmax(0, 1.4fr)' }, { key: 'sure', label: 'How sure', width: '72px', mono: true }];
 const cands = [
-  ['photo', 'The photo tagger; the camera in its EXIF', { text: '88%', mono: true, align: 'end' }],
-  ['illustration', 'PixAI tagger', { text: '61%', mono: true, align: 'end' }],
+  { key: 'photo', cells: ['photo', 'The photo tagger; the camera in its EXIF', '88%'] },
+  { key: 'illustration', cells: ['illustration', 'PixAI tagger', '61%'] },
 ];
 const tones = ['#6b7f93', '#8c7767', '#7d6a85', '#4f5d72', '#85665c', '#5f7c80', '#7a7a6a', '#6a7f74'];
 const tone = (i) => tones[i % tones.length];
@@ -155,7 +154,7 @@ const decide = [
   { n: 'Q4', text: 'Keys 1 and 2 for the candidates, as J and K move between groups?', rec: 'yes, new, in the review scope with the key help\'s row; the conflict has no keys today. Without them, only the buttons.' },
   { n: 'Q5', text: 'Anything new in Go?', rec: 'likely not: the answer already carries its files (reviewAnswers.ts sends every file of the group); with ticks it sends the ticked. To check when built: that the group is read again with the files left, not dropped whole.' },
 ];
-return { yes: true, mixed: 'mixed', groupCols, groups, ccols, cHead, cands, tiles, keys, steps, rules, decide };
+return { yes: true, mixed: 'mixed', groupCols, groups, ccols, cands, tiles, keys, steps, rules, decide };
 }
 }
 </script>

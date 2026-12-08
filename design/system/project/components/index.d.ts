@@ -29,6 +29,8 @@ export interface ButtonProps {
   iconOnly?: boolean;
   /** Makes it a toggle, with aria-pressed: the chip fill and 600 weight while true. Leave out for a button that is not a toggle. */
   pressed?: boolean;
+  /** A button that shows and hides something, such as LicenceBlock's Read the licence: says aria-expanded, true while it is shown. No change to the look. Leave out for a plain button. */
+  expanded?: boolean;
   disabled?: boolean;
   /** Words in mute, for an action that leads nowhere now but is not disabled. */
   muted?: boolean;
@@ -175,7 +177,7 @@ export interface RelationListProps {
   title?: string;
   /** The related tags, the most files first; count is the files they share as text the screen formatted, detail an optional word in mute such as a kind. picture ({src?, place?, tone?}) puts a 40px FaceCutout before the name, a face of the picture (board 147): the row grows to it, the name in 500 with detail under it as a note. place is where the picture goes in the frame so the face fills it; tone is the placeholder's colour for mockups. action is the label of one small Button at the row's end, such as Confirm. */
   items?: {name, count?, detail?, picture?, action?}[];
-  /** A row is a button: it opens the files with both tags; a face's row opens its menu. */
+  /** A row is a button: it opens the files with both tags; a face's row opens its menu. Leave out where nothing opens (Review's Shows): the rows are words, not presses, with no hover ground and no hand cursor (is-static). */
   onOpen?: (index: number) => void;
   /** A press on a row's action button. */
   onAction?: (index: number) => void;
@@ -250,7 +252,7 @@ export interface MenuProps {
   items?: (string | {label, value?, hint?, danger?, disabled?, active?, checked?, toggle?, swatch?, title?, items?, open?} | '-')[];
   /** Gets the value of the item, or its label when it has none. */
   onSelect?: (value: string) => void;
-  /** Called on Escape. */
+  /** Called on Escape, and on Tab, which leaves the menu as Escape does (not in a submenu). */
   onClose?: () => void;
   /** Move keyboard focus into the menu when it appears. */
   autoFocus?: boolean;
@@ -336,6 +338,8 @@ export interface ListRowProps {
   tone?: 'warn' | 'danger';
   /** Cells whose words are sentences wrap onto more lines and the row grows, its cells set at the top (the look-alikes' comparison). Default: one line, cut with an ellipsis. */
   wrap?: boolean;
+  /** The row is in a grid: in a Table that chooses or opens rows (role="grid") and in the browser's Details view, its cells are gridcells, else cells. Table sets it on its own rows. No change to the look. */
+  grid?: boolean;
   /** Makes a body row a DropTarget (edge inside), with DropTarget's props: the dashed outline while over. The tag manager's rows take files dropped on a tag this way (board 104). */
   drop?: {over, onDragEnter?, onDragOver?, onDragLeave?, onDrop?};
 }
@@ -619,7 +623,7 @@ export interface LicenceBlockProps {
   /** Label of the plain button that opens the model card. */
   cardLabel?: string;
   onCard?: () => void;
-  /** Show the text under the block. */
+  /** Show the text under the block; the read button says aria-expanded with it (Button's expanded). */
   open?: boolean;
   /** No ground and no padding, when it sits inside a raised row, such as a model's DownloadRow on the Models tab. */
   plain?: boolean;
@@ -658,7 +662,7 @@ export interface HeadingProps {
   sticky?: boolean;
   /** Level 3 only: the label without its 4px by 8px padding, its words in line with the content under it, for a group inside a panel, a card or a box of facts (the viewer's panel, Models' cards, the Queue's worker). In a sidebar it keeps the padding, in line with the rows' icons. */
   flush?: boolean;
-  /** Level 4: makes the whole header a button, such as one that selects the group's items. Not with a fold. */
+  /** Level 4: makes the whole header a button, such as one that selects the group's items. Not with a fold. A pressed heading draws no action or end, which would be a control inside its button. */
   onClick?: () => void;
   /** Tooltip of the heading. */
   tooltip?: string;

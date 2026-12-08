@@ -1,4 +1,4 @@
-<!-- @dsCard group="Content" height=250 -->
+<!-- @dsCard group="Content" height=320 -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',gap:24,flexWrap:'wrap'}},h('div',{style:{width:260}},h(A.RelationList,{title:'Drawn by',items:[{name:'xyz',count:'34'},{name:'abc',count:'12'},{name:'def',count:'9'},{name:'mori_k',count:'7'},{name:'tsubasa',count:'5'}],moreLabel:'and 14 more'})),h('div',{style:{width:260}},h(A.RelationList,{title:'Cosplayed by',items:[{name:'mira cos',count:'6',detail:'person'}]})),h('div',{style:{width:260}},h(A.RelationList,{title:'Appears with',items:[],empty:'No other character on its files yet'})),h('div',{style:{width:320}},h(A.RelationList,{title:'Faces',active:0,items:[{name:'Mira Hoshi',detail:'You said so',picture:{tone:'var(--thumb-warm)'},action:'Change'},{name:'Kei Arima?',detail:'Suggested by face, 84%',picture:{tone:'var(--thumb-cool)'},action:'Confirm'},{name:'No one you named',picture:{tone:'var(--thumb-warm)'},action:'This is…'}]}))));
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',gap:24,flexWrap:'wrap'}},h('div',{style:{width:260}},h(A.RelationList,{title:'Drawn by',onOpen:function(){},items:[{name:'xyz',count:'34'},{name:'abc',count:'12'},{name:'def',count:'9'},{name:'mori_k',count:'7'},{name:'tsubasa',count:'5'}],moreLabel:'and 14 more'})),h('div',{style:{width:260}},h(A.RelationList,{title:'Cosplayed by',onOpen:function(){},items:[{name:'mira cos',count:'6',detail:'person'}]})),h('div',{style:{width:260}},h(A.RelationList,{title:'Shows (nothing opens: words)',items:[{name:'Mira Hoshi',count:'41',detail:'character'},{name:'sketch',count:'17',detail:'general'}]})),h('div',{style:{width:260}},h(A.RelationList,{title:'Appears with',items:[],empty:'No other character on its files yet'})),h('div',{style:{width:320}},h(A.RelationList,{title:'Faces',active:0,onOpen:function(){},items:[{name:'Mira Hoshi',detail:'You said so',picture:{tone:'var(--thumb-warm)'},action:'Change'},{name:'Kei Arima?',detail:'Suggested by face, 84%',picture:{tone:'var(--thumb-cool)'},action:'Confirm'},{name:'No one you named',picture:{tone:'var(--thumb-warm)'},action:'This is…'}]}))));
 })();
 </script>
 </body>

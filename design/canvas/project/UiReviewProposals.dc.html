@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UI review: proposals</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2200px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px">
+
+<!-- The UI review of the components (refactor/ui-review, merged 2026-12-08): what it found that changes the look or a component, not built. Each card: today, the proposal, the recommendation. Nothing here is in the code. -->
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="From the UI review of the components, merged 2026-12-08; not built, waiting for the owner" style="display: flex">Proposed</x-import></div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">What the review changed that is already built (drawn on its boards)</span>
+<span style="color: var(--mute)">Viewer › Suggestions' new names, Review's conflict and the tagger comparison are Tables (boards 39, 4, 152, 47). The description model's check pill is idle while it waits (board 91). RelationList's rows with nothing to open are words (Review's Shows, board 4). Button's expanded, Toast held while focused, Menu closed by Tab, a pressed Heading without action or end, ListRow's gridcells: in the design system's notes.</span>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start">
+
+<!-- 1 SegmentedControl -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="1. SegmentedControl: a radio group" meta="Design system; every board that uses it" style="display: block">One choice of two to four, so a screen reader should hear a radio group: today it hears toggles.</x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Today</span><div style="display: flex"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,List,Details" default-value="Grid" aria-label="View"></x-import></div><sc-for list="{{segBefore}}" as="q" hint-placeholder-count="3"><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q}}</span></sc-for></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Proposed: the same look</span><div style="display: flex"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,List,Details" default-value="Grid" aria-label="View"></x-import></div><sc-for list="{{segAfter}}" as="q" hint-placeholder-count="4"><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q}}</span></sc-for></div>
+</div>
+<span><span style="font-weight: 600">Recommended:</span> yes. The chosen look moves in the stylesheet from aria-pressed to aria-checked first, then the component; no board changes, since the look stays.</span>
+</div>
+
+<!-- 2 Toast and Status pill -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="2. Toast and the Status pill: their buttons" meta="Design system: Toast, Status" style="display: block">Their action and close are buttons written by hand, where Banner, InlineError and JobCard use Button.</x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Today</span>
+<div style="padding: 8px; border-radius: 8px; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="warn" icon="pause" action="Run now">Models held: a full-screen program is in front</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Moved 4 files to the recycle bin</x-import>
+<span style="color: var(--mute)">The pill's action: a 22 px round chip of its own. The toast's: white on the accent fill.</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Proposed</span>
+<div style="padding: 8px; border-radius: 8px; background: var(--bg)"><div style="display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 3px 0 12px; border-radius: 15px; background: var(--panel); white-space: nowrap"><span style="display: flex; color: var(--warn)"><x-import component-from-global-scope="AtelierPaper.Icon" name="pause"></x-import></span><span>Models held: a full-screen program is in front</span><x-import component-from-global-scope="AtelierPaper.Button" size="xs">Run now</x-import></div></div>
+<x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Moved 4 files to the recycle bin</x-import>
+<span style="color: var(--mute)">The pill's action a Button, xs, quiet: the chip fill stays, its corners radius-sm, 24 px. The toast keeps its own: no Button sits on the accent fill, and a variant for one use is worse than a note.</span></div>
+</div>
+<span><span style="font-weight: 600">Recommended:</span> the pill takes Button (xs, quiet); the toast keeps its buttons and its README says why (on-accent on the accent fill).</span>
+</div>
+
+<!-- 3 ReorderList and SidebarRow -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="3. ReorderList and SidebarRow: one row" meta="Design system: ReorderList, SidebarRow; Browse (the pins), Settings › Tags" style="display: block">ReorderList's row press draws again what SidebarRow draws: icon, tint, label, note, a count or an alert Badge, current or pressed.</x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">SidebarRow</span><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="star" tint="warm" label="Poses to study" count="412" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="Review" count="12" alert="{{yes}}" style="display: block"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">ReorderList: the same row, drawn twice in the code</span><x-import component-from-global-scope="AtelierPaper.ReorderList" items="{{order}}" remove-label="Stop showing {name} first" on-remove="{{noop}}" aria-label="Shown first" style="display: block"></x-import></div>
+</div>
+<span><span style="font-weight: 600">Recommended:</span> ReorderList draws each row's press with SidebarRow; the drag, the drop line, the keys and the cross stay ReorderList's. The look does not change.</span>
+</div>
+
+<!-- 4 Worker state tone -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="4. The worker's state: one tone for each" meta="Queue and work (the worker's card, board 95); App (the status bar, board 110)" style="display: block">The Queue shows starting in warn and has no resting of its own; the status bar shows both as idle.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The worker's states and their tones" columns="{{toneCols}}" rows="{{toneRows}}" style="display: flex"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Proposed, both places</span><x-import component-from-global-scope="AtelierPaper.Status" tone="idle">Starting</x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="idle">Resting until there is work</x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Ready</x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="warn">Restarting</x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="danger">Not running</x-import></div>
+<span><span style="font-weight: 600">Recommended:</span> idle for starting and resting, as the status bar: starting is not a problem, and warn is kept for what holds or failed. One table of tones, read by both.</span>
+</div>
+
+<!-- 5 Tool tabs' lead -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="5. A tool tab's lead: one form" meta="Duplicates and look-alikes, Library and sources, Queue and work, Search" style="display: block">The line under a tool tab's title is drawn three ways, and Descriptions' title is level 1 where the others are level 2.</x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Today</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Look-alike groups" count="38 groups · 214 files" style="display: block">Different pictures alike in what they show. Nothing here is deleted.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Heading" title="Duplicates" style="display: block"></x-import><span style="color: var(--mute)">14 groups in the library folders, the same file first</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Descriptions" count="9,412" style="display: block"></x-import><span style="color: var(--mute)">What the description model wrote of each picture: 9,412 of the 12,480 images.</span></div>
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Heading children (Look-alikes, History) · p.hint (Duplicates, Faces) · __lead (Batches, Descriptions)</span></div>
+<div style="display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Proposed: Heading level 2, the lead its children</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Look-alike groups" count="38 groups · 214 files" style="display: block">Different pictures alike in what they show. Nothing here is deleted.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Duplicates" count="14 groups" style="display: block">In the library folders, the same file first.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Descriptions" count="9,412" style="display: block">What the description model wrote of each picture: 9,412 of the 12,480 images.</x-import></div>
+</div>
+<span><span style="font-weight: 600">Recommended:</span> every tool tab's title a level 2 Heading with its count beside it and its lead as its children; level 1 stays the title of a Settings section and of Models.</span>
+</div>
+
+<!-- 6 Heading with buttons -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="6. A Heading with a row of buttons at its right" meta="Models, Queue and work (failures), Tags and review (a group, the tagger comparison)" style="display: block">Four screens wrap a Heading in a layout of their own to put two or three buttons beside it; Heading's end holds one control.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; padding: 12px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line)">
+<div style="flex: 1 1 420px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="Kei Arima" meta="Character · 41 files" style="display: block">The tagger and the description model agree on 38 of them.</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="primary" icon="check">Confirm 3 ticked</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button">Reject 3 ticked</x-import>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Today</span><sc-for list="{{headBefore}}" as="q" hint-placeholder-count="3"><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q}}</span></sc-for></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Proposed: the same look, in the system</span><sc-for list="{{headAfter}}" as="q" hint-placeholder-count="3"><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q}}</span></sc-for></div>
+</div>
+<span><span style="font-weight: 600">Recommended:</span> Heading's end takes a row of buttons (space-2 apart, wrapping under the title when narrow), once, in the system; the four layouts go.</span>
+</div>
+
+<!-- 7 Widths -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="7. Popover and column widths as tokens" meta="Design system tokens; every page with a popover or a table" style="display: block">Popovers take widths typed in px, and tables' columns too, where tokens exist for some of them.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Widths today and the token proposed" columns="{{widthCols}}" rows="{{widthRows}}" style="display: flex"></x-import>
+<span><span style="font-weight: 600">Recommended:</span> the popovers on column-md and column-lg, the two wide dialogs on a new dialog-wide (620); three new column widths, column-count 64, column-short 96, column-word 120, beside column-xs 160. Each width moves by at most 40 px.</span>
+</div>
+
+<!-- 8 Tick tiles -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="8. A tile with a tick: one component" meta="Tags and review (Review, Tag match), Faces" style="display: block">Review's tiles and Tag match's are the same tile with a tick over it; the app joined them in a view of its own (TickTile), not in the system.</x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Today: GridTile, a Checkbox laid over it by the screen</span><div style="display: grid; grid-template-columns: repeat(3, 120px); gap: 8px"><sc-for list="{{ticks}}" as="t" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="{{t.tone}}" ratio="3 / 4" state="{{t.state}}" badge="{{t.badge}}" style="display: block"><div style="position: absolute; top: 8px; left: 8px"><x-import component-from-global-scope="AtelierPaper.Checkbox" on-picture="{{yes}}" checked="{{t.ticked}}" aria-label="{{t.name}}" style="display: block"></x-import></div></x-import></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Proposed: GridTile's tick, the same look</span><sc-for list="{{tickAfter}}" as="q" hint-placeholder-count="3"><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q}}</span></sc-for></div>
+</div>
+<span><span style="font-weight: 600">Recommended:</span> GridTile takes a tick (checked, label, onTick), drawn at its top left and its clicks kept from the tile's, as FaceCutout takes its control; TickTile goes.</span>
+</div>
+
+<!-- 9 Strips -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="9. The viewer's strip and a sequence's strip: one component" meta="Viewer (the strip), Library and sources (Sequences)" style="display: block">Both draw the same row of thumbnail buttons, the one shown chosen; a sequence's steps carry their role under them and an offered step is dashed.</x-import>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The viewer's strip</span><div style="display: flex; gap: 6px; padding: 6px; border-radius: 8px; background: var(--bg)"><sc-for list="{{strip}}" as="t" hint-placeholder-count="7"><div style="width: 64px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="{{t.tone}}" height="{{h56}}" state="{{t.state}}" style="display: block"></x-import></div></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A sequence's strip</span><div style="display: flex; gap: 6px; padding: 6px; border-radius: 8px; background: var(--bg)"><sc-for list="{{steps}}" as="t" hint-placeholder-count="5"><div style="width: 88px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="{{t.tone}}" height="{{h72}}" state="{{t.state}}" label="{{t.label}}" suggested="{{t.suggested}}" style="display: block"></x-import></div></sc-for></div></div>
+<span><span style="font-weight: 600">Recommended:</span> a Strip in the system: tiles of one height in a row that scrolls sideways, the one shown chosen and kept in view, an optional caption and the dashed offered step; Left and Right move along it. Both strips use it.</span>
+</div>
+
+<!-- 10 VirtualGrid -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="10. VirtualGrid: the cursor told to a screen reader" meta="A design-system note only; VirtualGrid is the app's, not a component of the system" style="display: block">The cursor in a grid of pictures is shown only by a class, so a screen reader does not hear which picture it is on.</x-import>
+<sc-for list="{{gridNote}}" as="q" hint-placeholder-count="3"><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q}}</span></sc-for>
+<span><span style="font-weight: 600">Recommended:</span> yes, with no change to the look: aria-activedescendant on the grid names the cell under the cursor, each drawn cell with an id; a note under GridTile in the design system.</span>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2200}}'>
+class Component extends DCLogic {
+renderVals() {
+const segBefore = ['role="group"', 'each choice a button, aria-pressed="true" on the chosen', 'Tab stops at every choice'];
+const segAfter = ['role="radiogroup"', 'each choice role="radio", aria-checked="true" on the chosen', 'one Tab stop, the chosen; Left and Right move and choose', 'stylesheet: .ap-seg [aria-checked=true] in place of aria-pressed'];
+const order = [
+  { key: 'pose', icon: 'star', tint: 'warm', label: 'Poses to study', count: '412' },
+  { key: 'rev', icon: 'tag', label: 'Review', count: '12', alert: true },
+];
+const toneCols = [
+  { key: 'state', label: 'State', width: 'minmax(0, 1fr)' },
+  { key: 'queue', label: 'Queue today', width: 'minmax(0, 1fr)' },
+  { key: 'bar', label: 'Status bar today', width: 'minmax(0, 1fr)' },
+  { key: 'both', label: 'Proposed, both', width: 'minmax(0, 1fr)' },
+];
+const toneRows = [
+  { key: 'starting', cells: ['Starting', { text: 'warn', tone: 'warn' }, 'idle', 'idle'] },
+  { key: 'resting', cells: ['Resting', 'idle (no entry: the fallback)', 'idle', 'idle'] },
+  { key: 'ready', cells: ['Ready', 'ok', 'ok', 'ok'] },
+  { key: 'restarting', cells: ['Restarting', 'warn', 'warn', 'warn'] },
+  { key: 'failed', cells: ['Not running', 'danger', 'danger', 'danger'] },
+];
+const headBefore = ['<div class="review__head"> Heading + Button + Button', '<div class="models__heading"> Heading level 1, then Button and a hint', 'four stylesheets lay them out, each its own way'];
+const headAfter = ['<Heading title meta end={[Button, Button]}>', 'end: one control, or a row of them, space-2 apart', 'narrow: the row wraps under the title'];
+const widthCols = [
+  { key: 'where', label: 'Where', width: 'minmax(0, 1.4fr)' },
+  { key: 'now', label: 'Today', width: '96px', align: 'end', mono: true },
+  { key: 'token', label: 'Token proposed', width: 'minmax(0, 1fr)', mono: true },
+];
+const widthRows = [
+  { key: 'p1', cells: ['Popovers: Choose tags (the list), File log days', '320, 260', 'column-md 320'] },
+  { key: 'p2', cells: ['Popovers: Choose tags, Colour, Look-alike group, Image and Size search', '360 to 400', 'column-lg 400'] },
+  { key: 'p3', cells: ['Dialogs: Library copies, Restore at start-up', '620', 'dialog-wide 620 (new)'] },
+  { key: 'c1', cells: ['Columns of counts (Faces, Batches, Duplicates)', '52 to 64', 'column-count 64 (new)'] },
+  { key: 'c2', cells: ['Columns of short values (a percent, a kind, a time)', '72 to 96', 'column-short 96 (new)'] },
+  { key: 'c3', cells: ['Columns of a word or two (a model, a site, an action)', '110 to 140', 'column-word 120 (new)'] },
+  { key: 'c4', cells: ['Columns of dates and times', '150 to 180', 'column-xs 160'] },
+];
+const ticks = [
+  { tone: '#6b7f93', state: 'default', badge: '91%', ticked: true, name: 'cos_041.jpg' },
+  { tone: '#8c7767', state: 'selected', badge: '84%', ticked: true, name: 'cos_042.jpg' },
+  { tone: '#7d6a85', state: 'default', badge: '62%', ticked: false, name: 'cos_043.jpg' },
+];
+const tickAfter = ['<GridTile tick={ checked, label, onTick } ...>', 'the box at the top left, on-picture; its clicks kept from the tile', 'Review, Tag match and Faces pass it; no screen lays a box over a tile'];
+const strip = ['#6b7f93', '#8c7767', '#7d6a85', '#4f5d72', '#85665c', '#5f7c80', '#7a7a6a'].map((tone, i) => ({ tone, state: i === 3 ? 'selected' : 'default' }));
+const steps = [
+  { tone: '#8c7767', state: 'default', label: 'Sketch', suggested: false },
+  { tone: '#7d6a85', state: 'default', label: 'Lines', suggested: false },
+  { tone: '#4f5d72', state: 'selected', label: 'Flat colour', suggested: false },
+  { tone: '#85665c', state: 'default', label: 'Shading', suggested: false },
+  { tone: '#5f7c80', state: 'default', label: 'Offered', suggested: true },
+];
+const gridNote = ['today: the cell under the cursor has is-cursor, nothing else', 'proposed: <div role="grid" aria-activedescendant="cell-1204">', 'each drawn cell: id="cell-<file>"; a cell scrolled out keeps no id'];
+return { yes: true, noop: () => {}, h56: 56, h72: 72, segBefore, segAfter, order, toneCols, toneRows, headBefore, headAfter, widthCols, widthRows, ticks, tickAfter, strip, steps, gridNote };
+}
+}
+</script>
+</body>
+</html>

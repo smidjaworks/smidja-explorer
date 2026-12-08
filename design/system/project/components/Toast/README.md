@@ -2,7 +2,7 @@ What just happened, in one line, with at most two actions. Always inside the one
 
 - `accent` fill, `on-accent` text, `radius-md`, the shadow of things that float. Actions are small `on-accent` buttons.
 - At most two actions: Undo first where the app can undo it, then one more (`Show`, `Show the result`). Ctrl+Z does what Undo does.
-- It leaves by itself after 6 seconds, or 10 with an action; the pointer over it holds it. The close button takes it away at once.
+- It leaves by itself after 6 seconds, or 10 with an action; the pointer over it holds it, and so does the focus in it (an action reached by Tab stays until the focus leaves), with no change to the look. The close button takes it away at once.
 - A failure keeps its toast until it is closed, with a `danger` bar; the words say what failed.
 - Round A: one host for every toast (the app had two, Notice and the export's toast).
 - Round 4: actions are UiActions, the one shape of an action handed to a component: `{label, onClick, variant?, icon?, pressed?, title?}`. `action` and `closable` are a board's shorthands; the app passes `actions` and `onClose`.

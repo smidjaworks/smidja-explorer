@@ -30,10 +30,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Button">Make WD the default</x-import>
 </div>
 <x-import component-from-global-scope="AtelierPaper.Banner" title="PixAI named more of your characters; WD was right more often on general tags." style="display: block">Right means a tag you confirmed; wrong, one you rejected. Found means how many of your confirmed tags it gave.</x-import>
-<div style="display: flex; flex-direction: column">
-<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="{{cols}}" style="display: block"></x-import>
-<sc-for list="{{rows}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{cols}}" style="display: block"></x-import></sc-for>
-</div>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Each tagger's score per kind" columns="{{cols}}" rows="{{rows}}" style="display: flex"></x-import>
 <span style="color: var(--mute)">Each tagger at its own floors (general 0.25, character 0.5) through the same merge, so a tag counts as given when it would be suggested (60 % or more). WD has no series; its column says so rather than zero.</span>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
 <div style="display: flex; flex-direction: column; gap: 6px">
@@ -99,13 +96,19 @@ class Component extends DCLogic {
 renderVals() {
 const n = (text) => ({ text, mono: true });
 const tabs = ['References', 'Models', 'Compare taggers'];
-const cols = 'minmax(0, 1fr) 140px 120px 120px 120px 120px';
-const head = ['Kind', 'Your answers', 'PixAI right', 'PixAI found', 'WD right', 'WD found'];
+const cols = [
+  { key: 'kind', label: 'Kind', width: 'minmax(0, 1fr)' },
+  { key: 'answers', label: 'Your answers', width: '120px' },
+  { key: 'activeRight', label: 'PixAI right', width: '180px' },
+  { key: 'activeFound', label: 'PixAI found', width: '180px' },
+  { key: 'candidateRight', label: 'WD right', width: '180px' },
+  { key: 'candidateFound', label: 'WD found', width: '180px' },
+];
 const rows = [
-  ['Characters', n('1,860'), n('91 %'), n('84 %'), n('93 %'), n('61 %')],
-  ['Series', n('1,212'), n('88 %'), n('79 %'), 'Not given', 'Not given'],
-  ['General', n('6,340'), n('58 %'), n('74 %'), n('71 %'), n('62 %')],
-  [{ text: 'All', mono: false }, n('9,412'), n('68 %'), n('76 %'), n('76 %'), n('58 %')],
+  { key: 'character', cells: ['Characters', n('1,860'), n('91 %'), n('84 %'), n('93 %'), n('61 %')] },
+  { key: 'series', cells: ['Series', n('1,212'), n('88 %'), n('79 %'), 'Not given', 'Not given'] },
+  { key: 'general', cells: ['General', n('6,340'), n('58 %'), n('74 %'), n('71 %'), n('62 %')] },
+  { key: 'all', cells: [{ text: 'All', mono: false }, n('9,412'), n('68 %'), n('76 %'), n('76 %'), n('58 %')] },
 ];
 const tones = ['#6b7f93', '#8c7767', '#5d7568', '#7d6a85', '#9a8d7b', '#4f5d72', '#5f7c80', '#85665c'];
 const tilesA = ['raiden shogun', 'furina', 'aemeath', 'cartethyia', 'acheron', 'firefly', 'phoebe', 'castorice'].map((label, i) => ({ label, tone: tones[i] }));
@@ -138,7 +141,7 @@ const asBuilt = [
   { n: 'B4', text: "The question gives no time (nothing is measured, ADR 0039) and offers no download: Compare is offered once the other tagger is ready. The progress line has no time left." },
   { n: 'B5', text: "The other tagger is the installed one of the tagging role first, else any installed tagger (JoyTag); Make the default shows only for one whose entry has the tagging role. Under the table, how many confirmed tags neither tagger knows, and the files either could not read." },
 ];
-return { yes: true, asBuilt, tabs, cols, head, rows, tilesA, tilesB, ask, rules, questions };
+return { yes: true, asBuilt, tabs, cols, rows, tilesA, tilesB, ask, rules, questions };
 }
 }
 </script>

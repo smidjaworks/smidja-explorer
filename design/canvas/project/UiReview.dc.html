@@ -98,7 +98,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Conflicts: the medium only</span>
 <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Medium: photo or illustration?</span><span style="color: var(--mute)">On 3 files the sources disagree</span></div>
-<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{cHead}}" columns="{{ccols}}"></x-import><sc-for list="{{cands}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{ccols}}"></x-import></sc-for></div>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="What each candidate was found from" columns="{{ccols}}" rows="{{cands}}" style="display: flex"></x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">It is photo</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">It is illustration</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Neither</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Later</x-import></div>
 <span style="color: var(--mute)">Only for the medium, of which a file has one. The one chosen is confirmed and the other taken off, so it is not suggested again. Two artists, people, characters or series on a file are each suggested, never a conflict (ADR 0049).</span>
 </div>
@@ -324,11 +324,10 @@ const why = [
   { label: 'File name', value: 'hatsune_miku, a tag in the name · 50%' },
   { label: 'Together', value: '90%: 2 sources agree' },
 ];
-const ccols = 'minmax(0, 1fr) minmax(0, 1.4fr) 44px';
-const cHead = ['Medium', 'Found from', 'How sure'];
+const ccols = [{ key: 'tag', label: 'Medium', width: 'minmax(0, 1fr)' }, { key: 'found', label: 'Found from', width: 'minmax(0, 1.4fr)' }, { key: 'sure', label: 'How sure', width: '72px', mono: true }];
 const cands = [
-  ['photo', 'JoyTag: photo_(medium)', { text: '88%', mono: true }],
-  ['illustration', 'PixAI tagger', { text: '58%', mono: true }],
+  { key: 'photo', cells: ['photo', 'JoyTag: photo_(medium)', '88%'] },
+  { key: 'illustration', cells: ['illustration', 'PixAI tagger', '58%'] },
 ];
 const ncols = 'minmax(0, 1fr) 120px 72px 44px';
 const nHead = ['Name as found', 'Kind', 'Site', 'Files'];
@@ -670,7 +669,7 @@ const roundC = [
   { n: 'Q1', text: 'For finding 5: count only what arrived of the kind shown, or of every kind? Recommended: the kind shown; the switcher already counts the others.' },
   { n: 'Q2', text: 'For finding 5: should the Banner wait for a pause in the merge (a few seconds without change) before it shows, so it does not flicker in while the owner works? Recommended: yes, 5 seconds, the count updating in place after that.' },
 ];
-return { arrivedRows, foundC, noneStates, roundC,  no, idShows, idSameAs, idTiles, idCols, idHead, idCollab, idCosplay, idCosWhy, idKinds, idRules, idDecided, yes: true, mixed: 'mixed', gcols, groups, tiles, fcols, fileItems, why, ccols, cHead, cands, ncols, nHead, names, producers, rules, p4found, p4tiles, p4why, p4ncols, p4nh, p4names, p4gcols, p4gh, p4gen, p4mcols, p4mh, p4med, p4rules, p4questions };
+return { arrivedRows, foundC, noneStates, roundC,  no, idShows, idSameAs, idTiles, idCols, idHead, idCollab, idCosplay, idCosWhy, idKinds, idRules, idDecided, yes: true, mixed: 'mixed', gcols, groups, tiles, fcols, fileItems, why, ccols, cands, ncols, nHead, names, producers, rules, p4found, p4tiles, p4why, p4ncols, p4nh, p4names, p4gcols, p4gh, p4gen, p4mcols, p4mh, p4med, p4rules, p4questions };
 }
 }
 </script>

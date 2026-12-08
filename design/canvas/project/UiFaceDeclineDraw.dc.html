@@ -31,7 +31,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">On a face suggested or named, the same last item</span><x-import component-from-global-scope="AtelierPaper.Menu" items="{{menuSuggested}}" aria-label="A suggested face" style="display: block"></x-import></div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Faces" count="2" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.RelationList" items="{{facesAfter}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.RelationList" on-open="{{noop}}" items="{{facesAfter}}" style="display: block"></x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="color: var(--mute)">1 marked not a face</span><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">Show</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Switch" label="Show on the picture"></x-import>
 </div>
@@ -59,7 +59,7 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">On letting go: who is this?</span><x-import component-from-global-scope="AtelierPaper.Menu" items="{{menuDrawn}}" aria-label="The face drawn" style="display: block"></x-import></div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Faces" count="2" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.RelationList" items="{{facesDrawn}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.RelationList" on-open="{{noop}}" items="{{facesDrawn}}" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="plus">Draw a face</x-import>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 8px">
@@ -140,7 +140,7 @@ const needs = [
   { n: '4', text: 'The viewer: a drawing mode on the stage, the pointer\'s box through the inverse of the picture\'s transform; Escape taken by the mode before the viewer\'s Back.' },
   { n: '5', text: 'ADR 0065 §7 and §8 edited: not a face and faces drawn by hand. i18n en and cs: faces.notFace "Not a face" ("Není obličej"), faces.isFace "It is a face" ("Je to obličej"), faces.draw "Draw a face" ("Nakreslit obličej"), faces.drawn "Drawn by you" ("Nakresleno vámi"), faces.removeBox "Remove this box" ("Odebrat tento rámeček").' },
 ];
-return { yes: true, boxesWrong, menuNone, menuSuggested, facesAfter, drawSteps, menuDrawn, facesDrawn, rules, decide, needs };
+return { noop: () => {}, yes: true, boxesWrong, menuNone, menuSuggested, facesAfter, drawSteps, menuDrawn, facesDrawn, rules, decide, needs };
 }
 }
 </script>
