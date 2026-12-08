@@ -1,0 +1,31 @@
+{{define "main"}}{{$t := .T.Home}}{{$d := .Data}}
+<div class="site-band site-band--top"><div class="site-band__inner">
+<section class="ap-feature ap-feature--hero">
+<div class="ap-feature__words"><span class="ap-feature__kicker">{{$t.Kicker}}</span><h1 class="ap-feature__title">{{$t.Heading}}</h1><div class="ap-feature__text"><p>{{$t.Lead}}</p></div>
+<ul class="ap-feature__points">{{range $t.Points}}<li>{{$.Icon "check"}}<span>{{.}}</span></li>{{end}}</ul>
+<div class="ap-feature__actions"><a class="ap-dlbutton" href="{{.Download}}">{{$.Icon "download"}}<span class="ap-dlbutton__words"><span class="ap-dlbutton__label">{{.T.Download.Hero}}</span><span class="ap-dlbutton__detail">{{$d.HeroDetail}}</span></span></a><a class="ap-btn ap-btn--plain" href="{{$d.Guide}}">{{$.Icon "book"}}{{$t.ReadGuide}}</a></div></div>
+<div class="ap-feature__figure">{{template "figure" $d.Hero}}</div>
+</section>
+</div></div>
+<div class="site-band site-band--panel"><div class="site-band__inner">
+{{template "heading2" (dict "Title" $t.Why "Body" "")}}
+<div class="site-cards">{{range $t.Cards}}<section class="ap-card ap-card--l2"><div class="ap-heading ap-heading--l2"><div class="ap-heading__line"><h3 class="ap-heading__title">{{.Title}}</h3></div><p class="ap-heading__body">{{.Lead}}</p></div></section>{{end}}</div>
+</div></div>
+{{range $d.Features}}<div class="site-band{{if .Panel}} site-band--panel{{end}}"><div class="site-band__inner">
+<section class="ap-feature{{if .Start}} ap-feature--start{{end}}">
+<div class="ap-feature__words"><span class="ap-feature__kicker">{{.Kicker}}</span><h2 class="ap-feature__title">{{.Title}}</h2><div class="ap-feature__text"><p>{{.Text}}</p></div>
+<ul class="ap-feature__points">{{range .Points}}<li>{{$.Icon "check"}}<span>{{.}}</span></li>{{end}}</ul></div>
+<div class="ap-feature__figure">{{template "figure" .Shot}}</div>
+</section>
+</div></div>
+{{end}}<div class="site-band"><div class="site-band__inner">
+{{template "heading2" (dict "Title" $t.PrivacyTitle "Body" $t.PrivacyLead)}}
+<dl class="ap-facts">{{range $t.Facts}}<div class="ap-fact"><dt>{{.Label}}</dt><dd>{{.Value}}</dd><dd class="ap-fact__note">{{.Note}}</dd></div>{{end}}</dl>
+<div><a class="ap-btn ap-btn--plain ap-btn--sm" href="{{$d.Privacy}}">{{$t.PrivacyMore}}</a></div>
+</div></div>
+<div class="site-band site-band--panel"><div class="site-band__inner"><div class="site-try">
+{{template "heading2" (dict "Title" $t.TryTitle "Body" $t.TryLead)}}
+<a class="ap-dlbutton" href="{{.Download}}">{{$.Icon "download"}}<span class="ap-dlbutton__words"><span class="ap-dlbutton__label">{{.T.Download.Hero}}</span><span class="ap-dlbutton__detail">{{$d.HeroDetail}}</span></span></a>
+<a class="ap-btn ap-btn--plain ap-btn--sm" href="{{$d.Requirement}}">{{$t.TryMore}}</a>
+</div></div></div>
+{{end}}

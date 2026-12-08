@@ -1,0 +1,7 @@
+{{define "main"}}{{$d := .Data}}
+<div class="site-band site-band--top"><div class="site-band__inner">
+{{template "heading1" (dict "Title" .T.Shots.Title "Body" $d.Lead)}}
+<div class="site-shots">{{range $d.Shots}}{{template "figure" .}}{{end}}</div>
+<p class="site-muted">{{.T.Shots.Credits}} <a href="{{$d.Credits}}">{{.T.Nav.Credits}}</a></p>
+</div></div>
+{{end}}

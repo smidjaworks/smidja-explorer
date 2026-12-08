@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The site: the guide's home and its search</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2200px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The guide's home on the web: the chapters of docs/guide/outline.md with the articles written, and the search over them. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Built by cmd/site: the guide's home with its chapters, a search typed, and the Czech home at 390 px" style="display: flex">Decided by recommendation, built</x-import></div>
+
+<div style="flex: 0 0 1440px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. The guide's home, at 1,440 px: the search, then one Card per chapter with its articles (D1, D2)</span><div lang="en" style="width: 1440px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{linksGuide}}" nav-label="Pages" language-label="Čeština" language-lang="cs" download-label="Download" style="display: block"></x-import><div style="padding: 48px 24px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="User guide" style="display: block">How to do things in Reference library, version 0.1.0, a task at a time. The same guide is written in English and Czech.</x-import>
+<div style="max-width: 680px"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" size="lg" aria-label="Search the guide" placeholder="Search the guide" style="display: block"></x-import></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 8px">
+<sc-for list="{{chapters}}" as="c" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.Card" level="2" title="{{c.title}}" lead="{{c.lead}}" style="display: flex"><div style="display: flex; flex-direction: column; gap: 2px"><sc-for list="{{c.rows}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="book" label="{{r.label}}" note="{{r.note}}" style="display: block"></x-import></sc-for></div></x-import></sc-for>
+</div>
+</div></div><x-import component-from-global-scope="AtelierPaper.SiteFooter" wordmark="{{wordmark}}" about="{{footAbout}}" columns="{{footCols}}" note="{{footNote}}" style="display: block"></x-import></div></div>
+
+<div style="flex: 0 0 390px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. In Czech, at 390 px: the same page under /cs/ (D5)</span><div lang="cs" style="width: 390px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{linksGuideCs}}" nav-label="Stránky" language-label="English" language-lang="en" narrow="{{yes}}" menu-label="Stránky" style="display: block"></x-import><div style="padding: 24px 16px; display: flex; flex-direction: column; gap: 16px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Příručka" style="display: block">Jak v aplikaci Reference library, verzi 0.1.0, udělat to, co potřebujete, úkol po úkolu.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Hledat v příručce" placeholder="Hledat v příručce" style="display: block"></x-import>
+<sc-for list="{{chaptersCs}}" as="c" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.Card" level="2" title="{{c.title}}" lead="{{c.lead}}" style="display: flex"><div style="display: flex; flex-direction: column; gap: 2px"><sc-for list="{{c.rows}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="book" label="{{r.label}}" style="display: block"></x-import></sc-for></div></x-import></sc-for>
+</div></div></div>
+
+<div style="flex: 0 0 1100px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. A search typed: the matches in place of the chapters, each naming the article and the section (D3, D4)</span><div lang="en" style="width: 1100px; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 16px">
+<div style="max-width: 680px; width: 100%"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" size="lg" aria-label="Search the guide" value="confirm" style="display: block"></x-import></div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px; max-width: 680px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="3 articles match" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 2px"><sc-for list="{{hits}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="book" label="{{r.label}}" note="{{r.note}}" current="{{r.current}}" style="display: block"></x-import></sc-for></div>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); max-width: 680px"><x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="search" title="Nothing in the guide matches &quot;watermark&quot;" style="display: flex">Try fewer words, or the name of a button as the app writes it.</x-import></div>
+</div></div>
+
+<div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation (the owner, 2026-12-08: "go ahead on your recommendation"; change any by its number)</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Decided:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2200}}'>
+class Component extends DCLogic {
+renderVals() {
+const A = window.AtelierPaper;
+const R = window.React;
+const el = (c, p, ...k) => (A && A[c] ? R.createElement(A[c], p, ...k) : null);
+
+const mark = R.createElement('svg', { viewBox: '0 0 256 256', width: '100%', height: '100%', 'aria-hidden': true },
+  R.createElement('rect', { x: 16, y: 16, width: 224, height: 224, rx: 52, fill: '#151515' }),
+  R.createElement('rect', { x: 88, y: 44, width: 80, height: 16, rx: 8, fill: '#a6a6a6' }),
+  R.createElement('rect', { x: 64, y: 72, width: 128, height: 16, rx: 8, fill: '#c4c4c4' }),
+  R.createElement('rect', { x: 44, y: 100, width: 168, height: 112, rx: 14, fill: '#ffffff' }),
+  R.createElement('rect', { x: 60, y: 116, width: 136, height: 80, rx: 6, fill: '#8c7767' }));
+const wordmark = el('Wordmark', { mark, name: 'Reference library', title: 'The working name and the app\'s mark, until a name and logo are chosen' });
+const cur = (list, i) => list.map((l, j) => Object.assign({}, l, { current: i === j }));
+const linksGuide = cur([ { label: 'Screenshots' }, { label: 'Guide' }, { label: 'Download' }, { label: 'Privacy' } ], 1);
+const linksGuideCs = cur([ { label: 'Snímky obrazovky' }, { label: 'Příručka' }, { label: 'Stažení' }, { label: 'Soukromí' } ], 1);
+const footAbout = 'A file explorer and reference library for artists, on your own Windows computer.';
+const footCols = [
+  { title: 'Product', links: ['Screenshots', 'Download', 'Release notes', 'System requirements'] },
+  { title: 'Guide', links: ['Contents', 'Finding sequences', 'Naming the people in your photos'] },
+  { title: 'About', links: ['Privacy', 'Picture credits', 'Čeština'] },
+];
+const footNote = 'The app\'s code is under the MIT licence. Nothing you keep in the app leaves your computer.';
+const chapters = [
+  { title: 'Tags and review', lead: 'Your own tags, the suggestions you answer, and the people in your photos.', rows: [ { label: 'Recognising a person by face', note: '4 min' }, { label: 'Naming the people in your photos', note: '4 min' } ] },
+  { title: 'Sorting out', lead: 'Copies, look-alikes and the steps of a drawing.', rows: [ { label: 'Finding sequences', note: '4 min' } ] },
+];
+const chaptersCs = [
+  { title: 'Štítky a kontrola', lead: 'Vaše štítky, návrhy, na které odpovídáte, a lidé na vašich fotografiích.', rows: [ { label: 'Rozpoznání osoby podle obličeje' }, { label: 'Pojmenování lidí na vašich fotografiích' } ] },
+  { title: 'Třídění', lead: 'Kopie, podobné obrázky a kroky jedné kresby.', rows: [ { label: 'Hledání sekvencí' } ] },
+];
+const hits = [
+  { label: 'Finding sequences', note: 'Answer a suggestion', current: true },
+  { label: 'Naming the people in your photos', note: 'Answer the faces suggested for a person' },
+  { label: 'Recognising a person by face', note: 'Answer the suggestions found by face' },
+];
+const decide = [
+  { n: 'D1', text: 'The guide\'s home?', rec: 'a level 1 Heading, the search at the reading width, then one level 2 Card per chapter in outline.md\'s order, its lead one line, its articles as SidebarRows with the book icon and the minutes. It is the guide\'s contents, as board 139\'s rail is in the app.' },
+  { n: 'D2', text: 'Chapters with no article yet?', rec: 'left out: the site shows only articles written in both languages, so it never promises what the guide does not yet say. The chapters fill in as articles are written; the order stays outline.md\'s.' },
+  { n: 'D3', text: 'Searching on a static site?', rec: 'a small script over one index the generator writes (guide/search.json): titles, leads, section headings and text, in the language read, case and diacritics ignored, the start of words; the title ranked over a heading over the text. The matches take the chapters\' place, each row the article and its first section that matched; Esc or clearing the field gives the chapters back. Without script the field is hidden.' },
+  { n: 'D4', text: 'Nothing found?', rec: 'the plain EmptyState naming what was typed, as the app\'s guide search (board 141, D7).' },
+  { n: 'D5', text: 'Czech?', rec: 'the same pages under cs/, built from docs/guide/cs; the header\'s other language goes to the same page in it. An article written in one language only is not published until both are (a test holds it).' },
+  { n: 'D6', text: 'Where the site lives?', rec: 'every link relative, so the same files work under any address: GitHub Pages at <user>.github.io/<repo> for now, a domain later.' },
+];
+return { yes: true, wordmark, linksGuide, linksGuideCs, footAbout, footCols, footNote, chapters, chaptersCs, hits, decide };
+}
+}
+</script>
+</body>
+</html>

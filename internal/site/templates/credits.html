@@ -1,0 +1,7 @@
+{{define "main"}}{{$d := .Data}}
+<div class="site-band site-band--top"><div class="site-band__inner"><div class="site-sheet">
+<article class="ap-article"><header class="ap-article__head"><h1 class="ap-article__title">{{.T.Credits.Title}}</h1><p class="ap-article__lead">{{$d.Lead}}</p></header>
+<div class="ap-article__body"><ol>{{range $d.Credits.Pictures}}<li><a href="{{.Source}}">{{.Title}}</a>, {{if .Creator}}{{.Creator}}{{else}}{{$d.Unknown}}{{end}}{{if .Date}}, {{.Date}}{{end}}. <code>{{.File}}</code></li>{{end}}</ol>
+<h2>{{.T.Credits.Made}}</h2><ul>{{range $d.Made}}<li>{{.}}</li>{{end}}</ul></div></article>
+</div></div></div>
+{{end}}

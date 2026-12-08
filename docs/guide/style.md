@@ -27,9 +27,9 @@ How the user guide is written, illustrated and kept in two languages. The guide'
   ```
   ````
 
-  Key names as the app writes them (`Up`, `Esc`, `Ctrl`; in Czech `Šipka nahoru`, from the catalogue's `key.name` family).
+  Key names as the app writes them (`Up`, `Esc`, `Ctrl`; in Czech `Šipka nahoru`, from the catalogue's `key.name` family); a line's keys are parted by spaces, or by ` / ` where a name has a space in it: `Šipka nahoru / Šipka dolů: …`).
 - **Callouts**: `> **Note**`, `> **Tip**` or `> **Caution: <title>**` and one to three sentences. At most one of each in an article, never two in a row. Caution only for what is remembered, costs a lot of time or space, or sends something.
-- **Related**: two or three links at the end, to articles by file name; the app turns them into its ids.
+- **Related**: two or three links at the end, to articles by file name; the app turns them into its ids, the site into its pages. A link to an article the outline has but nobody has written yet shows as its words until it is written.
 - **Length**: three to five minutes of reading. Longer is two articles.
 
 ## Pictures

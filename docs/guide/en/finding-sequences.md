@@ -1,5 +1,5 @@
 ---
-id: guide.sequences
+id: guide.finding-sequences
 title: Finding sequences
 chapter: Sorting out
 lead: The app finds pictures that are the steps of one drawing, like a sketch, the lines and the finished piece. You confirm the ones that are, and step through them in the viewer.
@@ -66,6 +66,6 @@ A sequence you make is confirmed at once, in the order of the grid. Its roles co
 
 ## Related
 
-- [Look-alike groups](look-alike-groups.md): pictures that look alike across all your folders.
+- [Look-alike groups](look-alikes.md): pictures that look alike across all your folders.
 - [Metadata files beside the pictures](metadata-files.md): write a sequence into a file other programs can read.
-- [Undo and redo](undo-and-redo.md)
+- [Undo and redo](undo.md)

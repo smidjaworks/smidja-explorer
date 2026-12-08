@@ -154,6 +154,31 @@ tasks:
     cmds:
       - npm --prefix frontend run -s test
 
+  site:
+    summary: "Builds the site and the guide on the web into bin/site (ADR 0064): every page in English and Czech from site/ and docs/guide; look at it with go run ./cmd/site -serve localhost:8080"
+    env:
+      GOARCH: amd64
+    cmds:
+      - go run ./cmd/site -out {{.BIN_DIR}}/site
+
+  site:pages:
+    summary: "Puts the site into bin/gh-pages, a worktree of the local branch gh-pages (made the first time, with no history of main), and commits it there; it never pushes: publishing is git push origin gh-pages, by the owner (docs/build.md, The site)"
+    env:
+      GOARCH: amd64
+    cmds:
+      - task: site
+      - cmd: git worktree add {{.BIN_DIR}}/gh-pages gh-pages
+        ignore_error: true
+      - cmd: git worktree add --orphan -b gh-pages {{.BIN_DIR}}/gh-pages
+        ignore_error: true
+      - git -C {{.BIN_DIR}}/gh-pages rm -r -q --ignore-unmatch .
+      - go run ./cmd/site -out {{.BIN_DIR}}/gh-pages
+      - git -C {{.BIN_DIR}}/gh-pages add -A
+      - git -C {{.BIN_DIR}}/gh-pages commit -q -m "The site from main {{.MAIN}}" --allow-empty
+    vars:
+      MAIN:
+        sh: git rev-parse --short HEAD
+
   synthlib:
     summary: "Writes the synthetic library, the same files for the same seed and count: wails3 task synthlib CLI_ARGS=\"-out <folder> -n 150000\""
     env:

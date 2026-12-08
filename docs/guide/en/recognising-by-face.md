@@ -1,5 +1,5 @@
 ---
-id: guide.faces
+id: guide.recognising-by-face
 title: Recognising a person by face
 chapter: Tags and review
 lead: For a person you tagged, the app can suggest your other photos of them by their face. You switch it on for the tags you choose, confirm what is right, and say who a face is in the viewer.
@@ -83,4 +83,4 @@ Both are one step of undo. Faces are drawn only on photos.
 
 - [Suggested tags and Review](review.md)
 - [Naming the people in your photos](faces-view.md)
-- [Undo and redo](undo-and-redo.md)
+- [Undo and redo](undo.md)
