@@ -1,0 +1,258 @@
+package site
+
+import (
+	"bytes"
+	"io/fs"
+	"os"
+	"path"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+)
+
+func sources(t *testing.T) Sources {
+	t.Helper()
+	root := filepath.Join("..", "..")
+	mark, err := os.ReadFile(filepath.Join(root, "design", "icons", "02-print-stack.svg"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return Sources{
+		Site:  os.DirFS(filepath.Join(root, "site")),
+		Guide: os.DirFS(filepath.Join(root, "docs", "guide")),
+		UI:    os.DirFS(filepath.Join(root, "frontend", "src", "ui")),
+		Mark:  mark,
+	}
+}
+
+func build(t *testing.T) Files {
+	t.Helper()
+	files, err := Build(sources(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return files
+}
+
+func TestBuildMakesEveryPageInBothLanguages(t *testing.T) {
+	files := build(t)
+	src := sources(t)
+	o := readOutline(t, src.Guide)
+	pages := []string{"", "screenshots/", "download/", "privacy/", "credits/", "guide/"}
+	for _, f := range Written(src.Guide, o) {
+		pages = append(pages, "guide/"+f+"/")
+	}
+	for _, lang := range Langs {
+		for _, p := range pages {
+			if _, ok := files[langRoot(lang)+p+"index.html"]; !ok {
+				t.Errorf("no page %s%sindex.html", langRoot(lang), p)
+			}
+		}
+		if _, ok := files[langRoot(lang)+"guide/search.json"]; !ok {
+			t.Errorf("no search index for %s", lang)
+		}
+	}
+}
+
+var linkAttr = regexp.MustCompile(`(?:href|src)="([^"]*)"`)
+
+// Every link of every page leads to a file of the site, and an anchor to an id on that page: the site is
+// relative throughout, so it works under any address.
+func TestEveryLinkResolves(t *testing.T) {
+	files := build(t)
+	for name, data := range files {
+		if !strings.HasSuffix(name, ".html") {
+			continue
+		}
+		for _, m := range linkAttr.FindAllSubmatch(data, -1) {
+			checkLink(t, files, name, string(m[1]))
+		}
+	}
+}
+
+func checkLink(t *testing.T, files Files, from, link string) {
+	t.Helper()
+	if strings.HasPrefix(link, "https://") || strings.HasPrefix(link, "data:") {
+		return
+	}
+	if strings.HasPrefix(link, "http:") || strings.HasPrefix(link, "/") {
+		t.Errorf("%s: link %q is not relative or not secure", from, link)
+		return
+	}
+	target, anchor, _ := strings.Cut(link, "#")
+	file := from
+	if target != "" {
+		file = path.Join(path.Dir(from), target)
+		if strings.HasSuffix(target, "/") || target == "." || strings.HasSuffix(target, "..") {
+			file = path.Join(file, "index.html")
+		}
+	}
+	data, ok := files[file]
+	if !ok {
+		t.Errorf("%s: link %q leads to %s, which the site does not have", from, link, file)
+		return
+	}
+	if anchor != "" && !bytes.Contains(data, []byte(`id="`+anchor+`"`)) {
+		t.Errorf("%s: link %q: %s has no id %q", from, link, file, anchor)
+	}
+}
+
+func readOutline(t *testing.T, guide fs.FS) Outline {
+	t.Helper()
+	src, err := fs.ReadFile(guide, "outline.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	o, err := ReadOutline(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return o
+}
+
+var h2 = regexp.MustCompile(`(?m)^## `)
+var picture = regexp.MustCompile(`!\[[^\]]*\]\(\.\./img/([a-z]+)/([^)]+)\)`)
+
+// Every article written in English is in Czech too (docs/guide/style.md): the same file, id, sections and
+// pictures, translated from the English as it is now.
+func TestGuideArticlesInBothLanguages(t *testing.T) {
+	guide := sources(t).Guide
+	o := readOutline(t, guide)
+	written := Written(guide, o)
+	if len(written) == 0 {
+		t.Fatal("no article written")
+	}
+	for _, f := range written {
+		en, err := ReadArticle(guide, "en", f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cs, err := ReadArticle(guide, "cs", f)
+		if err != nil {
+			t.Errorf("%s: no Czech article: %v", f, err)
+			continue
+		}
+		checkPair(t, f, en, cs)
+	}
+}
+
+func checkPair(t *testing.T, f string, en, cs Article) {
+	t.Helper()
+	for _, a := range []Article{en, cs} {
+		if a.Front.ID != "guide."+f {
+			t.Errorf("%s/%s.md: id %q, want guide.%s", a.Lang, f, a.Front.ID, f)
+		}
+		if a.Front.Title == "" || a.Front.Lead == "" || a.Front.Minutes == 0 {
+			t.Errorf("%s/%s.md: the header lacks a title, a lead or the minutes", a.Lang, f)
+		}
+	}
+	if cs.Front.TranslatedFrom != BodyHash(en.Body) {
+		t.Errorf("cs/%s.md: translatedFrom is not the English body's SHA-256 %s: translate it again", f, BodyHash(en.Body))
+	}
+	if a, b := len(h2.FindAll(en.Body, -1)), len(h2.FindAll(cs.Body, -1)); a != b {
+		t.Errorf("%s: %d sections in English, %d in Czech", f, a, b)
+	}
+	enPics, csPics := picture.FindAllSubmatch(en.Body, -1), picture.FindAllSubmatch(cs.Body, -1)
+	if len(enPics) != len(csPics) {
+		t.Errorf("%s: %d pictures in English, %d in Czech", f, len(enPics), len(csPics))
+	}
+	for i := range min(len(enPics), len(csPics)) {
+		if string(enPics[i][1]) != "en" || string(csPics[i][1]) != "cs" || string(enPics[i][2]) != string(csPics[i][2]) {
+			t.Errorf("%s: picture %d is not the same file in each language's own folder", f, i+1)
+		}
+	}
+}
+
+// The outline marks an article written exactly when its file is there, and each article's chapter is the
+// outline's, as the site's text names it.
+func TestOutlineAndChaptersInStep(t *testing.T) {
+	src := sources(t)
+	o := readOutline(t, src.Guide)
+	outline, _ := fs.ReadFile(src.Guide, "outline.md")
+	written := Written(src.Guide, o)
+	for _, c := range o.Chapters {
+		for _, f := range c.Files {
+			marked := bytes.Contains(outline, []byte("(`"+f+"`, written)"))
+			if marked != slices.Contains(written, f) {
+				t.Errorf("outline.md: %s is marked written %v, its file there %v", f, marked, !marked)
+			}
+		}
+	}
+	for _, lang := range Langs {
+		text := readText(t, src.Site, lang)
+		for _, f := range written {
+			a, err := ReadArticle(src.Guide, lang, f)
+			if err != nil {
+				continue
+			}
+			if want := chapterTitle(text, o.ChapterOf(f)); a.Front.Chapter != want {
+				t.Errorf("%s/%s.md: chapter %q, the site calls it %q", lang, f, a.Front.Chapter, want)
+			}
+		}
+	}
+}
+
+func readText(t *testing.T, site fs.FS, lang string) *Text {
+	t.Helper()
+	var text Text
+	if err := readJSON(site, "text/"+lang+".json", &text); err != nil {
+		t.Fatal(err)
+	}
+	return &text
+}
+
+// The site's text says the same things in each language: the outline's chapters in its order, the same
+// screenshots and features, every sentence filled in.
+func TestTextInStep(t *testing.T) {
+	src := sources(t)
+	o := readOutline(t, src.Guide)
+	en, cs := readText(t, src.Site, "en"), readText(t, src.Site, "cs")
+	for _, text := range []*Text{en, cs} {
+		if len(text.Chapters) != len(o.Chapters) {
+			t.Fatalf("%s: %d chapters, the outline has %d", text.Lang, len(text.Chapters), len(o.Chapters))
+		}
+		for i, c := range o.Chapters {
+			if text.Chapters[i].Key != c.Key || text.Chapters[i].Title == "" || text.Chapters[i].Lead == "" {
+				t.Errorf("%s: chapter %d is %q, the outline's is %q", text.Lang, i+1, text.Chapters[i].Key, c.Key)
+			}
+		}
+		for _, s := range text.Shots.Items {
+			if _, err := fs.Stat(src.Site, "img/en/"+s.File); err != nil {
+				t.Errorf("%s: screenshot %s is not in site/img/en", text.Lang, s.File)
+			}
+		}
+	}
+	if len(en.Shots.Items) != len(cs.Shots.Items) || len(en.Home.Features) != len(cs.Home.Features) || len(en.Home.Facts) != len(cs.Home.Facts) {
+		t.Error("the English and Czech text have different numbers of screenshots, features or facts")
+	}
+	for i := range min(len(en.Shots.Items), len(cs.Shots.Items)) {
+		if en.Shots.Items[i].File != cs.Shots.Items[i].File {
+			t.Errorf("screenshot %d: %s in English, %s in Czech", i+1, en.Shots.Items[i].File, cs.Shots.Items[i].File)
+		}
+	}
+}
+
+var shapeAttr = regexp.MustCompile(`(cx|cy|r|d)="([^"]*)"`)
+
+// The site's icons are the design system's: each shape's values are in frontend/src/ui/Icon.tsx.
+func TestIconsAreTheDesignSystems(t *testing.T) {
+	src, err := fs.ReadFile(sources(t).UI, "Icon.tsx")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, parts := range icons {
+		for _, part := range parts {
+			for _, m := range shapeAttr.FindAllStringSubmatch(part, -1) {
+				want := m[1] + `: "` + m[2] + `"`
+				if m[1] != "d" {
+					want = m[1] + ": " + m[2]
+				}
+				if !strings.Contains(string(src), want) {
+					t.Errorf("icon %s: %s is not in Icon.tsx", name, want)
+				}
+			}
+		}
+	}
+}

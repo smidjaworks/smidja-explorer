@@ -1,0 +1,13 @@
+{{define "main"}}{{$d := .Data}}
+<div class="site-band site-band--top"><div class="site-band__inner">
+{{template "heading1" (dict "Title" .T.Guide.Title "Body" $d.Lead)}}
+<div class="site-measure site-js-only">{{template "search" (dict "Label" .T.Guide.Search "Icon" (.Icon "search") "Large" true "Action" "")}}</div>
+<div class="site-results" hidden>
+<div class="ap-heading ap-heading--l3"><div class="ap-heading__line"><h2 class="ap-heading__title"></h2></div></div>
+<div class="site-rows"></div>
+<div class="ap-empty ap-empty--plain" hidden>{{.Icon "search"}}<span class="ap-empty__title"></span><span class="ap-empty__body">{{.T.Guide.NothingBody}}</span></div>
+</div>
+<div class="site-cards site-cards--chapters">{{range $d.Chapters}}<section class="ap-card ap-card--l2"><div class="ap-heading ap-heading--l2"><div class="ap-heading__line"><h2 class="ap-heading__title">{{.Title}}</h2></div><p class="ap-heading__body">{{.Lead}}</p></div>
+<div class="site-rows">{{range .Articles}}<a class="ap-row" href="{{.Href}}">{{$.Icon "book"}}<span class="ap-row__label">{{.Title}}</span><span class="ap-row__note">{{.Minutes}}</span></a>{{end}}</div></section>{{end}}</div>
+</div></div>
+{{end}}

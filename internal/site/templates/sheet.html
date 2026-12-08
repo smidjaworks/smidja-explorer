@@ -1,0 +1,6 @@
+{{define "main"}}{{$d := .Data}}
+<div class="site-band site-band--top"><div class="site-band__inner"><div class="site-sheet">
+<article class="ap-article"><header class="ap-article__head"><h1 class="ap-article__title">{{$d.Title}}</h1>{{if $d.Lead}}<p class="ap-article__lead">{{$d.Lead}}</p>{{end}}<span class="ap-article__meta">{{$d.Meta}}</span></header>
+<div class="ap-article__body">{{$d.Body}}</div></article>
+</div></div></div>
+{{end}}

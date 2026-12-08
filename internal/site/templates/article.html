@@ -1,0 +1,25 @@
+{{define "main"}}{{$d := .Data}}
+<div class="site-guide">
+<nav class="site-rail site-rail--nav" aria-label="{{.T.Nav.GuideContents}}">
+<details class="site-folded"><summary class="ap-row">{{.Icon "chevron-right"}}<span class="ap-row__label">{{.T.Nav.Contents}}</span></summary>{{template "rail" .}}</details>
+<div class="site-rail__full">{{template "rail" .}}</div>
+</nav>
+<div class="site-paper">
+<article class="ap-article"><header class="ap-article__head"><span class="ap-article__kicker">{{$d.Chapter}}</span><h1 class="ap-article__title">{{$d.Front.Title}}</h1><p class="ap-article__lead">{{$d.Front.Lead}}</p><span class="ap-article__meta">{{$d.Meta}}</span></header>
+<div class="ap-article__body">{{$d.Article.HTML}}</div>
+{{if or $d.Prev $d.Next}}<footer class="ap-article__end"><nav class="ap-pagenav" aria-label="{{.T.Nav.OtherArticles}}">{{with $d.Prev}}<a class="ap-pagenav__link ap-pagenav__link--prev" href="{{.Href}}" rel="prev">{{$.Icon "chevron-left"}}<span class="ap-pagenav__words"><span class="ap-pagenav__label">{{$.T.Nav.Previous}}</span><span class="ap-pagenav__title">{{.Title}}</span></span></a>{{else}}<span></span>{{end}}{{with $d.Next}}<a class="ap-pagenav__link ap-pagenav__link--next" href="{{.Href}}" rel="next">{{$.Icon "chevron-right"}}<span class="ap-pagenav__words"><span class="ap-pagenav__label">{{$.T.Nav.Next}}</span><span class="ap-pagenav__title">{{.Title}}</span></span></a>{{else}}<span></span>{{end}}</nav></footer>{{end}}
+</article>
+</div>
+<nav class="site-rail site-rail--page" aria-label="{{.T.Nav.OnThisPage}}">
+<div class="ap-heading ap-heading--l3"><div class="ap-heading__line"><h2 class="ap-heading__title">{{.T.Nav.OnThisPage}}</h2></div></div>
+<div class="site-rows">{{range $d.Sections}}<a class="ap-row" href="#{{.ID}}"><span class="ap-row__label">{{.Title}}</span></a>{{end}}</div>
+</nav>
+</div>
+{{end}}
+
+{{define "rail"}}{{$d := .Data}}<div class="site-chapter">
+<div class="site-js-only">{{template "search" (dict "Label" .T.Guide.Search "Icon" (.Icon "search") "Large" false "Action" $d.Search)}}</div>
+<a class="ap-row" href="{{$d.Contents}}">{{.Icon "book"}}<span class="ap-row__label">{{.T.Nav.Contents}}</span></a>
+{{range $d.Chapters}}<div class="ap-heading ap-heading--l3"><div class="ap-heading__line"><h3 class="ap-heading__title">{{.Title}}</h3><span class="ap-heading__count">{{.Count}}</span></div></div>
+<div class="site-rows">{{range .Articles}}<a class="ap-row{{if .Current}} is-current{{end}}" href="{{.Href}}"{{if .Current}} aria-current="page"{{end}}><span class="ap-row__label">{{.Title}}</span></a>{{end}}</div>
+{{end}}</div>{{end}}
