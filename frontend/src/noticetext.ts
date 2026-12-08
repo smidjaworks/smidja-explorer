@@ -108,6 +108,8 @@ const kindIn =
 const UNDO = ["step", "added", "undone", "redone", "partly", "refused"] as const;
 type UndoTold = Extract<Told, { kind: (typeof UNDO)[number] }>;
 const isUndo = kindIn(UNDO);
+/** Whether a toast is one of undo's: an undo or redo just run replaces the toast whose Undo it answers. */
+export const isUndoToast = (told: Told): boolean => isUndo(told);
 
 /** The toasts of work on files: tags confirmed or rejected, copies and moves, imports and exports. */
 const FILE_WORK = [
