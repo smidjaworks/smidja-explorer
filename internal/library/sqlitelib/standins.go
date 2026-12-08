@@ -22,7 +22,7 @@ func (l *Library) RetryFailedByExtension(ctx context.Context, exts []string) (in
 	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		res, err := tx.NewUpdate().Model((*jobRow)(nil)).
 			Set("state = ?", c.JobPending).Set("attempts = 0").Set("last_error = ''").
-			Set("not_before = 0").Set("suspect = ?", false).
+			Set("not_before = 0").Set("suspect = ?", false).Set("aside = ?", false).
 			Where("kind IN (?)", bun.List(standInJobs)).Where("state = ?", c.JobFailed).
 			Where("file_id IN (SELECT id FROM files WHERE ext IN (?))", bun.List(exts)).Exec(ctx)
 		if err != nil {

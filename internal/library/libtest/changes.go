@@ -74,7 +74,7 @@ var writeAreas = map[string]c.Area{
 	"Postpone": 0, "PutSetting": 0, "PutSource": 0, "PutTag": 0, "RecordSent": 0, "RecordSents": 0, "PruneSent": 0, "Release": 0, "RemoveFromCollection": 0,
 	"RemovePin": 0, "RenameCollection": 0, "ReorderCollection": 0, "ReplaceCensus": 0,
 	"RequeueAfterCrash": 0, "ResetRunning": 0, "ResetSearch": 0, "ResolveIdentityChoice": 0, "Retry": 0,
-	"RetryFailed": 0, "RewriteEvidence": 0, "SaveSearch": 0, "SaveView": 0, "SetActive": 0, "SetDirOrder": 0, "SetDirShows": 0,
+	"RetryFailed": 0, "SetAsideFailed": 0, "RetrySetAside": 0, "RewriteEvidence": 0, "SaveSearch": 0, "SaveView": 0, "SetActive": 0, "SetDirOrder": 0, "SetDirShows": 0,
 	"SetDownload": 0, "SetIgnored": 0, "SetMD5": 0, "SetModelState": 0, "QueueModel": 0, "SetNotDuplicate": 0, "SetNote": 0,
 	"SetPending": 0, "SetProbe": 0, "SetDuration": 0, "SetRoleRule": 0, "SetSeries": 0, "SetStepState": 0,
 	"SetTagDescription": 0, "SetTagLinks": 0, "SetTagMedia": 0, "SetTagByFace": 0, "SetTagFace": 0, "ClearTagFace": 0, "SetFacesApart": 0, "SetFacesHidden": 0, "ClearFacesHidden": 0, "SetFaceMark": 0, "ClearFaceMark": 0, "SetTurn": 0, "SetVisible": 0, "Take": 0, "UpdatePin": 0, "UpdateView": 0,

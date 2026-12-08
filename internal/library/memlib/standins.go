@@ -24,7 +24,7 @@ func (l *Library) RetryFailedByExtension(_ context.Context, exts []string) (int,
 	for _, j := range l.jobs {
 		if j.State == c.JobFailed && slices.Contains(standInJobs, j.Kind) && l.ofExts(j.File, exts) {
 			j.State, j.Attempts, j.LastError = c.JobPending, 0, ""
-			j.NotBefore, j.Suspect = time.Time{}, false
+			j.NotBefore, j.Suspect, j.Aside = time.Time{}, false, false
 			n++
 		}
 	}

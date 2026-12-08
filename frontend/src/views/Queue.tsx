@@ -274,28 +274,54 @@ function failedShown(): number {
   return choice?.count ?? 0;
 }
 
-/** The files that could not be processed, with the choice of line, Try all again and the log. */
+/** The failures' own actions: Try these N again, Don't try these again for those that cannot work, and the log. */
+function FailureActions({ count }: FailureActionsProps): JSX.Element {
+  const listed = (queue.failures.value ?? []).length > 0;
+  return (
+    <>
+      {listed ? (
+        <Button variant="quiet" size="sm" onClick={() => void queue.retryAll()}>
+          {t("queue.failed.retryAll", { count })}
+        </Button>
+      ) : null}
+      {listed && queue.canSetAside() ? (
+        <Button variant="plain" size="sm" title={t("queue.failed.setAsideTip")} onClick={() => void queue.setAside()}>
+          {t("queue.failed.setAside")}
+        </Button>
+      ) : null}
+      <Button variant="plain" size="sm" onClick={() => void queue.showLog()}>
+        {t("action.openLogFolder")}
+      </Button>
+    </>
+  );
+}
+
+export interface FailureActionsProps {
+  /** How many failures the choice shown holds. */
+  count: number;
+}
+
+/** The failures set aside, how many, with Try them again; nothing while none is. */
+function SetAside(): JSX.Element | null {
+  const count = queue.asideCount.value;
+  if (count === 0) return null;
+  return (
+    <p class="queue__mute">
+      {t("queue.failed.aside", { count })}{" "}
+      <Button variant="plain" size="sm" onClick={() => void queue.retrySetAside()}>
+        {t("queue.failed.asideRetry")}
+      </Button>
+    </p>
+  );
+}
+
+/** The files that could not be processed, with the choice of line, Try these again, Don't try these again and the log. */
 function Failures(): JSX.Element {
   const list = queue.failures.value ?? [];
   const count = Math.max(failedShown(), list.length);
   return (
     <section class="panel queue__failures" aria-label={t("queue.failed")} data-section="failed">
-      <Heading
-        title={t("queue.failed")}
-        count={formatNumber(count)}
-        end={
-          <>
-            {list.length > 0 ? (
-              <Button variant="quiet" size="sm" onClick={() => void queue.retryAll()}>
-                {t("queue.failed.retryAll")}
-              </Button>
-            ) : null}
-            <Button variant="plain" size="sm" onClick={() => void queue.showLog()}>
-              {t("action.openLogFolder")}
-            </Button>
-          </>
-        }
-      />
+      <Heading title={t("queue.failed")} count={formatNumber(count)} end={<FailureActions count={count} />} />
       <FailChoice />
       {queue.loadFailed.error.value ? (
         <TabFailed
@@ -307,6 +333,7 @@ function Failures(): JSX.Element {
         <FailureTable count={count} />
       )}
       {count > list.length ? <p class="queue__mute">{t("queue.failed.more", { shown: list.length, count })}</p> : null}
+      <SetAside />
       <p class="queue__hint">{t("queue.failed.hint")}</p>
     </section>
   );

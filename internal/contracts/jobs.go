@@ -107,6 +107,9 @@ type Job struct {
 	NotBefore time.Time // retry no earlier than this
 	Suspect   bool      // was in flight when the worker crashed; must run alone
 	LastError string
+	// Aside is a failed job the owner set aside (SetAsideFailed): not
+	// counted as Failed nor listed by FailedJobs.
+	Aside bool
 }
 
 // JobQueue lives in the app, not in the worker. The app hands the worker a
@@ -168,9 +171,19 @@ type JobQueue interface {
 	// JobsFor lists every job of a kind on these files, in any state, by
 	// ID: what the viewer says of a file's description (board 83).
 	JobsFor(ctx context.Context, kind JobKind, files []FileID) ([]Job, error)
-	// RetryFailed puts every failed job of a kind back to pending, from
-	// nothing, as Ensure with retryFailed does, and says how many.
+	// RetryFailed puts every failed job of a kind that is not set aside
+	// back to pending, from nothing, as Ensure with retryFailed does, and
+	// says how many.
 	RetryFailed(ctx context.Context, kind JobKind) (int, error)
+	// SetAsideFailed sets aside the failed jobs of a kind (of one model
+	// when model is not "") whose reason is one of codes, and says how
+	// many: they stay failed, but CountJobs counts them as Aside, not
+	// Failed, and FailedJobs and RetryFailed leave them out. Ensure with
+	// retryFailed, RetryFailedByExtension and RetrySetAside clear it.
+	SetAsideFailed(ctx context.Context, kind JobKind, model string, codes []string) (int, error)
+	// RetrySetAside puts every job of a kind set aside back to pending,
+	// from nothing, and says how many.
+	RetrySetAside(ctx context.Context, kind JobKind) (int, error)
 	// RetryFailedByExtension has the files of these extensions (as
 	// FileExt gives them) read again, when a stand-in adapter for them is
 	// new or reads them better (ADR 0056): their failed thumbnail and
@@ -185,5 +198,6 @@ type JobQueue interface {
 type JobCounts struct {
 	Pending int // suspect and waiting for a retry time included
 	Running int
-	Failed  int
+	Failed  int // set aside not included
+	Aside   int // failed and set aside by the owner
 }

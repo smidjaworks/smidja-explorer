@@ -6,7 +6,7 @@ lead: Aplikace na pozadí vytváří náhledy, čte zdroje a spouští modely a 
 version: 0.1.0
 minutes: 5
 screens: [boards 61, 94, 95, 108]
-translatedFrom: f88c55614063c41e90940f31d57b4d8bc139d49bcd385f2c0ad760a542a48758
+translatedFrom: d5159e1a79eaaf69ca42a51070c82b762af73b654a517e5d391be0068af3b294
 ---
 
 # Práce na pozadí a fronta
@@ -58,7 +58,9 @@ Co práci pozastavuje, nastavíte v **Nastavení** › **Práce na pozadí**: **
 Když soubor nejde přečíst, objeví se pod **Nelze zpracovat** se složkou, krokem, který selhal, důvodem a počtem pokusů. Poškozený nebo nepodporovaný soubor se vypíše hned; každý jiný se nejdřív třikrát zkusí znovu. Soubor, jehož disk není dostupný, se zkusí znovu, až bude disk zpět.
 
 1. Vyberte soubory, které chcete zkusit znovu: kliknutí vybere jeden, <kbd>Ctrl</kbd> nebo <kbd>Shift</kbd> a kliknutí jich vybere několik.
-2. Na liště stiskněte **Zkusit znovu: 3**, nebo nad seznamem **Zkusit vše znovu**.
+2. Na liště stiskněte **Zkusit znovu: 3**, nebo stejné tlačítko nad seznamem, například **Zkusit tyto 3 znovu**, pro všechny soubory zobrazeného kroku.
+
+Poškozený nebo nepodporovaný soubor selže pokaždé stejně. **Tyto už nezkoušet** nad seznamem takové soubory odloží: zmizí ze seznamu a ukazatel práce je už nepočítá jako selhané. Řádek pod seznamem říká, kolik jich je odloženo; **Zkusit je znovu** je vrátí do fronty.
 
 Dvojklik nebo <kbd>Enter</kbd> soubor otevře. **Zobrazit při procházení** ukáže vybrané soubory na vlastní kartě.
 
