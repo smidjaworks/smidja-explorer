@@ -904,6 +904,13 @@ export const en = defineMessages({
   },
   "review.unticked.unsure": { one: "{count} unticked stays not sure", other: "{count} unticked stay not sure" },
   "review.manageTag": "Manage this tag",
+  // A group of a person found by face is the same queue as the person's Suggested faces (board 172, G2)
+  "review.faceQueue": {
+    one: "This {count} is the same suggestion as {name}’s Suggested faces in Faces; an answer in either place counts in both.",
+    other:
+      "These {count} are the same suggestions as {name}’s Suggested faces in Faces; an answer in either place counts in both.",
+  },
+  "review.faceQueue.action": "Answer by face",
   "review.grid": "Files of {name}",
   "review.conflict.title": "{kind}: {names}?",
   "review.conflict.body": {
@@ -6510,6 +6517,7 @@ export const en = defineMessages({
   "tagman.faces.view.unclear": "Pictures where it is not clear which face is {name}",
   "tagman.faces.view.unclear.body": "Open one and say in the viewer which face it is.",
   // A person tag in a list (board 146, section 6): its face, and what waits in Review
+  "tags.face.answer": { one: "Answer {count} suggested face", other: "Answer {count} suggested faces" },
   "tags.face.waiting": {
     one: "{count} picture waits in Review, found by face",
     other: "{count} pictures wait in Review, found by face",
@@ -6611,7 +6619,15 @@ export const en = defineMessages({
   "faceview.lookingFor.body": "{done} of {all} photos so far. Faces show here as they are found.",
   "faceview.off": "No face is looked for yet",
   "faceview.offBody":
-    "Faces are looked for in your photos once a person tag has Recognise by face on. Switch it on for someone you tagged; the faces of everyone else in those photos show here in groups.",
+    "Faces are looked for once a person is named. Name someone from a picture of them, or switch Recognise by face on for a person you tagged.",
+  // The way on from the empty Faces tab (board 172, G1)
+  "faceview.namePerson": "Name a person…",
+  "faceview.namePerson.title": "Name a person",
+  "faceview.namePerson.name": "Name",
+  "faceview.namePerson.then": "Then pick a picture of them in the viewer and say which face (P).",
+  "faceview.namePerson.make": "Name",
+  "faceview.namePerson.cancel": "Cancel",
+  "faceview.openPeople": "Open the people in Tags",
   "faceview.list": "People and groups of faces",
   "faceview.kinds": "Which faces",
   "faceview.kind.people": { one: "People {count}", other: "People {count}" },

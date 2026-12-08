@@ -14,6 +14,7 @@ import * as api from "./api";
 import * as parts from "./faceparts";
 import { latest } from "./latest";
 import { live } from "./live";
+import { attempt } from "./problem";
 import * as tagging from "./tagging";
 import { screen } from "./tabs";
 import type { TableSort } from "./ui/tableSort";
@@ -195,6 +196,25 @@ export function load(): Promise<void> {
     },
     (err) => (loadFailed.value = api.toApiError(err)),
   );
+}
+
+// ---- naming a person from the empty tab (board 172, G1) ----
+
+/** Whether Name a person… is open under the empty state. */
+export const naming = signal(false);
+
+/** Makes a person tag of the name, Recognise by face on when asked, as This is… does in the viewer; the list is read again. */
+export async function namePerson(name: string, byFace: boolean): Promise<boolean> {
+  const text = name.trim();
+  if (text === "") return false;
+  const made = await attempt(async () => {
+    const tag = await api.createTag("person", text);
+    if (byFace) await api.setTagByFace(tag.id, true);
+  });
+  if (!made) return false;
+  naming.value = false;
+  await load();
+  return true;
 }
 
 /** Shows a person or a group of the list; what was ticked goes. */

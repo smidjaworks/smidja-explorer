@@ -24,6 +24,7 @@ import { Heading, SegmentedControl, Status, type SegmentOption } from "../ui";
 import { FacesFace } from "./FacesFace";
 import { FacesList } from "./FacesList";
 import { FacesSet } from "./FacesSet";
+import { FacesStart } from "./FacesStart";
 import { Problem } from "./Problem";
 import { ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { toolKeys } from "./takesKeys";
@@ -222,9 +223,5 @@ function emptyOf(o: api.FacesOverview): JSX.Element | null {
       </ToolState>
     );
   }
-  return (
-    <ToolState state="empty" icon="tag" title={t("faceview.off")}>
-      {t("faceview.offBody")}
-    </ToolState>
-  );
+  return <FacesStart />;
 }

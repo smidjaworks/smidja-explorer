@@ -271,6 +271,17 @@ describe("the Faces tab", () => {
     await vi.waitFor(() => expect(screen.queryByText(/since this list was read/)).toBeNull());
   });
 
+  it("names a person from the empty tab, Recognise by face on (board 172)", async () => {
+    const { api } = await opened({ ...noFacesFound(), asked: true });
+    fireEvent.click(await screen.findByRole("button", { name: "Name a person…" }));
+    expect(screen.getByRole("button", { name: "Open the people in Tags" })).toBeTruthy();
+    fireEvent.input(screen.getByRole("textbox", { name: "Name" }), { target: { value: "Ana Pole" } });
+    fireEvent.click(screen.getByRole("button", { name: "Name" }));
+    await vi.waitFor(() => expect(api.createTag).toHaveBeenCalledWith("person", "Ana Pole"));
+    await vi.waitFor(() => expect(api.setTagByFace).toHaveBeenCalledWith(expect.any(Number), true));
+    await vi.waitFor(() => expect(screen.queryByRole("textbox", { name: "Name" })).toBeNull());
+  });
+
   it("says how to start before a tag asks, once a face is found by none", async () => {
     await opened({ ...noFacesFound(), asked: true });
     await screen.findByText(/Looking for faces|No face is looked for yet/);

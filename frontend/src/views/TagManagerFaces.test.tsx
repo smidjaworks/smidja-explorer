@@ -82,6 +82,20 @@ describe("Recognise by face in the tag's panel", () => {
     expect(tabs.activeTab()?.kind).toBe("settings");
   });
 
+  it("opens the person in Faces, the one queue of face suggestions (board 172)", async () => {
+    const { tabs } = await opened();
+    fireEvent.click(screen.getByRole("switch", { name: "Recognise by face" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open in Faces" }));
+    expect(tabs.activeTab()?.kind).toBe("faces");
+  });
+
+  it("keeps Delete the tag apart, in the danger tone, with its count", async () => {
+    await opened();
+    const del = screen.getByRole("button", { name: "Delete the tag from 3 files" });
+    expect(del.className).toContain("ap-btn--danger");
+    expect(del.closest(".tagman__danger")).not.toBeNull();
+  });
+
   it("lists the faces used, opens a face's menu and takes a face out with Not this person", async () => {
     const { api, fake, mira } = await opened();
     fake.models.scoring = {

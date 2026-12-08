@@ -1112,6 +1112,14 @@ export const cs = defineLanguage({
     other: "{count} nezaškrtnutých zůstane nejistých",
   },
   "review.manageTag": "Spravovat tento štítek",
+  "review.faceQueue": {
+    one: "Tento {count} návrh je tentýž jako Navržené obličeje osoby {name} v Obličejích; odpověď na jednom místě platí na obou.",
+    few: "Tyto {count} návrhy jsou tytéž jako Navržené obličeje osoby {name} v Obličejích; odpověď na jednom místě platí na obou.",
+    many: "Těchto {count} návrhu je týchž jako Navržené obličeje osoby {name} v Obličejích; odpověď na jednom místě platí na obou.",
+    other:
+      "Těchto {count} návrhů je týchž jako Navržené obličeje osoby {name} v Obličejích; odpověď na jednom místě platí na obou.",
+  },
+  "review.faceQueue.action": "Odpovědět podle obličeje",
   "review.grid": "Soubory štítku {name}",
   "review.conflict.title": "{kind}: {names}?",
   "review.conflict.body": {
@@ -8105,6 +8113,12 @@ export const cs = defineLanguage({
   "tagman.faces.view.unclear": "Obrázky, kde není jasné, který obličej patří štítku {name}",
   "tagman.faces.view.unclear.body": "Otevřete některý a v prohlížeči řekněte, který obličej to je.",
   // A person tag in a list (board 146, section 6): its face, and what waits in Review
+  "tags.face.answer": {
+    one: "Odpovědět na {count} navržený obličej",
+    few: "Odpovědět na {count} navržené obličeje",
+    many: "Odpovědět na {count} navrženého obličeje",
+    other: "Odpovědět na {count} navržených obličejů",
+  },
   "tags.face.waiting": {
     one: "{count} obrázek čeká v kontrole, nalezen podle obličeje",
     few: "{count} obrázky čekají v kontrole, nalezeny podle obličeje",
@@ -8235,7 +8249,14 @@ export const cs = defineLanguage({
   "faceview.lookingFor.body": "Zatím {done} z {all} fotografií. Obličeje se tu ukážou, jak se najdou.",
   "faceview.off": "Zatím se nehledá žádný obličej",
   "faceview.offBody":
-    "Obličeje se ve vašich fotografiích hledají, jakmile má štítek osoby zapnuté Rozpoznávat podle obličeje. Zapněte ho u někoho, koho jste označili; obličeje všech ostatních na těch fotografiích se tu ukážou ve skupinách.",
+    "Obličeje se hledají, jakmile pojmenujete osobu. Pojmenujte někoho z jeho fotografie, nebo zapněte Rozpoznávat podle obličeje u osoby, kterou jste označili.",
+  "faceview.namePerson": "Pojmenovat osobu…",
+  "faceview.namePerson.title": "Pojmenovat osobu",
+  "faceview.namePerson.name": "Jméno",
+  "faceview.namePerson.then": "Pak v prohlížeči vyberte její fotografii a řekněte, který obličej to je (P).",
+  "faceview.namePerson.make": "Pojmenovat",
+  "faceview.namePerson.cancel": "Zrušit",
+  "faceview.openPeople": "Otevřít osoby ve Štítcích",
   "faceview.list": "Osoby a skupiny obličejů",
   "faceview.kinds": "Které obličeje",
   "faceview.kind.people": {
