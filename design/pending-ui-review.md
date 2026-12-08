@@ -13,4 +13,3 @@ the code and the boards they name.
 | Component or screen | Change | Boards and pages |
 | --- | --- | --- |
 | Worker state's tone | The Queue shows the worker `starting` as `warn` and has no `resting`; the status bar shows both as `idle`. One tone per state (recommended: `idle` for both, as the status bar) | Queue and work page (the worker's card), App page (status bar, board 110) |
-| Viewer strip and sequence strip | The viewer's strip and a sequence's strip draw the same thumbnail button twice; one component | Viewer page (the strip), Library and sources (Sequences) |

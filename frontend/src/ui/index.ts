@@ -46,6 +46,7 @@ export { Menu, type MenuEntry, type MenuItem, type MenuProps, type MenuSubmenu }
 export { MenuButton, type MenuButtonProps } from "./MenuButton";
 export { Palette, type PaletteColour, type PaletteProps } from "./Palette";
 export { PaletteStrip, type PaletteStripProps, type StripColour } from "./PaletteStrip";
+export { Strip, type StripProps } from "./Strip";
 export { Picker, pickerClass, type PickerLook, type PickerProps } from "./Picker";
 export {
   centreOf,

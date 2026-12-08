@@ -136,7 +136,7 @@ describe("Viewer", () => {
 
   it("shows a file of the strip when it is clicked", async () => {
     const { view } = await opened();
-    const strip = view.container.querySelectorAll(".viewer__thumb");
+    const strip = view.container.querySelectorAll(".ap-strip__thumb");
     expect(strip.length).toBe(9);
     expect(strip[0]?.getAttribute("aria-current")).toBe("true");
     fireEvent.click(strip[4]!);

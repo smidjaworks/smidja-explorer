@@ -14,7 +14,7 @@ import * as si from "../standin";
 import * as rows from "../rows";
 import * as shellcalls from "../shellcalls";
 import { changes, pictureTransform } from "../transform";
-import { Button, EmptyState, GridTile } from "../ui";
+import { Button, EmptyState, GridTile, Strip } from "../ui";
 import { cx } from "../ui/cx";
 import * as v from "../viewer";
 import * as vz from "../viewzoom";
@@ -23,7 +23,7 @@ import { tileType } from "./kind";
 import { changesText } from "./look";
 import { FaceLayer } from "./FaceLayer";
 import { Navigator } from "./Navigator";
-import { RowPicture, SequenceStrip, StripThumb } from "./SequenceStrip";
+import { RowPicture, SequenceStrip } from "./SequenceStrip";
 import { usePointer } from "./stagePointer";
 import type { OpenViewerProps } from "./Viewer";
 
@@ -43,14 +43,9 @@ export interface ImageProps {
   src: string;
 }
 
-export interface StripProps {
+export interface FolderStripProps {
   /** The place in the folder of the file shown. */
   index: number;
-}
-
-export interface StripTileProps {
-  index: number;
-  current: boolean;
 }
 
 /** Where the picture is drawn and how large: its own size in CSS pixels, then the one transform. */
@@ -126,26 +121,35 @@ function Changes(): JSX.Element | null {
   );
 }
 
-/** One file of the strip: its thumbnail, turned as kept, or its type; a placeholder until its row is here. A click shows it in the stage. */
-function StripTile({ index, current }: StripTileProps): JSX.Element {
+/** One file of the strip: its thumbnail, turned as kept, or its type; a placeholder until its row is here. */
+function stripTile(index: number, current: boolean): JSX.Element {
   const id = v.ids()[index];
   const r = id === undefined ? undefined : v.row(id);
-  return (
-    <StripThumb name={r?.name} current={current} onClick={() => v.goTo(index)}>
-      {r ? <RowPicture row={r} current={current} height={STRIP} /> : <GridTile state="loading" height={STRIP} />}
-    </StripThumb>
-  );
+  return r ? <RowPicture row={r} current={current} height={STRIP} /> : <GridTile state="loading" height={STRIP} />;
 }
 
-/** The files near the one shown, in the folder's order. */
-function Strip({ index }: StripProps): JSX.Element {
+/** The name of the file at a place of the folder, once its row is here. */
+function nameAt(index: number): string | undefined {
+  const id = v.ids()[index];
+  return id === undefined ? undefined : v.row(id)?.name;
+}
+
+/** The files near the one shown, in the folder's order; a click, or Left and Right on a tile, shows one. */
+function FolderStrip({ index }: FolderStripProps): JSX.Element {
   const { from, to } = v.stripAround(index, v.ids().length);
   const positions = Array.from({ length: to - from + 1 }, (_, i) => from + i);
   return (
-    <div class="panel viewer__strip" role="group" aria-label={t("viewer.strip.label")}>
-      {positions.map((p) => (
-        <StripTile key={p} index={p} current={p === index} />
-      ))}
+    <div class="panel viewer__strip">
+      <Strip
+        items={positions}
+        itemKey={(p) => p}
+        itemName={nameAt}
+        isCurrent={(p) => p === index}
+        renderTile={stripTile}
+        onShow={(p) => v.goTo(p)}
+        centred
+        aria-label={t("viewer.strip.label")}
+      />
     </div>
   );
 }
@@ -204,7 +208,7 @@ export function ViewerStage({ id, index }: OpenViewerProps): JSX.Element {
         {row ? <Navigator row={row} /> : null}
       </div>
       <SequenceStrip id={id} />
-      {v.filming() ? null : <Strip index={index} />}
+      {v.filming() ? null : <FolderStrip index={index} />}
     </div>
   );
 }

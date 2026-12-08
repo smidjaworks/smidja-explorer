@@ -917,26 +917,9 @@ textarea {
 }
 
 .viewer__strip {
-  display: flex;
   flex: none;
-  justify-content: center;
-  gap: var(--space-2);
+  min-width: 0;
   padding: var(--space-2);
-  overflow: hidden;
-}
-
-.viewer__thumb {
-  flex: 0 0 var(--thumb-sm);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.viewer__thumb .ap-tile {
-  width: 100%;
 }
 
 /* The sequence's strip (board 117): its heading over the steps, hidden in full screen as the folder's. */
@@ -946,13 +929,6 @@ textarea {
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-2);
-}
-
-.viewer__steps {
-  display: flex;
-  gap: var(--space-2);
-  align-items: flex-start;
-  overflow: hidden;
 }
 
 /* The film's head (board 124): the question, then its answers, wrapping under it when narrow. */
