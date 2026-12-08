@@ -32,7 +32,7 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
 <div style="padding: 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Graphics card" style="display: block"></x-import><span>NVIDIA GeForce RTX 3080 Ti</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">12 GB · 1.2 GB free now · driver 581.29</span></div>
 <div style="padding: 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 6px"><span style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="GPU pack" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Ready</x-import></span><span>ONNX Runtime 1.32 with cuBLAS 13.1 and cuDNN 9.28</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1.35 GB · board 46</span></div>
-<div style="padding: 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 6px; box-shadow: inset 0 0 0 2px var(--text)"><span style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Model server" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Running</x-import></span><span>llama-server b12774, run by the app</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">127.0.0.1:52184 · 3.3 GB of GPU memory</span></div>
+<div style="padding: 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 6px; box-shadow: inset 0 0 0 2px var(--text)"><span style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Model server" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Running</x-import></span><span>Model server run by the app (llama-server b12774)</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">127.0.0.1:52184 · 3.3 GB of GPU memory</span></div>
 <div style="padding: 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Models folder" style="display: block"></x-import><span style="font-family: 'Geist Mono', monospace; font-size: 12px">D:\Apps\smidja-explorer\models</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">13.4 GB used · 204 GB free on D: · board 45</span></div>
 </div>
 
@@ -42,7 +42,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.DownloadRow" name="SigLIP 2 so400m" detail="2.28 GB · about 1.8 GB of GPU memory" state="done" status="Active"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Tagging" note="Tags, characters and series"></x-import>
 <x-import component-from-global-scope="AtelierPaper.DownloadRow" name="PixAI tagger v0.9" detail="1.27 GB · about 4 GB of GPU memory" state="done" status="Active"></x-import>
-<span style="color: var(--mute)">The rows of board 9, unchanged. The two new roles follow them, each under its level 4 heading; their models run in the model server, not in the worker.</span>
+<span style="color: var(--mute)">The rows of board 9, unchanged. The two new roles follow them, each under its level 4 heading; their models run in the model server, not in the image engine.</span>
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 8px; padding: 10px; margin: -10px; border-radius: 8px; box-shadow: inset 0 0 0 2px var(--text)">
@@ -115,10 +115,10 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="Download llama-server?" confirm="Accept and download" cancel="Cancel" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><span>216 MB to download into D:\Apps\smidja-explorer\models. 3 parts, each under its own licence. Read them before you accept; they stay in About › Licences.</span><x-import component-from-global-scope="AtelierPaper.LicenceBlock" name="MiniCPM-V 4.6" licence="[from its card]" summary="[The licence's terms in one line, as checked on the model's card.]" read-label="Read the licence" card-label="Model card" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.LicenceBlock" name="llama-server" licence="MIT" summary="Use, change and share it for anything, keeping its notice." read-label="Read the licence" style="display: block"></x-import></span></x-import>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Memory beside the worker's models</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Memory beside the image engine's models</span>
 <x-import component-from-global-scope="AtelierPaper.Progress" value="10.9" max="12" label="10.9 GB of 12 GB in use: SigLIP 2 1.8, PixAI 4.0, model server 4.7 (Qwen3.5-2B and Qwen3 Embedding)" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="Not enough GPU memory for the description model." style="display: block">It needs about 3.4 GB and 1.2 GB is free. Descriptions wait until the taggers are done; MiniCPM-V 4.6 needs 2.5 GB.</x-import>
-<span style="color: var(--mute)">The server's memory is counted in the Graphics card card and the Queue's worker facts. Before it starts, the governor checks the free memory, as for a model in the worker (board 61's "Waiting for GPU memory").</span>
+<span style="color: var(--mute)">The server's memory is counted in the Graphics card card and the Queue's image engine facts. Before it starts, the governor checks the free memory, as for a model in the image engine (board 61's "Waiting for GPU memory").</span>
 </div>
 </div>
 </div>
@@ -149,7 +149,7 @@ renderVals() {
 const appFacts = [
   { label: 'Model', value: 'Qwen3.5-2B, Q8_0' },
   { label: 'Address', value: '127.0.0.1:52184, on this computer only' },
-  { label: 'Process ID', value: '18244', mono: true },
+  { label: 'Process number (PID)', value: '18244', mono: true },
   { label: 'GPU memory', value: '3.3 GB' },
   { label: 'Restarted', value: '0 times since the app started' },
 ];
@@ -177,7 +177,7 @@ const rules = [
   { n: '4', text: 'The app runs llama-server on 127.0.0.1 with a free port, starts it when there is work, and stops it when the work is done, held or paused; the governor holds it as it holds the taggers.' },
   { n: '5', text: 'Your own server: an address on this computer only (127.0.0.1, ::1, localhost); any other is refused where it is typed. Check asks its /models; the two pickers take the models it lists. The app never starts or stops it; its requests wait while the work is held.' },
   { n: '6', text: 'Held wording is the Queue\'s: "Held: a full-screen program is in front", "Held: another program is using the graphics card".' },
-  { n: '7', text: 'Memory: each row says about how much of the card it takes; the Graphics card card counts the server\'s with the worker\'s.' },
+  { n: '7', text: 'Memory: each row says about how much of the card it takes; the Graphics card card counts the server\'s with the image engine\'s.' },
   { n: '8', text: 'Two ends by itself, and it stays stopped until Start again; its output is in the app\'s log.' },
   { n: '9', text: 'The model\'s name appears on its row and in "Made by"; everywhere else "the description model", "the text model".' },
   { n: '10', text: 'Nothing leaves the machine: the block says "on this computer only" with the address.' },

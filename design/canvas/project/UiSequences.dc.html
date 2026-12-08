@@ -259,7 +259,7 @@ const goSide = [
   { n: '3', text: 'Library: the reads and writes in sqlitelib, memlib and libtest, a new area sequences in changes.go; the count of suggested sequences kept with the others (ADR 0051).' },
   { n: '4', text: 'internal/app: the job on the jobLoop (a Queue line), SequenceAPI (Of, Make, Add, Move, SetRole, Rename, Confirm, NotSequence, NotStep), the event sequences.changed; the setting suggestedSequences.' },
   { n: '5', text: 'FileRow gets sequence (its id, name, step, steps, role, state, offered) so the tile and the viewer need no extra call.' },
-  { n: '6', text: 'Later, exchange: a line type sequence; the import matches its steps by MD5 as the file lines.' },
+  { n: '6', text: 'Later, exchange: a line type sequence; the import matches its steps by their content as the file lines.' },
 ];
 const decide = [
   { n: 'D1', text: 'A sequence is its own thing, found and suggested, with roles, a picture in one at most; not a collection with an order? (Q1)', rec: 'yes: collections stay the owner\'s free lists; the strip and Up and Down need one sequence per picture.' },

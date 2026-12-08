@@ -34,11 +34,11 @@ The rest of the list (`ideas.md`, the owner's, not in git) is built: the drag in
 The UX review's findings not yet built (its report was a scratch file; each item needs a look at the screen before a fix):
 - Keyboard and screen readers: the focus order and names of the tool screens' controls, dialogs that return the focus where it was, F6 between the folder tree, the files and the toolbar (the rest of B4).
 - The Queue and Models: the reasons a job is held said in one place, a model's state words in step with the Queue's (H10, H11).
-- Smaller words and states: E10, the three level-1 headings of Settings › Folders (K5, a board first). E10 needs a board first.
-- The toast's Undo shows Ctrl+Z (M1, the rest): the Toast draws no key on its buttons yet, so the design system first.
+- Smaller words and states: the three level-1 headings of Settings › Folders (K5): board 184 (canvas page Components) recommends one level 1 Folders with the three parts at level 2. E10 is closed: the sidebar's tag filter chip already says "confirmed or suggested" (board 53).
+- The toast's Undo shows Ctrl+Z (M1, the rest): board 184 recommends the key inside the Undo button (UiAction `keys`) and in its tooltip; the Toast in the design system first, then the app.
 
 Left by the Go review's fixes:
-- No screen says the worker runs without the model runtime (`WorkerState.runtime` "failed", ADR 0047 §13): the runtime loads again by itself after its rest, and the Queue's "Start again", which also lets it load at once, shows only while the worker itself is stopped. A board for the state, and its button, before code.
+- No screen says the image engine runs without the model runtime (`WorkerState.runtime` "failed", ADR 0047 §13): the runtime loads again by itself after its rest (15 minutes, doubling to 4 hours), and the Queue's "Start again", which also lets it load at once, shows only while the engine itself is stopped. Board 184 (canvas page Components) recommends a warn segment in the status bar, a banner with Start again in the Queue, the time in the engine's facts and on each model, and `WorkerState.RuntimeUntil` with a RetryRuntime call.
 
 From the guide's writing:
 - The articles' pictures: the list of files is in the guide branch's report (`docs/guide/img/<lang>/`, about 60), taken on the demo library with models; about 15 articles to read again after boards 167 to 179.

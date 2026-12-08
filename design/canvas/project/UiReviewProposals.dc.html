@@ -62,10 +62,10 @@ body{margin:0}
 <span><span style="font-weight: 600">Built as recommended:</span> ReorderList draws each row's press with SidebarRow; the drag, the drop line, the keys and the cross stay ReorderList's. The look does not change.</span>
 </div>
 
-<!-- 4 Worker state tone -->
+<!-- 4 Image engine state tone -->
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="4. The worker's state: one tone for each" meta="Queue and work (the worker's card, board 95); App (the status bar, board 110)" style="display: block">The Queue shows starting in warn and has no resting of its own; the status bar shows both as idle.</x-import>
-<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The worker's states and their tones" columns="{{toneCols}}" rows="{{toneRows}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="4. The image engine's state: one tone for each" meta="Queue and work (the image engine's card, board 95); App (the status bar, board 110)" style="display: block">The Queue shows starting in warn and has no resting of its own; the status bar shows both as idle.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The image engine's states and their tones" columns="{{toneCols}}" rows="{{toneRows}}" style="display: flex"></x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Proposed, both places</span><x-import component-from-global-scope="AtelierPaper.Status" tone="idle">Starting</x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="idle">Resting until there is work</x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Ready</x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="warn">Restarting</x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="danger">Not running</x-import></div>
 <span><span style="font-weight: 600">Built as recommended:</span> idle for starting and resting, as the status bar: starting is not a problem, and warn is kept for what holds or failed. One table of tones, read by both.</span>
 </div>

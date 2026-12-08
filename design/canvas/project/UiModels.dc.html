@@ -83,7 +83,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.DownloadRow" name="JoyTag" detail="366 MB" state="done" status="Ready" action="Make it active"></x-import>
 <x-import component-from-global-scope="AtelierPaper.DownloadRow" name="JoyTag" detail="366 MB" state="failed" status="Failed check" action="Download again">model.onnx is not the file the catalogue names. It was not used and was moved aside as model.onnx.failed.</x-import>
 <x-import component-from-global-scope="AtelierPaper.DownloadRow" name="JoyTag" detail="366 MB" state="failed" status="Failed its test" action="Download again">Its answers on the test images differ from the reference, so it is not used. The files are kept for the log.</x-import>
-<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="JoyTag" detail="366 MB" state="failed" status="Could not be loaded">The worker stopped 3 times while loading it. Its work waits; everything else goes on.</x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="JoyTag" detail="366 MB" state="failed" status="Could not be loaded">The image engine stopped 3 times while loading it. Its work waits; everything else goes on.</x-import>
 <x-import component-from-global-scope="AtelierPaper.DownloadRow" name="ram-plus-swin-l" detail="2.9 GB" state="waiting" status="Needs a newer version of the app">This model reads files this version cannot. It is not offered until the app is updated.</x-import>
 </div>
 
@@ -141,7 +141,7 @@ const rules = [
   { n: '2', text: 'Each model shows its size, its GPU memory (an estimate from the catalogue), its licence and its state in words.' },
   { n: '3', text: 'Nothing downloads without "Accept and download". The licence is shown first; a different licence text in a new version asks again.' },
   { n: '4', text: 'A download writes a part file and resumes from it after a pause, a restart or a full disk. It is checked by size and SHA-256, then by the known-answer test, before it is used.' },
-  { n: '5', text: 'A failed check never uses the file. A model the worker could not load 3 times waits, marked, and the rest goes on.' },
+  { n: '5', text: 'A failed check never uses the file. A model the image engine could not load 3 times waits, marked, and the rest goes on.' },
   { n: '6', text: 'Changing the active embedder reads every image again in the background; the old model serves until the new one has read them all, then the switch is one step.' },
   { n: '7', text: 'Changing the tagger keeps the old tagger\'s suggestions until the new one has read a file. Answers you gave are never touched.' },
   { n: '8', text: 'Removing sends the files to the recycle bin only while "Allow deleting files" is on; otherwise the folder is listed to remove by hand.' },
@@ -161,7 +161,7 @@ const asBuilt = [
   { n: 'B1', text: "The graphics card shows its name and driver; its memory is not shown until Go reports it." },
   { n: 'B2', text: "The catalogue has no description of a model, so a row has none; the default model says it is the catalogue's choice." },
   { n: 'B3', text: "The switch's question has no minutes of GPU until Go estimates them (Q3)." },
-  { n: 'B4', text: "Checking reads \"Testing it on the reference images\" (the known-answer test), or what the test waits for: the worker, the pack, room on the card." },
+  { n: 'B4', text: "Checking reads \"Testing it on the reference images\" (the known-answer test), or what the test waits for: the image engine, the pack, room on the card." },
   { n: 'B5', text: "Downloads go one at a time in Go's queue, the GPU pack first; a waiting one is kept over a restart. Cancel on a waiting one keeps it paused." },
   { n: 'B6', text: "\"Could not be loaded\" offers Try again (Go's Retry). \"Before a download\" is the modal dialog." },
   { n: 'B7', text: "\"Check for new models\" says it is off in this version until the catalogue's address exists." },

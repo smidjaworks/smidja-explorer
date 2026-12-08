@@ -74,7 +74,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Search and the export</span>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{search}}"></x-import>
-<span style="color: var(--mute)">sequence: takes a name in quotes, or any, confirmed or suggested; minus leaves them out. The export writes a sequence line per confirmed sequence, its steps by root, path and MD5; the import makes them again, one step of undo.</span>
+<span style="color: var(--mute)">sequence: takes a name in quotes, or any, confirmed or suggested; minus leaves them out. The export writes a sequence line per confirmed sequence, its steps by root, path and content hash; the import makes them again, one step of undo.</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">

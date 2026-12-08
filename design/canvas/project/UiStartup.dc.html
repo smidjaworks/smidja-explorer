@@ -19,7 +19,7 @@ a{color:inherit}
 .mute{color:var(--mute)}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; padding: 8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 1020px; box-sizing: border-box; padding: 8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px">
 <div style="display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; padding: 24px; border-radius: 10px; background: var(--chip)">
 <span class="cap" style="align-self: flex-start">Database newer than the app</span>
 <div style="flex: 1; display: flex; align-items: center; justify-content: center; width: 100%"><x-import component-from-global-scope="AtelierPaper.Dialog" title="This library was made by a newer version" cancel="Choose another data folder" confirm="Quit" style="display: block; width: 440px"><span style="display: flex; flex-direction: column; gap: 8px"><span>It was written by a newer version of the app. This is version 0.1.0. Nothing was changed.</span><span class="mono">D:\RefLibrary\library.db</span></span></x-import></div>
@@ -43,7 +43,7 @@ a{color:inherit}
 <div style="display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; padding: 24px; border-radius: 10px; background: var(--chip)">
 <span class="cap" style="align-self: flex-start">The update failed</span>
 <div style="flex: 1; display: flex; align-items: center; justify-content: center; width: 100%"><x-import component-from-global-scope="AtelierPaper.Dialog" title="The database could not be updated" confirm="Quit" style="display: block; width: 440px"><span style="display: flex; flex-direction: column; gap: 8px"><span>library.db could not be updated, so the copy saved before the update was put back. The app does not start. What went wrong:</span><span class="mono">no such column: hidden</span><span>The log is in this folder:</span><span class="mono">D:\RefLibrary\logs</span></span></x-import></div>
-<span class="mute" style="align-self: flex-start; max-width: 520px">The file the update stopped in is kept beside it as library.db.failed-update; nothing is deleted. The app stays closed until a version that can update it is installed.</span>
+<span class="mute" style="align-self: flex-start; max-width: 520px">The file the update stopped in is kept beside it as library.db.failed-update; nothing is deleted. The app stays closed until a version that can update it is installed. When the copy could not be put back: &quot;library.db could not be updated, and the copy saved before the update could not be put back.&quot;; with no copy saved: &quot;library.db could not be updated.&quot;, each then as above.</span>
 </div>
 <div style="display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; padding: 24px; border-radius: 10px; background: var(--chip)">
 <span class="cap" style="align-self: flex-start">Moving the data folder</span>
@@ -62,7 +62,7 @@ a{color:inherit}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1020}}'>
 class Component extends DCLogic {
 renderVals() {
 return { yes: true };

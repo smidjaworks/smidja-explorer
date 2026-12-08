@@ -41,7 +41,11 @@ body{margin:0}
 </div>
 </sc-for>
 </div>
-<span style="color: var(--mute); max-width: 820px">Most used in the sidebar: ticked, the kind's tags are among the most used of "Tags in this view"; a tag you chose shows first whatever its kind. The medium has its own section, Medium, and no tick. An old stored on reads as ticked; an old off and Pinned only as not. Meta is not ticked at first. Tiles: None draws no tags on the tiles; Confirmed draws the confirmed ones, filled; Suggested too adds the suggested ones, dashed. The medium shows as its badge (board 58), every other kind as small chips under the picture. Viewer: Suggested too shows the suggestions to answer (board 39); Confirmed hides them, and "Review this file" still finds them.</span>
+<div style="display: flex; flex-direction: column; gap: 6px; max-width: 820px; color: var(--mute)">
+<span>Most used in the sidebar: ticked, the kind's tags are among the most used of "Tags in this view". A tag you chose shows first whatever its kind; the medium has its own section.</span>
+<span>Tiles: None draws no tags; Confirmed draws the confirmed ones, filled; Suggested too adds the suggested ones, dashed. The medium shows as its badge, every other kind as small chips under the picture.</span>
+<span>Viewer: Suggested too shows the suggestions to answer; Confirmed hides them, and "Review this file" still finds them.</span>
+</div>
 <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line)">
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Shown first in the sidebar" count="3 tags" style="display: block">These tags come first in "Tags in this view", in this order, whenever a file here has them; then the most used here, or nothing.</x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" remove-label="Stop showing hatsune miku first">hatsune miku</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" remove-label="Stop showing armor first">armor</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" remove-label="Stop showing rim light first">rim light</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" icon="plus">Add a tag</x-import></div>

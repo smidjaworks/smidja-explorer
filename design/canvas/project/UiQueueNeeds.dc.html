@@ -74,6 +74,7 @@ body{margin:0}
 </div>
 </div>
 </div>
+</div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1900}}'>
 class Component extends DCLogic {
@@ -104,7 +105,7 @@ const keep = [
   ['A kind of work', 'Only while a card in it has failed files, is held, paused or stopped, or asks a question; only those cards'],
   ['Could not be processed', 'Only while there are failures'],
   ['Recent activity, Processed', tone('Not shown', 'warn')],
-  ['The worker', 'Only when it failed'],
+  ['The image engine', 'Only when it failed'],
 ];
 const keepRows = keep.map((cells, i) => ({ key: i, cells }));
 const rules = [

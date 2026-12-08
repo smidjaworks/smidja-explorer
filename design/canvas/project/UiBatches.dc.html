@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1500px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1560px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
 
 <!-- The Batches tab -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -78,7 +78,10 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Nothing matches</span>
 <x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="download" title="No batch matches &quot;armour&quot;" action="Clear the find" style="display: block">The find looks at labels, the folders of batches with no label, and sites. Filters still on: Pixiv, This month.</x-import>
-<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="download" title="No batches yet" style="display: block">Files that come into a library folder together, from a download or a copy, make a batch.</x-import>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="download" title="No batches yet" style="display: block">Files that come into a library folder close together, from a download or a copy, make a batch; a pause of 10 minutes or more starts the next.</x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">In the sidebar, with a folder outside the library open (built 2026-12-08)</span>
+<span style="color: var(--mute)">Open a library folder to see its batches.</span>
+<span style="color: var(--mute)">Open a library folder to see the sites its files came from.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -105,7 +108,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1500}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1560}}'>
 class Component extends DCLogic {
 renderVals() {
 const n = (text) => ({ text, mono: true });

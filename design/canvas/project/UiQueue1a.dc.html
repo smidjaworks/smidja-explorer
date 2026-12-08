@@ -41,7 +41,7 @@ button{font:inherit;cursor:pointer}
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 8px; background: var(--raised)">
-<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Worker" style="flex: 1; display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Ready</x-import></div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Image engine" style="flex: 1; display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Ready</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{worker}}"></x-import>
 <span style="font-size: 12px; color: var(--mute)">Round 4: a flush level 3 Heading with the Status at its end, and a PropertyList, in place of the Queue's own title and dl (Queue.tsx Worker, QueueModels.tsx WorkerModels). The facts are the label and value pairs every other panel shows.</span>
 </div>

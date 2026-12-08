@@ -46,7 +46,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Settings › Viewer" style="display: block">A new section in the Library group (board 98). The list is a ReorderList: drag a part, or Ctrl+Shift+Up and Down; its fold at the row's end; its cross hides it.</x-import>
 <div style="box-sizing: border-box; padding: 20px; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 20px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Viewer" style="display: block">How the viewer's panel shows a file. Each choice is saved at once.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Viewer" style="display: block">How the viewer's panel shows a file.</x-import>
 <div style="display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="The panel's parts" style="display: block">In the order they show, each open or folded. A fold you make in the viewer changes it here too.</x-import>
 <x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="The panel's parts" items="{{parts}}" dragging="description" drop-at="{{dropAt}}" on-remove="{{noop}}" remove-label="Hide {name}" move-hint="Drag, or Ctrl+Shift+Up and Down, to order" style="display: block"></x-import>
@@ -82,6 +82,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner 2026-12-03</span>
 <sc-for list="{{decide}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
 </div>
 </div>
 </div>

@@ -55,14 +55,14 @@ body{margin:0}
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">Moved 3 files to the recycle bin</x-import></div>
 <span style="color: var(--mute)">No undo in phase 1a: files are restored from the Windows recycle bin, and the app finds them again. Undo arrives in phase 3.</span>
 <span style="color: var(--mute)">The Delete button of the viewer, the Del key and "Move to the recycle bin" in a file's menu are there only while "Allow deleting files" is on in Settings. Folders cannot be deleted, and nothing is ever deleted for good.</span></div>
-<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Worker starting</span>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" >Worker starting</x-import></div>
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Image engine starting</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" >Image engine starting</x-import></div>
 <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="loading" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="loading" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="loading" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="loading" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="loading" style="display: block"></x-import></div>
-<span style="color: var(--mute)">Stored thumbnails show at once; new ones wait a moment until the worker answers.</span></div>
+<span style="color: var(--mute)">Stored thumbnails show at once; new ones wait a moment until the image engine answers.</span></div>
 <div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The library could not be updated</span>
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="The library could not be updated" cancel="Quit" confirm="Open the copy's folder" style="display: block">This version needs to change the library file and the change failed. Nothing was lost: the library was copied first to library-backup-2026-11-23.db. The details are in the log.</x-import></div></div>
 </x-dc>
