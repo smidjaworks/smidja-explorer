@@ -47,7 +47,8 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-btn--round{width:44px;height:44px;padding:0;border-radius:22px;background:$panel;box-shadow:0 0 0 1px $line}
 .ap-btn.is-muted{color:$mute}
 .ap-btn[aria-pressed=true]{background:$chip;color:$text;font-weight:600}
-.ap-btn:disabled{background:$raised;color:$line;cursor:default}
+.ap-btn:disabled,.ap-btn[aria-disabled=true]{background:$raised;color:$line;cursor:default}
+.ap-btn__why{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 
 .ap-seg{display:inline-flex;padding:2px;border-radius:$rmd;background:$raised}
 .ap-seg button{height:$ctlsm;padding:0 12px;border:0;border-radius:$rsm;background:transparent;color:$mute;font:inherit;cursor:pointer}
@@ -101,6 +102,8 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-chip--excluded{color:$mute;text-decoration:line-through}
 .ap-chip.is-muted{color:$mute}
 .ap-chip__conf{font-family:$mono;font-size:11px;color:$mute}
+.ap-chip__act{display:inline-flex;color:$mute}
+.ap-chip__press:hover .ap-chip__act,.ap-chip__press:focus-visible .ap-chip__act{color:$text}
 .ap-chip__x{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-right:-4px;padding:0;border:0;border-radius:4px;background:transparent;color:inherit;cursor:pointer}
 .ap-chip__press{display:inline-flex;align-items:center;gap:6px;align-self:stretch;margin-left:-8px;padding:0 0 0 8px;border:0;border-radius:$rsm;background:transparent;color:inherit;font:inherit;white-space:nowrap;cursor:pointer}
 .ap-chip__press:last-child{margin-right:-8px;padding-right:8px}
@@ -278,6 +281,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-banner__text{flex:1 1 180px}
 .ap-banner--warn{box-shadow:inset 3px 0 0 $warn}
 .ap-banner--danger{box-shadow:inset 3px 0 0 $danger}
+.ap-banner__close{margin:-4px -4px -4px 0}
 
 .ap-selbar{display:flex;align-items:center;gap:12px;height:44px;padding:0 8px 0 14px;border-radius:$rlg;background:$accent;color:$on;box-sizing:border-box}
 .ap-selbar__summary{font-weight:600;white-space:nowrap}
@@ -635,11 +639,10 @@ button.ap-statusbar__seg:hover,.ap-statusbar__seg.is-hover{background:$chip}
 .ap-pagenav__label{font-size:12px;line-height:16px;color:$mute}
 .ap-pagenav__title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap-wordmark{display:inline-flex;align-items:center;gap:$stwo;font-size:15px;line-height:22px;font-weight:600;white-space:nowrap}
-.ap-wordmark__mark{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:none}
+.ap-wordmark__mark{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;flex:none}
+.ap-wordmark__mark > svg,.ap-wordmark__mark > img{display:block;width:100%;height:100%;image-rendering:pixelated}
 .ap-wordmark--lg{gap:$sthree;font-size:28px;line-height:34px}
-.ap-wordmark--lg .ap-wordmark__mark{width:40px;height:40px}
-.ap-wordmark.is-placeholder .ap-wordmark__mark{box-sizing:border-box;border:1.5px dashed $mute;border-radius:$rsm}
-.ap-wordmark.is-placeholder .ap-wordmark__name{text-decoration:underline dashed $mute;text-decoration-thickness:1.5px;text-underline-offset:4px}
+.ap-wordmark--lg .ap-wordmark__mark{width:48px;height:48px}
 .ap-site-head{display:flex;flex-direction:column;background:$panel}
 .ap-site-head__bar{display:flex;align-items:center;gap:$ssix;width:100%;max-width:$smax;box-sizing:border-box;margin:0 auto;padding:$sthree $ssix}
 .ap-site-head__nav{display:flex;align-items:center;gap:$sone;flex:1;min-width:0}
@@ -732,14 +735,15 @@ add("Button", "Actions", 170, [
     ("iconOnly", "boolean", "Square button; give it an `aria-label`."),
     ("pressed", "boolean", "Makes it a toggle, with `aria-pressed`: the `chip` fill and 600 weight while `true`. Leave out for a button that is not a toggle."),
     ("expanded", "boolean", "A button that shows and hides something, such as LicenceBlock's `Read the licence`: says `aria-expanded`, `true` while it is shown. No change to the look. Leave out for a plain button."),
-    ("disabled", "boolean", ""),
+    ("disabled", "boolean", "Cannot act now. With `reason`, it stays in the tab order (`aria-disabled`, presses ignored) so the keyboard reaches the reason; without one it is natively disabled and skipped."),
+    ("reason", "string", "Why it cannot act now, for a `disabled` button whose reason matters (Find similar outside the library, Like this palette with no palette yet): the tooltip, and the button's description (`aria-describedby`) a screen reader reads on focus. The look stays the disabled look (board 179)."),
     ("muted", "boolean", "Words in `mute`, for an action that leads nowhere now but is not disabled."),
     ("type", "'button' | 'submit'", "Default `button`; `submit` inside a form."),
     ("title", "string", "Tooltip."),
     ("aria-label", "string", "Names an icon-only button."),
     ("onClick", "() => void", ""),
     ("children", "ReactNode", "The label: say what happens."),
-], """col(row(h(A.Button,{variant:'primary'},'Primary'),h(A.Button,null,'Quiet'),h(A.Button,{variant:'plain'},'Plain'),h(A.Button,{variant:'danger'},'Delete'),h(A.Button,{disabled:true},'Disabled')),
+], """col(row(h(A.Button,{variant:'primary'},'Primary'),h(A.Button,null,'Quiet'),h(A.Button,{variant:'plain'},'Plain'),h(A.Button,{variant:'danger'},'Delete'),h(A.Button,{disabled:true},'Disabled'),h(A.Button,{icon:'find-similar',disabled:true,reason:'Find similar works on pictures in the library: add this folder first'},'Find similar')),
 row(h(A.Button,{variant:'primary',size:'sm'},'Small primary'),h(A.Button,{size:'sm'},'Small quiet'),h(A.Button,{icon:'search',iconOnly:true,'aria-label':'Search'}),h(A.Button,{variant:'plain',icon:'close',iconOnly:true,'aria-label':'Close'}),h(A.Button,{icon:'folder'},'Add folder')),
 row(h(A.Button,{variant:'plain',icon:'heart',pressed:false,title:'Add to favourites'},'Favourite'),h(A.Button,{variant:'plain',icon:'heart-filled',pressed:true,title:'Take it out of favourites'},'Favourite')))""")
 
@@ -810,6 +814,7 @@ add("Chip", "Inputs", 150, [
     ("muted", "boolean", "For a suggestion below the review threshold."),
     ("onClick", "() => void", "Makes the name a press: a click, Enter or Space. The cross stays a control of its own for the pointer; the chip is one stop for Tab, and Backspace on the press does what the cross does, Delete does not."),
     ("pressLabel", "string", "Names the press when the name alone does not say what it does."),
+    ("pressIcon", "'check' | 'plus' | 'search'", "What the press does, drawn: a 12px icon in `mute` after the name (and its confidence), `text` on hover and focus. `check` confirms a suggestion, `plus` puts the tag on every picked file, `search` filters by it. A chip whose press acts on files shows it always, so a click that changes tags never looks like a label (board 171); give `pressLabel` too, as `Confirm long hair`."),
     ("onRemove", "() => void", "Adds the remove button."),
     ("removeLabel", "string", "Names the remove button. Default `Remove tag`."),
     ("swatch", "string", "A colour as `#rrggbb`: a 12px Swatch before the name, for a colour in the search line."),
@@ -823,7 +828,7 @@ add("Chip", "Inputs", 150, [
     ("menuOpen", "boolean", "The menu is open: `aria-expanded` on the button."),
     ("truncate", "boolean", "Cut the name with an ellipsis to the width the chip is given, as on a tile's tags; give the full name as `title`."),
     ("children", "ReactNode", "The tag name."),
-], """col(row(h(A.Chip,null,'portrait'),h(A.Chip,{onRemove:function(){}},'aemeath'),h(A.Chip,{variant:'filter'},'Filter on'),h(A.Chip,{variant:'excluded'},'Excluded'),h(A.Chip,{variant:'filter',swatch:'#b3402a',removable:true},'#b3402a'),h(A.Chip,{variant:'excluded',swatch:'#2f6f8f',removable:true},'#2f6f8f')),row(h(A.Chip,{variant:'suggested',confidence:92},'long hair'),h(A.Chip,{variant:'suggested',confidence:41,muted:true},'outdoors')),row(h(A.Chip,{variant:'suggested',confidence:90,onClick:function(){},onRemove:function(){},removeLabel:'Reject hatsune miku'},'hatsune miku'),h(A.Chip,{variant:'suggested',confidence:50,muted:true,onClick:function(){},onRemove:function(){},removeLabel:'Reject twintails'},'twintails')),row(h(A.Chip,{kind:'artist'},'xyz'),h(A.Chip,{kind:'person',variant:'suggested',confidence:72},'mira cos'),h(A.Chip,{title:'Answered in Review',onMenu:function(){},menuLabel:'More for 申鶴'},'申鶴'),h(A.Chip,{warning:true,warningLabel:'Named as an artist on 34 files',title:'Made before 30 Nov 2026',onMenu:function(){},menuLabel:'More for xyz',onRemove:function(){},removeLabel:'Remove xyz'},'xyz')),h('div',{style:{width:120}},h(A.Chip,{truncate:true,title:'Jean (Genshin Impact)'},'Jean (Genshin Impact)')))""",
+], """col(row(h(A.Chip,null,'portrait'),h(A.Chip,{onRemove:function(){}},'aemeath'),h(A.Chip,{variant:'filter'},'Filter on'),h(A.Chip,{variant:'excluded'},'Excluded'),h(A.Chip,{variant:'filter',swatch:'#b3402a',removable:true},'#b3402a'),h(A.Chip,{variant:'excluded',swatch:'#2f6f8f',removable:true},'#2f6f8f')),row(h(A.Chip,{variant:'suggested',confidence:92},'long hair'),h(A.Chip,{variant:'suggested',confidence:41,muted:true},'outdoors')),row(h(A.Chip,{variant:'suggested',confidence:90,onClick:function(){},onRemove:function(){},removeLabel:'Reject hatsune miku'},'hatsune miku'),h(A.Chip,{variant:'suggested',confidence:50,muted:true,onClick:function(){},onRemove:function(){},removeLabel:'Reject twintails'},'twintails'),h(A.Chip,{variant:'suggested',confidence:88,onClick:function(){},pressIcon:'check',pressLabel:'Confirm long hair',onRemove:function(){},removeLabel:'Reject long hair'},'long hair'),h(A.Chip,{count:'3 of 7',onClick:function(){},pressIcon:'plus',pressLabel:'Put armor on all 7'},'armor')),row(h(A.Chip,{kind:'artist'},'xyz'),h(A.Chip,{kind:'person',variant:'suggested',confidence:72},'mira cos'),h(A.Chip,{title:'Answered in Review',onMenu:function(){},menuLabel:'More for 申鶴'},'申鶴'),h(A.Chip,{warning:true,warningLabel:'Named as an artist on 34 files',title:'Made before 30 Nov 2026',onMenu:function(){},menuLabel:'More for xyz',onRemove:function(){},removeLabel:'Remove xyz'},'xyz')),h('div',{style:{width:120}},h(A.Chip,{truncate:true,title:'Jean (Genshin Impact)'},'Jean (Genshin Impact)')))""",
     None, None)
 add("RelationList", "Content", 320, [
     ("title", "string", "The relation, as a label: `Drawn by`, `Cosplayed by`, `Appears with`."),
@@ -1010,8 +1015,11 @@ add("Banner", "Feedback", 180, [
     ("title", "string", "Optional bold lead-in."),
     ("primary", "boolean", "Make the button primary, when it is the one thing to do."),
     ("onAction", "() => void", ""),
+    ("onClose", "() => void", "Adds a close button (a plain `xs` cross) at the right end, for a banner that only informs and may be put away, such as Not in the library on a folder the owner keeps outside it (board 168). The screen remembers it was closed where that matters; a banner that waits for an answer, a warning or a failure has none."),
+    ("closeLabel", "string", "Names the close button, such as `Hide for this folder`. Required with `onClose`."),
+    ("closable", "boolean", "On a board: draws the close button without a handler, as Toast's `closable`."),
     ("children", "ReactNode", "What happened and what still works."),
-], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:520}},h(A.Banner,{action:'Add it'},'This folder is not in the library yet.'),h(A.Banner,{tone:'warn',action:'Look again'},'The drive D: is not connected. Thumbnails still show.'),h(A.Banner,{tone:'danger',action:'Show them'},'3 files could not be moved.'))""")
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:520}},h(A.Banner,{action:'Add it'},'This folder is not in the library yet.'),h(A.Banner,{action:'Add to the library',onClose:function(){},closeLabel:'Hide for this folder'},'Downloads is not in the library.'),h(A.Banner,{tone:'warn',action:'Look again'},'The drive D: is not connected. Thumbnails still show.'),h(A.Banner,{tone:'danger',action:'Show them'},'3 files could not be moved.'))""")
 
 add("Dialog", "Feedback", 190, [
     ("title", "string", "The question."),
@@ -1678,17 +1686,18 @@ add("PageNav", "Navigation", 110, [
      "The order is the guide's contents; the first has no Previous, the last no Next, and the other keeps its half.",
      "Keys: in the guide tab Alt+Left and Alt+Right go back and forward through what you read; the PageNav is a press, not a key (board 139)."])
 
-add("Wordmark", "Content", 120, [
-    ("name", "string", "The product's name. Until it is chosen, `App name`."),
-    ("mark", "ReactNode", "The icon beside the name, 24px (40px at `lg`)."),
-    ("placeholder", "boolean", "The name and the icon are not chosen: the mark is a dashed empty square and the name has a dashed underline, so nobody takes it for the brand."),
-    ("size", "'sm' | 'lg'", "`sm` (default): `title` type, in the site's bar and the guide's head. `lg`: `display` type, the home page and About."),
+add("Wordmark", "Content", 140, [
+    ("name", "string", "The product's name; default the working name, `Reference library`, as the window and the tray say."),
+    ("mark", "ReactNode", "Leave out: the app's mark is drawn, the loupe over pixel tiles (`design/icons/07-loupe-pixel.svg`). Give one only for a picture of the mark at another size."),
+    ("ground", "'light' | 'dark'", "`light` (default) for a light or unknown ground: the paper tiles keep their stone edge. `dark` only where the ground is known to be dark: the mark as picked (`07-loupe-pixel-on-dark.svg`)."),
+    ("size", "'sm' | 'lg'", "`sm` (default): `title` type, the mark 32px, in the site's bar and foot and the guide's head. `lg`: `display` type, the mark 48px, the home page and About."),
     ("title", "string", "Tooltip."),
-], """col(h(A.Wordmark,{placeholder:true,name:'App name'}),h(A.Wordmark,{placeholder:true,name:'App name',size:'lg'}))""",
+], """col(row(h(A.Wordmark,{}),h('span',{style:{display:'inline-flex',padding:'8px 12px',borderRadius:8,background:'#202020',color:'#ffffff'}},h(A.Wordmark,{ground:'dark'}))),h(A.Wordmark,{size:'lg'}))""",
     "The app's name and mark, wherever the product names itself: the site's bar and foot, the guide's head, About.",
-    ["Every place the name lands is this component, so choosing the name and icon is one change (the owner has not chosen them yet).",
-     "`placeholder`: a dashed `mute` square for the mark and a dashed underline under the name. Never a made-up logo or name in a design.",
-     "The name is in `text`, 600; the mark is the app icon in its own colours, the one place the chrome shows a colour that is not an image's."])
+    ["The mark is the app icon, the loupe over pixel tiles (07, chosen 2026-12-08; `design/icons/README.md`), in its own four colours: the one place the chrome shows a colour that is not an image's.",
+     "It is pixel art on a 16 px grid, so it is shown only at a whole multiple of it, never smoothed: 32px beside the `title`-sized name (2x), 48px at `lg` (3x). 24px, the size the name's line would suggest, is 1.5x and blurs every edge; 16px is too small beside 15px type. The box is the mark's size; the name's line is centred on it.",
+     "`ground`: `light` (the version with the stone edge on the paper tiles) wherever the ground is light or unknown; `dark` only on a known dark ground, such as the dark taskbar.",
+     "The name is in `text`, 600: the working name Reference library until the owner chooses another; every place it lands is this component, so a new name is one change."])
 
 add("SiteHeader", "Navigation", 170, [
     ("wordmark", "ReactNode", "A Wordmark, at the left; it links to the home page."),
@@ -1703,7 +1712,7 @@ add("SiteHeader", "Navigation", 170, [
     ("open", "boolean", "The narrow menu open, for a still board; leave out to let it keep its own."),
     ("onToggle", "(open: boolean) => void", ""),
     ("menuLabel", "string", "Names the menu button: `Pages`."),
-], """col(h('div',{style:{width:900,background:'var(--bg)'}},h(A.SiteHeader,{wordmark:h(A.Wordmark,{placeholder:true}),navLabel:'Pages',links:[{label:'Features'},{label:'Guide',current:true},{label:'Download'},{label:'Privacy'}],languageLabel:'Čeština',languageLang:'cs',downloadLabel:'Download'})),h('div',{style:{width:360,background:'var(--bg)'}},h(A.SiteHeader,{narrow:true,open:true,menuLabel:'Pages',wordmark:h(A.Wordmark,{placeholder:true}),navLabel:'Pages',links:[{label:'Features'},{label:'Guide',current:true},{label:'Download'},{label:'Privacy'}],languageLabel:'Čeština',languageLang:'cs'})))""",
+], """col(h('div',{style:{width:900,background:'var(--bg)'}},h(A.SiteHeader,{wordmark:h(A.Wordmark,{}),navLabel:'Pages',links:[{label:'Features'},{label:'Guide',current:true},{label:'Download'},{label:'Privacy'}],languageLabel:'Čeština',languageLang:'cs',downloadLabel:'Download'})),h('div',{style:{width:360,background:'var(--bg)'}},h(A.SiteHeader,{narrow:true,open:true,menuLabel:'Pages',wordmark:h(A.Wordmark,{}),navLabel:'Pages',links:[{label:'Features'},{label:'Guide',current:true},{label:'Download'},{label:'Privacy'}],languageLabel:'Čeština',languageLang:'cs'})))""",
     "The site's top bar: the wordmark, the pages, the other language, Download.",
     ["A `panel` bar on the `bg` page, its content at most `site-max` (1200px) wide, centred; `space-3` by `space-6` padding.",
      "The pages are plain links 32px tall; the current one `chip` and 600, as the app marks the current item. One primary button, Download.",
@@ -1715,7 +1724,7 @@ add("SiteFooter", "Navigation", 220, [
     ("about", "string", "One sentence under the wordmark."),
     ("columns", "{title, links: string[]}[]", "Columns of links under their labels: Product, Guide, Project."),
     ("note", "ReactNode", "The last line over a hairline: the licence, the source, the language."),
-], """h('div',{style:{width:900,background:'var(--bg)'}},h(A.SiteFooter,{wordmark:h(A.Wordmark,{placeholder:true}),about:'A reference library for artists, on your own computer.',columns:[{title:'Product',links:['Features','Download','Release notes','System requirements']},{title:'Guide',links:['First start','Searching','Tags and review','Keyboard']},{title:'Project',links:['Privacy','Licences','Source code']}],note:'Free software under the MIT licence. Nothing you keep in the app leaves your computer.'}))""",
+], """h('div',{style:{width:900,background:'var(--bg)'}},h(A.SiteFooter,{wordmark:h(A.Wordmark,{}),about:'A reference library for artists, on your own computer.',columns:[{title:'Product',links:['Features','Download','Release notes','System requirements']},{title:'Guide',links:['First start','Searching','Tags and review','Keyboard']},{title:'Project',links:['Privacy','Licences','Source code']}],note:'Free software under the MIT licence. Nothing you keep in the app leaves your computer.'}))""",
     "The site's foot: the wordmark, columns of links and one last line.",
     ["On the `bg` ground, no panel: the page ends quietly. Columns at least `column-xs` wide, as many as fit, so a narrow page needs no rule of its own.",
      "Labels in `label` type; links in `text`, underlined on hover only.",

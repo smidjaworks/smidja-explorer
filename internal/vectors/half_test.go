@@ -200,3 +200,15 @@ func BenchmarkDecode768(b *testing.B) {
 		}
 	}
 }
+
+// The table gives each half as FromHalf works it out, one at a time or a
+// vector at once.
+func TestWideningByTheTableIsFromHalf(t *testing.T) {
+	h := []uint16{0x0000, 0x3c00, 0xc000, 0x7bff, 0x0001, 0x7c00}
+	all := WidenAll(h)
+	for i, x := range h {
+		if want := FromHalf(x); all[i] != want || Widen(x) != want {
+			t.Errorf("%#04x: WidenAll %v, Widen %v, want %v", x, all[i], Widen(x), want)
+		}
+	}
+}

@@ -227,7 +227,7 @@ func waitFor(t *testing.T, ok func() bool) {
 func TestStderrIsLoggedALineAtATimeWithTheProcessID(t *testing.T) {
 	t.Parallel()
 	var out bytes.Buffer
-	s := newStderrLog(&out)
+	s := newNamedLog(&out, workerName)
 	s.pid = 42
 	for _, part := range []string{"info started\r\nwarn ha", "lf a line\n", "\n", "error no newline"} {
 		if _, err := s.Write([]byte(part)); err != nil {

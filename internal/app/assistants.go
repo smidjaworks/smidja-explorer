@@ -100,6 +100,8 @@ func (k *Core) assistantState(ctx context.Context) (api.AssistantState, error) {
 // setAccess changes the level or a tool's switch and says so; the next
 // call of a connected program reads it.
 func (k *Core) setAccess(ctx context.Context, change func(a *mcp.Access)) error {
+	k.edits.Lock()
+	defer k.edits.Unlock()
 	a, err := k.assistantAccess(ctx)
 	if err != nil {
 		return err

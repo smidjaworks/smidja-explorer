@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Duplicates: the pictures in the list, and the suggested copy kept in every exact group at once</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1400px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="From the UX review of 2026-12-08 (H2, H6); drawn first, recommended, not built" style="display: flex">Proposed</x-import><span style="color: var(--mute)">Duplicates and look-alikes page, beside boards 12, 51 and 107.</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start"><div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="1. The duplicates list shows its pictures (H6)" meta="Duplicates and look-alikes; board 12; as the Look-alikes list (board 11)" style="display: block">Rows of names only: the owner must open each group to see what it is.</x-import><div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Today: names only</span><x-import component-from-global-scope="AtelierPaper.Table" aria-label="Duplicate groups" columns="{{v1}}" rows="{{v2}}" wrap="{{yes}}" style="display: flex"></x-import></div><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Proposed: a 48 px thumbnail first, as Look-alikes</span><div style="box-sizing: border-box; padding: 8px; border-radius: 8px; background: var(--bg); display: flex; flex-direction: column; gap: 4px; min-width: 0"><div style="display: flex; align-items: center; gap: 8px; height: 56px"><div style="width: 56px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#6b7f93" height="{{v3}}" style="display: block"></x-import></div><span>cos_041.jpg and 2 more</span></div><div style="display: flex; align-items: center; gap: 8px; height: 56px"><div style="width: 56px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#8c7767" height="{{v4}}" style="display: block"></x-import></div><span>kyoto_0412.png and 1 more</span></div><div style="display: flex; align-items: center; gap: 8px; height: 56px"><div style="width: 56px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#5d7568" height="{{v5}}" style="display: block"></x-import></div><span>pose_014.png and 1 more</span></div></div></div></div><span><span style="font-weight: 600">Recommended:</span> the list&#x27;s first column is the kept copy&#x27;s thumbnail, 48 px, as the Look-alikes list draws it; the row grows to 56 px.</span></div><div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="2. Thousands of exact groups in one step (H2)" meta="Duplicates and look-alikes; boards 12, 51, 107" style="display: block">Pages of 20 groups, each answered with its own question: two thousand exact groups mean two thousand dialogs.</x-import><div style="display: flex; flex-direction: column; gap: 10px; min-width: 0"><div style="box-sizing: border-box; padding: 8px; border-radius: 8px; background: var(--bg); display: flex; flex-direction: column; gap: 8px; min-width: 0"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="Duplicates" count="2,214 groups" style="display: block; flex: 1 1 auto"></x-import><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="All,Exact,Near" default-value="Exact" aria-label="Kind"></x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Keep the suggested copy in all 1,980 exact groups…</x-import></div></div><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; align-items: flex-start"><x-import component-from-global-scope="AtelierPaper.Dialog" title="Keep the suggested copy in 1,980 exact groups?" confirm="Move 2,406 copies to the recycle bin" cancel="Cancel" width="{{v6}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><span>In each group the suggested copy stays and takes the others&#x27; tags, notes and sources; the 2,406 other copies go to the recycle bin and free 9.6 GB.</span><span>Groups you have answered, and copies marked Keep too, are left as they are. One step: Undo (Ctrl Z) brings them all back with their tags.</span></div></x-import><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">2,406 copies moved to the recycle bin from 1,980 groups.</x-import></div></div><span><span style="font-weight: 600">Recommended:</span> with Exact shown, a primary Keep the suggested copy in all N exact groups… asks once with the totals (copies, space, what is skipped) and is one undo step; near groups never take part: they need eyes.</span></div></div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions, decided by the recommendation while the owner was away; any can be reopened</span><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> The bulk action for near groups too? <span style="font-weight: 600">Decided by recommendation:</span> no: near copies differ (crop, size, edits); only exact groups, where the copies are the same bytes.</span><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> On the groups shown (a filter) or on all? <span style="font-weight: 600">Decided by recommendation:</span> on the exact groups the list shows, so a folder filter narrows it; the label says the count.</span><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q3</span> Deleting is off by default: what then? <span style="font-weight: 600">Decided by recommendation:</span> the button is greyed with its reason (board 129), as every recycle bin action.</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1400}}'>
+class Component extends DCLogic {
+renderVals() {
+const D = {
+ "v1": [
+  {
+   "key": "c0",
+   "label": "Group",
+   "width": "minmax(0, 1.6fr)"
+  },
+  {
+   "key": "c1",
+   "label": "Kind",
+   "width": "96px"
+  },
+  {
+   "key": "c2",
+   "label": "Copies",
+   "width": "64px"
+  },
+  {
+   "key": "c3",
+   "label": "Can be freed",
+   "width": "120px"
+  }
+ ],
+ "v2": [
+  {
+   "key": "g1",
+   "cells": [
+    "cos_041.jpg and 2 more",
+    "Exact",
+    "3",
+    "8.2 MB"
+   ]
+  },
+  {
+   "key": "g2",
+   "cells": [
+    "kyoto_0412.png and 1 more",
+    "Exact",
+    "2",
+    "4.1 MB"
+   ]
+  },
+  {
+   "key": "g3",
+   "cells": [
+    "pose_014.png and 1 more",
+    "Near",
+    "2",
+    "1.2 MB"
+   ]
+  }
+ ],
+ "v3": 48,
+ "v4": 48,
+ "v5": 48,
+ "v6": 560
+};
+return Object.assign({ yes: true, no: false, noop: () => {} }, D);
+}
+}
+</script>
+</body>
+</html>

@@ -42,7 +42,7 @@ func TestNative(t *testing.T) {
 	}
 
 	info, _ := os.Stat(file)
-	if got := Created(info); !got.Equal(created) {
+	if got := native().Marks.Created(info); !got.Equal(created) {
 		t.Errorf("Created(info) = %v, Stat(path).Created = %v", got, created)
 	}
 	if Hidden(info) {

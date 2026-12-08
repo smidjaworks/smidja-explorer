@@ -56,7 +56,11 @@ func (l *SentList) Record(what, asked, answered, got string) {
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	list, _ := setting.Read[[]api.SentRequest](ctx, l.store, keySent)
+	list, err := setting.Read[[]api.SentRequest](ctx, l.store, keySent)
+	if err != nil { // writing now would drop the requests listed before
+		log.Printf("the sent list: %v", err)
+		return
+	}
 	list = append([]api.SentRequest{r}, list...)
 	if len(list) > keptSent {
 		list = list[:keptSent]

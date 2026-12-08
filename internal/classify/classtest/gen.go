@@ -149,15 +149,6 @@ func (g *Gen) Phrase(centre []float32) []float32 {
 	return blend(textShare, widen(centre), math.Sqrt(1-textShare*textShare), g.text)
 }
 
-// Pick is n of the vectors at random, without repeats.
-func (g *Gen) Pick(vecs [][]float32, n int) [][]float32 {
-	out := make([][]float32, 0, n)
-	for _, i := range g.rng.Perm(len(vecs))[:min(n, len(vecs))] {
-		out = append(out, vecs[i])
-	}
-	return out
-}
-
 // Mislabel swaps a share of the examples for library images: the owner's
 // wrong answers.
 func (g *Gen) Mislabel(vecs [][]float32, share float64) [][]float32 {

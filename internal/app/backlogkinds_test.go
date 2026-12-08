@@ -184,3 +184,16 @@ func TestRunNowPastTheHoldsOutlivesTheModelsWork(t *testing.T) {
 		t.Errorf("after Stop: %+v", st)
 	}
 }
+
+// Resume now of the models fails when their pause cannot be lifted: the
+// rules cannot be read, and the models would stay paused unsaid.
+func TestResumeNowOfTheModelsSaysWhenThePauseStays(t *testing.T) {
+	t.Parallel()
+	bt := newBacklogTest(t)
+	bt.core.Governor = newGovTest(t).g
+	jobs := NewJobService(bt.core)
+	bt.core.Lib = unreadSettings{bt.core.Lib}
+	if err := jobs.ResumeNow(api.JobDescribe, false); err == nil {
+		t.Error("resume now of the models reported success with the rules unread")
+	}
+}

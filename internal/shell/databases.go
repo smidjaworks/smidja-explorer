@@ -27,6 +27,7 @@ type database struct {
 	open    func(ctx context.Context) error // opens and closes it, which brings it up to date
 	hasCopy bool
 	verify  func(ctx context.Context) error // checks it after an update; nil checks nothing
+	remade  bool                            // set aside and made again when damaged (openRemakeable)
 }
 
 // databasesOf are the database files of the data folder dir.
@@ -37,9 +38,9 @@ func databasesOf(dir string) []database {
 	texts := filepath.Join(dir, sqlitevec.TextFileName)
 	return []database{
 		{schema: sqlitelib.Schema, path: lib, open: openClose(sqlitelib.Open, lib), hasCopy: true, verify: verifyLibrary(lib)},
-		{schema: sqlitethumbs.Schema, path: thumbs, open: openClose(sqlitethumbs.Open, thumbs)},
-		{schema: sqlitevec.Schema, path: vecs, open: openClose(sqlitevec.Open, vecs)},
-		{schema: sqlitevec.Schema, path: texts, open: openClose(sqlitevec.Open, texts)},
+		{schema: sqlitethumbs.Schema, path: thumbs, open: openClose(sqlitethumbs.Open, thumbs), remade: true},
+		{schema: sqlitevec.Schema, path: vecs, open: openClose(sqlitevec.Open, vecs), remade: true},
+		{schema: sqlitevec.Schema, path: texts, open: openClose(sqlitevec.Open, texts), remade: true},
 	}
 }
 
@@ -158,6 +159,10 @@ func lastVersion(path string) string {
 func updatesOf(dir string) (updates []datafolder.DatabaseUpdate, newer string) {
 	for _, db := range databasesOf(dir) {
 		st, err := db.schema.State(context.Background(), db.path)
+		if err != nil && db.remade && sqlitedb.IsCorrupt(err) {
+			log.Printf("start-up: %s is damaged; it is set aside and made again when opened: %v", db.path, err)
+			continue
+		}
 		if err != nil {
 			log.Fatalf("read the schema of %s: %v", db.path, err)
 		}

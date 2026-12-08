@@ -158,6 +158,16 @@ type Caption struct {
 	Prompt int `json:"prompt,omitempty"`
 }
 
+// ReadCaption is the caption a caption row's payload holds; false, and the
+// empty caption, when the payload does not read.
+func ReadCaption(payload []byte) (Caption, bool) {
+	var cp Caption
+	if json.Unmarshal(payload, &cp) != nil {
+		return Caption{}, false
+	}
+	return cp, true
+}
+
 // Evidence is one raw statement about a file, kept so that tags can be
 // re-derived at any time without re-running models or re-fetching posts.
 //

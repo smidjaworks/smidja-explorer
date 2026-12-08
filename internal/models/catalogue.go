@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strings"
 
 	c "reflib/internal/contracts"
 )
@@ -245,6 +246,8 @@ func (e CatalogueEntry) Valid() error {
 	switch {
 	case e.ID == "" || e.Name == "":
 		return errors.New("an entry without its ID or name")
+	case !local(e.ID) || strings.ContainsAny(e.ID, `/\:`):
+		return fmt.Errorf("the ID %q is not one folder's name", e.ID) // it names the entry's folder
 	case e.Kind != KindModel && e.Kind != KindRuntime:
 		return fmt.Errorf("%s: kind %q", e.ID, e.Kind)
 	case len(e.Files) == 0 || len(e.Licences) == 0:

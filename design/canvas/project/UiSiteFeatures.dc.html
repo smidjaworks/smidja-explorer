@@ -75,13 +75,7 @@ const A = window.AtelierPaper;
 const R = window.React;
 const el = (c, p, ...k) => (A && A[c] ? R.createElement(A[c], p, ...k) : null);
 
-const mark = R.createElement('svg', { viewBox: '0 0 256 256', width: '100%', height: '100%', 'aria-hidden': true },
-  R.createElement('rect', { x: 16, y: 16, width: 224, height: 224, rx: 52, fill: '#151515' }),
-  R.createElement('rect', { x: 88, y: 44, width: 80, height: 16, rx: 8, fill: '#a6a6a6' }),
-  R.createElement('rect', { x: 64, y: 72, width: 128, height: 16, rx: 8, fill: '#c4c4c4' }),
-  R.createElement('rect', { x: 44, y: 100, width: 168, height: 112, rx: 14, fill: '#ffffff' }),
-  R.createElement('rect', { x: 60, y: 116, width: 136, height: 80, rx: 6, fill: '#8c7767' }));
-const wordmark = el('Wordmark', { mark, name: 'Reference library', title: 'The working name and the app\'s mark, until a name and logo are chosen' });
+const wordmark = el('Wordmark', { name: 'Reference library', title: 'Reference library, the working name, and the app mark: the loupe over pixel tiles' });
 const links = [ { label: 'Screenshots' }, { label: 'Guide' }, { label: 'Download' }, { label: 'Privacy' } ];
 const linksCs = [ { label: 'Snímky obrazovky' }, { label: 'Příručka' }, { label: 'Stažení' }, { label: 'Soukromí' } ];
 const cur = (list, i) => list.map((l, j) => Object.assign({}, l, { current: i === j }));

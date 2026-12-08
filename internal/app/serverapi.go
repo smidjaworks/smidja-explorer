@@ -48,9 +48,9 @@ func errServerAddress(addr string) error {
 		map[string]string{"address": addr})
 }
 
-func errNoServers() error {
-	return fail(api.APIUnavailable, "", "The model servers are not set up", nil)
-}
+// errNoServers is the refusal while the model servers are not set up: not
+// built, with the reason the UI words.
+func errNoServers() error { return errNotBuilt() }
 
 // Server is the server's block now.
 func (s *ServerService) Server() (api.ServerStatus, error) {

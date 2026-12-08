@@ -5,14 +5,13 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 )
 
 // The manager's errors for the UI, each built in one place: a code, a
 // reason with its values, and an English message for the log (ADR 0030).
 
-func fail(code, reason, message string, values map[string]string) error {
-	return &api.APIError{Code: code, Reason: reason, Message: message, Values: values}
-}
+var fail = apierr.New
 
 func errUnknown(id string) error {
 	return fail(api.APINotFound, api.ReasonModelUnknown, "The catalogue has no model "+id, map[string]string{"id": id})

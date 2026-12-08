@@ -126,7 +126,7 @@ func (k *Core) listByMeaning(ctx context.Context, q api.DescriptionQuery, scan c
 		return api.DescriptionPage{}, err
 	}
 	total := len(files)
-	files = files[min(offset, len(files)):min(offset+max(limit, 0), len(files))]
+	files = conv.Window(files, offset, limit)
 	rows, err := k.descriptionRows(ctx, files, scan, nil)
 	for i := range rows {
 		rows[i].Score = score[c.FileID(rows[i].File)]

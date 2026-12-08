@@ -432,7 +432,10 @@ func (s *SettingsService) SaveList(name string, view api.ListView) error {
 	defer s.lists.Unlock()
 	ctx := context.Background()
 	lists, err := readSettingOr(ctx, s.core.Lib, keyLists, map[string]api.ListView{})
-	if err != nil || lists == nil {
+	if err != nil {
+		return storeError(err, errNotBuilt()) // writing now would drop the other lists
+	}
+	if lists == nil {
 		lists = map[string]api.ListView{}
 	}
 	if view.Filters == nil {

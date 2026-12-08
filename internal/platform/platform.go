@@ -24,7 +24,6 @@ package platform
 
 import (
 	"io/fs"
-	"time"
 
 	"reflib/internal/contracts"
 	"reflib/internal/platform/anyos"
@@ -44,10 +43,6 @@ func NewFiles() contracts.Files { return native().Files }
 // NewDesktop returns the desktop of the running system, for the shell's
 // window.
 func NewDesktop() contracts.Desktop { return native().Desktop }
-
-// Created returns when a file landed on this disk, from what a directory
-// listing already holds.
-func Created(info fs.FileInfo) time.Time { return native().Marks.Created(info) }
 
 // Hidden reports whether a listing entry is hidden.
 func Hidden(info fs.FileInfo) bool { return native().Marks.Hidden(info) }

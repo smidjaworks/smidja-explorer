@@ -127,6 +127,7 @@ func TestAMoveIsRefusedWhereItCannotGo(t *testing.T) {
 	cases := map[string]string{
 		root:                              api.ReasonModelsMoveSame,
 		filepath.Join(root, "inner"):      api.ReasonModelsMoveSame,
+		filepath.Join(root, "..inner"):    api.ReasonModelsMoveSame, // a name that starts with two dots is still inside
 		taken:                             api.ReasonModelsMoveTaken,
 		server:                            api.ReasonModelsMoveTaken,
 		filepath.Join(file, "below file"): api.ReasonModelsFolder,

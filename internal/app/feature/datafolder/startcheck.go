@@ -148,22 +148,11 @@ func (c *checking) follow() func() {
 	if err != nil {
 		return func() {}
 	}
-	done := make(chan struct{})
-	go func() {
-		tick := time.NewTicker(checkPoll)
-		defer tick.Stop()
-		for {
-			select {
-			case <-done:
-				return
-			case <-tick.C:
-				if now, err := read(); err == nil {
-					c.now.Update(func(p *api.LibraryCheck) { p.Done = min(max(0, now-start), p.Total) })
-				}
-			}
+	return every(checkPoll, func() {
+		if now, err := read(); err == nil {
+			c.now.Update(func(p *api.LibraryCheck) { p.Done = min(max(0, now-start), p.Total) })
 		}
-	}()
-	return func() { close(done) }
+	})
 }
 
 // failed records a failed check: the first problem, the copy and the export
@@ -206,11 +195,7 @@ func (c *checking) settle() {
 }
 
 // record changes the session record; a failure is logged.
-func (c *checking) record(change func(*Session)) {
-	if err := c.sessions.Change(change); err != nil {
-		log.Printf("library check: write %s: %v", SessionFile, err)
-	}
-}
+func (c *checking) record(change func(*Session)) { recordCheck(c.sessions, change) }
 
 // damagedNow is the failed check, or an error when the file is not known
 // to be damaged: the choices are for a damaged file only.

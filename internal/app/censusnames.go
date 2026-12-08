@@ -7,6 +7,8 @@ import (
 	"math"
 	"slices"
 
+	"reflib/internal/conv"
+
 	"reflib/internal/merge"
 
 	c "reflib/internal/contracts"
@@ -150,14 +152,7 @@ func (s *Census) walkStated(ctx context.Context, each func([]c.Evidence)) error 
 		if err != nil || len(rows) == 0 {
 			return err
 		}
-		for start := 0; start < len(rows); {
-			end := start
-			for end < len(rows) && rows[end].File == rows[start].File {
-				end++
-			}
-			each(rows[start:end])
-			start = end
-		}
+		conv.Runs(rows, evidenceFile, each)
 		after = bound
 	}
 	return ctx.Err()

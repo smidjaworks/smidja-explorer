@@ -209,31 +209,43 @@ func (u *Updates) Check(ctx context.Context, asked bool) (api.UpdateStatus, erro
 func (u *Updates) checked(ctx context.Context, rel update.Release, answered string, err error, asked bool) {
 	now := u.cfg.Now()
 	got := rel.Version
-	if err != nil && !errors.Is(err, update.ErrNoRelease) {
+	failed := err != nil && !errors.Is(err, update.ErrNoRelease)
+	if failed {
 		got = failCode(err)
 		log.Printf("updates: the check: %v", err)
 	}
 	u.recordSent(api.SentUpdateCheck, u.cfg.Address, answered, got)
-	_ = setting.Write(ctx, u.cfg.Store, keyUpdateTried, now.UnixMilli())
-	u.mu.Lock()
-	defer u.mu.Unlock()
-	u.st.Checking = false
-	u.tried = now
-	u.st.Failed, u.st.WaitMs = "", 0
-	if err != nil && !errors.Is(err, update.ErrNoRelease) {
+	u.keep(ctx, keyUpdateTried, now.UnixMilli())
+	if failed {
+		u.mu.Lock()
+		u.st.Checking, u.tried = false, now
+		u.st.Failed, u.st.WaitMs = "", 0
 		if asked {
 			u.st.Failed, u.st.WaitMs = got, waitMs(err)
 		}
+		u.mu.Unlock()
 		return
 	}
-	u.st.CheckedMs = now.UnixMilli()
-	_ = setting.Write(ctx, u.cfg.Store, keyUpdateChecked, u.st.CheckedMs)
 	newer := err == nil && update.Newer(rel.Version, u.cfg.Version)
+	u.mu.Lock()
+	u.st.Checking, u.tried = false, now
+	u.st.Failed, u.st.WaitMs = "", 0
+	u.st.CheckedMs = now.UnixMilli()
 	u.found(rel, newer)
+	u.mu.Unlock()
 	if !newer {
 		rel = update.Release{}
 	}
-	_ = setting.Write(ctx, u.cfg.Store, keyUpdateFound, rel)
+	u.keep(ctx, keyUpdateChecked, now.UnixMilli()) // written outside the lock the status reads take
+	u.keep(ctx, keyUpdateFound, rel)
+}
+
+// keep writes a setting of the updates; a failure is logged, and the
+// check runs again sooner after the next start.
+func (u *Updates) keep(ctx context.Context, key string, v any) {
+	if err := setting.Write(ctx, u.cfg.Store, key, v); err != nil {
+		log.Printf("updates: keep %s: %v", key, err)
+	}
 }
 
 // found keeps a newer release, or forgets the one kept when there is

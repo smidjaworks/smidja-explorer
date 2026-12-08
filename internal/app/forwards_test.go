@@ -2,7 +2,10 @@ package app
 
 import (
 	"reflib/internal/app/apptest"
+	"reflib/internal/app/base"
 	"reflib/internal/app/feature/governor"
+	appwindow "reflib/internal/app/feature/window"
+	"reflib/internal/app/job"
 )
 
 // The shared test helpers as the tests of this package have always called
@@ -48,3 +51,16 @@ const (
 	reasonModelMemory = governor.ReasonModelMemory
 	reasonProgram     = governor.ReasonProgram
 )
+
+// The names only the tests of this package read.
+const (
+	StepBy          = base.StepBy
+	StepByMCP       = base.StepByMCP
+	StepByClient    = base.StepByClient
+	scratchPattern  = base.ScratchPattern
+	pastedPattern   = base.PastedPattern
+	standInsFolder  = base.StandInsFolder
+	WindowPlaceName = appwindow.WindowPlaceName
+)
+
+var pausableKinds = job.PausableKinds

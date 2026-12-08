@@ -97,3 +97,14 @@ func TestStatusOnlyReads(t *testing.T) {
 		t.Errorf("status made %d tables of migrations", n)
 	}
 }
+
+// Without -db the tool works on the data folder the app uses: the one
+// REFLIB_DATA names, as the app reads it.
+func TestTheDefaultFileIsInTheDataFolderTheAppUses(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("REFLIB_DATA", dir)
+	got, err := defaultPath(stores["thumbs"])
+	if err != nil || got != filepath.Join(dir, stores["thumbs"].fileName) {
+		t.Errorf("defaultPath = %q, %v; want it in %s", got, err, dir)
+	}
+}

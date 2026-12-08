@@ -110,8 +110,6 @@ func keyed[K comparable, V any](in []V, key func(V) K) map[K]V {
 type (
 	// Job is a piece of background work the runner starts and stops.
 	Job = job.Job
-	// JobRunner is the one handler of the background jobs.
-	JobRunner = job.JobRunner
 	// JobBoard is the Queue's lines and Recent activity.
 	JobBoard = job.JobBoard
 	// JobLine is one line of the Queue.
@@ -151,13 +149,8 @@ const (
 	backlogRetry  = job.Retry
 	progressEvery = job.ProgressEvery
 
-	jobAnimSweep  = job.KindAnimSweep
-	jobCounts     = job.KindCounts
-	jobGovernor   = job.KindGovernor
-	jobOwnerRuns  = job.KindOwnerRuns
-	jobTextFix    = job.KindTextFix
-	jobUpdateLook = job.KindUpdateLook
-	jobVectorFix  = job.KindVectorFix
+	jobAnimSweep = job.KindAnimSweep
+	jobOwnerRuns = job.KindOwnerRuns
 )
 
 var (
@@ -166,15 +159,14 @@ var (
 	// NewProblems makes an empty list of problems.
 	NewProblems = job.NewProblems
 
-	newLoop       = job.NewLoop
-	newJobRunner  = job.NewJobRunner
-	newOwnerRuns  = job.NewOwnerRuns
-	heavyHeld     = job.HeavyHeld
-	turn          = job.Turn
-	sleep         = job.Sleep
-	embedderBusy  = job.EmbedderBusy
-	retryReason   = job.RetryReason
-	pausableKinds = job.PausableKinds
+	newLoop      = job.NewLoop
+	newJobRunner = job.NewJobRunner
+	newOwnerRuns = job.NewOwnerRuns
+	heavyHeld    = job.HeavyHeld
+	turn         = job.Turn
+	sleep        = job.Sleep
+	embedderBusy = job.EmbedderBusy
+	retryReason  = job.RetryReason
 )
 
 // The work log's, which the backlog and describe tell what they hand
@@ -220,23 +212,6 @@ type FileDialog = base.FileDialog
 
 // The steps of undo, the actors, the file dialog, the scratch files and
 // the data folder's small files (ADR 0069 step 8).
-
-// The arguments of a step an assistant made (ADR 0028, board 106).
-const (
-	StepBy       = base.StepBy
-	StepByMCP    = base.StepByMCP
-	StepByClient = base.StepByClient
-)
-
-const (
-	dialogList     = base.DialogList
-	dialogExport   = base.DialogExport
-	dialogImage    = base.DialogImage
-	imagePattern   = base.ImagePattern
-	scratchPattern = base.ScratchPattern
-	pastedPattern  = base.PastedPattern
-	standInsFolder = base.StandInsFolder
-)
 
 // DropStaleScratch removes the scratch files an app that ended early left.
 var DropStaleScratch = base.DropStaleScratch
@@ -337,13 +312,8 @@ type (
 	Area = appwindow.Area
 )
 
-const (
-	// TrayArg starts the app in the tray.
-	TrayArg = appwindow.TrayArg
-	// WindowPlaceName is the file in the data folder that holds where the
-	// window was.
-	WindowPlaceName = appwindow.WindowPlaceName
-)
+// TrayArg starts the app in the tray.
+const TrayArg = appwindow.TrayArg
 
 // LoadWindowPlace reads where the window was.
 var LoadWindowPlace = appwindow.LoadWindowPlace

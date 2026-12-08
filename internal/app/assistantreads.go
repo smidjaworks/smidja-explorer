@@ -49,14 +49,6 @@ func (a *Assistant) page(offset, limit int) (int, int) {
 	return page(offset, limit)
 }
 
-// window is the page of a list.
-func window[T any](all []T, offset, limit int) []T {
-	if offset >= len(all) {
-		return []T{}
-	}
-	return all[offset:min(offset+limit, len(all))]
-}
-
 // Info is the library as library_info gives it.
 func (a *Assistant) Info(ctx context.Context) (mcp.LibraryInfo, error) {
 	s, err := a.scope(ctx)
@@ -158,7 +150,7 @@ func (a *Assistant) Search(ctx context.Context, args mcp.SearchArgs) (mcp.Search
 		return empty, err
 	}
 	offset, limit := a.page(args.Offset, args.Limit)
-	refs, err := s.refs(ctx, conv.Typed[c.FileID](window(ids, offset, limit)))
+	refs, err := s.refs(ctx, conv.Typed[c.FileID](conv.Window(ids, offset, limit)))
 	return mcp.SearchAnswer{Total: len(ids), Offset: offset, Files: refs, UnknownTags: state.UnknownTags}, err
 }
 

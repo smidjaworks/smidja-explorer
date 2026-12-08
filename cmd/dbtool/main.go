@@ -23,6 +23,7 @@ import (
 
 	"github.com/uptrace/bun"
 
+	"reflib/internal/instance"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform"
 	"reflib/internal/sqlitedb"
@@ -114,13 +115,15 @@ func run(ctx context.Context, args []string) error {
 	return change(ctx, o.command, st.schema, db, o.path)
 }
 
-// defaultPath is the store's file in the app's own data folder.
+// defaultPath is the store's file in the data folder the app uses, found
+// as the app finds it: REFLIB_DATA, else the system's default and the
+// folder its bootstrap file names.
 func defaultPath(st store) (string, error) {
-	dir, err := platform.New().DataDir()
+	folders, err := instance.FindFolders(platform.New().DataDir, os.ReadFile)
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(dir, st.fileName), nil
+	return filepath.Join(folders.Data, st.fileName), nil
 }
 
 // change runs migrate or rollback, the commands that change the file.

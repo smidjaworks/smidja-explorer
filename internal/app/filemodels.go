@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"path/filepath"
 	"slices"
-	"strings"
 
 	"reflib/internal/api"
 	"reflib/internal/models"
@@ -246,17 +245,11 @@ func (k *Core) nearestRule(ctx context.Context, dir string, role c.ModelRole) (c
 	}
 	var best c.RoleRule
 	for _, r := range rules {
-		if r.Role == role && under(dir, r.Path) && len(r.Path) > len(best.Path) {
+		if r.Role == role && c.Within(dir, r.Path) && len(r.Path) > len(best.Path) {
 			best = r
 		}
 	}
 	return best, nil
-}
-
-// under says whether path is folder or inside it, without regard to case.
-func under(path, folder string) bool {
-	p, f := strings.ToLower(filepath.Clean(path)), strings.ToLower(filepath.Clean(folder))
-	return p == f || strings.HasPrefix(p, strings.TrimSuffix(f, string(filepath.Separator))+string(filepath.Separator))
 }
 
 // explainScore says the condition's score on the file, or that it has none.

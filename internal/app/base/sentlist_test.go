@@ -1,11 +1,15 @@
 package base
 
 import (
+	"context"
+	"errors"
 	"testing"
 	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/library/memlib"
+
+	c "reflib/internal/contracts"
 )
 
 func TestTheSentListNamesTheHostThatAnsweredWhenARedirectWentElsewhere(t *testing.T) {
@@ -38,5 +42,32 @@ func TestTheSentListKeepsTheNewestOnly(t *testing.T) {
 	none.Record(api.SentUpdateCheck, "https://a", "", "")
 	if got := none.Since(time.Time{}); len(got) != 0 {
 		t.Fatalf("a nil list lists %v", got)
+	}
+}
+
+// flakySettings fails its reads while fail is set.
+type flakySettings struct {
+	c.SettingsStore
+	fail bool
+}
+
+func (f *flakySettings) Setting(ctx context.Context, key string) (string, bool, error) {
+	if f.fail {
+		return "", false, errors.New("database is locked")
+	}
+	return f.SettingsStore.Setting(ctx, key)
+}
+
+// A request recorded while the list cannot be read does not write over
+// the requests listed before.
+func TestAnUnreadSentListIsNotWrittenOver(t *testing.T) {
+	store := &flakySettings{SettingsStore: memlib.New()}
+	l := NewSentList(store, nil)
+	l.Record("model", "https://a.example/x", "", "200")
+	store.fail = true
+	l.Record("model", "https://b.example/x", "", "200")
+	store.fail = false
+	if got := l.Since(time.Time{}); len(got) != 1 || got[0].Host != "a.example" {
+		t.Errorf("the list after a read that failed: %+v", got)
 	}
 }

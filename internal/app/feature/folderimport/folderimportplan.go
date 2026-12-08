@@ -337,10 +337,10 @@ func (k *Importing) planFolders(ctx context.Context, p *importPlan) {
 	dirs := slices.Sorted(maps.Keys(below))
 	p.Tree = []api.FolderTreeRow{}
 	for _, d := range dirs[:min(len(dirs), maxTreeRows)] {
-		row := api.FolderTreeRow{Label: p.FromName, Files: below[d], New: !k.exists(ctx, p.Dest)}
+		row := api.FolderTreeRow{Label: p.FromName, Files: below[d], New: !k.Exists(ctx, p.Dest)}
 		if d != "." {
 			row.Label, row.Level = filepath.Base(d), depth(d)
-			row.New = !k.exists(ctx, filepath.Join(p.Dest, d))
+			row.New = !k.Exists(ctx, filepath.Join(p.Dest, d))
 		}
 		p.Tree = append(p.Tree, row)
 	}
@@ -360,7 +360,7 @@ func (k *Importing) foldersToMake(ctx context.Context, p *importPlan, withSame b
 	}
 	var out []string
 	for d := range need {
-		if path := filepath.Join(p.Dest, d); !k.exists(ctx, path) {
+		if path := filepath.Join(p.Dest, d); !k.Exists(ctx, path) {
 			out = append(out, path)
 		}
 	}
@@ -368,10 +368,4 @@ func (k *Importing) foldersToMake(ctx context.Context, p *importPlan, withSame b
 		return cmp.Or(cmp.Compare(strings.Count(a, string(filepath.Separator)), strings.Count(b, string(filepath.Separator))), cmp.Compare(a, b))
 	})
 	return out
-}
-
-// exists says something is at path.
-func (k *Importing) exists(ctx context.Context, path string) bool {
-	_, err := k.Files.Stat(ctx, path)
-	return err == nil
 }

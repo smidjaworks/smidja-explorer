@@ -380,6 +380,7 @@ fn shaped(values: [*]f32, dims: []const i64, n: usize, why: *protocol.Failure) e
 
 /// The number of values per row the output's shape fixes, or null.
 fn fixedWidth(io: api.Io) ?usize {
+    if (io.rank < 1) return null; // a scalar: the model file says so, not this code
     var w: usize = 1;
     for (io.dims[1..@intCast(io.rank)]) |d| {
         if (d < 0) return null;

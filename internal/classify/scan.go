@@ -39,7 +39,7 @@ func Held(l *vectors.Loaded) Views {
 			}
 			for j := start; j < end; j++ {
 				i := order[j]
-				widen(bufs[j-start], l.Halves[i*l.Dim:(i+1)*l.Dim])
+				vectors.WidenInto(bufs[j-start], l.Halves[i*l.Dim:(i+1)*l.Dim])
 			}
 			if !yield(file, bufs[:end-start]) {
 				return

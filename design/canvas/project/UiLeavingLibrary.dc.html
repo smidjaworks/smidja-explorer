@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Leaving the library: Remove from library asked and undone, missing files by folder, a drive that is only away</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="From the UX review of 2026-12-08 (A3, H11); drawn first, recommended, not built" style="display: flex">Proposed</x-import><span style="color: var(--mute)">Browse page (Missing files, board 18) and Settings › Folders (board 19); the tree&#x27;s menu, board 26.</span></div>
+<div style="display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 8px; align-items: start"><div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="1. Removing a library folder or leaving one out: asked, then undone (A3)" meta="Settings › Folders (board 19); the tree&#x27;s menu (board 26)" style="display: block">“Remove” reads as deleting files, and nothing says that days of thumbnails and tags work are at stake.</x-import><div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; align-items: start"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Today</span><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><div style="box-sizing: border-box; padding: 8px; border-radius: 8px; background: var(--bg); display: flex; flex-direction: column; gap: 8px; min-width: 0"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; justify-content: space-between"><span>D:\Reference</span><span style="color: var(--mute)">18,402 files</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Remove</x-import></div></div><span style="color: var(--mute)">Settings › Folders: “Remove” (“Odebrat”), no question, no toast, no undo. The tree&#x27;s Remove from the library and Leave this folder out act at once too.</span></div></div><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Proposed</span><div style="display: flex; flex-direction: column; gap: 10px; min-width: 0"><div style="box-sizing: border-box; padding: 8px; border-radius: 8px; background: var(--bg); display: flex; flex-direction: column; gap: 8px; min-width: 0"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; justify-content: space-between"><span>D:\Reference</span><span style="color: var(--mute)">18,402 files</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Remove from library…</x-import></div></div><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; align-items: flex-start"><x-import component-from-global-scope="AtelierPaper.Dialog" title="Remove “Reference” from the library?" confirm="Remove from library" cancel="Cancel" width="{{v1}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><span>The 18,402 files stay on disk, with their tags, notes and sources. The folder leaves the tree and its files leave search.</span><span>If you add it again within 30 days, nothing is redone. After that, the thumbnails, descriptions and similarity data of its untagged files are cleared to save space.</span></div></x-import><x-import component-from-global-scope="AtelierPaper.Dialog" title="Leave out “Reference\WIP” and its subfolders?" confirm="Leave it out" cancel="Cancel" width="{{v2}}" style="display: block"><span>Its 2,140 files leave search and the counts; nothing on disk changes. Include it again from Settings › Folders or the tree&#x27;s menu.</span></x-import></div><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">“Reference” removed from the library. Its files stay on disk.</x-import><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">“WIP” left out of the library.</x-import></div></div></div></div><span><span style="font-weight: 600">Recommended:</span> the label says Remove from library… (Odebrat z knihovny…); one question names the file count, what is kept (files, tags, notes, sources) and what is cleared after 30 days; Leave out asks the same way; both end in a toast with Undo, one undo step.</span></div></div>
+<div style="display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 8px; align-items: start"><div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="2. Missing files by folder, and a drive that is only away (H11)" meta="Browse; boards 18, 36; Table&#x27;s groups" style="display: block">Select all then Remove takes a disconnected drive&#x27;s files out of the library for good.</x-import><div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; align-items: start"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Today</span><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><div style="box-sizing: border-box; padding: 8px; border-radius: 8px; background: var(--bg); display: flex; flex-direction: column; gap: 8px; min-width: 0"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Select all 1,247</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Look again</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Remove from the library</x-import><span style="color: var(--mute)">1,247 missing files</span></div></div><span style="color: var(--mute)">One flat table that neither sorts nor groups; an unplugged drive looks deleted; Select all, then a question that names only the count.</span></div></div><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Proposed</span><div style="display: flex; flex-direction: column; gap: 10px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Look again" style="display: block">Drive E: is not connected. Its 1,206 files are not missing; they come back when it is plugged in.</x-import><x-import component-from-global-scope="AtelierPaper.Table" aria-label="Missing files by folder" columns="{{v3}}" rows="{{v4}}" wrap="{{yes}}" style="display: flex"></x-import><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; align-items: flex-start"><x-import component-from-global-scope="AtelierPaper.Dialog" title="Remove 38 missing files from the library?" confirm="Remove 38 from library" cancel="Cancel" width="{{v5}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><span>38 files from D:\Reference\Old poses. Their tags, notes and sources go with them; the files on disk are not touched.</span><span>The 1,206 files on E: are not in this: the drive is not connected, so they are not missing.</span></div></x-import><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">38 missing files removed from the library; 2 were on disk again and kept.</x-import></div></div></div></div><span><span style="font-weight: 600">Recommended:</span> the Table groups rows by folder with counts; a folder whose drive or folder cannot be reached is a muted group with its reason, never ticked by Select all, and a warn banner says so; the question names the folders; the toast gives both counts. Undo: the removal stays final (ADR 0046), so the question carries the weight.</span></div></div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions, decided by the recommendation while the owner was away; any can be reopened</span><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> A question for Remove from library, though it can be undone? <span style="font-weight: 600">Decided by recommendation:</span> yes: it starts a 30-day clock the owner cannot see and takes the folder out of the tree; the undo toast follows too.</span><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> A question for Leave out? <span style="font-weight: 600">Decided by recommendation:</span> yes for a folder with files; a pattern in Settings keeps its own preview (A4).</span><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q3</span> Can Missing&#x27;s removal be undone? <span style="font-weight: 600">Decided by recommendation:</span> no, as today: the question says so and names the folders; files on an unreachable drive can never be picked.</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2300}}'>
+class Component extends DCLogic {
+renderVals() {
+const D = {
+ "v1": 520,
+ "v2": 520,
+ "v3": [
+  {
+   "key": "c0",
+   "label": "",
+   "width": "40px"
+  },
+  {
+   "key": "c1",
+   "label": "Name",
+   "width": "minmax(0, 1.4fr)"
+  },
+  {
+   "key": "c2",
+   "label": "Where it was",
+   "width": "minmax(0, 2fr)"
+  },
+  {
+   "key": "c3",
+   "label": "Last seen",
+   "width": "160px"
+  },
+  {
+   "key": "c4",
+   "label": "Size",
+   "width": "96px"
+  }
+ ],
+ "v4": [
+  {
+   "key": "a1",
+   "group": {
+    "key": "E:\\Photos 2019",
+    "title": "E:\\Photos 2019",
+    "count": "1,206",
+    "note": "The drive E: is not connected"
+   },
+   "muted": true,
+   "cells": [
+    "",
+    "IMG_2041.jpg",
+    "E:\\Photos 2019\\Kyoto",
+    "12 Nov 2026",
+    "4.1 MB"
+   ]
+  },
+  {
+   "key": "a2",
+   "muted": true,
+   "cells": [
+    "",
+    "IMG_2044.jpg",
+    "E:\\Photos 2019\\Kyoto",
+    "12 Nov 2026",
+    "3.8 MB"
+   ]
+  },
+  {
+   "key": "b1",
+   "group": {
+    "key": "D:\\Reference\\Old poses",
+    "title": "D:\\Reference\\Old poses",
+    "count": "38",
+    "note": "Moved or deleted"
+   },
+   "selected": true,
+   "cells": [
+    "",
+    "pose_014.png",
+    "D:\\Reference\\Old poses",
+    "2 Dec 2026",
+    "1.2 MB"
+   ]
+  },
+  {
+   "key": "b2",
+   "selected": true,
+   "cells": [
+    "",
+    "pose_015.png",
+    "D:\\Reference\\Old poses",
+    "2 Dec 2026",
+    "1.1 MB"
+   ]
+  },
+  {
+   "key": "c1",
+   "group": {
+    "key": "D:\\Reference\\Characters",
+    "title": "D:\\Reference\\Characters",
+    "count": "3",
+    "note": "Moved or deleted"
+   },
+   "cells": [
+    "",
+    "jean_ref.jpg",
+    "D:\\Reference\\Characters",
+    "6 Dec 2026",
+    "860 KB"
+   ]
+  }
+ ],
+ "v5": 520
+};
+return Object.assign({ yes: true, no: false, noop: () => {} }, D);
+}
+}
+</script>
+</body>
+</html>

@@ -1,17 +1,18 @@
 The app's name and mark, wherever the product names itself: the site's bar and foot, the guide's head, About.
 
-- Every place the name lands is this component, so choosing the name and icon is one change (the owner has not chosen them yet).
-- `placeholder`: a dashed `mute` square for the mark and a dashed underline under the name. Never a made-up logo or name in a design.
-- The name is in `text`, 600; the mark is the app icon in its own colours, the one place the chrome shows a colour that is not an image's.
+- The mark is the app icon, the loupe over pixel tiles (07, chosen 2026-12-08; `design/icons/README.md`), in its own four colours: the one place the chrome shows a colour that is not an image's.
+- It is pixel art on a 16 px grid, so it is shown only at a whole multiple of it, never smoothed: 32px beside the `title`-sized name (2x), 48px at `lg` (3x). 24px, the size the name's line would suggest, is 1.5x and blurs every edge; 16px is too small beside 15px type. The box is the mark's size; the name's line is centred on it.
+- `ground`: `light` (the version with the stone edge on the paper tiles) wherever the ground is light or unknown; `dark` only on a known dark ground, such as the dark taskbar.
+- The name is in `text`, 600: the working name Reference library until the owner chooses another; every place it lands is this component, so a new name is one change.
 
 ## Props
 
-| Prop          | Type           | Notes                                                                                                                                          |
-|---------------|----------------|------------------------------------------------------------------------------------------------------------------------------------------------|
-| `name`        | `string`       | The product's name. Until it is chosen, `App name`.                                                                                            |
-| `mark`        | `ReactNode`    | The icon beside the name, 24px (40px at `lg`).                                                                                                 |
-| `placeholder` | `boolean`      | The name and the icon are not chosen: the mark is a dashed empty square and the name has a dashed underline, so nobody takes it for the brand. |
-| `size`        | `'sm' \| 'lg'` | `sm` (default): `title` type, in the site's bar and the guide's head. `lg`: `display` type, the home page and About.                           |
-| `title`       | `string`       | Tooltip.                                                                                                                                       |
+| Prop     | Type                | Notes                                                                                                                                                                                        |
+|----------|---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `name`   | `string`            | The product's name; default the working name, `Reference library`, as the window and the tray say.                                                                                           |
+| `mark`   | `ReactNode`         | Leave out: the app's mark is drawn, the loupe over pixel tiles (`design/icons/07-loupe-pixel.svg`). Give one only for a picture of the mark at another size.                                 |
+| `ground` | `'light' \| 'dark'` | `light` (default) for a light or unknown ground: the paper tiles keep their stone edge. `dark` only where the ground is known to be dark: the mark as picked (`07-loupe-pixel-on-dark.svg`). |
+| `size`   | `'sm' \| 'lg'`      | `sm` (default): `title` type, the mark 32px, in the site's bar and foot and the guide's head. `lg`: `display` type, the mark 48px, the home page and About.                                  |
+| `title`  | `string`            | Tooltip.                                                                                                                                                                                     |
 
 Mount it as `AtelierPaper.Wordmark`.

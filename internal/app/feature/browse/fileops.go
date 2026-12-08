@@ -43,7 +43,7 @@ func (s *FileOpsService) CheckName(dir int64, name, current string) (api.NameChe
 	if check := s.core.Plat.CheckName(name); check.Problem != "" {
 		return api.NameCheck{Problem: nameReason(check.Problem), Chars: check.Chars}, nil
 	}
-	if !strings.EqualFold(name, current) && s.core.exists(ctx, filepath.Join(d.Path, name)) {
+	if !strings.EqualFold(name, current) && s.core.Exists(ctx, filepath.Join(d.Path, name)) {
 		return api.NameCheck{Problem: api.ReasonNameTaken}, nil
 	}
 	return api.NameCheck{}, nil
@@ -324,12 +324,6 @@ func renameError(err error, name string) error {
 	}
 	values["detail"] = err.Error()
 	return apierr.New(api.APIFileSystem, api.ReasonRenameFailed, "The rename failed", values)
-}
-
-// exists reports whether there is anything at path.
-func (k *Browser) exists(ctx context.Context, path string) bool {
-	_, err := k.Files.Stat(ctx, path)
-	return err == nil
 }
 
 // CopyUpPlan looks through a folder's subfolders (board 55, panel 2). The

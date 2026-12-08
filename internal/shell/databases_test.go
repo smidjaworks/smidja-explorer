@@ -129,3 +129,18 @@ func TestTheLastVersionIsReadWithoutChangingTheLibrary(t *testing.T) {
 		t.Errorf("last version %q", got)
 	}
 }
+
+// A damaged file that can be made again does not stop the start: the
+// look for updates passes over it, and opening it sets it aside.
+func TestADamagedFileThatCanBeMadeAgainPassesTheLookForUpdates(t *testing.T) {
+	t.Parallel()
+	for name := range remakeable {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, name), bytes.Repeat([]byte("not a database "), 1000), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if updates, newer := updatesOf(dir); newer != "" {
+			t.Errorf("%s: newer %q, updates %d", name, newer, len(updates))
+		}
+	}
+}

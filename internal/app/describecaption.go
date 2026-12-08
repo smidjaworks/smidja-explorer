@@ -3,7 +3,6 @@ package app
 import (
 	"cmp"
 	"context"
-	"encoding/json"
 	"log"
 	"slices"
 	"strings"
@@ -51,8 +50,7 @@ func betterCaption(e, was c.Evidence, model string) bool {
 // descriptionOf is a caption row as the viewer shows it; a payload that
 // does not read gives the empty text.
 func descriptionOf(e c.Evidence, model string) api.Description {
-	var cp c.Caption
-	_ = json.Unmarshal(e.Payload, &cp)
+	cp, _ := c.ReadCaption(e.Payload)
 	out := api.Description{
 		Text: cp.Text, Fields: descriptionFields(cp.Fields), Model: e.Model, Prompt: cp.Prompt,
 		MadeMs: ms(e.CreatedAt), Current: e.Model == model,

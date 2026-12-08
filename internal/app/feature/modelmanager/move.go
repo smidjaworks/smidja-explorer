@@ -81,7 +81,7 @@ func (m *Manager) refuseTarget(ctx context.Context, from, to string) error {
 	switch {
 	case !filepath.IsAbs(to):
 		return errFolder(FolderMissing, to)
-	case samePath(from, to) || inside(to, from):
+	case c.Within(to, from):
 		return errMoveSame(to)
 	case holdsModels(to):
 		return errMoveTaken(to)
@@ -260,14 +260,4 @@ func existingSubfolders(dir string) []string {
 // moves a folder in one step.
 func sameVolume(a, b string) bool {
 	return strings.EqualFold(filepath.VolumeName(a), filepath.VolumeName(b))
-}
-
-func samePath(a, b string) bool {
-	return c.PathKey(filepath.Clean(a)) == c.PathKey(filepath.Clean(b))
-}
-
-// inside says whether path is below dir.
-func inside(path, dir string) bool {
-	rel, err := filepath.Rel(dir, path)
-	return err == nil && rel != "." && !strings.HasPrefix(rel, "..")
 }

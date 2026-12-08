@@ -289,24 +289,12 @@ func saidYes(p faces.Picture, face int) bool {
 
 // leftOut lists the confirmed pictures that gave no face, by why.
 func (g gathered) leftOut(out *api.FacesUsed) {
-	gave := map[int]bool{}
-	for _, t := range g.picked.Examples {
-		gave[t.Picture] = true
-	}
-	for i, why := range g.picked.Why {
-		file := int64(g.confirmed[i])
-		switch {
-		case gave[i]:
-		case why == faces.Waiting:
-			out.Several = append(out.Several, file)
-		case why == faces.Unclear:
-			out.Unclear = append(out.Unclear, file)
-		case g.pending(i):
-			out.Pending = append(out.Pending, file)
-		default:
-			out.NoFace = append(out.NoFace, file)
+	lists := map[gave]*[]int64{gaveSeveral: &out.Several, gaveUnclear: &out.Unclear, gavePending: &out.Pending, gaveNone: &out.NoFace}
+	g.eachGave(func(i int, what gave) {
+		if list, ok := lists[what]; ok {
+			*list = append(*list, int64(g.confirmed[i]))
 		}
-	}
+	})
 }
 
 // findSimilarFace scans every face vector of the recogniser in use for

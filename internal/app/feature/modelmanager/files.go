@@ -2,7 +2,6 @@ package modelmanager
 
 import (
 	"context"
-	"encoding/json"
 	"log"
 	"os"
 	"path/filepath"
@@ -10,6 +9,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/setting"
 	c "reflib/internal/contracts"
 	"reflib/internal/models"
 	"reflib/internal/models/fetch"
@@ -41,12 +41,8 @@ func ours(f models.OwnFile) bool {
 
 // deleteAllowed says whether the owner switched deleting on.
 func (m *Manager) deleteAllowed(ctx context.Context) bool {
-	text, ok, err := m.store.Setting(ctx, settingAllowDelete)
-	if err != nil || !ok {
-		return false
-	}
-	var on bool
-	return json.Unmarshal([]byte(text), &on) == nil && on
+	on, err := setting.Read[bool](ctx, m.store, settingAllowDelete)
+	return err == nil && on
 }
 
 // sendToBin sends the files that are ours to the recycle bin, in one call,

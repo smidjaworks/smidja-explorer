@@ -16,7 +16,6 @@ import (
 	"reflib/internal/app/apierr"
 	"reflib/internal/app/base"
 	"reflib/internal/app/event"
-	"reflib/internal/app/setting"
 	"reflib/internal/conv"
 	"reflib/internal/index"
 	"reflib/internal/transfer"
@@ -69,14 +68,9 @@ func (k *Browser) transferOut(ctx context.Context, s transfer.State) api.Transfe
 			Seq: cl.Seq, Name: cl.Name, DirName: cl.Dir, HereSize: cl.Here.Size, HereMs: base.Ms(cl.Here.Mod),
 			ArrivingSize: cl.Arriving.Size, ArrivingMs: base.Ms(cl.Arriving.Mod), KeepName: cl.KeepName,
 		}
-		t.MayReplace = mayReplace(ctx, k.Lib)
+		t.MayReplace = k.DeleteAllowed(ctx)
 	}
 	return t
-}
-
-func mayReplace(ctx context.Context, lib c.SettingsStore) bool {
-	on, err := setting.Read[bool](ctx, lib, base.KeyAllowDelete)
-	return err == nil && on
 }
 
 // follower is the library side of the transfers. The engine calls it from
@@ -131,7 +125,7 @@ func (f *follower) Hold(path string) func(now string) {
 	return f.k.releaseWatches(context.Background(), path)
 }
 
-func (f *follower) MayReplace(ctx context.Context) bool { return mayReplace(ctx, f.k.Lib) }
+func (f *follower) MayReplace(ctx context.Context) bool { return f.k.DeleteAllowed(ctx) }
 
 // Replace checks the switch here, in Go, and sends the file to the
 // recycle bin; its row, when it has one, is hidden as a deleted file's is

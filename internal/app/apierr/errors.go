@@ -175,6 +175,8 @@ func Store(err, missing error) error {
 		return missing
 	case errors.Is(err, c.ErrNotSupported):
 		return New(api.APIUnavailable, api.ReasonSearchUnavailable, "This search is not available yet", nil)
+	case errors.As(err, new(*api.APIError)):
+		return err // already the UI's: its code and reason stand
 	}
 	log.Printf("library: %v", err)
 	return New(api.APIInternal, "", "internal error; see the log", nil)

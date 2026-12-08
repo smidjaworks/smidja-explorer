@@ -214,3 +214,23 @@ func dbOK(t *testing.T, err error) {
 		t.Fatal(err)
 	}
 }
+
+// TestEveryCallsNothingOnceStopped: the progress of a copy or a check is
+// never set after its stop has returned, so a late tick cannot write over
+// the state the run left.
+func TestEveryCallsNothingOnceStopped(t *testing.T) {
+	var calls atomic.Int64
+	stop := every(time.Millisecond, func() {
+		time.Sleep(2 * time.Millisecond)
+		calls.Add(1)
+	})
+	for calls.Load() == 0 {
+		time.Sleep(time.Millisecond)
+	}
+	stop()
+	after := calls.Load()
+	time.Sleep(20 * time.Millisecond)
+	if got := calls.Load(); got != after {
+		t.Errorf("%d calls after stop returned", got-after)
+	}
+}

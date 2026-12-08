@@ -50,6 +50,20 @@ func TestTheBuiltInCatalogueIsWhole(t *testing.T) {
 	}
 }
 
+// An entry's ID names its folder in the models folder: a fetched catalogue
+// cannot have it lead outside.
+func TestAnIDThatIsNotOneFoldersNameIsRefused(t *testing.T) {
+	t.Parallel()
+	cat, _ := BuiltIn()
+	for _, id := range []string{"..", `..\..\x`, "../x", "a/b", "C:x", `\\server\share`} {
+		e := cat.Entries[4]
+		e.ID = id
+		if e.Valid() == nil {
+			t.Errorf("the ID %q passed", id)
+		}
+	}
+}
+
 func TestAnEntryOffAnAllowedHostIsDropped(t *testing.T) {
 	t.Parallel()
 	cat, _ := BuiltIn()
