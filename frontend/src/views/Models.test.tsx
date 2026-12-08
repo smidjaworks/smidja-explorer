@@ -88,7 +88,8 @@ describe("Settings › Models, its rows", () => {
     const { api, panel } = await drawn([packOf(), pixai, wd]);
     openOthers(panel);
     expect(panel.getByText("The GPU pack is needed first.")).toBeTruthy();
-    // The pack's own row comes first, then the models' rows: WD's is the last.
+    expect(panel.queryByRole("heading", { name: /^The GPU pack/ })).toBeNull(); // the banner alone offers it (UX J2)
+    // The models' rows: WD's is the last.
     fireEvent.click(
       panel.getAllByRole("button", { name: "Accept and download" }).at(-1) ?? panel.getByText("WD EVA02-Large v3"),
     );

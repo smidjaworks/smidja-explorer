@@ -6030,6 +6030,7 @@ export const cs = defineLanguage({
   "models.role.captioner.note": "Popisuje každý obrázek; běží v modelovém serveru",
   "models.role.captioner.none":
     "Zatím není nabízen žádný popisovací model. Katalog ho uvede, jakmile bude vybrán; do té doby se obrázky nepopisují.",
+  "models.role.none": "Zatím pro to není nabízen žádný model.",
   "models.server.title": "Modelový server",
   "models.server.note": "Spouští popisovací a textové modely, pouze na tomto počítači",
   "models.server.kind": "Kdo spouští modelový server",
@@ -6283,8 +6284,7 @@ export const cs = defineLanguage({
   "models.removeAsk.fromList": "Odebrat ze seznamu",
   "models.off.title": "Funkce modelů jsou vypnuté.",
   "models.off.noCard.title": "Nebyla nalezena grafická karta NVIDIA",
-  "models.off.noCard":
-    "Označování štítky, hledání podobných, skupiny podobných a obličeje potřebují grafickou kartu NVIDIA s podporou CUDA. Popisy mohou dál přicházet z vašeho vlastního serveru modelů níže.",
+  "models.off.noCard": "Označování štítky, hledání podobných, skupiny podobných, hledání obrázkem nebo podle toho, co obrázky zobrazují, a obličeje potřebují grafickou kartu NVIDIA s podporou CUDA. Popisy a hledání podle toho, co říkají, mohou dál přicházet z vašeho vlastního serveru modelů níže.",
   "models.off.noReading.title": "Grafickou kartu se nepodařilo přečíst",
   "models.off.noReading": "Grafickou kartu nelze přečíst. Důvod uvádí protokol.",
   "models.nocard.table": "Co funguje bez karty",
@@ -6311,7 +6311,7 @@ export const cs = defineLanguage({
   "models.pack.title": "Balíček GPU",
   "models.pack.note": "Potřeba jednou, před prvním modelem",
   "models.pack.needed.title": "Nejprve je potřeba balíček GPU.",
-  "models.pack.needed.body": "Jeho prostřednictvím běží modely na grafické kartě. Vyžádá se při prvním stahování.",
+  "models.pack.needed.body": "Jeho prostřednictvím běží modely na grafické kartě. Stáhněte ho hned, nebo přijde s prvním modelem, který stáhnete.",
   "models.pack.needed.action": "Stáhnout balíček GPU",
   "models.move.title": "Přesunout modely do složky {path}?",
   "models.move.rename": "Přesunout",

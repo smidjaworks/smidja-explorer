@@ -273,7 +273,8 @@ export function usageText(st: ModelsState): string {
 /** The pack's own row while it is not installed or its download is under way (boards 46 and 87), with its files by hand. */
 function PackRow(): JSX.Element | null {
   const pack = packOf(models.list());
-  if (!pack || (pack.state !== "" && !packBusy(models.list()) && !models.isWaiting(pack.id))) return null;
+  // Not there yet, the banner above offers it: the row shows only while it is on its way, or failed.
+  if (!pack || !(packBusy(models.list()) || models.isWaiting(pack.id))) return null;
   return (
     <div class="models__role">
       <Heading level={4} oneLine title={t("models.pack.title")} note={t("models.pack.note")} />
@@ -334,12 +335,16 @@ function RoleColumn({ role, st }: RoleColumnProps): JSX.Element {
       {rows.shown.map((m) => (
         <ModelRow key={m.id} model={m} role={role} ground="panel" />
       ))}
-      {rows.shown.length === 0 ? <span class="hint">{t("models.role.captioner.none")}</span> : null}
+      {rows.shown.length === 0 ? <span class="hint">{noModelText(role)}</span> : null}
       <OtherChoices role={role} others={rows.others} />
       <Switching role={role} />
     </div>
   );
 }
+
+/** What a role says while no model is offered for it: the description model's own words, a plain line for the others. */
+const noModelText = (role: Role): string =>
+  role.startsWith("captioner") ? t("models.role.captioner.none") : t("models.role.none");
 
 export interface OtherChoicesProps {
   role: Role;

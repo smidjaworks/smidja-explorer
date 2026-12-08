@@ -4860,6 +4860,7 @@ export const en = defineMessages({
   "models.role.captioner.note": "Describes each picture; runs in the model server",
   "models.role.captioner.none":
     "No description model is offered yet. The catalogue lists one once it is chosen; until then pictures are not described.",
+  "models.role.none": "No model is offered for this yet.",
   "models.server.title": "Model server",
   "models.server.note": "Runs the description and text models, on this computer only",
   "models.server.kind": "Who runs the model server",
@@ -5092,8 +5093,7 @@ export const en = defineMessages({
   "models.removeAsk.fromList": "Remove from the list",
   "models.off.title": "Model features are off.",
   "models.off.noCard.title": "No NVIDIA graphics card was found",
-  "models.off.noCard":
-    "Tagging, find similar, look-alike groups and faces need an NVIDIA graphics card with CUDA. Descriptions can still come from your own model server below.",
+  "models.off.noCard": "Tagging, find similar, look-alike groups, search with a picture or by what pictures show, and faces need an NVIDIA graphics card with CUDA. Descriptions, and search by what they say, can still come from your own model server below.",
   "models.off.noReading.title": "Could not read the graphics card",
   "models.off.noReading": "The graphics card could not be read. The log says why.",
   "models.nocard.table": "What works without a card",
@@ -5119,7 +5119,7 @@ export const en = defineMessages({
   "models.pack.title": "The GPU pack",
   "models.pack.note": "Needed once, before the first model",
   "models.pack.needed.title": "The GPU pack is needed first.",
-  "models.pack.needed.body": "Models run on the graphics card through it. It is asked for with the first download.",
+  "models.pack.needed.body": "Models run on the graphics card through it. Download it now, or it comes with the first model you download.",
   "models.pack.needed.action": "Download the GPU pack",
   "models.move.title": "Move the models to {path}?",
   "models.move.rename": "Move",
