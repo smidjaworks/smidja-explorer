@@ -159,10 +159,10 @@ func TestQuitAsksWhileAnExportOrAnAdditionFromOneRuns(t *testing.T) {
 	core, _, _ := newCore(t)
 	var life lifeLog
 	life.use(core)
-	if core.Window.Exchanging == nil || core.Window.Exchanging() {
+	if core.Exchanging == nil || core.Exchanging() {
 		t.Fatal("the window is not handed the exchanges' run, or one runs at the start")
 	}
-	core.Window.Exchanging = func() bool { return true }
+	core.Exchanging = func() bool { return true }
 	if err := NewAppService("", nil, core).Quit(); err != nil {
 		t.Fatal(err)
 	}
