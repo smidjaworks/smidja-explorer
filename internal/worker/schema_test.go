@@ -47,6 +47,7 @@ type protocolSchema struct {
 }
 
 func TestGoldenTranscriptsMatchTheSchema(t *testing.T) {
+	t.Parallel()
 	s := loadSchema(t)
 	var m struct {
 		Transcripts []schemaTranscript `json:"transcripts"`
@@ -369,6 +370,7 @@ func truthy(v any) bool {
 // The check finds what is wrong, so that its passing over the transcripts
 // means something.
 func TestTheSchemaCheckFindsProblems(t *testing.T) {
+	t.Parallel()
 	s := loadSchema(t)
 	valid := schemaTranscript{File: "t.jsonl"}
 	for name, c := range map[string]struct {

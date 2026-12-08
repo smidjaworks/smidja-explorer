@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
-	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/browse"
@@ -48,6 +47,7 @@ func fullPaths(files []shape.File) []string {
 }
 
 func TestLsBelowMatchesWhatTheBrowserShows(t *testing.T) {
+	t.Parallel()
 	r := newAssistantRig(t)
 	must(t, NewAssistantService(r.k).SetAccess(mcp.AccessOff))
 	cl := NewCommandLine(r.k)
@@ -75,6 +75,7 @@ func TestLsBelowMatchesWhatTheBrowserShows(t *testing.T) {
 }
 
 func TestLsOfAFolderListsItsSubfoldersAndRefusesOneOutsideTheLibrary(t *testing.T) {
+	t.Parallel()
 	r := newAssistantRig(t)
 	cl := NewCommandLine(r.k)
 	l := runCmd[shape.Listing](t, cl, instance.Request{Command: instance.CmdList, Path: r.root, Sort: "name"})
@@ -92,6 +93,7 @@ func TestLsOfAFolderListsItsSubfoldersAndRefusesOneOutsideTheLibrary(t *testing.
 }
 
 func TestTheCommandLineSeesWhatIsNeverSentAndTagsAsTheOwner(t *testing.T) {
+	t.Parallel()
 	r := newAssistantRig(t)
 	must(t, NewAssistantService(r.k).SetAccess(mcp.AccessRead))
 	cl := NewCommandLine(r.k)
@@ -124,6 +126,7 @@ func TestTheCommandLineSeesWhatIsNeverSentAndTagsAsTheOwner(t *testing.T) {
 }
 
 func TestAWriteNamesOnlyTagsTheLibraryHas(t *testing.T) {
+	t.Parallel()
 	r := newAssistantRig(t)
 	cl := NewCommandLine(r.k)
 	_, err := cl.Run(tctx, instance.Request{Command: instance.CmdTagAdd, Tag: "dogs", Files: []string{filepath.Join(r.root, "a.png")}})
@@ -137,6 +140,7 @@ func TestAWriteNamesOnlyTagsTheLibraryHas(t *testing.T) {
 }
 
 func TestStatusGivesTheLibraryAndTheQueue(t *testing.T) {
+	t.Parallel()
 	r := newAssistantRig(t)
 	s := runCmd[shape.Status](t, NewCommandLine(r.k), instance.Request{Command: instance.CmdStatus})
 	if s.Library.Files != 3 || s.Library.Shape != shape.Version || s.Light == "" || s.PausedKinds == nil {
@@ -145,9 +149,10 @@ func TestStatusGivesTheLibraryAndTheQueue(t *testing.T) {
 }
 
 func TestTheCommandLineAnswersOverThePipe(t *testing.T) {
+	t.Parallel()
 	r := newAssistantRig(t)
 	plat := platform.New()
-	name := fmt.Sprintf("reflib-test-cli-%d", time.Now().UnixNano())
+	name := pipeName("cli")
 	l, err := plat.ListenLocal(name)
 	must(t, err)
 	srv := mcp.NewServer(NewAssistant(r.k), &calls{}, "test")
@@ -175,6 +180,7 @@ func TestTheCommandLineAnswersOverThePipe(t *testing.T) {
 // The command line answers exactly the commands capabilities.json gives
 // rl, and refuses another surface's, whatever MCP's access is.
 func TestTheCommandLineAnswersOnlyWhatRLIsGiven(t *testing.T) {
+	t.Parallel()
 	cmds := []string{
 		instance.CmdList, instance.CmdFind, instance.CmdInfo, instance.CmdTags, instance.CmdSimilar,
 		instance.CmdTagAdd, instance.CmdTagRm, instance.CmdStatus, instance.CmdRestore,

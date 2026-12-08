@@ -11,6 +11,7 @@ import (
 // The one size of the tiles (board 66): 168 until changed, kept between
 // starts, left alone by Set, and refused when the grids do not offer it.
 func TestTheTileSizeIsKeptAndChecked(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	set := NewSettingsService(core)
 	got, err := set.get()
@@ -34,6 +35,7 @@ func TestTheTileSizeIsKeptAndChecked(t *testing.T) {
 // A stored size the grids no longer offer, or one that does not parse, is
 // the default.
 func TestAStoredTileSizeNotOfferedIsTheDefault(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	for _, stored := range []string{"999", "\"big\""} {
 		must(t, core.Lib.PutSetting(tctx, "tileSize", stored))

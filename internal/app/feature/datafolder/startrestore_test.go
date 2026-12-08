@@ -32,6 +32,7 @@ func restoreWindow(t *testing.T, dir, path, copyPath string) checkWindow {
 // it was is kept beside it, the record is cleared, and the next start
 // says which copy it started from.
 func TestARestoreAtTheNextStartPutsTheCopyInPlace(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path := libraryIn(t, dir, "0.0.9")
 	made := time.Date(2026, 12, 3, 9, 12, 0, 0, time.UTC)
@@ -63,6 +64,7 @@ func TestARestoreAtTheNextStartPutsTheCopyInPlace(t *testing.T) {
 // A copy that fails its check changes nothing: the owner can choose
 // another copy or keep the library as it was.
 func TestACopyThatFailsItsCheckChangesNothing(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	_, whole := damagedLibraryIn(t, t.TempDir())
 	path := libraryIn(t, dir, "0.0.9")
@@ -92,6 +94,7 @@ func TestACopyThatFailsItsCheckChangesNothing(t *testing.T) {
 
 // Keeping the library as it was clears the restore and starts the app.
 func TestKeepingTheLibraryDropsTheRestore(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	_, whole := damagedLibraryIn(t, t.TempDir())
 	path := libraryIn(t, dir, "0.0.9")
@@ -114,6 +117,7 @@ func TestKeepingTheLibraryDropsTheRestore(t *testing.T) {
 // says so: the owner does not believe the library was rolled back (review
 // 2026-12-04, A2).
 func TestARestoreDroppedAtTheStartIsTold(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path := libraryIn(t, dir, "0.0.9")
 	made := time.Date(2026, 12, 3, 9, 12, 0, 0, time.UTC)
@@ -135,6 +139,7 @@ func TestARestoreDroppedAtTheStartIsTold(t *testing.T) {
 // After an older copy takes the library's place, the next file it adds
 // gets an ID no row of vectors.db is keyed by (A5).
 func TestARestoreKeepsFileIDsAheadOfTheVectors(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path := libraryIn(t, dir, "0.0.9")
 	copyPath := dbcopy.Name(path, dbcopy.Scheduled, time.Date(2026, 12, 3, 9, 12, 0, 0, time.UTC))

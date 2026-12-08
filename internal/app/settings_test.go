@@ -13,6 +13,7 @@ import (
 )
 
 func TestTheThemeIsStoredAndAnUnknownOneFollowsTheSystem(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	set := NewSettingsService(core)
 	got, err := set.get()
@@ -32,6 +33,7 @@ func TestTheThemeIsStoredAndAnUnknownOneFollowsTheSystem(t *testing.T) {
 }
 
 func TestTheSwitchForHiddenFilesShowsThemAndHidesThemAgain(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, _, root := newCore(t)
 	for _, name := range []string{"a.png", "sub"} {
@@ -83,6 +85,7 @@ func TestTheSwitchForHiddenFilesShowsThemAndHidesThemAgain(t *testing.T) {
 }
 
 func TestTheSwitchesOfTheBackgroundWorkAreOnUntilTurnedOffAndReachTheGovernor(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, _, _ := newCore(t)
 	core.Governor = NewGovernor(platformtest.NewFake(), nil, nil)
@@ -112,6 +115,7 @@ func TestTheSwitchesOfTheBackgroundWorkAreOnUntilTurnedOffAndReachTheGovernor(t 
 }
 
 func TestStoredSwitchesThatDoNotParseAreTheDefaults(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, _, _ := newCore(t)
 	if err := core.Lib.PutSetting(ctx, keyPauses, "not json"); err != nil {
@@ -123,39 +127,34 @@ func TestStoredSwitchesThatDoNotParseAreTheDefaults(t *testing.T) {
 	}
 }
 
-func TestAnimationsPlayUntilTurnedOffAndKept(t *testing.T) {
-	core, _, _ := newCore(t)
-	set := NewSettingsService(core)
-	got, err := set.get()
-	if err != nil || !got.PlayAnimations {
-		t.Fatalf("before any change: %+v, %v", got, err)
-	}
-	got.PlayAnimations = false
-	if err := set.Set(got); err != nil {
-		t.Fatal(err)
-	}
-	if back, err := NewSettingsService(core).get(); err != nil || back.PlayAnimations {
-		t.Errorf("read back: %+v, %v", back, err)
-	}
-}
-
-func TestTheDateGroupsAreOnUntilTurnedOffAndKept(t *testing.T) {
-	core, _, _ := newCore(t)
-	set := NewSettingsService(core)
-	got, err := set.get()
-	if err != nil || !got.DateGroups {
-		t.Fatalf("before any change: %+v, %v", got, err)
-	}
-	got.DateGroups = false
-	if err := set.Set(got); err != nil {
-		t.Fatal(err)
-	}
-	if back, err := NewSettingsService(core).get(); err != nil || back.DateGroups {
-		t.Errorf("read back: %+v, %v", back, err)
+// A switch that is on until the owner turns it off keeps its off.
+func TestSwitchesOnUntilTurnedOffAreKept(t *testing.T) {
+	t.Parallel()
+	for name, on := range map[string]func(s *api.Settings) *bool{
+		"animations play":  func(s *api.Settings) *bool { return &s.PlayAnimations },
+		"date groups show": func(s *api.Settings) *bool { return &s.DateGroups },
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			core, _, _ := newCore(t)
+			set := NewSettingsService(core)
+			got, err := set.get()
+			if err != nil || !*on(&got) {
+				t.Fatalf("before any change: %+v, %v", got, err)
+			}
+			*on(&got) = false
+			if err := set.Set(got); err != nil {
+				t.Fatal(err)
+			}
+			if back, err := NewSettingsService(core).get(); err != nil || *on(&back) {
+				t.Errorf("read back: %+v, %v", back, err)
+			}
+		})
 	}
 }
 
 func TestSwitchesStoredBeforeTheCardsKeepItOn(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, _, _ := newCore(t)
 	must(t, core.Lib.PutSetting(ctx, keyPauses, `{"fullScreen":false,"battery":true}`))
@@ -170,6 +169,7 @@ func TestSwitchesStoredBeforeTheCardsKeepItOn(t *testing.T) {
 }
 
 func TestTheHeavyWorksRulesRoundTripAndReachTheGovernor(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	core.Governor = NewGovernor(platformtest.NewFake(), nil, nil)
 	set := NewSettingsService(core)
@@ -204,6 +204,7 @@ func TestTheHeavyWorksRulesRoundTripAndReachTheGovernor(t *testing.T) {
 // Each list keeps its sort and filters under its name; saving one keeps
 // the others (board 50).
 func TestListsKeepTheirSortAndFilters(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	s := NewSettingsService(core)
 	must(t, s.SaveList("tags", api.ListView{Sort: "files", Desc: true, Filters: map[string]string{"files": "none"}}))
@@ -221,6 +222,7 @@ func TestListsKeepTheirSortAndFilters(t *testing.T) {
 // Which tags show where (ADR 0054): as before until changed, checked in
 // Go, the pins kept apart from Set.
 func TestWhichTagsShowWhereIsKeptAndChecked(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	set, tags := NewSettingsService(core), NewTagService(core)
@@ -303,6 +305,7 @@ func TestWhichTagsShowWhereIsKeptAndChecked(t *testing.T) {
 // stored on reads as all, an off and pinned only as off; a value no
 // setting offers reads as the default.
 func TestStoredSidebarSwitchReadsAsAChoice(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	stored := `{"artist":{"sidebar":true,"tiles":"confirmed","viewer":"confirmed"},` +
 		`"general":{"sidebar":false,"tiles":"none","viewer":"confirmed"},` +

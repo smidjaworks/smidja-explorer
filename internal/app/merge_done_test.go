@@ -263,6 +263,7 @@ func (r *mergeRig) key(names ...string) string {
 }
 
 func TestMergeAndReviewDoneWhen(t *testing.T) {
+	t.Parallel()
 	r := newMergeRig(t)
 	if changed := r.run(t); len(changed) != doneFiles { // every group has something to review
 		t.Errorf("%d files changed by the first run, want all", len(changed))

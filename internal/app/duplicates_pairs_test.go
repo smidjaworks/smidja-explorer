@@ -55,6 +55,7 @@ func copyOf(t *testing.T, g api.DuplicateGroup, id c.FileID) api.DuplicateCopy {
 // A page is read in one pass for all its groups: each group still has its
 // own files only, and a card for each, in the same order.
 func TestEachGroupOfAPageHasItsOwnCards(t *testing.T) {
+	t.Parallel()
 	d := newDupLibWith(t, chainFiles, chainHashes)
 	page, err := d.lib.DuplicateGroups(tctx, api.DuplicateQuery{}, 0, 100)
 	must(t, err)
@@ -78,6 +79,7 @@ func TestEachGroupOfAPageHasItsOwnCards(t *testing.T) {
 // Each card has the file's folder inside its library folder, its note,
 // its site and its pairs; the group says why its copy to keep was chosen.
 func TestDuplicateCopiesSayWhereAndWhy(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	d := newDupLibWith(t, chainFiles, chainHashes)
 	must(t, d.lib.SetNote(int64(d.id["copy.png"]), "a note"))
@@ -109,6 +111,7 @@ func TestDuplicateCopiesSayWhereAndWhy(t *testing.T) {
 // (a) Groups are built through chains: a copy in the kept file's group
 // that is no pair of it stays.
 func TestRemovingDuplicatesTakesOnlyPairsOfTheKeptCopy(t *testing.T) {
+	t.Parallel()
 	d := newDupLibWith(t, chainFiles, chainHashes)
 	allowDelete(t, d.core, true)
 	res, err := d.lib.RemoveDuplicates(int64(d.id["chain-a.jpg"]), d.ids("chain-b.jpg", "chain-c.jpg"))
@@ -128,6 +131,7 @@ func TestRemovingDuplicatesTakesOnlyPairsOfTheKeptCopy(t *testing.T) {
 // (b) A copy the owner said is not the same picture as the kept one stays;
 // a copy kept beside it is still its pair, and goes when asked (board 51).
 func TestRemovingDuplicatesHeedsTheAnswers(t *testing.T) {
+	t.Parallel()
 	d := newDupLib(t)
 	allowDelete(t, d.core, true)
 	must(t, d.lib.NotADuplicate(int64(d.id["near-a.jpg"])))
@@ -150,6 +154,7 @@ func TestRemovingDuplicatesHeedsTheAnswers(t *testing.T) {
 // (c) A file outside the library folders with the same bytes is no copy
 // the screen offered, and stays.
 func TestRemovingDuplicatesStaysInTheLibrary(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	d := newDupLib(t)
 	allowDelete(t, d.core, true)
@@ -182,6 +187,7 @@ func TestRemovingDuplicatesStaysInTheLibrary(t *testing.T) {
 // A copy folded into the kept one names it in tags.changed and resets the
 // sources; a removal that moved nothing sends neither.
 func TestRemovingDuplicatesAnnouncesTheFold(t *testing.T) {
+	t.Parallel()
 	d := newDupLib(t)
 	ev := &events{}
 	d.core.UseEvents(ev.Add)
@@ -204,6 +210,7 @@ func TestRemovingDuplicatesAnnouncesTheFold(t *testing.T) {
 // The sources job reads the file kept again once a copy was folded into
 // it, and not after a removal that moved nothing.
 func TestRemovingDuplicatesRereadsTheKeptSources(t *testing.T) {
+	t.Parallel()
 	d := newDupLib(t)
 	src := origins.NewSources(d.core.Lib, d.core.Files, aRun())
 	d.core.UseSources(src)
@@ -228,6 +235,7 @@ func TestRemovingDuplicatesRereadsTheKeptSources(t *testing.T) {
 }
 
 func TestDuplicateCountIsTheGroups(t *testing.T) {
+	t.Parallel()
 	d := newDupLibWith(t, chainFiles, chainHashes)
 	if n, err := d.lib.DuplicateCount(); err != nil || n != 3 {
 		t.Errorf("count %d, %v; want 3", n, err)

@@ -7,6 +7,7 @@ import (
 )
 
 func TestTheAppSaysWhenThereIsNoWebView(t *testing.T) {
+	t.Parallel()
 	plat := platformtest.NewFake()
 	if v, ok := WebView(plat); !ok || v == "" || len(plat.Told) != 0 {
 		t.Fatalf("with a web view: told %v", plat.Told)

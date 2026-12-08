@@ -14,6 +14,7 @@ import (
 )
 
 func TestALibraryFolderAwayIsShownFromWhatIsStored(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, _, root := newCore(t)
 	set, nav, lib := NewSettingsService(core), browse.NewNavService(core.Browser), NewLibraryService(core)
@@ -65,6 +66,7 @@ func TestALibraryFolderAwayIsShownFromWhatIsStored(t *testing.T) {
 }
 
 func TestReachNamesTheDriveThatIsAway(t *testing.T) {
+	t.Parallel()
 	if got := reach(tctx, platformtest.NewFake(), t.TempDir()); got != "" {
 		t.Errorf("a folder that is there: %q", got)
 	}
@@ -84,6 +86,7 @@ func TestReachNamesTheDriveThatIsAway(t *testing.T) {
 }
 
 func TestOnlyAFolderOutsideTheLibraryMayBeAdded(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, plat, root := newCore(t)
 	nav, set := browse.NewNavService(core.Browser), NewSettingsService(core)
@@ -119,6 +122,7 @@ func TestOnlyAFolderOutsideTheLibraryMayBeAdded(t *testing.T) {
 }
 
 func TestARowSaysItsThumbnailFailed(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, _, root := newCore(t)
 	nav, lib := browse.NewNavService(core.Browser), NewLibraryService(core)
@@ -151,6 +155,7 @@ func TestARowSaysItsThumbnailFailed(t *testing.T) {
 }
 
 func TestUseListingSendsTheCount(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	var got []api.ListingStatus
 	core.UseListing(func(name string, data any) {
@@ -172,6 +177,7 @@ func TestUseListingSendsTheCount(t *testing.T) {
 // While a long first listing goes on, the folder as stored so far can be
 // read: its files written until now, without reading the disk again.
 func TestStoredShowsWhatAListingWroteSoFar(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, _, root := newCore(t)
 	nav := browse.NewNavService(core.Browser)

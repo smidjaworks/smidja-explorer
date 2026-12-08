@@ -64,6 +64,7 @@ var sample = shape.File{
 }
 
 func TestLsAsksForTheFolderBelowAndPrintsPathsWithTags(t *testing.T) {
+	t.Parallel()
 	listing := shape.Listing{Folder: shape.Folder{Path: "Refs"}, Below: true, Folders: []shape.Folder{}, Files: []shape.File{sample}}
 	code, out, errs, req := rlRun(t, shape.Reply{Shape: shape.Version, Data: listing}, "", "ls", "somewhere", "-r", "--tags")
 	if code != exitOK {
@@ -78,6 +79,7 @@ func TestLsAsksForTheFolderBelowAndPrintsPathsWithTags(t *testing.T) {
 }
 
 func TestJSONPrintsTheReplyAsItCame(t *testing.T) {
+	t.Parallel()
 	code, out, _, _ := rlRun(t, shape.Reply{Shape: shape.Version, Data: shape.Hits{Total: 1, Files: []shape.File{sample}}}, "", "find", "cat", "-sketch", "--json")
 	if code != exitOK {
 		t.Fatalf("exit %d", code)
@@ -92,6 +94,7 @@ func TestJSONPrintsTheReplyAsItCame(t *testing.T) {
 }
 
 func TestFindKeepsALeftOutTermAsAWord(t *testing.T) {
+	t.Parallel()
 	_, _, _, req := rlRun(t, shape.Reply{Shape: shape.Version, Data: shape.Hits{}}, "", "find", "cat", "-tag:sketch", "--sort", "name")
 	if req.Query != "cat -tag:sketch" || req.Sort != "name" {
 		t.Fatalf("request %+v", req)
@@ -99,6 +102,7 @@ func TestFindKeepsALeftOutTermAsAWord(t *testing.T) {
 }
 
 func TestTagAddReadsFilesFromStandardInput(t *testing.T) {
+	t.Parallel()
 	stdin := "C:\\Refs\\a.png\tcat\n\nC:\\Refs\\b.png\n"
 	code, out, errs, req := rlRun(t, shape.Reply{Shape: shape.Version, Data: shape.Write{Files: 2, Tags: []string{"cat"}, Changed: 2}}, stdin, "tag", "add", "cat", "-")
 	if code != exitOK {
@@ -113,6 +117,7 @@ func TestTagAddReadsFilesFromStandardInput(t *testing.T) {
 }
 
 func TestARefusalGivesItsExitCode(t *testing.T) {
+	t.Parallel()
 	for code, e := range map[int]*shape.Error{
 		exitNotFound:    {Code: shape.CodeUnknownTag, Message: "no tag of that name", Name: "dogs", Closest: []string{"dog"}},
 		exitUsage:       {Code: shape.CodeInvalid, Message: "sort by"},
@@ -127,6 +132,7 @@ func TestARefusalGivesItsExitCode(t *testing.T) {
 }
 
 func TestAnAnswerInAnotherShapeIsRefused(t *testing.T) {
+	t.Parallel()
 	code, _, errs, _ := rlRun(t, shape.Reply{Shape: shape.Version + 1, Data: shape.Status{}}, "", "status")
 	if code != exitFailed || !strings.Contains(errs, "shape") {
 		t.Fatalf("exit %d: %s", code, errs)
@@ -134,6 +140,7 @@ func TestAnAnswerInAnotherShapeIsRefused(t *testing.T) {
 }
 
 func TestHelpListsEveryCommand(t *testing.T) {
+	t.Parallel()
 	var out, errs bytes.Buffer
 	if code := run([]string{"help"}, strings.NewReader(""), &out, &errs, reach{}); code != exitOK {
 		t.Fatalf("exit %d", code)
@@ -146,6 +153,7 @@ func TestHelpListsEveryCommand(t *testing.T) {
 }
 
 func TestFindOfATagTheLibraryLacksSaysSo(t *testing.T) {
+	t.Parallel()
 	code, out, errs, _ := rlRun(t, shape.Reply{Shape: shape.Version, Data: shape.Hits{Files: []shape.File{}, UnknownTags: []string{"dogs"}}}, "", "find", "tag:dogs")
 	if code != exitNotFound || out != "" || !strings.Contains(errs, "dogs") {
 		t.Fatalf("exit %d, out %q, errs %q", code, out, errs)
@@ -155,6 +163,7 @@ func TestFindOfATagTheLibraryLacksSaysSo(t *testing.T) {
 // rl's commands are exactly those capabilities.json gives rl, and rl help
 // lists each with its line from the file.
 func TestTheCommandsAreThoseTheCapabilitiesGiveRL(t *testing.T) {
+	t.Parallel()
 	help := usage()
 	for _, cmd := range commands {
 		c, ok := capabilities.Named(capabilities.RL, cmd.name)

@@ -6,6 +6,7 @@ import (
 )
 
 func TestTheBuiltInCatalogueIsWhole(t *testing.T) {
+	t.Parallel()
 	cat, err := BuiltIn()
 	if err != nil {
 		t.Fatal(err)
@@ -50,6 +51,7 @@ func TestTheBuiltInCatalogueIsWhole(t *testing.T) {
 }
 
 func TestAnEntryOffAnAllowedHostIsDropped(t *testing.T) {
+	t.Parallel()
 	cat, _ := BuiltIn()
 	e := cat.Entries[4]
 	e.Files = slices.Clone(e.Files)

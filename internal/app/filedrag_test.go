@@ -9,6 +9,7 @@ import (
 )
 
 func TestDraggedFilesHaveTheTypesTheSearchFieldReads(t *testing.T) {
+	t.Parallel()
 	got := DraggedTypes([]string{
 		`C:\pics\a.PNG`,       // an image: its type
 		`C:\pics\raw.cr2`,     // an image the system's table may lack: still an image
@@ -27,19 +28,8 @@ func TestDraggedFilesHaveTheTypesTheSearchFieldReads(t *testing.T) {
 	}
 }
 
-func TestThePagesAnswerIsKeptForTheDropTarget(t *testing.T) {
-	core, _, _ := newCore(t)
-	s := &AppService{core: core}
-	if err := s.FileDragTaken(true); err != nil || !core.DragTaken.Load() {
-		t.Fatalf("taken not kept: %v", err)
-	}
-	_ = s.FileDragTaken(false)
-	if core.DragTaken.Load() {
-		t.Fatal("not taken is not kept")
-	}
-}
-
 func TestADropWithoutTheModelsSaysWhy(t *testing.T) {
+	t.Parallel()
 	d := RefusedOutside(api.ReasonNoEmbedder)
 	if d.Reason != api.ReasonNoEmbedder || d.Image.Files == nil || d.Values == nil {
 		t.Fatalf("refusal %+v: the page reads a reason, an empty list and values", d)

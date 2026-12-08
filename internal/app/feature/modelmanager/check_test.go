@@ -161,6 +161,7 @@ func tagRef(a *answering, id, ref string) {
 }
 
 func TestAModelGivingTheKnownAnswersIsReady(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ id, ref string }{
 		{"pixai-tagger-v0.9", "pixai_tagger_v0_9"},
 		{"joytag-v1", "joytag"},
@@ -183,6 +184,7 @@ func TestAModelGivingTheKnownAnswersIsReady(t *testing.T) {
 }
 
 func TestAModelGivingOtherAnswersFailsItsCheck(t *testing.T) {
+	t.Parallel()
 	for _, off := range []func(*answering){func(a *answering) { a.drop = true }, func(a *answering) { a.extra = true }} {
 		a := newAnswering(t)
 		tagRef(a, "pixai-tagger-v0.9", "pixai_tagger_v0_9")
@@ -203,6 +205,7 @@ func TestAModelGivingOtherAnswersFailsItsCheck(t *testing.T) {
 }
 
 func TestACheckWaitsForTheWorkerAndThePack(t *testing.T) {
+	t.Parallel()
 	a := newAnswering(t)
 	d, e := checkTest(t, "joytag-v1", a)
 	ctx := context.Background()
@@ -225,6 +228,7 @@ func TestACheckWaitsForTheWorkerAndThePack(t *testing.T) {
 // A check that waits for the card's memory runs again by itself once the
 // memory is free, without a restart of the app.
 func TestACheckWaitingForTheCardRunsAgainByItself(t *testing.T) {
+	t.Parallel()
 	a := newAnswering(t)
 	tagRef(a, "joytag-v1", "joytag")
 	d, e := checkTest(t, "joytag-v1", a)
@@ -251,6 +255,7 @@ func TestACheckWaitingForTheCardRunsAgainByItself(t *testing.T) {
 }
 
 func TestTheRealModelsGiveTheKnownAnswers(t *testing.T) {
+	t.Parallel()
 	dir := modelsFolder(t)
 	s := realSupervisor(t, dir)
 	cat, _ := models.BuiltIn()
@@ -276,6 +281,7 @@ func TestTheRealModelsGiveTheKnownAnswers(t *testing.T) {
 }
 
 func TestAPackOfAnotherOnnxRuntimeIsNotLoaded(t *testing.T) {
+	t.Parallel()
 	d, p := packTest(t)
 	a := newAnswering(t)
 	a.ort = "1.99.0"

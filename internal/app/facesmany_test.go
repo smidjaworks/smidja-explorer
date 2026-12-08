@@ -59,6 +59,7 @@ func (v suggestedView) annaCounts(t *testing.T) (int, int) {
 }
 
 func TestAPersonsConfirmedFacesAreASetOfTheirOwn(t *testing.T) {
+	t.Parallel()
 	v := newSuggestedView(t)
 	own := pageOf(t, v.svc, v.person())
 	if !slices.Equal(own, refsOf(v.one[:5])) {
@@ -89,6 +90,7 @@ func TestAPersonsConfirmedFacesAreASetOfTheirOwn(t *testing.T) {
 }
 
 func TestConfirmingSuggestedFacesIsOneStep(t *testing.T) {
+	t.Parallel()
 	v := newSuggestedView(t)
 	_, before := v.annaCounts(t)
 	n, err := v.svc.Answer(refsOf(v.one[5:]), int64(v.anna), "yes")
@@ -119,6 +121,7 @@ func TestConfirmingSuggestedFacesIsOneStep(t *testing.T) {
 }
 
 func TestNotThePersonAndTakeBackOnConfirmedFaces(t *testing.T) {
+	t.Parallel()
 	v := newSuggestedView(t)
 	_, err := v.svc.Answer(refsOf(v.one[5:]), int64(v.anna), "yes")
 	must(t, err)
@@ -153,6 +156,7 @@ func TestNotThePersonAndTakeBackOnConfirmedFaces(t *testing.T) {
 }
 
 func TestFoundCountsTheFacesOfTheSets(t *testing.T) {
+	t.Parallel()
 	v := newFaceView(t)
 	n, err := v.svc.Found()
 	must(t, err)

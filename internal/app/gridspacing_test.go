@@ -11,6 +11,7 @@ import (
 // kept between starts, left alone by Set, refused when not offered, and the
 // default when what is stored is not offered or does not parse.
 func TestTheGridSpacingIsKeptAndChecked(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	set := NewSettingsService(core)
 	got, err := set.get()

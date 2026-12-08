@@ -22,6 +22,7 @@ import (
 // copies of internal/models' real_faces_test.go's.
 
 func TestTheRealFaceModelsGiveTheKnownAnswers(t *testing.T) {
+	t.Parallel()
 	dir := facesFolder(t)
 	s, device := gateSupervisor(t)
 	for _, id := range faceModels {
@@ -49,6 +50,7 @@ func knownOf(f c.Face) models.KnownFace {
 }
 
 func TestWriteTheFaceReferences(t *testing.T) {
+	t.Parallel()
 	dir := facesFolder(t)
 	if os.Getenv("REFLIB_WRITE_FACE_REFS") == "" {
 		t.Skip("REFLIB_WRITE_FACE_REFS is not set")

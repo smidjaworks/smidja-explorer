@@ -15,6 +15,7 @@ import (
 // A7: an import skips an other name that is the name of a tag of another
 // kind here, and one another tag has, and lists them.
 func TestImportSkipsAliasesOfAnotherThing(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	root := filepath.Join(dir, "Refs")
 	must(t, os.MkdirAll(root, 0o755))

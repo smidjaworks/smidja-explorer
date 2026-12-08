@@ -7,6 +7,7 @@ import (
 )
 
 func TestTheWindowPlaceIsSavedAndReadBack(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if _, ok := LoadWindowPlace(dir); ok {
 		t.Fatal("a place was read where none was saved")
@@ -27,6 +28,7 @@ func TestTheWindowPlaceIsSavedAndReadBack(t *testing.T) {
 }
 
 func TestAPlaceOnAScreenThatIsGoneIsNotUsed(t *testing.T) {
+	t.Parallel()
 	screens := []Area{{X: 0, Y: 0, Width: 1920, Height: 1040}, {X: 1920, Y: 0, Width: 2560, Height: 1400}}
 	cases := []struct {
 		name   string

@@ -9,6 +9,7 @@ import (
 )
 
 func TestAHoldPausesTheBacklogAndSaysWhy(t *testing.T) {
+	t.Parallel()
 	bt := newBacklogTest(t)
 	bt.addLibrary(t)
 	jobs := NewJobService(bt.core)

@@ -18,6 +18,7 @@ import (
 // file log: the app's own change is not recorded again, another
 // program's is, one entry per file.
 func TestTheFileLogHasWhatAnotherProgramChanged(t *testing.T) {
+	t.Parallel()
 	_, _, root := newCore(t)
 	lg := audit.NewLog(t.TempDir())
 	t.Cleanup(func() { _ = lg.Close() })

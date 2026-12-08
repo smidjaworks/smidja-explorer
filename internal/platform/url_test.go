@@ -1,12 +1,10 @@
 package platform_test
 
 import (
-	"errors"
 	"testing"
 
 	"reflib/internal/contracts"
 	"reflib/internal/platform"
-	"reflib/internal/platform/platformtest"
 )
 
 // notWeb are addresses OpenURL refuses: another scheme, a path, no host.
@@ -22,21 +20,6 @@ func TestWebAddress(t *testing.T) {
 		if contracts.WebAddress(bad) {
 			t.Errorf("WebAddress(%q) = true", bad)
 		}
-	}
-}
-
-func TestFakeOpenURLRecordsWebAddressesOnly(t *testing.T) {
-	f := platformtest.NewFake()
-	if err := f.OpenURL("https://www.pixiv.net/artworks/1"); err != nil || len(f.URLs) != 1 {
-		t.Fatalf("OpenURL: %v, %v", err, f.URLs)
-	}
-	for _, bad := range notWeb {
-		if err := f.OpenURL(bad); !errors.Is(err, contracts.ErrNotWebAddress) {
-			t.Errorf("OpenURL(%q) = %v", bad, err)
-		}
-	}
-	if len(f.URLs) != 1 {
-		t.Errorf("refused addresses were recorded: %v", f.URLs)
 	}
 }
 

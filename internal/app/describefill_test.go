@@ -41,6 +41,7 @@ func (r *modelRig) addFile(t *testing.T, name string) c.FileID {
 // reading would be stored as its evidence. A raw file, which the raw
 // adapter reads (ADR 0056), gets its job.
 func TestOnlyFilesTheWorkerOrAnAdapterDecodesAreDescribed(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 2)
 	raw := r.addFile(t, "shot.nef")
 	tga := r.addFile(t, "layers.tga")

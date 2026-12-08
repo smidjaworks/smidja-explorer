@@ -14,6 +14,7 @@ import (
 // new tag; each one step of undo.
 
 func TestNewTagReadsItsPrefixAndIsRefusedAsEverywhere(t *testing.T) {
+	t.Parallel()
 	r := newIdentityRig(t, 1)
 	miku := r.tag(t, c.TagCharacter, "hatsune miku")
 	must(t, r.lib.PutAlias(tctx, 0, c.Alias{Text: "初音ミク", Tag: miku}))
@@ -45,6 +46,7 @@ func TestNewTagReadsItsPrefixAndIsRefusedAsEverywhere(t *testing.T) {
 }
 
 func TestNewTagIsOneUndoStep(t *testing.T) {
+	t.Parallel()
 	r := newIdentityRig(t, 1)
 	before := r.count(t)
 	made, err := r.tags.Create("artist", "mori_k")
@@ -63,6 +65,7 @@ func TestNewTagIsOneUndoStep(t *testing.T) {
 }
 
 func TestMergeIntoANameNoTagHasRenamesAndKeepsTheOldName(t *testing.T) {
+	t.Parallel()
 	r := newIdentityRig(t, 1)
 	raiden := r.tag(t, c.TagCharacter, "raiden")
 	must(t, r.lib.SetState(tctx, 0, r.files, raiden, c.TagConfirmed))
@@ -84,6 +87,7 @@ func TestMergeIntoANameNoTagHasRenamesAndKeepsTheOldName(t *testing.T) {
 }
 
 func TestMergeIntoANameIsRefusedBeforeAnythingChanges(t *testing.T) {
+	t.Parallel()
 	r := newIdentityRig(t, 1)
 	raiden := r.tag(t, c.TagCharacter, "raiden")
 	r.tag(t, c.TagCharacter, "raiden mei")
@@ -100,6 +104,7 @@ func TestMergeIntoANameIsRefusedBeforeAnythingChanges(t *testing.T) {
 }
 
 func TestAnotherNameForANewTagIsOneStep(t *testing.T) {
+	t.Parallel()
 	r := newIdentityRig(t, 2)
 	r.sidecar(t, r.files[0], "八重神子")
 	r.sidecar(t, r.files[1], "八重神子")
@@ -133,6 +138,7 @@ func TestAnotherNameForANewTagIsOneStep(t *testing.T) {
 }
 
 func TestTagsInViewCountSuggestedByKind(t *testing.T) {
+	t.Parallel()
 	r := newIdentityRig(t, 3)
 	ctx := tctx
 	wlop := r.tag(t, c.TagArtist, "wlop")

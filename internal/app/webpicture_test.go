@@ -16,6 +16,7 @@ var (
 )
 
 func TestAPictureIsKnownByItsFirstBytes(t *testing.T) {
+	t.Parallel()
 	for want, b := range map[string][]byte{
 		".png":  pngHead,
 		".jpg":  jpegHead,
@@ -35,6 +36,7 @@ func TestAPictureIsKnownByItsFirstBytes(t *testing.T) {
 }
 
 func TestAPictureFromABrowserIsNamed(t *testing.T) {
+	t.Parallel()
 	at := time.Date(2026, 12, 4, 15, 30, 12, 0, time.UTC)
 	takes := func(string) bool { return true }
 	cases := []struct{ given, address, ext, want string }{
@@ -60,6 +62,7 @@ func TestAPictureFromABrowserIsNamed(t *testing.T) {
 }
 
 func TestAPictureInADataAddressIsRead(t *testing.T) {
+	t.Parallel()
 	addr := "data:image/png;base64," + base64.StdEncoding.EncodeToString(pngHead)
 	if b := fromDataAddress(addr); !bytes.Equal(b, pngHead) {
 		t.Fatalf("read %q", b)
@@ -72,6 +75,7 @@ func TestAPictureInADataAddressIsRead(t *testing.T) {
 }
 
 func TestTheAddressesOfTheHTMLDraggedAreMadeWhole(t *testing.T) {
+	t.Parallel()
 	body := `<html><body><!--StartFragment--><a href="/p"><IMG alt="x" SRC='/img/a.png?x=1&amp;y=2'></a>` +
 		`<img src=https://cdn.org/b.jpg><img src=""><!--EndFragment--></body></html>`
 	head := "Version:0.9\r\nStartHTML:%08d\r\nEndHTML:%08d\r\nSourceURL:https://site.org/post/9\r\n"

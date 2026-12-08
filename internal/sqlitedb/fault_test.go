@@ -11,6 +11,7 @@ import (
 
 // A file that may not grow past its pages fails its writes as a full drive.
 func TestFaultOfAFullFile(t *testing.T) {
+	t.Parallel()
 	db, err := sqlitedb.Open(ctx, filepath.Join(t.TempDir(), "full.db"), schema(false, false))
 	if err != nil {
 		t.Fatal(err)
@@ -40,6 +41,7 @@ func TestFaultOfAFullFile(t *testing.T) {
 
 // A connection that may only read fails its writes for good.
 func TestFaultOfAReadOnlyFile(t *testing.T) {
+	t.Parallel()
 	db, err := sqlitedb.Open(ctx, filepath.Join(t.TempDir(), "ro.db"), schema(false, false))
 	if err != nil {
 		t.Fatal(err)
@@ -60,6 +62,7 @@ func TestFaultOfAReadOnlyFile(t *testing.T) {
 }
 
 func TestFaultOfOtherErrors(t *testing.T) {
+	t.Parallel()
 	for _, err := range []error{nil, errors.New("the worker is not running")} {
 		if got := sqlitedb.FaultOf(err); got != sqlitedb.NoFault {
 			t.Errorf("FaultOf(%v) = %v, want NoFault", err, got)

@@ -24,6 +24,7 @@ func runSQL(t *testing.T, path string, statements ...string) {
 // restored file's sequence is raised past it, so the next file it adds
 // gets a new ID (review 2026-12-04, A5).
 func TestARestoredFileHandsOutNoIDTheFilesBesideItUse(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	vectors := filepath.Join(dir, "vectors.db")
 	runSQL(t, vectors, "CREATE TABLE vectors (file_id INTEGER)", "CREATE TABLE neighbours (file_id INTEGER)",

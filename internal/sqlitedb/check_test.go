@@ -9,6 +9,7 @@ import (
 )
 
 func TestQuickCheckPassesAWholeFileAndNothingElse(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	whole := filepath.Join(dir, "whole.db")
 	db, err := sqlitedb.Open(ctx, whole, schema(true, false))

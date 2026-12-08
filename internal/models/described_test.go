@@ -11,6 +11,7 @@ import (
 // are, and how to get its files by hand; one that does not is left out,
 // built in or fetched.
 func TestAnEntryWithoutWhatItTellsAPersonIsLeftOut(t *testing.T) {
+	t.Parallel()
 	cat := mustBuiltIn(t)
 	for _, e := range cat.Entries {
 		if err := e.Valid(); err != nil {
@@ -38,6 +39,7 @@ func TestAnEntryWithoutWhatItTellsAPersonIsLeftOut(t *testing.T) {
 }
 
 func TestAFetchedEntryWithoutItsDescriptionIsRefused(t *testing.T) {
+	t.Parallel()
 	data := fetchedJSON(t, func(entries []map[string]any) []map[string]any {
 		bare := copyOf(t, entries, "joytag-v1", "bare")
 		delete(bare, "about")
@@ -55,6 +57,7 @@ func TestAFetchedEntryWithoutItsDescriptionIsRefused(t *testing.T) {
 // A fetched catalogue of the first format, from before entries described
 // themselves, is not read: the built-in one stays.
 func TestAFetchedCatalogueOfTheOldFormatIsNotRead(t *testing.T) {
+	t.Parallel()
 	var raw map[string]any
 	if err := json.Unmarshal(builtIn, &raw); err != nil {
 		t.Fatal(err)
@@ -70,6 +73,7 @@ func TestAFetchedCatalogueOfTheOldFormatIsNotRead(t *testing.T) {
 }
 
 func TestPlaceIsWhereTheDownloadFindsAFile(t *testing.T) {
+	t.Parallel()
 	cat := mustBuiltIn(t)
 	so, _ := cat.Entry("siglip2-so400m-16-384-v1")
 	if got := so.Place(so.Files[0]); got != "models/siglip2-so400m-16-384-v1/onnx/vision_model_fp16.onnx" {

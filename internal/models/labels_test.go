@@ -8,6 +8,7 @@ import (
 )
 
 func TestLabelsAreReadAsTheWorkerReadsThem(t *testing.T) {
+	t.Parallel()
 	labels, err := csvLabels([]byte("tag_id,name,category,count,ips\n1,1girl,0,5,\n2,hatsune_miku,4,3,\"[\"\"vocaloid\"\"]\"\n3,general,9,1,\n"))
 	if err != nil {
 		t.Fatal(err)

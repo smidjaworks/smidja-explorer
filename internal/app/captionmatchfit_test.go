@@ -14,6 +14,7 @@ import (
 )
 
 func TestCaptionFitIsDueOnEnoughAnswersAndAgainAfterATenth(t *testing.T) {
+	t.Parallel()
 	fitted := captionFit{Model: textModel, Scale: classify.Scale{Logit: 10, Bias: -3}, FittedOn: 100, Answers: 100}
 	cases := []struct {
 		name string
@@ -89,6 +90,7 @@ func leaning(toward, away []float32, lean float64) []float32 {
 }
 
 func TestCaptionMatchScoresByTheOwnersAnswersOnceThereAreEnough(t *testing.T) {
+	t.Parallel()
 	r := newCaptionRig(t)
 	now := time.Unix(1_000_000, 0)
 	r.k.clock = func() time.Time { return now }

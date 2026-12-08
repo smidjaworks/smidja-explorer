@@ -12,6 +12,7 @@ import (
 )
 
 func TestTheQueueListsWhatFailedAndPutsItBack(t *testing.T) {
+	t.Parallel()
 	bt := newBacklogTest(t)
 	bt.addLibrary(t)
 	bt.start(t)
@@ -71,6 +72,7 @@ func TestTheWorkerStateCountsTheOwnersRestarts(t *testing.T) {
 // Each worker started is bound to the app, so it dies with it; a failure
 // to bind is only logged.
 func TestEachWorkerStartedIsBoundToTheApp(t *testing.T) {
+	t.Parallel()
 	h := NewWorkerHost(nil, io.Discard)
 	var bound []int
 	h.Bind = func(pid int) error { bound = append(bound, pid); return errors.New("refused") }
@@ -84,6 +86,7 @@ func TestEachWorkerStartedIsBoundToTheApp(t *testing.T) {
 // The models the worker gave up on reach the UI with its state (board 110),
 // as a list that is never nil.
 func TestTheWorkerStateNamesTheModelsGivenUp(t *testing.T) {
+	t.Parallel()
 	h := NewWorkerHost(nil, io.Discard)
 	st := h.toState(worker.State{State: worker.StateReady, Disabled: []string{"pixai-tagger"}}, api.Rev{Rev: 3})
 	if !slices.Equal(st.Disabled, []string{"pixai-tagger"}) || st.Rev.Rev != 3 {

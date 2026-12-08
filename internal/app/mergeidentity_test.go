@@ -56,6 +56,7 @@ func (r *modelRig) unsureOf(t *testing.T, file c.FileID, tag c.TagID) bool {
 }
 
 func TestShenheDrawnByFiveArtistsInTheApp(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 5)
 	ctx := tctx
 	shenhe := r.putTag(t, c.TagCharacter, "Shenhe")
@@ -96,6 +97,7 @@ func TestShenheDrawnByFiveArtistsInTheApp(t *testing.T) {
 }
 
 func TestTheCensusPutsTheOldWrongAliasUnderSuspicion(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 5)
 	ctx := tctx
 	shenhe := r.putTag(t, c.TagCharacter, "Shenhe")
@@ -130,6 +132,7 @@ func TestTheCensusPutsTheOldWrongAliasUnderSuspicion(t *testing.T) {
 }
 
 func TestTheCensusGuessesABareNamesKind(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 4)
 	ctx := tctx
 	for _, f := range r.files[:3] {

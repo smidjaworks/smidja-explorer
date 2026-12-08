@@ -8,6 +8,7 @@ import (
 )
 
 func TestTheLanguageIsWindowsUntilChosenAndKeptForTheNextStart(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	plat := platformtest.NewFake()
 	plat.Display = "cs-CZ"
@@ -25,6 +26,7 @@ func TestTheLanguageIsWindowsUntilChosenAndKeptForTheNextStart(t *testing.T) {
 }
 
 func TestALanguageTheSettingsDoNotOfferIsRefused(t *testing.T) {
+	t.Parallel()
 	svc := NewLanguageService(t.TempDir(), platformtest.NewFake())
 	if err := svc.SetLanguage("de"); reason(err) != api.ReasonLanguage {
 		t.Fatalf("German: %v", err)

@@ -79,6 +79,7 @@ func copiesSay(t *testing.T, svc *Data, ok func(api.LibraryCopies) bool) api.Lib
 }
 
 func TestTheCopySettingsAreCheckedInGo(t *testing.T) {
+	t.Parallel()
 	f := newFakeCopies(t, nil, nil)
 	svc := &Data{Base: &base.Base{Lib: f.lib}, Copies: f.Copies}
 	st, err := svc.LibraryCopies()
@@ -102,6 +103,7 @@ func TestTheCopySettingsAreCheckedInGo(t *testing.T) {
 }
 
 func TestACopyIsDueDailyUnlessTheSettingIsOff(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	f := newFakeCopies(t, nil, nil)
 	now := time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
@@ -123,6 +125,7 @@ func TestACopyIsDueDailyUnlessTheSettingIsOff(t *testing.T) {
 }
 
 func TestCopyNowChecksCopiesAndRecordsTheCopy(t *testing.T) {
+	t.Parallel()
 	f := newFakeCopies(t, nil, nil)
 	dbOK(t, setting.Write(context.Background(), f.store, keyCopyKeep, 14))
 	svc := &Data{Base: &base.Base{}, Copies: f.Copies}
@@ -139,6 +142,7 @@ func TestCopyNowChecksCopiesAndRecordsTheCopy(t *testing.T) {
 }
 
 func TestAFileThatFailsItsCheckIsNotCopied(t *testing.T) {
+	t.Parallel()
 	f := newFakeCopies(t, errors.New("database disk image is malformed"), nil)
 	svc := &Data{Base: &base.Base{}, Copies: f.Copies}
 	f.RunNow()
@@ -155,6 +159,7 @@ func TestAFileThatFailsItsCheckIsNotCopied(t *testing.T) {
 }
 
 func TestACopyWaitsWhileBackgroundWorkIsPaused(t *testing.T) {
+	t.Parallel()
 	var held atomic.Bool
 	held.Store(true)
 	f := newFakeCopies(t, nil, held.Load)
@@ -174,6 +179,7 @@ func TestACopyWaitsWhileBackgroundWorkIsPaused(t *testing.T) {
 // A restore is written for the next start only of a copy beside
 // library.db; the list holds every kind, newest first; cancel clears it.
 func TestARestoreIsWrittenForTheNextStart(t *testing.T) {
+	t.Parallel()
 	f := newFakeCopies(t, nil, nil)
 	svc := &Data{Base: &base.Base{}, Copies: f.Copies}
 	older := dbcopy.Name(f.path, dbcopy.Update, time.Date(2026, 12, 1, 8, 0, 0, 0, time.UTC))

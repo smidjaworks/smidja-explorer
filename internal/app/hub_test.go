@@ -23,6 +23,7 @@ func idEvents(ev *events, name string) []api.IDsChanged {
 }
 
 func TestAStoredThumbnailIsAnnounced(t *testing.T) {
+	t.Parallel()
 	core, _, rows := thumbCoreOf(t)
 	ev := &events{}
 	core.UseEvents(ev.Add)
@@ -36,6 +37,7 @@ func TestAStoredThumbnailIsAnnounced(t *testing.T) {
 }
 
 func TestTheBacklogAnnouncesWhatItStored(t *testing.T) {
+	t.Parallel()
 	bt := newBacklogTest(t)
 	bt.core.UseEvents(bt.ev.Add)
 	bt.addLibrary(t)
@@ -55,6 +57,7 @@ func TestTheBacklogAnnouncesWhatItStored(t *testing.T) {
 }
 
 func TestTagChangesAreAnnounced(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	ev := &events{}
 	core.UseEvents(ev.Add)

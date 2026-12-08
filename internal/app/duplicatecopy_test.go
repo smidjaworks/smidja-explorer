@@ -30,6 +30,7 @@ func copyIn(t *testing.T, d *dupLib, name string) (api.DuplicateCopy, bool) {
 // Keep on one copy keeps it in its group, kept; pressed again it is open;
 // when every copy left but one is kept, the group closes (board 51).
 func TestKeepOneCopyStaysInItsGroupUntilAllAreKept(t *testing.T) {
+	t.Parallel()
 	d := newDupLib(t)
 	must(t, d.lib.KeepCopy(int64(d.id["copy.png"])))
 	cp, ok := copyIn(t, d, "copy.png")
@@ -54,6 +55,7 @@ func TestKeepOneCopyStaysInItsGroupUntilAllAreKept(t *testing.T) {
 // Not a duplicate takes a near copy out for good; it is refused for the
 // same file and for a copy in no group.
 func TestNotADuplicateTakesACopyOutForGood(t *testing.T) {
+	t.Parallel()
 	d := newDupLibWith(t, chainFiles, chainHashes)
 	must(t, d.lib.NotADuplicate(int64(d.id["chain-c.jpg"])))
 	if _, ok := copyIn(t, d, "chain-c.jpg"); ok {
@@ -73,6 +75,7 @@ func TestNotADuplicateTakesACopyOutForGood(t *testing.T) {
 // One copy moved to the bin is a step: undone, the file comes back with
 // its note, and the note leaves the copy kept; done again, it goes again.
 func TestUndoAMovedCopyBringsBackItsNote(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	d := newDupLib(t)
 	d.plat.BinDir = t.TempDir()
@@ -104,6 +107,7 @@ func TestUndoAMovedCopyBringsBackItsNote(t *testing.T) {
 // The query keeps a kind, the groups with a copy whose name holds the find
 // text, and those with a copy in a folder; it sorts within each kind.
 func TestDuplicateGroupsFollowTheQuery(t *testing.T) {
+	t.Parallel()
 	d := newDupLibWith(t, chainFiles, chainHashes)
 	list := func(q api.DuplicateQuery) [][]int64 {
 		page, err := d.lib.DuplicateGroups(tctx, q, 0, 100)
@@ -137,6 +141,7 @@ func TestDuplicateGroupsFollowTheQuery(t *testing.T) {
 // Keep these on several copies keeps each of them in one step: one undo
 // opens them all again (board 107, D7).
 func TestKeepSeveralCopiesIsOneStep(t *testing.T) {
+	t.Parallel()
 	d := newDupLib(t)
 	must(t, d.lib.KeepCopies(d.ids("copy.png", "refused.png")))
 	for _, name := range []string{"copy.png", "refused.png"} {
@@ -158,6 +163,7 @@ func TestKeepSeveralCopiesIsOneStep(t *testing.T) {
 // Not duplicates on several copies takes them out in one step; refused
 // for the same file and for every copy of a group.
 func TestNotDuplicatesOnSeveralCopies(t *testing.T) {
+	t.Parallel()
 	d := newDupLibWith(t, chainFiles, chainHashes)
 	if err := d.lib.NotDuplicates(d.ids("chain-a.jpg", "chain-b.jpg", "chain-c.jpg")); reason(err) != api.ReasonEveryCopy {
 		t.Errorf("every copy: %v", err)
@@ -178,6 +184,7 @@ func TestNotDuplicatesOnSeveralCopies(t *testing.T) {
 // Keep only these keeps the picked, moves the open pairs of the mark that
 // were not picked, leaves a copy kept before, and is one step of undo.
 func TestKeepOnlyThesePicked(t *testing.T) {
+	t.Parallel()
 	d := newDupLib(t)
 	d.plat.BinDir = t.TempDir()
 	if _, err := d.lib.KeepOnlyCopies(int64(d.id["keep.png"]), d.ids("keep.png", "copy.png")); reason(err) != api.ReasonDeleteOff {

@@ -25,6 +25,7 @@ var reasonsSaidApart = map[string]string{
 
 // Every reason this package refuses with has its sentence in en.ts.
 func TestEveryReasonRefusedWithHasUIText(t *testing.T) {
+	t.Parallel()
 	values := reasonValues(t)
 	en := readText(t, "../../frontend/src/i18n/en.ts")
 	for _, name := range refusalReasons(t) {

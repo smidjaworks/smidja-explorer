@@ -18,6 +18,7 @@ import (
 // under that action, and its undo names its own and writes the line of
 // the step it turned (ADR 0050 §1, §3).
 func TestARenameAndItsUndoNameTheirActors(t *testing.T) {
+	t.Parallel()
 	core, plat, root := newCore(t)
 	type line struct {
 		actor c.Actor
@@ -58,6 +59,7 @@ func TestARenameAndItsUndoNameTheirActors(t *testing.T) {
 
 // writeReplace writes only inside the data folder.
 func TestWriteReplaceStaysInTheDataFolder(t *testing.T) {
+	t.Parallel()
 	data := t.TempDir()
 	other := t.TempDir()
 	if err := writeReplace(data, filepath.Join(data, "x.json"), []byte("{}")); err != nil {
@@ -82,6 +84,7 @@ func TestWriteReplaceStaysInTheDataFolder(t *testing.T) {
 // the start; nothing else does, a name of the owner's like the app's among
 // them (ADR 0033).
 func TestStaleScratchesGoAtTheStart(t *testing.T) {
+	t.Parallel()
 	data := t.TempDir()
 	for _, name := range []string{"reflib-export-123.scratch", "reflib-export-9.scratch", "library.db", "export.jsonl", "export-1.scratch", "reflib-export-mine.scratch"} {
 		if err := os.WriteFile(filepath.Join(data, name), []byte("x"), 0o600); err != nil {

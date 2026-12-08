@@ -11,6 +11,7 @@ import (
 )
 
 func TestAThumbnailSettingNotOfferedChangesNothing(t *testing.T) {
+	t.Parallel()
 	core, _, _ := thumbCoreOf(t)
 	svc := NewSettingsService(core)
 	before, err := svc.get()
@@ -29,6 +30,7 @@ func TestAThumbnailSettingNotOfferedChangesNothing(t *testing.T) {
 }
 
 func TestTheVersionFollowsTheSettings(t *testing.T) {
+	t.Parallel()
 	core, _, rows := thumbCoreOf(t)
 	svc := NewSettingsService(core)
 	got, _ := svc.get()
@@ -68,6 +70,7 @@ func (bt *backlogTest) changeSettings(t *testing.T, size, quality int) {
 }
 
 func TestARefillIsQueuedAtTheLowestPriority(t *testing.T) {
+	t.Parallel()
 	bt := newBacklogTest(t)
 	bt.addLibrary(t)
 	bt.start(t)
@@ -99,6 +102,7 @@ func TestARefillIsQueuedAtTheLowestPriority(t *testing.T) {
 }
 
 func TestTheRefillRemakesEverySizeAFileHad(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	bt := newBacklogTest(t)
 	bt.addLibrary(t)
@@ -135,6 +139,7 @@ func TestTheRefillRemakesEverySizeAFileHad(t *testing.T) {
 }
 
 func TestSettingsThatDidNotChangeQueueNoRefill(t *testing.T) {
+	t.Parallel()
 	bt := newBacklogTest(t)
 	bt.addLibrary(t)
 	bt.start(t)

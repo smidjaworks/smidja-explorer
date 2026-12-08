@@ -11,6 +11,7 @@ import (
 // A description batch tells the log of each file: done, or failed with
 // its code (board 95).
 func TestADescriptionBatchTellsTheWorkLog(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 3)
 	r.describe.Work = NewWorkLog(r.lib)
 	r.install(t, captionerInfo(), c.RoleCaptionerImage)

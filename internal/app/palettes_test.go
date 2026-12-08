@@ -90,6 +90,7 @@ func (p *paletteLib) palette(t *testing.T, id c.FileID) (c.Palette, bool) {
 }
 
 func TestAThumbnailMadeGetsItsPalette(t *testing.T) {
+	t.Parallel()
 	p := newPaletteLib(t)
 	id := p.image(t, "a.webp")
 	files, err := p.core.Lib.Files(tctx, []c.FileID{id})

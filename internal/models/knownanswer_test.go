@@ -4,6 +4,7 @@ import "testing"
 
 // The licences the manager writes are held by its own test.
 func TestTheEmbeddedImagesAreTheOnesNamed(t *testing.T) {
+	t.Parallel()
 	sums, err := knownImageSums()
 	if err != nil || len(sums) != 5 {
 		t.Fatal(len(sums), err)

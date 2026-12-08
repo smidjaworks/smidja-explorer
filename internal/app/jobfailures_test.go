@@ -42,6 +42,7 @@ func settled(t *testing.T, bt *backlogTest, f c.File) {
 }
 
 func TestFailuresAreListedByKindByModelAndAll(t *testing.T) {
+	t.Parallel()
 	bt := newBacklogTest(t)
 	bt.addLibrary(t)
 	files := bt.files(t)
@@ -91,6 +92,7 @@ func TestFailuresAreListedByKindByModelAndAll(t *testing.T) {
 }
 
 func TestRetryFilesPutsBackOnlyThePickedFailuresFirst(t *testing.T) {
+	t.Parallel()
 	bt := newBacklogTest(t)
 	bt.addLibrary(t)
 	files := bt.files(t)

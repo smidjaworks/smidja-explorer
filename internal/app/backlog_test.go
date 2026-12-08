@@ -100,6 +100,7 @@ func (bt *backlogTest) files(t *testing.T) map[string]c.File {
 }
 
 func TestTheBacklogMakesTheThumbnailsOfALibraryFolder(t *testing.T) {
+	t.Parallel()
 	bt := newBacklogTest(t)
 	bt.addLibrary(t)
 	if got := bt.counts(t); got.Pending != 3 {
@@ -132,6 +133,7 @@ func TestTheBacklogMakesTheThumbnailsOfALibraryFolder(t *testing.T) {
 }
 
 func TestThePauseHoldsTheBacklog(t *testing.T) {
+	t.Parallel()
 	bt := newBacklogTest(t)
 	bt.addLibrary(t)
 	jobs := NewJobService(bt.core)
@@ -160,6 +162,7 @@ func TestThePauseHoldsTheBacklog(t *testing.T) {
 }
 
 func TestAWorkerThatGoesAwayFailsNoJob(t *testing.T) {
+	t.Parallel()
 	bt := newBacklogTest(t)
 	bt.addLibrary(t)
 	bt.maker.Hold = make(chan struct{})
@@ -174,6 +177,7 @@ func TestAWorkerThatGoesAwayFailsNoJob(t *testing.T) {
 }
 
 func TestTheRouteProbesAFileItDrawsFirst(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	bt := newBacklogTest(t)
 	if _, err := browse.NewNavService(bt.core.Browser).Open(ctx, bt.root); err != nil {
@@ -189,6 +193,7 @@ func TestTheRouteProbesAFileItDrawsFirst(t *testing.T) {
 }
 
 func TestANewFileFromTheWatcherJoinsTheBacklogFirst(t *testing.T) {
+	t.Parallel()
 	bt := newBacklogTest(t)
 	bt.core.Scans.Settle = 10 * time.Millisecond
 	bt.addLibrary(t)
@@ -233,6 +238,7 @@ func (bt *backlogTest) checkMetadata(t *testing.T, files map[string]c.File) {
 }
 
 func TestADamagedLibraryPausesTheBacklogAndTryAgainDoesNotEndIt(t *testing.T) {
+	t.Parallel()
 	bt := newBacklogTest(t)
 	bt.b.Damaged()
 	bt.b.TryAgain()

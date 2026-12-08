@@ -54,8 +54,10 @@ var killed = map[string]struct {
 }
 
 func TestAKillDuringWritesLeavesEachDatabaseWhole(t *testing.T) {
+	t.Parallel()
 	for _, store := range []string{"library", "thumbs", "vectors"} {
 		t.Run(store, func(t *testing.T) {
+			t.Parallel()
 			path := filepath.Join(t.TempDir(), store+".db")
 			for round := range 3 {
 				killWriter(t, store, path, time.Duration(30+40*round)*time.Millisecond)
@@ -69,6 +71,7 @@ func TestAKillDuringWritesLeavesEachDatabaseWhole(t *testing.T) {
 // TestKillWriter is the writing process; it runs only when started by
 // killWriter.
 func TestKillWriter(t *testing.T) {
+	t.Parallel()
 	store := os.Getenv(killStore)
 	if store == "" {
 		t.Skip("started by TestAKillDuringWritesLeavesEachDatabaseWhole")

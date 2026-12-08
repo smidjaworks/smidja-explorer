@@ -26,6 +26,7 @@ func read(t *testing.T, path string) string {
 }
 
 func TestPutCopyBackSetsTheFailedFileAsideAndKeepsTheCopy(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "library.db")
 	write(t, path, "half updated")
 	write(t, path+"-wal", "log")
@@ -57,6 +58,7 @@ func TestPutCopyBackSetsTheFailedFileAsideAndKeepsTheCopy(t *testing.T) {
 }
 
 func TestPutCopyBackChangesNothingWithoutACopy(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "library.db")
 	write(t, path, "half updated")
 	if _, err := sqlitedb.PutCopyBack(path); err == nil {
@@ -68,6 +70,7 @@ func TestPutCopyBackChangesNothingWithoutACopy(t *testing.T) {
 }
 
 func TestStateMakesNoTableOfMigrations(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "test.db")
 	db, err := sqlitedb.Connect(path)
 	if err != nil {
@@ -91,6 +94,7 @@ func TestStateMakesNoTableOfMigrations(t *testing.T) {
 }
 
 func TestTwoFailedUpdatesInARowKeepBothFailedFiles(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "library.db")
 	write(t, sqlitedb.BackupName(path, time.Date(2026, 11, 26, 7, 12, 0, 0, time.UTC)), "before")
 	var asides []string

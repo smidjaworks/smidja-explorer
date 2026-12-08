@@ -35,6 +35,7 @@ var onlyXMP = api.MetadataChoices{XMP: true, MergeXMP: true, Tags: true, Sources
 // only while deleting is allowed, else it is skipped; undo puts theirs
 // back in place and sends the new ones to the bin.
 func TestMetadataXMPFilesAreWrittenAndMerged(t *testing.T) {
+	t.Parallel()
 	r := newMetaRig(t)
 	must(t, writeSetting(tctx, r.core.Lib, keyAllowDelete, true))
 	theirs := filepath.Join(r.root, filepath.FromSlash(r.rels[1]+c.XMPSuffix))
@@ -84,6 +85,7 @@ func (r *metaRig) undoXMP(t *testing.T) {
 // While deleting is off, another program's XMP is left as it is, and one
 // that does not read as XMP is never merged.
 func TestTheirXMPIsSkippedWhileDeletingIsOff(t *testing.T) {
+	t.Parallel()
 	r := newMetaRig(t)
 	must(t, writeSetting(tctx, r.core.Lib, keyAllowDelete, false))
 	theirs := filepath.Join(r.root, filepath.FromSlash(r.rels[1]+c.XMPSuffix))

@@ -73,6 +73,7 @@ func standInCore(t *testing.T) (*Core, *fakeMaker, []api.FileRow, []byte) {
 }
 
 func TestARawsThumbnailIsMadeFromItsStandIn(t *testing.T) {
+	t.Parallel()
 	core, maker, rows, raw := standInCore(t)
 	shot := rows[2]
 	if !strings.HasSuffix(shot.ThumbV, "-raw"+strconv.Itoa(standin.Raw{}.Version())) || !shot.Previewed {
@@ -121,6 +122,7 @@ func TestARawsThumbnailIsMadeFromItsStandIn(t *testing.T) {
 }
 
 func TestARawWithoutAPreviewIsNoPreview(t *testing.T) {
+	t.Parallel()
 	core, maker, rows, _ := standInCore(t)
 	broken := rows[1]
 	got := fetch(core.Routes(nil), thumbURL(broken, broken.ThumbV))
@@ -150,6 +152,7 @@ func TestARawWithoutAPreviewIsNoPreview(t *testing.T) {
 // The thumbnail job of a raw without a preview fails for good with
 // no_preview, which the tile and the Queue are told (board 81, rule 6).
 func TestTheJobOfARawWithoutAPreviewFailsAsNoPreview(t *testing.T) {
+	t.Parallel()
 	bt := newBacklogTest(t)
 	must(t, os.WriteFile(filepath.Join(bt.root, "bare.nef"), bareRaw(), 0o644))
 	must(t, os.WriteFile(filepath.Join(bt.root, "junk.nef"), []byte("not a raw"), 0o644))
@@ -192,6 +195,7 @@ func TestTheJobOfARawWithoutAPreviewFailsAsNoPreview(t *testing.T) {
 }
 
 func TestTheViewersPreviewIsMadeFromTheStandIn(t *testing.T) {
+	t.Parallel()
 	core, maker, rows, _ := standInCore(t)
 	shot := rows[2]
 	got := fetch(core.Routes(nil), api.RoutePreview+strconv.FormatInt(shot.ID, 10)+"?v="+shot.ThumbV)
@@ -204,6 +208,7 @@ func TestTheViewersPreviewIsMadeFromTheStandIn(t *testing.T) {
 }
 
 func TestTheExtractorHandsOverTheStandIn(t *testing.T) {
+	t.Parallel()
 	core, _, rows, _ := standInCore(t)
 	f, err := core.File(tctx, c.FileID(rows[2].ID))
 	must(t, err)
@@ -223,6 +228,7 @@ func TestTheExtractorHandsOverTheStandIn(t *testing.T) {
 }
 
 func TestTheSweepReadsAnAdaptersFilesAgainOnce(t *testing.T) {
+	t.Parallel()
 	lib := memlib.New()
 	must(t, lib.UpsertScan(tctx, filepath.FromSlash("/lib"), []c.ScanEntry{{Name: "a.nef", Kind: c.KindImage, Size: 1}}))
 	ids, err := lib.QueryIDs(tctx, c.Query{})

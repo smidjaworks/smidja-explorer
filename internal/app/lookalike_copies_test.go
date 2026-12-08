@@ -26,6 +26,7 @@ func (f *filesCounter) Files(ctx context.Context, ids []c.FileID) ([]c.File, err
 // A duplicates group counts as its kept copy in the look-alikes: the other
 // copies are left out, read in one go for every group, not a read a group.
 func TestLookalikesLeaveOutTheCopiesNotKept(t *testing.T) {
+	t.Parallel()
 	d := newDupLib(t)
 	ctx := tctx
 	must(t, d.lib.SetNote(int64(d.id["refused.png"]), "the one with notes"))
@@ -50,6 +51,7 @@ func TestLookalikesLeaveOutTheCopiesNotKept(t *testing.T) {
 // stored with it, so its count is in files, and when the group is opened
 // the copy Duplicates suggests keeping names the others under its tile.
 func TestTheCopiesOfAPictureAreKeptUnderTheCopyShown(t *testing.T) {
+	t.Parallel()
 	l := newLookalikeLib(t)
 	ctx := tctx
 	root := apptest.IDsIn(t, l.Lib, l.Root)

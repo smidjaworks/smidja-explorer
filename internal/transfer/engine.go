@@ -30,6 +30,9 @@ type Engine struct {
 	appRun  *c.Run // gives a transfer its action when the request names none
 	lib     Library
 	changed func(State) // told of every change, at most every emitEvery
+	// holdAgain is how often a held transfer asks again: holdEvery, less
+	// in a test.
+	holdAgain time.Duration
 	// sending is held from a state's snapshot to the end of its changed
 	// call, so the states leave in the order they were made.
 	sending sync.Mutex
@@ -65,7 +68,7 @@ type job struct {
 // New starts the engine's goroutine; Close ends it.
 func New(disk c.Files, run *c.Run, lib Library, changed func(State)) *Engine {
 	ctx, stop := context.WithCancel(context.Background())
-	e := &Engine{disk: disk, appRun: run, lib: lib, changed: changed, wake: make(chan struct{}, 1), stop: stop, done: make(chan struct{})}
+	e := &Engine{disk: disk, appRun: run, lib: lib, changed: changed, holdAgain: holdEvery, wake: make(chan struct{}, 1), stop: stop, done: make(chan struct{})}
 	go e.loop(ctx)
 	return e
 }

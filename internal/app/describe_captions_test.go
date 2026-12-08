@@ -159,6 +159,7 @@ func (r *modelRig) captionOf(t *testing.T, file c.FileID) (c.Caption, bool) {
 }
 
 func TestTheDescriptionsAreWrittenAsCaptionEvidence(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 6)
 	var told []c.FileID
 	r.describe.Described = func(files []c.FileID) { told = append(told, files...) }
@@ -184,6 +185,7 @@ func TestTheDescriptionsAreWrittenAsCaptionEvidence(t *testing.T) {
 // The search index's caption column holds the description and its fields
 // (ADR 0045, 0059): plain words find a picture by its description.
 func TestTheSearchIndexReadsTheDescriptions(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 2)
 	r.install(t, captionerInfo(), c.RoleCaptionerImage)
 	r.drain(t)
@@ -199,6 +201,7 @@ func TestTheSearchIndexReadsTheDescriptions(t *testing.T) {
 // A server that does not answer stops the line, not the images (board
 // 85): the jobs wait for it and count no attempt.
 func TestAServerDownHoldsTheJobsWithoutAnAttempt(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 3)
 	r.install(t, captionerInfo(), c.RoleCaptionerImage)
 	r.server.fail(errors.New("connection refused"))
@@ -223,6 +226,7 @@ func TestAServerDownHoldsTheJobsWithoutAnAttempt(t *testing.T) {
 }
 
 func TestTheServersReasons(t *testing.T) {
+	t.Parallel()
 	cases := map[error]string{
 		errNoProgram:                   api.ReasonNoProgram,
 		errServerMemory:                api.ReasonGPUMemory,
@@ -239,6 +243,7 @@ func TestTheServersReasons(t *testing.T) {
 // An answer cut at the token limit is that image's failure alone, tried
 // again with its reason (board 85).
 func TestACutAnswerFailsItsImageAlone(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 3)
 	r.install(t, captionerInfo(), c.RoleCaptionerImage)
 	path, err := r.lib.Path(tctx, r.files[1])
@@ -262,6 +267,7 @@ func TestACutAnswerFailsItsImageAlone(t *testing.T) {
 // to textvectors.db, never vectors.db (ADR 0027, 0059 §4); it is never the
 // image embedder, nor has the classifier's rules.
 func TestTheTextModelEmbedsTheDescriptionsApart(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 3)
 	r.install(t, captionerInfo(), c.RoleCaptionerImage)
 	r.install(t, textEmbedderInfo(), c.RoleEmbedderText)
@@ -293,6 +299,7 @@ func TestTheTextModelEmbedsTheDescriptionsApart(t *testing.T) {
 // all from its backlog, even with the description model's own backlog off
 // (board 97): the files described and without its vector.
 func TestATextModelLaterEmbedsTheDescriptionsAlreadyWritten(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 3)
 	r.install(t, captionerInfo(), c.RoleCaptionerImage)
 	r.drain(t)
@@ -310,6 +317,7 @@ func TestATextModelLaterEmbedsTheDescriptionsAlreadyWritten(t *testing.T) {
 
 // A description written again is read again by the text model.
 func TestANewDescriptionIsEmbeddedAgain(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 2)
 	r.install(t, captionerInfo(), c.RoleCaptionerImage)
 	r.install(t, textEmbedderInfo(), c.RoleEmbedderText)
@@ -331,6 +339,7 @@ func TestANewDescriptionIsEmbeddedAgain(t *testing.T) {
 // A file without a description gives the text model nothing to read: it
 // waits for its description, and without a store the text model is not run.
 func TestTheTextModelWaitsForTheDescriptions(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 2)
 	r.install(t, textEmbedderInfo(), c.RoleEmbedderText)
 	r.drain(t)
@@ -348,6 +357,7 @@ func TestTheTextModelWaitsForTheDescriptions(t *testing.T) {
 }
 
 func TestDescribeNowPutsThePickedFirstAndCountsThem(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 4)
 	r.install(t, captionerInfo(), c.RoleCaptionerImage)
 	picked := r.files[1:3]
@@ -384,6 +394,7 @@ func TestDescribeNowPutsThePickedFirstAndCountsThem(t *testing.T) {
 }
 
 func TestDescribeNowWithoutAModelIsRefused(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 1)
 	if _, err := r.describe.Now(tctx, r.files); !errors.Is(err, errNoCaptioner) {
 		t.Errorf("got %v", err)
@@ -402,6 +413,7 @@ func conv64(files []c.FileID) []int64 {
 }
 
 func TestAFilesDescriptionAndItsState(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 2)
 	f := r.files[0]
 	d, err := r.core.description(tctx, f)
@@ -424,6 +436,7 @@ func TestAFilesDescriptionAndItsState(t *testing.T) {
 }
 
 func TestAnEarlierModelsDescriptionIsShownUntilTheNewOne(t *testing.T) {
+	t.Parallel()
 	now := []c.Evidence{
 		{Producer: c.ProducerCaptioner, Kind: c.EvidenceCaption, Model: "old", CreatedAt: tctxTime(2)},
 		{Producer: c.ProducerCaptioner, Kind: c.EvidenceCaption, Model: "new", CreatedAt: tctxTime(1)},
@@ -465,6 +478,7 @@ func describeLines(t *testing.T, r *modelRig) []api.JobStatus {
 
 // A role no model holds keeps an idle line, "Not in use" (board 94).
 func TestARoleWithoutAModelHasALineNotInUse(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 1)
 	r.install(t, captionerInfo(), c.RoleCaptionerImage)
 	lines, err := r.describe.Lines(tctx)
@@ -490,6 +504,7 @@ func TestARoleWithoutAModelHasALineNotInUse(t *testing.T) {
 // Ctrl+A on the descriptions' tab (board 113, D6): Files hands back every
 // picture the query finds, in the list's order, beyond the rows read.
 func TestTheDescriptionsFilesAreEveryRowOfTheQuery(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 5)
 	r.install(t, captionerInfo(), c.RoleCaptionerImage)
 	r.drain(t)

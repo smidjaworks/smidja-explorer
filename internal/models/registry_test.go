@@ -28,6 +28,7 @@ func info(id, producer string) c.ModelInfo {
 }
 
 func TestTheRegistryFillsTheRolesInOrder(t *testing.T) {
+	t.Parallel()
 	infos := map[string]c.ModelInfo{
 		"siglip": info("siglip", c.ProducerEmbedder), "pixai": info("pixai", c.ProducerTagger),
 		"joy": info("joy", c.ProducerTagger), "wd": info("wd", c.ProducerTagger), "broken": info("broken", c.ProducerTagger),
@@ -90,6 +91,7 @@ func faceRunners() Runners {
 // the describing models never sees them, and a recogniser is never the
 // embedder of pictures.
 func TestTheRegistryKeepsTheFaceModelsApart(t *testing.T) {
+	t.Parallel()
 	infos := map[string]c.ModelInfo{
 		"siglip": info("siglip", c.ProducerEmbedder), "yunet": info("yunet", c.ProducerFaceDetector),
 		"sface": info("sface", c.ProducerFaceRecogniser), "aura": info("aura", c.ProducerFaceRecogniser),
@@ -141,6 +143,7 @@ func TestTheRegistryKeepsTheFaceModelsApart(t *testing.T) {
 // unnamed faces are made at (ADR 0070 §3), without which a recogniser
 // still runs.
 func TestARecognisersEntryCalibratesTheMatch(t *testing.T) {
+	t.Parallel()
 	cat, err := BuiltIn()
 	if err != nil {
 		t.Fatal(err)

@@ -36,6 +36,7 @@ func newCore(t *testing.T) (*Core, *platformtest.Fake, string) {
 }
 
 func TestOpenQueryRows(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, plat, root := newCore(t)
 	nav, lib := browse.NewNavService(core.Browser), NewLibraryService(core)
@@ -116,6 +117,7 @@ func TestOpenQueryRows(t *testing.T) {
 }
 
 func TestRootsAndAddLibraryDir(t *testing.T) {
+	t.Parallel()
 	core, plat, root := newCore(t)
 	nav := browse.NewNavService(core.Browser)
 	plat.PlaceList = []c.Place{{Kind: "known", Name: "Pictures", Path: root}, {Kind: "drive", Name: "Z:", Path: filepath.Join(root, "sub")}}
@@ -141,6 +143,7 @@ func TestRootsAndAddLibraryDir(t *testing.T) {
 }
 
 func TestGoneSubfolderIsNotShown(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, _, root := newCore(t)
 	nav := browse.NewNavService(core.Browser)
@@ -160,6 +163,7 @@ func TestGoneSubfolderIsNotShown(t *testing.T) {
 }
 
 func TestFileRoute(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, _, root := newCore(t)
 	loc, _ := browse.NewNavService(core.Browser).Open(ctx, root)
@@ -196,6 +200,7 @@ func TestFileRoute(t *testing.T) {
 }
 
 func TestAnErrorCarriesItsReasonAndValues(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	nav := browse.NewNavService(core.Browser)
 	missing := filepath.Join(root, "nope")
@@ -223,6 +228,7 @@ func TestAnErrorCarriesItsReasonAndValues(t *testing.T) {
 // been listed, and has no count before; the expanded view lists the files of
 // everything below.
 func TestFolderTilesCountTheirFiles(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, _, root := newCore(t)
 	nav, lib := browse.NewNavService(core.Browser), NewLibraryService(core)
@@ -253,6 +259,7 @@ func TestFolderTilesCountTheirFiles(t *testing.T) {
 }
 
 func TestALibraryFolderOpensFromItsRowsAndIsCheckedAfter(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, _, root := newCore(t)
 	nav, lib := browse.NewNavService(core.Browser), NewLibraryService(core)
@@ -313,6 +320,7 @@ func TestALibraryFolderOpensFromItsRowsAndIsCheckedAfter(t *testing.T) {
 }
 
 func TestAFolderOutsideTheLibraryIsReadOnOpening(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, _, root := newCore(t)
 	nav, lib := browse.NewNavService(core.Browser), NewLibraryService(core)

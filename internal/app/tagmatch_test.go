@@ -38,6 +38,7 @@ func (r *classifyRig) examples(t *testing.T) {
 }
 
 func TestScoringSaysHowEachTagIsScored(t *testing.T) {
+	t.Parallel()
 	r := newClassifyRig(t)
 	tags := r.tagService(t)
 	r.examples(t)
@@ -72,6 +73,7 @@ func TestScoringSaysHowEachTagIsScored(t *testing.T) {
 }
 
 func TestScoringWithoutAnEmbedderIsEmpty(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	got, err := NewTagService(core).Scoring()
 	if err != nil || got.Embedder != "" || len(got.Tags) != 0 {
@@ -80,6 +82,7 @@ func TestScoringWithoutAnEmbedderIsEmpty(t *testing.T) {
 }
 
 func TestFindImagesRanksByTheExamplesWithoutTheAnsweredFiles(t *testing.T) {
+	t.Parallel()
 	r := newClassifyRig(t)
 	tags := r.tagService(t)
 	r.examples(t)
@@ -103,6 +106,7 @@ func TestFindImagesRanksByTheExamplesWithoutTheAnsweredFiles(t *testing.T) {
 }
 
 func TestFindImagesFromADescriptionAndTheRefusals(t *testing.T) {
+	t.Parallel()
 	r := newClassifyRig(t)
 	tags := r.tagService(t)
 	must(t, r.lib.SetTagDescription(r.ctx, 0, r.tag, "a girl with long teal twin tails"))

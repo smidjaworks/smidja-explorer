@@ -12,6 +12,7 @@ import (
 // once it has described every file is it promoted and the UI told.
 
 func TestASwitchEndsWhenThePendingModelHasDescribedTheLibrary(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 40)
 	ctx := tctx
 	r.install(t, taggerInfo(pixaiID, 0.9), c.RoleTaggerImage)

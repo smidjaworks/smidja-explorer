@@ -158,6 +158,7 @@ func reasonOf(err error) string {
 // The models llama-server runs are offered with llama-server's own
 // download, which needs the GPU pack's cuBLAS (the spike of phase 5).
 func TestTheModelsTheServerRunsAreOfferedWithTheServer(t *testing.T) {
+	t.Parallel()
 	cat, err := models.BuiltIn()
 	if err != nil {
 		t.Fatal(err)
@@ -184,6 +185,7 @@ func TestTheModelsTheServerRunsAreOfferedWithTheServer(t *testing.T) {
 
 // The embedded images are held to their sums by knownanswer_test.go.
 func TestTheEmbeddedLicencesAreTheOnesNamed(t *testing.T) {
+	t.Parallel()
 	cat, _ := models.BuiltIn()
 	for _, e := range cat.Entries {
 		if err := writeLicences(e, t.TempDir()); err != nil {
@@ -193,6 +195,7 @@ func TestTheEmbeddedLicencesAreTheOnesNamed(t *testing.T) {
 }
 
 func TestTheFeaturesAreOffWithAReason(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		card c.GPUInfo
 		err  error
@@ -224,6 +227,7 @@ func TestTheFeaturesAreOffWithAReason(t *testing.T) {
 }
 
 func TestTheFolderIsBesideTheAppOrWhereTheOwnerChose(t *testing.T) {
+	t.Parallel()
 	m, _, _ := newTestManager(t)
 	ctx := context.Background()
 	f, err := m.Folder(ctx)
@@ -261,6 +265,7 @@ func writeFile(t *testing.T, dir, name, text string) string {
 }
 
 func TestTheStateListsTheCatalogueWithWhatIsInstalled(t *testing.T) {
+	t.Parallel()
 	m, _, _ := newTestManager(t)
 	st, err := m.State(context.Background())
 	if err != nil {
@@ -282,6 +287,7 @@ func TestTheStateListsTheCatalogueWithWhatIsInstalled(t *testing.T) {
 }
 
 func TestTheSentListNamesWhatADownloadGot(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		got  fetch.Outcome
 		want string

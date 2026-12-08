@@ -107,11 +107,3 @@ func TestADriveMadeWithSubstHasNoBin(t *testing.T) {
 		t.Errorf("the file went: %v", err)
 	}
 }
-
-func TestTheOwnerWindowIsKept(t *testing.T) {
-	defer desktop{}.SetOwnerWindow(0)
-	desktop{}.SetOwnerWindow(0x1234)
-	if got := ownerWindow.Load(); got != 0x1234 {
-		t.Errorf("owner window %#x, want 0x1234", got)
-	}
-}

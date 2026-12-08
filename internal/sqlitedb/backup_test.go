@@ -22,6 +22,7 @@ func kindOf(path, name string) string {
 }
 
 func TestBackupsAreListedOldestFirstWithTheOldNameAsTheOldest(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "library.db")
 	day := func(d int) time.Time { return time.Date(2026, 11, d, 7, 12, 0, 0, time.UTC) }
@@ -51,6 +52,7 @@ func TestBackupsAreListedOldestFirstWithTheOldNameAsTheOldest(t *testing.T) {
 }
 
 func TestNoBackupsInAMissingFolder(t *testing.T) {
+	t.Parallel()
 	newest, err := sqlitedb.NewestBackup(filepath.Join(t.TempDir(), "none", "library.db"))
 	if err != nil || newest != "" {
 		t.Errorf("newest %q, %v", newest, err)
@@ -60,6 +62,7 @@ func TestNoBackupsInAMissingFolder(t *testing.T) {
 // Each change of the schema leaves a copy of its own; the last few are kept
 // and the newest holds the state just before the last change.
 func TestEachChangeKeepsItsOwnCopyAndTheLastFewStay(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "test.db")
 	db, err := sqlitedb.Open(ctx, path, schema(true, true))
 	if err != nil {
@@ -92,6 +95,7 @@ func TestEachChangeKeepsItsOwnCopyAndTheLastFewStay(t *testing.T) {
 // Both kinds of copy are listed together by the time in their names; the
 // newest before a schema change is still the one a failed update puts back.
 func TestScheduledCopiesAreListedWithTheCopiesBeforeAChange(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "library.db")
 	day := func(d int) time.Time { return time.Date(2026, 11, d, 7, 12, 0, 0, time.UTC) }
@@ -124,6 +128,7 @@ func TestScheduledCopiesAreListedWithTheCopiesBeforeAChange(t *testing.T) {
 // A scheduled copy is whole, the last few are kept, and the copies made
 // before a schema change are kept apart: the schedule never drops one.
 func TestScheduledCopiesKeepTheirOwnCount(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "test.db")
 	db, err := sqlitedb.Open(ctx, path, schema(true, true))
 	dbtest.Must(t, err)
@@ -154,6 +159,7 @@ func TestScheduledCopiesKeepTheirOwnCount(t *testing.T) {
 
 // Keeping none still keeps the copy just made.
 func TestAScheduledCopyIsKeptWhateverTheCount(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "test.db")
 	db, err := sqlitedb.Open(ctx, path, schema(true, true))
 	dbtest.Must(t, err)
@@ -168,6 +174,7 @@ func TestAScheduledCopyIsKeptWhateverTheCount(t *testing.T) {
 // The scheduled copy a restore waits for is never pruned, however many
 // newer ones are made (review 2026-12-04, A2).
 func TestPruningKeepsTheCopyARestoreWaitsFor(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "test.db")
 	db, err := sqlitedb.Open(ctx, path, schema(true, true))
 	dbtest.Must(t, err)

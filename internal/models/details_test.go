@@ -11,6 +11,7 @@ import (
 // a code renamed on one side alone would show the plain "failed" or
 // "paused" (review MW-12).
 func TestTheScreenReadsEveryDetailAsItIsWritten(t *testing.T) {
+	t.Parallel()
 	src, err := os.ReadFile(filepath.Join("..", "..", "frontend", "src", "modelrows.ts"))
 	if err != nil {
 		t.Fatal(err)

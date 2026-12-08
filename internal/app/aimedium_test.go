@@ -43,6 +43,7 @@ func stateOn(t *testing.T, r *identityRig, file c.FileID, tag c.TagID) c.TagStat
 // one step of undo: its files have the medium confirmed, the tag goes, its
 // other names stay with the medium. Nothing happens until the owner asks.
 func TestAnOlderAiGeneratedTagFoldsIntoTheMedium(t *testing.T) {
+	t.Parallel()
 	r := newIdentityRig(t, 2)
 	medium := mediumNamed(t, r, "AI-generated")
 	old := r.tag(t, c.TagGeneral, "ai-generated")

@@ -13,6 +13,7 @@ import (
 // A size search finds the sizes as shown, names a bad value back with its
 // code, and says what it left out (board 114).
 func TestSizeSearchSaysWhatItLeftOut(t *testing.T) {
+	t.Parallel()
 	r := newSearchRig(t, memlib.New())
 	ids := r.put(t, "lib", "a.png", "b.png", "c.png", "d.png")
 	must(t, r.lib.SetLibrary(ctx, r.dirs["lib"], true))

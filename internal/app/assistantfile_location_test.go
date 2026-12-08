@@ -12,6 +12,7 @@ import (
 // An assistant is never told where a picture was taken; the owner's own
 // commands are (ADR 0067).
 func TestAnAssistantIsNotToldWhereAPictureWasTaken(t *testing.T) {
+	t.Parallel()
 	r, _, _ := photoRig(t)
 	payload, _ := json.Marshal(map[string]string{
 		"exif.Make": "Canon", "exif.Model": "EOS R5",

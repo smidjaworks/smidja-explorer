@@ -21,6 +21,7 @@ func (r *rig) allowReplace() {
 // the clash after it: that one would go unseen, and Replace would send a
 // file the owner never saw to the recycle bin.
 func TestAnAnswerAppliesOnlyToItsClash(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	r.allowReplace()
 	a := r.put(filepath.Join(r.src, "a.png"), "new a")
@@ -47,6 +48,7 @@ func TestAnAnswerAppliesOnlyToItsClash(t *testing.T) {
 // A file that failed deep in a copied folder goes back to where it was to
 // go when tried again, not into the top of the destination.
 func TestRetryKeepsTheFolderTree(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	set := filepath.Join(r.src, "A")
 	r.put(filepath.Join(set, "ok.jpg"), "ok")
@@ -70,6 +72,7 @@ func TestRetryKeepsTheFolderTree(t *testing.T) {
 // A folder that failed is tried again whole; the files below it that
 // failed with it are not tried a second time on their own.
 func TestRetryOfAFolderTakesWhatFailedBelowIt(t *testing.T) {
+	t.Parallel()
 	failed := []Failure{
 		{Path: `C:\a\set`, To: `D:\x\set`, Code: CodeDenied},
 		{Path: `C:\a\set\f.jpg`, To: `D:\x\set\f.jpg`, Code: CodeGone},
@@ -85,6 +88,7 @@ func TestRetryOfAFolderTakesWhatFailedBelowIt(t *testing.T) {
 // Replace keeps the file there until the arriving one is whole: a copy
 // that fails leaves the old file at its name, out of the recycle bin.
 func TestReplaceKeepsTheOldFileWhenTheCopyFails(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	r.allowReplace()
 	a := r.put(filepath.Join(r.src, "a.png"), "new")
@@ -105,6 +109,7 @@ func TestReplaceKeepsTheOldFileWhenTheCopyFails(t *testing.T) {
 // When the recycle bin refuses the file there, the arriving file goes back:
 // a moved one to where it was, a copy to the bin.
 func TestReplaceTheBinRefusesUndoesTheArrival(t *testing.T) {
+	t.Parallel()
 	for _, op := range []Op{Move, Copy} {
 		t.Run(string(op), func(t *testing.T) {
 			r := newRig(t)
@@ -132,6 +137,7 @@ func TestReplaceTheBinRefusesUndoesTheArrival(t *testing.T) {
 // A source folder whose folder at the destination could not be made keeps
 // its place, empty or not.
 func TestAMoveKeepsAFolderItCouldNotMake(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	set := filepath.Join(r.src, "set")
 	r.put(filepath.Join(set, "b.png"), "b")
@@ -149,6 +155,7 @@ func TestAMoveKeepsAFolderItCouldNotMake(t *testing.T) {
 
 // A transfer cancelled while it waits plans nothing and lists nothing.
 func TestACancelledWaitingTransferDoesNothing(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	a := r.put(filepath.Join(r.src, "a.png"), "new")
 	r.put(filepath.Join(r.dest, "a.png"), "old")
@@ -173,6 +180,7 @@ func TestACancelledWaitingTransferDoesNothing(t *testing.T) {
 
 // Closing the engine stops the transfer, and what landed is still listed.
 func TestCloseStillListsWhatLanded(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	a := r.put(filepath.Join(r.src, "a.png"), "new")
 	r.put(filepath.Join(r.dest, "a.png"), "old")
@@ -189,6 +197,7 @@ func TestCloseStillListsWhatLanded(t *testing.T) {
 // A folder reached through a link to a folder below it is the folder
 // itself: copying into it is into itself.
 func TestIntoItselfThroughALink(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	set := filepath.Join(r.src, "set")
 	r.put(filepath.Join(set, "b.png"), "b")
@@ -205,6 +214,7 @@ func TestIntoItselfThroughALink(t *testing.T) {
 
 // A move the disk refuses leaves the library as it was.
 func TestAFailedMoveIsNotFollowed(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	a := r.put(filepath.Join(r.src, "a.png"), "a")
 	r.disk.FailCopy = map[string]error{"a.png": c.ErrDenied}

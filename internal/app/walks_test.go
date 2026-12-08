@@ -47,6 +47,7 @@ func expandedCount(t *testing.T, core *Core, dir int64) int {
 }
 
 func TestTheExpandedViewOutsideTheLibraryWalksWhatIsBelow(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	for _, name := range []string{"skip-me/x.png", "data/library.db", "sub/deeper/d.png"} {
 		write(t, filepath.Join(root, filepath.FromSlash(name)))
@@ -76,6 +77,7 @@ func TestTheExpandedViewOutsideTheLibraryWalksWhatIsBelow(t *testing.T) {
 }
 
 func TestAWalkIsNotStartedForALibraryFolder(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	if err := NewSettingsService(core).AddLibraryDir(root); err != nil {
 		t.Fatal(err)
@@ -96,6 +98,7 @@ func TestAWalkIsNotStartedForALibraryFolder(t *testing.T) {
 // stopped, over the SQLite library. It runs without -short (wails3 task
 // test:full); TestAWalkOf5000Files is the same at a tenth of the size.
 func TestAWalkOf50000Files(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("skipped with -short")
 	}
@@ -105,6 +108,7 @@ func TestAWalkOf50000Files(t *testing.T) {
 // TestAWalkOf5000Files is TestAWalkOf50000Files in every run of the tests,
 // with a report after each folder.
 func TestAWalkOf5000Files(t *testing.T) {
+	t.Parallel()
 	walkAndStop(t, 10, 500, 0)
 }
 

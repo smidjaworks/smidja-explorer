@@ -171,6 +171,7 @@ func lineProblems(l contractLine) []string {
 }
 
 func TestEveryGoldenLineRoundTripsThroughTheGoTypes(t *testing.T) {
+	t.Parallel()
 	lines := contractLines(t)
 	if len(lines) == 0 {
 		t.Fatal("no golden line was read")
@@ -289,6 +290,7 @@ func (s contractSchema) structProblems(n schemaNode, typ reflect.Type, where str
 }
 
 func TestTheGoTypesHaveTheSchemasFieldsAndNoOthers(t *testing.T) {
+	t.Parallel()
 	s := readContractSchema(t)
 	for def, typ := range wireTypes {
 		n, ok := s.Defs[def]
@@ -377,6 +379,7 @@ func (s contractSchema) see(def string, text json.RawMessage, seen map[string]bo
 }
 
 func TestEveryMethodAndFieldOfTheSchemaIsInATranscript(t *testing.T) {
+	t.Parallel()
 	s := readContractSchema(t)
 	asked, answered, seen := s.covered(contractLines(t))
 	_, methods := schemaEnums(t)
@@ -403,6 +406,7 @@ func TestEveryMethodAndFieldOfTheSchemaIsInATranscript(t *testing.T) {
 }
 
 func TestTheProtocolVersionIsTheSchemas(t *testing.T) {
+	t.Parallel()
 	if got := readContractSchema(t).Version; got != c.ProtocolVersion {
 		t.Errorf("schema.json says protocol_version %d, contracts.ProtocolVersion is %d", got, c.ProtocolVersion)
 	}
@@ -413,6 +417,7 @@ func TestTheProtocolVersionIsTheSchemas(t *testing.T) {
 
 // The checks above find what they are for: a field one side lacks.
 func TestTheContractChecksFindProblems(t *testing.T) {
+	t.Parallel()
 	extra := []byte(`{"protocol":2,"version":"1","formats":[],"ort_version":"1","gpu":"x"}`)
 	if roundTrip(extra, wireTypes["result_hello"]) == "" {
 		t.Error("a field the Go type lacks went unnoticed")

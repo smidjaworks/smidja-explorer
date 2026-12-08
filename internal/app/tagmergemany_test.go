@@ -35,6 +35,7 @@ func threeRaidens(t *testing.T) (r *identityRig, shogun, ei, baal c.TagID) {
 }
 
 func TestMergeManyFoldsEveryTagIntoOneAsOneStep(t *testing.T) {
+	t.Parallel()
 	r, shogun, ei, baal := threeRaidens(t)
 	before := r.count(t)
 	must(t, r.tags.MergeMany([]int64{int64(baal), int64(ei), int64(shogun)}, int64(shogun), ""))
@@ -74,6 +75,7 @@ func TestMergeManyFoldsEveryTagIntoOneAsOneStep(t *testing.T) {
 }
 
 func TestMergeManyTakesAnotherNameAndKeepsTheOld(t *testing.T) {
+	t.Parallel()
 	r, shogun, ei, baal := threeRaidens(t)
 	must(t, r.tags.MergeMany([]int64{int64(ei), int64(baal)}, int64(shogun), " raiden "))
 	got := managed(t, r.tags)[int64(shogun)]
@@ -94,6 +96,7 @@ func TestMergeManyTakesAnotherNameAndKeepsTheOld(t *testing.T) {
 }
 
 func TestMergeManyUnderTheNameOfAnotherPickedKeepsThatTag(t *testing.T) {
+	t.Parallel()
 	r, shogun, ei, baal := threeRaidens(t)
 	must(t, r.tags.MergeMany([]int64{int64(ei), int64(baal)}, int64(shogun), "Raiden Ei"))
 	list := managed(t, r.tags)
@@ -108,6 +111,7 @@ func TestMergeManyUnderTheNameOfAnotherPickedKeepsThatTag(t *testing.T) {
 }
 
 func TestMergeManyIsRefusedBeforeAnythingChanges(t *testing.T) {
+	t.Parallel()
 	r, shogun, ei, baal := threeRaidens(t)
 	artist := r.tag(t, c.TagArtist, "raiden")
 	mei := r.tag(t, c.TagCharacter, "raiden mei")

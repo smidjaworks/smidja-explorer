@@ -69,6 +69,7 @@ func packTest(t *testing.T) (dl, c.LoadRuntimeParams) {
 }
 
 func TestThePacksFilesAreTakenOutAndItsArchiveAbandoned(t *testing.T) {
+	t.Parallel()
 	d, p := packTest(t)
 	if p.Dir != filepath.Join(d.m.rootPath(context.Background()), "runtime", "9.9.9") {
 		t.Fatalf("dir %s", p.Dir)
@@ -89,6 +90,7 @@ func TestThePacksFilesAreTakenOutAndItsArchiveAbandoned(t *testing.T) {
 }
 
 func TestAChangedPackFileFailsThePackBeforeItLoads(t *testing.T) {
+	t.Parallel()
 	d, p := packTest(t)
 	dll := filepath.Join(p.Dir, "x.dll")
 	if err := os.WriteFile(dll, bytes.Repeat([]byte("bad "), 500), 0o644); err != nil {
@@ -109,6 +111,7 @@ func TestAChangedPackFileFailsThePackBeforeItLoads(t *testing.T) {
 }
 
 func TestAMissingPackFileFailsThePack(t *testing.T) {
+	t.Parallel()
 	d, p := packTest(t)
 	if err := d.plat.Rename(d.m.appRun.Acting(context.Background(), "test", ""), filepath.Join(p.Dir, "x.dll"), filepath.Join(t.TempDir(), "x.dll")); err != nil {
 		t.Fatal(err)
@@ -121,6 +124,7 @@ func TestAMissingPackFileFailsThePack(t *testing.T) {
 // An archive of other bytes already at its name below download/ is in the
 // way, not a wrong download (review MW-2).
 func TestAPackArchiveInTheWayIsSaidSo(t *testing.T) {
+	t.Parallel()
 	m, plat, lib := newTestManager(t)
 	s, url := serveFile(t, nil)
 	zipped, e := testArchive(t, url)
@@ -144,6 +148,7 @@ func TestAPackArchiveInTheWayIsSaidSo(t *testing.T) {
 // still missing, so the next room check does not hash it again (review
 // MW-7).
 func TestAPackFileFoundRightIsRecordedAtOnce(t *testing.T) {
+	t.Parallel()
 	_, e := testArchive(t, "https://example.test")
 	dir := t.TempDir()
 	writeFile(t, dir, "x.dll", string(testDLL))
@@ -167,6 +172,7 @@ func TestAPackFileFoundRightIsRecordedAtOnce(t *testing.T) {
 // fetched into the download folder and copied beside them; its program is
 // used only with the GPU pack ready, whose folder its libraries come from.
 func TestLlamasDownloadIsARuntimeOfItsOwn(t *testing.T) {
+	t.Parallel()
 	d, gpu := packTest(t)
 	ctx := context.Background()
 	if exe, _ := d.m.LlamaProgram(ctx); exe != "" {

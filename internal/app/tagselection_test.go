@@ -18,6 +18,7 @@ import (
 // and keep it after their folder is renamed in the app; no other file
 // gains it. The library is the SQLite file the app opens.
 func TestFiveHundredFilesTaggedInOneSelection(t *testing.T) {
+	t.Parallel()
 	r := newOpsRig(t)
 	ctx := tctx
 	for i := range 500 {

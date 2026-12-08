@@ -20,6 +20,7 @@ import (
 // worker (ADR 0059 §2): a description for each known image, a vector of
 // the entry's size and length one for each known phrase.
 func TestAModelTheServerRunsIsCheckedThroughTheServer(t *testing.T) {
+	t.Parallel()
 	_, own := fakeServer(t)
 	dir := t.TempDir()
 	detail, err := checkServed(ctxFor(t), own, serverTestEntry(t, "test-captioner-v1"), dir, modeltest.FileImager{})
@@ -52,6 +53,7 @@ func servedRow(t *testing.T, lib *memlib.Library, e models.CatalogueEntry) {
 // The check waits for llama-server, then runs on the server the app gives
 // and stops it after; a server that does not answer fails the model.
 func TestTheManagerChecksAServedModelOnItsServer(t *testing.T) {
+	t.Parallel()
 	m, _, lib := newTestManager(t)
 	ctx := context.Background()
 	e := serverTestEntry(t, "test-text-embedder-v1")

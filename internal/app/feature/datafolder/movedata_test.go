@@ -56,6 +56,7 @@ func sums(t *testing.T, dir string) map[string]string {
 }
 
 func TestTheDataFolderIsCopiedAndCheckedAndTheOldOneKept(t *testing.T) {
+	t.Parallel()
 	from, to := dataFolderWith(t), t.TempDir()
 	before := sums(t, from)
 	var last api.MoveProgress
@@ -80,6 +81,7 @@ func TestTheDataFolderIsCopiedAndCheckedAndTheOldOneKept(t *testing.T) {
 }
 
 func TestAFailedCheckLeavesNoLibraryBehindAndDeletesNothing(t *testing.T) {
+	t.Parallel()
 	from, to := t.TempDir(), t.TempDir()
 	if err := os.WriteFile(filepath.Join(from, "thumbs.db"), []byte("not a database, only some text of some length"), 0o644); err != nil {
 		t.Fatal(err)
@@ -113,6 +115,7 @@ func movingData(t *testing.T) (d *Data, plat *platformtest.Fake, restarted *int)
 }
 
 func TestAMoveIsRefusedWhereItCannotGo(t *testing.T) {
+	t.Parallel()
 	d, plat, _ := movingData(t)
 	inside := filepath.Join(d.DataDir, "sub")
 	if err := os.MkdirAll(inside, 0o755); err != nil {
@@ -155,6 +158,7 @@ func TestAMoveIsRefusedWhereItCannotGo(t *testing.T) {
 // The data folder never moves into a library folder nor above one, the
 // library folder named in the refusal (board 160).
 func TestAMoveIntoOrAboveALibraryFolderIsRefused(t *testing.T) {
+	t.Parallel()
 	d, _, _ := movingData(t)
 	library := t.TempDir()
 	dir, err := d.Lib.EnsureDir(tctx, library)
@@ -184,6 +188,7 @@ func TestAMoveIntoOrAboveALibraryFolderIsRefused(t *testing.T) {
 }
 
 func TestAMoveIsRecordedThenMadeAndTheOldFolderNamedUntilHidden(t *testing.T) {
+	t.Parallel()
 	d, _, restarted := movingData(t)
 	old, to := d.DataDir, t.TempDir()
 	if err := d.MoveTo(to); err != nil || *restarted != 1 {
@@ -238,6 +243,7 @@ func TestAMoveIsRecordedThenMadeAndTheOldFolderNamedUntilHidden(t *testing.T) {
 }
 
 func TestAFailedMoveStartsOnTheOldFolderAndSaysWhy(t *testing.T) {
+	t.Parallel()
 	def, from, to := t.TempDir(), t.TempDir(), t.TempDir()
 	if err := os.WriteFile(filepath.Join(from, libFile), []byte("not a database, only some text of some length"), 0o644); err != nil {
 		t.Fatal(err)
@@ -255,6 +261,7 @@ func TestAFailedMoveStartsOnTheOldFolderAndSaysWhy(t *testing.T) {
 // Hiding the note and reading the data folder from many calls at once
 // leaves it hidden, in memory and on disk, with each call seeing it whole.
 func TestHidingTheOldCopyWhileItIsReadLeavesItHidden(t *testing.T) {
+	t.Parallel()
 	d, _, _ := movingData(t)
 	kept := t.TempDir()
 	d.Folder.KeptCopy = kept
@@ -278,6 +285,7 @@ func TestHidingTheOldCopyWhileItIsReadLeavesItHidden(t *testing.T) {
 }
 
 func TestAMoveCarriesTheLibrarysCopiesAndTheRestoreWaitingForOne(t *testing.T) {
+	t.Parallel()
 	from, to := dataFolderWith(t), t.TempDir()
 	lib := filepath.Join(from, "library.db")
 	at := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)

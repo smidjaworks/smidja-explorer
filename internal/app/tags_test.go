@@ -9,6 +9,7 @@ import (
 )
 
 func TestTagsAddedByHandAreConfirmedAndCounted(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	tags := NewTagService(core)
@@ -47,6 +48,7 @@ func TestTagsAddedByHandAreConfirmedAndCounted(t *testing.T) {
 }
 
 func TestATagNeedsANameAndMustExist(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	tags := NewTagService(core)
@@ -60,6 +62,7 @@ func TestATagNeedsANameAndMustExist(t *testing.T) {
 }
 
 func TestTheTagsOfAViewOfRowsAndADescription(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	tags := NewTagService(core)
@@ -87,6 +90,7 @@ func TestTheTagsOfAViewOfRowsAndADescription(t *testing.T) {
 }
 
 func TestTheAnsweredFilesAreCountedByTagType(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	tags := NewTagService(core)
@@ -104,6 +108,7 @@ func TestTheAnsweredFilesAreCountedByTagType(t *testing.T) {
 }
 
 func TestSeveralTagsAreAddedAsOneStepOfUndo(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	tags, undo := NewTagService(core), newUndo(core)
@@ -163,6 +168,7 @@ func TestSeveralTagsAreAddedAsOneStepOfUndo(t *testing.T) {
 // Applies to (ADR 0053): one step, refused for an unknown media or tag,
 // and nothing written when it is already so.
 func TestATagSaysWhichFilesItIsFor(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	tags := NewTagService(core)

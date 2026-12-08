@@ -12,6 +12,7 @@ import (
 )
 
 func TestFreeNameCountsFromTwo(t *testing.T) {
+	t.Parallel()
 	ctx := c.WithActor(context.Background(), c.Actor{By: c.ByRename})
 	dir := t.TempDir()
 	files := platformtest.NewFake()

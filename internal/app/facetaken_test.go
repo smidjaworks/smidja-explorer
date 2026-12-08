@@ -37,6 +37,7 @@ func (r *modelRig) twoFaces(t *testing.T, file c.FileID, a, b int) {
 }
 
 func TestAConfirmedPicturesOneFaceIsThePersons(t *testing.T) {
+	t.Parallel()
 	r, cl := matchRig(t, 40)
 	tags := NewTagService(r.core)
 	one := r.oneFace(t, 6)
@@ -75,6 +76,7 @@ func TestAConfirmedPicturesOneFaceIsThePersons(t *testing.T) {
 }
 
 func TestAFaceIsNoOnesOnceTheTagLeavesOrItsSwitchIsOff(t *testing.T) {
+	t.Parallel()
 	r, _ := matchRig(t, 40)
 	tags := NewTagService(r.core)
 	one := r.oneFace(t, 2)
@@ -98,6 +100,7 @@ func TestAFaceIsNoOnesOnceTheTagLeavesOrItsSwitchIsOff(t *testing.T) {
 }
 
 func TestAmongSeveralFacesTheOneClearlyNearestIsThePersons(t *testing.T) {
+	t.Parallel()
 	r, cl := matchRig(t, 40)
 	tags := NewTagService(r.core)
 	one := r.oneFace(t, 6)
@@ -139,6 +142,7 @@ func TestAmongSeveralFacesTheOneClearlyNearestIsThePersons(t *testing.T) {
 }
 
 func TestAFaceTwoTagsTakeIsTheOnesWhoseMatchIsHigher(t *testing.T) {
+	t.Parallel()
 	r, cl := matchRig(t, 40)
 	tags := NewTagService(r.core)
 	one := r.oneFace(t, 5)

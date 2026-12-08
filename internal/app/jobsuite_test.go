@@ -93,6 +93,7 @@ func everyJobCopies(t *testing.T, lib *memlib.Library, b *thumbwork.Backlog) *da
 // The core of the suite has a job for every kind of the plan: the suite
 // runs over all of them, and a job added to the plan is added here.
 func TestTheSuitesCoreMakesEveryJobOfThePlan(t *testing.T) {
+	t.Parallel()
 	if missing := everyJobCore(t).Runner.Missing(); len(missing) != 0 {
 		t.Errorf("no job is made for %v", missing)
 	}
@@ -102,7 +103,7 @@ func TestTheSuitesCoreMakesEveryJobOfThePlan(t *testing.T) {
 func TestEveryJobConforms(t *testing.T) {
 	for _, kind := range job.Kinds() {
 		t.Run(kind, func(t *testing.T) {
-			suite.Run(t, func(t *testing.T) jobUnderTest {
+			suite.RunInOrder(t, func(t *testing.T) jobUnderTest {
 				k := everyJobCore(t)
 				j, ok := k.Runner.Job(kind)
 				if !ok {

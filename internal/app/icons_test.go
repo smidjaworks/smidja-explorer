@@ -14,6 +14,7 @@ import (
 )
 
 func TestIconRoute(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, plat, root := newCore(t)
 	tool := filepath.Join(root, "tool.exe")
@@ -83,6 +84,7 @@ func TestIconRoute(t *testing.T) {
 }
 
 func TestAFileWithItsOwnIconIsAskedAgainOnceChanged(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, plat, root := newCore(t)
 	tool := filepath.Join(root, "tool.exe")

@@ -10,6 +10,7 @@ import (
 // The review list keeps the kinds of tag in the kind order and sorts
 // within each; the find matches a tag's name, the kind keeps one kind.
 func TestReviewGroupsFollowTheQuery(t *testing.T) {
+	t.Parallel()
 	r := newMergeRig(t)
 	r.run(t)
 	names := func(q api.ReviewQuery) []string {

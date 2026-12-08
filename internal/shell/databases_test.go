@@ -27,6 +27,7 @@ var remakeable = map[string]func(ctx context.Context, path string) (io.Closer, b
 }
 
 func TestADamagedFileThatCanBeMadeAgainIsSetAside(t *testing.T) {
+	t.Parallel()
 	for name, open := range remakeable {
 		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()
@@ -64,6 +65,7 @@ func keptAside(t *testing.T, dir, name string, junk []byte) bool {
 }
 
 func TestAWholeFileIsOpenedAsItIs(t *testing.T) {
+	t.Parallel()
 	for name, open := range remakeable {
 		path := filepath.Join(t.TempDir(), name)
 		for range 2 {
@@ -79,6 +81,7 @@ func TestAWholeFileIsOpenedAsItIs(t *testing.T) {
 // The app opens vectors.db with the others, at 32 KB pages (ADR 0047 §6),
 // and brings it up to date in the start-up window like them.
 func TestTheAppOpensVectorsDBAt32KBPages(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	opened, err := openStores(context.Background(), dir)
 	if err != nil {
@@ -108,6 +111,7 @@ func TestTheAppOpensVectorsDBAt32KBPages(t *testing.T) {
 }
 
 func TestTheLastVersionIsReadWithoutChangingTheLibrary(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	path := filepath.Join(t.TempDir(), sqlitelib.FileName)
 	if got := lastVersion(path); got != "" {

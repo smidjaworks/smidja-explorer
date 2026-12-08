@@ -94,6 +94,7 @@ func waitCheck(t *testing.T, s *StartupService, state string) api.LibraryCheck {
 }
 
 func TestAWholeLibraryIsCheckedUpdatedAndTheAppStartsAgain(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path := libraryIn(t, dir, "0.0.9")
 	w := newCheckWindow(t, dir, path, true)
@@ -118,6 +119,7 @@ func TestAWholeLibraryIsCheckedUpdatedAndTheAppStartsAgain(t *testing.T) {
 }
 
 func TestADamagedLibraryIsNotUpdatedAndTheChoicesAreNamed(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path, whole := damagedLibraryIn(t, dir)
 	copyAt := time.Date(2026, 11, 26, 21, 14, 0, 0, time.UTC)
@@ -147,6 +149,7 @@ func TestADamagedLibraryIsNotUpdatedAndTheChoicesAreNamed(t *testing.T) {
 }
 
 func TestUseTheCopyKeepsTheDamagedFileAndEveryCopy(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path, whole := damagedLibraryIn(t, dir)
 	copyAt := time.Date(2026, 11, 26, 21, 14, 0, 0, time.UTC)
@@ -183,6 +186,7 @@ func TestUseTheCopyKeepsTheDamagedFileAndEveryCopy(t *testing.T) {
 }
 
 func TestStartFreshSetsTheDamagedFileAsideAndOpenAnywayMarksIt(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path, _ := damagedLibraryIn(t, dir)
 	w := newCheckWindow(t, dir, path, false)
@@ -217,6 +221,7 @@ func TestStartFreshSetsTheDamagedFileAsideAndOpenAnywayMarksIt(t *testing.T) {
 }
 
 func TestTheChoicesNeedADamagedFile(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	w := newCheckWindow(t, dir, libraryIn(t, dir, "0.1.0"), false)
 	for name, choice := range map[string]func() error{"copy": w.svc.UseCopy, "fresh": w.svc.StartFresh, "open": w.svc.OpenAnyway} {

@@ -27,6 +27,7 @@ func schema(withSecond, copyFirst bool) sqlitedb.Schema {
 }
 
 func TestTheVersionCountsTheMigrations(t *testing.T) {
+	t.Parallel()
 	for want, s := range map[int]sqlitedb.Schema{1: schema(false, false), 2: schema(true, false)} {
 		if got, err := s.Version(); err != nil || got != want {
 			t.Errorf("version %d, %v; want %d", got, err, want)
@@ -35,6 +36,7 @@ func TestTheVersionCountsTheMigrations(t *testing.T) {
 }
 
 func TestEverySchemaRule(t *testing.T) {
+	t.Parallel()
 	t.Run("WithACopy", func(t *testing.T) { dbtest.Run(t, schema(true, true), "one", "two") })
 	t.Run("WithoutACopy", func(t *testing.T) { dbtest.Run(t, schema(true, false), "one", "two") })
 }
@@ -58,6 +60,7 @@ func upgrade(t *testing.T, copyFirst bool) (copied bool) {
 }
 
 func TestAFileWithASchemaIsCopiedBeforeAMigrationOnlyWhenAsked(t *testing.T) {
+	t.Parallel()
 	if !upgrade(t, true) {
 		t.Errorf("no copy was made of a file that is to be copied")
 	}
@@ -67,6 +70,7 @@ func TestAFileWithASchemaIsCopiedBeforeAMigrationOnlyWhenAsked(t *testing.T) {
 }
 
 func TestAFailedMigrationIsNotRecorded(t *testing.T) {
+	t.Parallel()
 	bad := schema(true, false)
 	files, _ := bad.Files.(fstest.MapFS)
 	files["migrations/20260101000002_two.tx.up.sql"] = &fstest.MapFile{Data: []byte("CREATE TABLE two (id INTEGER);\n--bun:split\nNOT SQL;")}
@@ -97,6 +101,7 @@ func TestAFailedMigrationIsNotRecorded(t *testing.T) {
 }
 
 func TestFoldIsGoLowerCase(t *testing.T) {
+	t.Parallel()
 	db, err := sqlitedb.Open(ctx, filepath.Join(t.TempDir(), "x.db"), schema(false, false))
 	if err != nil {
 		t.Fatal(err)
