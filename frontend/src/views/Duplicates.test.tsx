@@ -342,6 +342,13 @@ describe("several copies picked (board 107)", () => {
     const bar = await screen.findByRole("toolbar", { name: "The copies selected" });
     expect(within(bar).getByText("2 of 3 copies selected")).toBeTruthy();
     expect(card("8841_p0.jpg").querySelector(".ap-tile--selected")).not.toBeNull();
+    const copies = screen.getByRole("listbox", { name: "Copies" });
+    expect(copies.getAttribute("aria-multiselectable")).toBe("true");
+    const said = within(copies)
+      .getAllByRole("option")
+      .map((o) => [o.getAttribute("aria-label"), o.getAttribute("aria-selected")]);
+    expect(said).toContainEqual(["8841_p0.jpg", "true"]);
+    expect(said).toContainEqual(["aemeath.jpg", "false"]);
     fireEvent.click(within(bar).getByRole("button", { name: "Move these 2 to the recycle bin" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getAllByRole("button")[0]?.textContent).toBe("Cancel");

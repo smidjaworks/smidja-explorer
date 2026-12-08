@@ -62,7 +62,13 @@ export function GroupPanel({ group }: GroupPanelProps): JSX.Element {
       <span class="hint">{t("dupes.copy.about")}</span>
       {allowDelete() ? null : <DeletingOff exact={group.exact} />}
       <Results />
-      <div class="dupes__cards" style={`--tile: ${tiles.size.value}px`} aria-label={t("dupes.copies")}>
+      <div
+        class="dupes__cards"
+        style={`--tile: ${tiles.size.value}px`}
+        role="listbox"
+        aria-multiselectable
+        aria-label={t("dupes.copies")}
+      >
         {dupes.cards(group).map((c) => (
           <CopyCard key={c.id} group={group} copy={c} kept={kept} />
         ))}
@@ -112,8 +118,10 @@ function CopyCard({ group, copy, kept }: CopyCardProps): JSX.Element {
     <div
       class={cls}
       tabIndex={under ? 0 : -1}
+      role="option"
       aria-label={copy.row.name}
       aria-selected={!gone && dupes.isPicked(group, copy.id)}
+      aria-disabled={gone ? true : undefined}
       onFocus={() => (gone ? undefined : (dupes.cursor.value = copy.id))}
       onClick={(e) => (gone || onButton(e) ? undefined : dupes.clickCopy(copy.id, e))}
       onContextMenu={(e) => copyMenu(e, group, copy)}
