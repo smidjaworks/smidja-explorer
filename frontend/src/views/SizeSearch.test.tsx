@@ -46,11 +46,11 @@ describe("search by picture size", () => {
     await sizeButton(true);
     const filtering = await import("../filtering");
     const pop = await opened();
-    const orientation = within(pop).getByRole("group", { name: "Orientation" });
-    fireEvent.click(within(orientation).getByRole("button", { name: "Landscape" }));
+    const orientation = within(pop).getByRole("radiogroup", { name: "Orientation" });
+    fireEvent.click(within(orientation).getByRole("radio", { name: "Landscape" }));
     expect(filtering.filter.value.terms).toEqual([{ key: "orientation", value: "landscape", negated: false }]);
     expect(screen.getByRole("button", { name: "Search by picture size" }).getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(within(orientation).getByRole("button", { name: "Any" }));
+    fireEvent.click(within(orientation).getByRole("radio", { name: "Any" }));
     expect(filtering.filter.value.terms).toEqual([]);
   });
 

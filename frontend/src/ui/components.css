@@ -23,7 +23,7 @@
 .ap-seg button{height:var(--control-sm, 28px);padding:0 12px;border:0;border-radius:var(--radius-sm, 6px);background:transparent;color:var(--mute, #5a5a5a);font:inherit;cursor:pointer}
 .ap-seg--fill{display:flex}
 .ap-seg--fill button{flex:1;padding:0 8px}
-.ap-seg button[aria-pressed=true]{background:var(--chip, #e6e6e6);color:var(--text, #151515);font-weight:600}
+.ap-seg button[aria-checked=true]{background:var(--chip, #e6e6e6);color:var(--text, #151515);font-weight:600}
 .ap-seg button:disabled{color:var(--line, #c4c4c4);cursor:default}
 
 .ap-switch,.ap-check{display:inline-flex;align-items:center;gap:10px;padding:0;border:0;border-radius:var(--radius-sm, 6px);background:transparent;color:var(--text, #151515);font:inherit;text-align:left;cursor:pointer}

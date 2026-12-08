@@ -29,7 +29,7 @@ async function drawn(before?: Parameters<typeof startedApp>[0]) {
 describe("with subfolders outside the library", () => {
   it("is offered, walks the folder, counts up and stops with what it found listed", async () => {
     const { api, fake, s } = await drawn();
-    fireEvent.click(await screen.findByRole("button", { name: "With subfolders" }));
+    fireEvent.click(await screen.findByRole("radio", { name: "With subfolders" }));
     await vi.waitFor(() => expect(api.walk).toHaveBeenCalledWith(4));
     expect(await screen.findByText("Looking through the folders below…")).toBeTruthy();
 
@@ -57,7 +57,7 @@ describe("with subfolders outside the library", () => {
       expect(api.filesIn).toHaveBeenLastCalledWith(4, expect.objectContaining({ recursive: true })),
     );
     expect(api.walk).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole("button", { name: "This folder" }));
+    fireEvent.click(screen.getByRole("radio", { name: "This folder" }));
     await vi.waitFor(() => expect(api.stopWalk).toHaveBeenCalledWith(4));
     expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
   });

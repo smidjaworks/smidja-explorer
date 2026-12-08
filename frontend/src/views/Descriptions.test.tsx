@@ -138,7 +138,7 @@ describe("Descriptions", () => {
 
   it("greys Meaning without the text model, saying why", async () => {
     await opened();
-    const meaning = screen.getByRole("button", { name: "Meaning" });
+    const meaning = screen.getByRole("radio", { name: "Meaning" });
     expect(meaning.hasAttribute("disabled")).toBe(true);
     expect(meaning.getAttribute("title")).toBe("Needs the text model");
   });

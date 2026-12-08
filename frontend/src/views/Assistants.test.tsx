@@ -13,7 +13,7 @@ vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 async function opened() {
   const { api } = await startedApp();
   await openSettingsAt("Assistants (MCP)");
-  await screen.findByRole("group", { name: "What assistants may do" });
+  await screen.findByRole("radiogroup", { name: "What assistants may do" });
   return { api, fake: controlsOf(api) };
 }
 
@@ -31,7 +31,7 @@ describe("Settings, assistants", () => {
   it("sets the access, and keeps the tag tools disabled while Read only", async () => {
     const { api } = await opened();
     fireEvent.click(
-      within(screen.getByRole("group", { name: "What assistants may do" })).getByRole("button", { name: "Read only" }),
+      within(screen.getByRole("radiogroup", { name: "What assistants may do" })).getByRole("radio", { name: "Read only" }),
     );
     expect(api.setAssistantAccess).toHaveBeenCalledWith("read");
     fireEvent.click(screen.getByRole("button", { name: /Tools/ }));

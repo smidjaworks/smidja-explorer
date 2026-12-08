@@ -135,7 +135,7 @@ describe("People in the sidebar's In the pictures (board 153)", () => {
 
 /** Shows the kind To name and waits for the first group. */
 async function toName(): Promise<void> {
-  fireEvent.click(await screen.findByRole("button", { name: "To name 2" }));
+  fireEvent.click(await screen.findByRole("radio", { name: "To name 2" }));
   await screen.findByRole("heading", { name: "These 4 faces look like one person" });
 }
 
@@ -144,8 +144,8 @@ describe("the Faces tab", () => {
     await opened();
     await screen.findByRole("heading", { name: "Faces" });
     expect(screen.getByText("14 faces in 14 photos")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "People 1" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: "The others 2" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "People 1" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("radio", { name: "The others 2" })).toBeTruthy();
     await screen.findByRole("heading", { name: /^Mira Hoshi/ });
     expect(screen.getByText("2 confirmed faces in 2 photos; 2 suggested wait for your answer.")).toBeTruthy();
     // The root of board 163: the confirmed show beside what waits, each part with its own count.

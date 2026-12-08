@@ -59,15 +59,15 @@ describe("the strip, the order and the results", () => {
     const filtering = await import("../filtering");
     expect(screen.queryByRole("group", { name: "Where to search" })).toBeNull();
     fireEvent.input(field, { target: { value: "file" } });
-    const strip = await screen.findByRole("group", { name: "Where to search" });
+    const strip = await screen.findByRole("radiogroup", { name: "Where to search" });
     expect(screen.queryByRole("group", { name: "Which files" })).toBeNull(); // the expanded view's choice gives way
-    expect(within(strip).getByRole("button", { name: "With subfolders" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(strip).getByRole("radio", { name: "With subfolders" }).getAttribute("aria-checked")).toBe("true");
     expect(await screen.findByText("64 files match in Pictures and the folders below it")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Search the whole library/ })).toBeNull(); // it would find no more
-    fireEvent.click(within(strip).getByRole("button", { name: "This folder" }));
+    fireEvent.click(within(strip).getByRole("radio", { name: "This folder" }));
     await vi.waitFor(() => expect(s.ids.value).toEqual([103, 102, 101]));
     expect(await screen.findByRole("button", { name: "Search the whole library: 64" })).toBeTruthy();
-    fireEvent.click(await screen.findByRole("button", { name: "Best match" }));
+    fireEvent.click(await screen.findByRole("radio", { name: "Best match" }));
     expect(filtering.filter.value.bestMatch).toBe(true);
   });
 
@@ -82,8 +82,8 @@ describe("the strip, the order and the results", () => {
       marks: [{ start: 0, end: 4 }],
     });
     fireEvent.input(field, { target: { value: "file" } });
-    const strip = await screen.findByRole("group", { name: "Where to search" });
-    fireEvent.click(within(strip).getByRole("button", { name: "This folder" }));
+    const strip = await screen.findByRole("radiogroup", { name: "Where to search" });
+    fireEvent.click(within(strip).getByRole("radio", { name: "This folder" }));
     const mark = await screen.findByText("file", { selector: "mark" });
     expect(mark.parentElement?.textContent).toBe("Name: file_103");
   });

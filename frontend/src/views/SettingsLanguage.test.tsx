@@ -20,17 +20,17 @@ describe("Settings, language", () => {
   it("follows Windows until a language is chosen, then shows the choice at once", async () => {
     const { api } = await openLanguage();
     expect(screen.getByText("Windows is in English (United Kingdom), so the app is too.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Čeština" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Čeština" }));
     await vi.waitFor(() => expect(api.setLanguageChoice).toHaveBeenLastCalledWith("cs"));
     expect(await screen.findByRole("heading", { name: "Jazyk" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Podle Windows" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Podle Windows" })).toBeTruthy();
     expect(document.documentElement.lang).toBe("cs");
   });
 
   it("goes back to the language before when Go refuses the choice", async () => {
     const { api, uiLanguage } = await openLanguage();
     vi.mocked(api.setLanguageChoice).mockRejectedValueOnce(new Error("disk full"));
-    fireEvent.click(screen.getByRole("button", { name: "Čeština" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Čeština" }));
     await vi.waitFor(() => expect(uiLanguage.choice.value).toBe("system"));
     expect(screen.getByRole("heading", { name: "Language" })).toBeTruthy();
   });

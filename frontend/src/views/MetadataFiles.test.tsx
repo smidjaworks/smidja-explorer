@@ -36,7 +36,7 @@ describe("MetadataFiles", () => {
     meta.openFiles([101, 102]);
     const dialog = await screen.findByRole("dialog", { name: "Write metadata files beside 5 pictures" });
     expect(within(dialog).getByRole("button", { name: "Write 5 files" })).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Write it again" }));
+    fireEvent.click(within(dialog).getByRole("radio", { name: "Write it again" }));
     const write = await within(dialog).findByRole("button", { name: "Write 6 files" });
     const model = within(dialog).getByRole("checkbox", { name: "The model's description, where you wrote none" });
     if (!(model instanceof HTMLInputElement)) throw new Error("not a checkbox");

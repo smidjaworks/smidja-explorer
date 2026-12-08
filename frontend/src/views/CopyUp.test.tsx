@@ -30,7 +30,7 @@ describe("copy files from subfolders", () => {
     expect(screen.getByText("2 already in Shenhe: the same size and MD5")).toBeDefined();
     expect(screen.getByText("4 by other files")).toBeDefined();
     expect(screen.getByText("1 excluded subfolder")).toBeDefined();
-    fireEvent.click(button("Keep both"));
+    fireEvent.click(screen.getByRole("radio", { name: "Keep both" }));
     fireEvent.click(button("Copy 10 files"));
     await vi.waitFor(() => expect(api.copyUp).toHaveBeenCalledWith(1, "keep_both"));
     expect(cu.now.value).toBeNull();

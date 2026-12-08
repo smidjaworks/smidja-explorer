@@ -388,7 +388,7 @@ describe("the Model server block (board 84)", () => {
     const { panel } = await drawn([packOf({ state: "ready" }), siglip]);
     const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
     expect(describing.getByText("Model server")).toBeTruthy();
-    expect(describing.getByRole("button", { name: "Run by the app" }).getAttribute("aria-pressed")).toBe("true");
+    expect(describing.getByRole("radio", { name: "Run by the app" }).getAttribute("aria-checked")).toBe("true");
     expect(describing.getByText("Not installed")).toBeTruthy();
     expect(describing.getByText("llama-server comes with the first description or text model")).toBeTruthy();
   });
@@ -397,7 +397,7 @@ describe("the Model server block (board 84)", () => {
     const { api, fake, panel } = await drawn([packOf({ state: "ready" }), siglip]);
     fake.descriptions.check = { listed: ["qwen2.5-vl", "gemma"], reason: "" };
     const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
-    fireEvent.click(describing.getByRole("button", { name: "Your own server" }));
+    fireEvent.click(describing.getByRole("radio", { name: "Your own server" }));
     const field = describing.getByRole("textbox", { name: "Address" });
     fireEvent.input(field, { target: { value: "192.168.1.20:8080" } });
     fireEvent.click(describing.getByRole("button", { name: "Check" }));
@@ -423,7 +423,7 @@ describe("the Model server block (board 84)", () => {
     fake.serverChanged(); // the block is read at start-up, then followed (board 110)
     const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
     expect(await describing.findByText("Does not answer at 127.0.0.1:8080")).toBeTruthy();
-    fireEvent.click(describing.getByRole("button", { name: "Run by the app" }));
+    fireEvent.click(describing.getByRole("radio", { name: "Run by the app" }));
     await vi.waitFor(() => expect(api.setServer).toHaveBeenCalledWith(""));
     expect(await describing.findByText("Not installed")).toBeTruthy();
   });

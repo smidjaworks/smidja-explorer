@@ -119,14 +119,14 @@ describe("Settings, window and tray (board 162)", () => {
   it("keeps running in the tray until Quit is chosen", async () => {
     const { api } = await startedApp();
     await openSettingsAt("Window and tray");
-    const group = await screen.findByRole("group", { name: "When the window is closed" });
-    const choice = (name: string): HTMLElement => within(group).getByRole("button", { name });
-    expect(choice("Keep running in the tray").getAttribute("aria-pressed")).toBe("true");
+    const group = await screen.findByRole("radiogroup", { name: "When the window is closed" });
+    const choice = (name: string): HTMLElement => within(group).getByRole("radio", { name });
+    expect(choice("Keep running in the tray").getAttribute("aria-checked")).toBe("true");
     fireEvent.click(choice("Quit"));
     await vi.waitFor(() =>
       expect(api.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ closeAction: "quit" })),
     );
-    await vi.waitFor(() => expect(choice("Quit").getAttribute("aria-pressed")).toBe("true"));
+    await vi.waitFor(() => expect(choice("Quit").getAttribute("aria-checked")).toBe("true"));
   });
 
   it("starts with Windows only once ticked, through its own call", async () => {

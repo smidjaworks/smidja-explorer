@@ -14,11 +14,11 @@ async function opened() {
   const jobs = await import("../jobs");
   jobs.start();
   const set = await openSettingsAt("Data and thumbnails");
-  await screen.findByRole("group", { name: "Thumbnail size" });
+  await screen.findByRole("radiogroup", { name: "Thumbnail size" });
   return { api, fake, set };
 }
 
-const pressed = (name: string): string | null => screen.getByRole("button", { name }).getAttribute("aria-pressed");
+const pressed = (name: string): string | null => screen.getByRole("radio", { name }).getAttribute("aria-checked");
 
 describe("Settings, thumbnails", () => {
   it("shows the size and quality in use, the defaults until others are stored", async () => {
@@ -30,7 +30,7 @@ describe("Settings, thumbnails", () => {
 
   it("stores a new size with the quality kept, and shows it once the Go side has it", async () => {
     const { api, set } = await opened();
-    fireEvent.click(screen.getByRole("button", { name: "512 px" }));
+    fireEvent.click(screen.getByRole("radio", { name: "512 px" }));
     expect(api.saveSettings).not.toHaveBeenCalled(); // asked first: every thumbnail is made again
     fireEvent.click(await screen.findByRole("button", { name: "Remake the thumbnails" }));
     await vi.waitFor(() =>
@@ -42,7 +42,7 @@ describe("Settings, thumbnails", () => {
 
   it("stores a new quality with the size kept", async () => {
     const { api } = await opened();
-    fireEvent.click(screen.getByRole("button", { name: "Sharper" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Sharper" }));
     fireEvent.click(await screen.findByRole("button", { name: "Remake the thumbnails" }));
     await vi.waitFor(() =>
       expect(api.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ thumbSize: 384, thumbQuality: 90 })),
@@ -51,7 +51,7 @@ describe("Settings, thumbnails", () => {
 
   it("changes nothing when the question is answered no", async () => {
     const { api } = await opened();
-    fireEvent.click(screen.getByRole("button", { name: "512 px" }));
+    fireEvent.click(screen.getByRole("radio", { name: "512 px" }));
     fireEvent.click(await screen.findByRole("button", { name: "Keep them as they are" }));
     await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(api.saveSettings).not.toHaveBeenCalled();
@@ -70,8 +70,8 @@ describe("Settings, thumbnails", () => {
 
   it("stores nothing when the choice in use is clicked again", async () => {
     const { api } = await opened();
-    fireEvent.click(screen.getByRole("button", { name: "384 px" }));
-    fireEvent.click(screen.getByRole("button", { name: "Balanced" }));
+    fireEvent.click(screen.getByRole("radio", { name: "384 px" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Balanced" }));
     await Promise.resolve();
     expect(api.saveSettings).not.toHaveBeenCalled();
   });
@@ -97,10 +97,10 @@ describe("Settings, thumbnails", () => {
 describe("Settings, clean-up of the thumbnails", () => {
   it("offers every day, week or month, every week until another is stored", async () => {
     const { api } = await opened();
-    const cleanup = within(screen.getByRole("group", { name: "Clean up thumbnails" }));
-    const inCleanup = (name: string) => cleanup.getByRole("button", { name }).getAttribute("aria-pressed");
+    const cleanup = within(screen.getByRole("radiogroup", { name: "Clean up thumbnails" }));
+    const inCleanup = (name: string) => cleanup.getByRole("radio", { name }).getAttribute("aria-checked");
     expect(inCleanup("Every week")).toBe("true");
-    fireEvent.click(cleanup.getByRole("button", { name: "Every month" }));
+    fireEvent.click(cleanup.getByRole("radio", { name: "Every month" }));
     await vi.waitFor(() =>
       expect(api.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ thumbCleanup: "month" })),
     );

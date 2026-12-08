@@ -48,7 +48,7 @@ describe("the filter in the toolbar", () => {
     const filtering = await import("../filtering");
     const { Toolbar } = await import("./Toolbar");
     render(<Toolbar />);
-    fireEvent.click(await screen.findByRole("button", { name: "Video" }));
+    fireEvent.click(await screen.findByRole("radio", { name: "Video" }));
     await vi.waitFor(() => expect(filtering.filter.value.kind).toBe("video"));
     await vi.waitFor(() => expect(s.ids.value).toEqual([]));
   });
@@ -58,13 +58,13 @@ describe("the filter in the toolbar", () => {
     const filtering = await import("../filtering");
     const { Toolbar } = await import("./Toolbar");
     render(<Toolbar />);
-    fireEvent.click(await screen.findByRole("button", { name: "Media" }));
+    fireEvent.click(await screen.findByRole("radio", { name: "Media" }));
     await vi.waitFor(() => expect(api.setShows).toHaveBeenCalledWith(4, "media"));
     await s.openDir(5);
     expect(filtering.filter.value.kind).toBe("all");
     await s.openDir(4);
     expect(filtering.filter.value.kind).toBe("media");
-    expect((await screen.findByRole("button", { name: "Media" })).getAttribute("aria-pressed")).toBe("true");
+    expect((await screen.findByRole("radio", { name: "Media" })).getAttribute("aria-checked")).toBe("true");
   });
 });
 

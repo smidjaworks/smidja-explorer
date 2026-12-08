@@ -43,7 +43,7 @@ describe("result cards", () => {
     const view = draw(sel.only(1));
     await vi.waitFor(() => expect(view.container.querySelectorAll(".ap-tile")).toHaveLength(3));
     expect(view.container.querySelector(".file-card")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Cards" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Cards" }));
     expect(foundView.value).toBe("cards");
     await vi.waitFor(() => expect(view.container.querySelectorAll(".file-card")).toHaveLength(3));
     const card = view.container.querySelector('.ap-card[aria-label="golden_armour_03.png"]');

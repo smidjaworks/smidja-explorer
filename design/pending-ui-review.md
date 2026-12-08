@@ -12,7 +12,6 @@ the code and the boards they name.
 
 | Component or screen | Change | Boards and pages |
 | --- | --- | --- |
-| `SegmentedControl` | A radio group (`role="radiogroup"`, each choice `role="radio"` with `aria-checked`, one tab stop, arrows move) in place of toggles with `aria-pressed`. The design system's `components.css` keys the chosen look on `aria-pressed=true`, so the stylesheet must key on `aria-checked=true` first | Design system, `SegmentedControl`; every board that uses it |
 | `Toast`, `Status` pill | Their action and close buttons are hand-written `button`s; draw them as `Button` (`xs`, plain) as `Banner`, `InlineError` and `JobCard` do, or say in the design system why they differ | Design system, `Toast`, `Status` |
 | `ReorderList` and `SidebarRow` | `ReorderList`'s row press redraws `SidebarRow`'s row (icon, tint, label, note, count or alert badge, current or pressed); one row component for both | Design system, `ReorderList`, `SidebarRow` |
 | Worker state's tone | The Queue shows the worker `starting` as `warn` and has no `resting`; the status bar shows both as `idle`. One tone per state (recommended: `idle` for both, as the status bar) | Queue and work page (the worker's card), App page (status bar, board 110) |

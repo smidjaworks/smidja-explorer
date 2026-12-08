@@ -66,13 +66,13 @@ describe("the rows of the sidebar's sections (board 123)", () => {
   it("chooses a site's order in Settings › Sidebar, Your order once there is one, and Default order", async () => {
     const { api } = await withSites();
     const sites = openSection(await insideTheSections(), "Sites");
-    const choice = within(sites).getByRole("group", { name: "The order of Sites" });
+    const choice = within(sites).getByRole("radiogroup", { name: "The order of Sites" });
     expect(
       within(choice)
-        .getAllByRole("button")
+        .getAllByRole("radio")
         .map((b) => b.textContent),
     ).toEqual(["By count", "By name"]);
-    fireEvent.click(within(choice).getByRole("button", { name: "By name" }));
+    fireEvent.click(within(choice).getByRole("radio", { name: "By name" }));
     await vi.waitFor(() => expect(api.saveItemOrder).toHaveBeenLastCalledWith("sites", { sort: "name", keys: [] }));
     expect(rowNames(within(sites).getByRole("list", { name: "The rows of Sites" }))).toEqual([
       "Danbooru",
@@ -84,7 +84,7 @@ describe("the rows of the sidebar's sections (board 123)", () => {
       ctrlKey: true,
       shiftKey: true,
     });
-    await vi.waitFor(() => expect(within(sites).getByRole("button", { name: "Your order" })).toBeTruthy());
+    await vi.waitFor(() => expect(within(sites).getByRole("radio", { name: "Your order" })).toBeTruthy());
     fireEvent.click(within(sites).getByRole("button", { name: "Default order" }));
     await vi.waitFor(() => expect(api.saveItemOrder).toHaveBeenLastCalledWith("sites", { sort: "", keys: [] }));
   });

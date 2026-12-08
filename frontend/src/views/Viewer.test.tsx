@@ -166,9 +166,9 @@ describe("Viewer", () => {
     await vi.waitFor(() => expect(transform()).toContain("scale(0.8, 0.8)"));
     press("f");
     await vi.waitFor(() => expect(transform()).toContain("scale(0.5, 0.5)"));
-    fireEvent.click(screen.getByRole("button", { name: "100%" }));
+    fireEvent.click(screen.getByRole("radio", { name: "100%" }));
     await vi.waitFor(() => expect(transform()).toContain("scale(1, 1)"));
-    expect(screen.getByRole("button", { name: "100%" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("radio", { name: "100%" }).getAttribute("aria-checked")).toBe("true");
   });
 
   it("zooms in steps with + and −, around the pointer with Ctrl and the wheel, and pans with the wheel", async () => {

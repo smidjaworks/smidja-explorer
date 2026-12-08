@@ -61,7 +61,7 @@ describe("the list's last line", () => {
     expect(filtering.filter.value.bestMatch).toBe(true);
     expect(filtering.filter.value.text).toBe("");
     await vi.waitFor(() => expect(s.ids.value).toEqual([102, 101, 103]));
-    expect(await screen.findByRole("button", { name: "Best match" })).toBeTruthy();
+    expect(await screen.findByRole("radio", { name: "Best match" })).toBeTruthy();
   });
 
   it("shows how well each tile fits, and how many images the model read", async () => {

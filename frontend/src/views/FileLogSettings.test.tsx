@@ -36,7 +36,7 @@ describe("Settings, file log", () => {
   it("stores the reads, and warns while every read is on", async () => {
     const { api } = await opened();
     const boot = await import("../boot");
-    fireEvent.click(screen.getByRole("button", { name: "Every read" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Every read" }));
     await vi.waitFor(() =>
       expect(api.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ fileLog: "every" })),
     );

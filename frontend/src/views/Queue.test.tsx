@@ -340,9 +340,9 @@ describe("every line of background work (board 6)", () => {
     fireEvent.click(within(sources).getByRole("button", { name: "1 failed" }));
     await vi.waitFor(() => expect(screen.queryByText("pose.jpg")).toBeNull());
     expect(api.failuresOf).toHaveBeenLastCalledWith("sources", expect.any(Number));
-    const choice = screen.getByRole("group", { name: "Which step's failures" });
+    const choice = screen.getByRole("radiogroup", { name: "Which step's failures" });
     expect(
-      within(choice).getByRole("button", { name: "Download sources and sidecar files 1" }).getAttribute("aria-pressed"),
+      within(choice).getByRole("radio", { name: "Download sources and sidecar files 1" }).getAttribute("aria-checked"),
     ).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Try all again" }));
     expect(api.retryFailedOf).toHaveBeenCalledWith("sources");

@@ -193,7 +193,7 @@ describe("collections from the menu, the sidebar and the tab (boards 40 and 41)"
     await screen.findByText("Collection · your order");
     expect(screen.getByText("2 files")).toBeTruthy();
     expect(screen.getByRole("textbox", { name: /Search/ }).getAttribute("placeholder")).toBe("Search this collection");
-    expect(screen.getByRole("button", { name: "Your order" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("radio", { name: "Your order" }).getAttribute("aria-checked")).toBe("true");
     await vi.waitFor(() => expect(view.container.querySelectorAll(".ap-tile__corner")).toHaveLength(2));
     const tile = firstFile(view.container);
     fireEvent.click(tile);
