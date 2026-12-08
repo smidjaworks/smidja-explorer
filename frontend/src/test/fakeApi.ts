@@ -1404,6 +1404,10 @@ function fakeLibrary({ act }: Refusals) {
       };
       library = [...library, dir];
     }),
+    libraryFileCount: vi.fn(async (path: string): Promise<number> => {
+      await act();
+      return folders.find((f) => pathOf(f.id).toLowerCase() === path.toLowerCase())?.files.length ?? 0;
+    }),
     removeLibraryDir: vi.fn(async (path: string): Promise<void> => {
       await act();
       library = library.filter((d) => d.path.toLowerCase() !== path.toLowerCase());

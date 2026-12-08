@@ -266,7 +266,18 @@ type MissingFile struct {
 	// MissingMs is when it was marked missing; SeenMs when that is not known
 	// (missing since before it was kept), 0 when neither is.
 	MissingMs int64 `json:"missingMs"`
+	// Away says why its folder cannot be reached now: MissingDrive, the
+	// drive is not connected; MissingFolder, its library folder is not
+	// there. Empty when it can be: the file was moved or deleted. A file
+	// that is away is never removed (board 170).
+	Away string `json:"away"`
 }
+
+// Why the folder of a missing file cannot be reached (MissingFile.Away).
+const (
+	MissingDrive  = "drive"
+	MissingFolder = "folder"
+)
 
 // IdentityChoice is a file that came back matching several missing files
 // the tie rules could not tell apart (ADR 0043, board 36): the owner
@@ -280,6 +291,7 @@ type IdentityChoice struct {
 type RemoveResult struct {
 	Removed []int64 `json:"removed"`
 	Back    int     `json:"back"` // files on disk again, kept
+	Away    int     `json:"away"` // files whose drive or folder cannot be reached, kept
 }
 
 // DeleteResult says what a delete did. With an error it still lists what

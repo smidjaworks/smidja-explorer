@@ -162,7 +162,6 @@ const DATA = [
   "thumbsRemade",
   "modelsMoved",
   "libraryAdded",
-  "libraryRemoved",
 ] as const;
 type DataTold = Extract<Told, { kind: (typeof DATA)[number] }>;
 const isData = kindIn(DATA);
@@ -325,7 +324,6 @@ function dataSentence(told: DataTold): Sentence {
   if (told.kind === "restoreDropped") return say("toast.restoreDropped", { date: date(told.atMs) });
   if (told.kind === "thumbsRemade") return say("toast.thumbsRemade");
   if (told.kind === "libraryAdded") return say("toast.libraryAdded");
-  if (told.kind === "libraryRemoved") return say("toast.libraryRemoved");
   return say(told.binned ? "toast.modelsMovedBinned" : "toast.modelsMoved", { path: told.path });
 }
 
@@ -365,6 +363,11 @@ function otherSentence(told: OtherTold): Said {
   if (told.kind === "hint") return say(hints[told.hint]);
   if (told.kind === "photoRule") return photoRuleSentence(told);
   if (told.kind === "renamed") return say("toast.renamed", { name: told.name });
+  if (told.kind === "missingKept")
+    return say("toast.missingKept", {
+      removed: within(say("toast.missingRemoved", { count: told.removed })),
+      count: told.back,
+    });
   if (told.kind === "unignored") return say("toast.unignored", { name: told.name });
   if (told.kind === "lookalikes") return lookalikesSentence(told);
   if (told.kind === "sequencesLooked") return lookedSentence(told);

@@ -489,8 +489,8 @@ export const cs = defineLanguage({
   "tree.collapse": "Skrýt složky ve složce {name}",
   "tree.menu.label": "Složka {name}",
   "tree.newTab": "Otevřít na nové kartě",
-  "tree.exclude": "Vyloučit z knihovny",
-  "tree.remove": "Odebrat z knihovny",
+  "tree.exclude": "Vyloučit z knihovny…",
+  "tree.remove": "Odebrat z knihovny…",
   "tree.lookAgain": "Hledat změny hned",
   "tree.away.drive": "Nepřipojeno",
   "tree.away.folder": "Nenalezeno",
@@ -645,6 +645,40 @@ export const cs = defineLanguage({
       "Tuto akci nelze vrátit zpět. Jejich štítky, poznámky a zdroje budou odebrány s nimi; soubory na disku zůstanou beze změny.",
   },
   "missing.ask.cancel": "Zrušit",
+  "missing.group.gone": "Přesunuto nebo smazáno",
+  "missing.group.drive": "Disk {drive} není připojen",
+  "missing.group.folder": "Její složku knihovny nelze najít",
+  "missing.away.drive": {
+    one: "Disk {drive} není připojen. Jeho {count} soubor nechybí; vrátí se, až disk připojíte.",
+    few: "Disk {drive} není připojen. Jeho {count} soubory nechybí; vrátí se, až disk připojíte.",
+    many: "Disk {drive} není připojen. Jeho {count} souboru nechybí; vrátí se, až disk připojíte.",
+    other: "Disk {drive} není připojen. Jeho {count} souborů nechybí; vrátí se, až disk připojíte.",
+  },
+  "missing.away.folder": {
+    one: "{folder} nelze najít. Její {count} soubor nechybí; vrátí se, až tam složka znovu bude.",
+    few: "{folder} nelze najít. Její {count} soubory nechybí; vrátí se, až tam složka znovu bude.",
+    many: "{folder} nelze najít. Jejích {count} souboru nechybí; vrátí se, až tam složka znovu bude.",
+    other: "{folder} nelze najít. Jejích {count} souborů nechybí; vrátí se, až tam složka znovu bude.",
+  },
+  "missing.ask.from": {
+    one: "{count} soubor ze složek {folders}.",
+    few: "{count} soubory ze složek {folders}.",
+    many: "{count} souboru ze složek {folders}.",
+    other: "{count} souborů ze složek {folders}.",
+  },
+  "missing.ask.away": {
+    one: "{count} soubor, který nelze zastihnout, v tom není: jeho disk nebo složka není připojena, takže nechybí.",
+    few: "{count} soubory, které nelze zastihnout, v tom nejsou: jejich disk nebo složka není připojena, takže nechybí.",
+    many: "{count} souboru, které nelze zastihnout, v tom není: jejich disk nebo složka není připojena, takže nechybí.",
+    other:
+      "{count} souborů, které nelze zastihnout, v tom není: jejich disk nebo složka není připojena, takže nechybí.",
+  },
+  "missing.ask.confirm": {
+    one: "Odebrat {count} z knihovny",
+    few: "Odebrat {count} z knihovny",
+    many: "Odebrat {count} z knihovny",
+    other: "Odebrat {count} z knihovny",
+  },
   "missing.status": {
     one: "{count} chybějící soubor, vybráno: {chosen}",
     few: "{count} chybějící soubory, vybráno: {chosen}",
@@ -2928,7 +2962,26 @@ export const cs = defineLanguage({
   "settings.library.pick": "Vyberte složku knihovny",
   "settings.library.hint":
     "Soubory v těchto složkách a ve všem pod nimi se označují štítky a dají se hledat. Procházet lze i jakoukoli jinou složku.",
-  "settings.library.remove": "Odebrat z knihovny",
+  "settings.library.remove": "Odebrat z knihovny…",
+  "leaving.remove.title": "Odebrat „{name}“ z knihovny?",
+  "leaving.remove.body": {
+    one: "{count} soubor zůstane na disku i se svými štítky, poznámkami a zdroji. Složka zmizí ze stromu a její soubory z hledání. Když ji do 30 dní přidáte znovu, nic se nebude dělat znovu. Potom se náhledy, popisy a data podobnosti jejích souborů bez štítků smažou, aby se ušetřilo místo.",
+    few: "{count} soubory zůstanou na disku i se svými štítky, poznámkami a zdroji. Složka zmizí ze stromu a její soubory z hledání. Když ji do 30 dní přidáte znovu, nic se nebude dělat znovu. Potom se náhledy, popisy a data podobnosti jejích souborů bez štítků smažou, aby se ušetřilo místo.",
+    many: "{count} souboru zůstane na disku i se svými štítky, poznámkami a zdroji. Složka zmizí ze stromu a její soubory z hledání. Když ji do 30 dní přidáte znovu, nic se nebude dělat znovu. Potom se náhledy, popisy a data podobnosti jejích souborů bez štítků smažou, aby se ušetřilo místo.",
+    other:
+      "{count} souborů zůstane na disku i se svými štítky, poznámkami a zdroji. Složka zmizí ze stromu a její soubory z hledání. Když ji do 30 dní přidáte znovu, nic se nebude dělat znovu. Potom se náhledy, popisy a data podobnosti jejích souborů bez štítků smažou, aby se ušetřilo místo.",
+  },
+  "leaving.remove.confirm": "Odebrat z knihovny",
+  "leaving.exclude.title": "Vyloučit „{name}“ i s podsložkami z knihovny?",
+  "leaving.exclude.body": {
+    one: "Její {count} soubor zmizí z hledání a z počtů; na disku se nic nezmění. Znovu ji zahrnete v Nastavení › Složky.",
+    few: "Její {count} soubory zmizí z hledání a z počtů; na disku se nic nezmění. Znovu ji zahrnete v Nastavení › Složky.",
+    many: "Jejích {count} souboru zmizí z hledání a z počtů; na disku se nic nezmění. Znovu ji zahrnete v Nastavení › Složky.",
+    other:
+      "Jejích {count} souborů zmizí z hledání a z počtů; na disku se nic nezmění. Znovu ji zahrnete v Nastavení › Složky.",
+  },
+  "leaving.exclude.confirm": "Vyloučit",
+  "leaving.cancel": "Zrušit",
   "settings.library.refused": "Tato složka nemůže být složkou knihovny",
   "settings.library.dismiss": "Zavřít",
   "settings.overlap.title": "Složky se překrývají",
@@ -3562,8 +3615,6 @@ export const cs = defineLanguage({
   "toast.restored": "Spuštěno z kopie ze dne {date}. Změny od té doby v ní nejsou",
   "toast.restoreDropped": "Knihovna nebyla obnovena: kopie ze dne {date} už neexistovala. Otevřela se tak, jak byla",
   "toast.libraryAdded": "Složka je přidaná do knihovny. Náhledy se vytvářejí na pozadí",
-  "toast.libraryRemoved":
-    "Odebráno z knihovny. Na disku se nic nezměnilo; štítky a poznámky zůstávají, zbytek 30 dní, kdybyste složku přidali zpět",
   "toast.thumbsRemade": "Náhledy byly poškozené. Vytvářejí se znovu",
   "toast.copiedTo": {
     one: "{count} soubor zkopírován do složky {dest}",
@@ -3609,6 +3660,12 @@ export const cs = defineLanguage({
     few: "{count} chybějící soubory odebrány z knihovny",
     many: "{count} chybějícího souboru odebráno z knihovny",
     other: "{count} chybějících souborů odebráno z knihovny",
+  },
+  "toast.missingKept": {
+    one: "{removed}; {count} byl znovu na disku a zůstal",
+    few: "{removed}; {count} byly znovu na disku a zůstaly",
+    many: "{removed}; {count} bylo znovu na disku a zůstalo",
+    other: "{removed}; {count} bylo znovu na disku a zůstalo",
   },
   "toast.missingBack": {
     one: "{count} soubor je znovu na disku, proto byl ponechán. Po novém procházení se zobrazí ve své složce",
@@ -4852,6 +4909,8 @@ export const cs = defineLanguage({
     many: "Ponechány vybrané kopie a {count} další přesunuto do koše; jejich štítky přešly na soubor {name}",
     other: "Ponechány vybrané kopie a {count} dalších přesunuto do koše; jejich štítky přešly na soubor {name}",
   },
+  "undo.step.library.remove": "„{name}“ odebráno z knihovny. Soubory zůstávají na disku.",
+  "undo.step.library.exclude": "„{name}“ vyloučeno z knihovny.",
   "undo.step.duplicates.remove": {
     one: "{count} kopie přesunuta do koše; její štítky přešly na soubor {name}",
     few: "{count} kopie přesunuty do koše; jejich štítky přešly na soubor {name}",

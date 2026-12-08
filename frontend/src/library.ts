@@ -10,6 +10,7 @@ import * as problem from "./problem";
 import { say } from "./notice";
 import * as boot from "./boot";
 import * as sources from "./sources";
+import * as undo from "./undo";
 
 /** The library folders, by path. Empty until the settings have asked for them. */
 export const folders = signal<readonly api.LibraryDir[]>([]);
@@ -75,12 +76,11 @@ export async function lookAgain(): Promise<void> {
   });
 }
 
-/** Takes a folder out of the library, and a toast says nothing on disk changed. Nothing stored for its files is removed now. */
+/** Takes a folder out of the library, asked first (leaving.ts); the step's toast offers Undo. Nothing stored for its files is removed now. */
 export async function remove(path: string): Promise<void> {
   await refusal.run(async () => {
     await api.removeLibraryDir(path);
     await changed();
-    say({ kind: "libraryRemoved" });
   });
 }
 
@@ -98,6 +98,8 @@ export function start(): void {
   api.onLibraryScan(onScan);
   api.onDirsChanged(s.changedOnDisk);
   api.onFilesReset(s.reloadAfterDisk);
+  // An undo or a redo may put a library folder back or take one out again (board 170).
+  undo.onWalked(() => void changed());
 }
 
 // Kept up to date with Go (live.ts).

@@ -470,8 +470,17 @@ func (s *SettingsService) AddLibraryDir(path string) error {
 	return s.core.AddLibrary(s.core.Browse(), path)
 }
 
+// FolderFiles is how many files of the library a folder holds, with its
+// subfolders: the count the questions of Remove from library and Leave
+// out name (board 170).
+func (s *SettingsService) FolderFiles(path string) (int, error) {
+	return s.core.FolderFiles(s.core.Browse(), path)
+}
+
+// RemoveLibraryDir takes a folder out of the library as one step of undo;
+// its files and what is stored of them stay (board 170).
 func (s *SettingsService) RemoveLibraryDir(path string) error {
-	return s.core.RemoveLibrary(context.Background(), path)
+	return s.core.RemoveLibraryStep(s.core.Browse(), path)
 }
 
 // SetStartWithWindows has the app start with Windows, in the tray, or not.

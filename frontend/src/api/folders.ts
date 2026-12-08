@@ -37,7 +37,9 @@ export const libraryDirs = (): Promise<LibraryDir[]> => SettingsService.LibraryD
 export const pickFolder = (title: string): Promise<string> => SettingsService.PickFolder(title);
 /** Marks a folder as a library folder. The Go side refuses what may not be one (ADR 0025). */
 export const addLibraryDir = (path: string): Promise<void> => SettingsService.AddLibraryDir(path);
-/** Takes a folder out of the library. Nothing is deleted. */
+/** How many files of the library a folder holds, with its subfolders: what the questions of Remove from library and Exclude name (board 170). */
+export const libraryFileCount = (path: string): Promise<number> => SettingsService.FolderFiles(path);
+/** Takes a folder out of the library as one step of undo. Nothing is deleted. */
 export const removeLibraryDir = (path: string): Promise<void> => SettingsService.RemoveLibraryDir(path);
 /** The library folders that overlap the data or the models folder, made before Go refused it (board 160). */
 export const folderOverlaps = (): Promise<FolderOverlap[]> => SettingsService.FolderOverlaps().then((o) => o ?? []);
