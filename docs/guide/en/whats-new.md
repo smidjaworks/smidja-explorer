@@ -28,4 +28,4 @@ The first release.
 ## Related
 
 - [Updating the app](updates.md)
-- [Installing](installing.md)
+- [Installing the app](installing.md)

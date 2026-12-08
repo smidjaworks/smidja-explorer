@@ -6,7 +6,7 @@ lead: Aplikace najde ve složkách knihovny soubory, které jsou kopiemi jeden d
 version: 0.1.0
 minutes: 5
 screens: [boards 12, 50, 51, 107]
-translatedFrom: fdb67fd50ecb02a49783d8616aee3ec826764f24146e9083fe6f27816a44e396
+translatedFrom: 1626ba5d0b52138c5f67a81345c40b7720efcfa346cffb54dcbdcc1215357761
 ---
 
 # Úklid duplikátů
@@ -47,13 +47,13 @@ Chcete-li odpovědět na několik kopií najednou, vyberte je jako ve složce: k
 
 ```keys
 Šipky: Zvolit kopii
-Shift+Šipky: Vybrat rozsah
+Shift Šipky: Vybrat rozsah
 Mezerník: Vybrat nebo zrušit výběr
 D: Neodstraňovat vybrané
 Delete: Přesunout vybrané do koše
 N: Nejsou duplikáty
 M: Přesunout ostatní do koše
-Shift+D: Ponechat vše
+Shift D: Ponechat vše
 J K: Další nebo předchozí skupina
 Enter: Otevřít soubor
 ```
@@ -78,5 +78,5 @@ Přesouvání souborů do koše je vypnuté, dokud ho nepovolíte. Dokud je vypn
 ## Related
 
 - [Skupiny podobných obrázků](look-alikes.md): různé obrázky, které vypadají podobně a nikdy se nemažou.
-- [Mazání a koš](deleting.md)
+- [Odstraňování a koš](deleting.md)
 - [Vrátit zpět a znovu](undo.md)

@@ -6,7 +6,7 @@ lead: Aplikace mluví anglicky a česky. Dokud nezvolíte jinak, řídí se Wind
 version: 0.1.0
 minutes: 2
 screens: [board 119]
-translatedFrom: 027f67bfaedb3e6a0b95e1372dd998f94eb9b9f4ae94f451c9997ba08e03ff77
+translatedFrom: 4a886e08050d8b7d465d9f5fd6ed3bcbc7b21fb84f493a6a15e474124744889d
 ---
 
 # Volba jazyka
@@ -46,5 +46,5 @@ Klíče hledání: tag:, kind:, width: a další, aby uložené zobrazení fungo
 ## Related
 
 - [Prohlídka nastavení](settings.md)
-- [Správce štítků](tag-manager.md)
+- [Pořádek ve štítcích](tag-manager.md)
 - [Hledání podle slov a štítků](search.md)

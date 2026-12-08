@@ -6,7 +6,7 @@ lead: Aplikace dá dohromady obrázky, které jsou různé, ale podobné tím, c
 version: 0.1.0
 minutes: 4
 screens: [boards 11, 64]
-translatedFrom: e10643ea1026fd4a55a68ab2506ceb82bed0be019456810aed7dbef1455d75f7
+translatedFrom: 43d8f1dda320fcb7a6ffbbe96e01ff0322081928ed7c48c3ad4ee9c8710e40c4
 ---
 
 # Skupiny podobných obrázků
@@ -61,10 +61,10 @@ Soubor, podle kterého je skupina pojmenovaná, v ní zůstává. Pokud je chybn
 Každý soubor skupiny dostane tyto štítky, jako byste je přidali jeden po druhém. **Už u některých:** vypíše štítky, které mají některé soubory skupiny; stisknutím štítek přidáte do pole.
 
 ```keys
-Ctrl+A: Vybrat vše
+Ctrl A: Vybrat vše
 Mezerník: Vybrat nebo zrušit výběr
 Enter: Otevřít soubor
-Shift+S: Najít podobné
+Shift S: Najít podobné
 I: Proč je tady
 T: Štítky
 S: Přidat do oblíbených
@@ -73,5 +73,5 @@ S: Přidat do oblíbených
 ## Related
 
 - [Úklid duplikátů](duplicates.md)
-- [Najít podobné](find-similar.md)
+- [Hledání podobných obrázků](find-similar.md)
 - [Modely a balíček GPU](models.md)

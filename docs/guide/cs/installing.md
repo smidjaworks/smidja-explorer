@@ -6,7 +6,7 @@ lead: Stáhněte instalátor nebo přenosný zip, ověřte, že jde o zveřejně
 version: 0.1.0
 minutes: 4
 screens: [board 121, board 145]
-translatedFrom: c37efb09d94be70fbf45778be8b255fd90b4117c06796c93e96c9b348d44b9a3
+translatedFrom: 019784316f1909671b82312fa55e2b149e3ea0d6315d8d41dafbf2a5c7e0b0cb
 ---
 
 # Instalace aplikace
@@ -61,5 +61,5 @@ Přenosná kopie funguje stejně jako nainstalovaná, se dvěma rozdíly. Nemá 
 ## Related
 
 - [První spuštění](first-start.md)
-- [Aktualizace](updates.md)
+- [Aktualizace aplikace](updates.md)
 - [Odinstalace](uninstalling.md)

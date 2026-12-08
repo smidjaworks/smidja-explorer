@@ -6,7 +6,7 @@ lead: Najděte obrázky, ve kterých má barva dobrý podíl, nebo obrázky, jej
 version: 0.1.0
 minutes: 3
 screens: [boards 78, 79, 80]
-translatedFrom: 11d5b931cb6ecc02c4b158f3e0ec60aa4f70f79da8c137a75bccb52d5a62cd63
+translatedFrom: 4496a308e6df47d303d149c765959f7b75c64a5dc79fc8c00fa3945d7158b802
 ---
 
 # Hledání podle barvy

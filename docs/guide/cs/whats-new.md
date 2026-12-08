@@ -6,7 +6,7 @@ lead: Co přinesla každá verze aplikace, nejnovější nahoře. Stejné pozná
 version: 0.1.0
 minutes: 2
 screens: [board 120]
-translatedFrom: b15ef4360aee9c555ff84393014270dad16d826db51ea11a8d69d585fb6a7c17
+translatedFrom: bc9208a606ac8592f5a4a9cdb106733c0bd832c2cf15cf974b1ea2927351894f
 ---
 
 # Co je nového
@@ -29,4 +29,4 @@ První vydání.
 ## Related
 
 - [Aktualizace aplikace](updates.md)
-- [Instalace](installing.md)
+- [Instalace aplikace](installing.md)

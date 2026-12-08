@@ -50,4 +50,4 @@ A tab opens, such as **Palette like knight_03.png**, with the pictures whose col
 
 - [The viewer](viewer.md): the panel's Colours and the other parts.
 - [Searching by words and tags](search.md)
-- [Find similar](find-similar.md): pictures alike in what they show.
+- [Finding similar pictures](find-similar.md): pictures alike in what they show.

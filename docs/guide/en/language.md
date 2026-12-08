@@ -45,5 +45,5 @@ Search keys: tag:, kind:, width: and the rest, so a saved view works in either l
 ## Related
 
 - [A tour of Settings](settings.md)
-- [The tag manager](tag-manager.md)
+- [Keeping your tags in order](tag-manager.md)
 - [Searching by words and tags](search.md)

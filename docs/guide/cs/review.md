@@ -6,7 +6,7 @@ lead: Aplikace navrhuje štítky pro obrázky ve složkách knihovny. V Kontrole
 version: 0.1.0
 minutes: 5
 screens: [boards 4, 39, 60, 92]
-translatedFrom: 94e4deece13d38e1fdd2fb2602c528da401c210361bacaece2ac191ec002fed6
+translatedFrom: 65faf6c3c0d398ff22028357230055f8723ff64231624a6292e8403949695f87
 ---
 
 # Odpovědi na navržené štítky v Kontrole
@@ -84,5 +84,5 @@ Chcete-li odpovědět na více názvů najednou, vyberte je klávesou <kbd>Ctrl<
 ## Related
 
 - [Ruční přidávání štítků](tags-by-hand.md)
-- [Správce štítků](tag-manager.md)
+- [Pořádek ve štítcích](tag-manager.md)
 - [Modely a balíček GPU](models.md)

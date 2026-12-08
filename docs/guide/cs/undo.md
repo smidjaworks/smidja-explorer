@@ -6,7 +6,7 @@ lead: Téměř každou změnu v aplikaci můžete vrátit zpět, po jednom kroku
 version: 0.1.0
 minutes: 4
 screens: [board 42]
-translatedFrom: b40d933f789d62b5946d733403b10563505b2bf04fda60277cceff761fedd968
+translatedFrom: 183a711e46567c9d86f5e796ea67b2a2696ebfaa76d9168916549d88bbf455f0
 ---
 
 # Vrátit zpět a znovu
@@ -28,9 +28,10 @@ Oznámení pak řekne, co se vrátilo, například **Vráceno zpět: Přidán š
 Totéž udělá <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>. Vrácený krok můžete provést znovu, dokud neuděláte novou změnu; ta ho zahodí.
 
 ```keys
-Ctrl+Z: Vrátit zpět poslední krok
-Ctrl+Y Ctrl+Shift+Z: Provést znovu
-Ctrl+H: Historie
+Ctrl Z: Vrátit zpět poslední krok
+Ctrl Y: Provést znovu
+Ctrl Shift Z: Provést znovu
+Ctrl H: Historie
 ```
 
 ## Vraťte se o několik kroků v historii

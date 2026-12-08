@@ -6,7 +6,7 @@ lead: Pomocí rl vypíšete, najdete a označíte štítky obrázky ve své knih
 version: 0.1.0
 minutes: 4
 screens: []
-translatedFrom: 2e948ca8aa6fc25d9c5192605bb279961a57bdc252b96569e8c6d566c7911c4c
+translatedFrom: b094865f593524a23ee0c713651c5154e9ebafe37c9766c00a2285cc0c24efba
 ---
 
 # Příkazový řádek rl
@@ -97,6 +97,6 @@ Kopie se použije při tomto spuštění. Pokud si to do té doby rozmyslíte, n
 
 ## Related
 
-- [Asistenti (MCP)](assistants.md)
+- [Přístup asistenta ke knihovně](assistants.md)
 - [Hledání podle slov a štítků](search.md)
 - [Kopie knihovny](library-copies.md)

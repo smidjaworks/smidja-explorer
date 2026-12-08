@@ -6,7 +6,7 @@ lead: Kopírujte a přesouvejte soubory a složky klávesami nebo přetažením 
 version: 0.1.0
 minutes: 5
 screens: [boards 15, 23, 55, 104]
-translatedFrom: 4aa6e1721e400f2b2eb52e72b0973c071ff2e26df01952bec899b0d018fdf167
+translatedFrom: 9125253ef0ebdffa7a0fc340705ea62c469b43785e3c6b5b3b9872f0a69ff2f4
 ---
 
 # Kopírování, přesouvání a přejmenování
@@ -68,6 +68,6 @@ Přetáhnout soubor z aplikace do Průzkumníka nebo jiného programu nejde. Chc
 
 ## Related
 
-- [Import složky](import-folder.md)
+- [Import složky se štítky](import-folder.md)
 - [Vrátit zpět a znovu](undo.md)
 - [Protokol souborů](file-log.md)

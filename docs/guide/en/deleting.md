@@ -49,5 +49,5 @@ Every trip to the recycle bin, and every file put back, is in the [file log](fil
 ## Related
 
 - [Undo and redo](undo.md)
-- [Duplicates](duplicates.md)
+- [Clearing out duplicates](duplicates.md)
 - [The file log](file-log.md)

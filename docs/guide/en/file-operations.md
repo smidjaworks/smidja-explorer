@@ -67,6 +67,6 @@ Dragging from the app out to Explorer or another program is not possible. To use
 
 ## Related
 
-- [Importing a folder](import-folder.md)
+- [Importing a folder with tags](import-folder.md)
 - [Undo and redo](undo.md)
 - [The file log](file-log.md)

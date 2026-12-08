@@ -6,7 +6,7 @@ lead: Odinstalace odebere program a vašich obrázků se nikdy nedotkne. Sami zv
 version: 0.1.0
 minutes: 2
 screens: [board 121]
-translatedFrom: 32b08bf6ea07f160c81396786da93598ee19dfefcbd4288ee6c4768bb95e6652
+translatedFrom: 01f6784a434f3c379f5981805af8c2819d64eee8e9b8160bf5b1c70484f40c1d
 ---
 
 # Odinstalace
@@ -43,6 +43,6 @@ Odinstalace také odebere rl z proměnné PATH a aplikaci z programů spouštěn
 
 ## Related
 
-- [Instalace](installing.md)
+- [Instalace aplikace](installing.md)
 - [Export a import](export.md)
 - [Soukromí](privacy.md)

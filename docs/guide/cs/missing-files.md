@@ -52,6 +52,6 @@ Odeberou se jen záznamy: soubory na disku, ať jsou kdekoli, zůstanou beze zm�
 
 ## Related
 
-- [Složky knihovny a jiné složky](library-folders.md)
+- [Složky knihovny a ostatní složky](library-folders.md)
 - [Kopírování, přesouvání a přejmenování](file-operations.md)
 - [Zdroje, weby a dávky](sources.md)

@@ -60,6 +60,6 @@ The answers, such as Confirm and Reject, are for every file ticked. <kbd>Esc</kb
 
 ## Related
 
-- [Suggested tags and Review](review.md)
+- [Answering suggested tags in Review](review.md)
 - [Copying, moving and renaming](file-operations.md)
 - [Pins, favourites and collections](collections.md)

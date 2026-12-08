@@ -53,6 +53,6 @@ The log in the data folder says what was started.
 
 ## Related
 
-- [Installing](installing.md)
+- [Installing the app](installing.md)
 - [Copies of the library](library-copies.md)
 - [What is new](whats-new.md)

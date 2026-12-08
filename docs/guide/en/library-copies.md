@@ -55,5 +55,5 @@ When the app does not start at all, `rl` can still choose a copy for the next st
 ## Related
 
 - [Undo and redo](undo.md)
-- [rl, the command line](rl.md)
+- [Using rl, the command line](rl.md)
 - [Export and import](export.md)

@@ -99,5 +99,5 @@ Ctrl K: Find in the list
 ## Related
 
 - [Finding your way around](window.md)
-- [Suggested tags and Review](review.md)
+- [Answering suggested tags in Review](review.md)
 - [The viewer](viewer.md)

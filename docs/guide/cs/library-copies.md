@@ -6,7 +6,7 @@ lead: Vaše štítky, odpovědi, kolekce a poznámky jsou v jednom souboru a apl
 version: 0.1.0
 minutes: 4
 screens: [board 122]
-translatedFrom: 67221608578779c6d6f0a21af7e8e20761695040dfce3a0de59badcfce0c04f3
+translatedFrom: 80145f7dea8bf05b685c4143e8959dd0e44688076bf984e4d975caddd13d2989
 ---
 
 # Kopie knihovny
@@ -56,5 +56,5 @@ Když se aplikace vůbec nespustí, `rl` umí i tak vybrat kopii pro příští 
 ## Related
 
 - [Vrátit zpět a znovu](undo.md)
-- [rl, příkazový řádek](rl.md)
+- [Příkazový řádek rl](rl.md)
 - [Export a import](export.md)

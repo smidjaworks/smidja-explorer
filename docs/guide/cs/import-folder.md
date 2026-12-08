@@ -48,6 +48,6 @@ Výsledek si můžete prohlédnout i později: stiskněte <kbd>Ctrl</kbd>+<kbd>H
 
 ## Related
 
-- [Složky knihovny a jiné složky](library-folders.md)
-- [Vlastní štítky](tags-by-hand.md)
+- [Složky knihovny a ostatní složky](library-folders.md)
+- [Ruční přidávání štítků](tags-by-hand.md)
 - [Vrátit zpět a znovu](undo.md)

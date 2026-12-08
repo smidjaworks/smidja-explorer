@@ -27,9 +27,10 @@ The toast then says what was undone, such as **Undid: Added "knight" to 12 files
 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> does the same. A step you undid can be done again until you make a new change; the new change drops it.
 
 ```keys
-Ctrl+Z: Undo the last step
-Ctrl+Y Ctrl+Shift+Z: Do it again
-Ctrl+H: History
+Ctrl Z: Undo the last step
+Ctrl Y: Do it again
+Ctrl Shift Z: Do it again
+Ctrl H: History
 ```
 
 ## Go back several steps in History

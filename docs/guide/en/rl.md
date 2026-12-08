@@ -96,6 +96,6 @@ The copy is used at that start. To change your mind before then, type `rl restor
 
 ## Related
 
-- [Assistants (MCP)](assistants.md)
+- [Letting an assistant use your library](assistants.md)
 - [Searching by words and tags](search.md)
 - [Copies of the library](library-copies.md)

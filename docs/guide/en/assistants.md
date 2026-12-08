@@ -66,5 +66,5 @@ Three places keep account:
 ## Related
 
 - [Privacy](privacy.md)
-- [rl, the command line](rl.md)
+- [Using rl, the command line](rl.md)
 - [Undo and redo](undo.md)

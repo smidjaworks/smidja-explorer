@@ -60,5 +60,5 @@ The portable copy works as the installed one, with two differences. It has no St
 ## Related
 
 - [The first start](first-start.md)
-- [Updates](updates.md)
+- [Updating the app](updates.md)
 - [Uninstalling](uninstalling.md)

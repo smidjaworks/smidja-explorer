@@ -6,7 +6,7 @@ lead: Aplikace zjistí, odkud který obrázek v knihovně pochází, tedy web, p
 version: 0.1.0
 minutes: 3
 screens: [boards 36, 52]
-translatedFrom: 267f2093625b15d9f415f1b5c43c09c5e6c35fb770a09d62ac5a5081459ac046
+translatedFrom: 2ed622fc219f876746e81a15ec077cbc260c9e252fe732fc33d792efba286e98
 ---
 
 # Zdroje, weby a dávky
@@ -54,5 +54,5 @@ Ctrl K: Najít
 ## Related
 
 - [Hledání podle slov a štítků](search.md)
-- [Duplikáty](duplicates.md)
+- [Úklid duplikátů](duplicates.md)
 - [Export a import](export.md)

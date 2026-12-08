@@ -60,10 +60,10 @@ The file the group is named by stays in it. If the whole group is wrong, press *
 Every file of the group gets the tags, as if you had added them one by one. **Already on some:** lists the tags some files of the group have; press one to take it into the field.
 
 ```keys
-Ctrl+A: Select all
+Ctrl A: Select all
 Space: Select or unselect
 Enter: Open the file
-Shift+S: Find similar
+Shift S: Find similar
 I: Why it is here
 T: Tags
 S: Add to favourites
@@ -72,5 +72,5 @@ S: Add to favourites
 ## Related
 
 - [Clearing out duplicates](duplicates.md)
-- [Find similar](find-similar.md)
+- [Finding similar pictures](find-similar.md)
 - [Models and the GPU pack](models.md)

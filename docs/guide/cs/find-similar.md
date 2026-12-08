@@ -6,7 +6,7 @@ lead: Z kteréhokoli obrázku, nebo z obrázku, který přetáhnete či vložít
 version: 0.1.0
 minutes: 4
 screens: [boards 25, 71, 72, 112]
-translatedFrom: 8ec8427aee34588d5f33e6f60811428caf4789bbb8688ac8cb39909d52ad5add
+translatedFrom: 04145c15f6446798ad756d796555fff28104b4ff3ddb13b9110ca03494c6415a
 ---
 
 # Hledání podobných obrázků
@@ -43,9 +43,9 @@ Stejná lišta je přidá do oblíbených nebo do kolekce.
 ```keys
 Enter: Otevřít obrázek
 Mezerník: Vybrat nebo zrušit výběr
-Ctrl+A: Vybrat vše
-Shift+S: Znovu najít podobné, z vybraných obrázků
-Shift+C: Podobná paleta
+Ctrl A: Vybrat vše
+Shift S: Znovu najít podobné, z vybraných obrázků
+Shift C: Podobná paleta
 T: Štítky
 S: Přidat do oblíbených
 ```

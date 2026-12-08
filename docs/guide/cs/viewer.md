@@ -71,4 +71,4 @@ Skrytá část je uvedená pod **Skryté**; zaškrtnutím ji znovu ukážete, na
 
 - [Výběr více položek](selecting.md)
 - [Hledání podle barvy](search-colour.md)
-- [Přidávání štítků ručně](tags-by-hand.md)
+- [Ruční přidávání štítků](tags-by-hand.md)

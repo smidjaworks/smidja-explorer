@@ -53,5 +53,5 @@ Ctrl K: Find
 ## Related
 
 - [Searching by words and tags](search.md)
-- [Duplicates](duplicates.md)
+- [Clearing out duplicates](duplicates.md)
 - [Export and import](export.md)

@@ -42,9 +42,9 @@ The same bar adds them to favourites or a collection.
 ```keys
 Enter: Open the picture
 Space: Pick or unpick
-Ctrl+A: Pick all
-Shift+S: Find similar again, from the pictures picked
-Shift+C: Like this palette
+Ctrl A: Pick all
+Shift S: Find similar again, from the pictures picked
+Shift C: Like this palette
 T: Tags
 S: Add to favourites
 ```

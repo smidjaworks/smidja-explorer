@@ -62,8 +62,9 @@ When a file cannot be read, it is listed under **Could not be processed**, with 
 A double click, or <kbd>Enter</kbd>, opens the file. **Show in the browser** shows the files picked in a tab of their own.
 
 ```keys
-Ctrl+J: Open the Queue
-Ctrl+Up Ctrl+Down: Previous or next section of the Queue
+Ctrl J: Open the Queue
+Ctrl Up: Previous section of the Queue
+Ctrl Down: Next section of the Queue
 F6: Between the list of sections and the page
 ```
 

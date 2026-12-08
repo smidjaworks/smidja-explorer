@@ -6,7 +6,7 @@ lead: Aplikace na pozadí vytváří náhledy, čte zdroje a spouští modely a 
 version: 0.1.0
 minutes: 5
 screens: [boards 61, 94, 95, 108]
-translatedFrom: 92abe2c959b96a1bbf30419cda818861cc44d43b767af7726a73f0ae921ca2ed
+translatedFrom: f88c55614063c41e90940f31d57b4d8bc139d49bcd385f2c0ad760a542a48758
 ---
 
 # Práce na pozadí a fronta
@@ -63,8 +63,9 @@ Když soubor nejde přečíst, objeví se pod **Nelze zpracovat** se složkou, k
 Dvojklik nebo <kbd>Enter</kbd> soubor otevře. **Zobrazit při procházení** ukáže vybrané soubory na vlastní kartě.
 
 ```keys
-Ctrl+J: Otevřít frontu
-Ctrl+Šipka nahoru / Ctrl+Šipka dolů: Předchozí nebo další oddíl fronty
+Ctrl J: Otevřít frontu
+Ctrl / Šipka nahoru: Předchozí oddíl fronty
+Ctrl / Šipka dolů: Další oddíl fronty
 F6: Mezi seznamem oddílů a stránkou
 ```
 

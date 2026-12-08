@@ -6,7 +6,7 @@ lead: Otevřete nápovědu ke klávesnici nad libovolnou obrazovkou, najděte kl
 version: 0.1.0
 minutes: 4
 screens: [board 13]
-translatedFrom: 519866f0707f0c208e56e21c63387671bc44d05c9166a12df00a6f53989fc0db
+translatedFrom: 920ac6a615e01df90f8e07ebbd5cd181f86257524a0569f35d13f0a6c46ff19b
 ---
 
 # Klávesové zkratky
@@ -100,5 +100,5 @@ Ctrl K: Hledat v seznamu
 ## Related
 
 - [Orientace v aplikaci](window.md)
-- [Navržené štítky a kontrola](review.md)
+- [Odpovědi na navržené štítky v Kontrole](review.md)
 - [Prohlížeč](viewer.md)

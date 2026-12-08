@@ -61,5 +61,5 @@ Right-click a tag for more: **Show files with this tag**, **About this tag**, **
 ## Related
 
 - [Answering suggested tags in Review](review.md)
-- [The tag manager](tag-manager.md)
+- [Keeping your tags in order](tag-manager.md)
 - [Selecting several](selecting.md)

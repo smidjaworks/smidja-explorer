@@ -42,6 +42,6 @@ The uninstaller also takes rl off the PATH and the app off the programs that sta
 
 ## Related
 
-- [Installing](installing.md)
+- [Installing the app](installing.md)
 - [Export and import](export.md)
 - [Privacy](privacy.md)

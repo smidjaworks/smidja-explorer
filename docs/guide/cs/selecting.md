@@ -6,7 +6,7 @@ lead: Vyberte několik souborů myší nebo klávesami a pak s nimi naráz pracu
 version: 0.1.0
 minutes: 3
 screens: [boards 109, 112, 113]
-translatedFrom: c5bf8a17587c2f3b3d752672e408b0f9517f7c8350f78d7ba2b4744748456c15
+translatedFrom: f957e5641a15f66a002b90aca88e4d52f3563454d9ae52555101fcf0d1739bac
 ---
 
 # Výběr více položek
@@ -61,6 +61,6 @@ Odpovědi, třeba potvrzení a odmítnutí, platí pro všechny zaškrtnuté sou
 
 ## Related
 
-- [Navržené štítky a kontrola](review.md)
+- [Odpovědi na navržené štítky v Kontrole](review.md)
 - [Kopírování, přesouvání a přejmenování](file-operations.md)
 - [Připnuté, oblíbené a kolekce](collections.md)

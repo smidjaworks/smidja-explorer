@@ -6,7 +6,7 @@ lead: Označte vlastními štítky jeden obrázek nebo mnoho najednou, určete, 
 version: 0.1.0
 minutes: 4
 screens: [boards 24, 53, 89]
-translatedFrom: 8c1edc23940634a4ae1902acb674c9eee1eaac3ee56916ee43772a2d4c9fbe57
+translatedFrom: 576de5c8a9c2983e9481bb8dc7ee9b32c57d9adb83dc280f418d34d9e3fe7ebe
 ---
 
 # Ruční přidávání štítků
@@ -62,5 +62,5 @@ Po kliknutí pravým tlačítkem na štítek najdete další volby: **Zobrazit s
 ## Related
 
 - [Odpovědi na navržené štítky v Kontrole](review.md)
-- [Správce štítků](tag-manager.md)
+- [Pořádek ve štítcích](tag-manager.md)
 - [Výběr více položek](selecting.md)

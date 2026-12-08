@@ -6,7 +6,7 @@ lead: Když to povolíte, aplikace umí přesouvat soubory do koše Windows, a n
 version: 0.1.0
 minutes: 3
 screens: [board 129]
-translatedFrom: 13fae6a5b122b14ef55386e563c08d11f8c7d4c8c180712833caf986f2bd8f3e
+translatedFrom: 1920bbe35594752ac01d8312a0ee6b25373121cc7d2caeee0f0fa113d01b2bff
 ---
 
 # Odstraňování a koš
@@ -50,5 +50,5 @@ Každý přesun do koše i každý vrácený soubor je v [protokolu souborů](fi
 ## Related
 
 - [Vrátit zpět a znovu](undo.md)
-- [Duplikáty](duplicates.md)
+- [Úklid duplikátů](duplicates.md)
 - [Protokol souborů](file-log.md)

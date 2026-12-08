@@ -46,13 +46,13 @@ To answer several at once, pick them as in a folder: a click picks one, <kbd>Ctr
 
 ```keys
 Arrows: Choose a copy
-Shift+Arrows: Select a run
+Shift Arrows: Select a run
 Space: Select or unselect
 D: Don't remove the selected
 Del: Move the selected to the recycle bin
 N: Not duplicates
 M: Move the others to the recycle bin
-Shift+D: Keep all
+Shift D: Keep all
 J K: Next or previous group
 Enter: Open the file
 ```

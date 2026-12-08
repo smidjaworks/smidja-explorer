@@ -81,6 +81,6 @@ Both are one step of undo. Faces are drawn only on photos.
 
 ## Related
 
-- [Suggested tags and Review](review.md)
+- [Answering suggested tags in Review](review.md)
 - [Naming the people in your photos](faces-view.md)
 - [Undo and redo](undo.md)

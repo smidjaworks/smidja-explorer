@@ -83,5 +83,5 @@ To answer several at once, pick them with <kbd>Ctrl</kbd> and a click, then pres
 ## Related
 
 - [Adding tags yourself](tags-by-hand.md)
-- [The tag manager](tag-manager.md)
+- [Keeping your tags in order](tag-manager.md)
 - [Models and the GPU pack](models.md)

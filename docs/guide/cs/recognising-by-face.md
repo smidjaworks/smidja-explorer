@@ -6,7 +6,7 @@ lead: Pro osobu, kterou jste označili štítkem, umí aplikace navrhnout vaše 
 version: 0.1.0
 minutes: 4
 screens: [boards 146, 147, 151, 156, 159]
-translatedFrom: 99c405dadc118126e438971c89720ad41b2fd5ed88723a6dc05400ad8d527b28
+translatedFrom: 804be6c007539d3d294a1f1277686f44f5a2d1140a75de8498be89233c0788a1
 ---
 
 # Rozpoznání osoby podle obličeje
@@ -82,6 +82,6 @@ Obojí je jeden krok zpět. Obličeje se kreslí jen na fotografie.
 
 ## Related
 
-- [Navržené štítky a kontrola](review.md)
+- [Odpovědi na navržené štítky v Kontrole](review.md)
 - [Pojmenování lidí na vašich fotografiích](faces-view.md)
 - [Vrátit zpět a znovu](undo.md)

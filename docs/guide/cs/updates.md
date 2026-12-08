@@ -6,7 +6,7 @@ lead: Aplikace hledá novější verzi, když o to požádáte, nebo jednou denn
 version: 0.1.0
 minutes: 3
 screens: [board 120]
-translatedFrom: 7ea97083489f165b742463a98bf8450d0f67f65ccdc7da31731f79ea00ce6857
+translatedFrom: 3c3238ae454425a051a900afc969971d91e0a04d52295e734e2fdd861745bcb1
 ---
 
 # Aktualizace aplikace
@@ -54,6 +54,6 @@ Co bylo spuštěno, uvádí protokol v datové složce.
 
 ## Related
 
-- [Instalace](installing.md)
+- [Instalace aplikace](installing.md)
 - [Kopie knihovny](library-copies.md)
 - [Co je nového](whats-new.md)

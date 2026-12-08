@@ -65,5 +65,5 @@ Nejlépe odpovídající soubory budete mít nahoře, když v **Řadit podle** z
 ## Related
 
 - [Hledání podle významu](search-meaning.md): věta najde obrázky podle toho, co zobrazují.
-- [Vlastní štítky](tags-by-hand.md)
+- [Ruční přidávání štítků](tags-by-hand.md)
 - [Připnuté, oblíbené a kolekce](collections.md)
