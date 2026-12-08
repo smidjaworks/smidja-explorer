@@ -6,6 +6,7 @@
 import type { JSX } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Field } from "../ui";
+import { takeFocusSelected } from "../ui/focus";
 
 export interface SidebarNameFieldProps {
   /** The name as it is now. */
@@ -51,8 +52,7 @@ export function SidebarNameField({ name, label, hint, onKeep, onCancel }: Sideba
   const [answer] = useState(() => once(() => onKeep(draftNow.current), onCancel));
   useLayoutEffect(() => {
     const input = box.current?.querySelector("input");
-    input?.focus();
-    input?.select();
+    takeFocusSelected(input);
   }, []);
   const { keep, cancel } = answer;
   return (

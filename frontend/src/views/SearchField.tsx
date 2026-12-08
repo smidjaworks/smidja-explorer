@@ -29,6 +29,7 @@ import { cx } from "../ui/cx";
 import { useFoot } from "./fieldFoot";
 import { outsideDrop, searchDrop } from "./ImageSearch";
 import { kindName } from "./kindText";
+import { takeFocus } from "../ui/focus";
 
 export interface SearchFieldProps {
   /** The chips of filters picked elsewhere: the missing files, the sidebar's site, batch and tags. */
@@ -178,7 +179,7 @@ function onKey(event: KeyboardEvent, box: HTMLElement | null): void {
   } else if (event.key === "Backspace" && event.target.value === "" && !event.repeat) {
     field.removeLastTerm();
   } else if (event.key === "ArrowDown") {
-    box?.querySelector<HTMLElement>('.ap-menu [tabindex="0"]')?.focus();
+    takeFocus(box?.querySelector<HTMLElement>('.ap-menu [tabindex="0"]'));
   }
 }
 
@@ -252,12 +253,12 @@ function SuggestMenu({ box, typing, onDone }: SuggestMenuProps): JSX.Element | n
   const choose = (line: Line): void => {
     chooseLine(line, found, sizing);
     onDone();
-    if (line !== "pick" && line !== "pickSize") input()?.focus();
+    if (line !== "pick" && line !== "pickSize") takeFocus(input());
   };
   const list = listOf(sizing, recent, found, sentence);
   return (
     <Floating at={foot.at} width={foot.width} onClose={onDone} passThrough>
-      <Menu aria-label={list.label} items={list.items} onSelect={choose} onClose={() => input()?.focus()} />
+      <Menu aria-label={list.label} items={list.items} onSelect={choose} onClose={() => takeFocus(input())} />
     </Floating>
   );
 }

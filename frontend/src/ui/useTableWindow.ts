@@ -14,6 +14,7 @@ import {
   type RowRange,
   type TableLayout,
 } from "./tableWindow";
+import { takeFocus } from "./focus";
 
 /** The `row` token: a row's height unless the table says another. */
 export const ROW_HEIGHT = 32;
@@ -87,7 +88,7 @@ function useFocusLater(box: RefObject<HTMLDivElement | null>): RefObject<number>
     if (want.current < 0) return;
     const el = box.current?.querySelector<HTMLElement>(`.ap-table__body [data-row="${want.current}"]`);
     want.current = -1;
-    el?.focus({ preventScroll: true });
+    takeFocus(el, { preventScroll: true });
   });
   return want;
 }

@@ -19,6 +19,7 @@ import { closeQueue } from "../tabs";
 import { Checkbox, Heading, SidebarRow, useWindowKey } from "../ui";
 import * as work from "../worknow";
 import { escapeCloses, questionOpen, unpickOrClose } from "./takesKeys";
+import { takeFocus } from "../ui/focus";
 
 /** A part that is always there, not a kind of work. */
 type Part = Extract<nav.Section, "summary" | "now" | "failed" | "activity" | "processed" | "worker">;
@@ -145,10 +146,10 @@ export function useJump(page: RefObject<HTMLDivElement | null>): void {
 function switchFocus(page: HTMLElement | null): void {
   const list = document.querySelector<HTMLElement>(".queue__sections");
   if (list?.contains(document.activeElement)) {
-    page?.focus();
+    takeFocus(page);
     return;
   }
-  list?.querySelector<HTMLElement>('[aria-current="page"]')?.focus();
+  takeFocus(list?.querySelector<HTMLElement>('[aria-current="page"]'));
 }
 
 /** Ctrl+Up and Ctrl+Down go to the part before or after; F6 goes between the list and the page, found by its class. */

@@ -9,6 +9,7 @@ import type { IdentityChoice, MissingFile } from "../api";
 import { formatDate, formatSize, t } from "../i18n";
 import * as identity from "../identity";
 import { Banner, Button, Table, type TableColumn, type TableRow } from "../ui";
+import { takeFocus } from "../ui/focus";
 
 type Column = "name" | "folder" | "since";
 
@@ -55,7 +56,7 @@ function Candidates({ choice, picked }: CandidatesProps): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = box.current;
-    if (el && focusIsAround(el)) el.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
+    if (el && focusIsAround(el)) takeFocus(el.querySelector<HTMLElement>('[aria-selected="true"]'));
   }, [picked, choice.file.id]);
   return (
     <div ref={box} class="identity__candidates">

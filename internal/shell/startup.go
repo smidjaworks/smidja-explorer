@@ -11,8 +11,10 @@ import (
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/instance"
 	"reflib/internal/library/sqlitelib"
+	"reflib/internal/platform"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
 // startupFirst shows the start-up window in place of the app when the data
@@ -96,7 +98,9 @@ func runStartupSized(dataDir string, lang *datafolder.LanguageService, size wind
 		URL:              "/?startup",
 	}
 	backgroundWindow(&win)
-	wails.Window.NewWithOptions(win)
+	shown := wails.Window.NewWithOptions(win)
+	shown.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) { backgroundDisabled(shown) })
+	defer keepBehind(platform.NewDesktop())()
 	if err := wails.Run(); err != nil {
 		log.Print(err)
 	}

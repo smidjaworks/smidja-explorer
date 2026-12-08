@@ -1,7 +1,7 @@
 import type { JSX, RefObject } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { cx } from "./cx";
-import { useTakeFocus } from "./focus";
+import { takeFocus, useTakeFocus } from "./focus";
 import { Icon } from "./Icon";
 import { keepKeys, moveFocus, wrapping } from "./keys";
 import { Swatch } from "./Swatch";
@@ -163,7 +163,7 @@ function SubmenuRow<V extends string | number>({
   const row = useRef<HTMLButtonElement>(null);
   const back = (): void => {
     onShut();
-    row.current?.focus();
+    takeFocus(row.current);
   };
   const onKeyDown = (event: KeyboardEvent): void => {
     if (!OPENERS.has(event.key)) return;

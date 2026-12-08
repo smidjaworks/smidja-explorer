@@ -1,10 +1,14 @@
 import { render } from "preact";
 import { App, start } from "./app";
-import { isStartup } from "./startup";
+import { isOutOfSight, isStartup } from "./startup";
+import { setOutOfSight } from "./ui/focus";
 import * as uiLanguage from "./uilanguage";
 import { Startup } from "./views/Startup";
 import "./ui/ui.css";
 import "./style.css";
+
+// A window out of sight for a check moves no focus while it is not focused (ui/focus.ts).
+setOutOfSight(isOutOfSight(location.search));
 
 const root = document.getElementById("app");
 if (!root) throw new Error("index.html has no #app element");

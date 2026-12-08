@@ -32,6 +32,7 @@ import {
 import { FillChoice, PinPopover, ShownFirst } from "./ChooseTags";
 import { kindName } from "./kindText";
 import { LibraryChecks } from "./LibraryChecks";
+import { takeFocus } from "../ui/focus";
 
 /** The section: the table of kinds and the pinned tags. */
 export function TagsSection(): JSX.Element {
@@ -135,7 +136,7 @@ function useFocusAsked(): { current: HTMLDivElement | null } {
     if (asked === null) return;
     const row = table.current?.querySelector<HTMLElement>(`[data-row="${kindOrder().indexOf(asked)}"]`);
     row?.scrollIntoView({ block: "center" });
-    row?.querySelector<HTMLElement>("input, button")?.focus();
+    takeFocus(row?.querySelector<HTMLElement>("input, button"));
     show.focusKind.value = null;
   }, [asked]);
   return table;

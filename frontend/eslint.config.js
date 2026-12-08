@@ -5,11 +5,24 @@
 // what a module finds at load depend on which one was loaded first. An
 // `import type` is no import at run time and does not count; the rule has no
 // allow list.
+// Every focus the page moves by itself goes through ui/focus.ts (takeFocus,
+// showModalQuietly): a window out of sight for a check must never come
+// forward (docs/build.md, REFLIB_BACKGROUND).
 
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
 import { createNodeResolver, importX } from "eslint-plugin-import-x";
+
+/** The calls that move the focus, held to ui/focus.ts. */
+const ownFocus = [
+  ["focus", "takeFocus"],
+  ["showModal", "showModalQuietly"],
+  ["select", "takeFocusSelected"],
+].map(([name, use]) => ({
+  selector: `CallExpression[callee.property.name='${name}'][arguments.length=0], CallExpression[callee.property.name='${name}'][arguments.0.type='ObjectExpression']`,
+  message: `Move the focus through ${use} (ui/focus.ts): a window out of sight must never come forward.`,
+}));
 
 export default tseslint.config(
   { ignores: ["dist/", "bindings/", "node_modules/"] },
@@ -41,7 +54,12 @@ export default tseslint.config(
       "max-lines-per-function": ["error", { max: 60, skipComments: true }],
       "max-statements": ["error", 40],
       complexity: ["error", 15],
+      "no-restricted-syntax": ["error", ...ownFocus],
     },
+  },
+  {
+    files: ["src/ui/focus.ts"],
+    rules: { "no-restricted-syntax": "off" },
   },
   {
     files: ["src/**/*.test.{ts,tsx}", "src/test/**"],
@@ -49,6 +67,7 @@ export default tseslint.config(
       "max-lines-per-function": "off",
       "max-statements": "off",
       complexity: "off",
+      "no-restricted-syntax": "off",
     },
   },
 );

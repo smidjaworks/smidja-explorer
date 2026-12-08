@@ -15,6 +15,7 @@ import type { PropertyItem } from "../ui";
 import { CopyFailed } from "./StartupRestore";
 import { Updating } from "./StartupUpdate";
 import { lastPart } from "../folderpath";
+import { takeFocus } from "../ui/focus";
 
 /** The check, then the update when one is due, or the choices for a damaged file. */
 export function Checking(): JSX.Element {
@@ -87,7 +88,7 @@ function Damaged({ check }: DamagedProps): JSX.Element {
 /** Moves the focus from the first button of the dialog, where the browser puts it, to its primary one, the last. */
 function focusPrimary(inside: HTMLElement | null): void {
   const buttons = inside?.closest("dialog")?.querySelectorAll<HTMLButtonElement>(".ap-dialog__actions button");
-  buttons?.item(buttons.length - 1)?.focus();
+  takeFocus(buttons?.item(buttons.length - 1));
 }
 
 /** The button that starts a new library: filled from the export when there is one. */

@@ -82,6 +82,7 @@ func (sh *shell) hookWindow(win *appWindow) {
 	// The system's questions while files go to the recycle bin open in front of it.
 	win.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {
 		sh.desk.SetOwnerWindow(uintptr(win.NativeWindow()))
+		backgroundDisabled(win.WebviewWindow)
 	})
 	win.OnWindowEvent(events.Common.WindowFilesDropped, sh.dropped)
 	sh.takeFileDrops(win)

@@ -25,6 +25,7 @@ import * as drag from "../dragging";
 import { buttonClass, Icon, pointOf, SidebarRow, useDrop, type DropProps, type SidebarRowProps } from "../ui";
 import { cx } from "../ui/cx";
 import { NameField } from "./NameField";
+import { takeFocus } from "../ui/focus";
 
 export interface FolderTreeProps {
   roots: readonly DirNode[];
@@ -83,7 +84,7 @@ const keyRows = (rows: readonly TreeRow<DirNode>[]): KeyRow[] =>
 
 /** Puts the focus on the row at an index of the tree's box. */
 function focusRow(box: HTMLElement | null, at: number): void {
-  box?.children[at]?.querySelector<HTMLElement>('[role="treeitem"]')?.focus();
+  takeFocus(box?.children[at]?.querySelector<HTMLElement>('[role="treeitem"]'));
 }
 
 /** What has been typed for the type-ahead, and when the last letter came. */

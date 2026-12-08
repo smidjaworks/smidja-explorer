@@ -17,6 +17,7 @@ import { Button, Chip, Dialog, Field, RelationList, type MenuEntry, MenuButton, 
 import { kindA, kindName, kindWord } from "./kindText";
 import { MenuAt } from "./MenuAt";
 import { TagField } from "./TagField";
+import { takeFocus } from "../ui/focus";
 
 export interface IdentityProps {
   tag: Tag;
@@ -113,7 +114,7 @@ function AddName(): JSX.Element {
   useEffect(() => {
     if (tm.justMade.value === 0 || tm.justMade.value !== tm.chosen.value) return;
     tm.justMade.value = 0;
-    form.current?.querySelector("input")?.focus();
+    takeFocus(form.current?.querySelector("input"));
   }, [tm.justMade.value]);
   const add = (anyway: boolean): void => void tm.addAlias(text, anyway).then((done) => done && setText(""));
   const submit = (event: Event): void => {

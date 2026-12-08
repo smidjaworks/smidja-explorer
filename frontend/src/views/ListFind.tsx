@@ -12,6 +12,7 @@ import { commandFor } from "../keymap";
 import { findWanted, wantFind } from "../listfind";
 import { Chip, Field, type MenuEntry, MenuButton } from "../ui";
 import { useWindowKey } from "../ui/windowKey";
+import { takeFocus } from "../ui/focus";
 
 /** One choice of a filter. */
 export interface FilterOption {
@@ -58,7 +59,7 @@ export function ListFind({ scope, label, text, onText, filters, children }: List
   const wanted = findWanted.value;
   const atMount = useRef(wanted); // asked before it was drawn: not for it
   useEffect(() => {
-    if (wanted !== atMount.current) box.current?.querySelector<HTMLInputElement>("input")?.focus();
+    if (wanted !== atMount.current) takeFocus(box.current?.querySelector<HTMLInputElement>("input"));
   }, [wanted]);
   useWindowKey((e) => {
     if (e.defaultPrevented || commandFor(scope, e) !== "find") return;

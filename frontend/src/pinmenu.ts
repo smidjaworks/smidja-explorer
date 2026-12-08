@@ -8,6 +8,7 @@ import { handle, type CommandId } from "./commands";
 import * as pins from "./pins";
 import { menuState } from "./menus";
 import type { Point } from "./ui";
+import { takeFocus } from "./ui/focus";
 
 /** What the menu runs, and what a key does on a pin: the commands of a pin (commands.ts). */
 export type PinCommand = CommandId<"pin">;
@@ -54,7 +55,7 @@ export function isIdle(pin: api.Pin, command: PinCommand): boolean {
 function focusBeside(press: EventTarget | null | undefined, by: -1 | 1): void {
   if (!(press instanceof HTMLElement)) return;
   const all = Array.from(press.closest(".ap-reorder")?.querySelectorAll<HTMLElement>(".ap-reorder__press") ?? []);
-  all[all.indexOf(press) + by]?.focus();
+  takeFocus(all[all.indexOf(press) + by]);
 }
 
 /** Opens the icon picker where the pin's menu was. */

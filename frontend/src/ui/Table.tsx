@@ -11,6 +11,7 @@ import { centreOf, pointOf, type Point } from "./place";
 import { nextSort, stepTo, tableTracks, type SortDir, type TableSort } from "./tableSort";
 import type { LayoutRun } from "./tableWindow";
 import { ROW_HEIGHT, useTableWindow, type TableWindow } from "./useTableWindow";
+import { takeFocus } from "./focus";
 
 /** One column of a Table. */
 export interface TableColumn<K extends string> {
@@ -262,7 +263,7 @@ interface Boxes {
 /** Moves the keyboard focus to the row at `place`; in a virtual table it is scrolled into view, and drawn first. */
 function focusRow(b: Boxes, place: number): void {
   b.win.reach(place);
-  b.body.current?.querySelector<HTMLElement>(`[data-row="${place}"]`)?.focus();
+  takeFocus(b.body.current?.querySelector<HTMLElement>(`[data-row="${place}"]`));
 }
 
 /** The menu key or Shift+F10 on the row at `on`: its menu, where the table has one. */

@@ -10,6 +10,7 @@ import { t } from "../i18n";
 import * as field from "../searchfield";
 import { hexCode } from "../searchterms";
 import { Button, COLUMN_LG, Field, Heading, Popover, Swatch, type Point } from "../ui";
+import { takeFocus } from "../ui/focus";
 
 /** What a press on a swatch does, in words. */
 const pressText = (hex: string, on: boolean): string => t(on ? "colour.unpick" : "colour.pick", { hex });
@@ -28,7 +29,7 @@ function PresetGrid({ picked }: PresetGridProps): JSX.Element {
     if (next === undefined) return;
     event.preventDefault();
     setAt(next);
-    grid.current?.querySelectorAll<HTMLElement>(".ap-swatch")[next]?.focus();
+    takeFocus(grid.current?.querySelectorAll<HTMLElement>(".ap-swatch")[next]);
   };
   return (
     <div class="colour-search__grid" role="group" aria-label={t("colour.grid")} ref={grid}>

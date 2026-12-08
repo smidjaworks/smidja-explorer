@@ -313,6 +313,10 @@ func (desktop) TakeFileDrops(uintptr, contracts.FileDrag) (stop func(), err erro
 	return func() {}, nil
 }
 
+// KeepBehind does nothing here: these systems have no way in yet to hand
+// the foreground back.
+func (desktop) KeepBehind() (stop func(), err error) { return func() {}, nil }
+
 // ReplaceOwn writes a part as CreateNew does; its Commit checks the MD5 of
 // the file at path and renames the part over it. These systems have no
 // rename by handle, so the check and the rename are two steps.

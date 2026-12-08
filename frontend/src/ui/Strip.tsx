@@ -1,5 +1,6 @@
 import type { ComponentChildren, JSX } from "preact";
 import { useEffect, useRef } from "preact/hooks";
+import { takeFocus } from "./focus";
 
 export interface StripProps<T> {
   /** The tiles in their order. */
@@ -52,7 +53,7 @@ export function Strip<T>({
     event.preventDefault();
     event.stopPropagation();
     onShow(item);
-    box.current?.querySelectorAll<HTMLElement>(".ap-strip__thumb")[next]?.focus();
+    takeFocus(box.current?.querySelectorAll<HTMLElement>(".ap-strip__thumb")[next]);
   };
   return (
     <div ref={box} class={centred ? "ap-strip ap-strip--centred" : "ap-strip"} role="group" aria-label={ariaLabel}>

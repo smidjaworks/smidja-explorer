@@ -12,6 +12,9 @@ import { poll } from "./poll";
 /** Whether this page is the start-up window rather than the app. */
 export const isStartup = (search: string): boolean => new URLSearchParams(search).has("startup");
 
+/** Whether this window, the app's or the start-up one, is out of sight for a check (REFLIB_BACKGROUND): the shell adds `background` to its address. */
+export const isOutOfSight = (search: string): boolean => new URLSearchParams(search).has("background");
+
 /** What stopped the start; null until it is read. */
 export const problem = signal<api.StartupProblem | null>(null);
 /** A chosen folder with no library, waiting for the owner to agree to a new one; null when none. */

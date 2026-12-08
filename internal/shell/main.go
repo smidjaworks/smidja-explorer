@@ -129,6 +129,7 @@ func (sh *shell) run(plat contracts.Platform, placed string) error {
 	opts := sh.options()
 	backgroundApp(&opts, sh.dataDir)
 	sh.wails = application.New(opts)
+	defer keepBehind(sh.desk)()
 	sh.begin(placed)
 	if err := sh.build(plat); err != nil {
 		return err
