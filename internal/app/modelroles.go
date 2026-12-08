@@ -37,6 +37,8 @@ type ModelRoles struct {
 	mu        sync.Mutex
 	reg       *models.Registry
 	listeners []func(*models.Registry)
+	begun     int // the builds begun
+	shown     int // the build whose registry is reg: an older one finishing later is dropped
 }
 
 // NewModelRoles reads the models' entries with read and runs them with
@@ -62,12 +64,20 @@ func (m *ModelRoles) OnChange(fn func(*models.Registry)) {
 // Rebuild builds the registry again from the store: at start, and after a
 // model or a role changed.
 func (m *ModelRoles) Rebuild(ctx context.Context) error {
+	m.mu.Lock()
+	m.begun++
+	build := m.begun
+	m.mu.Unlock()
 	reg, err := models.Build(ctx, m.lib, m.read, m.run)
 	if err != nil {
 		return err
 	}
 	m.mu.Lock()
-	m.reg = reg
+	if build < m.shown { // a later build read the store after this one did
+		m.mu.Unlock()
+		return nil
+	}
+	m.reg, m.shown = reg, build
 	listeners := slices.Clone(m.listeners)
 	m.mu.Unlock()
 	for _, fn := range listeners {
