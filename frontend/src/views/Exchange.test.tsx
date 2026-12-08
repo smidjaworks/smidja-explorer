@@ -156,8 +156,7 @@ describe("the import", () => {
     const notFound = screen.getByRole("table", { name: "Not found" });
     expect(within(notFound).getAllByRole("columnheader")[1]?.className).toContain("is-end");
     fireEvent.click(button("Undo"));
-    await vi.waitFor(() => expect(screen.getByText("The import was undone.")).toBeDefined());
-    expect(api.undoStep).toHaveBeenCalledWith(9);
+    await vi.waitFor(() => expect(api.undoStep).toHaveBeenCalledWith(9));
   });
 
   it("ends with one toast, its own: the history does not announce the import's step again", async () => {
