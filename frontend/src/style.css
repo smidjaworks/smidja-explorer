@@ -2530,6 +2530,12 @@ textarea {
   gap: var(--space-half);
 }
 
+.models__nocard-log {
+  display: flex;
+  justify-content: center;
+  margin-top: calc(-1 * var(--space-3));
+}
+
 .models__cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(var(--column-sm), 1fr));

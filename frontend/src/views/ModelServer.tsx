@@ -194,7 +194,7 @@ function KeyField(): JSX.Element {
 }
 
 /** Your own server: its address on this computer, its key, Check, and what the check found. */
-function OwnServer(): JSX.Element {
+export function OwnServer(): JSX.Element {
   return (
     <>
       <div class="models__server-address">

@@ -79,6 +79,10 @@ type Manager struct {
 	// Imager makes the images a description model is checked with: the
 	// worker's thumbnail.
 	Imager models.Imager
+	// OwnServer says whether the owner's own model server is set: a model
+	// llama-server runs then runs there, and needs nothing of this
+	// computer's card (board 175). nil is never.
+	OwnServer func() bool
 	// StopServers stops the app's model servers before llama-server's
 	// files or a model it runs are moved or removed. nil stops none.
 	StopServers func(ctx context.Context) error

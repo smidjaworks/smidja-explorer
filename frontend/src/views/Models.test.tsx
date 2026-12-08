@@ -113,13 +113,31 @@ describe("Settings › Models, its rows", () => {
     await vi.waitFor(() => expect(api.cancelSwitch).toHaveBeenCalledWith("embedder:image"));
   });
 
-  it("shows only why, with no usable NVIDIA card", async () => {
-    const { panel } = await drawn([packOf(), pixai], (st) => ({
+  it("says no NVIDIA card was found, with Check again, the log, what still works and the owner's server (board 175)", async () => {
+    const { api, panel } = await drawn([packOf(), pixai], (st) => ({
       ...st,
       features: { ...st.features, on: false, reason: "no_nvidia" },
     }));
-    expect(panel.getByText("Model features are off.")).toBeTruthy();
+    expect(panel.getByText("No NVIDIA graphics card was found")).toBeTruthy();
     expect(panel.queryByText("Tagging")).toBeNull();
+    expect(panel.getByRole("table", { name: "What works without a card" })).toBeTruthy();
+    expect(panel.getByText("Through your own model server")).toBeTruthy();
+    expect(panel.getByRole("heading", { name: "Your own model server" })).toBeTruthy();
+    const reads = vi.mocked(api.models).mock.calls.length;
+    fireEvent.click(panel.getByRole("button", { name: "Check again" }));
+    await vi.waitFor(() => expect(vi.mocked(api.models).mock.calls.length).toBe(reads + 1));
+    fireEvent.click(panel.getByRole("button", { name: "Open the log folder" }));
+    expect(api.showLog).toHaveBeenCalled();
+  });
+
+  it("says the card could not be read, with the same ways on (board 175)", async () => {
+    const { panel } = await drawn([packOf(), pixai], (st) => ({
+      ...st,
+      features: { ...st.features, on: false, reason: "no_gpu_reading" },
+    }));
+    expect(panel.getByText("Could not read the graphics card")).toBeTruthy();
+    expect(panel.getByRole("button", { name: "Check again" })).toBeTruthy();
+    expect(panel.getByRole("button", { name: "Open the log folder" })).toBeTruthy();
   });
 
   it("says when the models folder is not there", async () => {
