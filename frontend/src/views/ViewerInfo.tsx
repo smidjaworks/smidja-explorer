@@ -36,7 +36,7 @@ import { ViewerTags } from "./ViewerTags";
 import { ViewerCollections } from "./ViewerCollections";
 import { ViewerSent } from "./ViewerSent";
 import { fromName } from "./ViewerBar";
-import { ViewerReview } from "./ViewerReview";
+import { keysShown as reviewKeysShown, ViewerReview } from "./ViewerReview";
 
 export interface ViewerInfoProps {
   /** The file shown. */
@@ -219,7 +219,7 @@ export interface LookInfoProps extends ViewerInfoProps {
 /** The parts the look-only viewer has (board 57). */
 const LOOK_PARTS: readonly parts.Part[] = ["file", "metadata", "location", "source"];
 
-/** The look-only viewer's panel (board 57): File, Metadata, Location and Source as in the full one, in the owner's order, and Faces over the Faces view (board 151); from Review, the group's item; the keys. */
+/** The look-only viewer's panel (board 57): File, Metadata, Location and Source as in the full one, in the owner's order, and Faces over the Faces view (board 151); from Review, the group's item; the keys, once: Review's part names them while it draws its own. */
 function LookInfo({ id, row, from }: LookInfoProps): JSX.Element {
   return (
     <aside class="panel viewer__info">
@@ -230,7 +230,7 @@ function LookInfo({ id, row, from }: LookInfoProps): JSX.Element {
           <PanelPart key={p} part={p} id={id} row={row} actions={false} />
         ))}
       {from === "review" ? <ViewerReview id={id} /> : null}
-      <LookKeys from={from} />
+      {from === "review" && reviewKeysShown(id) ? null : <LookKeys from={from} />}
     </aside>
   );
 }
