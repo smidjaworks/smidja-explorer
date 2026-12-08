@@ -14,8 +14,9 @@ import (
 
 // The conformance tests against the real worker and the real models, only
 // with REFLIB_TEST_MODELS set to a folder holding runtime\ (the GPU pack),
-// pixai\ and siglip2\ as the phase 4 spike left them (docs/phase4-spike.md
-// §10), and the worker built into bin\.
+// pixai\ and siglip2\ as the phase 4 spike left them (its scratch folder's
+// models\, docs/measured-targets.md#models-on-the-card), and the worker
+// built into bin\.
 
 // modelsFolder is REFLIB_TEST_MODELS, or skips the test.
 func modelsFolder(t *testing.T) string {

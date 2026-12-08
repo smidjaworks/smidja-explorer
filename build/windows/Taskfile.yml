@@ -18,10 +18,10 @@ tasks:
             ref: .DEV
     cmds:
       - task: generate:syso
-      - go build {{.BUILD_FLAGS}} -o "{{.BIN_DIR}}/{{.APP_NAME}}.exe"
+      - go build {{.BUILD_FLAGS}} -o "{{.BIN_DIR}}/{{.APP_NAME}}.exe" ./cmd/reflib
       # rl.exe, the command-line program beside the app (ADR 0028): a console program
       - go build {{.RL_FLAGS}} -o "{{.BIN_DIR}}/rl.exe" ./cmd/rl
-      - cmd: powershell Remove-item *.syso
+      - cmd: powershell Remove-item cmd/reflib/*.syso
     vars:
       BUILD_FLAGS: '{{if eq .DEV "true"}}-buildvcs=false -gcflags=all="-l"{{else}}-tags production -trimpath -buildvcs=false -ldflags="-w -s -H windowsgui -X reflib/internal/update.ReleasesURL={{.REFLIB_UPDATES_URL}} -X reflib/internal/update.PublicKey={{.REFLIB_UPDATES_KEY}}"{{end}}'
       RL_FLAGS: '{{if eq .DEV "true"}}-buildvcs=false{{else}}-trimpath -buildvcs=false -ldflags="-w -s"{{end}}'
@@ -31,10 +31,10 @@ tasks:
       CGO_ENABLED: '0'
 
   generate:syso:
-    summary: Generates the Windows resource file (icon, manifest, version)
+    summary: Generates the Windows resource file (icon, manifest, version) beside the app's main package, cmd/reflib
     dir: build
     cmds:
-      - wails3 generate syso -arch amd64 -icon windows/icon.ico -manifest windows/wails.exe.manifest -info windows/info.json -out ../wails_windows_amd64.syso
+      - wails3 generate syso -arch amd64 -icon windows/icon.ico -manifest windows/wails.exe.manifest -info windows/info.json -out ../cmd/reflib/wails_windows_amd64.syso
 
   installer:
     summary: Packs the portable folder's files into the NSIS installer, with rlsetup.exe, the installer's helper; run through the root task installer, which builds them first

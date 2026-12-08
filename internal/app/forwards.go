@@ -52,7 +52,7 @@ var (
 // Of event: the ways an event is sent. The shell and the tools make a
 // gate and name the emitter through this package.
 type (
-	// Emit sends an event to the UI. main.go passes the Wails emitter.
+	// Emit sends an event to the UI. The shell passes the Wails emitter.
 	Emit = event.Emit
 	// Gate holds the events back until the UI has called Boot.
 	Gate = event.Gate
@@ -135,7 +135,7 @@ type (
 	}] = job.RunState[T, P]
 )
 
-// The stages of the app's end, in order (quit.go).
+// The stages of the app's end, in order (internal/shell/quit.go).
 const (
 	StopFirst     = job.StopFirst
 	StopGovernor  = job.StopGovernor
@@ -321,7 +321,7 @@ var (
 
 const keyLimits = governor.KeyLimits
 
-// Of the window (ADR 0069 step 12): the shell and main.go name it as before.
+// Of the window (ADR 0069 step 12): the shell names it as before.
 type (
 	// Tray keeps what the tray icon shows (ADR 0040).
 	Tray = appwindow.Tray

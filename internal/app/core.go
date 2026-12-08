@@ -30,7 +30,7 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// Core is what the services work on. main.go builds one and hands it to
+// Core is what the services work on. The shell builds one and hands it to
 // each service; tests build one from the in-memory library and the fake
 // platform.
 type Core struct {
@@ -57,7 +57,7 @@ type Core struct {
 	// fields and methods read as the core's.
 	*browse.Browser
 
-	// Clip puts text on the clipboard and reports whether it worked. main.go
+	// Clip puts text on the clipboard and reports whether it worked. The shell
 	// passes the one of the window system; nil means there is no clipboard.
 	Clip func(text string) bool
 	// Texts are the descriptions' vectors by the text model,
@@ -70,7 +70,7 @@ type Core struct {
 	// Lookalikes builds and keeps the look-alike groups (ADR 0047 §7).
 	// nil means there are none.
 	Lookalikes *lookalikes.Lookalikes
-	// RestartWorker starts the worker again after it gave up. main.go sets
+	// RestartWorker starts the worker again after it gave up. The shell sets
 	// it; nil means there is no worker to start.
 	RestartWorker func()
 
@@ -148,7 +148,7 @@ type Core struct {
 	// DragTaken is whether the place under the pointer takes the files
 	// dragged in from Explorer now, as the page last said (FileDragTaken).
 	DragTaken atomic.Bool
-	// About is what main.go found at the start, for the diagnostics page.
+	// About is what the shell found at the start, for the diagnostics page.
 	About About
 	// ThumbsReady sends thumbs.ready. Set it with UseEvents; nil sends
 	// nothing.
@@ -157,7 +157,7 @@ type Core struct {
 	// written of (board 83).
 	Described *IDHub
 	// Assistants is the MCP server's state for Settings › Assistants (ADR
-	// 0028); main.go sets its fields.
+	// 0028); the shell sets its fields.
 	Assistants Assistants
 
 	// Importing is the import from a folder that runs or ran last, and

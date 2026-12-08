@@ -7,7 +7,7 @@ import (
 	"io"
 )
 
-// PSD reads Photoshop's PSD and PSB (phase4e-spike.md §3). The stand-in is
+// PSD reads Photoshop's PSD and PSB (ADR 0056). The stand-in is
 // the merged image at the end of the file, decoded row by row and sampled
 // down to at most DrawnSide pixels (merged.go), so even a huge PSB costs a
 // few rows of memory; when the file says its merged image is not real

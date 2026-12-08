@@ -14,7 +14,7 @@ import (
 
 // Lifetime is what the shell does with the window and the app, for the
 // decisions made here: closing the window hides it, asks once, or quits;
-// Quit asks while a copy or move runs (ADR 0040). main.go sets the
+// Quit asks while a copy or move runs (ADR 0040). The shell sets the
 // functions; a nil one does nothing.
 type Lifetime struct {
 	Hide func() // hides the window; the app goes on in the tray

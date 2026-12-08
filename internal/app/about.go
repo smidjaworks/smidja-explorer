@@ -18,7 +18,7 @@ import (
 // needs, as data. The UI writes it out, and "Copy details" puts that text on
 // the clipboard. Nothing here is sent anywhere.
 
-// About is what main.go finds at the start and the page shows.
+// About is what the shell finds at the start and the page shows.
 type About struct {
 	WebView        string // the version of the WebView2 runtime
 	DatabaseFormat int    // how many migrations library.db has in this build

@@ -36,7 +36,8 @@ tasks:
     generates:
       - frontend/bindings/**/*
     cmds:
-      - wails3 generate bindings -f '{{.BUILD_FLAGS}}' -clean=true -ts -i
+      # the app's main package; the shell it imports is internal/shell
+      - wails3 generate bindings -f '{{.BUILD_FLAGS}}' -clean=true -ts -i ./cmd/reflib
 
   build:frontend:
     label: build:frontend (DEV={{.DEV}})

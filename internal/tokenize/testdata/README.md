@@ -1,6 +1,6 @@
 # SigLIP 2 tokenizer goldens
 
-`siglip2-gemma.jsonl`: 301 lines of `{"text": ..., "ids": [64 IDs]}`, the contract for `internal/tokenize` ([ADR 0047](../../../docs/adr/0047-phase-4-fast-models.md) §2). Made once, outside the product, in the phase 4 spike ([docs/phase4-spike.md](../../../docs/phase4-spike.md#4-the-tokenizer)).
+`siglip2-gemma.jsonl`: 301 lines of `{"text": ..., "ids": [64 IDs]}`, the contract for `internal/tokenize` ([ADR 0047](../../../docs/adr/0047-phase-4-fast-models.md) §2). Made once, outside the product, in the phase 4 spike (2026-11-30).
 
 - **Source**: `tokenizer.model`, `tokenizer_config.json` and `special_tokens_map.json` of `onnx-community/siglip2-so400m-patch16-384-ONNX` at `29f74e673c298fd07482d8e20138179282001eb7` (`tokenizer.model` SHA-256 `61a7b147390c64585d6c3543dd6fc636906c9af3865a5548f27f31aee1d4c8e2`, the same file as in `google/siglip2-so400m-patch16-384`).
 - **Reference**: Hugging Face `transformers` 5.24.1, `AutoProcessor.from_pretrained(<that folder>)` (a `SiglipProcessor` with `GemmaTokenizer`), called as `proc(text=[t], padding="max_length", max_length=64, truncation=True)["input_ids"][0]` on the text exactly as written in the line. Python 3.12 in a throwaway venv, never part of the product.

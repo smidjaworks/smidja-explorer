@@ -17,24 +17,29 @@ import (
 
 // The parts of the list's statements. Each takes the description model in
 // use as its one parameter where it has one.
+//
+// A file's own evidence is read through its key (file_id first): the unary
+// + keeps producer and kind from an index, else SQLite took
+// evidence_described (kind, producer, created_at) for MAX(created_at) and
+// an EXISTS, and read every description of the library for each file.
 const (
 	// describedRows are the files with any description: what the lists of
 	// the described and of the earlier ones start from.
 	describedRows = `f.id IN (SELECT file_id FROM evidence WHERE (kind = 'caption' AND producer = 'captioner')
 		OR (kind = 'owner_caption' AND producer = 'manual'))`
-	hasOwn = `EXISTS (SELECT 1 FROM evidence AS o WHERE o.file_id = f.id AND o.producer = 'manual' AND o.kind = 'owner_caption')`
-	hasNow = `EXISTS (SELECT 1 FROM evidence AS n WHERE n.file_id = f.id AND n.producer = 'captioner' AND n.kind = 'caption' AND n.model = ?)`
-	hasAny = `EXISTS (SELECT 1 FROM evidence AS a WHERE a.file_id = f.id AND a.producer = 'captioner' AND a.kind = 'caption')`
-	hasBy  = `EXISTS (SELECT 1 FROM evidence AS b WHERE b.file_id = f.id AND b.producer = 'captioner' AND b.kind = 'caption' AND b.model = ?)`
+	hasOwn = `EXISTS (SELECT 1 FROM evidence AS o WHERE o.file_id = f.id AND +o.producer = 'manual' AND +o.kind = 'owner_caption')`
+	hasNow = `EXISTS (SELECT 1 FROM evidence AS n WHERE n.file_id = f.id AND +n.producer = 'captioner' AND +n.kind = 'caption' AND +n.model = ?)`
+	hasAny = `EXISTS (SELECT 1 FROM evidence AS a WHERE a.file_id = f.id AND +a.producer = 'captioner' AND +a.kind = 'caption')`
+	hasBy  = `EXISTS (SELECT 1 FROM evidence AS b WHERE b.file_id = f.id AND +b.producer = 'captioner' AND +b.kind = 'caption' AND +b.model = ?)`
 	// failedRows are the files whose job of the model in use failed.
 	failedRows = `f.id IN (SELECT file_id FROM jobs WHERE kind = 'describe' AND producer = 'captioner' AND model = ? AND state = 'failed')`
 	hasFailed  = `EXISTS (SELECT 1 FROM jobs AS j WHERE j.file_id = f.id AND j.kind = 'describe' AND j.producer = 'captioner' AND j.model = ? AND j.state = 'failed')`
 	// madeAt is when the description shown was made: the owner's, else
 	// the model in use's, else the newest; 0 for none.
 	madeAt = `COALESCE(
-		(SELECT MAX(m.created_at) FROM evidence AS m WHERE m.file_id = f.id AND m.producer = 'manual' AND m.kind = 'owner_caption'),
-		(SELECT MAX(m.created_at) FROM evidence AS m WHERE m.file_id = f.id AND m.producer = 'captioner' AND m.kind = 'caption' AND m.model = ?),
-		(SELECT MAX(m.created_at) FROM evidence AS m WHERE m.file_id = f.id AND m.producer = 'captioner' AND m.kind = 'caption'),
+		(SELECT MAX(m.created_at) FROM evidence AS m WHERE m.file_id = f.id AND +m.producer = 'manual' AND +m.kind = 'owner_caption'),
+		(SELECT MAX(m.created_at) FROM evidence AS m WHERE m.file_id = f.id AND +m.producer = 'captioner' AND +m.kind = 'caption' AND +m.model = ?),
+		(SELECT MAX(m.created_at) FROM evidence AS m WHERE m.file_id = f.id AND +m.producer = 'captioner' AND +m.kind = 'caption'),
 		0)`
 	// captionRank joins each file's bm25 over the caption column alone.
 	captionRank = `LEFT JOIN (SELECT rowid AS rid, bm25(search, 0, 0, 0, 0, 0, 0, 1) AS score FROM search WHERE search MATCH ?) AS cr ON cr.rid = f.id`
