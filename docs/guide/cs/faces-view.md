@@ -6,7 +6,7 @@ lead: Karta Obličeje ukazuje každý obličej, který aplikace na vašich fotog
 version: 0.1.0
 minutes: 4
 screens: [board 163]
-translatedFrom: 9da5fe81556f2f6b4d062e15e8f55bfa0573d7960e3427bf79ac573cc6265497
+translatedFrom: e859abc3c0ec7a2ed39a24fe190f0cde1de4fe7efd6bfbf1d18247b14afe082e
 ---
 
 # Pojmenování lidí na vašich fotografiích
@@ -70,4 +70,4 @@ Enter: Otevřít fotografii
 
 - [Rozpoznání osoby podle obličeje](recognising-by-face.md)
 - [Výběr více položek](selecting.md)
-- [Zpět a znovu](undo-and-redo.md)
+- [Zpět a znovu](undo.md)

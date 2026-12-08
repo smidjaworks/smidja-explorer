@@ -69,4 +69,4 @@ Enter: Open the photo
 
 - [Recognising a person by face](recognising-by-face.md)
 - [Selecting several](selecting.md)
-- [Undo and redo](undo-and-redo.md)
+- [Undo and redo](undo.md)
