@@ -1,12 +1,12 @@
 ---
-id: guide.faces
+id: guide.recognising-by-face
 title: Rozpoznání osoby podle obličeje
 chapter: Štítky a kontrola
 lead: Pro osobu, kterou jste označili štítkem, umí aplikace navrhnout vaše další fotografie s ní podle obličeje. Zapnete to u štítků, které si vyberete, potvrdíte, co je správně, a v prohlížeči řeknete, čí obličej to je.
 version: 0.1.0
 minutes: 4
 screens: [boards 146, 147, 151, 156, 159]
-translatedFrom: dcbf5ac76a8a3c0aa3ca164130f5f3a2a96778e33c55f712d2cd2fa3f4936539
+translatedFrom: 99c405dadc118126e438971c89720ad41b2fd5ed88723a6dc05400ad8d527b28
 ---
 
 # Rozpoznání osoby podle obličeje
@@ -84,4 +84,4 @@ Obojí je jeden krok zpět. Obličeje se kreslí jen na fotografie.
 
 - [Navržené štítky a kontrola](review.md)
 - [Pojmenování lidí na vašich fotografiích](faces-view.md)
-- [Zpět a znovu](undo-and-redo.md)
+- [Zpět a znovu](undo.md)

@@ -1,0 +1,357 @@
+/* The site's layout (boards 143 to 145, 164 to 166): where the design system's components sit on a page.
+   The look is theirs (components.css); every value here is a token or made of tokens. The breakpoints are
+   the design system's: narrow 640px, medium 900px. */
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  font: var(--type-body);
+  scroll-padding-top: var(--space-6);
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+.site-skip {
+  position: absolute;
+  left: var(--space-2);
+  top: calc(var(--space-6) * -2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  box-shadow: var(--shadow-float);
+}
+
+.site-skip:focus {
+  top: var(--space-2);
+}
+
+.ap-site-head__link,
+.ap-row,
+.ap-pagenav__link {
+  text-decoration: none;
+}
+
+a.ap-btn,
+a.ap-wordmark,
+a.ap-dlbutton {
+  text-decoration: none;
+}
+
+/* A SidebarRow that is a link takes the button's box. */
+a.ap-row,
+summary.ap-row {
+  box-sizing: border-box;
+  color: var(--text);
+}
+
+/* A band of the page: the ground or a panel, the content at the site's width. */
+.site-band {
+  padding: calc(var(--space-6) * 2 + var(--space-4)) var(--space-6);
+}
+
+.site-band--panel {
+  background: var(--panel);
+}
+
+.site-band--top {
+  padding-top: calc(var(--space-6) * 2);
+}
+
+.site-band__inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: var(--site-max, 1200px);
+  margin: 0 auto;
+}
+
+.site-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--column-md)), 1fr));
+  gap: var(--space-2);
+}
+
+.site-cards .ap-card {
+  display: flex;
+}
+
+.site-cards--chapters {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--column-md)), 1fr));
+}
+
+.site-try {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.site-measure {
+  max-width: var(--measure-text, 680px);
+}
+
+.site-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+}
+
+.site-muted {
+  color: var(--mute);
+}
+
+/* Screenshots: two a row, one on a narrow page. */
+.site-shots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--column-xl)), 1fr));
+  gap: var(--space-6);
+}
+
+.ap-figure__frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+a.site-shot {
+  display: block;
+  cursor: zoom-in;
+}
+
+a.site-shot:focus-visible {
+  outline: 0;
+  box-shadow: var(--ring);
+}
+
+/* A page that is one Article (privacy, download, credits). */
+.site-sheet {
+  box-sizing: border-box;
+  padding: calc(var(--space-6) + var(--space-2));
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  display: flex;
+  justify-content: center;
+}
+
+.site-sheet > .ap-article {
+  width: 100%;
+}
+
+.site-dl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* The guide: the chapters at the left, the article, On this page at the right (board 166). */
+.site-guide {
+  display: grid;
+  grid-template-columns: var(--column-sm) minmax(0, 1fr) var(--column-xs);
+  gap: var(--space-6);
+  align-items: start;
+  max-width: var(--site-max, 1200px);
+  margin: 0 auto;
+  padding: var(--space-6);
+}
+
+.site-rail {
+  position: sticky;
+  top: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.site-rail--nav {
+  box-sizing: border-box;
+  padding: var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+
+.site-folded {
+  display: none;
+}
+
+.site-folded > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.site-folded > summary::-webkit-details-marker {
+  display: none;
+}
+
+.site-folded > summary .ap-icon {
+  transition: transform var(--motion-quick);
+}
+
+.site-folded[open] > summary .ap-icon {
+  transform: rotate(90deg);
+}
+
+.site-chapter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+}
+
+.site-paper {
+  box-sizing: border-box;
+  padding: calc(var(--space-6) + var(--space-2));
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.site-paper > .ap-article {
+  width: 100%;
+}
+
+/* The search's results, in the chapters' place on the guide's home. */
+.site-results {
+  box-sizing: border-box;
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: var(--measure-text, 680px);
+}
+
+.site-js-only {
+  display: none;
+}
+
+.has-js .site-js-only {
+  display: block;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* A screenshot seen whole: over the page, with its caption, Previous, Next and Close (board 164, D3). */
+.site-lightbox {
+  box-sizing: border-box;
+  width: min(100vw - var(--space-6) * 2, 1600px);
+  max-height: calc(100vh - var(--space-6) * 2);
+  padding: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow-dialog);
+}
+
+.site-lightbox::backdrop {
+  background: rgba(21, 21, 21, 0.55);
+}
+
+.site-lightbox__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.site-lightbox__head,
+.site-lightbox__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.site-lightbox__head > span:first-child {
+  flex: 1;
+  font-weight: 600;
+}
+
+.site-lightbox__foot {
+  justify-content: space-between;
+}
+
+.site-lightbox img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - var(--space-6) * 8);
+  margin: 0 auto;
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 0 var(--stroke) var(--line);
+}
+
+.ap-site-head__end > .site-menu,
+.ap-site-head > .ap-site-head__nav {
+  display: none;
+}
+
+.ap-site-head.is-open > .ap-site-head__nav {
+  display: flex;
+}
+
+/* Medium: the guide's rails fold into Contents over the article; On this page is left out (board 166, D5). */
+@media (max-width: 900px) {
+  .site-guide {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-3);
+  }
+
+  .site-rail {
+    position: static;
+  }
+
+  .site-rail--nav > .site-rail__full,
+  .site-rail--page {
+    display: none;
+  }
+
+  .site-folded {
+    display: block;
+  }
+
+  .site-paper,
+  .site-sheet {
+    padding: var(--space-4);
+  }
+}
+
+/* Narrow: the header's pages fold into the menu; every band stacks (board 143, D7). */
+@media (max-width: 640px) {
+  .site-band {
+    padding: var(--space-6) var(--space-4);
+  }
+
+  .ap-site-head__bar {
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .has-js .ap-site-head__bar > .ap-site-head__nav,
+  .ap-site-head__end > .site-wide {
+    display: none;
+  }
+
+  .ap-site-head__end > .site-menu {
+    display: inline-flex;
+  }
+
+  .ap-site-head > .ap-site-head__nav {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0 var(--space-3) var(--space-3);
+  }
+
+  .ap-feature--hero .ap-feature__title {
+    font: var(--type-display);
+  }
+}

@@ -56,6 +56,7 @@ There is no CI; the checks run on the owner's machine.
 | `github.com/go-ole/go-ole`, the shell's recycle bin for `Files.Restore` ([ADR 0046](adr/0046-phase-3b-views-undo-export-and-update-path.md))                                                                                                                                                                                                                         | App                                                                                                       | Go module proxy                                            | MIT                                                                                 |
 | `golang.org/x/text`: the plural form and the digits of the count in the tray's state line ([ADR 0040](adr/0040-the-app-keeps-running-in-the-tray.md)); NFKC, the form searched text, tag names and the names the merge reads are folded to ([ADR 0045](adr/0045-phase-3-merge-review-and-search.md))                                                                 | App                                                                                                       | Go module proxy                                            | BSD-3-Clause                                                                        |
 | `golang.org/x/image` v0.45.0: its `webp` decoder reads the stored thumbnails for the colour palettes ([ADR 0057](adr/0057-colour-palette-and-search-by-colour.md))                                                                                                                                                                                                   | App                                                                                                       | Go module proxy                                            | BSD-3-Clause                                                                        |
+| `github.com/yuin/goldmark` v1.8.7: the guide's and the site's Markdown into the site's pages (`internal/site`, `cmd/site`, [ADR 0064](adr/0064-user-guide-and-product-site.md)); not in the app                                                                                                                                                                      | Site build                                                                                                | Go module proxy                                            | MIT                                                                                 |
 | `github.com/eliben/go-sentencepiece` v0.7.0, with `google.golang.org/protobuf`: SigLIP 2's tokenizer in `internal/tokenize` ([ADR 0047](adr/0047-phase-4-fast-models.md) §2)                                                                                                                                                                                         | App                                                                                                       | Go module proxy                                            | Apache-2.0; BSD-3-Clause                                                            |
 | `github.com/modelcontextprotocol/go-sdk` v1.9.0, the official MCP SDK, tools only over standard input and output (`internal/mcp`, [ADR 0028](adr/0028-command-line-and-mcp-server.md)); with `github.com/google/jsonschema-go`, `github.com/segmentio/encoding` and `segmentio/asm`, `github.com/yosida95/uritemplate/v3`, `golang.org/x/oauth2`, `x/sync`, `x/time` | App                                                                                                       | Go module proxy                                            | Apache-2.0 (older parts MIT); MIT; MIT; BSD-3-Clause; BSD-3-Clause                  |
 | `AdobeCompat-v2.icc` of [Compact ICC Profiles](https://github.com/saucecontrol/Compact-ICC-Profiles), a profile compatible with Adobe RGB (1998), 374 bytes, embedded by `internal/standin` for the stand-ins of Adobe RGB raw previews ([ADR 0056](adr/0056-stand-in-images-for-more-formats.md))                                                                   | App                                                                                                       | The file in `internal/standin/profiles/`, with its licence | CC0-1.0                                                                             |
@@ -190,6 +191,31 @@ exit codes: 0 done, 1 cancelled, 2 the app did not close, 3 a newer version is i
 ```
 
 What it writes and what uninstall takes away is board 121's table: the program folder (by default `%LOCALAPPDATA%\Programs\Reference library`), the shortcuts, the uninstall entry under `HKCU\...\Uninstall\Reference library`, `rl` on the user's PATH, the `Run` value `reference-library` when ticked. The data folder and the models folder stay unless ticked at uninstall; then only the app's own files there go, by name (`internal/uninstall`). Try it only with `REFLIB_DATA` set to a scratch data folder and `/D=` a scratch program folder: the installer asks the app of that data folder to quit; the uninstall entry, the shortcuts and the PATH are the current user's own, so a trial adds them and its uninstall takes them away.
+
+## The site
+
+`wails3 task site` builds the product's site and the guide on the web into `bin/site` ([ADR 0064](adr/0064-user-guide-and-product-site.md)): every page in English and Czech, from `site/` and `docs/guide`, with the design system's stylesheet and fonts. Every link is relative, so the folder works under any address. To look at it, `go run ./cmd/site -serve localhost:8080` builds it and serves it on that address (the guide's search reads `search.json`, which a page opened from disk cannot).
+
+```
+site/site.json            the name, the version, the release's files (empty until published: the download page says so)
+site/text/<lang>.json     every sentence of the site's own pages
+site/pages/<lang>/*.md    Download and Privacy, in the guide's Markdown
+site/img/<lang>/          the screenshots, the English one where a language has none
+site/credits.json         the demo library's pictures, shown on Picture credits
+site/assets/              site.css (the layout, tokens only) and site.js (menu, a picture seen whole, On this page, search)
+docs/guide/               the articles; only those written in both languages are published
+```
+
+The site is published on GitHub Pages from the branch `gh-pages`, never from `docs/` on main. `wails3 task site:pages` builds the site into `bin/gh-pages`, a worktree of the local branch `gh-pages` (made the first time, with no history of main), and commits the new files there. It never pushes. Publishing is the owner's, once they say so:
+
+```
+wails3 task site:pages
+git push origin gh-pages
+```
+
+and, the first time, the repository's Settings › Pages › Build and deployment: Deploy from a branch, `gh-pages`, `/ (root)`. The address is `<user>.github.io/<repo>`; a domain later is a `CNAME` file in `site/` with its name and the same setting's Custom domain.
+
+The screenshots are the app itself, run on a demo library made for them and never on the owner's folders: public-domain works of the Cleveland Museum of Art's Open Access collection (CC0), with `REFLIB_DATA` a scratch data folder, `REFLIB_PLACES` the demo library and `REFLIB_BACKGROUND=1` ([running the app on test folders only](#running-the-app-on-test-folders-only)), at a window of 1,440 by 900, saved as JPEG.
 
 ## Development loop
 

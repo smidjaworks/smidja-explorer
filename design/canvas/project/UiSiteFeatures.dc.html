@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 3600px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- Features and the guide on the web. The guide's articles are one source for the app and the site (docs/guide/). -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Design only: Features as one Card per chapter, the guide's articles on the web, both at 1,440 and 390 px" style="display: flex">Decided by recommendation, not built</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The guide on the web (2, 3) is built as board 166 shows; Features (1, 4) waits until the guide has articles in most chapters, so that each Card leads to one; the header says Screenshots meanwhile (board 164)" style="display: flex">Decided by recommendation, partly built</x-import></div>
 
 <div style="flex: 0 0 1440px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Features, at 1,440 px: one Card per chapter of the guide, each leading to its articles (D1, D2)</span><div lang="en" style="width: 1440px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{linksFeatures}}" nav-label="Pages" language-label="Čeština" language-lang="cs" download-label="Download" style="display: block"></x-import><div style=" padding: 48px 24px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Features" style="display: block">Everything the app does in version 0.1.0, by what you want to do. Each links to its article in the guide.</x-import><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 8px">
 <sc-for list="{{featureCards}}" as="c" hint-placeholder-count="12"><x-import component-from-global-scope="AtelierPaper.Card" level="2" title="{{c.title}}" lead="{{c.lead}}" end="{{c.end}}" actions="{{c.actions}}" style="display: flex"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{c.items}}" style="display: block"></x-import></x-import></sc-for>
@@ -75,20 +75,26 @@ const A = window.AtelierPaper;
 const R = window.React;
 const el = (c, p, ...k) => (A && A[c] ? R.createElement(A[c], p, ...k) : null);
 
-const wordmark = el('Wordmark', { placeholder: true, name: 'App name', title: 'Placeholder: the app\'s name and icon are not chosen yet' });
-const links = [ { label: 'Features' }, { label: 'Guide' }, { label: 'Download' }, { label: 'Privacy' } ];
-const linksCs = [ { label: 'Funkce' }, { label: 'Příručka' }, { label: 'Stažení' }, { label: 'Soukromí' } ];
+const mark = R.createElement('svg', { viewBox: '0 0 256 256', width: '100%', height: '100%', 'aria-hidden': true },
+  R.createElement('rect', { x: 16, y: 16, width: 224, height: 224, rx: 52, fill: '#151515' }),
+  R.createElement('rect', { x: 88, y: 44, width: 80, height: 16, rx: 8, fill: '#a6a6a6' }),
+  R.createElement('rect', { x: 64, y: 72, width: 128, height: 16, rx: 8, fill: '#c4c4c4' }),
+  R.createElement('rect', { x: 44, y: 100, width: 168, height: 112, rx: 14, fill: '#ffffff' }),
+  R.createElement('rect', { x: 60, y: 116, width: 136, height: 80, rx: 6, fill: '#8c7767' }));
+const wordmark = el('Wordmark', { mark, name: 'Reference library', title: 'The working name and the app\'s mark, until a name and logo are chosen' });
+const links = [ { label: 'Screenshots' }, { label: 'Guide' }, { label: 'Download' }, { label: 'Privacy' } ];
+const linksCs = [ { label: 'Snímky obrazovky' }, { label: 'Příručka' }, { label: 'Stažení' }, { label: 'Soukromí' } ];
 const cur = (list, i) => list.map((l, j) => Object.assign({}, l, { current: i === j }));
 const linksFeatures = cur(links, 0), linksGuide = cur(links, 1), linksDownload = cur(links, 2), linksPrivacy = cur(links, 3);
 const footAbout = 'A file explorer and reference library for artists, on your own Windows computer.';
 const footAboutCs = 'Průzkumník souborů a knihovna referencí pro umělce, na vašem vlastním počítači s Windows.';
 const footCols = [
-  { title: 'Product', links: ['Features', 'Download', 'Release notes', 'System requirements'] },
+  { title: 'Product', links: ['Screenshots', 'Download', 'Release notes', 'System requirements'] },
   { title: 'Guide', links: ['Getting started', 'Searching', 'Tags and review', 'Keyboard shortcuts'] },
   { title: 'About', links: ['Privacy', 'Licences', 'Čeština'] },
 ];
 const footColsCs = [
-  { title: 'Aplikace', links: ['Funkce', 'Stažení', 'Co je nového', 'Systémové požadavky'] },
+  { title: 'Aplikace', links: ['Snímky obrazovky', 'Stažení', 'Co je nového', 'Systémové požadavky'] },
   { title: 'Příručka', links: ['Začínáme', 'Hledání', 'Štítky a kontrola', 'Klávesové zkratky'] },
   { title: 'O projektu', links: ['Soukromí', 'Licence', 'English'] },
 ];

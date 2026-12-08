@@ -1,0 +1,792 @@
+{
+  "collection": "The Cleveland Museum of Art, Open Access",
+  "collectionURL": "https://www.clevelandart.org/open-access",
+  "licence": "CC0 1.0",
+  "licenceURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "pictures": [
+    {
+      "file": "Armor/armor-for-man-and-horse-with-v-ls-colonn_141444.jpg",
+      "title": "Armor for Man and Horse with Völs-Colonna Arms",
+      "creator": "",
+      "date": "c. 1575",
+      "source": "https://clevelandart.org/art/1964.88"
+    },
+    {
+      "file": "Armor/cuirassier-s-armor_170162.jpg",
+      "title": "Cuirassier's Armor",
+      "creator": "",
+      "date": "c. 1600–20",
+      "source": "https://clevelandart.org/art/2012.37"
+    },
+    {
+      "file": "Armor/pikeman-s-armor_104704.jpg",
+      "title": "Pikeman’s Armor",
+      "creator": "",
+      "date": "c. 1620–30",
+      "source": "https://clevelandart.org/art/1923.1063"
+    },
+    {
+      "file": "Armor/elements-from-a-partial-suit-of-armor_104711.jpg",
+      "title": "Elements from a Partial Suit of Armor",
+      "creator": "",
+      "date": "c. 1510–30",
+      "source": "https://clevelandart.org/art/1923.1067"
+    },
+    {
+      "file": "Armor/field-armor-in-maximilian-style_170184.jpg",
+      "title": "Field Armor in Maximilian Style",
+      "creator": "",
+      "date": "c. 1510–15",
+      "source": "https://clevelandart.org/art/2012.38"
+    },
+    {
+      "file": "Armor/field-armor-in-maximilian-style-helmet_170185.jpg",
+      "title": "Field Armor in Maximilian Style: Helmet",
+      "creator": "",
+      "date": "c. 1510–15",
+      "source": "https://clevelandart.org/art/2012.38.a"
+    },
+    {
+      "file": "Armor/partial-suit-of-armor-in-maximilian-styl_95969.jpg",
+      "title": "Partial Suit of Armor in Maximilian Style",
+      "creator": "",
+      "date": "c. 1525",
+      "source": "https://clevelandart.org/art/1916.1714"
+    },
+    {
+      "file": "Armor/half-armor-for-the-foot-tournament_159536.jpg",
+      "title": "Half Armor for the Foot Tournament",
+      "creator": "Pompeo della Cesa (Italian, active 1572–93)",
+      "date": "c. 1590",
+      "source": "https://clevelandart.org/art/1996.299"
+    },
+    {
+      "file": "Armor/cuirassier-s-armor-helmet_170163.jpg",
+      "title": "Cuirassier's Armor: Helmet",
+      "creator": "",
+      "date": "c. 1600–20",
+      "source": "https://clevelandart.org/art/2012.37.a"
+    },
+    {
+      "file": "Armor/elements-from-an-armor_96062.jpg",
+      "title": "Elements from an Armor",
+      "creator": "",
+      "date": "c. 1540–70",
+      "source": "https://clevelandart.org/art/1916.1804"
+    },
+    {
+      "file": "Armor/left-arm-elements-from-a-boy-s-armor-low_97053.jpg",
+      "title": "Left Arm Elements from a Boy's Armor (Lower Cannon, Couter, Rerebrace)",
+      "creator": "",
+      "date": "c. 1560 (some modern)",
+      "source": "https://clevelandart.org/art/1916.708"
+    },
+    {
+      "file": "Armor/gothic-breastplate_97032.jpg",
+      "title": "Gothic Breastplate",
+      "creator": "",
+      "date": "c. 1540",
+      "source": "https://clevelandart.org/art/1916.684"
+    },
+    {
+      "file": "Armor/half-suit-of-armor-for-the-field_96076.jpg",
+      "title": "Half-Suit of Armor for the Field",
+      "creator": "",
+      "date": "c. 1575",
+      "source": "https://clevelandart.org/art/1916.1816"
+    },
+    {
+      "file": "Armor/gothic-backplate_95905.jpg",
+      "title": "Gothic Backplate",
+      "creator": "",
+      "date": "c. 1475–1500",
+      "source": "https://clevelandart.org/art/1916.1613"
+    },
+    {
+      "file": "Armor/helmet-mask_148153.jpg",
+      "title": "Helmet Mask",
+      "creator": "",
+      "date": "early to mid-1900s",
+      "source": "https://clevelandart.org/art/1975.152"
+    },
+    {
+      "file": "Armor/helmet_95817.jpg",
+      "title": "Helmet",
+      "creator": "",
+      "date": "c. 1560–80",
+      "source": "https://clevelandart.org/art/1916.1502"
+    },
+    {
+      "file": "Armor/cavalry-spider-helmet_102590.jpg",
+      "title": "Cavalry Spider Helmet",
+      "creator": "",
+      "date": "1600s",
+      "source": "https://clevelandart.org/art/1921.1258"
+    },
+    {
+      "file": "Armor/savoyard-helmet-todenkopf_171077.jpg",
+      "title": "Savoyard Helmet (Todenkopf)",
+      "creator": "",
+      "date": "c. 1600–20",
+      "source": "https://clevelandart.org/art/2013.50"
+    },
+    {
+      "file": "Horses/the-race-track-death-on-a-pale-horse_110180.jpg",
+      "title": "The Race Track (Death on a Pale Horse)",
+      "creator": "Albert Pinkham Ryder (American, 1847–1917)",
+      "date": "c. 1896–1908",
+      "source": "https://clevelandart.org/art/1928.8"
+    },
+    {
+      "file": "Horses/horse-stable_114776.jpg",
+      "title": "Horse Stable",
+      "creator": "",
+      "date": "early 1500s",
+      "source": "https://clevelandart.org/art/1934.373"
+    },
+    {
+      "file": "Horses/horse-stable_114778.jpg",
+      "title": "Horse Stable",
+      "creator": "",
+      "date": "early 1500s",
+      "source": "https://clevelandart.org/art/1934.373.2"
+    },
+    {
+      "file": "Horses/horse-race-at-the-kamo-shrine_148857.jpg",
+      "title": "Horse Race at the Kamo Shrine",
+      "creator": "",
+      "date": "early to mid-1600s",
+      "source": "https://clevelandart.org/art/1976.95"
+    },
+    {
+      "file": "Horses/horse-stable_114777.jpg",
+      "title": "Horse Stable",
+      "creator": "",
+      "date": "early 1500s",
+      "source": "https://clevelandart.org/art/1934.373.1"
+    },
+    {
+      "file": "Horses/three-horses-and-four-grooms_136295.jpg",
+      "title": "Three Horses and Four Grooms",
+      "creator": "Ren Renfa (Chinese, 1254–1328)",
+      "date": "c. 1320s",
+      "source": "https://clevelandart.org/art/1960.181"
+    },
+    {
+      "file": "Horses/elephant-horse-and-hare_152822.jpg",
+      "title": "Elephant, Horse, and Hare",
+      "creator": "Min Zhen (Chinese, 1730–after 1788)",
+      "date": "1788",
+      "source": "https://clevelandart.org/art/1985.71.1"
+    },
+    {
+      "file": "Horses/horse-race-at-the-kamo-shrine_148858.jpg",
+      "title": "Horse Race at the Kamo Shrine",
+      "creator": "",
+      "date": "early to mid-1600s",
+      "source": "https://clevelandart.org/art/1976.95.1"
+    },
+    {
+      "file": "Horses/the-first-adventure-of-the-white-horse-p_141303.jpg",
+      "title": "The First Adventure of the White Horse, Page from the Khan Khanan's Razm Nama (Book of Wars)",
+      "creator": "",
+      "date": "c. 1610–17",
+      "source": "https://clevelandart.org/art/1964.52"
+    },
+    {
+      "file": "Horses/arion-on-a-sea-horse_150023.jpg",
+      "title": "Arion on a Sea Horse",
+      "creator": "William Adolphe Bouguereau (French, 1825–1905)",
+      "date": "1855",
+      "source": "https://clevelandart.org/art/1980.238.1"
+    },
+    {
+      "file": "Horses/a-saddled-horse_143651.jpg",
+      "title": "A saddled horse",
+      "creator": "",
+      "date": "c. 1750",
+      "source": "https://clevelandart.org/art/1968.106"
+    },
+    {
+      "file": "Horses/study-of-a-horse_380058.jpg",
+      "title": "Study of a Horse",
+      "creator": "Eugène Delacroix (French, 1798–1863)",
+      "date": "c. 1825–30",
+      "source": "https://clevelandart.org/art/2020.128"
+    },
+    {
+      "file": "Horses/horse-and-rider_166878.jpg",
+      "title": "Horse and Rider",
+      "creator": "Edgar Degas (French, 1834–1917)",
+      "date": "c. 1890",
+      "source": "https://clevelandart.org/art/2009.123"
+    },
+    {
+      "file": "Horses/horse-standing-on-a-mound_329347.jpg",
+      "title": "Horse Standing on a Mound",
+      "creator": "Cornelis Saftleven (Dutch, 1607–1681)",
+      "date": "1655",
+      "source": "https://clevelandart.org/art/2019.12"
+    },
+    {
+      "file": "Horses/return-from-the-horse-fair_166702.jpg",
+      "title": "Return from the Horse Fair",
+      "creator": "Rosa Bonheur (French, 1822–1899)",
+      "date": "1873",
+      "source": "https://clevelandart.org/art/2008.410"
+    },
+    {
+      "file": "Horses/saddled-arabian-horse-in-courtyard_166685.jpg",
+      "title": "Saddled Arabian Horse in Courtyard",
+      "creator": "Carle Vernet (French, 1758–1836)",
+      "date": "1820",
+      "source": "https://clevelandart.org/art/2008.398"
+    },
+    {
+      "file": "Landscapes/virgin-and-child-in-a-landscape_147016.jpg",
+      "title": "Virgin and Child in a Landscape",
+      "creator": "Jan Gossaert (Flemish, c. 1475/78–1532), Anonymous Landscape Painter (Flemish)",
+      "date": "1531",
+      "source": "https://clevelandart.org/art/1972.47"
+    },
+    {
+      "file": "Landscapes/rocky-wooded-landscape-with-a-dell-and-w_152006.jpg",
+      "title": "Rocky, Wooded Landscape with a Dell and Weir",
+      "creator": "Thomas Gainsborough (British, 1727–1788)",
+      "date": "c. 1782–1783",
+      "source": "https://clevelandart.org/art/1984.59"
+    },
+    {
+      "file": "Landscapes/prater-landscape_151298.jpg",
+      "title": "Prater Landscape",
+      "creator": "Ferdinand Georg Waldmüller (Austrian, 1793–1865)",
+      "date": "c. 1831",
+      "source": "https://clevelandart.org/art/1983.155"
+    },
+    {
+      "file": "Landscapes/vale-of-kashmir_171296.jpg",
+      "title": "Vale of Kashmir",
+      "creator": "Robert S. Duncanson (American, 1821–1872)",
+      "date": "1867",
+      "source": "https://clevelandart.org/art/2014.12"
+    },
+    {
+      "file": "Landscapes/landscape_139454.jpg",
+      "title": "Landscape",
+      "creator": "Sōami (Japanese, d. 1525)",
+      "date": "early 1500s",
+      "source": "https://clevelandart.org/art/1963.262"
+    },
+    {
+      "file": "Landscapes/landscape-with-fishermen_79932.jpg",
+      "title": "Landscape with Fishermen",
+      "creator": "Yi Bul-hae (Korean, active 1500s)",
+      "date": "1600s",
+      "source": "https://clevelandart.org/art/2015.516"
+    },
+    {
+      "file": "Landscapes/landscape-with-a-windmill_143234.jpg",
+      "title": "Landscape with a Windmill\r\n",
+      "creator": "Jacob van Ruisdael (Dutch, 1628/29–1682)",
+      "date": "1646",
+      "source": "https://clevelandart.org/art/1967.19"
+    },
+    {
+      "file": "Landscapes/low-waterfall-in-a-wooded-landscape-with_143602.jpg",
+      "title": "Low Waterfall in a Wooded Landscape with a Dead Beech Tree",
+      "creator": "Jacob van Ruisdael (Dutch, 1628/29–1682)",
+      "date": "c. 1660–70",
+      "source": "https://clevelandart.org/art/1967.63"
+    },
+    {
+      "file": "Landscapes/breton-landscape_83635.jpg",
+      "title": "Breton Landscape",
+      "creator": "Jan Verkade (Dutch, 1868–1946)",
+      "date": "1891–92",
+      "source": "https://clevelandart.org/art/2020.117"
+    },
+    {
+      "file": "Landscapes/landscape-with-peasants-dancing_159501.jpg",
+      "title": "Landscape with Peasants Dancing",
+      "creator": "David Teniers (Flemish, 1610–1690)",
+      "date": "c. 1645–50",
+      "source": "https://clevelandart.org/art/1996.271"
+    },
+    {
+      "file": "Landscapes/saint-john-the-baptist-in-a-landscape_149768.jpg",
+      "title": "Saint John the Baptist in a Landscape",
+      "creator": "Petrus Christus (Netherlandish, c. 1410–1475/76)",
+      "date": "c. 1445",
+      "source": "https://clevelandart.org/art/1979.80"
+    },
+    {
+      "file": "Landscapes/landscape-with-gentle-peaks_149417.jpg",
+      "title": "Landscape with Gentle Peaks",
+      "creator": "Kan Tenju (Japanese, 1727–1795)",
+      "date": "possibly 1800s",
+      "source": "https://clevelandart.org/art/1978.7"
+    },
+    {
+      "file": "Landscapes/twilight-in-the-wilderness_141639.jpg",
+      "title": "Twilight in the Wilderness",
+      "creator": "Frederic Edwin Church (American, 1826–1900)",
+      "date": "1860",
+      "source": "https://clevelandart.org/art/1965.233"
+    },
+    {
+      "file": "Landscapes/landscape-with-saint-john-the-baptist_143261.jpg",
+      "title": "Landscape with Saint John the Baptist",
+      "creator": "Herri met de Bles (Flemish, 1510–1572)",
+      "date": "c. 1540",
+      "source": "https://clevelandart.org/art/1967.20"
+    },
+    {
+      "file": "Landscapes/spring-landscape_142642.jpg",
+      "title": "Spring Landscape",
+      "creator": "Kuncan (Chinese, 1612–c. 1673)",
+      "date": "1666",
+      "source": "https://clevelandart.org/art/1966.367"
+    },
+    {
+      "file": "Landscapes/landscape_172785.jpg",
+      "title": "Landscape",
+      "creator": "",
+      "date": "1800s",
+      "source": "https://clevelandart.org/art/1915.217"
+    },
+    {
+      "file": "Portraits/portrait-of-a-woman_124089.jpg",
+      "title": "Portrait of a Woman",
+      "creator": "Rembrandt van Rijn (Dutch, 1606–1669), Studio",
+      "date": "1635 or earlier",
+      "source": "https://clevelandart.org/art/1944.90"
+    },
+    {
+      "file": "Portraits/portrait-of-tieleman-roosterman_160885.jpg",
+      "title": "Portrait of Tieleman Roosterman",
+      "creator": "Frans Hals (Dutch, c. 1581–1666)",
+      "date": "1634",
+      "source": "https://clevelandart.org/art/1999.173"
+    },
+    {
+      "file": "Portraits/portrait-of-dora-wheeler_102578.jpg",
+      "title": "Portrait of Dora Wheeler",
+      "creator": "William Merritt Chase (American, 1849–1916)",
+      "date": "1882–83",
+      "source": "https://clevelandart.org/art/1921.1239"
+    },
+    {
+      "file": "Portraits/portrait-of-a-man-possibly-girolamo-rosa_127571.jpg",
+      "title": "Portrait of a Man, Possibly Girolamo Rosati",
+      "creator": "Lorenzo Lotto (Italian, 1480–1556)",
+      "date": "1533–34",
+      "source": "https://clevelandart.org/art/1950.250"
+    },
+    {
+      "file": "Portraits/portrait-of-agostino-barbarigo_109507.jpg",
+      "title": "Portrait of Agostino Barbarigo",
+      "creator": "Paolo Veronese (Italian, 1528–1588)",
+      "date": "after c. 1571",
+      "source": "https://clevelandart.org/art/1928.16"
+    },
+    {
+      "file": "Portraits/portrait-of-mary-wise_124080.jpg",
+      "title": "Portrait of Mary Wise",
+      "creator": "Thomas Gainsborough (British, 1727–1788)",
+      "date": "c. 1774",
+      "source": "https://clevelandart.org/art/1944.82"
+    },
+    {
+      "file": "Portraits/portrait-of-a-couple_97155.jpg",
+      "title": "Portrait of a Couple",
+      "creator": "",
+      "date": "c. 1580–88",
+      "source": "https://clevelandart.org/art/1916.793"
+    },
+    {
+      "file": "Portraits/portrait-of-isabella-brant_125247.jpg",
+      "title": "Portrait of Isabella Brant",
+      "creator": "Peter Paul Rubens (Flemish, 1577–1640)",
+      "date": "c. 1620–25",
+      "source": "https://clevelandart.org/art/1947.207"
+    },
+    {
+      "file": "Portraits/portrait-of-a-man_167142.jpg",
+      "title": "Portrait of a Man",
+      "creator": "Gustave Caillebotte (French, 1848–1894)",
+      "date": "1880",
+      "source": "https://clevelandart.org/art/2009.157"
+    },
+    {
+      "file": "Portraits/portrait-of-machtelt-suijs_153603.jpg",
+      "title": "Portrait of Machtelt Suijs",
+      "creator": "Maerten van Heemskerck (Dutch, 1498–1574)",
+      "date": "c. 1540–45",
+      "source": "https://clevelandart.org/art/1987.136"
+    },
+    {
+      "file": "Portraits/portrait-of-the-jester-calabazas_141549.jpg",
+      "title": "Portrait of the Jester Calabazas",
+      "creator": "Diego Velázquez (Spanish, 1599–1660)",
+      "date": "c. 1631–32",
+      "source": "https://clevelandart.org/art/1965.15"
+    },
+    {
+      "file": "Portraits/portrait-of-an-qi_145964.jpg",
+      "title": "Portrait of An Qi",
+      "creator": "Wang Hui (Chinese, 1632–1717), Tu Luo (Chinese, active c. 1715), Yang Jin (Chinese, 1644–1728)",
+      "date": "1715",
+      "source": "https://clevelandart.org/art/1971.17"
+    },
+    {
+      "file": "Portraits/portrait-of-lisa-colt-curtis_160289.jpg",
+      "title": "Portrait of Lisa Colt Curtis",
+      "creator": "John Singer Sargent (American, born Italy, 1856–1925)",
+      "date": "1898",
+      "source": "https://clevelandart.org/art/1998.168"
+    },
+    {
+      "file": "Portraits/portrait-of-a-man_152263.jpg",
+      "title": "Portrait of a Man",
+      "creator": "Tanzio da Varallo (Italian, c. 1575/80–1635)",
+      "date": "c. 1620",
+      "source": "https://clevelandart.org/art/1985.143"
+    },
+    {
+      "file": "Portraits/portrait-of-cardinal-guillaume-dubois_143206.jpg",
+      "title": "Portrait of Cardinal Guillaume Dubois",
+      "creator": "Hyacinthe Rigaud (French, 1659–1743)",
+      "date": "1723",
+      "source": "https://clevelandart.org/art/1967.17"
+    },
+    {
+      "file": "Portraits/portrait-of-a-woman_124092.jpg",
+      "title": "Portrait of a Woman",
+      "creator": "Gerard ter Borch (Dutch, 1617–1681)",
+      "date": "c. 1665",
+      "source": "https://clevelandart.org/art/1944.93"
+    },
+    {
+      "file": "Studies/study-for-the-romancer-le-conteur_110060.jpg",
+      "title": "Study for \"The Romancer\" (Le Conteur)",
+      "creator": "Jean-Antoine Watteau (French, 1684–1721)",
+      "date": "c. 1716",
+      "source": "https://clevelandart.org/art/1928.661"
+    },
+    {
+      "file": "Studies/study-for-the-hireling-shepherd_153206.jpg",
+      "title": "Study for \"The Hireling Shepherd\"",
+      "creator": "William Holman Hunt (British, 1827–1910)",
+      "date": "1851",
+      "source": "https://clevelandart.org/art/1986.18"
+    },
+    {
+      "file": "Studies/study-of-hands_162888.jpg",
+      "title": "Study of Hands",
+      "creator": "Jean-Auguste-Dominique Ingres (French, 1780–1867)",
+      "date": "1842",
+      "source": "https://clevelandart.org/art/2003.37"
+    },
+    {
+      "file": "Studies/study-of-a-nude-woman-seated-looking-to_136822.jpg",
+      "title": "Study of a Nude Woman, Seated Looking to the Right (recto) Study of a Male Nude (verso)",
+      "creator": "Pierre-Paul Prud'hon (French, 1758–1823)",
+      "date": "c. 1810",
+      "source": "https://clevelandart.org/art/1961.318"
+    },
+    {
+      "file": "Studies/study-of-hands-recto_125010.jpg",
+      "title": "Study of Hands (recto)",
+      "creator": "Pierre Lenfant (French, 1704–1787)",
+      "date": "1700s",
+      "source": "https://clevelandart.org/art/1946.447.a"
+    },
+    {
+      "file": "Studies/study-for-the-mother-in-the-fisherman-s_166677.jpg",
+      "title": "Study for the Mother in The Fisherman's Family",
+      "creator": "Pierre Puvis de Chavannes (French, 1824–1898)",
+      "date": "c. 1875",
+      "source": "https://clevelandart.org/art/2008.390"
+    },
+    {
+      "file": "Studies/study-of-a-male-nude-verso_136824.jpg",
+      "title": "Study of a Male Nude (verso)",
+      "creator": "Pierre-Paul Prud'hon (French, 1758–1823)",
+      "date": "c. 1810",
+      "source": "https://clevelandart.org/art/1961.318.b"
+    },
+    {
+      "file": "Studies/head-of-a-boy-singing-study-for-music_166681.jpg",
+      "title": "Head of a Boy Singing (Study for Music)",
+      "creator": "Luc-Olivier Merson (French, 1846–1920)",
+      "date": "c. 1898",
+      "source": "https://clevelandart.org/art/2008.394"
+    },
+    {
+      "file": "Studies/study-for-the-nude-youth-over-the-prophe_119615.jpg",
+      "title": "Study for the Nude Youth over the Prophet Daniel (recto)",
+      "creator": "Michelangelo Buonarroti (Italian, 1475–1564)",
+      "date": "1510–1511",
+      "source": "https://clevelandart.org/art/1940.465.a"
+    },
+    {
+      "file": "Studies/study-of-a-man-with-hands-in-his-pockets_396848.jpg",
+      "title": "Study of a Man with Hands in His Pockets",
+      "creator": "Gustave Caillebotte (French, 1848–1894)",
+      "date": "1893",
+      "source": "https://clevelandart.org/art/2020.260"
+    },
+    {
+      "file": "Studies/study-for-the-head-of-st-michael_159483.jpg",
+      "title": "Study for the Head of St. Michael",
+      "creator": "Pietro da Cortona (Italian, 1596–1669)",
+      "date": "1633",
+      "source": "https://clevelandart.org/art/1996.257"
+    },
+    {
+      "file": "Studies/study-for-the-nude-youth-over-the-prophe_119614.jpg",
+      "title": "Study for the Nude Youth over the Prophet Daniel (recto); Figure Studies for the Sistine Ceiling (verso)",
+      "creator": "Michelangelo Buonarroti (Italian, 1475–1564)",
+      "date": "1510–11",
+      "source": "https://clevelandart.org/art/1940.465"
+    },
+    {
+      "file": "Studies/study-of-a-nude-woman-seated-looking-to_136823.jpg",
+      "title": "Study of a Nude Woman, Seated Looking to the Right (recto)",
+      "creator": "Pierre-Paul Prud'hon (French, 1758–1823)",
+      "date": "c. 1810",
+      "source": "https://clevelandart.org/art/1961.318.a"
+    },
+    {
+      "file": "Studies/study-for-mehmet-ali-pasha_153393.jpg",
+      "title": "Study for Mehmet Ali Pasha",
+      "creator": "John Frederick Lewis (British, 1805–1876)",
+      "date": "c. 1844",
+      "source": "https://clevelandart.org/art/1986.78"
+    },
+    {
+      "file": "Studies/study-for-country-cousins_169220.jpg",
+      "title": "Study for \"Country Cousins\"",
+      "creator": "Richard Redgrave (British, 1804–1888)",
+      "date": "c. 1847–48",
+      "source": "https://clevelandart.org/art/2011.127"
+    },
+    {
+      "file": "Studies/study-of-a-plant-possibly-thistle_150020.jpg",
+      "title": "Study of a Plant, Possibly Thistle",
+      "creator": "Léon Bonvin (French, 1834–1866)",
+      "date": "1862",
+      "source": "https://clevelandart.org/art/1980.236"
+    },
+    {
+      "file": "Flowers/spring-flowers_130391.jpg",
+      "title": "Spring Flowers",
+      "creator": "Claude Monet (French, 1840–1926)",
+      "date": "1864",
+      "source": "https://clevelandart.org/art/1953.155"
+    },
+    {
+      "file": "Flowers/flowers-in-a-glass_136207.jpg",
+      "title": "Flowers in a Glass",
+      "creator": "Ambrosius Bosschaert (Dutch, 1573–1621)",
+      "date": "1606",
+      "source": "https://clevelandart.org/art/1960.108"
+    },
+    {
+      "file": "Flowers/vase-of-flowers_115067.jpg",
+      "title": "Vase of Flowers",
+      "creator": "Odilon Redon (French, 1840–1916)",
+      "date": "c. 1905",
+      "source": "https://clevelandart.org/art/1935.233"
+    },
+    {
+      "file": "Flowers/ink-flowers_143462.jpg",
+      "title": "Ink Flowers",
+      "creator": "Zhao Zhong (Chinese, second half of the 1300s)",
+      "date": "1361",
+      "source": "https://clevelandart.org/art/1967.36"
+    },
+    {
+      "file": "Flowers/winter-and-summer-flowers_153736.jpg",
+      "title": "Winter and Summer Flowers",
+      "creator": "Kaihō Yūshō (Japanese, 1533–1615)",
+      "date": "c. 1600",
+      "source": "https://clevelandart.org/art/1987.40.1"
+    },
+    {
+      "file": "Flowers/winter-and-summer-flowers_153737.jpg",
+      "title": "Winter and Summer Flowers",
+      "creator": "Kaihō Yūshō (Japanese, 1533–1615)",
+      "date": "c. 1600",
+      "source": "https://clevelandart.org/art/1987.40.2"
+    },
+    {
+      "file": "Flowers/winter-and-summer-flowers_153735.jpg",
+      "title": "Winter and Summer Flowers",
+      "creator": "Kaihō Yūshō (Japanese, 1533–1615)",
+      "date": "c. 1600",
+      "source": "https://clevelandart.org/art/1987.40"
+    },
+    {
+      "file": "Flowers/birds-and-flowers_125886.jpg",
+      "title": "Birds and Flowers",
+      "creator": "Kano Mitsunobu (Japanese, 1565–1608)",
+      "date": "late 1500s",
+      "source": "https://clevelandart.org/art/1948.128.2"
+    },
+    {
+      "file": "Flowers/birds-and-flowers_125884.jpg",
+      "title": "Birds and Flowers",
+      "creator": "Kano Mitsunobu (Japanese, 1565–1608), Kano Shōei (Japanese, 1519–1592)",
+      "date": "late 1500s",
+      "source": "https://clevelandart.org/art/1948.128"
+    },
+    {
+      "file": "Flowers/birds-and-flowers_125885.jpg",
+      "title": "Birds and Flowers",
+      "creator": "Kano Shōei (Japanese, 1519–1592)",
+      "date": "late 1500s",
+      "source": "https://clevelandart.org/art/1948.128.1"
+    },
+    {
+      "file": "Flowers/flowers-and-grasses_143751.jpg",
+      "title": "Flowers and Grasses",
+      "creator": "Kitagawa Sōsetsu (Japanese, active 1639–50)",
+      "date": "mid-1600s",
+      "source": "https://clevelandart.org/art/1968.193"
+    },
+    {
+      "file": "Flowers/birds-and-flowers_156160.jpg",
+      "title": "Birds and Flowers",
+      "creator": "",
+      "date": "late 1800s",
+      "source": "https://clevelandart.org/art/1991.80"
+    },
+    {
+      "file": "Photos/street-advertising_455642.jpg",
+      "title": "Street Advertising",
+      "creator": "John Thomson (Scottish, 1837–1921)",
+      "date": "1876–77",
+      "source": "https://clevelandart.org/art/2022.78"
+    },
+    {
+      "file": "Photos/a-commercial-street-in-guangzhou_523594.jpg",
+      "title": "A Commercial Street in Guangzhou",
+      "creator": "Lai Fong (Afong Studio) (Chinese, c. 1839–1890)",
+      "date": "c. 1880",
+      "source": "https://clevelandart.org/art/2022.341"
+    },
+    {
+      "file": "Photos/rue-jean-de-beauvais-vue-prise-de-la-rue_168598.jpg",
+      "title": "Rue Jean-de-Beauvais. Vue prise de la rue des Écoles vers la boulevard Saint-Germain, en travaux",
+      "creator": "Charles Marville (French, 1813–1879)",
+      "date": "1865–69",
+      "source": "https://clevelandart.org/art/2010.320"
+    },
+    {
+      "file": "Photos/calcutta-old-court-house-street_668296.jpg",
+      "title": "Calcutta. Old Court House Street",
+      "creator": "Samuel Bourne (British, 1834–1912)",
+      "date": "1863–70",
+      "source": "https://clevelandart.org/art/2024.5.48"
+    },
+    {
+      "file": "Photos/an-old-clothes-shop-seven-dials_325422.jpg",
+      "title": "An Old Clothes Shop, Seven Dials",
+      "creator": "John Thomson (Scottish, 1837–1921)",
+      "date": "1877",
+      "source": "https://clevelandart.org/art/2019.51"
+    },
+    {
+      "file": "Photos/rue-de-la-montagne-sainte-genevi-ve_152229.jpg",
+      "title": "Rue de la Montagne-Sainte-Geneviève",
+      "creator": "Eugène Atget (French, 1857–1927)",
+      "date": "1898",
+      "source": "https://clevelandart.org/art/1985.115"
+    },
+    {
+      "file": "Photos/recruiting-sergeants-at-westminster_325421.jpg",
+      "title": "Recruiting Sergeants at Westminster",
+      "creator": "John Thomson (Scottish, 1837–1921)",
+      "date": "1877",
+      "source": "https://clevelandart.org/art/2019.50"
+    },
+    {
+      "file": "Photos/covent-garden-flower-women_325420.jpg",
+      "title": "Covent Garden Flower Women",
+      "creator": "John Thomson (Scottish, 1837–1921)",
+      "date": "1877",
+      "source": "https://clevelandart.org/art/2019.49"
+    },
+    {
+      "file": "Photos/covent-garden-labourers_325424.jpg",
+      "title": "Covent Garden Labourers",
+      "creator": "John Thomson (Scottish, 1837–1921)",
+      "date": "1877",
+      "source": "https://clevelandart.org/art/2019.53"
+    },
+    {
+      "file": "Photos/bridge-street-chester_159471.jpg",
+      "title": "Bridge Street, Chester",
+      "creator": "Augustus Kelham (British, 1819–1897)",
+      "date": "1865",
+      "source": "https://clevelandart.org/art/1996.246"
+    },
+    {
+      "file": "Photos/study-of-a-birch-tree-barbizon_157562.jpg",
+      "title": "Study of a Birch Tree, Barbizon",
+      "creator": "Constant Alexandre Famin (French, 1827–1888)",
+      "date": "1860s-1870s",
+      "source": "https://clevelandart.org/art/1994.93"
+    },
+    {
+      "file": "Photos/buddhist-temple-kalani_311762.jpg",
+      "title": "Buddhist Temple, Kalani",
+      "creator": "Scowen & Co. (British, active Ceylon, 1876–1895)",
+      "date": "c. 1880",
+      "source": "https://clevelandart.org/art/2018.38"
+    },
+    {
+      "file": "Photos/winter-trees-reflected-in-a-pond_164940.jpg",
+      "title": "Winter Trees Reflected in a Pond",
+      "creator": "William Henry Fox Talbot (British, 1800–1877)",
+      "date": "1841–42",
+      "source": "https://clevelandart.org/art/2006.4"
+    },
+    {
+      "file": "Photos/rubber-tree-assam-india-ficus-elastica_157108.jpg",
+      "title": "Rubber Tree, Assam, India (Ficus Elastica)",
+      "creator": "Charles T. Scowen (British)",
+      "date": "c.1880s",
+      "source": "https://clevelandart.org/art/1993.24"
+    },
+    {
+      "file": "Photos/avenue-of-the-banian-trees-seringham-ind_157317.jpg",
+      "title": "Avenue of the Banian Trees, Seringham, India",
+      "creator": "Captain Linnaeus Tripe (British, 1822–1902), Madras Presidency",
+      "date": "1858",
+      "source": "https://clevelandart.org/art/1994.18"
+    },
+    {
+      "file": "Photos/french-country-study-two-boys-climbing-a_168921.jpg",
+      "title": "French Country Study: Two Boys Climbing a Tree",
+      "creator": "Auguste Giraudon's Artist (French)",
+      "date": "late 1870's",
+      "source": "https://clevelandart.org/art/2010.6"
+    }
+  ],
+  "made": [
+    {
+      "files": "Sequences/knight_sketch_1.png to knight_final_4.png",
+      "from": "Armor/armor-for-man-and-horse-with-v-ls-colonn_141444.jpg"
+    },
+    {
+      "files": "Sequences/rider_sketch_1.png to rider_final_3.png",
+      "from": "Horses/a-saddled-horse_143651.jpg"
+    },
+    {
+      "files": "Downloads/study-copy-small.jpg",
+      "from": "Studies/head-of-a-boy-singing-study-for-music_166681.jpg"
+    }
+  ]
+}

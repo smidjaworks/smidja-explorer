@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The site: an article of the guide as built</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2600px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- An article on the web as cmd/site builds it from docs/guide/<language>/<file>.md: board 144 section 2, with the built details. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Built by cmd/site: an article with its chapter rail, On this page, its picture, Previous and Next, and in Czech at 390 px" style="display: flex">Decided by recommendation, built</x-import></div>
+
+<div style="flex: 0 0 1440px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. An article at 1,440 px: the chapters at the left, the article at the reading width, On this page at the right (D1 to D4)</span><div lang="en" style="width: 1440px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{linksGuide}}" nav-label="Pages" language-label="Čeština" language-lang="cs" download-label="Download" style="display: block"></x-import><div style="padding: 24px"><div style="max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 260px minmax(0, 1fr) 200px; gap: 24px; align-items: start">
+<nav style="box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px; min-width: 0" aria-label="Contents of the guide">
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search the guide" placeholder="Search the guide" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="book" label="Contents" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{contents}}" as="c" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="{{c.title}}" count="{{c.count}}" open="{{c.open}}" style="display: block"><sc-for list="{{c.rows}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" current="{{r.current}}" style="display: block"></x-import></sc-for></x-import></sc-for>
+</div>
+</nav>
+<div style="box-sizing: border-box; padding: 32px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; align-items: center; min-width: 0">
+<x-import component-from-global-scope="AtelierPaper.Article" kicker="Sorting out" title="Finding sequences" lead="The app finds pictures that are the steps of one drawing, like a sketch, the lines and the finished piece. You confirm the ones that are, and step through them in the viewer." meta="For version 0.1.0 · 4 minutes" end="{{pageNav}}" style="display: block; width: 100%; max-width: 680px">
+<p>Many references are the steps of one drawing: a sketch, the lines, flat colour, the shading and the final piece. The app looks for these in your library folders and suggests them. Nothing becomes a sequence until you say so.</p>
+<h2>Where the suggestions are</h2>
+<p>When the app has found some, <strong>This might be a sequence</strong> shows under <strong>To sort out</strong> in the sidebar, with how many there are. Press it to open the <strong>Sequences</strong> tab.</p>
+<x-import component-from-global-scope="AtelierPaper.Figure" ratio="1440 / 900" alt="The Sequences tab: the suggestions at the left, the one chosen at the right." caption="The Sequences tab: the suggestions at the left, the one chosen at the right." style="display: block"><img src="/_blob/49e255309caabf2c3502b2b0abfded93" alt="" style="display: block; width: 100%; height: 100%; object-fit: cover"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Callout" tone="note" label="Note">Sequences are found only in library folders, and only among the pictures of one folder. The app looks again when a folder changes.</x-import>
+<h2>Answer a suggestion</h2>
+<ol><li>Choose a sequence in the list. <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Up</x-import> and <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Down</x-import> move through the list.</li><li>Look at its steps on the right.</li><li>Press <strong>Confirm sequence</strong>, or <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">A</x-import>.</li></ol>
+</x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; position: sticky; top: 0">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="On this page" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 2px"><sc-for list="{{onPage}}" as="r" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" current="{{r.current}}" style="display: block"></x-import></sc-for></div>
+</div>
+</div></div><x-import component-from-global-scope="AtelierPaper.SiteFooter" wordmark="{{wordmark}}" about="{{footAbout}}" columns="{{footCols}}" note="{{footNote}}" style="display: block"></x-import></div></div>
+
+<div style="flex: 0 0 390px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. In Czech at 390 px: the rails fold into Contents over the article; the same article, its Czech picture (D5, D6)</span><div lang="cs" style="width: 390px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{linksGuideCs}}" nav-label="Stránky" language-label="English" language-lang="en" narrow="{{yes}}" menu-label="Stránky" style="display: block"></x-import><div style="padding: 12px; display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Obsah" open="{{no}}" style="display: block"></x-import>
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Article" kicker="Třídění" title="Hledání sekvencí" lead="Aplikace najde obrázky, které jsou kroky jedné kresby. Ty, které jimi jsou, potvrdíte a projdete je v prohlížeči." meta="Pro verzi 0.1.0 · 4 minuty" end="{{pageNavCs}}" style="display: block">
+<h2>Kde návrhy najdete</h2>
+<p>Když aplikace nějaké najde, ukáže se v postranním panelu pod <strong>K roztřídění</strong> položka <strong>Možná jde o sekvenci</strong>.</p>
+<x-import component-from-global-scope="AtelierPaper.Figure" ratio="1440 / 900" alt="Karta Sekvence" caption="Karta Sekvence: návrhy vlevo, vybraný vpravo." style="display: block"><img src="/_blob/e365c2634207c88b931807511f5f0f84" alt="" style="display: block; width: 100%; height: 100%; object-fit: cover"></x-import>
+</x-import>
+</div>
+</div></div></div>
+
+<div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation (the owner, 2026-12-08: "go ahead on your recommendation"; change any by its number)</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Decided:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2600}}'>
+class Component extends DCLogic {
+renderVals() {
+const A = window.AtelierPaper;
+const R = window.React;
+const el = (c, p, ...k) => (A && A[c] ? R.createElement(A[c], p, ...k) : null);
+
+const mark = R.createElement('svg', { viewBox: '0 0 256 256', width: '100%', height: '100%', 'aria-hidden': true },
+  R.createElement('rect', { x: 16, y: 16, width: 224, height: 224, rx: 52, fill: '#151515' }),
+  R.createElement('rect', { x: 88, y: 44, width: 80, height: 16, rx: 8, fill: '#a6a6a6' }),
+  R.createElement('rect', { x: 64, y: 72, width: 128, height: 16, rx: 8, fill: '#c4c4c4' }),
+  R.createElement('rect', { x: 44, y: 100, width: 168, height: 112, rx: 14, fill: '#ffffff' }),
+  R.createElement('rect', { x: 60, y: 116, width: 136, height: 80, rx: 6, fill: '#8c7767' }));
+const wordmark = el('Wordmark', { mark, name: 'Reference library', title: 'The working name and the app\'s mark, until a name and logo are chosen' });
+const cur = (list, i) => list.map((l, j) => Object.assign({}, l, { current: i === j }));
+const linksGuide = cur([ { label: 'Screenshots' }, { label: 'Guide' }, { label: 'Download' }, { label: 'Privacy' } ], 1);
+const linksGuideCs = cur([ { label: 'Snímky obrazovky' }, { label: 'Příručka' }, { label: 'Stažení' }, { label: 'Soukromí' } ], 1);
+const footAbout = 'A file explorer and reference library for artists, on your own Windows computer.';
+const footCols = [
+  { title: 'Product', links: ['Screenshots', 'Download', 'Release notes', 'System requirements'] },
+  { title: 'Guide', links: ['Contents', 'Finding sequences', 'Naming the people in your photos'] },
+  { title: 'About', links: ['Privacy', 'Picture credits', 'Čeština'] },
+];
+const footNote = 'The app\'s code is under the MIT licence. Nothing you keep in the app leaves your computer.';
+const contents = [
+  { title: 'Tags and review', count: '2', open: false, rows: [] },
+  { title: 'Sorting out', count: '1', open: true, rows: [ { label: 'Finding sequences', current: true } ] },
+];
+const pageNav = el('PageNav', { 'aria-label': 'Other articles', prev: { label: 'Previous', title: 'Naming the people in your photos' } });
+const pageNavCs = el('PageNav', { 'aria-label': 'Další články', prev: { label: 'Předchozí', title: 'Pojmenování lidí na vašich fotografiích' } });
+const onPage = [ { label: 'Where the suggestions are', current: true }, { label: 'Answer a suggestion' }, { label: 'Look at it as a film' }, { label: 'Step through it in the viewer' }, { label: 'Make one yourself' } ];
+const decide = [
+  { n: 'D1', text: 'What changed from board 144\'s guide on the web?', rec: 'the rail lists only the chapters and articles written (board 165, D2); a Contents row leads back to the guide\'s home. No tip Callout pointing to F1: the Guide tab in the app is not built yet, and the site says only what the version does. It comes back when the Guide tab ships.' },
+  { n: 'D2', text: 'The article?', rec: 'the Article component exactly as board 140: the chapter as kicker, the title, the lead, "For version 0.1.0 · 4 minutes"; Markdown\'s headings, lists, bold words and keys typed by the Article; "> **Note**" a Callout, a keys block KeyHints, a picture a Figure with its alt text as caption.' },
+  { n: 'D3', text: 'Previous and Next?', rec: 'PageNav at the article\'s end, in outline.md\'s order across chapters, over the articles written; none before the first or after the last.' },
+  { n: 'D4', text: 'On this page?', rec: 'the h2 sections as SidebarRows, each a link to its heading; the section in view current, with script.' },
+  { n: 'D5', text: 'The narrow page?', rec: 'under 900 px the rails go: a folded Contents over the article opens the chapters, On this page is left out.' },
+  { n: 'D6', text: 'The other language?', rec: 'the header\'s English or Čeština goes to the same article in the other language; its pictures are that language\'s (docs/guide/img/<language>/).' },
+  { n: 'D7', text: 'Links between articles?', rec: 'by file name in the Markdown; the generator turns them into links to the article\'s page, a link to an article in the outline but not yet written into its plain words, and fails on a link to anything else.' },
+];
+return { yes: true, no: false, wordmark, linksGuide, linksGuideCs, footAbout, footCols, footNote, contents, pageNav, pageNavCs, onPage, decide };
+}
+}
+</script>
+</body>
+</html>

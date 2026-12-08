@@ -1,0 +1,56 @@
+{{define "layout"}}<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}}</title>
+<meta name="description" content="{{.Desc}}">
+<link rel="icon" href="{{.Asset "assets/mark.svg"}}" type="image/svg+xml">
+<link rel="alternate" hreflang="{{.OtherLang}}" href="{{.OtherHref}}">
+<link rel="stylesheet" href="{{.Asset "assets/ui/fonts.css"}}">
+<link rel="stylesheet" href="{{.Asset "assets/ui/tokens.css"}}">
+<link rel="stylesheet" href="{{.Asset "assets/ui/components.css"}}">
+<link rel="stylesheet" href="{{.Asset "assets/site.css"}}">
+<script src="{{.Asset "assets/site.js"}}" defer></script>
+</head>
+<body>
+<a class="site-skip" href="#main">{{.T.Nav.Skip}}</a>
+<header class="ap-site-head">
+<div class="ap-site-head__bar">{{template "wordmark" .}}{{template "nav" .}}<span class="ap-site-head__end"><a class="ap-site-head__link" href="{{.OtherHref}}" lang="{{.OtherLang}}" hreflang="{{.OtherLang}}">{{.OtherLabel}}</a><a class="ap-btn ap-btn--primary site-wide" href="{{.Download}}">{{.Icon "download"}}{{.T.Nav.Download}}</a><button type="button" class="ap-btn ap-btn--plain ap-btn--icon site-menu" aria-label="{{.T.Nav.Menu}}" aria-expanded="false">{{.Icon "menu"}}</button></span></div>
+{{template "nav" .}}
+</header>
+<main id="main">
+{{template "main" .}}
+</main>
+<div class="site-band">
+<footer class="ap-site-foot">
+<div class="ap-site-foot__cols">
+<div class="ap-site-foot__col">{{template "wordmark" .}}<p class="ap-site-foot__about">{{.T.Footer.About}}</p></div>
+{{range .Foot}}<div class="ap-site-foot__col"><span class="ap-site-foot__label">{{.Title}}</span><ul>{{range .Links}}<li><a href="{{.Href}}">{{.Label}}</a></li>{{end}}</ul></div>
+{{end}}</div>
+<div class="ap-site-foot__note">{{.T.Footer.Note}}</div>
+</footer>
+</div>
+<dialog class="site-lightbox" aria-label="{{.T.Shots.Title}}">
+<div class="site-lightbox__body">
+<div class="site-lightbox__head"><span class="site-lightbox__caption"></span><span class="site-lightbox__place site-muted"></span><button type="button" class="ap-btn ap-btn--plain ap-btn--icon site-close" aria-label="{{.T.Nav.Close}}">{{.Icon "close"}}</button></div>
+<img src="data:," alt="">
+<div class="site-lightbox__foot"><button type="button" class="ap-btn ap-btn--quiet site-prev site-step">{{.Icon "chevron-left"}}{{.T.Nav.Previous}}</button><button type="button" class="ap-btn ap-btn--quiet site-next site-step">{{.Icon "chevron-right"}}{{.T.Nav.Next}}</button></div>
+</div>
+</dialog>
+<script type="application/json" id="site-text">{{.Script}}</script>
+</body>
+</html>
+{{end}}
+
+{{define "wordmark"}}<a class="ap-wordmark" href="{{.Home}}"><span class="ap-wordmark__mark" aria-hidden="true"><img src="{{.Asset "assets/mark.svg"}}" alt="" width="24" height="24"></span><span class="ap-wordmark__name">{{.Name}}</span></a>{{end}}
+
+{{define "nav"}}<nav class="ap-site-head__nav" aria-label="{{.T.Nav.Pages}}">{{range .Links}}<a class="ap-site-head__link{{if .Current}} is-current{{end}}" href="{{.Href}}"{{if .Current}} aria-current="page"{{end}}>{{.Label}}</a>{{end}}</nav>{{end}}
+
+{{define "heading1"}}<div class="ap-heading ap-heading--l1"><div class="ap-heading__line"><h1 class="ap-heading__title">{{.Title}}</h1></div>{{if .Body}}<p class="ap-heading__body">{{.Body}}</p>{{end}}</div>{{end}}
+
+{{define "heading2"}}<div class="ap-heading ap-heading--l2"><div class="ap-heading__line"><h2 class="ap-heading__title">{{.Title}}</h2></div>{{if .Body}}<p class="ap-heading__body">{{.Body}}</p>{{end}}</div>{{end}}
+
+{{define "figure"}}<figure class="ap-figure"><a class="ap-figure__frame site-shot" href="{{.Src}}" data-caption="{{if .Caption}}{{.Caption}}{{else}}{{.Alt}}{{end}}"><img src="{{.Src}}" alt="{{.Alt}}" width="{{.Width}}" height="{{.Height}}" loading="lazy"></a>{{if .Caption}}<figcaption class="ap-figure__caption">{{.Caption}}</figcaption>{{end}}</figure>{{end}}
+
+{{define "search"}}<form class="ap-field" role="search"{{if .Action}} action="{{.Action}}"{{end}} method="get"><label class="ap-field__main"><span class="ap-field__well ap-field__well--search{{if .Large}} ap-field__well--lg{{end}}">{{.Icon}}<input class="ap-field__input" type="search" name="q"{{if .Large}} id="site-search"{{end}} placeholder="{{.Label}}" aria-label="{{.Label}}" autocomplete="off"></span></label></form>{{end}}

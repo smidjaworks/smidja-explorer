@@ -74,11 +74,11 @@ Built: [0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page
 
 ### The user guide and the site
 
-[0064](adr/0064-user-guide-and-product-site.md); boards 138 to 145 (canvas page Guide and site), decided by recommendation; the outline, the style and the first articles (three in English, two of them in Czech) are in [docs/guide](guide/outline.md).
+[0064](adr/0064-user-guide-and-product-site.md); boards 138 to 145 and 164 to 166 (canvas page Guide and site), decided by recommendation; the outline, the style and the first articles (three, in English and Czech) are in [docs/guide](guide/outline.md). The site and the guide on the web are built (`cmd/site`, `wails3 task site`), with screenshots of the app on a demo library of CC0 artworks; it is hosted on GitHub Pages from the branch `gh-pages` (`wails3 task site:pages` prepares it locally), not published yet.
 
 - The guide's articles in English, then Czech, chapter by chapter as [outline.md](guide/outline.md) lists them; the pictures from the scratch library by one script.
 - The Guide tab, Help, F1 and Learn more in the app; the guide embedded, searched in Go; the test that holds both languages, the bold words and the linked ids in step. The nine components ported to `frontend/src/ui`.
-- The site: a static build from the same articles, in English and Czech; where it is hosted waits for the name and the public repository.
+- The site: published when the owner says so (`git push origin gh-pages`, then the Pages setting); a domain, the app's name and icon chosen; the features page (board 144) once most chapters have articles; screenshots of Review, find similar, descriptions, faces, the viewer and duplicates.
 - Graphics memory measured (on request) and Windows 10 tried, before the requirements claim either.
 
 ## Done

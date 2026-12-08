@@ -1,6 +1,6 @@
 # User guide: outline
 
-The user guide's chapters and articles, in the order of the guide's contents (board 139), from the first start to the app itself. Each article lists the tasks it teaches (three to six, one `h2` each) and the screens and boards it shows. The guide is written in `docs/guide/en/` and `docs/guide/cs/`, one Markdown file per article with the same name in both; how it is written is [style.md](style.md). The design of the guide in the app and on the web is boards 138 to 145 on the canvas page Guide and site.
+The user guide's chapters and articles, in the order of the guide's contents (board 139), from the first start to the app itself. Each article lists the tasks it teaches (three to six, one `h2` each) and the screens and boards it shows. The guide is written in `docs/guide/en/` and `docs/guide/cs/`, one Markdown file per article with the same name in both; how it is written is [style.md](style.md). The design of the guide in the app and on the web is boards 138 to 145 and 164 to 166 on the canvas page Guide and site; `cmd/site` builds the guide on the web from these files, only the articles written in both languages.
 
 The sample article, setting the tone: [en/finding-sequences.md](en/finding-sequences.md).
 

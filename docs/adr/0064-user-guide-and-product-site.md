@@ -1,6 +1,6 @@
 # 0064: A user guide in the app and on the web, and the product's site
 
-Status: Proposed (2026-12-04). The owner asked to "start preparing user guide, first design the UI for that and the site for the app/the product" and to go with the recommendations; boards 138 to 145 (canvas page Guide and site) are decided by recommendation, not built.
+Status: Accepted. The owner asked to "start preparing user guide, first design the UI for that and the site for the app/the product" (2026-12-04), for "a project site with a good design and screenshots of the app" and "the user guide on the site" (2026-12-08), and to go with the recommendations. Boards 138 to 145 and 164 to 166 (canvas page Guide and site) are decided by recommendation. The site and the guide on the web are built (`cmd/site`); the Guide tab in the app (boards 138 to 142) is not built yet.
 
 ## Context
 
@@ -19,10 +19,15 @@ The app has grown past what a newcomer finds alone: library folders, Review, sea
 
 ### The site
 
-- A static site in Atelier Paper, the app's own look: home, features, the guide, download with system requirements and release notes, privacy, all in English and Czech (boards 143 to 145).
-- It claims only what the offered version does, each claim resting on an ADR or the guide; the unsigned installer is said plainly with SmartScreen's words and the checksums.
-- No cookies and no visitor counting.
-- **The name and icon are not chosen**: every place they land is the Wordmark component (a dashed placeholder until then) or the site's one setting, so choosing them is one change.
+- A static site in Atelier Paper, the app's own look: home, screenshots, the guide, download with system requirements and release notes, privacy and picture credits, all in English and Czech, the Czech under `cs/` at the same paths (boards 143 to 145, 164 to 166). The features page of board 144 waits until the guide has articles in most chapters; the header says Screenshots meanwhile.
+- **Built by `cmd/site`** (`wails3 task site`, into `bin/site`) from `site/` (the setting `site.json`: the name, the version, the release's files; the sentences of the site's own pages in `text/<language>.json`; Download and Privacy as Markdown in `pages/<language>/`; the screenshots in `img/<language>/`; `credits.json`) and from `docs/guide`, never a second copy of the guide's text. `internal/site` reads them through `fs.FS` and returns the files; the command writes them.
+- **The guide on the web** shows only the articles written in both languages, in the outline's order, with Previous and Next across them; a link to an article the outline has but nobody has written yet is drawn as its words. The Markdown's parts are the design system's components: `> **Note**`, `> **Tip**` and `> **Caution: …**` a Callout, a picture alone in its paragraph a Figure, a `keys` block KeyHints, `props` a PropertyList, `facts` the Facts, `<kbd>` a key Badge. Anything else (raw HTML, another quote, a link to a file the outline does not have) fails the build.
+- **Search** on the site is a small script over `guide/search.json`, which the build writes: titles, leads, section headings and text in the language read, case and diacritics ignored, the start of words. Without script the field is hidden and every page still works.
+- **Styled by the app's own files**: `frontend/src/ui/tokens.css`, `components.css` (the design system's stylesheet) and the Geist fonts, copied as they are; `site/assets/site.css` only places the components on the page, with tokens. The site's icons are the design system's shapes, held to `Icon.tsx` by a test. No request leaves the site: no cookies, no visitor counting, no font or script from elsewhere.
+- **Relative links throughout**, so the same files work under any address. **Hosting: GitHub Pages, from the branch `gh-pages`**, filled from the build's output and never from `docs/` on main; the address is `<user>.github.io/<repo>` until a domain is chosen (then a `CNAME` file in `site/` is all it takes). `wails3 task site:pages` builds the site into `bin/gh-pages`, a worktree of the local branch `gh-pages` (made the first time with no history of main), and commits it there; it never pushes. Publishing is `git push origin gh-pages` by the owner, and the repository's Pages setting pointed at that branch once ([docs/build.md](../build.md#the-site)).
+- **The pictures** are the app itself at 1,440 by 900 on a demo library of public-domain (CC0) works from the Cleveland Museum of Art's Open Access collection, with the steps of two drawings and a few copies made from them; never the owner's files, folders or tags. Every picture is listed with its maker, date and source on the Picture credits page.
+- It claims only what the offered version does, each claim resting on an ADR or the guide; the unsigned installer is said plainly with SmartScreen's words and the checksums. Until a release is published, the download page says so in place of the buttons.
+- **The name and icon are not chosen**: until they are, the working name Reference library (the app's window and tray) and the app's mark (`design/icons/02-print-stack.svg`) are in the Wordmark, from the site's one setting, so choosing them is one change.
 
 ### The design system
 
@@ -30,12 +35,14 @@ Nine components (Article, Callout, Figure, PageNav, Wordmark, SiteHeader, SiteFo
 
 ## Open
 
-- Where the site is hosted and built (GitHub Pages from the repository is the simplest; it waits for the repository to be public under the app's name).
+- The app's name, its icon and a domain for the site.
 - The graphics memory the models need, to measure on request ([0039](0039-measuring-performance-on-request.md)), and whether Windows 10 is claimed.
-- The script that makes the pictures, and the build and test of the guide, come with the code.
+- The screenshots of the screens that need a model (Review, find similar, descriptions, faces), once the demo library has their models; the viewer's and the duplicates' screenshots.
+- The Guide tab in the app, its build and the test of the bold words against the catalogue.
 
 ## Consequences
 
 - A change to a screen's words or behaviour brings its article along in the same change, as the boards do; the test holds the bold words to the catalogue.
 - The guide's text is part of the release: an untranslated article blocks it.
 - The site is one more thing to keep true; the features page grows with the guide's chapters rather than on its own.
+- A test of `internal/site` fails when an article written in English has no Czech, when the Czech's `translatedFrom` is not the English body's SHA-256, when their sections or pictures differ, when an id is not `guide.<file name>`, when the outline's "written" marks or chapters are out of step, or when any link of the built site leads nowhere.
