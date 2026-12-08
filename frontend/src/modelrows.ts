@@ -61,6 +61,7 @@ export type Look =
   | "downloading"
   | "paused"
   | "diskFull"
+  | "needsFiles"
   | "network"
   | "folder"
   | "checking"
@@ -88,7 +89,13 @@ export type RowAction =
 /** The detail of a download that takes files all in place: nothing is fetched. */
 const IN_PLACE = "in_place";
 
-const PAUSED: Readonly<Record<string, Look>> = { disk_full: "diskFull", network: "network", folder: "folder" };
+/** A model that ran on the owner's own server with none of its files here waits for them once that server is unset (board 175). */
+const PAUSED: Readonly<Record<string, Look>> = {
+  disk_full: "diskFull",
+  network: "network",
+  folder: "folder",
+  needs_files: "needsFiles",
+};
 
 const FAILED: Readonly<Record<string, Look>> = {
   sha256: "badFile",
@@ -165,6 +172,7 @@ const STATES: Readonly<Record<Look, DownloadState>> = {
   takingInPlace: "checking",
   paused: "paused",
   diskFull: "paused",
+  needsFiles: "paused",
   network: "paused",
   folder: "paused",
   checking: "checking",
