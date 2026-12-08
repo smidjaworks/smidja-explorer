@@ -1,10 +1,10 @@
-# 0022: Tabs, under a title bar of the app's own
+# 0022: Tabs in the window's caption row
 
 Status: Accepted; built in phase 1a.
 
 ## Context
 
-The design ([design/README.md](../../design/README.md)) has no menu bar and no system title bar: a title bar of the app's own (board 180), and under it a row of tabs: folders and the tool screens (Queue, Settings, Review, Tags, Duplicates, Look-alikes, Models, History, the file log and the others).
+The design ([design/README.md](../../design/README.md)) has no menu bar and no system title bar: one row of the app's own at the top of the window (board 180), holding the tabs: folders and the tool screens (Queue, Settings, Review, Tags, Duplicates, Look-alikes, Models, History, the file log and the others).
 
 ## Decision
 
@@ -39,22 +39,30 @@ A right click on a tab, or the menu key or `Shift+F10` on the focused one, opens
 
 Each tab's folder path, name, order and pin, and which tab is shown, as JSON in the setting `tabs`, saved half a second after a change through `SettingsAPI.SaveTabs` (its own call, so it never writes an older copy of other settings). History is not saved. Only the shown tab opens at start; others open when first shown. A folder that is gone opens its nearest existing parent; a record that does not read gives one tab at the start folder.
 
-### A title bar of the app's own, the tabs under it
+### One row: the mark, the tabs, the window's items and buttons
 
-The window is created with `Frameless` and `Windows.WebView2CompositionHosting`, and draws its own title bar (the design system's `TitleBar`, board 180): 36 pixels on the window's ground, with no line under it, holding the mark and the name (smidja explorer, a `Wordmark` `xs`: the mark 16 pixels, at 1x of its grid), the empty part, the window's own items (the pills of the work going on and the Tools menu, board 130), and minimise, maximise and close, each 46 by 36 pixels, flush top right. Below 1,000 pixels of width the name goes and the mark stays, the name its tooltip. What belongs to one tab (the toolbar, Settings, Help, the search) stays in the tab; the bar has no subtitle, since the tab and the address bar say where you are.
+The window is created with `Frameless` and `Windows.WebView2CompositionHosting`, and draws its own top (the design system's `TitleBar` with `tabs` and `brand` `mark`, board 180): one row of 42 pixels on the window's ground, with no line under it, the tabs 34 pixels on an 8-pixel margin. In order:
 
-The tabs have a row of their own under it, 34 pixels and the whole width, so a pill that comes or goes never changes a tab's width and the title bar always keeps a wide drag area.
+- **The mark**, 16 pixels (a `Wordmark` `xs`'s, at 1x of its grid), 12 pixels from the left edge. No name beside it: its tooltip and its name for a screen reader are smidja explorer.
+- **The tabs and "+"**, which shrink to 72 pixels, then scroll.
+- **The empty part**, never under 120 pixels (`caption-drag`): the tabs shrink and scroll before they eat it.
+- **The window's own items**: the pills of the work going on and the Tools menu (board 130), at the right end of an area at least 360 pixels wide (`caption-end`), so a pill that comes or goes never changes a tab's width. Only items wider than the area, two pills at once, widen it.
+- **Minimise, maximise and close**, each 46 by 36 pixels, flush top right, risen into the margin over the tabs.
+
+What belongs to one tab (the toolbar, Settings, Help, the search) stays in the tab. A title bar of its own with the name and the tabs on a row under it was built and dropped on 2026-12-08: it took 28 pixels from the grid for a name the mark's tooltip gives.
 
 Wails reads the CSS property `--wails-non-client-region` and answers Windows' hit test from it:
 
 | Part                                                 | Mark                            | Windows sees                                               |
 |------------------------------------------------------|---------------------------------|------------------------------------------------------------|
-| The title bar's mark and name, and its empty part    | `caption`                       | The title bar: drag, double-click to maximise, system menu |
-| The tab row's empty part after the tabs and "+"      | `caption`                       | The same                                                   |
+| The empty part after the tabs and "+"                | `caption`                       | The title bar: drag, double-click to maximise, system menu |
+| The empty part of the items' area                    | `caption`                       | The same                                                   |
 | Minimise, maximise, close                            | `minimize`, `maximize`, `close` | Its own buttons, so maximise shows the snap layouts        |
-| Tabs, the pills, Tools                               | none                            | The page                                                   |
+| The mark, the tabs, the pills, Tools                 | none                            | The page: the mark keeps its tooltip                       |
 
-The maximise button is named Restore while the window is maximised (the page asks the window on every resize). Edges resize; a maximised window fills the work area and keeps the bar at its top. The viewer's full screen covers the title bar and the tabs with the rest of the chrome ([0042](0042-viewer-transforms.md)); the look-only viewer opens over its tab and leaves them, so the window can still be moved and closed. Composition hosting must stay on: without it the drag area and edges fail.
+The mark is inherited, so it never goes on a box that holds something to click: the items' area has an empty part of its own that carries it.
+
+The maximise button is named Restore while the window is maximised, its face two boxes (the page asks the window on every resize). Edges resize; a maximised window fills the work area and keeps the row at its top. The viewer's full screen covers the row with the rest of the chrome ([0042](0042-viewer-transforms.md)); the look-only viewer opens over its tab and leaves it, so the window can still be moved and closed. Composition hosting must stay on: without it the drag area and edges fail.
 
 A web view hosted by composition takes no drop of its own: the system hands a drag from Explorer to the window, and Wails registers no drop target for it, so Explorer would show "no drop" over the whole window. The window registers its own (`contracts.Desktop`'s `TakeFileDrops`, on Windows `internal/platform/windows/filedrop_windows.go`; the shell's `internal/shell/filedrop.go`): it reads the paths the drag carries and sends each step to the page (`window.filedrag`), which turns it into the drag events it would have had on the element under the pointer (`frontend/src/filedrag.ts`). Every drop target then says what a drop would do as for any drag, the page tells Go whether the place takes the files (`FileDragTaken`, for the pointer's "no drop"), and on the drop Wails names the place and reports it as a drop it saw. The page hands Wails the point in whole CSS pixels: Wails' Go side reads it into ints, and a point between pixels, as on a scaled screen, would fail to decode and lose the drop without a word.
 

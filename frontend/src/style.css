@@ -47,31 +47,7 @@ textarea {
   min-height: 0;
 }
 
-/* Under the title bar (TitleBar, board 180), the row of the tabs, the whole
-   width (ADR 0022). Its empty part after the tabs drags the window as the
-   title bar's does: --wails-non-client-region marks it "caption" for
-   Windows. Only the empty part is marked: a mark over a tab would take its
-   clicks. */
-.tab-row {
-  display: flex;
-  align-items: flex-end;
-  min-width: 0;
-  padding: 0 var(--space-2);
-}
-
-/* Past the row's width the tabs shrink, then scroll (Tabs fit="shrink", ADR 0022). */
-.tab-row > .ap-tabs {
-  flex: 0 1 auto;
-}
-
-.tab-row__drag {
-  flex: 1;
-  align-self: stretch;
-  min-width: var(--space-6);
-  --wails-non-client-region: caption;
-}
-
-/* The Tools menu in the title bar: its box is its button's, with no line around it. */
+/* The Tools menu at the end of the window's row: its box is its button's, with no line around it. */
 .title-bar__tools {
   display: flex;
 }
