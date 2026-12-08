@@ -13,6 +13,7 @@ import (
 // asked of it is never sent elsewhere; one to its own host is
 // (review 2026-12-04, B16).
 func TestTheServerClientFollowsNoRedirectToAnotherHost(t *testing.T) {
+	t.Parallel()
 	var reached bool
 	elsewhere := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		reached = true

@@ -8,6 +8,7 @@ import (
 // A moved picture takes its sidecar and XMP file with it, once even when
 // the owner picked the sidecar too; the library follows each.
 func TestAMovedPictureTakesItsCompanions(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	a := r.put(filepath.Join(r.src, "a.png"), "a")
 	side := r.put(filepath.Join(r.src, "a.png.reflib.json"), "{}")
@@ -38,6 +39,7 @@ func TestAMovedPictureTakesItsCompanions(t *testing.T) {
 // companion whose name is taken stays, listed as failed, never written
 // over.
 func TestACopiedPicturesCompanionsTakeItsName(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	r.put(filepath.Join(r.dest, "a.png"), "there")
 	r.put(filepath.Join(r.dest, "a.png.reflib.json"), "theirs")
@@ -64,6 +66,7 @@ func TestACopiedPicturesCompanionsTakeItsName(t *testing.T) {
 // A folder walked file by file carries each picture's companions under
 // the picture's name, counted with it.
 func TestAWalkedFolderCountsCompanionsWithTheirPicture(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	r.put(filepath.Join(r.src, "set", "a.png"), "a")
 	r.put(filepath.Join(r.src, "set", "a.png.reflib.json"), "{}")

@@ -12,6 +12,7 @@ import (
 const libFile = "library.db"
 
 func TestTheDefaultFolderIsMadeAChosenOneNever(t *testing.T) {
+	t.Parallel()
 	def := filepath.Join(t.TempDir(), "default")
 	got, err := FindDataFolder(def)
 	if err != nil || got.Path != def || got.Chosen {
@@ -61,6 +62,7 @@ func TestTheDefaultFolderIsMadeAChosenOneNever(t *testing.T) {
 }
 
 func TestABrokenBootstrapFileIsAnError(t *testing.T) {
+	t.Parallel()
 	def := t.TempDir()
 	if err := os.WriteFile(filepath.Join(def, BootstrapName), []byte(`{"path":"relative"}`), 0o600); err != nil {
 		t.Fatal(err)
@@ -88,6 +90,7 @@ func startupFor(t *testing.T, picked *string) (svc *StartupService, def, away st
 }
 
 func TestStartupWaitsForTheFolderOrAsksBeforeANewLibrary(t *testing.T) {
+	t.Parallel()
 	picked := ""
 	svc, def, away, restarted := startupFor(t, &picked)
 	if p := svc.Problem(); p.Kind != api.StartupUnreachable || p.Path != away {

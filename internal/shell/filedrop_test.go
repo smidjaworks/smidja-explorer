@@ -3,6 +3,7 @@ package shell
 import "testing"
 
 func TestADropOnATagIsReadFromItsAttributes(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		attrs  map[string]string
 		tag    int64

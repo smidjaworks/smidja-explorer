@@ -38,6 +38,7 @@ func damaged(t *testing.T, dir string) (whole, broken string) {
 }
 
 func TestTheChecksFindADamagedCopyAndPassTheWholeFile(t *testing.T) {
+	t.Parallel()
 	whole, broken := damaged(t, t.TempDir())
 	checks := map[string]func(string) error{
 		"quick":           func(p string) error { return sqlitedb.QuickCheck(ctx, p) },
@@ -66,6 +67,7 @@ func TestTheChecksFindADamagedCopyAndPassTheWholeFile(t *testing.T) {
 }
 
 func TestTheFullCheckSaysHowFarItIs(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "whole.db")
 	wholeFile(t, path)
 	var steps [][2]int
@@ -77,6 +79,7 @@ func TestTheFullCheckSaysHowFarItIs(t *testing.T) {
 }
 
 func TestForeignKeyCheckFindsARowWithoutItsParent(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "links.db")
 	db, err := sqlitedb.Connect(path)
 	dbtest.Must(t, err)
@@ -96,6 +99,7 @@ func TestForeignKeyCheckFindsARowWithoutItsParent(t *testing.T) {
 }
 
 func TestSetAsideRenamesTheFileWithItsJournalsAndReplacesNothing(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "library.db")
 	at := time.Date(2026, 11, 30, 9, 12, 4, 0, time.UTC)
@@ -122,6 +126,7 @@ func TestSetAsideRenamesTheFileWithItsJournalsAndReplacesNothing(t *testing.T) {
 }
 
 func TestUseCopyPutsTheNewestSoundCopyInPlaceAndKeepsEverything(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	whole, broken := damaged(t, dir)
 	older := sqlitedb.BackupName(broken, time.Date(2026, 11, 24, 8, 0, 0, 0, time.UTC))
@@ -152,6 +157,7 @@ func TestUseCopyPutsTheNewestSoundCopyInPlaceAndKeepsEverything(t *testing.T) {
 }
 
 func TestSoundBackupIsEmptyWithoutCopies(t *testing.T) {
+	t.Parallel()
 	got, _, err := sqlitedb.SoundBackup(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil || got != "" {
 		t.Errorf("no copies gave %q, %v", got, err)

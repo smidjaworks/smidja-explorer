@@ -17,6 +17,7 @@ import (
 
 // With the app running, rl restore asks it.
 func TestRestoreAsksTheRunningApp(t *testing.T) {
+	t.Parallel()
 	copies := shape.Copies{Copies: []shape.Copy{{Made: "2026-12-03T08:12:00Z", Kind: "scheduled", Bytes: 3 << 20}}}
 	code, out, errs, req := rlRun(t, shape.Reply{Shape: shape.Version, Data: copies}, "", "restore", "2026-12-03T09:12")
 	if code != exitOK || req.Command != instance.CmdRestore || req.Query != "2026-12-03T09:12" {
@@ -30,6 +31,7 @@ func TestRestoreAsksTheRunningApp(t *testing.T) {
 // With no app running, rl restore reads and writes the data folder and
 // never starts the app.
 func TestRestoreWithoutTheAppWritesTheDataFolder(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	lib := filepath.Join(dir, "library.db")
 	at := time.Date(2026, 12, 3, 9, 12, 0, 0, time.Local)

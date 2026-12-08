@@ -39,6 +39,7 @@ func (d dl) queue(t *testing.T, m *Manager, e models.CatalogueEntry) {
 }
 
 func TestDownloadsRunOneAtATimeInTheOrderAsked(t *testing.T) {
+	t.Parallel()
 	d := downloadTest(t)
 	b := d.second(t)
 	d.srv.hold = make(chan struct{})
@@ -59,6 +60,7 @@ func TestDownloadsRunOneAtATimeInTheOrderAsked(t *testing.T) {
 }
 
 func TestAPauseLetsTheNextDownloadGo(t *testing.T) {
+	t.Parallel()
 	d := downloadTest(t)
 	b := d.second(t)
 	d.srv.hold = make(chan struct{})
@@ -76,6 +78,7 @@ func TestAPauseLetsTheNextDownloadGo(t *testing.T) {
 }
 
 func TestTheQueueOutlivesARestart(t *testing.T) {
+	t.Parallel()
 	d := downloadTest(t)
 	b := d.second(t)
 	d.srv.hold = make(chan struct{})
@@ -106,6 +109,7 @@ func TestTheQueueOutlivesARestart(t *testing.T) {
 }
 
 func TestThePackGoesBeforeAnyModel(t *testing.T) {
+	t.Parallel()
 	m, _, lib := newTestManager(t)
 	ctx := context.Background()
 	put := func(id string, role c.ModelRole, at int64) {

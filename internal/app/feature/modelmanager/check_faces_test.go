@@ -132,6 +132,7 @@ func faceCheckOf(t *testing.T, id string, off func(*faceAnswering)) c.InstalledM
 }
 
 func TestAFaceModelGivingTheKnownAnswersIsReady(t *testing.T) {
+	t.Parallel()
 	for _, id := range []string{"yunet-2023mar", "sface-2021dec", "auraface-v1"} {
 		if row := faceCheckOf(t, id, nil); row.State != c.ModelReady || row.StateDetail != "" {
 			t.Errorf("%s: %s %q", id, row.State, row.StateDetail)
@@ -140,6 +141,7 @@ func TestAFaceModelGivingTheKnownAnswersIsReady(t *testing.T) {
 }
 
 func TestAFaceModelGivingOtherAnswersFailsItsCheck(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		id, detail string
 		off        func(*faceAnswering)
@@ -160,6 +162,7 @@ func TestAFaceModelGivingOtherAnswersFailsItsCheck(t *testing.T) {
 // A face model of a catalogue without known answers is run all the same,
 // and ready as unreferenced.
 func TestAFaceModelWithASanityCheckIsReadyUnreferenced(t *testing.T) {
+	t.Parallel()
 	cat, _ := models.BuiltIn()
 	for _, id := range []string{"yunet-2023mar", "sface-2021dec"} {
 		e, _ := cat.Entry(id)

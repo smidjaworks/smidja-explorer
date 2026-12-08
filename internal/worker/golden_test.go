@@ -54,6 +54,7 @@ type rawWorker struct {
 }
 
 func TestGoldenTranscriptsReplay(t *testing.T) {
+	t.Parallel()
 	exe := builtWorker(t)
 	var m goldenManifest
 	if err := json.Unmarshal(readGolden(t, "manifest.json"), &m); err != nil {

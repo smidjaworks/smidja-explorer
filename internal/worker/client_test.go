@@ -225,6 +225,7 @@ func waitFor(t *testing.T, ok func() bool) {
 }
 
 func TestStderrIsLoggedALineAtATimeWithTheProcessID(t *testing.T) {
+	t.Parallel()
 	var out bytes.Buffer
 	s := newStderrLog(&out)
 	s.pid = 42

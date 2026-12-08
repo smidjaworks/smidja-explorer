@@ -51,6 +51,7 @@ func newFakeWindows(n int, after time.Duration) *fakeWindows {
 }
 
 func TestCloseAllWaitsForTheWindowsToGo(t *testing.T) {
+	t.Parallel()
 	f := newFakeWindows(2, 30*time.Millisecond)
 	ws := f.all()
 	if !closeAll(f.all, time.Second) {
@@ -67,6 +68,7 @@ func TestCloseAllWaitsForTheWindowsToGo(t *testing.T) {
 }
 
 func TestCloseAllGivesUpAfterTheLimit(t *testing.T) {
+	t.Parallel()
 	f := newFakeWindows(1, 0)
 	start := time.Now()
 	if closeAll(f.all, 50*time.Millisecond) {
@@ -78,6 +80,7 @@ func TestCloseAllGivesUpAfterTheLimit(t *testing.T) {
 }
 
 func TestCloseAllWithNoWindows(t *testing.T) {
+	t.Parallel()
 	f := newFakeWindows(0, 0)
 	if !closeAll(f.all, time.Millisecond) {
 		t.Fatal("closeAll failed with nothing open")

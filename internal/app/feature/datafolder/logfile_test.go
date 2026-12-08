@@ -8,6 +8,7 @@ import (
 )
 
 func TestTheLogStartsANewFileAtItsLimitAndKeepsOneOld(t *testing.T) {
+	t.Parallel()
 	dir := filepath.Join(t.TempDir(), "logs")
 	l, err := OpenLog(dir)
 	if err != nil {
@@ -48,6 +49,7 @@ func TestTheLogStartsANewFileAtItsLimitAndKeepsOneOld(t *testing.T) {
 // When the old log cannot be replaced (another program holds it), the log
 // goes on in the file it has: it is never closed for the rest of the run.
 func TestTheLogGoesOnWhenTheOldLogCannotBeReplaced(t *testing.T) {
+	t.Parallel()
 	dir := filepath.Join(t.TempDir(), "logs")
 	l, err := OpenLog(dir)
 	if err != nil {

@@ -7,6 +7,7 @@ import (
 )
 
 func TestFoldersAreMadeFirstAndEachFileIsToldAsItLands(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	a := r.put(filepath.Join(r.src, "x", "a.png"), "a")
 	b := r.put(filepath.Join(r.src, "x", "y", "b.png"), "bb")
@@ -38,6 +39,7 @@ func TestFoldersAreMadeFirstAndEachFileIsToldAsItLands(t *testing.T) {
 }
 
 func TestAnAnswerGivenAheadIsNeverAsked(t *testing.T) {
+	t.Parallel()
 	for _, ahead := range []Choice{KeepBoth, Skip} {
 		r := newRig(t)
 		r.put(filepath.Join(r.dest, "001.jpg"), "here")
@@ -62,6 +64,7 @@ func TestAnAnswerGivenAheadIsNeverAsked(t *testing.T) {
 }
 
 func TestTwoFilesForOneNameCountAsAClash(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	one := r.put(filepath.Join(r.src, "a", "001.jpg"), "one")
 	two := r.put(filepath.Join(r.src, "b", "001.jpg"), "two")
@@ -77,6 +80,7 @@ func TestTwoFilesForOneNameCountAsAClash(t *testing.T) {
 }
 
 func TestAClashNamesTheFolderTheFileLandsIn(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	a := r.put(filepath.Join(r.src, "mori", "3.png"), "new")
 	r.put(filepath.Join(r.dest, "mori", "3.png"), "old")
@@ -93,6 +97,7 @@ func TestAClashNamesTheFolderTheFileLandsIn(t *testing.T) {
 }
 
 func TestAHeldTransferWaitsAndSaysWhy(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	r.lib.holdFor = 2
 	a := r.put(filepath.Join(r.src, "a.png"), "a")

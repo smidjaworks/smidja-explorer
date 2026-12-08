@@ -87,6 +87,7 @@ func fakeServer(t *testing.T) (*modeltest.FakeServer, *OwnServer) {
 // A health check of a server that does not answer within the client's
 // limit fails at the limit, not at the server's answer.
 func TestAHealthCheckEndsAtItsLimit(t *testing.T) {
+	t.Parallel()
 	release := make(chan struct{})
 	hs := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		select { // answers only after the check gave up
@@ -108,6 +109,7 @@ func TestAHealthCheckEndsAtItsLimit(t *testing.T) {
 }
 
 func TestTheServerCaptionerConforms(t *testing.T) {
+	t.Parallel()
 	modeltest.RunCaptioner(t, func() c.Captioner {
 		_, own := fakeServer(t)
 		return NewServerCaptioner(serverTestEntry(t, "test-captioner-v1").ServerRunner(`C:\models\cap`), own, modeltest.FileImager{})
@@ -115,6 +117,7 @@ func TestTheServerCaptionerConforms(t *testing.T) {
 }
 
 func TestTheServerEmbedderConforms(t *testing.T) {
+	t.Parallel()
 	modeltest.RunEmbedder(t, func() c.Embedder {
 		_, own := fakeServer(t)
 		return NewServerEmbedder(serverTestEntry(t, "test-text-embedder-v1").ServerRunner(`C:\models\emb`), own, nil)
@@ -122,11 +125,13 @@ func TestTheServerEmbedderConforms(t *testing.T) {
 }
 
 func TestTheFakeCaptionerConforms(t *testing.T) {
+	t.Parallel()
 	info := serverTestEntry(t, "test-captioner-v1").Info("", nil)
 	modeltest.RunCaptioner(t, func() c.Captioner { return modeltest.NewFakeCaptioner(info) })
 }
 
 func TestTheCaptionerSendsTheEntrysRequest(t *testing.T) {
+	t.Parallel()
 	fake, own := fakeServer(t)
 	k := NewServerCaptioner(serverTestEntry(t, "test-captioner-v1").ServerRunner(""), own, modeltest.FileImager{})
 	res, err := k.Describe(ctxFor(t), modeltest.Inputs(t, k.Info(), false)[:1])
@@ -149,6 +154,7 @@ func TestTheCaptionerSendsTheEntrysRequest(t *testing.T) {
 }
 
 func TestTheCaptionerAsksTheImageAtTheEntrysEdge(t *testing.T) {
+	t.Parallel()
 	_, own := fakeServer(t)
 	img := &edgeImager{}
 	k := NewServerCaptioner(serverTestEntry(t, "test-captioner-v1").ServerRunner(""), own, img)
@@ -168,6 +174,7 @@ func (e *edgeImager) Thumbnail(ctx context.Context, p c.ThumbnailParams) (c.Thum
 }
 
 func TestAServerThatCannotBeReachedFailsTheWholeBatch(t *testing.T) {
+	t.Parallel()
 	hs := httptest.NewServer(http.NotFoundHandler())
 	hs.Close()
 	own, err := NewOwnServer(hs.URL+"/v1", "")
@@ -181,6 +188,7 @@ func TestAServerThatCannotBeReachedFailsTheWholeBatch(t *testing.T) {
 }
 
 func TestATextTheServerRefusesFailsAlone(t *testing.T) {
+	t.Parallel()
 	_, own := fakeServer(t)
 	e := NewServerEmbedder(serverTestEntry(t, "test-text-embedder-v1").ServerRunner(""), own, nil)
 	in := modeltest.Inputs(t, e.Info(), false)
@@ -195,6 +203,7 @@ func TestATextTheServerRefusesFailsAlone(t *testing.T) {
 }
 
 func TestTheServerEmbedderCountsTokensOnTheServer(t *testing.T) {
+	t.Parallel()
 	_, own := fakeServer(t)
 	e := NewServerEmbedder(serverTestEntry(t, "test-text-embedder-v1").ServerRunner(""), own, nil)
 	e.fits = time.Hour // the server's count, never the limit's "fits"
@@ -204,6 +213,7 @@ func TestTheServerEmbedderCountsTokensOnTheServer(t *testing.T) {
 }
 
 func TestTheOwnServerConforms(t *testing.T) {
+	t.Parallel()
 	modeltest.RunModelServer(t, func(t *testing.T) c.ModelServer {
 		_, own := fakeServer(t)
 		return own
@@ -211,6 +221,7 @@ func TestTheOwnServerConforms(t *testing.T) {
 }
 
 func TestTheOwnServerIsOnThisMachineOnly(t *testing.T) {
+	t.Parallel()
 	for _, addr := range []string{"http://localhost:8080/v1", "http://127.0.0.1:1234/v1", "http://[::1]:80/v1"} {
 		if _, err := NewOwnServer(addr, ""); err != nil {
 			t.Errorf("%s: %v", addr, err)
@@ -409,6 +420,7 @@ func (s *stopCount) count() int {
 }
 
 func TestHeavyWorkHeldStopsTheServer(t *testing.T) {
+	t.Parallel()
 	h, srv := &holder{}, &stopCount{}
 	HoldServer(h, srv, nil)
 	h.fn(c.WorkLight, c.AllowPaused, "")
@@ -423,6 +435,7 @@ func TestHeavyWorkHeldStopsTheServer(t *testing.T) {
 }
 
 func TestAServerEntryIsValidatedWhole(t *testing.T) {
+	t.Parallel()
 	good := serverTestEntry(t, "test-captioner-v1")
 	breaks := map[string]func(e *models.CatalogueEntry){
 		"no projector":         func(e *models.CatalogueEntry) { e.Server.MMProj = "" },
@@ -456,6 +469,7 @@ func TestAServerEntryIsValidatedWhole(t *testing.T) {
 }
 
 func TestTheServerResolverConforms(t *testing.T) {
+	t.Parallel()
 	modeltest.RunResolver(t, func() c.LeftoverResolver {
 		_, own := fakeServer(t)
 		return NewServerResolver(serverTestEntry(t, "test-captioner-v1").ServerRunner(""), own)
@@ -463,6 +477,7 @@ func TestTheServerResolverConforms(t *testing.T) {
 }
 
 func TestTheServerMatcherConforms(t *testing.T) {
+	t.Parallel()
 	modeltest.RunMatcher(t, func() c.Matcher {
 		_, own := fakeServer(t)
 		return NewServerMatcher(serverTestEntry(t, "test-captioner-v1").ServerRunner(""), own, modeltest.FileImager{})
@@ -470,6 +485,7 @@ func TestTheServerMatcherConforms(t *testing.T) {
 }
 
 func TestTheFakeResolverAndMatcherConform(t *testing.T) {
+	t.Parallel()
 	info := serverTestEntry(t, "test-captioner-v1").Info("", nil)
 	modeltest.RunResolver(t, func() c.LeftoverResolver {
 		r := modeltest.NewFakeResolver(info)
@@ -499,6 +515,7 @@ func (m matcherInfo) Info() c.ModelInfo {
 // The resolver's request offers each leftover's candidates and none, and
 // nothing else (ADR 0012 step 3); the matcher's a yes or no per tag.
 func TestTheTasksAskWithAConstrainedSchema(t *testing.T) {
+	t.Parallel()
 	fake, own := fakeServer(t)
 	entry := serverTestEntry(t, "test-captioner-v1").ServerRunner("")
 	res, err := NewServerResolver(entry, own).Resolve(ctxFor(t), modeltest.ResolveInputs(false))
@@ -551,6 +568,7 @@ func promptOf(chat map[string]any) string {
 
 // An answer outside the candidates, or cut, fails its file alone.
 func TestATasksAnswerThatDoesNotReadFailsItsFile(t *testing.T) {
+	t.Parallel()
 	for content, code := range map[string]string{`{"1":"portrait"}`: c.ErrUnreadable, `{"1":`: c.ErrUnreadable, "cut": c.ErrCut} {
 		hs := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			finish := "stop"
@@ -606,6 +624,7 @@ func TestTheLlamaServerIsBoundToTheApp(t *testing.T) {
 // does not know, and a runtime with other roles are refused, so Download
 // never reads a role that is not there (review MW-1).
 func TestAnEntrysRolesAreValidated(t *testing.T) {
+	t.Parallel()
 	cat, err := models.BuiltIn()
 	if err != nil {
 		t.Fatal(err)
@@ -638,6 +657,7 @@ func TestAnEntrysRolesAreValidated(t *testing.T) {
 // llama-server counts tokens at its root, whatever path the API's address
 // has (review MW-16).
 func TestTokensAreCountedAtTheServersRoot(t *testing.T) {
+	t.Parallel()
 	for base, want := range map[string]string{
 		"http://127.0.0.1:8080/v1": "http://127.0.0.1:8080", "http://localhost:9000/api/openai": "http://localhost:9000", "": "",
 	} {

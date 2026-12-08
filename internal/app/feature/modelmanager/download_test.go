@@ -56,6 +56,7 @@ func (d dl) download(t *testing.T) {
 }
 
 func TestNothingIsFetchedBeforeTheLicenceIsAccepted(t *testing.T) {
+	t.Parallel()
 	d := downloadTest(t)
 	for _, key := range []string{"", "0000", d.e.Licences[0].SHA256 + "x"} {
 		if err := d.m.Download(context.Background(), d.e.ID, key); reasonOf(err) != api.ReasonLicenceNotAccepted {
@@ -68,6 +69,7 @@ func TestNothingIsFetchedBeforeTheLicenceIsAccepted(t *testing.T) {
 }
 
 func TestADownloadIsStoredWithItsLicenceAndWaitsForTheWorker(t *testing.T) {
+	t.Parallel()
 	d := downloadTest(t)
 	var events atomic.Int32
 	d.m.Emit = func(name string, _ any) {
@@ -100,6 +102,7 @@ func TestADownloadIsStoredWithItsLicenceAndWaitsForTheWorker(t *testing.T) {
 }
 
 func TestADownloadResumesFromItsPart(t *testing.T) {
+	t.Parallel()
 	d := downloadTest(t)
 	half := len(testBody) / 3
 	writeFile(t, filepath.Dir(d.file()), "model.onnx.part", string(testBody[:half]))
@@ -114,6 +117,7 @@ func TestADownloadResumesFromItsPart(t *testing.T) {
 }
 
 func TestAWrongHashIsFetchedOnceMore(t *testing.T) {
+	t.Parallel()
 	d := downloadTest(t)
 	d.srv.bad = 1
 	d.download(t)
@@ -124,6 +128,7 @@ func TestAWrongHashIsFetchedOnceMore(t *testing.T) {
 }
 
 func TestAHashWrongTwiceFailsAndAbandonsThePart(t *testing.T) {
+	t.Parallel()
 	d := downloadTest(t)
 	d.srv.bad = 2
 	d.download(t)
@@ -145,6 +150,7 @@ func TestAHashWrongTwiceFailsAndAbandonsThePart(t *testing.T) {
 }
 
 func TestPauseKeepsThePartAndResumeGoesOn(t *testing.T) {
+	t.Parallel()
 	d := downloadTest(t)
 	d.srv.hold = make(chan struct{})
 	d.download(t)
@@ -171,6 +177,7 @@ func TestPauseKeepsThePartAndResumeGoesOn(t *testing.T) {
 }
 
 func TestTheAppsEndKeepsADownloadToGoOn(t *testing.T) {
+	t.Parallel()
 	d := downloadTest(t)
 	d.srv.hold = make(chan struct{})
 	d.download(t)
@@ -196,6 +203,7 @@ func TestTheAppsEndKeepsADownloadToGoOn(t *testing.T) {
 }
 
 func TestAResumeAsksAgainForAChangedLicence(t *testing.T) {
+	t.Parallel()
 	d := downloadTest(t)
 	d.srv.hold = make(chan struct{})
 	d.download(t)
@@ -212,6 +220,7 @@ func TestAResumeAsksAgainForAChangedLicence(t *testing.T) {
 }
 
 func TestAFullDriveStopsADownloadBeforeItStarts(t *testing.T) {
+	t.Parallel()
 	d := downloadTest(t)
 	d.plat.FreeBytes = int64(len(testBody))
 	err := d.m.Download(context.Background(), d.e.ID, d.e.LicenceKey())
@@ -224,6 +233,7 @@ func TestAFullDriveStopsADownloadBeforeItStarts(t *testing.T) {
 }
 
 func TestADownloadGoesThroughTheSystemsProxy(t *testing.T) {
+	t.Parallel()
 	d := downloadTest(t)
 	var through atomic.Int32
 	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -244,6 +254,7 @@ func TestADownloadGoesThroughTheSystemsProxy(t *testing.T) {
 }
 
 func TestAFileInTheWayIsNotReplaced(t *testing.T) {
+	t.Parallel()
 	d := downloadTest(t)
 	writeFile(t, filepath.Dir(d.file()), "model.onnx", "the owner's own")
 	d.download(t)
@@ -286,6 +297,7 @@ func cdnTest(t *testing.T) (dl, string) {
 }
 
 func TestAFileInASubfolderIsFetchedThroughARedirect(t *testing.T) {
+	t.Parallel()
 	d, file := cdnTest(t)
 	d.download(t)
 	settle(t, d.m)
@@ -298,6 +310,7 @@ func TestAFileInASubfolderIsFetchedThroughARedirect(t *testing.T) {
 }
 
 func TestAFolderThatCannotBeMadeStopsWithTheFolder(t *testing.T) {
+	t.Parallel()
 	d, file := cdnTest(t)
 	writeFile(t, filepath.Dir(filepath.Dir(file)), "onnx", "a file where the folder goes")
 	d.download(t)
@@ -334,6 +347,7 @@ func (h *heldTimer) fire() {
 }
 
 func TestAStalledDownloadStopsAndResumesFromItsPart(t *testing.T) {
+	t.Parallel()
 	d := downloadTest(t)
 	stall := &heldTimer{}
 	d.m.stallTimer = stall.start
@@ -378,6 +392,7 @@ func (s *told) all() [][4]string {
 }
 
 func TestEachDownloadRequestIsToldWithTheHostThatAnsweredAndTheAppsName(t *testing.T) {
+	t.Parallel()
 	m, _, _ := newTestManager(t)
 	_, cdn := serveFile(t, testBody)
 	var agent atomic.Value

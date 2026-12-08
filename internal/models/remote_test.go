@@ -6,6 +6,7 @@ import (
 )
 
 func TestTheBuiltInModelsPassTheFetchedRules(t *testing.T) {
+	t.Parallel()
 	cat, refused, err := ParseFetched(builtIn)
 	if err != nil {
 		t.Fatal(err)

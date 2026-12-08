@@ -33,6 +33,7 @@ func dtoOf(t *testing.T, m *Manager, id string) api.Model {
 }
 
 func TestTheScreenSaysWhatEachEntryIsAndWhereItsFilesGo(t *testing.T) {
+	t.Parallel()
 	m, _, _ := newTestManager(t)
 	st, err := m.State(context.Background())
 	if err != nil {
@@ -64,6 +65,7 @@ func TestTheScreenSaysWhatEachEntryIsAndWhereItsFilesGo(t *testing.T) {
 }
 
 func TestFilesPutInPlaceAreFoundBySize(t *testing.T) {
+	t.Parallel()
 	d := downloadTest(t)
 	e := d.e
 	e.ID = "test-two"
@@ -92,6 +94,7 @@ func TestFilesPutInPlaceAreFoundBySize(t *testing.T) {
 }
 
 func TestAcceptWithEveryFileInPlaceFetchesNothing(t *testing.T) {
+	t.Parallel()
 	d := downloadTest(t)
 	writeFile(t, filepath.Dir(d.file()), "model.onnx", string(testBody))
 	var mu sync.Mutex
@@ -127,6 +130,7 @@ func TestAcceptWithEveryFileInPlaceFetchesNothing(t *testing.T) {
 }
 
 func TestShowFilesMakesTheFolderAndOpensIt(t *testing.T) {
+	t.Parallel()
 	d := downloadTest(t)
 	if err := d.m.ShowFiles(context.Background(), d.e.ID); err != nil {
 		t.Fatal(err)

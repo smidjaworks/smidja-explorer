@@ -14,6 +14,7 @@ import (
 )
 
 func TestTheMarkerIsClearedOnACleanEndAndLeftOnAnUncleanOne(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	running := func(pid int) bool { return pid == 7 }
 
@@ -34,6 +35,7 @@ func TestTheMarkerIsClearedOnACleanEndAndLeftOnAnUncleanOne(t *testing.T) {
 }
 
 func TestARecordCutShortIsAnUncleanEnd(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	dbtest.Must(t, os.WriteFile(filepath.Join(dir, SessionFile), []byte(`{"pid":`), 0o644))
 	if _, err := ReadSession(dir); err == nil {
@@ -47,6 +49,7 @@ func TestARecordCutShortIsAnUncleanEnd(t *testing.T) {
 }
 
 func TestTheReasonsForTheCheckInTheWindow(t *testing.T) {
+	t.Parallel()
 	none := func(int) bool { return false }
 	cases := []struct {
 		name    string
@@ -72,6 +75,7 @@ func TestTheReasonsForTheCheckInTheWindow(t *testing.T) {
 }
 
 func TestTheVersionIsRecordedAndAChangeIsSeen(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	path := filepath.Join(t.TempDir(), sqlitelib.FileName)
 	lib, err := sqlitelib.Open(ctx, path)
@@ -96,6 +100,7 @@ func TestTheVersionIsRecordedAndAChangeIsSeen(t *testing.T) {
 }
 
 func TestTheBackgroundCheckFindsADamagedLibraryAndPausesTheWork(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path, _ := damagedLibraryIn(t, dir)
 	sessions := OpenSessions(dir)
@@ -124,6 +129,7 @@ func TestTheBackgroundCheckFindsADamagedLibraryAndPausesTheWork(t *testing.T) {
 }
 
 func TestTheFullCheckOnRequestPassesAWholeLibrary(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path := libraryIn(t, dir, "0.1.0")
 	g := NewIntegrity(path, OpenSessions(dir))
@@ -142,6 +148,7 @@ func TestTheFullCheckOnRequestPassesAWholeLibrary(t *testing.T) {
 }
 
 func TestAStartAfterOpenAnywayIsDamagedWithoutACheck(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	sessions := OpenSessions(dir)
 	dbtest.Must(t, sessions.Change(func(s *Session) { s.OpenAnyway, s.Damaged, s.Problem = true, true, "page 3" }))

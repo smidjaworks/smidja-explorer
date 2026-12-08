@@ -170,6 +170,7 @@ func (r *exportRig) importInto(t *testing.T, path string) {
 // collections, views and batch labels on every file. The import is one
 // step, which undoes whole; the file left behind is listed as not found.
 func TestExportAndImportOnAnotherTreeDoneWhen(t *testing.T) {
+	t.Parallel()
 	base := t.TempDir()
 	rootA, rootB := filepath.Join(base, "a", "Refs"), filepath.Join(base, "b", "elsewhere", "Refs 2")
 	rels := writeFiles(t, rootA, 60)
@@ -220,6 +221,7 @@ func undoWhole(t *testing.T, r *exportRig, before libraryWork, files int) {
 // comes in as "(imported)", and a second import of the same file changes
 // nothing more.
 func TestImportNeverOverridesTheLibrary(t *testing.T) {
+	t.Parallel()
 	base := t.TempDir()
 	root := filepath.Join(base, "Refs")
 	rels := writeFiles(t, root, 40)
@@ -271,6 +273,7 @@ func TestImportNeverOverridesTheLibrary(t *testing.T) {
 // An export of a newer version, or a file that is none, is refused with
 // what the dialog says.
 func TestImportRefusesANewerOrForeignFile(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	must(t, os.MkdirAll(filepath.Join(dir, "Refs"), 0o755))
 	r := newExportRig(t, filepath.Join(dir, "Refs"))
@@ -294,6 +297,7 @@ func TestImportRefusesANewerOrForeignFile(t *testing.T) {
 // An export of version 1 gave a character one series, as a number under
 // "series" or under "parent": each is read as a list of one (ADR 0049 §11).
 func TestAnOldExportsSingleSeriesIsRead(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	root := filepath.Join(dir, "Refs")
 	must(t, os.MkdirAll(root, 0o755))
@@ -315,6 +319,7 @@ func TestAnOldExportsSingleSeriesIsRead(t *testing.T) {
 
 // One collection exported alone holds its files and the tags they carry.
 func TestOneCollectionAlone(t *testing.T) {
+	t.Parallel()
 	base := t.TempDir()
 	root := filepath.Join(base, "Refs")
 	rels := writeFiles(t, root, 40)
@@ -353,6 +358,7 @@ func TestOneCollectionAlone(t *testing.T) {
 
 // A stopped export leaves no file behind.
 func TestAStoppedExportLeavesNoFile(t *testing.T) {
+	t.Parallel()
 	base := t.TempDir()
 	rels := writeFiles(t, filepath.Join(base, "Refs"), 40)
 	r := newExportRig(t, filepath.Join(base, "Refs"))
@@ -372,6 +378,7 @@ func TestAStoppedExportLeavesNoFile(t *testing.T) {
 // The import waits for a walk only while it is queued or runs: a folder
 // walked and watched since has ended its walk.
 func TestAWatchedFolderIsListed(t *testing.T) {
+	t.Parallel()
 	for state, ended := range map[string]bool{
 		api.ScanWaiting: false, api.ScanScanning: false, api.ScanReady: true,
 		api.ScanWatching: true, api.ScanMissing: true, api.ScanFailed: true,
@@ -386,6 +393,7 @@ func TestAWatchedFolderIsListed(t *testing.T) {
 // group go out with the export and come back in the import, on the files
 // and folder of the other tree, in the import's one step (ADR 0047 §10).
 func TestRoleRulesAndLookalikeAnswersSurviveTheExport(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	base := t.TempDir()
 	rootA, rootB := filepath.Join(base, "a", "Refs"), filepath.Join(base, "b", "Refs 2")
@@ -435,6 +443,7 @@ func TestRoleRulesAndLookalikeAnswersSurviveTheExport(t *testing.T) {
 }
 
 func TestConfirmedSequencesSurviveTheExport(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	base := t.TempDir()
 	rootA, rootB := filepath.Join(base, "a", "Refs"), filepath.Join(base, "b", "Refs 2")

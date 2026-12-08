@@ -48,6 +48,7 @@ var shellJobs = []string{
 // The shell registers every job of the plan with the runner, and no job
 // the core holds is left outside it.
 func TestTheShellRegistersEveryJob(t *testing.T) {
+	t.Parallel()
 	_, core := assembled(t)
 	if missing := core.Runner.Missing(); len(missing) != 0 {
 		t.Errorf("the shell makes no job for %v", missing)
@@ -107,6 +108,7 @@ func coreJobs(t *testing.T, v reflect.Value) map[string]app.Job {
 
 // No service the UI calls is registered as nil, or made on a part that is.
 func TestTheShellsServicesAreMade(t *testing.T) {
+	t.Parallel()
 	sh, core := assembled(t)
 	services := sh.allServices(core)
 	if len(services) < 30 {
@@ -135,6 +137,7 @@ func nillable(k reflect.Kind) bool {
 // The jobs of the shell start and, with the parts between them, stop in
 // time, in the order of the app's end.
 func TestTheShellsJobsStartAndStop(t *testing.T) {
+	t.Parallel()
 	_, core := assembled(t)
 	core.Runner.Start()
 	core.Runner.StartShown()

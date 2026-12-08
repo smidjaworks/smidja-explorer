@@ -56,6 +56,7 @@ func picture(t *testing.T, path string, w, h int) {
 }
 
 func TestTheRealWorkerMakesAThumbnail(t *testing.T) {
+	t.Parallel()
 	cl := realWorker(t)
 	// A name outside ASCII, with a space, as downloads have them.
 	path := filepath.Join(t.TempDir(), "スクリーン ショット.png")
@@ -83,6 +84,7 @@ func TestTheRealWorkerMakesAThumbnail(t *testing.T) {
 }
 
 func TestTheRealWorkerSaysWhyAFileGivesNoThumbnail(t *testing.T) {
+	t.Parallel()
 	cl := realWorker(t)
 	dir := t.TempDir()
 	text := filepath.Join(dir, "notes.png")
@@ -123,6 +125,7 @@ func TestTheRealWorkerSaysWhyAFileGivesNoThumbnail(t *testing.T) {
 // position, and an altitude below sea level by its reference (ADR 0067).
 // The place is the shore of the Dead Sea.
 func TestTheRealWorkerHandsOverAPhotosPlace(t *testing.T) {
+	t.Parallel()
 	cl := realWorker(t)
 	pic, err := metatest.JPEG(metatest.GPS{Lat: 31.5, Lon: 35.4667, Altitude: -430, HasAltitude: true})
 	if err != nil {

@@ -50,6 +50,7 @@ func fakeApp(t *testing.T, answer instance.Answer) (reach, chan instance.Hello) 
 }
 
 func TestMCPRelaysBothWaysAndNamesTheClient(t *testing.T) {
+	t.Parallel()
 	r, hellos := fakeApp(t, instance.Answer{OK: true})
 	var out, errs bytes.Buffer
 	code := run([]string{"mcp"}, strings.NewReader(initialize+"second\n"), &out, &errs, r)
@@ -65,6 +66,7 @@ func TestMCPRelaysBothWaysAndNamesTheClient(t *testing.T) {
 }
 
 func TestMCPWhileOffExitsWithThree(t *testing.T) {
+	t.Parallel()
 	r, _ := fakeApp(t, instance.Answer{Code: instance.CodeOff})
 	var out, errs bytes.Buffer
 	if code := run([]string{"mcp"}, strings.NewReader(initialize), &out, &errs, r); code != exitOff {
@@ -76,6 +78,7 @@ func TestMCPWhileOffExitsWithThree(t *testing.T) {
 }
 
 func TestMCPStartsTheAppAndWaits(t *testing.T) {
+	t.Parallel()
 	r, _ := fakeApp(t, instance.Answer{OK: true})
 	var running atomic.Bool
 	dial := r.dial
@@ -97,6 +100,7 @@ func TestMCPStartsTheAppAndWaits(t *testing.T) {
 }
 
 func TestMCPGivesUpWhenTheAppNeverAnswers(t *testing.T) {
+	t.Parallel()
 	r := reach{
 		dataDir: func() (string, error) { return t.TempDir(), nil },
 		dial:    func(string) (io.ReadWriteCloser, error) { return nil, contracts.ErrNoListener },
@@ -110,6 +114,7 @@ func TestMCPGivesUpWhenTheAppNeverAnswers(t *testing.T) {
 }
 
 func TestWrongUse(t *testing.T) {
+	t.Parallel()
 	var out, errs bytes.Buffer
 	for _, args := range [][]string{nil, {"nope"}, {"mcp", "x"}, {"info"}, {"ls", "--bogus"}, {"tag", "add", "cat"}, {"similar", "a.png", "-n", "0"}} {
 		if code := run(args, strings.NewReader(""), &out, &errs, reach{}); code != exitUsage {

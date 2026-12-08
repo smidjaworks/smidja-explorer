@@ -75,6 +75,7 @@ func (r *rig) over(h *hooked) *Engine {
 // A copy stopped while it writes, or once written and before its rename,
 // leaves nothing under the name it goes to.
 func TestACopyStoppedMidwayLeavesNoFileUnderItsName(t *testing.T) {
+	t.Parallel()
 	for _, at := range []string{"writing", "before the rename"} {
 		t.Run(at, func(t *testing.T) {
 			r := newRig(t)
@@ -98,6 +99,7 @@ func TestACopyStoppedMidwayLeavesNoFileUnderItsName(t *testing.T) {
 // A copy writes to its part name and renames it at the end; the file log
 // has the two changes.
 func TestACopyLandsUnderAPartNameFirst(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	a := r.put(filepath.Join(r.src, "a.png"), "a")
 	h := &hooked{}
@@ -115,6 +117,7 @@ func TestACopyLandsUnderAPartNameFirst(t *testing.T) {
 // A move on one drive is one rename; to another drive it moves to the part
 // name and renames it, and the row follows to the final name.
 func TestAMoveToAnotherDriveLandsUnderAPartNameFirst(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	a := r.put(filepath.Join(r.src, "a.png"), "a")
 	b := r.put(filepath.Join(r.src, "b.png"), "b")
@@ -143,6 +146,7 @@ func TestAMoveToAnotherDriveLandsUnderAPartNameFirst(t *testing.T) {
 // A part a stopped transfer left is never removed: the next copy of the
 // same name arrives beside it.
 func TestAPartLeftBeforeIsKept(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	a := r.put(filepath.Join(r.src, "a.png"), "a")
 	left := r.put(filepath.Join(r.dest, "a.png"+partSuffix), "a cut")
@@ -161,6 +165,7 @@ func TestAPartLeftBeforeIsKept(t *testing.T) {
 // A name taken while the file was written is not replaced: the file takes
 // a free name beside it.
 func TestANameTakenMeanwhileIsKept(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	a := r.put(filepath.Join(r.src, "a.png"), "a")
 	there := filepath.Join(r.dest, "a.png")
