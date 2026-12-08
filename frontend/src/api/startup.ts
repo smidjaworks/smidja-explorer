@@ -48,12 +48,10 @@ export const startupShowLog = (): Promise<void> => StartupService.ShowLog();
 export type CheckReason = "updated" | "unclean" | "damaged" | "restore";
 /** Where the check in the start-up window is (LibraryCheck.state). */
 export type CheckState = "checking" | "updating" | "passed" | "damaged" | "copy_failed";
-/** The copy chosen for a restore passed its check and could not be put in place (LibraryCheck.problemCode). */
-export const RESTORE_NOT_PLACED = "not_placed";
-/** A failed update could not put the copy saved before it back (UpdateProgress.reason). */
-export const UPDATE_COPY_NOT_BACK = "copy_not_back";
-/** A failed update had no copy saved before it (UpdateProgress.reason). */
-export const UPDATE_NO_COPY = "no_copy";
+/** Why the copy chosen for a restore was not used (LibraryCheck.problemCode): its check failed, or it passed and could not be put in place. */
+export type RestoreProblem = "check" | "not_placed";
+/** What became of a file whose update failed (UpdateProgress.reason). */
+export type UpdateFailure = "copy_back" | "copy_not_back" | "no_copy";
 
 /** Calls back on every jobs.progress event with its revision. Returns the function that stops it. */
 export const onJobsProgress = (fn: (rev: number, jobs: JobStatus[]) => void): (() => void) =>

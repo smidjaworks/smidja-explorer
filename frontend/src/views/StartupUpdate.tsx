@@ -4,8 +4,7 @@
 
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
-import * as api from "../api";
-import type { UpdateProgress } from "../api";
+import type { UpdateFailure, UpdateProgress } from "../api";
 import { t } from "../i18n";
 import * as up from "../startup";
 import { Dialog, Progress } from "../ui";
@@ -36,8 +35,10 @@ export function Updating(): JSX.Element {
 function failedKey(
   now: UpdateProgress,
 ): "startup.updateFailed.body" | "startup.updateFailed.bodyNotBack" | "startup.updateFailed.bodyNoCopy" {
-  if (now.reason === api.UPDATE_COPY_NOT_BACK) return "startup.updateFailed.bodyNotBack";
-  if (now.reason === api.UPDATE_NO_COPY) return "startup.updateFailed.bodyNoCopy";
+  const notBack: UpdateFailure = "copy_not_back";
+  const noCopy: UpdateFailure = "no_copy";
+  if (now.reason === notBack) return "startup.updateFailed.bodyNotBack";
+  if (now.reason === noCopy) return "startup.updateFailed.bodyNoCopy";
   return "startup.updateFailed.body";
 }
 

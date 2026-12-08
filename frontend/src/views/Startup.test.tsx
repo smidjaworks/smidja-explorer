@@ -25,6 +25,7 @@ const calls = vi.hoisted(() => ({
     total: 2,
     failed: false,
     detail: "",
+    reason: "",
     logFolder: "",
   })),
   moveProgress: vi.fn(async (): Promise<MoveProgress> => ({
@@ -147,12 +148,33 @@ describe("the start-up window", () => {
       total: 2,
       failed: true,
       detail: "no such column: hidden",
+      reason: "copy_back",
       logFolder: "C:\\Data\\logs",
     });
     await screen.findByText("The database could not be updated", undefined, { timeout: 2000 });
+    expect(screen.getByText(/so the copy saved before the update was put back/)).toBeTruthy();
     expect(screen.getByText("no such column: hidden")).toBeTruthy();
     expect(screen.getByText("C:\\Data\\logs")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Quit" }));
     await vi.waitFor(() => expect(calls.quit).toHaveBeenCalled());
+  });
+
+  it("says by its code when the copy saved before a failed update could not be put back", async () => {
+    calls.problem.mockResolvedValueOnce({ kind: "updating", path: "C:\\Data", to: "", version: "" });
+    calls.updateProgress.mockResolvedValue({
+      file: "thumbs.db",
+      done: 0,
+      total: 1,
+      failed: true,
+      detail: "disk I/O error",
+      reason: "copy_not_back",
+      logFolder: "C:\\Data\\logs",
+    });
+    const up = await import("../startup");
+    up.updating.value = null;
+    const { Startup } = await import("./Startup");
+    render(<Startup />);
+    await screen.findByText(/the copy saved before the update could not be put back/, undefined, { timeout: 2000 });
+    expect(screen.getByText("disk I/O error")).toBeTruthy();
   });
 });

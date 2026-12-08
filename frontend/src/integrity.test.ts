@@ -96,6 +96,7 @@ describe("the choices for a damaged file", () => {
     done: 0,
     total: 10,
     problem: "page 3",
+    problemCode: "",
     copyPath: "",
     copyMs: 0,
     copyKind: "",

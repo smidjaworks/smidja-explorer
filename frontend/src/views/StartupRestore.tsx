@@ -4,8 +4,7 @@
 // layout.
 
 import type { JSX } from "preact";
-import * as api from "../api";
-import type { LibraryCheck, LibraryCopy } from "../api";
+import type { LibraryCheck, LibraryCopy, RestoreProblem } from "../api";
 import { errorText, formatDateTime, t } from "../i18n";
 import * as up from "../startup";
 import { Button, Dialog, DIALOG_WIDE, InlineError, Table } from "../ui";
@@ -40,7 +39,8 @@ export function CopyFailed({ check }: CopyFailedProps): JSX.Element {
 
 /** The sentence above the problem, by its code: the copy failed its check, or it was not put in place. */
 function bodyKey(check: LibraryCheck): "startup.restore.failed.notPlaced" | "startup.restore.failed.body" {
-  return check.problemCode === api.RESTORE_NOT_PLACED ? "startup.restore.failed.notPlaced" : "startup.restore.failed.body";
+  const notPlaced: RestoreProblem = "not_placed";
+  return check.problemCode === notPlaced ? "startup.restore.failed.notPlaced" : "startup.restore.failed.body";
 }
 
 /** The button that lists the other copies. */
