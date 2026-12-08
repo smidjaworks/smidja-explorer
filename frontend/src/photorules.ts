@@ -62,12 +62,6 @@ export function modeOf(paths: readonly string[], list: readonly api.RoleRule[] =
   return modes.size === 1 && only !== undefined ? only : "";
 }
 
-/** The last part of a folder's path, for the toast. */
-export function folderName(path: string): string {
-  const parts = path.split(/[\\/]/).filter((p) => p !== "");
-  return parts[parts.length - 1] ?? path;
-}
-
 /** The folders a rule is set on: their IDs, and the name of the first for the toast. */
 export interface Target {
   dirs: readonly number[];

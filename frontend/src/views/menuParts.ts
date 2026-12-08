@@ -13,6 +13,7 @@ import "../tabcommands";
 import { nameOf } from "./Collections";
 import { commandItem } from "./commandLines";
 import { redoEntry, undoEntry } from "./stepText";
+import { lastPart } from "../folderpath";
 
 /** What undo's entries run. */
 export type UndoCommand = "undo" | "redo" | "history";
@@ -106,5 +107,5 @@ export function photoSubmenu<V extends string>(paths: readonly string[]): MenuEn
 /** Sets the rule picked on the folders. */
 export function runPhotoPick(pick: PhotoPick, dirs: readonly api.DirNode[]): void {
   const first = dirs[0];
-  if (first) void photo.set({ dirs: dirs.map((d) => d.id), name: photo.folderName(first.path) }, modeOf(pick));
+  if (first) void photo.set({ dirs: dirs.map((d) => d.id), name: lastPart(first.path) }, modeOf(pick));
 }

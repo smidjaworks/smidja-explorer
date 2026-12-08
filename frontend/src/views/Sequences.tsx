@@ -21,6 +21,7 @@ import { ChosenPanel, openFilmAt, sureText } from "./SequencesChosen";
 import { ShowMore } from "./ShowMore";
 import { ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { toolKeys } from "./takesKeys";
+import { lastPart } from "../folderpath";
 
 /** What each key does to the list and the sequence shown (board 125). */
 handle("sequences", {
@@ -200,11 +201,10 @@ const columns = (): TableColumn<sl.SeqSort>[] => [
 /** One suggestion: its name, its folder's name, how many steps, how sure. */
 const row = (g: api.SuggestedSequence): TableRow => ({
   key: sl.keyOf(g),
-  cells: [g.sequence.name, folderName(g.folder), formatNumber(g.sequence.steps.length), sureText(g.sure)],
+  cells: [g.sequence.name, lastPart(g.folder), formatNumber(g.sequence.steps.length), sureText(g.sure)],
 });
 
 /** The last part of a folder's path, as the list shows it. */
-export const folderName = (path: string): string => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
 
 /** The find over the names and folders, with the Folder picker of the folders that have a suggestion. */
 function SequencesFind(): JSX.Element {
