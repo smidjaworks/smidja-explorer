@@ -2,10 +2,10 @@
 id: guide.window
 title: Finding your way around
 chapter: Getting started
-lead: The parts of the window, from the title bar at the top to the status bar at the bottom, and where to find every tool and every key.
+lead: The parts of the window, from the title bar at the top to the status bar at the bottom, where to find every tool and every key, and the app in the tray when the window is closed.
 version: 0.1.0
 minutes: 4
-screens: [boards 1, 110, 138, 180]
+screens: [boards 1, 33, 110, 138, 180]
 ---
 
 # Finding your way around
@@ -45,6 +45,19 @@ Press a section's heading to fold it. Right-click the heading for its menu: **Mo
 The status bar under every tab says how many files the open folder has and how many are selected. At its right, a part for each kind of background work says what it does now, such as the models or the files that could not be processed. Press one to open the **Queue** at that part.
 
 The pill in the title bar says the same in one line while there is work, such as **Thumbnails 1,200 of 8,400**, with **Pause** beside it. Press the pill to open the **Queue**, or press <kbd>Ctrl</kbd>+<kbd>J</kbd>.
+
+## Closing the window and the tray
+
+Closing the window does not end the app: it keeps running in the tray, by the clock, and the background work goes on. The first time you close the window, the app asks: **Keep running** hides the window, **Quit instead** ends the app this once. Tick **Don't ask again** to keep the answer for every close.
+
+Right-click the app's icon in the tray for its menu:
+
+- **Open smidja explorer** brings the window back; so does a click on the icon, or starting the app again.
+- Under it, a line says what the work is doing, such as **Up to date**, and while files failed, **Show what failed** opens the **Queue** on them.
+- **Pause background work** holds the work, and **Resume background work** lets it go on.
+- **Quit** ends the app. While a copy or a move, an export, or adding from one runs, the app asks first and says how far it is: **Keep running** or **Quit**.
+
+Hold the pointer over the icon to see the same line. <kbd>Ctrl</kbd>+<kbd>Q</kbd> in the window quits as **Quit** does. What closing does, and whether the app starts with Windows, is set in **Settings** › **Window and tray**: **When the window is closed** and **Start with Windows, in the tray**.
 
 ## Help and the keys
 

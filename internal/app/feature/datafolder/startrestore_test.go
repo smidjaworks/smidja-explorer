@@ -78,7 +78,7 @@ func TestACopyThatFailsItsCheckChangesNothing(t *testing.T) {
 	before := filesIn(t, dir)
 	w.svc.BeginCheck()
 	p := waitCheck(t, w.svc, api.CheckCopyFailed)
-	if p.Problem == "" || !slices.Equal(filesIn(t, dir), before) {
+	if p.Problem == "" || p.ProblemCode != api.RestoreCheckFailed || !slices.Equal(filesIn(t, dir), before) {
 		t.Errorf("problem %q; files %v, were %v", p.Problem, filesIn(t, dir), before)
 	}
 	all, err := w.svc.RestoreCopies()
@@ -89,6 +89,29 @@ func TestACopyThatFailsItsCheckChangesNothing(t *testing.T) {
 	<-w.restarted
 	if kept, _ := dbcopy.List(path, dbcopy.BeforeRestore); len(kept) != 1 {
 		t.Errorf("the library as it was: %+v", kept)
+	}
+}
+
+// A sound copy that cannot be put in the library's place is told by its
+// code, with the system's words, and the library stays as it was.
+func TestACopyNotPutInPlaceSaysSoByItsCode(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	path := libraryIn(t, dir, "0.0.9")
+	copyPath := dbcopy.Name(path, dbcopy.Scheduled, time.Date(2026, 12, 3, 9, 12, 0, 0, time.UTC))
+	whole, err := os.ReadFile(path)
+	dbtest.Must(t, err)
+	dbtest.Must(t, os.WriteFile(copyPath, whole, 0o644))
+	// A folder that is not empty where the copy is written first.
+	dbtest.Must(t, os.MkdirAll(filepath.Join(path+".restoring", "in the way"), 0o755))
+	w := restoreWindow(t, dir, path, copyPath)
+	w.svc.BeginCheck()
+	p := waitCheck(t, w.svc, api.CheckCopyFailed)
+	if p.ProblemCode != api.RestoreNotPlaced || p.Problem == "" {
+		t.Errorf("progress %+v", p)
+	}
+	if now, _ := os.ReadFile(path); string(now) != string(whole) {
+		t.Error("the library changed")
 	}
 }
 

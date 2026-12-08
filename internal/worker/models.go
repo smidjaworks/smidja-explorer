@@ -17,7 +17,8 @@ import (
 var ErrModelDisabled = errors.New("worker: the model stopped the worker three times and is disabled")
 
 // ErrRuntimeFailed is returned for model work while the worker runs without
-// the runtime because it kept stopping with it, until RetryRuntime.
+// the runtime because it kept stopping with it: for a rest that doubles at
+// each giving up (runtimeRest), or until RetryRuntime.
 var ErrRuntimeFailed = errors.New("worker: the model runtime keeps stopping the worker")
 
 // ErrPackBroken is returned when the runtime pack's files are wrong or
@@ -27,6 +28,14 @@ var ErrPackBroken = errors.New("worker: the runtime pack's files are wrong or mi
 // modelFailures is how many exits a model may cause before it is disabled.
 const modelFailures = 3
 
+// runtimeRest is how long the worker runs without the runtime after it kept
+// stopping with it, before model work may load it again; each giving up
+// doubles it, to runtimeRestMax, and the owner's RetryRuntime sets it back.
+const (
+	runtimeRest    = 15 * time.Minute
+	runtimeRestMax = 4 * time.Hour
+)
+
 // modelState is what the supervisor keeps of the runtime and the models
 // to replay them into each worker it starts, and how often each stopped
 // one. It is guarded by the supervisor's mu.
@@ -34,6 +43,8 @@ type modelState struct {
 	pack      *c.LoadRuntimeParams // the runtime last loaded; kept when the card is freed
 	runtimeOn bool                 // load pack into each worker started
 	failed    bool                 // RuntimeFailed
+	retryAt   time.Time            // when failed ends of itself
+	rest      time.Duration        // the rest after the next giving up
 	exits     []time.Time          // recent exits while the runtime was loaded
 	loaded    []c.LoadModelParams  // replayed in this order
 	crashes   map[string]int
@@ -50,11 +61,15 @@ type modelState struct {
 }
 
 func newModelState() modelState {
-	return modelState{crashes: map[string]int{}, disabled: map[string]bool{}}
+	return modelState{crashes: map[string]int{}, disabled: map[string]bool{}, rest: runtimeRest}
 }
 
-// refuse is why model work cannot go to the worker at all, or nil.
-func (m *modelState) refuse(model string) error {
+// refuse is why model work cannot go to the worker at all, or nil. The
+// runtime's rest ends here, at the first model work after it.
+func (m *modelState) refuse(model string, now time.Time) error {
+	if m.failed && !now.Before(m.retryAt) {
+		m.retry()
+	}
 	switch {
 	case m.failed:
 		return ErrRuntimeFailed
@@ -80,7 +95,13 @@ func (m *modelState) runtimeExited(now time.Time) {
 	if len(m.exits) >= giveUpAfter {
 		m.drop()
 		m.failed, m.exits = true, nil
+		m.retryAt, m.rest = now.Add(m.rest), min(2*m.rest, runtimeRestMax)
 	}
+}
+
+// retry lets the runtime load again; the next LoadModel loads it.
+func (m *modelState) retry() {
+	m.failed, m.exits = false, nil
 }
 
 // drop stops loading the runtime and the models into new workers; the pack
@@ -226,7 +247,7 @@ func (s *Supervisor) LoadModel(ctx context.Context, p c.LoadModelParams) error {
 	defer unlock()
 	s.mu.Lock()
 	same, loaded := s.models.holds(p)
-	err = s.models.refuse(p.Model)
+	err = s.models.refuse(p.Model, time.Now())
 	s.mu.Unlock()
 	if err != nil || same {
 		return err
@@ -436,10 +457,12 @@ func (s *Supervisor) RetryModel(model string) {
 }
 
 // RetryRuntime lets the runtime load again after it kept stopping the
-// worker; the next LoadModel loads it.
+// worker, before its rest is over, and sets the rest back to the first
+// one; the next LoadModel loads it. The owner's "Start again" calls it.
 func (s *Supervisor) RetryRuntime() {
 	s.mu.Lock()
-	s.models.failed, s.models.exits = false, nil
+	s.models.retry()
+	s.models.rest = runtimeRest
 	s.mu.Unlock()
 }
 

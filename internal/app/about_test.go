@@ -58,18 +58,6 @@ func TestDiagnosticsTellTheAppAndTheDataFolder(t *testing.T) {
 	}
 }
 
-func TestWindowsIsNamedByItsBuild(t *testing.T) {
-	t.Parallel()
-	for _, tc := range []struct {
-		major, build int
-		want         string
-	}{{10, 26200, "11"}, {10, 22000, "11"}, {10, 19045, "10"}, {6, 9600, ""}} {
-		if got := windowsRelease(tc.major, tc.build); got != tc.want {
-			t.Errorf("%d.%d: %q, want %q", tc.major, tc.build, got, tc.want)
-		}
-	}
-}
-
 func TestDiagnosticsCountTheLibraryAndListTheProblems(t *testing.T) {
 	t.Parallel()
 	core, _, root := newCore(t)

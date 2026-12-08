@@ -15,7 +15,7 @@ import * as fi from "../folderimport";
 import { formatNumber, t } from "../i18n";
 import { commandFor } from "../keymap";
 import { closeHistory, historyShown, openFileLog } from "../tabs";
-import { Banner, Button, Heading, Table, type TableColumn, type TableRow } from "../ui";
+import { Banner, Button, Dialog, Heading, Table, type TableColumn, type TableRow } from "../ui";
 import * as undo from "../undo";
 import { HistoryMenu, openStepMenu } from "./HistoryMenu";
 import { Problem } from "./Problem";
@@ -44,7 +44,7 @@ handle("history", {
     },
     enabled: () => chosenStep()?.hasResult === true,
   },
-  undoTo: { run: () => void undo.undoTo(undo.chosen.value), enabled: canUndoToChosen },
+  undoTo: { run: () => void undo.askUndoTo(undo.chosen.value), enabled: canUndoToChosen },
   fileLog: () => openFileLog(undo.chosen.value),
 });
 
@@ -72,8 +72,27 @@ function OpenHistory(): JSX.Element {
         <Left />
         <Steps />
         <HistoryMenu />
+        <UndoToDialog />
       </section>
     </ToolTab>
+  );
+}
+
+/** The question before "Undo to here" takes more than one step: how many, and whether files on disk change; Cancel first. Nothing while it is not asked. */
+function UndoToDialog(): JSX.Element | null {
+  const asked = undo.askingTo.value;
+  if (!asked) return null;
+  return (
+    <Dialog
+      title={t("history.undoTo.title", { count: asked.count })}
+      cancel={t("history.undoTo.cancel")}
+      confirm={t("history.undoTo.confirm", { count: asked.count })}
+      onCancel={undo.dropUndoTo}
+      onConfirm={() => void undo.confirmUndoTo()}
+    >
+      <p>{t("history.undoTo.body")}</p>
+      {asked.files ? <p>{t("history.undoTo.files")}</p> : null}
+    </Dialog>
   );
 }
 
@@ -106,7 +125,7 @@ function Top(): JSX.Element {
         size="sm"
         {...(result ? {} : { variant: "primary" as const })}
         disabled={!chosen || !undo.canUndoTo(chosen)}
-        onClick={() => void (chosen && undo.undoTo(chosen.id))}
+        onClick={() => void (chosen && undo.askUndoTo(chosen.id))}
       >
         {t("history.undoTo")}
       </Button>

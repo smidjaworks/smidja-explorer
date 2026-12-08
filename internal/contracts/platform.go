@@ -205,9 +205,12 @@ type NameCheck struct {
 }
 
 // SystemVersion is the version of the operating system, for the
-// diagnostics page.
+// diagnostics page: its numbers, and the release it goes by (Windows'
+// "11", which is 10.0 inside), empty when the system's package does not
+// know one.
 type SystemVersion struct {
 	Major, Minor, Build int
+	Release             string
 }
 
 // MemoryUse is the memory a process holds, in bytes: now, and the most it

@@ -81,17 +81,38 @@ const onLeave =
     if (!(to instanceof Node) || !(event.currentTarget instanceof Node) || !event.currentTarget.contains(to)) done();
   };
 
-/** The name: saved on Enter and on leaving the field; a name taken in the kind offers the merge. */
-function NameField({ tag }: TagPanelProps): JSX.Element {
+/** The name as typed, saved by `save`; an empty name, and Esc, put the stored name back. */
+function useNameText(tag: Tag): {
+  text: string;
+  setText: (text: string) => void;
+  save: () => void;
+  key: (e: KeyboardEvent) => void;
+} {
   const [text, setText] = useState(tag.name);
+  const save = (): void => {
+    if (text.trim() === "") setText(tag.name);
+    else void tm.rename(text);
+  };
+  const key = (event: KeyboardEvent): void => {
+    if (event.key !== "Escape" || text === tag.name) return;
+    event.preventDefault();
+    event.stopPropagation();
+    tm.nameTaken.value = null;
+    setText(tag.name);
+  };
+  return { text, setText, save, key };
+}
+
+/** The name: saved on Enter and on leaving the field, Esc and an empty name keeping the stored one; a name taken in the kind offers the merge. */
+function NameField({ tag }: TagPanelProps): JSX.Element {
+  const { text, setText, save, key } = useNameText(tag);
   const taken = tm.nameTaken.value;
-  const save = (): void => void tm.rename(text);
   const submit = (event: Event): void => {
     event.preventDefault();
     save();
   };
   return (
-    <form class="tagman__name" onSubmit={submit} onFocusOut={onLeave(save)}>
+    <form class="tagman__name" onSubmit={submit} onFocusOut={onLeave(save)} onKeyDown={key}>
       <Field
         label={t("tagman.name")}
         spellcheck={false}

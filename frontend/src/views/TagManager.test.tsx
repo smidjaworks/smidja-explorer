@@ -103,6 +103,20 @@ describe("the tag manager", () => {
     expect(screen.getByRole("button", { name: "More for rim lite" })).toBeTruthy();
   });
 
+  it("puts the stored name back on Esc and when the name is left empty, renaming nothing", async () => {
+    const { api } = await opened();
+    fireEvent.click(row("rim lite"));
+    const name = await screen.findByRole<HTMLInputElement>("textbox", { name: "Name" });
+    type(name, "rim glow");
+    fireEvent.keyDown(name, { key: "Escape" });
+    expect(name.value).toBe("rim lite");
+    expect(document.activeElement).not.toBe(row("rim lite"));
+    type(name, "  ");
+    fireEvent.submit(name);
+    expect(name.value).toBe("rim lite");
+    expect(api.renameTag).not.toHaveBeenCalled();
+  });
+
   it("adds another name, shows one that another tag has, and takes one off", async () => {
     const { api } = await opened();
     fireEvent.click(row("rim light"));

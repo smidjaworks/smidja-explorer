@@ -3,8 +3,6 @@ package modelmanager
 import (
 	"archive/zip"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -286,13 +284,12 @@ func writeChecked(src io.Reader, f models.File, target string) error {
 	if err != nil {
 		return err
 	}
-	h := sha256.New()
-	n, err := io.Copy(io.MultiWriter(p.File(), h), src)
+	sum, n, err := fetch.HashReader(io.TeeReader(src, p.File()))
 	if err != nil {
 		p.Abandon()
 		return err
 	}
-	if sum := hex.EncodeToString(h.Sum(nil)); n != f.Size || sum != f.SHA256 {
+	if n != f.Size || sum != f.SHA256 {
 		p.Abandon()
 		return &fetch.HashError{Name: f.Name, Want: f.SHA256, Got: sum}
 	}

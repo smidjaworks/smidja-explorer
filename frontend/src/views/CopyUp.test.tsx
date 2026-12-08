@@ -27,7 +27,7 @@ describe("copy files from subfolders", () => {
     await cu.begin({ id: 7, name: "Shenhe" });
     expect(screen.getByText("Copy 10 files into Shenhe?")).toBeDefined();
     expect(screen.getByText("12 files in 3 subfolders, at every level")).toBeDefined();
-    expect(screen.getByText("2 already in Shenhe: the same size and MD5")).toBeDefined();
+    expect(screen.getByText("2 already in Shenhe: the same content")).toBeDefined();
     expect(screen.getByText("4 by other files")).toBeDefined();
     expect(screen.getByText("1 excluded subfolder")).toBeDefined();
     fireEvent.click(screen.getByRole("radio", { name: "Keep both" }));

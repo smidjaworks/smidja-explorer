@@ -101,9 +101,17 @@ type UpdateProgress struct {
 	Done      int    `json:"done"`      // files done
 	Total     int    `json:"total"`     // files to update
 	Failed    bool   `json:"failed"`    // the update stopped; the app does not start
-	Detail    string `json:"detail"`    // what failed, as SQLite says it
+	Reason    string `json:"reason"`    // when it failed, what became of the file: an Update constant
+	Detail    string `json:"detail"`    // what failed, as SQLite or the system says it
 	LogFolder string `json:"logFolder"` // where the log is
 }
+
+// What became of a file whose update failed (UpdateProgress.Reason).
+const (
+	UpdateCopyBack    = "copy_back"     // the copy saved before the update is back in its place
+	UpdateCopyNotBack = "copy_not_back" // the copy could not be put back; the file is as the update left it
+	UpdateNoCopy      = "no_copy"       // no copy was saved before: the file is as the update left it
+)
 
 // Why a move of the data folder did not happen (DataFolderInfo.MoveFailed).
 const (

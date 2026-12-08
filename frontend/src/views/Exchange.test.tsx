@@ -101,16 +101,16 @@ describe("the import", () => {
     fake.exchange.headers.set("E:\\e.jsonl", header("E:\\e.jsonl"));
     fake.exchange.picked = "E:\\e.jsonl";
     draw();
-    fireEvent.click(button("Import…"));
-    await vi.waitFor(() => expect(screen.getByText("Import e.jsonl")).toBeDefined());
+    fireEvent.click(button("Add tags from an export…"));
+    await vi.waitFor(() => expect(screen.getByText("Add from e.jsonl")).toBeDefined());
     expect(screen.getByText("Not chosen")).toBeDefined();
     const roots = screen.getByRole("table", { name: "Where the folders are" });
     expect(within(roots).getAllByRole("columnheader")[2]?.className).toContain("is-end");
-    fireEvent.click(button("Import"));
+    fireEvent.click(button("Add"));
     expect(api.startImport).not.toHaveBeenCalled(); // Screenshots has no folder yet
     fireEvent.click(screen.getByText("Leave it out"));
     await vi.waitFor(() => expect(screen.getByText("Left out")).toBeDefined());
-    fireEvent.click(button("Import"));
+    fireEvent.click(button("Add"));
     await vi.waitFor(() =>
       expect(api.startImport).toHaveBeenCalledWith("E:\\e.jsonl", [
         { id: 1, path: "D:\\Refs" },
@@ -150,14 +150,13 @@ describe("the import", () => {
     fake.exchanged(exchangeOf({ kind: "import", rev: 2, state: "done", import: result }));
     await vi.waitFor(() => expect(screen.getByText("140 files matched")).toBeDefined());
     expect(screen.getByText("1 file: the same path with other content; not matched")).toBeDefined();
-    expect(screen.getByText("Imported tags and notes for 140 files")).toBeDefined();
-    fireEvent.click(button("Show the files not found"));
+    expect(screen.getByText("Added tags and notes to 140 files")).toBeDefined();
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Show the files not found" }));
     await vi.waitFor(() => expect(screen.getByText("2 tags, a note, in Favourites")).toBeDefined());
     const notFound = screen.getByRole("table", { name: "Not found" });
     expect(within(notFound).getAllByRole("columnheader")[1]?.className).toContain("is-end");
     fireEvent.click(button("Undo"));
-    await vi.waitFor(() => expect(screen.getByText("The import was undone.")).toBeDefined());
-    expect(api.undoStep).toHaveBeenCalledWith(9);
+    await vi.waitFor(() => expect(api.undoStep).toHaveBeenCalledWith(9));
   });
 
   it("ends with one toast, its own: the history does not announce the import's step again", async () => {
@@ -180,8 +179,19 @@ describe("the import", () => {
       skippedAliases: [],
     };
     fake.exchanged(exchangeOf({ kind: "import", rev: 2, state: "done", import: result }));
-    await vi.waitFor(() => expect(screen.getByText("Imported tags and notes for 3 files")).toBeDefined());
+    await vi.waitFor(() => expect(screen.getByText("Added tags and notes to 3 files")).toBeDefined());
     expect(container.querySelectorAll(".ap-toast")).toHaveLength(1);
+  });
+
+  it("opens the files the last import did not find again from the settings, once the result is closed", async () => {
+    draw();
+    expect(screen.queryByRole("button", { name: "Show the files not found" })).toBeNull();
+    fake.exchange.unmatched = [
+      { path: "Refs/a.jpg", size: 10, reason: "not_found", tags: 1, note: false, collections: [] },
+    ];
+    await ex.loadNotFound();
+    fireEvent.click(await screen.findByRole("button", { name: "Show the files not found" }));
+    await vi.waitFor(() => expect(screen.getByRole("table", { name: "Not found" })).toBeDefined());
   });
 
   it("refuses an export of a newer version, and a file that is none", async () => {
@@ -189,7 +199,7 @@ describe("the import", () => {
     draw();
     await ex.readImport("E:\\new.jsonl");
     await vi.waitFor(() => expect(screen.getByText("This export was made by a newer version")).toBeDefined());
-    expect(screen.getByText("It is format 2; this version reads up to format 1. Nothing was imported.")).toBeDefined();
+    expect(screen.getByText("It is format 2; this version reads up to format 1. Nothing was added.")).toBeDefined();
     fireEvent.click(button("Close"));
     await ex.readImport("E:\\notes.txt");
     await vi.waitFor(() => expect(screen.getByText("This is not an export of the library")).toBeDefined());

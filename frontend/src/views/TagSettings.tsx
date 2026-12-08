@@ -47,7 +47,9 @@ export function TagsSection(): JSX.Element {
         </Button>
       </div>
       <KindTable display={d} />
-      <p class="hint">{t("settings.tags.hint")}</p>
+      <p class="hint">{t("settings.tags.hint.sidebar")}</p>
+      <p class="hint">{t("settings.tags.hint.tiles")}</p>
+      <p class="hint">{t("settings.tags.hint.viewer")}</p>
       <KindsOrder />
       <PinnedTags />
       <LeftOutTags />

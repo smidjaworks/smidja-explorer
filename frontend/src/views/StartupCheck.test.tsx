@@ -14,6 +14,7 @@ const checking: LibraryCheck = {
   done: 180 * 1024 * 1024,
   total: 412 * 1024 * 1024,
   problem: "",
+  problemCode: "",
   copyPath: "",
   copyMs: 0,
   copyKind: "",
@@ -53,6 +54,7 @@ const calls = vi.hoisted(() => ({
     total: 1,
     failed: false,
     detail: "",
+    reason: "",
     logFolder: "",
   })),
   useCopy: vi.fn(async (): Promise<void> => undefined),
@@ -149,7 +151,7 @@ describe("the check of the library in the start-up window", () => {
   it("with an export, offers to fill the new library from it", async () => {
     const exportMs = Date.UTC(2026, 10, 12);
     await opened({ ...damaged, copyPath: "", copyMs: 0, exportPath: "D:\\Backups\\export.jsonl", exportMs });
-    await screen.findByRole("button", { name: "Start a new library and import" });
+    await screen.findByRole("button", { name: "Start a new library from an export" });
     expect(screen.getByText(/Last export: .* · D:\\Backups\\export\.jsonl/)).toBeTruthy();
   });
 

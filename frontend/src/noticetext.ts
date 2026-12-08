@@ -106,9 +106,11 @@ const kindIn =
     kinds.some((k) => k === told.kind);
 
 /** The toasts of undo (board 42) and of adding to a collection (board 41). */
-const UNDO = ["step", "added", "undone", "redone", "partly", "refused"] as const;
+const UNDO = ["step", "added", "undone", "undoneSteps", "redone", "partly", "refused"] as const;
 type UndoTold = Extract<Told, { kind: (typeof UNDO)[number] }>;
 const isUndo = kindIn(UNDO);
+/** Whether a toast is one of undo's: an undo or redo just run replaces the toast whose Undo it answers. */
+export const isUndoToast = (told: Told): boolean => isUndo(told);
 
 /** The toasts of work on files: tags confirmed or rejected, copies and moves, imports and exports. */
 const FILE_WORK = [
@@ -122,7 +124,6 @@ const FILE_WORK = [
   "imported",
   "exported",
   "exportImported",
-  "importUndone",
   "metadataWritten",
 ] as const;
 type FileWork = Extract<Told, { kind: (typeof FILE_WORK)[number] }>;
@@ -197,6 +198,7 @@ function undoSentence(told: UndoTold): Said {
   if (told.kind === "step") return stepSaid(told.step);
   if (told.kind === "undone") return say("toast.undone", { step: inside({ text: "step", step: told.step }) });
   if (told.kind === "redone") return say("toast.redone", { step: inside({ text: "step", step: told.step }) });
+  if (told.kind === "undoneSteps") return say("toast.undoneSteps", { count: told.count });
   if (told.kind === "partly") return { text: "partly", step: told.step, done: told.done, left: told.left };
   if (told.kind === "refused") return { text: "refused", step: told.step, reason: told.reason };
   if (told.favourites) return say("toast.favourited", { count: told.added });
@@ -288,19 +290,21 @@ function reviewedSentence(told: Reviewed): Sentence {
   return say("toast.conflictLeft", { answered: within(answered), count: told.left });
 }
 
+const isReviewed = kindIn(["confirmedTag", "rejectedTag"]);
+const isTransferred = kindIn(["copiedTo", "movedTo", "webSaved"]);
+
 /** What a toast of work on files says. */
 function fileSentence(told: FileWork): Sentence {
-  if (told.kind === "confirmedTag" || told.kind === "rejectedTag") return reviewedSentence(told);
-  if (told.kind === "copiedTo" || told.kind === "movedTo") {
+  if (isReviewed(told)) return reviewedSentence(told);
+  if (isTransferred(told)) {
+    if (told.kind === "webSaved") return say("toast.webSaved", { dest: told.dest });
     return say(told.kind === "copiedTo" ? "toast.copiedTo" : "toast.movedTo", { count: told.count, dest: told.dest });
   }
-  if (told.kind === "webSaved") return say("toast.webSaved", { dest: told.dest });
   if (told.kind === "copiedUp") return copiedUpSentence(told);
   if (told.kind === "imported") return say("toast.imported", { count: told.count, dest: told.dest });
   if (told.kind === "exported") return say("exchange.exported", { count: told.files, name: told.name });
   if (told.kind === "exportImported") return say("exchange.imported", { count: told.files });
-  if (told.kind === "metadataWritten") return metadataSentence(told.result);
-  return say("exchange.importUndone");
+  return metadataSentence(told.result);
 }
 
 /** The sentences of a browser's picture not saved (board 136) that take no value, by Go's reason. */

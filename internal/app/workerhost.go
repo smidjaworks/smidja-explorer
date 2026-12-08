@@ -212,12 +212,20 @@ func (h *WorkerHost) Header(ctx context.Context, p contracts.HeaderParams) (cont
 }
 
 // Restart starts the worker again after its supervisor gave up, with a
-// clean count of exits; the owner asked for it (board 28). It does nothing
-// while a worker runs or starts, nor after Stop.
+// clean count of exits; the owner asked for it (board 28). A worker that
+// runs without the model runtime because it kept stopping with it may load
+// the runtime again. It does nothing else while a worker runs or starts,
+// nor after Stop.
 func (h *WorkerHost) Restart() {
 	h.restart.Lock()
 	defer h.restart.Unlock()
-	if h.isClosed() || h.State().State != worker.StateFailed {
+	if h.isClosed() {
+		return
+	}
+	if h.State().Runtime == worker.RuntimeFailed {
+		h.retryRuntime()
+	}
+	if h.State().State != worker.StateFailed {
 		return
 	}
 	log.Printf("worker: restarted by the owner")
@@ -227,6 +235,17 @@ func (h *WorkerHost) Restart() {
 	h.mu.Unlock()
 	super.Stop()
 	h.Start()
+}
+
+// retryRuntime lets the runtime load again before its rest is over.
+func (h *WorkerHost) retryRuntime() {
+	h.mu.Lock()
+	super := h.super
+	h.mu.Unlock()
+	if super != nil {
+		log.Printf("worker: the model runtime may load again, the owner asked")
+		super.RetryRuntime()
+	}
 }
 
 // Stop closes the worker at shutdown, killing it if it has not exited

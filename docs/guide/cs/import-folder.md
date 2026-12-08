@@ -6,7 +6,7 @@ lead: Zkopírujte složku s obrázky do složky knihovny, se štítky, které zv
 version: 0.1.0
 minutes: 4
 screens: [boards 63, 90, 116]
-translatedFrom: a9f8b91125979758de7cc679cec4b6ebfcaf6827f488ca8d09339e5825643d93
+translatedFrom: 7319abd6f72f27abbf05bacac504f5ad98643f01f127c84d1ee738c4e4bea371
 ---
 
 # Import složky se štítky
@@ -33,9 +33,9 @@ Po projití uvede dialog v části **Štítky z názvů podsložek** každý ná
 
 Při projití se nejdřív přečte každý soubor, aby se našly ty, které už knihovna má. Zatím se nic nekopíruje; **Zastavit** po sobě nic nezanechá.
 
-Soubor se stejnou velikostí a MD5 jako soubor, který už v knihovně je, se přeskočí: první dialog u nich má nastaveno **Přeskočit je**. Zvolte tam **Zeptat se**, chcete-li seznam vidět dřív, než se cokoli zkopíruje, a pak se rozhodněte mezi **Přeskočit je** a **Importovat je také**. Kopie importovaná navíc se objeví na kartě **Duplikáty**.
+Soubor se stejným obsahem jako soubor, který už v knihovně je, se přeskočí: první dialog u nich má nastaveno **Přeskočit je**. Zvolte tam **Zeptat se**, chcete-li seznam vidět dřív, než se cokoli zkopíruje, a pak se rozhodněte mezi **Přeskočit je** a **Importovat je také**. Kopie importovaná navíc se objeví na kartě **Duplikáty**.
 
-Poslední dialog vše shrne: kolik souborů se našlo, přeskočí a zkopíruje, štítky a volné místo. Import spustíte tlačítkem, například **Importovat 120 souborů**. Každý soubor dostane své štítky hned, jak dorazí, a jak daleko import je, ukazuje stavový řádek. Můžete mezitím pracovat dál.
+Poslední dialog vše shrne: kolik souborů se našlo, přeskočí a zkopíruje, štítky a volné místo. Import spustíte tlačítkem, například **Importovat 120 souborů**. Každý soubor dostane své štítky hned, jak dorazí, a jak daleko import je, říká ukazatel práce ve stavovém řádku. Můžete mezitím pracovat dál.
 
 > **Note**
 > Soubory se kopírují, nikdy nepřesouvají. Podsložky jdou s nimi, takže `Characters\Mira` vznikne uvnitř složky, do které importujete.
