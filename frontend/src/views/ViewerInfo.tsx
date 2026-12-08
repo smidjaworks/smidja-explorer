@@ -12,7 +12,7 @@ import type { JSX } from "preact";
 import { copyFile } from "../actions";
 import type { FileRow } from "../api";
 import { formatDateTime, formatNumber, formatSize, t } from "../i18n";
-import { enabled, idsOf } from "../commands";
+import type { CommandId } from "../commands";
 import { hintPartsOf, labelOf } from "../commandtext";
 import * as meta from "../metadata";
 import * as parts from "../panelparts";
@@ -256,15 +256,34 @@ function LookKeys({ from }: LookKeysProps): JSX.Element {
   );
 }
 
-/** The viewer's keys at the foot of its panel, read from the command registry: each command that has a key and acts on this file now (the sequence's steps only on a step). */
+/** A row of the viewer's main keys: its commands, one or a pair, and the row's own words for a pair. */
+interface MainKey {
+  ids: readonly [CommandId<"viewer">, ...CommandId<"viewer">[]];
+  text?: "viewer.look.keys.step" | "viewer.keys.turn" | "viewer.keys.flip";
+}
+
+/** The viewer's main keys, as board 3 draws them; every other key is in the keyboard help. */
+const MAIN_KEYS: readonly MainKey[] = [
+  { ids: ["previous", "next"], text: "viewer.look.keys.step" },
+  { ids: ["fit"] },
+  { ids: ["full"] },
+  { ids: ["turnRight", "turnLeft"], text: "viewer.keys.turn" },
+  { ids: ["flipX", "flipY"], text: "viewer.keys.flip" },
+  { ids: ["tag"] },
+  { ids: ["fullScreen"] },
+  { ids: ["back"] },
+];
+
+/** The viewer's main keys at the foot of its panel, in one column, then ? for every key in the keyboard help (board 13). */
 function ViewerKeys(): JSX.Element {
-  const items: KeyHint[] = idsOf("viewer").flatMap((id) => {
-    const keys = hintPartsOf("viewer", id);
-    return keys.length > 0 && enabled("viewer", id) ? [{ keys, text: labelOf("viewer", id) }] : [];
-  });
+  const items: KeyHint[] = MAIN_KEYS.map(({ ids, text }) => ({
+    keys: ids.flatMap((id) => hintPartsOf("viewer", id)),
+    text: text === undefined ? labelOf("viewer", ids[0]) : t(text),
+  }));
+  items.push({ keys: hintPartsOf("keysHelp", "toggle"), text: t("viewer.keys.all") });
   return (
     <div class="viewer__keys">
-      <KeyHints items={items} aria-label={t("viewer.keys.hint")} />
+      <KeyHints layout="column" items={items} aria-label={t("viewer.keys.hint")} />
     </div>
   );
 }

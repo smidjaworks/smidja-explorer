@@ -76,19 +76,14 @@ describe("Viewer", () => {
     expect(screen.queryByText("Keys")).toBeNull();
   });
 
-  it("lists its keys from the command registry, the sequence's steps only on a step (UX C5)", async () => {
+  it("lists the main keys in one column, as board 3 draws them, then ? for every key (UX C5)", async () => {
     await opened();
     const keys = screen.getByRole("list", { name: "Keys of the viewer" });
-    const texts = [...keys.querySelectorAll(".ap-keys__item")].map((li) => li.textContent ?? "");
-    for (const want of [
-      "NNavigator on, off",
-      "PFaces on the picture on, off",
-      "SAdd to favourites",
-      "DeleteMove to the recycle bin, or out of the collection shown",
-    ])
-      expect(texts.some((x) => x.replace(/\s/g, "") === want.replace(/\s/g, ""))).toBe(true);
-    expect(texts.some((x) => x.includes("ShiftS"))).toBe(true);
-    expect(texts.some((x) => /step/i.test(x))).toBe(false);
+    const texts = [...keys.querySelectorAll(".ap-keys__item")].map((li) => (li.textContent ?? "").replace(/\s/g, ""));
+    expect(texts).toHaveLength(9);
+    expect(texts[0]).toContain("Previousandnext");
+    expect(texts.at(-1)).toContain("Allkeys");
+    expect(texts.some((x) => x.includes("Addtofavourites"))).toBe(false);
   });
 
   it("draws the parts in the owner's order without the hidden ones; T shows a hidden Tags for this file only (board 102)", async () => {
@@ -151,7 +146,7 @@ describe("Viewer", () => {
 
   it("shows a file of the strip when it is clicked", async () => {
     const { view } = await opened();
-    const strip = view.container.querySelectorAll(".ap-strip__thumb");
+    const strip = view.container.querySelectorAll(".ap-film__thumb");
     expect(strip.length).toBe(9);
     expect(strip[0]?.getAttribute("aria-current")).toBe("true");
     fireEvent.click(strip[4]!);

@@ -672,7 +672,7 @@
     var st = useValue(p.current !== undefined ? Number(p.current) : undefined, Number(p.defaultCurrent) || 0, p.onShow);
     var at = st[0];
     React.useEffect(function () {
-      var el = box.current && box.current.querySelector('.ap-strip__thumb[aria-current=true]');
+      var el = box.current && box.current.querySelector('.ap-film__thumb[aria-current=true]');
       if (!el) return;
       var b = box.current.getBoundingClientRect(), r = el.getBoundingClientRect();
       if (r.left < b.left) box.current.scrollLeft -= b.left - r.left;
@@ -684,13 +684,13 @@
       e.preventDefault();
       e.stopPropagation();
       st[1](next);
-      var b = box.current && box.current.querySelectorAll('.ap-strip__thumb')[next];
+      var b = box.current && box.current.querySelectorAll('.ap-film__thumb')[next];
       if (b) b.focus();
     }
-    return h('div', { ref: box, className: cx('ap-strip', p.centred && 'ap-strip--centred', p.className), role: 'group', 'aria-label': p['aria-label'] },
+    return h('div', { ref: box, className: cx('ap-film', p.centred && 'ap-film--centred', p.className), role: 'group', 'aria-label': p['aria-label'] },
       items.map(function (it, i) {
         var current = i === at;
-        return h('button', { key: it.key != null ? it.key : i, type: 'button', className: 'ap-strip__thumb', 'aria-label': it.name || it.alt, 'aria-current': current, onClick: function () { st[1](i); }, onKeyDown: function (e) { onKeyDown(e, i); } },
+        return h('button', { key: it.key != null ? it.key : i, type: 'button', className: 'ap-film__thumb', 'aria-label': it.name || it.alt, 'aria-current': current, onClick: function () { st[1](i); }, onKeyDown: function (e) { onKeyDown(e, i); } },
           p.renderTile ? p.renderTile(it, current) : h(GridTile, Object.assign({ ratio: '1 / 1' }, it, { name: undefined, state: current ? 'selected' : it.state })));
       }));
   }
