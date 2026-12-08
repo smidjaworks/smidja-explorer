@@ -71,6 +71,10 @@ Built: [0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page
 - A layout-likeness clue: the pictures' structure at a low resolution, colour ignored (a sketch against its render), beside the perceptual hash. Needs a board first.
 - Other tools' `.xmp` read as evidence (`dc:subject`, `lr:hierarchicalSubject`, `dc:description` as a producer's claims, the merge weighing them; [0066](adr/0066-one-model-of-a-files-facts.md)); `picture.xmp` beside raw files as a choice; "metadata files out of date" with Write again, once both sidecars are in use. Each needs a board first.
 
+### Extensions
+
+- Proposed, not scheduled ([0072](adr/0072-extensions-hooks-and-blocks.md), the design in [design/extensions.md](design/extensions.md)): the owner's local tools called by hooks and shown in blocks the app draws; the first use, a source lookup. Waits on the owner's acceptance of 0072 and its open questions (the never-send rules, secrets, the background line, the app starting a tool), then the design system's new components (block frame, image with hotspots, chart, canvas frame) and six boards, then six phases of about 5,500 to 7,000 lines.
+
 ### Phase 8: the release
 
 [0058](adr/0058-release-installer-updates-and-languages.md); boards 119 to 122. Done when a clean Windows machine installs, updates and uninstalls the app, keeping the library.

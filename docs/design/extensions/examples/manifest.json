@@ -1,0 +1,32 @@
+{
+  "protocol": [1],
+  "id": "source-lookup",
+  "version": "0.3.0",
+  "name": { "en": "Source lookup", "cs": "Hledání zdroje" },
+  "about": {
+    "en": "Looks pictures up on SauceNAO and suggests their post and artist.",
+    "cs": "Vyhledá obrázky na SauceNAO a navrhne jejich příspěvek a autora."
+  },
+  "homepage": "https://example.org/source-lookup",
+  "hooks": ["source.find", "files.command", "view", "action"],
+  "commands": [
+    {
+      "id": "find-source",
+      "scope": "files",
+      "label": { "en": "Find source online", "cs": "Najít zdroj online" },
+      "max": 50
+    }
+  ],
+  "places": [
+    {
+      "id": "source",
+      "in": "viewer",
+      "title": { "en": "Source lookup", "cs": "Hledání zdroje" },
+      "kinds": ["image"]
+    },
+    { "id": "settings", "in": "settings", "title": { "en": "Service", "cs": "Služba" } }
+  ],
+  "sourceFind": { "onDemand": true, "background": true, "perMinute": 6 },
+  "wants": ["thumbnail"],
+  "concurrency": 1
+}

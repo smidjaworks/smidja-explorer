@@ -1,0 +1,15 @@
+{
+  "protocol": 1,
+  "ok": {
+    "claims": [
+      {
+        "site": "pixiv",
+        "postURL": "https://www.pixiv.net/artworks/123456789",
+        "artist": "example_artist",
+        "names": [{ "name": "example_artist", "role": "artist" }],
+        "confidence": 0.91,
+        "title": "Sleeping cat study"
+      }
+    ]
+  }
+}
