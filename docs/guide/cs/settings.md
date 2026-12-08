@@ -5,8 +5,8 @@ chapter: Nastavení
 lead: Co obsahuje každá část nastavení, v pořadí, v jakém je ukazuje seznam. Každá volba se uloží hned, jak ji uděláte.
 version: 0.1.0
 minutes: 6
-screens: [boards 7, 70, 98, 162]
-translatedFrom: db97bab77ef0760ecc1d12c4148130864bd550a132dd87780d4aead38c4136af
+screens: [boards 7, 70, 98, 162, 184]
+translatedFrom: b6221836cb008bc00ce2aefe20d8be17f716482169506058b781418afa151735
 ---
 
 # Prohlídka nastavení
@@ -17,7 +17,7 @@ Nastavení se otevírá na vlastní kartě. Otevřete **Nástroje** a zvolte **N
 
 ## Složky
 
-**Složky knihovny** ukazují složky, jejichž soubory se označují štítky a prohledávají, s počtem souborů a s tím, jestli se právě procházejí, nebo sledují. **Přidat složku** jednu přidá; **Odebrat z knihovny** ji přestane označovat a prohledávat a její soubory nechá na disku. Pod nimi **Vyloučeno z knihovny** ukazuje vynechané složky a názvy, například `*.tmp`. Dva přepínače zobrazí skryté a systémové soubory a vlastní soubory metadat aplikace. Viz [Složky knihovny a ostatní složky](library-folders.md).
+**Složky knihovny** ukazují složky, jejichž soubory se označují štítky a prohledávají, s počtem souborů a s tím, jestli se právě procházejí, nebo sledují. **Přidat složku** jednu přidá; **Odebrat z knihovny** ji přestane označovat a prohledávat a její soubory nechá na disku. Dva přepínače pod nimi zobrazí skryté a systémové soubory a vlastní soubory metadat aplikace. Níže **Vyloučeno z knihovny** ukazuje vynechané složky a názvy, například `*.tmp`, a **Skrytá upozornění** složky, u kterých jste zavřeli upozornění, že nejsou v knihovně, každou se **Zobrazit znovu**. Viz [Složky knihovny a ostatní složky](library-folders.md).
 
 ## Soubory
 

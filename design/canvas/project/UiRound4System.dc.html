@@ -28,11 +28,11 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Heading level 3, flush</span>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
 <div style="display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-radius: 8px; background: var(--raised)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Worker" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Image engine" style="display: block"></x-import>
 <span>Ready</span>
 </div>
 <div style="display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-radius: 8px; background: var(--raised)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Worker" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Image engine" style="display: block"></x-import>
 <span>Ready</span>
 </div>
 </div>
@@ -223,7 +223,7 @@ const lands = [
   { label: 'Picker, MenuButton', value: 'Cut with an ellipsis; the tooltip gives the value' },
   { label: 'Popover, MenuButton', value: 'A right click outside closes them' },
   { label: 'Toast, JobCard', value: 'UiAction' },
-  { label: 'Boards', value: '23 (the open folder\'s veil), 29 (the worker on PropertyList), 34 (Pinned on a Disclosure), 68 (rule 4), 72 (the drop look; saved, the tab becomes the file)' },
+  { label: 'Boards', value: '23 (the open folder\'s veil), 29 (the image engine on PropertyList), 34 (Pinned on a Disclosure), 68 (rule 4), 72 (the drop look; saved, the tab becomes the file)' },
 ];
 const rules = [
   { n: '1', text: 'A level 3 Heading over content that starts at its own edge (a box of facts, a card, a part of the viewer\'s panel) is flush; over rows with icons (a sidebar, a list) it keeps its padding, in line with the icons. A screen never restyles a heading\'s padding.' },

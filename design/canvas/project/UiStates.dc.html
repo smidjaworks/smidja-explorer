@@ -67,16 +67,16 @@ button{font:inherit;cursor:pointer}
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="warn" icon="pause" action="Run now">Held: a full-screen program is in front</x-import></div>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="warn" icon="pause" action="Run now">Paused: on battery</x-import></div>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="warn" icon="pause" action="Run now">Paused until 22:00</x-import></div>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised">Worker restarting</x-import></div>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised">Worker resting</x-import></div>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="danger" action="Restart">Worker stopped after 5 crashes</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised">Image engine restarting</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised">Image engine resting</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="danger" action="Restart">Image engine stopped after 5 crashes</x-import></div>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="ok">All work done</x-import></div>
 </div>
 
 <div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Banners</span>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="The data drive is full." action="Try again" style="display: block">Background work has stopped.</x-import>
-<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" action="Restart" primary="{{yes}}" style="display: block">The worker has stopped. Stored thumbnails still show; new ones cannot be made.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" action="Restart" primary="{{yes}}" style="display: block">Thumbnails and model work have stopped: the image engine crashed too often. Stored thumbnails still show.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Banner" action="Show them" style="display: block">340 files are missing from D:\Refs. They are hidden.</x-import>
 </div>
 

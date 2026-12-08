@@ -5,7 +5,7 @@ chapter: Keeping things safe
 lead: Almost everything you change in the app can be taken back, a step at a time or many at once, even after the app restarts. History lists every step.
 version: 0.1.0
 minutes: 4
-screens: [board 42]
+screens: [boards 42, 184]
 ---
 
 # Undo and redo
@@ -16,7 +16,7 @@ Tags, answers in Review, collections, saved views, renames, moves, copies and tr
 
 Right after a change, a toast at the bottom says what was done.
 
-1. Press **Undo** on the toast, or press <kbd>Ctrl</kbd>+<kbd>Z</kbd> anywhere in the app.
+1. Press **Undo** on the toast, or press <kbd>Ctrl</kbd>+<kbd>Z</kbd> anywhere in the app. The toast's **Undo** shows the key inside it.
 
 The toast then says what was undone, such as **Undid: Added "knight" to 12 files**. You can also right-click a file or an empty part of a folder: the menu starts with the same step, such as **Undo: Added "knight" to 12 files**.
 

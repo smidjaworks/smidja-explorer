@@ -12,6 +12,7 @@ import { heldText, stoppedText } from "../holds";
 import { formatList, formatNumber, t, textFor } from "../i18n";
 import { words as limitWords } from "../limits";
 import * as jobs from "../jobs";
+import * as rest from "../modelrest";
 import * as queue from "../queue";
 import * as nav from "../queuenav";
 import * as picks from "../queuepicks";
@@ -31,6 +32,7 @@ import { FailureTable } from "./QueueFailures";
 import { QueueProcessed } from "./QueueProcessed";
 import { QueueServer } from "./QueueServer";
 import { QueueFacts } from "./QueueFacts";
+import { RestBanner, restFacts } from "./QueueRest";
 import { followScroll, QueueSections, useJump, useQueueKeys } from "./QueueSections";
 import {
   HeadingText,
@@ -69,6 +71,7 @@ function OpenQueue(): JSX.Element {
       <QueueSections />
       <div ref={page} class="queue__page" tabIndex={-1} onScroll={() => followScroll(page.current)}>
         <Problem />
+        <RestBanner />
         <QueueHeading />
         {nav.onlyNeeds.value ? null : <QueueNow />}
         <QueueLines />
@@ -227,6 +230,7 @@ function workerFacts(): PropertyItem[] {
       value: t("queue.worker.restartCount", { count: w?.restarts ?? 0 }),
     },
     ...(stop ? [{ label: t("queue.worker.lastStop"), value: stop }] : []),
+    ...restFacts(),
     {
       label: t("queue.worker.priority"),
       value: w?.lowered ? t("queue.worker.priority.lowered") : t("queue.worker.priority.normal"),
@@ -235,17 +239,18 @@ function workerFacts(): PropertyItem[] {
   ];
 }
 
+/** The worker's state as a Status: its own, or Ready, model work resting, in warn (board 184). */
+function WorkerStatus(): JSX.Element {
+  const state = boot.worker.value?.state ?? "starting";
+  if (state === "ready" && rest.resting()) return <Status tone="warn">{t("queue.worker.state.readyResting")}</Status>;
+  return <Status tone={workerTone(state)}>{textFor(`queue.worker.state.${state}`) ?? state}</Status>;
+}
+
 /** The worker (board 95): a flush level 3 Heading with its state at the end, and its facts. */
 function Worker(): JSX.Element {
-  const state = boot.worker.value?.state ?? "starting";
   return (
     <div class="panel queue__worker">
-      <Heading
-        level={3}
-        flush
-        title={t("queue.worker")}
-        end={<Status tone={workerTone(state)}>{textFor(`queue.worker.state.${state}`) ?? state}</Status>}
-      />
+      <Heading level={3} flush title={t("queue.worker")} end={<WorkerStatus />} />
       <PropertyList items={workerFacts()} />
     </div>
   );

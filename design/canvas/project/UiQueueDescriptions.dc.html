@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- Agreed with the owner and built 2026-12-03 (board 61's cards), phase 5: the descriptions' cards on the Queue (board 61; ADR 0059 §2) -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: agreed with the owner with the recommended answers, and built: the two cards (modelwork.ts ROLES, workText.ts, linesText.ts, jobCards.ts, queuelines.ts) and the Model server's facts beside the Worker's (QueueServer.tsx)" style="display: flex">Agreed and built</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: agreed with the owner with the recommended answers, and built: the two cards (modelwork.ts ROLES, workText.ts, linesText.ts, jobCards.ts, queuelines.ts) and the Model server's facts beside the Image engine's (QueueServer.tsx)" style="display: flex">Agreed and built</x-import></div>
 
 <div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Queue,Settings" value="Queue" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
@@ -46,7 +46,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Model server" style="flex: 1; display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="warn">Held</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{serverFacts}}"></x-import>
-<span style="font-size: 12px; color: var(--mute)">Beside the Worker's facts (board 29), the same flush heading with its Status and a PropertyList. With your own server: its address, "Your own server", and no restarts.</span>
+<span style="font-size: 12px; color: var(--mute)">Beside the Image engine's facts (board 29), the same flush heading with its Status and a PropertyList. With your own server: its address, "Your own server", and no restarts.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Could not be processed: the reasons</span>
@@ -108,7 +108,7 @@ const states = [
   card('Descriptions', 'waiting', 'Waiting for GPU memory', { detail: 'MiniCPM-V 4.6', count: '136,172 due', actions: [RN], note: 'The governor\'s gpu_memory: the server needs about 6 GB and the card has less free.' }),
   card('Descriptions', 'held', held, { detail: 'MiniCPM-V 4.6', reason: 'since 20:14', count: '12,040 of 148,212', value: 12040, max: 148212, actions: [RN], note: 'The owner\'s wording. The server is stopped (HoldServer), the card free. Run now asks first (board 61 rule 6).' }),
   card('Descriptions', 'paused', 'Paused by you', { detail: 'MiniCPM-V 4.6', reason: 'since 09:40', count: '12,040 of 148,212', value: 12040, max: 148212, note: 'The models\' one pause, on the heading: Resume the models.' }),
-  card('Descriptions', 'failed', 'Stopped: the model server ended by itself twice', { detail: 'MiniCPM-V 4.6', count: '12,040 of 148,212', actions: [{ label: 'Start again' }, F(2)], note: 'As the worker\'s crash stop. Start again starts the server and the job; Models shows the same (board 84).' }),
+  card('Descriptions', 'failed', 'Stopped: the model server ended by itself twice', { detail: 'MiniCPM-V 4.6', count: '12,040 of 148,212', actions: [{ label: 'Start again' }, F(2)], note: 'As the image engine\'s crash stop. Start again starts the server and the job; Models shows the same (board 84).' }),
   card('Descriptions', 'idle', 'Up to date', { detail: 'MiniCPM-V 4.6', count: 'Last finished 21:10', actions: [F(2)], note: 'Every image has a description by the active model and prompt; new files are described as they arrive.' }),
 ];
 const serverFacts = [
@@ -120,7 +120,7 @@ const serverFacts = [
 const col = (key, label, o) => Object.assign({ key, label }, o || {});
 const failCols = [col('file', 'File', { width: 'minmax(0, 1fr)' }), col('reason', 'Reason', { width: 'minmax(0, 1.4fr)' }), col('tries', 'Tries', { width: '56px', align: 'end', mono: true })];
 const failRows = [
-  { key: 'a', cells: ['crowd_market_11.jpg', 'The answer was cut at the token limit', '3 of 3'] },
+  { key: 'a', cells: ['crowd_market_11.jpg', 'The description ran too long and was cut off', '3 of 3'] },
   { key: 'b', cells: ['noise_test.png', 'The answer could not be read', '3 of 3'] },
   { key: 'c', cells: ['panel_scan_02.tif', 'The model server refused the image', '1 of 3'] },
 ];
@@ -134,8 +134,8 @@ const rules = [
   { n: '2', text: 'Their states and words are board 61\'s; held is "Held: a full-screen program is in front", the owner\'s wording, and the same for the server.' },
   { n: '3', text: 'Newest first; new files as they arrive; Describe now on a selection goes first, and the card says so in its line.' },
   { n: '4', text: 'The models\' one pause covers them; Run now and Resume as for the other models, asking first past a full-screen program or the battery.' },
-  { n: '5', text: 'A failure is one image\'s: cut at the token limit, unreadable, refused. A server that does not answer stops the card (Stopped), not the images.' },
-  { n: '6', text: 'The Model server\'s facts sit beside the Worker\'s, in the same form.' },
+  { n: '5', text: 'A failure is one image\'s: cut off as too long, unreadable, refused. A server that does not answer stops the card (Stopped), not the images.' },
+  { n: '6', text: 'The Model server\'s facts sit beside the Image engine\'s, in the same form.' },
   { n: '7', text: 'With your own server, held means the app waits to send; the facts say "Your own server" and its address.' },
   { n: '8', text: 'The text model\'s card waits for descriptions: "Waiting for descriptions" when it has read them all.' },
 ];
@@ -152,7 +152,7 @@ const built = [
   { n: '1', text: 'The cards come after Tags and Photo tags in the Models group, under the models\' one pause; their states are board 61\'s.' },
   { n: '2', text: 'Waiting for the model server to start, Waiting for the model server, and Stopped: the model server ended by itself twice with Start again; without llama-server, Stopped with Open Models.' },
   { n: '3', text: 'Describe now: "Describing the 12 pictures you picked, 3 done; then the backlog". Otherwise "Newest first; new files as they arrive"; no seconds per image and no count due: Go does not send them.' },
-  { n: '4', text: 'The Model server\'s facts beside the Worker\'s only while a model is on it or your own server is set: run by, address, restarts, last stop.' },
+  { n: '4', text: 'The Model server\'s facts beside the Image engine\'s only while a model is on it or your own server is set: run by, address, restarts, last stop.' },
 ];
 return { yes: true, models, states, serverFacts, failCols, failRows, actCols, actRows, rules, goSide, questions, built };
 }

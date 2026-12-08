@@ -5,7 +5,7 @@ chapter: Settings
 lead: What each section of Settings holds, in the order the list shows them. Every choice is saved as you make it.
 version: 0.1.0
 minutes: 6
-screens: [boards 7, 70, 98, 162]
+screens: [boards 7, 70, 98, 162, 184]
 ---
 
 # A tour of Settings
@@ -16,7 +16,7 @@ Settings opens in a tab of its own. Open **Tools** and choose **Settings**, or p
 
 ## Folders
 
-**Library folders** lists the folders whose files are tagged and searched, with how many files each holds and whether it is being scanned or watched. **Add a folder** adds one; **Remove from library** stops tagging and searching one, and leaves its files on disk. Under them, **Excluded from the library** lists folders and names left out, such as `*.tmp`. The two switches show hidden and system files, and the app's own metadata files. See [Library folders and other folders](library-folders.md).
+**Library folders** lists the folders whose files are tagged and searched, with how many files each holds and whether it is being scanned or watched. **Add a folder** adds one; **Remove from library** stops tagging and searching one, and leaves its files on disk. The two switches under it show hidden and system files, and the app's own metadata files. Below, **Excluded from the library** lists folders and names left out, such as `*.tmp`, and **Hidden notes** the folders whose note that they are not in the library you closed, each with **Show again**. See [Library folders and other folders](library-folders.md).
 
 ## Files
 

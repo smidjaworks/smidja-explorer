@@ -6,7 +6,7 @@ lead: Aplikace prochází jakoukoli složku, ale štítky a hledání mají jen 
 version: 0.1.0
 minutes: 4
 screens: [boards 1, 2, 19, 160]
-translatedFrom: 60e5d5955f0cd58d1f5ee374b0dd49070a27a70768af3d99cab9ecf33d757633
+translatedFrom: 36c235231b7ef91d249b4d5fd1fe0c33a3ac739553dfb7b02f420db5766ce962
 ---
 
 # Složky knihovny a ostatní složky
@@ -15,7 +15,7 @@ Můžete otevřít jakoukoli složku v počítači a vidět její obrázky jako 
 
 ## Co složka knihovny dostane
 
-Složka mimo knihovnu to říká nahoře: **Tato složka není v knihovně. Zobrazuje jen náhledy: žádné štítky ani hledání podle obsahu.** Křížek na jeho konci, **Skrýt pro tuto složku**, ho schová jen pro tu složku; **Nastavení › Složky** vypíše složky, pro které je skrytý, každou s **Zobrazit znovu**.
+Složka mimo knihovnu to říká nahoře: **Tato složka není v knihovně. Zobrazuje jen náhledy: žádné štítky ani hledání podle obsahu.** Křížek na jeho konci, **Skrýt pro tuto složku**, ho schová jen pro tu složku; **Nastavení › Složky** vypíše složky, pro které je skrytý, pod **Skrytá upozornění**, každou s **Zobrazit znovu**.
 
 Ve složce knihovny navíc aplikace:
 

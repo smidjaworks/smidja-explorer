@@ -42,6 +42,7 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 8px; padding: 8px; border-radius: 10px; background: var(--bg)">
 <nav style="box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px" aria-label="Sections of the settings">
 <sc-for list="{{rail}}" as="g" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" style="display: block"></x-import><sc-for list="{{g.rows}}" as="r" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" current="{{r.current}}" note="{{r.note}}" style="display: block"></x-import></sc-for></div></sc-for>
+<span style="padding: 0 8px; color: var(--mute)">Each choice is saved at once; there is no Save button.</span>
 </nav>
 <div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 16px; min-width: 0">
 <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px">
@@ -52,7 +53,7 @@ body{margin:0}
 <span style="color: var(--mute)">The rest of the page is board 99: the top as it is today, each purpose a card.</span>
 </div>
 </div>
-<span style="color: var(--mute)">The section list is the sidebar's look: level 3 headings over SidebarRows, so it reads as the window's own sidebar. Two new sections, Sidebar (board 103) and Viewer (board 102). Models is no longer a tab: it is the section, whole.</span>
+<span style="color: var(--mute)">The section list is the sidebar's look: level 3 headings over SidebarRows, so it reads as the window's own sidebar. Two new sections, Sidebar (board 103) and Viewer (board 102). Models is no longer a tab: it is the section, whole. Under the list, once for every section: each choice is saved at once; no section's lead says it again.</span>
 </div>
 
 <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: start">
@@ -103,6 +104,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="The boards this touches" style="display: block"></x-import>
 <span style="color: var(--mute)">Board 7 (Settings) gains the groups and loses nothing; board 9, 87 and 84 (Models) become Settings › Models (board 99); board 47 (Compare the taggers) a sub-page; board 45 (Settings › Models: the folder) folds into the Models card of the top; board 61's Settings button and board 89's foot open their sections; boards 102 and 103 add Viewer and Sidebar.</span>
+</div>
 </div>
 </div>
 </div>

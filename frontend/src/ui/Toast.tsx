@@ -8,7 +8,7 @@ import { Icon } from "./Icon";
 export interface ToastProps {
   /** What just happened, in one line. */
   children?: ComponentChildren;
-  /** At most two, the first two kept: Undo where the app can undo it, and one more such as Show the result. Drawn alike: neither variant nor icon is read. */
+  /** At most two, the first two kept: Undo where the app can undo it, and one more such as Show the result. Drawn alike: neither variant nor icon is read; an action's keys follow its label, and its title is its tooltip. */
   actions?: readonly UiAction[];
   /** Something failed: a danger bar at the left, read out at once. The words say what failed. */
   tone?: "danger";
@@ -102,8 +102,14 @@ export function Toast({
     >
       <span class="ap-toast__text">{children}</span>
       {buttons.map((a) => (
-        <button key={a.label} type="button" class="ap-toast__action" onClick={a.onClick}>
+        <button key={a.label} type="button" class="ap-toast__action" title={a.title} onClick={a.onClick}>
           {a.label}
+          {(a.keys ?? []).map((key) => (
+            // The title says the keys; the faces keep the button's name its label.
+            <span key={key} class="ap-toast__key" aria-hidden="true">
+              {key}
+            </span>
+          ))}
         </button>
       ))}
       {onClose && closeLabel ? (

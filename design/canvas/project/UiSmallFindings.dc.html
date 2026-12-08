@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Folders' headings, the toast's Undo key, and model work given a rest</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1500px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="From the reviews of 2026-12-08 (K5, M1, the Go review's runtime); drawn first, recommended, not built" style="display: flex">Suggested</x-import><span style="color: var(--mute)">Components page, beside board 179. Three small things that each needed a drawing before code; E10 is closed (below).</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
+
+<!-- 1. Settings > Folders: three level 1 headings on one page (K5) -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; min-width: 0">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="1. Settings › Folders: one page title, three parts (K5)" meta="Settings; boards 19, 98" style="display: block">The page draws three level 1 headings, so it reads as three pages; every other section of Settings has one.</x-import>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Today</span>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 8px; background: var(--panel); box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 10px; min-width: 0">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="{{l1}}" title="Library folders" action="Add a folder" style="display: block"></x-import>
+<span style="color: var(--mute)">Files in these folders, and everything under them, are tagged and searchable. Any other folder can still be browsed.</span>
+<div style="height: 56px; border-radius: 6px; background: var(--raised)"></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="{{l1}}" title="Excluded from the library" action="Exclude a folder" style="display: block"></x-import>
+<span style="color: var(--mute)">Folders inside a library folder that are not tagged or searched. They can still be browsed, with thumbnails.</span>
+<div style="height: 56px; border-radius: 6px; background: var(--raised)"></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="{{l1}}" title="Hidden notes" style="display: block"></x-import>
+<span style="color: var(--mute)">These folders do not say that they are not in the library. Show again brings the note back.</span>
+<div style="height: 40px; border-radius: 6px; background: var(--raised)"></div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Proposed: Folders at level 1, its parts at level 2</span>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 8px; background: var(--panel); box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 10px; min-width: 0">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="{{l1}}" title="Folders" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="{{l2}}" title="Library folders" action="Add a folder" style="display: block">Files in these folders, and everything under them, are tagged and searchable. Any other folder can still be browsed.</x-import>
+<div style="height: 56px; border-radius: 6px; background: var(--raised)"></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="{{l2}}" title="Excluded from the library" action="Exclude a folder" style="display: block">Folders inside a library folder that are not tagged or searched. They can still be browsed, with thumbnails.</x-import>
+<div style="height: 56px; border-radius: 6px; background: var(--raised)"></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="{{l2}}" title="Hidden notes" style="display: block">These folders do not say that they are not in the library. Show again brings the note back.</x-import>
+<div style="height: 40px; border-radius: 6px; background: var(--raised)"></div>
+</div>
+</div>
+</div>
+<span><span style="font-weight: 600">Recommended:</span> the page takes the section&#x27;s name, Folders, as its one level 1 heading, as Appearance, Data and the rest do. Library folders, Excluded from the library and Hidden notes become level 2 headings, each with its hint as the heading&#x27;s line and its button (Add a folder, Exclude a folder) at the right. No new prop: level 2 is the heading of what a part shows, and the tags follow (h1, then h2).</span>
+</div>
+
+<!-- 2. The toast's Undo shows Ctrl+Z (M1, the rest) -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; min-width: 0">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="2. The toast&#x27;s Undo shows Ctrl+Z (M1)" meta="Design system: Toast; boards 42, 157" style="display: block">Ctrl+Z does what the toast&#x27;s Undo does, but nothing on the toast says so.</x-import>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Today</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo" closable="{{yes}}">Moved 3 files to Archive</x-import></div>
+<span style="color: var(--mute)">The key is only in the guide and in the key help (F1).</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Proposed: the key inside the Undo button</span>
+<div style="display: flex">
+<div style="box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 14px; border-radius: 8px; background: var(--accent); color: var(--on-accent); box-shadow: 0 6px 18px rgba(0,0,0,.18); min-width: 0">
+<span>Moved 3 files to Archive</span>
+<button type="button" title="Undo (Ctrl+Z)" style="display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px; border: 0; border-radius: 6px; background: rgba(255,255,255,.12); color: var(--on-accent); font: inherit; font-weight: 500">Undo <span style="font-family: 'Geist Mono', monospace; font-size: 11px; line-height: 16px; padding: 0 5px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.45); color: var(--on-accent)">Ctrl+Z</span></button>
+<button type="button" aria-label="Close" style="width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: var(--on-accent); font: inherit">✕</button>
+</div>
+</div>
+<span style="color: var(--mute)">Drawn by hand here; once agreed it is the Toast&#x27;s own, and boards use the component.</span>
+</div>
+</div>
+<span><span style="font-weight: 600">Recommended:</span> UiAction gains <span style="font-family: 'Geist Mono', monospace; font-size: 12px">keys?: string[]</span>; the Toast draws them after the label, in a key face outlined in <span style="font-family: 'Geist Mono', monospace; font-size: 12px">on-accent</span> (the Badge key variant reversed), and the button&#x27;s tooltip reads Undo (Ctrl+Z). Only Undo carries a key: the toast&#x27;s second action has none. The key names come from <span style="font-family: 'Geist Mono', monospace; font-size: 12px">key.name.*</span>, as KeyHints&#x27;. The design system first, then the app (Notice&#x27;s Undo).</span>
+</div>
+
+<!-- 3. The model runtime given a rest (the Go review) -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; min-width: 0">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="3. Model work given a rest after three crashes" meta="Queue and status bar; boards 95, 110" style="display: block">When the image engine stops three times in a few minutes with the model runtime loaded, it goes on without it: thumbnails go on, model work rests 15 minutes, then 30, 1 h, 2 h, at most 4 h. No screen says so today.</x-import>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Status bar, on every tab: the image engine&#x27;s segment says it; a click opens the Queue there</span>
+<x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" items="{{bar}}" end="0.9.4" style="display: block"></x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The Queue: the reason and Start again at the top, as a stop has</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="Model work rests until 14:35" action="Start again" style="display: block">The image engine stopped 3 times in a few minutes while running the models, so it goes on without them for a while. Thumbnails and the rest go on. Start again loads the models now.</x-import>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 8px; background: var(--panel); box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 8px; min-width: 0">
+<div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Heading" level="{{l3}}" flush="{{yes}}" title="Image engine" style="display: block; flex: 1"></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" style="display: flex">Ready, model work resting</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{facts}}" style="display: block"></x-import>
+</div>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Each model&#x27;s card in the Queue, and its row on Models</span>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="model work rests until 14:35" style="display: flex">Waiting</x-import>
+</div>
+<span><span style="font-weight: 600">Recommended:</span> warn, not danger: nothing is lost and it comes back by itself. The banner and the image engine&#x27;s facts in the Queue, the segment in the status bar and the word on each model say the same time. Start again (the banner&#x27;s only button) lets the runtime load at once and sets the rest back to 15 minutes; it shows whether or not the engine itself is stopped. Go: <span style="font-family: 'Geist Mono', monospace; font-size: 12px">WorkerState.RuntimeUntil</span> (Unix ms) beside <span style="font-family: 'Geist Mono', monospace; font-size: 12px">Runtime</span> &quot;failed&quot;, and a call for RetryRuntime.</span>
+</div>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions, decided by the recommendation while the owner was away; any can be reopened</span>
+<span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> Folders: level 2 headings, or a Heading option that keeps the level 1 look with an outline level? <span style="font-weight: 600">Decided by recommendation:</span> level 2 under one level 1 Folders. A second look for the same level would make three page titles again; no new prop.</span>
+<span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> The toast&#x27;s key: in the button, or only in its tooltip? <span style="font-weight: 600">Decided by recommendation:</span> in the button, and in the tooltip: a toast lasts ten seconds, too short to hover; the menus show their keys the same way.</span>
+<span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q3</span> Model work at rest: a banner, or only the status bar? <span style="font-weight: 600">Decided by recommendation:</span> both: the segment on every tab, the banner with Start again in the Queue, where the segment leads.</span>
+<span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q4</span> Does Start again also give back the models given up one by one (Try again on Models)? <span style="font-weight: 600">Decided by recommendation:</span> no: those stopped the engine on their own and keep their Try again; Start again is for the runtime.</span>
+<span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">E10</span> The sidebar&#x27;s tag filter: does a tag picked there mean confirmed only? <span style="font-weight: 600">Closed, nothing to draw:</span> the chip already says &quot;ana_reyes, confirmed or suggested&quot; with Confirmed only and Confirmed or suggested in its menu (board 53, built).</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() {
+const D = {
+ l1: 1,
+ l2: 2,
+ l3: 3,
+ bar: [
+  { key: 'light', tone: 'ok', label: 'Thumbnails', detail: '1,204 of 3,310' },
+  { key: 'models', tone: 'idle', label: 'Tagging', detail: 'waiting' },
+  { key: 'worker', tone: 'warn', icon: 'pause', label: 'Image engine', detail: 'model work rests until 14:35' },
+  { key: 'server', tone: 'idle', label: 'Model server', detail: 'stopped' }
+ ],
+ facts: [
+  { label: 'Restarted since the app started', value: '3 times' },
+  { label: 'Last stop', value: 'It exited by itself' },
+  { label: 'Model work', value: 'Resting until 14:35, after 3 stops in a few minutes; the next rest would be 30 minutes' },
+  { label: 'Priority', value: 'Below normal, so other programs come first' }
+ ]
+};
+return Object.assign({ yes: true, no: false, noop: () => {} }, D);
+}
+}
+</script>
+</body>
+</html>

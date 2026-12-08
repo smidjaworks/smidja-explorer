@@ -1,7 +1,7 @@
 The window's last line, under every tab: the screen's counts at the left, a segment per part of the background work, the version at the right.
 
 - One line, `control-sm` tall, `raised` ground with a rule above, 12px `mute` type; it never wraps and never grows a second row (board 110).
-- Segments in a fixed order: light work, the models (a hold of the graphics card is their reason, not a segment), the worker, the model server, the files that failed, work started elsewhere. One with nothing to say leaves; the others never move. Counts are tabular figures, so a count that grows a digit moves nothing.
+- Segments in a fixed order: light work, the models (a hold of the graphics card is their reason, not a segment), the image engine, the model server, the files that failed, work started elsewhere. One with nothing to say leaves; the others never move. Counts are tabular figures, so a count that grows a digit moves nothing.
 - Each segment is a Status in a button with `onOpen`: `chip` under the pointer, the inset ring (`ring-inset`) with the keyboard focus; a click, Enter or Space opens the Queue at its section. A segment never acts by itself: Pause, Resume and Run now stay on the pill (Status `shape: 'pill'`) and in the Queue.
 - The words are the Queue's, from the screen; the bar writes no text of its own. Its tooltip gives the facts the section's heading gives.
 - Narrow: under 720px the details go, under 480px the counts at the left; a segment's word and dot or sign always stay, colour never alone.

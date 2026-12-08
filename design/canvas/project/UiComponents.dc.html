@@ -325,7 +325,7 @@ const tableRows = [{ key: 'a', cells: ['Today, 03:00', '412 MB', ''] }, { key: '
 const tableSort = { key: 'when', dir: 'descending' };
 let k = 0;
 const S = (tone, word, detail, icon) => ({ key: 's' + (k++), tone, label: word, detail: detail || undefined, icon: icon || undefined, onOpen: noop });
-const bar = [S('ok', 'Thumbnails', '1,204 of 3,310'), S('ok', 'Worker', '2 models loaded'), S('danger', '37 failed', '', 'alert')];
+const bar = [S('ok', 'Thumbnails', '1,204 of 3,310'), S('ok', 'Image engine', '2 models loaded'), S('danger', '37 failed', '', 'alert')];
 const order = [{ key: 'p1', label: 'Poses to study', icon: 'star', tint: 'warm', count: '214' }, { key: 'p2', label: 'Colour keys', icon: 'palette', tint: 'cool', count: '88', current: true }, { key: 'p3', label: 'Old sketchbook', icon: 'book', muted: true, note: 'Not found' }];
 const collections = [{ label: 'Coats and folds' }, { label: 'Night skies' }, '-', { label: 'New collection…' }];
 const keepMenu = [{ label: '3' }, { label: '7', active: true }, { label: '14' }, { label: '30' }];

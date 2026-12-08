@@ -233,11 +233,38 @@ func TestTheOwnerLetsTheRuntimeLoadAgain(t *testing.T) {
 	waitFor(t, func() bool { return w.State().Runtime == RuntimeFailed })
 	w.SetPack(c.LoadRuntimeParams{Dir: `C:\pack`})
 	w.RetryRuntime()
+	if st := w.State(); st.Runtime != RuntimeOff || !st.RuntimeUntil.IsZero() || st.RuntimeNext != 0 {
+		t.Errorf("after RetryRuntime, before a load: %+v", st)
+	}
 	if err := w.LoadModel(ctx, model("a")); err != nil {
 		t.Fatalf("after RetryRuntime: %v", err)
 	}
 	if st := w.State(); st.Runtime != RuntimeLoaded {
 		t.Errorf("state %+v", st)
+	}
+}
+
+func TestAWorkerWithoutTheRuntimeSaysUntilWhen(t *testing.T) {
+	w := supervise(t, scripted)
+	ctx := ctxFor(t)
+	if _, err := w.LoadRuntime(ctx, c.LoadRuntimeParams{Dir: `C:\pack-` + workertest.CrashAgain}); err != nil {
+		t.Fatal(err)
+	}
+	if st := w.State(); !st.RuntimeUntil.IsZero() || st.RuntimeNext != 0 {
+		t.Errorf("the runtime loaded says a rest: %+v", st)
+	}
+	if err := w.LoadModel(ctx, model("a")); err != nil {
+		t.Fatal(err)
+	}
+	before := time.Now()
+	crash(t, w)
+	waitFor(t, func() bool { return w.State().Runtime == RuntimeFailed })
+	st := w.State()
+	if until := st.RuntimeUntil.Sub(before); until < runtimeRest-time.Minute || until > runtimeRest+time.Minute {
+		t.Errorf("the rest ends in %v, want about %v", until, runtimeRest)
+	}
+	if st.RuntimeNext != 2*runtimeRest {
+		t.Errorf("the next rest %v, want %v", st.RuntimeNext, 2*runtimeRest)
 	}
 }
 
@@ -254,6 +281,9 @@ func TestTheRuntimesRestDoublesToItsLimit(t *testing.T) {
 		giveUp()
 		if err := m.refuse("", now.Add(rest-time.Second)); !errors.Is(err, ErrRuntimeFailed) {
 			t.Fatalf("within a rest of %v: %v", rest, err)
+		}
+		if until, next := m.resting(); !until.Equal(now.Add(rest)) || next != min(2*rest, runtimeRestMax) {
+			t.Fatalf("resting %v, %v during a rest of %v", until, next, rest)
 		}
 		now = now.Add(rest)
 		if err := m.refuse("", now); err != nil || m.failed {

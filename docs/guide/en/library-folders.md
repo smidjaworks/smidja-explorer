@@ -14,7 +14,7 @@ You can open any folder on your computer and see its pictures as thumbnails. The
 
 ## What a library folder gets
 
-A folder outside the library says so at the top: **This folder is not in the library. It shows thumbnails only: no tags and no search by content.** The cross at its end, **Hide for this folder**, puts it away for that folder only; **Settings › Folders** lists the folders it is hidden for, each with **Show again**.
+A folder outside the library says so at the top: **This folder is not in the library. It shows thumbnails only: no tags and no search by content.** The cross at its end, **Hide for this folder**, puts it away for that folder only; **Settings › Folders** lists the folders it is hidden for under **Hidden notes**, each with **Show again**.
 
 In a library folder, the app also:
 

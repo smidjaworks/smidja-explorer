@@ -62,13 +62,13 @@ button{font:inherit;cursor:pointer}
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 6px">
-<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="Changes could not be saved." action="Try again" style="display: block">Background work has stopped; what you see is still right. The log in the data folder says why.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="Changes could not be saved." action="Try again" style="display: block">Background work has stopped; what you see is still right. The log says why: Open the log folder in the Queue shows it.</x-import>
 <span style="font-size: 12px; color: var(--mute)">Any other failed write: the file is locked, damaged or read-only. Same hold and same way out as a full drive.</span>
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 6px">
-<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" action="Restart" primary="{{yes}}" style="display: block">The worker has stopped. Stored thumbnails still show; new ones cannot be made.</x-import>
-<span style="font-size: 12px; color: var(--mute)">After the worker exited three times within a minute. Restart starts it again with a clean count.</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" action="Restart" primary="{{yes}}" style="display: block">Thumbnails and model work have stopped: the image engine crashed too often. Stored thumbnails still show.</x-import>
+<span style="font-size: 12px; color: var(--mute)">After the image engine exited three times within a minute. Restart starts it again with a clean count.</span>
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 6px">
@@ -81,7 +81,7 @@ button{font:inherit;cursor:pointer}
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="danger" icon="pause">Stopped: the data drive is full</x-import>
 <x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="danger" icon="pause">Stopped: changes could not be saved</x-import>
-<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="danger">Stopped: the worker crashed too often</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="danger">Stopped: the image engine crashed too often</x-import>
 </div>
 </div>
 </div>

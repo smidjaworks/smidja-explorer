@@ -35,8 +35,9 @@ export function HiddenNotes(): JSX.Element | null {
   if (folders.length === 0) return null;
   return (
     <section class="settings__section">
-      <Heading level={1} title={t("settings.notInLibrary.title")} />
-      <p class="hint">{t("settings.notInLibrary.hint")}</p>
+      <Heading level={2} title={t("settings.notInLibrary.title")}>
+        {t("settings.notInLibrary.hint")}
+      </Heading>
       <Table aria-label={t("settings.notInLibrary.table")} columns={columns()} rows={folders} draw={row} />
     </section>
   );

@@ -14,7 +14,7 @@ import { nameOf } from "../modelnames";
 import * as resume from "../resumenow";
 import * as boot from "../boot";
 import { openSettingsAt } from "../tabs";
-import { heldText, pastText } from "../holds";
+import { modelsHeldText, pastText } from "../holds";
 import { Button, Heading, type PropertyItem } from "../ui";
 import { PauseMenu } from "./PauseMenu";
 import { hourText, leftText } from "./workText";
@@ -120,7 +120,7 @@ function heldWhy(hold: jobs.HeavyHold, program: string): string {
     const r = bg.rules();
     return t("work.text.schedule", { from: hourText(r.from), to: hourText(r.to) });
   }
-  return hold === "game" ? t("work.text.game", limitWords()) : t(`work.text.${hold}`);
+  return hold === "game" ? t("work.text.game.models", limitWords()) : t(`work.text.${hold}`);
 }
 
 /** The one primary button while work is held: Run now, which asks first on battery and before a full-screen program. */
@@ -136,7 +136,7 @@ export function RunNowButton(): JSX.Element {
 export function HeavyHeading({ hold, program }: HeavyHeadingProps): JSX.Element {
   return (
     <>
-      <HeadingText title={heldText(hold, program)} text={heldWhy(hold, program)} />
+      <HeadingText title={modelsHeldText(hold, program)} text={heldWhy(hold, program)} />
       <RunNowButton />
       <OverrideButtons />
     </>

@@ -34,6 +34,13 @@ body{margin:0}
 <sc-for list="{{steps}}" as="s" hint-placeholder-count="12"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{s.cells}}" selected="{{s.selected}}" muted="{{s.muted}}" columns="{{hcols}}" style="display: block"></x-import></sc-for>
 </div>
 <span style="color: var(--mute)">The row chosen is "Undo to here": it and the three done steps above it are undone, newest first, as one go. Undone steps stay greyed at the top until a new change drops them. A step that can't be undone says why and is passed over.</span>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px">
+<div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Undo to here, more than one step: asked first</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Undo 4 steps?" confirm="Undo 4 steps" cancel="Cancel" style="display: block">Every step from the newest down to the one chosen is undone, newest first. Redo does them again one at a time. Some of them changed files on disk; those files are put back as they were.</x-import></div>
+<div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">After it</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">Undid 4 steps</x-import></div>
+<span style="color: var(--mute)">Cancel is first. The sentence about files on disk shows only when one of the steps changed files. "Undo to here" on the newest done step undoes it at once, without the question.</span></div>
+</div>
 </div>
 </div>
 

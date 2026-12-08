@@ -27,7 +27,7 @@ body{margin:0}
 
 <!-- 1. Now -->
 <div style="box-sizing: border-box; padding: 16px; margin-top: -8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; box-shadow: 0 0 0 2px var(--text)">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="1. Now: the files in hand" meta="Under the summary strip, before the cards" style="display: block">One card for each process that reads files: the worker and the model server, a card per model. What each has in hand this second, the model and the work it is for. A picture opens in the viewer; a right click gives its menu.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="1. Now: the files in hand" meta="Under the summary strip, before the cards" style="display: block">One card for each process that reads files: the image engine and the model server, a card per model. What each has in hand this second, the model and the work it is for. A picture opens in the viewer; a right click gives its menu.</x-import>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
 
 <x-import component-from-global-scope="AtelierPaper.Card" title="Description model" note="Qwen3.5-2B · model server" style="display: block">
@@ -36,18 +36,18 @@ body{margin:0}
 <span style="color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">knight_02.png and 3 more, the first sent 2.4 s ago.</span>
 </x-import>
 
-<x-import component-from-global-scope="AtelierPaper.Card" title="Thumbnails and embedded metadata" note="worker · processor" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.Card" title="Thumbnails and embedded metadata" note="image engine · processor" style="display: block">
 <x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="8 at a time · 41 a second" style="display: flex">Reading</x-import>
 <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 54px)); grid-template-rows: 54px; height: 54px; gap: 2px; overflow: hidden"><sc-for list="{{thumbNow}}" as="t" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1 / 1" tone="{{t.tone}}" title="{{t.tip}}" style="display: block"></x-import></sc-for></div>
 <span style="color: var(--mute)">In D:\Refs\Armor\2024. Too fast to follow one by one: the eight in hand at the last second, shown again each second.</span>
 </x-import>
 
-<x-import component-from-global-scope="AtelierPaper.Card" title="Tags" note="PixAI tagger v0.9 · worker, graphics card" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.Card" title="Tags" note="PixAI tagger v0.9 · image engine, graphics card" style="display: block">
 <x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="nothing in hand" style="display: flex">Up to date</x-import>
 <span style="color: var(--mute)">Last: plate_0412.jpg, at 21:31, in a batch of 16.</span>
 </x-import>
 
-<x-import component-from-global-scope="AtelierPaper.Card" title="Image similarity" note="SigLIP 2 so400m · worker, graphics card" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.Card" title="Image similarity" note="SigLIP 2 so400m · image engine, graphics card" style="display: block">
 <x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="nothing in hand" style="display: flex">Up to date</x-import>
 <span style="color: var(--mute)">Last: plate_0412.jpg, at 21:30.</span>
 </x-import>
@@ -99,7 +99,7 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: start">
 
 <div style="display: flex; flex-direction: column; gap: 6px">
-<x-import component-from-global-scope="AtelierPaper.Card" title="Tags" note="PixAI tagger v0.9 · worker, graphics card" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.Card" title="Tags" note="PixAI tagger v0.9 · image engine, graphics card" style="display: block">
 <x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="a batch of 16 · 0.8 s so far" style="display: flex">Tagging</x-import>
 <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 54px)); grid-template-rows: 54px; height: 54px; gap: 2px; overflow: hidden"><sc-for list="{{batch8}}" as="t" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1 / 1" tone="{{t.tone}}" title="{{t.tip}}" style="display: block"></x-import></sc-for></div>
 </x-import>
@@ -123,11 +123,11 @@ body{margin:0}
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 6px">
-<x-import component-from-global-scope="AtelierPaper.Card" title="Image similarity" note="SigLIP 2 so400m · worker, graphics card" style="display: block">
-<x-import component-from-global-scope="AtelierPaper.Status" tone="danger" icon="alert" detail="the worker ended 3 times on this model" style="display: flex">Stopped</x-import>
+<x-import component-from-global-scope="AtelierPaper.Card" title="Image similarity" note="SigLIP 2 so400m · image engine, graphics card" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.Status" tone="danger" icon="alert" detail="the image engine ended 3 times on this model" style="display: flex">Stopped</x-import>
 <span style="color: var(--mute)">In hand when it ended: crowd_market_11.jpg and 15 more. The Queue's card has Start again.</span>
 </x-import>
-<span style="font-size: 12px; color: var(--mute)">Stopped: what was in hand when the worker went away, from Go's Lost.</span>
+<span style="font-size: 12px; color: var(--mute)">Stopped: what was in hand when the image engine went away, from Go's Lost.</span>
 </div>
 
 </div>
@@ -197,7 +197,7 @@ const doneRows = [
   row('r1', 0, 'knight_02.png', 'D:\\Refs\\Armor', 'Descriptions for search by meaning', 'Done', '0.1 s', '21:52:06'),
   row('r2', 1, 'knight_02.png', 'D:\\Refs\\Armor', 'Descriptions', 'Done', '1.1 s', '21:52:06'),
   row('r3', 2, 'knight_01.png', 'D:\\Refs\\Armor', 'Descriptions', 'Done', '1.0 s', '21:52:06'),
-  row('r4', 3, 'breastplate_scan.tif', 'D:\\Refs\\Armor', 'Descriptions', 'Failed: the answer was cut at the token limit', '4.2 s', '21:52:06', 'danger'),
+  row('r4', 3, 'breastplate_scan.tif', 'D:\\Refs\\Armor', 'Descriptions', 'Failed: the description ran too long and was cut off', '4.2 s', '21:52:06', 'danger'),
   row('r5', 4, 'sabaton_pair.jpg', 'D:\\Refs\\Armor', 'Descriptions', 'Done', '0.9 s', '21:52:06'),
   row('r6', 5, 'cloak_02.jpg', 'D:\\Refs\\Costume', 'Tag checks', 'Done: 1 of 3 tags fit', '0.6 s', '21:40:12'),
   row('r7', 6, 'noise_test.png', 'D:\\Refs\\Misc', 'Tag checks', 'Failed: the answer could not be read', '0.7 s', '21:40:11', 'danger'),
@@ -218,11 +218,11 @@ const layout = [
   { n: '2', text: 'Now: the cards of the processes, new, one row of three on a wide window.' },
   { n: '3', text: 'The cards of the kinds of work, board 94.' },
   { n: '4', text: 'Could not be processed, as built, at the left.' },
-  { n: '5', text: 'At the right: Recent activity, then Processed files, then the Worker\'s and the Model server\'s facts.' },
+  { n: '5', text: 'At the right: Recent activity, then Processed files, then the Image engine\'s and the Model server\'s facts.' },
   { n: '6', text: 'Processed files is drawn here wider, to be read; on the Queue it takes the right column\'s width, its Folder column dropped first.' },
 ];
 const rules = [
-  { n: '1', text: 'Now has one Card per process that reads files: Thumbnails (the worker on the processor), then a card per model in a role, in the Models group\'s order. The title is the role in words, the note the model and where it runs.' },
+  { n: '1', text: 'Now has one Card per process that reads files: Thumbnails (the image engine on the processor), then a card per model in a role, in the Models group\'s order. The title is the role in words, the note the model and where it runs.' },
   { n: '2', text: 'The Status says what the process is doing in one word (Reading, Tagging, Describing, Checking tags, New names) with the batch and what asked for it, or the card\'s state from board 61 when nothing is in hand.' },
   { n: '3', text: 'The pictures in hand as GridTiles in one strip: at most eight, square, at thumb-sm, one row whose height is kept with none in hand, never wrapping; a batch of more shows its first eight and the Status its size. A tile\'s name, and on the model server its seconds, are in its tooltip; the line under says the model server\'s first file and its seconds. The Status and that line are one line each, cut with an ellipsis. So a card keeps one height whatever it has in hand, and the Queue never gains or loses a scroll bar by it (owner, 2026-12-03).' },
   { n: '4', text: 'Nothing in hand: the strip empty but its height kept, the last file and when. The card stays; it never hides.' },

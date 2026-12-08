@@ -83,9 +83,9 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span class="lbl">A segment's tooltip: the worker</span>
+<span class="lbl">A segment's tooltip: the image engine</span>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{workerTip}}"></x-import>
-<span style="color: var(--mute)">The facts of the Queue's Worker panel, as they are; Enter or a click opens the Queue at Worker and model server.</span>
+<span style="color: var(--mute)">The facts of the Queue's Image engine panel, as they are; Enter or a click opens the Queue at Image engine and model server.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -167,7 +167,7 @@ const railAfter = [
   { label: 'Could not be processed', count: '37', alert: true, note: '' },
   { label: 'Recent activity', count: '', note: '' },
   { label: 'Processed files', count: '', note: '' },
-  { label: 'Worker and model server', count: '', note: '' },
+  { label: 'Image engine and model server', count: '', note: '' },
 ];
 const railKeys = [
   { keys: ['Ctrl', 'J'], text: 'Open the Queue, from any tab' },
@@ -194,18 +194,18 @@ const foundCards = [
 let k = 0;
 const S = (tone, word, detail, icon) => ({ key: 's' + (k++), tone, label: word, detail: detail || undefined, icon: icon || undefined, onOpen: () => {} });
 const bars = [
-  { name: 'Up to date', note: 'Nothing works or waits', segs: [S('idle', 'Up to date', 'last at 21:52'), S('idle', 'Worker', 'resting'), S('idle', 'Model server', 'stopped')] },
-  { name: 'Working', note: 'New files, then the models', segs: [S('ok', 'Thumbnails', '1,204 of 3,310'), S('ok', 'Descriptions', '412 of 900'), S('ok', 'Worker', '2 models loaded'), S('ok', 'Model server', 'Qwen3.5-2B, 2.1 GB')] },
-  { name: 'Paused by you', note: 'All work, or some kinds', segs: [S('warn', 'Paused by you', 'until 22:40', 'pause'), S('idle', 'Worker', 'resting'), S('idle', 'Model server', 'stopped')] },
-  { name: 'Held by the machine', note: 'A game, the battery, the hours, the card busy', segs: [S('ok', 'Thumbnails', '40 of 212'), S('warn', 'Models held', 'the graphics card is busy', 'pause'), S('ok', 'Worker', 'ready'), S('idle', 'Model server', 'stopped, frees the card')] },
-  { name: 'Run now past a hold', note: 'Your override', segs: [S('warn', 'Run now', 'past a full-screen program, 18 min left', 'alert'), S('ok', 'Worker', '2 models loaded'), S('ok', 'Model server', 'Qwen3.5-2B')] },
-  { name: 'Something failed', note: 'Files, the worker, the server, a write', segs: [S('ok', 'Thumbnails', '1,204 of 3,310'), S('danger', 'Worker', 'stopped after 3 crashes', 'alert'), S('danger', 'Model server', 'ended twice', 'alert'), S('danger', '37 failed', '', 'alert')] },
-  { name: 'Stopped', note: 'The drive is full, a write failed', segs: [S('danger', 'Work stopped', 'the data drive is full', 'pause'), S('ok', 'Worker', 'ready')] },
-  { name: 'No models installed', note: 'Before the first model', segs: [S('ok', 'Thumbnails', '40 of 212'), S('idle', 'Worker', 'ready'), S('idle', 'No models', 'Open Models')] },
+  { name: 'Up to date', note: 'Nothing works or waits', segs: [S('idle', 'Up to date', 'last at 21:52'), S('idle', 'Image engine', 'resting'), S('idle', 'Model server', 'stopped')] },
+  { name: 'Working', note: 'New files, then the models', segs: [S('ok', 'Thumbnails', '1,204 of 3,310'), S('ok', 'Descriptions', '412 of 900'), S('ok', 'Image engine', '2 models loaded'), S('ok', 'Model server', 'Qwen3.5-2B, 2.1 GB')] },
+  { name: 'Paused by you', note: 'All work, or some kinds', segs: [S('warn', 'Paused by you', 'until 22:40', 'pause'), S('idle', 'Image engine', 'resting'), S('idle', 'Model server', 'stopped')] },
+  { name: 'Held by the machine', note: 'A game, the battery, the hours, the card busy', segs: [S('ok', 'Thumbnails', '40 of 212'), S('warn', 'Models held', 'the graphics card is busy', 'pause'), S('ok', 'Image engine', 'ready'), S('idle', 'Model server', 'stopped, frees the card')] },
+  { name: 'Run now past a hold', note: 'Your override', segs: [S('warn', 'Run now', 'past a full-screen program, 18 min left', 'alert'), S('ok', 'Image engine', '2 models loaded'), S('ok', 'Model server', 'Qwen3.5-2B')] },
+  { name: 'Something failed', note: 'Files, the image engine, the server, a write', segs: [S('ok', 'Thumbnails', '1,204 of 3,310'), S('danger', 'Image engine', 'stopped after 3 crashes', 'alert'), S('danger', 'Model server', 'ended twice', 'alert'), S('danger', '37 failed', '', 'alert')] },
+  { name: 'Stopped', note: 'The drive is full, a write failed', segs: [S('danger', 'Work stopped', 'the data drive is full', 'pause'), S('ok', 'Image engine', 'ready')] },
+  { name: 'No models installed', note: 'Before the first model', segs: [S('ok', 'Thumbnails', '40 of 212'), S('idle', 'Image engine', 'ready'), S('idle', 'No models', 'Open Models')] },
 ];
 for (const b of bars) b.items = b.segs;
-const mainBar = [S('ok', 'Thumbnails and embedded metadata', '1,204 of 3,310'), Object.assign(S('warn', 'Models held', 'a full-screen program', 'pause'), { key: 'models' }), S('ok', 'Worker', '2 models loaded'), S('idle', 'Model server', 'stopped, frees the card'), S('danger', '37 failed', '', 'alert')];
-const narrowBar = [S('ok', 'Thumbnails'), S('warn', 'Models', '', 'pause'), S('ok', 'Worker'), S('danger', '37', '', 'alert')];
+const mainBar = [S('ok', 'Thumbnails and embedded metadata', '1,204 of 3,310'), Object.assign(S('warn', 'Models held', 'a full-screen program', 'pause'), { key: 'models' }), S('ok', 'Image engine', '2 models loaded'), S('idle', 'Model server', 'stopped, frees the card'), S('danger', '37 failed', '', 'alert')];
+const narrowBar = [S('ok', 'Thumbnails'), S('warn', 'Models', '', 'pause'), S('ok', 'Image engine'), S('danger', '37', '', 'alert')];
 const props = [
   { n: '1', text: 'StatusBar: a 28 px line at the foot of the window, raised ground, a rule above, 12 px mute type. start: the screen\'s own counts (Browse: folders, files, selected). items: segments at the right, each {key, tone, icon?, label, detail?, title?, onOpen?}, drawn as a Status in a button, a rule between them. end: the version, mono.' },
   { n: '2', text: 'A segment is a button when it has onOpen: hover the chip ground, focus the 2 px ring, Enter and Space open. Its title is its tooltip, the facts in a line each.' },
@@ -226,8 +226,8 @@ const seg = (key, cells) => ({ key, cells });
 const segRows = [
   seg('a', ['Light work', 'The line at work first: Thumbnails 1,204 of 3,310, Folder scans, Colour palettes; or Up to date, last at 21:52', 'Always', 'working, up to date, paused, held (game, battery), stopped', 'Queue › New and changed files', 'jobs.progress, background.state']),
   seg('b', ['Models', 'The model line at work and how far: Descriptions 412 of 900; or Models held and why, the GPU hold among them', 'While a model holds a role', 'working (ok); waiting (idle, grey, as the card on the Queue says waiting; so is the check pill of the description model, board 91); held (card busy, hours, program, game), paused, run now, failed', 'Queue › Models', 'jobs.progress, background.state']),
-  seg('c', ['Worker', 'Its state, the models loaded, its restarts when any', 'Always', 'starting, ready, resting, restarting, not running', 'Queue › Worker and model server', 'worker.state']),
-  seg('d', ['Model server', 'Running and its model with its memory, starting, stopped and why, failed; Your own server and its address', 'While a model runs on a server, or yours is set', 'stopped (idle, held, by you), starting, running, failed, not installed', 'Queue › Worker and model server', 'server.changed']),
+  seg('c', ['Image engine', 'Its state, the models loaded, its restarts when any', 'Always', 'starting, ready, resting, restarting, not running', 'Queue › Image engine and model server', 'worker.state']),
+  seg('d', ['Model server', 'Running and its model with its memory, starting, stopped and why, failed; Your own server and its address', 'While a model runs on a server, or yours is set', 'stopped (idle, held, by you), starting, running, failed, not installed', 'Queue › Image engine and model server', 'server.changed']),
   seg('e', ['Failed', 'N failed, in danger', 'While any file failed', 'one only', 'Queue › Could not be processed', 'jobs.progress (failed)']),
   seg('f', ['Elsewhere', 'Copying 3 of 40, Exporting, Downloading SigLIP 2 41%', 'While one runs', 'working, failed', 'Queue › Started elsewhere', 'jobs.progress, transfer.progress']),
 ];
@@ -260,15 +260,15 @@ const loadRows = [
   L('L5', 'Duplicates, Look-alikes', 'Each opening of the tab, and Look again, empties the list first, so the whole list blinks and Reading… shows again', 'The old list stays until the new one replaces it; past 150 ms Look again reads Looking again, as Missing files says it', 'duplicates.ts lookAgain, lookalikes.ts open: groups = null'),
   L('L6', 'Thumbnails everywhere', 'A thumbnail pops in over its flat tile; the app has no transition anywhere', 'A 120 ms fade in, only for a thumbnail not already decoded; none with reduced motion', 'ui/GridTile.tsx img; no transition in any stylesheet'),
   L('L7', 'Three waits', 'The folder shows loading after 150 ms, a tool tab\'s Reading… after 300 ms, the file log\'s bar after 500 ms', 'One token, wait-slow 150 ms, for every read (useWaited)', 'state.ts, TabState.tsx, filelogview.ts'),
-  L('L8', 'The status line\'s worker', 'Missing until the worker\'s first state, then the line shifts left', 'The segment drawn from the start as Starting', 'StatusLine.tsx Worker returns null'),
+  L('L8', 'The status line\'s image engine', 'Missing until the image engine\'s first state, then the line shifts left', 'The segment drawn from the start as Starting', 'StatusLine.tsx Worker returns null'),
 ];
 const keptCols = [{ key: 'g', label: 'Group' }, { key: 'c', label: 'Copies', width: '72px', align: 'end', mono: true }];
 const keptRows = [{ key: 'k1', cells: ['knight_02.png', '3'] }, { key: 'k2', cells: ['armor_sheet.tif', '2'] }, { key: 'k3', cells: ['helm_ref_07.jpg', '2'] }];
 const missing = [
   { n: '1', text: 'Whether llama-server runs, its model and its memory, outside Settings › Models: the Queue shows it only once read and never follows it (L4); the strip shows nothing of it.' },
   { n: '2', text: 'Why the models wait, on any tab but the Queue: the pill names one reason, the first; a hold for a game and a thumbnail count cannot both show.' },
-  { n: '3', text: 'The worker away from Browse: its state sits in the browser\'s status line, under every tool tab and the viewer; resting, the models it loaded and its restarts only in the Queue.' },
-  { n: '4', text: 'A model the worker gave up on (it stopped the worker three times): in Models only, not beside the worker; WorkerState does not carry Disabled.' },
+  { n: '3', text: 'The image engine away from Browse: its state sits in the browser\'s status line, under every tool tab and the viewer; resting, the models it loaded and its restarts only in the Queue.' },
+  { n: '4', text: 'A model the image engine gave up on (it stopped the image engine three times): in Models only, not beside the image engine; WorkerState does not carry Disabled.' },
   { n: '5', text: 'How much waits per kind without opening the Queue and finding its card; the Queue itself is one long page of ten parts with no way to jump between them.' },
   { n: '6', text: 'The graphics card\'s reading (others\' use, memory free) only in Settings › Background work, read when asked; never beside a "card busy" hold.' },
   { n: '7', text: 'Work started elsewhere (a copy, an export, a download) only as a card once the Queue is open.' },
@@ -282,7 +282,7 @@ const goSide = [
 ];
 const rules = [
   { n: '1', text: 'The status bar is the window\'s last line under every tab, the viewer and the tool tabs too; the browser\'s status line becomes its start part, shown on Browse only.' },
-  { n: '2', text: 'Segments in a fixed order: light work, models, worker, model server, failed, started elsewhere, then the version. A segment that has nothing to say leaves (models with no model in a role, the server when none is set, failed at none); the others never move.' },
+  { n: '2', text: 'Segments in a fixed order: light work, models, image engine, model server, failed, started elsewhere, then the version. A segment that has nothing to say leaves (models with no model in a role, the server when none is set, failed at none); the others never move.' },
   { n: '3', text: 'Each segment says one thing in a word or two and its detail, in the Queue\'s words (holds.ts, linesText.ts): the same text, never a second wording.' },
   { n: '4', text: 'A click, Enter or Space on a segment opens the Queue scrolled to its section, the section\'s row current in the list at the left. No segment acts by itself: Pause, Resume and Run now stay on the pill and in the Queue.' },
   { n: '5', text: 'The Queue keeps its one page; the list of sections at its left (SidebarRow, as Settings) jumps to each and follows the scroll. A section\'s row carries its count, failures as alert, held as a note.' },
@@ -293,10 +293,10 @@ const rules = [
   { n: '10', text: 'Ctrl+J opens the Queue from any tab; Ctrl+Up and Ctrl+Down move between its sections; F6 moves between the list and the page.' },
 ];
 const decide = [
-  { n: 'D1', text: 'A status bar at the foot of the window, under every tab, in place of the browser\'s status line?', rec: 'yes: the worker and the server can be seen from any tab; the folder\'s counts stay at its left on Browse.' },
+  { n: 'D1', text: 'A status bar at the foot of the window, under every tab, in place of the browser\'s status line?', rec: 'yes: the image engine and the server can be seen from any tab; the folder\'s counts stay at its left on Browse.' },
   { n: 'D2', text: 'A click on a segment opens the Queue at its section, and does nothing else?', rec: 'yes: one way in, many doors; the actions stay on the pill and the Queue, so a stray click never pauses work.' },
   { n: 'D3', text: 'The pill stays in the strip beside the bar?', rec: 'yes: the pill is the one reason and the one button (boards 6, 61); the bar is the parts. Later, if the two feel doubled, the pill may lose its words and keep its button.' },
-  { n: 'D4', text: 'Segments: light work, models, worker, model server, failed, started elsewhere; GPU as a hold inside Models, not a segment of its own?', rec: 'yes: the card matters only as a reason the models wait; a gauge of it would change every second for nothing.' },
+  { n: 'D4', text: 'Segments: light work, models, image engine, model server, failed, started elsewhere; GPU as a hold inside Models, not a segment of its own?', rec: 'yes: the card matters only as a reason the models wait; a gauge of it would change every second for nothing.' },
   { n: 'D5', text: 'StatusBar goes into the design system as a component, with its segment as its own part?', rec: 'yes: today the line is a one-off in StatusLine.tsx and drawn by hand on boards; one pattern, one component.' },
   { n: 'D6', text: 'The Queue gets a list of its sections at the left, as Settings, jumping within its one page?', rec: 'yes: no new component (SidebarRow); the page stays one scroll, so nothing is hidden behind a choice.' },
   { n: 'D7', text: 'Upkeep and Started elsewhere fold while they have nothing to say, and open by themselves when they do?', rec: 'yes: Heading\'s fold; the steady layout of board 94 holds, a fold is the owner\'s or the state\'s, never a blink.' },

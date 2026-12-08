@@ -68,16 +68,13 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="In Review: hatsune miku" style="display: block"></x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="92">hatsune miku</x-import><x-import component-from-global-scope="AtelierPaper.SourceChip" source="sidecar" label="Sidecar .txt"></x-import><x-import component-from-global-scope="AtelierPaper.SourceChip" source="tagger" label="Tagger" detail="PixAI v0.9" score="92%"></x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary" title="Confirm hatsune miku on this picture (A)">Confirm</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" title="Reject hatsune miku on this picture (R)">Reject</x-import></div>
 <div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Checkbox" checked="{{yes}}" label="Ticked in the group"></x-import></div>
-<span style="color: var(--mute)">Read only. Space ticks or unticks the file in the group; Confirm and Reject stay in Review.</span>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" layout="column" items="{{reviewKeys}}" aria-label="Keys" style="display: block"></x-import>
+<span style="color: var(--mute)">Since board 181 (built 2026-12-08) the viewer opened from Review answers the picture shown: Confirm and Reject, A and R; a conflict gets It is … (1) and (2). New names and Check again stay read only: Read only. The answers stay in Review.</span>
 </div>
 <div style="margin-top: auto; display: flex; flex-direction: column; gap: 4px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Keys" style="display: block"></x-import>
-<div style="display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--mute)">
-<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Left</x-import> <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Right</x-import> Previous and next</span>
-<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Space</x-import> Tick or untick</span>
-<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Esc</x-import> Back to Review</span>
-</div>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" layout="column" items="{{lookKeys}}" aria-label="Keys of the look-only viewer" style="display: block"></x-import>
 </div>
 </div>
 </div>
@@ -216,7 +213,9 @@ const agreed = [
   { n: 'Q4', text: 'Right stops on the last file of the list.' },
   { n: 'Q5', text: 'The copy to keep is chosen on the Duplicates screen only.' },
 ];
-return { yes: true, no: false, strip, review, found, copies, alike, imported, facts, bcols, bhead, batches, keeps, rules, agreed };
+const reviewKeys = [{ keys: ['A'], text: 'Confirm hatsune miku on this picture' }, { keys: ['R'], text: 'Reject it' }, { keys: ['Space'], text: 'Tick in the group' }, { keys: ['Left', 'Right'], text: 'The group\'s other pictures' }, { keys: ['Esc'], text: 'Back to Review' }];
+const lookKeys = [{ keys: ['Left', 'Right'], text: 'Previous and next' }, { keys: ['Space'], text: 'Tick or untick' }, { keys: ['Esc'], text: 'Back to Review' }];
+return { yes: true, no: false, strip, review, found, copies, alike, imported, facts, bcols, bhead, batches, keeps, rules, agreed, reviewKeys, lookKeys };
 }
 }
 </script>

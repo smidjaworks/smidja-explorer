@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2400px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2480px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The Queue first: the two lists of the Queue tab on the Table -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
@@ -24,12 +24,15 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Could not be processed" count="9" style="flex: 1 1 320px; display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" size="sm">Retry all</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Try these 9 again</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" title="Damaged and unsupported files fail the same way each time: they leave this list and the status, and stay as they are">Don't try these again</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Open the log folder</x-import>
 </div>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{failSteps}}" value="All steps" style="align-self: flex-start"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Could not be processed" columns="{{failCols}}" rows="{{failRows}}" sort="{{failSort}}" chosen="f2" hovered="f5" sticky="{{yes}}" max-height="296" style="display: flex"></x-import>
 <span style="color: var(--mute)">The files that failed, the most tries first. The header stays on top while the rows scroll in the table's own box; scroll it. A click chooses a row, a double click or Enter shows the file in its folder; Tries sits at the right in count type. Built 2026-12-02 (Queue.tsx, FailureTable); the sort is kept as the list queue.failures.</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px; color: var(--mute)"><span>4 files set aside, not tried again.</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Try them again</x-import></div>
+<span style="color: var(--mute)">Built 2026-12-08: Try these 9 again names the count of the step shown. Don't try these again shows while a damaged or unsupported file is listed; its tooltip says why, and those files leave the list and the status, as they are. The line under the table counts them, with Try them again; it is gone while none is set aside.</span>
 </div>
 
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start">
@@ -119,7 +122,7 @@ body{margin:0}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2400}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2480}}'>
 class Component extends DCLogic {
 renderVals() {
 const R = window.React;
@@ -145,9 +148,9 @@ const fail = (key, file, folder, step, reason, tries) => ({ key, cells: [file, f
 const failRows = [
   fail('f1', 'scan_0412.psd', 'D:\\Refs\\Armor\\2024', 'Thumbnails', 'This format is not supported', 3),
   fail('f2', 'armor_sheet.tif', 'D:\\Refs\\Armor', 'Thumbnails', 'The file is damaged', 3),
-  fail('f3', 'pose_ref_12.webp', 'D:\\Refs\\Poses\\Gesture', 'Tags', 'The worker stopped on this file', 2),
+  fail('f3', 'pose_ref_12.webp', 'D:\\Refs\\Poses\\Gesture', 'Tags', 'The image engine stopped on this file', 2),
   fail('f4', 'clip_0031.mp4', 'D:\\Refs\\Motion', 'Fingerprints', 'It took too long over this file', 2),
-  fail('f5', 'dusk_knight.jpg', 'D:\\Refs\\Characters\\aemeath', 'Tags', 'The worker stopped on this file', 1),
+  fail('f5', 'dusk_knight.jpg', 'D:\\Refs\\Characters\\aemeath', 'Tags', 'The image engine stopped on this file', 1),
   fail('f6', 'notes_0912.heic', 'D:\\Refs\\Environments', 'Thumbnails', 'The file is damaged', 1),
   fail('f7', 'gauntlet_04.png', 'D:\\Refs\\Armor\\2024', 'Thumbnails', 'The file is no longer there', 1),
   fail('f8', 'bridge_fog.jxl', 'D:\\Refs\\Environments', 'Thumbnails', 'This format is not supported', 1),
