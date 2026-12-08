@@ -105,14 +105,11 @@ func Main() {
 	if !ok {
 		return
 	}
-	defaultDir, err := defaultFolder(plat)
+	folder, err := datafolder.Find(plat.DataDir)
 	if err != nil {
 		log.Fatal(err)
 	}
-	folder, err := datafolder.FindDataFolder(defaultDir)
-	if err != nil {
-		log.Fatal(err)
-	}
+	defaultDir := folder.Default
 	sessions := datafolder.OpenSessions(folder.Path)
 	gw := newGateway(folder.Path)
 	defer gw.close()
@@ -187,19 +184,6 @@ func (sh *shell) begin(placed string) {
 	if err := sh.folder.Settle(); err != nil {
 		log.Printf("data folder: forget the last move: %v", err)
 	}
-}
-
-// defaultFolder is the one REFLIB_DATA names, or the default of the
-// system. It holds the bootstrap file that may name another one.
-func defaultFolder(plat contracts.Platform) (string, error) {
-	if dir := os.Getenv("REFLIB_DATA"); dir != "" {
-		return filepath.Abs(dir)
-	}
-	dir, err := plat.DataDir()
-	if err != nil {
-		return "", fmt.Errorf("find the data folder: %w", err)
-	}
-	return dir, nil
 }
 
 // stores are the databases of the data folder, open.

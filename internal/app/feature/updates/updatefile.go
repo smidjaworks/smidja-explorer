@@ -1,10 +1,7 @@
 package updates
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
-	"io"
 	"log"
 	"os"
 	"path/filepath"
@@ -114,16 +111,11 @@ func writePending(dataDir string, p pendingUpdate) error {
 // file sat in the data folder since its download was checked, maybe for
 // hours, and is run only when it still has the SHA-256 want.
 func checkInstaller(path, want string) error {
-	f, err := os.Open(path)
+	got, _, err := fetch.HashFile(path)
 	if err != nil {
 		return err
 	}
-	defer f.Close()
-	h := sha256.New()
-	if _, err := io.Copy(h, f); err != nil {
-		return err
-	}
-	if got := hex.EncodeToString(h.Sum(nil)); !strings.EqualFold(got, want) {
+	if !strings.EqualFold(got, want) {
 		return &checkError{expected: want, got: got}
 	}
 	return nil

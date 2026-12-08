@@ -38,14 +38,8 @@ The UX review's findings not yet built (its report was a scratch file; each item
 - Smaller words and states: E10, F2, F5, G4, J2, K3 to K5, L1 to L4, M1, M2, N1, N2. C6, C7, D2, E10 and G4 need a board first.
 - Built from boards 167 to 179 but not finished: no toast for the copies that stayed after Keep the suggested copies (173); a description model used through the owner's own server still downloads its files (175); the viewer's count of people still opens Review, not Faces (172).
 
-The Go review's items left open:
-- libvips' error buffer is shared by every thread of the worker: an error can carry another thread's message.
-- The supervisor's `RetryRuntime` is never called: after three crashes the worker stays off until the app restarts.
-- The data folder is found four ways (the shell, `instance.FindFolders`, `rlsetup`, `uninstall`); one function.
-- SHA-256 of a file is written three times (`fetch`, `update`, the hasher); one helper.
-- `rlsetup` writes its result file its own way, not through `smallfile`.
-- Two raw errors reach the start-up window without a code.
-- The Windows build's name in `about.go` is read outside `internal/platform`.
+Left by the Go review's fixes:
+- No screen says the worker runs without the model runtime (`WorkerState.runtime` "failed", ADR 0047 §13): the runtime loads again by itself after its rest, and the Queue's "Start again", which also lets it load at once, shows only while the worker itself is stopped. A board for the state, and its button, before code.
 
 From the guide's writing:
 - The tray has no article; its words go in `window` or Settings › Window and tray.

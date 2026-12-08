@@ -313,15 +313,23 @@ func (w *counting) Write(b []byte) (int, error) {
 	return len(b), nil
 }
 
-// HashFile is a file's SHA-256 and size.
+// HashFile is a file's SHA-256, in lower-case hex, and its size: the one
+// hash of a whole file the model manager, the downloader and the app's
+// own update check with.
 func HashFile(path string) (string, int64, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return "", 0, err
 	}
 	defer f.Close()
+	return HashReader(f)
+}
+
+// HashReader is the SHA-256 of all r holds, in lower-case hex, and how
+// many bytes that was.
+func HashReader(r io.Reader) (string, int64, error) {
 	h := sha256.New()
-	n, err := io.Copy(h, f)
+	n, err := io.Copy(h, r)
 	if err != nil {
 		return "", 0, err
 	}

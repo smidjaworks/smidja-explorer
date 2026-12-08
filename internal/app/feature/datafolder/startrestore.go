@@ -101,7 +101,7 @@ func clearPending(dir string) {
 // restoring sets the check's progress for the restore of copyPath.
 func restoring(p *api.LibraryCheck, lib, copyPath string) {
 	k, _ := dbcopy.Of(lib, copyPath, dbcopy.Kinds...)
-	p.State, p.Problem, p.Done = api.CheckRunning, "", 0
+	p.State, p.Problem, p.ProblemCode, p.Done = api.CheckRunning, "", "", 0
 	p.RestorePath, p.RestoreMs, p.RestoreKind, p.Total = k.Path, base.Ms(k.Made), k.Kind, k.Bytes
 }
 
@@ -116,13 +116,17 @@ func (s *StartupService) runRestore() {
 	stop()
 	if err != nil {
 		log.Printf("restore: %s failed its check: %v", now.RestorePath, err)
-		c.now.Update(func(p *api.LibraryCheck) { p.State, p.Problem = api.CheckCopyFailed, sqlitedb.FirstProblem(err) })
+		c.now.Update(func(p *api.LibraryCheck) {
+			p.State, p.ProblemCode, p.Problem = api.CheckCopyFailed, api.RestoreCheckFailed, sqlitedb.FirstProblem(err)
+		})
 		return
 	}
 	kept, err := sqlitedb.Restore(now.Path, now.RestorePath, time.Now())
 	if err != nil {
 		log.Printf("restore: put %s in place: %v", now.RestorePath, err)
-		c.now.Update(func(p *api.LibraryCheck) { p.State, p.Problem = api.CheckCopyFailed, err.Error() })
+		c.now.Update(func(p *api.LibraryCheck) {
+			p.State, p.ProblemCode, p.Problem = api.CheckCopyFailed, api.RestoreNotPlaced, err.Error()
+		})
 		return
 	}
 	log.Printf("restore: %s is the library now; the library as it was is %s", filepath.Base(now.RestorePath), kept)

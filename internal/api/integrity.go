@@ -21,6 +21,12 @@ const (
 	CheckCopyFailed = "copy_failed"
 )
 
+// Why the copy chosen for a restore was not used (LibraryCheck.ProblemCode).
+const (
+	RestoreCheckFailed = "check"      // it failed its check
+	RestoreNotPlaced   = "not_placed" // it passed, and could not be put in the library's place
+)
+
 // LibraryCheck is the check of library.db in the start-up window (kind
 // "checking"), and what the owner can do when it failed.
 type LibraryCheck struct {
@@ -30,8 +36,11 @@ type LibraryCheck struct {
 	Path    string `json:"path"`    // library.db
 	Done    int64  `json:"done"`    // bytes read so far; 0 when the system cannot say
 	Total   int64  `json:"total"`   // the file's size with its journal
-	// Problem is the first problem found, as SQLite says it.
-	Problem string `json:"problem"`
+	// Problem is the first problem found, as SQLite says it; for state
+	// CheckCopyFailed, ProblemCode says what it is (a Restore constant),
+	// and Problem is then the system's words when the copy was not placed.
+	Problem     string `json:"problem"`
+	ProblemCode string `json:"problemCode"`
 	// CopyPath and CopyMs are the newest copy, made before an update or on
 	// the schedule, that passes the check; empty and 0 when there is none.
 	// CopyKind says which: a Copy constant.

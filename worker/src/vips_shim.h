@@ -138,9 +138,10 @@ int rl_prepare_warp(const void *file, size_t file_len, const rl_prep *spec, cons
    "Canon (Canon, ASCII, 6 components, 6 bytes)". */
 size_t rl_exif_value_length(const char *s);
 
-/* libvips' error text since the last call, and clears it. Free it with
-   rl_vips_free. The buffer is one for the process, so with several threads
-   failing at once a text can hold another thread's lines too. */
+/* The text libvips gave for this thread's last failed call, taken from
+   libvips' one buffer under a lock where that call returned, so it holds
+   no other thread's lines; empty when there is none. Reading it gives it
+   up. Free it with rl_vips_free. */
 char *rl_vips_error(void);
 
 void rl_vips_free(void *p);

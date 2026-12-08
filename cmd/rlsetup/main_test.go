@@ -12,6 +12,7 @@ import (
 
 	"reflib/internal/instance"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/uninstall"
 )
 
 // newEnv is the helper on a fake system with its own data folder.
@@ -193,5 +194,29 @@ func TestWrongUse(t *testing.T) {
 		if code := e.run(args); code != exitUsage {
 			t.Errorf("%v = %d, want %d", args, code, exitUsage)
 		}
+	}
+}
+
+func TestTheResultIsWrittenWholeInTheDataFolder(t *testing.T) {
+	e, _, out := newEnv(t)
+	e.now = func() time.Time { return time.UnixMilli(1700000000000) }
+	if code := e.run([]string{"result", "-code", "2", "-version", "1.4.0"}); code != exitOK {
+		t.Fatalf("result = %d: %s", code, out)
+	}
+	f, _ := e.folders()
+	text, err := os.ReadFile(filepath.Join(f.Data, uninstall.ResultName))
+	if want := `{"code":2,"version":"1.4.0","atMs":1700000000000}`; err != nil || strings.TrimSpace(string(text)) != want {
+		t.Errorf("wrote %q, %v", text, err)
+	}
+	if _, err := os.Stat(filepath.Join(f.Data, uninstall.ResultName+".new")); !os.IsNotExist(err) {
+		t.Errorf("the temporary file stayed: %v", err)
+	}
+}
+
+func TestTheResultIsNotWrittenOutsideTheDataFolder(t *testing.T) {
+	e, _, _ := newEnv(t)
+	e.folders = func() (instance.Folders, error) { return instance.Folders{Data: "relative", Default: "relative"}, nil }
+	if code := e.run([]string{"result", "-code", "0", "-version", "1.4.0"}); code == exitOK {
+		t.Error("a result written into a folder that is no full path")
 	}
 }
