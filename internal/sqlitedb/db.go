@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect/sqlitedialect"
@@ -74,13 +75,21 @@ func connect(path string, inBackground bool) (*bun.DB, error) {
 		opts.Add("_pragma", "wal_autocheckpoint(0)")
 	}
 	opts.Add("_txlock", "immediate")
-	dsn := "file:" + filepath.ToSlash(path) + "?" + opts.Encode()
+	dsn := fileURI(path, opts)
 
 	sqldb, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, err
 	}
 	return withSlowLog(newDB(sqldb)), nil
+}
+
+// fileURI is the URI SQLite opens the file at path by, with opts. SQLite
+// reads %HH in the path as an escape and ends it at '?' or '#', which a
+// folder's name on Windows may hold: those three are escaped.
+func fileURI(path string, opts url.Values) string {
+	escaped := strings.NewReplacer("%", "%25", "?", "%3F", "#", "%23").Replace(filepath.ToSlash(path))
+	return "file:" + escaped + "?" + opts.Encode()
 }
 
 // mmapSize is how much of a file is read through the memory map: 1 GiB,
@@ -97,7 +106,7 @@ func ConnectReadOnly(path string) (*bun.DB, error) {
 	opts := url.Values{}
 	opts.Add("mode", "ro")
 	opts.Add("_pragma", "busy_timeout(10000)")
-	sqldb, err := sql.Open("sqlite", "file:"+filepath.ToSlash(path)+"?"+opts.Encode())
+	sqldb, err := sql.Open("sqlite", fileURI(path, opts))
 	if err != nil {
 		return nil, err
 	}
@@ -114,7 +123,7 @@ func connectImmutable(path string) (*bun.DB, error) {
 	opts := url.Values{}
 	opts.Add("mode", "ro")
 	opts.Add("immutable", "1")
-	sqldb, err := sql.Open("sqlite", "file:"+filepath.ToSlash(path)+"?"+opts.Encode())
+	sqldb, err := sql.Open("sqlite", fileURI(path, opts))
 	if err != nil {
 		return nil, err
 	}
