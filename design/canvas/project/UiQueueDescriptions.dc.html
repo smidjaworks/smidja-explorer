@@ -23,11 +23,11 @@ body{margin:0}
 
 <div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Queue,Settings" value="Queue" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="warn">Held: a full-screen program is in front</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="warn">Models held: a full-screen program is in front</x-import>
 </div>
 
 <div style="box-sizing: border-box; padding: 16px; margin-top: -8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Models held: a full-screen program is in front" style="display: block">The models go on 2 minutes after it closes. The model server is stopped meanwhile, so the card is free. Everything else is up to date.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Models held: a full-screen program is in front" style="display: block">The models go on by themselves 2 min after it closes. Everything else is up to date.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Models" note="On the graphics card; one pause for all of them" action="Pause the models" style="display: block"></x-import>
 <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: start">
 <sc-for list="{{models}}" as="c" hint-placeholder-count="4"><div style="border-radius: 10px; box-shadow: {{c.edge}}"><x-import component-from-global-scope="AtelierPaper.JobCard" name="{{c.name}}" detail="{{c.detail}}" state="{{c.state}}" status="{{c.status}}" reason="{{c.reason}}" count="{{c.count}}" value="{{c.value}}" max="{{c.max}}" now="{{c.now}}" actions="{{c.actions}}" style="display: block"></x-import></div></sc-for>

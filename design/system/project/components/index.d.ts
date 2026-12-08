@@ -12,8 +12,10 @@ export interface UiAction {
   icon?: IconName;
   /** As Button: makes it a toggle, with aria-pressed. */
   pressed?: boolean;
-  /** Tooltip. */
+  /** Tooltip; with keys, the label and the keys, as "Undo (Ctrl Z)". */
   title?: string;
+  /** The key that does the same, one text per key (['Ctrl', 'Z']): a Toast draws them after the label as key faces (board 184). */
+  keys?: readonly string[];
 }
 
 export interface ButtonProps {
@@ -771,7 +773,7 @@ export declare function StatusBar(props: StatusBarProps): JSX.Element;
 export interface ToastProps {
   /** What just happened, in one line. */
   children?: ReactNode;
-  /** At most two, each {label, onClick, variant?, icon?, pressed?, title?} (UiAction, as JobCard's): Undo where the app can undo it, and one more such as Show the result. A toast draws them all alike, so it reads only label and onClick. */
+  /** At most two, each {label, onClick, variant?, icon?, pressed?, title?, keys?} (UiAction, as JobCard's): Undo where the app can undo it, and one more such as Show the result. A toast draws them all alike, so it reads only label, onClick, title (its tooltip) and keys: the key that does the same, one text per key (['Ctrl', 'Z']), drawn after the label as outlined key faces in the button's own text colour, hidden from screen readers (board 184). */
   actions?: UiAction[];
   /** For a board only: one action by its label. In the app actions is the one way. */
   action?: string;
@@ -898,7 +900,7 @@ export interface JobCardProps {
   max?: number;
   /** What the work is doing now, in mute: the folder, the batch. */
   now?: string;
-  /** Its own buttons at the right of the name, small: the pause toggle (Pause or Resume), Run now, 9 failed. At most three, each {label, onClick, variant?, icon?, pressed?, title?} (UiAction, as Toast's); variant, pressed and title as Button, default quiet. */
+  /** Its own buttons at the right of the name, small: the pause toggle (Pause or Resume), Run now, 9 failed. At most three, each {label, onClick, variant?, icon?, pressed?, title?, keys?} (UiAction, as Toast's); variant, pressed and title as Button, default quiet. */
   actions?: UiAction[];
   /** A line under it: what failed, what happens next; on a failed card in danger. */
   children?: ReactNode;

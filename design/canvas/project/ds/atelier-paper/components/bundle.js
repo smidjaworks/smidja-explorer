@@ -958,7 +958,10 @@
     }, [p.onTimeout, lasts, held[0]]);
     return h('div', { className: cx('ap-toast', p.tone === 'danger' && 'ap-toast--danger', p.className), role: p.tone === 'danger' ? 'alert' : 'status', onMouseEnter: function () { held[1](true); }, onMouseLeave: function () { held[1](false); } },
       h('span', { className: 'ap-toast__text' }, p.children),
-      actions.map(function (a, i) { return h('button', { key: i, type: 'button', className: 'ap-toast__action', onClick: a.onClick }, a.label); }),
+      actions.map(function (a, i) {
+        return h('button', { key: i, type: 'button', className: 'ap-toast__action', title: a.title, onClick: a.onClick }, a.label,
+          (Array.isArray(a.keys) ? a.keys : []).map(function (k) { return h('span', { key: k, className: 'ap-toast__key', 'aria-hidden': true }, k); }));
+      }),
       p.onClose || p.closable ? h('button', { type: 'button', className: 'ap-toast__close', 'aria-label': p.closeLabel || 'Close', onClick: p.onClose }, h(Icon, { name: 'close', size: 12 })) : null);
   }
 
