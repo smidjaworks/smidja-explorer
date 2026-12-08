@@ -3,9 +3,12 @@
 // the steps as tiles in their order with each one's role, the × in a
 // tile's corner being "Not a step of this", the keys, and the answers:
 // Open as film, Not a sequence, Confirm sequence. A click on a step puts
-// the keys on it; a double click opens the film there.
+// the keys on it; a double click opens the film there. The steps are a
+// listbox: Tab reaches the step under the keys, the arrows move it, and
+// the focus follows while it is among the steps.
 
 import type { JSX } from "preact";
+import { useEffect, useRef } from "preact/hooks";
 import type * as api from "../api";
 import { formatList, t, textFor } from "../i18n";
 import type { CommandId } from "../commands";
@@ -43,7 +46,7 @@ export function ChosenPanel({ suggestion }: ChosenPanelProps): JSX.Element {
         })}
       </Heading>
       <PropertyList items={facts(suggestion)} />
-      <div class="seqs__steps" style={`--tile: ${tiles.size.value}px`} role="list" aria-label={t("sequence.steps")}>
+      <div class="seqs__steps" style={`--tile: ${tiles.size.value}px`} role="listbox" aria-label={t("sequence.steps")}>
         {seq.steps.map((st) => (
           <StepTile key={st.row.id} suggestion={suggestion} step={st} />
         ))}
@@ -69,6 +72,17 @@ export interface StepTileProps {
   step: api.SequenceStep;
 }
 
+/** A step's box, which takes the focus when the keys come to it while the focus is on another step. */
+function useFollowedFocus(under: boolean) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    const list = el?.parentElement;
+    if (under && el && list?.contains(document.activeElement) === true && document.activeElement !== el) el.focus();
+  }, [under]);
+  return box;
+}
+
 /** One step: its picture, name and role; the keys' ring when under them; the × in its corner takes it out. */
 function StepTile({ suggestion, step }: StepTileProps): JSX.Element {
   const id = step.row.id;
@@ -85,11 +99,16 @@ function StepTile({ suggestion, step }: StepTileProps): JSX.Element {
       onClick={() => void sl.notStep(id)}
     />
   );
+  const box = useFollowedFocus(under);
   return (
     <div
+      ref={box}
       class={`seqs__step ap-ring-inset${under ? " is-focus" : ""}`}
-      role="listitem"
-      aria-current={under ? "step" : undefined}
+      role="option"
+      aria-selected={under}
+      aria-label={step.row.name}
+      tabIndex={under ? 0 : -1}
+      onFocus={() => (sl.cursor.value = id)}
       onClick={() => (sl.cursor.value = id)}
     >
       <GridTile

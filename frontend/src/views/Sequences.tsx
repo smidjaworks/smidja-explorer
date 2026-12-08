@@ -57,7 +57,7 @@ export function Sequences(): JSX.Element | null {
 /** The open screen. It takes the keyboard while it is open and gives it back after. */
 function OpenSequences(): JSX.Element {
   return (
-    <ToolTab name="dupes" onKey={onKey}>
+    <ToolTab name="seqs" onKey={onKey}>
       <Bar />
       <Problem />
       <Failed />
