@@ -131,6 +131,8 @@ export const groups = [
     id: "viewer",
     rows: [
       row("stepImage", v("previous"), v("next")),
+      command("viewer", "first"),
+      command("viewer", "last"),
       row("stepSequence", v("stepUp"), v("stepDown")),
       row("fitFull", keysOf("viewer", "fit"), v("full")),
       row("fill", v("fill")),

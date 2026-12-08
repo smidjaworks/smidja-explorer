@@ -10,6 +10,8 @@ browser	ctrl+d	togglePin
 browser	win+ctrl+d	togglePin
 browser	ctrl+e	reveal
 browser	win+ctrl+e	reveal
+browser	ctrl+f	filter
+browser	win+ctrl+f	filter
 browser	ctrl+i	importHere
 browser	win+ctrl+i	importHere
 browser	ctrl+k	filter
@@ -190,6 +192,10 @@ viewer	Escape	back
 viewer	win+Escape	back
 viewer	Delete	delete
 viewer	win+Delete	delete
+viewer	Home	first
+viewer	win+Home	first
+viewer	End	last
+viewer	win+End	last
 viewer	F11	fullScreen
 viewer	win+F11	fullScreen
 review	a	confirm

@@ -23,7 +23,7 @@ export const browser = table({
   paste: { label: "action.paste", keys: ["ctrl+v"] },
   pasteInto: { label: "action.pasteInto" },
   tags: { label: "tags.title", keys: ["t"] },
-  filter: { label: "help.filter", keys: ["ctrl+k"] },
+  filter: { label: "help.filter", keys: ["ctrl+k", "ctrl+f", "F3"], hint: "ctrl+k" },
   address: { label: "help.address", keys: ["ctrl+l"] },
   bigger: { label: "command.bigger", keys: ["ctrl+=", "ctrl++", "ctrl+shift++"], hint: "ctrl++" },
   smaller: { label: "command.smaller", keys: ["ctrl+-"] },

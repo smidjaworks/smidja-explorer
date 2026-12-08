@@ -1327,7 +1327,7 @@ export const en = defineMessages({
     "No other name of a tag is named as another kind by the sources, is another kind's tag, or is a site's account.",
   "tagman.checks.about":
     "Listed when the sources state the text as another kind, when it is another kind's tag name, when it is a site account the sources recorded, or when it was made before other names were checked on a character or series the sources call an artist. While listed it gives at most Not sure. “It is the same” keeps it off the list until its count doubles.",
-  "tagman.pairs.kindMerge": "Change the kind and merge",
+  "tagman.pairs.kindMerge": "Merge into “{name}” ({kind})",
   "tagman.description": "Description",
   "tagman.description.hint":
     "A description makes the suggestions from pictures and their descriptions surer. Say what a picture with the tag shows, in a sentence or two; put other words a description might use in quotes.",
@@ -1729,6 +1729,8 @@ export const en = defineMessages({
   "viewer.delete": "Move to the recycle bin, or out of the collection shown",
   "viewer.previous": "Previous file",
   "viewer.next": "Next file",
+  "viewer.first": "First file",
+  "viewer.last": "Last file",
   "viewer.strip.label": "Files near this one",
 
   // Sequences: the steps of one drawing (ADR 0061, board 117)

@@ -1640,7 +1640,7 @@ export const cs = defineLanguage({
     "Žádný jiný název štítku není ve zdrojích uveden jako jiný druh, není štítkem jiného druhu ani účtem webu.",
   "tagman.checks.about":
     "Zobrazí se tu, když zdroje uvádějí text jako jiný druh, když je to název štítku jiného druhu, když je to účet webu zaznamenaný ve zdrojích, nebo když byl vytvořen před kontrolou jiných názvů u postavy či série, kterou zdroje označují jako autora. Dokud je na seznamu, dává nanejvýš Nejisté. „Je to totéž“ ho ze seznamu vyřadí, dokud se jeho počet nezdvojnásobí.",
-  "tagman.pairs.kindMerge": "Změnit druh a sloučit",
+  "tagman.pairs.kindMerge": "Sloučit do „{name}“ (druh: {kind})",
   "tagman.description": "Popis",
   "tagman.description.hint":
     "Popis zpřesní návrhy z obrázků a jejich popisů. Popište jednou nebo dvěma větami, co ukazuje obrázek s tímto štítkem; další slova, která by popis mohl použít, dejte do uvozovek.",
@@ -2106,6 +2106,8 @@ export const cs = defineLanguage({
   "viewer.delete": "Přesunout do koše, nebo z otevřené kolekce",
   "viewer.previous": "Předchozí soubor",
   "viewer.next": "Další soubor",
+  "viewer.first": "První soubor",
+  "viewer.last": "Poslední soubor",
   "viewer.strip.label": "Soubory poblíž tohoto",
   "sequence.title": "Sekvence",
   "sequence.strip.title": "Sekvence: {name}",

@@ -521,6 +521,8 @@ const changing = (act: () => void) => (): void => {
 handle("viewer", {
   previous: () => step(-1),
   next: () => step(1),
+  first: () => goTo(0),
+  last: () => goTo(ids().length - 1),
   stepUp: { run: () => stepSequence(-1), enabled: inSequence },
   stepDown: { run: () => stepSequence(1), enabled: inSequence },
   fit: () => vz.setMode("fit"),

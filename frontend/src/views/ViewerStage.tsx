@@ -8,6 +8,7 @@ import type { CSSProperties, JSX, RefObject } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
 import type { FileRow } from "../api";
 import { t } from "../i18n";
+import { titleWith } from "../commandtext";
 import { failedPictures, fullUrl, pictureFailed } from "../picture";
 import * as si from "../standin";
 import * as rows from "../rows";
@@ -183,6 +184,7 @@ export function ViewerStage({ id, index }: OpenViewerProps): JSX.Element {
             icon="chevron-left"
             iconOnly
             aria-label={t("viewer.previous")}
+            title={titleWith(t("viewer.previous"), "viewer", "previous")}
             disabled={index <= 0}
             onClick={() => v.step(-1)}
           />
@@ -193,6 +195,7 @@ export function ViewerStage({ id, index }: OpenViewerProps): JSX.Element {
             icon="chevron-right"
             iconOnly
             aria-label={t("viewer.next")}
+            title={titleWith(t("viewer.next"), "viewer", "next")}
             disabled={index >= last}
             onClick={() => v.step(1)}
           />
