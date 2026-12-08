@@ -49,6 +49,10 @@ Enter: Open the file
 > **Caution: your answers are remembered**
 > A tag you reject is not suggested on that file again, and your answers are examples the app learns the tag from. If you answered by mistake, press <kbd>Ctrl</kbd>+<kbd>Z</kbd>: each answer is one step of undo, however many files it is for.
 
+## Answer from the viewer
+
+Double-click a file, or press <kbd>Enter</kbd>, to look at it at full size. The panel's **In Review** part answers for the picture shown only: **Confirm** or <kbd>A</kbd>, **Reject** or <kbd>R</kbd>; in a conflict, **It is …** with <kbd>1</kbd> and <kbd>2</kbd>. The part then says **Confirmed** or **Rejected** and the picture stays; <kbd>Right</kbd> shows the next one, and <kbd>Ctrl</kbd>+<kbd>Z</kbd> takes the answer back. While the viewer is opened from Review, <kbd>R</kbd> rejects instead of turning the picture; **Turn right** in its bar still turns it. New names and Check again stay read only there.
+
 ## See where a suggestion came from
 
 Above the files, **Found from** lists the sources behind the tag, each with on how many files. The **Found from** filter above the list shows only the tags from one source, such as a keyword in the file or a tagger.

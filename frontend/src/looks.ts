@@ -19,6 +19,7 @@ import * as similar from "./similar";
 import * as problem from "./problem";
 import * as tm from "./tagmatch";
 import * as v from "./viewer";
+import * as vr from "./viewerreview";
 
 /** Review (board 4): the group's files in the group's order as they were when it opened; the cursor follows the file shown, and Space ticks it where the group ticks files. */
 export function lookInReview(id: number): void {
@@ -27,6 +28,7 @@ export function lookInReview(id: number): void {
   // The viewer walks the group as it was when it opened: a list read again under it can neither empty it nor close it.
   const walked = review.fileIds();
   const onFile = (id: number): void => void review.moveToFile(id);
+  vr.begin(group);
   v.openOver(
     {
       ids: () => walked,
@@ -35,7 +37,10 @@ export function lookInReview(id: number): void {
       name: review.groupName(group),
       rows: [...review.rows.value.values()],
       shown: onFile,
-      closed: onFile,
+      closed: (id) => {
+        vr.end();
+        onFile(id);
+      },
       ...(review.ticksFiles(group) ? { tick: review.toggleTick } : {}),
     },
     id,

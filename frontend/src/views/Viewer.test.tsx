@@ -260,11 +260,33 @@ describe("Viewer", () => {
     await screen.findByText("2,480 × 3,508");
   });
 
-  it("shows the type of a file whose picture fails", async () => {
-    const { view } = await opened();
+  it("says why a picture fails, asked of Go once, with Open with the default program (board 181)", async () => {
+    const { api, view } = await opened();
+    api.pictureFailure.mockResolvedValueOnce("damaged");
     fireEvent.error(view.container.querySelector(".viewer__picture")!);
-    await vi.waitFor(() => expect(view.container.querySelector(".viewer__picture")).toBeNull());
-    expect(view.container.querySelector(".viewer__frame .ap-tile--kind")).not.toBeNull();
+    expect(await screen.findByText("This picture looks damaged")).toBeTruthy();
+    expect(screen.getByText("Its data ends early or does not match its type (.png).")).toBeTruthy();
+    expect(view.container.querySelector(".viewer__frame .ap-tile--kind")).toBeNull();
+    const open = screen.getAllByRole("button", { name: "Open with the default program" });
+    const onStage = open.find((b) => b.closest(".viewer__frame") !== null);
+    if (onStage) fireEvent.click(onStage);
+    await vi.waitFor(() => expect(api.openExternal).toHaveBeenCalledWith(260));
+    expect(api.pictureFailure).toHaveBeenCalledOnce();
+  });
+
+  it("offers Try again for a file that could not be read, which asks for the picture again (board 181)", async () => {
+    const { api, view } = await opened();
+    api.pictureFailure.mockResolvedValueOnce("unreadable");
+    fireEvent.error(view.container.querySelector(".viewer__picture")!);
+    expect(await screen.findByText("This picture could not be read")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await vi.waitFor(() =>
+      expect(view.container.querySelector(".viewer__picture")?.getAttribute("src")).toBe("/file/260"),
+    );
+    api.pictureFailure.mockResolvedValueOnce("gone");
+    fireEvent.error(view.container.querySelector(".viewer__picture")!);
+    expect(await screen.findByText("This picture is no longer here")).toBeTruthy();
+    expect(api.pictureFailure).toHaveBeenCalledTimes(2);
   });
 
   it("folds the note of a file without one until it is opened, and keeps the choice", async () => {

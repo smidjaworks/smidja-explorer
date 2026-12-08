@@ -35,7 +35,7 @@ The UX review's findings not yet built (its report was a scratch file; each item
 - Keyboard and screen readers: the focus order and names of the tool screens' controls, the grid's announced position, dialogs that return the focus where it was (B3, B4, B5, H7).
 - The Queue and Models: the reasons a job is held said in one place, failures grouped by cause, a model's state words in step with the Queue's (H8 to H12, I2 to I5).
 - Duplicates and look-alikes: the details left after boards 51, 107 and 173 (C5, C6, C7, D2), the question before Keep only these (A3).
-- Smaller words and states: E10, F2, F5, G4, J2, K3 to K5, L1 to L4, M1, M2, N1, N2. C6, C7, D2, E10 and G4 need a board first.
+- Smaller words and states: E10, F2, F5, J2, K3 to K5, L1 to L4, M1, M2, N1, N2. E10 needs a board first; C6, C7, D2 and G4 are built from boards 181 to 183.
 - Built from boards 167 to 179 but not finished: no toast for the copies that stayed after Keep the suggested copies (173); a description model used through the owner's own server still downloads its files (175); the viewer's count of people still opens Review, not Faces (172).
 
 The Go review's items left open:
