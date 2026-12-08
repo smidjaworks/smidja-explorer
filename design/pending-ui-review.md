@@ -12,6 +12,7 @@ are not built and wait for the owner's board.
 | Viewer › Suggestions, New names | The names are a `Table` now (Name as found, Kind, Found from) with its header row, chosen with a click or the keys as in every table, where a hand-made list of `ListRow`s without a header stood (its rows were focusable divs) | Viewer page, the viewer's suggestions board (New names part) |
 | Review › a conflict | The candidates are a `Table` (kind, Found from, How sure): the same header and rows, now the table's own box | Tags and review page, board 152 |
 | Tagger comparison report | The report is a `Table`: the same six columns and rows, now the table's own box | Models page, board 47 |
+| The description model's check pill | While the checks wait, the pill is `idle` (grey), as the Queue's card says waiting; it was `ok` (green) as when working | App page, the status bar's pills (board 91, 4; board 110) |
 | `RelationList` | A row with nothing to open (Review's "Shows") is words, not a press: no hover ground, no hand cursor (`is-static`) | Components page, `RelationList`; Tags and review page (the name's Shows) |
 | `Button` | New prop `expanded` (`aria-expanded`), for a button that shows and hides something; `LicenceBlock`'s Read uses it. No change to the look | Design system, `Button`, `LicenceBlock` |
 | `Toast` | Held while the focus is in it, as while the pointer is over it (the countdown waits). No change to the look | Design system, `Toast` (its notes) |

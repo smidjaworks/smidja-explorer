@@ -236,9 +236,18 @@ function cutChips(box: HTMLElement): number {
 export function TileTags({ tags }: TileTagsProps): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
   const [cut, setCut] = useState(0);
+  // Measured when the chips change or the box is resized, not on every draw of a tile (a scroll draws them all).
+  const chips = tags.map((x) => `${x.id}-${x.suggested}`).join(" ");
   useLayoutEffect(() => {
-    if (box.current) setCut(cutChips(box.current));
-  });
+    const el = box.current;
+    if (!el) return undefined;
+    const measure = (): void => setCut(cutChips(el));
+    measure();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [chips]);
   const rest = tags.slice(tags.length - cut).map((x) => x.name);
   const title = cut > 0 ? t("tile.tags.more", { count: cut, names: formatList(rest) }) : undefined;
   return (

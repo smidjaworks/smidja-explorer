@@ -50,9 +50,10 @@ export function CheckStatus({ progress: p }: CheckStatusProps): JSX.Element {
         {t("suggest.pill.paused")}
       </Status>
     );
+  // Waiting is idle, as on the Queue's card (JobCard): not yet working.
   if (p.state === "waiting")
     return (
-      <Status shape="pill" tone="ok" onOpen={openQueue}>
+      <Status shape="pill" tone="idle" onOpen={openQueue}>
         {words}
       </Status>
     );
