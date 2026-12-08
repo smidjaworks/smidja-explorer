@@ -1,13 +1,13 @@
-// reflib is the desktop app: a Wails v3 window over the Go core.
+// Package shell is the desktop app: a Wails v3 window over the Go core.
+// cmd/reflib calls Main.
 //
 // This file only wires things together: the embedded UI, the data folder and
 // its stores. shell.go holds what runs: the services, the worker, the
 // window, the log and the shutdown.
-package main
+package shell
 
 import (
 	"context"
-	"embed"
 	"fmt"
 	"log"
 	"os"
@@ -15,6 +15,7 @@ import (
 	"slices"
 	"time"
 
+	"reflib/frontend"
 	"reflib/internal/api"
 	"reflib/internal/app"
 	"reflib/internal/app/feature/datafolder"
@@ -35,11 +36,8 @@ const version = "0.1.0"
 // the start-up window, the single-instance lock.
 const appName = "Reference library"
 
-// The built UI. frontend/dist holds a placeholder file in git so the module
-// builds before the UI has been built once.
-//
-//go:embed all:frontend/dist
-var assets embed.FS
+// assets is the built UI, embedded by the frontend package.
+var assets = frontend.Dist
 
 func init() {
 	// Registered events get typed bindings on the UI side. Each is its own
@@ -96,7 +94,8 @@ func init() {
 	application.RegisterEvent[api.OutsideDrop](api.EvOutsideImage)
 }
 
-func main() {
+// Main runs the app until it quits; cmd/reflib's main calls it.
+func Main() {
 	defer waitForNewCopy()
 	plat, placed, err := placesFromEnv(platform.New())
 	if err != nil {

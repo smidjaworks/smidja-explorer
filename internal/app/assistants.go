@@ -17,7 +17,7 @@ import (
 
 // Assistants is the MCP server's state as Settings › Assistants shows it
 // (board 105): who is connected, the latest calls, the last attempt
-// refused while access was off. main.go sets its fields before the
+// refused while access was off. The shell sets its fields before the
 // server runs.
 type Assistants struct {
 	// Calls is the call log; nil means calls are not kept.

@@ -61,7 +61,7 @@ type Base struct {
 	// names none.
 	ThumbVersion func(f c.File) string
 	// StepLine writes the file log's line that closes an action with its
-	// undo step (ADR 0050 §3). main.go sets it; nil writes none.
+	// undo step (ADR 0050 §3). The shell sets it; nil writes none.
 	StepLine func(ctx context.Context, step int64) error
 	// SeenOutside writes the file log's entries of the changes seen made
 	// outside the app (ADR 0050 §12), leaving out those the app made
@@ -81,7 +81,7 @@ type Base struct {
 	// (Send), never copy it: it may be set after a job is wired.
 	Emit event.Emit
 	// Gate holds the events back until the UI calls Boot, which opens it.
-	// main.go sets it; nil means the events are not held back.
+	// The shell sets it; nil means the events are not held back.
 	Gate *event.Gate
 	// TagsChanged sends tags.changed, SourcesChanged sources.changed and
 	// SequencesChanged sequences.changed (ADR 0061). Set them with

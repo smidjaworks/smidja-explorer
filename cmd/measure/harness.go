@@ -25,11 +25,11 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// harness is the app's core as shell.go builds it, without the window: the
-// stores in a data folder of its own, the worker host, the core with its
-// scans and thumbnails, the backlog, and the services the UI calls. The
-// governor is left out, so a game or the battery cannot hold the backlog
-// while it is measured.
+// harness is the app's core as internal/shell/shell.go builds it, without
+// the window: the stores in a data folder of its own, the worker host, the
+// core with its scans and thumbnails, the backlog, and the services the UI
+// calls. The governor is left out, so a game or the battery cannot hold the
+// backlog while it is measured.
 type harness struct {
 	plat    c.Platform
 	lib     *sqlitelib.Library

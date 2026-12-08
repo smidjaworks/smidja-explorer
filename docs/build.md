@@ -163,7 +163,7 @@ The header is `worker/src/ort_shim.h`, declared again for Zig in `shims.zig`; th
      models:docs          cmd/modeldocs                    -> docs/models.md
      generate bindings    Go services                      -> frontend/bindings
      npm install, vite build                               -> frontend/dist
-     go build (cgo off)   embeds frontend/dist             -> bin/reflib.exe
+     go build ./cmd/reflib (cgo off), embeds frontend/dist -> bin/reflib.exe
      go build ./cmd/rl    a console program                -> bin/rl.exe
 4. stage        no step of its own: step 2 installs into bin/
 5. cmd/portable bin/, LICENSE, notices, licence texts      -> bin/portable/reflib/ and its zip, installer-files.nsh
@@ -210,7 +210,7 @@ Two environment variables keep a run away from the owner's own folders and data:
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------|
 | `REFLIB_DATA`       | Replaces the default data folder: the databases and the log are kept there                                                                                                                                                                                                                 | A folder path; made on the first start                                                        |
 | `REFLIB_PLACES`     | Replaces the standard folders and drives in the tree (`platform.WithPlaces`); the first is the start folder                                                                                                                                                                                | `Name=Path;Name=Path`; an entry without `Name=` is named after its folder; every path is full |
-| `REFLIB_BACKGROUND` | Keeps the windows out of the owner's way during a check: off screen, off the taskbar, never taking the focus, and no icon in the tray; the web view keeps its own data in `webview` under the data folder and goes on drawing off screen, so PrintWindow screenshots and UI Automation still work (`background.go`) | `1`                                                                                           |
+| `REFLIB_BACKGROUND` | Keeps the windows out of the owner's way during a check: off screen, off the taskbar, never taking the focus, and no icon in the tray; the web view keeps its own data in `webview` under the data folder and goes on drawing off screen, so PrintWindow screenshots and UI Automation still work (`internal/shell/background.go`) | `1`                                                                                           |
 
 With both set, a fresh data folder has no library folders and no saved tabs, so the app starts in the first place. The log says `places from REFLIB_PLACES only: ...`. A `REFLIB_PLACES` without a full path stops the app before it opens a window, rather than falling back to the owner's folders. In Git Bash:
 

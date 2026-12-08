@@ -14,7 +14,7 @@ import (
 // it: no window, as if just closed (ADR 0040, 0028).
 const TrayArg = instance.TrayArg
 
-// Autostart starts the app when the owner signs in, with TrayArg. main.go
+// Autostart starts the app when the owner signs in, with TrayArg. The shell
 // sets it from Wails, whose value under the Run key of the current user
 // names the running program; tests fake it. A nil function means the app
 // cannot start with the system.

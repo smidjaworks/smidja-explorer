@@ -394,7 +394,7 @@ linters:
         linters: [forbidigo]
       - path: ^internal/worker/(client|process)\.go$ # starting the worker, and llama-server beside it (ADR 0059)
         linters: [forbidigo]
-      - path: ^(startup|shell)\.go$ # starting the app; the crash log
+      - path: ^internal/shell/(startup|shell)\.go$ # starting the app; the crash log
         linters: [forbidigo]
     paths:
       - frontend
