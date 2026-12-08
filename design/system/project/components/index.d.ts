@@ -129,6 +129,8 @@ export interface FieldProps {
   secret?: boolean;
   /** Chips shown inside the well before the text, for active filters. */
   children?: ReactNode;
+  /** Shown but not yet to be typed in: the text it holds is still being read (the viewer's note until the stored note has come). No look of its own. */
+  readOnly?: boolean;
   onChange?: (value: string) => void;
 }
 export declare function Field(props: FieldProps): JSX.Element;

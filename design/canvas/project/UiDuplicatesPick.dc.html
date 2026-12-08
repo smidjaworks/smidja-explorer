@@ -52,7 +52,7 @@ body{margin:0}
 
 <x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{keys}}" aria-label="Keys" style="display: block"></x-import>
 
-<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 of 6 copies picked" detail="1.6 MB" aria-label="Copies picked" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Keep these 3</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Keep only these 3</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="trash">These 3 to the bin</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Not duplicates</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 of 6 copies picked" detail="1.6 MB" aria-label="Copies picked" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Don't remove these 3</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Keep only these 3</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="trash">Move these 3 to the recycle bin</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Not duplicates</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
 
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line)">
 <span style="flex: 1 1 300px; color: var(--mute)">For the whole group: the copies not kept go to the Windows recycle bin, one at a time. Their tags and note go to aemeath_fullbody_03.jpg.</span>
@@ -62,21 +62,21 @@ body{margin:0}
 </div>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The copy marked to keep is picked</span>
-<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="2 of 6 copies picked" aria-label="Copies picked" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Keep these 2</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Keep only these 2</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="trash" disabled="{{yes}}" title="aemeath_fullbody_03.jpg gets the tags of the copies moved. To move it, mark another copy first.">These 2 to the bin</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" disabled="{{yes}}" title="aemeath_fullbody_03.jpg is marked to keep, so it stays in the group. Mark another copy first.">Not duplicates</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
-<span style="color: var(--mute)">As board 51, rule 4: the tags always have a copy to go to, so the marked copy neither goes nor leaves. Those buttons stay, greyed, the reason their tooltip. Keep these keeps the other picked copy; the marked one is kept already.</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The one kept is picked</span>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="2 of 6 copies picked" aria-label="Copies picked" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Don't remove these 2</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Keep only these 2</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="trash" disabled="{{yes}}" title="It is the one kept: it gets the tags of the copies moved. To move it or take it out, press Keep this one instead on another copy first.">Move these 2 to the recycle bin</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" disabled="{{yes}}" title="aemeath_fullbody_03.jpg is marked to keep, so it stays in the group. Mark another copy first.">Not duplicates</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<span style="color: var(--mute)">As board 51, rule 4: the tags always have a copy to go to, so the marked copy neither goes nor leaves. Those buttons stay, greyed, the reason their tooltip. Don't remove these answers the other picked copy; the one kept is kept already.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Every copy picked (Ctrl+A)</span>
-<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="6 of 6 copies picked" detail="5.4 MB" aria-label="Copies picked" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Keep these 6</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" disabled="{{yes}}" title="Every copy is picked: there are no others to move">Keep only these 6</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="trash" disabled="{{yes}}" title="Every copy is picked: one must stay">These 6 to the bin</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" disabled="{{yes}}" title="aemeath_fullbody_03.jpg is marked to keep, so it stays in the group. Mark another copy first.">Not duplicates</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
-<span style="color: var(--mute)">Keep these 6 is Keep all: the group closes and the next is chosen (board 51, rule 7). The other buttons stay, greyed, each with its reason. The marked copy is among the picked, so Not duplicates is greyed as above.</span>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="6 of 6 copies picked" detail="5.4 MB" aria-label="Copies picked" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Don't remove these 6</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" disabled="{{yes}}" title="Every copy is picked: there are no others to move">Keep only these 6</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="trash" disabled="{{yes}}" title="Every copy is picked: one must stay">Move these 6 to the recycle bin</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" disabled="{{yes}}" title="aemeath_fullbody_03.jpg is marked to keep, so it stays in the group. Mark another copy first.">Not duplicates</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<span style="color: var(--mute)">Don't remove these 6 is Keep all: the group closes and the next is chosen (board 51, rule 7). The other buttons stay, greyed, each with its reason. The marked copy is among the picked, so Not duplicates is greyed as above.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Deleting is switched off</span>
-<x-import component-from-global-scope="AtelierPaper.Banner" action="Open Settings" style="display: block">Moving copies to the recycle bin is switched off in Settings. Keep and Not a duplicate still work.</x-import>
-<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 of 6 copies picked" aria-label="Copies picked" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Keep these 3</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" disabled="{{yes}}" title="Switched off in Settings">Keep only these 3</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="trash" disabled="{{yes}}" title="Switched off in Settings">These 3 to the bin</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Not duplicates</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Open Settings" style="display: block">Moving copies to the recycle bin is switched off in Settings. Don't remove, Keep all and Not a duplicate still work.</x-import>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 of 6 copies picked" aria-label="Copies picked" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Don't remove these 3</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" disabled="{{yes}}" title="Switched off in Settings">Keep only these 3</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="trash" disabled="{{yes}}" title="Switched off in Settings">Move these 3 to the recycle bin</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Not duplicates</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
 <span style="color: var(--mute)">Both moves stay in place, greyed, saying why (board 51, rule 9). Not duplicates is left out only for the same file.</span>
 </div>
 
@@ -98,8 +98,8 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">These to the bin: asked first</span>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Move 3 copies to the recycle bin?" cancel="Cancel" confirm="Move 3" style="display: block">aemeath_v2.png, image (14).webp and image (15).webp. Their tags, notes and sources go to aemeath_fullbody_03.jpg. You can put the files back from the Windows recycle bin, without them.</x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Move these to the recycle bin: asked first</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Move 3 copies to the recycle bin?" cancel="Cancel" confirm="Move 3" style="display: block">aemeath_v2.png, image (14).webp and image (15).webp. Their tags, notes and sources go to aemeath_fullbody_03.jpg. Undo (Ctrl+Z) brings the files back with them; put back from the Windows recycle bin by hand, they come back without them.</x-import>
 <span style="color: var(--mute)">Like every delete (ADR 0033): Cancel comes first and is the default; Go reads the switch again before the first move, and moves one copy at a time.</span>
 </div>
 
@@ -172,17 +172,17 @@ const fact = (folder, size, dims, tags) => [
   { label: 'Size', value: size + ' · ' + dims },
   { label: 'Tags', value: tags },
 ];
-const keep = (pressed) => ({ label: 'Keep', variant: 'quiet', pressed: !!pressed });
-const bin = { label: 'To the bin', variant: 'quiet' };
+const keep = (pressed) => ({ label: 'Don\'t remove', variant: 'quiet', pressed: !!pressed });
+const bin = { label: 'To the recycle bin', variant: 'quiet' };
 const notDup = { label: 'Not a duplicate', variant: 'plain' };
 const instead = { label: 'Keep this one instead', variant: 'plain' };
 const off = (a) => Object.assign({}, a, { disabled: true });
 const open = [keep(false), bin, notDup, instead];
 const copies = [
-  { tone: '#6b7f93', state: 'default', ring: '0', name: 'aemeath_fullbody_03.jpg', tone2: 'ok', status: 'Keep · suggested: the largest file',
+  { tone: '#6b7f93', state: 'default', ring: '0', name: 'aemeath_fullbody_03.jpg', tone2: 'ok', status: 'The one kept · suggested: the largest file',
     props: fact('D:\\Refs\\References', '2.4 MB', '1920 × 2716', '5'), actions: [keep(true), off(bin), off(notDup)],
-    note: 'Marked to keep: its Status says so, and it comes first. No ring: the ring now means picked (D2).' },
-  { tone: '#6b7f93', state: 'default', ring: '0', name: '8841_p0_master1200.jpg', tone2: 'ok', status: 'Kept · your answer',
+    note: 'The one kept: its Status says so, and it comes first. No ring: the ring now means picked (D2).' },
+  { tone: '#6b7f93', state: 'default', ring: '0', name: '8841_p0_master1200.jpg', tone2: 'ok', status: 'Not removed · your answer',
     props: fact('D:\\Refs\\Unsorted', '0.4 MB', '848 × 1200', '2'), actions: [keep(true), bin, notDup, instead],
     note: 'Not picked.' },
   { tone: '#6b7f93', state: 'selected', ring: '0', name: 'aemeath_v2.png', tone2: 'idle', status: 'Not answered',
@@ -203,9 +203,12 @@ const keys = [
   { keys: ['Shift', 'Arrows'], text: 'Select a run' },
   { keys: ['Ctrl', 'A'], text: 'Select all' },
   { keys: ['Esc'], text: 'Select none' },
-  { keys: ['K'], text: 'Keep the selected' },
-  { keys: ['Del'], text: 'The selected to the bin' },
+  { keys: ['D'], text: 'Don\'t remove the selected' },
+  { keys: ['Del'], text: 'Move the selected to the recycle bin' },
   { keys: ['N'], text: 'Not duplicates' },
+  { keys: ['M'], text: 'Move the others to the recycle bin' },
+  { keys: ['Shift', 'D'], text: 'Keep all' },
+  { keys: ['J', 'K'], text: 'Next or previous group' },
   { keys: ['Ctrl', 'Z'], text: 'Undo' },
 ];
 const pickKeys = [
@@ -228,22 +231,22 @@ const menu = [
   { label: 'Show in the browser' },
   { label: 'Copy paths' },
   '-',
-  { label: 'Keep these 3', hint: 'K' },
+  { label: 'Don\'t remove these 3', hint: 'D' },
   { label: 'Keep only these 3' },
-  { label: 'These 3 to the bin', hint: 'Del' },
+  { label: 'Move these 3 to the recycle bin', hint: 'Del' },
   { label: 'Not duplicates', hint: 'N' },
 ];
 const changes = [
   { n: '1', text: 'The ring on a copy\'s tile means picked, as in every grid. As built the copy marked to keep has the ring (GridTile selected); it loses it, its mark is its Status in ok and its place first (D2).' },
   { n: '2', text: 'A click picks the copy alone; the keys move and pick as in the browse grid. As built Left and Right only move a cursor; Up and Down step to another group. Up and Down now move across the rows of cards; in the list of groups they still choose a group.' },
-  { n: '3', text: 'K, Del and N act on every picked copy, one or many (D8). Each card keeps its own buttons, which act on that card alone.' },
+  { n: '3', text: 'D, Del and N act on every picked copy, one or many (D8). Each card keeps its own buttons, which act on that card alone.' },
   { n: '4', text: 'The SelectionBar under the cards from two copies picked (D3). The foot with Keep all and the whole-group move stays (D9).' },
 ];
 const rules = [
   { n: '1', text: 'The picks are positions in the group\'s copies in the order of the cards (selection.ts); only copies still there can be picked: a gone tile is skipped by the keys and Ctrl+A.' },
-  { n: '2', text: 'Keep these N: each picked copy is kept beside the one marked, remembered per pair as Keep is. The copy marked, when picked, is kept already.' },
+  { n: '2', text: 'Don\'t remove these N: each picked copy stays beside the one kept, remembered per pair as Don\'t remove is. The copy marked, when picked, is kept already.' },
   { n: '3', text: 'Keep only these N: the picked are kept; every copy not picked and not answered goes to the recycle bin. Copies you kept before stay. The mark goes to the first picked copy when the marked one is not picked.' },
-  { n: '4', text: 'These N to the bin: only the Windows recycle bin, only while "Allow deleting files" is on, asked first; tags, notes and sources go to the copy marked, once the bin has each file (ADR 0033). Not while the marked copy is picked, nor every copy.' },
+  { n: '4', text: 'Move these N to the recycle bin: only the Windows recycle bin, only while "Allow deleting files" is on, asked first; tags, notes and sources go to the copy marked, once the bin has each file (ADR 0033). Not while the marked copy is picked, nor every copy.' },
   { n: '5', text: 'Not duplicates: each picked copy is taken out of the group, as board 51\'s Not a duplicate; not for the same file, and not the marked copy.' },
   { n: '6', text: 'Every bulk answer is one step of undo, with one toast; the moves are asked in one question naming every copy that goes.' },
   { n: '7', text: 'After an answer, or when another group is chosen, nothing is picked; the keys stay on the copy they were on, or the next.' },
@@ -260,11 +263,11 @@ const decide = [
   { n: 'D1', text: 'Copies are picked as in the browse grid (selection.ts over the cards in order): click, Ctrl+click and Ctrl+Space, Shift+click and Shift+arrows, Ctrl+A, Esc. No ticks on the copies?', rec: 'yes: the owner asked for the browse grid\'s ways; ticks stay Review\'s, where some start ticked.' },
   { n: 'D2', text: 'The tile ring means picked, here as everywhere; the copy marked to keep shows its mark by its Status and its place first, not by the ring?', rec: 'yes: two meanings of one ring on one screen would mislead. Board 51\'s as-built ring on the marked copy goes.' },
   { n: 'D3', text: 'The SelectionBar shows from two copies picked; with one, the card\'s buttons and the keys act?', rec: 'yes: a click picks one, so a bar from one would always show and repeat the card\'s buttons (SelectionBar rule).' },
-  { n: 'D4', text: 'The bar\'s buttons: Keep these N, Keep only these N, These N to the bin, Not duplicates (not for the same file), Clear?', rec: 'yes: the owner\'s "keep these, the others to the bin" and "the picked to the bin", with board 51\'s answers.' },
+  { n: 'D4', text: 'The bar\'s buttons: Don\'t remove these N, Keep only these N, Move these N to the recycle bin, Not duplicates (not for the same file), Clear?', rec: 'yes: the owner\'s "keep these, the others to the bin" and "the picked to the bin", with board 51\'s answers.' },
   { n: 'D5', text: 'Keep only these: copies you kept before stay; when the copy marked to keep is not picked, the mark goes to the first picked copy in the group\'s order, named in the question?', rec: 'yes: an answer you gave is never undone by another; the tags always have a copy to go to.' },
-  { n: 'D6', text: 'These N to the bin is greyed while the marked copy is picked (mark another first) and when every copy is picked?', rec: 'yes, as board 51, rule 4: one copy always stays with the tags.' },
+  { n: 'D6', text: 'Move these N to the recycle bin is greyed while the marked copy is picked (mark another first) and when every copy is picked?', rec: 'yes, as board 51, rule 4: one copy always stays with the tags.' },
   { n: 'D7', text: 'A bulk answer is one question (for moves), one step of undo and one toast, the results as board 12 when a move was refused?', rec: 'yes: undoing three copies one by one would be three steps for one decision.' },
-  { n: 'D8', text: 'K, Del and N act on every picked copy, one or many; the hints say "the picked"?', rec: 'yes: one meaning for each key, as the browse grid\'s Del acts on the selection.' },
+  { n: 'D8', text: 'D, Del and N act on every picked copy, one or many; the hints say "the picked"?', rec: 'yes: one meaning for each key, as the browse grid\'s Del acts on the selection.' },
   { n: 'D9', text: 'The foot\'s Keep all and Move the other N stay while copies are picked?', rec: 'yes: the bar replaces nothing (SelectionBar); the foot answers the whole group, the bar the picked.' },
   { n: 'D10', text: 'Nothing stays picked after an answer or when another group is chosen?', rec: 'yes: the positions belong to one group; after a move they point at other copies.' },
 ];

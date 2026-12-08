@@ -158,7 +158,7 @@ const factsCs = [
 const A = window.AtelierPaper;
 const remove = (A && A.Button ? window.React.createElement(A.Button, {
   variant: 'plain', size: 'xs', icon: 'close', iconOnly: true,
-  'aria-label': 'Not a step of this', title: 'Not a step of this (Delete)',
+  'aria-label': 'Not a step of this', title: 'Not a step of this (N)',
 }) : null);
 const steps = [
   { bg: '#d8d2c6', state: 'default', role: 'Sketch', name: 'knight_sketch.png', remove, shown: false, ring: 'none' },
@@ -171,7 +171,7 @@ const keys = [
   { keys: ['Left', 'Right'], text: 'Choose a step' },
   { keys: ['A'], text: 'Confirm' },
   { keys: ['R'], text: 'Not a sequence' },
-  { keys: ['Delete'], text: 'Not a step of this' },
+  { keys: ['N'], text: 'Not a step of this' },
   { keys: ['Enter'], text: 'Open as film' },
   { keys: ['Ctrl', 'Z'], text: 'Undo' },
 ];
@@ -205,8 +205,8 @@ const goSide = [
 const decide = [
   { n: 'D1', text: 'Layout: a row per sequence with its strip, or the Duplicates layout, the list at the left and the one chosen at the right?', rec: 'the Duplicates layout: the same Table, find and keys as Duplicates and Review, and the steps big enough to judge. The list names each sequence, its folder, steps and how sure.' },
   { n: 'D2', text: 'The sidebar row: the open folder\'s suggestions or the whole library?', rec: 'the whole library, as Duplicates and To review count; the Folder picker narrows to one.' },
-  { n: 'D3', text: 'Keys?', rec: 'as Review answers (A confirm, R reject) and Duplicates moves: Up and Down a sequence, Left and Right a step, Delete Not a step of this, Enter the film.' },
-  { n: 'D4', text: 'Remove a step from here?', rec: 'the × in the tile\'s corner (GridTile\'s corner control, as the heart), and Delete on the step under the keys; remembered, as in the film.' },
+  { n: 'D3', text: 'Keys?', rec: 'as Review answers (A confirm, R reject) and Duplicates moves: Up and Down a sequence, Left and Right a step, N Not a step of this (Delete is the recycle bin\'s alone, as built 2026-12-08), Enter the film.' },
+  { n: 'D4', text: 'Remove a step from here?', rec: 'the × in the tile\'s corner (GridTile\'s corner control, as the heart), and N on the step under the keys; remembered, as in the film.' },
   { n: 'D5', text: 'How sure: a number, a meter or words?', rec: 'two words, Almost sure and Likely; the list sorts by the number behind them.' },
   { n: 'D6', text: 'A Confirmed tab?', rec: 'no: neither Duplicates nor Review keep one.' },
   { n: 'D7', text: 'After an answer?', rec: 'the next sequence at the same place, the keys on the list, as Duplicates.' },

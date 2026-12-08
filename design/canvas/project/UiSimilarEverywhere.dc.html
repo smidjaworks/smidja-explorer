@@ -102,7 +102,7 @@ const core = [{ label: 'Open', hint: 'Enter' }, { label: 'Find similar', hint: '
 const t3 = (tones, badge) => tones.map((tone, i) => ({ tone, state: i === 1 ? 'hover' : 'default', badge: badge ? badge[i] : '', action: i === 1 ? find(false) : null }));
 const screens = [
   { title: 'Review', board: 'board 4', tiles: t3(['#6b7f93', '#8c7767', '#5d7568'], ['92%', '88%', '71%']), menu: core, note: 'New: Review had no menu on its pictures. The badge stays the suggestion\'s score; the button sits bottom right, clear of it.' },
-  { title: 'Duplicates', board: 'boards 12 and 51', tiles: t3(['#7d6a85', '#7d6a85', '#7d6a85']), menu: core, note: 'New: Find similar on any copy finds the same pictures, as the copies share their look. The copy\'s Keep and To the bin stay its buttons.' },
+  { title: 'Duplicates', board: 'boards 12 and 51', tiles: t3(['#7d6a85', '#7d6a85', '#7d6a85']), menu: core, note: 'New: Find similar on any copy finds the same pictures, as the copies share their look. The copy\'s Don\'t remove and To the recycle bin stay its buttons.' },
   { title: 'Find images for a tag', board: 'board 27', tiles: t3(['#9a8d7b', '#4f5d72', '#85665c'], ['41%', '38%', '36%']), menu: core.concat(['-', 'Add "rim light"']), note: 'New: a picture found for a tag can start its own find. Several picked: the bar\'s first button.' },
   { title: 'Import result', board: 'board 63', tiles: t3(['#5f7c80', '#6b7f93', '#8c7767']), menu: [{ label: 'Open' }].concat(core.slice(1)), note: 'New: once read by the model; before that, the button and the line are disabled with the reason.' },
 ];
@@ -126,7 +126,7 @@ const places = [
   place('Missing files', '18', 'Not offered: the file is gone', 'None', '—', { muted: true }),
   place('Search with an outside image; a search by a sentence', '72, 73', 'Board 25\'s tab; the browser\'s grid', added, built),
 ];
-const offMenu = [{ label: 'Open', hint: 'Enter' }, { label: 'Find similar', hint: 'Needs the image model', disabled: true }, 'Show in Explorer', '-', { label: 'Tags', hint: 'T' }];
+const offMenu = [{ label: 'Open', hint: 'Enter' }, { label: 'Find similar', hint: 'Needs the image similarity model', disabled: true }, 'Show in Explorer', '-', { label: 'Tags', hint: 'T' }];
 const tabs = [{ value: 'review', label: 'Review' }, { value: 'sim', label: 'Similar to coat_back_01.jpg' }];
 const rules = [
   { n: '1', text: 'One action: every picture offers Find similar through the same command (actions.findSimilar), whatever screen it is on; a screen gives only the files and, when it has one, the folder for the scope.' },

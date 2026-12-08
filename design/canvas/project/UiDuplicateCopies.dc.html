@@ -13,6 +13,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
 <style>
 body{margin:0}
+/* As built (style.css, 2026-12-08): a copy's facts in a narrow card wrap a value under its name, never one letter a line */
+.dupes-cards .ap-props__row{flex-wrap:wrap;row-gap:2px}
+.dupes-cards .ap-props dd{flex:1 1 120px}
 </style>
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
@@ -37,7 +40,7 @@ body{margin:0}
 <div style="flex: 1 1 640px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.Heading" title="4 copies of the same picture" count="1 not answered" style="display: block">Answer each copy on its own, or the whole group with the buttons at the foot.</x-import>
 
-<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+<div class="dupes-cards" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
 <sc-for list="{{copies}}" as="f" hint-placeholder-count="4">
 <div style="display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 8px; background: var(--raised)">
 <x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="{{f.tone}}" state="{{f.state}}" reason="{{f.reason}}" name="{{f.name}}" title="{{f.name}}" style="display: block"></x-import>
@@ -49,14 +52,7 @@ body{margin:0}
 </sc-for>
 </div>
 
-<div style="margin-top: auto; display: flex; flex-wrap: wrap; gap: 16px; color: var(--mute)">
-<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Arrows</x-import> Choose a copy; with Shift, pick a run (board 107)</span>
-<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">K</x-import> Keep the selected</span>
-<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Del</x-import> The selected to the bin</span>
-<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">N</x-import> Not a duplicate</span>
-<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Up</x-import> <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Down</x-import> Another group, in the list of groups</span>
-<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Ctrl Z</x-import> Undo</span>
-</div>
+<div style="margin-top: auto"><x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{keys}}" aria-label="Keys" style="display: block"></x-import></div>
 
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line)">
 <span style="flex: 1 1 300px; color: var(--mute)">For the whole group: the copies not kept go to the Windows recycle bin, one at a time. Their tags and note go to aemeath_fullbody_03.jpg.</span>
@@ -72,8 +68,8 @@ body{margin:0}
 <div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">To the bin: asked first</span>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Move image (14).webp to the recycle bin?" cancel="Cancel" confirm="Move it" style="display: block">Its tags, note and sources go to aemeath_fullbody_03.jpg. You can put the file back from the Windows recycle bin, without them.</x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">To the recycle bin: asked first</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Move image (14).webp to the recycle bin?" cancel="Cancel" confirm="Move it" style="display: block">Its tags, note and sources go to aemeath_fullbody_03.jpg. Undo (Ctrl+Z) brings the file back with them; put back from the Windows recycle bin by hand, it comes back without them.</x-import>
 <span style="color: var(--mute)">Like every delete (ADR 0033). Cancel comes first and is the default. Go reads the switch again before the move (Q2).</span>
 </div>
 
@@ -94,8 +90,8 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Deleting is switched off</span>
-<x-import component-from-global-scope="AtelierPaper.Banner" action="Open Settings" style="display: block">Moving copies to the recycle bin is switched off in Settings. Keep and Not a duplicate still work.</x-import>
-<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Keep</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" disabled="{{yes}}" title="Moving to the recycle bin is switched off in Settings">To the bin</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Not a duplicate</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Open Settings" style="display: block">Moving copies to the recycle bin is switched off in Settings. Don't remove, Keep all and Not a duplicate still work.</x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Don't remove</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" disabled="{{yes}}" title="Switched off in Settings">To the recycle bin</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Not a duplicate</x-import></div>
 <span style="color: var(--mute)">Switched off in Settings</span>
 <span style="color: var(--mute)">On each copy the button stays, greyed, with the reason under the buttons and in its tooltip; the whole group shows only Keep all. Open Settings opens Settings › Files at "Allow deleting files".</span>
 </div>
@@ -105,7 +101,7 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 8px; background: var(--raised)">
 <x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="#8c7767" name="coat_folds_ref (2).jpg" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Status">Not answered</x-import>
-<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Keep</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">To the bin</x-import></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Don't remove</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">To the recycle bin</x-import></div>
 </div>
 <span style="color: var(--mute)">Identical bytes are a duplicate by definition, as "Not a duplicate" never shows for them (board 12, rule 4).</span>
 </div>
@@ -123,12 +119,17 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Look again</span>
-<span style="color: var(--mute)">A kept copy and a copy you said is not a duplicate stay answered, per pair, as Keep all is (Q1). A copy taken out can still join another group, or this one through another copy (board 12, rule 7).</span>
+<span style="color: var(--mute)">A copy not removed and a copy you said is not a duplicate stay answered, per pair, as Keep all is (Q1). A copy taken out can still join another group, or this one through another copy (board 12, rule 7).</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">As built 2026-12-02</span>
 <span style="color: var(--mute)">The groups at the left are the Table of board 12 (Duplicates.tsx, board 68): Name, Copies and Size, each kind under its heading with its note, the counts at the right in count type. Every header sorts; the column in use is in the strong weight with its arrow, before the words of a count. Copies is 9ch wide so its header and arrow fit.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">As built 2026-12-08 (UX review H1, H3 to H5)</span>
+<span style="color: var(--mute)">One name each: the copy that gets the tags is "The one kept"; a copy answered to stay is "Don't remove" (D), its state "Not removed · your answer"; the move is "To the recycle bin". K is no answer here: J and K step through the groups as in Review, M asks to move the others, Shift+D is Keep all. The questions say Undo brings the copies back with their tags; only a file put back from the recycle bin by hand comes back without them. In a narrow card a fact's value wraps under its name.</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
@@ -171,16 +172,16 @@ const fact = (folder, size, dims, tags) => [
   { label: 'Size', value: size + ' · ' + dims },
   { label: 'Tags', value: tags },
 ];
-const keep = (pressed) => ({ label: 'Keep', variant: 'quiet', pressed: !!pressed });
-const bin = { label: 'To the bin', variant: 'quiet' };
+const keep = (pressed) => ({ label: 'Don\'t remove', variant: 'quiet', pressed: !!pressed });
+const bin = { label: 'To the recycle bin', variant: 'quiet' };
 const notDup = { label: 'Not a duplicate', variant: 'plain' };
 const instead = { label: 'Keep this one instead', variant: 'plain' };
 const off = (a) => Object.assign({}, a, { disabled: true });
 const copies = [
-  { tone: '#6b7f93', state: 'default', name: 'aemeath_fullbody_03.jpg', tone2: 'ok', status: 'Keep · suggested: the largest file',
+  { tone: '#6b7f93', state: 'default', name: 'aemeath_fullbody_03.jpg', tone2: 'ok', status: 'The one kept · suggested: the largest file',
     props: fact('D:\\Refs\\References', '2.4 MB', '1920 × 2716', '5'), actions: [keep(true), off(bin), off(notDup)],
-    note: 'Gets the tags of the copies moved. To move it or take it out, mark another copy first. Its mark is its Status and its place first; no ring: the ring means picked (board 107, D2).' },
-  { tone: '#6b7f93', state: 'default', name: '8841_p0_master1200.jpg', tone2: 'ok', status: 'Kept · your answer',
+    note: 'It is the one kept: it gets the tags of the copies moved. To move it or take it out, press Keep this one instead on another copy first. Its mark is its Status and its place first; no ring: the ring means picked (board 107, D2).' },
+  { tone: '#6b7f93', state: 'default', name: '8841_p0_master1200.jpg', tone2: 'ok', status: 'Not removed · your answer',
     props: fact('D:\\Refs\\Unsorted', '0.4 MB', '848 × 1200', '2'), actions: [keep(true), bin, notDup, instead],
     note: 'Stays beside the one kept; gives and gets nothing.' },
   { tone: '#6b7f93', state: 'focus', name: 'aemeath_v2.png', tone2: 'idle', status: 'Not answered',
@@ -191,34 +192,47 @@ const copies = [
     note: 'Stays here as a gone tile (grey, a dashed edge, where it went) until you leave the group; the card itself is not dimmed again. Undo in the toast (Q3).' },
 ];
 const states = [
-  { label: 'suggested', value: 'Keep · suggested: and the rule that chose it' },
-  { label: 'kept', value: 'Kept · your answer' },
+  { label: 'suggested', value: 'The one kept · suggested: and the rule that chose it' },
+  { label: 'kept', value: 'Not removed · your answer' },
   { label: 'open', value: 'Not answered' },
   { label: 'binned', value: 'In the recycle bin' },
   { label: 'not_duplicate', value: 'Not a duplicate: taken out of the group' },
   { label: 'refused', value: 'Not moved, and why (board 12\'s codes)' },
 ];
 const rules = [
-  { n: '1', text: 'Each copy has its own Keep, To the bin and Not a duplicate; Keep all and the whole-group move stay at the foot.' },
-  { n: '2', text: 'Keep: the copy stays beside the one kept, remembered per pair as Keep all is. Pressed, it shows as on; pressing it again takes the answer back.' },
-  { n: '3', text: 'To the bin: only the Windows recycle bin, only while "Allow deleting files" is on, asked first; the tags, note and sources go to the copy marked to keep (suggested, or chosen with "Keep this one instead"), once the bin has the file (ADR 0033).' },
-  { n: '4', text: 'The copy marked to keep has To the bin and Not a duplicate greyed, saying to mark another copy first: the tags always have a copy to go to.' },
+  { n: '1', text: 'Each copy has its own Don\'t remove, To the recycle bin and Not a duplicate; Keep all and the whole-group move stay at the foot.' },
+  { n: '2', text: 'Don\'t remove: the copy stays beside the one kept, remembered per pair as Keep all is. Pressed, it shows as on; pressing it again takes the answer back.' },
+  { n: '3', text: 'To the recycle bin: only the Windows recycle bin, only while "Allow deleting files" is on, asked first; the tags, note and sources go to the one kept (suggested, or chosen with "Keep this one instead"), once the bin has the file (ADR 0033).' },
+  { n: '4', text: 'The one kept has To the recycle bin and Not a duplicate greyed, saying it is the one kept and to press Keep this one instead on another copy first: the tags always have a copy to go to.' },
   { n: '5', text: 'Not a duplicate: takes this copy out of the group; it stays on disk with its tags. Not offered for the same file.' },
-  { n: '6', text: 'The whole-group move takes every copy not kept and not answered; copies you kept stay.' },
-  { n: '7', text: 'When one copy is left, or every copy left is kept, the group closes and the next is chosen.' },
-  { n: '8', text: 'Every answer is one step of undo, with Undo in its toast.' },
-  { n: '9', text: 'With deleting off, To the bin stays in place, greyed, and says why.' },
+  { n: '6', text: 'The whole-group move takes every copy not kept and not answered; copies answered Don\'t remove stay.' },
+  { n: '7', text: 'When one copy is left, or no copy left would be removed, the group closes and the next is chosen.' },
+  { n: '8', text: 'Every answer is one step of undo, with Undo in its toast; Undo brings a copy moved back with its tags.' },
+  { n: '9', text: 'With deleting off, To the recycle bin stays in place, greyed, and says why.' },
   { n: '10', text: 'After each answer the group is found again, as on board 12 (rule 5).' },
 ];
 const questions = [
   { n: 'Q1', text: '"Not a duplicate" on one copy is remembered for future scans, per pair with each other copy of the group, so Look again does not bring it back. Or only until the next scan?' },
-  { n: 'Q2', text: 'To the bin on one copy is asked first, like every delete (ADR 0033), and has Undo after.' },
-  { n: 'Q3', text: 'A copy moved to the bin stays in its place, greyed, until you leave the group, so the toast\'s Undo has something to point at; a copy taken out leaves at once.' },
-  { n: 'Q4', text: 'When every copy left is kept, the group closes as Keep all does.' },
-  { n: 'Q5', text: 'Keys: Left and Right choose a copy, K keeps it, Delete moves it to the bin, N says not a duplicate.' },
-  { n: 'Q6', text: '"Keep this one instead" (board 12) stays on each copy not marked, to choose which copy gets the tags; the marked copy cannot go to the bin or out of the group until another is marked. Or should the first copy you keep take the mark?' },
+  { n: 'Q2', text: 'To the recycle bin on one copy is asked first, like every delete (ADR 0033), and has Undo after.' },
+  { n: 'Q3', text: 'A copy moved to the recycle bin stays in its place, greyed, until you leave the group, so the toast\'s Undo has something to point at; a copy taken out leaves at once.' },
+  { n: 'Q4', text: 'When no copy left would be removed, the group closes as Keep all does.' },
+  { n: 'Q5', text: 'Keys: the arrows choose a copy, D is Don\'t remove, Delete moves it to the recycle bin, N says not a duplicate, M moves the others, Shift+D keeps all, J and K step through the groups (K is previous on every answering screen, so it is no answer here).' },
+  { n: 'Q6', text: '"Keep this one instead" (board 12) stays on each copy not marked, to choose which copy gets the tags; the one kept cannot go to the recycle bin or out of the group until another is marked. Or should the first copy not removed take the mark?' },
 ];
-return { yes: true, groupCols, groupSort, groups, copies, states, rules, questions };
+const keys = [
+  { keys: ['Arrows'], text: 'Choose a copy' },
+  { keys: ['Shift', 'Arrows'], text: 'Select a run' },
+  { keys: ['Ctrl', 'A'], text: 'Select all' },
+  { keys: ['Esc'], text: 'Select none' },
+  { keys: ['D'], text: 'Don\'t remove the selected' },
+  { keys: ['Del'], text: 'Move the selected to the recycle bin' },
+  { keys: ['N'], text: 'Not duplicates' },
+  { keys: ['M'], text: 'Move the others to the recycle bin' },
+  { keys: ['Shift', 'D'], text: 'Keep all' },
+  { keys: ['J', 'K'], text: 'Next or previous group' },
+  { keys: ['Ctrl', 'Z'], text: 'Undo' },
+];
+return { yes: true, groupCols, groupSort, groups, copies, states, rules, questions, keys };
 }
 }
 </script>

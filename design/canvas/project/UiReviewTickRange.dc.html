@@ -26,7 +26,7 @@ body{margin:0}
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Review" style="display: block"></x-import>
 <span style="color: var(--mute)">Tags suggested for 612 files in the library folders</span>
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Suggested 1,406,Not sure 212,Conflicts 3,New names 380,Look again 6" default-value="Not sure 212" aria-label="What to review" style="margin-left: auto"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Suggested 1,406,Not sure 212,Conflicts 3,New names 380,Check again 6" default-value="Not sure 212" aria-label="What to review" style="margin-left: auto"></x-import>
 </div>
 
 <div style="flex: 1; display: flex; gap: 8px; min-height: 0">
@@ -67,6 +67,11 @@ body{margin:0}
 <span style="color: var(--mute)">{{s.note}}</span>
 </div>
 </sc-for>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A key with nothing ticked (as built 2026-12-08, UX review H6)</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">Nothing is ticked. Space ticks the file under the cursor; the keys answer the files ticked.</x-import></div>
+<span style="color: var(--mute)">A, R, 1 or 2 in a group where nothing is ticked: nothing is answered, the toast says why. Never the file under the cursor alone.</span>
+</div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The three lists that pick several, side by side</span>

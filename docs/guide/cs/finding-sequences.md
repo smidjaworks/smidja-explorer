@@ -69,4 +69,4 @@ Sekvence, kterou vytvoříte, je hned potvrzená, v pořadí mřížky. Role kro
 
 - [Skupiny podobných obrázků](look-alikes.md): obrázky, které vypadají podobně, napříč všemi složkami.
 - [Soubory metadat vedle obrázků](metadata-files.md): zapište sekvenci do souboru, který přečtou i jiné programy.
-- [Zpět a znovu](undo.md)
+- [Vrátit zpět a znovu](undo.md)

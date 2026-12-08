@@ -25,7 +25,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="The browser's toolbar: View and Size" style="display: block">Nothing new is drawn on the bar. Each choice of View and the Size slider gain a tooltip that says their key, as the tools' menu and the context menus write keys. A tooltip is the system's, so it is listed here, not drawn.</x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--raised)">
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{viewOptions}}" value="grid" aria-label="View"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Slider" label="Size" min="0" max="5" step="1" value="1" value-text="168 pixels" title="168 pixels. Bigger and smaller: Ctrl +, Ctrl -"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Slider" label="Tile size" min="0" max="5" step="1" value="1" value-text="168 pixels" title="168 pixels. Bigger and smaller: Ctrl +, Ctrl -"></x-import>
 </div>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="The tooltips" columns="{{cols}}" rows="{{rows}}" wrap="{{yes}}" style="display: flex"></x-import>
 <span style="color: var(--mute)">The order of View is Grid, Cards, List, Details, as built; the keys follow the commands (Cards came last, so it is Ctrl 4). The names a screen reader hears do not change: the segment's label, the slider's Size and its value.</span>
@@ -66,7 +66,7 @@ const rows = [
   { key: 'cards', cells: ['View: Cards', none, 'Cards (Ctrl 4)', 'Karty (Ctrl 4)', 'titleOf("browser", "view.cards")'] },
   { key: 'list', cells: ['View: List', none, 'List (Ctrl 2)', 'Seznam (Ctrl 2)', 'titleOf("browser", "view.list")'] },
   { key: 'details', cells: ['View: Details', none, 'Details (Ctrl 3)', 'Podrobnosti (Ctrl 3)', 'titleOf("browser", "view.details")'] },
-  { key: 'size', cells: ['Size', '168 pixels', '168 pixels. Bigger and smaller: Ctrl +, Ctrl -', '168 pixelů. Větší a menší: Ctrl +, Ctrl -', 'toolbar.size.title "{size}. Bigger and smaller: {keys}", keys from keysText of bigger and smaller'] },
+  { key: 'size', cells: ['Tile size', '168 pixels', '168 pixels. Bigger and smaller: Ctrl +, Ctrl -', '168 pixelů. Větší a menší: Ctrl +, Ctrl -', 'toolbar.size.title "{size}. Bigger and smaller: {keys}", keys from keysText of bigger and smaller'] },
 ];
 const rules = [
   { n: '1', text: 'A tooltip that names a key is written one way: the command\'s label, then its key in brackets, command.title "{label} ({key})", the key by formatKey (Ctrl 1, not Ctrl+1).' },

@@ -143,6 +143,8 @@ body{margin:0}
 <span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Backspace</x-import> On a suggested chip: reject it</span>
 <span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">T</x-import> Add a tag, as now</span>
 </div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">3 suggested tags confirmed on this file</x-import></div>
+<span style="color: var(--mute)">After A, as built 2026-12-08: the count confirmed, with Undo; before, A said nothing.</span>
 <span style="color: var(--mute)">A is free in the viewer and confirms in the review screen too. R is the viewer's turn, so rejecting has no key of its own; Delete never rejects, since in the viewer it deletes the file. "Not sure" items are left out of A, as they are unticked in review. "Review this file" has no key (Q6).</span>
 </div>
 
@@ -211,6 +213,10 @@ body{margin:0}
 <span style="color: var(--mute)">A file without a note: the heading alone, closed at first; opening it is kept for the next file without one.</span>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Note" default-open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" aria-label="Note" value="Stage pose; good for the sleeve folds." style="display: block"></x-import></x-import>
 <span style="color: var(--mute)">A file with a note: always open, so a note is never hidden. Folding it holds for this file while it is shown; folded, the heading shows the note's first line.</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">While the stored note is read, then once typed in (as built 2026-12-08, UX review K4)</span>
+<x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" aria-label="Note" value="" read-only="{{yes}}" hint="For you. Search finds its words; no model reads it. Saved as you type." style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" aria-label="Note" value="Stage pose; good for the sleeve folds. Check the cuffs." hint="Saved. For you: search finds its words; no model reads it." style="display: block"></x-import>
+<span style="color: var(--mute)">The field is read-only (Field's readOnly) until the file's stored note has come, so what is typed in that moment never overwrites it. Once a change is saved, the line under it starts with Saved.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A new name from the tagger</span>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="84">cartethyia</x-import></div>
