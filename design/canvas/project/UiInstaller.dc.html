@@ -68,7 +68,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Welcome</span>
 <div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>Reference library 1.0.0 Setup</span><span class="win-x">✕</span></div>
-<div class="win-side"><div><span style="width: 48px; height: 48px; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 8px #151515"></span></div><div><h3>Welcome to Reference library 1.0.0 Setup</h3><span>This installs Reference library for you only, without asking for an administrator.</span><span>Your pictures are never changed by installing. The app keeps its library in a data folder of its own, chosen at the first start.</span><span>Click Next to continue.</span></div></div>
+<div class="win-side"><div><span style="width: 48px; height: 48px; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 8px #151515"></span></div><div><h3>Welcome to Reference library 1.0.0 Setup</h3><span>This installs Reference library for you only, without asking for an administrator.</span><span>Your pictures are never changed by installing. The app keeps its library in a data folder of its own, C:\Users\[YOU]\AppData\Local\reflib; you can move it later in Settings › Storage.</span><span>Click Next to continue.</span></div></div>
 <div class="win-foot"><span class="win-brand">Reference library 1.0.0</span><span class="win-btn def">Next &gt;</span><span class="win-btn">Cancel</span></div></div>
 <span style="color: var(--mute)">MUI_PAGE_WELCOME with its text replaced. The left picture is the app's icon on ink (164 × 314 at 100 %, also at 150 and 200 %).</span>
 </div>
@@ -111,7 +111,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Finished</span>
 <div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>Reference library 1.0.0 Setup</span><span class="win-x">✕</span></div>
-<div class="win-side"><div><span style="width: 48px; height: 48px; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 8px #151515"></span></div><div><h3>Reference library is installed</h3><span>It is in the Start menu. The first start asks where to keep your library (board 14).</span><div class="win-check"><i>✓</i><span>Start Reference library now</span></div><div class="win-check"><i></i><span>Show the licences of the parts it ships</span></div></div></div>
+<div class="win-side"><div><span style="width: 48px; height: 48px; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 8px #151515"></span></div><div><h3>Reference library is installed</h3><span>It is in the Start menu. Your library is kept in C:\Users\[YOU]\AppData\Local\reflib, unless you move it in Settings › Storage.</span><div class="win-check"><i>✓</i><span>Start Reference library now</span></div><div class="win-check"><i></i><span>Show the licences of the parts it ships</span></div></div></div>
 <div class="win-foot"><span class="win-brand">Reference library 1.0.0</span><span class="win-btn off">&lt; Back</span><span class="win-btn def">Finish</span><span class="win-btn off">Cancel</span></div></div>
 <span style="color: var(--mute)">MUI_PAGE_FINISH with a run box. The licences open THIRD-PARTY-NOTICES.md from the program folder; the same list is in About › Licences.</span>
 </div>
@@ -200,7 +200,7 @@ const whatRows = rows([
   ['rl on the PATH, if ticked', 'Your user PATH', 'Removed'],
   ['Start with Windows, if ticked or set in the app', 'HKCU\\…\\Run', 'Removed'],
   ['WebView2\'s cache of the window', '%APPDATA%\\reflib.exe', 'Removed (the template\'s line)'],
-  ['The data folder: library.db, thumbs.db, vectors.db, logs, scratch', 'Chosen at the first start', 'Kept, unless ticked'],
+  ['The data folder: library.db, thumbs.db, vectors.db, logs, scratch', '%LOCALAPPDATA%\\reflib, unless moved in Settings › Storage', 'Kept, unless ticked'],
   ['The models folder: models and the GPU pack', 'Chosen in Settings › Models', 'Kept, unless ticked'],
   ['Your pictures and library folders', 'Wherever they are', 'Never touched'],
 ]);
@@ -210,7 +210,7 @@ const rules = [
   { n: '3', text: 'The data folder and the models folder stay unless their box is ticked; the library\'s box asks once more.' },
   { n: '4', text: 'Removing them deletes only the app\'s own files by name (the databases, their copies, logs, scratch, stand-ins, models, the pack), never the folder\'s other contents; a folder left empty is removed.' },
   { n: '5', text: 'The app is closed through its pipe before files are replaced; never killed while it writes.' },
-  { n: '6', text: 'The first start after installing is board 14\'s: where the data folder is, or the one found from before.' },
+  { n: '6', text: 'The first start after installing asks nothing: the data folder is %LOCALAPPDATA%\\reflib, or the one the bootstrap file there names from before.' },
   { n: '7', text: 'Unsigned for now: the release gives the SHA-256 of each file, and signing is a later item of phase 8.' },
 ];
 const buildSide = [
@@ -227,7 +227,7 @@ const decide = [
   { n: 'D3', text: 'A licence page to agree to: (a) none, since MIT asks for no agreement, the notices shown on the last page and in About; (b) the MIT text with I agree.', rec: '(a): models\' licences are accepted one by one in the app, where they apply.' },
   { n: 'D4', text: 'The folder page kept, with the per-user folder as the default.', rec: 'yes: some keep programs on another drive.' },
   { n: 'D5', text: 'The components page: Start menu (always), desktop (off), start with Windows (off), rl on the PATH (on).', rec: 'yes; the template puts a desktop shortcut without asking, which this replaces.' },
-  { n: 'D6', text: 'The data folder is not asked by the installer; the first start does, as today (board 14).', rec: 'yes: one place for it, also for the portable copy.' },
+  { n: 'D6', text: 'The data folder is not asked, by the installer or the first start: it is %LOCALAPPDATA%\\reflib, moved later in Settings › Storage.', rec: 'yes: one place for it, also for the portable copy.' },
   { n: 'D7', text: 'A running app is asked to quit over its pipe; or Setup tells the owner to quit it.', rec: 'over the pipe: the tray app is easy to forget.' },
   { n: 'D8', text: 'Uninstall offers two boxes, the library and the models, both empty; or one box for both.', rec: 'two: the models are large and come back by download, the library does not.' },
   { n: 'D9', text: 'Removing the library deletes for good, after one more question; or sends it to the recycle bin.', rec: 'for good, the app\'s own files by name only: gigabytes of thumbnails would pass the bin\'s size and Windows would delete them anyway, without saying so. ADR 0033 is about the owner\'s files; these are the app\'s.' },

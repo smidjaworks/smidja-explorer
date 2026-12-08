@@ -3,8 +3,8 @@
 ; texts the board replaces or adds. Czech follows frontend/src/i18n/cs-glossary.md.
 ; Every name has both languages: cmd/rlsetup's TestInstallerScript checks it.
 
-LangString welcomeText ${LANG_ENGLISH} "This installs ${INFO_PRODUCTNAME} for you only, without asking for an administrator.$\r$\n$\r$\nYour pictures are never changed by installing. The app keeps its library in a data folder of its own, chosen at the first start.$\r$\n$\r$\nClick Next to continue."
-LangString welcomeText ${LANG_CZECH} "Aplikace ${INFO_PRODUCTNAME} se nainstaluje jen pro vás, bez oprávnění správce.$\r$\n$\r$\nInstalace vaše obrázky nikdy nemění. Aplikace má knihovnu ve vlastní datové složce, kterou zvolíte při prvním spuštění.$\r$\n$\r$\nPokračujte kliknutím na Další."
+LangString welcomeText ${LANG_ENGLISH} "This installs ${INFO_PRODUCTNAME} for you only, without asking for an administrator.$\r$\n$\r$\nYour pictures are never changed by installing. The app keeps its library in a data folder of its own, $LOCALAPPDATA\reflib; you can move it later in Settings › Storage.$\r$\n$\r$\nClick Next to continue."
+LangString welcomeText ${LANG_CZECH} "Aplikace ${INFO_PRODUCTNAME} se nainstaluje jen pro vás, bez oprávnění správce.$\r$\n$\r$\nInstalace vaše obrázky nikdy nemění. Aplikace má knihovnu ve vlastní datové složce $LOCALAPPDATA\reflib; později ji můžete přesunout v Nastavení › Úložiště.$\r$\n$\r$\nPokračujte kliknutím na Další."
 
 LangString updateTitle ${LANG_ENGLISH} "Update ${INFO_PRODUCTNAME} to ${INFO_PRODUCTVERSION}"
 LangString updateTitle ${LANG_CZECH} "Aktualizace aplikace ${INFO_PRODUCTNAME} na verzi ${INFO_PRODUCTVERSION}"
@@ -61,8 +61,8 @@ LangString noWebView ${LANG_CZECH} "Nenalezeno: Microsoft Edge WebView2, kterým
 
 LangString finishTitle ${LANG_ENGLISH} "${INFO_PRODUCTNAME} is installed"
 LangString finishTitle ${LANG_CZECH} "Aplikace ${INFO_PRODUCTNAME} je nainstalovaná"
-LangString finishText ${LANG_ENGLISH} "It is in the Start menu. The first start asks where to keep your library."
-LangString finishText ${LANG_CZECH} "Najdete ji v nabídce Start. Při prvním spuštění se zeptá, kde má být vaše knihovna."
+LangString finishText ${LANG_ENGLISH} "It is in the Start menu. Your library is kept in $LOCALAPPDATA\reflib, unless you move it in Settings › Storage."
+LangString finishText ${LANG_CZECH} "Najdete ji v nabídce Start. Knihovna se ukládá do složky $LOCALAPPDATA\reflib, pokud ji nepřesunete v Nastavení › Úložiště."
 LangString finishRun ${LANG_ENGLISH} "Start ${INFO_PRODUCTNAME} now"
 LangString finishRun ${LANG_CZECH} "Spustit ${INFO_PRODUCTNAME} hned"
 LangString finishLicences ${LANG_ENGLISH} "Show the licences of the parts it ships"

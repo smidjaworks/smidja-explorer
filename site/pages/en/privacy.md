@@ -12,12 +12,14 @@ The models that suggest tags, find similar pictures and write descriptions run o
 ## When the app uses the network
 
 ```facts
-Downloading a model or the GPU pack | Only when you press Download, after its licence | From Hugging Face, NVIDIA or GitHub. The request for the file; nothing about your library.
-Checking for an update | Only when you press Check for updates | At GitHub Releases. The request for the newest release; the app's version is not sent.
-Installing an update | Only when you agree to it | The request for the installer.
+Checking for an update | When you press Check for updates, or once a day if you set Look for updates to Once a day | GitHub Releases, for this app's newest release. The request says only that it comes from reflib: not the app's version, nothing about your computer or your library.
+Installing an update | Only when you press Download and agree to it | From GitHub: the installer and its signed list of checksums, each request saying only that it comes from reflib.
+The list of models | When you open Models, at most once a day, or press Check for new models | A plain request for the list of models the app can download, saying only that it comes from reflib. A version built without the list's address never asks for it.
+Downloading a model or the GPU pack | Only when you press Download, after its licence | From Hugging Face, NVIDIA, Microsoft's NuGet or GitHub. The request for the file, saying only that it comes from reflib; nothing about your library.
+A picture from a web browser | When a browser drags in a picture as its address only, and Fetch a picture a web browser drags in as its address only is on | The site the picture is on, asked for that one picture, with no cookies and nothing about you or your library. Most browsers hand the picture over themselves; then nothing is fetched.
 ```
 
-Nothing else: no usage figures, no crash reports, no checks in the background.
+None of these carries a file, path, tag or number of yours, a cookie or an ID. There are no usage figures and no crash reports. Every request is listed in Settings › Privacy, under Requests to the internet: when, what, to which address and what came back.
 
 ## Assistants
 
