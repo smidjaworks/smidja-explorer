@@ -51,10 +51,10 @@ Each article has a stable id (`guide.<file name>`), which the app's F1 and Learn
 
 | Article                                          | Tasks                                                                                                | Shows                          |
 |--------------------------------------------------|------------------------------------------------------------------------------------------------------|--------------------------------|
-| Duplicates (`duplicates`)                        | Find exact and near copies; keep the suggested copy, or pick; keep all; what goes to the recycle bin | Boards 12, 51, 107; ADR 0043   |
-| Look-alike groups (`look-alikes`)                | Open a group and see why they look alike; Tighter and Looser; take pictures out; tag a group         | Boards 11, 64; ADR 0047 §7     |
+| Duplicates (`duplicates`, written)                        | Find exact and near copies; keep the suggested copy, or pick; keep all; what goes to the recycle bin | Boards 12, 51, 107; ADR 0043   |
+| Look-alike groups (`look-alikes`, written)                | Open a group and see why they look alike; Tighter and Looser; take pictures out; tag a group         | Boards 11, 64; ADR 0047 §7     |
 | Finding sequences (`finding-sequences`, written) | Where suggestions are; answer one; the film; step through in the viewer; make one yourself           | Boards 117, 124, 125; ADR 0061 |
-| Missing files (`missing-files`)                  | Why a file is missing; a file that came back or moved; remove the records                            | Boards 18, 36; ADR 0024        |
+| Missing files (`missing-files`, written)                  | Why a file is missing; a file that came back or moved; remove the records                            | Boards 18, 36; ADR 0024        |
 
 ## 6. Models and descriptions
 
@@ -62,7 +62,7 @@ Each article has a stable id (`guide.<file name>`), which the app's F1 and Learn
 |-----------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------|
 | Models and the GPU pack (`models`)      | What each purpose does; download the GPU pack and a model after its licence; what works without an NVIDIA card; move the models folder; use your own model server | Boards 45, 46, 84, 99; ADR 0047, 0059  |
 | Descriptions (`descriptions`)           | Turn descriptions on; describe pictures, a folder, a tag or the whole library; read, edit and search them; tags suggested from them                               | Boards 83, 85, 96, 97                  |
-| Background work and the Queue (`queue`) | Read the Queue's lines; pause and resume; why work is held (a full-screen program, battery, hours); files that could not be processed and trying again            | Boards 61, 94, 95, 108; ADR 0021, 0048 |
+| Background work and the Queue (`queue`, written) | Read the Queue's lines; pause and resume; why work is held (a full-screen program, battery, hours); files that could not be processed and trying again            | Boards 61, 94, 95, 108; ADR 0021, 0048 |
 
 ## 7. Bringing in and taking out
 
