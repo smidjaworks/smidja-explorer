@@ -1,11 +1,12 @@
-// The top of the window (board 180, ADR 0022): the title bar, with the mark
-// and the name, the pills of the work going on, the Tools menu (board 130)
-// and the window's own buttons; under it the row of the tabs, with a tab's
-// menu, its pin and its closes (board 148). The window has no system title
-// bar: the title bar's name and empty part and the tab row's empty part drag
-// it, and the three buttons are marked so that Windows treats them as its
-// own, with the snap layouts on the maximise button. The marks are CSS: the
-// TitleBar's in the design system's stylesheet, the tab row's in style.css.
+// The top of the window (board 180, ADR 0022): one row, in the window's
+// caption. The mark (its tooltip the app's name), the tabs with a tab's menu,
+// its pin and its closes (board 148), the empty part after + that drags the
+// window, the pills of the work going on and the Tools menu (board 130) in an
+// area of their own at the right, and the window's own buttons. The window has
+// no system title bar: the empty parts drag it, and the three buttons are
+// marked so that Windows treats them as its own, with the snap layouts on the
+// maximise button. The marks are the TitleBar's, in the design system's
+// stylesheet.
 
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
@@ -28,7 +29,7 @@ import * as tabmenu from "../tabmenu";
 import * as tabs from "../tabs";
 import { nameOf } from "./Collections";
 import { similarTitle } from "./similarText";
-import { brandAt, Status, Tabs, type TabItem, TitleBar, useWindowKey } from "../ui";
+import { Status, Tabs, type TabItem, TitleBar, useWindowKey } from "../ui";
 import { questionOpen } from "./takesKeys";
 import { TransferPill } from "./Transfers";
 import { ExchangePill } from "./Exchange";
@@ -52,25 +53,16 @@ function IndexPill(): JSX.Element | null {
   );
 }
 
-/** The top of the window: the title bar, then the row of the tabs. */
+/** The top of the window: the mark, the tabs, the pills of the work going on, Tools, and the window's buttons, in one row. */
 export function WindowStrip(): JSX.Element {
   useWindowKey(onTabKey);
   useEffect(() => frame.follow(), []);
   return (
-    <>
-      <WindowBar />
-      <TabRow />
-    </>
-  );
-}
-
-/** The title bar: the mark and the name, the pills of the work going on, Tools, and the window's buttons. */
-function WindowBar(): JSX.Element {
-  return (
     <TitleBar
-      brand={brandAt(frame.width.value)}
+      brand="mark"
       name={t("window.name")}
       aria-label={t("window.label")}
+      tabs={<TabRow />}
       minimiseLabel={t("window.minimise")}
       maximiseLabel={t("window.maximise")}
       maximised={frame.maximised.value}
@@ -92,10 +84,10 @@ function WindowBar(): JSX.Element {
   );
 }
 
-/** The row of the tabs, the whole width; its empty part drags the window too. */
+/** The tabs and +, which shrink, then scroll (ADR 0022), and a tab's menu. */
 function TabRow(): JSX.Element {
   return (
-    <div class="tab-row">
+    <>
       <Tabs
         items={tabs.tabs.value.map(item)}
         value={tabs.active.value}
@@ -110,8 +102,7 @@ function TabRow(): JSX.Element {
         fit="shrink"
       />
       <TabMenu labelOf={labelOf} />
-      <span class="tab-row__drag" />
-    </div>
+    </>
   );
 }
 

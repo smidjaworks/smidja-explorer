@@ -16,7 +16,7 @@ body{margin:0}
 </style>
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1500px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="From the reviews of 2026-12-08 (K5, M1, the Go review's runtime); drawn first, recommended, not built" style="display: flex">Suggested</x-import><span style="color: var(--mute)">Components page, beside board 179. Three small things that each needed a drawing before code; E10 is closed (below).</span></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="From the reviews of 2026-12-08 (K5, M1, the Go review's runtime); agreed by recommendation, built on feat/board-184 and merged on 2026-12-08, with the differences in As built below" style="display: flex">Agreed and built</x-import><span style="color: var(--mute)">Components page, beside board 179. Three small things that each needed a drawing before code; E10 is closed (below).</span></div>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
 
 <!-- 1. Settings > Folders: three level 1 headings on one page (K5) -->
@@ -63,18 +63,12 @@ body{margin:0}
 <span style="color: var(--mute)">The key is only in the guide and in the key help (F1).</span>
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Proposed: the key inside the Undo button</span>
-<div style="display: flex">
-<div style="box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 14px; border-radius: 8px; background: var(--accent); color: var(--on-accent); box-shadow: 0 6px 18px rgba(0,0,0,.18); min-width: 0">
-<span>Moved 3 files to Archive</span>
-<button type="button" title="Undo (Ctrl+Z)" style="display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px; border: 0; border-radius: 6px; background: rgba(255,255,255,.12); color: var(--on-accent); font: inherit; font-weight: 500">Undo <span style="font-family: 'Geist Mono', monospace; font-size: 11px; line-height: 16px; padding: 0 5px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.45); color: var(--on-accent)">Ctrl+Z</span></button>
-<button type="button" aria-label="Close" style="width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: var(--on-accent); font: inherit">✕</button>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Built: the Toast&#x27;s own, the keys after Undo as two faces</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" actions="{{undoKeys}}" closable="{{yes}}">Moved 3 files to Archive</x-import></div>
+<span style="color: var(--mute)">Ctrl and Z each in a face outlined in the button&#x27;s own text colour, hidden from a screen reader; the tooltip reads Undo (Ctrl Z).</span>
 </div>
 </div>
-<span style="color: var(--mute)">Drawn by hand here; once agreed it is the Toast&#x27;s own, and boards use the component.</span>
-</div>
-</div>
-<span><span style="font-weight: 600">Recommended:</span> UiAction gains <span style="font-family: 'Geist Mono', monospace; font-size: 12px">keys?: string[]</span>; the Toast draws them after the label, in a key face outlined in <span style="font-family: 'Geist Mono', monospace; font-size: 12px">on-accent</span> (the Badge key variant reversed), and the button&#x27;s tooltip reads Undo (Ctrl+Z). Only Undo carries a key: the toast&#x27;s second action has none. The key names come from <span style="font-family: 'Geist Mono', monospace; font-size: 12px">key.name.*</span>, as KeyHints&#x27;. The design system first, then the app (Notice&#x27;s Undo).</span>
+<span><span style="font-weight: 600">Recommended:</span> UiAction gains <span style="font-family: 'Geist Mono', monospace; font-size: 12px">keys?: string[]</span>; the Toast draws them after the label, each key in a face of its own outlined in the button&#x27;s own text colour (drawn first as one face in <span style="font-family: 'Geist Mono', monospace; font-size: 12px">on-accent</span>), and the button&#x27;s tooltip reads Undo (Ctrl Z). Only Undo carries a key: the toast&#x27;s second action has none. The key names come from <span style="font-family: 'Geist Mono', monospace; font-size: 12px">key.name.*</span>, as KeyHints&#x27;. The design system first, then the app (Notice&#x27;s Undo).</span>
 </div>
 
 <!-- 3. The model runtime given a rest (the Go review) -->
@@ -89,13 +83,23 @@ body{margin:0}
 <div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Heading" level="{{l3}}" flush="{{yes}}" title="Image engine" style="display: block; flex: 1"></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" style="display: flex">Ready, model work resting</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{facts}}" style="display: block"></x-import>
 </div>
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Each model&#x27;s card in the Queue, and its row on Models</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Each model&#x27;s card in the Queue: warn, with no Run now while the work rests</span>
 <x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="model work rests until 14:35" style="display: flex">Waiting</x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Its row on Models: idle, one line</span>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" style="display: flex">Waiting, model work rests until 14:35</x-import>
 </div>
 <span><span style="font-weight: 600">Recommended:</span> warn, not danger: nothing is lost and it comes back by itself. The banner and the image engine&#x27;s facts in the Queue, the segment in the status bar and the word on each model say the same time. Start again (the banner&#x27;s only button) lets the runtime load at once and sets the rest back to 15 minutes; it shows whether or not the engine itself is stopped. Go: <span style="font-family: 'Geist Mono', monospace; font-size: 12px">WorkerState.RuntimeUntil</span> (Unix ms) beside <span style="font-family: 'Geist Mono', monospace; font-size: 12px">Runtime</span> &quot;failed&quot;, and a call for RetryRuntime.</span>
 </div>
 </div>
 
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="{{l2}}" title="As built, with these differences" meta="feat/board-184, merged 2026-12-08" style="display: block"></x-import>
+<span><span style="font-weight: 600">1. Two key faces, not one.</span> The Toast draws Ctrl and Z each in a face of its own, as KeyHints writes keys, not one face reading Ctrl+Z; the faces take the button&#x27;s own text colour, not on-accent, and the tooltip reads Undo (Ctrl Z).</span>
+<span><span style="font-weight: 600">2. Add a folder is the heading&#x27;s quiet button.</span> On Settings › Folders, Library folders&#x27; Add a folder is the level 2 heading&#x27;s own quiet button, as Exclude a folder is.</span>
+<span><span style="font-weight: 600">3. The third part is titled Hidden notes.</span> As drawn: Library folders, Excluded from the library, Hidden notes.</span>
+<span><span style="font-weight: 600">4. On Models a resting row is idle.</span> It says Waiting, model work rests until 14:35 in one line, idle: the warn and the time are the Queue&#x27;s.</span>
+<span><span style="font-weight: 600">5. In the Queue a resting model&#x27;s card is warn, with no Run now.</span> The banner&#x27;s Start again is the one way to load the models before the time.</span>
+</div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions, decided by the recommendation while the owner was away; any can be reopened</span>
 <span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> Folders: level 2 headings, or a Heading option that keeps the level 1 look with an outline level? <span style="font-weight: 600">Decided by recommendation:</span> level 2 under one level 1 Folders. A second look for the same level would make three page titles again; no new prop.</span>
@@ -126,7 +130,7 @@ const D = {
   { label: 'Priority', value: 'Below normal, so other programs come first' }
  ]
 };
-return Object.assign({ yes: true, no: false, noop: () => {} }, D);
+return Object.assign({ yes: true, no: false, noop: () => {}, undoKeys: [{ label: 'Undo', keys: ['Ctrl', 'Z'], title: 'Undo (Ctrl Z)', onClick: () => {} }] }, D);
 }
 }
 </script>

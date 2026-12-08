@@ -75,7 +75,7 @@ export { Status, type StatusProps, type Tone } from "./Status";
 export { StatusBar, type StatusBarItem, type StatusBarProps } from "./StatusBar";
 export { Swatch, type SwatchProps, type SwatchSize } from "./Swatch";
 export { Switch, type SwitchProps } from "./Switch";
-export { brandAt, TitleBar, type TitleBarProps } from "./TitleBar";
+export { TitleBar, type TitleBarProps } from "./TitleBar";
 export { AppMark, PRODUCT_NAME, Wordmark, type AppMarkProps, type WordmarkProps } from "./Wordmark";
 export {
   pageRows,
