@@ -504,6 +504,50 @@ test "bytes that are no image, and an image cut short, logged as the worker logs
     shims.rl_vips_free(shims.rl_vips_error());
 }
 
+/// The step two threads have reached in the test below.
+var error_steps = std.atomic.Value(u8).init(0);
+
+fn waitStep(step: u8) void {
+    while (error_steps.load(.acquire) < step) std.Thread.yield() catch {};
+}
+
+/// Fails on bytes that are no image, waits while another thread fails,
+/// then reads its own error.
+fn failThenRead(text: *[]const u8) void {
+    var made: Made = undefined;
+    const rc = make("this is not an image at all", testParams(shims.format_webp, false), &made);
+    std.debug.assert(rc == shims.unsupported);
+    error_steps.store(1, .release);
+    waitStep(2);
+    const said = shims.rl_vips_error();
+    defer shims.rl_vips_free(said);
+    text.* = t.allocator.dupe(u8, if (said) |msg| std.mem.span(msg) else "") catch "";
+}
+
+test "a failed call's error text is its own, not another thread's" {
+    try t.expect(init());
+    error_steps.store(0, .release);
+    var theirs: []const u8 = "";
+    const other = try std.Thread.spawn(.{}, failThenRead, .{&theirs});
+    waitStep(1);
+    // This thread fails on another file before the first one reads.
+    var made: Made = undefined;
+    try t.expectEqual(shims.decode_failed, make(one_pixel_gif[0..20], testParams(shims.format_webp, false), &made));
+    const said = shims.rl_vips_error();
+    defer shims.rl_vips_free(said);
+    const mine = if (said) |msg| std.mem.span(msg) else "";
+    error_steps.store(2, .release);
+    other.join();
+    defer t.allocator.free(theirs);
+    try t.expect(std.mem.indexOf(u8, theirs, "known format") != null);
+    try t.expect(std.mem.indexOf(u8, mine, "known format") == null);
+    try t.expect(std.mem.indexOf(u8, theirs, "gif") == null);
+    // Read once, the text is given up.
+    const again = shims.rl_vips_error();
+    defer shims.rl_vips_free(again);
+    try t.expectEqual(@as(usize, 0), std.mem.span(again.?).len);
+}
+
 test "the formats are a JSON array that names the common ones" {
     try t.expect(init());
     const list = try formats(t.allocator);
