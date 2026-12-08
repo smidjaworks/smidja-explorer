@@ -255,6 +255,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 	k.Origins = origins.NewOrigins(k.Base)
 	k.Origins.ClaimSettled = k.claimSettled
 	k.Origins.DropStored = k.DropStored
+	k.Origins.Reclaimed = k.FolderDue
 	k.useExchanges()
 	k.ThumbVersion = func(f c.File) string { return k.Thumbs.Version(f) }
 	k.Counts.Hidden = k.ShowsHidden

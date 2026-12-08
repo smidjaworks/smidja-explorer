@@ -80,6 +80,17 @@ func (k *Sequencing) UseSequences(s *Sequences) {
 	k.Embedded.Add(s.embedded)
 }
 
+// FolderDue has a folder looked at again, as when a file there took back
+// the row it had before it was renamed or moved outside the app (the
+// origins' Reclaimed): what was found with the new row's ID is found again
+// with the row's own, so no sequence is left with steps of rows gone.
+// Nothing happens before the job is set (UseSequences).
+func (k *Sequencing) FolderDue(dir c.DirID) {
+	if k.Sequences != nil {
+		k.Sequences.Due([]c.DirID{dir})
+	}
+}
+
 // Start looks at the folders the finders did not look at last, then at
 // those due after each kick.
 func (s *Sequences) Start() {

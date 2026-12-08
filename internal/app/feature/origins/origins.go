@@ -23,6 +23,11 @@ type Origins struct {
 	// DropStored drops the thumbnails and vectors of the files removed
 	// from the library (the clean-up's); nil drops nothing.
 	DropStored func(ctx context.Context, ids []c.FileID)
+	// Reclaimed is told the folder of a file that took back the row it had
+	// before it was moved or renamed outside the app: what was found there
+	// with the new row's ID is looked at again (the sequences'); nil tells
+	// nothing.
+	Reclaimed func(dir c.DirID)
 }
 
 // NewOrigins is the origins over the base; the assembly hands it the rest.
