@@ -21,7 +21,7 @@ body{margin:0}
 <div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Built by cmd/site: the guide's home with its chapters, a search typed, and the Czech home at 390 px" style="display: flex">Decided by recommendation, built</x-import></div>
 
 <div style="flex: 0 0 1440px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. The guide's home, at 1,440 px: the search, then one Card per chapter with its articles (D1, D2)</span><div lang="en" style="width: 1440px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{linksGuide}}" nav-label="Pages" language-label="Čeština" language-lang="cs" download-label="Download" style="display: block"></x-import><div style="padding: 48px 24px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="User guide" style="display: block">How to do things in Reference library, version 0.1.0, a task at a time. The same guide is written in English and Czech.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="User guide" style="display: block">How to do things in smidja explorer, version 0.1.0, a task at a time. The same guide is written in English and Czech.</x-import>
 <div style="max-width: 680px"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" size="lg" aria-label="Search the guide" placeholder="Search the guide" style="display: block"></x-import></div>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 8px">
 <sc-for list="{{chapters}}" as="c" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.Card" level="2" title="{{c.title}}" lead="{{c.lead}}" style="display: flex"><div style="display: flex; flex-direction: column; gap: 2px"><sc-for list="{{c.rows}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="book" label="{{r.label}}" note="{{r.note}}" style="display: block"></x-import></sc-for></div></x-import></sc-for>
@@ -29,7 +29,7 @@ body{margin:0}
 </div></div><x-import component-from-global-scope="AtelierPaper.SiteFooter" wordmark="{{wordmark}}" about="{{footAbout}}" columns="{{footCols}}" note="{{footNote}}" style="display: block"></x-import></div></div>
 
 <div style="flex: 0 0 390px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. In Czech, at 390 px: the same page under /cs/ (D5)</span><div lang="cs" style="width: 390px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{linksGuideCs}}" nav-label="Stránky" language-label="English" language-lang="en" narrow="{{yes}}" menu-label="Stránky" style="display: block"></x-import><div style="padding: 24px 16px; display: flex; flex-direction: column; gap: 16px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Příručka" style="display: block">Jak v aplikaci Reference library, verzi 0.1.0, udělat to, co potřebujete, úkol po úkolu.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Příručka" style="display: block">Jak v aplikaci smidja explorer, verzi 0.1.0, udělat to, co potřebujete, úkol po úkolu.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Hledat v příručce" placeholder="Hledat v příručce" style="display: block"></x-import>
 <sc-for list="{{chaptersCs}}" as="c" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.Card" level="2" title="{{c.title}}" lead="{{c.lead}}" style="display: flex"><div style="display: flex; flex-direction: column; gap: 2px"><sc-for list="{{c.rows}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="book" label="{{r.label}}" style="display: block"></x-import></sc-for></div></x-import></sc-for>
 </div></div></div>
@@ -57,7 +57,7 @@ const A = window.AtelierPaper;
 const R = window.React;
 const el = (c, p, ...k) => (A && A[c] ? R.createElement(A[c], p, ...k) : null);
 
-const wordmark = el('Wordmark', { name: 'Reference library', title: 'Reference library, the working name, and the app mark: the loupe over pixel tiles' });
+const wordmark = el('Wordmark', { name: 'smidja explorer', title: 'smidja explorer, the app\'s name, and its mark: the loupe over pixel tiles' });
 const cur = (list, i) => list.map((l, j) => Object.assign({}, l, { current: i === j }));
 const linksGuide = cur([ { label: 'Screenshots' }, { label: 'Guide' }, { label: 'Download' }, { label: 'Privacy' } ], 1);
 const linksGuideCs = cur([ { label: 'Snímky obrazovky' }, { label: 'Příručka' }, { label: 'Stažení' }, { label: 'Soukromí' } ], 1);

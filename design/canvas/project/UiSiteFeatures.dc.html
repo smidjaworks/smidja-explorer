@@ -75,7 +75,7 @@ const A = window.AtelierPaper;
 const R = window.React;
 const el = (c, p, ...k) => (A && A[c] ? R.createElement(A[c], p, ...k) : null);
 
-const wordmark = el('Wordmark', { name: 'Reference library', title: 'Reference library, the working name, and the app mark: the loupe over pixel tiles' });
+const wordmark = el('Wordmark', { name: 'smidja explorer', title: 'smidja explorer, the app\'s name, and its mark: the loupe over pixel tiles' });
 const links = [ { label: 'Screenshots' }, { label: 'Guide' }, { label: 'Download' }, { label: 'Privacy' } ];
 const linksCs = [ { label: 'Snímky obrazovky' }, { label: 'Příručka' }, { label: 'Stažení' }, { label: 'Soukromí' } ];
 const cur = (list, i) => list.map((l, j) => Object.assign({}, l, { current: i === j }));

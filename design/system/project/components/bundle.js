@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"},{"name":"FaceBox"},{"name":"FaceCutout"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"},{"name":"FaceBox"},{"name":"FaceCutout"},{"name":"Strip"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -128,10 +128,33 @@
   function SegmentedControl(p) {
     var opts = list(p.options).map(function (o) { return typeof o === 'string' ? { value: o, label: o } : o; });
     var st = useValue(p.value, p.defaultValue !== undefined ? p.defaultValue : (opts[0] && opts[0].value), p.onChange);
-    return h('div', { className: cx('ap-seg', p.fill && 'ap-seg--fill', p.className), role: 'group', 'aria-label': p['aria-label'] },
+    var group = React.useRef(null);
+    var on = opts.map(function (o) { return !o.disabled; });
+    var stop = opts.some(function (o) { return o.value === st[0] && !o.disabled; }) ? st[0] : (opts.filter(function (o) { return !o.disabled; })[0] || {}).value;
+    // A radio group: one Tab stop (the chosen), the arrows move and choose past a disabled choice, Home and End.
+    function onKeyDown(e) {
+      var at = opts.map(function (o) { return o.value; }).indexOf(stop);
+      var next = segmentStep(e.key, at, on);
+      if (next < 0) return;
+      e.preventDefault();
+      st[1](opts[next].value);
+      var b = group.current && group.current.querySelectorAll('button')[next];
+      if (b) b.focus();
+    }
+    return h('div', { ref: group, className: cx('ap-seg', p.fill && 'ap-seg--fill', p.className), role: 'radiogroup', 'aria-label': p['aria-label'], onKeyDown: onKeyDown },
       opts.map(function (o) {
-        return h('button', { key: o.value, type: 'button', 'aria-pressed': o.value === st[0], disabled: o.disabled, title: o.title, onClick: function () { st[1](o.value); } }, o.label);
+        return h('button', { key: o.value, type: 'button', role: 'radio', 'aria-checked': o.value === st[0], tabIndex: o.value === stop ? 0 : -1, disabled: o.disabled, title: o.title, onClick: function () { st[1](o.value); } }, o.label);
       }));
+  }
+  var SEG_STEPS = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 };
+  function segmentStep(key, at, enabled) {
+    var n = enabled.length;
+    if (key === 'Home') return enabled.indexOf(true);
+    if (key === 'End') return enabled.lastIndexOf(true);
+    var step = SEG_STEPS[key];
+    if (!step) return -1;
+    for (var i = 1; i <= n; i++) { var next = (((at + step * i) % n) + n) % n; if (enabled[next]) return next; }
+    return -1;
   }
 
   function Switch(p) {
@@ -220,7 +243,8 @@
       return h('div', { className: cx('ap-pill', 'ap-pill--' + tone, p.ground === 'raised' && 'ap-pill--raised', p.className), role: 'status' },
         p.icon ? h(Icon, { name: p.icon, size: 12 }) : null,
         p.onOpen ? h('button', { type: 'button', className: 'ap-pill__open', onClick: p.onOpen }, p.children) : h('span', null, p.children),
-        p.action ? h('button', { type: 'button', className: 'ap-pill__action', onClick: p.onAction }, p.action) : null);
+        p.action ? h('span', { className: 'ap-pill__action' }, h(Button, { size: 'xs', onClick: p.onAction }, p.action)) : null,
+        p.menu != null && !p.action ? h('span', { className: 'ap-pill__menu' }, p.menu) : null);
     }
     return h('span', { className: cx('ap-status', 'ap-status--' + tone, p.icon && 'ap-status--icon', p.className) },
       p.icon ? h(Icon, { name: p.icon, size: 12 }) : h('i', { 'aria-hidden': true }),
@@ -395,12 +419,14 @@
 
   function SidebarRow(p) {
     var level = parseFloat(p.level) || (p.nested ? 1 : 0);
+    var press = p.press || {};
     return h('button', {
       type: 'button', onClick: p.onClick, onContextMenu: p.onContextMenu, title: p.title, 'aria-current': p.current ? 'page' : undefined,
       'aria-pressed': typeof p.pressed === 'boolean' ? p.pressed : undefined,
-      className: cx('ap-row', (p.current || p.pressed) && 'is-current', p.hovered && 'is-hover', p.muted && 'is-muted', (p.tint === 'cool' || p.tint === 'warm') && 'ap-row--' + p.tint, p.className),
+      'aria-describedby': press.describedBy, onKeyDown: press.onKeyDown, onMouseDown: press.onMouseDown, onAuxClick: press.onAuxClick,
+      className: cx('ap-row', (p.current || p.pressed) && 'is-current', p.hovered && 'is-hover', p.muted && 'is-muted', (p.tint === 'cool' || p.tint === 'warm') && 'ap-row--' + p.tint, press['class'], p.className),
       style: level ? { paddingLeft: 10 + 16 * level } : undefined
-    }, p.icon ? h(Icon, { name: p.icon }) : null,
+    }, p.lead != null ? p.lead : (p.icon ? h(Icon, { name: p.icon }) : null),
       h('span', { className: 'ap-row__label' }, p.label || p.children),
       p.note ? h('span', { className: 'ap-row__note' }, p.note) : null,
       has(p.count) ? h('span', { className: p.alert ? 'ap-badge ap-badge--alert' : 'ap-row__count' }, p.count) : null);
@@ -607,6 +633,8 @@
         p.src && !flat ? h('img', { src: p.src, alt: p.alt || '', ref: shown, onLoad: loaded, onError: p.onPictureError }) : null,
         anim.plays ? h('img', { className: 'ap-tile__anim', src: p.animation, alt: '', ref: shown, onLoad: loaded, onError: p.onAnimationError }) : null,
         flat ? null : p.children,
+        // A tick at the top left of the picture (Review, Tag match, boards 109, 134): its clicks are kept from the tile's.
+        p.tick ? h('span', { className: 'ap-tile__tick', onClickCapture: p.tick.onTick }, h(Checkbox, { onPicture: true, checked: !!p.tick.checked, 'aria-label': p.tick.label, onChange: p.tick.onChange })) : null,
         state === 'error' ? h('span', null, p.reason || 'No preview') : null,
         state === 'gone' && has(p.reason) ? h('span', { className: 'ap-tile__gone' }, p.reason) : null,
         state !== 'error' && has(p.icon) ? h('img', { className: 'ap-tile__icon', src: p.icon, alt: '', onError: p.onIconError }) : null,
@@ -631,6 +659,38 @@
     return h(p.onClick ? 'button' : 'div', Object.assign({ className: cx('ap-folder', p.selected && 'is-selected', p.cut && 'is-cut', p.className), title: p.title }, own),
       h('svg', { width: 22, height: 18, viewBox: '0 0 22 18', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinejoin: 'round', 'aria-hidden': true }, h('path', { d: 'M1 3h7l2 2h11v12H1z' })),
       h('span', { className: 'ap-folder__text' }, h('span', { className: 'ap-folder__name' }, p.name || p.children), has(p.count) ? h('span', { className: 'ap-mono ap-folder__count' }, p.count) : null));
+  }
+
+  // A row of tiles of one height that scrolls sideways: the viewer's strip, a sequence's strip and film. The one shown is
+  // chosen (a selected GridTile) and kept in view by scrolling the strip itself; Left and Right from a tile move along
+  // it. items are GridTile props (name or alt names the button) unless renderTile draws them; current is the index.
+  function Strip(p) {
+    var items = list(p.items);
+    var box = React.useRef(null);
+    var st = useValue(p.current !== undefined ? Number(p.current) : undefined, Number(p.defaultCurrent) || 0, p.onShow);
+    var at = st[0];
+    React.useEffect(function () {
+      var el = box.current && box.current.querySelector('.ap-strip__thumb[aria-current=true]');
+      if (!el) return;
+      var b = box.current.getBoundingClientRect(), r = el.getBoundingClientRect();
+      if (r.left < b.left) box.current.scrollLeft -= b.left - r.left;
+      else if (r.right > b.right) box.current.scrollLeft += r.right - b.right;
+    }, [at, items.length]);
+    function onKeyDown(e, from) {
+      var next = e.key === 'ArrowLeft' ? from - 1 : e.key === 'ArrowRight' ? from + 1 : -1;
+      if (next < 0 || next >= items.length) return;
+      e.preventDefault();
+      e.stopPropagation();
+      st[1](next);
+      var b = box.current && box.current.querySelectorAll('.ap-strip__thumb')[next];
+      if (b) b.focus();
+    }
+    return h('div', { ref: box, className: cx('ap-strip', p.centred && 'ap-strip--centred', p.className), role: 'group', 'aria-label': p['aria-label'] },
+      items.map(function (it, i) {
+        var current = i === at;
+        return h('button', { key: it.key != null ? it.key : i, type: 'button', className: 'ap-strip__thumb', 'aria-label': it.name || it.alt, 'aria-current': current, onClick: function () { st[1](i); }, onKeyDown: function (e) { onKeyDown(e, i); } },
+          p.renderTile ? p.renderTile(it, current) : h(GridTile, Object.assign({ ratio: '1 / 1' }, it, { name: undefined, state: current ? 'selected' : it.state })));
+      }));
   }
 
   // One header cell: a button when the column sorts the table; the column the table is in the order of has the arrow,
@@ -861,7 +921,7 @@
     return h('div', { className: cx('ap-banner', p.tone && p.tone !== 'info' && 'ap-banner--' + p.tone, p.className), role: p.tone === 'danger' ? 'alert' : 'status' },
       h('span', { className: 'ap-banner__text' }, p.title ? h('strong', null, p.title + ' ') : null, p.children),
       p.action ? h(Button, { size: 'sm', variant: p.primary ? 'primary' : 'quiet', onClick: p.onAction }, p.action) : null,
-      p.onClose || p.closable ? h(Button, { size: 'xs', variant: 'plain', icon: 'close', iconOnly: true, 'aria-label': p.closeLabel || 'Close', title: p.closeLabel, onClick: p.onClose, className: 'ap-banner__close' }) : null);
+      p.onClose && (!p.tone || p.tone === 'info') ? h('span', { className: 'ap-banner__close' }, h(Button, { size: 'xs', variant: 'plain', icon: 'close', iconOnly: true, 'aria-label': p.closeLabel, title: p.closeLabel, onClick: p.onClose })) : null);
   }
 
   // The buttons that do not fit go, in order, into More at the bar's end; the last (Clear) always stays.
@@ -882,12 +942,13 @@
   }
 
   // What just happened, in one line, with at most two actions (Undo, Show the result) and a close button.
-  // It leaves by itself (onTimeout) after 6 s, or 10 s with an action; the pointer over it holds it; a failure stays.
-  var TOAST_MS = 6000, TOAST_ACTION_MS = 10000;
+  // It leaves by itself (onTimeout) after 6 s, or 10 s with an action, or 30 s with long (the undo of a step of many
+  // files, board 172); the pointer over it holds it; a failure stays.
+  var TOAST_MS = 6000, TOAST_ACTION_MS = 10000, TOAST_LONG_MS = 30000;
   function Toast(p) {
     var actions = Array.isArray(p.actions) ? p.actions.slice(0, 2) : (p.action ? [{ label: p.action, onClick: p.onAction }] : []);
     var held = useState(false);
-    var lasts = p.tone === 'danger' ? 0 : (actions.length ? TOAST_ACTION_MS : TOAST_MS);
+    var lasts = p.tone === 'danger' ? 0 : p.long ? TOAST_LONG_MS : (actions.length ? TOAST_ACTION_MS : TOAST_MS);
     React.useEffect(function () {
       if (!p.onTimeout || !lasts || held[0]) return undefined;
       var timer = setTimeout(p.onTimeout, lasts);
@@ -1332,12 +1393,12 @@
   }
 
   // The app's name and mark, wherever the product names itself: the mark (the app icon, 07) at a whole multiple of
-  // its 16 px grid, 32 px or 48 px at lg, and the name, the working name Reference library unless the screen gives one.
+  // its 16 px grid, 32 px or 48 px at lg, and the name, smidja explorer (lower case, in every language) unless the screen gives one.
   function Wordmark(p) {
     var lg = p.size === 'lg';
     return h('span', { className: cx('ap-wordmark', lg && 'ap-wordmark--lg', p.className), title: p.title },
       h('span', { className: 'ap-wordmark__mark', 'aria-hidden': true }, p.mark || h(AppMark, { ground: p.ground })),
-      h('span', { className: 'ap-wordmark__name' }, p.name || 'Reference library'));
+      h('span', { className: 'ap-wordmark__name' }, p.name || 'smidja explorer'));
   }
 
   // The site's top bar: the wordmark, the pages, the other language, and Download. Narrow, the pages fold into a
@@ -1451,6 +1512,6 @@
     DropTarget: DropTarget, DragHint: DragHint, TabState: TabState, LoadFailed: LoadFailed, Swatch: Swatch, PaletteStrip: PaletteStrip, Palette: Palette,
     InlineError: InlineError, KeyHints: KeyHints, ReorderList: ReorderList, Card: Card, Facts: Facts, Snippet: Snippet,
     Article: Article, Callout: Callout, Figure: Figure, PageNav: PageNav, Wordmark: Wordmark, SiteHeader: SiteHeader, SiteFooter: SiteFooter, FeatureBlock: FeatureBlock, DownloadButton: DownloadButton,
-    FaceBox: FaceBox, FaceCutout: FaceCutout
+    FaceBox: FaceBox, FaceCutout: FaceCutout, Strip: Strip
   };
 })();

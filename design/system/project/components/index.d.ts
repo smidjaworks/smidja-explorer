@@ -59,7 +59,7 @@ export interface SegmentedControlProps {
   onChange?: (value: string) => void;
   /** Stretch to the width of the container, segments equal. */
   fill?: boolean;
-  /** What is being chosen. */
+  /** What is being chosen: it names the radio group. */
   'aria-label'?: string;
 }
 export declare function SegmentedControl(props: SegmentedControlProps): JSX.Element;
@@ -251,6 +251,10 @@ export interface SidebarRowProps {
   onClick?: () => void;
   /** A right click, such as for the menu of a tag. */
   onContextMenu?: (event: MouseEvent) => void;
+  /** Drawn in place of the icon, such as a person's face (a 20px round FaceCutout) on a tag recognised by face (board 146). */
+  lead?: ReactNode;
+  /** What a list that holds the row adds to its press: its own class, a description, its keys and the middle button. ReorderList's rows are SidebarRows through it (board 167): its keys to move a row and its drag, never a copy of the row. */
+  press?: {class, describedBy?, onKeyDown?, onMouseDown?, onAuxClick?};
 }
 export declare function SidebarRow(props: SidebarRowProps): JSX.Element;
 
@@ -328,6 +332,8 @@ export interface GridTileProps {
   playing?: boolean;
   /** The animation did not load; the tile keeps its still. */
   onAnimationError?: () => void;
+  /** A tick at the top left of the picture, a Checkbox onPicture named by label (the file's name), as Review's, Tag match's and a sequence's tiles have it (boards 109, 134, 167): a click on it comes to onTick before the tile's own, and the screen keeps the tile's click from following. One tile with a tick, never a second component (TickTile is gone). */
+  tick?: {checked, label, onTick?, onChange?};
 }
 export declare function GridTile(props: GridTileProps): JSX.Element;
 
@@ -440,12 +446,10 @@ export interface BannerProps {
   /** Make the button primary, when it is the one thing to do. */
   primary?: boolean;
   onAction?: () => void;
-  /** Adds a close button (a plain xs cross) at the right end, for a banner that only informs and may be put away, such as Not in the library on a folder the owner keeps outside it (board 168). The screen remembers it was closed where that matters; a banner that waits for an answer, a warning or a failure has none. */
+  /** Adds a close button (a plain xs cross) at the right end, for a banner that only informs and may be put away, such as Not in the library on a folder the owner keeps outside it (board 168). Drawn only on the info tone: a warning or a failure has none, and neither has a banner that waits for an answer. The screen remembers it was closed where that matters. A board passes a function that does nothing. */
   onClose?: () => void;
-  /** Names the close button, such as Hide for this folder. Required with onClose. */
+  /** Names the close button and is its tooltip, such as Hide for this folder. Pass it with onClose. */
   closeLabel?: string;
-  /** On a board: draws the close button without a handler, as Toast's closable. */
-  closable?: boolean;
   /** What happened and what still works. */
   children?: ReactNode;
 }
@@ -669,7 +673,7 @@ export interface HeadingProps {
   /** Label of one small button at the right, such as Copy all. */
   action?: string;
   onAction?: () => void;
-  /** One control at the right in place of action, such as a MenuButton. */
+  /** One control at the right in place of action, such as a MenuButton, or a row of them (a fragment of Buttons, such as Models' and the Queue's failures' and Faces' buttons, board 167): space-2 apart, wrapping under the title when narrow. */
   end?: ReactNode;
   /** Stays at the top of the scrolling panel while its group is scrolled; panel ground. */
   sticky?: boolean;
@@ -741,6 +745,8 @@ export interface StatusProps {
   ground?: 'raised';
   /** Pill only: makes the words a button that opens the details. */
   onOpen?: () => void;
+  /** Pill only: a small MenuButton in place of the button, such as the one Pause with its lengths (board 174): 22px tall with round ends, as the button. Leave out action with it. */
+  menu?: ReactNode;
   /** The state in a word or two. Required: colour never stands alone. */
   children?: ReactNode;
 }
@@ -774,12 +780,14 @@ export interface ToastProps {
   tone?: 'danger';
   /** Adds the close button. */
   onClose?: () => void;
-  /** Called when it leaves by itself: after 6 s, or 10 s with an action, counted again once the pointer leaves it. Never for a danger toast. */
+  /** Called when it leaves by itself: after 6 s, or 10 s with an action, or 30 s with long, counted again once the pointer leaves it. Never for a danger toast. */
   onTimeout?: () => void;
   /** For a board only: draws the close button without onClose. */
   closable?: boolean;
   /** Names the close button. Default Close. */
   closeLabel?: string;
+  /** Stays 30 s (TOAST_LONG_MS) in place of 6 or 10: the undo of a step of many files, such as a bulk answer in Duplicates or Review, so it can be reached (board 172). */
+  long?: boolean;
 }
 export declare function Toast(props: ToastProps): JSX.Element;
 
@@ -1192,7 +1200,7 @@ export interface PageNavProps {
 export declare function PageNav(props: PageNavProps): JSX.Element;
 
 export interface WordmarkProps {
-  /** The product's name; default the working name, Reference library, as the window and the tray say. */
+  /** The product's name; default smidja explorer, as the window, the tray and the installer say. */
   name?: string;
   /** Leave out: the app's mark is drawn, the loupe over pixel tiles (design/icons/07-loupe-pixel.svg). Give one only for a picture of the mark at another size. */
   mark?: ReactNode;
@@ -1328,3 +1336,19 @@ export interface FaceCutoutProps {
   'aria-label'?: string;
 }
 export declare function FaceCutout(props: FaceCutoutProps): JSX.Element;
+
+export interface StripProps {
+  /** The tiles in their order. On a board, GridTile props each (src, tone, height, label, suggested; name or alt names the button); in the app any item, drawn by renderTile. */
+  items?: T[];
+  /** The index of the item shown: chosen (a selected GridTile) and kept in view. Leave out to let it keep its own (defaultCurrent). */
+  current?: number;
+  /** The tile of an item, a GridTile at the strip's one height: selected when current, with a caption or dashed (suggested) as its screen says, such as a sequence's step and its role. */
+  renderTile?: (item: T, current: boolean) => ReactNode;
+  /** A click, or Left and Right from a tile: show this item. */
+  onShow?: (index: number) => void;
+  /** Centre the tiles when they take less than the width, as the viewer's strip does. */
+  centred?: boolean;
+  /** What the strip shows: Files in this folder, Steps of this sequence. */
+  'aria-label'?: string;
+}
+export declare function Strip(props: StripProps): JSX.Element;

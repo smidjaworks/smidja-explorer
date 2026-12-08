@@ -53,7 +53,7 @@ body{margin:0}
 
 <div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">How to read this board</span>
-<span style="color: var(--mute)">The installer and uninstaller are NSIS's Modern UI pages, drawn by Windows, not by the app: they are shown here in Windows's look, not with the design system, and their words come from NSIS's language files in English and Czech (board 119 D13). The app's name is a stand-in, "Reference library", until the owner gives it (ADR 0058). [YOU] is the Windows user's folder.</span>
+<span style="color: var(--mute)">The installer and uninstaller are NSIS's Modern UI pages, drawn by Windows, not by the app: they are shown here in Windows's look, not with the design system, and their words come from NSIS's language files in English and Czech (board 119 D13). The app's name is smidja explorer, in lower case (chosen 2026-12-08, ADR 0064); an install from before the name is moved into it, not left beside (ADR 0064). [YOU] is the Windows user's folder.</span>
 </div>
 
 <!-- Row 1: before and install pages -->
@@ -61,66 +61,66 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">0. Unsigned: Windows warns first (D2)</span>
-<div class="ss"><h3>Windows protected your PC</h3><span>Microsoft Defender SmartScreen prevented an unrecognised app from starting. Running this app might put your PC at risk.</span><span><u>More info</u></span><span style="opacity: .85">App: reflib-1.0.0-amd64-installer.exe<br>Publisher: Unknown publisher</span><div class="ss-foot"><span class="ss-btn alt">Run anyway</span><span class="ss-btn">Don't run</span></div></div>
+<div class="ss"><h3>Windows protected your PC</h3><span>Microsoft Defender SmartScreen prevented an unrecognised app from starting. Running this app might put your PC at risk.</span><span><u>More info</u></span><span style="opacity: .85">App: smidja-explorer-1.0.0-amd64-installer.exe<br>Publisher: Unknown publisher</span><div class="ss-foot"><span class="ss-btn alt">Run anyway</span><span class="ss-btn">Don't run</span></div></div>
 <span style="color: var(--mute)">Windows's page, shown after More info. Until the installer is signed, the release page and the README say to press More info, then Run anyway, and give the SHA-256 to compare. An update the app downloads itself is not marked as from the internet, so it does not meet this page.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Welcome</span>
-<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>Reference library 1.0.0 Setup</span><span class="win-x">✕</span></div>
-<div class="win-side"><div><span style="width: 48px; height: 48px; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 8px #151515"></span></div><div><h3>Welcome to Reference library 1.0.0 Setup</h3><span>This installs Reference library for you only, without asking for an administrator.</span><span>Your pictures are never changed by installing. The app keeps its library in a data folder of its own, C:\Users\[YOU]\AppData\Local\reflib; you can move it later in Settings › Storage.</span><span>Click Next to continue.</span></div></div>
-<div class="win-foot"><span class="win-brand">Reference library 1.0.0</span><span class="win-btn def">Next &gt;</span><span class="win-btn">Cancel</span></div></div>
+<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>smidja explorer 1.0.0 Setup</span><span class="win-x">✕</span></div>
+<div class="win-side"><div><span style="width: 48px; height: 48px; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 8px #151515"></span></div><div><h3>Welcome to smidja explorer 1.0.0 Setup</h3><span>This installs smidja explorer for you only, without asking for an administrator.</span><span>Your pictures are never changed by installing. The app keeps its library in a data folder of its own, C:\Users\[YOU]\AppData\Local\reflib; you can move it later in Settings › Storage.</span><span>Click Next to continue.</span></div></div>
+<div class="win-foot"><span class="win-brand">smidja explorer 1.0.0</span><span class="win-btn def">Next &gt;</span><span class="win-btn">Cancel</span></div></div>
 <span style="color: var(--mute)">MUI_PAGE_WELCOME with its text replaced. The left picture is the app's icon on ink (164 × 314 at 100 %, also at 150 and 200 %).</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Where to install (D1, D4)</span>
-<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>Reference library 1.0.0 Setup</span><span class="win-x">✕</span></div>
-<div class="win-head"><div style="flex: 1"><b>Choose Install Location</b><span class="win-mute">Choose the folder in which to install Reference library.</span></div><span style="width: 32px; height: 32px; border-radius: 7px; background: #fff; box-shadow: inset 0 0 0 6px #151515"></span></div>
-<div class="win-body"><span>The program's files go here. Your library is kept in a data folder of its own and is not moved. Models you download later go into a models folder here, unless you choose another in the app.</span><span class="win-mute">Destination Folder</span><div class="win-field"><span>C:\Users\[YOU]\AppData\Local\Programs\Reference library</span><span class="win-btn">Browse…</span></div><span class="win-mute">Space required: 96.4 MB<br>Space available: 412.0 GB</span></div>
-<div class="win-foot"><span class="win-brand">Reference library 1.0.0</span><span class="win-btn">&lt; Back</span><span class="win-btn def">Next &gt;</span><span class="win-btn">Cancel</span></div></div>
+<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>smidja explorer 1.0.0 Setup</span><span class="win-x">✕</span></div>
+<div class="win-head"><div style="flex: 1"><b>Choose Install Location</b><span class="win-mute">Choose the folder in which to install smidja explorer.</span></div><span style="width: 32px; height: 32px; border-radius: 7px; background: #fff; box-shadow: inset 0 0 0 6px #151515"></span></div>
+<div class="win-body"><span>The program's files go here. Your library is kept in a data folder of its own and is not moved. Models you download later go into a models folder here, unless you choose another in the app.</span><span class="win-mute">Destination Folder</span><div class="win-field"><span>C:\Users\[YOU]\AppData\Local\Programs\smidja explorer</span><span class="win-btn">Browse…</span></div><span class="win-mute">Space required: 96.4 MB<br>Space available: 412.0 GB</span></div>
+<div class="win-foot"><span class="win-brand">smidja explorer 1.0.0</span><span class="win-btn">&lt; Back</span><span class="win-btn def">Next &gt;</span><span class="win-btn">Cancel</span></div></div>
 <span style="color: var(--mute)">MUI_PAGE_DIRECTORY. The per-user folder by default, as Wails's template does with the user scope.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Shortcuts and starting with Windows (D5, D6)</span>
-<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>Reference library 1.0.0 Setup</span><span class="win-x">✕</span></div>
+<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>smidja explorer 1.0.0 Setup</span><span class="win-x">✕</span></div>
 <div class="win-head"><div style="flex: 1"><b>Choose Components</b><span class="win-mute">Choose what Setup adds besides the program.</span></div><span style="width: 32px; height: 32px; border-radius: 7px; background: #fff; box-shadow: inset 0 0 0 6px #151515"></span></div>
 <div class="win-body"><div class="win-check"><i>✓</i><span>A shortcut in the Start menu</span></div><div class="win-check"><i></i><span>A shortcut on the desktop</span></div><div class="win-check"><i></i><span>Start with Windows, in the tray<br><span class="win-mute">The same choice as in the app's Settings › Window and tray; change it there later.</span></span></div><div class="win-check"><i>✓</i><span>rl, the command line, on the PATH for you<br><span class="win-mute">For rl mcp and scripts (ADR 0028).</span></span></div></div>
-<div class="win-foot"><span class="win-brand">Reference library 1.0.0</span><span class="win-btn">&lt; Back</span><span class="win-btn def">Install</span><span class="win-btn">Cancel</span></div></div>
+<div class="win-foot"><span class="win-brand">smidja explorer 1.0.0</span><span class="win-btn">&lt; Back</span><span class="win-btn def">Install</span><span class="win-btn">Cancel</span></div></div>
 <span style="color: var(--mute)">MUI_PAGE_COMPONENTS, added to the template. The Start menu shortcut cannot be left out: it is how the uninstaller is found too.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. The app is running (D7)</span>
-<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>Reference library 1.0.0 Setup</span><span class="win-x">✕</span></div>
-<div class="win-body" style="min-height: 0; flex-direction: row; gap: 12px; background: #fff"><span style="flex: none; width: 28px; height: 28px; border-radius: 50%; background: #1f5fbf; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700">i</span><span>Reference library is running, perhaps only in the tray. Setup asks it to close: it finishes what it is writing and quits.<br><br>Close it and go on?</span></div>
+<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>smidja explorer 1.0.0 Setup</span><span class="win-x">✕</span></div>
+<div class="win-body" style="min-height: 0; flex-direction: row; gap: 12px; background: #fff"><span style="flex: none; width: 28px; height: 28px; border-radius: 50%; background: #1f5fbf; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700">i</span><span>smidja explorer is running, perhaps only in the tray. Setup asks it to close: it finishes what it is writing and quits.<br><br>Close it and go on?</span></div>
 <div class="win-foot"><span class="win-brand"></span><span class="win-btn def">OK</span><span class="win-btn">Cancel</span></div></div>
 <span style="color: var(--mute)">Before the first page, when the app answers on its pipe: Windows's own message box, so its buttons are OK and Cancel and the question is the last line. rlsetup, the installer's helper, asks over the pipe ({"mode":"quit"}), as the tray's Quit, and waits at most a minute for the app's process to end; Setup then waits for the program's files to be free, or says it could not close it.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Installing</span>
-<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>Reference library 1.0.0 Setup</span><span class="win-x">✕</span></div>
-<div class="win-head"><div style="flex: 1"><b>Installing</b><span class="win-mute">Please wait while Reference library is being installed.</span></div><span style="width: 32px; height: 32px; border-radius: 7px; background: #fff; box-shadow: inset 0 0 0 6px #151515"></span></div>
-<div class="win-body"><span>Extract: rlworker.exe</span><div class="win-bar"><span style="width: 58%"></span></div><div class="win-log">Output folder: C:\Users\[YOU]\AppData\Local\Programs\Reference library<br>Extract: reflib.exe<br>Extract: rl.exe<br>Extract: libvips-42.dll<br>Extract: rlworker.exe<br></div></div>
-<div class="win-foot"><span class="win-brand">Reference library 1.0.0</span><span class="win-btn off">&lt; Back</span><span class="win-btn off">Next &gt;</span><span class="win-btn off">Cancel</span></div></div>
+<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>smidja explorer 1.0.0 Setup</span><span class="win-x">✕</span></div>
+<div class="win-head"><div style="flex: 1"><b>Installing</b><span class="win-mute">Please wait while smidja explorer is being installed.</span></div><span style="width: 32px; height: 32px; border-radius: 7px; background: #fff; box-shadow: inset 0 0 0 6px #151515"></span></div>
+<div class="win-body"><span>Extract: rlworker.exe</span><div class="win-bar"><span style="width: 58%"></span></div><div class="win-log">Output folder: C:\Users\[YOU]\AppData\Local\Programs\smidja explorer<br>Extract: smidja-explorer.exe<br>Extract: rl.exe<br>Extract: libvips-42.dll<br>Extract: rlworker.exe<br></div></div>
+<div class="win-foot"><span class="win-brand">smidja explorer 1.0.0</span><span class="win-btn off">&lt; Back</span><span class="win-btn off">Next &gt;</span><span class="win-btn off">Cancel</span></div></div>
 <span style="color: var(--mute)">MUI_PAGE_INSTFILES as the template: the details shown. WebView2 is checked before the first page; on Windows 11 it is always there, and when it is missing Setup says where to get it from Microsoft (no bootstrapper inside).</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Finished</span>
-<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>Reference library 1.0.0 Setup</span><span class="win-x">✕</span></div>
-<div class="win-side"><div><span style="width: 48px; height: 48px; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 8px #151515"></span></div><div><h3>Reference library is installed</h3><span>It is in the Start menu. Your library is kept in C:\Users\[YOU]\AppData\Local\reflib, unless you move it in Settings › Storage.</span><div class="win-check"><i>✓</i><span>Start Reference library now</span></div><div class="win-check"><i></i><span>Show the licences of the parts it ships</span></div></div></div>
-<div class="win-foot"><span class="win-brand">Reference library 1.0.0</span><span class="win-btn off">&lt; Back</span><span class="win-btn def">Finish</span><span class="win-btn off">Cancel</span></div></div>
+<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>smidja explorer 1.0.0 Setup</span><span class="win-x">✕</span></div>
+<div class="win-side"><div><span style="width: 48px; height: 48px; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 8px #151515"></span></div><div><h3>smidja explorer is installed</h3><span>It is in the Start menu. Your library is kept in C:\Users\[YOU]\AppData\Local\reflib, unless you move it in Settings › Storage.</span><div class="win-check"><i>✓</i><span>Start smidja explorer now</span></div><div class="win-check"><i></i><span>Show the licences of the parts it ships</span></div></div></div>
+<div class="win-foot"><span class="win-brand">smidja explorer 1.0.0</span><span class="win-btn off">&lt; Back</span><span class="win-btn def">Finish</span><span class="win-btn off">Cancel</span></div></div>
 <span style="color: var(--mute)">MUI_PAGE_FINISH with a run box. The licences open THIRD-PARTY-NOTICES.md from the program folder; the same list is in About › Licences.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. Over an installed version (D10)</span>
-<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>Reference library 1.1.0 Setup</span><span class="win-x">✕</span></div>
-<div class="win-side"><div><span style="width: 48px; height: 48px; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 8px #151515"></span></div><div><h3>Update Reference library to 1.1.0</h3><span>Version 1.0.0 is installed in C:\Users\[YOU]\AppData\Local\Programs\Reference library. Setup replaces it there and keeps your choices.</span><span>Your library is copied before the app updates it, at its next start.</span></div></div>
-<div class="win-foot"><span class="win-brand">Reference library 1.1.0</span><span class="win-btn def">Update</span><span class="win-btn">Cancel</span></div></div>
+<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>smidja explorer 1.1.0 Setup</span><span class="win-x">✕</span></div>
+<div class="win-side"><div><span style="width: 48px; height: 48px; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 8px #151515"></span></div><div><h3>Update smidja explorer to 1.1.0</h3><span>Version 1.0.0 is installed in C:\Users\[YOU]\AppData\Local\Programs\smidja explorer. Setup replaces it there and keeps your choices.</span><span>Your library is copied before the app updates it, at its next start.</span></div></div>
+<div class="win-foot"><span class="win-brand">smidja explorer 1.1.0</span><span class="win-btn def">Update</span><span class="win-btn">Cancel</span></div></div>
 <span style="color: var(--mute)">Run by hand over an install: no folder or component pages; the shortcuts, the start with Windows and the PATH stay as chosen. Run by the app (board 120), /UPDATE shows only the progress page, which closes by itself, then starts the app and writes installer-result.json; /S beside it shows nothing. An older installer over a newer install says so and stops (exit code 3).</span>
 </div>
 
@@ -131,25 +131,25 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">8. In Windows: Settings › Apps (D11)</span>
-<div style="box-sizing: border-box; max-width: 520px; padding: 10px 14px; border-radius: 6px; background: #fbfbfb; box-shadow: 0 0 0 1px #d6d6d6; font-family: 'Segoe UI', system-ui, sans-serif; font-size: 12px; display: flex; align-items: center; gap: 12px"><span style="width: 28px; height: 28px; border-radius: 6px; background: #fff; box-shadow: inset 0 0 0 5px #151515"></span><span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 13px">Reference library</span><span style="color: #5a5a5a">1.0.0 · Reference library · 04/12/2026</span></span><span style="color: #5a5a5a">96.4 MB</span><span style="padding: 0 6px">···</span></div>
+<div style="box-sizing: border-box; max-width: 520px; padding: 10px 14px; border-radius: 6px; background: #fbfbfb; box-shadow: 0 0 0 1px #d6d6d6; font-family: 'Segoe UI', system-ui, sans-serif; font-size: 12px; display: flex; align-items: center; gap: 12px"><span style="width: 28px; height: 28px; border-radius: 6px; background: #fff; box-shadow: inset 0 0 0 5px #151515"></span><span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 13px">smidja explorer</span><span style="color: #5a5a5a">1.0.0 · smidja explorer · 04/12/2026</span></span><span style="color: #5a5a5a">96.4 MB</span><span style="padding: 0 6px">···</span></div>
 <span style="color: var(--mute)">Name, version, publisher, date and size in the per-user uninstall key; Uninstall in its menu runs the uninstaller. The size is the program only: the data folder and the models are not counted, since they stay.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">9. Uninstall: what goes, what stays (D8, D9)</span>
-<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>Reference library Uninstall</span><span class="win-x">✕</span></div>
-<div class="win-head"><div style="flex: 1"><b>Uninstall Reference library</b><span class="win-mute">Remove Reference library from your computer.</span></div><span style="width: 32px; height: 32px; border-radius: 7px; background: #fff; box-shadow: inset 0 0 0 6px #151515"></span></div>
+<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>smidja explorer Uninstall</span><span class="win-x">✕</span></div>
+<div class="win-head"><div style="flex: 1"><b>Uninstall smidja explorer</b><span class="win-mute">Remove smidja explorer from your computer.</span></div><span style="width: 32px; height: 32px; border-radius: 7px; background: #fff; box-shadow: inset 0 0 0 6px #151515"></span></div>
 <div class="win-body"><span>The program is removed. Your pictures are never touched.</span><span>Your library stays unless you tick it below, so installing again finds it as you left it.</span>
 <div class="win-check"><i></i><span>Also remove the library: tags, answers, thumbnails, search data and logs (3.8 GB)<br><span class="win-mute">The data folder C:\Users\[YOU]\AppData\Local\reflib</span></span></div>
 <div class="win-check"><i></i><span>Also remove the downloaded models and the GPU pack (14.2 GB)<br><span class="win-mute">The models folder D:\Models\reflib; they can be downloaded again</span></span></div>
 </div>
-<div class="win-foot"><span class="win-brand">Reference library 1.0.0</span><span class="win-btn">Cancel</span><span class="win-btn def">Uninstall</span></div></div>
+<div class="win-foot"><span class="win-brand">smidja explorer 1.0.0</span><span class="win-btn">Cancel</span><span class="win-btn def">Uninstall</span></div></div>
 <span style="color: var(--mute)">An nsDialogs page added before the template's UNPAGE_INSTFILES. Both boxes start empty. rlsetup reads the folders at uninstall: the data folder as the app finds it (REFLIB_DATA, the bootstrap file), the models folder from library.db, read only; the sizes count the app's own files; a folder without any is not offered.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">10. Ticked: one more question</span>
-<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>Reference library Uninstall</span><span class="win-x">✕</span></div>
+<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>smidja explorer Uninstall</span><span class="win-x">✕</span></div>
 <div class="win-body" style="min-height: 0; flex-direction: row; gap: 12px; background: #fff"><span style="flex: none; width: 28px; height: 28px; border-radius: 50%; background: #c42b1c; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700">!</span><span>Remove the library for good?<br><br>Its tags, your answers to suggestions, collections and notes cannot be brought back, unless you have an export. The library's files are deleted, not sent to the recycle bin (3.8 GB).<br><br>Yes removes it; No keeps the library.</span></div>
 <div class="win-foot"><span class="win-brand"></span><span class="win-btn">Yes</span><span class="win-btn def">No</span></div></div>
 <span style="color: var(--mute)">Only when the first box is ticked: Windows's own message box, so Yes and No, the focus on No. No unticks the box and stays on the page. The models alone are not asked again.</span>
@@ -157,10 +157,10 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">11. Uninstalled</span>
-<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>Reference library Uninstall</span><span class="win-x">✕</span></div>
+<div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>smidja explorer Uninstall</span><span class="win-x">✕</span></div>
 <div class="win-head"><div style="flex: 1"><b>Uninstallation Complete</b><span class="win-mute">Uninstall was completed successfully.</span></div><span style="width: 32px; height: 32px; border-radius: 7px; background: #fff; box-shadow: inset 0 0 0 6px #151515"></span></div>
-<div class="win-body"><div class="win-log">Remove folder: C:\Users\[YOU]\AppData\Local\Programs\Reference library<br>Remove shortcut: Start menu\Reference library.lnk<br>Remove: rl from the PATH<br>Remove: start with Windows<br>Kept: C:\Users\[YOU]\AppData\Local\reflib<br>Kept: D:\Models\reflib</div><span>Your library was kept in C:\Users\[YOU]\AppData\Local\reflib. Installing again uses it.</span></div>
-<div class="win-foot"><span class="win-brand">Reference library 1.0.0</span><span class="win-btn def">Close</span></div></div>
+<div class="win-body"><div class="win-log">Remove folder: C:\Users\[YOU]\AppData\Local\Programs\smidja explorer<br>Remove shortcut: Start menu\smidja explorer.lnk<br>Remove: rl from the PATH<br>Remove: start with Windows<br>Kept: C:\Users\[YOU]\AppData\Local\reflib<br>Kept: D:\Models\reflib</div><span>Your library was kept in C:\Users\[YOU]\AppData\Local\reflib. Installing again uses it.</span></div>
+<div class="win-foot"><span class="win-brand">smidja explorer 1.0.0</span><span class="win-btn def">Close</span></div></div>
 <span style="color: var(--mute)">The kept folders are named in the log and in the last line, so the owner knows where the library is.</span>
 </div>
 
@@ -194,12 +194,12 @@ const col = (key, label, o) => Object.assign({ key, label }, o || {});
 const rows = (list) => list.map((cells, i) => ({ key: i, cells }));
 const whatCols = [col('what', 'What', { width: 'minmax(0, 1.2fr)' }), col('where', 'Where', { width: 'minmax(0, 1.4fr)' }), col('un', 'At uninstall', { width: 'minmax(0, 1fr)' })];
 const whatRows = rows([
-  ['The program: reflib.exe, rl.exe, rlworker.exe, libvips, the notices', '%LOCALAPPDATA%\\Programs\\Reference library', 'Removed'],
+  ['The program: smidja-explorer.exe, rl.exe, rlworker.exe, libvips, the notices', '%LOCALAPPDATA%\\Programs\\smidja explorer', 'Removed'],
   ['The Start menu shortcut; the desktop one if ticked', 'Your Start menu and desktop', 'Removed'],
-  ['The uninstall entry', 'HKCU\\…\\Uninstall\\Reference library', 'Removed'],
+  ['The uninstall entry', 'HKCU\\…\\Uninstall\\smidja explorer', 'Removed'],
   ['rl on the PATH, if ticked', 'Your user PATH', 'Removed'],
   ['Start with Windows, if ticked or set in the app', 'HKCU\\…\\Run', 'Removed'],
-  ['WebView2\'s cache of the window', '%APPDATA%\\reflib.exe', 'Removed (the template\'s line)'],
+  ['WebView2\'s cache of the window', '%APPDATA%\\smidja-explorer.exe', 'Removed (the template\'s line)'],
   ['The data folder: library.db, thumbs.db, vectors.db, logs, scratch', '%LOCALAPPDATA%\\reflib, unless moved in Settings › Storage', 'Kept, unless ticked'],
   ['The models folder: models and the GPU pack', 'Chosen in Settings › Models', 'Kept, unless ticked'],
   ['Your pictures and library folders', 'Wherever they are', 'Never touched'],
