@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -15,8 +16,8 @@ type session struct {
 	srv    *Server
 	lib    Library
 	server *sdk.Server
-	open   *sdk.ServerSession
-	hello  string // the client's name as rl read it
+	open   atomic.Pointer[sdk.ServerSession] // set once Connect returns; the tools run before
+	hello  string                            // the client's name as rl read it
 	since  time.Time
 }
 
@@ -30,8 +31,8 @@ var knownClients = map[string]string{
 // name is the client's name: its initialize's title or name, else what rl
 // read.
 func (ss *session) name() string {
-	if ss.open != nil {
-		if p := ss.open.InitializeParams(); p != nil && p.ClientInfo != nil {
+	if open := ss.open.Load(); open != nil {
+		if p := open.InitializeParams(); p != nil && p.ClientInfo != nil {
 			return displayName(p.ClientInfo.Title, p.ClientInfo.Name)
 		}
 	}
@@ -106,8 +107,7 @@ var refusals = map[string]string{
 // cutOff ends the session soon after the refusal has gone: access went
 // to Off while it was open.
 func (ss *session) cutOff() {
-	if ss.open != nil {
-		open := ss.open
+	if open := ss.open.Load(); open != nil {
 		time.AfterFunc(cutOffAfter, func() { _ = open.Close() })
 	}
 }

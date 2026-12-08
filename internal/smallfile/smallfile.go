@@ -34,10 +34,25 @@ func Write(dataDir, path string, data []byte) error {
 		return fmt.Errorf("write %s: %w", path, ErrOutside)
 	}
 	tmp := path + ".new"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+	if err := writeSynced(tmp, data); err != nil {
 		return err
 	}
 	return os.Rename(tmp, path)
+}
+
+// writeSynced writes data to path and flushes it to the disk before it
+// returns: the rename after it is journalled, the bytes are not, and a
+// power cut must not leave the new name over a file of zeros.
+func writeSynced(path string, data []byte) error {
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(data)
+	if err == nil {
+		err = f.Sync()
+	}
+	return errors.Join(err, f.Close())
 }
 
 // Read reads a file of the app's own in its data folder dataDir; it
