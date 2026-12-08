@@ -5146,6 +5146,12 @@ export const cs = defineLanguage({
     many: "Změna u {count} souboru",
     other: "Změna u {count} souborů",
   },
+  "undo.step.import": {
+    one: "Štítky a poznámky přidány z exportu {name}: {count} soubor",
+    few: "Štítky a poznámky přidány z exportu {name}: {count} soubory",
+    many: "Štítky a poznámky přidány z exportu {name}: {count} souboru",
+    other: "Štítky a poznámky přidány z exportu {name}: {count} souborů",
+  },
   "exchange.settings.export.title": "Export knihovny",
   "exchange.settings.export.text":
     "Vaše štítky, poznámky, kolekce a zobrazení v jednom souboru, abyste mohli knihovnu přenést do jiného počítače.",
@@ -5344,7 +5350,6 @@ export const cs = defineLanguage({
     other: "Importovány štítky a poznámky pro {count} souborů",
   },
   "exchange.undo": "Vrátit zpět",
-  "exchange.importUndone": "Import byl vrácen zpět.",
   "exchange.notFound.title": "Nenalezeno",
   "exchange.notFound.text":
     "Jsou v exportu, ale žádný soubor zde nemá jejich velikost a MD5. Zůstávají uložené, aby je „Hledat znovu“ mohlo spárovat, až soubory dorazí.",

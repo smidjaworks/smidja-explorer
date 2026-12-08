@@ -76,11 +76,6 @@ export interface MetadataWritten {
   result: MetadataResult;
 }
 
-/** The import of an export undone from its toast. */
-export interface ExportImportUndone {
-  kind: "importUndone";
-}
-
 /** The data folder was moved, on the first start after it. */
 export interface DataMoved {
   kind: "dataMoved";
@@ -347,7 +342,6 @@ export type Notice =
   | Exported
   | ExportImported
   | MetadataWritten
-  | ExportImportUndone
   | DataMoved
   | DataNotMoved
   | Reviewed

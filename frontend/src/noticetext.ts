@@ -121,7 +121,6 @@ const FILE_WORK = [
   "imported",
   "exported",
   "exportImported",
-  "importUndone",
   "metadataWritten",
 ] as const;
 type FileWork = Extract<Told, { kind: (typeof FILE_WORK)[number] }>;
@@ -298,8 +297,7 @@ function fileSentence(told: FileWork): Sentence {
   if (told.kind === "imported") return say("toast.imported", { count: told.count, dest: told.dest });
   if (told.kind === "exported") return say("exchange.exported", { count: told.files, name: told.name });
   if (told.kind === "exportImported") return say("exchange.imported", { count: told.files });
-  if (told.kind === "metadataWritten") return metadataSentence(told.result);
-  return say("exchange.importUndone");
+  return metadataSentence(told.result);
 }
 
 /** The sentences of a browser's picture not saved (board 136) that take no value, by Go's reason. */

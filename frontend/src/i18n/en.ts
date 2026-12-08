@@ -4161,6 +4161,10 @@ export const en = defineMessages({
     other: "Removed {count} missing files from the library",
   },
   "undo.step.other": { one: "A change to {count} file", other: "A change to {count} files" },
+  "undo.step.import": {
+    one: "Added tags and notes to {count} file from {name}",
+    other: "Added tags and notes to {count} files from {name}",
+  },
 
   // The export and the import (board 43, ADR 0046 §4, §5)
   "exchange.settings.export.title": "Export the library",
@@ -4288,7 +4292,6 @@ export const en = defineMessages({
     other: "Imported tags and notes for {count} files",
   },
   "exchange.undo": "Undo",
-  "exchange.importUndone": "The import was undone.",
   "exchange.notFound.title": "Not found",
   "exchange.notFound.text":
     "In the export, but no file here has their size and MD5. Kept, so Look again can match them when the files arrive.",

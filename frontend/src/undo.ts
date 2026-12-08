@@ -126,6 +126,14 @@ export async function undoStep(step: number): Promise<boolean> {
   }
 }
 
+/** Undoes one step by its id, from a toast elsewhere, when it is still the newest done step; the toast says it as Ctrl+Z's does ("Undid: …", with Redo). */
+export async function undoOne(step: number): Promise<void> {
+  if (!(await undoStep(step))) return;
+  await load();
+  const undone = history.value?.steps.find((s) => s.id === step);
+  if (undone) say({ kind: "undone", step: undone });
+}
+
 /** Runs an undo or a redo and says what it did; a failure shows as the window's problem. */
 async function walk(call: () => Promise<api.UndoResult>, back: boolean): Promise<void> {
   await problem.attempt(async () => {

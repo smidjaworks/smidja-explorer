@@ -319,7 +319,7 @@ export function showMetaFailures(result: api.MetadataResult): void {
 export async function undoImport(step: number): Promise<void> {
   dismiss();
   try {
-    if (await undo.undoStep(step)) say({ kind: "importUndone" });
+    await undo.undoOne(step);
   } catch (err) {
     problem.complain(err);
   }

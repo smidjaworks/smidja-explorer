@@ -141,6 +141,19 @@ describe("undo and redo", () => {
     expect(heard).toHaveBeenCalledTimes(2);
     stop();
   });
+
+  it("says a step undone from a toast elsewhere as Ctrl+Z does, with Redo; nothing when it was not undone", async () => {
+    const { u, fake, notice } = await started();
+    fake.made({ action: "import", files: 3, args: { name: "library.reflib" } });
+    await vi.waitFor(() => expect(u.history.value?.steps.length).toBe(1));
+    const id = u.history.value?.steps[0]?.id ?? 0;
+    notice.dismiss();
+    await u.undoOne(4);
+    expect(notice.notice.value).toBeNull();
+    fake.exchange.undoable = id;
+    await u.undoOne(id);
+    expect(notice.notice.value).toMatchObject({ kind: "undone", step: { id, action: "import" } });
+  });
 });
 
 describe("a read of the history that failed", () => {
