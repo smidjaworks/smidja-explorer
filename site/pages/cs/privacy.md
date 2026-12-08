@@ -12,12 +12,14 @@ Modely, které navrhují štítky, hledají podobné obrázky a píší popisy, 
 ## Kdy aplikace používá síť
 
 ```facts
-Stažení modelu nebo balíčku GPU | Jen když stisknete Stáhnout, po jeho licenci | Z Hugging Face, od NVIDIA nebo z GitHubu. Požadavek na soubor; nic o vaší knihovně.
-Kontrola aktualizací | Jen když stisknete Zkontrolovat aktualizace | Na GitHub Releases. Požadavek na nejnovější vydání; verze aplikace se neodesílá.
-Instalace aktualizace | Jen když s ní souhlasíte | Požadavek na instalátor.
+Kontrola aktualizací | Když stisknete Zkontrolovat aktualizace, nebo jednou denně, pokud u Hledat aktualizace zvolíte Jednou denně | GitHub Releases, na nejnovější vydání této aplikace. Požadavek říká jen to, že přichází od reflib: ne verzi aplikace, nic o vašem počítači ani knihovně.
+Instalace aktualizace | Jen když stisknete Stáhnout a souhlasíte s ní | Z GitHubu: instalační program a jeho podepsaný seznam kontrolních součtů; každý požadavek říká jen to, že přichází od reflib.
+Seznam modelů | Když otevřete Modely, nejvýše jednou denně, nebo stisknete Zkontrolovat nové modely | Prostý požadavek na seznam modelů, které aplikace umí stáhnout, který říká jen to, že přichází od reflib. Verze sestavená bez adresy seznamu se na něj nikdy neptá.
+Stažení modelu nebo balíčku GPU | Jen když stisknete Stáhnout, po jeho licenci | Z Hugging Face, od NVIDIA, z NuGetu společnosti Microsoft nebo z GitHubu. Požadavek na soubor, který říká jen to, že přichází od reflib; nic o vaší knihovně.
+Obrázek z webového prohlížeče | Když prohlížeč přetáhne obrázek jen jako adresu a je zapnuté Stáhnout obrázek, který webový prohlížeč přetáhne jen jako adresu | Web, na kterém obrázek je, s žádostí o ten jeden obrázek, bez cookies a bez čehokoli o vás či vaší knihovně. Většina prohlížečů předá obrázek sama; pak se nic nestahuje.
 ```
 
-Nic dalšího: žádné statistiky používání, žádná hlášení o pádech, žádné kontroly na pozadí.
+Žádný z těchto požadavků nenese váš soubor, cestu, štítek ani číslo, cookie ani identifikátor. Nejsou žádné statistiky používání ani hlášení o pádech. Každý požadavek je uvedený v Nastavení › Soukromí, pod Požadavky na internet: kdy, co, na jakou adresu a co se vrátilo.
 
 ## Asistenti
 

@@ -173,9 +173,11 @@ const netCols = [
   { key: 'sent', label: 'What is sent', width: 'minmax(0, 1fr)' },
 ];
 const netRows = [
-  ['Downloading a model or the GPU pack, from Hugging Face, NVIDIA or GitHub', 'Only when you press Download, after its licence', 'The request for the file; nothing about your library'],
-  ['Checking for an update, at GitHub Releases', 'Only when you press Check for updates', 'The request for the newest release; the app\'s version is not sent'],
-  ['Installing an update', 'Only when you agree to it', 'The request for the installer'],
+  ['Checking for an update, at GitHub Releases', 'When you press Check for updates, or once a day if Look for updates is Once a day', 'The request for the newest release, saying only that it comes from reflib: not the app\'s version, nothing about your computer or library'],
+  ['Installing an update, from GitHub', 'Only when you press Download and agree to it', 'The installer and its signed list of checksums, each request saying only that it comes from reflib'],
+  ['The list of models', 'When you open Models, at most once a day, or press Check for new models', 'A plain request for the list, saying only that it comes from reflib; a build without its address never asks'],
+  ['Downloading a model or the GPU pack, from Hugging Face, NVIDIA, Microsoft\'s NuGet or GitHub', 'Only when you press Download, after its licence', 'The request for the file, saying only that it comes from reflib; nothing about your library'],
+  ['A picture from a web browser, from the site it is on', 'When a browser drags in a picture as its address only, and the setting to fetch it is on', 'The request for that one picture, with no cookies and nothing about you or your library'],
 ].map((c, i) => ({ key: 'n' + i, cells: c }));
 const decide = [
   { n: 'D1', text: 'One download or several?', rec: 'the installer as the one large DownloadButton, the portable zip beside it at md; older versions on GitHub Releases, linked from the release notes.' },

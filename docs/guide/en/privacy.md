@@ -28,6 +28,8 @@ Models | When you open Models, at most once a day, or press Check for new models
 A picture from a browser | When a web browser drags in a picture as its address only | The site the picture is on, as the browser asked it.
 ```
 
+Each is a plain request: no cookie, no ID and not the app's version. Those of the updates and the models say only that they come from reflib.
+
 To see each request, open **Settings**, choose **Privacy** and look under **Requests to the internet**: when, what, to which address and what came back.
 
 Most browsers hand a dragged picture over themselves. To never fetch one by its address, turn off **Fetch a picture a web browser drags in as its address only** in the same place.
