@@ -1998,6 +1998,7 @@ export const en = defineMessages({
   "metadata.copyLine": "{name}: {value}",
   "viewer.note": "Note",
   "viewer.note.hint": "For you. Search finds its words; no model reads it. Saved as you type.",
+  "viewer.note.saved": "Saved. For you: search finds its words; no model reads it.",
   "viewer.keys.hint":
     "Left and Right: previous and next · Up and Down: the sequence's steps · F: fit · 1: actual size · + and −: zoom · R and Shift+R: turn · H and V: flip · G: grey · F11 or Enter: full screen · T: add a tag · A: confirm all suggested · Esc: back to the folder",
 

@@ -2411,6 +2411,7 @@ export const cs = defineLanguage({
   "metadata.copyLine": "{name}: {value}",
   "viewer.note": "Poznámka",
   "viewer.note.hint": "Pro vás. Hledání najde její slova; žádný model ji nečte. Ukládá se průběžně při psaní.",
+  "viewer.note.saved": "Uloženo. Pro vás: hledání najde její slova; žádný model ji nečte.",
   "viewer.keys.hint":
     "Šipka vlevo a vpravo: předchozí a další · Šipka nahoru a dolů: kroky sekvence · F: přizpůsobit · 1: skutečná velikost · + a −: lupa · R a Shift+R: otočit · H a V: převrátit · G: odstíny šedi · F11 nebo Enter: celá obrazovka · T: přidat štítek · A: potvrdit všechny navržené · Esc: zpět do složky",
   "viewer.suggest.suggested": "Navrženo",

@@ -37,6 +37,8 @@ export interface FieldProps {
   secret?: boolean;
   /** Chips shown inside the well before the text, for active filters. */
   children?: ComponentChildren;
+  /** Shown but not yet to be typed in: the text it holds is still being read. */
+  readOnly?: boolean;
   /** Called on every change of the text. */
   onChange?: (value: string) => void;
 }
@@ -68,6 +70,7 @@ function TextBox({
   multiline = false,
   spellcheck,
   secret = false,
+  readOnly = false,
   onChange,
   id,
   describedBy,
@@ -80,6 +83,7 @@ function TextBox({
     spellcheck,
     "aria-label": label ? undefined : (ariaLabel ?? placeholder),
     "aria-invalid": error ? true : undefined,
+    readOnly: readOnly || undefined,
     value: onChange ? (value ?? "") : undefined,
     defaultValue: onChange ? undefined : value,
   };

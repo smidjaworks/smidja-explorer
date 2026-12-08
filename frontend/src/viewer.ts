@@ -115,6 +115,8 @@ export const flipY = signal(false);
 export const grey = signal(false);
 /** The note of the file shown; null until it has been read. */
 export const note = signal<Note | null>(null);
+/** The file whose note was last saved with nothing typed since: the field says Saved. */
+export const noteSaved = signal<number | null>(null);
 /** The file whose note the owner folded although it has one; null when none. A file with a note is shown with it open. */
 export const noteFolded = signal<number | null>(null);
 /** The path of the file shown, from its detail: a batch or a site lists files of other folders than the open one. */
@@ -437,10 +439,17 @@ export function setNote(text: string): void {
   const id = file();
   if (id === undefined) return;
   if (note.value && note.value.file !== id) saveNote(); // what was typed for another file goes to that file
+  if (!noteRead(id)) return; // typed before the stored note came, it would be saved over it
   note.value = { file: id, text };
+  noteSaved.value = null;
   unsaved = true;
   clearTimeout(saving);
   saving = setTimeout(saveNote, NOTE_MS);
+}
+
+/** Whether the stored note of a file has been read: until then the field takes no typing. */
+export function noteRead(id: number): boolean {
+  return note.value?.file === id;
 }
 
 /** Whether a file has a note, as read or typed. */
@@ -466,7 +475,12 @@ export function saveNote(): void {
   const now = note.value;
   if (!unsaved || !now) return;
   unsaved = false;
-  api.setNote(now.file, now.text).catch(problem.complain);
+  api
+    .setNote(now.file, now.text)
+    .then(() => {
+      if (!unsaved && note.value === now) noteSaved.value = now.file;
+    })
+    .catch(problem.complain);
 }
 
 // ---- keys and commands ----
