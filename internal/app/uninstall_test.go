@@ -62,7 +62,7 @@ func appDataNames(lib string) []string {
 		filepath.Join(logs, datafolder.LogName), filepath.Join(logs, datafolder.OldLogName), filepath.Join(logs, datafolder.CrashName),
 		filepath.Join(logs, datafolder.CallLogName), filepath.Join(logs, "mcp.3.jsonl"), filepath.Join(logs, audit.FileName),
 		filepath.Join(standInsFolder, "812-1a2b-kx3e9f0-psd2"+thumbwork.StandInJPEG),
-		datafiles.UpdatePending, uninstall.ResultName, filepath.Join(datafiles.UpdatesFolder, "reflib-0.2.0-amd64-installer.exe.part"),
+		datafiles.UpdatePending, uninstall.ResultName, filepath.Join(datafiles.UpdatesFolder, "smidja-explorer-0.2.0-amd64-installer.exe.part"),
 		filepath.Join(datafiles.WebViewFolder, "EBWebView", "Local State"),
 	}
 	for _, kind := range dbcopy.Kinds {
@@ -78,9 +78,9 @@ var fileNameConst = regexp.MustCompile(`^[A-Za-z0-9_.*-]+\.(json|jsonl|db|log|pn
 // notInTheDataFolder are the constants of a file's name the app writes
 // elsewhere, each with where.
 var notInTheDataFolder = map[string]string{
-	"uninstall.exe": "beside the app, written by the installer",
-	"rl.exe":        "beside the app, the console program",
-	"reflib.exe":    "beside the app, the app",
+	"uninstall.exe":       "beside the app, written by the installer",
+	"rl.exe":              "beside the app, the console program",
+	"smidja-explorer.exe": "beside the app, the app",
 }
 
 // A new name of a file the app gives in a constant fails here until the

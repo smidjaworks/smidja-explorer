@@ -16,7 +16,7 @@ import (
 const WebViewPage = "https://developer.microsoft.com/microsoft-edge/webview2/"
 
 const (
-	noWebViewTitle = "Reference library cannot start"
+	noWebViewTitle = "smidja explorer cannot start"
 	noWebViewText  = "This app draws its window with Microsoft Edge WebView2, which is not installed on this computer.\n\n" +
 		"Choose OK to open the download page. Install the Evergreen Runtime, then start the app again."
 )

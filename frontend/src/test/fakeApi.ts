@@ -1605,7 +1605,7 @@ function fakeEvents() {
     checkLibrary: vi.fn(async () => undefined),
     licences: vi.fn(async (): Promise<Licences> => ({
       parts: [
-        { name: "Reference library", version: "0.1.0", licence: "MIT", part: "app", url: "", text: "mit" },
+        { name: "smidja explorer", version: "0.1.0", licence: "MIT", part: "app", url: "", text: "mit" },
         { name: "preact", version: "11.2.0", licence: "MIT", part: "npm", url: "", text: "mit" },
         { name: "libvips", version: "8.18.7", licence: "LGPL-2.1-or-later", part: "worker", url: "", text: "lgpl" },
       ],

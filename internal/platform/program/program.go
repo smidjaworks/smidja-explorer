@@ -58,7 +58,7 @@ func (n Names) Key(file string) string {
 }
 
 // InstallerFile is the name of the installer whose name starts with stem
-// ("reflib-1.1.0" gives reflib-1.1.0-amd64-installer.exe); empty where no
+// ("smidja-explorer-1.1.0" gives smidja-explorer-1.1.0-amd64-installer.exe); empty where no
 // installer is built for the system.
 func (n Names) InstallerFile(stem string) string {
 	if n.Installer == "" {

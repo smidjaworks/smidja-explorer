@@ -52,12 +52,14 @@ func TestInstallerScriptTexts(t *testing.T) {
 }
 
 // The uninstaller deletes by name: the one recursive removal is WebView2's
-// folder named after the program, never the program folder or any other
+// folder named after the program, the program of today or of a version
+// before the app's name (ADR 0064), never the program folder or any other
 // (board 121, rule 4). Signing stays off until there is a certificate.
 func TestInstallerScriptRemovesByName(t *testing.T) {
 	for _, line := range strings.Split(readNSIS(t, "project.nsi"), "\n") {
 		line = strings.TrimSpace(line)
-		if strings.HasPrefix(line, "RMDir /r") && line != `RMDir /r "$APPDATA\${PRODUCT_EXECUTABLE}"` {
+		if strings.HasPrefix(line, "RMDir /r") && line != `RMDir /r "$APPDATA\${PRODUCT_EXECUTABLE}"` &&
+			line != `RMDir /r "$APPDATA\${OLD_EXECUTABLE}"` {
 			t.Errorf("a recursive removal: %s", line)
 		}
 		if strings.HasPrefix(line, "!finalize") || strings.HasPrefix(line, "!uninstfinalize") {
@@ -66,6 +68,30 @@ func TestInstallerScriptRemovesByName(t *testing.T) {
 		lower := strings.ToLower(line)
 		if strings.Contains(lower, "cudnn") || strings.Contains(lower, "cublas") || strings.Contains(lower, "cudart") {
 			t.Errorf("an NVIDIA file in the installer: %s", line)
+		}
+	}
+}
+
+// An update over a version before the app's name (ADR 0064) finds it by
+// its old uninstall entry, quits it over the same pipe, waits for its
+// program too, and takes its program, shortcuts, start with Windows and
+// entry over to the new name.
+func TestInstallerMovesAVersionBeforeTheName(t *testing.T) {
+	script := readNSIS(t, "project.nsi")
+	for _, want := range []string{
+		`!define PRODUCT_EXECUTABLE "smidja-explorer.exe"`,
+		`!define OLD_EXECUTABLE "reflib.exe"`,
+		`!define RUN_VALUE "smidja-explorer"`,
+		`!define OLD_RUN_VALUE "reference-library"`,
+		`        Call findOld`,
+		`    Call moveFromOld`,
+		`        !insertmacro busyFile "$INSTDIR\${OLD_EXECUTABLE}"`,
+		`    Delete "$INSTDIR\${OLD_EXECUTABLE}"`,
+		`        WriteRegStr HKCU "${RUN_KEY}" "${RUN_VALUE}" '"$INSTDIR\${PRODUCT_EXECUTABLE}" --tray'`,
+		`    DeleteRegKey HKCU "${OLD_UNINST_KEY}"`,
+	} {
+		if !strings.Contains(script, want+"\n") {
+			t.Errorf("project.nsi lacks %q", want)
 		}
 	}
 }

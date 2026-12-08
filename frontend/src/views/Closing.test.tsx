@@ -34,8 +34,8 @@ describe("the tray's text", () => {
     const text = api.setTray.mock.calls[0]?.[0];
     expect(text).toMatchObject({
       locale: "en",
-      title: "Reference library",
-      open: "Open Reference library",
+      title: "smidja explorer",
+      open: "Open smidja explorer",
       showFailed: "Show what failed",
       pause: "Pause background work",
       resume: "Resume background work",
@@ -51,7 +51,7 @@ describe("the first close", () => {
   it("keeps the app running with Keep running, and remembers Don't ask again", async () => {
     const { api, fake } = await drawn();
     fake.ask("ask_close");
-    expect(await screen.findByRole("dialog", { name: "Reference library keeps running in the tray" })).toBeTruthy();
+    expect(await screen.findByRole("dialog", { name: "smidja explorer keeps running in the tray" })).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox", { name: "Don't ask again" }));
     fireEvent.click(screen.getByRole("button", { name: "Keep running" }));
     await vi.waitFor(() => expect(api.answerClose).toHaveBeenCalledWith(true, true));

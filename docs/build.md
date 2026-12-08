@@ -1,6 +1,6 @@
 # Build and dependencies
 
-Decision record: [ADR 0018](adr/0018-build-and-dependencies.md). Diagram: [dependencies.svg](diagrams/dependencies.svg). `reflib` and `rlworker` are working names. Built: the app, `rl.exe`, the worker with libvips and the ONNX Runtime shim, the GPU pack and the models' catalogue, the portable folder, the installer's script (not yet compiled: NSIS is not on the development machine). Items marked *(verify)* are still to be tested. The repository's layout is in [AGENTS.md](../AGENTS.md#where-things-are).
+Decision record: [ADR 0018](adr/0018-build-and-dependencies.md). Diagram: [dependencies.svg](diagrams/dependencies.svg). The app is smidja explorer, its program `smidja-explorer.exe` ([ADR 0064](adr/0064-user-guide-and-product-site.md)); the data folder `reflib`, the `REFLIB_*` variables, the files beside the pictures (`.reflib.json`, the XMP namespace), `rl.exe`, `rlworker.exe` and the Go module `reflib` keep the earlier working name, so existing libraries go on working. Built: the app, `rl.exe`, the worker with libvips and the ONNX Runtime shim, the GPU pack and the models' catalogue, the portable folder, the installer's script (not yet compiled: NSIS is not on the development machine). Items marked *(verify)* are still to be tested. The repository's layout is in [AGENTS.md](../AGENTS.md#where-things-are).
 
 ## Summary
 
@@ -40,8 +40,8 @@ There is no CI; the checks run on the owner's machine.
 
 | Component    | Language                                                                                                | Output                                    |
 |--------------|---------------------------------------------------------------------------------------------------------|-------------------------------------------|
-| App          | Go                                                                                                      | `reflib.exe`                              |
-| UI           | TypeScript                                                                                              | `frontend/dist`, embedded in `reflib.exe` |
+| App          | Go                                                                                                      | `smidja-explorer.exe`                     |
+| UI           | TypeScript                                                                                              | `frontend/dist`, embedded in the app      |
 | Command line | Go, a console program, no database code (`cmd/rl`, [ADR 0028](adr/0028-command-line-and-mcp-server.md)) | `rl.exe`                                  |
 | Worker       | Zig and C                                                                                               | `rlworker.exe`                            |
 
@@ -164,11 +164,11 @@ The header is `worker/src/ort_shim.h`, declared again for Zig in `shims.zig`; th
      models:docs          cmd/modeldocs                    -> docs/models.md
      generate bindings    Go services                      -> frontend/bindings
      npm install, vite build                               -> frontend/dist
-     go build ./cmd/reflib (cgo off), embeds frontend/dist -> bin/reflib.exe
+     go build ./cmd/smidja-explorer (cgo off), embeds frontend/dist -> bin/smidja-explorer.exe
      go build ./cmd/rl    a console program                -> bin/rl.exe
 4. stage        no step of its own: step 2 installs into bin/
-5. cmd/portable bin/, LICENSE, notices, licence texts      -> bin/portable/reflib/ and its zip, installer-files.nsh
-6. installer    go build ./cmd/rlsetup; makensis           -> bin/rlsetup.exe, bin/reflib-<version>-amd64-installer.exe
+5. cmd/portable bin/, LICENSE, notices, licence texts      -> bin/portable/smidja-explorer/ and its zip, installer-files.nsh
+6. installer    go build ./cmd/rlsetup; makensis           -> bin/rlsetup.exe, bin/smidja-explorer-<version>-amd64-installer.exe
 ```
 
 `wails3 build` runs all of it: the task `build` depends on `worker`, which depends on `worker:deps` and first checks the Zig release.
@@ -177,20 +177,20 @@ The header is `worker/src/ort_shim.h`, declared again for Zig in `shims.zig`; th
 - **App.** Wails v3 builds through `Taskfile.yml` and the per-platform Taskfiles under `build/`; the Windows one sets `CGO_ENABLED=0` and `GOARCH=amd64`.
 - **Notices.** `cmd/notices` collects the Go modules compiled in, the UI's npm production packages, the libraries inside libvips' DLL and the fixed rows of `build/licenses/components.json`. Texts not found in a package are in `build/licenses/`: libvips' libraries in `vips/` (named in `vips/libraries.json`), `@wailsio/runtime` in `npm/`, the Go and Zig standard libraries and mingw-w64 at the top. A library added to libvips' build needs a row and a text there, or the generator stops.
 - **The models page.** `cmd/modeldocs` (`wails3 task models:docs`, also run by the build) writes [models.md](models.md) from `internal/models/catalogue.json`: each model by purpose, with its description, files, addresses, SHA-256, licences and how to get the files by hand; the licences' plain lines come from `frontend/src/i18n/en.ts`. Its test fails when the page differs from what it writes.
-- **Package.** `wails3 task portable` builds, writes its own files into `bin/portable/reflib/` over the last ones and writes `bin/portable/reflib-portable.zip` from those files only. It removes nothing, so a `models` folder the app made there stays and is not zipped ([ADR 0047](adr/0047-phase-4-fast-models.md) §4). It also writes `bin/portable/installer-files.nsh`, the same files by name for the installer.
-- **Installer.** `wails3 task installer` runs `portable`, builds `bin/rlsetup.exe` (the installer's helper, `cmd/rlsetup`) and runs `makensis` on `build/windows/nsis/project.nsi` ([ADR 0058](adr/0058-release-installer-updates-and-languages.md), board 121): Wails v3's template and `wails_tools.nsh` (made by `wails3 update build-assets`; it changes only with Wails), the texts in English and Czech in `languages.nsh`, the welcome picture `welcome.bmp` (the app's icon on an ink gradient, 328 by 628, made with the icon by `design/scripts/app_icon.py`), the version and copyright read from `build/windows/info.json`. The installer holds the portable folder's files and nothing else: no NVIDIA file and no WebView2 bootstrapper. It stops before building when `makensis` is not on `PATH`. A Go test checks the script (`cmd/rlsetup`, `TestInstallerScript*`): every text in both languages, no recursive removal but WebView2's folder, signing off.
+- **Package.** `wails3 task portable` builds, writes its own files into `bin/portable/smidja-explorer/` over the last ones and writes `bin/portable/smidja-explorer-portable.zip` from those files only. It removes nothing, so a `models` folder the app made there stays and is not zipped ([ADR 0047](adr/0047-phase-4-fast-models.md) §4). It also writes `bin/portable/installer-files.nsh`, the same files by name for the installer.
+- **Installer.** `wails3 task installer` runs `portable`, builds `bin/rlsetup.exe` (the installer's helper, `cmd/rlsetup`) and runs `makensis` on `build/windows/nsis/project.nsi` ([ADR 0058](adr/0058-release-installer-updates-and-languages.md), board 121): Wails v3's template and `wails_tools.nsh` (made by `wails3 update build-assets`; it changes only with Wails), the texts in English and Czech in `languages.nsh`, the welcome picture `welcome.bmp` (the app's icon on an ink gradient, 328 by 628, made with the icon by `design/scripts/app_icon.py`), the version and copyright read from `build/windows/info.json`. The installer holds the portable folder's files and nothing else: no NVIDIA file and no WebView2 bootstrapper. It stops before building when `makensis` is not on `PATH`. A Go test checks the script (`cmd/rlsetup`, `TestInstallerScript*`): every text in both languages, no recursive removal but WebView2's folder, signing off, and the move from a version before the app's name.
 
 ### The installer
 
 ```
-reflib-<version>-amd64-installer.exe   the wizard: Welcome, the folder, the components, installing, finished
+smidja-explorer-<version>-amd64-installer.exe   the wizard: Welcome, the folder, the components, installing, finished
   /S                                   silent: no page, no question; a running app is asked to quit
   /UPDATE                              the app's own update: only the progress; the app starts again at the end
   /D=<folder>                          the program folder of a first install
 exit codes: 0 done, 1 cancelled, 2 the app did not close, 3 a newer version is installed, 4 the files could not be written
 ```
 
-What it writes and what uninstall takes away is board 121's table: the program folder (by default `%LOCALAPPDATA%\Programs\Reference library`), the shortcuts, the uninstall entry under `HKCU\...\Uninstall\Reference library`, `rl` on the user's PATH, the `Run` value `reference-library` when ticked. The data folder and the models folder stay unless ticked at uninstall; then only the app's own files there go, by name (`internal/uninstall`). Try it only with `REFLIB_DATA` set to a scratch data folder and `/D=` a scratch program folder: the installer asks the app of that data folder to quit; the uninstall entry, the shortcuts and the PATH are the current user's own, so a trial adds them and its uninstall takes them away.
+What it writes and what uninstall takes away is board 121's table: the program folder (by default `%LOCALAPPDATA%\Programs\smidja explorer`), the shortcuts, the uninstall entry under `HKCU\...\Uninstall\smidja explorer`, `rl` on the user's PATH, the `Run` value `smidja-explorer` when ticked. Over a version from before the app's name (ADR 0064), found by its entry `HKCU\...\Uninstall\Reference library`, the installer quits it over the same pipe, installs into its folder (the models may be there), deletes `reflib.exe` and the `Reference library` shortcuts (a desktop one is made again under the new name), moves the `Run` value `reference-library` that starts `reflib.exe --tray` to `smidja-explorer`, removes WebView2's `%APPDATA%\reflib.exe` and the old entry. The app itself, at each start, moves any `Run` value that starts `reflib.exe` beside it to itself (`Platform.MoveAutostart`), for a portable copy unpacked over an earlier one. The data folder and the models folder stay unless ticked at uninstall; then only the app's own files there go, by name (`internal/uninstall`). Try it only with `REFLIB_DATA` set to a scratch data folder and `/D=` a scratch program folder: the installer asks the app of that data folder to quit; the uninstall entry, the shortcuts and the PATH are the current user's own, so a trial adds them and its uninstall takes them away.
 
 ## The site
 
@@ -241,14 +241,14 @@ Two environment variables keep a run away from the owner's own folders and data:
 With both set, a fresh data folder has no library folders and no saved tabs, so the app starts in the first place. The log says `places from REFLIB_PLACES only: ...`. A `REFLIB_PLACES` without a full path stops the app before it opens a window, rather than falling back to the owner's folders. In Git Bash:
 
 ```
-REFLIB_DATA=/c/tmp/reflib-data REFLIB_PLACES='Test=C:\tmp\reflib-test' bin/reflib.exe
+REFLIB_DATA=/c/tmp/reflib-data REFLIB_PLACES='Test=C:\tmp\reflib-test' bin/smidja-explorer.exe
 ```
 
 A check that drives the app adds `REFLIB_BACKGROUND=1` and works through UI Automation patterns (Invoke, Value, Toggle), not `SetFocus` and typed keys, which would bring the window forward.
 
 ### The models on scratch folders
 
-`cmd/modelrig` sets up and checks the real pack and models on generated data, with nothing downloaded and nothing timed ([ADR 0039](adr/0039-measuring-performance-on-request.md)); then `bin/reflib.exe` runs with `REFLIB_DATA` and `REFLIB_PLACES` on the scratch folders.
+`cmd/modelrig` sets up and checks the real pack and models on generated data, with nothing downloaded and nothing timed ([ADR 0039](adr/0039-measuring-performance-on-request.md)); then `bin/smidja-explorer.exe` runs with `REFLIB_DATA` and `REFLIB_PLACES` on the scratch folders.
 
 | Command                                             | Does                                                                                                                                                                                                                                                                                                               |
 |-----------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -262,8 +262,8 @@ A check that drives the app adds `REFLIB_BACKGROUND=1` and works through UI Auto
 ## What is on disk at run time
 
 ```
-<program folder>/           the portable folder, or the installer's: %LOCALAPPDATA%\Programs\Reference library
-  reflib.exe                 app, UI embedded
+<program folder>/           the portable folder, or the installer's: %LOCALAPPDATA%\Programs\smidja explorer
+  smidja-explorer.exe        app, UI embedded
   rl.exe                     the owner's command line; `rl mcp` connects an assistant (ADR 0028, the capabilities file)
   rlworker.exe               worker
   libvips-42.dll             libvips with its decoders

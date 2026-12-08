@@ -324,6 +324,12 @@ type Platform interface {
 	// programs it changed. Only the installer's helper calls it, to put
 	// rl.exe's folder on it and take it off (ADR 0058).
 	SetUserPath(value string) error
+	// MoveAutostart makes every start with the system that runs the
+	// program file from run the program file to instead, with the same
+	// arguments, registered under name; it says whether there was one.
+	// The app moves its own from the program file of a version before
+	// its name (ADR 0064).
+	MoveAutostart(from, to, name string) (bool, error)
 	// ClipboardImage is the picture on the system's clipboard, a bitmap
 	// such as a browser's "Copy image" or a screenshot puts there, as PNG;
 	// nil when the clipboard holds none. Files copied in the file manager

@@ -6,10 +6,11 @@ import (
 )
 
 func TestNSISFilesPutsAndTakesTheSameNames(t *testing.T) {
-	got := nsisFiles(`C:\b\reflib`, []string{"rl.exe", `licenses\app-Wails.txt`, "reflib.exe"})
+	got := nsisFiles(`C:\b\smidja-explorer`, []string{"rl.exe", `licenses\app-Wails.txt`, "smidja-explorer.exe"})
 	for _, want := range []string{
-		`    SetOutPath "$INSTDIR"` + "\n" + `    File "/oname=reflib.exe" "C:\b\reflib\reflib.exe"` + "\n",
-		`    SetOutPath "$INSTDIR\licenses"` + "\n" + `    File "/oname=app-Wails.txt" "C:\b\reflib\licenses\app-Wails.txt"` + "\n",
+		`    SetOutPath "$INSTDIR"` + "\n" + `    File "/oname=rl.exe" "C:\b\smidja-explorer\rl.exe"` + "\n" +
+			`    File "/oname=smidja-explorer.exe" "C:\b\smidja-explorer\smidja-explorer.exe"` + "\n",
+		`    SetOutPath "$INSTDIR\licenses"` + "\n" + `    File "/oname=app-Wails.txt" "C:\b\smidja-explorer\licenses\app-Wails.txt"` + "\n",
 		`    Delete "$INSTDIR\licenses\app-Wails.txt"` + "\n",
 		`    Delete "$INSTDIR\rl.exe"` + "\n",
 		`    RMDir "$INSTDIR\licenses"` + "\n",

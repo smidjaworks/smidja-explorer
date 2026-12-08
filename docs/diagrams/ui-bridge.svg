@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" width="1200" height="470" role="img" aria-label="The UI and the Go app talk over three channels: calls for commands and queries, events that only say what changed, and plain HTTP image requests for bytes, which skip the call bridge.">
-<title>Reference library: UI to app communication</title>
+<title>smidja explorer: UI to app communication</title>
 <style>
 .bg{fill:#fbfbfd}
 .node{fill:#fff;stroke:#3b4252;stroke-width:1.3}

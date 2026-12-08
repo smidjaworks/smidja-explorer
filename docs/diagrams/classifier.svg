@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1620 1120" width="1620" height="1120" role="img" aria-label="A frozen embedding model in the worker turns each image into one vector in vectors.db and each describing phrase into a phrase vector; Go fits a small rule per tag from the vectors of the images the owner confirmed and rejected, stores it in library.db and scores every stored vector against it; the scores are evidence for the merge, its suggestions go to review, and each answer comes back as a new example. The vectors are held in memory on first use and follow every write; find similar scans them exactly, and a background job groups files alike by cells, nearest neighbours and mutual pairs, heeding the owner's Not alike answers.">
-<title>Reference library: How the embeddings are used: the classifier, find similar and look-alike groups</title>
+<title>smidja explorer: How the embeddings are used: the classifier, find similar and look-alike groups</title>
 <style>
 .bg{fill:#fbfbfd}
 .node{fill:#fff;stroke:#3b4252;stroke-width:1.3}

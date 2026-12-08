@@ -83,7 +83,7 @@ func (native) Proxy(target *url.URL) (*url.URL, error) {
 // scriptProxy runs the automatic script for target; ok is false when there
 // is none to be found or it failed.
 func scriptProxy(target *url.URL, script string, detect bool) (proxySettings, bool) {
-	agent, err := windows.UTF16PtrFromString("reflib")
+	agent, err := windows.UTF16PtrFromString("smidja-explorer")
 	if err != nil {
 		return proxySettings{}, false
 	}

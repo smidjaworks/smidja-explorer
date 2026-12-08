@@ -24,7 +24,7 @@ describe("Settings, assistants", () => {
     expect(names.indexOf("Assistants (MCP)")).toBe(names.indexOf("Privacy") + 1);
     expect(screen.getAllByText("Off").length).toBeGreaterThan(0);
     expect(screen.getByText("Claude Code")).toBeTruthy();
-    expect(screen.getByText(/claude mcp add reflib -- "C:\\Program Files\\reflib\\rl.exe" mcp/)).toBeTruthy();
+    expect(screen.getByText(/claude mcp add smidja-explorer -- "C:\\Program Files\\reflib\\rl.exe" mcp/)).toBeTruthy();
     expect(screen.getByText('Refused: no tag named "kitty"')).toBeTruthy();
   });
 

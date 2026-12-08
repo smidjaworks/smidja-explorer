@@ -45,7 +45,7 @@ func (f *fakeLib) setAccess(a Access) {
 var refA = FileRef{Ref: 7, Path: "Refs/a.png", Name: "a.png", Folder: "Refs", Kind: "image", Tags: []string{"cat"}}
 
 func (f *fakeLib) Info(context.Context) (LibraryInfo, error) {
-	return LibraryInfo{App: "reflib", Folders: []FolderCount{{Name: "Refs", Files: 1}}}, nil
+	return LibraryInfo{App: "smidja-explorer", Folders: []FolderCount{{Name: "Refs", Files: 1}}}, nil
 }
 
 func (f *fakeLib) Search(context.Context, SearchArgs) (SearchAnswer, error) {

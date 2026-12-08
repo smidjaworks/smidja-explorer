@@ -10,6 +10,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/conv"
+	"reflib/internal/instance"
 	"reflib/internal/mcp"
 
 	c "reflib/internal/contracts"
@@ -175,7 +176,7 @@ func (s *AssistantService) Calls() ([]api.AssistantCall, error) {
 // Connect is what the snippets are written from.
 func (s *AssistantService) Connect() (api.AssistantConnect, error) {
 	a := &s.core.Assistants
-	return api.AssistantConnect{Program: a.Program, Name: "reflib", Arg: "mcp", Found: a.Found}, nil
+	return api.AssistantConnect{Program: a.Program, Name: instance.AppName, Arg: "mcp", Found: a.Found}, nil
 }
 
 // RevealCalls shows the call log in Explorer, or the logs folder before

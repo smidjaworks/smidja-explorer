@@ -6,7 +6,7 @@ Unicode true
 ## `wails3 update build-assets`). For the current user only, in
 ## %LOCALAPPDATA%\Programs, without an administrator. Built by
 ## `wails3 task installer`, which passes:
-##   ARG_WAILS_AMD64_BINARY  bin\portable\reflib\reflib.exe (Wails's macros need it)
+##   ARG_WAILS_AMD64_BINARY  bin\portable\smidja-explorer\smidja-explorer.exe (Wails's macros need it)
 ##   PORTABLE_FILES          bin\portable\installer-files.nsh, the files by name (cmd/portable)
 ##   RLSETUP                 bin\rlsetup.exe, the helper NSIS runs from its own temporary folder
 ##   OUT_DIR                 bin
@@ -21,13 +21,13 @@ Unicode true
 ## installed, 4 the files could not be written.
 ####
 
-!define INFO_PROJECTNAME "reflib"
-!define INFO_PRODUCTNAME "Reference library"
+!define INFO_PROJECTNAME "smidja-explorer"
+!define INFO_PRODUCTNAME "smidja explorer"
 ## The publisher in Windows's Apps list is the app's name (board 121 D11).
 !define INFO_COMPANYNAME "${INFO_PRODUCTNAME}"
 !searchparse /file "..\info.json" `"product_version": "` INFO_PRODUCTVERSION `"`
 !searchparse /file "..\info.json" `"LegalCopyright": "` INFO_COPYRIGHT `"`
-!define PRODUCT_EXECUTABLE "reflib.exe"
+!define PRODUCT_EXECUTABLE "smidja-explorer.exe"
 !define UNINST_KEY_NAME "${INFO_PRODUCTNAME}"
 !define WAILS_INSTALL_SCOPE "user"
 ## No WebView2 bootstrapper inside: Windows 11 has the runtime; .onInit says
@@ -54,7 +54,16 @@ Unicode true
 ## Starting with Windows: the value Wails's Autostart writes for the app's
 ## name, so the app's Settings › Window and tray shows the same choice.
 !define RUN_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
-!define RUN_VALUE "reference-library"
+!define RUN_VALUE "smidja-explorer"
+
+## The versions before the app's name (ADR 0064): the name, the program,
+## the start with Windows and the uninstall entry an update over one finds
+## and moves to the new ones. The program folder stays where it was: the
+## models may be in it.
+!define OLD_PRODUCTNAME "Reference library"
+!define OLD_EXECUTABLE "reflib.exe"
+!define OLD_RUN_VALUE "reference-library"
+!define OLD_UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${OLD_PRODUCTNAME}"
 !define WEBVIEW2_CLIENT "Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
 
 ## The exit codes.
@@ -87,6 +96,7 @@ SetCompressor /SOLID lzma
 #!finalize 'signtool sign /fd sha256 /tr http://timestamp.digicert.com /td sha256 /a "%1"'
 
 Var Updating          ; 1 over an installed version (board 121, 7)
+Var FromOld           ; 1 over a version before the app's name (ADR 0064)
 Var InstalledVersion
 Var Quiet             ; 1 with /UPDATE: no page but the progress
 Var WelcomeTitle
@@ -158,6 +168,7 @@ Section "-program" SecProgram
     Call waitForProgram
     !insertmacro reflib.installFiles
     CreateShortcut "$SMPROGRAMS\${INFO_PRODUCTNAME}.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"
+    Call moveFromOld
     Call writeUninstaller
 SectionEnd
 
@@ -188,6 +199,7 @@ SectionEnd
 Section "Uninstall"
     SetShellVarContext current
     !insertmacro reflib.removeFiles
+    Delete "$INSTDIR\${OLD_EXECUTABLE}"
     Delete "$INSTDIR\uninstall.exe"
     Delete "$SMPROGRAMS\${INFO_PRODUCTNAME}.lnk"
     Delete "$DESKTOP\${INFO_PRODUCTNAME}.lnk"
@@ -234,8 +246,13 @@ Function findInstalled
     StrCpy $Updating 0
     StrCpy $WelcomeTitle "$(MUI_TEXT_WELCOME_INFO_TITLE)"
     StrCpy $WelcomeText "$(welcomeText)"
+    StrCpy $FromOld 0
     ReadRegStr $InstalledVersion HKCU "${UNINST_KEY}" "DisplayVersion"
     ReadRegStr $0 HKCU "${UNINST_KEY}" "InstallLocation"
+    ${If} $InstalledVersion == ""
+    ${OrIf} $0 == ""
+        Call findOld
+    ${EndIf}
     ${If} $InstalledVersion == ""
     ${OrIf} $0 == ""
         Return
@@ -258,6 +275,42 @@ Function findInstalled
     SectionSetFlags ${SecDesktop} 0
     SectionSetFlags ${SecAutostart} 0
     SectionSetFlags ${SecPath} 0
+FunctionEnd
+
+## findOld finds a version installed before the app's name, under its
+## old uninstall entry: the update goes into its folder (ADR 0064).
+Function findOld
+    ReadRegStr $InstalledVersion HKCU "${OLD_UNINST_KEY}" "DisplayVersion"
+    ReadRegStr $0 HKCU "${OLD_UNINST_KEY}" "InstallLocation"
+    ${If} $InstalledVersion != ""
+    ${AndIf} $0 != ""
+        StrCpy $FromOld 1
+    ${EndIf}
+FunctionEnd
+
+## moveFromOld, over a version before the app's name, takes its program
+## (and its licence text, named after it), its shortcuts, its start with
+## Windows and its uninstall entry over to the new name, as they were
+## chosen; the WebView2 data it kept by its program's name goes (ADR 0064).
+Function moveFromOld
+    ${If} $FromOld != 1
+        Return
+    ${EndIf}
+    Delete "$INSTDIR\${OLD_EXECUTABLE}"
+    Delete "$INSTDIR\licenses\app-Reference-library.txt"
+    Delete "$SMPROGRAMS\${OLD_PRODUCTNAME}.lnk"
+    ${If} ${FileExists} "$DESKTOP\${OLD_PRODUCTNAME}.lnk"
+        Delete "$DESKTOP\${OLD_PRODUCTNAME}.lnk"
+        CreateShortcut "$DESKTOP\${INFO_PRODUCTNAME}.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"
+    ${EndIf}
+    ReadRegStr $0 HKCU "${RUN_KEY}" "${OLD_RUN_VALUE}"
+    ${If} $0 == '"$INSTDIR\${OLD_EXECUTABLE}" --tray'
+    ${OrIf} $0 == '$INSTDIR\${OLD_EXECUTABLE} --tray'
+        DeleteRegValue HKCU "${RUN_KEY}" "${OLD_RUN_VALUE}"
+        WriteRegStr HKCU "${RUN_KEY}" "${RUN_VALUE}" '"$INSTDIR\${PRODUCT_EXECUTABLE}" --tray'
+    ${EndIf}
+    RMDir /r "$APPDATA\${OLD_EXECUTABLE}"
+    DeleteRegKey HKCU "${OLD_UNINST_KEY}"
 FunctionEnd
 
 ## checkWebView says where to get WebView2 when it is missing.
@@ -305,31 +358,31 @@ Function closeRunningApp
     ${EndIf}
 FunctionEnd
 
+## busyFile sets $2 to 1 when the file is there and cannot be opened for
+## writing: its program still runs.
+!macro busyFile FILE
+    ${If} ${FileExists} "${FILE}"
+        ClearErrors
+        FileOpen $0 "${FILE}" a
+        ${If} ${Errors}
+            StrCpy $2 1
+        ${Else}
+            FileClose $0
+        ${EndIf}
+    ${EndIf}
+!macroend
+
 ## waitForProgram waits until the program's files can be written: the app
 ## and its worker have ended, after the quit or a quit the app made itself
-## before an update. At most a minute.
+## before an update. At most a minute. The program of a version before the
+## app's name counts too.
 Function waitForProgram
     StrCpy $1 0
     ${Do}
         StrCpy $2 0
-        ${If} ${FileExists} "$INSTDIR\${PRODUCT_EXECUTABLE}"
-            ClearErrors
-            FileOpen $0 "$INSTDIR\${PRODUCT_EXECUTABLE}" a
-            ${If} ${Errors}
-                StrCpy $2 1
-            ${Else}
-                FileClose $0
-            ${EndIf}
-        ${EndIf}
-        ${If} ${FileExists} "$INSTDIR\rlworker.exe"
-            ClearErrors
-            FileOpen $0 "$INSTDIR\rlworker.exe" a
-            ${If} ${Errors}
-                StrCpy $2 1
-            ${Else}
-                FileClose $0
-            ${EndIf}
-        ${EndIf}
+        !insertmacro busyFile "$INSTDIR\${PRODUCT_EXECUTABLE}"
+        !insertmacro busyFile "$INSTDIR\${OLD_EXECUTABLE}"
+        !insertmacro busyFile "$INSTDIR\rlworker.exe"
         ${If} $2 == 0
         ${OrIf} $1 >= 120
             ${Break}
@@ -525,6 +578,11 @@ Function un.removeAutostart
     ${OrIf} $0 == '$INSTDIR\${PRODUCT_EXECUTABLE} --tray'
         DeleteRegValue HKCU "${RUN_KEY}" "${RUN_VALUE}"
         DetailPrint "$(removedAutostart)"
+    ${EndIf}
+    ReadRegStr $0 HKCU "${RUN_KEY}" "${OLD_RUN_VALUE}"
+    ${If} $0 == '"$INSTDIR\${OLD_EXECUTABLE}" --tray'
+    ${OrIf} $0 == '$INSTDIR\${OLD_EXECUTABLE} --tray'
+        DeleteRegValue HKCU "${RUN_KEY}" "${OLD_RUN_VALUE}"
     ${EndIf}
 FunctionEnd
 

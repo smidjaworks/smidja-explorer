@@ -14,7 +14,7 @@ describe("the licences", () => {
     const { LicencesCard } = await import("./Licences");
     render(<LicencesCard />);
     const app = await screen.findByRole("region", { name: "This app" });
-    expect(within(app).getByText("Reference library")).toBeTruthy();
+    expect(within(app).getByText("smidja explorer")).toBeTruthy();
     const worker = screen.getByRole("region", { name: "The worker and libvips" });
     expect(within(worker).getByText("8.18.7")).toBeTruthy();
     expect(within(worker).getByText("LGPL-2.1-or-later")).toBeTruthy();

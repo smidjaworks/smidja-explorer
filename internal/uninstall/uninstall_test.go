@@ -48,7 +48,7 @@ var ownData = []string{
 	"library.db.scheduled-20261201T100000.000Z.bak", "library.db.before-restore-20261201T100000.000Z.bak",
 	"library.db.before-restore-20261201T100000.000Z.bak-wal", "library.db.restoring", "restore.json",
 	"language.json", "import-20261204-101500-unmatched.jsonl", "library.db-wal.failed-copy",
-	"updates/reflib-1.2.0-amd64-installer.exe.part",
+	"updates/smidja-explorer-1.2.0-amd64-installer.exe.part",
 	"logs/reflib.log", "logs/reflib.old.log", "logs/files.jsonl", "logs/files.3.jsonl", "logs/mcp.12.jsonl",
 	"standins/812-1a2b-kx3e9f0-psd2.jpg", "webview/EBWebView/Default/Cookies",
 }

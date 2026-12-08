@@ -21,8 +21,8 @@ var embedded []byte
 // lists them.
 const (
 	PartApp    = "app"    // this repository's own code
-	PartGo     = "go"     // compiled into reflib.exe
-	PartNpm    = "npm"    // the UI, compiled into reflib.exe
+	PartGo     = "go"     // compiled into smidja-explorer.exe
+	PartNpm    = "npm"    // the UI, compiled into smidja-explorer.exe
 	PartFont   = "font"   // the UI's fonts
 	PartWorker = "worker" // rlworker.exe and libvips-42.dll
 )

@@ -23,7 +23,7 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// appVersion is the version bin/reflib.exe records; written into the new
+// appVersion is the version bin/smidja-explorer.exe records; written into the new
 // library so the app does not take it for one opened by another version.
 const appVersion = "0.1.0"
 
