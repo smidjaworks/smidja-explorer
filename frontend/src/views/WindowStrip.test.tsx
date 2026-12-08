@@ -1,4 +1,4 @@
-// The strip at the top of the window, over a fake API.
+// The top of the window, the title bar and the row of the tabs (board 180), over a fake API.
 
 import { fireEvent, render, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
@@ -90,15 +90,35 @@ describe("the strip at the top of the window", () => {
     const min = screen.getByRole("button", { name: "Minimise" });
     const max = screen.getByRole("button", { name: "Maximise" });
     const close = screen.getByRole("button", { name: "Close" });
-    expect(min.classList.contains("window-button--min")).toBe(true);
-    expect(max.classList.contains("window-button--max")).toBe(true);
-    expect(close.classList.contains("window-button--close")).toBe(true);
+    expect(min.classList.contains("ap-titlebar__btn--min")).toBe(true);
+    expect(max.classList.contains("ap-titlebar__btn--max")).toBe(true);
+    expect(close.classList.contains("ap-titlebar__btn--close")).toBe(true);
     fireEvent.click(min);
     fireEvent.click(max);
     fireEvent.click(close);
     expect(api.minimiseWindow).toHaveBeenCalledOnce();
     expect(api.toggleMaximiseWindow).toHaveBeenCalledOnce();
     expect(api.closeWindow).toHaveBeenCalledOnce();
+  });
+
+  it("puts the name, the pills and Tools in the title bar, and the tabs on their own row with an empty part that drags", async () => {
+    await drawn();
+    const bar = screen.getByRole("banner", { name: "Window" });
+    expect(bar.querySelector(".ap-wordmark__name")?.textContent).toBe("smidja explorer");
+    expect(bar.contains(screen.getByRole("button", { name: "Tools" }))).toBe(true);
+    expect(bar.contains(screen.getByRole("tablist"))).toBe(false);
+    const row = screen.getByRole("tablist").closest(".tab-row");
+    expect(row?.lastElementChild?.classList.contains("tab-row__drag")).toBe(true);
+  });
+
+  it("names the maximise button Restore while the window is maximised", async () => {
+    const { api } = await drawn();
+    api.isWindowMaximised.mockResolvedValue(true);
+    window.dispatchEvent(new Event("resize"));
+    expect(await screen.findByRole("button", { name: "Restore" })).toBeTruthy();
+    api.isWindowMaximised.mockResolvedValue(false);
+    window.dispatchEvent(new Event("resize"));
+    expect(await screen.findByRole("button", { name: "Maximise" })).toBeTruthy();
   });
 
   it("lists every tool in the Tools menu with its key, and opens the one chosen (board 130)", async () => {

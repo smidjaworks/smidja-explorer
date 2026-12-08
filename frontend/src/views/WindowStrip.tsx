@@ -1,12 +1,14 @@
-// The strip at the top of the window (design boards 10 and 11): the tabs,
-// a tab's menu with its pin and its closes (board 148),
-// the background work's pill, the Tools menu (board 130), and the window's
-// own buttons. The window has
-// no system title bar (ADR 0022): the empty part of the strip drags it, and
-// the three buttons are marked so that Windows treats them as its own, with
-// the snap layouts on the maximise button. The marks are CSS in style.css.
+// The top of the window (board 180, ADR 0022): the title bar, with the mark
+// and the name, the pills of the work going on, the Tools menu (board 130)
+// and the window's own buttons; under it the row of the tabs, with a tab's
+// menu, its pin and its closes (board 148). The window has no system title
+// bar: the title bar's name and empty part and the tab row's empty part drag
+// it, and the three buttons are marked so that Windows treats them as its
+// own, with the snap layouts on the maximise button. The marks are CSS: the
+// TitleBar's in the design system's stylesheet, the tab row's in style.css.
 
 import type { JSX } from "preact";
+import { useEffect } from "preact/hooks";
 import * as frame from "../windowframe";
 import { run } from "../commands";
 import * as drag from "../dragging";
@@ -26,7 +28,7 @@ import * as tabmenu from "../tabmenu";
 import * as tabs from "../tabs";
 import { nameOf } from "./Collections";
 import { similarTitle } from "./similarText";
-import { Icon, Status, Tabs, type TabItem, useWindowKey } from "../ui";
+import { brandAt, Status, Tabs, type TabItem, TitleBar, useWindowKey } from "../ui";
 import { questionOpen } from "./takesKeys";
 import { TransferPill } from "./Transfers";
 import { ExchangePill } from "./Exchange";
@@ -50,11 +52,48 @@ function IndexPill(): JSX.Element | null {
   );
 }
 
-/** The strip at the top of the window: the tabs, the pills of the work going on, and the window's buttons. */
+/** The top of the window: the title bar, then the row of the tabs. */
 export function WindowStrip(): JSX.Element {
   useWindowKey(onTabKey);
+  useEffect(() => frame.follow(), []);
   return (
-    <header class="window-strip">
+    <>
+      <WindowBar />
+      <TabRow />
+    </>
+  );
+}
+
+/** The title bar: the mark and the name, the pills of the work going on, Tools, and the window's buttons. */
+function WindowBar(): JSX.Element {
+  return (
+    <TitleBar
+      brand={brandAt(frame.width.value)}
+      name={t("window.name")}
+      aria-label={t("window.label")}
+      minimiseLabel={t("window.minimise")}
+      maximiseLabel={frame.maximised.value ? t("window.restore") : t("window.maximise")}
+      closeLabel={t("window.close")}
+      onMinimise={() => void frame.minimise()}
+      onMaximise={() => void frame.toggleMaximise()}
+      onClose={() => void frame.close()}
+    >
+      <TransferPill />
+      <ExchangePill />
+      <BackgroundWork />
+      <CheckPill />
+      <ResumeAsk />
+      <SuggestAsk />
+      <IndexPill />
+      <ToolsMenu />
+    </TitleBar>
+  );
+}
+
+/** The row of the tabs, the whole width; its empty part drags the window too. */
+function TabRow(): JSX.Element {
+  return (
+    <div class="tab-row">
       <Tabs
         items={tabs.tabs.value.map(item)}
         value={tabs.active.value}
@@ -69,17 +108,8 @@ export function WindowStrip(): JSX.Element {
         fit="shrink"
       />
       <TabMenu labelOf={labelOf} />
-      <span class="window-strip__drag" />
-      <TransferPill />
-      <ExchangePill />
-      <BackgroundWork />
-      <CheckPill />
-      <ResumeAsk />
-      <SuggestAsk />
-      <IndexPill />
-      <ToolsMenu />
-      <WindowButtons />
-    </header>
+      <span class="tab-row__drag" />
+    </div>
   );
 }
 
@@ -156,36 +186,4 @@ function onTabKey(event: KeyboardEvent): void {
 function BackgroundWork(): JSX.Element | null {
   const pill = jobs.pill(boot.worker.value?.state);
   return pill ? <WorkPill pill={pill} /> : null;
-}
-
-/** Minimise, maximise and close. A click reaches them through the system, which also shows the snap layouts. */
-function WindowButtons(): JSX.Element {
-  return (
-    <div class="window-strip__buttons">
-      <button
-        type="button"
-        class="window-button window-button--min"
-        aria-label={t("window.minimise")}
-        onClick={() => void frame.minimise()}
-      >
-        <Icon name="minimise" />
-      </button>
-      <button
-        type="button"
-        class="window-button window-button--max"
-        aria-label={t("window.maximise")}
-        onClick={() => void frame.toggleMaximise()}
-      >
-        <Icon name="maximise" />
-      </button>
-      <button
-        type="button"
-        class="window-button window-button--close"
-        aria-label={t("window.close")}
-        onClick={() => void frame.close()}
-      >
-        <Icon name="close" size={12} />
-      </button>
-    </div>
-  );
 }

@@ -1631,6 +1631,7 @@ function fakeEvents() {
     minimiseWindow: vi.fn(async () => undefined),
     toggleMaximiseWindow: vi.fn(async () => undefined),
     closeWindow: vi.fn(async () => undefined),
+    isWindowMaximised: vi.fn(async () => false),
     fullScreen: vi.fn(async () => undefined),
     leaveFullScreen: vi.fn(async () => undefined),
   };

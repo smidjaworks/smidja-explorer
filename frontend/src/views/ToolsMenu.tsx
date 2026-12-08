@@ -101,7 +101,7 @@ export function toolItems(): MenuEntry<Tool>[] {
 /** Tools ›: every tool's tab, from anywhere. */
 export function ToolsMenu(): JSX.Element {
   return (
-    <div class="window-strip__tools">
+    <div class="title-bar__tools">
       <MenuButton
         label={t("tools.menu")}
         items={toolItems()}

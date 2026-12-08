@@ -3156,6 +3156,9 @@ export const en = defineMessages({
   "window.minimise": "Minimise",
   "window.maximise": "Maximise",
   "window.close": "Close",
+  "window.restore": "Restore",
+  "window.label": "Window",
+  "window.name": "smidja explorer",
 
   // The background work's pill (design board 10).
   "jobs.thumbnails": "Thumbnails {done} of {total}",
