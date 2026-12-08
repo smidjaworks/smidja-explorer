@@ -25,6 +25,7 @@ T = {
     "tabmin": "var(--tab-min, 72px)", "tabmax": "var(--tab-max, 220px)", "colxs": "var(--column-xs, 160px)",
     "cut": "var(--opacity-cut, 0.45)", "mquick": "var(--motion-quick, 120ms ease-out)",
     "mtext": "var(--measure-text, 680px)", "smax": "var(--site-max, 1200px)", "ssix": "var(--space-6, 24px)", "colmd": "var(--column-md, 320px)",
+    "capw": "var(--caption-w, 46px)", "caph": "var(--caption-h, 36px)",
     "hair": "var(--stroke, 1px)", "strong": "var(--stroke-strong, 2px)",
     "lraised": "var(--layer-raised, 1)", "ldrop": "var(--layer-drop, 4)", "lfloat": "var(--layer-float, 10)", "ltoast": "var(--layer-toast, 20)", "ldrag": "var(--layer-drag, 30)",
 }
@@ -646,6 +647,8 @@ button.ap-statusbar__seg:hover,.ap-statusbar__seg.is-hover{background:$chip}
 .ap-wordmark__mark > svg,.ap-wordmark__mark > img{display:block;width:100%;height:100%;image-rendering:pixelated}
 .ap-wordmark--lg{gap:$sthree;font-size:28px;line-height:34px}
 .ap-wordmark--lg .ap-wordmark__mark{width:48px;height:48px}
+.ap-wordmark--xs{font-size:13px;line-height:20px}
+.ap-wordmark--xs .ap-wordmark__mark{width:16px;height:16px}
 .ap-site-head{display:flex;flex-direction:column;background:$panel}
 .ap-site-head__bar{display:flex;align-items:center;gap:$ssix;width:100%;max-width:$smax;box-sizing:border-box;margin:0 auto;padding:$sthree $ssix}
 .ap-site-head__nav{display:flex;align-items:center;gap:$sone;flex:1;min-width:0}
@@ -712,6 +715,23 @@ button.ap-facebox{cursor:pointer}
 .ap-strip--centred{justify-content:safe center}
 .ap-strip__thumb{flex:0 0 var(--thumb-sm, 54px);padding:0;border:0;border-radius:$rsm;background:none;color:inherit;font:inherit;cursor:pointer}
 .ap-strip__thumb .ap-tile{width:100%}
+.ap-titlebar{display:flex;align-items:center;gap:$sone;height:$caph;padding-left:$sthree;background:$bg;color:$text;user-select:none}
+.ap-titlebar--tabs{height:auto;align-items:flex-end;padding:$stwo 0 0 $stwo}
+.ap-titlebar__brand{display:flex;align-items:center;align-self:stretch;flex:none;padding-right:$stwo;--wails-non-client-region:caption}
+.ap-titlebar--tabs .ap-titlebar__brand{padding:0 $stwo 0 $sone}
+.ap-titlebar__tabs{display:flex;flex:0 1 auto;min-width:0}
+.ap-titlebar__drag{flex:1;align-self:stretch;min-width:$ssix;--wails-non-client-region:caption}
+.ap-titlebar__end{display:flex;align-items:center;gap:$sone;flex:none}
+.ap-titlebar--tabs .ap-titlebar__end{align-self:center}
+.ap-titlebar__buttons{display:flex;align-self:flex-start;flex:none}
+.ap-titlebar--tabs .ap-titlebar__buttons{margin-top:calc(-1 * $stwo)}
+.ap-titlebar__btn{display:inline-flex;align-items:center;justify-content:center;width:$capw;height:$caph;padding:0;border:0;background:transparent;color:$text;cursor:default}
+.ap-titlebar__btn:hover,.ap-titlebar__btn.is-hover{background:$raised}
+.ap-titlebar__btn--close:hover,.ap-titlebar__btn--close.is-hover{background:$danger;color:$on}
+.ap-titlebar__btn:focus-visible{outline:$ringin;outline-offset:-2px}
+.ap-titlebar__btn--min{--wails-non-client-region:minimize}
+.ap-titlebar__btn--max{--wails-non-client-region:maximize}
+.ap-titlebar__btn--close{--wails-non-client-region:close}
 """
 css = re.sub(r"\$([a-z]+)", lambda m: T[m.group(1)], CSS)
 assert "$" not in css and "</style" not in css
@@ -1706,12 +1726,12 @@ add("Wordmark", "Content", 140, [
     ("name", "string", "The product's name; default `smidja explorer`, as the window, the tray and the installer say."),
     ("mark", "ReactNode", "Leave out: the app's mark is drawn, the loupe over pixel tiles (`design/icons/07-loupe-pixel.svg`). Give one only for a picture of the mark at another size."),
     ("ground", "'light' | 'dark'", "`light` (default) for a light or unknown ground: the paper tiles keep their stone edge. `dark` only where the ground is known to be dark: the mark as picked (`07-loupe-pixel-on-dark.svg`)."),
-    ("size", "'sm' | 'lg'", "`sm` (default): `title` type, the mark 32px, in the site's bar and foot and the guide's head. `lg`: `display` type, the mark 48px, the home page and About."),
+    ("size", "'xs' | 'sm' | 'lg'", "`sm` (default): `title` type, the mark 32px, in the site's bar and foot and the guide's head. `lg`: `display` type, the mark 48px, the home page and About. `xs`: `body` type, the mark 16px, in the window's TitleBar only (board 180)."),
     ("title", "string", "Tooltip."),
-], """col(row(h(A.Wordmark,{}),h('span',{style:{display:'inline-flex',padding:'8px 12px',borderRadius:8,background:'#202020',color:'#ffffff'}},h(A.Wordmark,{ground:'dark'}))),h(A.Wordmark,{size:'lg'}))""",
+], """col(row(h(A.Wordmark,{}),h('span',{style:{display:'inline-flex',padding:'8px 12px',borderRadius:8,background:'#202020',color:'#ffffff'}},h(A.Wordmark,{ground:'dark'}))),h(A.Wordmark,{size:'lg'}),h(A.Wordmark,{size:'xs'}))""",
     "The app's name and mark, wherever the product names itself: the site's bar and foot, the guide's head, About.",
     ["The mark is the app icon, the loupe over pixel tiles (07, chosen 2026-12-08; `design/icons/README.md`), in its own four colours: the one place the chrome shows a colour that is not an image's.",
-     "It is pixel art on a 16 px grid, so it is shown only at a whole multiple of it, never smoothed: 32px beside the `title`-sized name (2x), 48px at `lg` (3x). 24px, the size the name's line would suggest, is 1.5x and blurs every edge; 16px is too small beside 15px type. The box is the mark's size; the name's line is centred on it.",
+     "It is pixel art on a 16 px grid, so it is shown only at a whole multiple of it, never smoothed: 32px beside the `title`-sized name (2x), 48px at `lg` (3x), and 16px (1x) at `xs`, beside `body`-sized type in the window's TitleBar, the size Windows gives a window's icon in its title bar. 24px, the size the name's line would suggest, is 1.5x and blurs every edge; 16px is too small beside 15px type, so `xs` is only the title bar's. The box is the mark's size; the name's line is centred on it.",
      "`ground`: `light` (the version with the stone edge on the paper tiles) wherever the ground is light or unknown; `dark` only on a known dark ground, such as the dark taskbar.",
      "The name is in `text`, 600: smidja explorer, chosen 2026-12-08 (ADR 0064), written in lower case in every language, Czech too; every place it lands is this component, from the site's one setting."])
 
@@ -1835,6 +1855,30 @@ add("Strip", "Content", 150, [
      "`centred` centres a short strip, as the viewer's; a sequence's strip starts at the left.",
      "One pattern, one component: the viewer's strip, a sequence's strip and film are this, never a row drawn by hand."])
 
+add("TitleBar", "Navigation", 260, [
+    ("name", "string", "The product's name beside the mark; default `smidja explorer`, as Wordmark."),
+    ("brand", "'name' | 'mark' | 'none'", "`name` (default): the mark and the name, a Wordmark `xs`. `mark`: the mark alone, the name its tooltip, where the window is too narrow for both. `none`: neither, the strip as built before board 180."),
+    ("ground", "'light' | 'dark'", "As Wordmark: `dark` only on a known dark ground (Graphite)."),
+    ("tabs", "ReactNode", "The tabs (a Tabs with `fit` shrink) on the bar's own line, after the name: one row. Leave out for a bar of its own, with the tabs on the row under it."),
+    ("children", "ReactNode", "The window's own items before its buttons: the pills of the work going on and the Tools menu, centred on the bar's line."),
+    ("minimiseLabel", "string", "Names the minimise button. Default `Minimise`."),
+    ("maximiseLabel", "string", "Names the maximise button. Default `Maximise`."),
+    ("closeLabel", "string", "Names the close button. Default `Close`."),
+    ("onMinimise", "() => void", ""),
+    ("onMaximise", "() => void", "Maximise, or restore a maximised window."),
+    ("onClose", "() => void", ""),
+    ("hovered", "'minimise' | 'maximise' | 'close'", "Draws a button under the pointer, for a still board: close turns `danger`."),
+    ("aria-label", "string", "What the bar is: `Window`."),
+], """col(h('div',{style:{width:760}},h(A.TitleBar,{'aria-label':'Window'},h(A.Button,{size:'sm',variant:'plain'},'Tools'))),h('div',{style:{width:760}},h(A.TitleBar,{brand:'mark',hovered:'close','aria-label':'Window'},h(A.Status,{shape:'pill',tone:'ok'},'Thumbnails 1,240 of 3,900'),h(A.Button,{size:'sm',variant:'plain'},'Tools'))),h('div',{style:{width:760}},h(A.TitleBar,{'aria-label':'Window',tabs:h(A.Tabs,{fit:'shrink',items:['Pictures','Refs','Queue'],value:'Refs'})},h(A.Button,{size:'sm',variant:'plain'},'Tools'))))""",
+    "The window's top bar, drawn in place of the system's (ADR 0022, board 180): the mark and the name, the empty part that drags the window, the window's own items, and minimise, maximise and close.",
+    ["`caption-h` (36px) tall on `bg`, with no line under it: the tabs' row or the tab shown carries the edge. The mark and the name are a Wordmark `xs` (16px, `body` type, 600) at `space-3` from the left edge.",
+     "The empty part between the name and the items, and the name itself, are the window's caption: a drag moves the window, a double click maximises or restores it, a right click opens the system's menu. They carry `--wails-non-client-region: caption`; the three buttons carry `minimize`, `maximize` and `close`, so Windows treats them as its own and shows the snap layouts on maximise. Nothing else in the bar is marked, so its items keep their clicks.",
+     "The buttons are `caption-w` by `caption-h` (46 by 36), flush top right, `text` on nothing; under the pointer `raised`, close `danger` with `on-accent`. Their names are the screen's words (Minimise, Maximise, Close; in Czech Minimalizovat, Maximalizovat, Zavřít).",
+     "`children` are the window's, not a tab's: the pills of the work going on (Status `pill`) and the Tools MenuButton, `space-1` apart, before the buttons. What belongs to one tab (the toolbar, Settings, Help, the search) stays in the tab.",
+     "With `tabs` the bar is one line: the tabs follow the name, bottom-aligned on a `space-2` top margin, and the buttons rise into that margin, as the strip was before board 180. Without, the tabs have a row of their own under the bar.",
+     "`brand` `mark` drops the name where the window is too narrow for it (below 1,000 px when the tabs share the line); the name is the mark's tooltip. In full screen the screen hides the bar with the rest of the chrome (ADR 0042).",
+     "One pattern, one component: the window's top is this, and a board draws the window's buttons through it, never by hand."])
+
 # Toggle is replaced by Switch and Checkbox
 shutil.rmtree(os.path.join(comp, "Toggle"), ignore_errors=True)
 
@@ -1900,13 +1944,13 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Sixty-five coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Sixty-six coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox, DownloadButton |
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
-| Navigation | Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton, PageNav, SiteHeader, SiteFooter |
+| Navigation | TitleBar, Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton, PageNav, SiteHeader, SiteFooter |
 | Content | GridTile, Strip, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, StatusBar, Progress, Icon, FaceBox, FaceCutout, Article, Callout, Figure, Wordmark, FeatureBlock |
 | Feedback | SelectionBar, Banner, InlineError, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DragHint, DownloadRow, JobCard |
 
@@ -1925,7 +1969,7 @@ Rules that hold across all of them:
 - Motion is a token, and rare: `motion-quick` (120 ms, ease-out) fades a picture in once it has loaded (GridTile), and nothing else moves on its own; with reduced motion it is 0. An animated file plays on its tile only while the owner points at it or the cursor is on it, one tile at a time (GridTile `animation`, `playing`), and never with reduced motion: the screen leaves `animation` out. A read shows that it waits only past `wait-slow` (150 ms): before, nothing; after, the old content stays until the new replaces it, or a first read draws its rows' places (Table `loading`). Never an empty state before the first answer (board 110).
 - A drop is one look, DropTarget: the dashed outline in `text`; what it does is said by the pointer, DragHint.
 - An action handed to a component is a UiAction, `{label, onClick, variant?, icon?, pressed?, title?}` (Toast, JobCard); a component with one button takes `action` and `onAction`. `onMenu` is a menu button's press (Chip's chevron); `onContextMenu` is a right click or the menu key (Table, ListRow, SidebarRow, Chip).
-- One pattern, one component: one Heading (four levels, one fold), one Status, one StatusBar for the window's last line, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget and one DragHint, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side, one Article for a long text to read (the guide, the site's pages), one Callout for a note beside it, one Figure for a picture of the app, one Wordmark wherever the product names itself, one DownloadButton, one FaceBox for a mark on a picture. A view never draws its own copy.
+- One pattern, one component: one TitleBar for the window's top, one Heading (four levels, one fold), one Status, one StatusBar for the window's last line, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget and one DragHint, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side, one Article for a long text to read (the guide, the site's pages), one Callout for a note beside it, one Figure for a picture of the app, one Wordmark wherever the product names itself, one DownloadButton, one FaceBox for a mark on a picture. A view never draws its own copy.
 - Values are tokens: a screen's stylesheet places components (flex, grid, its columns from the `column-*` and `measure` tokens) and never restyles them; a look a screen needs is a prop or a variant here first (board 101).
 
 """

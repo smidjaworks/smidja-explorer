@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render(col(row(h(A.Wordmark,{}),h('span',{style:{display:'inline-flex',padding:'8px 12px',borderRadius:8,background:'#202020',color:'#ffffff'}},h(A.Wordmark,{ground:'dark'}))),h(A.Wordmark,{size:'lg'})));
+ReactDOM.createRoot(document.getElementById('root')).render(col(row(h(A.Wordmark,{}),h('span',{style:{display:'inline-flex',padding:'8px 12px',borderRadius:8,background:'#202020',color:'#ffffff'}},h(A.Wordmark,{ground:'dark'}))),h(A.Wordmark,{size:'lg'}),h(A.Wordmark,{size:'xs'})));
 })();
 </script>
 </body>

@@ -1206,8 +1206,8 @@ export interface WordmarkProps {
   mark?: ReactNode;
   /** light (default) for a light or unknown ground: the paper tiles keep their stone edge. dark only where the ground is known to be dark: the mark as picked (07-loupe-pixel-on-dark.svg). */
   ground?: 'light' | 'dark';
-  /** sm (default): title type, the mark 32px, in the site's bar and foot and the guide's head. lg: display type, the mark 48px, the home page and About. */
-  size?: 'sm' | 'lg';
+  /** sm (default): title type, the mark 32px, in the site's bar and foot and the guide's head. lg: display type, the mark 48px, the home page and About. xs: body type, the mark 16px, in the window's TitleBar only (board 180). */
+  size?: 'xs' | 'sm' | 'lg';
   /** Tooltip. */
   title?: string;
 }
@@ -1352,3 +1352,31 @@ export interface StripProps {
   'aria-label'?: string;
 }
 export declare function Strip(props: StripProps): JSX.Element;
+
+export interface TitleBarProps {
+  /** The product's name beside the mark; default smidja explorer, as Wordmark. */
+  name?: string;
+  /** name (default): the mark and the name, a Wordmark xs. mark: the mark alone, the name its tooltip, where the window is too narrow for both. none: neither, the strip as built before board 180. */
+  brand?: 'name' | 'mark' | 'none';
+  /** As Wordmark: dark only on a known dark ground (Graphite). */
+  ground?: 'light' | 'dark';
+  /** The tabs (a Tabs with fit shrink) on the bar's own line, after the name: one row. Leave out for a bar of its own, with the tabs on the row under it. */
+  tabs?: ReactNode;
+  /** The window's own items before its buttons: the pills of the work going on and the Tools menu, centred on the bar's line. */
+  children?: ReactNode;
+  /** Names the minimise button. Default Minimise. */
+  minimiseLabel?: string;
+  /** Names the maximise button. Default Maximise. */
+  maximiseLabel?: string;
+  /** Names the close button. Default Close. */
+  closeLabel?: string;
+  onMinimise?: () => void;
+  /** Maximise, or restore a maximised window. */
+  onMaximise?: () => void;
+  onClose?: () => void;
+  /** Draws a button under the pointer, for a still board: close turns danger. */
+  hovered?: 'minimise' | 'maximise' | 'close';
+  /** What the bar is: Window. */
+  'aria-label'?: string;
+}
+export declare function TitleBar(props: TitleBarProps): JSX.Element;
