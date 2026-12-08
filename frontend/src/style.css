@@ -197,16 +197,15 @@ textarea {
    rule). */
 .toolbar__search {
   display: flex;
-  flex: 3 1 var(--column-sm);
+  flex: 3 1 var(--column-lg);
   align-items: center;
   gap: var(--space-1);
-  min-width: var(--column-xs);
-  max-width: var(--column-lg);
+  max-width: calc(var(--column-lg) + var(--column-sm));
 }
 
 .toolbar__filter {
   flex: 1 1 auto;
-  min-width: 0;
+  min-width: var(--column-xs);
 }
 
 .notice {

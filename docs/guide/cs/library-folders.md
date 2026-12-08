@@ -6,7 +6,7 @@ lead: Aplikace prochází jakoukoli složku, ale štítky a hledání mají jen 
 version: 0.1.0
 minutes: 4
 screens: [boards 1, 2, 19, 160]
-translatedFrom: 7a04909748db5f227da582110de3f6f70937f0c4aed226d21de1cdf1cbb7f02e
+translatedFrom: db923d1d84fa757b7449cd6e45bad27a3301086c020bf68e6c5bcbec19037348
 ---
 
 # Složky knihovny a ostatní složky

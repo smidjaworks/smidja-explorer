@@ -2655,7 +2655,8 @@ export const en = defineMessages({
     "A folder is also excluded when it holds a file named {file}. Removing that file includes the folder again.",
   // The folders whose Not in the library banner is closed (board 168)
   "settings.notInLibrary.title": "Hidden notes",
-  "settings.notInLibrary.hint": "These folders do not say that they are not in the library. Show again brings the note back.",
+  "settings.notInLibrary.hint":
+    "These folders do not say that they are not in the library. Show again brings the note back.",
   "settings.notInLibrary.table": "Folders whose note is hidden",
   "settings.notInLibrary.col.folder": "Folder",
   "settings.notInLibrary.show": "Show again",
@@ -6470,7 +6471,8 @@ export const en = defineMessages({
   "updates.download.noRoom": "There is not enough room on {drive} for the download: {size} are needed.",
   "updates.download.checkFailed": "The download of {version} did not pass its check, so it was not installed.",
   "updates.download.lost": "The download stopped: the connection was lost.",
-  "updates.agree": "An update is installed only when you agree to it. Each check is listed in Privacy › Requests to the internet.",
+  "updates.agree":
+    "An update is installed only when you agree to it. Each check is listed in Privacy › Requests to the internet.",
   "updates.every": "Look for updates",
   "updates.every.hint": "Only GitHub is asked, for the releases of this app. Nothing about your library is sent.",
   "updates.every.ask": "When I ask",

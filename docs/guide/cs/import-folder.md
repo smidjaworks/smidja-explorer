@@ -6,7 +6,7 @@ lead: Zkopírujte složku s obrázky do složky knihovny, se štítky, které zv
 version: 0.1.0
 minutes: 4
 screens: [boards 63, 90, 116]
-translatedFrom: 6003e78b260d9aebc69b15fcb3b7ba3b59757f8ff8238927cca0766631933491
+translatedFrom: a9f8b91125979758de7cc679cec4b6ebfcaf6827f488ca8d09339e5825643d93
 ---
 
 # Import složky se štítky

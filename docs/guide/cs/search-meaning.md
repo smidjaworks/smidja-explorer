@@ -6,7 +6,7 @@ lead: Napište větu, třeba rytíř v dešti, a aplikace najde obrázky, které
 version: 0.1.0
 minutes: 3
 screens: [boards 73, 86, 96]
-translatedFrom: 599f26a7d1b555583e6ce98f0128e9f4564d861dcd791f966da247eef0ddf55b
+translatedFrom: ef4c43f5a28659a99118e43024778795c7f22e27c3de2baf62f88bd2418ad476
 ---
 
 # Hledání podle významu

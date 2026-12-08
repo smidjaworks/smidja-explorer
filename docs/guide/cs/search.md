@@ -6,7 +6,7 @@ lead: Najděte soubory podle názvů, štítků a textu, který nesou, v otevře
 version: 0.1.0
 minutes: 4
 screens: [board 37]
-translatedFrom: 333dd3260fac4aca47620e7a5a61e665ef7279821b3b26664800ea0575711e98
+translatedFrom: 862e8ae870be607cf9f597a9c5df1807b0dfa2540862ff26ea10b4cb18a8dab5
 ---
 
 # Hledání podle slov a štítků

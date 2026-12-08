@@ -6,7 +6,7 @@ lead: Části okna, od karet nahoře po stavový řádek dole, a kde najdete ka�
 version: 0.1.0
 minutes: 4
 screens: [boards 1, 110, 138]
-translatedFrom: c99b471e320c8acef543f2e6632290fdfbf7c2a007875981952e61b6fcb5af28
+translatedFrom: 1221ca5923adb784a7b822d5098b7a37bb9493b12c664c28b6cfad8c0a4f5f8c
 ---
 
 # Orientace v aplikaci

@@ -6,7 +6,7 @@ lead: Zobrazte složku jako mřížku, karty, seznam nebo podrobnosti, seřaďte
 version: 0.1.0
 minutes: 4
 screens: [boards 22, 26, 30, 58, 66, 115]
-translatedFrom: 7190438b49fe101295ff3db35a95f31f7914df10bec93e4e15bf72fe72e640b0
+translatedFrom: eb0b3324fdf0da846abce26da18af96d13def57ec950bc225a3b580c314c6b98
 ---
 
 # Zobrazení, řazení a velikost dlaždic

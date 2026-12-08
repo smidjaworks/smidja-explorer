@@ -88,7 +88,9 @@ export function ScopeStrip(): JSX.Element | null {
   return (
     <div class="panel search-strip">
       <span class="search-strip__found">
-        {counted ? <span>{field.foundText(s.searched.value.search, s.ids.value.length, field.folderName())}</span> : null}
+        {counted ? (
+          <span>{field.foundText(s.searched.value.search, s.ids.value.length, field.folderName())}</span>
+        ) : null}
         {counted ? <LeftOut /> : null}
         {counted ? <Unsure /> : null}
         {notes.map((note) => (
