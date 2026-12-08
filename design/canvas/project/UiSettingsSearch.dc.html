@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings: a search over every section, Backup and transfer together, Updates on their own</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="From the UX review of 2026-12-08 (K2); drawn first, recommended, not built" style="display: flex">Proposed</x-import><span style="color: var(--mute)">Settings page, beside boards 7, 98 and 162.</span></div>
+<div style="display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 8px; align-items: start"><div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="1. Settings: a search, and related things together (K2)" meta="Settings; boards 7, 98, 122, 120" style="display: block">Sixteen sections and no search; backup, restore and checking the library are in two places; Updates hide in About.</x-import><div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 16px; align-items: start"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Today</span><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><div style="width: 260px"><div style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="Library" level="{{v1}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Folders" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Files" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Tags" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Sidebar" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Viewer" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Heading" title="Models and work" level="{{v2}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Models" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Background work" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Heading" title="Data" level="{{v3}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Data and thumbnails" current="{{yes}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Storage" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Heading" title="App" level="{{v4}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Window and tray" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Appearance" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Language" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Privacy" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Assistants (MCP)" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Keyboard" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="About and diagnostics" style="display: block"></x-import></div></div><span style="color: var(--mute)">16 sections, no search. Export, import and the library copies are under Data and thumbnails; Check the library under About; Updates inside About; Default order under Files beside the delete switch.</span></div></div><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Proposed: a search over the sections, and three moves</span><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px; min-width: 0; align-items: flex-start"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><div style="width: 260px"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" value="copy" aria-label="Search settings" key-hint="Ctrl F" style="display: block"></x-import><div style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="Library" level="{{v8}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Folders" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Files" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Tags" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Browsing" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Sidebar" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Viewer" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Heading" title="Models and work" level="{{v9}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Models" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Background work" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Heading" title="Data" level="{{v10}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Backup and transfer" current="{{yes}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Thumbnails" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Storage" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Heading" title="App" level="{{v11}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Window and tray" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Appearance" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Language" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Privacy" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Assistants (MCP)" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Keyboard" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Updates" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="About and diagnostics" style="display: block"></x-import></div></div></div></div><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><div style="width: 320px"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" value="copy" aria-label="Search settings" key-hint="Ctrl F" style="display: block"></x-import><div style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="4 settings found" level="{{v5}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Copies of the library" note="Backup and transfer" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Restore a copy at the next start" note="Backup and transfer" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Copy and move: when a name is taken" note="Files" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Copy path: with quotes" note="Files" style="display: block"></x-import></div></div></div></div><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1 1 420px"><x-import component-from-global-scope="AtelierPaper.Table" aria-label="What moves" columns="{{v6}}" rows="{{v7}}" wrap="{{yes}}" style="display: flex"></x-import></div></div></div></div><span><span style="font-weight: 600">Recommended:</span> a search field over the section list (Ctrl F), finding settings by their labels and hints across sections, as the key help&#x27;s search does (KeySearch); Backup and transfer gathers export, import, the copies and Check the library; Updates is its own section; Default order moves to a new Browsing section; Thumbnails is its own section.</span></div></div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions, decided by the recommendation while the owner was away; any can be reopened</span><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> A search, or fewer sections? <span style="font-weight: 600">Decided by recommendation:</span> both: a search finds a setting by what it does; the moves put backup and updates where people look.</span><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> What does a hit open? <span style="font-weight: 600">Decided by recommendation:</span> its section, scrolled to the row, the row briefly marked as a search hit is (Marked).</span><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q3</span> A Browsing section? <span style="font-weight: 600">Decided by recommendation:</span> yes: Default order, Groups, the default view and tile size are about browsing, not files.</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1700}}'>
+class Component extends DCLogic {
+renderVals() {
+const D = {
+ "v1": 4,
+ "v2": 4,
+ "v3": 4,
+ "v4": 4,
+ "v5": 4,
+ "v6": [
+  {
+   "key": "c0",
+   "label": "Setting",
+   "width": "minmax(0, 1fr)"
+  },
+  {
+   "key": "c1",
+   "label": "Today",
+   "width": "minmax(0, 1fr)"
+  },
+  {
+   "key": "c2",
+   "label": "Proposed",
+   "width": "minmax(0, 1fr)"
+  }
+ ],
+ "v7": [
+  {
+   "key": "r0",
+   "cells": [
+    "Export, Import (tags from an export)",
+    "Data and thumbnails",
+    "Backup and transfer"
+   ]
+  },
+  {
+   "key": "r1",
+   "cells": [
+    "Copies of the library, Restore",
+    "Data and thumbnails",
+    "Backup and transfer"
+   ]
+  },
+  {
+   "key": "r2",
+   "cells": [
+    "Check the library",
+    "About and diagnostics",
+    "Backup and transfer"
+   ]
+  },
+  {
+   "key": "r3",
+   "cells": [
+    "Updates",
+    "Inside About",
+    "Updates, its own section"
+   ]
+  },
+  {
+   "key": "r4",
+   "cells": [
+    "Default order",
+    "Files",
+    "Browsing, with Groups, View and tile size defaults"
+   ]
+  },
+  {
+   "key": "r5",
+   "cells": [
+    "Thumbnail size and quality",
+    "Data and thumbnails",
+    "Thumbnails"
+   ]
+  }
+ ],
+ "v8": 4,
+ "v9": 4,
+ "v10": 4,
+ "v11": 4
+};
+return Object.assign({ yes: true, no: false, noop: () => {} }, D);
+}
+}
+</script>
+</body>
+</html>

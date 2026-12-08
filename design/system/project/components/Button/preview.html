@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render(col(row(h(A.Button,{variant:'primary'},'Primary'),h(A.Button,null,'Quiet'),h(A.Button,{variant:'plain'},'Plain'),h(A.Button,{variant:'danger'},'Delete'),h(A.Button,{disabled:true},'Disabled')),
+ReactDOM.createRoot(document.getElementById('root')).render(col(row(h(A.Button,{variant:'primary'},'Primary'),h(A.Button,null,'Quiet'),h(A.Button,{variant:'plain'},'Plain'),h(A.Button,{variant:'danger'},'Delete'),h(A.Button,{disabled:true},'Disabled'),h(A.Button,{icon:'find-similar',disabled:true,reason:'Find similar works on pictures in the library: add this folder first'},'Find similar')),
 row(h(A.Button,{variant:'primary',size:'sm'},'Small primary'),h(A.Button,{size:'sm'},'Small quiet'),h(A.Button,{icon:'search',iconOnly:true,'aria-label':'Search'}),h(A.Button,{variant:'plain',icon:'close',iconOnly:true,'aria-label':'Close'}),h(A.Button,{icon:'folder'},'Add folder')),
 row(h(A.Button,{variant:'plain',icon:'heart',pressed:false,title:'Add to favourites'},'Favourite'),h(A.Button,{variant:'plain',icon:'heart-filled',pressed:true,title:'Take it out of favourites'},'Favourite'))));
 })();

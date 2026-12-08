@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Models with no NVIDIA card: Check again, the log, and your own model server</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="From the UX review of 2026-12-08 (J1); drawn first, recommended, not built" style="display: flex">Proposed</x-import><span style="color: var(--mute)">Models page, beside boards 84, 87 and 99; the tool tabs&#x27; state, board 75.</span></div>
+<div style="display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 8px; align-items: start"><div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="1. No NVIDIA card: every state has a way on (J1)" meta="Models (boards 84, 87, 99); a tool tab&#x27;s states (board 75)" style="display: block">Three dead ends: the tool tab&#x27;s “Models says why” with no button, Models&#x27; empty state with no Check again, and noReading with no log.</x-import><div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Today</span><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><div style="box-sizing: border-box; padding: 8px; border-radius: 8px; background: var(--bg); display: flex; flex-direction: column; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.TabState" state="needs" title="Needs a graphics card" style="display: block">Model features are off on this computer. Models says why.</x-import></div><div style="box-sizing: border-box; padding: 8px; border-radius: 8px; background: var(--bg); display: flex; flex-direction: column; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.EmptyState" title="Models are off on this computer" icon="box" style="display: block">No NVIDIA graphics card was found. Tagging, find similar and look-alike groups need one with CUDA. Browsing, search, tags by hand and duplicates work as before.</x-import></div><span style="color: var(--mute)">No Open Models, no Check again, no log; the model-server card is hidden, though the owner&#x27;s own server needs no card. The noReading state has no button either.</span></div></div><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Proposed</span><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><div style="box-sizing: border-box; padding: 8px; border-radius: 8px; background: var(--bg); display: flex; flex-direction: column; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.TabState" state="needs" title="Needs a graphics card" action="Open Models" style="display: block">Model features are off on this computer: it has no NVIDIA graphics card.</x-import></div><div style="box-sizing: border-box; padding: 8px; border-radius: 8px; background: var(--bg); display: flex; flex-direction: column; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.EmptyState" title="No NVIDIA graphics card was found" icon="box" action="Check again" style="display: block">Tagging, find similar, look-alike groups and faces need an NVIDIA graphics card with CUDA. Descriptions can still come from your own model server below.</x-import><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Open log folder</x-import></div></div><x-import component-from-global-scope="AtelierPaper.Table" aria-label="What works without a card" columns="{{v2}}" rows="{{v3}}" wrap="{{yes}}" style="display: flex"></x-import><x-import component-from-global-scope="AtelierPaper.Card" title="Your own model server" lead="An OpenAI-style server on this computer or your network. It describes pictures and matches tags by text; it needs no graphics card here." level="{{v1}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.Field" label="Address" value="http://127.0.0.1:8080/v1" style="display: block"></x-import><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Check the server</x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="idle">Not checked</x-import></div></x-import><div style="box-sizing: border-box; padding: 8px; border-radius: 8px; background: var(--bg); display: flex; flex-direction: column; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.EmptyState" title="Could not read the graphics card" icon="alert" action="Check again" style="display: block">The graphics card could not be read. The log says why.</x-import><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Open log folder</x-import></div></div></div></div></div><span><span style="font-weight: 600">Recommended:</span> Open Models on the tool tabs&#x27; needs state; Check again and Open log folder on noCard and noReading; and the model server stays reachable without a card: its card shows under the empty state, with a table of what works without one.</span></div></div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions, decided by the recommendation while the owner was away; any can be reopened</span><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> Does the owner&#x27;s own model server stay reachable without a card? <span style="font-weight: 600">Decided by recommendation:</span> yes: it runs elsewhere, and the descriptions and the tags from them need nothing of this computer&#x27;s card. The governor&#x27;s card checks do not apply to it.</span><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> Check again: read the card again, or restart the worker? <span style="font-weight: 600">Decided by recommendation:</span> read the card again (the same probe as at start); a restart stays in the Queue&#x27;s worker card.</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1900}}'>
+class Component extends DCLogic {
+renderVals() {
+const D = {
+ "v1": 2,
+ "v2": [
+  {
+   "key": "c0",
+   "label": "Purpose",
+   "width": "minmax(0, 1fr)"
+  },
+  {
+   "key": "c1",
+   "label": "Without an NVIDIA card",
+   "width": "minmax(0, 1.6fr)"
+  }
+ ],
+ "v3": [
+  {
+   "key": "r0",
+   "cells": [
+    "Tagging, find similar, look-alikes, faces",
+    {
+     "text": "Off: these run on this computer's card",
+     "tone": "warn"
+    }
+   ]
+  },
+  {
+   "key": "r1",
+   "cells": [
+    "Descriptions, tags from descriptions",
+    {
+     "text": "Through your own model server",
+     "tone": "ok"
+    }
+   ]
+  },
+  {
+   "key": "r2",
+   "cells": [
+    "Browsing, search by words, tags by hand, duplicates",
+    {
+     "text": "As before",
+     "tone": "ok"
+    }
+   ]
+  }
+ ]
+};
+return Object.assign({ yes: true, no: false, noop: () => {} }, D);
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The browse window lighter: one line of tools, one line for the search, a banner that can be closed</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="From the UX review of 2026-12-08 (B1, B2); drawn first, recommended, not built" style="display: flex">Proposed</x-import><span style="color: var(--mute)">Browse page, beside boards 1, 2, 66 and 157. The bar in Czech, where it wraps today.</span></div>
+<div style="display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 8px; align-items: start"><div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="1. The toolbar keeps one line (B1)" meta="Browse; boards 1, 2, 30, 66, 117, 157" style="display: block">In Czech the bar wraps to three lines and pushes the files down by about 96 px. Three switches and two segmented choices are set once and left; they hold the room of the controls used all day.</x-import><div style="display: flex; flex-direction: column; gap: 10px; min-width: 0"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Today, in Czech at 1,300 px: three lines</span><div style="box-sizing: border-box; padding: 8px; border-radius: 8px; background: var(--bg); display: flex; flex-direction: column; gap: 8px; min-width: 0; width: 1300px"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Button" icon="arrow-left" icon-only="{{yes}}" aria-label="Zpět"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="arrow-right" icon-only="{{yes}}" aria-label="Vpřed"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="arrow-up" icon-only="{{yes}}" aria-label="O složku výš"></x-import><x-import component-from-global-scope="AtelierPaper.Field" value="Obrázky › Reference › Postavy" aria-label="Cesta ke složce" style="display: block; flex: 1 1 300px"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="pin" icon-only="{{yes}}" aria-label="Připnout"></x-import><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Hledat v této složce podle názvu" key-hint="Ctrl K" style="display: block; flex: 1 1 280px"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="find-similar" icon-only="{{yes}}" aria-label="Hledat podobné obrázku"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="palette" icon-only="{{yes}}" aria-label="Hledat podle barvy"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="dimensions" icon-only="{{yes}}" aria-label="Hledat podle velikosti"></x-import><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Tato složka,S podsložkami" aria-label="Které soubory"></x-import><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Vše,Média,Obrázky,Video,Ostatní" aria-label="Druh souboru"></x-import><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Název" size="md" aria-label="Řadit podle"></x-import><x-import component-from-global-scope="AtelierPaper.Button" pressed="{{yes}}" variant="plain">Skupiny</x-import><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Mřížka,Karty,Seznam,Podrobnosti" aria-label="Zobrazení"></x-import><x-import component-from-global-scope="AtelierPaper.Slider" label="Velikost" min="0" max="5" step="1" value="2" value-text="168 pixelů"></x-import><x-import component-from-global-scope="AtelierPaper.Switch" label="Zobrazit navržené sekvence"></x-import><x-import component-from-global-scope="AtelierPaper.Switch" label="Sekvence jako jedna dlaždice" checked="{{yes}}"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain">Nová složka</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain">Importovat…</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain">Nastavení</x-import></div><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0"><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#8c7767" height="{{v1}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#5d7568" height="{{v2}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#7d6a85" height="{{v3}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#9a8d7b" height="{{v4}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#4f5d72" height="{{v5}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#85665c" height="{{v6}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#5f7c80" height="{{v7}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#6b7f93" height="{{v8}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#8c7767" height="{{v9}}" style="display: block"></x-import></div></div></div><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Proposed: one line, set-and-leave choices in menus</span><div style="box-sizing: border-box; padding: 8px; border-radius: 8px; background: var(--bg); display: flex; flex-direction: column; gap: 8px; min-width: 0; width: 1300px"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Button" icon="arrow-left" icon-only="{{yes}}" aria-label="Zpět"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="arrow-right" icon-only="{{yes}}" aria-label="Vpřed"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="arrow-up" icon-only="{{yes}}" aria-label="O složku výš"></x-import><x-import component-from-global-scope="AtelierPaper.Field" value="Obrázky › Reference › Postavy" aria-label="Cesta ke složce" style="display: block; flex: 1 1 260px"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="pin" icon-only="{{yes}}" aria-label="Připnout"></x-import><div style="flex: 1 1 360px; display: flex; align-items: center; gap: 4px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Hledat v této složce" key-hint="Ctrl K" style="display: block; flex: 1 1 200px"></x-import><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tato složka" size="sm" variant="plain" aria-label="Které soubory"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="find-similar" icon-only="{{yes}}" aria-label="Hledat podobné obrázku" variant="plain" size="sm"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="palette" icon-only="{{yes}}" aria-label="Hledat podle barvy" variant="plain" size="sm"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="dimensions" icon-only="{{yes}}" aria-label="Hledat podle velikosti" variant="plain" size="sm"></x-import></div><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Řadit: Název" aria-label="Řadit podle"></x-import><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Filtr: Vše" icon="layers" aria-label="Filtr"></x-import><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Mřížka,Karty,Seznam,Podrobnosti" aria-label="Zobrazení"></x-import><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Možnosti zobrazení" aria-label="Možnosti zobrazení" open="{{yes}}"></x-import><x-import component-from-global-scope="AtelierPaper.Slider" label="Velikost" min="0" max="5" step="1" value="2" value-text="168 pixelů"></x-import><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Další" icon-only="{{yes}}" icon="chevron-down" aria-label="Další akce"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain">Nastavení</x-import></div><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; align-items: flex-start"><div style="width: 300px"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{v10}}" aria-label="Možnosti zobrazení" style="display: block"></x-import></div><div style="width: 220px"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{v11}}" aria-label="Filtr" style="display: block"></x-import></div><div style="width: 240px"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{v12}}" aria-label="Další akce" style="display: block"></x-import></div></div><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0"><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#8c7767" height="{{v13}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#5d7568" height="{{v14}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#7d6a85" height="{{v15}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#9a8d7b" height="{{v16}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#4f5d72" height="{{v17}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#85665c" height="{{v18}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#5f7c80" height="{{v19}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#6b7f93" height="{{v20}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#8c7767" height="{{v21}}" style="display: block"></x-import></div></div></div><x-import component-from-global-scope="AtelierPaper.Table" aria-label="Where each control goes" columns="{{v22}}" rows="{{v23}}" wrap="{{yes}}" style="display: flex"></x-import></div><span><span style="font-weight: 600">Recommended:</span> View options holds Group by date and both sequence switches; Kind becomes a Filter menu beside Sort, its button naming the filter on; the scope is a small menu at the search field&#x27;s end; New folder and Import a folder go into More. One line in Czech down to 1,280 px; below that the search field narrows first, and only then the bar wraps.</span></div></div>
+<div style="display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 8px; align-items: start"><div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="2. One line for the search, a banner that can be closed (B2)" meta="Browse; boards 2, 28, 72, 73, 78, 114, 159" style="display: block">Up to nine banners stack above the files. The four that describe the search repeat its chips; Not in the library cannot be closed, so Desktop and Downloads always lose a row.</x-import><div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Today: four search notes and Not in the library</span><div style="box-sizing: border-box; padding: 8px; border-radius: 8px; background: var(--bg); display: flex; flex-direction: column; gap: 6px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Banner" action="Add to library" style="display: block">This folder is not in the library. It shows thumbnails only: no tags and no search by content.</x-import><x-import component-from-global-scope="AtelierPaper.Banner" action="Only words" style="display: block">Searching by meaning as well: pictures alike in what they show, not only in their words.</x-import><x-import component-from-global-scope="AtelierPaper.Banner" action="Clear" style="display: block">Colour #b3402a: 412 pictures with it in their palette.</x-import><x-import component-from-global-scope="AtelierPaper.Banner" action="Show them" style="display: block">At least 2,000 px on the long side: 1,204 smaller pictures are left out.</x-import><x-import component-from-global-scope="AtelierPaper.Banner" action="Only tagged" style="display: block">Mira Hoshi: 96 tagged, 41 where the face was recognised.</x-import><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0"><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#7d6a85" height="{{v24}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#9a8d7b" height="{{v25}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#4f5d72" height="{{v26}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#85665c" height="{{v27}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#5f7c80" height="{{v28}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#6b7f93" height="{{v29}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#8c7767" height="{{v30}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#5d7568" height="{{v31}}" style="display: block"></x-import></div></div></div></div><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Proposed: the search&#x27;s line, and a banner with a close</span><div style="display: flex; flex-direction: column; gap: 10px; min-width: 0"><div style="box-sizing: border-box; padding: 8px; border-radius: 8px; background: var(--bg); display: flex; flex-direction: column; gap: 6px; min-width: 0"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; padding: 4px 4px 0"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" swatch="#b3402a" removable="{{yes}}">#b3402a</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">at least 2,000 px</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" kind="person" removable="{{yes}}">Mira Hoshi</x-import><span style="color: var(--mute)">412 found · 1,204 smaller left out · by meaning too · 41 by face</span><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">Clear the search</x-import></div><x-import component-from-global-scope="AtelierPaper.Banner" action="Add to library" closable="{{yes}}" close-label="Hide for this folder" style="display: block">Downloads is not in the library: thumbnails only, no tags and no search by content.</x-import><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0"><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#7d6a85" height="{{v32}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#9a8d7b" height="{{v33}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#4f5d72" height="{{v34}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#85665c" height="{{v35}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#5f7c80" height="{{v36}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#6b7f93" height="{{v37}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#8c7767" height="{{v38}}" style="display: block"></x-import></div><div style="width: 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#5d7568" height="{{v39}}" style="display: block"></x-import></div></div></div><x-import component-from-global-scope="AtelierPaper.Table" aria-label="What each banner becomes" columns="{{v40}}" rows="{{v41}}" wrap="{{yes}}" style="display: flex"></x-import></div></div></div><span><span style="font-weight: 600">Recommended:</span> the search&#x27;s notes become one line under the search field, its chips then what each left out, each part a link to its action (Show them, Only tagged); Not in the library is a Banner with onClose (new in the design system), Hide for this folder, remembered per folder; work under way and failures keep their banners.</span></div></div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions, decided by the recommendation while the owner was away; any can be reopened</span><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> Menus for set-and-leave choices, or a second toolbar row that folds? <span style="font-weight: 600">Decided by recommendation:</span> menus: one line always, and the choices keep their names in words.</span><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> Kind in a Filter menu or kept as a segmented choice? <span style="font-weight: 600">Decided by recommendation:</span> a Filter menu: five choices are the widest control on the bar, and Filter will take Only tagged and later filters (board 53).</span><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q3</span> Where is a closed Not in the library brought back? <span style="font-weight: 600">Decided by recommendation:</span> in the folder&#x27;s context menu (Add to library) and the address bar&#x27;s library mark; Settings › Folders lists the folders it is hidden for, with Show again.</span><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q4</span> Do work-under-way banners join the search line too? <span style="font-weight: 600">Decided by recommendation:</span> no: they are about the folder, not the search, and they go by themselves.</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2900}}'>
+class Component extends DCLogic {
+renderVals() {
+const D = {
+ "v1": 72,
+ "v2": 72,
+ "v3": 72,
+ "v4": 72,
+ "v5": 72,
+ "v6": 72,
+ "v7": 72,
+ "v8": 72,
+ "v9": 72,
+ "v10": [
+  {
+   "label": "Seskupit podle data",
+   "hint": "Zapnuto"
+  },
+  "-",
+  {
+   "label": "Zobrazit navržené sekvence",
+   "hint": "Vypnuto"
+  },
+  {
+   "label": "Sekvence jako jedna dlaždice",
+   "hint": "Zapnuto"
+  }
+ ],
+ "v11": [
+  {
+   "label": "Vše"
+  },
+  {
+   "label": "Média"
+  },
+  {
+   "label": "Obrázky"
+  },
+  {
+   "label": "Video"
+  },
+  {
+   "label": "Ostatní"
+  },
+  "-",
+  {
+   "label": "Jen štítkované",
+   "hint": "board 53"
+  }
+ ],
+ "v12": [
+  {
+   "label": "Nová složka",
+   "hint": "Ctrl Shift N"
+  },
+  {
+   "label": "Importovat složku…"
+  }
+ ],
+ "v13": 72,
+ "v14": 72,
+ "v15": 72,
+ "v16": 72,
+ "v17": 72,
+ "v18": 72,
+ "v19": 72,
+ "v20": 72,
+ "v21": 72,
+ "v22": [
+  {
+   "key": "c0",
+   "label": "Control today",
+   "width": "minmax(0, 1fr)"
+  },
+  {
+   "key": "c1",
+   "label": "Proposed place",
+   "width": "minmax(0, 1.2fr)"
+  },
+  {
+   "key": "c2",
+   "label": "English",
+   "width": "minmax(0, 1fr)"
+  },
+  {
+   "key": "c3",
+   "label": "Czech",
+   "width": "minmax(0, 1fr)"
+  }
+ ],
+ "v23": [
+  {
+   "key": "r0",
+   "cells": [
+    "Groups (date groups, board 30)",
+    "View options menu, a line with its state",
+    "Group by date",
+    "Seskupit podle data"
+   ]
+  },
+  {
+   "key": "r1",
+   "cells": [
+    "Show suggested sequences",
+    "View options menu",
+    "Show suggested sequences",
+    "Zobrazit navržené sekvence"
+   ]
+  },
+  {
+   "key": "r2",
+   "cells": [
+    "Sequences as one tile",
+    "View options menu",
+    "Sequences as one tile",
+    "Sekvence jako jedna dlaždice"
+   ]
+  },
+  {
+   "key": "r3",
+   "cells": [
+    "Which files (This folder, With subfolders)",
+    "A small menu at the search field's end: it says what the search looks through",
+    "This folder",
+    "Tato složka"
+   ]
+  },
+  {
+   "key": "r4",
+   "cells": [
+    "Kind (All, Media, Images, Video, Other)",
+    "Filter menu beside Sort; the button names the filter on",
+    "Filter: Images",
+    "Filtr: Obrázky"
+   ]
+  },
+  {
+   "key": "r5",
+   "cells": [
+    "New folder, Import…",
+    "More (the chevron), with their keys",
+    "New folder, Import a folder…",
+    "Nová složka, Importovat složku…"
+   ]
+  },
+  {
+   "key": "r6",
+   "cells": [
+    "Back, Forward, Up, address, pin, search, Sort, View, Size, Settings",
+    "Stay on the bar",
+    "",
+    ""
+   ]
+  }
+ ],
+ "v24": 72,
+ "v25": 72,
+ "v26": 72,
+ "v27": 72,
+ "v28": 72,
+ "v29": 72,
+ "v30": 72,
+ "v31": 72,
+ "v32": 72,
+ "v33": 72,
+ "v34": 72,
+ "v35": 72,
+ "v36": 72,
+ "v37": 72,
+ "v38": 72,
+ "v39": 72,
+ "v40": [
+  {
+   "key": "c0",
+   "label": "Banner today",
+   "width": "minmax(0, 1fr)"
+  },
+  {
+   "key": "c1",
+   "label": "Proposed",
+   "width": "minmax(0, 1.6fr)"
+  }
+ ],
+ "v41": [
+  {
+   "key": "r0",
+   "cells": [
+    "Rename, Transfer, Index (work under way)",
+    "Stay banners: they say what is running and go when it ends"
+   ]
+  },
+  {
+   "key": "r1",
+   "cells": [
+    "Folder: not in the library",
+    "A banner the owner can close, remembered per folder; Add to library stays in the folder's menu and the address bar's mark"
+   ]
+  },
+  {
+   "key": "r2",
+   "cells": [
+    "Folder: a drive not connected",
+    "Stays, with no close: it waits for an answer (warn)"
+   ]
+  },
+  {
+   "key": "r3",
+   "cells": [
+    "Batch header",
+    "Stays the grid's header (board 52), not a banner"
+   ]
+  },
+  {
+   "key": "r4",
+   "cells": [
+    "Sentence, Colour, Size, Person",
+    "One line of the search strip: the chips of the search, then what each left out or added, with their links"
+   ]
+  }
+ ]
+};
+return Object.assign({ yes: true, no: false, noop: () => {} }, D);
+}
+}
+</script>
+</body>
+</html>
