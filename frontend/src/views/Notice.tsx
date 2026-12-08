@@ -15,6 +15,7 @@ import * as ex from "../exchange";
 import * as fi from "../folderimport";
 import { formatDate, formatPercent, formatTime, inside, t, textFor } from "../i18n";
 import * as jobs from "../jobs";
+import * as limits from "../limits";
 import { dismiss, notice, noticeKey, type Notice as Told } from "../notice";
 import {
   isBulkStep,
@@ -30,6 +31,7 @@ import {
 import * as outside from "../outside";
 import * as s from "../state";
 import * as suggesting from "../suggesting";
+import * as tagDisplay from "../tagdisplay";
 import { openFileLog, openHistory, openModels, openQueue, openSequences, openSettingsAt } from "../tabs";
 import { Toast, type UiAction } from "../ui";
 import * as undo from "../undo";
@@ -95,6 +97,8 @@ export function run(act: Act): void {
       return openSettingsAt(act.section);
     case "showSuggested":
       return suggesting.showSuggested(act.checked);
+    case "putBackDefaults":
+      return void (act.what === "limits" ? limits.putBack() : tagDisplay.putBack());
     default:
       return plain[act.id]();
   }

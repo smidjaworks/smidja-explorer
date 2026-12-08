@@ -39,7 +39,7 @@ Under **Viewer**, choose **Suggested too** to see the suggestions of that kind i
 Drag the tags under **Shown first** into the order you like. To keep one tag out of the most used, right-click it and choose **Leave out of the most used**; it is listed under **Left out of the most used**, where the × takes it back. The same choices are in the sidebar, under **Choose tags…** in that menu.
 
 > **Tip**
-> **Back to the defaults** at the top puts every kind's choices back as they were.
+> **Back to the defaults** at the top puts every kind's choices back as they first were. If you change your mind, **Put back** in the toast that follows restores your own.
 
 ## Put the kinds in your order
 

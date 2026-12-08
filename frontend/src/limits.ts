@@ -1,13 +1,15 @@
 // Settings › Background work › Limits (board 61, ADR 0021): the seven
 // numbers the governor steps aside by, each with its default and bounds.
 // Go checks each value; one out of its bounds is not stored, and its field
-// says the range. "Back to the defaults" resets all seven without asking.
+// says the range. "Back to the defaults" resets all seven without asking,
+// and its toast offers Put back.
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import * as problem from "./problem";
 import { formatDuration, formatPercent } from "./i18n";
 import { live } from "./live";
+import { say } from "./notice";
 
 /** A limit by its JSON name. */
 export type LimitKey = keyof api.BackgroundLimits;
@@ -89,17 +91,37 @@ export async function set(key: LimitKey, text: string): Promise<boolean> {
   return true;
 }
 
-/** "Back to the defaults": all seven at once, no question asked; the fields' problems go. */
-export async function reset(): Promise<void> {
+/** The limits as they were before the last "Back to the defaults", which the toast's Put back restores; null when there is none. */
+let beforeReset: api.BackgroundLimits | null = null;
+
+/** Shows the values stored, whatever the fields held. */
+function took(values: api.BackgroundLimits): void {
   const now = limits.value;
+  if (now) limits.value = { ...now, values };
+  problems.value = {};
+  resets.value += 1;
+}
+
+/** "Back to the defaults": all seven at once, no question asked; the fields' problems go, and a toast offers Put back (UX I5). */
+export async function reset(): Promise<void> {
+  const was = limits.value?.values ?? null;
   try {
-    const values = await api.resetBackgroundLimits();
-    if (now) limits.value = { ...now, values };
-    problems.value = {};
-    resets.value += 1;
+    took(await api.resetBackgroundLimits());
   } catch (err: unknown) {
     problem.complain(err);
+    return;
   }
+  beforeReset = was;
+  if (was) say({ kind: "defaultsBack", what: "limits" });
+}
+
+/** The toast's Put back: the limits as they were before "Back to the defaults". */
+export async function putBack(): Promise<void> {
+  const was = beforeReset;
+  if (!was) return;
+  if (!(await problem.attempt(() => api.setBackgroundLimits(was)))) return;
+  beforeReset = null;
+  took(was);
 }
 
 /** Whether a limit is not its default. */

@@ -7349,6 +7349,9 @@ export const cs = defineLanguage({
   },
   "toast.openQueue": "Otevřít frontu",
   "toast.deletingOff": "Přesouvání souborů do koše je vypnuté v Nastavení › Soubory.",
+  "toast.defaultsBack.limits": "Limity práce na pozadí jsou zpět na výchozích hodnotách.",
+  "toast.defaultsBack.tagDisplay": "Kde se štítky zobrazují, je zpět na výchozím nastavení.",
+  "toast.putBack": "Vrátit",
   "toast.confirmedAll": {
     one: "U souboru potvrzen {count} navržený štítek",
     few: "U souboru potvrzeny {count} navržené štítky",

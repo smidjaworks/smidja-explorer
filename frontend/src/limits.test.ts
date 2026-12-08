@@ -66,4 +66,15 @@ describe("the limits", () => {
     expect(limits.runNowMinutes()).toBe(120);
     expect(limits.problems.value).toEqual({});
   });
+
+  it("says so in a toast whose Put back restores what was there (UX I5)", async () => {
+    const { fake, limits } = await loaded();
+    const notice = await import("./notice");
+    await limits.set("runNowMinutes", "240");
+    await limits.reset();
+    expect(notice.notice.value).toEqual({ kind: "defaultsBack", what: "limits" });
+    await limits.putBack();
+    expect(fake.limits.values.runNowMinutes).toBe(240);
+    expect(limits.limits.value?.values.runNowMinutes).toBe(240);
+  });
 });

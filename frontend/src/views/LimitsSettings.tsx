@@ -2,7 +2,8 @@
 // numbers the background work steps aside by, in four groups, each with its
 // words, its default and its range in the hint. A value is stored on Enter
 // or on leaving its field; Go refuses one out of its range, and the field
-// says the range. "Back to the defaults" resets all seven without asking.
+// says the range. "Back to the defaults" resets all seven without asking;
+// its toast offers Put back.
 // The only markup written here is layout.
 
 import type { JSX } from "preact";

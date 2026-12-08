@@ -60,7 +60,8 @@ export type Act =
   | { id: "showMetaFailures"; result: MetadataResult }
   | { id: "showSaved"; folder: string; dir: number }
   | { id: "openSettings"; section: "files" | "updates" | "privacy" }
-  | { id: "showSuggested"; checked: boolean };
+  | { id: "showSuggested"; checked: boolean }
+  | { id: "putBackDefaults"; what: "limits" | "tagDisplay" };
 
 /** The buttons that need nothing from the notice. */
 export type PlainAct =
@@ -177,7 +178,10 @@ type UpdateTold = Extract<Told, { kind: (typeof UPDATES)[number] }>;
 const isUpdate = kindIn(UPDATES);
 
 /** Every other toast. */
-type OtherTold = Exclude<Told, UndoTold | FileWork | Counted | ClipTold | DataTold | SuggestTold | UpdateTold>;
+type OtherTold = Exclude<
+  Told,
+  UndoTold | FileWork | Counted | ClipTold | DataTold | SuggestTold | UpdateTold | { kind: "defaultsBack" }
+>;
 
 /** A step of more files than this keeps its toast TOAST_LONG_MS and says Ctrl+Z (board 172). */
 export const BULK_STEP_FILES = 100;
@@ -390,6 +394,7 @@ function otherSentence(told: OtherTold): Said {
 
 /** What the toast says. */
 export function sentenceOf(told: Told): Said {
+  if (told.kind === "defaultsBack") return say(`toast.defaultsBack.${told.what}`);
   if (isUpdate(told)) return updateSentence(told);
   if (isSuggest(told)) return suggestSentence(told);
   if (isUndo(told)) return undoSentence(told);
@@ -420,6 +425,8 @@ const undoOffer = (): Offered => ({ label: say("toast.undo"), act: { id: "undo" 
 
 /** The buttons of the toasts that have their own: after Suggest tags and the checks, and of an update; null for the others. */
 function groupOffers(told: Told): Offered[] | null {
+  if (told.kind === "defaultsBack")
+    return [{ label: say("toast.putBack"), act: { id: "putBackDefaults", what: told.what } }];
   if (isSuggest(told)) return suggestOffers(told);
   if (isUpdate(told)) return updateOffers(told);
   return null;

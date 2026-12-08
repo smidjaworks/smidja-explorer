@@ -5916,6 +5916,9 @@ export const en = defineMessages({
   },
   "toast.openQueue": "Open the Queue",
   "toast.deletingOff": "Moving files to the recycle bin is switched off in Settings › Files.",
+  "toast.defaultsBack.limits": "The limits of background work are back to their defaults.",
+  "toast.defaultsBack.tagDisplay": "Where tags show is back to the defaults.",
+  "toast.putBack": "Put back",
   "toast.confirmedAll": {
     one: "{count} suggested tag confirmed on this file",
     other: "{count} suggested tags confirmed on this file",

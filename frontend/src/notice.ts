@@ -256,6 +256,12 @@ export interface DeletingOff {
   kind: "deletingOff";
 }
 
+/** Settings put back to their defaults (UX I5): the Limits of background work, or where tags show; Put back restores what was there. */
+export interface DefaultsBack {
+  kind: "defaultsBack";
+  what: "limits" | "tagDisplay";
+}
+
 /** A key or a command that did nothing, and why: nothing ticked for Review's keys, nothing to undo, only folders to recycle. */
 export interface Hinted {
   kind: "hint";
@@ -337,6 +343,7 @@ export type Notice =
   | WebRefused
   | SimilarOff
   | DeletingOff
+  | DefaultsBack
   | Hinted
   | Counted
   | MissingKept
