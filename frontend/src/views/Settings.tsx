@@ -210,7 +210,7 @@ const folderColumns = (): readonly TableColumn<FolderSort | "state" | "act">[] =
     first: "descending",
   },
   { key: "state", label: t("settings.library.col.state"), width: "minmax(0, 1.2fr)" },
-  { key: "act", label: "", width: "88px" },
+  { key: "act", label: "", width: "max-content" },
 ];
 
 /** What each sortable column of the library folders sorts by. */

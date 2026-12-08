@@ -490,7 +490,7 @@ export const cs = defineLanguage({
   "tree.menu.label": "Složka {name}",
   "tree.newTab": "Otevřít na nové kartě",
   "tree.exclude": "Vyloučit z knihovny",
-  "tree.remove": "Odebrat ze složek knihovny",
+  "tree.remove": "Odebrat z knihovny",
   "tree.lookAgain": "Hledat změny hned",
   "tree.away.drive": "Nepřipojeno",
   "tree.away.folder": "Nenalezeno",
@@ -2923,7 +2923,7 @@ export const cs = defineLanguage({
   "settings.library.pick": "Vyberte složku knihovny",
   "settings.library.hint":
     "Soubory v těchto složkách a ve všem pod nimi se označují štítky a dají se hledat. Procházet lze i jakoukoli jinou složku.",
-  "settings.library.remove": "Odebrat",
+  "settings.library.remove": "Odebrat z knihovny",
   "settings.library.refused": "Tato složka nemůže být složkou knihovny",
   "settings.library.dismiss": "Zavřít",
   "settings.overlap.title": "Složky se překrývají",
@@ -3554,6 +3554,8 @@ export const cs = defineLanguage({
   "toast.dataNotMoved": "Datová složka nebyla přesunuta. Důvod najdete v nastavení.",
   "toast.restored": "Spuštěno z kopie ze dne {date}. Změny od té doby v ní nejsou",
   "toast.restoreDropped": "Knihovna nebyla obnovena: kopie ze dne {date} už neexistovala. Otevřela se tak, jak byla",
+  "toast.libraryAdded": "Složka je přidaná do knihovny. Náhledy se vytvářejí na pozadí",
+  "toast.libraryRemoved": "Odebráno z knihovny. Na disku se nic nezměnilo; štítky a poznámky zůstávají, zbytek 30 dní, kdybyste složku přidali zpět",
   "toast.thumbsRemade": "Náhledy byly poškozené. Vytvářejí se znovu",
   "toast.copiedTo": {
     one: "{count} soubor zkopírován do složky {dest}",

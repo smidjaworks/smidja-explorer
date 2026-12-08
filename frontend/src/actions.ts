@@ -199,11 +199,16 @@ export function makeSequence(): void {
   void sequences.make(selectedFiles());
 }
 
-/** Asks whether the selected files may go to the recycle bin. */
+/** Asks whether the selected files may go to the recycle bin; with only folders selected, a toast says folders stay. */
 export function askDelete(): void {
+  const { files, dirs } = picked();
+  if (files.length === 0 && dirs.length > 0) {
+    say({ kind: "hint", hint: "foldersKept" });
+    return;
+  }
   const from = filtering.filter.value.collection;
-  if (from !== 0) void coll.removeFrom(from, selectedFiles());
-  else del.ask(selectedFiles());
+  if (from !== 0) void coll.removeFrom(from, files);
+  else del.ask(files);
 }
 
 // ---- favourites and collections (board 41) ----

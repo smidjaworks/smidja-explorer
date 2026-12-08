@@ -139,9 +139,13 @@ const askedFirst: ReadonlySet<string> = new Set(["file.import"]);
 /** The step whose undo waits for the owner's answer. */
 export const asking = signal<api.Step | null>(null);
 
-/** Ctrl+Z: undoes the newest step that is done, after asking for an import. With none, nothing happens and nothing is said. */
+/** Ctrl+Z: undoes the newest step that is done, after asking for an import. With none, a toast says there is nothing to undo. */
 export function undo(): Promise<void> {
   const step = next(history.value, true);
+  if (!step && history.value !== null) {
+    say({ kind: "hint", hint: "nothingToUndo" });
+    return Promise.resolve();
+  }
   if (step && askedFirst.has(step.action)) {
     asking.value = step;
     return Promise.resolve();

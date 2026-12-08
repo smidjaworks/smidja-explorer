@@ -16,15 +16,17 @@ async function started() {
 }
 
 describe("library folders", () => {
-  it("adds the folder the dialog gave, and pins it in the tree", async () => {
+  it("adds the folder the dialog gave, pins it in the tree, and says its pictures are read in the background", async () => {
     const { api, fake, lib } = await started();
     const boot = await import("./boot");
+    const notice = await import("./notice");
     fake.pick(ART);
     await lib.add("Choose");
     expect(api.pickFolder).toHaveBeenCalledWith("Choose");
     expect(lib.folders.value.map((f) => f.path)).toEqual([ART]);
     expect(boot.places.value?.library?.map((d) => d.id)).toEqual([5]);
     expect(lib.refused.value).toBeNull();
+    expect(notice.notice.value).toEqual({ kind: "libraryAdded" });
   });
 
   it("changes nothing when the dialog is cancelled", async () => {

@@ -31,7 +31,7 @@ describe("Settings, library folders", () => {
     await screen.findByText(ART);
     const table = within(screen.getByRole("table", { name: "Library folders" }));
     const row = within(table.getAllByRole("row")[1] ?? document.body);
-    expect(row.getAllByRole("cell").map((c) => c.textContent)).toEqual([ART, "60", "Waiting to be scanned", "Remove"]);
+    expect(row.getAllByRole("cell").map((c) => c.textContent)).toEqual([ART, "60", "Waiting to be scanned", "Remove from library"]);
   });
 
   it("sorts the folders by path at first, by Files most first on a press", async () => {
@@ -85,14 +85,16 @@ describe("Settings, library folders", () => {
     await vi.waitFor(() => expect(screen.queryByText(/network drive/)).toBeNull());
   });
 
-  it("removes a folder with its button", async () => {
+  it("removes a folder with its button, and says nothing on disk changed", async () => {
     const { api, fake, add } = await opened();
     fake.pick(ART);
     fireEvent.click(add);
     await screen.findByText(ART);
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove from library" }));
     await vi.waitFor(() => expect(screen.queryByText(ART)).toBeNull());
     expect(api.removeLibraryDir).toHaveBeenCalledWith(ART);
+    const notice = await import("../notice");
+    expect(notice.notice.value).toEqual({ kind: "libraryRemoved" });
   });
 
   it("moves to the other section from the list at the left", async () => {

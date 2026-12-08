@@ -462,7 +462,7 @@ export const en = defineMessages({
   "tree.menu.label": "Folder {name}",
   "tree.newTab": "Open in a new tab",
   "tree.exclude": "Exclude from the library",
-  "tree.remove": "Remove from library folders",
+  "tree.remove": "Remove from library",
   "tree.lookAgain": "Look for changes now",
   // A library folder that cannot be reached, by why (api.DirNode.unreachable)
   "tree.away.drive": "Not connected",
@@ -2479,7 +2479,7 @@ export const en = defineMessages({
   "settings.library.pick": "Choose a library folder",
   "settings.library.hint":
     "Files in these folders, and everything under them, are tagged and searchable. Any other folder can still be browsed.",
-  "settings.library.remove": "Remove",
+  "settings.library.remove": "Remove from library",
   "settings.library.refused": "This folder cannot be a library folder",
   "settings.library.dismiss": "Close",
   "settings.overlap.title": "Folders overlap",
@@ -2926,6 +2926,8 @@ export const en = defineMessages({
   "toast.dataNotMoved": "The data folder was not moved. The settings say why.",
   "toast.restored": "Started from the copy of {date}. Changes since then are not in it",
   "toast.restoreDropped": "The library was not restored: the copy of {date} was no longer there. It opened as it was",
+  "toast.libraryAdded": "Folder added to the library. Its thumbnails are made in the background",
+  "toast.libraryRemoved": "Removed from the library. Nothing on disk changed; tags and notes are kept, the rest for 30 days if you add the folder back",
   "toast.thumbsRemade": "The thumbnails were damaged. They are being made again",
   "toast.copiedTo": { one: "{count} file copied to {dest}", other: "{count} files copied to {dest}" },
   "toast.movedTo": { one: "{count} file moved to {dest}", other: "{count} files moved to {dest}" },

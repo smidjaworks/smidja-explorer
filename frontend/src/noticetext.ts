@@ -154,7 +154,16 @@ type ClipTold = Extract<Told, { kind: (typeof CLIP)[number] }>;
 const isClip = kindIn(CLIP);
 
 /** The toasts of the data folder and the models folder. */
-const DATA = ["dataMoved", "dataNotMoved", "restored", "restoreDropped", "thumbsRemade", "modelsMoved"] as const;
+const DATA = [
+  "dataMoved",
+  "dataNotMoved",
+  "restored",
+  "restoreDropped",
+  "thumbsRemade",
+  "modelsMoved",
+  "libraryAdded",
+  "libraryRemoved",
+] as const;
 type DataTold = Extract<Told, { kind: (typeof DATA)[number] }>;
 const isData = kindIn(DATA);
 
@@ -315,6 +324,8 @@ function dataSentence(told: DataTold): Sentence {
   if (told.kind === "restored") return say("toast.restored", { date: date(told.atMs) });
   if (told.kind === "restoreDropped") return say("toast.restoreDropped", { date: date(told.atMs) });
   if (told.kind === "thumbsRemade") return say("toast.thumbsRemade");
+  if (told.kind === "libraryAdded") return say("toast.libraryAdded");
+  if (told.kind === "libraryRemoved") return say("toast.libraryRemoved");
   return say(told.binned ? "toast.modelsMovedBinned" : "toast.modelsMoved", { path: told.path });
 }
 
@@ -421,7 +432,8 @@ function exchangeOffers(told: Told): Offered[] | null {
 function leadOffers(told: Told): Offered[] {
   if (told.kind === "undone") return [{ label: say("toast.redo"), act: { id: "redo" } }];
   if (told.kind === "runningNow") return [{ label: say("work.stop"), act: { id: "stopRunNow" } }];
-  if (told.kind === "asked") return [{ label: say("toast.openQueue"), act: { id: "openQueue" } }];
+  if (told.kind === "asked" || told.kind === "libraryAdded")
+    return [{ label: say("toast.openQueue"), act: { id: "openQueue" } }];
   if (told.kind === "sequencesLooked") {
     return told.suggested > 0 ? [{ label: say("toast.showThem"), act: { id: "openSequences" } }] : [];
   }

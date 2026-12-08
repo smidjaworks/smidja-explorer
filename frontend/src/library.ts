@@ -7,6 +7,7 @@ import { failure } from "./apiError";
 import { live } from "./live";
 import * as s from "./state";
 import * as problem from "./problem";
+import { say } from "./notice";
 import * as boot from "./boot";
 import * as sources from "./sources";
 
@@ -49,10 +50,11 @@ export async function add(title: string): Promise<void> {
     refused.value = null;
     await api.addLibraryDir(path);
     await changed();
+    say({ kind: "libraryAdded" });
   });
 }
 
-/** Adds the open folder to the library, from the banner over it (board 2). A refusal shows as the window's problem. */
+/** Adds the open folder to the library, from the banner over it (board 2); a toast leads to the Queue. A refusal shows as the window's problem. */
 export async function addOpenFolder(): Promise<void> {
   const path = s.location.value?.dir.path;
   if (!path) return;
@@ -60,6 +62,7 @@ export async function addOpenFolder(): Promise<void> {
     await api.addLibraryDir(path);
     await changed();
     s.refresh();
+    say({ kind: "libraryAdded" });
   });
 }
 
@@ -72,11 +75,12 @@ export async function lookAgain(): Promise<void> {
   });
 }
 
-/** Takes a folder out of the library. Nothing on disk and nothing stored for its files is removed. */
+/** Takes a folder out of the library, and a toast says nothing on disk changed. Nothing stored for its files is removed now. */
 export async function remove(path: string): Promise<void> {
   await refusal.run(async () => {
     await api.removeLibraryDir(path);
     await changed();
+    say({ kind: "libraryRemoved" });
   });
 }
 

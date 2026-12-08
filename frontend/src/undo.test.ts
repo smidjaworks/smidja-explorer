@@ -79,12 +79,12 @@ describe("undo and redo", () => {
     expect(notice.notice.value).toMatchObject({ kind: "redone", step: { action: "tags.add" } });
   });
 
-  it("does nothing and says nothing with nothing to undo", async () => {
+  it("says there is nothing to undo, and asks Go nothing, with nothing to undo", async () => {
     const { u, api, notice } = await started();
     notice.notice.value = null;
     await u.undo();
-    expect(api.undo).toHaveBeenCalledTimes(1);
-    expect(notice.notice.value).toBeNull();
+    expect(api.undo).not.toHaveBeenCalled();
+    expect(notice.notice.value).toEqual({ kind: "hint", hint: "nothingToUndo" });
   });
 
   it("says why an undo changed nothing, and keeps the files a file step left for Show them", async () => {

@@ -115,6 +115,16 @@ export interface ThumbsRemade {
   kind: "thumbsRemade";
 }
 
+/** A folder was taken out of the library: the toast says nothing on disk changed and what is kept. */
+export interface LibraryRemoved {
+  kind: "libraryRemoved";
+}
+
+/** A folder was added to the library: its pictures are read in the background; the toast leads to the Queue. */
+export interface LibraryAdded {
+  kind: "libraryAdded";
+}
+
 /** A step of undo just made (ADR 0046 §3, board 42): the toast names it and offers Undo. */
 export interface StepMade {
   kind: "step";
@@ -342,6 +352,8 @@ export type Notice =
   | Restored
   | RestoreDropped
   | ThumbsRemade
+  | LibraryAdded
+  | LibraryRemoved
   | StepMade
   | Added
   | StepUndone

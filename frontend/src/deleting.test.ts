@@ -75,11 +75,13 @@ describe("the question", () => {
     expect(del.asking.value?.names.length).toBe(del.NAMES_SHOWN);
   });
 
-  it("asks nothing when only folders are selected", async () => {
+  it("asks nothing when only folders are selected, and says folders stay", async () => {
     const { act, del } = await allowed();
+    const notice = await import("./notice");
     act.click(0, { ctrlKey: false, shiftKey: false });
     act.run("delete");
     expect(del.asking.value).toBeNull();
+    expect(notice.notice.value).toEqual({ kind: "hint", hint: "foldersKept" });
   });
 
   it("deletes nothing on a no", async () => {
