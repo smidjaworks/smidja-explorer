@@ -62,20 +62,20 @@ describe("a face's row", () => {
 });
 
 describe("a face taken for the picture's tag", () => {
-  it("is the person in its row and on its box, with a note that it is not an answer, and Confirm", async () => {
+  it("is the person in its row and on its box, with a note that it is not an answer, and Change as on a named face", async () => {
     const { text, faces, mira } = await people();
     const taken = face({ taken: mira, suggested: mira, suggestedScore: 0.9 });
     const row = text.rowOf(taken, undefined, { width: 1, height: 1 });
     expect(row.name).toBe("Mira Hoshi");
     expect(row.detail).toBe("By the picture's tag");
-    expect(row.action).toBe("Confirm");
+    expect(row.action).toBe("Change");
     const who = faces.whoIs(taken);
     expect(text.boxLabel(who)).toBe("Mira Hoshi");
     expect(text.boxName(who)).toBe("Mira Hoshi, by the picture's tag");
     expect(text.lookOf(who)).toBe("yours");
   });
 
-  it("offers Yes and Not for the person, once, then This is…, the other people of the picture, and find", async () => {
+  it("offers This is… and Not for the person, never Yes, then the other people of the picture, and find", async () => {
     const { text, mira, jun } = await people();
     const onFile: TagOnFile[] = [
       { tag: mira, name: "Mira Hoshi", type: "person", state: "confirmed", score: 1, producers: [] },
@@ -83,9 +83,8 @@ describe("a face taken for the picture's tag", () => {
     ];
     const items = text.menuItems(face({ taken: mira }), onFile);
     expect(labels(items)).toEqual([
-      "Yes, Mira Hoshi",
-      "Not Mira Hoshi",
       "This is…",
+      "Not Mira Hoshi",
       "This is Jun Park",
       "-",
       "Find pictures with this face",
@@ -93,7 +92,7 @@ describe("a face taken for the picture's tag", () => {
       "-",
       "Not a face",
     ]);
-    expect(items[0]).toMatchObject({ value: `yes:${mira}` });
+    expect(items[0]).toMatchObject({ value: "name" });
     expect(items[1]).toMatchObject({ value: `no:${mira}` });
   });
 });

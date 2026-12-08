@@ -101,7 +101,7 @@ describe("the faces part", () => {
     await vi.waitFor(() => expect(screen.getAllByText("You said so")).toHaveLength(2));
   });
 
-  it("shows a face the picture's tag takes as the person, not as a suggestion, and Confirm makes it the owner's answer", async () => {
+  it("shows a face the picture's tag takes as the person, with Change and no Confirm, as the owner's own named faces", async () => {
     const { api, fake, f, v, mira } = await opened(ready([]));
     fake.faces.files.set(260, ready([face(1, { taken: mira, suggested: mira, suggestedScore: 0.9 }), face(2)]));
     f.read(260);
@@ -118,9 +118,11 @@ describe("the faces part", () => {
     fireEvent.click(box);
     const menu = await screen.findByRole("menu", { name: "This face" });
     expect(within(menu).getByRole("menuitem", { name: "Not Mira Hoshi" })).toBeTruthy();
-    fireEvent.click(within(menu).getByRole("menuitem", { name: "Yes, Mira Hoshi" }));
-    await vi.waitFor(() => expect(api.setFace).toHaveBeenCalledWith(260, mira, face(1).box, "yes"));
-    expect(await screen.findByText("You said so")).toBeTruthy();
+    expect(within(menu).queryByRole("menuitem", { name: "Yes, Mira Hoshi" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    expect(await screen.findByRole("textbox", { name: /Who is this/ })).toBeTruthy();
+    expect(api.setFace).not.toHaveBeenCalled();
   });
 
   it("draws the boxes with the switch or the key, and a box opens the face's menu", async () => {
