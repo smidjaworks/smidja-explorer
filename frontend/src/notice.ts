@@ -145,6 +145,12 @@ export interface StepUndone {
   step: Step;
 }
 
+/** Several steps undone at once by "Undo to here" (UX review M2): how many. */
+export interface StepsUndone {
+  kind: "undoneSteps";
+  count: number;
+}
+
 /** A step done again, which Undo undoes. */
 export interface StepRedone {
   kind: "redone";
@@ -354,6 +360,7 @@ export type Notice =
   | StepMade
   | Added
   | StepUndone
+  | StepsUndone
   | StepRedone
   | Partly
   | Refused

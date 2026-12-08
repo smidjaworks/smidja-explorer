@@ -3677,6 +3677,7 @@ export const en = defineMessages({
   "toast.showThem": "Show them",
   "toast.showHistory": "Show the history",
   "toast.undone": "Undid: {step}",
+  "toast.undoneSteps": { one: "Undid {count} step", other: "Undid {count} steps" },
   "toast.stepBulk": "{step}. Ctrl+Z undoes it all.",
   "toast.redone": "Redid: {step}",
   "toast.added": { one: "Added {count} file to {name}", other: "Added {count} files to {name}" },
@@ -3703,6 +3704,12 @@ export const en = defineMessages({
   "history.lead":
     "What you changed, newest first. Ctrl+Z undoes the top step that is done; Ctrl+Y does it again. Kept for 30 days, the last 50 steps, also after the app restarts.",
   "history.undoTo": "Undo to here",
+  "history.undoTo.title": { one: "Undo {count} step?", other: "Undo {count} steps?" },
+  "history.undoTo.body":
+    "Every step from the newest down to the one chosen is undone, newest first. Redo does them again one at a time.",
+  "history.undoTo.files": "Some of them changed files on disk; those files are put back as they were.",
+  "history.undoTo.confirm": { one: "Undo {count} step", other: "Undo {count} steps" },
+  "history.undoTo.cancel": "Cancel",
   "history.redo": "Redo",
   "history.label": "Steps",
   "history.when": "When",

@@ -4464,6 +4464,12 @@ export const cs = defineLanguage({
   "toast.showThem": "Zobrazit je",
   "toast.showHistory": "Zobrazit historii",
   "toast.undone": "Vráceno zpět: {step}",
+  "toast.undoneSteps": {
+    one: "Vráceno zpět: {count} krok",
+    few: "Vráceno zpět: {count} kroky",
+    many: "Vráceno zpět: {count} kroku",
+    other: "Vráceno zpět: {count} kroků",
+  },
   "toast.stepBulk": "{step}. Ctrl+Z vše vrátí zpět.",
   "toast.redone": "Provedeno znovu: {step}",
   "toast.added": {
@@ -4500,6 +4506,22 @@ export const cs = defineLanguage({
   "history.lead":
     "Co jste změnili, od nejnovějšího. Ctrl+Z vrátí zpět nejvyšší provedený krok; Ctrl+Y ho provede znovu. Uchovává se 30 dní a posledních 50 kroků, i po restartu aplikace.",
   "history.undoTo": "Vrátit zpět až sem",
+  "history.undoTo.title": {
+    one: "Vrátit zpět {count} krok?",
+    few: "Vrátit zpět {count} kroky?",
+    many: "Vrátit zpět {count} kroku?",
+    other: "Vrátit zpět {count} kroků?",
+  },
+  "history.undoTo.body":
+    "Vrátí se zpět každý krok od nejnovějšího až po zvolený, nejnovější první. Znovu je provede opět po jednom.",
+  "history.undoTo.files": "Některé z nich změnily soubory na disku; tyto soubory se vrátí do původního stavu.",
+  "history.undoTo.confirm": {
+    one: "Vrátit zpět {count} krok",
+    few: "Vrátit zpět {count} kroky",
+    many: "Vrátit zpět {count} kroku",
+    other: "Vrátit zpět {count} kroků",
+  },
+  "history.undoTo.cancel": "Zrušit",
   "history.redo": "Znovu",
   "history.label": "Kroky",
   "history.when": "Kdy",

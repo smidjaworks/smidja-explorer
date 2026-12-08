@@ -105,7 +105,7 @@ const kindIn =
     kinds.some((k) => k === told.kind);
 
 /** The toasts of undo (board 42) and of adding to a collection (board 41). */
-const UNDO = ["step", "added", "undone", "redone", "partly", "refused"] as const;
+const UNDO = ["step", "added", "undone", "undoneSteps", "redone", "partly", "refused"] as const;
 type UndoTold = Extract<Told, { kind: (typeof UNDO)[number] }>;
 const isUndo = kindIn(UNDO);
 /** Whether a toast is one of undo's: an undo or redo just run replaces the toast whose Undo it answers. */
@@ -197,6 +197,7 @@ function undoSentence(told: UndoTold): Said {
   if (told.kind === "step") return stepSaid(told.step);
   if (told.kind === "undone") return say("toast.undone", { step: inside({ text: "step", step: told.step }) });
   if (told.kind === "redone") return say("toast.redone", { step: inside({ text: "step", step: told.step }) });
+  if (told.kind === "undoneSteps") return say("toast.undoneSteps", { count: told.count });
   if (told.kind === "partly") return { text: "partly", step: told.step, done: told.done, left: told.left };
   if (told.kind === "refused") return { text: "refused", step: told.step, reason: told.reason };
   if (told.favourites) return say("toast.favourited", { count: told.added });

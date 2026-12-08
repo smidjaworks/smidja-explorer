@@ -39,7 +39,7 @@ Ctrl H: History
 2. Choose a step in the list. The newest is at the top.
 3. Press **Undo to here**.
 
-Every step above the one chosen is undone with it, the newest first. Undone steps stay greyed at the top, and **Redo** does the oldest of them again. A step's menu also has **Show in the file log**, which lists exactly what it did to your files.
+Every step above the one chosen is undone with it, the newest first. When that is more than one step, the app asks first and says whether files on disk change; the toast then says how many were undone. Undone steps stay greyed at the top, and **Redo** does the oldest of them again. A step's menu also has **Show in the file log**, which lists exactly what it did to your files.
 
 ## What one step is
 

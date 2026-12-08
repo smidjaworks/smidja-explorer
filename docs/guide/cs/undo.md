@@ -6,7 +6,7 @@ lead: Téměř každou změnu v aplikaci můžete vrátit zpět, po jednom kroku
 version: 0.1.0
 minutes: 4
 screens: [board 42]
-translatedFrom: 183a711e46567c9d86f5e796ea67b2a2696ebfaa76d9168916549d88bbf455f0
+translatedFrom: a5cb61a70d456c60fdcd3a25e8e4e7b33369479a149d116f39e1371eebd20fca
 ---
 
 # Vrátit zpět a znovu
@@ -40,7 +40,7 @@ Ctrl H: Historie
 2. V seznamu vyberte krok. Nejnovější je nahoře.
 3. Stiskněte **Vrátit zpět až sem**.
 
-Spolu s ním se vrátí i všechny kroky nad ním, od nejnovějšího. Vrácené kroky zůstanou šedé nahoře a **Znovu** provede ten nejstarší z nich. Nabídka kroku má také **Zobrazit v protokolu souborů**, kde je přesně to, co krok udělal s vašimi soubory.
+Spolu s ním se vrátí i všechny kroky nad ním, od nejnovějšího. Je-li to víc než jeden krok, aplikace se nejdřív zeptá a řekne, zda se změní soubory na disku; oznámení pak uvede, kolik kroků se vrátilo. Vrácené kroky zůstanou šedé nahoře a **Znovu** provede ten nejstarší z nich. Nabídka kroku má také **Zobrazit v protokolu souborů**, kde je přesně to, co krok udělal s vašimi soubory.
 
 ## Co je jeden krok
 
