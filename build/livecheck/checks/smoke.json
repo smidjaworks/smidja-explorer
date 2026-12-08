@@ -1,0 +1,18 @@
+{
+  "name": "smoke",
+  "about": "The app comes up on the test library, draws its folder, and opens Settings and one of its sections.",
+  "steps": [
+    { "do": "wait", "name": "Settings", "role": "button", "timeout": "2m", "label": "the window is up" },
+    { "do": "pause", "for": "3s", "label": "the first thumbnails" },
+    { "do": "shot", "file": "browse" },
+    { "do": "invoke", "name": "Settings", "role": "button" },
+    { "do": "wait", "name": "Background work", "label": "Settings is open" },
+    { "do": "shot", "file": "settings" },
+    { "do": "invoke", "name": "About and diagnostics" },
+    { "do": "pause", "for": "1s" },
+    { "do": "shot", "file": "about" },
+    { "do": "keys", "keys": ["esc"], "label": "back to the folder" },
+    { "do": "pause", "for": "1s" },
+    { "do": "shot", "file": "back" }
+  ]
+}

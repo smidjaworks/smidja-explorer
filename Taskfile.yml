@@ -186,6 +186,16 @@ tasks:
     cmds:
       - go run ./cmd/synthlib {{.CLI_ARGS}}
 
+  livecheck:
+    summary: "Runs a live check of the built app inside Windows Sandbox, away from the owner's screen and folders (ADR 0073): wails3 task livecheck CLI_ARGS=\"-check smoke -record\"; the results in bin/livecheck/<check>-<time>; needs Windows Sandbox turned on (docs/build.md)"
+    deps:
+      - task: portable
+    env:
+      GOARCH: amd64
+    cmds:
+      - go run ./cmd/synthlib -out bin/livecheck/library -n 300
+      - go run ./cmd/livecheck {{.CLI_ARGS}}
+
   measure:
     summary: "Measures the phase 0 targets headless, through the real worker: wails3 task measure CLI_ARGS=\"-lib <folder> -data <folder>\" (docs/measured-targets.md); not part of test"
     deps:
