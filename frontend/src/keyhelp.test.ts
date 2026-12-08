@@ -1,13 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { groups, matching, type Row } from "./keyhelp";
+import { groups, matching, toolGroups, type Row } from "./keyhelp";
 
 const texts = (row: Row): readonly string[] => [row.id, row.id === "address" ? "Ctrl L" : ""];
+const every = [...groups, ...toolGroups];
 
 describe("keyhelp", () => {
   it("keeps every group and row when nothing is searched", () => {
     const found = matching("  ", texts);
-    expect(found.map((g) => g.id)).toEqual(groups.map((g) => g.id));
-    expect(found.flatMap((g) => g.rows)).toHaveLength(groups.flatMap((g): readonly Row[] => g.rows).length);
+    expect(found.map((g) => g.id)).toEqual(every.map((g) => g.id));
+    expect(found.flatMap((g) => g.rows)).toHaveLength(every.flatMap((g): readonly Row[] => g.rows).length);
+  });
+
+  it("lists every tool's keys from the registry, a label's keys on one row", () => {
+    const dupes = toolGroups.find((g) => g.id === "dupes");
+    const choose = dupes?.rows.find((r) => r.label === "dupes.keys.choose");
+    expect(choose?.keys).toEqual(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
+    expect(dupes?.rows.find((r) => r.label === "dupes.keys.keep")?.keys).toEqual(["d"]);
+    expect(toolGroups.map((g) => g.id)).toContain("review");
+    expect(toolGroups.find((g) => g.id === "review")?.rows.some((r) => r.keys.includes("1"))).toBe(true);
   });
 
   it("finds a row by its key, ignoring case, and leaves out the groups without one", () => {
