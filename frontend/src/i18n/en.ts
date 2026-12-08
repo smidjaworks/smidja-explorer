@@ -541,6 +541,7 @@ export const en = defineMessages({
   "folder.problem.retry": "Try again",
 
   // Files
+  "files.cut": "Cut, waiting to be pasted",
   "files.label": "Files",
   // A tile whose thumbnail failed for good, in a few words, by the job's code (api.FileRow.thumbFailed)
   "tile.failed.decode_failed": "Damaged",

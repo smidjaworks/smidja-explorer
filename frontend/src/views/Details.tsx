@@ -21,7 +21,7 @@ import { ListRow, Marked, type GridSection, type ListCell } from "../ui";
 import { shownSize } from "../sizes";
 import { kindText } from "./kind";
 import { NameField } from "./NameField";
-import { twoSections, type CellProps, type Files, type Item } from "./sections";
+import { CUT_NOTE, isCutItem, twoSections, type CellProps, type Files, type Item } from "./sections";
 import { shownTagName } from "../shipped";
 
 /** Name, pixels, size, kind, tags, changed. The header and every row share them. */
@@ -207,11 +207,30 @@ function folderCells(d: DirNode): ListCell[] {
 export function DetailsRow({ item, selected, editing, cut = false, gone = false }: CellProps): JSX.Element {
   const r = typeof item === "number" ? rows.row(item) : undefined;
   if (typeof item === "number" && !r) {
-    return <ListRow grid columns={columns()} selected={selected} muted cells={["", "", "", "", "", "", ...blanks()]} />;
+    return (
+      <ListRow
+        grid
+        columns={columns()}
+        selected={selected}
+        aria-selected={selected}
+        muted
+        cells={["", "", "", "", "", "", ...blanks()]}
+      />
+    );
   }
   const cells = r ? fileCells(r) : typeof item === "number" ? [] : folderCells(item);
   if (editing) return <ListRow grid columns={columns()} selected cells={renamingCells(cells)} />;
-  return <ListRow grid columns={columns()} selected={selected} muted={cut || gone} cells={cells} />;
+  return (
+    <ListRow
+      grid
+      columns={columns()}
+      selected={selected}
+      aria-selected={selected}
+      aria-describedby={isCutItem(item) ? CUT_NOTE : undefined}
+      muted={cut || gone}
+      cells={cells}
+    />
+  );
 }
 
 /** The cells of the row being renamed: the name field in its name cell (board 15), the rest as they are. */

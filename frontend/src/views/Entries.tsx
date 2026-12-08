@@ -6,7 +6,6 @@
 import type { ComponentChildren, JSX } from "preact";
 import * as act from "../actions";
 import type { DirNode } from "../api";
-import { isCutDir, isCutFile } from "../clipboard";
 import * as coll from "../collections";
 import * as drag from "../dragging";
 import { cx } from "../ui/cx";
@@ -32,13 +31,14 @@ import {
   VirtualGrid,
   type DrawnRange,
   type DropProps,
+  type GridOption,
   type GridSection,
 } from "../ui";
 import { CardCell, cardsSections } from "./CardsView";
 import { DetailsHead, DetailsRow, detailsSections } from "./Details";
 import { GridCell, gridSections } from "./GridView";
 import { ListCell, listSections } from "./ListView";
-import { FOLDERS, type CellProps, type Files, type Item } from "./sections";
+import { CUT_NOTE, FOLDERS, isCutItem, type CellProps, type Files, type Item } from "./sections";
 
 export interface EntryProps {
   index: number;
@@ -220,7 +220,25 @@ function Entry({ index, folder, cut, children }: EntryProps): JSX.Element {
   );
 }
 
-const isCut = (item: Item): boolean => (typeof item === "number" ? isCutFile(item) : isCutDir(item.id));
+const isCut = isCutItem;
+
+/** The item at a place counted over all the sections. */
+function itemAt(sections: readonly GridSection<Item>[], at: number): Item | undefined {
+  let left = at;
+  for (const section of sections) {
+    if (left < section.items.length) return section.items[left];
+    left -= section.items.length;
+  }
+  return undefined;
+}
+
+/** How each entry is announced in the grid: chosen or not, and "Cut" while it waits to be pasted. */
+function optionOf(sections: readonly GridSection<Item>[], selection: Selection): (at: number) => GridOption {
+  return (at) => {
+    const item = itemAt(sections, at);
+    return { selected: has(selection, at), describedBy: item !== undefined && isCut(item) ? CUT_NOTE : undefined };
+  };
+}
 
 /** How each entry is drawn in `mode`: its cell, selected, renamed, cut or gone as the folder and the selection say. */
 function entryDrawer(mode: viewmode.ViewMode, selection: Selection): (item: Item, index: number) => JSX.Element {
@@ -262,6 +280,7 @@ export function Entries(): JSX.Element {
       class={`files grid-fill files--${mode}`}
       role={table ? "grid" : undefined}
       aria-label={table ? t("files.label") : undefined}
+      aria-multiselectable={table ? true : undefined}
       onKeyDown={onKeyDown}
       onClick={onClick}
       onMouseDown={onMiddleDown}
@@ -280,10 +299,14 @@ export function Entries(): JSX.Element {
         onRange={(drawn) => wanted(sections, drawn)}
         cursor={selection.cursor}
         onMove={act.moveByKey}
-        role={table ? "rowgroup" : "list"}
+        role={table ? "rowgroup" : "listbox"}
+        option={optionOf(sections, selection)}
         ring
         {...(table ? {} : { "aria-label": t("files.label") })}
       />
+      <span id={CUT_NOTE} hidden>
+        {t("files.cut")}
+      </span>
     </div>
   );
 }

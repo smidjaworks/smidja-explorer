@@ -49,7 +49,7 @@ async function tileOf(name: string): Promise<HTMLElement> {
 async function treeFolder(name: string): Promise<HTMLElement> {
   const tree = document.querySelector<HTMLElement>(".tree");
   if (!tree) throw new Error("no tree");
-  return within(tree).findByRole("button", { name: new RegExp(`^${name}`) });
+  return within(tree).findByRole("treeitem", { name: new RegExp(`^${name}`) });
 }
 
 describe("a tile dragged onto a folder of the tree", () => {

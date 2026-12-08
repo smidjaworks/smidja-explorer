@@ -568,6 +568,7 @@ export const cs = defineLanguage({
   "folder.problem.folder_unknown": "Tato složka už není známa",
   "folder.problem.read_failed": "Tuto složku se nepodařilo načíst",
   "folder.problem.retry": "Zkusit znovu",
+  "files.cut": "Vyjmuto, čeká na vložení",
   "files.label": "Soubory",
   "tile.failed.decode_failed": "Poškozeno",
   "tile.failed.unsupported": "Nepodporováno",
