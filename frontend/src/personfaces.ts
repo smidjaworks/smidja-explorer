@@ -1,16 +1,16 @@
 // A person tag in a list (board 146, section 6): for each tag recognised by
 // face, one of the faces it is recognised by, drawn in place of the kind's
-// icon, and how many pictures wait in Review for it, found by face. Read
-// when the tags recognised by face change and when the scoring moves; the
-// counts again when tags change.
+// icon, and how many pictures wait for it, found by face, which opens the
+// person in Faces, the one queue of their face suggestions (board 172).
+// Read when the tags recognised by face change and when the scoring moves;
+// the counts again when tags change.
 
 import { effect, signal, untracked } from "@preact/signals";
 import * as api from "./api";
 import { people } from "./faces";
 import { latest } from "./latest";
 import { live } from "./live";
-import * as review from "./review";
-import { reviewGroup } from "./tabs";
+import { openFaces } from "./tabs";
 import * as scoring from "./tagscoring";
 
 /** How many tags' faces are read: a library has few people recognised by face. */
@@ -99,11 +99,9 @@ export function waitingFor(tag: number): number {
   return w ? w.suggested + w.unsure : 0;
 }
 
-/** Opens Review on a tag's group with Found from set to the face model: the suggested first, the not sure when nothing is suggested. */
+/** Opens the person in Faces, where their suggested faces are answered: the one queue of them (board 172, G2), as the tag manager's Answer N suggested faces does. */
 export function openWaiting(tag: number): void {
-  const w = waiting.value.get(tag);
-  review.tagList.filter("from", "face");
-  reviewGroup(w && w.suggested === 0 && w.unsure > 0 ? "unsure" : "suggested", review.tagKey(tag));
+  openFaces({ kind: "person", tag, group: api.NO_FACE });
 }
 
 /** Reads the faces and the counts when the tags recognised by face change and when the scoring moves. Returns the function that stops it. */

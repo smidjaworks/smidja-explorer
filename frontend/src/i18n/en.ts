@@ -6670,8 +6670,8 @@ export const en = defineMessages({
   // A person tag in a list (board 146, section 6): its face, and what waits in Review
   "tags.face.answer": { one: "Answer {count} suggested face", other: "Answer {count} suggested faces" },
   "tags.face.waiting": {
-    one: "{count} picture waits in Review, found by face",
-    other: "{count} pictures wait in Review, found by face",
+    one: "{count} picture suggested by face: answer it in Faces",
+    other: "{count} pictures suggested by face: answer them in Faces",
   },
   // Review's Why (board 146, section 3)
   "review.why.faceCut": "The matched face, cut out of the picture",

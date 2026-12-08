@@ -6,7 +6,7 @@ lead: Pro osobu, kterou jste označili štítkem, umí aplikace navrhnout vaše 
 version: 0.1.0
 minutes: 4
 screens: [boards 146, 147, 151, 156, 159]
-translatedFrom: 804be6c007539d3d294a1f1277686f44f5a2d1140a75de8498be89233c0788a1
+translatedFrom: c92c2089ac9c1bf9cfd4d782f883fefc87fbc5111dc5924df68f9695b7180108
 ---
 
 # Rozpoznání osoby podle obličeje
@@ -39,7 +39,7 @@ Pod řádky ukazuje část **Použité obličeje** obličeje, podle kterých se 
 
 Fotografie nalezené podle obličeje přicházejí do části **Kontrola** jako každý jiný návrh. Chcete-li vidět jen je, nastavte **Nalezeno v** na model obličejů. U každého obrázku ukazuje část **Proč** obličej, který se shodoval, vyříznutý z obrázku.
 
-Štítek osoby rozpoznávaný podle obličeje má vedle svého jména v postranním panelu a v části **Štítky** jeden ze svých obličejů. Malé číslo za ním říká, kolik obrázků čeká na vaši odpověď; stiskněte je a obrázky se otevřou v části **Kontrola**.
+Štítek osoby rozpoznávaný podle obličeje má vedle svého jména v postranním panelu a v části **Štítky** jeden ze svých obličejů. Malé číslo za ním říká, kolik obrázků čeká na vaši odpověď; stisknutím otevřete osobu v části **Obličeje**, kde odpovíte na její navržené obličeje.
 
 ## Hledejte osobu
 

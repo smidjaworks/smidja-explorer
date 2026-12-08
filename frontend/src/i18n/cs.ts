@@ -8325,10 +8325,10 @@ export const cs = defineLanguage({
     other: "Odpovědět na {count} navržených obličejů",
   },
   "tags.face.waiting": {
-    one: "{count} obrázek čeká v kontrole, nalezen podle obličeje",
-    few: "{count} obrázky čekají v kontrole, nalezeny podle obličeje",
-    many: "{count} obrázku čeká v kontrole, nalezeno podle obličeje",
-    other: "{count} obrázků čeká v kontrole, nalezeno podle obličeje",
+    one: "{count} obrázek navržen podle obličeje: odpovězte v části Obličeje",
+    few: "{count} obrázky navrženy podle obličeje: odpovězte v části Obličeje",
+    many: "{count} obrázku navrženo podle obličeje: odpovězte v části Obličeje",
+    other: "{count} obrázků navrženo podle obličeje: odpovězte v části Obličeje",
   },
   // Review's Why (board 146, section 3)
   "review.why.faceCut": "Nalezený obličej, vyříznutý z obrázku",

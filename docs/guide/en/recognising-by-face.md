@@ -38,7 +38,7 @@ Under the lines, **Faces used** shows the faces the tag is recognised by. If one
 
 Photos found by face come to **Review** like every other suggestion. To see only these, set **Found from** to the face model. For each picture, **Why** shows the face that matched, cut out of the picture.
 
-A person tag recognised by face shows one of its faces beside its name in the sidebar and in **Tags**. A small number after it says how many pictures wait for your answer; press it to open them in **Review**.
+A person tag recognised by face shows one of its faces beside its name in the sidebar and in **Tags**. A small number after it says how many pictures wait for your answer; press it to open the person in **Faces**, where you answer their suggested faces.
 
 ## Search for a person
 
