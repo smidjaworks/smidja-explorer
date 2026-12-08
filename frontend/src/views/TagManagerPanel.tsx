@@ -82,7 +82,12 @@ const onLeave =
   };
 
 /** The name as typed, saved by `save`; an empty name, and Esc, put the stored name back. */
-function useNameText(tag: Tag): { text: string; setText: (text: string) => void; save: () => void; key: (e: KeyboardEvent) => void } {
+function useNameText(tag: Tag): {
+  text: string;
+  setText: (text: string) => void;
+  save: () => void;
+  key: (e: KeyboardEvent) => void;
+} {
   const [text, setText] = useState(tag.name);
   const save = (): void => {
     if (text.trim() === "") setText(tag.name);
