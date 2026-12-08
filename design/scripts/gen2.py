@@ -32,7 +32,7 @@ T = {
 CSS = r"""/* Atelier Paper components. Every value comes from a token, with the Paper value as fallback. */
 .ap-icon{flex:none;display:block}
 .ap-mono{font-family:$mono;font-size:12px}
-.ap-focus,.ap-ring:focus-visible,.ap-ring.is-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-tab.is-focus .ap-tab__label,.ap-tab__x:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-iconpick button:focus-visible,.ap-chip__press:focus-visible,.ap-chip__menu:focus-visible,.ap-rel__row:focus-visible,.ap-lrow__press:focus-visible,.ap-reorder__press:focus-visible{outline:0;box-shadow:$ring}
+.ap-focus,.ap-ring:focus-visible,.ap-ring.is-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-tab.is-focus .ap-tab__label,.ap-tab__x:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-iconpick button:focus-visible,.ap-chip__press:focus-visible,.ap-chip__menu:focus-visible,.ap-rel__row:focus-visible,.ap-lrow__press:focus-visible,.ap-reorder__press:focus-visible,.ap-strip__thumb:focus-visible{outline:0;box-shadow:$ring}
 
 .ap-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:$ctl;padding:0 12px;border:0;border-radius:$rsm;background:$chip;color:$text;font:inherit;white-space:nowrap;cursor:pointer}
 .ap-btn--primary{padding:0 14px;background:$accent;color:$on;font-weight:600}
@@ -54,7 +54,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-seg button{height:$ctlsm;padding:0 12px;border:0;border-radius:$rsm;background:transparent;color:$mute;font:inherit;cursor:pointer}
 .ap-seg--fill{display:flex}
 .ap-seg--fill button{flex:1;padding:0 8px}
-.ap-seg button[aria-pressed=true]{background:$chip;color:$text;font-weight:600}
+.ap-seg button[aria-checked=true]{background:$chip;color:$text;font-weight:600}
 .ap-seg button:disabled{color:$line;cursor:default}
 
 .ap-switch,.ap-check{display:inline-flex;align-items:center;gap:10px;padding:0;border:0;border-radius:$rsm;background:transparent;color:$text;font:inherit;text-align:left;cursor:pointer}
@@ -159,7 +159,9 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-pill--idle{color:$mute}
 .ap-pill__open{padding:0;border:0;border-radius:4px;background:transparent;color:inherit;font:inherit;cursor:pointer}
 .ap-pill__open:hover{text-decoration:underline;text-underline-offset:3px}
-.ap-pill__action{height:22px;padding:0 10px;border:0;border-radius:11px;background:$chip;color:$text;font:inherit;font-weight:500;cursor:pointer}
+.ap-pill__action{display:inline-flex}
+.ap-pill:has(.ap-pill__menu){padding-right:4px}
+.ap-pill__menu .ap-btn{height:22px;border-radius:11px;font-weight:500}
 
 .ap-crumbs{display:flex;align-items:center;gap:2px;height:$ctl;padding:0 4px;border-radius:$rmd;background:$raised;color:$mute;box-sizing:border-box;min-width:0;overflow:hidden}
 .ap-crumb{height:24px;padding:0 8px;border:0;border-radius:$rsm;background:transparent;color:$mute;font:inherit;white-space:nowrap;cursor:pointer}
@@ -238,6 +240,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-tile--stack .ap-tile__img{overflow:visible}
 .ap-tile--stack .ap-tile__img>img:not(.ap-tile__icon){border-radius:inherit}
 .ap-tile--stack .ap-tile__img::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;box-shadow:3px -3px 0 -1px $panel,3px -3px 0 0 $line,6px -6px 0 -1px $panel,6px -6px 0 0 $line}
+.ap-tile__tick{position:absolute;top:$stwo;left:$stwo;display:flex}
 .ap-tile__stack{position:absolute;left:6px;top:6px;z-index:$lraised;display:flex}
 .ap-tile__stack .ap-btn{background:$panel;color:$text;box-shadow:0 0 0 1px $line;font-family:$mono}
 .ap-tile__stack .ap-btn:focus-visible{box-shadow:$ring}
@@ -398,7 +401,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-heading--l3 .ap-heading__line{flex-wrap:nowrap}
 .ap-heading--l3 .ap-heading__fold{max-width:100%;box-sizing:border-box}
 .ap-heading--l3 .ap-heading__fold>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ap-heading__end{display:flex;align-items:center;gap:8px;min-width:0;margin-left:auto}
+.ap-heading__end{display:flex;flex-wrap:wrap;align-items:center;gap:$stwo;min-width:0;margin-left:auto}
 .ap-heading__note,.ap-heading__summary{min-width:0;color:$mute;font-size:13px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .ap-status__detail{color:$mute}
@@ -705,6 +708,10 @@ button.ap-facebox{cursor:pointer}
 .ap-facebox__label{position:absolute;left:calc(-1 * $strong);top:100%;margin-top:$sone;padding:0 6px;border-radius:4px;background:$panel;color:$text;font-size:12px;line-height:18px;white-space:nowrap;pointer-events:none}
 .ap-facebox--suggested .ap-facebox__label{background:color-mix(in srgb,$accent 80%,transparent);color:$on}
 .ap-dlbutton--md{gap:$stwo;padding:6px 14px 6px 12px;font-size:13px;line-height:20px}
+.ap-strip{display:flex;gap:$stwo;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.ap-strip--centred{justify-content:safe center}
+.ap-strip__thumb{flex:0 0 var(--thumb-sm, 54px);padding:0;border:0;border-radius:$rsm;background:none;color:inherit;font:inherit;cursor:pointer}
+.ap-strip__thumb .ap-tile{width:100%}
 """
 css = re.sub(r"\$([a-z]+)", lambda m: T[m.group(1)], CSS)
 assert "$" not in css and "</style" not in css
@@ -753,8 +760,12 @@ add("SegmentedControl", "Actions", 70, [
     ("defaultValue", "string", "First option if left out."),
     ("onChange", "(value: string) => void", ""),
     ("fill", "boolean", "Stretch to the width of the container, segments equal."),
-    ("aria-label", "string", "What is being chosen."),
-], """h(A.SegmentedControl,{options:['Grid','List','Details'],'aria-label':'View'})""")
+    ("aria-label", "string", "What is being chosen: it names the radio group."),
+], """h(A.SegmentedControl,{options:['Grid','List','Details'],'aria-label':'View'})""",
+    "A choice between two to four values, drawn as one track of segments.",
+    ["A radio group (board 167): the track is `radiogroup` named by `aria-label`, each segment a `radio` with `aria-checked`. One Tab stop, the chosen segment (the first that can be chosen when none is); Left and Up, Right and Down move and choose at once, past a disabled choice and round the ends; Home and End go to the first and last.",
+     "The chosen segment is the `chip` fill and 600 on the `raised` track; a disabled one is greyed and skipped by the arrows, with `title` saying why.",
+     "`fill` stretches it to its container, the segments equal. More than four choices are a MenuButton."])
 
 add("Switch", "Actions", 90, [
     ("checked", "boolean", "Leave out to let it keep its own state."),
@@ -881,7 +892,9 @@ add("SidebarRow", "Navigation", 170, [
     ("tint", "'cool' | 'warm'", "Colour of the icon, for a pin the owner coloured: `thumb-cool` or `thumb-warm`. Default the text colour; a muted row stays `mute`."),
     ("onClick", "() => void", ""),
     ("onContextMenu", "(event: MouseEvent) => void", "A right click, such as for the menu of a tag."),
-], """h('div',{style:{display:'flex',flexDirection:'column',gap:2,maxWidth:300}},h(A.SidebarRow,{icon:'star',tint:'warm',label:'Poses to study'}),h(A.SidebarRow,{icon:'folder',label:'characters',count:'2,104'}),h(A.SidebarRow,{icon:'folder',label:'environments',count:'640',hovered:true}),h(A.SidebarRow,{icon:'image',label:'All images',count:'12,480',current:true}),h(A.SidebarRow,{label:'sketches',count:'88',level:1}),h(A.SidebarRow,{icon:'tag',label:'Review',count:'12',alert:true}))""")
+    ("lead", "ReactNode", "Drawn in place of the icon, such as a person's face (a 20px round FaceCutout) on a tag recognised by face (board 146)."),
+    ("press", "{class, describedBy?, onKeyDown?, onMouseDown?, onAuxClick?}", "What a list that holds the row adds to its press: its own class, a description, its keys and the middle button. ReorderList's rows are SidebarRows through it (board 167): its keys to move a row and its drag, never a copy of the row."),
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:2,maxWidth:300}},h(A.SidebarRow,{lead:h(A.FaceCutout,{size:20,shape:'round',tone:'var(--thumb-warm)'}),label:'Mira Hoshi',count:'38'}),h(A.SidebarRow,{icon:'star',tint:'warm',label:'Poses to study'}),h(A.SidebarRow,{icon:'folder',label:'characters',count:'2,104'}),h(A.SidebarRow,{icon:'folder',label:'environments',count:'640',hovered:true}),h(A.SidebarRow,{icon:'image',label:'All images',count:'12,480',current:true}),h(A.SidebarRow,{label:'sketches',count:'88',level:1}),h(A.SidebarRow,{icon:'tag',label:'Review',count:'12',alert:true}))""")
 
 add("Menu", "Navigation", 250, [
     ("items", "(string | {label, value?, hint?, danger?, disabled?, active?, checked?, toggle?, swatch?, title?, items?, open?} | '-')[]", "`'-'` is a divider. Put destructive items last. `active` highlights the command Enter would run (Open). `checked` makes the item one choice among values, `menuitemradio` with `aria-checked`, the current one (`true`) highlighted; with `toggle` it is an on/off setting, `menuitemcheckbox`. An item with `items` opens a submenu of them; `open` draws its submenu open, for a still board. `swatch`, a colour as `#rrggbb`, draws the item as a 20px Swatch with the label as its code: a colour offered for the search (board 78). The label is always text. `title` is the item's tooltip: a tag's description's first sentence in the tag field's list, so two tags of one name tell apart (board 111)."),
@@ -922,7 +935,8 @@ add("GridTile", "Content", 800, [
     ("animation", "string", "For an animated file (ADR 0068, board 150): the animated preview. It is fetched and drawn over the still only while the tile plays: 300 ms after the pointer came over it, or by `playing`. One tile plays at a time, the one under the pointer first; leaving it brings the still back. Leave it out to keep the tile still, as with reduced motion or the setting off; the `badge` says the file is animated either way."),
     ("playing", "boolean", "Play without the pointer, while it is over no other animated tile: the cursor's tile."),
     ("onAnimationError", "() => void", "The animation did not load; the tile keeps its still."),
-], """h('div',{style:{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:12,maxWidth:640}},h(A.GridTile,{tone:'var(--thumb-warm)',badge:'GIF',label:'Animated: plays under the pointer',animation:'data:image/gif;base64,R0lGODlhBgAIAIEAAMm+qgAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQAKAAAACwAAAAABgAIAAAIDgABCBxIsKDBgwgTDgwIACH5BAEoAAEALAAAAAAGAAgAgbC6xAAAAAAAAAAAAAgOAAEIHEiwoMGDCBMODAgAIfkEASgAAQAsAAAAAAYACACB1qqMAAAAAAAAAAAACA4AAQgcSLCgwYMIEw4MCAAh+QQBKAABACwAAAAABgAIAIGgsJYAAAAAAAAAAAAIDgABCBxIsKDBgwgTDgwIADs='}),h(A.GridTile,{tone:'var(--thumb-cool)',badge:'WEBP',label:'Animated, at the cursor: plays',state:'focus',playing:true,animation:'data:image/gif;base64,R0lGODlhBgAIAIEAAMm+qgAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQAKAAAACwAAAAABgAIAAAIDgABCBxIsKDBgwgTDgwIACH5BAEoAAEALAAAAAAGAAgAgbC6xAAAAAAAAAAAAAgOAAEIHEiwoMGDCBMODAgAIfkEASgAAQAsAAAAAAYACACB1qqMAAAAAAAAAAAACA4AAQgcSLCgwYMIEw4MCAAh+QQBKAABACwAAAAABgAIAIGgsJYAAAAAAAAAAAAIDgABCBxIsKDBgwgTDgwIADs='}),h(A.GridTile,{tone:'var(--thumb-cool)',label:'Heart, hidden',corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart',iconOnly:true,pressed:false,'aria-label':'Favourite'})}),h(A.GridTile,{state:'hover',tone:'var(--thumb-warm)',label:'Heart under the pointer',corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart',iconOnly:true,pressed:false,'aria-label':'Favourite'})}),h(A.GridTile,{tone:'var(--thumb-cool)',label:'A favourite',cornerShown:true,corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart-filled',iconOnly:true,pressed:true,'aria-label':'Favourite'})}),h(A.GridTile,{state:'hover',tone:'var(--thumb-cool)',label:'Find similar beside the heart',action:h(A.Button,{variant:'plain',size:'xs',icon:'find-similar',iconOnly:true,'aria-label':'Find similar'}),corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart',iconOnly:true,pressed:false,'aria-label':'Favourite'})}),h(A.GridTile,{tone:'var(--thumb-warm)',label:'A favourite at rest: the heart alone',cornerShown:true,action:h(A.Button,{variant:'plain',size:'xs',icon:'find-similar',iconOnly:true,'aria-label':'Find similar'}),corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart-filled',iconOnly:true,pressed:true,'aria-label':'Favourite'})}),h(A.GridTile,{label:'Default'}),h(A.GridTile,{state:'hover',tone:'var(--thumb-warm)',label:'Under the pointer'}),h(A.GridTile,{state:'selected',label:'Selected'}),h(A.GridTile,{state:'focus',tone:'var(--thumb-warm)',label:'Keyboard focus'}),h(A.GridTile,{state:'loading',label:'Loading'}),h(A.GridTile,{state:'error',label:'Cannot be read'}),h(A.GridTile,{state:'cut',tone:'var(--thumb-warm)',label:'Cut, waiting for paste'}),h(A.GridTile,{state:'gone',tone:'var(--thumb-warm)',reason:'In the recycle bin',label:'Gone'}),h(A.GridTile,{state:'gone',tone:'var(--thumb-cool)',label:'Gone, no words: a smaller tile'}),h(A.GridTile,{badge:'GIF',label:'With a badge'}),h(A.GridTile,{kind:'PDF',ratio:'4 / 3',name:'brief.pdf'}),h(A.GridTile,{tone:'var(--thumb-cool)',turn:90,label:'Turned a quarter'}),h(A.GridTile,{tone:'var(--thumb-warm)',label:'Only suggested',suggested:true}),h(A.GridTile,{tone:'var(--thumb-cool)',label:'A sequence as one tile',badge:'1 / 5',stack:h(A.Button,{variant:'plain',size:'xs',icon:'film','aria-label':'Open the 5 steps as film'},'5')}))""")
+    ("tick", "{checked, label, onTick?, onChange?}", "A tick at the top left of the picture, a Checkbox `onPicture` named by `label` (the file's name), as Review's, Tag match's and a sequence's tiles have it (boards 109, 134, 167): a click on it comes to `onTick` before the tile's own, and the screen keeps the tile's click from following. One tile with a tick, never a second component (TickTile is gone)."),
+], """h('div',{style:{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:12,maxWidth:640}},h(A.GridTile,{tone:'var(--thumb-cool)',label:'Ticked, as in Review',tick:{checked:true,label:'pose-014.png'}}),h(A.GridTile,{tone:'var(--thumb-warm)',state:'focus',label:'Not ticked, at the cursor',tick:{checked:false,label:'pose-015.png'}}),h(A.GridTile,{tone:'var(--thumb-warm)',badge:'GIF',label:'Animated: plays under the pointer',animation:'data:image/gif;base64,R0lGODlhBgAIAIEAAMm+qgAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQAKAAAACwAAAAABgAIAAAIDgABCBxIsKDBgwgTDgwIACH5BAEoAAEALAAAAAAGAAgAgbC6xAAAAAAAAAAAAAgOAAEIHEiwoMGDCBMODAgAIfkEASgAAQAsAAAAAAYACACB1qqMAAAAAAAAAAAACA4AAQgcSLCgwYMIEw4MCAAh+QQBKAABACwAAAAABgAIAIGgsJYAAAAAAAAAAAAIDgABCBxIsKDBgwgTDgwIADs='}),h(A.GridTile,{tone:'var(--thumb-cool)',badge:'WEBP',label:'Animated, at the cursor: plays',state:'focus',playing:true,animation:'data:image/gif;base64,R0lGODlhBgAIAIEAAMm+qgAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQAKAAAACwAAAAABgAIAAAIDgABCBxIsKDBgwgTDgwIACH5BAEoAAEALAAAAAAGAAgAgbC6xAAAAAAAAAAAAAgOAAEIHEiwoMGDCBMODAgAIfkEASgAAQAsAAAAAAYACACB1qqMAAAAAAAAAAAACA4AAQgcSLCgwYMIEw4MCAAh+QQBKAABACwAAAAABgAIAIGgsJYAAAAAAAAAAAAIDgABCBxIsKDBgwgTDgwIADs='}),h(A.GridTile,{tone:'var(--thumb-cool)',label:'Heart, hidden',corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart',iconOnly:true,pressed:false,'aria-label':'Favourite'})}),h(A.GridTile,{state:'hover',tone:'var(--thumb-warm)',label:'Heart under the pointer',corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart',iconOnly:true,pressed:false,'aria-label':'Favourite'})}),h(A.GridTile,{tone:'var(--thumb-cool)',label:'A favourite',cornerShown:true,corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart-filled',iconOnly:true,pressed:true,'aria-label':'Favourite'})}),h(A.GridTile,{state:'hover',tone:'var(--thumb-cool)',label:'Find similar beside the heart',action:h(A.Button,{variant:'plain',size:'xs',icon:'find-similar',iconOnly:true,'aria-label':'Find similar'}),corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart',iconOnly:true,pressed:false,'aria-label':'Favourite'})}),h(A.GridTile,{tone:'var(--thumb-warm)',label:'A favourite at rest: the heart alone',cornerShown:true,action:h(A.Button,{variant:'plain',size:'xs',icon:'find-similar',iconOnly:true,'aria-label':'Find similar'}),corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart-filled',iconOnly:true,pressed:true,'aria-label':'Favourite'})}),h(A.GridTile,{label:'Default'}),h(A.GridTile,{state:'hover',tone:'var(--thumb-warm)',label:'Under the pointer'}),h(A.GridTile,{state:'selected',label:'Selected'}),h(A.GridTile,{state:'focus',tone:'var(--thumb-warm)',label:'Keyboard focus'}),h(A.GridTile,{state:'loading',label:'Loading'}),h(A.GridTile,{state:'error',label:'Cannot be read'}),h(A.GridTile,{state:'cut',tone:'var(--thumb-warm)',label:'Cut, waiting for paste'}),h(A.GridTile,{state:'gone',tone:'var(--thumb-warm)',reason:'In the recycle bin',label:'Gone'}),h(A.GridTile,{state:'gone',tone:'var(--thumb-cool)',label:'Gone, no words: a smaller tile'}),h(A.GridTile,{badge:'GIF',label:'With a badge'}),h(A.GridTile,{kind:'PDF',ratio:'4 / 3',name:'brief.pdf'}),h(A.GridTile,{tone:'var(--thumb-cool)',turn:90,label:'Turned a quarter'}),h(A.GridTile,{tone:'var(--thumb-warm)',label:'Only suggested',suggested:true}),h(A.GridTile,{tone:'var(--thumb-cool)',label:'A sequence as one tile',badge:'1 / 5',stack:h(A.Button,{variant:'plain',size:'xs',icon:'film','aria-label':'Open the 5 steps as film'},'5')}))""")
 
 add("ListRow", "Content", 170, [
     ("cells", "(string | {text, mono?, tone?, align?, onClick?, pressLabel?, sort?})[]", "First cell is the name; in a body row `onClick` makes the cell's words a press of their own, such as a count that opens Review on that tag (the tag manager), named by `pressLabel`, its digits where the column's others are; `text` is a string or a node, such as a Marked for the words a search matched; `mono` sets numbers in `count` type; `tone` (`ok`, `warn`, `danger`) colours a cell that says a result in words; `align: 'end'` sets a number at the right edge of its column. In the header, `onClick` makes the cell a button that sorts the table, and `sort` (`ascending` or `descending`) marks the column the table is ordered by: the strong weight and an arrow, up for ascending, down for descending, before the words in a column set at the end."),
@@ -1016,9 +1030,8 @@ add("Banner", "Feedback", 180, [
     ("title", "string", "Optional bold lead-in."),
     ("primary", "boolean", "Make the button primary, when it is the one thing to do."),
     ("onAction", "() => void", ""),
-    ("onClose", "() => void", "Adds a close button (a plain `xs` cross) at the right end, for a banner that only informs and may be put away, such as Not in the library on a folder the owner keeps outside it (board 168). The screen remembers it was closed where that matters; a banner that waits for an answer, a warning or a failure has none."),
-    ("closeLabel", "string", "Names the close button, such as `Hide for this folder`. Required with `onClose`."),
-    ("closable", "boolean", "On a board: draws the close button without a handler, as Toast's `closable`."),
+    ("onClose", "() => void", "Adds a close button (a plain `xs` cross) at the right end, for a banner that only informs and may be put away, such as Not in the library on a folder the owner keeps outside it (board 168). Drawn only on the `info` tone: a warning or a failure has none, and neither has a banner that waits for an answer. The screen remembers it was closed where that matters. A board passes a function that does nothing."),
+    ("closeLabel", "string", "Names the close button and is its tooltip, such as `Hide for this folder`. Pass it with `onClose`."),
     ("children", "ReactNode", "What happened and what still works."),
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:520}},h(A.Banner,{action:'Add it'},'This folder is not in the library yet.'),h(A.Banner,{action:'Add to the library',onClose:function(){},closeLabel:'Hide for this folder'},'Downloads is not in the library.'),h(A.Banner,{tone:'warn',action:'Look again'},'The drive D: is not connected. Thumbnails still show.'),h(A.Banner,{tone:'danger',action:'Show them'},'3 files could not be moved.'))""")
 
@@ -1195,7 +1208,7 @@ add("Heading", "Content", 420, [
     ("summary", "string", "One line at the right while folded, such as kind, size and dimensions."),
     ("action", "string", "Label of one small button at the right, such as `Copy all`."),
     ("onAction", "() => void", ""),
-    ("end", "ReactNode", "One control at the right in place of `action`, such as a MenuButton."),
+    ("end", "ReactNode", "One control at the right in place of `action`, such as a MenuButton, or a row of them (a fragment of Buttons, such as Models' and the Queue's failures' and Faces' buttons, board 167): `space-2` apart, wrapping under the title when narrow."),
     ("sticky", "boolean", "Stays at the top of the scrolling panel while its group is scrolled; `panel` ground."),
     ("flush", "boolean", "Level 3 only: the label without its 4px by 8px padding, its words in line with the content under it, for a group inside a panel, a card or a box of facts (the viewer's panel, Models' cards, the Queue's worker). In a sidebar it keeps the padding, in line with the rows' icons."),
     ("onClick", "() => void", "Level 4: makes the whole header a button, such as one that selects the group's items. Not with a fold. A pressed heading draws no `action` or `end`, which would be a control inside its button."),
@@ -1257,13 +1270,14 @@ add("Status", "Content", 170, [
     ("shape", "'pill'", "The window's summary of the background work: a 30px pill at the right of the tab strip, `panel` ground, one per window."),
     ("ground", "'raised'", "Pill only: on a `panel` surface."),
     ("onOpen", "() => void", "Pill only: makes the words a button that opens the details."),
+    ("menu", "ReactNode", "Pill only: a small MenuButton in place of the button, such as the one Pause with its lengths (board 174): 22px tall with round ends, as the button. Leave out `action` with it."),
     ("children", "ReactNode", "The state in a word or two. Required: colour never stands alone."),
-], """col(row(h(A.Status,{tone:'ok'},'Up to date'),h(A.Status,{tone:'warn'},'Paused'),h(A.Status,{tone:'danger'},'Failed'),h(A.Status,null,'Waiting')),row(h(A.Status,{tone:'warn',icon:'pause',detail:'by you, 14:02',action:'Resume'},'Paused'),h(A.Status,{tone:'ok',detail:'148,212 files'},'Watching')),h('div',{style:{padding:10,borderRadius:8,background:'var(--bg)'}},row(h(A.Status,{shape:'pill',tone:'ok',action:'Pause',onOpen:function(){}},'Tagging 62 of 140'),h(A.Status,{shape:'pill',tone:'warn',icon:'pause',action:'Run now'},'Paused while you work'))))""",
+], """col(row(h(A.Status,{tone:'ok'},'Up to date'),h(A.Status,{tone:'warn'},'Paused'),h(A.Status,{tone:'danger'},'Failed'),h(A.Status,null,'Waiting')),row(h(A.Status,{tone:'warn',icon:'pause',detail:'by you, 14:02',action:'Resume'},'Paused'),h(A.Status,{tone:'ok',detail:'148,212 files'},'Watching')),h('div',{style:{padding:10,borderRadius:8,background:'var(--bg)'}},row(h(A.Status,{shape:'pill',tone:'ok',action:'Pause',onOpen:function(){}},'Tagging 62 of 140'),h(A.Status,{shape:'pill',tone:'warn',icon:'pause',action:'Run now'},'Paused while you work'),h(A.Status,{shape:'pill',tone:'ok',onOpen:function(){},menu:h(A.MenuButton,{label:'Pause',size:'xs',items:['For 1 hour','Until tomorrow','Until I resume']})},'Thumbnails 1,204 of 3,310'))))""",
     "The one way to show a state: a coloured dot (or an icon) and a word, for a job, a model, a drive, a folder, a download.",
     ["An 8px dot in `ok`, `warn`, `danger` or `mute`, followed by the word in `text` colour; an icon may take the dot's place, in the same colour.",
      "One or two words: `Up to date`, `Paused`, `Failed`, `Waiting`. A `detail` in `mute` may say why; one small plain button may follow.",
      "The state and its detail wrap only between words, never inside one, even where the box around them breaks anywhere (a Facts value): a word breaks only when it alone is wider than the space.",
-     "`shape: 'pill'` is the window's one summary of the background work, at the right of the tab strip, with at most one button.",
+     "`shape: 'pill'` is the window's one summary of the background work, at the right of the tab strip, with at most one button: `action`, the smallest Button, or `menu`, one MenuButton in its place (the one Pause, board 174).",
      "Round A: a Badge never shows a state; raw coloured words (`color: var(--ok)`) in a view become a Status. Round 4c: the old name StatusPill is removed; the pill is `shape: 'pill'`."])
 
 add("StatusBar", "Content", 200, [
@@ -1290,14 +1304,15 @@ add("Toast", "Feedback", 150, [
     ("onAction", "() => void", ""),
     ("tone", "'danger'", "Something failed: a `danger` bar at the left. The words say what failed."),
     ("onClose", "() => void", "Adds the close button."),
-    ("onTimeout", "() => void", "Called when it leaves by itself: after 6 s, or 10 s with an action, counted again once the pointer leaves it. Never for a `danger` toast."),
+    ("onTimeout", "() => void", "Called when it leaves by itself: after 6 s, or 10 s with an action, or 30 s with `long`, counted again once the pointer leaves it. Never for a `danger` toast."),
     ("closable", "boolean", "For a board only: draws the close button without `onClose`."),
     ("closeLabel", "string", "Names the close button. Default `Close`."),
+    ("long", "boolean", "Stays 30 s (`TOAST_LONG_MS`) in place of 6 or 10: the undo of a step of many files, such as a bulk answer in Duplicates or Review, so it can be reached (board 172)."),
 ], """col(h(A.Toast,{action:'Undo'},'Moved 4 files to the recycle bin'),h(A.Toast,{actions:[{label:'Undo'},{label:'Show the result'}],onClose:function(){}},'212 files imported from Downloads\\\\refs'),h(A.Toast,{tone:'danger',actions:[{label:'Show'}],onClose:function(){}},'3 files could not be moved'))""",
     "What just happened, in one line, with at most two actions. Always inside the one ToastHost.",
     ["`accent` fill, `on-accent` text, `radius-md`, the shadow of things that float. Actions are small `on-accent` buttons.",
      "At most two actions: Undo first where the app can undo it, then one more (`Show`, `Show the result`). Ctrl+Z does what Undo does.",
-     "It leaves by itself after 6 seconds, or 10 with an action; the pointer over it holds it, and so does the focus in it (an action reached by Tab stays until the focus leaves), with no change to the look. The close button takes it away at once.",
+     "It leaves by itself after 6 seconds, or 10 with an action, or 30 with `long` (the undo of a step of many files, board 172); the pointer over it holds it, and so does the focus in it (an action reached by Tab stays until the focus leaves), with no change to the look. The close button takes it away at once.",
      "A failure keeps its toast until it is closed, with a `danger` bar; the words say what failed.",
      "Round A: one host for every toast (the app had two, Notice and the export's toast).",
      "Round 4: actions are UiActions, the one shape of an action handed to a component: `{label, onClick, variant?, icon?, pressed?, title?}`. `action` and `closable` are a board's shorthands; the app passes `actions` and `onClose`."])
@@ -1621,7 +1636,7 @@ add("Snippet", "Content", 260, [
     ("copiedLabel", "string", "Shown for two seconds after a copy, with the check icon. Default `Copied`."),
     ("copied", "boolean", "The copied state, for a still board; leave out to let it keep its own."),
     ("onCopy", "() => void", "The screen copies the text (Go writes the clipboard) and the button says Copied."),
-], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:560}},h(A.Snippet,{label:'Claude Code'},'claude mcp add reflib -- "C:\\\\Program Files\\\\reflib\\\\rl.exe" mcp'),h(A.Snippet,{label:'Claude Desktop',copied:true},'{\\n  "mcpServers": {\\n    "reflib": {\\n      "command": "C:\\\\\\\\Program Files\\\\\\\\reflib\\\\\\\\rl.exe",\\n      "args": ["mcp"]\\n    }\\n  }\\n}'))""",
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:560}},h(A.Snippet,{label:'Claude Code'},'claude mcp add smidja-explorer -- "C:\\\\Users\\\\you\\\\AppData\\\\Local\\\\Programs\\\\smidja explorer\\\\rl.exe" mcp'),h(A.Snippet,{label:'Claude Desktop',copied:true},'{\\n  "mcpServers": {\\n    "smidja-explorer": {\\n      "command": "C:\\\\\\\\Users\\\\\\\\you\\\\\\\\AppData\\\\\\\\Local\\\\\\\\Programs\\\\\\\\smidja explorer\\\\\\\\rl.exe",\\n      "args": ["mcp"]\\n    }\\n  }\\n}'))""",
     "Text to copy as it is: a path, a command, the settings another program needs. Mono on `raised`, with one Copy button.",
     ["For text the owner pastes somewhere else, whole: an MCP client's settings, a command, a path to give another program. Text only to read is a PropertyList with `mono`.",
      "The well is `raised` with `radius-md`; the text is `count` type (mono 12/18), wrapped anywhere, scrolling in itself past 240px. It is focusable, so it can be selected with the keyboard; the ring is inside its edge.",
@@ -1688,7 +1703,7 @@ add("PageNav", "Navigation", 110, [
      "Keys: in the guide tab Alt+Left and Alt+Right go back and forward through what you read; the PageNav is a press, not a key (board 139)."])
 
 add("Wordmark", "Content", 140, [
-    ("name", "string", "The product's name; default the working name, `Reference library`, as the window and the tray say."),
+    ("name", "string", "The product's name; default `smidja explorer`, as the window, the tray and the installer say."),
     ("mark", "ReactNode", "Leave out: the app's mark is drawn, the loupe over pixel tiles (`design/icons/07-loupe-pixel.svg`). Give one only for a picture of the mark at another size."),
     ("ground", "'light' | 'dark'", "`light` (default) for a light or unknown ground: the paper tiles keep their stone edge. `dark` only where the ground is known to be dark: the mark as picked (`07-loupe-pixel-on-dark.svg`)."),
     ("size", "'sm' | 'lg'", "`sm` (default): `title` type, the mark 32px, in the site's bar and foot and the guide's head. `lg`: `display` type, the mark 48px, the home page and About."),
@@ -1698,7 +1713,7 @@ add("Wordmark", "Content", 140, [
     ["The mark is the app icon, the loupe over pixel tiles (07, chosen 2026-12-08; `design/icons/README.md`), in its own four colours: the one place the chrome shows a colour that is not an image's.",
      "It is pixel art on a 16 px grid, so it is shown only at a whole multiple of it, never smoothed: 32px beside the `title`-sized name (2x), 48px at `lg` (3x). 24px, the size the name's line would suggest, is 1.5x and blurs every edge; 16px is too small beside 15px type. The box is the mark's size; the name's line is centred on it.",
      "`ground`: `light` (the version with the stone edge on the paper tiles) wherever the ground is light or unknown; `dark` only on a known dark ground, such as the dark taskbar.",
-     "The name is in `text`, 600: the working name Reference library until the owner chooses another; every place it lands is this component, so a new name is one change."])
+     "The name is in `text`, 600: smidja explorer, chosen 2026-12-08 (ADR 0064), written in lower case in every language, Czech too; every place it lands is this component, from the site's one setting."])
 
 add("SiteHeader", "Navigation", 170, [
     ("wordmark", "ReactNode", "A Wordmark, at the left; it links to the home page."),
@@ -1805,6 +1820,21 @@ add("FaceCutout", "Content", 150, [
      "With `onClick` it is a button, named by `aria-label`, with a `text` edge under the pointer and the `ring` on keyboard focus. Without a name it is hidden from a screen reader: the words beside it say who it is.",
      "A small face in a large picture is soft at 72px, being cut from the large thumbnail and not from the file."])
 
+add("Strip", "Content", 150, [
+    ("items", "T[]", "The tiles in their order. On a board, GridTile props each (`src`, `tone`, `height`, `label`, `suggested`; `name` or `alt` names the button); in the app any item, drawn by `renderTile`."),
+    ("current", "number", "The index of the item shown: chosen (a selected GridTile) and kept in view. Leave out to let it keep its own (`defaultCurrent`)."),
+    ("renderTile", "(item: T, current: boolean) => ReactNode", "The tile of an item, a GridTile at the strip's one height: selected when current, with a caption or dashed (`suggested`) as its screen says, such as a sequence's step and its role."),
+    ("onShow", "(index: number) => void", "A click, or Left and Right from a tile: show this item."),
+    ("centred", "boolean", "Centre the tiles when they take less than the width, as the viewer's strip does."),
+    ("aria-label", "string", "What the strip shows: `Files in this folder`, `Steps of this sequence`."),
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:520}},h(A.Strip,{'aria-label':'Files in this folder',centred:true,current:2,items:[{tone:'var(--thumb-cool)',height:54,name:'pose-012.png'},{tone:'var(--thumb-warm)',height:54,name:'pose-013.png'},{tone:'var(--thumb-cool)',height:54,name:'pose-014.png'},{tone:'var(--thumb-warm)',height:54,name:'pose-015.png'},{tone:'var(--thumb-cool)',height:54,name:'pose-016.png'}]}),h(A.Strip,{'aria-label':'Steps of this sequence',current:1,items:[{tone:'var(--thumb-warm)',height:54,label:'Sketch',name:'knight-1.png'},{tone:'var(--thumb-cool)',height:54,label:'Lines',name:'knight-2.png'},{tone:'var(--thumb-warm)',height:54,label:'Flats',name:'knight-3.png',suggested:true}]}))""",
+    "A row of tiles of one height that scrolls sideways: the viewer's strip of the folder's files, a sequence's strip and its film (board 167). The one shown is chosen and kept in view.",
+    ["Each tile is a button around a GridTile `thumb-sm` (54px) wide, `space-2` apart; the one shown is a selected GridTile (the 3px `accent` edge) and `aria-current`, and it is scrolled into view whenever it changes, the strip scrolling and nothing around it.",
+     "Left and Right from a tile show the one before or after and move the focus with it; their keys stay in the strip, so the viewer's own Left and Right do not run twice. A click shows the tile. Each button is named by the file's name.",
+     "The tiles take a caption (a step's role) or a dashed edge (a step only offered) from the screen, through GridTile; the strip draws nothing of its own on them.",
+     "`centred` centres a short strip, as the viewer's; a sequence's strip starts at the left.",
+     "One pattern, one component: the viewer's strip, a sequence's strip and film are this, never a row drawn by hand."])
+
 # Toggle is replaced by Switch and Checkbox
 shutil.rmtree(os.path.join(comp, "Toggle"), ignore_errors=True)
 
@@ -1870,14 +1900,14 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Sixty-four coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Sixty-five coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox, DownloadButton |
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton, PageNav, SiteHeader, SiteFooter |
-| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, StatusBar, Progress, Icon, FaceBox, FaceCutout, Article, Callout, Figure, Wordmark, FeatureBlock |
+| Content | GridTile, Strip, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, StatusBar, Progress, Icon, FaceBox, FaceCutout, Article, Callout, Figure, Wordmark, FeatureBlock |
 | Feedback | SelectionBar, Banner, InlineError, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DragHint, DownloadRow, JobCard |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.

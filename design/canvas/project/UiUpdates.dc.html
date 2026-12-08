@@ -99,7 +99,7 @@ body{margin:0}
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">8. Installing, and the start after it (D11)</span>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
-<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">The installer, without pages</span><div style="box-sizing: border-box; width: 100%; padding: 10px 12px; border-radius: 4px; background: #f3f3f3; box-shadow: 0 0 0 1px #c4c4c4; font-family: 'Segoe UI', system-ui, sans-serif; font-size: 12px; color: #1a1a1a; display: flex; flex-direction: column; gap: 6px"><span>Updating Reference library to 1.1.0…</span><span style="height: 6px; border-radius: 3px; background: #dcdcdc; overflow: hidden"><span style="display: block; width: 62%; height: 6px; background: #1f7a45"></span></span></div><span style="color: var(--mute)">The installer's own small window (Windows's look, not the app's), run silently with a progress line, so no wizard asks again.</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">The installer, without pages</span><div style="box-sizing: border-box; width: 100%; padding: 10px 12px; border-radius: 4px; background: #f3f3f3; box-shadow: 0 0 0 1px #c4c4c4; font-family: 'Segoe UI', system-ui, sans-serif; font-size: 12px; color: #1a1a1a; display: flex; flex-direction: column; gap: 6px"><span>Updating smidja explorer to 1.1.0…</span><span style="height: 6px; border-radius: 3px; background: #dcdcdc; overflow: hidden"><span style="display: block; width: 62%; height: 6px; background: #1f7a45"></span></span></div><span style="color: var(--mute)">The installer's own small window (Windows's look, not the app's), run silently with a progress line, so no wizard asks again.</span></div>
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">The start-up window</span><x-import component-from-global-scope="AtelierPaper.Dialog" title="Updating the library" cancel="none" style="display: block"><span style="display: flex; flex-direction: column; gap: 8px"><span>A copy of the database was saved first. This takes a moment for a large library.</span><x-import component-from-global-scope="AtelierPaper.Progress" value="2" max="3" label="Step 2 of 3" style="display: block"></x-import></span></x-import><span style="color: var(--mute)">Board 16 as built, only when the new version changes the database; then board 44's check.</span></div>
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">Started</span><div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" actions="{{newActions}}">Updated to 1.1.0</x-import></div><span style="color: var(--mute)">What's new opens the notes of 2 without the buttons. The toast leaves by itself.</span></div>
 </div>
@@ -209,7 +209,7 @@ const sent = [
   { label: 'Got', value: 'The newest release: 1.1.0' },
 ];
 const badCheck = [
-  { label: 'File', value: 'reflib-1.1.0-amd64-installer.exe' },
+  { label: 'File', value: 'smidja-explorer-1.1.0-amd64-installer.exe' },
   { label: 'Expected', value: 'SHA-256 6f1c…a90e, signed', mono: true },
   { label: 'Got', value: 'SHA-256 02b7…4c11', mono: true },
 ];

@@ -1,7 +1,8 @@
-A choice between two to four views of the same content.
+A choice between two to four values, drawn as one track of segments.
 
-- `raised` track, 2px padding, `radius-md`. The chosen segment is `chip`, 600 weight; the others are `mute` text.
-- Use for view modes and sort orders. Not for navigation between screens (use tabs) and not for on/off (use a switch).
+- A radio group (board 167): the track is `radiogroup` named by `aria-label`, each segment a `radio` with `aria-checked`. One Tab stop, the chosen segment (the first that can be chosen when none is); Left and Up, Right and Down move and choose at once, past a disabled choice and round the ends; Home and End go to the first and last.
+- The chosen segment is the `chip` fill and 600 on the `raised` track; a disabled one is greyed and skipped by the arrows, with `title` saying why.
+- `fill` stretches it to its container, the segments equal. More than four choices are a MenuButton.
 
 ## Props
 
@@ -12,6 +13,6 @@ A choice between two to four views of the same content.
 | `defaultValue` | `string`                                          | First option if left out.                                                                                                                                                                                                                                           |
 | `onChange`     | `(value: string) => void`                         |                                                                                                                                                                                                                                                                     |
 | `fill`         | `boolean`                                         | Stretch to the width of the container, segments equal.                                                                                                                                                                                                              |
-| `aria-label`   | `string`                                          | What is being chosen.                                                                                                                                                                                                                                               |
+| `aria-label`   | `string`                                          | What is being chosen: it names the radio group.                                                                                                                                                                                                                     |
 
 Mount it as `AtelierPaper.SegmentedControl`.

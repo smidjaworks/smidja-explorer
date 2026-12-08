@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:560}},h(A.Snippet,{label:'Claude Code'},'claude mcp add reflib -- "C:\\Program Files\\reflib\\rl.exe" mcp'),h(A.Snippet,{label:'Claude Desktop',copied:true},'{\n  "mcpServers": {\n    "reflib": {\n      "command": "C:\\\\Program Files\\\\reflib\\\\rl.exe",\n      "args": ["mcp"]\n    }\n  }\n}')));
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:560}},h(A.Snippet,{label:'Claude Code'},'claude mcp add smidja-explorer -- "C:\\Users\\you\\AppData\\Local\\Programs\\smidja explorer\\rl.exe" mcp'),h(A.Snippet,{label:'Claude Desktop',copied:true},'{\n  "mcpServers": {\n    "smidja-explorer": {\n      "command": "C:\\\\Users\\\\you\\\\AppData\\\\Local\\\\Programs\\\\smidja explorer\\\\rl.exe",\n      "args": ["mcp"]\n    }\n  }\n}')));
 })();
 </script>
 </body>

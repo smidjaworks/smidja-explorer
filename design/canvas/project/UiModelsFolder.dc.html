@@ -30,7 +30,7 @@ body{margin:0}
 <div style="flex: 1; min-width: 0; box-sizing: border-box; padding: 20px 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Models">The models and the GPU pack are downloaded into one folder, next to the app unless you choose another. Gigabytes go where you put them; your tags stay in the data folder.</x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)">
-<div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Models folder</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">D:\Apps\reflib\models</span><span style="color: var(--mute)">Next to the app, the default. 5.7 GB used · 212 GB free on D:</span></div>
+<div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Models folder</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">D:\Apps\smidja-explorer\models</span><span style="color: var(--mute)">Next to the app, the default. 5.7 GB used · 212 GB free on D:</span></div>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm">Change</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Show in Explorer</x-import>
 </div>
@@ -66,14 +66,14 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Moved: the old copies</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">Moved the models to J:\RefLib\models. The old copies are in the recycle bin.</x-import></div>
-<x-import component-from-global-scope="AtelierPaper.Banner" title="The old copies were left in D:\Apps\reflib\models." action="Show in Explorer" style="display: block">5.7 GB. "Allow deleting files" is off, so the app did not remove them. Delete them yourself once you are sure.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" title="The old copies were left in D:\Apps\smidja-explorer\models." action="Show in Explorer" style="display: block">5.7 GB. "Allow deleting files" is off, so the app did not remove them. Delete them yourself once you are sure.</x-import>
 <span style="color: var(--mute)">Only files whose size and SHA-256 match the installed catalogue go to the bin; anything else in the folder is left. The note stays until hidden or the folder is gone.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The copy failed</span>
-<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="The models were not moved." action="Show the log" style="display: block">model.onnx of JoyTag could not be read on D:. The app still uses D:\Apps\reflib\models; nothing was removed from it.</x-import>
-<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="The models were not moved." action="Choose another folder" style="display: block">J: has 3.2 GB free; the models need 5.7 GB. The app still uses D:\Apps\reflib\models.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="The models were not moved." action="Show the log" style="display: block">model.onnx of JoyTag could not be read on D:. The app still uses D:\Apps\smidja-explorer\models; nothing was removed from it.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="The models were not moved." action="Choose another folder" style="display: block">J: has 3.2 GB free; the models need 5.7 GB. The app still uses D:\Apps\smidja-explorer\models.</x-import>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -85,7 +85,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The app's folder can't be written: a choice at the first download</span>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Where should the models go?" confirm="Use this folder" cancel="Cancel" style="display: block"><span style="display: flex; flex-direction: column; gap: 8px"><span>The app's folder, C:\Program Files\reflib, can't be written, so the models can't go next to it. This drive has the most free room:</span><x-import component-from-global-scope="AtelierPaper.Picker" value="J:\RefLib\models" mono="{{yes}}" fill="{{yes}}"></x-import><span style="color: var(--mute)">812 GB free on J:. The GPU pack goes here too.</span></span></x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Where should the models go?" confirm="Use this folder" cancel="Cancel" style="display: block"><span style="display: flex; flex-direction: column; gap: 8px"><span>The app's folder, C:\Program Files\smidja explorer, can't be written, so the models can't go next to it. This drive has the most free room:</span><x-import component-from-global-scope="AtelierPaper.Picker" value="J:\RefLib\models" mono="{{yes}}" fill="{{yes}}"></x-import><span style="color: var(--mute)">812 GB free on J:. The GPU pack goes here too.</span></span></x-import>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">

@@ -49,7 +49,7 @@ const A = window.AtelierPaper;
 const R = window.React;
 const el = (c, p, ...k) => (A && A[c] ? R.createElement(A[c], p, ...k) : null);
 
-const wordmark = el('Wordmark', { name: 'Reference library', title: 'Reference library, the working name, and the app mark: the loupe over pixel tiles' });
+const wordmark = el('Wordmark', { name: 'smidja explorer', title: 'smidja explorer, the app\'s name, and its mark: the loupe over pixel tiles' });
 const links = [ { label: 'Screenshots' }, { label: 'Guide' }, { label: 'Download' }, { label: 'Privacy' } ];
 const linksShots = links.map((l, i) => Object.assign({}, l, { current: i === 0 }));
 const footAbout = 'A file explorer and reference library for artists, on your own Windows computer.';
@@ -77,7 +77,7 @@ const decide = [
   { n: 'D3', text: 'Seeing one whole?', rec: 'pressing a picture opens it over the page, as large as the window allows, with its caption, Previous, Next and Close; Esc and the arrow keys work. Without script the picture opens on its own.' },
   { n: 'D4', text: 'The narrow page?', rec: 'one picture a row; the header folds its pages into the menu.' },
   { n: 'D5', text: 'Credits?', rec: 'one line under the grid and a Picture credits page listing every picture of the demo library with its title, maker, date, source and licence; the footer links to it.' },
-  { n: 'D6', text: 'The name and the mark?', rec: 'the working name Reference library, as the app\'s window and tray say, with the app\'s mark, the loupe over pixel tiles (design/icons 07-loupe-pixel, chosen 2026-12-08), drawn by the Wordmark at 32 px; a new name is one setting of the site (site/site.json).' },
+  { n: 'D6', text: 'The name and the mark?', rec: 'the app\'s name, smidja explorer (decided 2026-12-08, ADR 0064), as the app\'s window and tray say, with the app\'s mark, the loupe over pixel tiles (design/icons 07-loupe-pixel, chosen 2026-12-08), drawn by the Wordmark at 32 px; the name is one setting of the site (site/site.json).' },
 ];
 return { yes: true, wordmark, linksShots, footAbout, footCols, footNote, shots, shotsN, decide };
 }

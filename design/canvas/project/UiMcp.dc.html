@@ -50,7 +50,7 @@ body{margin:0}
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Connect a program" style="display: block">Add this to the program's settings and start it again. It opens reflib in the tray when reflib is not running.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Connect a program" style="display: block">Add this to the program's settings and start it again. It opens smidja explorer in the tray when it is not running.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Snippet" label="Claude Desktop: claude_desktop_config.json" style="display: flex">{{snipDesktop}}</x-import>
 <x-import component-from-global-scope="AtelierPaper.Snippet" label="Claude Code" copied="{{yes}}" style="display: flex">{{snipCode}}</x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{other}}" style="display: block"></x-import>
@@ -151,11 +151,11 @@ const writes = [
   { label: "Accept or reject suggestions", tool: "answer_suggestions" },
   { label: "Ask for a description sooner", tool: "request_description" },
 ];
-const snipDesktop = '{\n  "mcpServers": {\n    "reflib": {\n      "command": "C:\\\\Program Files\\\\reflib\\\\rl.exe",\n      "args": ["mcp"]\n    }\n  }\n}';
-const snipCode = 'claude mcp add reflib -- "C:\\Program Files\\reflib\\rl.exe" mcp';
+const snipDesktop = '{\n  "mcpServers": {\n    "smidja-explorer": {\n      "command": "C:\\\\Users\\\\you\\\\AppData\\\\Local\\\\Programs\\\\smidja explorer\\\\rl.exe",\n      "args": ["mcp"]\n    }\n  }\n}';
+const snipCode = 'claude mcp add smidja-explorer -- "C:\\Users\\you\\AppData\\Local\\Programs\\smidja explorer\\rl.exe" mcp';
 const other = [
   { label: "Other programs", value: "Start this program with the argument mcp; it speaks MCP over standard input and output.", mono: false },
-  { label: "Program", value: "C:\\Program Files\\reflib\\rl.exe", mono: true },
+  { label: "Program", value: "C:\\Users\\you\\AppData\\Local\\Programs\\smidja explorer\\rl.exe", mono: true },
   { label: "Argument", value: "mcp", mono: true },
 ];
 const sees = [
@@ -193,7 +193,7 @@ const goCalls = [
   { label: "Settings", value: "AssistantAPI.SetAccess (off, read, tag) and SetTool: kept under assistant.access; checked in Go on every call, at once" },
   { label: "State", value: "AssistantAPI.State: the access, the tools and those off, the programs connected with their names and since when, the last refused attempt; AssistantAPI.Calls: the latest 20 lines of logs/mcp.jsonl" },
   { label: "Events", value: "assistant.changed with the state, when a program connects or leaves, after each call and on a refused attempt, so Status and Latest calls follow" },
-  { label: "Snippets", value: "AssistantAPI.Connect: the path of rl.exe beside the running reflib.exe, the server name and the argument; the screen writes the snippets from it. AssistantAPI.CopyText copies" },
+  { label: "Snippets", value: "AssistantAPI.Connect: the path of rl.exe beside the running smidja-explorer.exe, the server name and the argument; the screen writes the snippets from it. AssistantAPI.CopyText copies" },
   { label: "Reveal", value: "AssistantAPI.RevealCalls: Show in Explorer on mcp.jsonl, or on the logs folder before the first call" },
 ];
 const rules = [

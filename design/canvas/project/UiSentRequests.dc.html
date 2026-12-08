@@ -78,7 +78,7 @@ const rows = [
   r('2', '4 Dec, 14:01', 'A model\'s file', 'huggingface.co, answered by cdn-lfs.hf.co', 'selected_tags.csv'),
   r('3', '4 Dec, 13:58', 'A model\'s file', 'huggingface.co, answered by cdn-lfs.hf.co', 'Stopped before the end', 'warn'),
   r('4', '4 Dec, 09:12', 'The list of models', 'raw.githubusercontent.com', 'The list'),
-  r('5', '3 Dec, 18:40', 'The update\'s installer', 'github.com, answered by release-assets.githubusercontent.com', 'reflib-0.3.0-amd64-installer.exe'),
+  r('5', '3 Dec, 18:40', 'The update\'s installer', 'github.com, answered by release-assets.githubusercontent.com', 'smidja-explorer-0.3.0-amd64-installer.exe'),
   r('6', '3 Dec, 18:39', 'The update\'s signed list', 'github.com, answered by release-assets.githubusercontent.com', 'SHA256SUMS.sig'),
   r('7', '3 Dec, 18:39', 'The update\'s signed list', 'github.com, answered by release-assets.githubusercontent.com', 'SHA256SUMS'),
   r('8', '3 Dec, 18:38', 'Update check', 'api.github.com', 'The newest release: 0.3.0'),
@@ -100,7 +100,7 @@ const overlap = [
 const rules = [
   { n: '1', text: 'Every request the app makes to the internet is in the list, as it ends: the update\'s check, its SHA256SUMS and signature, its installer; the models\' list; each file of a model, the runtime pack and llama-server, each request of a resumed download apart; each picture fetched from the address a browser dragged in (board 136). Newest first, the last 200, those of the last 90 days shown.' },
   { n: '2', text: 'To is the host asked; after a redirect to another host, "answered by" names the host the bytes came from.' },
-  { n: '3', text: 'Every request names the app (User-Agent reflib) and nothing else; the models\' downloads too, which said Go-http-client before.' },
+  { n: '3', text: 'Every request names the app (User-Agent smidja-explorer) and nothing else; the models\' downloads too, which said Go-http-client before.' },
   { n: '4', text: 'A row that failed is in warn, as a Table row\'s tone; nothing is asked or offered from here.' },
   { n: '5', text: 'Go records them in one SentList (internal/app/base/sentlist.go): the updates call it, the model manager is told through Manager.Sent; the list is kept in library.db\'s settings as before.' },
 ];

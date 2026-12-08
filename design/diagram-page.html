@@ -1,4 +1,5 @@
-<title>Reference Library Architecture</title>
+<title>smidja explorer architecture</title>
+<meta name="claude:search" content="Ten architecture diagrams of the smidja explorer desktop app on one page: its processes and data, the UI bridge, the Wails part, background work, the worker, the classifier, tags, a file's life, the description pipeline and the dependencies. Boxes, cylinders and labelled arrows in light and dark.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 :root{--bg:#fbfbfd;--page:#fff;--fg:#1d2330;--muted:#4d5669;--node:#fff;--line:#3b4252;--store:#eef1f7;--group:#e9eef8;--group-line:#8793ad;--link:#39507f;--accent:#b4530a}
@@ -29,7 +30,7 @@ svg .strong{font-weight:600;fill:var(--fg)}
 svg .l{font-size:12px;fill:var(--link)}
 </style>
 <main>
-<h1>Reference library</h1>
+<h1>smidja explorer</h1>
 <p class="lede">Ten views of the design: which processes exist and what they touch, how the UI talks to the app, what the Wails part consists of, what runs in the background and in what order it stops, what is inside the worker, how a file becomes tags, what happens to a file's row when the file goes, how tags are added by hand, how the classifier learns from the owner's examples and what finds similar images and look-alike groups, and where every dependency comes from. Built: phases 1 to 5 and the MCP server and command line of phase 7 (rl.exe over the app's pipe).</p>
 
 <h2>Processes and data</h2>
@@ -40,7 +41,7 @@ svg .l{font-size:12px;fill:var(--link)}
 
 <!-- groups -->
 <rect x="170" y="20" width="1170" height="310" rx="10" class="group"/>
-<text x="186" y="42" class="g">reflib.exe (app)</text>
+<text x="186" y="42" class="g">smidja-explorer.exe (app)</text>
 <text x="186" y="59" class="s">Go, Wails v3, no cgo</text>
 <rect x="190" y="180" width="1130" height="130" rx="10" class="group"/>
 <text x="206" y="202" class="g">Go core</text>
@@ -643,7 +644,7 @@ svg .l{font-size:12px;fill:var(--link)}
 
 <!-- app -->
 <rect x="540" y="20" width="220" height="50" rx="25" class="ext"/>
-<text x="650" y="41" class="t" text-anchor="middle">reflib.exe</text>
+<text x="650" y="41" class="t" text-anchor="middle">smidja-explorer.exe</text>
 <text x="650" y="59" class="s" text-anchor="middle">the Go app</text>
 
 <!-- worker group -->
@@ -1182,7 +1183,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="460" y="421" class="t" text-anchor="middle">rl.exe</text>
 <text x="460" y="439" class="s" text-anchor="middle">console program</text>
 <rect x="555" y="390" width="220" height="70" rx="6" class="node"/>
-<text x="665" y="421" class="t" text-anchor="middle">reflib.exe</text>
+<text x="665" y="421" class="t" text-anchor="middle">smidja-explorer.exe</text>
 <text x="665" y="439" class="s" text-anchor="middle">app, UI inside</text>
 <rect x="815" y="390" width="220" height="70" rx="6" class="node"/>
 <text x="925" y="421" class="t" text-anchor="middle">rlworker.exe</text>
