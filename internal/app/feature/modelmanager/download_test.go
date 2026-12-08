@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
@@ -155,7 +154,7 @@ func TestPauseKeepsThePartAndResumeGoesOn(t *testing.T) {
 	d.srv.hold = make(chan struct{})
 	d.download(t)
 	part := d.file() + ".part"
-	waitFor(t, func() bool { return partSize(d.file()) == int64(len(testBody)/2) })
+	waitFor(t, d.m, func() bool { return partSize(d.file()) == int64(len(testBody)/2) })
 	if err := d.m.Pause(context.Background(), d.e.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -181,7 +180,7 @@ func TestTheAppsEndKeepsADownloadToGoOn(t *testing.T) {
 	d := downloadTest(t)
 	d.srv.hold = make(chan struct{})
 	d.download(t)
-	waitFor(t, func() bool { return partSize(d.file()) > 0 })
+	waitFor(t, d.m, func() bool { return partSize(d.file()) > 0 })
 	d.m.Stop()
 	if row := rowOf(t, d.lib, d.e.ID); row.State != c.ModelDownloading {
 		t.Fatalf("after the app's end: %s", row.State)
@@ -192,7 +191,7 @@ func TestTheAppsEndKeepsADownloadToGoOn(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(m2.Stop)
-	m2.cat = d.m.cat
+	m2.cat, m2.http = d.m.cat, memClient(d.plat)
 	if err := m2.Start(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -236,7 +235,7 @@ func TestADownloadGoesThroughTheSystemsProxy(t *testing.T) {
 	t.Parallel()
 	d := downloadTest(t)
 	var through atomic.Int32
-	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	proxy := newMemServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		through.Add(1)
 		if r.URL.String() != d.e.Files[0].URL {
 			http.Error(w, "not the file", http.StatusBadGateway)
@@ -244,7 +243,6 @@ func TestADownloadGoesThroughTheSystemsProxy(t *testing.T) {
 		}
 		d.srv.ServeHTTP(w, r)
 	}))
-	t.Cleanup(proxy.Close)
 	d.plat.ProxyAddr = proxy.URL
 	d.download(t)
 	settle(t, d.m)
@@ -275,7 +273,7 @@ func TestAFileInTheWayIsNotReplaced(t *testing.T) {
 func cdnTest(t *testing.T) (dl, string) {
 	t.Helper()
 	d := downloadTest(t)
-	cdn := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	cdn := newMemServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Range") != "" {
 			d.srv.ServeHTTP(w, r)
 			return
@@ -284,9 +282,7 @@ func cdnTest(t *testing.T) (dl, string) {
 		w.(http.Flusher).Flush()
 		_, _ = w.Write(testBody)
 	}))
-	t.Cleanup(cdn.Close)
-	hub := httptest.NewServer(http.RedirectHandler(cdn.URL+"/blob", http.StatusFound))
-	t.Cleanup(hub.Close)
+	hub := newMemServer(t, http.RedirectHandler(cdn.URL+"/blob", http.StatusFound))
 	e := d.e
 	e.ID = "test-embedder"
 	e.Files = []models.File{{Name: "onnx/model.onnx", URL: hub.URL + "/resolve/onnx/model.onnx", Size: int64(len(testBody)), SHA256: sha(testBody)}}
@@ -353,7 +349,7 @@ func TestAStalledDownloadStopsAndResumesFromItsPart(t *testing.T) {
 	d.m.stallTimer = stall.start
 	d.srv.hold = make(chan struct{}) // half the file, then nothing
 	d.download(t)
-	waitFor(t, func() bool { return partSize(d.file()) == int64(len(testBody)/2) })
+	waitFor(t, d.m, func() bool { return partSize(d.file()) == int64(len(testBody)/2) })
 	stall.fire()
 	settle(t, d.m)
 	row := rowOf(t, d.lib, d.e.ID)
@@ -396,11 +392,10 @@ func TestEachDownloadRequestIsToldWithTheHostThatAnsweredAndTheAppsName(t *testi
 	m, _, _ := newTestManager(t)
 	_, cdn := serveFile(t, testBody)
 	var agent atomic.Value
-	front := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	front := newMemServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		agent.Store(r.Header.Get("User-Agent"))
 		http.Redirect(w, r, cdn+r.URL.Path, http.StatusFound)
 	}))
-	t.Cleanup(front.Close)
 	e := testEntry(t, front.URL, testBody)
 	offer(m, e)
 	var s told

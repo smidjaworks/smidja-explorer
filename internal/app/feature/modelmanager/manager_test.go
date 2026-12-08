@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
@@ -42,6 +41,7 @@ func newTestManager(t *testing.T) (*Manager, *platformtest.Fake, *memlib.Library
 		t.Fatal(err)
 	}
 	m.saveEvery, m.emitEvery = 0, 0
+	m.http = memClient(plat)
 	t.Cleanup(m.Stop)
 	return m, plat, lib
 }
@@ -74,6 +74,10 @@ func (s *served) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
+	// Typed here, so ServeContent does not look the name up: the first
+	// look reads every extension in the registry, under one lock for the
+	// whole process, which on a loaded machine held every test's server.
+	w.Header().Set("Content-Type", "application/octet-stream")
 	http.ServeContent(w, r, "f", time.Time{}, bytes.NewReader(body))
 }
 
@@ -87,9 +91,7 @@ func (s *served) asked() []string {
 func serveFile(t *testing.T, body []byte) (*served, string) {
 	t.Helper()
 	s := &served{body: body}
-	srv := httptest.NewServer(s)
-	t.Cleanup(srv.Close)
-	return s, srv.URL
+	return s, newMemServer(t, s).URL
 }
 
 func sha(b []byte) string {
@@ -122,20 +124,67 @@ func offer(m *Manager, e models.CatalogueEntry) {
 	m.mu.Unlock()
 }
 
-// settle waits for the downloads and checks to end.
+// settle waits for the downloads and checks to end, and for those their
+// ends start (the next in the queue, a check): on each job's end, never on
+// a clock. A job's file calls take as long as the machine makes them: with
+// the whole suite at once, the antivirus held a create, rename or close
+// for over 20 s. A job that never ends is go test's -timeout, which prints
+// every goroutine.
 func settle(t *testing.T, m *Manager) {
 	t.Helper()
-	waitFor(t, func() bool { return !m.anyRunning() })
+	for {
+		ends := m.jobEnds()
+		if len(ends) == 0 {
+			return
+		}
+		for _, end := range ends {
+			<-end
+		}
+	}
 }
 
-func waitFor(t *testing.T, ok func() bool) {
+// jobEnds is the end of each job running now. A job's end is closed after
+// it started the next (manager.go's begin), so none is missed between two.
+func (m *Manager) jobEnds() []chan struct{} {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	ends := make([]chan struct{}, 0, len(m.jobs))
+	for _, j := range m.jobs {
+		ends = append(ends, j.done)
+	}
+	return ends
+}
+
+// waitFor waits until ok, while m has work that could make it so: it fails
+// when ok is still false with nothing left to run, never on a clock (as
+// settle).
+func waitFor(t *testing.T, m *Manager, ok func() bool) {
 	t.Helper()
-	for end := time.Now().Add(10 * time.Second); time.Now().Before(end); time.Sleep(5 * time.Millisecond) {
+	for {
+		idle := m.idle(t) // looked at before ok, so the last change is seen
 		if ok() {
 			return
 		}
+		if idle {
+			t.Fatal("nothing runs or waits in the queue, and the state never came")
+		}
+		time.Sleep(5 * time.Millisecond)
 	}
-	t.Fatal("timed out")
+}
+
+// idle says whether no job runs and none waits in the queue: between a
+// download's end and the next one's start no job runs, but the next is
+// still queued.
+func (m *Manager) idle(t *testing.T) bool {
+	t.Helper()
+	if len(m.jobEnds()) > 0 {
+		return false
+	}
+	rows, err := m.store.Models(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return !slices.ContainsFunc(rows, func(r c.InstalledModel) bool { return r.State == c.ModelQueued })
 }
 
 func rowOf(t *testing.T, lib *memlib.Library, id string) c.InstalledModel {

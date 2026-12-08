@@ -224,13 +224,6 @@ func (m *Manager) running(id string) bool {
 	return m.jobs[id] != nil
 }
 
-// anyRunning says whether any download or check runs.
-func (m *Manager) anyRunning() bool {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return len(m.jobs) > 0
-}
-
 // runtime is the running worker, or nil.
 func (m *Manager) runtime() Runtime {
 	if m.Runtime == nil {
