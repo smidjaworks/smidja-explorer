@@ -12,6 +12,8 @@ screens: [boards 7, 70, 98, 162, 184]
 
 Settings opens in a tab of its own. Open **Tools** and choose **Settings**, or press <kbd>Ctrl</kbd>+<kbd>,</kbd>. The sections are listed at the left in four groups, **Library**, **Models and work**, **Data** and **App**. There is no Save button: each choice is kept at once. <kbd>Esc</kbd> closes the tab.
 
+![Settings, with its sections at the left, open at Folders.](../img/en/settings.png)
+
 ## Folders
 
 **Library folders** lists the folders whose files are tagged and searched, with how many files each holds and whether it is being scanned or watched. **Add a folder** adds one; **Remove from library** stops tagging and searching one, and leaves its files on disk. The two switches under it show hidden and system files, and the app's own metadata files. Below, **Excluded from the library** lists folders and names left out, such as `*.tmp`, and **Hidden notes** the folders whose note that they are not in the library you closed, each with **Show again**. See [Library folders and other folders](library-folders.md).

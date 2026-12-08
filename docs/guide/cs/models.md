@@ -6,7 +6,7 @@ lead: Modely, které hledají podobné obrázky, navrhují štítky, popisují o
 version: 0.1.0
 minutes: 5
 screens: [boards 45, 46, 84, 99]
-translatedFrom: 66a20ccedf242f4aed04e0bc26c04a94ad88dfb4fd305323d26155b356eeadfd
+translatedFrom: 844ad2e6cdb3da7d56d7e7a1f8993e5b096e9e15810ab7f17812f096c4d93488
 ---
 
 # Modely a balíček GPU
@@ -16,6 +16,8 @@ Procházení, hledání, vlastní štítky a duplikáty žádný model nepotřeb
 ## K čemu který účel slouží
 
 Otevřete **Nástroje** a zvolte **Modely**, nebo otevřete **Nastavení** a zvolte **Modely**. Nahoře je grafická karta, balíček GPU, modelový server a složka modelů. Pod nimi má každý účel svou kartu: co dává, co bez něj čeká a v jakém je stavu.
+
+![Modely: pruh balíčku GPU, grafická karta, balíček GPU, modelový server a složka modelů, pod nimi každý účel, zatím žádný s modelem.](../img/cs/models-page.png)
 
 - **Hledání obrázků**: **Podobnost obrázků** čte, co který obrázek zobrazuje. Potřebuje ji hledání podobných, skupiny podobných, štítky z příkladů a hledání podle věty.
 - **Označování štítky**: **Štítkovací model umění** navrhuje štítky, postavy a série, **Štítkovací model fotografií** běží jen na fotografiích. Na jejich návrhy odpovídáte na kartě **Kontrola**.

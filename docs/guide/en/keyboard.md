@@ -16,6 +16,8 @@ Almost everything in the app has a key. Most keys for files are those of Windows
 
 Press <kbd>?</kbd> or <kbd>F1</kbd> on any screen. The **Keyboard** window lists every key the app answers to, by group: **Move around**, **Tabs**, **Files**, **Viewer**, then each tool's keys. <kbd>Esc</kbd> closes it.
 
+![The Keyboard window, with every key listed by group.](../img/en/keyboard.png)
+
 The same list is in **Settings** › **Keyboard**, and **Keyboard shortcuts** at the end of **Tools** opens the window. A button's tooltip also says its key.
 
 ## Find a key

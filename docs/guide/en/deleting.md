@@ -25,6 +25,8 @@ While it is off, <kbd>Del</kbd> does nothing to your files: a toast says so, and
 2. Press <kbd>Del</kbd>, or right-click one of them and choose **Move to the recycle bin**.
 3. Read the question and press **Move 3 files**, or **Cancel**.
 
+![The question before a file goes to the recycle bin.](../img/en/delete-question.png)
+
 The toast says **Moved 3 files to the recycle bin**. If a file changed on disk while you were asked, it is left where it is, and the toast says so. In a collection, <kbd>Del</kbd> takes the file out of the collection only; the file stays where it is.
 
 ## Put files back

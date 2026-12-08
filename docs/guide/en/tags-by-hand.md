@@ -30,8 +30,12 @@ The field stays open for the next tag. When nothing matches, the last line of th
 
 The window shows **On all 5**, the tags every picture has, and **On some**, those only some have, each with how many. A click on a tag under **On some** puts it on every picture. Changes are saved as you make them.
 
+![The tags window for one file: the field to add a tag, and the tags the file has.](../img/en/tag-editor.png)
+
 > **Tip**
 > To tag pictures quickly, drag them onto a tag in **Tags in this view** in the sidebar. Every picture dropped gets the tag.
+
+![Tags in this view in the sidebar, with drawing chosen: the folder shows only the drawings.](../img/en/tags-in-view.png)
 
 ## Say what kind a tag is
 

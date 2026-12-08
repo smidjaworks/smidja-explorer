@@ -35,6 +35,8 @@ The app restarts and copies everything to the new folder. The old folder is kept
 
 You can also open the folder first: a folder outside the library says **This folder is not in the library. It shows thumbnails only: no tags and no search by content.** Press **Add to library** beside it.
 
+![A folder outside the library at the first start: a card offers to make it a library folder.](../img/en/first-start.png)
+
 The folder shows under **Library folders**, and a note says **Folder added to the library. Its thumbnails are made in the background**. Everything under it is part of the library, its subfolders too.
 
 ## What happens in the background first

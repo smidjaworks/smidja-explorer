@@ -6,7 +6,7 @@ lead: Aplikace najde ve složkách knihovny soubory, které jsou kopiemi jeden d
 version: 0.1.0
 minutes: 5
 screens: [boards 12, 50, 51, 107]
-translatedFrom: 46998384ea50dcfd722df1c7b1f67159319cd603b9dd1d05bf1dcad2c23f666f
+translatedFrom: 97dd422b767480e368baa41c2665f58f750e6f378452d78ea771a44309295b98
 ---
 
 # Úklid duplikátů
@@ -26,6 +26,8 @@ Seznam má dvě části. **Stejný soubor** obsahuje kopie, které jsou shodné 
 ## Ponechte navrženou kopii
 
 Každá kopie je karta s obrázkem, složkou, velikostí, údajem, odkdy je na tomto disku, a se štítky, poznámkou a zdrojem. Jedna kopie je označená k ponechání a pod obrázkem má důvod, například **Ponechaná kopie · navrženo: největší soubor**. Aplikace navrhne největší soubor; potom ten se štítky nebo poznámkou; potom ten, který je na disku nejdéle.
+
+![Duplikáty: skupiny vlevo a kopie zvolené skupiny, jedna z nich označená k ponechání.](../img/cs/duplicates-group.png)
 
 1. Prohlédněte si kopie. Dvojklik nebo <kbd>Enter</kbd> kopii otevře v prohlížeči.
 2. Pod kartami zkontrolujte, co ponechaná kopie získá od ostatních: štítky, které jí chybí, jejich poznámky a zdroje.

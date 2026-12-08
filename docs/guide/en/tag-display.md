@@ -14,6 +14,8 @@ A picture can carry many tags, and not every kind is worth seeing everywhere. Yo
 
 Open **Tools**, choose **Settings**, then **Tags**. From the sidebar, the menu beside **Tags in this view** has **Tags in Settings**. The table **Which tags show, kind by kind** has a row for each kind. Every choice is saved at once.
 
+![Settings › Tags: for each kind, the sidebar, the tiles and the viewer.](../img/en/settings-tags.png)
+
 ## Choose the tags on the tiles
 
 In a kind's row, under **Tiles**, choose:

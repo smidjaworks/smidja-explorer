@@ -6,7 +6,7 @@ lead: Kde aplikace uchovává vaši knihovnu, jak přidat první složku knihovn
 version: 0.1.0
 minutes: 4
 screens: [boards 14, 16, 44]
-translatedFrom: 5941740069d47044cc1ba270351a3487f58f596de14f3c81cd06dae380fd0575
+translatedFrom: e3a9ea2bf31687024ff1f0c65ccc98ca63cae0f9fc3368def464cd4f95b83c93
 ---
 
 # První spuštění
@@ -35,6 +35,8 @@ Aplikace se restartuje a vše do nové složky zkopíruje. Stará složka zůsta
 2. Vyberte složku, ve které máte reference.
 
 Složku můžete také nejdřív otevřít: složka mimo knihovnu říká **Tato složka není v knihovně. Zobrazuje jen náhledy: žádné štítky ani hledání podle obsahu.** Vedle stiskněte **Přidat do knihovny**.
+
+![Složka mimo knihovnu při prvním spuštění: karta nabízí udělat z ní složku knihovny.](../img/cs/first-start.png)
 
 Složka se objeví pod **Složky knihovny** a oznámení řekne **Složka je přidaná do knihovny. Náhledy se vytvářejí na pozadí**. Do knihovny patří vše, co je pod ní, i podsložky.
 

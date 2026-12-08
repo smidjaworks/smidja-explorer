@@ -29,6 +29,8 @@ In a library folder, the app also:
 
 Or open the folder and press **Add to library** at its top. You can also add one in **Settings** › **Folders**, with **Add a folder**, where the table says how many files each holds and its state, such as **Watching**.
 
+![Settings › Folders: the library folders, with how many files each holds, and the folders left out.](../img/en/library-folders.png)
+
 A folder in or under the app's data folder or models folder cannot be a library folder. The app says so and adds nothing.
 
 ## Leave folders out

@@ -20,6 +20,8 @@ The search field is at the right of the toolbar. In a library folder it searches
 
 A strip under the toolbar says how many files match and where. Choose **This folder**, **With subfolders** or **Whole library** in the menu at the search field's end; a search starts with subfolders. When the whole library holds more, a button such as **Search the whole library: 12** goes there in one press. While a search is on, the sidebar's tags are the **Tags in the results**.
 
+![A search in a library folder and its subfolders: the strip under the toolbar says how many files match.](../img/en/search-strip.png)
+
 > **Note**
 > The text inside new files is read in the background. Until all of it is, a banner says how far it is; names and tags are searched in every file meanwhile.
 

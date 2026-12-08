@@ -20,6 +20,8 @@ The app reads the main colours of every picture in your library folders, its pal
 
 The arrow keys move among the 24 swatches, and <kbd>Space</kbd> picks the one chosen. Each colour picked is a chip in the search field, such as **Colour: #1f8f86**, and the pictures with the most of it come first. Under each tile is its palette, the band of the colour found marked.
 
+![Search by colour: the swatches, with a brown picked, over the pictures that have it.](../img/en/colour-popover.png)
+
 A colour counts where it covers at least 5% of the picture, and near shades count too. With two colours, a picture must have both. **Clear the colours** takes them all out.
 
 > **Note**

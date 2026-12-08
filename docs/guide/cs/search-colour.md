@@ -6,7 +6,7 @@ lead: Najděte obrázky, ve kterých má barva dobrý podíl, nebo obrázky, jej
 version: 0.1.0
 minutes: 3
 screens: [boards 78, 79, 80]
-translatedFrom: 4496a308e6df47d303d149c765959f7b75c64a5dc79fc8c00fa3945d7158b802
+translatedFrom: a3be667557af721cbe6dd71689c1f73dfd706fb44c1ea9c9f0a5365ed80d654f
 ---
 
 # Hledání podle barvy
@@ -20,6 +20,8 @@ Aplikace přečte hlavní barvy každého obrázku ve složkách knihovny, jeho 
 3. Stiskněte vzorek. Hledání proběhne hned; dalším stisknutím barvu zase odeberete.
 
 Mezi 24 vzorky se pohybujete šipkami a <kbd>Mezerník</kbd> vybere ten aktuální. Každá vybraná barva je v poli hledání čip, například **Barva: #1f8f86**, a nahoře jsou obrázky, které jí mají nejvíc. Pod každou dlaždicí je její paleta s vyznačeným pruhem nalezené barvy.
+
+![Hledání podle barvy: vzorky se zvolenou hnědou nad obrázky, které ji mají.](../img/cs/colour-popover.png)
 
 Barva se počítá tam, kde pokrývá aspoň 5 % obrázku, a počítají se i blízké odstíny. Se dvěma barvami musí obrázek mít obě. **Vymazat barvy** je odebere všechny.
 

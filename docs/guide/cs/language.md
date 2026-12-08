@@ -6,7 +6,7 @@ lead: Aplikace mluví anglicky a česky. Dokud nezvolíte jinak, řídí se Wind
 version: 0.1.0
 minutes: 2
 screens: [board 119]
-translatedFrom: 4a886e08050d8b7d465d9f5fd6ed3bcbc7b21fb84f493a6a15e474124744889d
+translatedFrom: 7d4f8d58e5261d8603648af973612763c83a6f0bd0f28f112bcfbaca8f6ed259
 ---
 
 # Volba jazyka
@@ -17,6 +17,8 @@ Texty aplikace, tedy nabídky, tlačítka a zprávy, jsou v angličtině a češ
 
 1. Otevřete **Nastavení** a zvolte **Jazyk**.
 2. U položky **Jazyk aplikace** zvolte **Podle Windows**, **English** nebo **Čeština**.
+
+![Nastavení › Jazyk se zvoleným jazykem aplikace.](../img/cs/language.png)
 
 Změna se projeví hned, v okně i v nabídce ikony v oznamovací oblasti. Úvodní okno se přizpůsobí až od příštího spuštění.
 

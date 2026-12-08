@@ -6,7 +6,7 @@ lead: Vyberte několik souborů myší nebo klávesami a pak s nimi naráz pracu
 version: 0.1.0
 minutes: 3
 screens: [boards 109, 112, 113]
-translatedFrom: f957e5641a15f66a002b90aca88e4d52f3563454d9ae52555101fcf0d1739bac
+translatedFrom: 191baad9d5e8de13b7be3cc6db84516630076cdc20a992af7bbd5473b22eaa73
 ---
 
 # Výběr více položek
@@ -36,6 +36,8 @@ Esc: Zrušit výběr
 ## Pracujte s lištou dole
 
 Jakmile je vybraný jeden soubor, objeví se dole pod mřížkou lišta s počtem, například **Vybráno: 3 z 120**. Její tlačítka platí pro všechny vybrané soubory:
+
+![Lišta dole s vybraným 1 souborem z 18.](../img/cs/selection-bar.png)
 
 - **Zobrazit v Průzkumníkovi**, když je vybraný jeden.
 - **Najít podobné**, u více souborů **Najít obrázky podobné těmto**.
