@@ -72,6 +72,16 @@ describe("Settings › Models, its rows", () => {
     expect(panel.getByText("Checking for new models is off in this version of the app")).toBeTruthy();
   });
 
+  it("says Waiting and until when on each model of the image engine while model work rests (board 184)", async () => {
+    const { fake, panel } = await drawn([packOf({ state: "ready" }), siglip, base, pixai, wd, joy]);
+    const { formatTime } = await import("../i18n");
+    const until = Date.now() + 15 * 60_000;
+    fake.modelsRest(until, 30 * 60_000);
+    const resting = await panel.findAllByText(`Waiting, model work rests until ${formatTime(until)}`);
+    expect(resting).toHaveLength(2); // the two active models; the rest keep their words
+    expect(panel.queryAllByText("Active")).toHaveLength(0);
+  });
+
   it("asks for the licences before a download, and downloads only on Accept and download", async () => {
     const { api, panel } = await drawn([packOf({ state: "ready" }), pixai, wd]);
     openOthers(panel);

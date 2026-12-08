@@ -12,6 +12,7 @@ import { stoppedText } from "../holds";
 import { formatSize, formatTime, t, textFor } from "../i18n";
 import * as jobs from "../jobs";
 import * as queue from "../queue";
+import * as rest from "../modelrest";
 import * as lines from "../queuelines";
 import * as resume from "../resumenow";
 import * as boot from "../boot";
@@ -165,11 +166,31 @@ function updateCard(l: api.JobStatus): JobCardProps {
   };
 }
 
+/** A model of the image engine while model work rests (board 184): Waiting in warn, until when, and no Run now, as nothing the owner runs past brings it sooner; Start again is the banner's. */
+function restingCard(l: api.JobStatus): JobCardProps {
+  const bar = barOf(l);
+  return {
+    name: cardName(l),
+    detail: cardDetail(l),
+    state: "held",
+    status: t("lines.state.waiting"),
+    reason: t("bar.worker.modelsRest", { time: formatTime(rest.restUntil()) }),
+    count: countText(l),
+    ...(bar ?? {}),
+    actions: actionsOf(l, "idle"),
+  };
+}
+
+/** Whether a card of a state is one of the engine's models waiting out the rest. */
+const restingNow = (l: api.JobStatus, state: lines.CardState): boolean =>
+  lines.modelLine(l) && state !== "failed" && state !== "paused" && rest.restsWith(l.model);
+
 /** Everything one card shows. */
 export function cardOf(l: api.JobStatus): JobCardProps {
   if (l.kind === "update") return updateCard(l);
   if (lines.notInUse(l)) return unusedCard(l);
   const state = lines.cardState(l, boot.worker.value?.state);
+  if (restingNow(l, state)) return restingCard(l);
   const bar = barOf(l);
   const now = nowText(l);
   return {

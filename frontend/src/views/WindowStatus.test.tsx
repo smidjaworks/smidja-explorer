@@ -64,6 +64,35 @@ describe("the status bar", () => {
   });
 });
 
+describe("model work given a rest (board 184)", () => {
+  it("says until when in the status bar, the Queue's banner and the image engine's facts; Start again restarts", async () => {
+    const { api, fake, tabs } = await drawn();
+    const { formatTime } = await import("../i18n");
+    const until = Date.now() + 15 * 60_000;
+    const time = formatTime(until);
+    fake.modelsRest(until, 30 * 60_000);
+    const engine = await bar().findByRole("button", { name: new RegExp(`model work rests until ${time}`) });
+    fireEvent.click(engine);
+    await vi.waitFor(() => expect(tabs.queueShown()).toBe(true));
+    const banner = screen.getByText(`Model work rests until ${time}`).closest<HTMLElement>(".ap-banner");
+    if (!banner) throw new Error("no banner");
+    expect(banner.textContent).toContain("stopped 3 times in a few minutes");
+    expect(screen.getByText("Ready, model work resting")).toBeTruthy();
+    expect(
+      screen.getByText(new RegExp(`Resting until ${time}, after 3 stops.*next rest would be 30 min`)),
+    ).toBeTruthy();
+    fireEvent.click(within(banner).getByRole("button", { name: "Start again" }));
+    expect(api.restartWorker).toHaveBeenCalled();
+  });
+
+  it("says nothing of a rest that is over", async () => {
+    const { fake } = await drawn();
+    fake.modelsRest(Date.now() - 1000, 30 * 60_000);
+    await vi.waitFor(() => expect(bar().getByRole("button", { name: /Image engine/ })).toBeTruthy());
+    expect(bar().queryByRole("button", { name: /model work rests/ })).toBeNull();
+  });
+});
+
 describe("the Queue's sections", () => {
   it("opens with Ctrl+J and steps through its sections with Ctrl+Down and Ctrl+Up", async () => {
     const { tabs } = await drawn();

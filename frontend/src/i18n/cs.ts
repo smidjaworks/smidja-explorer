@@ -2158,6 +2158,7 @@ export const cs = defineLanguage({
   "bar.worker.loaded": "Načtené modely: {names}",
   "bar.worker.disabled": "Vyřazeno, dokud je znovu nezkusíte: {names}",
   "bar.worker.lastStop": "Naposledy zastaven: {why}",
+  "bar.worker.modelsRest": "práce modelů odpočívá do {time}",
   "bar.server": "Modelový server",
   "bar.server.own": "Váš server",
   "bar.server.none": "nenainstalováno",
@@ -4082,6 +4083,22 @@ export const cs = defineLanguage({
   "queue.worker.priority": "Priorita",
   "queue.worker.priority.lowered": "Nižší než normální, aby měly přednost jiné programy",
   "queue.worker.priority.normal": "Normální",
+  "queue.worker.state.readyResting": "Připraveno, práce modelů odpočívá",
+  "queue.worker.modelWork": "Práce modelů",
+  "queue.worker.modelWork.resting": {
+    one: "Odpočívá do {time} po {count} zastavení během několika minut; příští odpočinek by trval {next}",
+    few: "Odpočívá do {time} po {count} zastaveních během několika minut; příští odpočinek by trval {next}",
+    many: "Odpočívá do {time} po {count} zastavení během několika minut; příští odpočinek by trval {next}",
+    other: "Odpočívá do {time} po {count} zastaveních během několika minut; příští odpočinek by trval {next}",
+  },
+  "queue.rest.title": "Práce modelů odpočívá do {time}",
+  "queue.rest.text": {
+    one: "Obrazový modul se během několika minut {count}krát zastavil při běhu modelů, a tak chvíli pokračuje bez nich. Náhledy a ostatní práce pokračují. Spustit znovu modely načte hned.",
+    few: "Obrazový modul se během několika minut {count}krát zastavil při běhu modelů, a tak chvíli pokračuje bez nich. Náhledy a ostatní práce pokračují. Spustit znovu modely načte hned.",
+    many: "Obrazový modul se během několika minut {count}krát zastavil při běhu modelů, a tak chvíli pokračuje bez nich. Náhledy a ostatní práce pokračují. Spustit znovu modely načte hned.",
+    other:
+      "Obrazový modul se během několika minut {count}krát zastavil při běhu modelů, a tak chvíli pokračuje bez nich. Náhledy a ostatní práce pokračují. Spustit znovu modely načte hned.",
+  },
   "queue.failed": "Nelze zpracovat",
   "queue.failed.retryAll": {
     one: "Zkusit {count} soubor znovu",
@@ -6246,6 +6263,7 @@ export const cs = defineLanguage({
   },
   "models.status.blocked": "Překáží soubor",
   "models.status.waiting": "Čeká",
+  "models.status.resting": "Čeká, práce modelů odpočívá do {time}",
   "models.status.downloading": "Stahování",
   "models.status.paused": "Pozastaveno",
   "models.status.diskFull": "Zastaveno: jednotka je plná",
