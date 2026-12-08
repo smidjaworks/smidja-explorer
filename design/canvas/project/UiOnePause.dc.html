@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One pause: the same words in the pill, the Queue and the menu, the pause in force named</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1500px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="From the UX review of 2026-12-08 (I1); drawn first, recommended, not built" style="display: flex">Proposed</x-import><span style="color: var(--mute)">Queue and work page, beside boards 61, 94 and 137; App, board 110 (the pill).</span></div>
+<div style="display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 8px; align-items: start"><div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="1. One pause, drawn once (I1)" meta="Queue and work (boards 61, 94, 137); App (the pill, board 110); Settings › Background work" style="display: block">“Pause” means four things: the pill&#x27;s pause, the Queue&#x27;s Pause all with two lengths, a setting changed by Pause the models, and the pauses per kind.</x-import><div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; align-items: start"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Today</span><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="warn" icon="pause" action="Resume">Paused</x-import><span style="color: var(--mute)">The pill: until you resume</span></div><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Pause all" open="{{yes}}" aria-label="Pause all"></x-import></div><div style="width: 220px"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{v1}}" aria-label="Pause all" style="display: block"></x-import></div><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Pause the models</x-import><span style="color: var(--mute)">Silently sets Settings › Background work to Only when I say</span></div><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Switch" label="Thumbnails"></x-import><x-import component-from-global-scope="AtelierPaper.Switch" label="Tags" checked="{{yes}}"></x-import><span style="color: var(--mute)">Pauses per kind</span></div><span style="color: var(--mute)">bg.gpu.note: “Pause for an hour is in the pill”, but it is not. Nothing says which pause is in force.</span></div></div><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Proposed: the same menu in the pill and the Queue; the pill names the pause in force</span><div style="display: flex; flex-direction: column; gap: 10px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Table" aria-label="One pause model" columns="{{v2}}" rows="{{v3}}" wrap="{{yes}}" style="display: flex"></x-import><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px; min-width: 0; align-items: flex-start"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="warn" icon="pause" action="Resume">Paused for an hour · until 15:40</x-import><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="warn" icon="pause" action="Resume">Paused until you resume</x-import><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="warn" icon="pause" action="Resume">Thumbnails paused · 1,204 waiting</x-import><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="warn" icon="pause">Held: a full-screen program is in front</x-import><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="idle" action="Run now">Models wait for you · 312 pictures</x-import><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Pause" icon="pause" open="{{yes}}" aria-label="Pause background work"></x-import></div><div style="width: 280px"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{v4}}" aria-label="Pause background work" style="display: block"></x-import></div></div></div></div></div></div><span><span style="font-weight: 600">Recommended:</span> one Pause menu (for an hour, until I resume) in both the pill and the Queue; the pill always names the hold in force and its end; a kind&#x27;s pause says so on the pill when nothing else holds; Pause the models becomes the setting it is, Run models only when I say; held by the computer is never called a pause; bg.gpu.note becomes true.</span></div></div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions, decided by the recommendation while the owner was away; any can be reopened</span><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> Keep both lengths, an hour and until resumed? <span style="font-weight: 600">Decided by recommendation:</span> yes, in one menu; the pill&#x27;s one press Pause becomes that menu.</span><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> Show a kind&#x27;s pause on the pill? <span style="font-weight: 600">Decided by recommendation:</span> yes, when it is the only hold: it explains why work still waits after Resume.</span><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q3</span> Is the models&#x27; setting a pause? <span style="font-weight: 600">Decided by recommendation:</span> no: it is how models run; the pill says Models wait for you, with Run now.</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() {
+const D = {
+ "v1": [
+  {
+   "label": "For an hour"
+  },
+  {
+   "label": "Until I resume"
+  }
+ ],
+ "v2": [
+  {
+   "key": "c0",
+   "label": "What holds the work",
+   "width": "minmax(0, 1.2fr)"
+  },
+  {
+   "key": "c1",
+   "label": "Words, everywhere",
+   "width": "minmax(0, 1.4fr)"
+  },
+  {
+   "key": "c2",
+   "label": "Ends",
+   "width": "minmax(0, 1fr)"
+  },
+  {
+   "key": "c3",
+   "label": "Where it is set",
+   "width": "minmax(0, 1.4fr)"
+  }
+ ],
+ "v3": [
+  {
+   "key": "r0",
+   "cells": [
+    "The owner pauses everything",
+    "Paused for an hour · until 15:40 / Paused until you resume",
+    "At the time, or Resume",
+    "The pill's menu and the Queue's Pause: the same menu"
+   ]
+  },
+  {
+   "key": "r1",
+   "cells": [
+    "The owner pauses one kind",
+    "Thumbnails paused · the rest runs",
+    "Resume on its card",
+    "Its card in the Queue"
+   ]
+  },
+  {
+   "key": "r2",
+   "cells": [
+    "The computer holds it",
+    "Held: a full-screen program is in front (battery, GPU in use)",
+    "By itself",
+    "Not a pause; Limits in Settings"
+   ]
+  },
+  {
+   "key": "r3",
+   "cells": [
+    "Models run only when asked",
+    "Models wait for you · Run now",
+    "Run now, or the setting",
+    "Settings › Background work; Pause the models is renamed Run models only when I say"
+   ]
+  }
+ ],
+ "v4": [
+  {
+   "label": "Pause for an hour"
+  },
+  {
+   "label": "Pause until I resume"
+  },
+  "-",
+  {
+   "label": "Run models only when I say",
+   "hint": "Settings"
+  }
+ ]
+};
+return Object.assign({ yes: true, no: false, noop: () => {} }, D);
+}
+}
+</script>
+</body>
+</html>

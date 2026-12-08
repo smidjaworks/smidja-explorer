@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2500px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2800px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px">
 
 <!-- The index of the canvas, 2026-12-05: every page, its flows in order, each board's number and title. Kept in step with canvas.json -->
 <div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
@@ -37,7 +37,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2500}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2800}}'>
 class Component extends DCLogic {
 renderVals() {
 const cols = '40px minmax(0, 1fr)';
@@ -45,7 +45,7 @@ const pages = [
  {
   "title": "Browse",
   "lead": "Folders and the browser, the sidebar and tabs, views and collections, file operations, drag and drop, undo, keys and selecting several.",
-  "note": "31",
+  "note": "34",
   "flows": [
    {
     "name": "Folders in the browser",
@@ -412,6 +412,44 @@ const pages = [
       ]
      }
     ]
+   },
+   {
+    "name": "From the UX review (2026-12-08): fixes drawn first",
+    "rows": [
+     {
+      "key": "UiBrowseLighter",
+      "cells": [
+       {
+        "text": "168",
+        "mono": true,
+        "align": "end"
+       },
+       "The browse window lighter: one line of tools, one line for the search, a banner that can be closed"
+      ]
+     },
+     {
+      "key": "UiSelectionBarFiles",
+      "cells": [
+       {
+        "text": "169",
+        "mono": true,
+        "align": "end"
+       },
+       "The selection bar's file actions, and Undo out of a file's menu"
+      ]
+     },
+     {
+      "key": "UiLeavingLibrary",
+      "cells": [
+       {
+        "text": "170",
+        "mono": true,
+        "align": "end"
+       },
+       "Leaving the library: Remove from library asked and undone, missing files by folder, a drive that is only away"
+      ]
+     }
+    ]
    }
   ]
  },
@@ -758,7 +796,7 @@ const pages = [
  {
   "title": "Tags and review",
   "lead": "Review, the tags of a view, tags by hand, the tag manager, the taggers.",
-  "note": "24",
+  "note": "26",
   "flows": [
    {
     "name": "Review",
@@ -1048,6 +1086,33 @@ const pages = [
       ]
      }
     ]
+   },
+   {
+    "name": "From the UX review (2026-12-08): fixes drawn first",
+    "rows": [
+     {
+      "key": "UiReviewTaggerChips",
+      "cells": [
+       {
+        "text": "171",
+        "mono": true,
+        "align": "end"
+       },
+       "Review without a tagger, its top bar in Czech, and a chip that says what its click does"
+      ]
+     },
+     {
+      "key": "UiTagDeleteFaces",
+      "cells": [
+       {
+        "text": "172",
+        "mono": true,
+        "align": "end"
+       },
+       "Delete the tag with its count, Name a person in Faces, one queue for face suggestions"
+      ]
+     }
+    ]
    }
   ]
  },
@@ -1175,7 +1240,7 @@ const pages = [
  {
   "title": "Duplicates and look-alikes",
   "lead": "Exact and near copies, pictures that look alike, and the sequences suggested.",
-  "note": "10",
+  "note": "11",
   "flows": [
    {
     "name": "Duplicates",
@@ -1301,13 +1366,29 @@ const pages = [
       ]
      }
     ]
+   },
+   {
+    "name": "From the UX review (2026-12-08): fixes drawn first",
+    "rows": [
+     {
+      "key": "UiDuplicatesBulk",
+      "cells": [
+       {
+        "text": "173",
+        "mono": true,
+        "align": "end"
+       },
+       "Duplicates: the pictures in the list, and the suggested copy kept in every exact group at once"
+      ]
+     }
+    ]
    }
   ]
  },
  {
   "title": "Queue and work",
   "lead": "All background work, what is in hand now, and work asked for.",
-  "note": "9",
+  "note": "10",
   "flows": [
    {
     "name": "The Queue",
@@ -1422,13 +1503,29 @@ const pages = [
       ]
      }
     ]
+   },
+   {
+    "name": "From the UX review (2026-12-08): fixes drawn first",
+    "rows": [
+     {
+      "key": "UiOnePause",
+      "cells": [
+       {
+        "text": "174",
+        "mono": true,
+        "align": "end"
+       },
+       "One pause: the same words in the pill, the Queue and the menu, the pause in force named"
+      ]
+     }
+    ]
    }
   ]
  },
  {
   "title": "Models",
   "lead": "The models by purpose, the model server, the models folder and the GPU pack.",
-  "note": "5",
+  "note": "6",
   "flows": [
    {
     "name": "Models by purpose",
@@ -1494,13 +1591,29 @@ const pages = [
       ]
      }
     ]
+   },
+   {
+    "name": "From the UX review (2026-12-08): fixes drawn first",
+    "rows": [
+     {
+      "key": "UiModelsNoCard",
+      "cells": [
+       {
+        "text": "175",
+        "mono": true,
+        "align": "end"
+       },
+       "Models with no NVIDIA card: Check again, the log, and your own model server"
+      ]
+     }
+    ]
    }
   ]
  },
  {
   "title": "Settings",
   "lead": "Every lasting choice, the assistants, the language and copies of the library, the file log's setting and storage.",
-  "note": "12",
+  "note": "13",
   "flows": [
    {
     "name": "Settings",
@@ -1653,13 +1766,29 @@ const pages = [
       ]
      }
     ]
+   },
+   {
+    "name": "From the UX review (2026-12-08): fixes drawn first",
+    "rows": [
+     {
+      "key": "UiSettingsSearch",
+      "cells": [
+       {
+        "text": "176",
+        "mono": true,
+        "align": "end"
+       },
+       "Settings: a search over every section, Backup and transfer together, Updates on their own"
+      ]
+     }
+    ]
    }
   ]
  },
  {
   "title": "App",
   "lead": "Start-up, states, banners, the status bar and the tray, the file log tab, about, installing and updating.",
-  "note": "12",
+  "note": "13",
   "flows": [
    {
     "name": "Starting",
@@ -1817,13 +1946,29 @@ const pages = [
       ]
      }
     ]
+   },
+   {
+    "name": "From the UX review (2026-12-08): fixes drawn first",
+    "rows": [
+     {
+      "key": "UiFirstStart",
+      "cells": [
+       {
+        "text": "177",
+        "mono": true,
+        "align": "end"
+       },
+       "First start: what a library folder is, Pictures offered, and where the data is kept"
+      ]
+     }
+    ]
    }
   ]
  },
  {
   "title": "Guide and site",
   "lead": "The user guide in the app (Help, F1, Learn more, the Guide tab, an article, search, Czech) and the product's public site (home, features, the guide on the web, screenshots, download, privacy, Czech).",
-  "note": "11",
+  "note": "12",
   "flows": [
    {
     "name": "The user guide in the app",
@@ -1955,13 +2100,29 @@ const pages = [
       ]
      }
     ]
+   },
+   {
+    "name": "From the UX review (2026-12-08): fixes drawn first",
+    "rows": [
+     {
+      "key": "UiHelpNow",
+      "cells": [
+       {
+        "text": "178",
+        "mono": true,
+        "align": "end"
+       },
+       "Help in two steps: F1 and the key help now, the Guide tab and four articles next"
+      ]
+     }
+    ]
    }
   ]
  },
  {
   "title": "Components",
   "lead": "The design system's components and the review rounds that changed them.",
-  "note": "10",
+  "note": "11",
   "flows": [
    {
     "name": "Components",
@@ -2079,6 +2240,22 @@ const pages = [
         "align": "end"
        },
        "UI review: proposals"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "From the UX review (2026-12-08): fixes drawn first",
+    "rows": [
+     {
+      "key": "UiSystemAdditions",
+      "cells": [
+       {
+        "text": "179",
+        "mono": true,
+        "align": "end"
+       },
+       "The system's additions for the UX review: Button's reason, Banner's close, Chip's press, the Wordmark's mark"
       ]
      }
     ]

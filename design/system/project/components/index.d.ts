@@ -31,7 +31,10 @@ export interface ButtonProps {
   pressed?: boolean;
   /** A button that shows and hides something, such as LicenceBlock's Read the licence: says aria-expanded, true while it is shown. No change to the look. Leave out for a plain button. */
   expanded?: boolean;
+  /** Cannot act now. With reason, it stays in the tab order (aria-disabled, presses ignored) so the keyboard reaches the reason; without one it is natively disabled and skipped. */
   disabled?: boolean;
+  /** Why it cannot act now, for a disabled button whose reason matters (Find similar outside the library, Like this palette with no palette yet): the tooltip, and the button's description (aria-describedby) a screen reader reads on focus. The look stays the disabled look (board 179). */
+  reason?: string;
   /** Words in mute, for an action that leads nowhere now but is not disabled. */
   muted?: boolean;
   /** Default button; submit inside a form. */
@@ -143,6 +146,8 @@ export interface ChipProps {
   onClick?: () => void;
   /** Names the press when the name alone does not say what it does. */
   pressLabel?: string;
+  /** What the press does, drawn: a 12px icon in mute after the name (and its confidence), text on hover and focus. check confirms a suggestion, plus puts the tag on every picked file, search filters by it. A chip whose press acts on files shows it always, so a click that changes tags never looks like a label (board 171); give pressLabel too, as Confirm long hair. */
+  pressIcon?: 'check' | 'plus' | 'search';
   /** Adds the remove button. */
   onRemove?: () => void;
   /** Names the remove button. Default Remove tag. */
@@ -433,6 +438,12 @@ export interface BannerProps {
   /** Make the button primary, when it is the one thing to do. */
   primary?: boolean;
   onAction?: () => void;
+  /** Adds a close button (a plain xs cross) at the right end, for a banner that only informs and may be put away, such as Not in the library on a folder the owner keeps outside it (board 168). The screen remembers it was closed where that matters; a banner that waits for an answer, a warning or a failure has none. */
+  onClose?: () => void;
+  /** Names the close button, such as Hide for this folder. Required with onClose. */
+  closeLabel?: string;
+  /** On a board: draws the close button without a handler, as Toast's closable. */
+  closable?: boolean;
   /** What happened and what still works. */
   children?: ReactNode;
 }
@@ -1179,13 +1190,13 @@ export interface PageNavProps {
 export declare function PageNav(props: PageNavProps): JSX.Element;
 
 export interface WordmarkProps {
-  /** The product's name. Until it is chosen, App name. */
+  /** The product's name; default the working name, Reference library, as the window and the tray say. */
   name?: string;
-  /** The icon beside the name, 24px (40px at lg). */
+  /** Leave out: the app's mark is drawn, the loupe over pixel tiles (design/icons/07-loupe-pixel.svg). Give one only for a picture of the mark at another size. */
   mark?: ReactNode;
-  /** The name and the icon are not chosen: the mark is a dashed empty square and the name has a dashed underline, so nobody takes it for the brand. */
-  placeholder?: boolean;
-  /** sm (default): title type, in the site's bar and the guide's head. lg: display type, the home page and About. */
+  /** light (default) for a light or unknown ground: the paper tiles keep their stone edge. dark only where the ground is known to be dark: the mark as picked (07-loupe-pixel-on-dark.svg). */
+  ground?: 'light' | 'dark';
+  /** sm (default): title type, the mark 32px, in the site's bar and foot and the guide's head. lg: display type, the mark 48px, the home page and About. */
   size?: 'sm' | 'lg';
   /** Tooltip. */
   title?: string;

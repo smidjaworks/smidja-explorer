@@ -2,7 +2,7 @@
 
 Seven concepts for the icon of Reference library (`reflib.exe`). **`07-loupe-pixel.svg` is the one in use** (mark 04 "loupe" of the pixel variations, https://claude.ai/artifact/S247Rv8jCjSW3WyBLnEhYF, chosen by the owner on 2026-12-08; it replaced `02-print-stack.svg`, chosen "for now" on 2026-11-23). The files in `build/` (`appicon.png`, `windows/icon.ico`, the installer's `windows/nsis/welcome.bmp`) are made from it with `python design/scripts/app_icon.py design/icons/07-loupe-pixel.svg`; the tray's with `tray_icons.py` and `tray_ico.py`; the site takes it as its Wordmark's mark and its favicon (`cmd/site`).
 
-Published for review at https://claude.ai/artifact/93nNM5SHPpPZekSzARPe24 (01 to 06). Or open `preview.html` to see every candidate at 256, 48, 32 and 16 px on a light and a dark ground.
+Published for review at https://claude.ai/artifact/93nNM5SHPpPZekSzARPe24 (01 to 07, 07 first and marked in use). Or open `preview.html` to see every candidate at 256, 48, 32 and 16 px on a light and a dark ground.
 
 | File                  | Idea                     | Rationale                                                                                                 |
 |-----------------------|--------------------------|-----------------------------------------------------------------------------------------------------------|
