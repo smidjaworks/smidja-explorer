@@ -1,0 +1,29 @@
+The window's top bar, drawn in place of the system's (ADR 0022, board 180): the mark and the name, the empty part that drags the window, the window's own items, and minimise, maximise and close.
+
+- `caption-h` (36px) tall on `bg`, with no line under it: the tabs' row or the tab shown carries the edge. The mark and the name are a Wordmark `xs` (16px, `body` type, 600) at `space-3` from the left edge.
+- The empty part between the name and the items, and the name itself, are the window's caption: a drag moves the window, a double click maximises or restores it, a right click opens the system's menu. They carry `--wails-non-client-region: caption`; the three buttons carry `minimize`, `maximize` and `close`, so Windows treats them as its own and shows the snap layouts on maximise. Nothing else in the bar is marked, so its items keep their clicks.
+- The buttons are `caption-w` by `caption-h` (46 by 36), flush top right, `text` on nothing; under the pointer `raised`, close `danger` with `on-accent`. Their names are the screen's words (Minimise, Maximise, Close; in Czech Minimalizovat, Maximalizovat, Zavřít).
+- `children` are the window's, not a tab's: the pills of the work going on (Status `pill`) and the Tools MenuButton, `space-1` apart, before the buttons. What belongs to one tab (the toolbar, Settings, Help, the search) stays in the tab.
+- With `tabs` the bar is one line: the tabs follow the name, bottom-aligned on a `space-2` top margin, and the buttons rise into that margin, as the strip was before board 180. Without, the tabs have a row of their own under the bar.
+- `brand` `mark` drops the name where the window is too narrow for it (below 1,000 px when the tabs share the line); the name is the mark's tooltip. In full screen the screen hides the bar with the rest of the chrome (ADR 0042).
+- One pattern, one component: the window's top is this, and a board draws the window's buttons through it, never by hand.
+
+## Props
+
+| Prop            | Type                                  | Notes                                                                                                                                                                                                  |
+|-----------------|---------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `name`          | `string`                              | The product's name beside the mark; default `smidja explorer`, as Wordmark.                                                                                                                            |
+| `brand`         | `'name' \| 'mark' \| 'none'`          | `name` (default): the mark and the name, a Wordmark `xs`. `mark`: the mark alone, the name its tooltip, where the window is too narrow for both. `none`: neither, the strip as built before board 180. |
+| `ground`        | `'light' \| 'dark'`                   | As Wordmark: `dark` only on a known dark ground (Graphite).                                                                                                                                            |
+| `tabs`          | `ReactNode`                           | The tabs (a Tabs with `fit` shrink) on the bar's own line, after the name: one row. Leave out for a bar of its own, with the tabs on the row under it.                                                 |
+| `children`      | `ReactNode`                           | The window's own items before its buttons: the pills of the work going on and the Tools menu, centred on the bar's line.                                                                               |
+| `minimiseLabel` | `string`                              | Names the minimise button. Default `Minimise`.                                                                                                                                                         |
+| `maximiseLabel` | `string`                              | Names the maximise button. Default `Maximise`.                                                                                                                                                         |
+| `closeLabel`    | `string`                              | Names the close button. Default `Close`.                                                                                                                                                               |
+| `onMinimise`    | `() => void`                          |                                                                                                                                                                                                        |
+| `onMaximise`    | `() => void`                          | Maximise, or restore a maximised window.                                                                                                                                                               |
+| `onClose`       | `() => void`                          |                                                                                                                                                                                                        |
+| `hovered`       | `'minimise' \| 'maximise' \| 'close'` | Draws a button under the pointer, for a still board: close turns `danger`.                                                                                                                             |
+| `aria-label`    | `string`                              | What the bar is: `Window`.                                                                                                                                                                             |
+
+Mount it as `AtelierPaper.TitleBar`.

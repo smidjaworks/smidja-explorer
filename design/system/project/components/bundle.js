@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"},{"name":"FaceBox"},{"name":"FaceCutout"},{"name":"Strip"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"},{"name":"FaceBox"},{"name":"FaceCutout"},{"name":"Strip"},{"name":"TitleBar"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -1395,10 +1395,34 @@
   // The app's name and mark, wherever the product names itself: the mark (the app icon, 07) at a whole multiple of
   // its 16 px grid, 32 px or 48 px at lg, and the name, smidja explorer (lower case, in every language) unless the screen gives one.
   function Wordmark(p) {
-    var lg = p.size === 'lg';
-    return h('span', { className: cx('ap-wordmark', lg && 'ap-wordmark--lg', p.className), title: p.title },
+    var size = p.size === 'lg' || p.size === 'xs' ? p.size : '';
+    return h('span', { className: cx('ap-wordmark', size && 'ap-wordmark--' + size, p.className), title: p.title },
       h('span', { className: 'ap-wordmark__mark', 'aria-hidden': true }, p.mark || h(AppMark, { ground: p.ground })),
       h('span', { className: 'ap-wordmark__name' }, p.name || 'smidja explorer'));
+  }
+
+  // The window's top bar, drawn in place of the system's (ADR 0022, board 180): the mark and the name, the empty part
+  // that drags the window, the window's own items, and minimise, maximise and close at the size Windows draws them.
+  // With tabs it is one line, the tabs after the name; without, the tabs run on a row of their own under it. The name
+  // and the empty part carry the caption mark (--wails-non-client-region), the three buttons theirs.
+  var TITLE_BUTTONS = [['minimise', 'ap-titlebar__btn--min', 16], ['maximise', 'ap-titlebar__btn--max', 16], ['close', 'ap-titlebar__btn--close', 12]];
+  function TitleBar(p) {
+    var brand = p.brand === 'mark' || p.brand === 'none' ? p.brand : 'name';
+    var name = p.name || 'smidja explorer';
+    var labels = { minimise: p.minimiseLabel || 'Minimise', maximise: p.maximiseLabel || 'Maximise', close: p.closeLabel || 'Close' };
+    var calls = { minimise: p.onMinimise, maximise: p.onMaximise, close: p.onClose };
+    var mark = brand === 'mark'
+      ? h('span', { className: 'ap-wordmark ap-wordmark--xs', title: name }, h('span', { className: 'ap-wordmark__mark', role: 'img', 'aria-label': name }, h(AppMark, { ground: p.ground })))
+      : h(Wordmark, { size: 'xs', name: name, ground: p.ground });
+    return h('header', { className: cx('ap-titlebar', p.tabs != null && 'ap-titlebar--tabs', p.className), 'aria-label': p['aria-label'] },
+      brand === 'none' ? null : h('span', { className: 'ap-titlebar__brand' }, mark),
+      p.tabs != null ? h('span', { className: 'ap-titlebar__tabs' }, p.tabs) : null,
+      h('span', { className: 'ap-titlebar__drag' }),
+      p.children != null ? h('span', { className: 'ap-titlebar__end' }, p.children) : null,
+      h('span', { className: 'ap-titlebar__buttons' }, TITLE_BUTTONS.map(function (b) {
+        return h('button', { key: b[0], type: 'button', className: cx('ap-titlebar__btn', b[1], p.hovered === b[0] && 'is-hover'), 'aria-label': labels[b[0]], onClick: calls[b[0]] },
+          h(Icon, { name: b[0], size: b[2] }));
+      })));
   }
 
   // The site's top bar: the wordmark, the pages, the other language, and Download. Narrow, the pages fold into a
@@ -1512,6 +1536,6 @@
     DropTarget: DropTarget, DragHint: DragHint, TabState: TabState, LoadFailed: LoadFailed, Swatch: Swatch, PaletteStrip: PaletteStrip, Palette: Palette,
     InlineError: InlineError, KeyHints: KeyHints, ReorderList: ReorderList, Card: Card, Facts: Facts, Snippet: Snippet,
     Article: Article, Callout: Callout, Figure: Figure, PageNav: PageNav, Wordmark: Wordmark, SiteHeader: SiteHeader, SiteFooter: SiteFooter, FeatureBlock: FeatureBlock, DownloadButton: DownloadButton,
-    FaceBox: FaceBox, FaceCutout: FaceCutout, Strip: Strip
+    FaceBox: FaceBox, FaceCutout: FaceCutout, Strip: Strip, TitleBar: TitleBar
   };
 })();
