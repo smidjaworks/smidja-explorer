@@ -34,23 +34,15 @@ The rest of the list (`ideas.md`, the owner's, not in git) is built: the drag in
 The UX review's findings not yet built (its report was a scratch file; each item needs a look at the screen before a fix):
 - Keyboard and screen readers: the focus order and names of the tool screens' controls, dialogs that return the focus where it was, F6 between the folder tree, the files and the toolbar (the rest of B4).
 - The Queue and Models: the reasons a job is held said in one place, failures grouped by cause, a model's state words in step with the Queue's (H8 to H12, I2 to I5).
-- Duplicates and look-alikes: the details left after boards 51, 107 and 173 (C5, C6, C7, D2), the question before Keep only these (A3).
-- Smaller words and states: E10, F2, F5, G4, J2, K3, K4, the three level-1 headings of Settings › Folders (K5, a board first), L1 to L4, M1, M2, N1, N2. C6, C7, D2, E10 and G4 need a board first.
+- Duplicates and look-alikes: the details left after boards 51, 107 and 173 (C5, C6, C7, D2).
+- Smaller words and states: E10, G4, J2, the three level-1 headings of Settings › Folders (K5, a board first). C6, C7, D2, E10 and G4 need a board first.
+- The toast's Undo shows Ctrl+Z (M1, the rest): the Toast draws no key on its buttons yet, so the design system first.
 - Built from boards 167 to 179 but not finished: no toast for the copies that stayed after Keep the suggested copies (173); a description model used through the owner's own server still downloads its files (175); the viewer's count of people still opens Review, not Faces (172).
 
-The Go review's items left open:
-- libvips' error buffer is shared by every thread of the worker: an error can carry another thread's message.
-- The supervisor's `RetryRuntime` is never called: after three crashes the worker stays off until the app restarts.
-- The data folder is found four ways (the shell, `instance.FindFolders`, `rlsetup`, `uninstall`); one function.
-- SHA-256 of a file is written three times (`fetch`, `update`, the hasher); one helper.
-- `rlsetup` writes its result file its own way, not through `smallfile`.
-- Two raw errors reach the start-up window without a code.
-- The Windows build's name in `about.go` is read outside `internal/platform`.
+Left by the Go review's fixes:
+- No screen says the worker runs without the model runtime (`WorkerState.runtime` "failed", ADR 0047 §13): the runtime loads again by itself after its rest, and the Queue's "Start again", which also lets it load at once, shows only while the worker itself is stopped. A board for the state, and its button, before code.
 
 From the guide's writing:
-- The tray has no article; its words go in `window` or Settings › Window and tray.
-- After the import's result dialog closes, the list of files not found cannot be opened again.
-- A glossary entry for the Queue's pill in Czech ("ukazatel práce" in the guide).
 - The articles' pictures: the list of files is in the guide branch's report (`docs/guide/img/<lang>/`, about 60), taken on the demo library with models; about 15 articles to read again after boards 167 to 179.
 
 ### Tags and descriptions

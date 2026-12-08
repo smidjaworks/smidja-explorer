@@ -436,7 +436,7 @@ func (f *Fake) DisplayLanguage() string {
 
 // SystemVersion is that of a Windows 11.
 func (f *Fake) SystemVersion() (contracts.SystemVersion, error) {
-	return contracts.SystemVersion{Major: 10, Build: 26200}, f.Err
+	return contracts.SystemVersion{Major: 10, Build: 26200, Release: "11"}, f.Err
 }
 
 func (f *Fake) Tell(title, text, link string) {

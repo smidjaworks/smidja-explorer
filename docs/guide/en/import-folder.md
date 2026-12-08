@@ -32,7 +32,7 @@ After the look, the dialog lists every name under **Tags from subfolder names**,
 
 The look reads every file first, to find the ones your library already has. Nothing is copied yet; **Stop** leaves nothing behind.
 
-A file with the same size and MD5 as one already in the library is skipped: the first dialog says **Skip them** for those. Choose **Ask me** there to see the list before anything is copied, and then **Skip them** or **Import them too**. A copy imported too shows in **Duplicates**.
+A file with the same content as one already in the library is skipped: the first dialog says **Skip them** for those. Choose **Ask me** there to see the list before anything is copied, and then **Skip them** or **Import them too**. A copy imported too shows in **Duplicates**.
 
 The last dialog sums it up: how many files are found, skipped and copied, the tags and the free space. Press **Import 120 files**, for example, to start. Each file gets its tags as it lands, and the pill in the status bar shows how far it is. You can keep working.
 

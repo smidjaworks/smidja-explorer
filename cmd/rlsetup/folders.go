@@ -13,7 +13,6 @@ import (
 	"strings"
 	"unicode/utf16"
 
-	"reflib/internal/instance"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/models"
 	"reflib/internal/uninstall"
@@ -113,20 +112,10 @@ func (e env) removeData(args []string) int {
 	}
 	dir := args[0]
 	left := uninstall.Remove(uninstall.DataFiles(dir)).Left
-	if f, err := e.folders(); err == nil && !samePath(f.Default, dir) && samePath(bootstrapNames(f.Default), dir) {
+	if f, err := e.folders(); err == nil && !samePath(f.Default, dir) && samePath(f.Data, dir) {
 		left = append(left, uninstall.Remove(uninstall.DefaultFiles(f.Default)).Left...)
 	}
 	return e.report(left)
-}
-
-// bootstrapNames is the folder the default folder's bootstrap file names;
-// "" when it names none.
-func bootstrapNames(defaultDir string) string {
-	data, err := os.ReadFile(filepath.Join(defaultDir, instance.BootstrapName))
-	if err != nil {
-		return ""
-	}
-	return instance.FolderIn(data, "")
 }
 
 // removeModels deletes the models and packs in the models folder.

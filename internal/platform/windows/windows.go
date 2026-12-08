@@ -292,7 +292,21 @@ func (native) DriveSpace(path string) (contracts.DriveSpace, error) {
 // version as GetVersionEx does for a program without a manifest.
 func (native) SystemVersion() (contracts.SystemVersion, error) {
 	v := windows.RtlGetVersion()
-	return contracts.SystemVersion{Major: int(v.MajorVersion), Minor: int(v.MinorVersion), Build: int(v.BuildNumber)}, nil
+	major, build := int(v.MajorVersion), int(v.BuildNumber)
+	return contracts.SystemVersion{Major: major, Minor: int(v.MinorVersion), Build: build, Release: releaseName(major, build)}, nil
+}
+
+// releaseName is the name Windows goes by: 11 is still 10.0 inside, from
+// build 22000 on.
+func releaseName(major, build int) string {
+	switch {
+	case major == 10 && build >= 22000:
+		return "11"
+	case major == 10:
+		return "10"
+	default:
+		return ""
+	}
 }
 
 // DisplayLanguage is the first of the user's preferred display languages.

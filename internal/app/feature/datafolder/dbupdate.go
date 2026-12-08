@@ -92,8 +92,10 @@ func (s *StartupService) updateAll() bool {
 	u := s.update
 	for i, f := range u.files {
 		u.now.Update(func(p *api.UpdateProgress) { p.File, p.Done = filepath.Base(f.Path), i })
-		if err := updateOne(f); err != nil {
-			u.now.Update(func(p *api.UpdateProgress) { p.Failed, p.Detail, p.LogFolder = true, err.Error(), u.logDir })
+		if reason, err := updateOne(f); err != nil {
+			u.now.Update(func(p *api.UpdateProgress) {
+				p.Failed, p.Reason, p.Detail, p.LogFolder = true, reason, err.Error(), u.logDir
+			})
 			return false
 		}
 	}
@@ -114,22 +116,23 @@ func runAndVerify(f DatabaseUpdate) error {
 }
 
 // updateOne runs the update of one file; when it fails and the file was
-// copied first, the copy is put back.
-func updateOne(f DatabaseUpdate) error {
+// copied first, the copy is put back. A failure comes with what became of
+// the file, an api.Update constant.
+func updateOne(f DatabaseUpdate) (string, error) {
 	log.Printf("database update: %s", f.Path)
 	err := runAndVerify(f)
 	if err == nil {
-		return nil
+		return "", nil
 	}
 	log.Printf("database update: %s failed: %v", f.Path, err)
 	if !f.HasCopy {
-		return err
+		return api.UpdateNoCopy, err
 	}
 	aside, putErr := sqlitedb.PutCopyBack(f.Path)
 	if putErr != nil {
 		log.Printf("database update: put the copy of %s back: %v", f.Path, putErr)
-		return err
+		return api.UpdateCopyNotBack, err
 	}
 	log.Printf("database update: the copy made before it is back in place; the failed file is %s", aside)
-	return err
+	return api.UpdateCopyBack, err
 }

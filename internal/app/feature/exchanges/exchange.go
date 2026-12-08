@@ -104,6 +104,9 @@ func (k *Exchanges) Set(now bool, change func(x *api.Exchange)) {
 	k.state.Send(now)
 }
 
+// Running says whether a job runs.
+func (k *Exchanges) Running() bool { return k.state.Run.Running() }
+
 // Now is the job that runs or ran last.
 func (k *Exchanges) Now() api.Exchange { return k.state.Snapshot() }
 

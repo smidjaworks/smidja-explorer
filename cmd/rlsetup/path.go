@@ -4,10 +4,10 @@ import (
 	"encoding/json"
 	"flag"
 	"io"
-	"os"
 	"path/filepath"
 	"strings"
 
+	"reflib/internal/smallfile"
 	"reflib/internal/uninstall"
 )
 
@@ -72,8 +72,9 @@ func sameEntry(entry, dir string) bool {
 	return clean(entry) != "" && strings.EqualFold(clean(entry), clean(dir))
 }
 
-// result writes the installer's result in the data folder, for the next
-// start of the app after an update it started (ADR 0058).
+// result writes the installer's result in the data folder, whole, through
+// the one writer of its small files, for the next start of the app after
+// an update it started (ADR 0058, 0050 §6).
 func (e env) result(args []string) int {
 	fs := flag.NewFlagSet("result", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
@@ -94,7 +95,7 @@ func (e env) result(args []string) int {
 	if err != nil {
 		return e.fail(err)
 	}
-	if err := os.WriteFile(filepath.Join(f.Data, uninstall.ResultName), append(text, '\n'), 0o644); err != nil {
+	if err := smallfile.Write(f.Data, filepath.Join(f.Data, uninstall.ResultName), append(text, '\n')); err != nil {
 		return e.fail(err)
 	}
 	return exitOK

@@ -6,7 +6,7 @@ lead: Kopírujte a přesouvejte soubory a složky klávesami nebo přetažením 
 version: 0.1.0
 minutes: 5
 screens: [boards 15, 23, 55, 104]
-translatedFrom: 3999ec5ed1dd15ed2d47c1e43477ddbe763cd664ef0ca4fcf4ac2a593cd51e44
+translatedFrom: 8bb38327f6f290eb18b9c9cc442f8c75aad960dd7f1097ff73717dd9ecbad4fa
 ---
 
 # Kopírování, přesouvání a přejmenování
@@ -21,7 +21,7 @@ Aplikace kopíruje, přesouvá a přejmenovává soubory jako Průzkumník a sou
 
 Výběr můžete také přetáhnout na složku mezi soubory nebo v postranním panelu. Přetažení přesouvá; s podrženou klávesou <kbd>Ctrl</kbd> kopíruje. Popisek u ukazatele říká, co se stane a kam.
 
-Během kopírování nebo přesouvání ukazuje okno, jak daleko práce je: **Zrušit** ji zastaví, **Skrýt** okno schová do malého štítku dole a tlačítko **Zobrazit** na něm okno vrátí. Pokud některé soubory zkopírovat ani přesunout nešlo, aplikace je vypíše i s důvodem: **Zobrazit je**, **Zkusit tyto znovu** nebo **Kopírovat seznam**.
+Během kopírování nebo přesouvání ukazuje okno, jak daleko práce je: **Zastavit** ji zastaví a ponechá, co už je zkopírováno nebo přesunuto, **Skrýt** okno schová do ukazatele práce dole a tlačítko **Zobrazit** na něm okno vrátí. Pokud některé soubory zkopírovat ani přesunout nešlo, aplikace je vypíše i s důvodem: **Zobrazit je**, **Zkusit tyto znovu** nebo **Kopírovat seznam**.
 
 > **Note**
 > Vyjmout, kopírovat a vložit používá schránku Windows jako Průzkumník: co tady zkopírujete nebo vyjmete, vložíte v Průzkumníkovi, a co zkopírujete nebo vyjmete v Průzkumníkovi, vložíte tady klávesami <kbd>Ctrl</kbd>+<kbd>V</kbd>. Oznámení řekne, kolik položek se zkopírovalo. Když ve schránce žádné soubory nejsou, <kbd>Ctrl</kbd>+<kbd>V</kbd> hledá pomocí obrázku ve schránce, nebo oznámí, že není co vložit. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> zkopíruje cesty vybraných položek jako text.
@@ -34,7 +34,7 @@ Když už ve složce soubor stejného názvu je, aplikace se zeptá a ukáže ve
 - **Ponechat oba** dá přicházejícímu souboru nový název, který otázka ukazuje.
 - **Nahradit** přesune soubor ve složce do koše Windows a na jeho místo dá nový. Nabízí se jen tehdy, když je v nastavení povoleno mazání.
 
-Při více kolizích je zaškrtnuté **Totéž provést u 4 dalších kolizí**, takže jedna odpověď platí pro všechny; když ho odškrtnete, odpovíte u každé zvlášť.
+Při více kolizích je zaškrtnuté **Totéž provést u 4 dalších kolizí**, takže jedna odpověď platí pro všechny; když ho odškrtnete, odpovíte u každé zvlášť. <kbd>Esc</kbd> přeskočí jen tento soubor a **Zastavit kopírování** nebo **Zastavit přesouvání** zastaví zbytek.
 
 ## Přejmenujte soubor nebo složku
 
@@ -51,7 +51,7 @@ Když jsou obrázky složky rozházené po mnoha podsložkách, můžete jejich 
 
 1. Klikněte na složku pravým tlačítkem a zvolte **Zkopírovat sem soubory z podsložek…**.
 2. Počkejte, než aplikace podsložky projde. Zatím se nic nekopíruje.
-3. Přečtěte si, co našla: **Nalezeno**, **Přeskočeno** (soubory, které už ve složce jsou, se stejnou velikostí a MD5) a **Obsazené názvy**.
+3. Přečtěte si, co našla: **Nalezeno**, **Přeskočeno** (soubory, které už ve složce jsou, se stejným obsahem) a **Obsazené názvy**.
 4. Zvolte, co se stane, **Když je název obsazený**: **Zeptat se**, **Ponechat oba** nebo **Přeskočit**.
 5. Stiskněte **Zkopírovat 12 souborů**.
 

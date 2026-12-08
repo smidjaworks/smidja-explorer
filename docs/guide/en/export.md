@@ -26,21 +26,21 @@ You can keep working while it writes; the pill in the status bar shows how far i
 > **Tip**
 > The export is the only copy of your work outside the data folder. The settings page says when you last made one; make one now and then, and keep it on another drive.
 
-## Import on another computer
+## Add it on another computer
 
 1. Copy the pictures to the other computer, in any folders.
-2. In the app there, open **Settings** › **Data and thumbnails**, and under **Add from an export** press **Import…**.
+2. In the app there, open **Settings** › **Data and thumbnails**, and under **Add from an export** press **Add tags from an export…**.
 3. Choose the export file.
 4. In **Where the folders are**, choose for each folder of the export where it is now, or **Leave it out**.
-5. Press **Import**.
+5. Press **Add**.
 
-Files are matched by size and MD5, so a folder may be on another drive or path. A folder not yet in the library is added to it. The import only adds: nothing in this library is removed or overwritten. It is one step of undo, and **Undo** is in its toast.
+Files are matched by their content, so a folder may be on another drive or path. A folder not yet in the library is added to it. Adding from an export only adds: nothing in this library is removed or overwritten. It is one step of undo, and **Undo** is in its toast.
 
 ## The files that did not match
 
-When the import ends, it says how many files were **Matched**, and how many were **Not found**, **Changed** or had **Several copies**. Press **Show the files not found** to list them, with what each carried, such as its tags or a note.
+When it ends, it says how many files were **Matched**, and how many were **Not found**, **Changed** or had **Several copies**. Press **Show the files not found** to list them, with what each carried, such as its tags or a note.
 
-They are kept with the library. Copy the missing pictures over, then press **Look again** in the list to match the ones that have arrived. **Save the list as a text file** writes the whole list for you to look through.
+They are kept with the library: after you close the result, **Show the files not found** under **Add from an export** in **Settings** › **Data and thumbnails** lists them again. Copy the missing pictures over, then press **Look again** in the list to match the ones that have arrived. **Save the list as a text file** writes the whole list for you to look through.
 
 ## Related
 

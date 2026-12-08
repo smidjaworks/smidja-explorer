@@ -52,22 +52,9 @@ func (s *AppService) aboutApp() api.AboutApp {
 		StartedMs:      ms(about.Started),
 	}
 	if v, err := s.core.Plat.SystemVersion(); err == nil && v.Build > 0 {
-		app.Windows, app.WindowsBuild = windowsRelease(v.Major, v.Build), v.Build
+		app.Windows, app.WindowsBuild = v.Release, v.Build
 	}
 	return app
-}
-
-// windowsRelease is the name Windows goes by: 11 is still 10.0 inside, from
-// build 22000 on.
-func windowsRelease(major, build int) string {
-	switch {
-	case major == 10 && build >= 22000:
-		return "11"
-	case major == 10:
-		return "10"
-	default:
-		return ""
-	}
 }
 
 // builtMs is when the program file was written, which is when it was built.

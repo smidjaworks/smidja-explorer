@@ -42,7 +42,7 @@ Složka se objeví pod **Složky knihovny** a oznámení řekne **Složka je př
 
 Aplikace novou složku projde a vytvoří náhled každého obrázku. U velké knihovny to chvíli trvá, proto se to děje na pozadí, ve frontě. Co je na obrazovce, se vytvoří vždy jako první, takže složka, na kterou se díváte, se zaplní hned.
 
-Jak daleko práce je, říká odznak na liště karet vedle **Nástroje**, například **Náhledy: 1 200 z 8 400**. Stisknutím **Pozastavit** práci na chvíli zastavíte, **Pokračovat** ji znovu rozběhne. Práce také sama počká, dokud je vpředu program na celou obrazovku, třeba hra.
+Jak daleko práce je, říká ukazatel práce na liště karet vedle **Nástroje**, například **Náhledy: 1 200 z 8 400**. Stisknutím **Pozastavit** práci na chvíli zastavíte, **Pokračovat** ji znovu rozběhne. Práce také sama počká, dokud je vpředu program na celou obrazovku, třeba hra.
 
 Navržené štítky, hledání podobných a hledání podle významu potřebují modely, které stáhnete, jen pokud o ně stojíte. Do té doby funguje všechno ostatní.
 

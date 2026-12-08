@@ -142,6 +142,11 @@ export async function makeDefault(m: Model): Promise<void> {
   }
 }
 
+/** Opens the log folder: why the last comparison stopped is in the app's log. */
+export async function openLog(): Promise<void> {
+  await problem.attempt(() => api.showLog());
+}
+
 /** Opens a group of the report as a view of its files under the group's name (rule 6). */
 export async function openGroup(g: ComparisonGroup, title: string): Promise<void> {
   await problem.attempt(async () =>

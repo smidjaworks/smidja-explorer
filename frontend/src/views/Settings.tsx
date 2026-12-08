@@ -99,6 +99,7 @@ function SectionList(): JSX.Element {
     <nav class="panel settings__sections" aria-label={t("settings.sections")}>
       <SettingsSearchField />
       {sf.search.value.trim() === "" ? <SectionGroups /> : <SettingsFound />}
+      <p class="hint">{t("settings.savedAtOnce")}</p>
     </nav>
   );
 }
@@ -321,7 +322,7 @@ function Files(): JSX.Element {
         checked={set.allowDelete()}
         onChange={(on) => void set.setAllowDelete(on)}
       />
-      <p class="hint">{t("settings.allowDelete.off")}</p>
+      {set.allowDelete() ? null : <p class="hint">{t("settings.allowDelete.off")}</p>}
       <p class="hint">{t("settings.allowDelete.how")}</p>
       <FileLogSettings />
     </section>
