@@ -37,8 +37,12 @@ describe("TitleBar", () => {
 
   it("marks the buttons for Windows' own and the name and the empty part as the caption, nothing else", () => {
     const { container } = drawn({ children: <button type="button">Tools</button> });
-    expect(screen.getByRole("button", { name: "Minimalizovat" }).classList.contains("ap-titlebar__btn--min")).toBe(true);
-    expect(screen.getByRole("button", { name: "Maximalizovat" }).classList.contains("ap-titlebar__btn--max")).toBe(true);
+    expect(screen.getByRole("button", { name: "Minimalizovat" }).classList.contains("ap-titlebar__btn--min")).toBe(
+      true,
+    );
+    expect(screen.getByRole("button", { name: "Maximalizovat" }).classList.contains("ap-titlebar__btn--max")).toBe(
+      true,
+    );
     expect(screen.getByRole("button", { name: "Zavřít" }).classList.contains("ap-titlebar__btn--close")).toBe(true);
     expect(container.querySelector(".ap-titlebar__brand")).not.toBeNull();
     expect(container.querySelector(".ap-titlebar__drag")).not.toBeNull();

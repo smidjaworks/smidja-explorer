@@ -77,7 +77,13 @@ export interface WordmarkProps {
 }
 
 /** The app's name and mark, wherever the product names itself. */
-export function Wordmark({ name = PRODUCT_NAME, mark, ground = "light", size = "sm", title }: WordmarkProps): JSX.Element {
+export function Wordmark({
+  name = PRODUCT_NAME,
+  mark,
+  ground = "light",
+  size = "sm",
+  title,
+}: WordmarkProps): JSX.Element {
   return (
     <span class={cx("ap-wordmark", size !== "sm" && `ap-wordmark--${size}`)} title={title}>
       <span class="ap-wordmark__mark" aria-hidden="true">
