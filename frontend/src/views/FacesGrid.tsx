@@ -28,7 +28,7 @@ export interface FaceGridProps {
 export function FaceGrid({ part, label }: FaceGridProps): JSX.Element {
   const from = fp.startOf(part.key);
   return (
-    <div class="faces__grid" role="grid" aria-label={label}>
+    <div class="faces__grid" role="group" aria-label={label}>
       {part.faces.map((f, i) => (
         <GridFace key={fp.keyOf(f)} face={f} part={part} index={from + i} />
       ))}

@@ -42,6 +42,8 @@ export interface ListRowProps {
   rowIndex?: number;
   /** In a Table that chooses rows: whether this row is the one chosen, said as aria-selected. Default: `selected` when set. */
   "aria-selected"?: boolean;
+  /** In a Table that is a grid (it chooses or opens rows): the cells are grid cells. */
+  grid?: boolean;
   /** In a Table: the row's place among the rows, for the table to move the focus to it. */
   place?: number;
   /** In a Table: 0 for the one row in the tab order, -1 for the others. */
@@ -62,6 +64,8 @@ export interface HeaderCellProps {
 
 export interface BodyCellProps {
   cell: ListCell;
+  /** The row is in a grid: the cell is a `gridcell`. */
+  grid: boolean;
 }
 
 const COLUMNS = "minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr)";
@@ -141,14 +145,14 @@ function CellPress({ cell, onClick }: CellPressProps): JSX.Element {
 }
 
 /** One cell of a row that is not the header. */
-function BodyCell({ cell }: BodyCellProps): JSX.Element {
+function BodyCell({ cell, grid }: BodyCellProps): JSX.Element {
   const classes = cx(
     cell.mono && "ap-mono",
     cell.tone && `ap-lrow__cell--${cell.tone}`,
     cell.align === "end" && "is-end",
   );
   return (
-    <span role="cell" class={classes || undefined}>
+    <span role={grid ? "gridcell" : "cell"} class={classes || undefined}>
       {cell.onClick ? <CellPress cell={cell} onClick={cell.onClick} /> : cell.text}
     </span>
   );
@@ -185,6 +189,7 @@ export function ListRow({
   wrap = false,
   rowIndex,
   "aria-selected": ariaSelected = selected ? true : undefined,
+  grid = false,
   place,
   tabIndex,
   onClick,
@@ -212,7 +217,7 @@ export function ListRow({
     >
       {cells
         .map(asCell)
-        .map((cell, i) => (header ? <HeaderCell key={i} cell={cell} /> : <BodyCell key={i} cell={cell} />))}
+        .map((cell, i) => (header ? <HeaderCell key={i} cell={cell} /> : <BodyCell key={i} cell={cell} grid={grid} />))}
     </div>
   );
 }

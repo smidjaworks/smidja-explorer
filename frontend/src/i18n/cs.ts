@@ -2422,7 +2422,6 @@ export const cs = defineLanguage({
   "viewer.suggest.conflict": "Rozpor",
   "viewer.suggest.names": "Nové názvy",
   "viewer.suggest.names.table": "Nové názvy v tomto souboru",
-  "viewer.suggest.names.choose": "Zvolit „{name}“",
   "viewer.suggest.ignored": {
     one: "Ignorováno ({count})",
     few: "Ignorováno ({count})",

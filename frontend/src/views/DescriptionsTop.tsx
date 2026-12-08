@@ -5,8 +5,7 @@
 // search by meaning, and a line under the search says so (board 135). And
 // what the tab shows when nothing is listed.
 
-import type { JSX, RefObject } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import type { JSX } from "preact";
 import * as api from "../api";
 import * as dv from "../descriptionsview";
 import * as ask from "../describeask";
@@ -16,15 +15,7 @@ import { nameOf } from "../modelnames";
 import * as s from "../state";
 import { EmptyState, Field, Heading, MenuButton, SegmentedControl, type MenuEntry, type SegmentOption } from "../ui";
 import { TextModelHint } from "./TextModelHint";
-
-/** Focuses the input inside the element the ref is on whenever `focus` goes up. */
-function useFocusOn(focus: number): RefObject<HTMLDivElement | null> {
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (focus > 0) box.current?.querySelector("input")?.focus();
-  }, [focus]);
-  return box;
-}
+import { useFocusOn } from "./focusOn";
 
 /** The line under the heading: how many of the library's images are described. */
 function lead(c: api.DescriptionCounts | null): string {

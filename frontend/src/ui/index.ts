@@ -49,6 +49,7 @@ export { PaletteStrip, type PaletteStripProps, type StripColour } from "./Palett
 export { Picker, pickerClass, type PickerLook, type PickerProps } from "./Picker";
 export {
   centreOf,
+  menuPointOf,
   middleOf,
   sideOfMiddle,
   placeInside,

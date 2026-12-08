@@ -40,7 +40,7 @@ const tableNames = (): string[] =>
   within(screen.getByRole("grid"))
     .queryAllByRole("row")
     .slice(1)
-    .map((r) => r.querySelector("[role=cell]")?.textContent ?? "");
+    .map((r) => r.querySelector("[role=gridcell]")?.textContent ?? "");
 
 describe("the tag manager", () => {
   it("opens as a tab of its own, lists a kind or the tags on no file, and finds a tag by another name", async () => {

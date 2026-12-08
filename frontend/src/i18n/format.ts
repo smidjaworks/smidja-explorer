@@ -81,6 +81,11 @@ export function languageNameIn(locale: string, tag: string): string {
 /** Things of which any one will do, or any one is meant: ": or ?". */
 export const choicesIn = (locale: string, items: readonly string[]): string => choices(locale).format(items);
 
+const collators = cached((locale) => new Intl.Collator(locale));
+
+/** Two names in the order the language sorts them, A to Z, for names the screen lists in order. */
+export const compareIn = (locale: string, a: string, b: string): number => collators(locale).compare(a, b);
+
 /** Names in a row, set apart as the language does it, with no "and". */
 export const listIn = (locale: string, items: readonly string[]): string => lists(locale).format(items);
 

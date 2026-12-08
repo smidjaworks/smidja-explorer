@@ -210,6 +210,13 @@ function SubmenuRow<V extends string | number>({
  * submenu, Left closes it as Escape does.
  */
 function onKey(event: KeyboardEvent, onClose: (() => void) | undefined, onBack: (() => void) | undefined): void {
+  if (event.key === "Tab" && onClose && !onBack) {
+    // Tab leaves a menu as Escape does: closed, the focus back where it was, never left open behind it.
+    event.stopPropagation();
+    event.preventDefault();
+    onClose();
+    return;
+  }
   if (event.key === "ArrowLeft" && onBack) {
     event.stopPropagation();
     event.preventDefault();

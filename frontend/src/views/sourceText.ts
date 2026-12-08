@@ -7,7 +7,7 @@
 import type { Evidence, ReviewFile, ReviewSources } from "../api";
 import { FOUND_FROM, type FoundFrom } from "../api";
 import { describerOf, fromChecked, fromNamesRead, fromTagger, taggerOf } from "../foundfrom";
-import { formatPercent, t, textFor } from "../i18n";
+import { compareText, formatPercent, t, textFor } from "../i18n";
 import { shortNameOf } from "../modelnames";
 import type { Source } from "../ui";
 import type { FilterOption } from "./ListFind";
@@ -123,7 +123,7 @@ export function producerSources(files: readonly ReviewFile[]): SourceItem[] {
       counts.set(key, { parts, count: (counts.get(key)?.count ?? 0) + 1 });
     }
   }
-  const sorted = [...counts.values()].sort((a, b) => b.count - a.count || a.parts.label.localeCompare(b.parts.label));
+  const sorted = [...counts.values()].sort((a, b) => b.count - a.count || compareText(a.parts.label, b.parts.label));
   return sorted.map(({ parts, count }) => ({ ...parts, score: "", title: t("source.onFiles", { count }) }));
 }
 

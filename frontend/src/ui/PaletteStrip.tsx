@@ -1,5 +1,5 @@
 import type { JSX } from "preact";
-import { cx } from "./cx";
+import { cx, has } from "./cx";
 
 /** One band: its colour, its share in any unit (the API's thousandths), and its tooltip. */
 export interface StripColour {
@@ -31,7 +31,12 @@ export function PaletteStrip({
 }: PaletteStripProps): JSX.Element {
   const cls = cx("ap-strip", size === "sm" && "ap-strip--sm", colors.length === 0 && "is-none");
   return (
-    <div class={cls} role={onPick ? "group" : "img"} aria-label={ariaLabel}>
+    <div
+      class={cls}
+      role={onPick ? "group" : has(ariaLabel) ? "img" : undefined}
+      aria-label={ariaLabel}
+      aria-hidden={onPick || has(ariaLabel) ? undefined : true}
+    >
       {colors.map((c, i) => {
         const style = { flexGrow: Math.max(c.share, 0.0001), background: c.hex };
         const band = cx("ap-strip__band", onPick && "is-pressable", c.hex === selected && "is-selected");

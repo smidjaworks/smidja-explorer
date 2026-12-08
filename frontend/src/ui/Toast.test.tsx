@@ -142,6 +142,41 @@ describe("ToastHost", () => {
       expect(gone).toHaveBeenCalledOnce();
     });
 
+    it("is held while the focus is in it, so an action reached by Tab stays", () => {
+      vi.useFakeTimers();
+      const gone = vi.fn<() => void>();
+      render(
+        <Toast onTimeout={gone} actions={[{ label: "Undo", onClick: () => undefined }]}>
+          Moved 3 files
+        </Toast>,
+      );
+      const undo = screen.getByRole("button", { name: "Undo" });
+      act(() => undo.focus());
+      act(() => {
+        vi.advanceTimersByTime(TOAST_ACTION_MS * 2);
+      });
+      expect(gone).not.toHaveBeenCalled();
+      act(() => undo.blur());
+      act(() => {
+        vi.advanceTimersByTime(TOAST_ACTION_MS);
+      });
+      expect(gone).toHaveBeenCalledOnce();
+    });
+
+    it("keeps counting when it is drawn again with a new onTimeout", () => {
+      vi.useFakeTimers();
+      const gone = vi.fn<() => void>();
+      const { rerender } = render(<Toast onTimeout={() => gone()}>Copied</Toast>);
+      act(() => {
+        vi.advanceTimersByTime(TOAST_MS - 100);
+      });
+      rerender(<Toast onTimeout={() => gone()}>Copied</Toast>);
+      act(() => {
+        vi.advanceTimersByTime(100);
+      });
+      expect(gone).toHaveBeenCalledOnce();
+    });
+
     it("keeps a failure until it is closed", () => {
       vi.useFakeTimers();
       const gone = vi.fn<() => void>();

@@ -16,6 +16,7 @@ import {
   textFor,
 } from "../i18n";
 import type { ListCell, PropertyItem } from "../ui";
+import { lastPart } from "../folderpath";
 
 /** The ops of a read: what a reads line counts as looking at, apart from reading a file. */
 const READ_OPS: ReadonlySet<string> = new Set(["list", "stat", "walk", "open", "icon", "hand-over", "watch"]);
@@ -31,9 +32,6 @@ export const byText = (by: string): string => textFor(`filelog.by.${by}`) ?? t("
 
 /** Why it failed or was refused, in words. */
 export const errText = (code: string): string => textFor(`filelog.err.${code}`) ?? t("filelog.err.error");
-
-/** The name at the end of a path. */
-const baseName = (p: string): string => p.slice(Math.max(p.lastIndexOf("\\"), p.lastIndexOf("/")) + 1);
 
 /** The folder a path is in. */
 const folderOf = (p: string): string => p.slice(0, Math.max(0, Math.max(p.lastIndexOf("\\"), p.lastIndexOf("/"))));
@@ -67,7 +65,7 @@ export function fileText(e: FileLogEntry): string {
       : t("filelog.reads.in", { path: e.path });
   }
   if (e.from !== "" && e.to !== "") {
-    const to = e.op === "rename" && folderOf(e.from) === folderOf(e.to) ? baseName(e.to) : folderOf(e.to);
+    const to = e.op === "rename" && folderOf(e.from) === folderOf(e.to) ? lastPart(e.to) : folderOf(e.to);
     return t("filelog.file.to", { from: e.from, to });
   }
   const paths = e.paths ?? [];

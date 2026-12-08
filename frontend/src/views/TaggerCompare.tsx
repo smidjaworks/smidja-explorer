@@ -22,16 +22,16 @@ import {
   Dialog,
   EmptyState,
   Heading,
-  ListRow,
   Progress,
   PropertyList,
   Status,
+  Table,
   type ListCell,
+  type TableColumn,
+  type TableRow,
 } from "../ui";
 import { RefusedBanner } from "./RefusedBanner";
 
-/** The columns of the report's table (board 47). */
-const COLUMNS = "minmax(0, 1fr) 120px repeat(4, 180px)";
 /** The share of confidence a suggestion needs (ADR 0045 §2). */
 const SUGGEST = 0.6;
 
@@ -233,7 +233,7 @@ function Report({ report: r, active, other }: ReportProps): JSX.Element {
         {compare.ready(other) ? <Button onClick={() => compare.ask(true)}>{t("compare.again")}</Button> : null}
       </div>
       <Banner title={t("compare.report.legendTitle")}>{t("compare.report.legend")}</Banner>
-      <Table report={r} />
+      <ReportTable report={r} />
       <Notes report={r} />
       <Groups report={r} />
     </>
@@ -245,24 +245,31 @@ export interface ReportPartProps {
   report: TaggerComparison;
 }
 
-/** The table: per kind, the owner's answers and each tagger's right and found. */
-function Table({ report: r }: ReportPartProps): JSX.Element {
-  const head: string[] = [
-    t("compare.col.kind"),
-    t("compare.col.answers"),
-    t("compare.col.right", { name: r.active.name }),
-    t("compare.col.found", { name: r.active.name }),
-    t("compare.col.right", { name: r.candidate.name }),
-    t("compare.col.found", { name: r.candidate.name }),
+/** The report's columns: the kind, the owner's answers, and each tagger's right and found; nothing sorts. */
+type ReportColumn = "kind" | "answers" | "activeRight" | "activeFound" | "candidateRight" | "candidateFound";
+
+/** The columns of the report, named by the two taggers. */
+function reportColumns(r: TaggerComparison): TableColumn<ReportColumn>[] {
+  return [
+    { key: "kind", label: t("compare.col.kind"), width: "minmax(0, 1fr)" },
+    { key: "answers", label: t("compare.col.answers"), width: "120px" },
+    { key: "activeRight", label: t("compare.col.right", { name: r.active.name }), width: "180px" },
+    { key: "activeFound", label: t("compare.col.found", { name: r.active.name }), width: "180px" },
+    { key: "candidateRight", label: t("compare.col.right", { name: r.candidate.name }), width: "180px" },
+    { key: "candidateFound", label: t("compare.col.found", { name: r.candidate.name }), width: "180px" },
   ];
-  const rows = [...r.kinds, { ...r.all, kind: "all" }];
+}
+
+/** The table: per kind, the owner's answers and each tagger's right and found. */
+function ReportTable({ report: r }: ReportPartProps): JSX.Element {
+  const rows: ComparisonRow[] = [...r.kinds, { ...r.all, kind: "all" }];
   return (
-    <div role="table" aria-label={t("compare.report.table")}>
-      <ListRow header cells={head} columns={COLUMNS} />
-      {rows.map((row) => (
-        <ListRow key={row.kind} cells={cellsOf(row)} columns={COLUMNS} />
-      ))}
-    </div>
+    <Table
+      aria-label={t("compare.report.table")}
+      columns={reportColumns(r)}
+      rows={rows}
+      draw={(row): TableRow => ({ key: row.kind, cells: cellsOf(row) })}
+    />
   );
 }
 

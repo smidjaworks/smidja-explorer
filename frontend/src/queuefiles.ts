@@ -11,18 +11,13 @@ import { say } from "./notice";
 import * as sel from "./selection";
 import * as s from "./state";
 import * as problem from "./problem";
+import { lastPart } from "./folderpath";
 import * as tabs from "./tabs";
 
 /** A file of a Queue list: its ID and its folder's path. */
 export interface QueueFile {
   readonly file: number;
   readonly dirPath: string;
-}
-
-/** The last part of a folder's path, for the tab's name until the folder is open. */
-export function lastPart(path: string): string {
-  const parts = path.split(/[\\/]/).filter((p) => p !== "");
-  return parts[parts.length - 1] ?? path;
 }
 
 /** The rows of the files still there, once read; the toast says how many are not. Null when the read failed. */

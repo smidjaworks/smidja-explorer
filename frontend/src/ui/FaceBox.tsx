@@ -57,7 +57,13 @@ export function FaceBox({
     );
   }
   return (
-    <div role="img" class={classes} style={style} aria-label={name}>
+    <div
+      role={has(name) ? "img" : undefined}
+      class={classes}
+      style={style}
+      aria-label={name}
+      aria-hidden={has(name) ? undefined : true}
+    >
       {plate}
     </div>
   );

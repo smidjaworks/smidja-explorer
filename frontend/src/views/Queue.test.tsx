@@ -267,7 +267,7 @@ describe("the files that could not be processed", () => {
       within(grid)
         .getAllByRole("row")
         .slice(1)
-        .map((r) => within(r).getAllByRole("cell")[0]?.textContent ?? "");
+        .map((r) => within(r).getAllByRole("gridcell")[0]?.textContent ?? "");
     expect(names()).toEqual(["scan.tif", "pose.jpg"]);
     const tries = within(grid).getByRole("columnheader", { name: "Tries" });
     expect(tries.getAttribute("aria-sort")).toBe("descending");

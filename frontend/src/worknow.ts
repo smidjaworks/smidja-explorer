@@ -7,7 +7,8 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
-import { lastPart, type QueueFile } from "./queuefiles";
+import { lastPart } from "./folderpath";
+import type { QueueFile } from "./queuefiles";
 import * as lines from "./queuelines";
 import * as picks from "./queuepicks";
 import * as problem from "./problem";

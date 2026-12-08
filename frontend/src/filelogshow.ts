@@ -6,7 +6,8 @@ import * as api from "./api";
 import * as missing from "./missing";
 import { say } from "./notice";
 import * as problem from "./problem";
-import { lastPart, showInFolder } from "./queuefiles";
+import { lastPart } from "./folderpath";
+import { showInFolder } from "./queuefiles";
 import * as tabs from "./tabs";
 
 /** The folder a path is in. */

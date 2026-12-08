@@ -17,6 +17,7 @@ import { live } from "./live";
 import * as tagging from "./tagging";
 import { screen } from "./tabs";
 import type { TableSort } from "./ui/tableSort";
+import { compareText } from "./i18n";
 
 export { PAGE, refOf, sameSet, setOf } from "./faceparts";
 
@@ -90,7 +91,7 @@ const way = (dir: TableSort<string>["dir"], n: number): number => (dir === "asce
 /** The people the find keeps, in the order of the table. */
 export function peopleShown(o: api.FacesOverview): api.FacePerson[] {
   const { key, dir } = peopleSort.value;
-  const byName = (a: api.FacePerson, b: api.FacePerson): number => a.name.localeCompare(b.name);
+  const byName = (a: api.FacePerson, b: api.FacePerson): number => compareText(a.name, b.name);
   const value = (p: api.FacePerson): number => (key === "wait" ? p.waiting : p.faces);
   return o.people
     .filter((p) => found(p, find.value))

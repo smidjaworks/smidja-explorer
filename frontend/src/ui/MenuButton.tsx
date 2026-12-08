@@ -1,5 +1,5 @@
-import type { JSX } from "preact";
-import { useRef } from "preact/hooks";
+import type { JSX, RefObject } from "preact";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { buttonClass } from "./Button";
 import { useControlled } from "./controlled";
 import { cx, has } from "./cx";
@@ -7,7 +7,7 @@ import { Floating } from "./Floating";
 import { Icon, type IconName } from "./Icon";
 import { Menu, type MenuEntry } from "./Menu";
 import { pickerClass } from "./Picker";
-import { under } from "./place";
+import { under, type Point } from "./place";
 
 export interface MenuButtonProps<V extends string | number> {
   /** The button's words, or the Picker's label before the value. */
@@ -107,12 +107,20 @@ function Trigger({
 /** The menu's name, when there is one. */
 const nameOf = (name: string | undefined): { "aria-label"?: string } => (has(name) ? { "aria-label": name } : {});
 
+/** Where the menu opens while it is shown: under the button, measured once it is drawn (so a menu open from the start has its place too). */
+function useUnder(box: RefObject<HTMLSpanElement | null>, shown: boolean, align: "start" | "end"): Point | null {
+  const [at, setAt] = useState<Point | null>(null);
+  useLayoutEffect(() => setAt(shown ? under(box.current, align) : null), [shown, align]);
+  return at;
+}
+
 /** A button that opens a Menu under itself; a choice, Escape or a press or right click outside closes it and gives the focus back. */
 export function MenuButton<V extends string | number>(props: MenuButtonProps<V>): JSX.Element {
   const { label, items, onSelect, open, defaultOpen = false, onOpenChange, align = "start" } = props;
   const { "aria-label": ariaLabel, menuLabel } = props;
   const box = useRef<HTMLSpanElement>(null);
   const [shown, setShown] = useControlled<boolean>(open, defaultOpen, onOpenChange);
+  const at = useUnder(box, shown, align);
   const choose = (v: V): void => {
     setShown(false);
     onSelect(v);
@@ -143,8 +151,8 @@ export function MenuButton<V extends string | number>(props: MenuButtonProps<V>)
         onPress={() => setShown(!shown)}
         onKeyDown={onKeyDown}
       />
-      {shown ? (
-        <Floating at={under(box.current, align)} align={align} onClose={() => setShown(false)}>
+      {shown && at ? (
+        <Floating at={at} align={align} onClose={() => setShown(false)}>
           <Menu
             autoFocus
             {...nameOf(menuLabel ?? ariaLabel ?? label)}

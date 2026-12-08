@@ -45,6 +45,16 @@ export function under(el: Element | null | undefined, align: "start" | "end" = "
 /** Where a mouse event happened, such as the right click that asks for a menu. */
 export const pointOf = (e: Pick<MouseEvent, "clientX" | "clientY">): Point => ({ x: e.clientX, y: e.clientY });
 
+/**
+ * Where a menu asked for by `e` opens: at the pointer for a right click, under
+ * the element it was asked on for the menu key or Shift+F10 (whose event has no
+ * point), `UNDER_GAP` below it.
+ */
+export function menuPointOf(e: MouseEvent, on: EventTarget | null = e.target): Point {
+  if (e.clientX !== 0 || e.clientY !== 0) return pointOf(e);
+  return under(on instanceof Element ? on : null);
+}
+
 /** The box of an element on screen, as getBoundingClientRect gives it. */
 export interface Box {
   left: number;

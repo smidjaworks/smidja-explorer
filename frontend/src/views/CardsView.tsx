@@ -9,12 +9,10 @@ import { renameNext } from "../actions";
 import type { DirNode, FileRow } from "../api";
 import { row } from "../rows";
 import { order } from "../sorting";
-import * as show from "../tagdisplay";
-import * as tagging from "../tagging";
 import { size } from "../tilesize";
 import { GridTile, type GridSection } from "../ui";
 import { CardWords, cardCellWidth, cardRowHeight, FileCard } from "./FileCard";
-import { caption, extraLines, FileTile, GridCell, gridSections, TileTags } from "./GridView";
+import { caption, extraLines, FileTile, GridCell, gridSections, TileTags, tileTagsOf } from "./GridView";
 import { NameField } from "./NameField";
 import type { CellProps, Files, Item } from "./sections";
 
@@ -75,7 +73,6 @@ export interface CardTagsProps {
 
 /** The file's tags under its words, as Settings › Tags says for the tiles; nothing while the tiles show none. */
 function CardTags({ row: r }: CardTagsProps): JSX.Element | null {
-  const d = show.display();
-  if (!show.tilesHaveChips(d)) return null;
-  return <TileTags tags={show.tileTags(r, tagging.tagById, d)} />;
+  const tags = tileTagsOf(r);
+  return tags ? <TileTags tags={tags} /> : null;
 }

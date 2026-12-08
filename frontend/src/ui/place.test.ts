@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MARGIN, centreOf, middleOf, sideOfMiddle, placeInside, pointOf, under } from "./place";
+import { MARGIN, centreOf, menuPointOf, middleOf, sideOfMiddle, placeInside, pointOf, under } from "./place";
 
 const room = { width: 1280, height: 800 };
 const menu = { width: 240, height: 130 };
@@ -77,5 +77,18 @@ describe("middleOf", () => {
     expect(under(el)).toEqual({ x: 10, y: 54 });
     expect(under(el, "end")).toEqual({ x: 110, y: 54 });
     expect(under(null)).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe("menuPointOf", () => {
+  it("opens at the pointer for a right click, under the element for the menu key", () => {
+    const el = document.createElement("button");
+    el.getBoundingClientRect = () => new DOMRect(10, 20, 30, 16);
+    document.body.append(el);
+    const click = new MouseEvent("contextmenu", { clientX: 50, clientY: 60 });
+    expect(menuPointOf(click, el)).toEqual({ x: 50, y: 60 });
+    const key = new MouseEvent("contextmenu");
+    expect(menuPointOf(key, el)).toEqual(under(el));
+    el.remove();
   });
 });

@@ -39,7 +39,7 @@ export interface HeadingProps {
   flush?: boolean;
   /** The title kept whole on one line; the meta, the note and the summary give way, cut with an ellipsis (a role's name on Models). */
   oneLine?: boolean;
-  /** Level 4: makes the whole header a button. The event tells whether Ctrl or Shift was held. Not with a fold. */
+  /** Level 4: makes the whole header a button. The event tells whether Ctrl or Shift was held. Not with a fold; a pressed heading draws no `action` or `end`, which would be a control inside its button. */
   onClick?: (event: MouseEvent) => void;
   /** Tooltip of the heading. */
   tooltip?: string;
@@ -101,6 +101,8 @@ export interface HeadingLineProps extends HeadingProps {
   folds: boolean;
   shown: boolean;
   toggle: () => void;
+  /** The heading is a button as a whole: no control is drawn inside it. */
+  press: boolean;
 }
 
 /** The line of a heading: the title or its fold, the words and count beside it, and its end. */
@@ -119,6 +121,7 @@ function HeadingLine({
   onAction,
   end,
   onClick,
+  press,
 }: HeadingLineProps): JSX.Element {
   const small = level >= 3;
   const Title = !folds && onClick !== undefined ? "span" : TAGS[level];
@@ -138,8 +141,8 @@ function HeadingLine({
       <HeadingEnd
         note={note}
         summary={folds && !shown ? summary : undefined}
-        end={end}
-        action={action}
+        end={press ? undefined : end}
+        action={press ? undefined : action}
         onAction={onAction}
         small={small}
       />
@@ -172,14 +175,14 @@ export function Heading(props: HeadingProps): JSX.Element {
   if (press) {
     return (
       <button type="button" class={classes} title={tooltip} onClick={onClick}>
-        <HeadingLine {...props} folds={fold.folds} shown={fold.open} toggle={fold.toggle} />
+        <HeadingLine {...props} press folds={fold.folds} shown={fold.open} toggle={fold.toggle} />
         {body}
       </button>
     );
   }
   return (
     <div class={classes} title={tooltip}>
-      <HeadingLine {...props} folds={fold.folds} shown={fold.open} toggle={fold.toggle} />
+      <HeadingLine {...props} press={false} folds={fold.folds} shown={fold.open} toggle={fold.toggle} />
       {body}
     </div>
   );

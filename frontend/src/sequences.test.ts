@@ -89,7 +89,7 @@ describe("the answers", () => {
     const { fake, seq, problem } = await started();
     fake.sequences.sequences = [];
     expect(await seq.confirm()).toBe(false);
-    expect(problem.problem.value).not.toBeNull();
+    expect(problem.problem.value?.reason).toBe("sequence_unknown");
   });
 });
 

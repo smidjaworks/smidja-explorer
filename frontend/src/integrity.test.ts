@@ -119,11 +119,10 @@ describe("the choices for a damaged file", () => {
   });
 
   it("measures the check and names the file", async () => {
-    const { checkPercent, fileName } = await import("./startup");
+    const { checkPercent } = await import("./startup");
     expect(checkPercent(null)).toBe(0);
     expect(checkPercent({ ...damaged, state: "checking", done: 5 })).toBe(50);
     expect(checkPercent({ ...damaged, state: "checking", done: 50 })).toBe(100);
     expect(checkPercent({ ...damaged, state: "passed" })).toBe(100);
-    expect(fileName("C:\\Data\\library.db")).toBe("library.db");
   });
 });

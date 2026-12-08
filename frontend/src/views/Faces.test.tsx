@@ -149,8 +149,8 @@ describe("the Faces tab", () => {
     await screen.findByRole("heading", { name: /^Mira Hoshi/ });
     expect(screen.getByText("2 confirmed faces in 2 photos; 2 suggested wait for your answer.")).toBeTruthy();
     // The root of board 163: the confirmed show beside what waits, each part with its own count.
-    const suggested = screen.getByRole("grid", { name: "Faces suggested for Mira Hoshi" });
-    const confirmed = screen.getByRole("grid", { name: "Faces confirmed as Mira Hoshi" });
+    const suggested = screen.getByRole("group", { name: "Faces suggested for Mira Hoshi" });
+    const confirmed = screen.getByRole("group", { name: "Faces confirmed as Mira Hoshi" });
     expect(within(suggested).getAllByRole("button")).toHaveLength(2);
     expect(within(confirmed).getAllByRole("button")).toHaveLength(2);
     expect(within(suggested).getByText("91%")).toBeTruthy();

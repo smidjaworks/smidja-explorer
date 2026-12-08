@@ -19,7 +19,7 @@ import * as meta from "../metadata";
 import { copyColour, searchColourFrom } from "../palettelike";
 import * as palettes from "../palettes";
 import { openQueue } from "../tabs";
-import { Button, Disclosure, LoadFailed, Palette, Status, pointOf, type MenuEntry, type Point } from "../ui";
+import { Button, Disclosure, LoadFailed, Palette, Status, menuPointOf, type MenuEntry, type Point } from "../ui";
 import { commandItem } from "./commandLines";
 import { MenuAt } from "./MenuAt";
 
@@ -27,15 +27,6 @@ export interface ViewerColoursProps {
   /** The file shown, an image. */
   id: number;
   name: string;
-}
-
-/** Where a colour's menu opens: at the pointer, or under the swatch for the menu key and Shift+F10. */
-function menuPoint(e: MouseEvent): Point {
-  if (e.clientX !== 0 || e.clientY !== 0) return pointOf(e);
-  const el = e.currentTarget;
-  if (!(el instanceof Element)) return pointOf(e);
-  const box = el.getBoundingClientRect();
-  return { x: box.left, y: box.bottom };
 }
 
 /** What a colour's menu runs: the commands of a colour (commands.ts). */
@@ -87,7 +78,7 @@ function PaletteShown({ id, name, palette }: PaletteShownProps): JSX.Element {
         colors={colors}
         aria-label={t("palette.of", { name })}
         onPick={(hex) => run("swatch", "search", { file: id, hex })}
-        onMenu={(hex, e) => setMenu({ hex, at: menuPoint(e) })}
+        onMenu={(hex, e) => setMenu({ hex, at: menuPointOf(e, e.currentTarget) })}
         onCodeKey={(hex, e) => onCodeKey(id, hex, e)}
       />
       {menu ? (

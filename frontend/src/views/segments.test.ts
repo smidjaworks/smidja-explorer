@@ -11,8 +11,8 @@ describe("segments", () => {
     ]);
   });
 
-  it("does not compile for a value the catalogue has no text for", () => {
+  it("does not compile for a value the catalogue has no text for, and labels it by its key", () => {
     // @ts-expect-error: view.nope is no key of the catalogue
-    expect(segments(["grid", "nope"], "view")).toHaveLength(2);
+    expect(segments(["nope"], "view")).toEqual([{ value: "nope", label: "nope" }]);
   });
 });

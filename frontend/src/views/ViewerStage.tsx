@@ -8,21 +8,21 @@ import type { CSSProperties, JSX, RefObject } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
 import type { FileRow } from "../api";
 import { t } from "../i18n";
-import { failedPictures, fullUrl, pictureFailed, pictureUrl } from "../picture";
+import { failedPictures, fullUrl, pictureFailed } from "../picture";
 import * as si from "../standin";
 import * as rows from "../rows";
 import * as shellcalls from "../shellcalls";
-import { asTurn, changes, pictureTransform } from "../transform";
+import { changes, pictureTransform } from "../transform";
 import { Button, EmptyState, GridTile } from "../ui";
 import { cx } from "../ui/cx";
 import * as v from "../viewer";
 import * as vz from "../viewzoom";
 import { SHARP_ABOVE, type Size } from "../zoom";
-import { plainTitle, tileType } from "./kind";
-import { changesText, tileTurn } from "./look";
+import { tileType } from "./kind";
+import { changesText } from "./look";
 import { FaceLayer } from "./FaceLayer";
 import { Navigator } from "./Navigator";
-import { SequenceStrip } from "./SequenceStrip";
+import { RowPicture, SequenceStrip, StripThumb } from "./SequenceStrip";
 import { usePointer } from "./stagePointer";
 import type { OpenViewerProps } from "./Viewer";
 
@@ -125,32 +125,14 @@ function Changes(): JSX.Element | null {
   );
 }
 
-/** The tile of a file of the strip: its thumbnail, turned as kept, its type, or a placeholder until its row is here. */
-function StripPicture({ index, current }: StripTileProps): JSX.Element {
+/** One file of the strip: its thumbnail, turned as kept, or its type; a placeholder until its row is here. A click shows it in the stage. */
+function StripTile({ index, current }: StripTileProps): JSX.Element {
   const id = v.ids()[index];
   const r = id === undefined ? undefined : v.row(id);
-  if (!r) return <GridTile state="loading" height={STRIP} />;
-  const state = current ? "selected" : "default";
-  const src = si.hasNoPreview(r) ? undefined : pictureUrl(r, failedPictures.value);
-  if (src === undefined) return <GridTile kind={tileType(r)} state={state} height={STRIP} title={plainTitle(r)} />;
   return (
-    <GridTile
-      src={src}
-      state={state}
-      height={STRIP}
-      title={r.name}
-      onPictureError={() => pictureFailed(src)}
-      {...tileTurn(asTurn(r.turn))}
-    />
-  );
-}
-
-/** One file of the strip. A click shows it in the stage. */
-function StripTile({ index, current }: StripTileProps): JSX.Element {
-  return (
-    <button type="button" class="viewer__thumb" aria-current={current} onClick={() => v.goTo(index)}>
-      <StripPicture index={index} current={current} />
-    </button>
+    <StripThumb name={r?.name} current={current} onClick={() => v.goTo(index)}>
+      {r ? <RowPicture row={r} current={current} height={STRIP} /> : <GridTile state="loading" height={STRIP} />}
+    </StripThumb>
   );
 }
 

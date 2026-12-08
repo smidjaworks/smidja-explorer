@@ -1,4 +1,4 @@
-import type { JSX } from "preact";
+import type { CSSProperties, JSX } from "preact";
 import { cx, has } from "./cx";
 import { Icon, type IconName } from "./Icon";
 
@@ -15,7 +15,7 @@ export interface SidebarRowProps {
    * Leave out for a place.
    */
   pressed?: boolean;
-  /** Depth in the folder tree: 0, 1, 2. Each level indents 16px. */
+  /** Depth in the folder tree: 0, 1, 2. Each level indents by the `tree-indent` token. */
   level?: number;
   /** Show the count as something that needs attention. */
   alert?: boolean;
@@ -34,7 +34,11 @@ export interface SidebarRowProps {
 }
 
 const SIDE = 10; // the row's own side padding in components.css
-const INDENT = 16;
+
+/** The row's padding at a depth of the tree: its own side and a `tree-indent` per level. */
+function indent(level: number): CSSProperties | undefined {
+  return level ? { paddingLeft: `calc(${SIDE}px + var(--tree-indent) * ${level})` } : undefined;
+}
 
 /** One place, folder, tag or saved search in a list; or, with `pressed`, a filter turned on and off. */
 export function SidebarRow({
@@ -56,7 +60,7 @@ export function SidebarRow({
     <button
       type="button"
       class={cx("ap-row", (current || pressed) && "is-current", muted && "is-muted", tint && `ap-row--${tint}`)}
-      style={level ? { paddingLeft: `${SIDE + INDENT * level}px` } : undefined}
+      style={indent(level)}
       aria-current={current ? "page" : undefined}
       aria-pressed={pressed}
       title={title}

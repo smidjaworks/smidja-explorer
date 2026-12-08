@@ -236,9 +236,18 @@ function cutChips(box: HTMLElement): number {
 export function TileTags({ tags }: TileTagsProps): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
   const [cut, setCut] = useState(0);
+  // Measured when the chips change or the box is resized, not on every draw of a tile (a scroll draws them all).
+  const chips = tags.map((x) => `${x.id}-${x.suggested}`).join(" ");
   useLayoutEffect(() => {
-    if (box.current) setCut(cutChips(box.current));
-  });
+    const el = box.current;
+    if (!el) return undefined;
+    const measure = (): void => setCut(cutChips(el));
+    measure();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [chips]);
   const rest = tags.slice(tags.length - cut).map((x) => x.name);
   const title = cut > 0 ? t("tile.tags.more", { count: cut, names: formatList(rest) }) : undefined;
   return (
@@ -252,12 +261,16 @@ export function TileTags({ tags }: TileTagsProps): JSX.Element {
   );
 }
 
+/** The tags a file shows under its tile or card, as Settings › Tags says; null while the tiles show none. */
+export function tileTagsOf(r: FileRow): show.TileTag[] | null {
+  const d = show.display();
+  return show.tilesHaveChips(d) ? show.tileTags(r, tagging.tagById, d) : null;
+}
+
 /** A file's tile with its tags under it, while it has tags the tiles show. */
 function withTags(tile: JSX.Element, r: FileRow | undefined): JSX.Element {
-  const d = show.display();
-  if (!r || !show.tilesHaveChips(d)) return tile;
-  const tags = show.tileTags(r, tagging.tagById, d);
-  if (tags.length === 0) return tile;
+  const tags = r ? tileTagsOf(r) : null;
+  if (!tags || tags.length === 0) return tile;
   return (
     <div class="tile-tagged">
       {tile}

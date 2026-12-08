@@ -13,7 +13,7 @@ describe("the window's problem", () => {
     expect(problem.problem.value).toBeNull();
     expect(problem.failure.value).toBeNull();
     problem.complain(new Error("gone"));
-    expect(problem.problem.value).not.toBeNull();
+    expect(problem.problem.value).toEqual({ code: "internal", message: "gone" });
     expect(problem.failure.value).toBeNull();
   });
 

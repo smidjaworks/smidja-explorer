@@ -41,6 +41,17 @@ describe("Menu", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it("goes to the first and last items with Home and End, and closes on Tab", () => {
+    const onClose = vi.fn<() => void>();
+    render(<Menu autoFocus items={ITEMS} onClose={onClose} />);
+    fireEvent.keyDown(item("Copy"), { key: "End" });
+    expect(document.activeElement).toBe(item("Delete"));
+    fireEvent.keyDown(item("Delete"), { key: "Home" });
+    expect(document.activeElement).toBe(item("Open"));
+    fireEvent.keyDown(item("Open"), { key: "Tab" });
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
   it("says a choice among values as menuitemradio with aria-checked, starts on the current one, and arrows reach it", () => {
     const sizes: readonly MenuEntry<string>[] = [
       { value: "s", label: "Small", checked: false },
@@ -151,6 +162,13 @@ describe("Menu", () => {
       expect(submenu()).toBeNull();
       expect(document.activeElement).toBe(parent());
       expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("opens on Space with the focus in it", () => {
+      render(<Menu items={NESTED} />);
+      parent().focus();
+      fireEvent.keyDown(parent(), { key: " " });
+      expect(document.activeElement).toBe(item("Coat project"));
     });
 
     it("moves the focus into a submenu opened by hover when Right is pressed", () => {
