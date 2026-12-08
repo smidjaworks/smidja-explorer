@@ -55,6 +55,21 @@ export function buttonClass({
   );
 }
 
+/** What a disabled button with a reason says: aria-disabled, the reason as its description and tooltip, no press. */
+interface Disabling {
+  disabled: boolean | undefined;
+  "aria-disabled": true | undefined;
+  "aria-describedby": string | undefined;
+  why: string | null;
+}
+
+/** How a button is disabled: natively, or with a reason kept in the tab order. */
+function disabling(disabled: boolean | undefined, reason: string | undefined, whyId: string): Disabling {
+  const why = disabled === true && reason !== undefined && reason !== "" ? reason : null;
+  if (why === null) return { disabled, "aria-disabled": undefined, "aria-describedby": undefined, why };
+  return { disabled: undefined, "aria-disabled": true, "aria-describedby": whyId, why };
+}
+
 /** Starts an action. With icon and iconOnly it is the icon button. */
 export function Button({
   variant = "quiet",
@@ -74,14 +89,12 @@ export function Button({
   children,
 }: ButtonProps): JSX.Element {
   const whyId = `${useId()}why`;
-  const why = disabled === true && reason !== undefined && reason !== "" ? reason : null;
+  const { why, ...off } = disabling(disabled, reason, whyId);
   return (
     <button
       type={type}
       class={buttonClass({ variant, size, ...(shape ? { shape } : {}), iconOnly, muted })}
-      disabled={why === null ? disabled : undefined}
-      aria-disabled={why === null ? undefined : true}
-      aria-describedby={why === null ? undefined : whyId}
+      {...off}
       aria-label={ariaLabel}
       aria-pressed={pressed}
       aria-expanded={expanded}

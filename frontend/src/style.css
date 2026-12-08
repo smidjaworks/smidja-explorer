@@ -2908,18 +2908,6 @@ textarea {
 }
 
 /* The comparison of the taggers (board 47). */
-.compare__top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-
-.compare__heading {
-  flex: 1 1 var(--column-lg);
-  min-width: 0;
-}
-
 .compare__note {
   color: var(--mute);
 }
@@ -2972,10 +2960,6 @@ textarea {
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
 }
 
-.batches__lead {
-  color: var(--mute);
-}
-
 .batches__find {
   flex: 1 1 var(--column-sm);
   min-width: 0;
@@ -3015,7 +2999,6 @@ textarea {
   padding: var(--space-3) var(--space-3) var(--space-2);
 }
 
-.descriptions__lead,
 .descriptions__count,
 .descriptions__made {
   color: var(--mute);

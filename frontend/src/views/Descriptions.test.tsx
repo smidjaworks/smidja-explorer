@@ -83,7 +83,7 @@ async function opened(setUp?: (fake: Awaited<ReturnType<typeof startedApp>>["fak
     </>,
   );
   tabs.openDescriptions();
-  await screen.findByRole("heading", { name: /Descriptions/, level: 1 });
+  await screen.findByRole("heading", { name: /Descriptions/, level: 2 });
   return { ...app, tabs, dv: await import("../descriptionsview") };
 }
 
@@ -155,7 +155,7 @@ describe("Descriptions", () => {
       fake.models.state = { ...fake.models.state, models: [...fake.models.state.models, text] };
     });
     const top = within(
-      screen.getByRole("heading", { name: /Descriptions/, level: 1 }).closest("section") ?? document.body,
+      screen.getByRole("heading", { name: /Descriptions/, level: 2 }).closest("section") ?? document.body,
     );
     expect(top.getByText("Search by meaning through descriptions needs the text model.")).toBeTruthy();
     fireEvent.click(top.getByRole("button", { name: "Accept and download" }));

@@ -88,19 +88,27 @@ function TagHead({ group }: ReviewGroupProps): JSX.Element {
   const tag = group.tags[0] ?? 0;
   return (
     <>
-      <div class="review__head">
-        <span class="review__heading">
-          <Heading title={review.groupName(group)} meta={groupMeta(group)}>
-            {groupBody(group, list)}
-          </Heading>
-        </span>
-        <Button variant="primary" icon="check" disabled={count === 0} onClick={() => void answers.onTicked("confirm")}>
-          {t("review.confirmTicked", { count })}
-        </Button>
-        <Button disabled={count === 0} onClick={() => void answers.onTicked("reject")}>
-          {t("review.rejectTicked", { count })}
-        </Button>
-      </div>
+      <Heading
+        title={review.groupName(group)}
+        meta={groupMeta(group)}
+        end={
+          <>
+            <Button
+              variant="primary"
+              icon="check"
+              disabled={count === 0}
+              onClick={() => void answers.onTicked("confirm")}
+            >
+              {t("review.confirmTicked", { count })}
+            </Button>
+            <Button disabled={count === 0} onClick={() => void answers.onTicked("reject")}>
+              {t("review.rejectTicked", { count })}
+            </Button>
+          </>
+        }
+      >
+        {groupBody(group, list)}
+      </Heading>
       <GroupSources files={list} />
       <div class="review__ticks">
         <Checkbox
@@ -125,17 +133,13 @@ function Recheck({ group }: ReviewGroupProps): JSX.Element {
   const count = review.tickedFiles().length;
   return (
     <>
-      <div class="review__head">
-        <span class="review__heading">
-          <Heading
-            title={review.groupName(group)}
-            meta={kindName(group.type)}
-            count={t("review.name.files", { count: group.files })}
-          >
-            {recheckBody(group)}
-          </Heading>
-        </span>
-      </div>
+      <Heading
+        title={review.groupName(group)}
+        meta={kindName(group.type)}
+        count={t("review.name.files", { count: group.files })}
+      >
+        {recheckBody(group)}
+      </Heading>
       <div class="review__ticks">
         <Checkbox
           label={t("review.all", { count: ids.length })}

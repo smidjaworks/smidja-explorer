@@ -53,6 +53,35 @@ function indent(level: number): CSSProperties | undefined {
   return level ? { paddingLeft: `calc(${SIDE}px + var(--tree-indent) * ${level})` } : undefined;
 }
 
+/** The row's classes: current or pressed, muted, its tint, and what a holding list adds. */
+function rowClass(
+  on: boolean,
+  muted: boolean,
+  tint: SidebarRowProps["tint"],
+  press: SidebarRowPress | undefined,
+): string {
+  return cx("ap-row", on && "is-current", muted && "is-muted", tint && `ap-row--${tint}`, press?.class);
+}
+
+/** What pressHandlers gives the row's button. */
+interface PressHandlers {
+  "aria-describedby"?: string | undefined;
+  onKeyDown?: ((event: KeyboardEvent) => void) | undefined;
+  onMouseDown?: ((event: MouseEvent) => void) | undefined;
+  onAuxClick?: ((event: MouseEvent) => void) | undefined;
+}
+
+/** The description and handlers a holding list adds to the row's press. */
+function pressHandlers(press: SidebarRowPress | undefined): PressHandlers {
+  if (!press) return {};
+  return {
+    "aria-describedby": press.describedBy,
+    onKeyDown: press.onKeyDown,
+    onMouseDown: press.onMouseDown,
+    onAuxClick: press.onAuxClick,
+  };
+}
+
 /** One place, folder, tag or saved search in a list; or, with `pressed`, a filter turned on and off. */
 export function SidebarRow({
   label,
@@ -74,23 +103,14 @@ export function SidebarRow({
   return (
     <button
       type="button"
-      class={cx(
-        "ap-row",
-        (current || pressed) && "is-current",
-        muted && "is-muted",
-        tint && `ap-row--${tint}`,
-        press?.class,
-      )}
+      class={rowClass(current || pressed === true, muted, tint, press)}
       style={indent(level)}
       aria-current={current ? "page" : undefined}
       aria-pressed={pressed}
       title={title}
       onClick={onClick}
       onContextMenu={onContextMenu}
-      aria-describedby={press?.describedBy}
-      onKeyDown={press?.onKeyDown}
-      onMouseDown={press?.onMouseDown}
-      onAuxClick={press?.onAuxClick}
+      {...pressHandlers(press)}
     >
       {lead ?? (icon ? <Icon name={icon} /> : null)}
       <span class="ap-row__label">{label}</span>

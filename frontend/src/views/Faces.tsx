@@ -142,15 +142,14 @@ function Bar(): JSX.Element {
   const o = fv.overview.value;
   return (
     <div class="panel tool__bar">
-      <Heading title={t("faceview.title")} />
-      {o && o.faces > 0 ? (
-        <span class="hint">
-          {t("faceview.summary", {
-            faces: t("faceview.summary.faces", { count: o.faces }),
-            photos: t("faceview.summary.photos", { count: o.photos }),
-          })}
-        </span>
-      ) : null}
+      <Heading title={t("faceview.title")}>
+        {o && o.faces > 0
+          ? t("faceview.summary", {
+              faces: t("faceview.summary.faces", { count: o.faces }),
+              photos: t("faceview.summary.photos", { count: o.photos }),
+            })
+          : null}
+      </Heading>
       <Looking />
       {o && o.faces > 0 ? (
         <span class="dupes__push">
