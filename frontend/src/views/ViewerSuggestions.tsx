@@ -13,7 +13,17 @@ import { formatChoices, formatPercent, t } from "../i18n";
 import * as meta from "../metadata";
 import * as sugg from "../suggestions";
 import { openTags, reviewGroup } from "../tabs";
-import { Button, Chip, Heading, ListRow, pointOf, PropertyList, type MenuEntry } from "../ui";
+import {
+  Button,
+  Chip,
+  Heading,
+  pointOf,
+  PropertyList,
+  Table,
+  type MenuEntry,
+  type TableColumn,
+  type TableRow,
+} from "../ui";
 import { commandItem } from "./commandLines";
 import * as v from "../viewer";
 import { MenuAt } from "./MenuAt";
@@ -28,7 +38,6 @@ import { tagById } from "../tagging";
 import { tipOf } from "../tagcontext";
 
 /** A new name: the name as found, the kind proposed, where it was found. */
-const NAME_COLUMNS = "minmax(0, 1fr) 72px minmax(0, 1fr)";
 
 export interface FileProps {
   /** The file shown. */
@@ -247,48 +256,32 @@ function NamesPart({ id, entries }: NamesPartProps): JSX.Element {
   return (
     <section class="viewer__suggest viewer__suggest--names" aria-label={t("viewer.suggest.names")}>
       <Heading level={3} flush title={t("viewer.suggest.names")} />
-      <div role="table" aria-label={t("viewer.suggest.names.table")}>
-        {entries.map((e) => (
-          <NameRow key={e.key} entry={e} selected={e.key === chosen?.key} />
-        ))}
-      </div>
+      <Table
+        aria-label={t("viewer.suggest.names.table")}
+        columns={nameColumns()}
+        rows={entries}
+        draw={nameRow}
+        chosen={chosen?.key ?? ""}
+        onChoose={(e) => void (sugg.chosenName.value = e.key)}
+      />
       {chosen ? <TaggerName entry={chosen} /> : null}
       {chosen ? <NameActions id={id} entry={chosen} /> : null}
     </section>
   );
 }
 
-export interface NameRowProps {
-  entry: ReviewEntry;
-  selected: boolean;
-}
+/** The columns of the new names: the name, its kind, what it was found from; nothing sorts. */
+const nameColumns = (): TableColumn<"name" | "kind" | "from">[] => [
+  { key: "name", label: t("review.names.head.name"), width: "minmax(0, 1fr)" },
+  { key: "kind", label: t("review.names.head.kind"), width: "72px" },
+  { key: "from", label: t("review.conflict.found"), width: "minmax(0, 1fr)" },
+];
 
-/** One new name: a click or Enter chooses it. */
-function NameRow({ entry, selected }: NameRowProps): JSX.Element {
-  const choose = (): void => {
-    sugg.chosenName.value = entry.key;
-  };
-  const onKeyDown = (e: KeyboardEvent): void => {
-    if (e.key !== "Enter" && e.key !== " ") return;
-    e.preventDefault();
-    choose();
-  };
-  return (
-    <div
-      class="tool__row ap-ring-inset"
-      tabIndex={0}
-      aria-label={t("viewer.suggest.names.choose", { name: entry.name })}
-      onClick={choose}
-      onKeyDown={onKeyDown}
-    >
-      <ListRow
-        columns={NAME_COLUMNS}
-        cells={[entry.name, kindName(entry.type), foundFrom(entry.candidates[0])]}
-        selected={selected}
-      />
-    </div>
-  );
-}
+/** One new name as a row; a click or the keys choose it. */
+const nameRow = (entry: ReviewEntry): TableRow => ({
+  key: entry.key,
+  cells: [entry.name, kindName(entry.type), foundFrom(entry.candidates[0])],
+});
 
 export interface NameActionsProps {
   id: number;
