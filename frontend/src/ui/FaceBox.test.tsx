@@ -3,6 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import { FaceBox } from "./FaceBox";
 
 describe("FaceBox", () => {
+  it("is hidden from a screen reader when nothing names it", () => {
+    const { container } = render(<FaceBox x={0.1} y={0.1} width={0.2} height={0.2} look="none" />);
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(container.querySelector(".ap-facebox")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
   it("is placed by fractions of the picture, as percentages of its box", () => {
     render(<FaceBox x={0.22} y={0.18} width={0.13} height={0.07} aria-label="A face, no one named" />);
     const box = screen.getByRole("img", { name: "A face, no one named" });

@@ -71,15 +71,34 @@ function RelationWords({ item }: RelationWordsProps): JSX.Element {
   );
 }
 
+export interface RelationPressProps {
+  item: RelationItem;
+  onOpen: (() => void) | undefined;
+}
+
+/** A row's words and count: a button that opens the files with both, or plain words where nothing opens. */
+function RelationPress({ item, onOpen }: RelationPressProps): JSX.Element {
+  const classes = cx("ap-rel__row", item.picture && "ap-rel__row--picture", !onOpen && "is-static");
+  const inner = (
+    <>
+      <RelationWords item={item} />
+      {has(item.count) ? <span class="ap-rel__count">{item.count}</span> : null}
+    </>
+  );
+  if (!onOpen) return <span class={classes}>{inner}</span>;
+  return (
+    <button type="button" class={classes} onClick={onOpen}>
+      {inner}
+    </button>
+  );
+}
+
 /** One related tag: its name, its word, its count; with a picture and a button of its own for a face. */
 function RelationRow({ item, active, onOpen, onAction, onActive }: RelationRowProps): JSX.Element {
   const classes = cx("ap-rel__item", has(item.action) && "ap-rel__item--action", active && "is-active");
   return (
     <li class={classes} onMouseEnter={onActive} onFocusIn={onActive}>
-      <button type="button" class={cx("ap-rel__row", item.picture && "ap-rel__row--picture")} onClick={onOpen}>
-        <RelationWords item={item} />
-        {has(item.count) ? <span class="ap-rel__count">{item.count}</span> : null}
-      </button>
+      <RelationPress item={item} onOpen={onOpen} />
       {has(item.action) ? (
         <Button size="sm" {...(onAction ? { onClick: onAction } : {})}>
           {item.action}
