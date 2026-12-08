@@ -171,8 +171,12 @@ func (g *Integrity) set(change func(*api.LibraryHealth)) {
 }
 
 // record changes the session record; a failure is logged.
-func (g *Integrity) record(change func(*Session)) {
-	if err := g.sessions.Change(change); err != nil {
+func (g *Integrity) record(change func(*Session)) { recordCheck(g.sessions, change) }
+
+// recordCheck changes the session record for a check of library.db; a
+// failure is logged.
+func recordCheck(sessions *Sessions, change func(*Session)) {
+	if err := sessions.Change(change); err != nil {
 		log.Printf("library check: write %s: %v", SessionFile, err)
 	}
 }

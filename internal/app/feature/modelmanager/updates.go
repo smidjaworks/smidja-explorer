@@ -98,11 +98,7 @@ func (m *Manager) SetCatalogueAddress(ctx context.Context, addr string) error {
 	if addr != "" && !httpsAddress(addr) {
 		return fail(api.APIInvalid, api.ReasonCatalogueAddress, "Not an https address: "+addr, map[string]string{"url": addr})
 	}
-	text, err := json.Marshal(addr)
-	if err != nil {
-		return err
-	}
-	if err := m.store.PutSetting(ctx, settingCatalogueURL, string(text)); err != nil {
+	if err := setting.Write(ctx, m.store, settingCatalogueURL, addr); err != nil {
 		return err
 	}
 	m.mu.Lock()

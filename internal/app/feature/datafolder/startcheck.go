@@ -195,11 +195,7 @@ func (c *checking) settle() {
 }
 
 // record changes the session record; a failure is logged.
-func (c *checking) record(change func(*Session)) {
-	if err := c.sessions.Change(change); err != nil {
-		log.Printf("library check: write %s: %v", SessionFile, err)
-	}
-}
+func (c *checking) record(change func(*Session)) { recordCheck(c.sessions, change) }
 
 // damagedNow is the failed check, or an error when the file is not known
 // to be damaged: the choices are for a damaged file only.

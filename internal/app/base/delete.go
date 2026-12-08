@@ -142,6 +142,13 @@ func (k *Base) DeleteStep(ctx context.Context, files []c.File, ready []Doomed, m
 	k.FileStep(ctx, info, append(changes, companions...))
 }
 
+// Exists says something is at path.
+func (k *Base) Exists(ctx context.Context, path string) bool {
+	_, err := k.Files.Stat(ctx, path)
+	return err == nil
+}
+
+// Gone says nothing is at path.
 func (k *Base) Gone(ctx context.Context, path string) bool {
 	_, err := k.Files.Stat(ctx, path)
 	return errors.Is(err, fs.ErrNotExist)

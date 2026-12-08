@@ -2,12 +2,12 @@ package modelmanager
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
 
 	"reflib/internal/api"
+	"reflib/internal/app/setting"
 	c "reflib/internal/contracts"
 	"reflib/internal/models"
 	"reflib/internal/models/fetch"
@@ -73,11 +73,7 @@ func (m *Manager) chosenFolder(ctx context.Context) (string, error) {
 }
 
 func (m *Manager) setFolder(ctx context.Context, path string) error {
-	text, err := json.Marshal(path)
-	if err != nil {
-		return err
-	}
-	return m.store.PutSetting(ctx, models.SettingFolder, string(text))
+	return setting.Write(ctx, m.store, models.SettingFolder, path)
 }
 
 // folderState is "" for a folder that can be used. The default needs no

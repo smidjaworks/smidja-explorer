@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
 	"log"
 	"path/filepath"
 	"slices"
@@ -94,7 +93,7 @@ func (k *Undoing) movable(ctx context.Context, p c.PathChange, from, to string, 
 	if why := k.asLeft(ctx, p, from, sameTime); why != "" {
 		return why
 	}
-	if c.PathKey(from) != c.PathKey(to) && !k.free(ctx, to) {
+	if c.PathKey(from) != c.PathKey(to) && !k.Gone(ctx, to) {
 		return api.UndoFileTaken
 	}
 	return ""
@@ -117,12 +116,6 @@ func (k *Undoing) asLeft(ctx context.Context, p c.PathChange, path string, sameT
 		return api.UndoFileChanged
 	}
 	return ""
-}
-
-// free says nothing is at path.
-func (k *Undoing) free(ctx context.Context, path string) bool {
-	_, err := k.Files.Stat(ctx, path)
-	return errors.Is(err, fs.ErrNotExist)
 }
 
 // turnRenames gives renamed files and folders their other name.
@@ -164,7 +157,7 @@ func turnNewFolders(k *Undoing, ctx context.Context, paths []c.PathChange, back 
 // did not.
 func (k *Undoing) newFolder(ctx context.Context, path string, back bool) string {
 	if !back {
-		if !k.free(ctx, path) {
+		if !k.Gone(ctx, path) {
 			return api.UndoFileTaken
 		}
 		if err := k.Files.MakeDir(ctx, path); err != nil {
