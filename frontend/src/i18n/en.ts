@@ -3233,6 +3233,7 @@ export const en = defineMessages({
   "hold.manual": "waiting for you to say",
   "hold.gpu_memory": "not enough GPU memory free",
   "hold.held": "Held: {why}",
+  "hold.modelsHeld": "Models held: {why}",
   "hold.paused": "Paused until you resume",
   "hold.unknown": "Held",
   "hold.past": "Running past the hold: {why}",
@@ -4546,6 +4547,7 @@ export const en = defineMessages({
   "work.pausedHour": "Paused for an hour",
   "work.runningNow": "Running now · {left} left",
   "work.text.game": "A full-screen program is in front. Work goes on by itself {wait} after it closes.",
+  "work.text.game.models": "The models go on by themselves {wait} after it closes.",
   "work.text.battery": "Work goes on by itself when the power is back.",
   "work.text.gpu_busy":
     "Other programs use {percent} of the graphics card. The models go on after {wait} under {quiet}.",

@@ -74,15 +74,26 @@ describe("the models in the pill and the queue", () => {
     const { api, fake } = await drawn();
     fake.heavy({ ...idle, heavy: "paused", heavyReason: "program:blender.exe" });
     fake.lines(2, linesWith("held", "program:blender.exe"));
-    const pill = await screen.findByRole("button", { name: "Held: blender.exe is running" });
+    const pill = await screen.findByRole("button", { name: "Models held: blender.exe is running" });
     fireEvent.click(pill);
-    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Held: blender.exe is running");
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Models held: blender.exe is running");
     expect(screen.getByText("blender.exe is on your list of programs that hold the models.")).toBeTruthy();
     expect(screen.getByText("100 of 412")).toBeTruthy();
-    expect(screen.getAllByText("Held: blender.exe is running").length).toBeGreaterThan(1); // the pill, the heading, the line
+    expect(screen.getAllByText("Held: blender.exe is running")).toHaveLength(1); // the line; the pill and the heading name the models
     fireEvent.click(screen.getAllByRole("button", { name: "Run now" })[0] ?? pill);
     expect(api.runNow).toHaveBeenCalled();
     await vi.waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/^Running now · /));
+  });
+
+  it("says the models go on after a full-screen program closes, as board 85 does", async () => {
+    const { fake } = await drawn();
+    fake.heavy({ ...idle, heavy: "paused", heavyReason: "game" });
+    fake.lines(2, linesWith("held", "game"));
+    fireEvent.click(await screen.findByRole("button", { name: "Models held: a full-screen program is in front" }));
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe(
+      "Models held: a full-screen program is in front",
+    );
+    expect(screen.getByText("The models go on by themselves 2 min after it closes.")).toBeTruthy();
   });
 
   it("pauses for an hour, and resumes", async () => {
