@@ -192,7 +192,7 @@ function whyText(why: dupes.PickedWhy): string {
   }
 }
 
-/** The keys of the copies (board 107): move, pick, and answer the picked. */
+/** The keys of the copies (board 107): move, pick, answer the picked, answer the group, step through the groups. */
 function CopyKeys(): JSX.Element {
   const items = [
     { keys: [t("key.name.arrows")], text: t("dupes.keys.choose") },
@@ -202,6 +202,9 @@ function CopyKeys(): JSX.Element {
     { keys: hintPartsOf("dupes", "keep"), text: t("dupes.keys.keep") },
     { keys: hintPartsOf("dupes", "bin"), text: t("dupes.keys.bin") },
     { keys: hintPartsOf("dupes", "notDuplicate"), text: t("dupes.keys.notDuplicates") },
+    { keys: hintPartsOf("dupes", "moveOthers"), text: t("dupes.keys.moveOthers") },
+    { keys: hintPartsOf("dupes", "keepAll"), text: t("dupes.keepAll") },
+    { keys: [...hintPartsOf("dupes", "nextGroup"), ...hintPartsOf("dupes", "previousGroup")], text: t("review.keys.stepGroup") },
     { keys: hintPartsOf("tabs", "edit.undo"), text: t("dupes.keys.undo") },
   ];
   return <KeyHints items={items} aria-label={t("dupes.keys.label")} />;

@@ -812,6 +812,7 @@ export const cs = defineLanguage({
   "dupes.keys.keep": "Neodstraňovat vybrané",
   "dupes.keys.bin": "Přesunout vybrané do koše",
   "dupes.keys.notDuplicates": "Nejsou duplikáty",
+  "dupes.keys.moveOthers": "Přesunout ostatní do koše",
   "dupes.keys.undo": "Zpět",
   "dupes.pick.summary": {
     one: "Vybráno: {count} z {total} kopií",

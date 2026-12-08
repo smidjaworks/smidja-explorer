@@ -31,7 +31,7 @@ The app only suggests pictures it is almost sure about. **Almost sure** and **Li
 
 1. Choose a sequence in the list. <kbd>Up</kbd> and <kbd>Down</kbd> move through the list.
 2. Look at its steps on the right. <kbd>Left</kbd> and <kbd>Right</kbd> choose a step.
-3. If one picture does not belong, press the × in its corner, or <kbd>Delete</kbd> on the chosen step.
+3. If one picture does not belong, press the × in its corner, or <kbd>N</kbd> on the chosen step.
 4. Press **Confirm sequence**, or <kbd>A</kbd>. If the pictures are not steps of one drawing at all, press **Not a sequence**, or <kbd>R</kbd>.
 
 The next suggestion is chosen for you, so you can go through the list with the keys alone.

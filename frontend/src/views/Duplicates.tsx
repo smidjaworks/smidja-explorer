@@ -60,8 +60,9 @@ const pickAt =
 
 /**
  * What each key does to the group shown (boards 51 and 107): an arrow picks
- * a copy, K, Delete and N answer the copies picked (else the one under the
- * keys), Enter opens the copy under the keys in the look-only viewer (board
+ * a copy, D, Delete and N answer the copies picked (else the one under the
+ * keys), J and K step through the groups, M asks to move the others,
+ * Shift+D keeps all, Enter opens the copy under the keys in the look-only viewer (board
  * 57), Shift+S finds similar on it (board 71); the group stays as it was.
  */
 handle("dupes", {
@@ -82,6 +83,10 @@ handle("dupes", {
   keep: () => void dupes.keepPicked(),
   bin: dupes.binPicked,
   notDuplicate: () => void dupes.notDuplicatesPicked(),
+  nextGroup: () => dupes.stepGroup(1),
+  previousGroup: () => dupes.stepGroup(-1),
+  moveOthers: dupes.ask,
+  keepAll: () => void dupes.keepAll(),
   keepOnly: dupes.keepOnlyPicked,
   open: () => onCursor(lookInDuplicates),
   find: wantFind,

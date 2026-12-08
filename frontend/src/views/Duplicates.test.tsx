@@ -226,13 +226,13 @@ describe("an undo run elsewhere", () => {
 });
 
 describe("one copy at a time (board 51)", () => {
-  it("keeps a copy with K, and moves one to the bin after a question, greyed in its place", async () => {
+  it("keeps a copy with D, and moves one to the bin after a question, greyed in its place", async () => {
     const { api } = await started([chain()]);
     await open();
     const screenRoot = document.querySelector<HTMLElement>(".dupes");
     if (!screenRoot) throw new Error("no screen");
     fireEvent.keyDown(screenRoot, { key: "ArrowRight" });
-    fireEvent.keyDown(screenRoot, { key: "k" });
+    fireEvent.keyDown(screenRoot, { key: "d" });
     await vi.waitFor(() => expect(api.keepCopy).toHaveBeenCalledWith(12));
     expect(await within(card("8841_p0.jpg")).findByText("Not removed · your answer")).toBeTruthy();
     fireEvent.click(within(card("image (14).webp")).getByRole("button", { name: "To the recycle bin" }));

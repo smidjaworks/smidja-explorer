@@ -725,6 +725,7 @@ export const en = defineMessages({
   "dupes.keys.keep": "Don't remove the selected",
   "dupes.keys.bin": "Move the selected to the recycle bin",
   "dupes.keys.notDuplicates": "Not duplicates",
+  "dupes.keys.moveOthers": "Move the others to the recycle bin",
   "dupes.keys.undo": "Undo",
   "dupes.pick.summary": { one: "{count} of {total} copies selected", other: "{count} of {total} copies selected" },
   "dupes.pick.keep": { one: "Don't remove this {count}", other: "Don't remove these {count}" },

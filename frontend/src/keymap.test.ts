@@ -336,7 +336,11 @@ describe("the keys of the tool tabs", () => {
     expect(commandFor("dupes", press("a", ctrl))).toBe("pickAll");
     expect(commandFor("dupes", press(" ", ctrl))).toBe("togglePick");
     expect(commandFor("dupes", press(" "))).toBe("togglePick");
-    expect(commandFor("dupes", press("K"))).toBe("keep");
+    expect(commandFor("dupes", press("D"))).toBe("keep");
+    expect(commandFor("dupes", press("j"))).toBe("nextGroup");
+    expect(commandFor("dupes", press("k"))).toBe("previousGroup"); // as on every answering screen
+    expect(commandFor("dupes", press("m"))).toBe("moveOthers");
+    expect(commandFor("dupes", press("D", shift))).toBe("keepAll");
     expect(commandFor("dupes", press("Delete"))).toBe("bin");
     expect(commandFor("dupes", press("n"))).toBe("notDuplicate");
     expect(commandFor("dupes", press("Enter"))).toBe("open");
