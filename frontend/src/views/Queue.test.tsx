@@ -93,7 +93,7 @@ describe("the queue", () => {
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(api.tryWritesAgain).toHaveBeenCalled();
     fake.workerState("failed");
-    await vi.waitFor(() => expect(title()).toBe("Stopped: the worker crashed too often"));
+    await vi.waitFor(() => expect(title()).toBe("Stopped: the image engine crashed too often"));
     fireEvent.click(screen.getByRole("button", { name: "Restart" }));
     expect(api.restartWorker).toHaveBeenCalled();
   });
@@ -124,16 +124,32 @@ describe("the files that could not be processed", () => {
     { file: 301, name: "scan.tif", dirPath: pathOf(7), dir: 7, kind: "thumbnail", code: "timeout", attempts: 3 },
   ];
 
-  it("lists each with its reason in words, and puts them all back with Try all again", async () => {
+  it("lists each with its reason in words, and puts them all back with Try these 2 again", async () => {
     const { api, fake } = await drawn();
     fake.fail(rows);
     await openFromPill(fake);
     expect(await screen.findByText("pose.jpg")).toBeTruthy();
     expect(screen.getByText("The file is damaged")).toBeTruthy();
     expect(screen.getByText("It took too long over this file")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Try all again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try these 2 again" }));
     expect(api.retryFailedOf).toHaveBeenCalledWith("all");
     expect(await screen.findByText("Every file was processed.")).toBeTruthy();
+  });
+
+  it("sets aside the files that cannot work with Don't try these again, and puts them back (UX I2)", async () => {
+    const { api, fake } = await drawn();
+    fake.fail(rows);
+    await openFromPill(fake);
+    await screen.findByText("pose.jpg");
+    fireEvent.click(screen.getByRole("button", { name: "Don't try these again" }));
+    expect(api.setAsideFailed).toHaveBeenCalledWith("all");
+    await vi.waitFor(() => expect(screen.queryByText("pose.jpg")).toBeNull());
+    expect(screen.getByText("scan.tif")).toBeTruthy(); // a timeout may work another time
+    expect(screen.queryByRole("button", { name: "Don't try these again" })).toBeNull();
+    expect(await screen.findByText(/1 file set aside, not tried again\./)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try them again" }));
+    expect(api.retrySetAside).toHaveBeenCalled();
+    await vi.waitFor(() => expect(screen.queryByText(/set aside/)).toBeNull());
   });
 
   it("says a file without an embedded preview in its own words, not as an unsupported format (board 81)", async () => {
@@ -154,7 +170,7 @@ describe("the files that could not be processed", () => {
     await screen.findByText("pose.jpg");
     const heading = screen.getByRole("heading", { level: 2, name: "Could not be processed" });
     expect(heading.parentElement?.querySelector(".ap-heading__count")?.textContent).toBe("2");
-    expect(screen.getByRole("button", { name: "Try all again" }).className).toContain("ap-btn--quiet");
+    expect(screen.getByRole("button", { name: "Try these 2 again" }).className).toContain("ap-btn--quiet");
     expect(screen.getByRole("button", { name: "Open the log folder" }).className).toContain("ap-btn--plain");
   });
 
@@ -346,7 +362,7 @@ describe("every line of background work (board 6)", () => {
     expect(
       within(choice).getByRole("radio", { name: "Download sources and sidecar files 1" }).getAttribute("aria-checked"),
     ).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "Try all again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try 1 file again" }));
     expect(api.retryFailedOf).toHaveBeenCalledWith("sources");
   });
 

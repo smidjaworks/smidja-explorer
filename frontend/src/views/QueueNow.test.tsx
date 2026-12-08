@@ -148,7 +148,7 @@ describe("Processed files (board 95)", () => {
     const { fake } = await opened();
     fake.sendWork(lanes(), rows());
     const done = await screen.findByRole("region", { name: "Processed files" });
-    await within(done).findByText("Failed: the answer was cut at the token limit");
+    await within(done).findByText("Failed: the description ran too long and was cut off");
     const names = within(done)
       .getAllByRole("row")
       .slice(1)

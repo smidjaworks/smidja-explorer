@@ -68,15 +68,11 @@ describe("a person tag's face and what waits for it", () => {
     expect(pf.waitingFor(999)).toBe(0);
   });
 
-  it("opens Review on the tag's group, Found from set to the face model", async () => {
+  it("opens the person in Faces, the one queue of their face suggestions (board 172)", async () => {
     const { pf, mira } = await people();
-    const review = await import("./review");
     const tabs = await import("./tabs");
     pf.waiting.value = new Map([[mira, { suggested: 0, unsure: 2 }]]);
     pf.openWaiting(mira);
-    expect(review.kind.value).toBe("unsure");
-    expect(review.chosen.value).toBe(`,${mira},`);
-    expect(review.tagList.filters.value.from).toBe("face");
-    expect(tabs.activeTab()?.kind).toBe("review");
+    expect(tabs.activeTab()?.kind).toBe("faces");
   });
 });

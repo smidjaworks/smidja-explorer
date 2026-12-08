@@ -14,6 +14,7 @@ function drawn(props: Partial<TitleBarProps> = {}) {
     <TitleBar
       minimiseLabel="Minimalizovat"
       maximiseLabel="Maximalizovat"
+      restoreLabel="Obnovit"
       closeLabel="Zavřít"
       aria-label="Okno"
       {...calls}
@@ -49,6 +50,16 @@ describe("TitleBar", () => {
     const tools = screen.getByRole("button", { name: "Tools" });
     expect(tools.closest(".ap-titlebar__end")).not.toBeNull();
     expect(tools.closest(".ap-titlebar__drag, .ap-titlebar__brand")).toBeNull();
+  });
+
+  it("makes the middle button Restore, two boxes, while the window is maximised, calling the same handler", () => {
+    const { onMaximise } = drawn({ maximised: true });
+    expect(screen.queryByRole("button", { name: "Maximalizovat" })).toBeNull();
+    const restore = screen.getByRole("button", { name: "Obnovit" });
+    expect(restore.classList.contains("ap-titlebar__btn--max")).toBe(true);
+    expect(restore.querySelectorAll("svg path")).toHaveLength(2);
+    fireEvent.click(restore);
+    expect(onMaximise).toHaveBeenCalledOnce();
   });
 
   it("shows the mark and the name by default", () => {

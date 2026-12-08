@@ -6,7 +6,7 @@ lead: Druh po druhu zvolte, které štítky se ukazují na dlaždicích, v prohl
 version: 0.1.0
 minutes: 3
 screens: [board 59]
-translatedFrom: f70fdfc792b6371329ab19de0b65df9bf73c7f8c78448ec728a60ea80d19ead7
+translatedFrom: 6c3e5270910afb9e4421d1bb827a38c72dca66c720e4bce5f3a5ac2acd1b9a4c
 ---
 
 # Které štítky se kde zobrazují
@@ -40,7 +40,7 @@ Ve sloupci **Prohlížeč** zvolte **I navržené** a návrhy tohoto druhu uvid�
 Štítky pod **Zobrazené jako první** seřadíte přetažením. Chcete-li jeden štítek vyřadit z nejpoužívanějších, klikněte na něj pravým tlačítkem a zvolte **Vynechat z nejpoužívanějších**; objeví se pod **Vynechané z nejpoužívanějších**, kde ho × vrátí zpátky. Stejné volby najdete i v postranním panelu, ve stejné nabídce pod **Vybrat štítky…**.
 
 > **Tip**
-> **Obnovit výchozí** nahoře vrátí volby všech druhů tak, jak byly na začátku.
+> **Obnovit výchozí** nahoře vrátí volby všech druhů tak, jak byly na začátku. Pokud si to rozmyslíte, **Vrátit** v oznámení, které následuje, obnoví ty vaše.
 
 ## Seřaďte druhy po svém
 

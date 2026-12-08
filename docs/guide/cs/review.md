@@ -6,7 +6,7 @@ lead: Aplikace navrhuje štítky pro obrázky ve složkách knihovny. V Kontrole
 version: 0.1.0
 minutes: 5
 screens: [boards 4, 39, 60, 92]
-translatedFrom: 65faf6c3c0d398ff22028357230055f8723ff64231624a6292e8403949695f87
+translatedFrom: 5ff48c94904fa55d829f8fbb16e076b3b1ba59dc7ed25c57df781957ed98f1c0
 ---
 
 # Odpovědi na navržené štítky v Kontrole
@@ -49,6 +49,10 @@ Enter: Otevřít soubor
 
 > **Caution: odpovědi si aplikace pamatuje**
 > Odmítnutý štítek se u daného souboru znovu nenavrhne a vaše odpovědi jsou příklady, ze kterých se aplikace štítek učí. Pokud jste odpověděli omylem, stiskněte <kbd>Ctrl</kbd>+<kbd>Z</kbd>: každou odpověď vrátíte zpět jako jeden krok, ať se týká kolika souborů chce.
+
+## Odpovídejte z prohlížeče
+
+Dvojitým kliknutím na soubor nebo klávesou <kbd>Enter</kbd> si ho prohlédnete v plné velikosti. Část panelu **V Kontrole** odpovídá jen pro zobrazený obrázek: **Potvrdit** nebo <kbd>A</kbd>, **Odmítnout** nebo <kbd>R</kbd>; u rozporu **Je to …** klávesami <kbd>1</kbd> a <kbd>2</kbd>. Část pak řekne **Potvrzeno** nebo **Odmítnuto** a obrázek zůstane; <kbd>Šipka vpravo</kbd> ukáže další a <kbd>Ctrl</kbd>+<kbd>Z</kbd> odpověď vrátí. V prohlížeči otevřeném z Kontroly <kbd>R</kbd> odmítá, místo aby obrázek otočilo; **Otočit doprava** na jeho liště ho otočí dál. Nové názvy a Zkontrolovat znovu tam zůstávají jen pro čtení.
 
 ## Podívejte se, odkud se návrh vzal
 

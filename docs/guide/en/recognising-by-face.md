@@ -27,6 +27,8 @@ Until both are in use, nothing is matched.
 1. Open **Tags** and choose a person tag.
 2. In its panel, turn on **Recognise by face**.
 
+A person filed as a character or a general tag has no switch: its panel says the switch is for a person, with **Make it a person**. That changes the tag's kind, one step <kbd>Ctrl</kbd>+<kbd>Z</kbd> takes back, and the switch shows, off.
+
 The lines under the switch say how the tag stands: how many of your pictures have a face that counts, how many more photos are wanted, or how many faces it is using. The app needs five clear faces of a person before it suggests anything. Confirm a few more photos of them if it asks.
 
 Under the lines, **Faces used** shows the faces the tag is recognised by. If one is the wrong person, press it and choose the line that says it is not them.
@@ -38,7 +40,7 @@ Under the lines, **Faces used** shows the faces the tag is recognised by. If one
 
 Photos found by face come to **Review** like every other suggestion. To see only these, set **Found from** to the face model. For each picture, **Why** shows the face that matched, cut out of the picture.
 
-A person tag recognised by face shows one of its faces beside its name in the sidebar and in **Tags**. A small number after it says how many pictures wait for your answer; press it to open them in **Review**.
+A person tag recognised by face shows one of its faces beside its name in the sidebar and in **Tags**. A small number after it says how many pictures wait for your answer; press it to open the person in **Faces**, where you answer their suggested faces.
 
 ## Search for a person
 
@@ -64,6 +66,8 @@ In a picture that already has the person's tag, the app names the face the tag u
 P: Faces on the picture on, off
 Shift P: Draw a face
 ```
+
+When <kbd>P</kbd> turns the faces on and none can be drawn, a toast says why: no person tag has **Recognise by face** on, with **Open the people in Tags**, or the picture is not a photo. The setting changes all the same, so the boxes show once faces are looked for.
 
 > **Tip**
 > **Find pictures with this face** in a face's menu lists the photos with a face like it, most alike first. It needs no tag and stores nothing.

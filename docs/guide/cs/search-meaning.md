@@ -6,7 +6,7 @@ lead: Napište větu, třeba rytíř v dešti, a aplikace najde obrázky, které
 version: 0.1.0
 minutes: 3
 screens: [boards 73, 86, 96]
-translatedFrom: ef4c43f5a28659a99118e43024778795c7f22e27c3de2baf62f88bd2418ad476
+translatedFrom: cbfcd7372749a99457c96651cefac06f83d2e61a0fafddaff3fe66d0065b305d
 ---
 
 # Hledání podle významu
@@ -17,7 +17,7 @@ Hledání podle slov najde, co říká název souboru, jeho štítky nebo text. 
 
 1. Otevřete složku knihovny a klikněte do pole hledání.
 2. Napište, co hledáte, například `a knight in the rain`.
-3. V seznamu pod polem zvolte **Hledat podle toho, co obrázky zobrazují: „a knight in the rain“**.
+3. V seznamu pod polem zvolte jeho poslední řádek, **Hledat podle toho, co obrázky zobrazují: „a knight in the rain“**. Nebo v poli stiskněte <kbd>Shift</kbd>+<kbd>Enter</kbd>: celý text se hned hledá podle významu, ať je seznam posunutý kamkoli.
 
 Věta se změní na čip **Vypadá jako: a knight in the rain** a nahoře budou obrázky, které jí odpovídají nejlépe, seřazené podle **Nejlepší shoda**. Pruh pod panelem nástrojů říká, s kolika obrázky se věta porovnala, a **Tato složka**, **S podsložkami** a **Celá knihovna** na konci pole hledání vybírají kde, stejně jako u slov. Totéž udělá zápis `like:"a knight in the rain"`.
 
@@ -28,7 +28,7 @@ Slova a štítky ve stejném hledání výsledky zúží a věta seřadí, co zb
 
 ## Když model ještě nemáte
 
-Hledání podle významu potřebuje model podobnosti obrázků. Bez něj je řádek v seznamu šedý a říká proč, a banner nad soubory nabídne **Otevřít Modely**. Stáhněte ho v Modelech v části **Hledání obrázků**.
+Hledání podle významu potřebuje model podobnosti obrázků. Bez něj je řádek v seznamu šedý a říká proč, <kbd>Shift</kbd>+<kbd>Enter</kbd> nic neudělá a banner nad soubory nabídne **Otevřít Modely**. Stáhněte ho v Modelech v části **Hledání obrázků**.
 
 Jakmile ho máte, model čte vaše obrázky na pozadí. Dokud je nepřečte všechny, banner říká, kolik jich už má; ostatní ve výsledcích zatím nejsou.
 

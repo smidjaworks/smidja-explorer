@@ -1,5 +1,6 @@
 // The sites and batches of the library as they are drawn (board 36), over a
-// fake API: in the sidebar only while a library folder is open, a click
+// fake API: in the sidebar while a library folder is open, a muted line
+// outside the library, a click
 // that filters, the menu of a batch, and the heading with its label.
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
@@ -105,11 +106,15 @@ describe("the sites and batches in the sidebar", () => {
     expect(document.activeElement).not.toBe(again);
   });
 
-  it("are not shown while a folder outside the library is open", async () => {
+  it("say, while a folder outside the library is open, to open a library folder, and list no rows", async () => {
     await drawn(false);
     await screen.findByRole("navigation", { name: "Folders" });
-    expect(screen.queryByRole("region", { name: "Sites" })).toBeNull();
-    expect(screen.queryByRole("region", { name: "Batches" })).toBeNull();
+    const sites = within(await screen.findByRole("region", { name: "Sites" }));
+    expect(sites.getByText("Open a library folder to see the sites its files came from.")).toBeTruthy();
+    expect(sites.queryByRole("button", { name: /Pixiv/ })).toBeNull();
+    const batches = within(screen.getByRole("region", { name: "Batches" }));
+    expect(batches.getByText("Open a library folder to see its batches.")).toBeTruthy();
+    expect(batches.queryByRole("button", { name: /All batches/ })).toBeNull();
   });
 
   it("take the sites of counts.changed", async () => {

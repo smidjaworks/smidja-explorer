@@ -7,7 +7,7 @@
 // without loading the app.
 
 import type { Collection, DirNode, JobFailure, SavedView, WorkDone } from "./api";
-import { browser, tabs } from "./commands/browser";
+import { browser, searchField, tabs } from "./commands/browser";
 import type { Definition, Rules, Table } from "./commands/define";
 import * as filemenus from "./commands/filemenus";
 import { folder, picture, tab, tree } from "./commands/menus";
@@ -27,6 +27,7 @@ export type { Definition, Match, PlainKey, Rules } from "./commands/define";
 /** Every command, by its scope: where its keys work, or the menu it is a line of. */
 export const tables = {
   browser,
+  searchField,
   tabs,
   ...sidemenus, // the pin's first, then the sidebar's other things and the small menus
   viewer,

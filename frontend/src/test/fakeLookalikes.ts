@@ -112,7 +112,7 @@ export function fakeLookalikes({ act, reject, made }: LookalikeHooks) {
   };
   const move = async (by: number): Promise<number> => {
     await act();
-    data.tau = Math.round((data.tau + by) * 100) / 100;
+    data.tau = Math.min(0.99, Math.max(0.4, Math.round((data.tau + by) * 100) / 100));
     changed();
     return data.tau;
   };
@@ -134,6 +134,8 @@ export function fakeLookalikes({ act, reject, made }: LookalikeHooks) {
         total: all.length,
         files: all.reduce((n, g) => n + g.rows.length, 0),
         tau: data.tau,
+        minTau: 0.4,
+        maxTau: 0.99,
       };
     }),
     lookalikeGroupFiles: vi.fn(async (id: number): Promise<FileRow[]> => [...find(id).rows]),

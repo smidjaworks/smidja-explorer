@@ -14,8 +14,12 @@ export interface TitleBarProps {
   children?: ComponentChildren;
   /** Names the minimise button. */
   minimiseLabel: string;
-  /** Names the maximise button: Restore while the window is maximised. */
+  /** Names the maximise button while the window is not maximised. */
   maximiseLabel: string;
+  /** Whether the window is maximised: the middle button is then Restore, its face two boxes. */
+  maximised?: boolean;
+  /** Names the middle button while the window is maximised. */
+  restoreLabel: string;
   /** Names the close button. */
   closeLabel: string;
   onMinimise: () => void;
@@ -35,6 +39,7 @@ export interface CaptionButton {
 
 const MINIMISE: CaptionButton = { icon: "minimise", mark: "ap-titlebar__btn--min", size: 16 };
 const MAXIMISE: CaptionButton = { icon: "maximise", mark: "ap-titlebar__btn--max", size: 16 };
+const RESTORE: CaptionButton = { icon: "restore", mark: "ap-titlebar__btn--max", size: 16 };
 const CLOSE: CaptionButton = { icon: "close", mark: "ap-titlebar__btn--close", size: 12 };
 
 export interface BrandProps {
@@ -81,6 +86,8 @@ export function TitleBar({
   children,
   minimiseLabel,
   maximiseLabel,
+  maximised = false,
+  restoreLabel,
   closeLabel,
   onMinimise,
   onMaximise,
@@ -98,7 +105,11 @@ export function TitleBar({
       {children === undefined ? null : <span class="ap-titlebar__end">{children}</span>}
       <span class="ap-titlebar__buttons">
         <WindowButton button={MINIMISE} label={minimiseLabel} onClick={onMinimise} />
-        <WindowButton button={MAXIMISE} label={maximiseLabel} onClick={onMaximise} />
+        <WindowButton
+          button={maximised ? RESTORE : MAXIMISE}
+          label={maximised ? restoreLabel : maximiseLabel}
+          onClick={onMaximise}
+        />
         <WindowButton button={CLOSE} label={closeLabel} onClick={onClose} />
       </span>
     </header>

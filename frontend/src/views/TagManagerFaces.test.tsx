@@ -65,9 +65,32 @@ async function opened(which: "Mira Hoshi" | "Shenhe" = "Mira Hoshi") {
 }
 
 describe("Recognise by face in the tag's panel", () => {
-  it("is offered on a person tag, off at first, and on no other kind", async () => {
-    await opened("Shenhe");
+  it("is offered on a person tag, off at first; a character says it is for a person, Make it a person sets the kind (board 183)", async () => {
+    const { api } = await opened("Shenhe");
     expect(screen.queryByRole("switch", { name: "Recognise by face" })).toBeNull();
+    expect(screen.getByText("Recognise by face is for a person.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Make it a person" }));
+    await vi.waitFor(() => expect(api.setTagKind).toHaveBeenCalledWith(expect.any(Number), "person"));
+    const toggle = await screen.findByRole("switch", { name: "Recognise by face" });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(screen.queryByRole("button", { name: "Make it a person" })).toBeNull();
+  });
+
+  it("opens on the people from the viewer's toast, the tags of kind Person listed", async () => {
+    const { tm, tabs } = await opened();
+    tabs.openSettings();
+    tm.openKind("person");
+    await vi.waitFor(() => expect(tabs.activeTab()?.kind).toBe("tags"));
+    expect(tm.shown.value).toBe("person");
+    expect(tm.list.filters.value.kind).toBe("person");
+  });
+
+  it("says nothing of faces on a series tag", async () => {
+    const { tm } = await opened();
+    await tm.setKind("series");
+    await vi.waitFor(() => expect(screen.queryByRole("switch", { name: "Recognise by face" })).toBeNull());
+    expect(screen.queryByText("Recognise by face is for a person.")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Make it a person" })).toBeNull();
   });
 
   it("switches on as one call, then says a model is missing with the way to Settings › Models", async () => {

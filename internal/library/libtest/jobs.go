@@ -241,3 +241,49 @@ func testFailedJobs(t *testing.T, l Store) {
 		t.Errorf("RetryFailed of the thumbnails touched another kind: %+v", counts)
 	}
 }
+
+// testSetAsideFailed: the failed jobs of a reason set aside are not counted
+// as failed nor listed, RetryFailed leaves them, RetrySetAside puts them
+// back in the queue, and Ensure with retryFailed clears the mark.
+func testSetAsideFailed(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	must(t, l.Ensure(ctx, []c.Job{
+		{File: a, Kind: c.JobThumbnail}, {File: b, Kind: c.JobThumbnail}, {File: cc, Kind: c.JobThumbnail},
+	}, false))
+	reasons := map[c.FileID]string{a: c.ErrUnsupported, b: c.ErrDecodeFailed, cc: c.JobErrTimeout}
+	for _, j := range jobs(t, l) {
+		must(t, l.Fail(ctx, j.ID, reasons[j.File]))
+	}
+	n, err := l.SetAsideFailed(ctx, c.JobThumbnail, "", []string{c.ErrUnsupported, c.ErrDecodeFailed})
+	must(t, err)
+	counts, _ := l.CountJobs(ctx, c.JobThumbnail)
+	if n != 2 || counts.Failed != 1 || counts.Aside != 2 {
+		t.Fatalf("set aside %d, counts %+v; want 2 aside, 1 failed", n, counts)
+	}
+	if listed, _ := l.FailedJobs(ctx, c.JobThumbnail, -1); len(listed) != 1 || listed[0].File != cc {
+		t.Errorf("listed after the set aside: %+v, want the timeout alone", listed)
+	}
+	if j := jobFor(t, l, a); j.State != c.JobFailed || !j.Aside {
+		t.Errorf("a set aside: %+v, want failed and aside", j)
+	}
+	if n, _ := l.RetryFailed(ctx, c.JobThumbnail); n != 1 || jobFor(t, l, a).State != c.JobFailed {
+		t.Errorf("RetryFailed put back %d and a is %+v; want the timeout alone", n, jobFor(t, l, a))
+	}
+	if n, _ := l.RetrySetAside(ctx, c.JobThumbnail); n != 2 {
+		t.Errorf("put back %d set aside, want 2", n)
+	}
+	if counts, _ := l.CountJobs(ctx, c.JobThumbnail); counts.Pending != 3 || counts.Failed != 0 || counts.Aside != 0 {
+		t.Errorf("counts after putting back: %+v", counts)
+	}
+	for _, j := range jobs(t, l) {
+		must(t, l.Fail(ctx, j.ID, c.ErrUnsupported))
+	}
+	must(t, firstErr(l.SetAsideFailed(ctx, c.JobThumbnail, "", []string{c.ErrUnsupported})))
+	must(t, l.Ensure(ctx, []c.Job{{File: a, Kind: c.JobThumbnail}}, true))
+	if j := jobFor(t, l, a); j.State != c.JobPending || j.Aside {
+		t.Errorf("a after Ensure with retryFailed: %+v", j)
+	}
+}
+
+// firstErr is the error of a call that also returns a count.
+func firstErr(_ int, err error) error { return err }

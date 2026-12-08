@@ -106,6 +106,50 @@ func (k *Core) retryFailed(ctx context.Context, kind string) (int, error) {
 	return n, nil
 }
 
+// setAside sets aside the failed jobs the kind names whose reason is
+// permanent, and says how many.
+func (k *Core) setAside(ctx context.Context, kind string) (int, error) {
+	if kd, model, ok := modelKindOf(kind); ok {
+		return k.Lib.SetAsideFailed(ctx, kd, model, api.PermanentFailures)
+	}
+	n := 0
+	for _, kd := range kindsOf(kind) {
+		m, err := k.Lib.SetAsideFailed(ctx, kd, "", api.PermanentFailures)
+		if err != nil {
+			return n, err
+		}
+		n += m
+	}
+	return n, nil
+}
+
+// setAsideCount is how many failed jobs of every kind are set aside.
+func (k *Core) setAsideCount(ctx context.Context) (int, error) {
+	n := 0
+	for _, kd := range failingKinds {
+		counts, err := k.Lib.CountJobs(ctx, kd)
+		if err != nil {
+			return n, err
+		}
+		n += counts.Aside
+	}
+	return n, nil
+}
+
+// retrySetAside puts every job set aside back in the queue, from nothing;
+// it says how many.
+func (k *Core) retrySetAside(ctx context.Context) (int, error) {
+	n := 0
+	for _, kd := range failingKinds {
+		m, err := k.Lib.RetrySetAside(ctx, kd)
+		if err != nil {
+			return n, err
+		}
+		n += m
+	}
+	return n, nil
+}
+
 // retryFiles puts the failed jobs of the files picked back in the queue,
 // first in their lines, from nothing, in one call of the store; it says
 // how many. A file whose job no longer failed is left alone.

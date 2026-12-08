@@ -41,14 +41,14 @@ func (m *Manager) Download(ctx context.Context, id, licenceKey string) error {
 	if err != nil {
 		return err
 	}
-	if err := m.roomFor(e, models.EntryDir(root, e)); err != nil {
+	if err := m.roomFor(e, models.EntryDir(root, e)); err != nil && !m.servedElsewhere(e) {
 		return err
 	}
 	manifest, err := json.Marshal(e)
 	if err != nil {
 		return err
 	}
-	if err := m.store.PutModel(ctx, newRow(e, manifest)); err != nil {
+	if err := m.store.PutModel(ctx, m.newRow(e, manifest)); err != nil {
 		return err
 	}
 	if err := m.store.AcceptLicence(ctx, id, licenceKey, m.clock()); err != nil {
@@ -59,9 +59,13 @@ func (m *Manager) Download(ctx context.Context, id, licenceKey string) error {
 }
 
 // newRow is the row of an entry whose download is queued: its first role,
-// its manifest, its size.
-func newRow(e models.CatalogueEntry, manifest []byte) c.InstalledModel {
-	return c.InstalledModel{ID: e.ID, Role: e.Roles[0], Manifest: manifest, State: c.ModelQueued, BytesTotal: e.Size()}
+// its manifest, its size; none for one the owner's own server runs.
+func (m *Manager) newRow(e models.CatalogueEntry, manifest []byte) c.InstalledModel {
+	size := e.Size()
+	if m.servedElsewhere(e) {
+		size = 0
+	}
+	return c.InstalledModel{ID: e.ID, Role: e.Roles[0], Manifest: manifest, State: c.ModelQueued, BytesTotal: size}
 }
 
 // canDownload refuses an entry this app cannot run, one that runs or is
@@ -128,7 +132,8 @@ func (m *Manager) Resume(ctx context.Context, id string) error {
 }
 
 // install fetches every file of a model, then checks it; or every archive
-// of the pack, takes its files out, and records them.
+// of the pack, takes its files out, and records them. A model the owner's
+// own server runs fetches nothing: it is checked there (board 175).
 func (m *Manager) install(ctx context.Context, id string) error {
 	_, e, err := m.installed(ctx, id)
 	if err != nil {
@@ -141,6 +146,9 @@ func (m *Manager) install(ctx context.Context, id string) error {
 		return err
 	}
 	dir := models.EntryDir(root, e)
+	if m.servedElsewhere(e) {
+		return m.installServed(ctx, id, e, dir)
+	}
 	if err := m.prepare(e, dir); err != nil {
 		m.stopWith(ctx, id, e, dir, err)
 		return err
@@ -162,6 +170,12 @@ func (m *Manager) prepare(e models.CatalogueEntry, dir string) error {
 	if err := m.roomFor(e, dir); err != nil {
 		return err
 	}
+	return writeEntry(e, dir)
+}
+
+// writeEntry makes the folder and writes the manifest and the licence
+// texts the app holds itself.
+func writeEntry(e models.CatalogueEntry, dir string) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}

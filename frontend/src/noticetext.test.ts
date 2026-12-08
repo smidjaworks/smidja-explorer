@@ -104,6 +104,10 @@ describe("what a toast says", () => {
       key: "toast.runningNow",
       values: { time: { write: "time", value: 5000 } },
     });
+    expect(sentenceOf({ kind: "defaultsBack", what: "limits" })).toMatchObject({ key: "toast.defaultsBack.limits" });
+    expect(offersOf({ kind: "defaultsBack", what: "tagDisplay" })).toEqual([
+      { label: { key: "toast.putBack", values: {} }, act: { id: "putBackDefaults", what: "tagDisplay" } },
+    ]);
     const said = sentenceOf({ kind: "lookalikes", tighter: true, tau: 0.88, groups: 3, files: 9 });
     expect(said).toMatchObject({
       key: "lookalikes.toast.tighter",

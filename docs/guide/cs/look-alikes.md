@@ -6,7 +6,7 @@ lead: Aplikace dá dohromady obrázky, které jsou různé, ale podobné tím, c
 version: 0.1.0
 minutes: 4
 screens: [boards 11, 64]
-translatedFrom: 43d8f1dda320fcb7a6ffbbe96e01ff0322081928ed7c48c3ad4ee9c8710e40c4
+translatedFrom: 78e5ebd30d5a991f56766673abd9215804b932999811485dcab682523f84df86
 ---
 
 # Skupiny podobných obrázků
@@ -25,13 +25,13 @@ Duplikáty jsou kopie jednoho obrázku. Podobné obrázky jsou různé obrázky,
 
 ## Podívejte se, proč jsou si podobné
 
-Nad soubory tři údaje říkají, jak skupina vznikla: **Vytvořeno modelem**, tedy model; **Jak podobné**, v průměru k pojmenovanému souboru; a **Spojeno při**, práh, při kterém se skupiny tvoří. Pod každým obrázkem je slovo, proč tam je:
+Nad soubory tři údaje říkají, jak skupina vznikla: **Vytvořeno modelem**, tedy model; **Jak podobné**, v průměru k pojmenovanému souboru; a **Seskupeno od**, jak moc si soubory musí být podobné, aby se seskupily. Pod každým obrázkem je slovo, proč tam je:
 
 ```props
 Pojmenovává skupinu: Soubor nejpodobnější ostatním
-Blízko k němu: Každý je mezi 10 nejbližšími toho druhého
-Přes ostatní: Blízko k jiným souborům skupiny, ne k pojmenovanému
-Z rozdělené skupiny: Ponecháno, když se větší skupina rozdělila
+Blízko k němu: Každý je mezi soubory nejpodobnějšími tomu druhému
+Přes ostatní: Podobá se jiným souborům skupiny víc než pojmenovanému
+Z větší skupiny: Ponecháno, když se příliš velká nebo smíšená skupina rozdělila
 ```
 
 Úplnou odpověď pro jeden soubor dostanete, když na něj kliknete pravým tlačítkem a zvolíte **Proč je tady**, nebo stisknete <kbd>I</kbd>. Dlaždice, která zastupuje několik kopií jednoho obrázku, má v nabídce **Zobrazit kopie**, které je otevře na kartě **Duplikáty**.
@@ -41,7 +41,7 @@ Z rozdělené skupiny: Ponecháno, když se větší skupina rozdělila
 1. Stiskněte **Přísněji**, chcete-li ponechat jen soubory podobnější. Velké skupiny se rozdělí a volné zmizí.
 2. Stiskněte **Volněji**, chcete-li připustit i méně podobné soubory. Skupiny porostou a objeví se nové.
 
-Oznámení řekne nový práh a kolik je teď skupin a souborů. Práh platí, dokud ho znovu nezměníte.
+Zatímco se skupiny vytvářejí znovu, obě tlačítka čekají, a pak oznámení řekne nový práh a kolik je teď skupin a souborů. Práh platí, dokud ho znovu nezměníte. Na nejpřísnějším nebo nejvolnějším prahu tlačítko zešedne a jeho popisek řekne proč.
 
 ## Vyjměte, co sem nepatří
 
@@ -55,7 +55,7 @@ Soubor, podle kterého je skupina pojmenovaná, v ní zůstává. Pokud je chybn
 
 ## Označte štítky celou skupinu
 
-1. Do pole **Štítky pro všechny (počet: 12)** napište štítek a stiskněte <kbd>Enter</kbd>. Přidejte jich, kolik chcete; každý se ukáže jako čip.
+1. Do pole **Štítky pro všechny (počet: 12)** napište štítek a stiskněte <kbd>Enter</kbd>. Přidejte jich, kolik chcete; každý se ukáže jako čip a název, který ještě není štítkem, je označen **Nový**: Označit všechny ho vytvoří.
 2. Stiskněte **Označit všechny**.
 
 Každý soubor skupiny dostane tyto štítky, jako byste je přidali jeden po druhém. **Už u některých:** vypíše štítky, které mají některé soubory skupiny; stisknutím štítek přidáte do pole.

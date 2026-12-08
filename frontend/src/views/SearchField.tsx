@@ -1,7 +1,7 @@
 // The search field of the toolbar (board 37): the chips of the search,
 // the text typed, the error for a name the library lacks, and while a tag
 // term or plain text is typed the list under it: the tags, the text, and
-// the text as a sentence (board 73); while color: is typed, the recent
+// the text as a sentence (board 73), also Shift+Enter (board 182); while color: is typed, the recent
 // colours and the way to the picker (board 78); while a size key is
 // typed, its values and the way to the popover (board 114); last, while words are
 // typed, "Search in the descriptions" (board 96). Escape empties it and
@@ -11,7 +11,9 @@ import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useRef, useState } from "preact/hooks";
 import { listsCollection } from "../filter";
 import { formatNumber, t } from "../i18n";
+import { enabled, run } from "../commands";
 import { hintOf } from "../commandtext";
+import { commandFor } from "../keymap";
 import * as outside from "../outside";
 import * as field from "../searchfield";
 import { personHint } from "../personsearch";
@@ -86,7 +88,11 @@ function sentenceLine(text: string): MenuEntry<Line> {
       disabled: true,
     };
   }
-  return { value: "sentence", label: t("search.suggest.sentence", { text: asSentence(text) }) };
+  return {
+    value: "sentence",
+    label: t("search.suggest.sentence", { text: asSentence(text) }),
+    hint: hintOf("searchField", "sentence") ?? "",
+  };
 }
 
 /** "Search in the descriptions" (board 96), while a description model is in use. */
@@ -156,10 +162,13 @@ function chooseLine(line: Line, found: readonly Suggestion[], typing: SizeTyping
   else field.enter();
 }
 
-/** The keys of the field: Enter makes a chip or searches now; Escape empties the text, and leaves the field when it is empty, the chips kept; Backspace in it empty takes a chip out, once a press; Down goes into the list. */
+/** The keys of the field: Enter makes a chip or searches now; Shift+Enter searches by what the pictures show (board 182); Escape empties the text, and leaves the field when it is empty, the chips kept; Backspace in it empty takes a chip out, once a press; Down goes into the list. */
 function onKey(event: KeyboardEvent, box: HTMLElement | null): void {
   if (!(event.target instanceof HTMLInputElement)) return;
-  if (event.key === "Enter") {
+  if (commandFor("searchField", event) === "sentence") {
+    event.preventDefault();
+    run("searchField", "sentence");
+  } else if (event.key === "Enter") {
     event.preventDefault();
     field.enter();
   } else if (event.key === "Escape") {
@@ -171,6 +180,12 @@ function onKey(event: KeyboardEvent, box: HTMLElement | null): void {
   } else if (event.key === "ArrowDown") {
     box?.querySelector<HTMLElement>('.ap-menu [tabindex="0"]')?.focus();
   }
+}
+
+/** Whether a key leaves the list: Enter and Escape; Shift+Enter only when it searches, so with no model the list stays open on its greyed line. */
+function endsTyping(event: KeyboardEvent): boolean {
+  if (commandFor("searchField", event) === "sentence") return enabled("searchField", "sentence");
+  return event.key === "Enter" || event.key === "Escape";
 }
 
 /** A paste in the field: a picture searches with it (board 72); text is typed as text. */
@@ -274,7 +289,7 @@ export function SearchField({ children }: SearchFieldProps): JSX.Element {
       }}
       onFocusOut={leave}
       onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === "Escape") setTyping(false);
+        if (endsTyping(e)) setTyping(false);
         onKey(e, box.current);
       }}
       onPaste={onPaste}

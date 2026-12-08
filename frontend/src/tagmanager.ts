@@ -18,7 +18,7 @@ import { holds, listState, sortRows, type Columns, type ListState } from "./list
 import type { TableSort } from "./ui/tableSort";
 import { normal } from "./tagging";
 import { undescribed } from "./tagcontext";
-import { tagsShown, screen } from "./tabs";
+import { openTags, tagsShown, screen } from "./tabs";
 import { live } from "./live";
 import { compareText } from "./i18n";
 
@@ -94,6 +94,12 @@ export function choose(tag: number): void {
     aliasProblem.value = null;
     choosingTarget.value = false;
   });
+}
+
+/** Opens the tag manager's tab listing one kind: the people, from the viewer's toast when P has no face to draw (board 183). */
+export function openKind(kind: api.TagKind): void {
+  openTags();
+  show(kind);
 }
 
 /** Lists one kind, the tags on no file, or every tag; a kind and "On no file" are remembered as the list's filters (board 50). */

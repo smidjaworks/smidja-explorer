@@ -43,7 +43,9 @@ N: Navigator on, off
 
 Press <kbd>F11</kbd> or <kbd>Enter</kbd> in the viewer for full screen; <kbd>Esc</kbd> leaves it, and a second <kbd>Esc</kbd> goes back to the folder.
 
-A picture opened from another screen, such as Review, Duplicates or Find similar, opens in a viewer marked **Look only**. You can look and step through that screen's list, but nothing there changes the file; the answers stay on that screen. **Open in its folder** opens the picture in a tab of its folder, in the full viewer.
+A picture opened from another screen, such as Review, Duplicates or Find similar, opens in a viewer marked **Look only**. You can look and step through that screen's list, but nothing there changes the file; the answers stay on that screen, except Review's for the picture shown (see [Answering suggested tags in Review](review.md)). **Open in its folder** opens the picture in a tab of its folder, in the full viewer.
+
+When a picture cannot be shown at full size, the stage says why: the file is no longer there, it could not be read, it looks damaged, or the window cannot draw its format. For a file gone or unreadable, **Try again** asks for it again; for the others, **Open with the default program** opens it in the program Windows has for its type. The strip still shows its thumbnail.
 
 ## Read the panel
 

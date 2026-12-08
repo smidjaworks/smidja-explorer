@@ -90,6 +90,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"RetryWaitsAndGivesUp":                         testRetryWaitsAndGivesUp,
 		"PostponeWaitsAndNeverGivesUp":                 testPostponeWaitsAndNeverGivesUp,
 		"FailedJobsAreListedAndRetried":                testFailedJobs,
+		"FailedJobsSetAside":                           testSetAsideFailed,
 		"RetryFailedByExtension":                       testRetryFailedByExtension,
 		"SetDurationOfAFileThatWasRead":                testSetDurationOfAFileThatWasRead,
 		"ProbedByExtensionPagesInOrderOfID":            testProbedByExtensionPagesInOrderOfID,

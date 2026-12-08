@@ -977,7 +977,7 @@ textarea {
   color: var(--mute);
 }
 
-/* In Review, the group's item. */
+/* In Review, the group's item, and the answers for the picture shown (board 181). */
 .viewer__review {
   display: flex;
   flex-direction: column;
@@ -985,7 +985,8 @@ textarea {
   gap: var(--space-2);
 }
 
-.viewer__review-item {
+.viewer__review-item,
+.viewer__review-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

@@ -12,7 +12,8 @@ import type { JSX } from "preact";
 import { copyFile } from "../actions";
 import type { FileRow } from "../api";
 import { formatDateTime, formatNumber, formatSize, t } from "../i18n";
-import { hintPartsOf } from "../commandtext";
+import { enabled, idsOf } from "../commands";
+import { hintPartsOf, labelOf } from "../commandtext";
 import * as meta from "../metadata";
 import * as parts from "../panelparts";
 import * as s from "../state";
@@ -255,6 +256,19 @@ function LookKeys({ from }: LookKeysProps): JSX.Element {
   );
 }
 
+/** The viewer's keys at the foot of its panel, read from the command registry: each command that has a key and acts on this file now (the sequence's steps only on a step). */
+function ViewerKeys(): JSX.Element {
+  const items: KeyHint[] = idsOf("viewer").flatMap((id) => {
+    const keys = hintPartsOf("viewer", id);
+    return keys.length > 0 && enabled("viewer", id) ? [{ keys, text: labelOf("viewer", id) }] : [];
+  });
+  return (
+    <div class="viewer__keys">
+      <KeyHints items={items} aria-label={t("viewer.keys.hint")} />
+    </div>
+  );
+}
+
 export interface PanelPartProps extends FilePartProps {
   part: parts.Part;
 }
@@ -296,7 +310,7 @@ export function ViewerInfo({ id }: ViewerInfoProps): JSX.Element {
         <PanelPart key={p} part={p} id={id} row={row} actions />
       ))}
       <ViewerSent id={id} />
-      <span class="viewer__keys">{t("viewer.keys.hint")}</span>
+      <ViewerKeys />
     </aside>
   );
 }

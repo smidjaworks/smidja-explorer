@@ -23,6 +23,7 @@ const STATUS = {
   takingInPlace: "models.status.checking",
   paused: "models.status.paused",
   diskFull: "models.status.diskFull",
+  needsFiles: "models.status.needsFiles",
   network: "models.status.network",
   folder: "models.status.folder",
   checking: "models.status.checking",
@@ -93,6 +94,7 @@ function downloadingText(m: Model, samples: readonly Sample[]): string {
 const KEPT = {
   paused: "models.progress.paused",
   diskFull: "models.progress.diskFull",
+  needsFiles: "models.progress.needsFiles",
   network: "models.progress.network",
   folder: "models.progress.folder",
 } as const;

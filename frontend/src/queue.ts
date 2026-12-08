@@ -19,6 +19,8 @@ export const LIST_LIMIT = 200;
 export const failures = signal<readonly api.JobFailure[] | null>(null);
 /** Whose failures the list shows: "all", a kind, or "describe:<model>" (board 6, rule 9). */
 export const failKind = signal<string>(api.ALL_KINDS);
+/** How many failed files of every kind are set aside by "Don't try these again" (UX I2). */
+export const asideCount = signal(0);
 
 /** The columns the failed files sort by (board 68). */
 export type FailSort = "file" | "folder" | "step" | "tries";
@@ -73,9 +75,25 @@ export function heading(): Heading {
 /** Why the last read of the failed files failed, drawn in place of their table with Try again (board 75); null once one works. */
 export const loadFailed = failure();
 
-/** Reads the failed files again. A failed read leaves the list as it was. */
+/** Reads the failed files again, and how many are set aside. A failed read leaves the list as it was. */
 export async function load(): Promise<void> {
   await loadFailed.read(failures, () => api.failuresOf(failKind.value, LIST_LIMIT));
+  await problem.attempt(async () => (asideCount.value = await api.setAsideCount()));
+}
+
+/** Whether some failures listed fail the same way however often they are tried: "Don't try these again" is offered. */
+export const canSetAside = (): boolean => (failures.value ?? []).some((f) => api.PERMANENT_FAILURES.includes(f.code));
+
+/** "Don't try these again": the failures shown that cannot work leave the list and the pill's count, then the list is read again. */
+export async function setAside(): Promise<void> {
+  await problem.attempt(() => api.setAsideFailed(failKind.value));
+  await load();
+}
+
+/** Puts every failure set aside back in the queue, then reads the list again. */
+export async function retrySetAside(): Promise<void> {
+  await problem.attempt(() => api.retrySetAside());
+  await load();
 }
 
 /** Puts every failed file back in the queue, then reads the list again. */

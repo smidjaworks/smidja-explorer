@@ -5,6 +5,7 @@
 // matches names as it always did, with no chips and no list.
 
 import * as api from "./api";
+import { handle } from "./commands";
 import * as colours from "./colours";
 import { listsCollection, type Filter } from "./filter";
 import { t } from "./i18n";
@@ -107,6 +108,11 @@ export function pickSentence(): void {
   const f = filtering.filter.value;
   if (terms.asSentence(f.text) === "") return;
   filtering.changeFilter(withTerm(f, { term: terms.sentenceTerm(f.text), text: "" }));
+}
+
+/** Shift+Enter in the field (board 182): the whole text a sentence, as the list's last line, while that line is offered and a model reads it; else nothing. */
+export function searchByMeaning(): void {
+  if (offersSentence() && sentenceReady()) pickSentence();
 }
 
 /** A model that reads a sentence is in use, as Go said with the list on screen. */
@@ -225,3 +231,5 @@ export const folderName = (): string => {
 
 /** Searches the whole library: the strip's button and the empty state's. */
 export const searchWholeLibrary = (): void => filtering.setScope("library");
+
+handle("searchField", { sentence: { run: searchByMeaning, enabled: () => offersSentence() && sentenceReady() } });

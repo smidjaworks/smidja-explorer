@@ -258,10 +258,24 @@ export interface DeletingOff {
   kind: "deletingOff";
 }
 
-/** A key or a command that did nothing, and why: nothing ticked for Review's keys, nothing to undo, only folders to recycle. */
+/** The suggested copy kept in every exact group shown (board 173): the copies moved to the recycle bin and from how many groups, and those that stayed, refused by the bin or changed on disk. Undo while some moved. */
+export interface BulkKept {
+  kind: "bulkKept";
+  recycled: number;
+  groups: number;
+  left: number;
+}
+
+/** Settings put back to their defaults (UX I5): the Limits of background work, or where tags show; Put back restores what was there. */
+export interface DefaultsBack {
+  kind: "defaultsBack";
+  what: "limits" | "tagDisplay";
+}
+
+/** A key or a command that did nothing, and why: nothing ticked for Review's keys, nothing to undo, only folders to recycle; P with no face looked for, as no person tag has Recognise by face on or the picture is no photo (board 183). */
 export interface Hinted {
   kind: "hint";
-  hint: "tickFirst" | "nothingToUndo" | "foldersKept" | "nothingToPaste";
+  hint: "tickFirst" | "nothingToUndo" | "foldersKept" | "nothingToPaste" | "facesOff" | "facesNotPhoto";
 }
 
 /** A colour's code put on the clipboard (board 79). */
@@ -348,6 +362,8 @@ export type Notice =
   | WebRefused
   | SimilarOff
   | DeletingOff
+  | DefaultsBack
+  | BulkKept
   | Hinted
   | Counted
   | MissingKept

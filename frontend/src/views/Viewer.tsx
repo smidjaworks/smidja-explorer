@@ -7,6 +7,7 @@ import type { JSX } from "preact";
 import { commandFor, isTyping } from "../keymap";
 import { togglePinned } from "../pins";
 import * as v from "../viewer";
+import * as vr from "../viewerreview";
 import { cx } from "../ui/cx";
 import { FullScreenBar } from "./FullScreenBar";
 import { Problem } from "./Problem";
@@ -26,10 +27,10 @@ export interface OpenViewerProps {
 const pressesButton = (event: KeyboardEvent): boolean =>
   (event.key === "Enter" || event.key === " ") && event.target instanceof HTMLButtonElement;
 
-/** A key of the viewer runs its command, and Ctrl+D pins the file; Space ticks the file in Review's group (board 57). In the note, only Escape is the viewer's: it leaves the note. */
+/** A key of the viewer runs its command, and Ctrl+D pins the file; Space ticks the file in Review's group (board 57), A, R, 1 and 2 answer it (board 181). In the note, only Escape is the viewer's: it leaves the note. */
 function onKey(event: KeyboardEvent): void {
   if (event.defaultPrevented || questionOpen() || pressesButton(event)) return; // a question on screen has the keys
-  if (pinShown(event) || ticks(event)) return;
+  if (pinShown(event) || ticks(event) || answers(event)) return;
   const command = v.commandFor(event);
   if (command === undefined) return;
   if (isTyping(event.target)) {
@@ -52,6 +53,15 @@ function pinShown(event: KeyboardEvent): boolean {
 /** Space in the look-only viewer of Review ticks or unticks the file shown. Says whether the key was it. */
 function ticks(event: KeyboardEvent): boolean {
   if (event.key !== " " || event.ctrlKey || event.altKey || isTyping(event.target) || !v.tickShown()) return false;
+  event.preventDefault();
+  return true;
+}
+
+/** A, R, 1 and 2 in the look-only viewer of Review answer the picture shown (board 181). Says whether the key was one. */
+function answers(event: KeyboardEvent): boolean {
+  const id = v.file();
+  if (id === undefined || !v.looking() || v.list.value.from !== "review" || isTyping(event.target)) return false;
+  if (!vr.keyAnswer(id, event)) return false;
   event.preventDefault();
   return true;
 }

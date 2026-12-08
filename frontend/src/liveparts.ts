@@ -26,6 +26,7 @@ import "./folderimport";
 import "./integrity";
 import "./jobs";
 import "./library";
+import "./limits";
 import "./lookalikes";
 import "./medium";
 import "./metadata";

@@ -309,6 +309,19 @@ func (sh *shell) useModelManager(plat contracts.Platform, core *app.Core, gov *a
 	return mgr, nil
 }
 
+// followOwnServer has the manager follow the owner's own server being set
+// or unset before the registry is built again: a model it ran without its
+// files waits for them, or is checked there again (board 175).
+func (sh *shell) followOwnServer(manager *modelmanager.Manager) {
+	rebuild := sh.servers.Changed
+	sh.servers.Changed = func() {
+		manager.ServerChanged(context.Background())
+		if rebuild != nil {
+			rebuild()
+		}
+	}
+}
+
 // useVectors hands the core vectors.db and the vectors in memory, makes the
 // clean-up sweep it, keeping the data of the models in an embedder's
 // role, and has the repair run at the start (ADR 0027, 0047 §17). It makes
@@ -324,6 +337,7 @@ func (sh *shell) useVectors(plat contracts.Platform, core *app.Core, manager *mo
 	run.Server = sh.servers.Run
 	sh.roles = app.NewModelRoles(sh.lib, manager.Reader(), run)
 	core.UseServers(sh.roles, sh.servers)
+	sh.followOwnServer(manager)
 	sh.roles.Announce = manager.RolesMoved
 	core.ModelsDir = func() string { return manager.FolderPath(context.Background()) }
 	core.Held = vectors.NewLoader(sh.vectors)

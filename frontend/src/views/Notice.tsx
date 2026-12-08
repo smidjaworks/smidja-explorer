@@ -15,6 +15,7 @@ import * as ex from "../exchange";
 import * as fi from "../folderimport";
 import { formatDate, formatPercent, formatTime, inside, t, textFor } from "../i18n";
 import * as jobs from "../jobs";
+import * as limits from "../limits";
 import { dismiss, notice, noticeKey, type Notice as Told } from "../notice";
 import {
   isBulkStep,
@@ -30,8 +31,10 @@ import {
 import * as outside from "../outside";
 import * as s from "../state";
 import * as suggesting from "../suggesting";
+import * as tagDisplay from "../tagdisplay";
 import { openFileLog, openHistory, openModels, openQueue, openSequences, openSettingsAt } from "../tabs";
 import { Toast, type UiAction } from "../ui";
+import * as tm from "../tagmanager";
 import * as undo from "../undo";
 import * as updates from "../updates";
 import { offText } from "./similarText";
@@ -76,6 +79,7 @@ const plain: Readonly<Record<PlainAct, () => void>> = {
   whatsNew: () => updates.open("notes"),
   openLogFolder: () => void about.openLogFolder(),
   openSequences,
+  openPeople: () => tm.openKind("person"),
 };
 
 /** Does what a button of a toast does. */
@@ -95,6 +99,8 @@ export function run(act: Act): void {
       return openSettingsAt(act.section);
     case "showSuggested":
       return suggesting.showSuggested(act.checked);
+    case "putBackDefaults":
+      return void (act.what === "limits" ? limits.putBack() : tagDisplay.putBack());
     default:
       return plain[act.id]();
   }
