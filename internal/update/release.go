@@ -34,7 +34,7 @@ type Asset struct {
 // The names the release's files go by (ADR 0058, the release's contract):
 // the installer is InstallerName of the release's version.
 const (
-	installerPrefix = "reflib-"
+	installerPrefix = "smidja-explorer-"
 	SumsName        = "SHA256SUMS"
 	SignatureName   = "SHA256SUMS.sig"
 )
@@ -84,7 +84,7 @@ func parseRelease(data []byte, secure bool) (Release, error) {
 }
 
 // InstallerName is the name of a version's installer
-// ("reflib-1.1.0-amd64-installer.exe" on Windows; internal/platform/program
+// ("smidja-explorer-1.1.0-amd64-installer.exe" on Windows; internal/platform/program
 // knows the ending), empty on a system no installer is built for. Only a file of exactly this name is
 // taken, and the signed SHA256SUMS lists it by name, so the signature ties
 // the installer to the version the tag says: an older signed installer

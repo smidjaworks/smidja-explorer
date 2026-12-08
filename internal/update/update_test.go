@@ -88,8 +88,8 @@ func (f *fakeGitHub) publish(tag string, draft, pre bool, assets ...string) {
 
 func (f *fakeGitHub) fullRelease(tag string) {
 	f.publish(tag, false, false,
-		f.asset("reflib-"+strings.TrimPrefix(tag, "v")+"-amd64-installer.exe", 10),
-		f.asset("reflib-portable.zip", 10), f.asset(SumsName, 10), f.asset(SignatureName, 10))
+		f.asset("smidja-explorer-"+strings.TrimPrefix(tag, "v")+"-amd64-installer.exe", 10),
+		f.asset("smidja-explorer-portable.zip", 10), f.asset(SumsName, 10), f.asset(SignatureName, 10))
 }
 
 func TestLatestReadsAFullReleaseAndSendsOnlyTheName(t *testing.T) {
@@ -99,13 +99,13 @@ func TestLatestReadsAFullReleaseAndSendsOnlyTheName(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.Version != "1.1.0" || r.Installer.Name != "reflib-1.1.0-amd64-installer.exe" || r.Notes != "## New\n- a" {
+	if r.Version != "1.1.0" || r.Installer.Name != "smidja-explorer-1.1.0-amd64-installer.exe" || r.Notes != "## New\n- a" {
 		t.Fatalf("release = %+v", r)
 	}
 	if r.PublishedMs != time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC).UnixMilli() {
 		t.Fatalf("published = %d", r.PublishedMs)
 	}
-	if len(f.agents) != 1 || f.agents[0] != "reflib" {
+	if len(f.agents) != 1 || f.agents[0] != "smidja-explorer" {
 		t.Fatalf("user agents = %q", f.agents)
 	}
 }
@@ -184,7 +184,7 @@ func signed(t *testing.T, sums string) (ed25519.PublicKey, []byte, ed25519.Priva
 func TestASignedListGivesTheFilesSum(t *testing.T) {
 	data := []byte("installer bytes")
 	sum := sha256.Sum256(data)
-	sums := hex.EncodeToString(sum[:]) + " *reflib-1.1.0-amd64-installer.exe\n" + strings.Repeat("0", 64) + "  other.zip\n"
+	sums := hex.EncodeToString(sum[:]) + " *smidja-explorer-1.1.0-amd64-installer.exe\n" + strings.Repeat("0", 64) + "  other.zip\n"
 	pub, sig, _ := signed(t, sums)
 	if err := Verify([]byte(sums), sig, pub); err != nil {
 		t.Fatal(err)
@@ -192,7 +192,7 @@ func TestASignedListGivesTheFilesSum(t *testing.T) {
 	if err := Verify([]byte(sums), []byte(base64.StdEncoding.EncodeToString(sig)+"\n"), pub); err != nil {
 		t.Fatalf("base64: %v", err)
 	}
-	got, err := SumOf([]byte(sums), "reflib-1.1.0-amd64-installer.exe")
+	got, err := SumOf([]byte(sums), "smidja-explorer-1.1.0-amd64-installer.exe")
 	if err != nil || got != hex.EncodeToString(sum[:]) {
 		t.Fatalf("SumOf = %q, %v", got, err)
 	}
@@ -256,15 +256,15 @@ func TestANamedClientSaysOnlyTheAppsName(t *testing.T) {
 
 func TestOnlyTheInstallerNamedForTheTagsVersionIsTaken(t *testing.T) {
 	f := newFake(t)
-	f.publish("v99.0.0", false, false, f.asset("reflib-0.1.0-amd64-installer.exe", 10),
+	f.publish("v99.0.0", false, false, f.asset("smidja-explorer-0.1.0-amd64-installer.exe", 10),
 		f.asset(SumsName, 10), f.asset(SignatureName, 10))
 	if _, _, err := f.source().Latest(context.Background()); !errors.Is(err, ErrBadReply) {
 		t.Fatalf("an older installer under a newer tag: %v", err)
 	}
-	f.publish("v1.1.0", false, false, f.asset("reflib-1.0.0-amd64-installer.exe", 10),
+	f.publish("v1.1.0", false, false, f.asset("smidja-explorer-1.0.0-amd64-installer.exe", 10),
 		f.asset(InstallerName("1.1.0"), 10), f.asset(SumsName, 10), f.asset(SignatureName, 10))
 	r, _, err := f.source().Latest(context.Background())
-	if err != nil || r.Installer.Name != "reflib-1.1.0-amd64-installer.exe" {
+	if err != nil || r.Installer.Name != "smidja-explorer-1.1.0-amd64-installer.exe" {
 		t.Fatalf("release = %+v, %v", r, err)
 	}
 }

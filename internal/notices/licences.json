@@ -1,7 +1,7 @@
 {
   "components": [
     {
-      "name": "Reference library",
+      "name": "smidja explorer",
       "version": "0.1.0",
       "licence": "MIT",
       "part": "app",

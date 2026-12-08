@@ -12,7 +12,7 @@ What MCP must reach is the app's own data: tags and their kinds, suggestions, re
 
 ### One extra program
 
-`rl.exe`, a console program from the same Go module (`reflib.exe` is a window program and cannot write to a terminal cleanly). The MCP server is a mode of it: `rl mcp`.
+`rl.exe`, a console program from the same Go module (`smidja-explorer.exe` is a window program and cannot write to a terminal cleanly). The MCP server is a mode of it: `rl mcp`.
 
 ### rl and MCP: one capabilities file
 
@@ -106,7 +106,7 @@ Moving, copying, renaming, deleting, trashing or restoring files; new folders, i
 
 - **The pipe** is `\\.\pipe\` and the app's instance ID (made from the data folder, as the single-instance lock is), created by `internal/platform` with a DACL for the current user only and `PIPE_REJECT_REMOTE_CLIENTS`, with `golang.org/x/sys/windows`, already a dependency. A Unix socket in the data folder on Linux, behind the same `contracts.Platform` call. Nothing listens on the network.
 - **The hello.** `rl` reads the client's first line (its `initialize`), takes the client's name from it, and opens the connection with one line of its own, `{"mode":"mcp","client":…}`; the app answers `{"ok":true}` or a code. Then the bytes flow both ways untouched, the first line included.
-- **When the app is not running**, `rl mcp` starts `reflib.exe --tray` beside it ([0040](0040-the-app-keeps-running-in-the-tray.md)) and tries the pipe every 250 ms for up to 30 seconds. With MCP switched off, the app refuses the session (`mcp_off`), notes the attempt for Settings' banner and the call log: `rl` writes why on its standard error and exits with code 3, and the client shows the server as failed. Exit codes as under [Commands, first set](#commands-first-set).
+- **When the app is not running**, `rl mcp` starts `smidja-explorer.exe --tray` beside it ([0040](0040-the-app-keeps-running-in-the-tray.md)) and tries the pipe every 250 ms for up to 30 seconds. With MCP switched off, the app refuses the session (`mcp_off`), notes the attempt for Settings' banner and the call log: `rl` writes why on its standard error and exits with code 3, and the client shows the server as failed. Exit codes as under [Commands, first set](#commands-first-set).
 - **Access is read on every call**, not once per session: switching to Off or a tool off takes effect at the next call of a connected client.
 - **Nothing but the app opens `library.db`, `thumbs.db` or `vectors.db`.** The command line goes through the same pipe with its own small protocol, so there is one path, one writer, one version check: its hello is `{"mode":"cli"}`, then one request line (`instance.Request`: the command, the full paths, the flags) and one reply line (`{"shape":1,"data":…}` or `{"shape":1,"error":…}`), and the connection closes. `rl` starts the app in the tray as for MCP. One exception, the uninstaller's helper `rlsetup` ([0058](0058-release-installer-updates-and-languages.md)), opens `library.db` read only, after the app quit, for one setting, the models folder. The installer's helper also says `{"mode":"quit"}`: the app answers `{"ok":true,"pid":…}` and quits as the tray's Quit does.
 
@@ -155,7 +155,7 @@ The command line has none of these limits: it is the owner at a terminal ([rl an
 - **MCP doing everything the app does on the library except delete**, moving and renaming included: the owner narrowed it to the app's own data.
 - **`rl` reading the databases itself**: see the table above.
 - **An MCP server on a local port** (streamable HTTP): a listening socket with its own access control, reachable by any process and any browser page on the machine.
-- **Flags on `reflib.exe`**: it has no console.
+- **Flags on `smidja-explorer.exe`**: it has no console.
 
 ## Consequences
 

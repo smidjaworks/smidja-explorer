@@ -6,7 +6,7 @@ lead: Odinstalace odebere program a vašich obrázků se nikdy nedotkne. Sami zv
 version: 0.1.0
 minutes: 2
 screens: [board 121]
-translatedFrom: 01f6784a434f3c379f5981805af8c2819d64eee8e9b8160bf5b1c70484f40c1d
+translatedFrom: 35c63a04adebaae6b472d61672dd539bc4369db6cd9a0f75e0166eb49d30cd0e
 ---
 
 # Odinstalace
@@ -16,7 +16,7 @@ Aplikace drží odděleně tři věci: program, datovou složku s vaší knihovn
 ## Odinstalujte aplikaci
 
 1. Otevřete Nastavení Windows a v nich Aplikace, Nainstalované aplikace.
-2. Najděte Reference library, otevřete její nabídku a zvolte Odinstalovat. Odinstalaci najdete také v nabídce Start vedle aplikace.
+2. Najděte smidja explorer, otevřete jeho nabídku a zvolte Odinstalovat. Odinstalaci najdete také v nabídce Start vedle aplikace.
 3. Pokud aplikace běží, třeba jen v oznamovací oblasti, odinstalace ji požádá o zavření. Aplikace dokončí, co právě zapisuje, a ukončí se.
 
 Pokud se aplikace do minuty nezavře, ukončete ji z oznamovací oblasti a spusťte odinstalaci znovu.

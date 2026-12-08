@@ -24,7 +24,7 @@ var file = File{
 }
 
 var library = Library{
-	App: "reflib", Version: "1.0.0", Shape: Version, Folders: []FolderCount{{Name: "Refs", Files: 3}},
+	App: "smidja-explorer", Version: "1.0.0", Shape: Version, Folders: []FolderCount{{Name: "Refs", Files: 3}},
 	Files: 3, Ready: Ready{Vectors: 1, Descriptions: 0.667, Palettes: 1}, TagKinds: []string{"general", "artist"},
 }
 

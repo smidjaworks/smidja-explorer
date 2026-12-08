@@ -14,7 +14,7 @@ import (
 )
 
 // The models folder (ADR 0047 §4): models in the program folder by
-// default, beside reflib.exe, or where the owner chose. It holds
+// default, beside smidja-explorer.exe, or where the owner chose. It holds
 // models\<model ID>\ and runtime\<pack version>\.
 
 // The states of the folder, as api.ModelsFolder.State.

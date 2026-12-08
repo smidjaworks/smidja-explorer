@@ -8,7 +8,7 @@ The native libraries (libvips, ONNX Runtime, CUDA, cuDNN) are hard to build on W
 
 ## Decision
 
-**Three toolchains, each pinned:** Go 64-bit for the app (`reflib.exe`, cgo off); Node and npm for the Preact UI, embedded by the Go build; Zig for the worker (`rlworker.exe`) and its two C shims. The Wails CLI drives the Go and UI builds; NSIS packages the installer.
+**Three toolchains, each pinned:** Go 64-bit for the app (`smidja-explorer.exe`, cgo off); Node and npm for the Preact UI, embedded by the Go build; Zig for the worker (`rlworker.exe`) and its two C shims. The Wails CLI drives the Go and UI builds; NSIS packages the installer.
 
 **Native libraries are fetched prebuilt.** The only C compiled here is the two shims.
 

@@ -5,13 +5,13 @@
 !include "FileFunc.nsh"
 
 !ifndef INFO_PROJECTNAME
-    !define INFO_PROJECTNAME "reflib"
+    !define INFO_PROJECTNAME "smidja-explorer"
 !endif
 !ifndef INFO_COMPANYNAME
-    !define INFO_COMPANYNAME "Reference library"
+    !define INFO_COMPANYNAME "smidja explorer"
 !endif
 !ifndef INFO_PRODUCTNAME
-    !define INFO_PRODUCTNAME "Reference library"
+    !define INFO_PRODUCTNAME "smidja explorer"
 !endif
 !ifndef INFO_PRODUCTVERSION
     !define INFO_PRODUCTVERSION "0.1.0"

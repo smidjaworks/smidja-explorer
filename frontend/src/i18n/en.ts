@@ -3190,8 +3190,8 @@ export const en = defineMessages({
 
   // The icon by the clock and its menu (design board 33). Go shows them, as
   // the menu is drawn by Windows; it fills in {count}.
-  "tray.title": "Reference library",
-  "tray.open": "Open Reference library",
+  "tray.title": "smidja explorer",
+  "tray.open": "Open smidja explorer",
   "tray.showFailed": "Show what failed",
   "tray.pause": "Pause background work",
   "tray.resume": "Resume background work",
@@ -3201,7 +3201,7 @@ export const en = defineMessages({
   "tray.line.failed": { one: "{count} file failed", other: "{count} files failed" },
 
   // Closing the window and quitting (design board 33).
-  "closing.title": "Reference library keeps running in the tray",
+  "closing.title": "smidja explorer keeps running in the tray",
   "closing.body":
     "Background work goes on while the window is closed. Open it again from the icon by the clock, or by starting the app again. To end the app, choose Quit in the icon's menu.",
   "closing.dontAsk": "Don't ask again",
@@ -3522,7 +3522,7 @@ export const en = defineMessages({
   "about.problems.head.what": "What happened",
   "about.licences": "Licences",
   "about.licences.hint":
-    "Reference library is under the MIT licence. It is built from the work of others, listed here with their licences; open a row for the text.",
+    "smidja explorer is under the MIT licence. It is built from the work of others, listed here with their licences; open a row for the text.",
   "about.licences.loading": "Reading the licences…",
   "about.licences.failed": "The licences could not be loaded.",
   "about.licences.part.app": "This app",

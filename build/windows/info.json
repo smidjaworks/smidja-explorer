@@ -8,9 +8,11 @@
 			"FileVersion": "0.1.0",
 			"ProductVersion": "0.1.0",
 			"CompanyName": "",
-			"FileDescription": "Reference library",
+			"FileDescription": "smidja explorer",
+			"InternalName": "smidja-explorer",
+			"OriginalFilename": "smidja-explorer.exe",
 			"LegalCopyright": "Copyright (c) 2026 ppincak. MIT licence.",
-			"ProductName": "Reference library",
+			"ProductName": "smidja explorer",
 			"Comments": ""
 		}
 	}

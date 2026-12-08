@@ -1,5 +1,5 @@
 // Package shell is the desktop app: a Wails v3 window over the Go core.
-// cmd/reflib calls Main.
+// cmd/smidja-explorer calls Main.
 //
 // This file only wires things together: the embedded UI, the data folder and
 // its stores. shell.go holds what runs: the services, the worker, the
@@ -33,8 +33,8 @@ import (
 const version = "0.1.0"
 
 // appName is the app's name where Windows shows it: the window's title,
-// the start-up window, the single-instance lock.
-const appName = "Reference library"
+// the start-up window (ADR 0064).
+const appName = instance.Title
 
 // assets is the built UI, embedded by the frontend package.
 var assets = frontend.Dist
@@ -94,7 +94,7 @@ func init() {
 	application.RegisterEvent[api.OutsideDrop](api.EvOutsideImage)
 }
 
-// Main runs the app until it quits; cmd/reflib's main calls it.
+// Main runs the app until it quits; cmd/smidja-explorer's main calls it.
 func Main() {
 	defer waitForNewCopy()
 	plat, placed, err := placesFromEnv(platform.New())

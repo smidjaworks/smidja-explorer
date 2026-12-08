@@ -3925,8 +3925,8 @@ export const cs = defineLanguage({
     many: "{count} souboru nelze zpracovat",
     other: "{count} souborů nelze zpracovat",
   },
-  "tray.title": "Reference library",
-  "tray.open": "Otevřít Reference library",
+  "tray.title": "smidja explorer",
+  "tray.open": "Otevřít smidja explorer",
   "tray.showFailed": "Zobrazit, co selhalo",
   "tray.pause": "Pozastavit práci na pozadí",
   "tray.resume": "Pokračovat v práci na pozadí",
@@ -3944,7 +3944,7 @@ export const cs = defineLanguage({
     many: "{count} souboru selhalo",
     other: "{count} souborů selhalo",
   },
-  "closing.title": "Reference library dál běží v oznamovací oblasti",
+  "closing.title": "smidja explorer dál běží v oznamovací oblasti",
   "closing.body":
     "Práce na pozadí pokračuje i při zavřeném okně. Znovu ho otevřete ikonou u hodin nebo opětovným spuštěním aplikace. Aplikaci ukončíte příkazem Ukončit v nabídce ikony.",
   "closing.dontAsk": "Příště se neptat",
@@ -4288,7 +4288,7 @@ export const cs = defineLanguage({
   "about.problems.head.what": "Co se stalo",
   "about.licences": "Licence",
   "about.licences.hint":
-    "Reference library je pod licencí MIT. Je postavena na práci jiných, uvedené zde s jejich licencemi; text zobrazíte rozbalením řádku.",
+    "Aplikace smidja explorer je pod licencí MIT. Je postavena na práci jiných, uvedené zde s jejich licencemi; text zobrazíte rozbalením řádku.",
   "about.licences.loading": "Načítání licencí…",
   "about.licences.failed": "Licence se nepodařilo načíst.",
   "about.licences.part.app": "Tato aplikace",

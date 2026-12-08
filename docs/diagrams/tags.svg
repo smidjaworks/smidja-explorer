@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 550" width="1360" height="550" role="img" aria-label="A tag added in the viewer or the selection editor becomes a confirmed row in file_tags and one taken off becomes rejected; the tag manager renames, retypes, merges and deletes tags; the tag API then names the changed files, or a reset, to a hub, whose tags.changed event makes every view read its tags and counts again. Suggestions from metadata and models only ever write the suggested state.">
-<title>Reference library: Tags by hand</title>
+<title>smidja explorer: Tags by hand</title>
 <style>
 .bg{fill:#fbfbfd}
 .node{fill:#fff;stroke:#3b4252;stroke-width:1.3}

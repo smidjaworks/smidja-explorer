@@ -99,7 +99,7 @@ func (p *page) head(cat models.Catalogue) {
 func (p *page) manual() {
 	p.line("## Getting the files by hand")
 	p.line("")
-	p.line("On a machine without the internet, download each file from its address below on another one, and copy it to the place the table names, under the models folder: Settings › Models shows it (by default `models` beside `reflib.exe`), and each model's **Get the files by hand** names its folder and its files, opens the folder with **Show in Explorer** and copies the addresses with their SHA-256 with **Copy the addresses**. Keep the folders in the names.")
+	p.line("On a machine without the internet, download each file from its address below on another one, and copy it to the place the table names, under the models folder: Settings › Models shows it (by default `models` beside `smidja-explorer.exe`), and each model's **Get the files by hand** names its folder and its files, opens the folder with **Show in Explorer** and copies the addresses with their SHA-256 with **Copy the addresses**. Keep the folders in the names.")
 	p.line("")
 	p.line("Settings › Models looks at the files by their size when it opens and after **Check for new models**: a model whose files are all in place says **Files in place** and offers **Accept**, one with some says how many, and one whose name is taken by a file of another size says a file is in the way. " +
 		"**Accept** shows the licence and installs without the network: each file is hashed and, with the right size and SHA-256, taken as it is; a file of the pack's taken out of its archive is checked the same way. " +

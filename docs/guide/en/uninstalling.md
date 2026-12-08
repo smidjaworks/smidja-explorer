@@ -15,7 +15,7 @@ The app keeps three things apart: the program, the data folder with your library
 ## Uninstall the app
 
 1. Open Windows' Settings, then Apps, Installed apps.
-2. Find Reference library, open its menu and choose Uninstall. The uninstaller is also in the Start menu, beside the app.
+2. Find smidja explorer, open its menu and choose Uninstall. The uninstaller is also in the Start menu, beside the app.
 3. If the app is running, perhaps only in the tray, the uninstaller asks it to close. It finishes what it is writing and quits.
 
 If the app does not close within a minute, quit it from the tray and uninstall again.

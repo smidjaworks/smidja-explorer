@@ -49,21 +49,21 @@ func askOn(conn io.ReadWriteCloser, req instance.Request) (reply, error) {
 	}
 	var a instance.Answer
 	if err := instance.ReadLine(r, &a); err != nil {
-		return reply{}, fmt.Errorf("reflib did not answer: %w", err)
+		return reply{}, fmt.Errorf("smidja explorer did not answer: %w", err)
 	}
 	if !a.OK {
-		return reply{}, fmt.Errorf("reflib refused the command: %s", a.Code)
+		return reply{}, fmt.Errorf("smidja explorer refused the command: %s", a.Code)
 	}
 	if err := instance.WriteLine(conn, req); err != nil {
 		return reply{}, err
 	}
 	var raw json.RawMessage
 	if err := json.NewDecoder(r).Decode(&raw); err != nil {
-		return reply{}, fmt.Errorf("reading reflib's answer: %w", err)
+		return reply{}, fmt.Errorf("reading smidja explorer's answer: %w", err)
 	}
 	var rep reply
 	if err := json.Unmarshal(raw, &rep); err != nil {
-		return reply{}, fmt.Errorf("reading reflib's answer: %w", err)
+		return reply{}, fmt.Errorf("reading smidja explorer's answer: %w", err)
 	}
 	rep.raw = raw
 	return rep, nil
@@ -83,7 +83,7 @@ func answered[T any](c *call, req instance.Request, ask func(instance.Request) (
 		return exitFailed
 	}
 	if rep.Shape != shape.Version {
-		c.say("rl: reflib answers in shape %d, this rl reads %d; use the rl beside the app\n", rep.Shape, shape.Version)
+		c.say("rl: smidja explorer answers in shape %d, this rl reads %d; use the rl beside the app\n", rep.Shape, shape.Version)
 		return exitFailed
 	}
 	if c.has("--json") {
@@ -97,7 +97,7 @@ func answered[T any](c *call, req instance.Request, ask func(instance.Request) (
 	}
 	var data T
 	if err := json.Unmarshal(rep.Data, &data); err != nil {
-		c.say("rl: reading reflib's answer: %v\n", err)
+		c.say("rl: reading smidja explorer's answer: %v\n", err)
 		return exitFailed
 	}
 	show(c, data)

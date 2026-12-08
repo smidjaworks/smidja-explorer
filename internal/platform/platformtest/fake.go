@@ -80,9 +80,11 @@ type Fake struct {
 	// PathOfUser is the user's own PATH, which UserPath reads and
 	// SetUserPath writes.
 	PathOfUser string
-	Renamed    [][2]string // from, to
-	Copied     [][2]string
-	Moved      [][2]string
+	// AutostartMoves are the calls of MoveAutostart: from, to, name.
+	AutostartMoves [][3]string
+	Renamed        [][2]string // from, to
+	Copied         [][2]string
+	Moved          [][2]string
 	// The paths HandOver was told of.
 	HandedOver []string
 	// Every call of Files, with its actor; one whose context names none is
@@ -494,6 +496,15 @@ func (f *Fake) SetUserPath(value string) error {
 	}
 	f.PathOfUser = value
 	return nil
+}
+
+// MoveAutostart records the call in AutostartMoves and moves nothing; it
+// returns Err.
+func (f *Fake) MoveAutostart(from, to, name string) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.AutostartMoves = append(f.AutostartMoves, [3]string{from, to, name})
+	return false, f.Err
 }
 
 // BindLifetime records the process ID in Bound and returns Err.

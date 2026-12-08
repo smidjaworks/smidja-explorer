@@ -6,7 +6,7 @@ lead: Vaše obrázky, štítky a odpovědi zůstávají ve vašem počítači. T
 version: 0.1.0
 minutes: 3
 screens: [board 106]
-translatedFrom: 92ae01ec9679ec484398dd0a7d3d4c7a4ebae3a5cabeb561f2b607c14fecdbcf
+translatedFrom: 251cfbd64a1fa54799d4d3dd2e69a7803ce8aa94bf32be7411168e771038ff9d
 ---
 
 # Soukromí
@@ -29,7 +29,7 @@ Modely | Když otevřete Modely, nejvýše jednou denně, nebo stisknete Zkontro
 Obrázek z prohlížeče | Když webový prohlížeč přetáhne obrázek jen jako adresu | Web, na kterém obrázek je, stejně jako se ho ptal prohlížeč.
 ```
 
-Každý je prostý požadavek: bez cookie, bez identifikátoru a bez verze aplikace. Požadavky aktualizací a modelů říkají jen to, že přicházejí od reflib.
+Každý je prostý požadavek: bez cookie, bez identifikátoru a bez verze aplikace. Požadavky aktualizací a modelů říkají jen to, že přicházejí od smidja-explorer.
 
 Každý požadavek uvidíte v **Nastavení**, v části **Soukromí**, pod **Požadavky na internet**: kdy, co, na jakou adresu a co se vrátilo.
 

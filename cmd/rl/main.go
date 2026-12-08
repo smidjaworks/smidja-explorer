@@ -1,4 +1,4 @@
-// Command rl is reflib's command-line program (ADR 0028): the owner's own
+// Command rl is smidja explorer's command-line program (ADR 0028): the owner's own
 // tool at a terminal, and the relay of the assistants' MCP server. It
 // holds no database code: every command asks the running app over its
 // local channel, starting the app in the tray when no copy runs. Its

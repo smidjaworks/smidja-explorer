@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 560" width="1400" height="560" role="img" aria-label="The Wails part has two halves we write, the Preact frontend and a thin Go shell, joined by three things Wails provides: generated bindings, an event bus and an asset server. The shell only translates between the UI and the core.">
-<title>Reference library: the Wails part</title>
+<title>smidja explorer: the Wails part</title>
 <style>
 .bg{fill:#fbfbfd}
 .node{fill:#fff;stroke:#3b4252;stroke-width:1.3}

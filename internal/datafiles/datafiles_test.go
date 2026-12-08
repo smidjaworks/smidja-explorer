@@ -40,10 +40,10 @@ func TestInNamesOnlyWhatTheAppWrote(t *testing.T) {
 		folder, rel string
 		want        Kind
 	}{
-		{"updates", "reflib-1.2.0-amd64-installer.exe", Installer},
-		{"updates", "reflib-1.2.0-rc1-amd64-installer.exe.part", Installer},
+		{"updates", "smidja-explorer-1.2.0-amd64-installer.exe", Installer},
+		{"updates", "smidja-explorer-1.2.0-rc1-amd64-installer.exe.part", Installer},
 		{"updates", "notes.txt", Foreign},
-		{"updates", "sub/reflib-1.2.0-amd64-installer.exe", Foreign},
+		{"updates", "sub/smidja-explorer-1.2.0-amd64-installer.exe", Foreign},
 		{"standins", "812-1a2b-kx3e9f0-psd2.jpg", StandIn},
 		{"standins", "812-1a2b--kx3e9f0-raw1.png", StandIn},
 		{"standins", "holiday.jpg", Foreign},

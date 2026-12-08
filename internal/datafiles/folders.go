@@ -119,7 +119,7 @@ const partSuffix = ".part"
 
 // InstallerFile says whether a name at the top of updates\ is a release's
 // installer, whole or in part: a name with this system's ending for one, as
-// internal/update takes it (reflib-1.1.0-amd64-installer.exe on Windows;
+// internal/update takes it (smidja-explorer-1.1.0-amd64-installer.exe on Windows;
 // internal/platform/program knows the ending).
 func InstallerFile(rel string) bool {
 	n := strings.TrimSuffix(strings.ToLower(rel), partSuffix)

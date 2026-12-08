@@ -104,7 +104,7 @@ func TestQuitRefusedByAnOlderApp(t *testing.T) {
 func TestPathAddAndRemoveKeepTheRest(t *testing.T) {
 	e, plat, _ := newEnv(t)
 	plat.PathOfUser = `%USERPROFILE%\bin;C:\Tools\`
-	dir := `C:\Users\me\AppData\Local\Programs\Reference library`
+	dir := `C:\Users\me\AppData\Local\Programs\smidja explorer`
 	for range 2 {
 		if code := e.run([]string{"path", "add", dir}); code != exitOK {
 			t.Fatal(code)

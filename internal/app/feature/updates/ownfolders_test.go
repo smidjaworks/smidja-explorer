@@ -14,7 +14,7 @@ import (
 func TestTheStartRemovesOnlyTheAppsOwnFiles(t *testing.T) {
 	dir := t.TempDir()
 	ours := []string{
-		filepath.Join(updateDirName, "reflib-1.2.0-amd64-installer.exe.part"),
+		filepath.Join(updateDirName, "smidja-explorer-1.2.0-amd64-installer.exe.part"),
 		filepath.Join(base.StandInsFolder, "812-1a2b-kx3e9f0-psd2.jpg"),
 	}
 	owners := []string{
@@ -42,7 +42,7 @@ func TestTheStartRemovesOnlyTheAppsOwnFiles(t *testing.T) {
 // updates\ goes once the app's installers were the only files in it.
 func TestAnEmptiedUpdatesFolderGoes(t *testing.T) {
 	dir := t.TempDir()
-	write(t, filepath.Join(dir, updateDirName, "reflib-1.2.0-amd64-installer.exe"))
+	write(t, filepath.Join(dir, updateDirName, "smidja-explorer-1.2.0-amd64-installer.exe"))
 	clearUpdateFiles(dir)
 	if _, err := os.Stat(filepath.Join(dir, updateDirName)); !os.IsNotExist(err) {
 		t.Errorf("the folder stayed: %v", err)

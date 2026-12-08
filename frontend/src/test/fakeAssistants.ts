@@ -31,7 +31,7 @@ export function startState(): AssistantState {
 
 const CONNECT: AssistantConnect = {
   program: "C:\\Program Files\\reflib\\rl.exe",
-  name: "reflib",
+  name: "smidja-explorer",
   arg: "mcp",
   found: true,
 };

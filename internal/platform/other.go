@@ -105,6 +105,10 @@ func (machine) UserPath() (string, error) { return "", errors.ErrUnsupported }
 
 func (machine) SetUserPath(string) error { return errors.ErrUnsupported }
 
+// MoveAutostart has nothing to move: no version before the app's name
+// started with these systems.
+func (machine) MoveAutostart(string, string, string) (bool, error) { return false, nil }
+
 func (machine) SystemVersion() (contracts.SystemVersion, error) {
 	return contracts.SystemVersion{}, ErrNotImplemented
 }

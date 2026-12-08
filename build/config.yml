@@ -4,8 +4,8 @@ version: '3'
 
 info:
   companyName: ""
-  productName: "Reference library"
-  productIdentifier: "local.reflib"
+  productName: "smidja explorer"
+  productIdentifier: "local.smidja-explorer"
   description: "File explorer and reference-image library"
   copyright: "Copyright (c) 2026 ppincak. MIT licence."
   comments: ""

@@ -14,21 +14,34 @@ import (
 	"reflib/internal/platform/program"
 )
 
-// Name is the app's short name: the lock's, the pipe's, the MCP server's
-// and the program's. It changes in this one place when the app is named
-// (ADR 0028 question 12).
+// Name is the app's short name as its copies find each other: the lock's
+// and the pipe's. It stays "reflib" after the app was named smidja
+// explorer, so a new build still finds a copy of an earlier version on the
+// same data folder (the installer's quit, rl, a second start) and the data
+// folder keeps its name (ADR 0064).
 const Name = "reflib"
+
+// AppName is the app's name where a program reads it: its program file's,
+// the MCP server's, the public JSON's "app" (ADR 0064).
+const AppName = "smidja-explorer"
+
+// Title is the app's name where people read it: the window's, the tray's,
+// Windows' lists. Lower case, as the owner's other apps (ADR 0064).
+const Title = "smidja explorer"
 
 // TrayArg starts the app with no window, as if just closed: as Windows
 // starts it at sign-in, and rl when no copy runs (ADR 0040, 0028).
 const TrayArg = "--tray"
 
 // Program is the app's program file, and RL the command-line program's,
-// side by side in the app's folder, as this system names them (reflib.exe
-// and rl.exe on Windows).
+// side by side in the app's folder, as this system names them
+// (smidja-explorer.exe and rl.exe on Windows). OldProgram is the program
+// file of the versions before the name (reflib.exe): starting with the
+// system that still names it moves to Program.
 var (
-	Program = program.File(Name)
-	RL      = program.File("rl")
+	Program    = program.File(AppName)
+	OldProgram = program.File(Name)
+	RL         = program.File("rl")
 )
 
 // ID names the lock that keeps one copy of the app per data folder.

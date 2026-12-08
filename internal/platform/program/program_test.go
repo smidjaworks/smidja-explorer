@@ -24,13 +24,13 @@ func TestWindowsNamesItsProgramsWithExe(t *testing.T) {
 
 func TestWindowsNamesItsInstaller(t *testing.T) {
 	w := For("windows")
-	if got := w.InstallerFile("reflib-1.1.0"); got != "reflib-1.1.0-amd64-installer.exe" {
+	if got := w.InstallerFile("smidja-explorer-1.1.0"); got != "smidja-explorer-1.1.0-amd64-installer.exe" {
 		t.Errorf("the installer's name: %q", got)
 	}
-	if stem, ok := w.InstallerStem("reflib-1.1.0-amd64-installer.exe"); !ok || stem != "reflib-1.1.0" {
+	if stem, ok := w.InstallerStem("smidja-explorer-1.1.0-amd64-installer.exe"); !ok || stem != "smidja-explorer-1.1.0" {
 		t.Errorf("the installer's stem: %q, %v", stem, ok)
 	}
-	for _, name := range []string{"-amd64-installer.exe", "reflib-1.1.0.exe", "notes.txt", ""} {
+	for _, name := range []string{"-amd64-installer.exe", "smidja-explorer-1.1.0.exe", "notes.txt", ""} {
 		if stem, ok := w.InstallerStem(name); ok {
 			t.Errorf("%q is taken for an installer of %q", name, stem)
 		}
@@ -44,8 +44,8 @@ func TestASystemWithoutARowHasNoEndingAndNoInstaller(t *testing.T) {
 	if n.File("rlworker") != "rlworker" || !n.Is("rlworker") || n.Key(" Worker ") != "worker" {
 		t.Errorf("names without a row: %q, %v, %q", n.File("rlworker"), n.Is("rlworker"), n.Key(" Worker "))
 	}
-	if n.InstallerFile("reflib-1.1.0") != "" {
-		t.Errorf("an installer is named: %q", n.InstallerFile("reflib-1.1.0"))
+	if n.InstallerFile("smidja-explorer-1.1.0") != "" {
+		t.Errorf("an installer is named: %q", n.InstallerFile("smidja-explorer-1.1.0"))
 	}
 	if stem, ok := n.InstallerStem("anything"); ok {
 		t.Errorf("a name is taken for an installer of %q", stem)

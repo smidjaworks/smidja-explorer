@@ -32,6 +32,7 @@ import (
 	"reflib/internal/app/feature/undo"
 	"reflib/internal/app/feature/updates"
 	"reflib/internal/contracts"
+	"reflib/internal/instance"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/models/fetch"
 	"reflib/internal/sequences"
@@ -200,7 +201,7 @@ func (sh *shell) assemble(plat contracts.Platform) (*app.Core, error) {
 	}
 	sh.useVectors(plat, core, manager, cleanup, backlog)
 	sh.useModels(core, manager, gov)
-	sh.useLifetime(core)
+	sh.useLifetime(plat, core)
 	sh.useAssistants(plat, core)
 	sh.useUpdates(plat, core)
 	sh.core = core
@@ -270,7 +271,7 @@ func (sh *shell) allServices(core *app.Core) []application.Service {
 }
 
 // useModelManager makes the model manager (ADR 0047 §4, §16), the one
-// source of the installed models: the models folder beside reflib.exe by
+// source of the installed models: the models folder beside smidja-explorer.exe by
 // default, the worker it checks models with, the governor's word on the
 // card's memory, the check of the runtime pack's files before each
 // load_runtime, and the registry built again when a model's state or a
@@ -446,21 +447,47 @@ func (sh *shell) useIntegrity(core *app.Core, backlog *thumbwork.Backlog, thumbs
 }
 
 // useLifetime hands the core the window, the end of the app, the tray and
-// starting with Windows (ADR 0040).
-func (sh *shell) useLifetime(core *app.Core) {
+// starting with Windows (ADR 0040), moved first from the program file of a
+// version before the app's name.
+func (sh *shell) useLifetime(plat contracts.Platform, core *app.Core) {
 	core.Tray = sh.tray.state
 	core.Lifetime = app.Lifetime{
 		Hide: sh.hideWindow,
 		Show: sh.showWindow,
 		End:  sh.quit,
 	}
-	opts := application.AutostartOptions{Arguments: []string{app.TrayArg}}
+	moveAutostart(plat)
+	// The value is named as the installer names it, whatever Wails would
+	// make of the title.
+	opts := application.AutostartOptions{Identifier: instance.AppName, Arguments: []string{app.TrayArg}}
 	core.Autostart = app.Autostart{
 		// Each asks Wails when it is called, not here: the parts are made
 		// without it (assemble).
 		Enable:  func() error { return sh.wails.Autostart.EnableWithOptions(opts) },
 		Disable: func() error { return sh.wails.Autostart.Disable() },
 		Enabled: func() (bool, error) { return sh.wails.Autostart.IsEnabled() },
+	}
+}
+
+// moveAutostart moves starting with Windows from smidja-explorer.exe, the program
+// file of the versions before the app's name, beside this one, to this
+// one, with its arguments (ADR 0064). The installer does the same; a
+// portable copy unpacked over an earlier one has only this.
+func moveAutostart(plat contracts.Platform) {
+	exe, err := os.Executable()
+	if err != nil {
+		return
+	}
+	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = resolved
+	}
+	old := filepath.Join(filepath.Dir(exe), instance.OldProgram)
+	moved, err := plat.MoveAutostart(old, exe, instance.AppName)
+	switch {
+	case err != nil:
+		log.Print("starting with Windows: move it from ", instance.OldProgram, ": ", err)
+	case moved:
+		log.Print("starting with Windows: moved from ", instance.OldProgram)
 	}
 }
 

@@ -29,7 +29,7 @@ type reach struct {
 }
 
 // systemReach reaches the app as installed: REFLIB_DATA or the system's
-// data folder, the bootstrap file in it, reflib.exe beside rl.exe.
+// data folder, the bootstrap file in it, smidja-explorer.exe beside rl.exe.
 func systemReach(plat contracts.Platform) reach {
 	return reach{
 		dataDir: func() (string, error) { return dataFolder(plat) },
@@ -65,12 +65,12 @@ func (r reach) connect() (io.ReadWriteCloser, error) {
 		return conn, err
 	}
 	if err := r.start(); err != nil {
-		return nil, fmt.Errorf("start reflib: %w", err)
+		return nil, fmt.Errorf("start smidja explorer: %w", err)
 	}
 	for deadline := time.Now().Add(r.wait); time.Now().Before(deadline); time.Sleep(r.poll) {
 		if conn, err = r.dial(name); !errors.Is(err, contracts.ErrNoListener) {
 			return conn, err
 		}
 	}
-	return nil, fmt.Errorf("reflib did not answer within %s", r.wait)
+	return nil, fmt.Errorf("smidja explorer did not answer within %s", r.wait)
 }
