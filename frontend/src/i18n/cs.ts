@@ -7105,6 +7105,12 @@ export const cs = defineLanguage({
   },
   "toast.openQueue": "Otevřít frontu",
   "toast.deletingOff": "Přesouvání souborů do koše je vypnuté v Nastavení › Soubory.",
+  "toast.confirmedAll": {
+    one: "U souboru potvrzen {count} navržený štítek",
+    few: "U souboru potvrzeny {count} navržené štítky",
+    many: "U souboru potvrzeno {count} navrženého štítku",
+    other: "U souboru potvrzeno {count} navržených štítků",
+  },
   "toast.hint.tickFirst": "Nic není zaškrtnuté. Mezerník zaškrtne soubor pod kurzorem; klávesy pak odpoví u zaškrtnutých souborů.",
   "toast.hint.foldersKept": "Do koše jdou jen soubory; vybrané složky zůstávají, kde jsou.",
   "toast.openSettings": "Otevřít Nastavení",

@@ -6,7 +6,17 @@ import type { Block } from "./findsimilar";
 
 /** What just happened, for the toast: paths copied, files moved to the recycle bin, files left alone, missing files removed or found again, copies of a duplicate moved to the recycle bin, images put first in the description model's line (board 83), picked files no longer there or put back first in their lines (board 108). */
 export interface Counted {
-  kind: "copied" | "deleted" | "skipped" | "removed" | "back" | "duplicates" | "describing" | "notThere" | "retried";
+  kind:
+    | "copied"
+    | "deleted"
+    | "skipped"
+    | "removed"
+    | "back"
+    | "duplicates"
+    | "describing"
+    | "notThere"
+    | "retried"
+    | "confirmedAll";
   count: number;
 }
 

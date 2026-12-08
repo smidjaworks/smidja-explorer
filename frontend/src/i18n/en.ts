@@ -5731,6 +5731,7 @@ export const en = defineMessages({
   },
   "toast.openQueue": "Open the Queue",
   "toast.deletingOff": "Moving files to the recycle bin is switched off in Settings › Files.",
+  "toast.confirmedAll": { one: "{count} suggested tag confirmed on this file", other: "{count} suggested tags confirmed on this file" },
   "toast.hint.tickFirst": "Nothing is ticked. Space ticks the file under the cursor; the keys answer the files ticked.",
   "toast.hint.foldersKept": "Only files go to the recycle bin; the folders selected stay where they are.",
   "toast.openSettings": "Open Settings",

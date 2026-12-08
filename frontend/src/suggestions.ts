@@ -15,6 +15,7 @@ import * as api from "./api";
 import { fileRead } from "./fileread";
 import { menuState } from "./menus";
 import * as meta from "./metadata";
+import { say } from "./notice";
 import * as problem from "./problem";
 import { display, forViewer, type Display } from "./tagdisplay";
 import { readVocabulary, withSeries } from "./tagging";
@@ -172,36 +173,43 @@ export function whenAnswered(fn: (file: number) => void): void {
 // ---- answers ----
 
 /** Runs an answer on the file shown, then reads it and its tags again; a refusal shows as the problem. */
-async function answer(call: (file: number) => Promise<unknown>): Promise<void> {
+async function answer(call: (file: number) => Promise<unknown>): Promise<boolean> {
   const id = reader.wanted();
-  if (id === undefined || !inLibrary.value) return;
+  if (id === undefined || !inLibrary.value) return false;
   menu.value = null;
-  await problem.attempt(() => call(id));
-  if (reader.wanted() !== id) return;
+  const done = await problem.attempt(() => call(id));
+  if (reader.wanted() !== id) return done;
   answered.value = true;
   afterAnswer(id);
   await reader.again();
+  return done;
 }
 
 /** A click on a suggested chip: the tag is confirmed on the file. */
-export const confirm = (tag: number): Promise<void> => answer((id) => api.confirmTag([id], tag));
+export const confirm = async (tag: number): Promise<void> => {
+  await answer((id) => api.confirmTag([id], tag));
+};
 
 /** The cross of a suggested chip: the tag is rejected on the file, and never suggested on it again. */
-export const reject = (tag: number): Promise<void> => answer((id) => api.rejectTag([id], tag));
+export const reject = async (tag: number): Promise<void> => {
+  await answer((id) => api.rejectTag([id], tag));
+};
 
-/** "Confirm all" and A: every suggestion on the file, in one call; Not sure items are left out. */
-export function confirmAll(): Promise<void> {
+/** "Confirm all" and A: every suggestion on the file, in one call; Not sure items are left out. The toast says how many, with Undo. */
+export async function confirmAll(): Promise<void> {
   const tags = confirmable(shown.value?.entries ?? []);
-  if (tags.length === 0) return Promise.resolve();
-  return answer((id) => api.confirmFile(id, tags));
+  if (tags.length === 0) return;
+  if (await answer((id) => api.confirmFile(id, tags))) say({ kind: "confirmedAll", count: tags.length });
 }
 
 /** A conflict answered on the file: the tag picked, or 0 for Neither. */
-export const pick = (key: string, tag: number): Promise<void> => answer((id) => api.pickTag([id], key, tag));
+export const pick = async (key: string, tag: number): Promise<void> => {
+  await answer((id) => api.pickTag([id], key, tag));
+};
 
 /** "Create the tag": the new name as found, of the kind proposed; a tagger's character with the series it proposed. */
-export function createTag(e: api.ReviewEntry): Promise<void> {
-  return answer(async () => {
+export async function createTag(e: api.ReviewEntry): Promise<void> {
+  await answer(async () => {
     const made = await api.createTags([{ key: e.key, name: e.name, kind: kindOf(e.type) }]);
     const series = e.series?.[0] ?? "";
     if (kindOf(e.type) === "character" && series !== "") await withSeries(made, series);
@@ -210,7 +218,9 @@ export function createTag(e: api.ReviewEntry): Promise<void> {
 }
 
 /** "Not a tag": the name is ignored from then on. */
-export const notATag = (e: api.ReviewEntry): Promise<void> => answer(() => api.notATag([e.key]));
+export const notATag = async (e: api.ReviewEntry): Promise<void> => {
+  await answer(() => api.notATag([e.key]));
+};
 
 // ---- Why and the menu ----
 

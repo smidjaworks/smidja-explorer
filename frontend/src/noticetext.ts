@@ -95,6 +95,7 @@ const sentences = {
   describing: "toast.describing",
   notThere: "toast.notThere",
   retried: "toast.retried",
+  confirmedAll: "toast.confirmedAll",
 } as const satisfies Record<Counted["kind"], MessageKey>;
 
 /** A test of whether a toast is of one of these kinds. */
@@ -112,6 +113,7 @@ const isUndo = kindIn(UNDO);
 const FILE_WORK = [
   "confirmedTag",
   "rejectedTag",
+  "confirmedAll",
   "copiedTo",
   "movedTo",
   "webSaved",
@@ -136,6 +138,7 @@ const isCounted = kindIn([
   "describing",
   "notThere",
   "retried",
+  "confirmedAll",
 ] as const);
 
 /** The toasts of what was put on the clipboard or saved, and of a picture not searched with. */

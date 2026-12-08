@@ -89,9 +89,9 @@ describe("DeleteDialog with the viewer", () => {
     return all;
   }
 
-  it("greys Delete and answers the Delete key with the toast while deleting is off (board 129)", async () => {
+  it("greys Move to the recycle bin and answers the Delete key with the toast while deleting is off (board 129)", async () => {
     const { del } = await viewing(false);
-    const button = screen.getByRole("button", { name: "Delete" });
+    const button = screen.getByRole("button", { name: "Move to the recycle bin" });
     expect(button.hasAttribute("disabled")).toBe(true);
     expect(button.getAttribute("title")).toBe("Switched off in Settings");
     press("Delete");
@@ -103,7 +103,7 @@ describe("DeleteDialog with the viewer", () => {
 
   it("asks first, names the file, and keeps the viewer's keys out of the question", async () => {
     const { api, v } = await viewing(true);
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Move to the recycle bin" }));
     const dialog = await screen.findByRole("dialog", { name: "Move 1 file to the recycle bin?", hidden: true });
     expect(dialog.textContent).toContain("file_260.png");
     const buttons = [...dialog.querySelectorAll("button")].map((b) => b.textContent);
