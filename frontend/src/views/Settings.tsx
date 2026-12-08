@@ -260,7 +260,12 @@ const folderRow = (folder: LibraryDir): TableRow => ({
     { text: <ScanState folder={folder} /> },
     {
       text: (
-        <Button variant="plain" size="xs" onClick={() => void leaving.askRemove(folder.path)}>
+        <Button
+          variant="plain"
+          size="xs"
+          aria-label={t("settings.library.remove.label", { path: folder.path })}
+          onClick={() => void leaving.askRemove(folder.path)}
+        >
           {t("settings.library.remove")}
         </Button>
       ),

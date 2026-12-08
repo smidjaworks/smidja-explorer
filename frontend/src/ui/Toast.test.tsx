@@ -78,6 +78,8 @@ describe("ToastHost", () => {
     );
     const host = container.querySelector(".ap-toasts");
     expect(host?.getAttribute("aria-live")).toBe("polite");
+    // The host says each toast once: a toast is no live region of its own inside it.
+    expect(container.querySelector(".ap-toast")?.getAttribute("aria-live")).toBe("off");
     expect([...container.querySelectorAll(".ap-toast")].map((e) => e.textContent)).toEqual(["Two", "Three", "Four"]);
   });
 

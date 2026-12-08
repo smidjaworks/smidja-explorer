@@ -2593,6 +2593,7 @@ export const en = defineMessages({
   "settings.library.hint":
     "Files in these folders, and everything under them, are tagged and searchable. Any other folder can still be browsed.",
   "settings.library.remove": "Remove from library…",
+  "settings.library.remove.label": "Remove from library: {path}",
   // The questions before a folder leaves the library (board 170)
   "leaving.remove.title": "Remove “{name}” from the library?",
   "leaving.remove.body": {
@@ -2642,6 +2643,8 @@ export const en = defineMessages({
   "settings.excluded.byIgnore": "Has a .ignore file",
   "settings.excluded.include": "Include again",
   "settings.excluded.showFile": "Show the file",
+  "settings.excluded.include.label": "Include again: {path}",
+  "settings.excluded.showFile.label": "Show the file: {path}",
   "settings.excluded.table": "Excluded folders",
   "settings.excluded.col.folder": "Folder",
   "settings.excluded.col.why": "Why",

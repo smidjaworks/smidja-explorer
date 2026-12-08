@@ -23,7 +23,7 @@ describe("Settings, exclusions", () => {
   it("lists a folder with a .ignore file, and shows the file", async () => {
     const { api } = await opened();
     expect(screen.getByText("Has a .ignore file")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Show the file" }));
+    fireEvent.click(screen.getByRole("button", { name: `Show the file: ${ART}\\raw` }));
     await vi.waitFor(() => expect(api.showIgnoreFile).toHaveBeenCalledWith(`${ART}\\raw`));
   });
 
@@ -33,7 +33,7 @@ describe("Settings, exclusions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Exclude a folder" }));
     await screen.findByText(`${ART}\\private`);
     expect(screen.getByText("Chosen here")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Include again" }));
+    fireEvent.click(screen.getByRole("button", { name: `Include again: ${ART}\\private` }));
     await vi.waitFor(() => expect(screen.queryByText(`${ART}\\private`)).toBeNull());
     expect(api.includeDir).toHaveBeenCalledWith(`${ART}\\private`);
   });

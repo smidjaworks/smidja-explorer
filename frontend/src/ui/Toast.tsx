@@ -96,6 +96,8 @@ export function Toast({
     <div
       class={cx("ap-toast", tone === "danger" && "ap-toast--danger")}
       role={tone === "danger" ? "alert" : "status"}
+      // The host is the live region that says it; a status of its own would say it twice.
+      aria-live={tone === "danger" ? undefined : "off"}
       {...holds}
     >
       <span class="ap-toast__text">{children}</span>

@@ -3069,6 +3069,7 @@ export const cs = defineLanguage({
   "settings.library.hint":
     "Soubory v těchto složkách a ve všem pod nimi se označují štítky a dají se hledat. Procházet lze i jakoukoli jinou složku.",
   "settings.library.remove": "Odebrat z knihovny…",
+  "settings.library.remove.label": "Odebrat z knihovny: {path}",
   "leaving.remove.title": "Odebrat „{name}“ z knihovny?",
   "leaving.remove.body": {
     one: "{count} soubor zůstane na disku i se svými štítky, poznámkami a zdroji. Složka zmizí ze stromu a její soubory z hledání. Když ji do 30 dní přidáte znovu, nic se nebude dělat znovu. Potom se náhledy, popisy a data podobnosti jejích souborů bez štítků smažou, aby se ušetřilo místo.",
@@ -3127,6 +3128,8 @@ export const cs = defineLanguage({
   "settings.excluded.byIgnore": "Obsahuje soubor .ignore",
   "settings.excluded.include": "Znovu zahrnout",
   "settings.excluded.showFile": "Zobrazit soubor",
+  "settings.excluded.include.label": "Znovu zahrnout: {path}",
+  "settings.excluded.showFile.label": "Zobrazit soubor: {path}",
   "settings.excluded.table": "Vyloučené složky",
   "settings.excluded.col.folder": "Složka",
   "settings.excluded.col.why": "Důvod",

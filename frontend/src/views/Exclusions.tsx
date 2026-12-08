@@ -62,11 +62,21 @@ export interface ExcludedActionProps {
 /** The way back of an excluded folder: Include again when it was chosen here, else Show the file. */
 function ExcludedAction({ dir }: ExcludedActionProps): JSX.Element {
   return dir.why === "setting" ? (
-    <Button variant="plain" size="xs" onClick={() => void ex.includeDir(dir.path)}>
+    <Button
+      variant="plain"
+      size="xs"
+      aria-label={t("settings.excluded.include.label", { path: dir.path })}
+      onClick={() => void ex.includeDir(dir.path)}
+    >
       {t("settings.excluded.include")}
     </Button>
   ) : (
-    <Button variant="plain" size="xs" onClick={() => void ex.showIgnoreFile(dir.path)}>
+    <Button
+      variant="plain"
+      size="xs"
+      aria-label={t("settings.excluded.showFile.label", { path: dir.path })}
+      onClick={() => void ex.showIgnoreFile(dir.path)}
+    >
       {t("settings.excluded.showFile")}
     </Button>
   );
