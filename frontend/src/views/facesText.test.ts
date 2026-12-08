@@ -43,7 +43,7 @@ describe("a face's row", () => {
     const row = text.rowOf(face(), { id: 260, thumbV: "v1" }, { width: 800, height: 400 });
     expect(row.picture?.src).toContain("/thumb/260");
     expect(row.picture?.place).toBeDefined();
-    expect(row.name).toBe("No one you named");
+    expect(row.name).toBe("Not named yet");
     expect(row.action).toBe("This is…");
     expect(text.rowOf(face(), undefined, { width: 800, height: 400 }).picture).toEqual({});
   });

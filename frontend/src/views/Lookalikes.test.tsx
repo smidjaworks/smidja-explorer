@@ -131,7 +131,7 @@ describe("the group", () => {
   it("says Not alike with a toast that offers Undo", async () => {
     await started([group(10, 4, 0.9), group(20, 3, 0.9)]);
     await open();
-    fireEvent.click(await screen.findByRole("button", { name: "Not alike" }));
+    fireEvent.click(await screen.findByRole("button", { name: "These aren't alike" }));
     await screen.findByText("Marked 4 files not alike");
     expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
     await screen.findByRole("heading", { name: "3 files alike" });

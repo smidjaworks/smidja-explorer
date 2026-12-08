@@ -109,7 +109,7 @@ describe("the strip at the top of the window", () => {
     expect(items).toEqual([
       "ReviewCtrl Shift R",
       "DescriptionsCtrl Shift D",
-      "TagsCtrl Shift T",
+      "Tag managerCtrl Shift T",
       "DuplicatesCtrl Shift U",
       "Look-alikes",
       "Faces",

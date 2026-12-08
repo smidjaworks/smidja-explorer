@@ -33,7 +33,7 @@ describe("the tags of the file in the viewer", () => {
     press("t");
     await vi.waitFor(() => expect(document.activeElement).toBe(field));
     type(field, "rim light");
-    expect(await screen.findByRole("menuitem", { name: /New tag "rim light"/ })).toBeTruthy();
+    expect(await screen.findByRole("menuitem", { name: /New tag “rim light”/ })).toBeTruthy();
     press("Enter", field);
     await screen.findByText("rim light", { selector: ".ap-chip" });
     expect(api.addNewTag).toHaveBeenCalledWith([260], "rim light");
@@ -56,7 +56,7 @@ describe("the tags of the file in the viewer", () => {
     render(<Viewer />);
     const field = await screen.findByRole("textbox", { name: "Add a tag" });
     type(field, "rim light");
-    await screen.findByRole("menuitem", { name: /New tag "rim light"/ });
+    await screen.findByRole("menuitem", { name: /New tag “rim light”/ });
     api.completeTag.mockRejectedValueOnce(rejection("unavailable", "library_closing"));
     press("Enter", field);
     await vi.waitFor(() => expect(problem.problem.value?.reason).toBe("library_closing"));
@@ -70,7 +70,7 @@ describe("the tags of the file in the viewer", () => {
     render(<Viewer />);
     const field = await screen.findByRole("textbox", { name: "Add a tag" });
     type(field, "rim light");
-    const line = await screen.findByRole("menuitem", { name: /New tag "rim light"/ });
+    const line = await screen.findByRole("menuitem", { name: /New tag “rim light”/ });
     expect(line.closest(".overlay--through")).not.toBeNull();
     expect(line.closest(".tag-field")).not.toBeNull();
     press("ArrowDown", field);
@@ -82,7 +82,7 @@ describe("the tags of the file in the viewer", () => {
     fireEvent.mouseDown(document.body);
     await vi.waitFor(() => expect(screen.queryByRole("menuitem", { name: /New tag/ })).toBeNull());
     type(field, "rim ligh");
-    expect(await screen.findByRole("menuitem", { name: /New tag "rim ligh"/ })).toBeTruthy();
+    expect(await screen.findByRole("menuitem", { name: /New tag “rim ligh”/ })).toBeTruthy();
   });
 
   it("adds the tag an other name belongs to with Enter, and offers the kind a prefix names", async () => {

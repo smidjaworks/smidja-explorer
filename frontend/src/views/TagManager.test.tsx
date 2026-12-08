@@ -203,7 +203,7 @@ describe("the tag manager", () => {
     expect(screen.queryByRole("menuitem", { name: /Rename to/ })).toBeNull();
     type(field, "artist:temp");
     fireEvent.click(
-      await screen.findByRole("menuitem", { name: 'Rename to "artist:temp" and keep "tmp" as an other name' }),
+      await screen.findByRole("menuitem", { name: 'Rename to "artist:temp" and keep "tmp" as another name' }),
     );
     await vi.waitFor(() => expect(api.renameTagKeeping).toHaveBeenCalledWith(3, "artist:temp"));
     await vi.waitFor(() => expect(tableNames()).toContain("artist:temp"));

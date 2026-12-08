@@ -60,7 +60,7 @@ export const en = defineMessages({
   "search.empty.folder": "Nothing matches in {folder}",
   "search.empty.below": "Nothing matches in {folder} and its subfolders",
   "search.empty.library": "Nothing matches in the library",
-  "search.empty.hint": "Try fewer words, or arm* for words that start with arm.",
+  "search.empty.hint": "Try fewer words, or a word's start with * after it, as arm* for arm and armour.",
   "search.empty.wholeLibrary": "Search the whole library",
   "search.chip.like": "Looks like: {text}",
   "search.chip.colour": "Colour: {hex}",
@@ -179,7 +179,7 @@ export const en = defineMessages({
   "size.tile": "{width} × {height}",
   "search.suggest.sentence": 'Search by what the pictures show: "{text}"',
   "search.suggest.sentenceOff": "Search by what the pictures show",
-  "search.suggest.needsModel": "Needs the image model",
+  "search.suggest.needsModel": "Needs the image similarity model",
   "search.sentence.noModel": "Searching by what pictures show needs the image similarity model.",
   "search.sentence.tooLong": "The model reads about the first 40 words; the rest is left out.",
   "search.sentence.banner": "Download the image similarity model in Models; pictures are found once they are read.",
@@ -792,7 +792,7 @@ export const en = defineMessages({
   "review.kind.unsure": { one: "Not sure {count}", other: "Not sure {count}" },
   "review.kind.conflict": { one: "Conflicts {count}", other: "Conflicts {count}" },
   "review.kind.unresolved": { one: "New names {count}", other: "New names {count}" },
-  "review.kind.recheck": { one: "Look again {count}", other: "Look again {count}" },
+  "review.kind.recheck": { one: "Check again {count}", other: "Check again {count}" },
   "review.reading": "Reading what waits for review…",
   "review.failed": "What waits for review could not be read.",
   "review.none": "Nothing to review",
@@ -966,7 +966,7 @@ export const en = defineMessages({
   "review.pair.action": "Another name too",
   // Look again (ADR 0049 §7)
   "review.recheck.body": "{name} was confirmed while {alias} was its other name. Nothing is ticked first.",
-  "review.recheck.bodyPlain": "{name} was confirmed through an other name since split off. Nothing is ticked first.",
+  "review.recheck.bodyPlain": "{name} was confirmed through another name since split off. Nothing is ticked first.",
   "review.recheck.keep": { one: "Keep on {count} ticked", other: "Keep on {count} ticked" },
   "review.recheck.takeOff": { one: "Take off {count} ticked", other: "Take off {count} ticked" },
   "review.names.picked": {
@@ -1066,7 +1066,7 @@ export const en = defineMessages({
   "review.keys.confirm": "Confirm ticked",
   "review.keys.reject": "Reject ticked",
   "review.keys.run": "Tick or untick a run",
-  "review.keys.runKeys": "The same as you go",
+  "review.keys.runKeys": "Tick a run with the arrows",
   "review.keys.all": "Tick all",
   "review.keys.pick": "It is the first, the second",
   "review.keys.stepTag": "Next or previous tag",
@@ -1109,7 +1109,7 @@ export const en = defineMessages({
   // Tags by hand (boards 24 and 26)
   "tags.title": "Tags",
   "tags.add": "Add a tag",
-  "tags.new": 'New tag "{name}"',
+  "tags.new": "New tag “{name}”",
   // A tag found by another of its names: prim (also: prim_)
   "tags.alsoNamed": "{name} (also: {alias})",
   "tags.kindAndCount": "{kind} · {count}",
@@ -1175,7 +1175,7 @@ export const en = defineMessages({
   "tags.editor.add": { one: "Add a tag to {count} file", other: "Add a tag to all {count}" },
   "tags.editor.none": "None of these files has a tag yet.",
   "tags.editor.hint":
-    'A click on a tag under "On some" puts it on every file. The cross takes a tag off every file that has it.',
+    'Changes are saved as you make them; Ctrl+Z undoes. A click on a tag under "On some" puts it on every file. The cross takes a tag off every file that has it.',
   "tags.editor.done": "Done",
   // The tags of a file in a row of the details view, already joined: dusk, rim light
   "tags.list": "{names}",
@@ -1204,7 +1204,7 @@ export const en = defineMessages({
   "tags.manage": "Manage tags",
 
   // The tag manager, first version (board 32)
-  "tagman.title": "Tags",
+  "tagman.title": "Tag manager",
   "tagman.failed": "The tags could not be read.",
   "tagman.back": "Back",
   "tagman.search": "Find a tag or another name",
@@ -1375,7 +1375,7 @@ export const en = defineMessages({
   "tagman.new.taken.meta": "A meta tag has this name already.",
   "tagman.new.isAlias": '"{alias}" is another name of "{name}" ({kind}).',
   "tagman.new.otherKind": "Also the name of {kind}. Both are kept, one per kind.",
-  "tagman.mergeRename": 'Rename to "{name}" and keep "{old}" as an other name',
+  "tagman.mergeRename": 'Rename to "{name}" and keep "{old}" as another name',
   "tagman.picked": { one: "{count} of {total} tags selected", other: "{count} of {total} tags selected" },
   "tagman.pickedBody": "Ctrl and a click picks another tag, or leaves one out.",
   "tagman.picked.table": "Tags selected",
@@ -1457,7 +1457,7 @@ export const en = defineMessages({
   "sidebar.tags.all": "Show all {count}",
   "sidebar.tags.fewer": "Show fewer",
   "sidebar.tags.noneOfMine": "None of your tags is in this view",
-  "sidebar.tags.mine": "Your tags",
+  "sidebar.tags.mine": "My tags",
   "sidebar.tags.rest": "The most used here",
   "sidebar.tags.menu": "More for tags in this view",
   "sidebar.tags.choose": "Choose tags…",
@@ -1792,7 +1792,7 @@ export const en = defineMessages({
   "sequences.lookingFor.bodyNoCount": "Suggestions show here as they are found.",
   "sequences.none": "No sequences to answer",
   "sequences.noneBody":
-    "Only pictures the app is almost sure are the steps of one drawing are suggested. Sequences you answered are not shown again.",
+    "Pictures the app finds to be the steps of one drawing are suggested, the surest first. Sequences you answered are not shown again.",
   "sequences.list": "Suggested sequences",
   "sequences.more": { one: "Show {count} more", other: "Show {count} more" },
   "sequences.head.name": "Name",
@@ -2066,7 +2066,7 @@ export const en = defineMessages({
   "help.up": "Up one folder",
   "help.backForward": "Back, forward",
   "help.address": "Type a path",
-  "help.filter": "Filter by name",
+  "help.filter": "Search this folder",
   "help.refresh": "Refresh",
   "help.pin": "Pin the open folder, or the selected files and folders; again to unpin",
   "help.openPin": "Open the first nine pins",
@@ -2135,7 +2135,7 @@ export const en = defineMessages({
   // The question before a delete (ADR 0033). {names} is the first few names;
   // {count} in "delete.more" is how many files come after them.
   "delete.title": { one: "Move {count} file to the recycle bin?", other: "Move {count} files to the recycle bin?" },
-  "delete.body": "You can put them back from the Windows recycle bin. Their notes are kept in case you do.",
+  "delete.body": "You can put them back from the Windows recycle bin. Their tags and notes are kept, and Undo puts the files back with them.",
   "delete.confirm": { one: "Move {count} file", other: "Move {count} files" },
   "delete.cancel": "Cancel",
 
@@ -2623,7 +2623,7 @@ export const en = defineMessages({
   "transfer.clash.skip": "Skip",
   "transfer.clash.keepBoth": "Keep both",
   "transfer.clash.replace": "Replace",
-  "transfer.clash.replaceNote": "Replace sends the one in the folder to the recycle bin. This can't be undone.",
+  "transfer.clash.replaceNote": "Replace sends the one in the folder to the Windows recycle bin; put it back from there if you need it.",
   "transfer.failed.copy": {
     one: "{failed} of {count} file could not be copied.",
     other: "{failed} of {count} files could not be copied.",
@@ -3087,7 +3087,7 @@ export const en = defineMessages({
   "stop.write_failed.title": "Changes could not be saved.",
   "stop.write_failed.text":
     "Background work has stopped; what you see is still right. The log in the data folder says why.",
-  "stop.worker.text": "The worker has stopped. Stored thumbnails still show; new ones cannot be made.",
+  "stop.worker.text": "The worker has stopped: thumbnails and the models' work have stopped. Stored thumbnails still show.",
   "stop.library_damaged.title": "The library file is damaged.",
   "stop.library_damaged.text": "Background work has stopped. Restart the app to choose what to do.",
   "stop.tryAgain": "Try again",
@@ -5261,7 +5261,7 @@ export const en = defineMessages({
   "lookalikes.fact.split": "Split from a larger group",
   "lookalikes.group.body": "Tag them all at once, or take out the ones that don't belong.",
   "lookalikes.openAsView": "Open in a new tab",
-  "lookalikes.notAlike": "Not alike",
+  "lookalikes.notAlike": "These aren't alike",
   "lookalikes.tagAll.label": "Tags for all {count}",
   "lookalikes.tagAll.placeholder": "Tags for the whole group",
   "lookalikes.tagAll.untake": "Remove {name} from the field",
@@ -6410,7 +6410,7 @@ export const en = defineMessages({
     "The models that find and recognise faces are not both in use yet. Nothing is matched until they are.",
   "tagman.face.imageModel":
     "The image similarity model is not in use. Faces are matched beside it, so nothing is matched until it is.",
-  "faces.openModels": "Open Settings › Models",
+  "faces.openModels": "Open Models",
   "tagman.face.looked": {
     one: "Faces looked for in {looked} of {count} photo. Matching starts on the ones done.",
     other: "Faces looked for in {looked} of {count} photos. Matching starts on the ones done.",
@@ -6486,7 +6486,7 @@ export const en = defineMessages({
   "faces.failed": "The face models could not look at this picture.",
   "faces.noModel": "The models that find and recognise faces are not both in use, so no face is found.",
   "faces.show": "Show on the picture",
-  "faces.row.none": "No one you named",
+  "faces.row.none": "Not named yet",
   "faces.row.suggestedName": "{name}?",
   "faces.row.yours": "You said so",
   "faces.row.taken": "By the picture's tag",
@@ -6588,7 +6588,7 @@ export const en = defineMessages({
     other: "{count} new faces since this list was read.",
   },
   "faceview.head.person": "Person",
-  "faceview.head.wait": "Wait",
+  "faceview.head.wait": "Waiting",
   "faceview.head.faces": "Faces",
   "faceview.head.group": "Group",
   "faceview.head.photos": "Photos",
@@ -6693,7 +6693,7 @@ export const en = defineMessages({
   "faceview.keys.name": "Name the faces ticked",
   "faceview.keys.not": "Not {name}",
   "faceview.keys.open": "Open the photo",
-  "faceview.showAll": "Show all faces",
+  "faceview.showAll": "Open in Faces",
   "faceview.allFaces": "All faces",
   "viewer.from.faces": "Faces",
   "undo.step.faces.name": { one: "{count} face named {tag}", other: "{count} faces named {tag}" },
