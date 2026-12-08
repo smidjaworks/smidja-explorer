@@ -119,6 +119,9 @@ type LookalikePage struct {
 	// Tau is the similarity two files need to be joined, as Tighter and
 	// Looser left it.
 	Tau float64 `json:"tau"`
+	// MinTau and MaxTau are the bounds Looser and Tighter stop at.
+	MinTau float64 `json:"minTau"`
+	MaxTau float64 `json:"maxTau"`
 }
 
 // LookalikeAPI is find similar and the look-alike groups. Without an

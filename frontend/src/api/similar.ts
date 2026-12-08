@@ -70,12 +70,14 @@ export interface LookalikeGroup extends Omit<LookalikeGroupDTO, "others"> {
   others: FileRow[];
 }
 
-/** A page of the groups, how many there are and how many files they hold, and the likeness two files need to be joined (0 to 1). */
+/** A page of the groups, how many there are and how many files they hold, the likeness two files need to be joined (0 to 1), and the bounds Looser and Tighter stop at. */
 export interface LookalikePage {
   groups: LookalikeGroup[];
   total: number;
   files: number;
   tau: number;
+  minTau: number;
+  maxTau: number;
 }
 
 /** The groups in an order, from offset, at most limit of them (100 at most). */
@@ -85,6 +87,8 @@ export const lookalikeGroups = (order: LookalikeOrder, offset: number, limit: nu
     total: page.total,
     files: page.files,
     tau: page.tau,
+    minTau: page.minTau,
+    maxTau: page.maxTau,
   }));
 /** Why a file is in a look-alike group: the file it is named by, joined by mutual nearest pairs, or taken from a larger group that was split. */
 export type LookalikeReason = "named" | "mutual" | "split";

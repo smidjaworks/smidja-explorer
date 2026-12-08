@@ -178,6 +178,18 @@ export interface GroupListProps {
   chosen: number;
 }
 
+/** Why Tighter cannot act now: the groups are being made again, or the bar is at its top; "" when it can. */
+function tighterWhy(): string {
+  if (lk.moving.value) return t("lookalikes.moving");
+  return lk.atTightest() ? t("lookalikes.tightest", { alike: alikeText(lk.tau.value) }) : "";
+}
+
+/** Why Looser cannot act now, as tighterWhy. */
+function looserWhy(): string {
+  if (lk.moving.value) return t("lookalikes.moving");
+  return lk.atLoosest() ? t("lookalikes.loosest", { alike: alikeText(lk.tau.value) }) : "";
+}
+
 /** The heading, Tighter and Looser, the order, the groups read so far, and what look-alikes are. */
 function GroupList({ groups, chosen }: GroupListProps): JSX.Element {
   const left = lk.total.value - groups.length;
@@ -191,10 +203,10 @@ function GroupList({ groups, chosen }: GroupListProps): JSX.Element {
         {t("lookalikes.body")}
       </Heading>
       <div class="lookalikes__bar">
-        <Button size="sm" onClick={() => void lk.tighter()}>
+        <Button size="sm" disabled={tighterWhy() !== ""} reason={tighterWhy()} onClick={() => void lk.tighter()}>
           {t("lookalikes.tighter")}
         </Button>
-        <Button size="sm" onClick={() => void lk.looser()}>
+        <Button size="sm" disabled={looserWhy() !== ""} reason={looserWhy()} onClick={() => void lk.looser()}>
           {t("lookalikes.looser")}
         </Button>
         <span class="lookalikes__tau">{t("lookalikes.bar", { alike: alikeText(lk.tau.value) })}</span>
